@@ -53,6 +53,13 @@ func restart_immunity() -> void: # RestartWildEncounterImmunitySteps, after a wa
 	_steps = 0
 
 
+func rock_smash(map: Vector2i, avatar_flags: int) -> Dictionary:
+	var info: Dictionary = _info(&"rock_smash", map)
+	if info.is_empty() or not _rate_test(int(info["rate"]), avatar_flags, true):
+		return {}
+	return _generate(info, &"rock_smash")
+
+
 func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # CheckStandardWildEncounter: the `species`, `level` and `area` to fight, empty for none.
 	if _engine == &"firered":
 		return _check_frlg(map, behavior, attributes, avatar_flags)
@@ -146,7 +153,7 @@ func _flute() -> int: # ApplyFluteEncounterRateMod's two flags: above zero the W
 	return 1 if _events.flag_get(int(flags[0])) else (-1 if _events.flag_get(int(flags[1])) else 0)
 
 
-func _rate_test(base: int, avatar_flags: int) -> bool: # WildEncounterCheck.
+func _rate_test(base: int, avatar_flags: int, ignore_ability: bool = false) -> bool: # WildEncounterCheck.
 	var rate: int = base * 16
 	if avatar_flags & BIKE_FLAGS:
 		rate = rate * 80 / 100
@@ -156,8 +163,9 @@ func _rate_test(base: int, avatar_flags: int) -> bool: # WildEncounterCheck.
 	rate += rate / 2 if flute > 0 else (-rate + rate / 2 if flute < 0 else 0)
 	if int(_lead().get("item", 0)) == CLEANSE_TAG:
 		rate = rate * 2 / 3
-	rate = mini(_ability_rate(rate), MAX_RATE)
-	return _rate_roll() % MAX_RATE < rate
+	if not ignore_ability:
+		rate = _ability_rate(rate)
+	return _rate_roll() % MAX_RATE < mini(rate, MAX_RATE)
 
 
 func _ability_rate(rate: int) -> int:
@@ -195,7 +203,7 @@ func _generate(info: Dictionary, method: StringName) -> Dictionary: # TryGenerat
 
 
 func _influenced_slot(slots: Array, method: StringName) -> int: # TryGetAbilityInfluencedWildMonIndex; pret's non-BUGFIX build scans 12 water rows, past the table's five.
-	if _engine != &"emerald":
+	if _engine != &"emerald" or method == &"rock_smash":
 		return -1
 	if method == &"land":
 		var pulled: int = _typed_slot(slots, TYPE_STEEL, MAGNET_PULL)
