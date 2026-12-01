@@ -65,8 +65,8 @@ story or warning sweeps for routine changes. Broader checks need a concrete risk
 
 `--full` runs all GUT tests; `GODOT_BIN` selects the engine. Runs default to an
 eight-minute cap (`GODOT_CAP`). Results report slow scripts and fail on missing
-tests. PR CI selects affected scripts; main checks all, across up to four
-isolated runners. Local runs stay serial because fixtures share `user://` paths.
+tests. CI plans affected PR tests or the full main suite before starting up to
+four workers. Local runs stay serial because fixtures share `user://` paths.
 
 Cartridge checks: call `tools/validate.gd` without arguments to list topics.
 Preview, recording and profiling options belong in the owning tool, linked
