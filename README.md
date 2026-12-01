@@ -85,7 +85,7 @@ Generation 3 is experimental and **not playable**. Enable Settings > Advanced > 
 use `start(offset)` or `run_map_script(type)`; call `step(held, pressed)` per frame with `PokeButton` lists and handle returned events.
 After each screen task call `finish_message()`, `finish_wait()`, `choose(value)`, `finish_battle(outcome)`, `finish_wild_battle(outcome)`, `complete_warp()`, `finish_dive()`, `end_field_menu()` or `resume()`.
 [`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) does that for the field: `open()`, then `frame(held, pressed)` and `picture()` per frame. It answers warps, doors, fades, weather, messages and menus, and returns the rest. `tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks it in a window.
-Use `screen.host.use_dig(slot)` from the party menu and `screen.use_escape_rope()` after acknowledging the bag's item prompt.
+Use `screen.host.use_dig(slot)` or `screen.host.use_sweet_scent(slot)` on return from the party menu. Use `screen.use_escape_rope()` after acknowledging the bag's item prompt.
 Unsupported commands emit `script_error` and stop.
 
 ## Playing

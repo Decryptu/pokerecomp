@@ -18,7 +18,7 @@ func after_each() -> void:
 
 
 ## A cache with two species, one of each other table, and a 2x2-cell atlas.
-func _write_cache(complete: bool = true) -> void:
+func _write_cache(complete: bool = true, generation: int = RomRegistry.GEN2) -> void:
 	RomCache.write_json(RomCache.species_path(_directory), [
 		_species(1, "BULBASAUR", 0x1234, 0x5678),
 		_species(2, "IVYSAUR", 0x0C63, 0x1084),
@@ -91,8 +91,9 @@ func _write_cache(complete: bool = true) -> void:
 		"new": _dex_order(true), "alpha": _dex_order(false),
 	})
 	_write_battle_anims()
-	RomCache.write_json(RomCache.manifest_path(_directory), {
+	var manifest: Dictionary = {
 		"format_version": RomCache.FORMAT_VERSION,
+		"generation": generation,
 		"game_id": "testgame",
 		"sha1": "0123456789abcdef",
 		"species_count": 2,
@@ -106,7 +107,10 @@ func _write_cache(complete: bool = true) -> void:
 		},
 		"battle_object_palettes": _battle_object_palettes(),
 		"complete": complete,
-	})
+	}
+	if generation == RomRegistry.GEN3:
+		manifest["gen3_script_version"] = RomCache.GEN3_SCRIPT_VERSION
+	RomCache.write_json(RomCache.manifest_path(_directory), manifest)
 
 
 ## Two animation regions, the way the importer writes them: a pointer table with
@@ -722,7 +726,7 @@ func test_a_short_dex_order_table_is_dropped() -> void:
 
 
 func test_generation_3_palettes_keep_every_color_and_select_forms() -> void:
-	_write_cache()
+	_write_cache(true, RomRegistry.GEN3)
 	var row: Dictionary = _species(1, "SYNTHETIC", 0, 0)
 	var normal: Array = []
 	var shiny: Array = []
@@ -733,9 +737,6 @@ func test_generation_3_palettes_keep_every_color_and_select_forms() -> void:
 	normal[31] = 0x7C00
 	row["palette"] = {"normal": normal, "shiny": shiny}
 	RomCache.write_json(RomCache.species_path(_directory), [row])
-	var manifest: Dictionary = RomCache.read_manifest(_directory)
-	manifest["generation"] = RomRegistry.GEN3
-	RomCache.write_json(RomCache.manifest_path(_directory), manifest)
 	var data: GameData = GameData.open_directory(_directory)
 	assert_eq(data.palette(1).size(), 16)
 	assert_eq(data.palette(1)[0], Color.RED)
@@ -746,13 +747,12 @@ func test_generation_3_palettes_keep_every_color_and_select_forms() -> void:
 
 
 func test_generation_3_pictures_select_native_and_explicit_frames() -> void:
-	_write_cache()
+	_write_cache(true, RomRegistry.GEN3)
 	var row: Dictionary = _species(1, "SYNTHETIC", 0, 0)
 	row["pic_frames"] = {"front": 2, "back": 1}
 	row["pic_default_frames"] = {"front": 1, "back": 0}
 	RomCache.write_json(RomCache.species_path(_directory), [row])
 	var manifest: Dictionary = RomCache.read_manifest(_directory)
-	manifest["generation"] = RomRegistry.GEN3
 	manifest["atlases"]["front_1"] = manifest["atlases"]["front"].duplicate()
 	RomCache.write_json(RomCache.manifest_path(_directory), manifest)
 	var data: GameData = GameData.open_directory(_directory)

@@ -46,6 +46,7 @@ static var LAYOUT_CHECKS: Array[Callable] = [
 	_verify_items,
 	_verify_abilities,
 	_verify_dex_entries,
+	_verify_sweet_scent_script,
 	Gen3Pics.verify,
 	Gen3Trainers.verify,
 	Gen3World.verify,
@@ -69,6 +70,15 @@ static func _fail(message: String) -> Dictionary:
 
 static func _ok() -> Dictionary:
 	return {"ok": true, "message": ""}
+
+
+static func _verify_sweet_scent_script(rom: RomFile, layout: Dictionary) -> Dictionary:
+	var at: int = int(layout["native_scripts"]["sweet_scent_failed"])
+	# EventScript_FailSweetScent (RS's SweetScentNothingHereScript) points its sign box to the adjacent text.
+	if rom.u16le(at) != 0x000F or Gen3Layout.rom_offset(rom.u32le(at + 2)) != at + 9 \
+			or rom.slice(at + 6, 3) != PackedByteArray([0x09, 3, 0x02]):
+		return _fail("Sweet Scent's failure script is missing.")
+	return _ok()
 
 
 static func _verify_header(rom: RomFile, _layout: Dictionary) -> Dictionary:
@@ -400,6 +410,7 @@ static func import_rom(rom: RomFile, on_progress: Callable = Callable()) -> Dict
 		return result
 	var manifest: Dictionary = {
 		"format_version": RomCache.FORMAT_VERSION,
+		"gen3_script_version": RomCache.GEN3_SCRIPT_VERSION,
 		"game_id": String(rom.id),
 		"sha1": rom.sha1,
 		"generation": RomRegistry.GEN3,

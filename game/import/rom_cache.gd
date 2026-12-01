@@ -66,6 +66,7 @@ const PAYLOAD_SPAN: int = 2
 const BYTES_KEY: String = "bytes"
 
 const FORMAT_VERSION: int = 206
+const GEN3_SCRIPT_VERSION: int = 1
 
 ## What [method state] answers. Stale is told from missing because an older
 ## build's import needs the same dump again, not a first import.
@@ -320,6 +321,9 @@ static func state(directory: String) -> StringName:
 	if manifest.is_empty():
 		return STATE_MISSING
 	if int(manifest.get("format_version", -1)) != FORMAT_VERSION:
+		return STATE_STALE
+	if int(manifest.get("generation", 0)) == RomRegistry.GEN3 \
+			and int(manifest.get("gen3_script_version", 0)) != GEN3_SCRIPT_VERSION:
 		return STATE_STALE
 	return STATE_USABLE if bool(manifest.get("complete", false)) else STATE_INCOMPLETE
 

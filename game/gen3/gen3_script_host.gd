@@ -1,6 +1,8 @@
 class_name Gen3ScriptHost
 extends RefCounted
 
+enum Scent { NONE, READY, HOLD, RESTORE, BATTLE }
+
 const FRAME_TABLE: int = 2
 const KEY_BITS: Array[int] = [0, 64, 128, 32, 16, 1, 2, 8, 4] # PokeButton id to GBA joypad bit.
 const KEY_A: int = 1
@@ -119,6 +121,10 @@ var _movements: Dictionary = {}
 var _output: Array[Dictionary] = []
 var _foreground_active: bool = false
 var _wild_battle_pending: bool = false
+var _scent: Scent = Scent.NONE
+var _scent_frames: int = 0
+var _scent_unfaded := PackedByteArray()
+var _scent_faded := PackedByteArray()
 var _executing: Gen3ScriptContext
 var _field_arguments: Dictionary = {}
 var _approached_slots: Array[int] = []
@@ -184,6 +190,8 @@ func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle;
 	objects.events.battle_outcome = outcome
 	wild.restart_immunity()
 	_wild_battle_pending = false
+	if _scent == Scent.BATTLE:
+		_restore_scent_palettes()
 	context.state = Gen3ScriptContext.State.STOPPED
 	_foreground_active = false
 	_movements.clear()
@@ -261,6 +269,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	requests.append_array(tick(button))
 	if field_tasks.is_valid():
 		requests = field_tasks.call(requests)
+	_step_sweet_scent(requests)
 	requests.append_array(avatar.step_movement_tasks())
 	requests.append_array(objects.step_movements(avatar.flags & Gen3PlayerAvatar.Flag.DASH != 0,
 		avatar.tile_state == Gen3PlayerAvatar.Tile.CENTER))
@@ -271,6 +280,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 			"script": start(int(request["offset"]), selected_slot)
 			"dive_warp": output.append_array(finish_dive())
 			"dig_finished": output.append_array(_finish_dig())
+			"sweet_scent_ready": _scent = Scent.READY
 			_: output.append(request)
 	return output
 
@@ -375,14 +385,18 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	return not key.is_empty() and _start_native(key)
 
 
-func _check_wild(requests: Array) -> bool:
+func _check_wild(requests: Array, sweet_scent: bool = false) -> bool:
 	var at: Vector2i = avatar.object().current
-	var grid: Gen3MapGrid = objects.camera.grid
-	return _begin_wild_battle(wild.check(Vector2i(objects.camera.group, objects.camera.number),
-		grid.behavior_at(at.x, at.y) & 0xFF, grid.attributes_at(at.x, at.y), avatar.flags), requests)
+	var camera: Gen3FieldCamera = objects.camera
+	var map := Vector2i(camera.group, camera.number)
+	var behavior: int = camera.grid.behavior_at(at.x, at.y) & 0xFF
+	var attributes: int = camera.grid.attributes_at(at.x, at.y)
+	var mon: Dictionary = wild.sweet_scent(map, behavior, attributes) if sweet_scent \
+		else wild.check(map, behavior, attributes, avatar.flags)
+	return _begin_wild_battle(mon, requests)
 
 
-func _begin_wild_battle(mon: Dictionary, requests: Array) -> bool: # BattleSetup_StartWildBattle also serves Rock Smash.
+func _begin_wild_battle(mon: Dictionary, requests: Array) -> bool: # BattleSetup_StartWildBattle.
 	if mon.is_empty():
 		return false
 	_wild_battle_pending = true
@@ -434,18 +448,77 @@ func finish_dive() -> Array[Dictionary]: # FLDEFF_USE_DIVE's end: dive_warp, the
 
 
 func use_dig(slot: int) -> bool:
-	if slot < 0 or slot >= objects.events.party.size():
+	if not _can_use_menu_effect() or slot < 0 or slot >= objects.events.party.size():
 		return false
 	return _start_dig(_mon_at(slot))
 
 
 func use_escape_rope() -> Array[Dictionary]:
-	if not _can_escape() or not warps.has_escape_destination(objects.camera.data):
+	if not _can_use_menu_effect() or not _can_escape() or not warps.has_escape_destination(objects.camera.data):
 		return []
 	if not objects.events.bag.remove(ITEM_ESCAPE_ROPE, 1):
 		return []
 	_reset_escape_state()
 	return _escape_warp()
+
+
+func use_sweet_scent(slot: int) -> bool:
+	if not _can_use_menu_effect() or slot < 0 or slot >= objects.events.party.size():
+		return false
+	freeze_for_menu()
+	objects.events.controls_locked = true
+	return avatar.callv("use_field_move", [Gen3PlayerAvatar.FLDEFF_SWEET_SCENT] + _mon_at(slot))
+
+
+func _can_use_menu_effect() -> bool:
+	return context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT] \
+		and not warp_pending and not _wild_battle_pending and avatar.task == Gen3PlayerAvatar.Task.NONE and _scent == Scent.NONE
+
+
+func _step_sweet_scent(requests: Array) -> void: # fldeff_sweetscent.c::TrySweetScentEncounter waits 65 task calls after the red fade.
+	if _scent == Scent.NONE:
+		return
+	var palette: Gen3Palette = objects.sprites.palette
+	var weather: Gen3FieldWeather = objects.sprites.weather
+	if palette.fade_active or (weather != null and not weather.is_not_fading_in()):
+		return
+	var mask: int = Gen3Palette.ALL ^ (1 << (avatar.object().palette_num + 16))
+	match _scent:
+		Scent.READY:
+			_scent_faded = palette.faded.duplicate()
+			if input.engine != &"ruby":
+				_scent_unfaded = palette.unfaded
+				palette.unfaded = palette.faded.duplicate()
+				if weather != null:
+					weather.set_screen_fade_out()
+			palette.begin_fade(mask, 4, 0, 8, 31)
+			requests.append({"kind": "sound", "name": "m_sweet_scent"})
+			_scent_frames = 65
+			_scent = Scent.HOLD
+		Scent.HOLD:
+			_scent_frames -= 1
+			if _scent_frames == 0:
+				if _check_wild(requests, true):
+					_scent = Scent.BATTLE
+				else:
+					palette.begin_fade(mask, 4, 8, 0, 31)
+					_scent = Scent.RESTORE
+		Scent.RESTORE:
+			_restore_scent_palettes()
+			if not _start_native("sweet_scent_failed"):
+				unfreeze_field()
+
+
+func _restore_scent_palettes() -> void:
+	var palette: Gen3Palette = objects.sprites.palette
+	palette.faded = _scent_faded
+	if not _scent_unfaded.is_empty():
+		palette.unfaded = _scent_unfaded
+		if objects.sprites.weather != null:
+			objects.sprites.weather.set_pal_state_idle()
+	_scent_faded = PackedByteArray()
+	_scent_unfaded = PackedByteArray()
+	_scent = Scent.NONE
 
 
 func _can_escape() -> bool:

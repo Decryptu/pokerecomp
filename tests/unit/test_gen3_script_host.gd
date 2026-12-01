@@ -1,5 +1,9 @@
 extends GutTest
 
+var _empty_tileset: Dictionary = {"metatile_tail": {"bytes": PackedByteArray()},
+	"attribute_tail": {"bytes": PackedByteArray()}, "attribute_size": 2}
+
+
 func _host(bytes: PackedByteArray, id: StringName = RomRegistry.EMERALD, start_at: int = 1) -> Gen3ScriptHost:
 	var data := GameData.new()
 	data.id = id
@@ -25,6 +29,8 @@ func _host(bytes: PackedByteArray, id: StringName = RomRegistry.EMERALD, start_a
 	camera.group = 0
 	camera.number = 0
 	camera.grid = Gen3MapGrid.new()
+	camera.grid.primary = _empty_tileset
+	camera.grid.secondary = _empty_tileset
 	camera.grid.width = 32
 	camera.grid.height = 32
 	camera.grid.layout_width = 17
@@ -449,10 +455,8 @@ func _warp_map(host: Gen3ScriptHost) -> void:
 	blocks.resize(128)
 	for index: int in 64:
 		blocks.encode_u16(index * 2, 0x3000)
-	var empty_tileset: Dictionary = {"metatile_tail": {"bytes": PackedByteArray()},
-		"attribute_tail": {"bytes": PackedByteArray()}, "attribute_size": 2}
 	data._world_tilesets = {"layouts": {"1": {"blocks": {"bytes": blocks}, "border": {"bytes": blocks.slice(0, 8)}}},
-		"tilesets": {"1": empty_tileset, "2": empty_tileset}}
+		"tilesets": {"1": _empty_tileset, "2": _empty_tileset}}
 
 
 func test_script_warp_yields_then_loads_the_destination_and_replaces_the_old_context() -> void:
@@ -666,6 +670,51 @@ func test_rock_smash_battle_returns_to_free_movement_after_the_script_waits() ->
 	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED)
 	assert_false(host.objects.events.controls_locked)
 	assert_false(host.objects.events.flag_get(1), "CB2_EndWildBattle returns to the field without continuing the script.")
+
+
+func test_sweet_scent_forces_an_encounter_through_repel_then_uses_the_miss_script_on_plain_ground() -> void:
+	var host: Gen3ScriptHost = _host(PackedByteArray([0, _op("setflag"), 3, 0, _op("end")]), RomRegistry.EMERALD, 0)
+	var data: GameData = host.objects.camera.data
+	host.objects.camera.header = {"map_type": 3}
+	host.step()
+	data._world_scripts["native"] = {"sweet_scent_failed": 1}
+	data._sections["encounters"] = true
+	data._world_scripts["encounter_behaviors"] = [2]
+	data._world_encounters = {"land": {"0:0": [{"rate": 0, "slots": [
+		{"species": 25, "min_level": 5, "max_level": 5, "chance": 100}]}]}}
+	var events: Gen3EventData = host.objects.events
+	events.party.assign([{"species": 1, "hp": 20, "level": 30, "egg": false}])
+	events.var_set(host.input.flags["repel"], 10)
+	var at: Vector2i = host.avatar.object().current
+	_set_cell(host, at, 2)
+	var palette: Gen3Palette = host.objects.sprites.palette
+	palette.unfaded.encode_u16(0, 0x7FFF)
+	palette.faded.encode_u16(0, 0x6318)
+
+	assert_true(host.use_sweet_scent(0))
+	var requests: Array = []
+	for frame: int in 120:
+		requests.append_array(host.step([PokeButton.DOWN]))
+		palette.update_fade()
+		palette.transfer()
+	assert_eq(requests, [{"kind": "sound", "name": "m_sweet_scent"},
+		{"kind": "wild_battle", "area": "land", "species": 25, "level": 5}])
+	assert_eq(host.avatar.object().current, at)
+	assert_true(events.controls_locked)
+	assert_eq(palette.faded_color(0), Gen3Palette.blend_color(0x6318, 8, 31))
+	host.finish_wild_battle(Gen3TrainerBattle.Outcome.RAN)
+	assert_eq([palette.unfaded_color(0), palette.faded_color(0), events.controls_locked], [0x7FFF, 0x6318, false])
+
+	_set_cell(host, at, 0)
+	assert_true(host.use_sweet_scent(0))
+	requests.clear()
+	for frame: int in 160:
+		requests.append_array(host.step())
+		palette.update_fade()
+		palette.transfer()
+	assert_eq(requests, [{"kind": "sound", "name": "m_sweet_scent"}])
+	assert_true(events.flag_get(3), "The native failure script ran.")
+	assert_eq([palette.unfaded_color(0), palette.faded_color(0), events.controls_locked], [0x7FFF, 0x6318, false])
 
 
 func test_a_trainer_that_sees_the_player_starts_its_approach_with_the_battle_configured() -> void:
