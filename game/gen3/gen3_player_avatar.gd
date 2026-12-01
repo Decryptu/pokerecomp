@@ -24,7 +24,6 @@ const ACTIONS: Dictionary = {&"face": [0x00, 0x00], &"walk_slow": [0x04, 0x0C], 
 	&"in_place_normal": [0x1D, 0x25], &"in_place_fast": [0x21, 0x29], &"ride_current": [0x29, 0x31],
 	&"walk_faster": [0x2D, 0x35], &"run": [0x35, 0x3D], &"run_slow": [-1, 0x41], &"jump": [0x42, 0x4E],
 	&"jump_in_place": [0x46, 0x52], &"spin": [-1, 0x94]}
-## `PlayerAnimIsMultiFrameStationary`'s action ranges, Ruby's acro rows two below Emerald's.
 const STATIONARY: Dictionary = {&"ruby": [[0, 3], [0x10, 0x14], [0x19, 0x28], [0x62, 0x6D], [0x7A, 0x7D]],
 	&"emerald": [[0, 3], [0x10, 0x14], [0x19, 0x28], [0x64, 0x6F], [0x7C, 0x7F]],
 	&"firered": [[0, 7], [0x18, 0x1C], [0x21, 0x30], [0x70, 0x7B], [0x88, 0x8B]]}
@@ -63,11 +62,12 @@ const FLDEFF_USE_STRENGTH: int = 40
 const FLDEFF_USE_WATERFALL: int = 43
 const FLDEFF_USE_DIVE: int = 44
 const FLDEFF_SWEET_SCENT: int = 51
+const FLDEFF_USE_TELEPORT: int = 63
 const FIELD_MOVE_SOUNDS: Dictionary = {2: "m_cut", 37: "m_rock_throw"}
 ## The modeled `CreateFieldMoveTask` effects and the `GAME_STAT_USED_*` their `FldEff_Use*` counts, or -1.
 const FIELD_MOVE_STATS: Dictionary = {Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS: 18, Gen3CutGrass.FLDEFF_USE_CUT_ON_TREE: 18,
 	37: 19, FLDEFF_USE_DIG: -1, FLDEFF_USE_STRENGTH: -1, Gen3SecretPower.FLDEFF_USE_CAVE: -1, Gen3SecretPower.FLDEFF_USE_TREE: -1,
-	Gen3SecretPower.FLDEFF_USE_SHRUB: -1, FLDEFF_SWEET_SCENT: -1}
+	Gen3SecretPower.FLDEFF_USE_SHRUB: -1, FLDEFF_SWEET_SCENT: -1, FLDEFF_USE_TELEPORT: -1}
 const MB_WATERFALL: int = 0x13
 ## Ruby's `ShouldDoBrailleStrengthEffect` spots and `DoBrailleStrengthEffect`'s chamber entrance, in backup cells.
 const DESERT_RUINS: Vector2i = Vector2i(24, 6)
@@ -858,6 +858,8 @@ func use_field_move(effect: int, species: int, personality: int, ot_id: int) -> 
 		return false
 	if FIELD_MOVE_STATS[effect] >= 0:
 		objects.events.increment_stat(FIELD_MOVE_STATS[effect])
+	if effect == FLDEFF_USE_TELEPORT:
+		transition(Flag.ON_FOOT)
 	_field_move = effect
 	_shown_mon = [species, personality, ot_id]
 	task = Task.MOVE_INIT
@@ -899,6 +901,8 @@ func _step_field_move(requests: Array) -> void:
 					requests.append_array(objects.cut_grass.start(player))
 				FLDEFF_USE_DIG:
 					requests.append({"kind": "dig_finished"})
+				FLDEFF_USE_TELEPORT:
+					requests.append({"kind": "teleport_finished"})
 				FLDEFF_SWEET_SCENT:
 					requests.append({"kind": "sweet_scent_ready"})
 				FLDEFF_USE_STRENGTH:

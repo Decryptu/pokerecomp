@@ -140,7 +140,7 @@ func _record(command: String, operands: Array, context: Gen3ScriptContext) -> bo
 		"checktrainerflag": context.comparison = int(_events.flag_get(Gen3TrainerBattle.TRAINER_FLAGS_START + value))
 		"settrainerflag": _events.flag_set(Gen3TrainerBattle.TRAINER_FLAGS_START + value)
 		"cleartrainerflag": _events.flag_clear(Gen3TrainerBattle.TRAINER_FLAGS_START + value)
-		"setrespawn": _events.respawn = value
+		"setrespawn": _events.set_heal_location(value)
 		"setworldmapflag": _events.flag_set(int(operands[0]))
 		"comparestat":
 			context.comparison = Gen3ScriptContext._compare(int(_events.stats.get(int(operands[0]), 0)), int(operands[1]))

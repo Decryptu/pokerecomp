@@ -1,7 +1,8 @@
 extends GutTest
 
 var _empty_tileset: Dictionary = {"metatile_tail": {"bytes": PackedByteArray()},
-	"attribute_tail": {"bytes": PackedByteArray()}, "attribute_size": 2}
+	"attribute_tail": {"bytes": PackedByteArray()}, "attribute_size": 2, "tile_offset": 0, "palette_offset": 0,
+	"tiles": {"bytes": PackedByteArray()}, "palettes": {"bytes": PackedByteArray()}, "animation": {}}
 
 
 func _host(bytes: PackedByteArray, id: StringName = RomRegistry.EMERALD, start_at: int = 1) -> Gen3ScriptHost:
@@ -762,6 +763,46 @@ func test_sweet_scent_forces_an_encounter_through_repel_then_uses_the_miss_scrip
 	assert_eq(requests, [{"kind": "sound", "name": "m_sweet_scent"}])
 	assert_true(events.flag_get(3), "The native failure script ran.")
 	assert_eq([palette.unfaded_color(0), palette.faded_color(0), events.controls_locked], [0x7FFF, 0x6318, false])
+
+
+func test_teleport_returns_to_the_scripted_checkpoint_after_the_dewford_reset() -> void:
+	var fixture: Gen3ScriptHost = _host(PackedByteArray([0,
+		_op("setrespawn"), 15, 1, _op("setrespawn"), 0xFF, 0,
+		_op("special"), 8, 2, _op("end")]), RomRegistry.EMERALD, 0)
+	_warp_map(fixture)
+	var data: GameData = fixture.objects.camera.data
+	data._world_headers["0:1"]["map_type"] = 2
+	var target: Dictionary = data._world_headers["0:1"].duplicate(true)
+	target.merge({"width": 24, "height": 24, "layout_id": 2, "layout_offset": 2}, true)
+	data._world_headers["0:0"] = target
+	var blocks := PackedByteArray()
+	blocks.resize(24 * 24 * 2)
+	data._world_tilesets["layouts"]["2"] = {"blocks": {"bytes": blocks}, "border": {"bytes": blocks.slice(0, 8)}}
+	var screen: Gen3FieldScreen = Gen3FieldScreen.open(data, 0, 1, Vector2i(3, 3))
+	assert_not_null(screen)
+	if screen == null:
+		return
+	var host: Gen3ScriptHost = screen.host
+	host.objects.events.party.assign([{"species": 63, "moves": [100], "hp": 1, "egg": false}])
+	assert_false(host.use_teleport(0), "No checkpoint has been set in the field preview.")
+	host.start(1)
+	screen.frame()
+	assert_true(host.use_teleport(0))
+	var sounds: int = 0
+	var lifted: bool = false
+	for frame: int in 360:
+		for request: Dictionary in screen.frame():
+			if request.get("name") == "warp_in":
+				sounds += 1
+		lifted = lifted or (host.objects.camera.number == 1 and host.avatar.object().jump_y < -8)
+		if not host.objects.events.controls_locked:
+			break
+	assert_true(lifted)
+	assert_eq(sounds, 2)
+	assert_eq(host.warps.location, Gen3Warp.record(0, 0, -1, 20, 17))
+	assert_false(host.objects.events.controls_locked)
+	assert_false(host.avatar.object().invisible)
+	assert_eq(host.avatar.object().jump_y, 0)
 
 
 func test_a_trainer_that_sees_the_player_starts_its_approach_with_the_battle_configured() -> void:

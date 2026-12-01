@@ -15,7 +15,7 @@ const CONNECTION_EMERGE: int = 6
 const MAP_TYPE_UNDERGROUND: int = 4
 const MAP_TYPE_UNDERWATER: int = 5
 const MAP_TYPE_SECRET_BASE: int = 9
-const CALL_MAP_TYPES: Array[int] = [1, 2, 3, 6] # Town, city, route, ocean route.
+const OUTDOOR_SURFACE_MAP_TYPES: Array[int] = [1, 2, 3, 6] # Town, city, route, ocean route.
 const GAME_STAT_STEPS: int = 5
 const GAME_STAT_ENTERED_HOF: int = 10
 const STATUS_POISONED: int = 0x88 # STATUS1_POISON | STATUS1_TOXIC_POISON.
@@ -238,7 +238,7 @@ func _poison_step(map_type: int, requests: Array) -> bool: # UpdatePoisonStepCou
 
 func _story_call(map_type: int) -> String:
 	for row: Array in STORY_CALLS:
-		if _events.flag_get(row[0]) and map_type in CALL_MAP_TYPES:
+		if _events.flag_get(row[0]) and map_type in OUTDOOR_SURFACE_MAP_TYPES:
 			_events.var_set(row[1], _events.var_get(row[1]) + 1)
 			if _events.var_get(row[1]) >= int(row[2]):
 				return row[3]
