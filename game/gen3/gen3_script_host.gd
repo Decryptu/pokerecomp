@@ -26,6 +26,12 @@ const FLDEFF_SMILEY_FACE_ICON: int = 64
 const FLDEFF_PHOTO_FLASH: int = 69
 const COLOR_WHITE: int = 0x7FFF
 const ITEM_ESCAPE_ROPE: int = 85
+const GAME_STAT_TOTAL_BATTLES: int = 7
+const GAME_STAT_WILD_BATTLES: int = 8
+const RUSTURF_TUNNEL := Vector2i(24, 4)
+const VAR_RUSTURF_TUNNEL_STATE: int = 0x409A
+const FLAG_RUSTURF_TUNNEL_OPENED: int = 0xC7
+const RUSTURF_ROCK_FLAGS: Array[int] = [0x3A3, 0x3A4]
 const SEALED_CHAMBER_OUTER_ROOM := Vector2i(24, 71)
 const BRAILLE_DIG_FLAGS: Dictionary = {&"ruby": 0x84F, &"emerald": 0x8AF}
 const DIG_PASSAGE: Array[int] = [0x22A, 0x22B, 0x22C, 0xE32, 0x233, 0xE34]
@@ -39,7 +45,8 @@ const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 		54: "GetTrainerFlag", 55: "DoTrainerApproach", 56: "PlayTrainerEncounterMusic",
 		57: "ShouldTryRematchBattle", 58: "IsTrainerReadyForRematch",
 		61: "HasEnoughMonsForDoubleBattle", 131: "CalculatePlayerPartyCount",
-		142: "DrawWholeMapView", 180: "GetBattleOutcome", 314: "SetTrainerFacingDirection",
+		142: "DrawWholeMapView", 171: "RockSmashWildEncounter", 180: "GetBattleOutcome",
+		298: "TryUpdateRusturfTunnelState", 314: "SetTrainerFacingDirection",
 		60: "ShowPokemonStorageSystemPC", 95: "ShowEasyChatScreen", 150: "SetHiddenItemFlag",
 		196: "ShowLinkBattleRecords", 199: "TryFieldPoisonWhiteOut", 200: "SetCB2WhiteOut", 204: "ResetSSTidalFlag",
 		205: "EnterSafariMode", 206: "ExitSafariMode", 214: "DoPCTurnOnEffect", 215: "DoPCTurnOffEffect",
@@ -50,7 +57,7 @@ const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 		56: "PlayTrainerEncounterMusic", 57: "ShouldTryRematchBattle", 58: "IsTrainerReadyForRematch",
 		59: "BattleSetup_StartRematchBattle", 61: "HasEnoughMonsForDoubleBattle", 131: "CalculatePlayerPartyCount",
 		132: "CountPartyNonEggMons", 142: "DrawWholeMapView",
-		180: "GetBattleOutcome", 314: "SetTrainerFacingDirection", 388: "QuestLogNoOp", 391: "QuestLogNoOp",
+		171: "RockSmashWildEncounter", 180: "GetBattleOutcome", 314: "SetTrainerFacingDirection", 388: "QuestLogNoOp", 391: "QuestLogNoOp",
 		392: "QuestLogNoOp", 361: "QuestLogNoOp", 308: "IsPokerusInParty", 433: "PlayerNotAtFacilityLobby", 387: "NoOp", 399: "SetBattledTrainerFlag", 408: "QuestLogNoOp", 409: "QuestLogNoOp",
 		60: "ShowPokemonStorageSystemPC", 95: "ShowEasyChatScreen", 150: "SetHiddenItemFlag",
 		196: "ShowLinkBattleRecords", 199: "TryFieldPoisonWhiteOut", 200: "SetCB2WhiteOut", 205: "EnterSafariMode",
@@ -65,7 +72,8 @@ const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 		59: "PlayTrainerEncounterMusic", 60: "ShouldTryRematchBattle", 61: "IsTrainerReadyForRematch",
 		62: "BattleSetup_StartRematchBattle", 64: "HasEnoughMonsForDoubleBattle", 134: "CalculatePlayerPartyCount",
 		135: "CountPartyNonEggMons", 145: "DrawWholeMapView",
-		183: "GetBattleOutcome", 316: "SetTrainerFacingDirection", 519: "PlayerFaceTrainerAfterBattle",
+		174: "RockSmashWildEncounter", 183: "GetBattleOutcome", 300: "TryUpdateRusturfTunnelState",
+		316: "SetTrainerFacingDirection", 519: "PlayerFaceTrainerAfterBattle",
 		523: "TryPrepareSecondApproachingTrainer",
 		63: "ShowPokemonStorageSystemPC", 98: "ShowEasyChatScreen", 153: "SetHiddenItemFlag",
 		199: "ShowLinkBattleRecords", 202: "TryFieldPoisonWhiteOut", 203: "SetCB2WhiteOut", 207: "ResetSSTidalFlag",
@@ -110,6 +118,7 @@ var _wait_map := Vector2i.ZERO
 var _movements: Dictionary = {}
 var _output: Array[Dictionary] = []
 var _foreground_active: bool = false
+var _wild_battle_pending: bool = false
 var _executing: Gen3ScriptContext
 var _field_arguments: Dictionary = {}
 var _approached_slots: Array[int] = []
@@ -174,6 +183,10 @@ func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`,
 func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle; a lost or drawn battle emits `white_out`.
 	objects.events.battle_outcome = outcome
 	wild.restart_immunity()
+	_wild_battle_pending = false
+	context.state = Gen3ScriptContext.State.STOPPED
+	_foreground_active = false
+	_movements.clear()
 	if outcome in [Gen3TrainerBattle.Outcome.LOST, Gen3TrainerBattle.Outcome.DREW]:
 		return [{"kind": "white_out"}]
 	unfreeze_field()
@@ -226,7 +239,7 @@ func tick(pressed: int = PokeButton.NONE) -> Array[Dictionary]:
 	if not warp_pending: # Gen3Script.WARPS ends the cached graph; map loading replaces this context.
 		_collect(context.tick(10000, native_complete, _command))
 	if _foreground_active and context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT]:
-		objects.events.controls_locked = warp_pending
+		objects.events.controls_locked = warp_pending or _wild_battle_pending
 		_foreground_active = false
 	_step_movements()
 	_step_lock_task()
@@ -234,6 +247,8 @@ func tick(pressed: int = PokeButton.NONE) -> Array[Dictionary]:
 
 
 func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld.c::DoCB1_Overworld then OverworldBasic.
+	if _wild_battle_pending:
+		return []
 	var requests: Array = []
 	avatar.update_tile_state()
 	requests.append_array(trainers.run_tasks())
@@ -360,15 +375,23 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	return not key.is_empty() and _start_native(key)
 
 
-func _check_wild(requests: Array) -> bool: # CheckStandardWildEncounter, then BattleSetup_StartWildBattle's freezes.
+func _check_wild(requests: Array) -> bool:
 	var at: Vector2i = avatar.object().current
 	var grid: Gen3MapGrid = objects.camera.grid
-	var mon: Dictionary = wild.check(Vector2i(objects.camera.group, objects.camera.number), grid.behavior_at(at.x, at.y) & 0xFF,
-		grid.attributes_at(at.x, at.y), avatar.flags)
+	return _begin_wild_battle(wild.check(Vector2i(objects.camera.group, objects.camera.number),
+		grid.behavior_at(at.x, at.y) & 0xFF, grid.attributes_at(at.x, at.y), avatar.flags), requests)
+
+
+func _begin_wild_battle(mon: Dictionary, requests: Array) -> bool: # BattleSetup_StartWildBattle also serves Rock Smash.
 	if mon.is_empty():
 		return false
+	_wild_battle_pending = true
 	freeze_for_menu()
-	objects.events.controls_locked = true
+	var events: Gen3EventData = objects.events
+	events.controls_locked = true
+	if not events.flag_get(input.flags["safari"]):
+		events.increment_stat(GAME_STAT_TOTAL_BATTLES)
+		events.increment_stat(GAME_STAT_WILD_BATTLES)
 	mon["kind"] = "wild_battle"
 	requests.append(mon)
 	return true
@@ -992,6 +1015,11 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 		"BufferTMHMMoveName": return services.buffer_tm_move(events.var_get(VAR_0X8004))
 		"CheckAddCoins": return int(events.var_get(Gen3ScriptServices.VAR_RESULT) + events.var_get(VAR_0X8006) <= 9999)
 		"TryFieldPoisonWhiteOut": _field_poison_white_out()
+		"RockSmashWildEncounter":
+			var map := Vector2i(objects.camera.group, objects.camera.number)
+			var started: bool = _begin_wild_battle(wild.rock_smash(map, avatar.flags), _output)
+			events.var_set(Gen3ScriptServices.VAR_RESULT, int(started))
+		"TryUpdateRusturfTunnelState": return int(_update_rusturf_tunnel())
 		"DoFallWarp": _begin_warp("fall", true)
 		"DoPicboxCancel": _close_message()
 		"EnterSafariMode": input.enter_safari()
@@ -1003,6 +1031,17 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 		"SetCB2WhiteOut": _output.append({"kind": "white_out"})
 		_: return _player_special(name)
 	return 0
+
+
+func _update_rusturf_tunnel() -> bool:
+	var events: Gen3EventData = objects.events
+	if Vector2i(objects.camera.group, objects.camera.number) != RUSTURF_TUNNEL or events.flag_get(FLAG_RUSTURF_TUNNEL_OPENED):
+		return false
+	for index: int in RUSTURF_ROCK_FLAGS.size():
+		if events.flag_get(RUSTURF_ROCK_FLAGS[index]):
+			events.var_set(VAR_RUSTURF_TUNNEL_STATE, 4 + index)
+			return true
+	return false
 
 
 func _player_special(name: String) -> int:

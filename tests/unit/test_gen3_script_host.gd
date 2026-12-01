@@ -646,6 +646,28 @@ func test_a_lost_battle_whites_out_and_a_continuation_returns_to_its_script() ->
 	assert_true(won.objects.events.flag_get(2))
 
 
+func test_rock_smash_battle_returns_to_free_movement_after_the_script_waits() -> void:
+	var host: Gen3ScriptHost = _host(PackedByteArray([0,
+		_op("special"), 174, 0, _op("waitstate"), _op("setflag"), 1, 0, _op("end")]))
+	var data: GameData = host.objects.camera.data
+	data._sections["encounters"] = true
+	data._world_encounters = {"rock_smash": {"0:0": [{"rate": 100, "slots": [
+		{"species": 74, "min_level": 5, "max_level": 5, "chance": 100}]}]}}
+
+	var requests: Array[Dictionary] = host.tick()
+	assert_has(requests, {"kind": "wild_battle", "area": "rock_smash", "species": 74, "level": 5})
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), 1)
+	assert_eq(host.context.state, Gen3ScriptContext.State.WAITING)
+	assert_true(host.objects.events.controls_locked)
+	assert_eq(host.objects.events.stats, {7: 1, 8: 1})
+
+	assert_eq(host.finish_wild_battle(Gen3TrainerBattle.Outcome.WON), [])
+	host.step()
+	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED)
+	assert_false(host.objects.events.controls_locked)
+	assert_false(host.objects.events.flag_get(1), "CB2_EndWildBattle returns to the field without continuing the script.")
+
+
 func test_a_trainer_that_sees_the_player_starts_its_approach_with_the_battle_configured() -> void:
 	var bytes := PackedByteArray([0, 0x5C, 0, 7, 0, 0, 0, 0x40, 0, 0, 8, 0x40, 0, 0, 8, 2,
 		_op("selectapproachingtrainer"), 2])
