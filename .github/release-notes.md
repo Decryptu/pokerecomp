@@ -3,15 +3,16 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Experimental Generation 3 script execution and field integration: NPC dialogue, signs, coordinate triggers, scripted movement, object locks and ordinary map warps. Generation 3 is still not playable.
+- The experimental Generation 3 field preview now accepts live movement and interactions, opens the START menu, and runs Pokémon Center healing, map transitions, and wild encounter triggers.
+- The Generation 3 field model now supports fishing, Sweet Scent, Rock Smash encounters, Dig, Escape Rope, and Teleport to the last heal point. Generation 3 remains experimental and is still unplayable from the launcher.
 
-## Fixed
+## Changed
 
-- Generation 3 map transitions now release the previous map's field models instead of retaining them through reference cycles.
+- The launcher directs bug reports to GitHub Issues.
 
 ## Updating this release
 
-- No reimport is needed. Saves are preserved.
+- Reimport Generation 3 cartridges to refresh their script caches. Game Boy and Game Boy Color imports remain compatible, and saves are preserved.
 
 ## Which file
 
