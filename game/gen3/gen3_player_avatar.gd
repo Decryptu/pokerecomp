@@ -365,6 +365,21 @@ func facing_fishable_water() -> bool:
 	return grid.behavior_at(at.x, at.y) in HOENN_FISHABLE
 
 
+func can_fish() -> bool: # item_use.c::CanFish also permits casts under Hoenn's bridges while surfing.
+	var player: Gen3ObjectEvents.ObjectEvent = object()
+	if player.facing < 1 or player.facing > 4 or flags & Flag.UNDERWATER:
+		return false
+	var at: Vector2i = player.current + Gen3FieldCamera.DIRECTIONS[player.facing]
+	var grid: Gen3MapGrid = objects.camera.grid
+	var behavior: int = grid.behavior_at(at.x, at.y) & 0xFF
+	if behavior == MB_WATERFALL:
+		return false
+	if flags & Flag.SURFING == 0:
+		return facing_fishable_water()
+	return (not frlg and behavior >= 0x70 and behavior <= 0x73) \
+		or (grid.collision_at(at.x, at.y) == 0 and objects.camera.data.world_surfable(behavior))
+
+
 static func _result(collision: int, requests: Array = []) -> Dictionary:
 	return {"collision": collision, "requests": requests}
 

@@ -400,7 +400,22 @@ static func read(rom: RomFile, layout: Dictionary, headers: Dictionary) -> Dicti
 	var out: Dictionary = {"instructions": instructions, "standard": standard, "trainer_battle": trainers,
 		"native": native}
 	out.merge(data)
+	var fishing_text: Array[String] = []
+	for row: PackedByteArray in fishing_text_bytes(rom, layout):
+		fishing_text.append(Gen3Text.decode_fixed(rom.id, row, 0, row.size()))
+	out["fishing_text"] = fishing_text
 	return out if _read_menu_text(rom, layout, out) else {}
+
+
+static func fishing_text_bytes(rom: RomFile, layout: Dictionary) -> Array[PackedByteArray]:
+	var rows: Array[PackedByteArray] = []
+	var bytes: PackedByteArray = rom.bytes()
+	for at: int in layout.get("fishing_text", []):
+		var length: int = Gen3Text.span(rom.id, bytes, at, HELP_TEXT_LIMIT)
+		if length < 0:
+			return []
+		rows.append(bytes.slice(at, at + length))
+	return rows
 
 
 static func _read_menu_text(rom: RomFile, layout: Dictionary, out: Dictionary) -> bool: # `gStdStrings` (FireRed's `gStdStringPtrs`) and `sMultichoiceLists`, whose `MenuAction` rows pair a text and a callback.

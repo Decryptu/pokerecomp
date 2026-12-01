@@ -30,6 +30,8 @@ const HUSTLE: int = 55
 const ARENA_TRAP: int = 71
 const VITAL_SPIRIT: int = 72
 const WHITE_SMOKE: int = 73
+const SUCTION_CUPS: int = 21
+const STICKY_HOLD: int = 60
 
 var disabled: bool = false # `sWildEncountersDisabled`.
 var _data: GameData
@@ -64,6 +66,22 @@ func sweet_scent(map: Vector2i, behavior: int, attributes: int) -> Dictionary:
 	var method: StringName = _tile_method(behavior, attributes)
 	var info: Dictionary = _tile_info(method, map)
 	return {} if info.is_empty() else _generate(info, method, false)
+
+
+func fishing_bite(map: Vector2i, rod: StringName) -> bool:
+	if _info(rod, map).is_empty():
+		return false
+	if _engine == &"emerald" and _ability() in [SUCTION_CUPS, STICKY_HOLD] and _events.random.next() % 100 > 14:
+		return true
+	return _events.random.next() & 1 == 0
+
+
+func fishing(map: Vector2i, rod: StringName) -> Dictionary:
+	var slots: Array = _info(rod, map).get("slots", [])
+	if slots.is_empty():
+		return {}
+	var row: Dictionary = slots[_roll_slot(slots)]
+	return {"species": int(row["species"]), "level": _level(row), "area": "fishing"}
 
 
 func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # CheckStandardWildEncounter: the `species`, `level` and `area` to fight, empty for none.

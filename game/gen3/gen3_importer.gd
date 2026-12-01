@@ -47,6 +47,7 @@ static var LAYOUT_CHECKS: Array[Callable] = [
 	_verify_abilities,
 	_verify_dex_entries,
 	_verify_sweet_scent_script,
+	_verify_fishing_text,
 	Gen3Pics.verify,
 	Gen3Trainers.verify,
 	Gen3World.verify,
@@ -79,6 +80,18 @@ static func _verify_sweet_scent_script(rom: RomFile, layout: Dictionary) -> Dict
 			or rom.slice(at + 6, 3) != PackedByteArray([0x09, 3, 0x02]):
 		return _fail("Sweet Scent's failure script is missing.")
 	return _ok()
+
+
+static func _verify_fishing_text(rom: RomFile, layout: Dictionary) -> Dictionary:
+	var bytes := PackedByteArray()
+	for row: PackedByteArray in Gen3Script.fishing_text_bytes(rom, layout):
+		bytes.append_array(row)
+	var expected: String = {
+		RomRegistry.RUBY: "9c25dee943cee88b75f3d594621058bb91bb7e9aeef12e7ef7e0c4db30b4235e",
+		RomRegistry.FIRERED: "fe5c9113879c3c6094e208f408a18bec7670ae74c0247f6c7a9ea06c4afab543",
+		RomRegistry.EMERALD: "41a6f30bc93ca427a213a40f1b4bc5a051c9ac725c21def2aac2cfdd7dedbb42",
+	}[Gen3FieldInput.ENGINES[rom.id]]
+	return _ok() if bytes.hex_encode().sha256_text() == expected else _fail("Fishing text does not match the layout.")
 
 
 static func _verify_header(rom: RomFile, _layout: Dictionary) -> Dictionary:
