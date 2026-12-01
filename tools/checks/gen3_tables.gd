@@ -1713,11 +1713,11 @@ func _graphics_hash(record: Dictionary) -> String:
 ## Exact bytecode streams from pret handlers, with operand boundaries checked by executing the matching ARM
 ## builds; all map, standard, trainer and native roots.
 const SCRIPT_DIGESTS: Dictionary = {
-	&"ruby": "381b03e7076a75b575b7a6bbcb42730d0ce839ce",
-	&"sapphire": "24b67aabe04e502ade328fdf2f55e1edecadff05",
-	&"firered": "e67e7474e2d96ff78da8f62b58f5c6c27dd03c80",
-	&"leafgreen": "82e81791e78167c477e972813006e1bc69ea387f",
-	&"emerald": "e260a7a62196378b4da8fd38ad7cdde3d9931f18",
+	&"ruby": "ce2e06cadb0177943184e27c9edd1946c8c2b0ea",
+	&"sapphire": "1ddda52376a9490425906038084c69e92e70266c",
+	&"firered": "fd1ff64fbf849b2636a37a9ad159d61d364a93a6",
+	&"leafgreen": "1152293c0dc6969cf7d3fb43b1121dc3927908ee",
+	&"emerald": "9f16ac6d100b0f613746ba0d32d8f3d53db87e1c",
 }
 
 
@@ -1800,11 +1800,11 @@ func _script_data_operands(data: GameData, offset: int, row: Dictionary) -> void
 ## Every record starts on a label of the byte-matching pret build and ends where its source list or string
 ## does; movements and marts reassembled from source.
 const SCRIPT_DATA_DIGESTS: Dictionary = {
-	&"ruby": "460890bfd76f6380c6b751b819472513a6b1763d",
-	&"sapphire": "d161d54d5e1568e61bf3068b23c792ff4b24dd7a",
-	&"firered": "40728908e7a9c4a38bd364053b6452cc24f20c05",
-	&"leafgreen": "0d628e71b784f2263322186f938e888fb66993a1",
-	&"emerald": "dbe6af1bb86c31bd5ded37c764be170fcd6568b2",
+	&"ruby": "fdcaf87bed619f7614aef9ed8cb7392a887ae403",
+	&"sapphire": "6ceadbd8b02f79444cd33a1e6d27790ba0240af7",
+	&"firered": "986381e5697af61a60480fd4df8b270699a8499c",
+	&"leafgreen": "948e420a7e8763af3c68350fa7669d2cac6580b1",
+	&"emerald": "848d0ee90946152a63cda8f4a4cc0e64a62f4ae9",
 }
 
 

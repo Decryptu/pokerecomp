@@ -149,7 +149,7 @@ const EMERALD_MAP_GROUP_SIZES: Array[int] = [
 ## template through their tiled PNGs and pointer runs, surfability (240 bytes, keeping its ROM tail), weather
 ## palettes, sheets and drought tables, general/grass/ash palettes (Ruby's 00-02.pal), the field-move streaks,
 ## Spinda's spots, the template with `sOamData_CutGrass`'s 0x1401, the Secret Power templates followed by their
-## 0x1003 and 0x1008 palettes, `sSpriteTemplate_PokeballGlow`, its 0x1007 and 0x1010 `SpritePalette`s and the 0x100F one. `native_scripts` (only C starts them) and `map_layouts` come from nm on the matching builds.
+## 0x1003 and 0x1008 palettes, `sSpriteTemplate_PokeballGlow`, its 0x1007 and 0x1010 `SpritePalette`s and the 0x100F one. `native_scripts` and `map_layouts` use matching builds or verified ROM bytes.
 const RUBY: Dictionary = {
 	"movement_types": 0x36DBD4,
 	"object_palettes": 0x373794, "object_palette_tags": 0x3739B4,
@@ -162,6 +162,7 @@ const RUBY: Dictionary = {
 	"door_graphics": 0x30F9CC, "tmhm_moves": 0x37651C,
 	"map_layouts": [0x304F30, 332],
 	"native_scripts": {
+		"sweet_scent_failed": 0x1B1422,
 		"trainer_approach": 0x19F82B, "cave_use_secret_power": 0x1A2D06, "tree_use_secret_power": 0x1A2D5E,
 		"shrub_use_secret_power": 0x1A2DB6, "blueprint": 0x1A08B1, "book_shelf": 0x1A0884, "brendan_pc": 0x15283E,
 		"cable_box_results": 0x1A4383, "cannot_use_waterfall": 0x1B11AA, "closed_sootopolis_door": 0x14D31F,
@@ -236,6 +237,7 @@ const SAPPHIRE: Dictionary = {
 	"door_graphics": 0x30F95C, "tmhm_moves": 0x3764AC,
 	"map_layouts": [0x304EC0, 332],
 	"native_scripts": {
+		"sweet_scent_failed": 0x1B13B2,
 		"trainer_approach": 0x19F7BB, "cave_use_secret_power": 0x1A2C96, "tree_use_secret_power": 0x1A2CEE,
 		"shrub_use_secret_power": 0x1A2D46, "blueprint": 0x1A0841, "book_shelf": 0x1A0814, "brendan_pc": 0x1527CE,
 		"cable_box_results": 0x1A4313, "cannot_use_waterfall": 0x1B113A, "closed_sootopolis_door": 0x14D2B3,
@@ -318,7 +320,7 @@ const FIRERED: Dictionary = {
 	"door_graphics": 0x35B648, "tmhm_moves": 0x45A86C,
 	"map_layouts": [0x34EBFC, 383],
 	"native_scripts": {
-		"cancel_message_box": 0x1A7B53,
+		"cancel_message_box": 0x1A7B53, "sweet_scent_failed": 0x1BE5D7,
 		"trainer_approach": 0x1A4F2C, "advertising_poster": 0x1A770E, "battle_records": 0x1BB91A,
 		"blinking_lights": 0x1A7744, "blueprint": 0x1A76B4, "book_shelf": 0x1A767E, "burglary": 0x1A76BD,
 		"cabinet": 0x1A76CF, "cannot_use_waterfall": 0x1BE372, "computer": 0x1A76A2, "cup": 0x1A7729,
@@ -394,7 +396,7 @@ const LEAFGREEN: Dictionary = {
 	"door_graphics": 0x35B628, "tmhm_moves": 0x45A29C,
 	"map_layouts": [0x34EBDC, 383],
 	"native_scripts": {
-		"cancel_message_box": 0x1A7B2F,
+		"cancel_message_box": 0x1A7B2F, "sweet_scent_failed": 0x1BE5B3,
 		"trainer_approach": 0x1A4F08, "advertising_poster": 0x1A76EA, "battle_records": 0x1BB8F6,
 		"blinking_lights": 0x1A7720, "blueprint": 0x1A7690, "book_shelf": 0x1A765A, "burglary": 0x1A7699,
 		"cabinet": 0x1A76AB, "cannot_use_waterfall": 0x1BE34E, "computer": 0x1A767E, "cup": 0x1A7705,
@@ -462,6 +464,7 @@ const EMERALD: Dictionary = {
 	"door_graphics": 0x497174, "tmhm_moves": 0x616040,
 	"map_layouts": [0x481DD4, 441],
 	"native_scripts": {
+		"sweet_scent_failed": 0x290CAE,
 		"trainer_approach": 0x271354, "hide_mew_when_grass_cut": 0x267EDB, "cave_use_secret_power": 0x275A86,
 		"tree_use_secret_power": 0x275ADF, "shrub_use_secret_power": 0x275B38, "abnormal_weather_end": 0x273D1F,
 		"blueprint": 0x272604, "book_shelf": 0x2725D7, "brendan_pc": 0x1F860D, "cable_box_results": 0x277365,

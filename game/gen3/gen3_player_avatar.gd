@@ -62,12 +62,12 @@ const FLDEFF_USE_DIG: int = 38
 const FLDEFF_USE_STRENGTH: int = 40
 const FLDEFF_USE_WATERFALL: int = 43
 const FLDEFF_USE_DIVE: int = 44
-## The sounds of `StartCutTreeFieldEffect` and `FieldMove_RockSmash`, which then re-enable the script.
+const FLDEFF_SWEET_SCENT: int = 51
 const FIELD_MOVE_SOUNDS: Dictionary = {2: "m_cut", 37: "m_rock_throw"}
 ## The modeled `CreateFieldMoveTask` effects and the `GAME_STAT_USED_*` their `FldEff_Use*` counts, or -1.
 const FIELD_MOVE_STATS: Dictionary = {Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS: 18, Gen3CutGrass.FLDEFF_USE_CUT_ON_TREE: 18,
 	37: 19, FLDEFF_USE_DIG: -1, FLDEFF_USE_STRENGTH: -1, Gen3SecretPower.FLDEFF_USE_CAVE: -1, Gen3SecretPower.FLDEFF_USE_TREE: -1,
-	Gen3SecretPower.FLDEFF_USE_SHRUB: -1}
+	Gen3SecretPower.FLDEFF_USE_SHRUB: -1, FLDEFF_SWEET_SCENT: -1}
 const MB_WATERFALL: int = 0x13
 ## Ruby's `ShouldDoBrailleStrengthEffect` spots and `DoBrailleStrengthEffect`'s chamber entrance, in backup cells.
 const DESERT_RUINS: Vector2i = Vector2i(24, 6)
@@ -884,6 +884,8 @@ func _step_field_move(requests: Array) -> void:
 					requests.append_array(objects.cut_grass.start(player))
 				FLDEFF_USE_DIG:
 					requests.append({"kind": "dig_finished"})
+				FLDEFF_SWEET_SCENT:
+					requests.append({"kind": "sweet_scent_ready"})
 				FLDEFF_USE_STRENGTH:
 					requests.append_array(_start_strength())
 				Gen3SecretPower.FLDEFF_USE_CAVE, Gen3SecretPower.FLDEFF_USE_TREE, Gen3SecretPower.FLDEFF_USE_SHRUB:

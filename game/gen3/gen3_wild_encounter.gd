@@ -60,6 +60,12 @@ func rock_smash(map: Vector2i, avatar_flags: int) -> Dictionary:
 	return _generate(info, &"rock_smash")
 
 
+func sweet_scent(map: Vector2i, behavior: int, attributes: int) -> Dictionary:
+	var method: StringName = _tile_method(behavior, attributes)
+	var info: Dictionary = _tile_info(method, map)
+	return {} if info.is_empty() else _generate(info, method, false)
+
+
 func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # CheckStandardWildEncounter: the `species`, `level` and `area` to fight, empty for none.
 	if _engine == &"firered":
 		return _check_frlg(map, behavior, attributes, avatar_flags)
@@ -80,19 +86,10 @@ func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> 
 func _standard(map: Vector2i, behavior: int, previous: int, avatar_flags: int) -> Dictionary: # StandardWildEncounter.
 	if disabled:
 		return {}
-	var encounters: bool = _data.world_encounter_tile(behavior)
-	var water: bool = _data.world_surfable(behavior)
-	if encounters and not water:
-		return _attempt("land", map, behavior, previous, avatar_flags)
-	if encounters and water or avatar_flags & Gen3PlayerAvatar.Flag.SURFING and behavior in BRIDGES[_engine]:
-		if _engine == &"emerald" and map == SOOTOPOLIS and _events.flag_get(LEGENDARIES_IN_SOOTOPOLIS):
-			return {}
-		return _attempt("surf", map, behavior, previous, avatar_flags)
-	return {}
-
-
-func _attempt(method: StringName, map: Vector2i, behavior: int, previous: int, avatar_flags: int) -> Dictionary:
-	var info: Dictionary = _info(method, map)
+	var method: StringName = _tile_method(behavior, 0)
+	if method == &"" and avatar_flags & Gen3PlayerAvatar.Flag.SURFING and behavior in BRIDGES[_engine]:
+		method = &"surf"
+	var info: Dictionary = _tile_info(method, map)
 	if info.is_empty() or previous != behavior and _events.random.next() % 100 >= NEW_METATILE_ODDS:
 		return {}
 	if not _rate_test(int(info["rate"]), avatar_flags):
@@ -101,9 +98,8 @@ func _attempt(method: StringName, map: Vector2i, behavior: int, previous: int, a
 
 
 func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # TryStandardWildEncounter.
-	var type: int = (attributes >> ENCOUNTER_TYPE_SHIFT) & 7
-	var method: StringName = &"land" if type == ENCOUNTER_LAND else &"surf"
-	var info: Dictionary = _info(method, map) if type in [ENCOUNTER_LAND, ENCOUNTER_WATER] else {}
+	var method: StringName = _tile_method(behavior, attributes)
+	var info: Dictionary = _tile_info(method, map)
 	if info.is_empty() or disabled or not _cooldown_passed(int(info["rate"])):
 		_previous = behavior
 		return {}
@@ -119,6 +115,23 @@ func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: in
 		_rate_buff = 0
 		_steps = 0
 	return mon
+
+
+func _tile_method(behavior: int, attributes: int) -> StringName:
+	if _engine == &"firered":
+		match (attributes >> ENCOUNTER_TYPE_SHIFT) & 7:
+			ENCOUNTER_LAND: return &"land"
+			ENCOUNTER_WATER: return &"surf"
+	elif _data.world_encounter_tile(behavior):
+		return &"surf" if _data.world_surfable(behavior) else &"land"
+	return &""
+
+
+func _tile_info(method: StringName, map: Vector2i) -> Dictionary:
+	if method == &"" or (method == &"surf" and _engine == &"emerald" and map == SOOTOPOLIS
+			and _events.flag_get(LEGENDARIES_IN_SOOTOPOLIS)):
+		return {}
+	return _info(method, map)
 
 
 func _cooldown_passed(encounter_rate: int) -> bool: # HandleWildEncounterCooldown, in its 256ths.
@@ -190,14 +203,14 @@ func _rate_roll() -> int: # FireRed's WildEncounterRandom: ISO_RANDOMIZE2 on a s
 	return _frlg_rng >> 16
 
 
-func _generate(info: Dictionary, method: StringName) -> Dictionary: # TryGenerateWildMon with WILD_CHECK_REPEL and, on Emerald, WILD_CHECK_KEEN_EYE.
+func _generate(info: Dictionary, method: StringName, check_level: bool = true) -> Dictionary: # TryGenerateWildMon's WILD_CHECK_REPEL and Emerald's WILD_CHECK_KEEN_EYE.
 	var slots: Array = info["slots"]
 	var index: int = _influenced_slot(slots, method)
 	if index < 0:
 		index = _roll_slot(slots)
 	var row: Dictionary = slots[index]
 	var level: int = _level(row)
-	if not _allowed_by_repel(level) or _engine == &"emerald" and _keen_eye_refuses(level):
+	if check_level and (not _allowed_by_repel(level) or _engine == &"emerald" and _keen_eye_refuses(level)):
 		return {}
 	return {"species": int(row["species"]), "level": level, "area": String(method)}
 
@@ -263,9 +276,10 @@ func _keen_eye_refuses(level: int) -> bool: # IsAbilityAllowingEncounter.
 
 func _info(method: StringName, map: Vector2i) -> Dictionary: # GetCurrentMapWildMonHeaderId, which offsets Altering Cave's row by its set.
 	var variant: int = 0
-	if _data.world_encounter_variant_count(method, map.x, map.y) > 1 and ALTERING_CAVE_VAR.has(_engine):
+	var count: int = _data.world_encounter_variant_count(method, map.x, map.y)
+	if count > 1 and ALTERING_CAVE_VAR.has(_engine):
 		variant = _events.var_get(int(ALTERING_CAVE_VAR[_engine]))
-		variant = variant if variant < _data.world_encounter_variant_count(method, map.x, map.y) else 0
+		variant = variant if variant < count else 0
 	return _data.world_encounter(method, map.x, map.y, variant)
 
 
