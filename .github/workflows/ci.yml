@@ -26,7 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          filter: blob:none
       - name: Lightweight release and writing gates
         run: tools/release.sh --gates
 
@@ -39,18 +40,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ -n "$BASE" ]; then
-            python3 tools/test.py --base "$BASE" --list > /tmp/test-selection
+            matrix=$(python3 tools/test.py --base "$BASE" --ci-matrix)
           else
-            python3 tools/test.py --full --list > /tmp/test-selection
+            matrix=$(python3 tools/test.py --full --ci-matrix)
           fi
-          cat /tmp/test-selection
-          python3 - <<'PYTHON' >> "$GITHUB_OUTPUT"
-          import json
-          from pathlib import Path
-          count = int(Path('/tmp/test-selection').read_text().split()[0])
-          workers = min(4, max(1, (count + 24) // 25))
-          print('matrix=' + json.dumps({'shard': [f'{i+1}/{workers}' for i in range(workers)]}))
-          PYTHON
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       # Tag-triggered release workflows need action-version validation here.
       - name: Every action version resolves
@@ -73,6 +67,7 @@ jobs:
   gut:
     name: GUT ${{ matrix.shard }}
     needs: plan
+    if: needs.plan.outputs.matrix != 'null'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -81,27 +76,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - name: Select this worker's tests
-        id: selection
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          SHARD: ${{ matrix.shard }}
-        run: |
-          if [ -n "$BASE" ]; then
-            python3 tools/test.py --base "$BASE" --shard "$SHARD" --list > /tmp/test-selection
-          else
-            python3 tools/test.py --full --shard "$SHARD" --list > /tmp/test-selection
-          fi
-          cat /tmp/test-selection
-          if head -1 /tmp/test-selection | grep -q '^0 test scripts:'; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
+          persist-credentials: false
 
       - name: Cache Godot binary
-        if: steps.selection.outputs.run == 'true'
         id: godot-cache
         uses: actions/cache@v6
         with:
@@ -109,7 +86,7 @@ jobs:
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
 
       - name: Install Godot
-        if: steps.selection.outputs.run == 'true' && steps.godot-cache.outputs.cache-hit != 'true'
+        if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot
           url="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
@@ -119,20 +96,14 @@ jobs:
           chmod +x ~/godot/godot
 
       - name: Import and GUT
-        if: steps.selection.outputs.run == 'true'
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          SHARD: ${{ matrix.shard }}
+          SCRIPTS: ${{ toJSON(matrix.scripts) }}
         run: |
           export GODOT_BIN="$HOME/godot/godot"
-          if [ -n "$BASE" ]; then
-            python3 tools/test.py --import --base "$BASE" --shard "$SHARD"
-          else
-            python3 tools/test.py --import --full --shard "$SHARD"
-          fi
+          python3 tools/test.py --import --selected "$SCRIPTS"
 
       - name: Boot smoke test
-        if: steps.selection.outputs.run == 'true' && startsWith(matrix.shard, '1/')
+        if: startsWith(matrix.shard, '1/')
         env:
           GODOT_CAP: 30
         run: tools/ci_godot.sh ~/godot/godot --headless --path . --quit-after 30
@@ -147,5 +118,13 @@ jobs:
       - name: Require every selected worker
         env:
           PLAN: ${{ needs.plan.result }}
+          MATRIX: ${{ needs.plan.outputs.matrix }}
           GUT: ${{ needs.gut.result }}
-        run: test "$PLAN" = success && test "$GUT" = success
+        run: |
+          test "$PLAN" = success
+          test -n "$MATRIX"
+          if [ "$MATRIX" = null ]; then
+            test "$GUT" = skipped
+          else
+            test "$GUT" = success
+          fi
