@@ -2207,7 +2207,6 @@ func test_field_move_task_poses_shows_the_mon_then_runs_the_move() -> void:
 			var objects: Gen3ObjectEvents = avatar.objects
 			_streak_runs(objects.camera.data)
 			objects.camera.header["map_type"] = map_type
-			assert_false(avatar.use_field_move(38, 25, 0, 0xFF0000), "Dig awaits the warp model")
 			assert_true(avatar.use_field_move(37, 25, 0, 0xFF0000))
 			var marks: Array = []
 			for frame: int in range(1, 120):

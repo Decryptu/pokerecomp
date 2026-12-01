@@ -76,7 +76,7 @@ gate_comments() {
 }
 
 gate_documentation() {
-	local ceiling=771 total
+	local ceiling=767 total
 	total=$({ cat README.md AGENTS.md; find docs -name '*.md' -exec cat {} +; } \
 		| awk 'END { print NR }')
 	[ "$total" -le "$ceiling" ] \

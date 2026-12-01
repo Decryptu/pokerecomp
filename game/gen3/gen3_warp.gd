@@ -1,6 +1,9 @@
 class_name Gen3Warp
 extends RefCounted
 
+const VIRIDIAN_FOREST := Vector2i(1, 0)
+const ESCAPE: String = "escape"
+
 var destination: Dictionary = {}
 var location: Dictionary = {}
 var last: Dictionary = {}
@@ -18,7 +21,8 @@ static func _s8(value: int) -> int: # overworld.c::SetWarpData takes signed byte
 	return ((value & 0xFF) ^ 0x80) - 0x80
 
 
-func from_event(data: GameData, group: int, number: int, id: int, at: Vector2i) -> bool: # field_control_avatar.c::SetupWarp and overworld.c::UpdateEscapeWarp.
+func from_event(data: GameData, group: int, number: int, id: int, at: Vector2i,
+		facing: int = Gen3ObjectEvents.Direction.NONE) -> bool: # field_control_avatar.c::SetupWarp.
 	var rows: Array = data.world_map_events(group, number).get("warps", [])
 	if id < 0 or id >= rows.size():
 		return false
@@ -26,16 +30,39 @@ func from_event(data: GameData, group: int, number: int, id: int, at: Vector2i) 
 	if int(row["number"]) == 0x7F:
 		destination = dynamic.duplicate()
 		return not destination.is_empty()
-	destination = record(int(row["group"]), int(row["number"]), int(row["warp_id"]))
 	var target: Dictionary = data.world_map_header(int(row["group"]), int(row["number"]))
-	var source: Dictionary = data.world_map_header(group, number)
-	if int(source.get("map_type", 0)) in [1, 2, 3, 5, 6] and int(target.get("map_type", 0)) not in [1, 2, 3, 5, 6]:
-		escape = record(group, number, -1, at.x, at.y + 1)
+	if target.is_empty():
+		return false
+	destination = record(int(row["group"]), int(row["number"]), int(row["warp_id"]))
+	_update_escape(data, Vector2i(group, number), at, facing, target)
 	var exits: Array = target.get("events", {}).get("warps", [])
 	var target_id: int = int(row["warp_id"])
 	if target_id >= 0 and target_id < exits.size() and int(exits[target_id]["number"]) == 0x7F:
 		dynamic = record(group, number, id, at.x, at.y)
-	return not target.is_empty()
+	return true
+
+
+func _update_escape(data: GameData, source: Vector2i, at: Vector2i, facing: int, target: Dictionary) -> void:
+	var from_type: int = int(data.world_map_header(source.x, source.y).get("map_type", 0))
+	var to_type: int = int(target.get("map_type", 0))
+	var outdoors: Array[int] = Gen3ObjectEvents.OUTDOOR_MAP_TYPES
+	if from_type not in outdoors or to_type in outdoors:
+		return
+	var frlg: bool = data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
+	if frlg and source == VIRIDIAN_FOREST: # FRLG's UpdateEscapeWarp keeps the route used to enter the forest.
+		return
+	var south := int(not frlg or facing != Gen3ObjectEvents.Direction.SOUTH)
+	escape = record(source.x, source.y, -1, at.x, at.y + south)
+
+
+static func allows_escape(game: StringName, header: Dictionary) -> bool:
+	if game in [RomRegistry.RUBY, RomRegistry.SAPPHIRE]:
+		return int(header.get("map_type", 0)) == Gen3FieldInput.MAP_TYPE_UNDERGROUND
+	return bool(header.get("allow_escaping", false))
+
+
+func has_escape_destination(data: GameData) -> bool:
+	return not escape.is_empty() and not data.world_map_header(escape["group"], escape["number"]).is_empty()
 
 
 func position(data: GameData) -> Vector2i: # overworld.c::SetPlayerCoordsFromWarp prefers a valid warp id to coordinates.

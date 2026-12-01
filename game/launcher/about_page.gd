@@ -41,9 +41,8 @@ func _build() -> void:
 	))
 	build.add_child(Gen2LauncherUI.muted(
 		_theme,
-		"A Godot reimplementation of three second generation handheld role "
-		+ "playing cartridges. It ships no game data: everything it plays is "
-		+ "decoded from a cartridge you own and dumped yourself.",
+		"A Godot reimplementation of six Pokémon cartridges for Game Boy and Game Boy Color. "
+		+ "It plays data decoded from cartridges you dump yourself.",
 	))
 	var check: Gen2LauncherButton = Gen2LauncherButton.create(
 		_theme, "Check for updates", Gen2LauncherButton.Variant.NEUTRAL, &"restart"
@@ -57,8 +56,7 @@ func _build() -> void:
 	var report: VBoxContainer = _card(column, "Something wrong?")
 	report.add_child(Gen2LauncherUI.muted(
 		_theme,
-		"Report it where it will be read. The tracker wants a repeatable case; "
-		+ "the chat will help you work out what you are looking at.",
+		"Open a GitHub issue with steps to reproduce the bug.",
 	))
 	var bug: Gen2LauncherButton = Gen2LauncherButton.create(
 		_theme, "Report a bug", Gen2LauncherButton.Variant.PRIMARY, &"bug"
@@ -72,9 +70,6 @@ func _build() -> void:
 	project.add_child(links)
 	links.add_child(_link_button(
 		"GitHub", &"github", PokeAppVersion.REPOSITORY, Gen2LauncherButton.Variant.NEUTRAL
-	))
-	links.add_child(_link_button(
-		"Discord", &"discord", PokeAppVersion.DISCORD, Gen2LauncherButton.Variant.NEUTRAL
 	))
 	links.add_child(Gen2LauncherUI.spacer())
 
@@ -102,9 +97,6 @@ func _build() -> void:
 	column.add_child(Gen2LauncherUI.bottom_safe_space())
 
 
-## The two ways to report, named for who each is for rather than for the service
-## behind it: one player has a GitHub account and one has never seen an issue
-## tracker, and both need to end up somewhere the report is read.
 func hints() -> Array:
 	return [{
 		"action": &"ui_menu", "label": "Report a problem", "run": open_report_sheet,
@@ -126,20 +118,6 @@ func open_report_sheet() -> void:
 		Gen2LauncherButton.Variant.PRIMARY,
 		sheet,
 	))
-	body.add_child(Gen2LauncherUI.muted(
-		_theme, "For anyone who already uses an issue tracker."
-	))
-	body.add_child(_link_button(
-		"Tell us on Discord",
-		&"discord",
-		PokeAppVersion.DISCORD,
-		Gen2LauncherButton.Variant.NEUTRAL,
-		sheet,
-	))
-	body.add_child(Gen2LauncherUI.muted(
-		_theme, "For everyone else. Ask in the chat and someone will write it up."
-	))
-
 	body.add_child(Gen2LauncherUI.caption(_theme, "Attach the details"))
 	body.add_child(Gen2LauncherUI.muted(
 		_theme,

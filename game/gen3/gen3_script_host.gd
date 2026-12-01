@@ -25,6 +25,15 @@ const TEXT_COLOR_NEUTRAL: int = 3
 const FLDEFF_SMILEY_FACE_ICON: int = 64
 const FLDEFF_PHOTO_FLASH: int = 69
 const COLOR_WHITE: int = 0x7FFF
+const ITEM_ESCAPE_ROPE: int = 85
+const SEALED_CHAMBER_OUTER_ROOM := Vector2i(24, 71)
+const BRAILLE_DIG_FLAGS: Dictionary = {&"ruby": 0x84F, &"emerald": 0x8AF}
+const DIG_PASSAGE: Array[int] = [0x22A, 0x22B, 0x22C, 0xE32, 0x233, 0xE34]
+const ESCAPE_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope.
+	&"ruby": [0x828, 0x829, 0x82B, 0x82C, 0x82D],
+	&"emerald": [0x888, 0x889, 0x88B, 0x88C, 0x88D],
+	&"firered": [0x800, 0x802, 0x805, 0x806, 0x808, 0x830],
+}
 const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 	&"ruby": {308: "IsPokerusInParty", 31: "NoOp", 148: "GetPlayerBigGuyGirlString", 0: "HealPlayerParty", 51: "GetTrainerBattleMode", 52: "ShowTrainerIntroSpeech", 53: "ShowTrainerCantBattleSpeech",
 		54: "GetTrainerFlag", 55: "DoTrainerApproach", 56: "PlayTrainerEncounterMusic",
@@ -246,6 +255,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 			"script_enable": resume()
 			"script": start(int(request["offset"]), selected_slot)
 			"dive_warp": output.append_array(finish_dive())
+			"dig_finished": output.append_array(_finish_dig())
 			_: output.append(request)
 	return output
 
@@ -400,6 +410,73 @@ func finish_dive() -> Array[Dictionary]: # FLDEFF_USE_DIVE's end: dive_warp, the
 	return _output
 
 
+func use_dig(slot: int) -> bool:
+	if slot < 0 or slot >= objects.events.party.size():
+		return false
+	return _start_dig(_mon_at(slot))
+
+
+func use_escape_rope() -> Array[Dictionary]:
+	if not _can_escape() or not warps.has_escape_destination(objects.camera.data):
+		return []
+	if not objects.events.bag.remove(ITEM_ESCAPE_ROPE, 1):
+		return []
+	_reset_escape_state()
+	return _escape_warp()
+
+
+func _can_escape() -> bool:
+	return not warp_pending and avatar.task == Gen3PlayerAvatar.Task.NONE \
+		and Gen3Warp.allows_escape(objects.events.game, objects.camera.header)
+
+
+func _braille_dig_flag() -> int: # ShouldDoBrailleDigEffect uses layout cells.
+	if not BRAILLE_DIG_FLAGS.has(input.engine):
+		return 0
+	var camera: Gen3FieldCamera = objects.camera
+	var cell: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
+	var flag: int = BRAILLE_DIG_FLAGS[input.engine]
+	if Vector2i(camera.group, camera.number) == SEALED_CHAMBER_OUTER_ROOM \
+			and cell.y == 3 and cell.x >= 9 and cell.x <= 11 and not objects.events.flag_get(flag):
+		return flag
+	return 0
+
+
+func _start_dig(mon: Array) -> bool:
+	if not _can_escape() or (_braille_dig_flag() == 0 and not warps.has_escape_destination(objects.camera.data)):
+		return false
+	_reset_escape_state()
+	objects.events.controls_locked = true
+	return avatar.use_field_move(Gen3PlayerAvatar.FLDEFF_USE_DIG, mon[0], mon[1], mon[2])
+
+
+func _finish_dig() -> Array[Dictionary]:
+	var flag: int = _braille_dig_flag()
+	if flag == 0:
+		return _escape_warp()
+	for index: int in DIG_PASSAGE.size():
+		objects.camera.grid.set_metatile_id(9 + Gen3MapGrid.MAP_OFFSET + index % 3,
+			1 + Gen3MapGrid.MAP_OFFSET + index / 3, DIG_PASSAGE[index])
+	objects.events.flag_set(flag)
+	unfreeze_field()
+	return [{"kind": "sound", "name": "bang"}]
+
+
+func _reset_escape_state() -> void:
+	for flag: int in ESCAPE_RESET_FLAGS[input.engine]:
+		objects.events.flag_clear(flag)
+	if avatar.frlg:
+		for variable: int in [0x404D, 0x405E, 0x406E]:
+			objects.events.var_set(variable, 0)
+
+
+func _escape_warp() -> Array[Dictionary]:
+	_output = []
+	warps.destination = warps.escape.duplicate()
+	_begin_warp(Gen3Warp.ESCAPE, true)
+	return _output
+
+
 func _try_trainers() -> bool: # trainer_see.c::CheckForTrainersWantingBattle and its ConfigureAndSetUp callers.
 	if not trainers.check_trainers(services.usable_mons() >= 2):
 		return false
@@ -455,7 +532,8 @@ func _try_warp(at: Vector2i, elevation: int, mode: String, behavior: int, reques
 	if mode.is_empty():
 		return false
 	var id: int = _warp_event_at(at, elevation)
-	if id < 0 or not warps.from_event(objects.camera.data, objects.camera.group, objects.camera.number, id, at - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET):
+	if id < 0 or not warps.from_event(objects.camera.data, objects.camera.group, objects.camera.number, id,
+			at - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET, avatar.object().facing):
 		return false
 	if mode.begins_with("script:"):
 		return _start_native(mode.trim_prefix("script:"))
@@ -795,6 +873,7 @@ func _field_effect_command(event: Dictionary) -> void:
 
 func _start_field_effect(effect: int) -> void: # FieldEffectStart for what scripts run; `dofieldeffect` leaves what has no model.
 	match effect:
+		Gen3PlayerAvatar.FLDEFF_USE_DIG: _start_dig(_field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_SURF: _output.append_array(avatar.callv("use_surf", _field_mon()))
 		Gen3PlayerAvatar.FLDEFF_USE_WATERFALL: avatar.callv("use_waterfall", _field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_DIVE: avatar.callv("use_dive", _field_mon())
@@ -823,8 +902,11 @@ func _start_frlg_effect(effect: int) -> bool:
 
 
 func _field_mon() -> Array: # gPlayerParty[gFieldEffectArguments[0]]'s species, personality and OT id.
+	return _mon_at(int(_field_arguments.get(0, 0)))
+
+
+func _mon_at(slot: int) -> Array:
 	var party: Array[Dictionary] = objects.events.party
-	var slot: int = int(_field_arguments.get(0, 0))
 	if slot < 0 or slot >= party.size():
 		return [0, 0, 0]
 	return [int(party[slot]["species"]), int(party[slot].get("personality", 0)), int(party[slot].get("ot_id", 0))]

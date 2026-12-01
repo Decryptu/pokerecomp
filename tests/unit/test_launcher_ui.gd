@@ -284,7 +284,7 @@ func test_every_glyph_the_launcher_asks_for_is_one_the_set_draws() -> void:
 		&"folder", &"trash", &"refresh", &"download", &"check", &"warning",
 		&"save", &"close", &"power", &"refresh_all", &"restart",
 		&"gallery",
-		&"bug", &"github", &"discord",
+		&"bug", &"github",
 	]
 	for glyph: StringName in used:
 		assert_true(PokeLauncherIcon.has_glyph(glyph), String(glyph))
@@ -838,9 +838,7 @@ func _icon_of(from: Node) -> PokeLauncherIcon:
 	return null
 
 
-func test_the_about_page_offers_both_ways_to_report_a_bug() -> void:
-	# The two destinations are what the page exists to hand over, so they are
-	# asserted by the URL a press would open rather than by button order.
+func test_the_about_page_links_to_the_issue_tracker_and_repository() -> void:
 	var page: Gen2AboutPage = Gen2AboutPage.create(_light)
 	add_child_autofree(page)
 	page.open_report_sheet()
@@ -849,9 +847,8 @@ func test_the_about_page_offers_both_ways_to_report_a_bug() -> void:
 	for button: Gen2LauncherButton in _buttons_under(page):
 		if not button.tooltip_text.is_empty():
 			opened.append(button.tooltip_text)
-	assert_has(opened, PokeAppVersion.ISSUES, "the tracker, for anyone who uses one")
-	assert_has(opened, PokeAppVersion.DISCORD, "the chat, for everyone else")
-	assert_has(opened, PokeAppVersion.REPOSITORY, "and the project itself on the page")
+	opened.sort()
+	assert_eq(opened, [PokeAppVersion.REPOSITORY, PokeAppVersion.ISSUES] as Array[String])
 
 
 func test_a_narrow_shell_drops_its_tab_names_and_keeps_a_finger_to_hit() -> void:

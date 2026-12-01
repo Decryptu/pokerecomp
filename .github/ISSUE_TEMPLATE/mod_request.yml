@@ -43,14 +43,6 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: discord
-    attributes:
-      label: Discord username (optional)
-      placeholder: yourname
-    validations:
-      required: false
-
   - type: textarea
     id: what
     attributes:

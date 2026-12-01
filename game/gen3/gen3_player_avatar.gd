@@ -58,6 +58,7 @@ const FLAG_SYS_B_DASH: Dictionary = {
 const GAME_STAT_JUMPED_DOWN_LEDGES: int = 43
 const LOCALID_FARAWAY_ISLAND_MEW: int = 1
 const FLDEFF_USE_SURF: int = 9
+const FLDEFF_USE_DIG: int = 38
 const FLDEFF_USE_STRENGTH: int = 40
 const FLDEFF_USE_WATERFALL: int = 43
 const FLDEFF_USE_DIVE: int = 44
@@ -65,7 +66,7 @@ const FLDEFF_USE_DIVE: int = 44
 const FIELD_MOVE_SOUNDS: Dictionary = {2: "m_cut", 37: "m_rock_throw"}
 ## The modeled `CreateFieldMoveTask` effects and the `GAME_STAT_USED_*` their `FldEff_Use*` counts, or -1.
 const FIELD_MOVE_STATS: Dictionary = {Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS: 18, Gen3CutGrass.FLDEFF_USE_CUT_ON_TREE: 18,
-	37: 19, FLDEFF_USE_STRENGTH: -1, Gen3SecretPower.FLDEFF_USE_CAVE: -1, Gen3SecretPower.FLDEFF_USE_TREE: -1,
+	37: 19, FLDEFF_USE_DIG: -1, FLDEFF_USE_STRENGTH: -1, Gen3SecretPower.FLDEFF_USE_CAVE: -1, Gen3SecretPower.FLDEFF_USE_TREE: -1,
 	Gen3SecretPower.FLDEFF_USE_SHRUB: -1}
 const MB_WATERFALL: int = 0x13
 ## Ruby's `ShouldDoBrailleStrengthEffect` spots and `DoBrailleStrengthEffect`'s chamber entrance, in backup cells.
@@ -881,6 +882,8 @@ func _step_field_move(requests: Array) -> void:
 			match _field_move:
 				Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS:
 					requests.append_array(objects.cut_grass.start(player))
+				FLDEFF_USE_DIG:
+					requests.append({"kind": "dig_finished"})
 				FLDEFF_USE_STRENGTH:
 					requests.append_array(_start_strength())
 				Gen3SecretPower.FLDEFF_USE_CAVE, Gen3SecretPower.FLDEFF_USE_TREE, Gen3SecretPower.FLDEFF_USE_SHRUB:

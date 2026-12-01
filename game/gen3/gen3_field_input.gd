@@ -12,6 +12,7 @@ const FAST_WATER_BEHAVIOR: int = 0x11
 const CRACKED_FLOOR_HOLE: int = 0x66
 const CONNECTION_DIVE: int = 5
 const CONNECTION_EMERGE: int = 6
+const MAP_TYPE_UNDERGROUND: int = 4
 const MAP_TYPE_UNDERWATER: int = 5
 const MAP_TYPE_SECRET_BASE: int = 9
 const CALL_MAP_TYPES: Array[int] = [1, 2, 3, 6] # Town, city, route, ocean route.

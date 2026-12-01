@@ -36,6 +36,23 @@ func test_applying_a_warp_clears_the_fixed_dive_and_hole_warps() -> void:
 	assert_true(warps.hole.is_empty())
 
 
+func test_kanto_escape_keeps_the_route_entrance_when_warping_through_viridian_forest() -> void:
+	var data := GameData.new()
+	data.id = RomRegistry.FIRERED
+	data.generation = RomRegistry.GEN3
+	data._sections["headers"] = true
+	var gate: Dictionary = {"group": 1, "number": 1, "warp_id": 0}
+	data._world_headers = {
+		"3:1": {"map_type": 3, "events": {"warps": [gate]}},
+		"1:0": {"map_type": 3, "events": {"warps": [gate]}},
+		"1:1": {"map_type": 8, "events": {"warps": []}},
+	}
+	var warps := Gen3Warp.new()
+	assert_true(warps.from_event(data, 3, 1, 0, Vector2i(5, 6), Gen3ObjectEvents.Direction.SOUTH))
+	assert_true(warps.from_event(data, 1, 0, 0, Vector2i(12, 14), Gen3ObjectEvents.Direction.NORTH))
+	assert_eq(warps.escape, Gen3Warp.record(3, 1, -1, 5, 6))
+
+
 func test_arrival_takes_the_destination_tile_and_map_over_the_stored_state() -> void:
 	var events := Gen3EventData.new(RomRegistry.EMERALD)
 	var input := Gen3FieldInput.new(events)
