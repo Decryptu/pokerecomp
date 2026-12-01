@@ -30,6 +30,7 @@ const COLOR_WHITE: int = 0x7FFF
 const ITEM_ESCAPE_ROPE: int = 85
 const GAME_STAT_TOTAL_BATTLES: int = 7
 const GAME_STAT_WILD_BATTLES: int = 8
+const GAME_STAT_FISHING_ENCOUNTERS: int = 12
 const RUSTURF_TUNNEL := Vector2i(24, 4)
 const VAR_RUSTURF_TUNNEL_STATE: int = 0x409A
 const FLAG_RUSTURF_TUNNEL_OPENED: int = 0xC7
@@ -121,6 +122,7 @@ var _movements: Dictionary = {}
 var _output: Array[Dictionary] = []
 var _foreground_active: bool = false
 var _wild_battle_pending: bool = false
+var _fishing: Gen3Fishing
 var _scent: Scent = Scent.NONE
 var _scent_frames: int = 0
 var _scent_unfaded := PackedByteArray()
@@ -267,6 +269,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
+	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
 		requests = field_tasks.call(requests)
 	_step_sweet_scent(requests)
@@ -336,6 +339,8 @@ func _use_registered_item(requests: Array) -> bool: # UseRegisteredKeyItemOnFiel
 	var events: Gen3EventData = objects.events
 	if events.registered_item != 0:
 		if events.bag.has(events.registered_item, 1):
+			if use_fishing_rod(events.registered_item):
+				return true
 			events.controls_locked = true
 			requests.append({"kind": "use_registered_item", "item": events.registered_item})
 			return true
@@ -470,9 +475,44 @@ func use_sweet_scent(slot: int) -> bool:
 	return avatar.callv("use_field_move", [Gen3PlayerAvatar.FLDEFF_SWEET_SCENT] + _mon_at(slot))
 
 
+func use_fishing_rod(item: int) -> bool:
+	if item < Gen3Fishing.ITEM_OLD_ROD or item >= Gen3Fishing.ITEM_OLD_ROD + Gen3Fishing.RODS.size():
+		return false
+	if not _can_use_menu_effect() or not objects.events.bag.has(item, 1):
+		return false
+	_fishing = Gen3Fishing.new(avatar, wild, item, services.placeholders())
+	freeze_for_menu()
+	objects.events.controls_locked = true
+	return true
+
+
+func _step_fishing(pressed: int, requests: Array) -> void:
+	if _fishing == null:
+		return
+	var request: Dictionary = _fishing.step(pressed & KEY_A != 0, message_running)
+	match request.get("kind", ""):
+		"message":
+			message_visible = true
+			message_running = request["mode"] != "messageinstant"
+		"close_message":
+			message_visible = false
+	if not request.is_empty():
+		requests.append(request)
+	if _fishing.phase != Gen3Fishing.Phase.DONE:
+		return
+	var camera: Gen3FieldCamera = objects.camera
+	var mon: Dictionary = wild.fishing(Vector2i(camera.group, camera.number), _fishing.rod) if _fishing.landed else {}
+	_fishing = null
+	if _begin_wild_battle(mon, requests):
+		objects.events.increment_stat(GAME_STAT_FISHING_ENCOUNTERS)
+	else:
+		unfreeze_field()
+
+
 func _can_use_menu_effect() -> bool:
 	return context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT] \
-		and not warp_pending and not _wild_battle_pending and avatar.task == Gen3PlayerAvatar.Task.NONE and _scent == Scent.NONE
+		and not warp_pending and not _wild_battle_pending and avatar.task == Gen3PlayerAvatar.Task.NONE \
+		and _scent == Scent.NONE and _fishing == null
 
 
 func _step_sweet_scent(requests: Array) -> void: # fldeff_sweetscent.c::TrySweetScentEncounter waits 65 task calls after the red fade.

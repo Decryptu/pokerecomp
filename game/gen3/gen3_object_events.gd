@@ -1138,7 +1138,7 @@ func _update_surf_blob(sprite: Dictionary) -> void:
 		if timer & (0x1F if _frlg else 0xF) == 0:
 			sprite["velocity"] = -int(sprite["velocity"])
 		if int(sprite["bob"]) != Bob.JUST_MON:
-			player.jump_y = int(sprite["y2"]) + int(_frlg and anim.cmd_index != 0)
+			player.jump_y = int(sprite["y2"]) + int(_frlg and anim.cmd_index != 0) + int(sprite.get("player_offset", 0))
 			sprite["position"] = linked_sprite_position(player) + Vector2i(0, 8)
 	sprite["priority"] = player.priority
 

@@ -445,6 +445,53 @@ func test_start_and_a_registered_item_lock_the_field_until_the_menu_returns_it()
 	assert_true(host.objects.events.controls_locked)
 
 
+func test_registered_rod_reels_in_a_fishing_battle_without_using_the_rod_or_repel() -> void:
+	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
+	var camera: Gen3FieldCamera = host.objects.camera
+	var data: GameData = camera.data
+	var events: Gen3EventData = host.objects.events
+	data._items.resize(262)
+	data._items[261] = {"pocket": 5}
+	data._sections["encounters"] = true
+	data._world_encounters = {
+		"old_rod": {"0:0": [{"slots": [{"chance": 100, "species": 129, "min_level": 5, "max_level": 5}]}]}}
+	data._world_scripts["fishing_text"] = ["Advice", "Hooked", "No bite", "Got away", "Bite!"]
+	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
+	host.step()
+	host.objects.update_elevation(player)
+	var water: Vector2i = player.current + Vector2i.DOWN
+	_set_cell(host, water, 0x10)
+	camera.grid.set_metatile_entry(water.x, water.y, 0x1001)
+	events.party.assign([{"species": 1, "hp": 20, "level": 30, "egg": false}])
+	events.var_set(host.input.flags["repel"], 10)
+	assert_true(events.bag.add(262, 1))
+	events.registered_item = 262
+	events.random.value = 1
+	assert_eq(host.step([], [PokeButton.SELECT]), [])
+	assert_true(events.controls_locked)
+	assert_eq(player.graphics_id, host.avatar.graphics_for(Gen3PlayerAvatar.State.FISHING))
+	var reel: Array[int] = []
+	var requests: Array = []
+	for frame: int in 300:
+		requests = host.step([PokeButton.UP], reel)
+		reel.clear()
+		if requests.any(func(row: Dictionary) -> bool: return row.get("text", "").ends_with("\nBite!")):
+			reel.append(PokeButton.A)
+		if requests.has({"kind": "message", "mode": "message", "color": 3, "text": "Hooked"}):
+			break
+	assert_has(requests, {"kind": "message", "mode": "message", "color": 3, "text": "Hooked"})
+	assert_eq(host.step(), [], "The battle waits for the field message.")
+	host.finish_message()
+	assert_eq(host.step(), [{"kind": "close_message"}])
+	assert_eq(host.step(), [{"kind": "wild_battle", "area": "fishing", "species": 129, "level": 5}])
+	assert_eq(events.stats, {7: 1, 8: 1, 12: 1})
+	assert_eq(events.var_get(host.input.flags["repel"]), 10)
+	assert_true(events.bag.has(262, 1))
+	host.finish_wild_battle(Gen3TrainerBattle.Outcome.RAN)
+	assert_false(events.controls_locked)
+	assert_eq(player.graphics_id, host.avatar.graphics_for(Gen3PlayerAvatar.State.NORMAL))
+
+
 func _warp_map(host: Gen3ScriptHost) -> void:
 	var data: GameData = host.objects.camera.data
 	data._sections["gba_graphics"] = true

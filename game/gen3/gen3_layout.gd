@@ -151,6 +151,7 @@ const EMERALD_MAP_GROUP_SIZES: Array[int] = [
 ## Spinda's spots, the template with `sOamData_CutGrass`'s 0x1401, the Secret Power templates followed by their
 ## 0x1003 and 0x1008 palettes, `sSpriteTemplate_PokeballGlow`, its 0x1007 and 0x1010 `SpritePalette`s and the 0x100F one. `native_scripts` and `map_layouts` use matching builds or verified ROM bytes.
 const RUBY: Dictionary = {
+	"fishing_text": [0x40E906, 0x42C5DB, 0x42C5F6, 0x42C60D, 0x42C5CF],
 	"movement_types": 0x36DBD4,
 	"object_palettes": 0x373794, "object_palette_tags": 0x3739B4,
 	"player_reflection_palettes": 0x37388C, "special_reflection_palettes": 0x3738FC,
@@ -226,6 +227,7 @@ const RUBY: Dictionary = {
 }
 
 const SAPPHIRE: Dictionary = {
+	"fishing_text": [0x40E966, 0x42C63B, 0x42C656, 0x42C66D, 0x42C62F],
 	"movement_types": 0x36DB64,
 	"object_palettes": 0x373724, "object_palette_tags": 0x373944,
 	"player_reflection_palettes": 0x37381C, "special_reflection_palettes": 0x37388C,
@@ -301,6 +303,7 @@ const SAPPHIRE: Dictionary = {
 }
 
 const FIRERED: Dictionary = {
+	"fishing_text": [0x416495, 0x41D1BE, 0x41D1D9, 0x41D1EE],
 	"movement_types": 0x39FD7C,
 	"object_palettes": 0x3A51C8, "object_palette_tags": 0x3A53A0,
 	"player_reflection_palettes": 0x3A5278, "special_reflection_palettes": 0x3A52E8,
@@ -377,6 +380,7 @@ const FIRERED: Dictionary = {
 }
 
 const LEAFGREEN: Dictionary = {
+	"fishing_text": [0x4162D1, 0x41CFFA, 0x41D015, 0x41D02A],
 	"movement_types": 0x39FD5C,
 	"object_palettes": 0x3A51A8, "object_palette_tags": 0x3A5380,
 	"player_reflection_palettes": 0x3A5258, "special_reflection_palettes": 0x3A52C8,
@@ -453,6 +457,7 @@ const LEAFGREEN: Dictionary = {
 }
 
 const EMERALD: Dictionary = {
+	"fishing_text": [0x5E8F31, 0x5EE903, 0x5EE91E, 0x5EE933, 0x5EE8F7],
 	"movement_types": 0x50557C,
 	"object_palettes": 0x50BBC8, "object_palette_tags": 0x50BE38,
 	"player_reflection_palettes": 0x50BD00, "special_reflection_palettes": 0x50BD78,

@@ -4,7 +4,7 @@ extends TextureRect # [Gen3FieldScreen] in a window: the pad at the GBA's frame 
 const FRAME_SECONDS: float = 280896.0 / 16777216.0
 const MAX_CATCH_UP: int = 2
 const REPORTED: Array[String] = ["start_menu_action", "trainer_battle", "wild_battle", "mart", "field_special", "dofieldeffect",
-	"script_error", "white_out"]
+	"script_error", "white_out", "use_registered_item"]
 
 var screen: Gen3FieldScreen
 var _clock: float = 0.0
@@ -58,6 +58,8 @@ func _settle(row: Dictionary) -> void:
 	match kind:
 		"start_menu_action":
 			screen.return_to_start_menu(row["action"] != Gen3FieldStartMenu.SAVE and row["action"] != Gen3FieldStartMenu.RETIRE)
+		"use_registered_item":
+			screen.host.end_field_menu()
 		"trainer_battle":
 			screen.host.finish_battle(Gen3TrainerBattle.Outcome.WON)
 		"wild_battle":

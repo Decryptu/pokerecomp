@@ -386,6 +386,10 @@ func world_start_menu() -> Dictionary: # `sStartMenuItems`' labels under `labels
 	return _scripts().get("start_menu", {}) if generation == RomRegistry.GEN3 else {}
 
 
+func world_fishing_text() -> Array:
+	return _scripts().get("fishing_text", []) if generation == RomRegistry.GEN3 else []
+
+
 func world_trainer_battle_script(index: int) -> int: # One of `trainer_battle_scripts`, as [method Gen3Script.trainer_script_index] numbers them.
 	if generation != RomRegistry.GEN3 or index < 0:
 		return -1
