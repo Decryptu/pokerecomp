@@ -135,11 +135,11 @@ release: $version written to the four places. What is left:
 
   git commit -am "Release $version"
   git push -u origin <branch> && gh pr create --title "Release $version" --body ...
-  # merge it, then from main:
+  # once the PR has been reviewed and merged:
   git checkout main && git pull
   git tag v$version && git push origin v$version
 
 The workflow builds the eight targets, publishes them with sha256sums.txt,
-announces the release and opens the AltStore pull request itself. Do not run
+and opens the AltStore pull request itself. Do not run
 tools/altstore_source.sh by hand and do not open a second one.
 NEXT
