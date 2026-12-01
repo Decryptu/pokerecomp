@@ -35,7 +35,7 @@ var party: Array[Dictionary] = [] # `gPlayerParty`: `species`, `nickname`, `move
 var player_name: String = ""
 var rival_name: String = "" # FireRed and LeafGreen's `gSaveBlock1Ptr->rivalName`.
 var registered_item: int = 0 # `gSaveBlock1Ptr->registeredItem`.
-var respawn: int = 0 # `gSaveBlock1Ptr->lastHealLocation`'s `HEAL_LOCATION_*`.
+var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
@@ -45,6 +45,12 @@ var _vars: Dictionary = {}
 
 func _init(game_id: StringName) -> void:
 	game = game_id
+
+
+func set_heal_location(id: int) -> void:
+	var location: Dictionary = Gen3Warp.heal_location(game, id)
+	if not location.is_empty():
+		last_heal_location = location
 
 
 func flag_get(id: int) -> bool:

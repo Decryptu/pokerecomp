@@ -1,9 +1,10 @@
 class_name Gen3FieldWarp
 extends RefCounted # Ruby's `field_fadetransition.c`, FRLG's and Emerald's `field_screen_effect.c`: the tasks leaving and entering a map. BGMusicStopped waits on nothing yet.
 
-enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN }
+enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN }
 
-const ESCAPE_TURNS: Array[int] = [1, 3, 4, 2, 1]
+const SPIN_TURNS: Array[int] = [1, 3, 4, 2, 1]
+const TELEPORT_HEIGHT: int = Gen3ObjectEvents.DISPLAY_HEIGHT + 8
 const ESCAPE_HEIGHT: int = 88
 const WHITE_FADE_DELAY: int = 8
 const FRLG_DOOR_FADE_DELAY: int = 3
@@ -19,7 +20,8 @@ var _timer: int = 0
 var _timer_b: int = 0
 var _door := Vector2i.ZERO
 var _from_white: bool = false
-var _escape: bool = false
+var _mode: String = ""
+var _vertical_speed: int = 0
 var _spin_delay: int = 0
 var _turns: int = 0
 var _facing: int = 0
@@ -37,15 +39,15 @@ func active() -> bool:
 
 func begin(request: Dictionary, requests: Array) -> void: # The host's `warp` request: the `Do*Warp` its mode names. Modes without their own presentation fade as `DoDiveWarp` does.
 	var mode: String = request["mode"]
+	_mode = mode
 	_from_white = mode in WHITE_MODES
-	_escape = mode == Gen3Warp.ESCAPE
 	_state = 0
 	_timer = 0
 	_timer_b = 0
-	if _escape:
+	if mode in [Gen3Warp.ESCAPE, Gen3Warp.TELEPORT_MOVE]:
 		_screen.host.objects.freeze_except_player()
 		_reset_spin(_screen.host.avatar.object().facing)
-		task = Task.ESCAPE_OUT
+		task = Task.ESCAPE_OUT if mode == Gen3Warp.ESCAPE else Task.TELEPORT_OUT
 		return
 	if mode in ["door", "warpdoor"]:
 		task = Task.ENTER_DOOR
@@ -68,6 +70,8 @@ func step(requests: Array) -> void:
 		Task.EXIT_NON_DOOR: _exit_non_door()
 		Task.ESCAPE_OUT: _escape_out(requests)
 		Task.ESCAPE_IN: _escape_in(requests)
+		Task.TELEPORT_OUT: _teleport_out(requests)
+		Task.TELEPORT_IN: _teleport_in(requests)
 
 
 func arrive() -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhite, on a map that just loaded.
@@ -78,11 +82,11 @@ func arrive() -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhi
 	_timer = 0
 	_timer_b = 0
 	host.objects.events.controls_locked = true
-	if _escape:
+	if _mode in [Gen3Warp.ESCAPE, Gen3Warp.TELEPORT_MOVE]:
 		host.objects.freeze_except_player()
 		player.invisible = true
 		_reset_spin(player.facing)
-		task = Task.ESCAPE_IN
+		task = Task.ESCAPE_IN if _mode == Gen3Warp.ESCAPE else Task.TELEPORT_IN
 		_fade_in(0)
 		return
 	if host.input.is_door(behavior):
@@ -162,7 +166,93 @@ func _spin_ready(player: Gen3ObjectEvents.ObjectEvent) -> bool:
 
 func _turn(player: Gen3ObjectEvents.ObjectEvent) -> void:
 	var host: Gen3ScriptHost = _screen.host
-	host.objects.set_held_movement(player, host.avatar.action(&"face", ESCAPE_TURNS[player.facing]))
+	host.objects.set_held_movement(player, host.avatar.action(&"face", SPIN_TURNS[player.facing]))
+
+
+func _teleport_out(requests: Array) -> void: # field_effect.c's TeleportWarpOutFieldEffect_*.
+	var host: Gen3ScriptHost = _screen.host
+	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
+	match _state:
+		0:
+			Gen3ObjectEvents.clear_held_movement_if_finished(player)
+			_teleport_turn(player, 8)
+			if _turns == 8:
+				host.avatar.set_surf_bob(Gen3ObjectEvents.Bob.JUST_MON)
+				player.jump_y = 0
+				_vertical_speed = 1
+				_spin_delay = 4
+				_timer = 8
+				_state = 1
+				requests.append({"kind": "sound", "name": "warp_in"})
+		1:
+			_teleport_turn(player, 4)
+			player.jump_y -= _vertical_speed
+			_timer -= 1
+			if _timer == 0:
+				_vertical_speed = mini(_vertical_speed * 2, 8)
+				_timer = 4
+			if player.jump_y < -8 and not player.fixed_priority:
+				_raise_teleport_player(player)
+			if player.jump_y <= -TELEPORT_HEIGHT:
+				_fade_out()
+				_state = 2
+		2:
+			if not _screen.vram.palette.fade_active:
+				_load()
+
+
+func _teleport_in(requests: Array) -> void: # TeleportWarpInFieldEffect_* uses y2, leaving the camera fixed.
+	var host: Gen3ScriptHost = _screen.host
+	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
+	match _state:
+		0:
+			if not _faded_in():
+				return
+			var info: Dictionary = host.objects.graphics_info(player.graphics_id)
+			player.jump_y = -(Gen3ObjectSprites.corner(player, info, host.objects.camera.screen_origin()).y
+				+ int(info.get("height", 0)))
+			player.invisible = false
+			_raise_teleport_player(player)
+			_vertical_speed = 8
+			requests.append({"kind": "sound", "name": "warp_in"})
+			_state = 1
+		1:
+			_teleport_drop(player)
+		2:
+			_teleport_turn(player, 8)
+			if _turns > 4 and player.facing == _facing:
+				_finish_spin(player)
+
+
+func _teleport_drop(player: Gen3ObjectEvents.ObjectEvent) -> void:
+	player.jump_y = mini(player.jump_y + _vertical_speed, 0)
+	if player.jump_y >= -8 and player.fixed_priority:
+		_restore_player_priority(player)
+		player.fixed_priority = false
+		player.trigger_ground_effects = true
+	if player.jump_y >= -48 and player.jump_y % 2 == 0:
+		_vertical_speed = maxi(_vertical_speed - 1, 1)
+	_teleport_turn(player, 4)
+	if player.jump_y == 0:
+		# TeleportWarpInFieldEffect_SpinGround compares with the saved subsprite mode (normally DIR_SOUTH).
+		_reset_spin(_player_priority.z if _player_priority.z != Gen3ObjectSprites.Subsprites.OFF else _facing)
+		_state = 2
+
+
+func _teleport_turn(player: Gen3ObjectEvents.ObjectEvent, delay: int) -> void:
+	_spin_delay -= 1
+	if _spin_delay <= 0:
+		Gen3ObjectEvents.turn(player, SPIN_TURNS[player.facing])
+		_spin_delay = delay
+		_turns += 1
+
+
+func _raise_teleport_player(player: Gen3ObjectEvents.ObjectEvent) -> void:
+	_player_priority = Vector3i(player.priority, player.subpriority, player.subsprite_mode)
+	player.fixed_priority = true
+	player.priority = 1
+	if player.subsprite_mode != Gen3ObjectSprites.Subsprites.OFF:
+		player.subsprite_mode = Gen3ObjectSprites.Subsprites.IGNORE_PRIORITY
 
 
 func _escape_out(requests: Array) -> void: # EscapeRopeWarpOutEffect_Spin.
@@ -205,7 +295,7 @@ func _escape_in(requests: Array) -> void: # EscapeRopeWarpInEffect_Spin.
 		_escape_drop(player, requests)
 	elif _spin_ready(player):
 		if _turns >= 32 and player.facing == _facing:
-			_finish_escape(player)
+			_finish_spin(player)
 			return
 		_turn(player)
 		_turns = mini(_turns + 1, 32)
@@ -218,14 +308,12 @@ func _escape_drop(player: Gen3ObjectEvents.ObjectEvent, requests: Array) -> void
 	if player.jump_y < 0:
 		player.jump_y += 4
 		if player.jump_y == -16:
-			player.priority = _player_priority.x
-			player.subpriority = _player_priority.y
-			player.subsprite_mode = _player_priority.z
+			_restore_player_priority(player)
 		if player.jump_y == 0:
 			requests.append({"kind": "sound", "name": "click"})
 	if _timer > 8 and _spin_ready(player):
 		if _timer >= 50 and player.facing == _facing:
-			_finish_escape(player)
+			_finish_spin(player)
 			return
 		_turn(player)
 		_turns = mini(_turns + 1, 12)
@@ -240,7 +328,13 @@ func _raise_player(player: Gen3ObjectEvents.ObjectEvent) -> void:
 	player.subsprite_mode = Gen3ObjectSprites.Subsprites.OFF
 
 
-func _finish_escape(player: Gen3ObjectEvents.ObjectEvent) -> void:
+func _restore_player_priority(player: Gen3ObjectEvents.ObjectEvent) -> void:
+	player.priority = _player_priority.x
+	player.subpriority = _player_priority.y
+	player.subsprite_mode = _player_priority.z
+
+
+func _finish_spin(player: Gen3ObjectEvents.ObjectEvent) -> void:
 	player.invisible = false
 	player.fixed_priority = false
 	_screen.host.objects.unfreeze_all()

@@ -3,6 +3,32 @@ extends RefCounted
 
 const VIRIDIAN_FOREST := Vector2i(1, 0)
 const ESCAPE: String = "escape"
+const TELEPORT_MOVE: String = "teleport_move"
+const HEAL_LOCATIONS: Dictionary = { # heal_location.c::GetHealLocation: one-based rows of sHealLocations.
+	&"ruby": [
+		Vector4i(1, 1, 4, 2), Vector4i(1, 3, 4, 2), Vector4i(0, 0, 20, 17), Vector4i(0, 1, 19, 20),
+		Vector4i(0, 2, 22, 6), Vector4i(0, 3, 16, 39), Vector4i(0, 4, 5, 7), Vector4i(0, 5, 24, 15),
+		Vector4i(0, 6, 28, 17), Vector4i(0, 7, 43, 32), Vector4i(0, 8, 27, 49), Vector4i(0, 9, 5, 9),
+		Vector4i(0, 9, 14, 9), Vector4i(0, 10, 6, 17), Vector4i(0, 11, 2, 11), Vector4i(0, 12, 9, 7),
+		Vector4i(0, 13, 14, 8), Vector4i(0, 14, 16, 4), Vector4i(0, 15, 8, 16), Vector4i(0, 8, 18, 6),
+		Vector4i(26, 4, 14, 9), Vector4i(26, 9, 15, 20),
+	],
+	&"emerald": [
+		Vector4i(1, 1, 4, 2), Vector4i(1, 3, 4, 2), Vector4i(0, 0, 20, 17), Vector4i(0, 1, 19, 20),
+		Vector4i(0, 2, 22, 6), Vector4i(0, 3, 16, 39), Vector4i(0, 4, 5, 7), Vector4i(0, 5, 24, 15),
+		Vector4i(0, 6, 28, 17), Vector4i(0, 7, 43, 32), Vector4i(0, 8, 27, 49), Vector4i(0, 9, 5, 9),
+		Vector4i(0, 9, 14, 9), Vector4i(0, 10, 6, 17), Vector4i(0, 11, 2, 11), Vector4i(0, 12, 9, 7),
+		Vector4i(0, 13, 14, 8), Vector4i(0, 14, 16, 4), Vector4i(0, 15, 8, 16), Vector4i(0, 8, 18, 6),
+		Vector4i(26, 9, 15, 20), Vector4i(26, 14, 3, 52),
+	],
+	&"firered": [
+		Vector4i(3, 0, 6, 8), Vector4i(3, 1, 26, 27), Vector4i(3, 2, 17, 26), Vector4i(3, 3, 22, 20),
+		Vector4i(3, 4, 6, 6), Vector4i(3, 5, 15, 7), Vector4i(3, 6, 48, 12), Vector4i(3, 7, 25, 32),
+		Vector4i(3, 8, 14, 12), Vector4i(3, 9, 11, 7), Vector4i(3, 10, 24, 39), Vector4i(3, 22, 12, 6),
+		Vector4i(3, 28, 13, 21), Vector4i(3, 12, 14, 6), Vector4i(3, 13, 21, 8), Vector4i(3, 14, 14, 28),
+		Vector4i(3, 15, 18, 21), Vector4i(3, 16, 18, 7), Vector4i(3, 17, 12, 4), Vector4i(3, 18, 11, 12),
+	],
+}
 
 var destination: Dictionary = {}
 var location: Dictionary = {}
@@ -15,6 +41,15 @@ var escape: Dictionary = {}
 
 static func record(group: int, number: int, id: int, x: int = -1, y: int = -1) -> Dictionary:
 	return {"group": _s8(group), "number": _s8(number), "warp_id": _s8(id), "x": _s8(x), "y": _s8(y)}
+
+
+static func heal_location(game: StringName, id: int) -> Dictionary:
+	var rows: Array = HEAL_LOCATIONS[Gen3FieldInput.ENGINES[game]]
+	id &= 0xFF
+	if id == 0 or id > rows.size():
+		return {}
+	var row: Vector4i = rows[id - 1]
+	return record(row.x, row.y, -1, row.z, row.w)
 
 
 static func _s8(value: int) -> int: # overworld.c::SetWarpData takes signed bytes, including script coordinates.

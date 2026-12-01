@@ -38,11 +38,15 @@ const RUSTURF_ROCK_FLAGS: Array[int] = [0x3A3, 0x3A4]
 const SEALED_CHAMBER_OUTER_ROOM := Vector2i(24, 71)
 const BRAILLE_DIG_FLAGS: Dictionary = {&"ruby": 0x84F, &"emerald": 0x8AF}
 const DIG_PASSAGE: Array[int] = [0x22A, 0x22B, 0x22C, 0xE32, 0x233, 0xE34]
-const ESCAPE_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope.
+const WARP_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope and Overworld_ResetStateAfterTeleport.
 	&"ruby": [0x828, 0x829, 0x82B, 0x82C, 0x82D],
 	&"emerald": [0x888, 0x889, 0x88B, 0x88C, 0x88D],
 	&"firered": [0x800, 0x802, 0x805, 0x806, 0x808, 0x830],
 }
+const VAR_BRINEY_LOCATION: int = 0x4096
+const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], [0x2E5, 0x2E8]]
+const HEAL_PETALBURG: int = 3
+const HEAL_DEWFORD: int = 15
 const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 	&"ruby": {308: "IsPokerusInParty", 31: "NoOp", 148: "GetPlayerBigGuyGirlString", 0: "HealPlayerParty", 51: "GetTrainerBattleMode", 52: "ShowTrainerIntroSpeech", 53: "ShowTrainerCantBattleSpeech",
 		54: "GetTrainerFlag", 55: "DoTrainerApproach", 56: "PlayTrainerEncounterMusic",
@@ -76,7 +80,7 @@ const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
 		62: "BattleSetup_StartRematchBattle", 64: "HasEnoughMonsForDoubleBattle", 134: "CalculatePlayerPartyCount",
 		135: "CountPartyNonEggMons", 145: "DrawWholeMapView",
 		174: "RockSmashWildEncounter", 183: "GetBattleOutcome", 300: "TryUpdateRusturfTunnelState",
-		316: "SetTrainerFacingDirection", 519: "PlayerFaceTrainerAfterBattle",
+		316: "SetTrainerFacingDirection", 519: "PlayerFaceTrainerAfterBattle", 520: "ResetHealLocationFromDewford",
 		523: "TryPrepareSecondApproachingTrainer",
 		63: "ShowPokemonStorageSystemPC", 98: "ShowEasyChatScreen", 153: "SetHiddenItemFlag",
 		199: "ShowLinkBattleRecords", 202: "TryFieldPoisonWhiteOut", 203: "SetCB2WhiteOut", 207: "ResetSSTidalFlag",
@@ -283,6 +287,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 			"script": start(int(request["offset"]), selected_slot)
 			"dive_warp": output.append_array(finish_dive())
 			"dig_finished": output.append_array(_finish_dig())
+			"teleport_finished": output.append_array(_finish_teleport())
 			"sweet_scent_ready": _scent = Scent.READY
 			_: output.append(request)
 	return output
@@ -458,12 +463,20 @@ func use_dig(slot: int) -> bool:
 	return _start_dig(_mon_at(slot))
 
 
+func use_teleport(slot: int) -> bool:
+	if not _can_use_menu_effect() or slot < 0 or slot >= objects.events.party.size():
+		return false
+	if int(objects.camera.header.get("map_type", 0)) not in Gen3FieldInput.OUTDOOR_SURFACE_MAP_TYPES:
+		return false
+	return _start_teleport(_mon_at(slot))
+
+
 func use_escape_rope() -> Array[Dictionary]:
 	if not _can_use_menu_effect() or not _can_escape() or not warps.has_escape_destination(objects.camera.data):
 		return []
 	if not objects.events.bag.remove(ITEM_ESCAPE_ROPE, 1):
 		return []
-	_reset_escape_state()
+	_reset_warp_state()
 	return _escape_warp()
 
 
@@ -581,7 +594,7 @@ func _braille_dig_flag() -> int: # ShouldDoBrailleDigEffect uses layout cells.
 func _start_dig(mon: Array) -> bool:
 	if not _can_escape() or (_braille_dig_flag() == 0 and not warps.has_escape_destination(objects.camera.data)):
 		return false
-	_reset_escape_state()
+	_reset_warp_state()
 	objects.events.controls_locked = true
 	return avatar.use_field_move(Gen3PlayerAvatar.FLDEFF_USE_DIG, mon[0], mon[1], mon[2])
 
@@ -598,8 +611,42 @@ func _finish_dig() -> Array[Dictionary]:
 	return [{"kind": "sound", "name": "bang"}]
 
 
-func _reset_escape_state() -> void:
-	for flag: int in ESCAPE_RESET_FLAGS[input.engine]:
+func _start_teleport(mon: Array) -> bool:
+	var destination: Dictionary = objects.events.last_heal_location
+	if warp_pending or avatar.task != Gen3PlayerAvatar.Task.NONE or destination.is_empty() \
+			or objects.camera.data.world_map_header(destination["group"], destination["number"]).is_empty():
+		return false
+	_reset_warp_state()
+	_reset_briney()
+	freeze_for_menu()
+	objects.events.controls_locked = true
+	return avatar.use_field_move(Gen3PlayerAvatar.FLDEFF_USE_TELEPORT, mon[0], mon[1], mon[2])
+
+
+func _finish_teleport() -> Array[Dictionary]:
+	_output = []
+	warps.destination = objects.events.last_heal_location.duplicate()
+	_begin_warp(Gen3Warp.TELEPORT_MOVE, true)
+	return _output
+
+
+func _reset_briney() -> void: # EventScript_ResetMrBriney shares the same flags in Ruby and Emerald.
+	var events: Gen3EventData = objects.events
+	var berth: int = events.var_get(VAR_BRINEY_LOCATION)
+	if avatar.frlg or berth < 1 or berth >= BRINEY_VISIBLE_FLAGS.size():
+		return
+	if berth != 1:
+		events.flag_set(0x2E2)
+	for location: int in range(1, BRINEY_VISIBLE_FLAGS.size()):
+		for flag: int in BRINEY_VISIBLE_FLAGS[location]:
+			if location == berth:
+				events.flag_clear(flag)
+			else:
+				events.flag_set(flag)
+
+
+func _reset_warp_state() -> void:
+	for flag: int in WARP_RESET_FLAGS[input.engine]:
 		objects.events.flag_clear(flag)
 	if avatar.frlg:
 		for variable: int in [0x404D, 0x405E, 0x406E]:
@@ -1010,6 +1057,7 @@ func _field_effect_command(event: Dictionary) -> void:
 func _start_field_effect(effect: int) -> void: # FieldEffectStart for what scripts run; `dofieldeffect` leaves what has no model.
 	match effect:
 		Gen3PlayerAvatar.FLDEFF_USE_DIG: _start_dig(_field_mon())
+		Gen3PlayerAvatar.FLDEFF_USE_TELEPORT: _start_teleport(_field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_SURF: _output.append_array(avatar.callv("use_surf", _field_mon()))
 		Gen3PlayerAvatar.FLDEFF_USE_WATERFALL: avatar.callv("use_waterfall", _field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_DIVE: avatar.callv("use_dive", _field_mon())
@@ -1133,6 +1181,9 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 			var started: bool = _begin_wild_battle(wild.rock_smash(map, avatar.flags), _output)
 			events.var_set(Gen3ScriptServices.VAR_RESULT, int(started))
 		"TryUpdateRusturfTunnelState": return int(_update_rusturf_tunnel())
+		"ResetHealLocationFromDewford":
+			if events.last_heal_location == Gen3Warp.heal_location(events.game, HEAL_DEWFORD):
+				events.set_heal_location(HEAL_PETALBURG)
 		"DoFallWarp": _begin_warp("fall", true)
 		"DoPicboxCancel": _close_message()
 		"EnterSafariMode": input.enter_safari()
