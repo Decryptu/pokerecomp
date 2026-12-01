@@ -95,6 +95,14 @@ func return_to_start_menu(faded: bool = true) -> void: # CB2_ReturnToFieldWithOp
 		weather.fade_screen(Gen3FieldWeather.Fade.FROM_BLACK, 0)
 
 
+func use_escape_rope() -> bool:
+	var requests: Array[Dictionary] = host.use_escape_rope()
+	if requests.is_empty():
+		return false
+	_answer(requests)
+	return true
+
+
 func request(row: Dictionary) -> void: # A task's request for the next [method frame]'s return.
 	_requests.append(row)
 

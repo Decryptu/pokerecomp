@@ -1,12 +1,8 @@
 class_name PokeLauncherIcon
 extends TextureRect
 
-## The launcher's icon set, rasterised from `assets/launcher/icons` with
-## `currentColor` replaced by the palette colour at runtime. `github`, `discord`
-## and `bug` are the project's own drawings, outside the Material Symbols
-## licence beside them. Each source carries `importer="keep"` because this reads
-## the SVG text: an imported `.svg` ships as its `.ctex` alone, so every glyph
-## drew nothing on an exported build. `test_launcher_ui.gd` asserts the importer.
+## Replaces SVG `currentColor` with the palette colour at runtime.
+## `importer="keep"` preserves SVG source text in exports.
 const GRID: int = 24
 
 const ICON_DIRECTORY: String = "res://assets/launcher/icons"
@@ -17,7 +13,6 @@ const PATHS: Dictionary = {
 	&"check": "check.svg",
 	&"chevron": "chevron.svg",
 	&"close": "close.svg",
-	&"discord": "discord.svg",
 	&"display": "display.svg",
 	&"download": "download.svg",
 	&"folder": "folder.svg",

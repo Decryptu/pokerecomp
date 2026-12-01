@@ -9,7 +9,6 @@
   <img src="https://img.shields.io/badge/status-alpha-e0a138?style=flat-square" alt="Status: alpha">
   <a href="https://github.com/Decryptu/pokerecomp/releases/latest"><img src="https://img.shields.io/github/v/release/Decryptu/pokerecomp?style=flat-square&color=4c9a5a&label=download" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-7d59d4?style=flat-square" alt="MIT licence"></a>
-  <a href="https://discord.gg/twkrHkHprk"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://x.com/DecryptTV"><img src="https://img.shields.io/badge/follow-%40DecryptTV-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
 </p>
 
@@ -86,6 +85,7 @@ Generation 3 is experimental and **not playable**. Enable Settings > Advanced > 
 use `start(offset)` or `run_map_script(type)`; call `step(held, pressed)` per frame with `PokeButton` lists and handle returned events.
 After each screen task call `finish_message()`, `finish_wait()`, `choose(value)`, `finish_battle(outcome)`, `finish_wild_battle(outcome)`, `complete_warp()`, `finish_dive()`, `end_field_menu()` or `resume()`.
 [`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) does that for the field: `open()`, then `frame(held, pressed)` and `picture()` per frame. It answers warps, doors, fades, weather, messages and menus, and returns the rest. `tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks it in a window.
+Use `screen.host.use_dig(slot)` from the party menu and `screen.use_escape_rope()` after acknowledging the bag's item prompt.
 Unsupported commands emit `script_error` and stop.
 
 ## Playing
@@ -195,10 +195,7 @@ than a stock editor preset. iOS releases are unsigned for sideloading.
 
 ## Reporting a bug
 
-The launcher's About page has a **Report a bug** button. Either route works:
-
-- [Open an issue](https://github.com/Decryptu/pokerecomp/issues/new)
-- [Ask on Discord](https://discord.gg/twkrHkHprk)
+Use **Report a bug** on the launcher's About page to [open an issue](https://github.com/Decryptu/pokerecomp/issues/new).
 
 Say which cartridge, where you were and what you did. A screenshot settles most
 of it.
@@ -206,8 +203,8 @@ of it.
 The same sheet has **Save a report file**, which writes one `.zip` to your
 downloads folder. It holds the build, your machine, your settings, your installed
 mods and the last few session logs, and nothing else: no save data, no other file
-from your computer. **Copy the details** is the same thing without the logs, for
-a chat message. Attach the file if the game crashed or looked wrong.
+from your computer. **Copy the details** copies the summary without the logs.
+Attach the file if the game crashed or looked wrong.
 
 The launcher tells you at the next launch when a session did not shut down
 cleanly. Logs live under `logs/` beside your saves:
