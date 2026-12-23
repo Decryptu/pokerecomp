@@ -18,7 +18,7 @@ const ROWS: Dictionary = {
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ShowEasyChatScreen": &"_easy_chat", "ShowGlassWorkshopMenu": &"_glass_workshop",
+	"ShowEasyChatScreen": &"_easy_chat", "ShowGlassWorkshopMenu": &"_glass_workshop", "OpenPokenavForTutorial": &"_pokenav",
 }
 
 var game: Gen3Game
@@ -159,6 +159,10 @@ func _save(_row: Dictionary) -> void:
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(saved))
 		game.field.host.resume()
 	Gen3GameMenus.new(game).save(answer, answer.bind(true))
+
+
+func _pokenav(_row: Dictionary) -> void:
+	_cover(&"pokenav", game.map_place())
 
 
 func _map_name(_row: Dictionary) -> void:

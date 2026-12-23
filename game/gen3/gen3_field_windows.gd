@@ -181,9 +181,8 @@ func draw(image: Image) -> void:
 
 
 func _frame(canvas: Gen3Canvas, area: Rect2i) -> void:
-	var box: Dictionary = _data.world_text_box()
-	var colors: PackedInt32Array = Gen3Canvas.colors(box.get("std_frame_palette", PackedByteArray()))
-	canvas.frame(Gen3Canvas.tiles(box.get("std_frame", PackedByteArray()), colors, 9), area, _ink()[2])
+	var frame: Dictionary = Gen3UiAssets.frame(_data, int(_events.options["frame"]))
+	canvas.frame(Gen3Canvas.tiles(frame["tiles"], Gen3Canvas.colors(frame["palette"]), 9), area, _ink()[2])
 
 
 func _ink() -> Array: # Text, shadow and paper.

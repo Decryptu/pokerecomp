@@ -396,7 +396,7 @@ func _c_trygivecaughtmonnick(args: Array[int]) -> bool:
 	return _jump(args[0])
 
 
-func _c_givecaughtmon(_args: Array[int]) -> bool: # `GiveMonToPlayer`: into the party, or left in `results` for the PC.
+func _c_givecaughtmon(_args: Array[int]) -> bool: # `GiveMonToPlayer`: into the party, or through `store` to the PC.
 	var row: Dictionary = _caught_row()
 	var team: Array = setup["player"]
 	row["ot_name"] = String(setup.get("player_name", row["ot_name"]))
@@ -404,7 +404,7 @@ func _c_givecaughtmon(_args: Array[int]) -> bool: # `GiveMonToPlayer`: into the 
 	row["ot_gender"] = int(setup.get("player_gender", row["ot_gender"]))
 	var boxed: bool = team.size() >= PARTY_SIZE
 	if boxed:
-		var box: Dictionary = setup.get("pc_box", {})
+		var box: Dictionary = (setup["store"] as Callable).call(row) if setup.has("store") else {}
 		var full: bool = String(box.get("next", "")) != ""
 		string_vars = [String(box.get("name", "BOX1")), String(row["nickname"]), String(box.get("next", ""))]
 		communication[CHOOSER] = (B_MSG_SOMEONES_BOX_FULL if full else B_MSG_SENT_SOMEONES_PC) + (1 if bool(setup.get("pc_owner_known", false)) else 0)

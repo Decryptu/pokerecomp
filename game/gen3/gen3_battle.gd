@@ -34,7 +34,7 @@ func _seat_parties(options: Dictionary) -> void:
 		type_flags |= Type.INGAME_PARTNER | Type.MULTI
 		partner_trainer = int(partner.get("trainer", 0))
 		own = _halves(own, partner.get("party", []))
-	if _is(Type.TWO_OPPONENTS) and foes.size() < PARTY_SIZE:
+	if _is(Type.TWO_OPPONENTS) and foes.size() < PARTY_SIZE and not foes.slice(0, PARTNER_START).has({}):
 		var first: int = mini((data.trainer_party(trainer_a).get("party", []) as Array).size(), PARTNER_START) if trainer_a != 0 else PARTNER_START
 		foes = _halves(foes.slice(0, first), foes.slice(first))
 	parties = [own, foes]
@@ -112,6 +112,8 @@ func _take_places() -> void:
 	if type_flags & Type.SAFARI == 0 and not (_is(Type.OLD_MAN_TUTORIAL) and engine == &"firered"):
 		_message(STRINGID_INTROSENDOUT, PLAYER)
 		_send_out_side(PLAYER)
+	if _is(Type.SAFARI):
+		_show_balls()
 	if _is(Type.FIRST_BATTLE) and engine == &"firered":
 		_begin_lesson()
 
@@ -168,6 +170,8 @@ func _finish() -> void:
 		for slot: int in PARTY_SIZE:
 			if levelled & 1 << slot != 0:
 				results["evolutions"].append(slot)
+	if _is(Type.SAFARI):
+		results["safari_balls"] = safari_balls
 	if type_flags & Type.POKEDUDE == 0:
 		_give_pokerus()
 		_spread_pokerus()

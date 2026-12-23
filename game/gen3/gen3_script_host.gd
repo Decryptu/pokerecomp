@@ -1370,7 +1370,7 @@ func _player_special(name: String) -> int:
 		"Script_ClearHeldMovement":
 			if _selected() != null and _selected().held_movement_active:
 				Gen3ObjectEvents.clear_held_movement(_selected())
-		"CountPlayerTrainerStars": return int(objects.events.stats.get(Gen3FieldInput.GAME_STAT_ENTERED_HOF, 0) != 0) # Pokedex, paintings and symbols have no models.
+		"CountPlayerTrainerStars": return Gen3TrainerCard.new(objects.camera.data, objects.events).stars
 		_: return _party_special(name)
 	return 0
 

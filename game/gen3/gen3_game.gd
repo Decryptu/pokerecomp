@@ -35,7 +35,14 @@ func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
 	music.attach(screen)
 	actions = Gen3FieldActions.new(screen)
 	popup = Gen3MapPopup.new(data, events)
-	screen.message.text_speed = int(events.options["text_speed"])
+	if audio is Gen3AudioPlayer:
+		(audio as Gen3AudioPlayer).game_options = events.options
+	apply_options()
+
+
+func apply_options() -> void: # What the field draws by the OPTION screen's choices.
+	field.message.text_speed = int(events.options["text_speed"])
+	field.message.use_frame(Gen3UiAssets.frame(data, int(events.options["frame"])))
 
 
 func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:

@@ -10,6 +10,7 @@ const STARVED_USEC: int = 100000 # How long the output may take nothing before t
 const STALL_USEC: int = 500000 # And before the output is rebuilt.
 const RESUME_GRACE_USEC: int = 100000
 
+var game_options: Dictionary = {} # The running game's own OPTION choices, which come before the launcher's.
 var volume_scale: float = 1.0: # Over the player's own settings.
 	set(value):
 		volume_scale = maxf(value, 0.0)
@@ -194,8 +195,9 @@ func _apply_settings() -> void:
 	var engine: Gen3SoundEngine = _sound.engine
 	engine.music_gain = float(options.music_volume) / Gen2Options.MAX_VOLUME * volume_scale
 	engine.effect_gain = float(options.sfx_volume) / Gen2Options.MAX_VOLUME * volume_scale
-	if engine.stereo != options.stereo:
-		_do(engine.set.bind(&"stereo", options.stereo))
+	var stereo: bool = bool(game_options.get("stereo", options.stereo))
+	if engine.stereo != stereo:
+		_do(engine.set.bind(&"stereo", stereo))
 
 
 func _start_output() -> void:

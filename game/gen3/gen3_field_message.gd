@@ -274,7 +274,12 @@ func _clear_rect(area: Rect2i) -> void:
 			_put(x, y, _colors[1])
 
 
-func _load_std_frame() -> void: # LoadUserWindowBorderGfx, frame type 1.
+func use_frame(frame: Dictionary) -> void: # The menu windows' border, `tiles` and `palette`.
+	_config["std_frame"] = frame["tiles"]
+	_config["std_frame_palette"] = frame["palette"]
+
+
+func _load_std_frame() -> void: # LoadUserWindowBorderGfx.
 	var bytes: PackedByteArray = _config.get("std_frame", PackedByteArray())
 	for at: int in mini(bytes.size(), STD_TILES * GbaTiles.TILE_BYTES):
 		_tiles[STD_TILE * GbaTiles.TILE_BYTES + at] = bytes[at]
