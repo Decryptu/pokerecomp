@@ -25,16 +25,11 @@ const RAILS: Array[int] = [0xD3, 0xD4, 0xD5, 0xD6]
 const BIKES: Dictionary = {259: Gen3PlayerAvatar.Flag.MACH_BIKE, 272: Gen3PlayerAvatar.Flag.ACRO_BIKE, 360: Gen3PlayerAvatar.Flag.MACH_BIKE}
 const RIDING: int = Gen3PlayerAvatar.Flag.MACH_BIKE | Gen3PlayerAvatar.Flag.ACRO_BIKE
 const ON_WATER: int = Gen3PlayerAvatar.Flag.SURFING | Gen3PlayerAvatar.Flag.UNDERWATER
-const ITEMFINDER_BEEPS: int = 4
-const REACH := Vector2i(7, 5)
-const GAME_STAT_ITEMFINDER: int = 39
-const TURNS: Array[int] = [2, 4, 1, 3] # `sClockwiseDirections`.
 
 var field: Gen3FieldScreen
 var host: Gen3ScriptHost
 var events: Gen3EventData
 var frlg: bool
-var _under_foot: Dictionary = {} # FireRed's buried item the player stands on.
 
 
 func _init(screen: Gen3FieldScreen) -> void:
@@ -179,7 +174,9 @@ func item_refusal(item: int) -> String: # What the bag says instead of closing; 
 			var escapes: bool = Gen3Warp.allows_escape(events.game, host.objects.camera.header) and host.warps.has_escape_destination(field.data)
 			return "" if escapes else "dads_advice"
 		&"wailmer_pail": return "" if host.water_tree() else "dads_advice"
-		&"vs_seeker": return "dads_advice"
+		&"vs_seeker":
+			var seeker: Gen3VsSeeker = host.rematches as Gen3VsSeeker
+			return "" if seeker != null and seeker.usable() else "dads_advice"
 	return ""
 
 
@@ -200,7 +197,8 @@ func use_item(item: int) -> bool: # Whether the field itself does what [param it
 		&"rod": host.use_fishing_rod(item)
 		&"escape_rope": field.use_escape_rope()
 		&"wailmer_pail": host.show_watering()
-		&"itemfinder": _search()
+		&"itemfinder": Gen3Itemfinder.new(self).start()
+		&"vs_seeker": Gen3VsSeekerUse.new(self).start()
 		_: return false
 	return true
 
@@ -245,109 +243,3 @@ func tell_faints(names: Array, then: Callable) -> void: # `Task_TryFieldPoisonWh
 		return
 	host.services.strings[0] = String(names[0])
 	_print("poison_fainted", tell_faints.bind(names.slice(1), then))
-
-
-func _search() -> void: # The Itemfinder.
-	events.increment_stat(GAME_STAT_ITEMFINDER)
-	var found: Array = nearest_hidden_item()
-	_under_foot = {}
-	if found.is_empty():
-		say("finder_nothing")
-		return
-	host.freeze_for_menu()
-	events.controls_locked = true
-	var delta: Vector2i = found[0]
-	_under_foot = found[1] if bool(found[1].get("underfoot", false)) else {}
-	var beeps: int = ITEMFINDER_BEEPS if not frlg or maxi(absi(delta.x), absi(delta.y)) <= 3 else 2
-	var period: int = 25 if frlg else 32
-	var clock: Array[int] = [0]
-	field.scene = func(requests: Array) -> bool:
-		if clock[0] % period == 0:
-			if clock[0] / period == beeps:
-				_point_at(delta)
-				return false
-			requests.append({"kind": "sound", "name": "itemfinder"})
-		clock[0] += 1
-		return false
-
-
-func _point_at(delta: Vector2i) -> void: # The player turns to it, or all the way round on top of it.
-	if delta == Vector2i.ZERO:
-		var turn: Array[int] = [maxi(TURNS.find(host.avatar.object().facing), 0), 0]
-		field.scene = func(_requests: Array) -> bool:
-			if not _turned():
-				return false
-			turn[1] += 1
-			if turn[1] > TURNS.size():
-				say("finder_underfoot", _dig_up if not _under_foot.is_empty() else Callable())
-			else:
-				_face(TURNS[(turn[0] + turn[1]) % TURNS.size()])
-			return false
-		return
-	if absi(delta.x) > absi(delta.y):
-		_face(Gen3ObjectEvents.Direction.WEST if delta.x < 0 else Gen3ObjectEvents.Direction.EAST)
-	else:
-		_face(Gen3ObjectEvents.Direction.NORTH if delta.y < 0 else Gen3ObjectEvents.Direction.SOUTH)
-	field.scene = func(_requests: Array) -> bool:
-		if _turned():
-			say("finder_nearby")
-		return false
-
-
-func _dig_up() -> void: # `SetUnderfootHiddenItem`, then its script.
-	events.var_set(Gen3ScriptHost.VAR_0X8004, host.input.hidden_item_flag(_under_foot))
-	events.var_set(Gen3ScriptHost.VAR_0X8005, int(_under_foot["item"]))
-	events.var_set(Gen3ScriptHost.VAR_0X8006, 1)
-	host.use_script("dig_up_item")
-
-
-func _face(direction: int) -> void:
-	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
-	Gen3ObjectEvents.clear_held_movement(player)
-	Gen3ObjectEvents.unfreeze(player)
-	host.objects.set_held_movement(player, host.avatar.action(&"in_place_fast", direction))
-
-
-func _turned() -> bool:
-	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
-	return not Gen3ObjectEvents.movement_overridden(player) or Gen3ObjectEvents.held_movement_status(player) == 1
-
-
-func nearest_hidden_item() -> Array: # The cells from the player to it, then its event; empty for none in reach.
-	var at: Vector2i = host.avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
-	var camera: Gen3FieldCamera = host.objects.camera
-	var best: Array = _nearest_of(camera.group, camera.number, at, [])
-	for row: Dictionary in camera.header.get("connections", []):
-		var other: Dictionary = field.data.world_map_header(int(row["group"]), int(row["number"]))
-		var offset: int = int(row["offset"])
-		var corner: Vector2i
-		match int(row["direction"]):
-			Gen3MapGrid.Connection.SOUTH: corner = Vector2i(offset, int(camera.header["height"]))
-			Gen3MapGrid.Connection.NORTH: corner = Vector2i(offset, -int(other["height"]))
-			Gen3MapGrid.Connection.WEST: corner = Vector2i(-int(other["width"]), offset)
-			Gen3MapGrid.Connection.EAST: corner = Vector2i(int(camera.header["width"]), offset)
-			_: continue
-		best = _nearest_of(int(row["group"]), int(row["number"]), at - corner, best)
-	return best
-
-
-func _nearest_of(group: int, number: int, at: Vector2i, best: Array) -> Array: # `SetDistanceOfClosestHiddenItem`.
-	for row: Dictionary in field.data.world_map_events(group, number).get("backgrounds", []):
-		if int(row["kind"]) not in Gen3FieldInput.HIDDEN_ITEM_KINDS or events.flag_get(host.input.hidden_item_flag(row)):
-			continue
-		var delta: Vector2i = Vector2i(int(row["x"]), int(row["y"])) - at
-		if bool(row.get("underfoot", false)):
-			if delta == Vector2i.ZERO:
-				return [delta, row]
-			continue
-		if absi(delta.x) <= REACH.x and absi(delta.y) <= REACH.y and (best.is_empty() or _nearer(delta, best[0])):
-			best = [delta, row]
-	return best
-
-
-static func _nearer(delta: Vector2i, than: Vector2i) -> bool:
-	var length: int = absi(delta.x) + absi(delta.y)
-	var known: int = absi(than.x) + absi(than.y)
-	if length != known:
-		return length < known
-	return absi(delta.y) < absi(than.y) or absi(delta.y) == absi(than.y) and than.y < delta.y

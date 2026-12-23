@@ -21,6 +21,7 @@ const ROWS: Dictionary = {
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
+	"ShowBattleRecords": &"_battle_records",
 }
 
 var game: Gen3Game
@@ -187,6 +188,10 @@ func _credits(_row: Dictionary) -> void:
 
 func _records(_row: Dictionary) -> void:
 	_cover(&"hall_of_fame_records", {"teams": events.hall_of_fame, "entries": int(events.stats.get(STAT_HALL_OF_FAME, 0))})
+
+
+func _battle_records(_row: Dictionary) -> void:
+	_cover(&"battle_records", {"tower": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
 
 
 func _storage(_row: Dictionary) -> void:

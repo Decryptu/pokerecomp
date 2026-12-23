@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records",
+	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower",
 ]
 
 var berries: Gen3BerryTrees
@@ -61,6 +61,8 @@ var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
 var decorations: Array[int] = []
 var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
+var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, by [method Gen3TrainerTower.record].
+var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that challenge's timer; no save keeps it.
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
 var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.

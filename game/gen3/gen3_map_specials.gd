@@ -177,13 +177,18 @@ func rows() -> Dictionary:
 	return ROWS
 
 
-func walk() -> String: # What each step moves along; the native script it starts, or none.
-	if engine == &"firered":
-		if _map() == BIRTH_ISLAND:
-			events.var_set(0x4026, 0 if events.var_get(0x4026) >= 99 else events.var_get(0x4026) + 1)
-		if events.var_get(0x4025) < 500:
-			events.var_set(0x4025, events.var_get(0x4025) + 1)
-		_resort_step()
+func count_step() -> void: # What each step moves along in FireRed, whatever script it then starts.
+	if engine != &"firered":
+		return
+	Gen3RenewableItems.step(events)
+	if events.var_get(0x4025) < 500:
+		events.var_set(0x4025, events.var_get(0x4025) + 1)
+	_resort_step()
+	if _map() == BIRTH_ISLAND:
+		events.var_set(0x4026, 0 if events.var_get(0x4026) >= 99 else events.var_get(0x4026) + 1)
+
+
+func walk() -> String: # The native script Emerald's own step rules start, or none.
 	if engine != &"emerald":
 		return ""
 	if _abnormal_weather_expired():

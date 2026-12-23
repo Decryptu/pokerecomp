@@ -20,6 +20,7 @@ const READY: String = "ready" # Beside the registered ids in [member Gen3EventDa
 const WALKED: String = "steps" # and `trainerRematchStepCounter`.
 
 var engine: StringName
+var teams: int = TEAMS
 var _data: GameData
 var _events: Gen3EventData
 var _table := PackedByteArray()
@@ -32,16 +33,20 @@ func _init(data: GameData, events: Gen3EventData) -> void:
 	_table = data.gen3_assets(&"match_call").bytes("rematches")
 
 
+func bind(_avatar: Gen3PlayerAvatar) -> void: # The player on the map now loaded.
+	pass
+
+
 func size() -> int:
 	return _table.size() / ROW
 
 
 func team(row: int, index: int) -> int: # A trainer id, 0 past the last.
-	return _table.decode_u16(row * ROW + index * 2) if row >= 0 and row < size() and index < TEAMS else 0
+	return _table.decode_u16(row * ROW + index * 2) if row >= 0 and row < size() and index < teams else 0
 
 
 func map_of(row: int) -> Array[int]:
-	return [_table.decode_u16(row * ROW + TEAMS * 2), _table.decode_u16(row * ROW + TEAMS * 2 + 2)]
+	return [_table.decode_u16(row * ROW + teams * 2), _table.decode_u16(row * ROW + teams * 2 + 2)]
 
 
 func section_of(row: int) -> int:
@@ -51,7 +56,7 @@ func section_of(row: int) -> int:
 
 func row_of(trainer: int, any_team: bool = false) -> int: # `FirstBattleTrainerIdToRematchTableId`, or with [param any_team] `TrainerIdToRematchTableId`.
 	for row: int in size() if trainer != 0 else 0:
-		for index: int in TEAMS if any_team else 1:
+		for index: int in teams if any_team else 1:
 			if team(row, index) == trainer:
 				return row
 	return NOBODY
@@ -104,6 +109,10 @@ func finished(trainer: int) -> void: # `HandleRematchVarsOnBattleEnd`: whichever
 		_want(row, 0)
 
 
+func fought(_trainer: int, _selected: int) -> void: # After any trainer battle, won or lost, with the object slot spoken to.
+	pass
+
+
 func should_try(trainer: int) -> bool: # `ShouldTryRematchBattle`.
 	var row: int = row_of(trainer)
 	return row != NOBODY and (wants(row) != 0 or beaten(team(row, 1)))
@@ -129,9 +138,10 @@ func last_beaten(trainer: int) -> int: # `GetLastBeatenRematchTrainerId`.
 	return team(row, maxi(won(row), 1) - 1)
 
 
-func step() -> void: # `IncrementRematchStepCounter`.
+func step(_forced: bool = false) -> bool: # `IncrementRematchStepCounter`; true when the step starts a script of the rematches' own.
 	if badges() >= BADGES_NEEDED:
 		_events.registered_trainers[WALKED] = mini(int(_events.registered_trainers.get(WALKED, 0)) + 1, STEPS)
+	return false
 
 
 func entered(map: Array) -> void: # `TryUpdateRandomTrainerRematches`, on every map loaded or walked onto.

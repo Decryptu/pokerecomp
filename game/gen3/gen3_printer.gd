@@ -4,17 +4,18 @@ extends RefCounted # `RenderText` onto a window's own [Image], for screens outsi
 enum State { TEXT, WAIT, CLEAR, SCROLL_WAIT, SCROLL, PAUSE, DONE }
 
 const ARROW_DELAY: int = 8
+const AUTO_WAIT: int = 120
 const ARROW_FRAMES: Array[int] = [0, 1, 2, 1]
 const SPEEDS: Dictionary = {&"emerald": [8, 4, 1], &"firered": [8, 4, 1], &"ruby": [6, 3, 1]} # By the OPTION screen's TEXT SPEED.
 
 var image: Image
 var state: State = State.DONE
-var auto: bool = false # The battle's messages answer their own prompts.
+var auto: bool = false # `gTextFlags.autoScroll`: its prompts answer themselves after [constant AUTO_WAIT] frames.
 var _font: Gen3Font
 var _palette := PackedInt32Array()
 var _base: Array = []
 var _colors: Array = [] # Text, shadow and paper as palette indices; paper 0 is clear.
-var _style: StringName
+var style: StringName
 var _line: int = 16
 var _top := Vector2i.ZERO
 var _text := PackedByteArray()
@@ -26,6 +27,7 @@ var _scroll: int = 0
 var _hurried: bool = false
 var _arrow: Array[Image] = []
 var _arrow_clock: int = 0
+var _waited: int = 0
 
 
 func _init(font: Gen3Font, size: Vector2i, palette: PackedInt32Array, colors: Array, options: Dictionary = {}) -> void: # Options: `style`, `line`, `top` (the first glyph's corner) and `arrow` ([method arrow_frames]).
@@ -33,7 +35,7 @@ func _init(font: Gen3Font, size: Vector2i, palette: PackedInt32Array, colors: Ar
 	_palette = palette
 	_base = colors
 	_colors = colors.duplicate()
-	_style = options.get("style", Gen3Font.NORMAL)
+	style = options.get("style", Gen3Font.NORMAL)
 	_line = int(options.get("line", 16))
 	_top = options.get("top", Vector2i.ZERO)
 	_arrow.assign(options.get("arrow", []))
@@ -122,7 +124,8 @@ func _run_text() -> void:
 func _prompt(pressed: bool) -> bool:
 	if state != State.WAIT and not auto:
 		_draw_arrow()
-	if not pressed and not auto:
+	_waited += 1
+	if _waited <= AUTO_WAIT if auto else not pressed:
 		return false
 	if state == State.CLEAR:
 		clear()
@@ -135,7 +138,7 @@ func _prompt(pressed: bool) -> bool:
 		state = State.TEXT
 		if _speed < 0:
 			_run_text()
-	return pressed and not auto
+	return not auto
 
 
 func _scroll_step() -> void:
@@ -174,10 +177,11 @@ func _unit() -> bool: # One character or code; true where a printed glyph ends t
 func _wait(at: State) -> void:
 	state = at
 	_arrow_clock = 0
+	_waited = 0
 
 
 func _glyph(code: int) -> void:
-	_pen.x = _font.draw(image, _pen, PackedByteArray([code]), PackedInt32Array([_palette[_colors[0]], _palette[_colors[1]]]), _style)
+	_pen.x = _font.draw(image, _pen, PackedByteArray([code]), PackedInt32Array([_palette[_colors[0]], _palette[_colors[1]]]), style)
 
 
 func _control(code: int) -> void: # The codes menus and battles print with; [constant Gen3Text.EXT_CTRL_CODES] has every width.

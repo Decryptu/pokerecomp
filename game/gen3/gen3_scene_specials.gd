@@ -1,7 +1,8 @@
 class_name Gen3SceneSpecials
-extends Gen3Specials # The specials that only put on a show: field_screen_effect.c's orbs, mirage_tower.c, FireRed's teleporter, League lights and fossils. Several may run at once.
+extends Gen3Specials # The specials that only put on a show: field_screen_effect.c's orbs, mirage_tower.c, FireRed's teleporter, League lights, fossils and discharged VS Seeker. Several may run at once.
 
 const ROWS: Dictionary = {
+	"VsSeekerFreezeObjectsAfterChargeComplete": [&"_stop_everyone"],
 	"DoOrbEffect": [&"_glow"], "FadeOutOrbEffect": [&"_dim_glow"],
 	"AnimateTeleporterHousing": [&"_light_teleporter"], "AnimateTeleporterCable": [&"_send_ball"], "DoPokemonLeagueLightingEffect": [&"_light_league"],
 	"OpenMuseumFossilPic": [&"_show_fossil"], "CloseMuseumFossilPic": [&"_hide_fossil"],
@@ -92,6 +93,25 @@ func _step_pulse() -> void: # `gMirageTowerPulseBlendSettings`.
 	_pulse += 1
 	if _pulse % PULSE_FRAMES == 0:
 		_palette().blend(TOWER_COLORS + 1, 15, PULSE_MOST - absi(_pulse / PULSE_FRAMES % (PULSE_MOST * 2) - PULSE_MOST), PULSE_COLOR)
+
+
+func _stop_everyone() -> void: # Each object ends its step, and the player theirs.
+	_begin(&"_step_stopping", {"player": false})
+
+
+func _step_stopping(task: Dictionary) -> bool:
+	if not task["player"] and avatar.tile_state != Gen3PlayerAvatar.Tile.TRANSITION:
+		avatar.freeze_for_script()
+		task["player"] = true
+	for object: Gen3ObjectEvents.ObjectEvent in avatar.objects.objects:
+		if object.active and object.local_id <= avatar.objects.templates.size():
+			if object.single_movement_active:
+				return false
+			Gen3ObjectEvents.freeze(object)
+	if not task["player"]:
+		return false
+	avatar.stop_for_script()
+	return _resume()
 
 
 func _glow() -> void:

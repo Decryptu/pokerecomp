@@ -68,8 +68,7 @@ func _tutorial(name: String, species: int) -> void:
 
 func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and the Battle Towers' are fought.
 	if engine != &"firered" and events.var_get(0x8004) == 0:
-		style = TOWER
-		requests.append({"kind": "trainer_battle", "style": TOWER, "opponent": tower.opponent()})
+		requests.append(begin_tower(tower.opponent()))
 		waits = true
 		return
 	if engine != &"emerald" or events.var_get(0x8004) != STEVEN_BATTLE:
@@ -81,6 +80,13 @@ func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the 
 	style = STEVEN
 	requests.append(battle.begin(2).merged({"style": STEVEN}))
 	waits = true
+
+
+func begin_tower(opponent: Dictionary) -> Dictionary: # Somebody `gTrainers` has no row for, whom [Gen3BattleSetup] puts in the battle.
+	if engine != &"emerald": # The Frontier goes on asking by its number who was fought.
+		battle.reset_opponents()
+	style = TOWER
+	return {"kind": "trainer_battle", "style": TOWER, "opponent": opponent}
 
 
 func _choose_starter() -> void:

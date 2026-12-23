@@ -39,6 +39,7 @@ const TAG_HEALTHBOX_PALS_1: int = 55049
 const TAG_HEALTHBOX_PALS_2: int = 55050
 const BALLS: Dictionary = {1: 4, 2: 3, 3: 1, 5: 2, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11} # Ball numbers by item.
 const MASTER_BALL: int = 4
+const SEND_OUT_FROM: Array[Vector2i] = [Vector2i(24, 68), Vector2i(48, 70), Vector2i(32, 64)] # Whose hand the ball leaves: the Hoenn players', the Kanto ones' and the Poké Dude's.
 const CAUGHT: Dictionary = {&"ruby": 371, &"firered": 319, &"emerald": 531}
 const BURSTS: Array[String] = ["poke", "great", "safari", "ultra", "master", "safari", "dive", "ultra", "repeat", "timer", "great", "premier"] # `sBallParticleAnimationFuncs`.
 
@@ -946,7 +947,7 @@ func do_pokeball_send_out_animation(battler: int) -> void: # `DoPokeballSendOutA
 	mons.views[battler].ball_anim_active = true
 	vm.load_ball(ball)
 	var player: bool = get_battler_side(battler) == 0
-	var from: Vector2i = Vector2i(24, 68) if player else Vector2i(get_battler_sprite_coord(battler, COORD_X), get_battler_sprite_coord(battler, COORD_Y) + 24)
+	var from: Vector2i = SEND_OUT_FROM[2 if scene.flags & Gen3BattleScene.POKEDUDE != 0 else int(scene.engine == &"firered")] if player else Vector2i(get_battler_sprite_coord(battler, COORD_X), get_battler_sprite_coord(battler, COORD_Y) + 24)
 	var sprite: Gen3BattleSprite = sprites[create_sprite(vm.ball_template(ball), from.x, from.y, 29)]
 	sprite.data[6] = battler
 	sprite.callback = player_mon_send_out_1 if player else opponent_mon_send_out

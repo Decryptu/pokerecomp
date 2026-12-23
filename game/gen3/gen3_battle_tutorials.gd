@@ -38,17 +38,25 @@ func _tutor(text: String, focus: int = -1) -> void: # The narrow voiceover box o
 	_emit("message", {"text": last_message, "tutor": true, "focus": focus})
 
 
-func _remark(cue: Variant, battler: int) -> void: # `HandlePokedudeVoiceoverEtc`: before the cue is acted on.
+func _remark(cue: Variant, battler: int) -> void: # `HandlePokedudeVoiceoverEtc`: before the cue is acted on, which once he has spoken is looked at afresh.
 	if not _is(Type.POKEDUDE):
 		return
 	var lines: Array = DUDE_REMARKS[_dude_script()]
 	if _remarks >= lines.size() or typeof(lines[_remarks][0]) != typeof(cue) or lines[_remarks][0] != cue or lines[_remarks][1] != battler:
 		return
 	_remarks += 1
-	if lines[_remarks - 1][2] != "":
-		_tutor(lines[_remarks - 1][2], PLAYER if lines[_remarks - 1][2] == "dude_poisoned" else -1)
+	var said: String = lines[_remarks - 1][2]
+	if said == "":
+		return
+	_tutor(said, PLAYER if said == "dude_poisoned" else -1)
 	if cue is int and cue == STRINGID_PKMNGAINEDEXP:
 		_play_music("wild")
+	_remark(cue, battler)
+
+
+func _demonstrate(menu: String, more: Dictionary = {}) -> void: # What the Poké Dude is seen pressing: `cursor` in the `action` or `move` menu, or the `bag` or `party` page over his party as it stands.
+	if _is(Type.POKEDUDE) and _side(active) == PLAYER:
+		_emit("demonstrate", {"menu": menu, "battler": active}.merged(more if menu in ["action", "move"] else {"lesson": _dude_script(), "party": (parties[PLAYER] as Array).duplicate(true)}))
 
 
 func _message(id: int, battler: int) -> void:
@@ -92,6 +100,7 @@ func _choose_action_alone() -> int:
 	mons[active].chosen_item = ITEM_POKE_BALL
 	if _is(Type.POKEDUDE):
 		var script: Array = DUDE_ACTIONS[_dude_script()]
+		_demonstrate("action", {"cursor": script[turn % script.size()]})
 		return script[turn % script.size()] if side == PLAYER else B_ACTION_USE_MOVE
 	return B_ACTION_USE_ITEM if engine == &"firered" else WALLY_TURNS[mini(turn, WALLY_TURNS.size() - 1)]
 
@@ -105,6 +114,7 @@ func _choose_move_alone() -> Array[int]:
 		var script: Array = DUDE_MOVES[_dude_script()]
 		slot = script[_moves_picked[_side(active)] % script.size()][_side(active)]
 		_moves_picked[_side(active)] += 1
+		_demonstrate("move", {"cursor": slot, "moves": _menu_rows(mons[active])})
 	return [B_ACTION_USE_MOVE, slot, active ^ 1]
 
 
@@ -112,12 +122,14 @@ func _ai_replacement(battler: int) -> int:
 	if not _tutored_side():
 		return super(battler)
 	_remark("pokemon", battler)
+	_demonstrate("party")
 	return 1
 
 
 func _take_item(who: Gen3Battler) -> bool:
 	if _tutored_side():
 		_remark("bag", who.index)
+		_demonstrate("bag")
 		if _is(Type.POKEDUDE) and _dude_script() == DUDE_STATUS:
 			who.chosen_item = ITEM_ANTIDOTE
 			_give_medicine(who.index, ITEM_ANTIDOTE, Gen3ItemEffect.row(data, ITEM_ANTIDOTE), who.party_index, 0)

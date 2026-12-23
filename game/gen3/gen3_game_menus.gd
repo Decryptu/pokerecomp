@@ -108,7 +108,9 @@ func _after_bag(answer: Dictionary) -> void:
 
 func _use_from_bag(item: int) -> void: # What only shows a page comes back to the bag.
 	var kind: StringName = Gen3ItemUse.kind(game.data, item)
-	if ITEM_PAGES.has(kind):
+	if kind == &"teachy_tv":
+		Gen3GameLessons.new(game, false, bag).watch()
+	elif ITEM_PAGES.has(kind):
 		game.push(game.open(ITEM_PAGES[kind], {"item": item}.merged(game.map_place())), func(_seen: Dictionary) -> void: bag())
 	else:
 		game.field.come_back(func() -> void: _use(item))
@@ -122,10 +124,14 @@ func _use(item: int) -> void:
 func registered(item: int) -> void: # `UseRegisteredKeyItemOnField`.
 	var refusal: String = game.actions.item_refusal(item)
 	var kind: StringName = Gen3ItemUse.kind(game.data, item)
+	var back: Callable = game.field.come_back.bind(game.field.host.unfreeze_field)
 	if not refusal.is_empty():
 		game.actions.say(refusal)
+	elif kind == &"teachy_tv":
+		var lessons := Gen3GameLessons.new(game, true, back)
+		game.field.fade_out(func() -> void: lessons.watch())
 	elif ITEM_PAGES.has(kind):
-		game.cover(ITEM_PAGES[kind], game.map_place(), func(_seen: Dictionary) -> void: game.field.come_back(game.field.host.unfreeze_field))
+		game.cover(ITEM_PAGES[kind], game.map_place(), func(_seen: Dictionary) -> void: back.call())
 	else:
 		_use(item)
 

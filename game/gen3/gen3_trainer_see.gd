@@ -126,7 +126,7 @@ func _check_trainer(slot: int, two_usable_mons: bool, facility_flag: Callable) -
 			return 0
 		script = -1 if layout in Gen3ObjectEvents.TRAINER_HILL_LAYOUTS else script
 	else:
-		head = _script_head(script)
+		head = script_head(objects.camera.data, script)
 		if head.size() < 4 or objects.events.flag_get(TRAINER_FLAGS_START + head.decode_u16(2)):
 			return 0
 	var distance: int = _approach_distance(object)
@@ -146,10 +146,10 @@ func _check_trainer(slot: int, two_usable_mons: bool, facility_flag: Callable) -
 
 
 ## The trainer script's first bytes: `trainerbattle`, its mode and trainer id.
-func _script_head(offset: int) -> PackedByteArray:
+static func script_head(data: GameData, offset: int) -> PackedByteArray:
 	var head := PackedByteArray()
 	while head.size() < 4:
-		var record: Dictionary = objects.camera.data.world_script_instruction(offset)
+		var record: Dictionary = data.world_script_instruction(offset)
 		if record.is_empty():
 			break
 		head.append_array(PackedByteArray(record["bytes"]))

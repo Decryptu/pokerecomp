@@ -32,6 +32,7 @@ const INFO_ICONS: Array[int] = [0xA8, 0xC0, 0xC8, 0xE0] # `sMenuInfoIcons`' TYPE
 const TYPE_ICONS: Array[int] = [0x20, 0x64, 0x60, 0x80, 0x48, 0x44, 0x6C, 0x68, 0x88, 0xA4, 0x24, 0x28, 0x2C, 0x40, 0x84, 0x4C, 0xA0, 0x8C]
 const DISC_PALETTES: Array[int] = [0, 9, 8, 12, 6, 5, 11, 10, 14, 0, 1, 2, 3, 4, 13, 7, 16, 15] # `sTMSpritePaletteOffsetByType`.
 const DISC_HIDDEN: int = 20
+const CASE_WORDS := Rect2i(0, 96, 240, 64)
 const CASE_COLORS: Array[int] = [0x2108, 0x1A1E] # `sPal3Override`, colours 6 and 7 of the TM CASE's windows.
 const RED: Array[int] = [2, 8]
 
@@ -63,6 +64,9 @@ var _roll: int = 0
 var _roll_step: int = 0
 var _left: StringName = &"" # The pocket whose name is still leaving.
 var _clock: int = 0
+var shaded: bool = false # The words' part of the TM CASE in its darker colours.
+var dim: int = 0 # Sixteenths of black over the rest of it, and over its words.
+var words_dim: int = 0
 var _disc: Dictionary = {"item": 0, "next": 0, "y": DISC_HIDDEN, "rising": false}
 
 
@@ -154,12 +158,23 @@ func draw(canvas: Gen3Canvas) -> void:
 	_draw_title(canvas)
 	_draw_sprites(canvas)
 	_draw_rows(canvas)
+	if dim > 0:
+		_draw_arrows(canvas)
+		canvas.fade(dim)
+		canvas.draw(_background(), CASE_WORDS.position, CASE_WORDS)
 	if machine >= 0:
 		_draw_info(canvas)
 	if not words.is_empty():
-		_screen.font.draw(canvas.image, _layout["words"], words, _ink(&"words"), Gen3Font.NORMAL, {"line": _layout["line"]})
-	if arrows:
+		_screen.font.draw(canvas.image, _layout["words"], words, _darkened(_ink(&"words"), words_dim), Gen3Font.NORMAL, {"line": _layout["line"]})
+	if arrows and dim == 0:
 		_draw_arrows(canvas)
+
+
+static func _darkened(ink: PackedInt32Array, by: int) -> PackedInt32Array: # [param by] sixteenths toward black.
+	var out := PackedInt32Array()
+	for color: int in ink:
+		out.append(color & 0xFF000000 | (color & 0xFF) * (16 - by) / 16 | (color >> 8 & 0xFF) * (16 - by) / 16 << 8 | (color >> 16 & 0xFF) * (16 - by) / 16 << 16)
+	return out
 
 
 func _ink(part: StringName) -> PackedInt32Array: # A text and shadow colour; Emerald prints with the bag's second palette, the others with their windows'.
@@ -188,11 +203,11 @@ func _cached(key: Variant, made: Callable) -> Variant:
 
 
 func _background() -> Image:
-	return _cached([&"back", pocket, source >= 0], func() -> Image: return _paint_background())
+	return _cached([&"back", pocket, source >= 0 or shaded], func() -> Image: return _paint_background())
 
 
 func _paint_background() -> Image:
-	var shaded: int = 1 if source >= 0 else 0
+	var darker: int = 1 if source >= 0 or shaded else 0
 	match page:
 		&"ruby", &"emerald":
 			var map: PackedByteArray = _assets.bytes("screen_map_flat" if page == &"ruby" else "screen_map").duplicate()
@@ -205,10 +220,10 @@ func _paint_background() -> Image:
 					map.encode_u16((y * 32 + x) * 2, RUBY_ROW_TILE if page == &"ruby" else map.decode_u16((y * 32 + x) * 2))
 			return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), map, _palette, Vector2i(30, 20), WIDE)
 		&"tm_case":
-			return Gen3Canvas.tilemap(_assets.bytes("case_tiles"), _banked(_assets.bytes("case_menu_map"), 12, 8, 2 * shaded + 1), _palette, Vector2i(30, 20), WIDE)
+			return Gen3Canvas.tilemap(_assets.bytes("case_tiles"), _banked(_assets.bytes("case_menu_map"), 12, 8, 2 * darker + 1), _palette, Vector2i(30, 20), WIDE)
 		&"berry_pouch":
-			return Gen3Canvas.tilemap(_assets.bytes("pouch_tiles"), _banked(_assets.bytes("pouch_map"), 16, 4, shaded + 1), _palette, Vector2i(30, 20), WIDE)
-	return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), _banked(_assets.bytes("deposit_map" if _images["deposit"] else "screen_map"), 14, 6, shaded + 1), _palette, Vector2i(30, 20), WIDE)
+			return Gen3Canvas.tilemap(_assets.bytes("pouch_tiles"), _banked(_assets.bytes("pouch_map"), 16, 4, darker + 1), _palette, Vector2i(30, 20), WIDE)
+	return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), _banked(_assets.bytes("deposit_map" if _images["deposit"] else "screen_map"), 14, 6, darker + 1), _palette, Vector2i(30, 20), WIDE)
 
 
 static func _banked(source_map: PackedByteArray, top: int, height: int, bank: int) -> PackedByteArray: # `SetBgTilemapPalette` over whole rows.

@@ -4,11 +4,12 @@ extends RefCounted # `battle_bg.c`: which background and entry strip a battle us
 enum {GRASS, LONG_GRASS, SAND, UNDERWATER, WATER, POND, MOUNTAIN, CAVE, BUILDING, PLAIN, LINK, GYM, LEADER, INDOOR_2, INDOOR_1, LORELEI, BRUNO, AGATHA, LANCE, CHAMPION}
 
 const TRAINER: int = 8 # `BATTLE_TYPE_*` in Emerald's numbering.
+const POKEDUDE: int = 0x100000000
 const KYOGRE_GROUDON: int = 0x1000
 const GROUDON: int = 0x10000000
 const KYOGRE: int = 0x20000000
 const RAYQUAZA: int = 0x40000000
-const LINKED: Dictionary = {&"emerald": 0x023F0902, &"firered": 0x04000902, &"ruby": 0x00000902} # Link, e-Reader and Battle Tower or Frontier battles, FireRed's Trainer Tower too.
+const LINKED: Dictionary = {&"emerald": 0x023F0902, &"firered": 0x800000902, &"ruby": 0x00000902} # Link, e-Reader and Battle Tower or Frontier battles, FireRed's Trainer Tower too.
 const STADIUM: Array[String] = ["", "", "magma", "aqua", "sidney", "phoebe", "glacia", "drake"] # By `MAP_BATTLE_SCENE_*`.
 const SCENE_GYM: int = 1
 const SCENE_FRONTIER: int = 8
@@ -56,6 +57,8 @@ static func _legend(engine: StringName, flags: int, environment: int, sapphire: 
 static func _firered(environment: int, flags: int, scene: int, rank: int) -> Dictionary:
 	if flags & int(LINKED[&"firered"]) != 0:
 		return _row(LINK, "", BUILDING, environment)
+	if flags & POKEDUDE != 0:
+		return _row(GRASS, "", GRASS)
 	if rank >= 0:
 		return _row(LEADER if rank == 0 else CHAMPION, "", BUILDING, environment)
 	if scene == 0:

@@ -308,14 +308,14 @@ func _cell_layers(metatile: Dictionary, layer_type: int) -> Array:
 	for layer: int in 3:
 		var image: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		for slot: int in 4:
-			image.blit_rect(_tile_image(words[slot][layer]), TILE_RECT, Vector2i(slot % 2, slot / 2) * 8)
+			image.blit_rect(tile_image(words[slot][layer]), TILE_RECT, Vector2i(slot % 2, slot / 2) * 8)
 		out.append(null if image.is_invisible() else image)
 	return out
 
 
 func _draw_door(layer: Image, at: Vector2i, words: PackedInt32Array) -> void: # `METATILE_LAYER_TYPE_COVERED`, whose top layer is tile 0.
 	for slot: int in 4:
-		layer.blit_rect(_tile_image(words[slot]), TILE_RECT, at + Vector2i(slot % 2, slot / 2) * 8)
+		layer.blit_rect(tile_image(words[slot]), TILE_RECT, at + Vector2i(slot % 2, slot / 2) * 8)
 
 
 ## A metatile slot as the tilemap word it is on the cartridge.
@@ -324,7 +324,7 @@ static func entry(tile: Dictionary) -> int:
 		| (int(tile["palette"]) << 12)
 
 
-func _tile_image(word: int) -> Image:
+func tile_image(word: int) -> Image: # A tilemap word as pixels, colour 0 clear.
 	if not _tile_images.has(word):
 		_tile_images[word] = _decode_tile(tiles, (word & 0x3FF) * GbaTiles.TILE_BYTES, word)
 	return _tile_images[word]

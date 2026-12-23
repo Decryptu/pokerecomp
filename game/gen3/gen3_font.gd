@@ -7,6 +7,7 @@ const NARROW: StringName = &"narrow"
 const SHORT: StringName = &"short"
 const MALE: StringName = &"male" # FireRed's two for people's speech, which [method adopt] brings.
 const FEMALE: StringName = &"female"
+const VOICES: Array[StringName] = [MALE, FEMALE]
 const CACHE_LIMIT: int = 4096
 const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 	&"emerald": {SMALL: [64, 16, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], SHORT: [64, 16, 16, 2]},
@@ -48,6 +49,11 @@ func _init(assets: Gen3Assets, engine_name: StringName) -> void:
 func adopt(style: StringName, sheet: Dictionary) -> void: # A font of [method GameData.world_text_box]'s.
 	_glyphs[style] = sheet["glyphs"]
 	_widths[style] = sheet["widths"]
+
+
+func adopt_voices(fonts: Array) -> void: # `FONT_MALE` and `FONT_FEMALE`, the second and third of [method GameData.world_text_box]'s; without them speech is in the normal font.
+	for index: int in VOICES.size() if engine == &"firered" and fonts.size() > VOICES.size() else 0:
+		adopt(VOICES[index], fonts[index + 1])
 
 
 func _map_small(map: PackedByteArray) -> void: # `sFontType1Map` pairs Ruby's 8x8 tiles into the 8x16 cells the other fonts store.

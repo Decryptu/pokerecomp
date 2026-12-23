@@ -87,6 +87,7 @@ var specials: Array = []
 var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
+var trainer_tower: Gen3TrainerTower
 var rematches: Gen3Rematches
 var ringer: Gen3Ringer
 var scene_specials: Gen3SceneSpecials
@@ -133,7 +134,7 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	services = Gen3ScriptServices.new(objects.camera.data, objects.events)
 	services.gender = avatar.gender
 	battle = Gen3TrainerBattle.new(objects.events.game)
-	rematches = Gen3Rematches.new(objects.camera.data, objects.events)
+	rematches = (Gen3VsSeeker if avatar.frlg else Gen3Rematches).new(objects.camera.data, objects.events)
 	ringer = Gen3Ringer.new(objects.camera.data, objects.events, rematches)
 	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
@@ -174,6 +175,8 @@ func choose(value: int) -> void: # The player's answer to a `yesnobox` or `multi
 
 func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`, with a [enum Gen3TrainerBattle.Outcome]: a loss emits `white_out` and leaves the script stopped.
 	_take_outcome(outcome)
+	if battle_specials.style.is_empty():
+		rematches.fought(battle.opponent_a, selected_slot)
 	if not (battle.finish(outcome, objects.events) if battle_specials.style.is_empty() else battle_specials.finish(outcome)):
 		return [{"kind": "white_out"}]
 	if battle_specials.style.is_empty() and battle.opponent_a != Gen3TrainerBattle.TRAINER_SECRET_BASE:
@@ -224,6 +227,8 @@ func try_frame_script() -> bool:
 func run_map_script(type: int) -> Array[Dictionary]: # script.c::RunScriptImmediately has a separate context and no frame tasks.
 	if type == FRAME_TABLE:
 		return []
+	if type == Gen3FieldScreen.MAP_SCRIPT_ON_RESUME:
+		objects.events.tower_clock = false
 	_output = []
 	var immediate := Gen3ScriptContext.new(objects.camera.data, objects.events)
 	if not immediate.start_map_script(objects.camera.group, objects.camera.number, type):
@@ -389,8 +394,7 @@ func freeze_for_menu() -> void: # ShowStartMenu's FreezeObjectEvents, PlayerFree
 
 
 func unfreeze_field() -> void: # HideStartMenu's ScriptUnfreezeObjectEvents and UnlockPlayerFieldControls.
-	Gen3ObjectEvents.clear_held_movement_if_finished(avatar.object())
-	objects.unfreeze_all()
+	_unfreeze_objects()
 	end_field_menu()
 
 
@@ -463,6 +467,7 @@ func _start_native(key: String, selected: int = -1) -> bool:
 func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBasedScript.
 	var events: Gen3EventData = objects.events
 	events.increment_stat(Gen3FieldInput.GAME_STAT_STEPS)
+	map_specials.count_step()
 	if _try_coord_event(requests):
 		return true
 	var player: Gen3ObjectEvents.ObjectEvent = avatar.object()
@@ -472,7 +477,9 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	if not avatar.frlg and behavior == Gen3FieldInput.CRACKED_FLOOR_HOLE:
 		return _start_native("fall_down_hole")
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
-	rematches.step()
+	input.walk_friendship(requests)
+	if rematches.step(forced):
+		return _start_native("vs_seeker_charged")
 	var key: String = input.step_script(int(objects.camera.header.get("map_type", 0)), forced, requests)
 	if key.is_empty() and (not forced or input.engine == &"ruby"):
 		key = _brooding_script()
@@ -1290,12 +1297,15 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	map_specials = timed
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
 	battle_specials.battle = battle
+	rematches.bind(avatar)
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	var facility: Gen3Facility = Gen3FrontierTower.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
 	battle_specials.tower = facility
-	specials = [party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower]
+	trainer_tower = Gen3TrainerTower.new(services, avatar, battle_specials)
+	trainer_tower.set_layout = _set_layout
+	specials = [party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	var kind: int = step_callback.kind if step_callback != null else 0
 	step_callback = Gen3StepCallback.new(avatar, input.engine)
@@ -1303,6 +1313,10 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 		step_callback.activate(kind)
 	_tiles = null
 	objects.map_entered = _enter_connected_map
+
+
+func _set_layout(id: int) -> void: # `SetCurrentMapLayout`.
+	_layout_id = id
 
 
 func _special(name: String) -> int:
@@ -1325,6 +1339,7 @@ func _special(name: String) -> int:
 		"IsTrainerReadyForRematch": return int(rematches.is_ready(battle.opponent_a))
 		"PlayerFaceTrainerAfterBattle": _face_trainer_after_battle()
 		"GetBattleOutcome": return events.battle_outcome
+		"VsSeekerResetObjectMovementAfterChargeComplete": (rematches as Gen3VsSeeker).settle()
 		"BattleSetup_StartRematchBattle":
 			_output.append(battle.begin(1))
 			_hold_script()
@@ -1446,16 +1461,16 @@ func _tile_puzzle_command(event: Dictionary) -> void: # rotating_tile_puzzle.c, 
 			_moving_id = int(moved["last"])
 			_wait_map = map
 			objects.events.var_set(Gen3ScriptServices.VAR_RESULT, _moving_id)
-			_move_slots(moved["movements"])
+			move_slots(moved["movements"])
 		"turnrotatingtileobjects":
 			if _tiles != null:
-				_move_slots(_tiles.turn())
+				move_slots(_tiles.turn())
 		"freerotatingtilepuzzle":
 			_tiles = null
 			_release(false)
 
 
-func _move_slots(rows: Dictionary) -> void: # Object slot to the movement bytes it starts.
+func move_slots(rows: Dictionary) -> void: # Object slot to the movement bytes it starts.
 	for slot: int in rows:
 		_movements[slot] = {"bytes": rows[slot], "at": 0, "finished": false}
 
@@ -1508,11 +1523,9 @@ func _object_command(command: String, operands: Array) -> void:
 		return
 	if command in ["createvobject", "turnvobject"]:
 		return # The virtual objects of contests and the Battle Dome are not drawn.
-	if command == "getplayerxy":
-		if avatar != null:
-			var at: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
-			objects.events.var_set(int(operands[0]), at.x)
-			objects.events.var_set(int(operands[1]), at.y)
+	if command == "getplayerxy": # `gSaveBlock1Ptr->pos`, the way in already while the map's own scripts run.
+		objects.events.var_set(int(operands[0]), objects.camera.pos.x)
+		objects.events.var_set(int(operands[1]), objects.camera.pos.y)
 		return
 	var local_id: int = objects.events.var_get(int(operands[0])) & 0xFF
 	var map: Vector2i = _command_map(operands, 1) if command.ends_with("at") or command.ends_with("priority") else Vector2i(objects.camera.group, objects.camera.number)
@@ -1597,6 +1610,7 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	_layout_id = 0
 	_crossing = [{"kind": "map_crossed", "group": camera.group, "number": camera.number}]
 	_crossing.append_array(run_map_script(3))
+	Gen3RenewableItems.enter(camera.data, objects.events, Vector2i(camera.group, camera.number))
 	camera.grid = entered
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
@@ -1657,6 +1671,7 @@ func complete_warp() -> Array[Dictionary]:
 	events.saved_music = 0
 	events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, events, camera.header)
 	var output: Array[Dictionary] = run_map_script(3)
+	Gen3RenewableItems.enter(data, events, Vector2i(camera.group, camera.number))
 	Gen3Roamer.arrive(data, events, Vector2i(camera.group, camera.number), true)
 	camera.grid = next_grid # overworld.c::LoadMapFromWarp runs ON_TRANSITION before InitMap/ON_LOAD.
 	if _layout_id != 0:
@@ -1700,7 +1715,7 @@ func _show_message(event: Dictionary) -> void:
 	message_visible = event["command"] != "pokenavcall"
 	message_running = message_running or event["command"] != "messageinstant"
 	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
-		_output.append({"kind": "message", "mode": event["command"], "color": _text_color(), "text": services.field_text})
+		_output.append({"kind": "message", "mode": event["command"], "color": text_color(), "text": services.field_text})
 		return
 	var row: Dictionary = objects.camera.data.world_script_data("texts", Gen3Layout.rom_offset(pointer))
 	if row.is_empty():
@@ -1708,11 +1723,11 @@ func _show_message(event: Dictionary) -> void:
 		return
 	var bytes := PackedByteArray(row["bytes"])
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
-	_output.append({"kind": "phone_call" if event["command"] == "pokenavcall" else "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
+	_output.append({"kind": "phone_call" if event["command"] == "pokenavcall" else "message", "mode": event["command"], "bytes": bytes, "color": text_color(),
 		"text": Gen3Text.expand_placeholders(text, services.placeholders())})
 
 
-func _text_color() -> int: # field_specials.c::ContextNpcGetTextColor, which only FRLG has.
+func text_color() -> int: # field_specials.c::ContextNpcGetTextColor, which only FRLG has.
 	var color: int = objects.events.var_get(VAR_TEXT_COLOR)
 	if not avatar.frlg:
 		return TEXT_COLOR_NEUTRAL
@@ -1770,6 +1785,10 @@ func _release(with_selected: bool) -> void:
 	_close_message()
 	if with_selected and _selected() != null:
 		Gen3ObjectEvents.clear_held_movement_if_finished(_selected())
+	_unfreeze_objects()
+
+
+func _unfreeze_objects() -> void: # `ScriptUnfreezeObjectEvents`.
 	Gen3ObjectEvents.clear_held_movement_if_finished(avatar.object())
 	for slot: int in _movements:
 		Gen3ObjectEvents.unfreeze(objects.objects[slot])

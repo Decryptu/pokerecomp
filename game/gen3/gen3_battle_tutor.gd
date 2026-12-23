@@ -7,13 +7,13 @@ const DELAY: int = 4
 const FRAME_AREA := Rect2i(0, 112, 240, 48)
 const TEXT_AREA := Rect2i(16, 120, 208, 32)
 const ROWS: Array = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 7, 12, 13]] # The frame's tiles by row; the lower three mirror them.
-const FONT_ROW: int = 1 # `FONT_MALE` among [method GameData.world_text_box]'s.
 const INK: Array[int] = [2, 3, 1]
 const BLACK_INK: int = 6
 const FOCUS_TAG: int = 0xD709 # `TAG_HEALTHBOX_PALS_1`; the next is the bar's.
 
 var printer: Gen3Printer
 var shown: bool = false
+var _asking: bool = false # The Poké Dude waits for A once he has spoken, where Oak's texts end on a prompt.
 var _scene: Gen3BattleScene
 var _frame: Image
 var _lit: Gen3Healthbox
@@ -25,7 +25,14 @@ func _init(scene: Gen3BattleScene) -> void:
 
 
 func frame(held: bool, pressed: bool) -> bool: # True on a frame a prompt was answered.
+	if shown and _asking and printer.done():
+		_asking = not pressed
+		return pressed
 	return shown and printer.frame(held, pressed)
+
+
+func waiting() -> bool:
+	return printer.waiting() or _asking and printer.done()
 
 
 func say(text: PackedByteArray, speed: int, focus: int, last: bool) -> Array[Callable]: # The field stays dark until the [param last] of several remarks.
@@ -36,7 +43,8 @@ func say(text: PackedByteArray, speed: int, focus: int, last: bool) -> Array[Cal
 		out.append_array([_light.bind(focus), _settled])
 	out.append_array([func() -> bool:
 		printer.start(text, speed)
-		return true, func() -> bool: return printer.done()])
+		_asking = _scene.setup.has("pokedude")
+		return true, func() -> bool: return printer.done() and not _asking])
 	if focus >= 0:
 		out.append_array([_dim, _settled, _release])
 	if last:
@@ -83,11 +91,7 @@ func _draw_frame() -> void:
 	lower.flip_y()
 	_frame.blit_rect(lower, Rect2i(Vector2i.ZERO, lower.get_size()), Vector2i(0, 24))
 	_frame.fill_rect(Rect2i(TEXT_AREA.position - FRAME_AREA.position, TEXT_AREA.size), Color.from_rgba8(colors[1] & 0xFF, colors[1] >> 8 & 0xFF, colors[1] >> 16 & 0xFF))
-	var fonts: Array = box.get("fonts", [])
-	var font: Gen3Font = _scene.box.font
-	if FONT_ROW < fonts.size():
-		font.adopt(Gen3Font.MALE, fonts[FONT_ROW])
-	printer = Gen3Printer.new(font, TEXT_AREA.size, colors, INK, {"style": Gen3Font.MALE if FONT_ROW < fonts.size() else Gen3Font.NORMAL, "top": Vector2i(0, 1), "line": 15, "arrow": Gen3Printer.arrow_frames(_scene.data, _scene.engine, colors)})
+	printer = Gen3Printer.new(_scene.box.font, TEXT_AREA.size, colors, INK, {"style": Gen3Font.MALE, "top": Vector2i(0, 1), "line": 15, "arrow": Gen3Printer.arrow_frames(_scene.data, _scene.engine, colors)})
 
 
 func _light(battler: int) -> bool: # `DoLoadHealthboxPalsForLevelUp`: palettes of its own for the one box, then out of the dark.

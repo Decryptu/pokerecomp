@@ -4,6 +4,8 @@ extends Gen3MenuFixture # Two bare 8x8 maps, 0:0 and 0:1, for a session on a mad
 const SIDE: int = 8
 const WARP := Vector2i(2, 3)
 
+var _text_box: Dictionary = {}
+
 
 static func stand(game: StringName, saved: Gen3EventData = null) -> Gen3FieldScreen: # Standing on the first map's (3, 3).
 	return Gen3FieldScreen.open(cartridge_with_maps(game), 0, 0, Vector2i(3, 3), 1, 0, Gen3PlayerAvatar.Flag.ON_FOOT, -1, saved)
@@ -29,3 +31,12 @@ static func cartridge_with_maps(game: StringName) -> Gen3FieldFixture:
 		types.append({"ranged": false, "facing": 1})
 	out._world_scripts = {"instructions": {}, "texts": {}, "movements": {}, "movement_types": types, "native": {}}
 	return out
+
+
+func with_text() -> Gen3FieldFixture: # A text box of blank letters, for a test that has the field say something.
+	_text_box = {"fonts": [{"glyphs": _blank(0x8000), "widths": _blank(0x200)}], "frame": _blank(0x280), "frame_palette": _blank(32), "arrow": _blank(0x280)}
+	return self
+
+
+func world_text_box() -> Dictionary:
+	return _text_box if not _text_box.is_empty() else super()

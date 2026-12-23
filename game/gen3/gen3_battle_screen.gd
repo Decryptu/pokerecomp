@@ -6,7 +6,7 @@ const EVENTS: Dictionary = {
 	"intro": "_intro", "message": "_message", "trainer_slide": "_trainer_slide", "party_summary": "_party_summary", "send_out": "_send_out", "recall": "_recall", "faint": "_faint",
 	"wild_appear": "_wild_appear", "move_animation": "_move_animation", "animation": "_animation", "status_animation": "_status_animation", "hit": "_hit", "sound": "_sound", "cry": "_cry",
 	"fanfare": "_fanfare", "music": "_music", "hp": "_hp", "status": "_status", "substitute": "_substitute", "transform": "_transform", "form": "_form", "invisible": "_invisible",
-	"exp": "_exp", "level_up": "_level_up", "healthbox": "_healthbox", "ball_throw": "_ball_throw", "caught": "_caught", "dex_page": "_dex_page", "end": "_end", "pause": "_rest",
+	"exp": "_exp", "level_up": "_level_up", "healthbox": "_healthbox", "ball_throw": "_ball_throw", "caught": "_caught", "dex_page": "_dex_page", "end": "_end", "pause": "_rest", "demonstrate": "_demonstrate",
 }
 const GROUPED: Array[String] = ["send_out", "wild_appear", "party_summary", "trainer_slide"] # Consecutive ones of a kind run side by side.
 const PATIENCE: int = 1800 # Frames a step may take before it is given up.
@@ -23,6 +23,7 @@ const HIT_FRAMES: int = 32
 const BOX_FRAMES: int = 21
 const CRY_MODES: Dictionary = {"normal": 0, "doubles": 1, "faint": 5, "weak": 11, "weak_doubles": 12} # `CRY_MODE_*`; a faint's also waits.
 const DARK: int = 0x2108 # `RGB(8, 8, 8)`.
+const SHOWS: Array[String] = ["", "status", "switch", "catching"] # [Gen3PokedudeShow]'s, by lesson.
 
 var data: GameData
 var setup: Dictionary
@@ -47,6 +48,7 @@ var _pressed: Array[int] = []
 var _speed: int = 4
 var _dark: int = 0 # Sixteenths of black over the finished picture.
 var _shade: Image
+var _leaving: bool = false # B is out of a lesson of the Poké Dude's at any time.
 
 
 func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null) -> void:
@@ -66,10 +68,15 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 	_speed = int(Gen3Printer.SPEEDS[scene.engine][clampi(int(options.get("text_speed", 1)), 0, 2)])
 	opening.prepare()
 	scene.box.blank()
+	scene.box.printer.auto = setup.has("pokedude")
 
 
 func frame(held: Array[int], pressed: Array[int]) -> void:
 	if finished:
+		return
+	if _leaving:
+		if _darken(1):
+			_quit()
 		return
 	_held = held
 	_pressed = pressed
@@ -79,7 +86,7 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 		return
 	if _asking or input.nested != null:
 		input.frame(held, pressed)
-		if input.nested != null:
+		if input.nested != null or finished:
 			return
 		if _asking and input.answer() != null:
 			_asking = false
@@ -89,6 +96,7 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 	if printer.frame(PokeButton.A in held or PokeButton.B in held, PokeButton.A in pressed or PokeButton.B in pressed):
 		scene.sound(Gen3BattleInput.SELECT_SOUND)
 	_low_hp()
+	_leaving = setup.has("pokedude") and PokeButton.B in held
 
 
 func picture() -> Image:
@@ -137,7 +145,7 @@ func _advance() -> void:
 
 
 func _prompting() -> bool: # On the player to press a button, however long that takes.
-	return tutor.printer.waiting() if tutor.shown else scene.box.printer.waiting()
+	return tutor.waiting() if tutor.shown else scene.box.printer.waiting()
 
 
 func _give_up() -> void: # No step may hold the battle for ever.
@@ -291,7 +299,7 @@ func _message(event: Dictionary) -> Array[Callable]:
 	var text: PackedByteArray = Gen3Text.encode(String(event.get("text", "")))
 	if bool(event.get("tutor", false)):
 		return tutor.say(text, _speed, int(event.get("focus", -1)), _events.is_empty() or not bool(_events[0].get("tutor", false)))
-	return [_once(func() -> void: scene.box.print_message(text, _speed)), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
+	return [_once(func() -> void: scene.box.print_message(text, _speed, false, StringName(event.get("font", Gen3Font.NORMAL)))), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
 
 
 func _trainer_slide(event: Dictionary) -> Array[Callable]:
@@ -314,6 +322,7 @@ func _party_summary(event: Dictionary) -> Array[Callable]:
 
 
 func _send_out(event: Dictionary) -> Array[Callable]:
+	input.forget(int(event["battler"]))
 	return show.send_out(event, _show_healthbox)
 
 
@@ -546,9 +555,27 @@ func _dex_page(event: Dictionary) -> Array[Callable]: # `Cmd_displaydexinfo`: a 
 
 
 func _end(_event: Dictionary) -> Array[Callable]: # `HandleEndTurn_FinishBattle`'s fade.
-	return [show.settled, func() -> bool:
-		_dark = mini(_dark + 1, 16)
-		return _dark >= 16]
+	return [show.settled, _darken.bind(1)]
+
+
+func _darken(step: int) -> bool: # True once the picture is all black, or lit again.
+	_dark = clampi(_dark + step, 0, 16)
+	return _dark == (16 if step > 0 else 0)
+
+
+func _quit() -> void:
+	finish({"outcome": Gen3TrainerBattle.Outcome.DREW, "results": {}})
+
+
+func _demonstrate(event: Dictionary) -> Array[Callable]: # The Poké Dude's choice, made before the player's eyes.
+	if event["menu"] in ["action", "move"]:
+		return [_once(input.demonstrate.bind(event)), func() -> bool:
+			input.frame([], [])
+			return input.answer() != null]
+	var watched: Callable = func(answer: Dictionary) -> void:
+		if answer.get("action", "") == "quit":
+			_quit()
+	return [_darken.bind(1), _once(input.show_page.bind(&"pokedude_show", {"show": SHOWS[event["lesson"]], "party": event["party"], "active": [int(_view(0).mon.get("party_index", 0))]}, watched)), _darken.bind(-1)]
 
 
 func _low_hp() -> void: # `HandleLowHpMusicChange`: one alarm for as long as any of the player's bars is red.

@@ -162,7 +162,7 @@ const PATROL_ROUTES: Array = [
 const RANDOM_DIRECTIONS: Dictionary = {
 	1: [1, 2, 3, 4], 2: [1, 2, 3, 4], 3: [1, 2], 4: [1, 2], 5: [3, 4], 6: [3, 4],
 	0xD: [1, 2], 0xE: [3, 4], 0xF: [2, 3], 0x10: [2, 4], 0x11: [1, 3], 0x12: [1, 4],
-	0x13: [2, 1, 3, 1], 0x14: [1, 2, 4, 1], 0x15: [2, 3, 4, 2], 0x16: [3, 4, 1, 1],
+	0x13: [2, 1, 3, 1], 0x14: [1, 2, 4, 1], 0x15: [2, 3, 4, 2], 0x16: [3, 4, 1, 1], 0x50: [1, 2, 3, 4],
 }
 ## `GetCopyDirection` composes the entry-facing and movement-type tables.
 const COPY_PLAYER_DIRECTIONS: Array = [[2, 1, 4, 3], [1, 2, 3, 4], [3, 4, 2, 1], [4, 3, 1, 2]]
@@ -170,6 +170,14 @@ const COPY_OBJECT_DIRECTIONS: Array = [[2, 1, 4, 3], [1, 2, 3, 4], [4, 3, 1, 2],
 const COPY_ACTIONS: Array[int] = [-1, 0, 0x08, 0x15, 0x2D, 0x31, 0x46, 0x42, 0x0C]
 const ROTATION_DIRECTIONS: Array = [[1, 4, 3, 1, 2], [1, 3, 4, 2, 1]]
 const MOVEMENT_TYPE_BURIED: int = 0x3F
+const MOVEMENT_TYPE_WANDER_SLOWER: int = 0x50 # FireRed's.
+const TYPE_STEPS: Array = [[&"_step_random_facing", 1, 1], [&"_step_wander", 2, 6], [&"_step_stationary", 7, 10], [&"_step_random_facing", 0xD, 0x16],
+	[&"_step_rotation", 0x17, 0x18], [&"_step_patrol", 0x19, 0x34], [&"_step_copy_player", 0x35, 0x38], [&"still", 0x39, 0x3A], [&"_step_copy_player", 0x3B, 0x3E],
+	[&"still", MOVEMENT_TYPE_BURIED, MOVEMENT_TYPE_BURIED], [&"_step_in_place", 0x40, 0x4B], [&"_step_stationary", 0x4C, 0x4C]] # What steps the movement types from one to another.
+const HOENN_TYPE_STEPS: Array = [[&"_step_berry", 0xC, 0xC], [&"_step_in_place", 0x4D, 0x50]]
+const FRLG_TYPE_STEPS: Array = [[&"_step_raise_hand", 0x4D, 0x4F], [&"_step_wander", MOVEMENT_TYPE_WANDER_SLOWER, MOVEMENT_TYPE_WANDER_SLOWER]]
+const RAISE_HAND_TYPES: Array[int] = [0x4D, 0x4E, 0x4F] # FireRed's `MOVEMENT_TYPE_RAISE_HAND_AND_STOP`, `_JUMP` and `_SWIM`,
+const RAISE_HAND_ACTION: int = 0x98 # and the first of their actions.
 ## `gTrainerFacingDirectionMovementTypes`, by `DIR_*`, diagonals included.
 const TRAINER_FACING_TYPES: Array[int] = [8, 8, 7, 9, 10, 8, 8, 7, 7]
 const ASH_PUFF: int = 49
@@ -368,6 +376,7 @@ var _ranged := PackedByteArray()
 var _facing := PackedByteArray()
 var _blocked: Dictionary = {}
 var _motions: Dictionary = {}
+var _type_steps: Dictionary = {}
 var _effect_requests: Array = []
 ## Reveals queued this frame, by slot; [Gen3TrainerSee] takes them before its next task run.
 var buried_reveals: Array[int] = []
@@ -400,6 +409,7 @@ func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: G
 	for side: int in BLOCKED_SIDES:
 		_blocked[side] = BLOCKED_SIDES[side] + ([] if _frlg else HOENN_BLOCKED_SIDES[side])
 	_build_motions()
+	_type_steps = _steps_by_type(_frlg)
 	for slot: int in COUNT:
 		objects.append(ObjectEvent.new())
 	sprites = Gen3ObjectSprites.new(camera.data, palettes)
@@ -968,6 +978,7 @@ func step_movements(player_dashing: bool = false, player_tile_center: bool = fal
 	requests.append_array(secret_power.animate())
 	requests.append_array(heal_machine.animate())
 	fly.animate()
+	sprites.step_pics()
 	sprites.step_reflections(self)
 	return requests
 
@@ -1805,8 +1816,12 @@ func _advance_jump(object: ObjectEvent, parameter: int, slot: int, requests: Arr
 
 
 func _finish_motion(object: ObjectEvent, slot: int, requests: Array, landing: bool = false) -> void:
-	_shift_coords(object, object.current)
+	shift_still_coords(object)
 	_ground(object, slot, "finish_step", requests, true, landing)
+
+
+static func shift_still_coords(object: ObjectEvent) -> void: # `ShiftStillObjectEventCoords`.
+	_shift_coords(object, object.current)
 
 
 static func _shift_coords(object: ObjectEvent, at: Vector2i) -> void:
@@ -2069,26 +2084,20 @@ static func reflection_type(behavior: int, frlg: bool) -> int:
 
 
 func _step_autonomous(object: ObjectEvent, slot: int, requests: Array) -> void:
-	var type: int = object.movement_type
-	if type == 0xC and not _frlg:
-		_step_berry(object, slot, requests)
-	elif type in [0x39, 0x3A, MOVEMENT_TYPE_BURIED]:
+	var kind: StringName = _type_steps.get(object.movement_type, &"")
+	if kind == &"still":
 		clear_held_movement(object)
 		object.single_movement_active = false
-	elif type in [2, 3, 4, 5, 6]:
-		_step_wander(object, slot, requests)
-	elif type == 1 or (type >= 0xD and type <= 0x16):
-		_step_random_facing(object, slot, requests)
-	elif type in [0x17, 0x18]:
-		_step_rotation(object, slot, requests)
-	elif type >= 0x19 and type <= 0x34:
-		_step_patrol(object, slot, requests)
-	elif type in [0x35, 0x36, 0x37, 0x38, 0x3B, 0x3C, 0x3D, 0x3E]:
-		_step_copy_player(object, slot, requests)
-	elif (type >= 7 and type <= 10) or type == 0x4C:
-		_step_stationary(object, slot, requests)
-	elif (type >= 0x40 and type <= 0x4B) or (not _frlg and type >= 0x4D and type <= 0x50):
-		_step_in_place(object, slot, requests)
+	elif kind != &"":
+		call(kind, object, slot, requests)
+
+
+static func _steps_by_type(frlg: bool) -> Dictionary: # `sMovementTypeCallbacks`.
+	var out: Dictionary = {}
+	for row: Array in TYPE_STEPS + (FRLG_TYPE_STEPS if frlg else HOENN_TYPE_STEPS):
+		for type: int in range(int(row[1]), int(row[2]) + 1):
+			out[type] = row[0]
+	return out
 
 
 func _set_berry_graphics(object: ObjectEvent) -> void:
@@ -2334,6 +2343,21 @@ func _step_in_place(object: ObjectEvent, slot: int, requests: Array) -> void:
 		object.movement_state = 0
 
 
+func _step_raise_hand(object: ObjectEvent, slot: int, requests: Array) -> void: # `MovementType_RaiseHandAnd*`: a hand held up, or jumping and waving over and over.
+	var stays: bool = object.movement_type == RAISE_HAND_TYPES[0]
+	if object.movement_state == 0:
+		clear_held_movement(object)
+		object.single_movement_active = false
+		_set_single_movement(object, RAISE_HAND_ACTION + object.movement_type - RAISE_HAND_TYPES[0])
+		object.movement_state = 1
+		if not stays:
+			return
+	if object.movement_state == 1 and _exec_single_movement(object, slot, requests):
+		object.movement_state = 2 if stays else 0
+	if object.movement_state == 2:
+		object.single_movement_active = false
+
+
 func _step_patrol(object: ObjectEvent, slot: int, requests: Array) -> void:
 	if object.movement_state == 0:
 		clear_held_movement(object)
@@ -2397,7 +2421,7 @@ func _start_facing(object: ObjectEvent) -> void:
 
 func _choose_delay(object: ObjectEvent) -> void:
 	var index: int = events.random.next() & 3
-	object.movement_delay = 32 + index * (16 if object.movement_type >= 0xF else 32)
+	object.movement_delay = 32 + index * (16 if object.movement_type >= 0xF and object.movement_type != MOVEMENT_TYPE_WANDER_SLOWER else 32)
 	object.movement_state = 3
 
 
@@ -2429,7 +2453,8 @@ func _step_wander(object: ObjectEvent, slot: int, requests: Array) -> void:
 			object.movement_state = 1
 			_step_wander(object, slot, requests)
 			return
-		_set_single_movement(object, direction_action(0x08 + (8 if _frlg else 0), direction))
+		var walk: int = 0x10 if _frlg and object.movement_type != MOVEMENT_TYPE_WANDER_SLOWER else 0x08
+		_set_single_movement(object, direction_action(walk, direction))
 		object.single_movement_active = true
 		object.movement_state = 6
 	if _exec_single_movement(object, slot, requests):

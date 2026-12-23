@@ -56,6 +56,7 @@ func _init(data: GameData, engine_name: StringName, frame: int = 0) -> void:
 	_assets = data.gen3_assets(&"battle_ui")
 	var ui: Gen3Assets = data.gen3_assets(&"ui")
 	font = Gen3Font.new(ui, engine)
+	font.adopt_voices(data.world_text_box().get("fonts", []))
 	_tiles = _assets.bytes("box_tiles").duplicate()
 	var tiles: PackedByteArray = ui.bytes("frame_%d" % frame)
 	for first: int in FRAME_TILES:
@@ -109,7 +110,8 @@ func blank() -> void: # The message window with nothing in it.
 	printer.start("")
 
 
-func print_message(text: Variant, speed: int, keep: bool = false) -> void:
+func print_message(text: Variant, speed: int, keep: bool = false, style: StringName = Gen3Font.NORMAL) -> void: # FireRed has a font each for men and women, in which its trainers speak.
+	printer.style = style
 	printer.start(text, speed, keep)
 	if page != MESSAGE:
 		show(MESSAGE)

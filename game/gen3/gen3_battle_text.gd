@@ -28,6 +28,7 @@ var string_move_type: int = 0
 var hp_scale: int = 0
 var script_party_index: int = 0
 var last_message: String = ""
+var _voice: StringName = Gen3Font.NORMAL # The font of the speech being put in a message.
 
 var _strings: Dictionary = {}
 
@@ -145,6 +146,7 @@ func _word(code: int) -> String:
 		return ""
 	var token: String = tokens[code]
 	if SPEECHES.has(token):
+		_voice = (setup.get("speech_fonts", [Gen3Font.NORMAL, Gen3Font.NORMAL]) as Array)[int(token.ends_with("_b"))]
 		return String(setup.get(SPEECHES[token], "")) + PRESS
 	if token.begins_with("mon_"):
 		return _nickname(int(token.trim_prefix("mon_")))
@@ -189,7 +191,7 @@ func _person(token: String) -> String:
 			return String(_trainer_row(token).get("class_name", ""))
 		"name_a", "name_b", "partner_name":
 			var row: Dictionary = _trainer_row(token)
-			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name"):
+			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name") and not setup.has("opponent"):
 				return String(setup["rival_name"])
 			return String(row.get("name", ""))
 		"pc_owner":
@@ -288,7 +290,8 @@ func _message(id: int, battler: int) -> void: # `PrepareStringBattle`.
 
 func _say(text: String) -> void:
 	last_message = text
-	_emit("message", {"text": text})
+	_emit("message", {"text": text} if _voice == Gen3Font.NORMAL else {"text": text, "font": _voice})
+	_voice = Gen3Font.NORMAL
 
 
 func _battle_string(id: int) -> String: # `BufferStringBattle`.

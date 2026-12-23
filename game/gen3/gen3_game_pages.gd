@@ -8,6 +8,7 @@ static var LIVED: Dictionary = { # Made of the cartridge, the save's own data an
 	&"item_pc": Gen3ItemPcScreen, &"berry_tag": Gen3BerryTagScreen, &"easy_chat": Gen3EasyChatScreen, &"ribbons": Gen3PokenavMonList, &"diploma": Gen3DiplomaScreen,
 	&"pokeblock_case": Gen3PokeblockCase, &"berry_blender": Gen3BerryBlenderScreen,
 	&"roulette": Gen3RouletteScreen, &"roulette_offer": Gen3RouletteOffer,
+	&"battle_records": Gen3BattleRecordsScreen, &"teachy_tv": Gen3TeachyTvScreen, &"pokedude_show": Gen3PokedudeShow,
 }
 static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
 	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
