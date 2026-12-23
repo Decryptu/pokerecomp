@@ -221,10 +221,10 @@ func berry_count_text(item: int, count: int) -> String: # `GetBerryCountString`.
 	return "%s %s" % [_item_name(item).trim_suffix(" BERRY"), "BERRY" if count < 2 else "BERRIES"]
 
 
-func buffer_tm_move(item: int) -> int: # `BufferTMHMMoveName`: true for an item in `ITEM_TM01` to `ITEM_HM08`, with `gStringVar2` set.
+func buffer_tm_move(item: int) -> int: # `BufferTMHMMoveName`: true for an item in `ITEM_TM01` to `ITEM_HM08`, with its move in `gStringVar2`, or FRLG's 1.
 	if item < Gen3Bag.TM01 or item > Gen3Bag.HM08:
 		return 0
-	strings[1] = String(_data.move(_data.tmhm_move(item - Gen3Bag.TM01 + 1)).get("name", ""))
+	strings[0 if _data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else 1] = String(_data.move(_data.tmhm_move(item - Gen3Bag.TM01 + 1)).get("name", ""))
 	return 1
 
 

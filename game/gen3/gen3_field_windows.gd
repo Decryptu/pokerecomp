@@ -23,6 +23,9 @@ const ITEM_AT := Vector2i(36, 92)
 const DECOR_AT := Vector2i(33, 88)
 const NO_GOODS: int = 0xFFFF # `ITEM_LIST_END`, whose icon is the way back.
 const TUTOR_AREA := Rect2i(1, 7, 12, 6)
+const RANKINGS := Rect2i(3, 4, 24, 13)
+const BLUE: Array[int] = [8, 9] # `TEXT_COLOR_BLUE` and its shadow.
+const COUNTERS: Dictionary = {"points_window": &"_draw_points", "powder_window": &"_draw_powder", "crush_board": &"_draw_rankings"} # What stands until a request of the same kind closes it.
 
 var arrows: Array = [] # A scrolling menu's `[centre, points down]` rows.
 var _data: GameData
@@ -35,7 +38,7 @@ var _picture_at := Vector2i.ZERO
 var _money: Variant = null
 var _coins: Variant = null
 var _floor: String = ""
-var _points: bool = false
+var _counters: Array[String] = [] # The open ones of [constant COUNTERS].
 var _goods_shown: bool = false
 var _goods: Dictionary = {} # The open list's [method Gen3Frontier.beside], and its chosen row.
 var _chosen: int = 0
@@ -124,7 +127,7 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
-		"points_window": _points = row["shown"]
+		"points_window", "powder_window", "crush_board": _show_counter(row)
 		"goods_window": _goods_shown = row["shown"]
 		"tutor_window": _tutor = ""
 		"text_window": _notice = row["shown"]
@@ -151,7 +154,7 @@ func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
 	_picture = null
 	_money = null
 	_coins = null
-	_points = false
+	_counters.clear()
 	_goods_shown = false
 	_tutor = ""
 	_floor = ""
@@ -201,8 +204,8 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 
 
 func draw(image: Image) -> void:
-	if [_picture, _money, _coins].all(func(shown: Variant) -> bool: return shown == null) and not (_points or _goods_shown) \
-			and [_floor, _tutor, _notice, _board, _braille, arrows].all(func(shown: Variant) -> bool: return shown.is_empty()):
+	if [_picture, _money, _coins].all(func(shown: Variant) -> bool: return shown == null) and not _goods_shown \
+			and [_counters, _floor, _tutor, _notice, _board, _braille, arrows].all(func(shown: Variant) -> bool: return shown.is_empty()):
 		return
 	var canvas := Gen3Canvas.new()
 	canvas.image = image
@@ -280,9 +283,39 @@ func _draw_points(canvas: Gen3Canvas) -> void: # `ShowBattlePointsWindow`, drawn
 	_print_right(canvas, "%4dBP" % int(_events.frontier.get("points", 0)), Vector2i(56, 9))
 
 
+func _show_counter(row: Dictionary) -> void:
+	_counters.erase(row["kind"])
+	if row["shown"]:
+		_counters.append(row["kind"])
+
+
+func _draw_powder(canvas: Gen3Canvas) -> void: # `DrawPlayerPowderAmount`: only crushing berries over a link makes any.
+	var frlg: bool = _engine == &"firered"
+	var style: StringName = Gen3Font.SMALL if frlg else Gen3Font.NORMAL
+	_frame(canvas, Rect2i(1, 1, 8, 3) if frlg else Rect2i(1, 1, 7, 4))
+	_print(canvas, Gen3FieldAssets.texts(_data, "powder")[0], Vector2i(8, 8 if frlg else 9), style)
+	_print(canvas, "0".lpad(5), Vector2i(47, 20) if frlg else Vector2i(34, 25), style)
+
+
+func _draw_rankings(canvas: Gen3Canvas) -> void: # `Task_ShowBerryCrushRankings`, whose four speeds nobody without a link has.
+	var frlg: bool = _engine == &"firered"
+	var corner: Vector2i = RANKINGS.position * BLOCK
+	var texts: Array[String] = Gen3FieldAssets.texts(_data, "crush_rankings")
+	var speed: String = "0.00 " + Gen3FieldAssets.texts(_data, "crush_speed")[0].strip_edges()
+	var colors: PackedInt32Array = Gen3Canvas.colors(_data.world_text_box().get("frame_palette", PackedByteArray()))
+	_frame(canvas, RANKINGS)
+	for index: int in 2:
+		var at := Vector2i(RANKINGS.size.x * BLOCK / 2 - _font.width(texts[index]) / 2, 1 + int(frlg) + index * 16)
+		_font.draw(canvas.image, corner + at, texts[index], PackedInt32Array([colors[BLUE[0]], colors[BLUE[1]]]))
+	for row: int in 4:
+		var y: int = 42 + row * 14 if frlg else 41 + row * 16
+		_print(canvas, Gen3Text.expand_placeholders(texts[2], {"STR_VAR_1": str(row + 2)}), corner + Vector2i(4 if frlg else 0, y))
+		_print_right(canvas, speed, corner + Vector2i(RANKINGS.size.x * BLOCK, y))
+
+
 func _draw_exchange(canvas: Gen3Canvas) -> void: # The Battle Frontier's prices, and what its points buy.
-	if _points:
-		_draw_points(canvas)
+	for kind: String in _counters:
+		call(COUNTERS[kind], canvas)
 	if _goods_shown:
 		_draw_goods(canvas)
 	if not _tutor.is_empty():

@@ -31,6 +31,9 @@ const RUNS: Dictionary = { # Texts that lie one after another: how many, then th
 	"tower_records": [[7, 7, 0, 0, 0], 0x42CA5D, 0x42CABD, 0, 0, 0], # The title, both levels, the streak, and which one it is.
 	"frontier_results": [[0, 0, 0, 0, 28], 0, 0, 0, 0, 0x5EE158], # Eleven titles by facility and mode, both levels, then the words around the numbers.
 	"link_dashes": [[2, 2, 0, 0, 2], 0x42CA50, 0x42CAB0, 0, 0, 0x5B3D84],
+	"crush_rankings": [[0, 0, 3, 3, 3], 0, 0, 0x41D188, 0x41CFC4, 0x5ED8D0], # The board's two titles, and whose speed a row holds.
+	"crush_speed": [[0, 0, 1, 1, 1], 0, 0, 0x41D108, 0x41CF44, 0x5ED850],
+	"powder": [[0, 0, 1, 1, 1], 0, 0, 0x4166C5, 0x416501, 0x5EDCDE],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
 	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],
 }

@@ -187,6 +187,27 @@ func test_the_link_results_stay_up_until_the_script_takes_them_down() -> void:
 		assert_false(screen.host.map_specials.waits)
 
 
+func test_the_powder_and_the_rankings_outlast_the_message_that_closes_under_them() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.FIRERED)
+	var specials: Gen3MapSpecials = screen.host.map_specials
+	specials.run("DisplayBerryPowderVendorMenu")
+	screen.windows.command(specials.requests[0])
+	specials.run("ShowBerryCrushRankings")
+	screen.windows.command(specials.requests[0])
+	screen.windows.hide_text()
+	assert_eq(screen.windows._counters, ["powder_window", "crush_board"] as Array[String])
+	specials.pressed = 1 # The A that read the sign, then nothing, then another.
+	assert_eq(specials.step(), [] as Array[Dictionary])
+	specials.pressed = 0
+	assert_eq(specials.step(), [] as Array[Dictionary])
+	specials.pressed = 1
+	assert_eq(specials.step(), [{"kind": "crush_board", "shown": false}, {"kind": "script_enable"}] as Array[Dictionary])
+	screen.windows.command(specials.requests[0])
+	specials.run("RemoveBerryPowderVendorMenu")
+	screen.windows.command(specials.requests[0])
+	assert_eq(screen.windows._counters, [] as Array[String])
+
+
 func _aboard(state: int, steps: int) -> Gen3FieldScreen: # Beside a porthole on 0:0, once the picture is lit at sea.
 	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
 	var data: Gen3FieldFixture = screen.data

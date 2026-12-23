@@ -864,6 +864,30 @@ func test_a_question_the_script_reads_back_is_always_answered() -> void:
 	assert_eq(events.var_get(Gen3MapSpecials.VAR_OBJECT_LOOK), Gen3MapSpecials.LADY_LOOK, "She does not wear the player's clothes.")
 
 
+func test_kanto_names_a_found_tm_and_measures_a_record_its_own_way() -> void:
+	var told: Dictionary = {}
+	for id: StringName in [RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = _field_host(id)
+		var data: GameData = host.objects.camera.data
+		var events: Gen3EventData = host.objects.events
+		data._tmhm_moves.assign([1])
+		data._moves.assign([{"name": "POUND"}])
+		data._species.assign([{"id": 1, "name": "A", "dex": {"height": 9}}])
+		host.services.strings.assign(["", "", ""])
+		host.services.buffer_tm_move(Gen3Bag.TM01)
+		var slots: Array = host.services.strings.map(func(text: String) -> bool: return text == "POUND")
+		events.party.assign([{"species": 1, "egg": false, "ivs": [0, 0, 0, 0, 0, 0], "personality": 0x8000}])
+		var answers: Array = []
+		for best: int in [0, 0x80, 0xFFFF]:
+			events.var_set(0x4040, best)
+			events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
+			host.party_specials._compare_size(1, 0x4040)
+			answers.append(events.var_get(Gen3ScriptServices.VAR_RESULT))
+		told[id] = [slots, answers, host.services.strings[2].is_empty()]
+	assert_eq(told[RomRegistry.FIRERED], [[true, false, false], [3, 4, 2], false], "The first string holds the move, a tie is told apart and the old record is named.")
+	assert_eq(told[RomRegistry.EMERALD], [[false, true, false], [3, 2, 2], true])
+
+
 ## `setfieldeffectargument` picks the party slot the model shows, and an effect with no model stays a request.
 func test_dofieldeffect_starts_the_model_for_the_argument_mon() -> void:
 	var host: Gen3ScriptHost = _host(PackedByteArray([0, 0x9D, 0, 1, 0, 0x9C, 9, 0, 0x9C, 65, 0, 2]), RomRegistry.EMERALD, 0)

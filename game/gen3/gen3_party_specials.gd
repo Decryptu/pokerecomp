@@ -458,7 +458,7 @@ func _cape_brink_learned() -> int:
 	return int(CAPE_BRINK.all(func(row: Array) -> bool: return events.flag_get(row[3])))
 
 
-func _compare_size(species: int, record: int) -> void: # `CompareMonSize`: none 0, another species 1, no larger 2, a record 3.
+func _compare_size(species: int, record: int) -> void: # `CompareMonSize`: none 0, another species 1, no larger 2, a record 3; FRLG also tells the old record, and a tie by 4.
 	var index: int = events.var_get(Gen3ScriptServices.VAR_RESULT)
 	if index >= events.party.size():
 		result(0)
@@ -470,11 +470,14 @@ func _compare_size(species: int, record: int) -> void: # `CompareMonSize`: none 
 	var ivs: Array = mon["ivs"].map(func(value: Variant) -> int: return int(value) & 15)
 	var high: int = ((ivs[1] ^ ivs[2]) * ivs[0]) ^ (int(mon["personality"]) & 0xFF)
 	var hash_value: int = ((high << 8) + (((ivs[4] ^ ivs[5]) * ivs[3]) ^ ((int(mon["personality"]) & 0xFFFF) >> 8))) & 0xFFFF
-	services.strings[1] = _size_text(_size(species, hash_value))
-	var larger: bool = _size(species, hash_value) > _size(species, events.var_get(record))
-	if larger:
+	var size: int = _size(species, hash_value)
+	var best: int = _size(species, events.var_get(record))
+	services.strings[1] = _size_text(size)
+	if engine == &"firered":
+		services.strings[2] = _size_text(best)
+	if size > best:
 		events.var_set(record, hash_value)
-	result(3 if larger else 2)
+	result(3 if size > best else (4 if size == best and engine == &"firered" else 2))
 
 
 func _size_record(species: int, record: int) -> void:
@@ -492,7 +495,7 @@ func _size(species: int, value: int) -> int:
 
 
 func _size_text(millimeters: int) -> String:
-	var tenths: int = int(millimeters * 10 / 25.4)
+	var tenths: int = millimeters * 100 / 254
 	return "%d.%d" % [tenths / 10, tenths % 10]
 
 

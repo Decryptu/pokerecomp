@@ -39,7 +39,7 @@ const ROWS: Dictionary = {
 	"Script_TryGainNewFanFromCounter": [&"_gain_fan"], "TryLoseFansFromPlayTime": [&"_lose_fans"], "UpdateTrainerFanClubGameClear": [&"_first_fans"],
 	"SetFlavorTextFlagFromSpecialVars": [&"_fame_text"], "UpdatePickStateFromSpecialVar8005": [&"_fame_state"], "UpdateLoreleiDollCollection": [&"_lorelei_dolls"],
 	"StickerManGetBragFlags": [&"_brag_flags"], "OverworldWhiteOutGetMoneyLoss": [&"_white_out_loss"], "GetMartEmployeeObjectEventId": [&"_mart_clerk"],
-	"HasEnoughBerryPowder": [&"_nothing"], "DoDeoxysTriangleInteraction": [&"_deoxys_triangle"], "ShouldDoBrailleRegicePuzzle": [&"_nothing"],
+	"HasEnoughBerryPowder": [&"_nothing"], "WonderNews_GetRewardInfo": [&"_nothing"], "DoDeoxysTriangleInteraction": [&"_deoxys_triangle"], "ShouldDoBrailleRegicePuzzle": [&"_nothing"],
 	"ScriptMenu_CreateLilycoveSSTidalMultichoice": [&"_tidal_menu"], "GetLilycoveSSTidalSelection": [&"_tidal_choice"],
 	"ScriptMenu_CreateStartMenuForPokenavTutorial": [&"_pokenav_menu"], "DoDeoxysRockInteraction": [&"_deoxys_triangle"],
 	"SetDeoxysTrianglePalette": [&"_paint_deoxys_rock"], "SetDeoxysRockPalette": [&"_paint_deoxys_rock"], "InitSecretBaseDecorationSprites": [&"_nothing"],
@@ -48,9 +48,10 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
+	"DisplayBerryPowderVendorMenu": [&"_counter", "powder_window", true], "RemoveBerryPowderVendorMenu": [&"_counter", "powder_window", false], "ShowBerryCrushRankings": [&"_rankings"],
 	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_remove_records"],
 	"TryContestLinkup": [&"_await_link"], "TryBerryBlenderLinkup": [&"_await_link"],
-	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
+	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"], "PrintPlayerBerryPowderAmount": [&"_nothing"],
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
 	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
@@ -71,6 +72,7 @@ const ROWS: Dictionary = {
 }
 const LINK_OPENS: int = 10 # Frames `Task_LinkupStart` takes.
 const LINKUP_FAILED: int = 5
+const A_BUTTON: int = 1
 const B_BUTTON: int = 2
 const OUTDOORS: Array[int] = [1, 2, 3, 5, 6] # `IsMapTypeOutdoors`.
 const PC_HOENN: Array = [[0x4, 0x5], [0x25A, 0x27F], [0x259, 0x27E]] # A PC's dark and lit metatiles by 0x8004: a Center's, Brendan's and May's.
@@ -1189,6 +1191,23 @@ func _ferry() -> void:
 func _ship_leaves() -> void:
 	sound("ss_anne_horn")
 	_start(&"_step_shake", {"pan": Vector2i.ZERO, "count": 1, "delay": 50})
+
+
+func _counter(kind: String, shown: bool) -> void:
+	requests.append({"kind": kind, "shown": shown})
+
+
+func _rankings() -> void:
+	_counter("crush_board", true)
+	_start(&"_step_rankings", {})
+
+
+func _step_rankings() -> void:
+	if pressed & (A_BUTTON | B_BUTTON) and int(_task["clock"]) > 0:
+		_counter("crush_board", false)
+		_end()
+	else:
+		_task["clock"] = 1
 
 
 func _link_board(shown: bool) -> void:
