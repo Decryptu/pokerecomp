@@ -45,6 +45,7 @@ var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the nu
 var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
 var dex_seen: Dictionary = {} # `gSaveBlock2Ptr->pokedex`, by national number.
 var dex_caught: Dictionary = {}
+var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 
@@ -93,3 +94,24 @@ func clear_temp() -> void: # `ClearTempFieldEventData`, run on every map load.
 
 func increment_stat(id: int) -> void: # `IncrementGameStat`: counters stop at 0xFFFFFF.
 	stats[id] = mini(int(stats.get(id, 0)) + 1, 0xFFFFFF)
+
+
+func set_seen(national: int) -> void: # `GetSetPokedexFlag`.
+	dex_seen[national] = true
+
+
+func set_caught(national: int) -> void:
+	dex_seen[national] = true
+	dex_caught[national] = true
+
+
+func seen_count(within: Dictionary = {}) -> int: # [param within] is a regional Pokédex by national number, [method Gen3Dex.regional]; empty counts the national one.
+	return _dex_count(dex_seen, within)
+
+
+func caught_count(within: Dictionary = {}) -> int:
+	return _dex_count(dex_caught, within)
+
+
+static func _dex_count(numbers: Dictionary, within: Dictionary) -> int:
+	return numbers.size() if within.is_empty() else numbers.keys().reduce(func(count: int, national: int) -> int: return count + int(within.has(national)), 0)

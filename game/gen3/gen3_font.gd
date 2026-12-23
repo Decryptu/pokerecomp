@@ -150,7 +150,7 @@ func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:
 	return _images[key]
 
 
-func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image:
+func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image: # `CopyGlyphToWindow` stops at the letter's own width, past which some sheets hold leftovers.
 	var cell: Array = CELLS[engine][style]
 	var bytes: PackedByteArray = _glyphs[style]
 	var from: int = code * int(cell[0])
@@ -159,8 +159,9 @@ func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image:
 	var size := Vector2i(cell[1], cell[2])
 	var pixels := PackedInt32Array()
 	pixels.resize(size.x * size.y)
+	var drawn: int = size.x if engine == &"ruby" else mini(size.x, _advance(_widths[style], code))
 	for y: int in size.y:
-		for x: int in size.x:
+		for x: int in drawn:
 			var value: int = _wide(bytes, from, size.x, x, y) if int(cell[3]) == 2 else _ruby(bytes, from, x, y)
 			if value != 0:
 				pixels[y * size.x + x] = ink[value - 1]

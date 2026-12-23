@@ -1,0 +1,72 @@
+class_name Gen3DexScreen
+extends Gen3StepScreen # pokedex.c and pokedex_screen.c: what was seen and caught. Its pages are [Gen3DexPage]s.
+
+var dex: Gen3Dex
+var page: Gen3DexPage
+var list: Gen3DexPage # The page the others go back to.
+var _art: Dictionary = {}
+
+
+func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void: # `new_species` shows only the page a first catch registers; `map` [group, number] places the player on the area page.
+	super(data, events, options)
+	dex = Gen3Dex.new(data, events)
+	fade = FADE_FULL
+	var registered: int = int(options.get("new_species", 0))
+	if registered > 0:
+		page = Gen3DexEntry.new(self, registered, true)
+	else:
+		list = Gen3DexList.new(self)
+		page = list
+		run([fade_in])
+
+
+func compose() -> Image:
+	return page.compose()
+
+
+func picture() -> Image:
+	var out: Image = super()
+	if _child == null:
+		var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i.ONE)
+		canvas.image = out
+		page.over(canvas)
+	return out
+
+
+func animate() -> void:
+	page.animate()
+
+
+func idle() -> void:
+	page.idle()
+
+
+func turn(next: Gen3DexPage, after: Array = []) -> void: # Fades to [param next].
+	run([fade_out, call_once(show_page.bind(next)), fade_in] + after)
+
+
+func show_page(next: Gen3DexPage) -> void:
+	page = next
+
+
+func close() -> void:
+	run([fade_out, call_once(finish.bind({"action": "close"}))])
+
+
+func art(name: String, make: Callable) -> Image:
+	if not _art.has(name):
+		_art[name] = make.call()
+	return _art[name]
+
+
+func palette() -> String: # `LoadPokedexBgPalette`.
+	if list is Gen3DexList and (list as Gen3DexList).results:
+		return "results_palette"
+	return "national_palette" if dex.national_enabled() else "palette"
+
+
+func ink() -> PackedInt32Array:
+	if engine == &"ruby":
+		return box.ink
+	var colors: PackedInt32Array = Gen3Canvas.colors(dex.assets.bytes(palette()))
+	return PackedInt32Array([colors[15], colors[3]])

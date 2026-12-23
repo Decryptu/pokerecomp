@@ -9,7 +9,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"mon": Gen3MonAssets, &"ui": Gen3UiAssets,
 	&"storage": Gen3StorageAssets,
 	&"item_icons": Gen3ItemIconAssets,
-	&"region_map": Gen3RegionMapAssets,
+	&"region_map": Gen3RegionMapAssets, &"dex": Gen3DexAssets,
 }
 
 var _index: Dictionary = {}
