@@ -42,6 +42,8 @@ const ROWS: Dictionary = {
 	"HasEnoughBerryPowder": [&"_nothing"], "DoDeoxysTriangleInteraction": [&"_deoxys_triangle"], "ShouldDoBrailleRegicePuzzle": [&"_nothing"],
 	"ScriptMenu_CreateLilycoveSSTidalMultichoice": [&"_tidal_menu"], "GetLilycoveSSTidalSelection": [&"_tidal_choice"],
 	"ScriptMenu_CreateStartMenuForPokenavTutorial": [&"_pokenav_menu"], "DoDeoxysRockInteraction": [&"_deoxys_triangle"],
+	"SetDeoxysTrianglePalette": [&"_paint_deoxys_rock"], "SetDeoxysRockPalette": [&"_paint_deoxys_rock"], "InitSecretBaseDecorationSprites": [&"_nothing"],
+	"DoLotteryCornerComputerEffect": [&"_lottery_on"], "EndLotteryCornerComputerEffect": [&"_light_lottery", false],
 	"ShowFieldMessageStringVar4": [&"_say"], "GetProfOaksRatingMessage": [&"_rating"], "ShowPokedexRatingMessage": [&"_rating"],
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
@@ -52,7 +54,7 @@ const ROWS: Dictionary = {
 	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
 	"IsGabbyAndTyShowOnTheAir": [&"_absent", 0], "GabbyAndTyGetBattleNum": [&"_absent", 0], "ShouldHideFanClubInterviewer": [&"_absent", 1],
 	"ResetTVShowState": [&"_nothing"], "GabbyAndTyBeforeInterview": [&"_nothing"], "GabbyAndTyAfterInterview": [&"_nothing"], "GetGabbyAndTyLocalIds": [&"_nothing"],
-	"TryPutNameRaterShowOnTheAir": [&"_absent", 0], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
+	"TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"InterviewBefore": [&"_absent", 0], "InterviewAfter": [&"_nothing"], "ShouldReadyContestArtist": [&"_nothing"],
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
@@ -68,6 +70,8 @@ const PC_KANTO: Array = [[0x62, 0x63], [0x28F, 0x28A], [0x28F, 0x28A]]
 const PC_CELLS: Dictionary = {2: Vector2i(0, -1), 3: Vector2i(-1, -1), 4: Vector2i(1, -1)} # From the player, by facing.
 const PC_FLICKERS: int = 5
 const PC_FLICKER_FRAMES: int = 6
+const LOTTERY_CELL := Vector2i(11, 1)
+const LOTTERY_TILES: Array = [[0x29D, 0x2A5], [0x258, 0x260]] # `METATILE_Shop_Laptop1_Normal` and its lower half, then lit.
 const PC_OWNER_FLAG: Dictionary = {&"ruby": 0x84B, &"firered": 0x834, &"emerald": 0x8AB}
 const SHOAL_TIDE: Dictionary = {&"ruby": 0x83A, &"emerald": 0x89A}
 const CRUISE_STEPS: int = 0x404A
@@ -155,6 +159,7 @@ var selected_slot: int = -1 # `gSelectedObjectEvent`.
 var cycling_frames: int = -1 # `sBikeCyclingTimer`; -1 outside the challenge.
 var button_pressed: bool = false # Whether any button went down this frame.
 var _task: Dictionary = {}
+var _lottery_clock: int = 0 # The same of Lilycove's lottery machine.
 var _pc_clock: int = 0 # The lit screen's flicker, which the script runs past; 0 when still.
 var _tidal: Array = [] # The places the S.S. Tidal menu shows, by row.
 
@@ -223,6 +228,8 @@ func step() -> Array[Dictionary]: # One frame of the camera, door or sound task 
 		cycling_frames += 1
 	if _pc_clock > 0:
 		_flicker_pc()
+	if _lottery_clock > 0:
+		_flicker_lottery()
 	if not _task.is_empty():
 		call(_task["method"])
 	return requests
@@ -999,11 +1006,48 @@ func _deoxys_triangle() -> void: # `Task_DoDeoxysTriangleInteraction`: too many 
 		return
 	stage = 0 if late else stage + 1
 	events.var_set(0x403E, stage)
-	avatar.objects.set_template_coords(1, DEOXYS_CELLS[stage])
-	var rock: Gen3ObjectEvents.ObjectEvent = avatar.objects.by_identity(1, _map().y, _map().x)
-	if rock != null:
-		Gen3ObjectEvents.move_to_map_coords(rock, DEOXYS_CELLS[stage] + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET)
+	_paint_deoxys_rock()
 	result(int(not late))
+	var rock: Gen3ObjectEvents.ObjectEvent = avatar.objects.by_identity(1, _map().y, _map().x)
+	sound("m_confuse_ray" if late else "deoxys_move" if engine == &"firered" else "rg_deoxys_move")
+	_start(&"_slide_rock", {"rock": rock, "to": DEOXYS_CELLS[stage], "left": 60 if late else 5, "at": rock.pixel_position * 16 if rock != null else Vector2i.ZERO})
+	_task["speed"] = ((Vector2i(_task["to"]) + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) * 256 - Vector2i(_task["at"])) / int(_task["left"])
+
+
+func _paint_deoxys_rock() -> void: # `SetDeoxysTrianglePalette`: redder with every stage.
+	var rock: Gen3ObjectEvents.ObjectEvent = avatar.objects.by_identity(1, _map().y, _map().x)
+	var colors: PackedByteArray = data.gen3_assets(&"field").bytes("deoxys_rock")
+	if rock != null:
+		avatar.objects.sprites.palette.load(colors.slice(events.var_get(0x403E) * 32, events.var_get(0x403E) * 32 + 8), Gen3Palette.OBJ_OFFSET + rock.palette_num * 16)
+
+
+func _slide_rock() -> void: # `Task_MoveDeoxysRock_Step`, in sixteenths of a pixel.
+	var rock: Gen3ObjectEvents.ObjectEvent = _task["rock"]
+	if int(_task["left"]) > 0 and rock != null:
+		_task["left"] = int(_task["left"]) - 1
+		_task["at"] = Vector2i(_task["at"]) + Vector2i(_task["speed"])
+		rock.pixel_position = Vector2i(_task["at"]) / 16
+		return
+	avatar.objects.set_template_coords(1, _task["to"])
+	if rock != null:
+		Gen3ObjectEvents.move_to_map_coords(rock, Vector2i(_task["to"]) + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET)
+	_end()
+
+
+func _lottery_on() -> void:
+	_lottery_clock = 1
+
+
+func _flicker_lottery() -> void: # `Task_LotteryCornerComputerEffect`: five changes, so that it stays lit.
+	if _lottery_clock % PC_FLICKER_FRAMES == 0:
+		_light_lottery(_lottery_clock / PC_FLICKER_FRAMES & 1 == 1)
+	_lottery_clock = 0 if _lottery_clock >= PC_FLICKERS * PC_FLICKER_FRAMES else _lottery_clock + 1
+
+
+func _light_lottery(lit: bool) -> void:
+	for row: int in 2:
+		_put(LOTTERY_CELL + Vector2i(0, row), LOTTERY_TILES[int(lit)][row] | IMPASSABLE)
+	_redraw()
 
 
 func _absent(answer: int) -> int: # What a feature this port does not have answers so that its script takes the quiet way out.

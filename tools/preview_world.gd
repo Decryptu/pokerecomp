@@ -1862,12 +1862,14 @@ func _draw_marker(image: Image, cell_x: int, cell_y: int, color: Color) -> void:
 
 func _open_gba_live(data: GameData, args: PackedStringArray) -> void: # `<game> <group> <map> <output.png> live <x> <y>` walks the field in a window from layout cell x, y.
 	var at := Vector2i(int(args[5]), int(args[6])) if args.size() >= 7 else GBA_LIVE_CELL
-	var view: Gen3FieldView = Gen3FieldView.open(data, int(args[1]), int(args[2]), at)
-	if view == null:
+	var field: Gen3FieldScreen = Gen3FieldScreen.open(data, int(args[1]), int(args[2]), at)
+	if field == null:
 		push_error("The player could not be placed at %s." % at)
 		quit(1)
 		return
 	DisplayServer.window_set_size(Gen3FieldScreen.SIZE * GBA_LIVE_SCALE)
+	var view: Gen3GameScreen = load("res://game/gen3/gen3_game_screen.tscn").instantiate()
+	view.walk(field)
 	root.add_child(view)
 
 

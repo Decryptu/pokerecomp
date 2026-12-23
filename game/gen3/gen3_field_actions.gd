@@ -140,7 +140,7 @@ func _map_type() -> int:
 	return int(host.objects.camera.header.get("map_type", 0))
 
 
-func fly(slot: int, heal_location: int) -> void: # `Task_UseFly` and `Task_FlyIntoMap`.
+func fly(slot: int, target: Dictionary) -> void: # `Task_UseFly` and `Task_FlyIntoMap`.
 	var objects: Gen3ObjectEvents = host.objects
 	host.freeze_for_menu()
 	events.controls_locked = true
@@ -150,7 +150,7 @@ func fly(slot: int, heal_location: int) -> void: # `Task_UseFly` and `Task_FlyIn
 		if host.objects.field_effect_active(Gen3Fly.FLDEFF_USE_FLY) or field.vram.palette.fade_active:
 			return false
 		host.reset_travel()
-		field.enter(Gen3Warp.heal_location(events.game, heal_location))
+		field.enter(target)
 		field.fade_in()
 		host.avatar.object().invisible = true
 		host.freeze_for_menu()
@@ -218,20 +218,33 @@ func _get_on_or_off(bike: int) -> void: # `GetOnOffBike`.
 	field.request({"kind": "music", "name": "cycling", "saved": true})
 
 
-func say(key: String, then: Callable = Callable()) -> void: # `DisplayItemMessageOnField`: a `menu` text in the message box, closed with A or B.
-	var bytes: PackedByteArray = field.data.gen3_assets(&"menu").bytes("text_%s" % key)
-	var text: String = Gen3Text.expand_placeholders(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size()), host.services.placeholders())
+func say(key: String, then: Callable = Callable()) -> void: # `DisplayItemMessageOnField`, then the field's own again.
 	host.freeze_for_menu()
 	events.controls_locked = true
+	_print(key, func() -> void:
+		host.unfreeze_field()
+		if then.is_valid():
+			then.call())
+
+
+func _print(key: String, then: Callable) -> void: # A `menu` text in the message box, closed with A or B.
+	var bytes: PackedByteArray = field.data.gen3_assets(&"menu").bytes("text_%s" % key)
+	var text: String = Gen3Text.expand_placeholders(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size()), host.services.placeholders())
 	field.message.show(Gen3Text.encode(text), "message", Gen3ScriptHost.TEXT_COLOR_DEFAULT)
 	field.scene = func(_requests: Array) -> bool:
 		if field.message.printing or not field.pressed_any([PokeButton.A, PokeButton.B]):
 			return false
 		field.message.hide()
-		host.unfreeze_field()
-		if then.is_valid():
-			then.call()
+		then.call()
 		return true
+
+
+func tell_faints(names: Array, then: Callable) -> void: # `Task_TryFieldPoisonWhiteOut`: a message for each that fainted.
+	if names.is_empty():
+		then.call()
+		return
+	host.services.strings[0] = String(names[0])
+	_print("poison_fainted", tell_faints.bind(names.slice(1), then))
 
 
 func _search() -> void: # The Itemfinder.

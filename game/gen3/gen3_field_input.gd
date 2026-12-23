@@ -22,6 +22,7 @@ const STATUS_POISONED: int = 0x88 # STATUS1_POISON | STATUS1_TOXIC_POISON.
 const SIGN_INHIBIT_FRAMES: int = 6 # script.c::SetWalkingIntoSignVars.
 const HIDDEN_ITEM_KINDS: Array[int] = [5, 6, 7]
 const SAFARI_STEPS: Dictionary = {&"ruby": 500, &"firered": 600, &"emerald": 500}
+const SAFARI_BALLS: int = 30
 const SS_TIDAL_MAX_STEPS: int = 205
 const POISON_PERIOD: Dictionary = {&"ruby": 4, &"firered": 5, &"emerald": 4}
 
@@ -81,6 +82,7 @@ const STORY_CALLS: Array = [ # field_specials.c's `ShouldDo*Call`: flag, step co
 var engine: StringName
 var flags: Dictionary
 var safari_steps: int = 0 # `sSafariZoneStepCounter`, which is not saved.
+var safari_balls: int = 0 # `gNumSafariBalls`, nor is this.
 var _events: Gen3EventData
 
 
@@ -207,12 +209,14 @@ func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's calle
 	return "repel_wore_off" if steps == 1 else ""
 
 
-func enter_safari() -> void: # EnterSafariMode's step count; balls belong to battle.
+func enter_safari() -> void: # EnterSafariMode.
 	_events.flag_set(flags["safari"])
 	safari_steps = SAFARI_STEPS[engine]
+	safari_balls = SAFARI_BALLS
 
 
 func exit_safari() -> void:
+	safari_balls = 0
 	_events.flag_clear(flags["safari"])
 	safari_steps = 0
 

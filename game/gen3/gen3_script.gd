@@ -255,7 +255,7 @@ const RS_COMMANDS: Dictionary = {
 	0x72: "drawbox:1111",
 	0x77: "showcontestwinner:1",
 	0x94: "hidemoneybox:11",
-	0x96: "getpricereduction:2",
+	0x96: "getpokenewsactive:2",
 	0x99: "setflashradius:2",
 	0xA8: "setobjectpriority:2111",
 	0xA9: "resetobjectpriority:211",

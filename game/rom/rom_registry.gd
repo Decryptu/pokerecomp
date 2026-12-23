@@ -82,7 +82,7 @@ const BY_SHA1: Dictionary = {
 		"title": "Ruby",
 		"revision": "USA Rev 2",
 		"generation": GEN3,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"89b45fb172e6b55d51fc0e61989775187f6fe63c": {
@@ -90,7 +90,7 @@ const BY_SHA1: Dictionary = {
 		"title": "Sapphire",
 		"revision": "USA Rev 2",
 		"generation": GEN3,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"dd5945db9b930750cb39d00c84da8571feebf417": {
@@ -98,7 +98,7 @@ const BY_SHA1: Dictionary = {
 		"title": "FireRed",
 		"revision": "USA Rev 1",
 		"generation": GEN3,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"7862c67bdecbe21d1d69ce082ce34327e1c6ed5e": {
@@ -106,7 +106,7 @@ const BY_SHA1: Dictionary = {
 		"title": "LeafGreen",
 		"revision": "USA Rev 1",
 		"generation": GEN3,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"f3ae088181bf583e55daf962a92bb46f4f1d07b7": {
@@ -114,7 +114,7 @@ const BY_SHA1: Dictionary = {
 		"title": "Emerald",
 		"revision": "USA",
 		"generation": GEN3,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 }

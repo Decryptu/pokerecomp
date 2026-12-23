@@ -157,3 +157,16 @@ static func flipped(source: Image) -> Image:
 	var out: Image = source.duplicate()
 	out.flip_x()
 	return out
+
+
+static func rotated(source: Image, angle: float) -> Image: # An affine sprite turned [param angle] radians to the left; hosts keep the picture.
+	var size: Vector2i = source.get_size()
+	var out: Image = Image.create_empty(size.x, size.y, false, source.get_format())
+	var middle := Vector2(size) / 2.0
+	var basis := Transform2D(angle, Vector2.ZERO)
+	for y: int in size.y:
+		for x: int in size.x:
+			var from := Vector2i((basis * (Vector2(x, y) - middle) + middle).floor())
+			if Rect2i(Vector2i.ZERO, size).has_point(from):
+				out.set_pixel(x, y, source.get_pixelv(from))
+	return out

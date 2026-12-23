@@ -5,10 +5,12 @@ const SMALL: StringName = &"small"
 const NORMAL: StringName = &"normal"
 const NARROW: StringName = &"narrow"
 const SHORT: StringName = &"short"
+const MALE: StringName = &"male" # FireRed's two for people's speech, which [method adopt] brings.
+const FEMALE: StringName = &"female"
 const CACHE_LIMIT: int = 4096
 const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 	&"emerald": {SMALL: [64, 16, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], SHORT: [64, 16, 16, 2]},
-	&"firered": {SMALL: [32, 8, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2]},
+	&"firered": {SMALL: [32, 8, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], MALE: [64, 16, 16, 2], FEMALE: [64, 16, 16, 2]},
 	&"ruby": {SMALL: [64, 8, 16, 4], NORMAL: [64, 8, 16, 4]},
 }
 const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
@@ -41,6 +43,11 @@ func _init(assets: Gen3Assets, engine_name: StringName) -> void:
 	_keypad_tiles = assets.bytes("keypad_tiles") if assets.has("keypad_tiles") else PackedByteArray()
 	if assets.has("font_small_map"):
 		_map_small(assets.bytes("font_small_map"))
+
+
+func adopt(style: StringName, sheet: Dictionary) -> void: # A font of [method GameData.world_text_box]'s.
+	_glyphs[style] = sheet["glyphs"]
+	_widths[style] = sheet["widths"]
 
 
 func _map_small(map: PackedByteArray) -> void: # `sFontType1Map` pairs Ruby's 8x8 tiles into the 8x16 cells the other fonts store.

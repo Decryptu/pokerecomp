@@ -11,7 +11,7 @@ extends Control
 ## 10:9, so even a tall phone has this much left over once the map has its share.
 const PORTRAIT_CONTROL_SHARE: float = 0.44
 
-var _screen: Gen2Screen = null
+var _screen: Control = null # A [Gen2Screen] or a [Gen3Display].
 var _pad: Gen2TouchPad = null
 var _gesture := PokeTapGesture.new()
 
@@ -20,13 +20,13 @@ func _ready() -> void:
 	# Found by type rather than by name: no scene using a frame should have to
 	# agree on a node path as well.
 	for child: Node in get_children():
-		if child is Gen2Screen:
+		if child is Gen2Screen or child is Gen3Display:
 			_screen = child
 		elif child is Gen2TouchPad:
 			_pad = child
 	resized.connect(_relayout)
 	Gen2InputRuntime.instance().touch_controls_changed.connect(_on_touch_controls_changed)
-	if _screen != null:
+	if _screen is Gen2Screen:
 		# An expanded screen takes the whole portrait share rather than the 10:9
 		# rectangle in it, so the split has to be redone when it is switched on.
 		_screen.expanded_changed.connect(_on_screen_expanded_changed)
@@ -40,7 +40,7 @@ func _ready() -> void:
 ## ([member Gen2Screen.expanded]): it is handed the whole share rather than the
 ## 10:9 rectangle inside it, since the leftover would be void it could have
 ## drawn map into.
-static func split(area: Vector2, controls_shown: bool, expanded: bool = false) -> Dictionary:
+static func split(area: Vector2, controls_shown: bool, expanded: bool = false, native := Vector2(Gen2Screen.WIDTH, Gen2Screen.HEIGHT)) -> Dictionary:
 	var landscape: bool = area.x >= area.y
 	if landscape or not controls_shown:
 		return {"screen": Rect2(Vector2.ZERO, area), "controls": Rect2(Vector2.ZERO, area)}
@@ -50,8 +50,7 @@ static func split(area: Vector2, controls_shown: bool, expanded: bool = false) -
 			"screen": Rect2(Vector2.ZERO, offered),
 			"controls": Rect2(Vector2(0.0, offered.y), Vector2(area.x, area.y - offered.y)),
 		}
-	var drawn: Vector2 = Vector2(Gen2Screen.WIDTH, Gen2Screen.HEIGHT) \
-		* float(Gen2Screen.fit_factor(offered))
+	var drawn: Vector2 = native * maxf(1.0, floorf(minf(offered.x / native.x, offered.y / native.y)))
 	return {
 		# Top aligned, and centred across the width. The screen centres itself
 		# inside whatever it is given, so it is given exactly its own size.
@@ -66,7 +65,8 @@ func _relayout() -> void:
 	var rects: Dictionary = split(
 		size,
 		Gen2InputRuntime.instance().touch_controls_shown(),
-		_screen != null and _screen.expanded,
+		_screen is Gen2Screen and (_screen as Gen2Screen).expanded,
+		Vector2(Gen3Canvas.SIZE) if _screen is Gen3Display else Vector2(Gen2Screen.WIDTH, Gen2Screen.HEIGHT),
 	)
 	if _screen != null:
 		var screen_rect: Rect2 = rects["screen"]

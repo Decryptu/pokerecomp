@@ -4,6 +4,8 @@ extends RefCounted # The Pokédex's lists: what was seen and caught, in each lis
 enum Order { NUMERICAL, ALPHABETICAL, HEAVIEST, LIGHTEST, TALLEST, SMALLEST, TYPE }
 
 const NATIONAL_COUNT: int = 386
+const NATIONAL_LAST: int = 384 # Jirachi and Deoxys are not asked for, nor are these.
+const NATIONAL_SPARED: Array[int] = [151, 249, 250, 251]
 const REGIONAL_COUNTS: Dictionary = {&"ruby": 202, &"firered": 151, &"emerald": 202}
 const NATIONAL_FLAGS: Dictionary = {&"ruby": 0x836, &"firered": 0x840, &"emerald": 0x896} # `FLAG_SYS_NATIONAL_DEX`.
 const TABLES: Dictionary = {Order.ALPHABETICAL: "order_name", Order.HEAVIEST: "order_weight", Order.LIGHTEST: "order_weight", Order.TALLEST: "order_height", Order.SMALLEST: "order_height", Order.TYPE: "order_type"}
@@ -38,6 +40,14 @@ static func regional(data: GameData) -> Dictionary: # National number to the reg
 		if number >= 1 and number <= int(REGIONAL_COUNTS[name]):
 			out[national] = number
 	return out
+
+
+static func completed(events: Gen3EventData, numbers: Dictionary, last: int) -> bool: # `HasAllHoennMons` and `HasAllKantoMons`: caught everything up to [param last] of [method regional]'s [param numbers].
+	return numbers.keys().all(func(national: int) -> bool: return int(numbers[national]) > last or events.dex_caught.has(national))
+
+
+static func completed_national(events: Gen3EventData) -> bool: # `HasAllMons`.
+	return range(1, NATIONAL_LAST + 1).all(func(national: int) -> bool: return national in NATIONAL_SPARED or events.dex_caught.has(national))
 
 
 func national_enabled() -> bool: # `IsNationalPokedexEnabled`.
