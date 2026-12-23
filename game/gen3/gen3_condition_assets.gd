@@ -1,5 +1,5 @@
 class_name Gen3ConditionAssets
-extends RefCounted # Provider `condition`: the PokéNav's contest condition graph and its list of a search's results, for Ruby, Sapphire and Emerald.
+extends RefCounted # Provider `condition`: the PokéNav's contest condition graph, its list of a search's results and the graph a Pokéblock is given on, for Ruby, Sapphire and Emerald.
 
 const LZ: int = Gen3Assets.LZ
 const TABLE: Dictionary = {
@@ -28,6 +28,18 @@ const TABLE: Dictionary = {
 	"list_marks": [0x20, 0xE9F968, 0xE9FB14, 0, 0, 0],
 	"list_box": [0x48, 0xE9FD1C, 0xE9FEC8, 0, 0, 0],
 	"list_ink": [0x20, 0x3E02D0, 0x3E032C, 0, 0, 0x623570],
+	"nature_map": [0x60, 0x3E0210, 0x3E026C, 0, 0, 0xDCDA30], # The use screen's own from here: the nature's box over the page, and Emerald's page.
+	"use_tiles": [LZ, 0, 0, 0, 0, 0xDCCF7C],
+	"use_map": [LZ, 0, 0, 0, 0, 0xDCD81C],
+	"use_palette": [0x20, 0, 0, 0, 0, 0xDCCF5C],
+	"use_graph_map": [LZ, 0, 0, 0, 0, 0x5DFC0C],
+	"use_back_tiles": [0xE0, 0, 0, 0, 0, 0x5DFA80],
+	"use_back_map": [LZ, 0, 0, 0, 0, 0x5DFB60],
+	"use_back_palette": [0x20, 0, 0, 0, 0, 0x5DFA60],
+	"use_title_tiles": [LZ, 0, 0, 0, 0, 0xDCCBB8],
+	"use_title_palette": [0x20, 0, 0, 0, 0, 0xDCCB98],
+	"rise_tiles": [0x200, 0x405F34, 0x405F90, 0, 0, 0xDCCD5C],
+	"rise_palette": [0x20, 0x405F14, 0x405F70, 0, 0, 0xDCCD3C],
 	"text_party": [0x9, 0x410E95, 0x410EF5, 0, 0, 0x5EBFCE],
 	"text_number": [0x5, 0x410E9E, 0x410EFE, 0, 0, 0x5EBFD7],
 }

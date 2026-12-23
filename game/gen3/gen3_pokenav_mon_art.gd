@@ -88,9 +88,9 @@ func _frame() -> Image:
 	return Gen3Canvas.tilemap(_assets.bytes("list_tiles"), map, Gen3Canvas.colors(_assets.bytes("list_palette")), Vector2i(30, 20), {"stride": 32, "bank": look["bank"]})
 
 
-func with_box(map: PackedByteArray, name: String) -> PackedByteArray: # `sub_8095C8C`: the numbers' box over [param map].
+func with_box(map: PackedByteArray, name: String, area: Rect2i = BOX) -> PackedByteArray: # `sub_8095C8C`: the numbers' box, or another, over [param map].
 	var out: PackedByteArray = map.duplicate()
 	var cells: PackedByteArray = _assets.bytes(name)
-	for cell: int in BOX.get_area():
-		out.encode_u16(((BOX.position.y + cell / BOX.size.x) * 32 + BOX.position.x + cell % BOX.size.x) * 2, cells.decode_u16(cell * 2))
+	for cell: int in area.get_area():
+		out.encode_u16(((area.position.y + cell / area.size.x) * 32 + area.position.x + cell % area.size.x) * 2, cells.decode_u16(cell * 2))
 	return out

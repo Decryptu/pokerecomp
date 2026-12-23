@@ -117,10 +117,10 @@ static func _trim(side: PackedInt32Array, first: int, last: int) -> void: # Noth
 			side[row * 2 + END] = 0
 
 
-static func draw(canvas: Gen3Canvas, filled: Image, points: Array[Vector2i]) -> void: # [param filled] is [constant AREA] as it looks inside the graph.
+static func draw(canvas: Gen3Canvas, filled: Image, points: Array[Vector2i], rise: int = 0) -> void: # [param filled] is [constant AREA] as it looks inside the graph, which shows [param rise] pixels higher.
 	for side: PackedInt32Array in lines(points):
 		for row: int in ROWS - 1:
 			var start: int = side[row * 2 + START]
 			if side[row * 2 + END] > start:
 				var area := Rect2i(start, row + TOP, side[row * 2 + END] - start, 1)
-				canvas.image.blit_rect(filled, Rect2i(area.position - AREA.position * 8, area.size), area.position)
+				canvas.image.blit_rect(filled, Rect2i(area.position - AREA.position * 8, area.size), area.position - Vector2i(0, rise))

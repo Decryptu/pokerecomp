@@ -58,7 +58,10 @@ static func settle(screen: Gen3Screen, frames: int = 40) -> void:
 
 
 func species(number: int) -> Dictionary:
-	return {"name": "MON%d" % number, "index": number, "growth_rate": 0, "abilities": [0, 0], "types": [0, 0], "gender_ratio": 127, "friendship": 70,
+	var black: Array = []
+	black.resize(16)
+	black.fill(0)
+	return {"name": "MON%d" % number, "index": number, "palette": {"normal": black, "shiny": black}, "growth_rate": 0, "abilities": [0, 0], "types": [0, 0], "gender_ratio": 127, "friendship": 70,
 		"stats": {"hp": 50, "attack": 50, "defense": 50, "speed": 50, "sp_attack": 50, "sp_defense": 50},
 		"learnset": [{"level": 11, "move": 45}] if number == 1 else [], "evolutions": [{"method": Gen3Mon.Evolve.ITEM, "parameter": SUN_STONE, "condition": 0, "target": 2}] if number == 1 else []}
 

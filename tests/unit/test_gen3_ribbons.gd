@@ -6,16 +6,8 @@ const SAID: int = 7 # What the save's second gift is.
 const PALETTES: Array[String] = ["list_palette", "list_ink", "palette", "text_palette", "back_palette", "icon_palettes"]
 const MAPS: Array[String] = ["list_map", "map", "back_map"]
 
-var data: Cartridge
+var data: Gen3MenuFixture
 var events: Gen3EventData
-
-
-class Cartridge extends Gen3MenuFixture:
-	func species(number: int) -> Dictionary:
-		var colors: Array = []
-		colors.resize(16)
-		colors.fill(0)
-		return super(number).merged({"palette": {"normal": colors, "shiny": colors}})
 
 
 func before_each() -> void:
@@ -23,9 +15,7 @@ func before_each() -> void:
 
 
 func _cartridge(game: StringName) -> void:
-	data = Cartridge.new()
-	data.id = game
-	data.generation = RomRegistry.GEN3
+	data = Gen3MenuFixture.cartridge(game)
 	var runs: Dictionary = {"icons": Gen3MenuFixture._blank(0x80), "list_box": Gen3MenuFixture._blank(0x48), "text_ribbons": Gen3Text.encode("RIBBONS").slice(0, 7)}
 	for ribbon: int in Gen3Ribbons.FIRST_GIFT:
 		for line: int in 2:
