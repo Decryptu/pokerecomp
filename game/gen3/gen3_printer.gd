@@ -49,8 +49,8 @@ static func arrow_frames(data: GameData, engine: StringName, palette: PackedInt3
 	var frlg: bool = engine == &"firered"
 	var sheet: Image = Gen3Canvas.tiles(bytes, palette, 16 if frlg else 1)
 	var size := Vector2i(10, 12) if frlg else Vector2i(8, 16)
-	for frame: int in 3:
-		var from := Vector2i(frame * 16, 0) if frlg else Vector2i(0, frame * (16 if engine == &"ruby" else 1))
+	for pose: int in 3:
+		var from := Vector2i(pose * 16, 0) if frlg else Vector2i(0, pose * (16 if engine == &"ruby" else 1))
 		out.append(sheet.get_region(Rect2i(from, size)))
 	return out
 

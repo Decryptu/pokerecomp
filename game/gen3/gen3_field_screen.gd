@@ -2,7 +2,7 @@ class_name Gen3FieldScreen
 extends RefCounted # `overworld.c`'s field frame around [Gen3ScriptHost]: it answers the requests it can and returns those only a screen above it can: battles, the START menu, sounds.
 
 const SIZE := Vector2i(240, 160)
-const HOST_FINISHED: Array[String] = ["waitse", "waitfanfare", "waitmoncry", "fadeoutbgm", "hidemonpic"] # No GBA audio or pic windows yet.
+const SOUND_WAITS: Dictionary = {"waitse": &"effect", "waitfanfare": &"fanfare", "waitmoncry": &"cry", "fadeoutbgm": &"music"}
 const FADES: Array[String] = ["fadescreen", "fadescreenspeed", "fadescreenswapbuffers"]
 const DOOR_COMMANDS: Array[String] = ["opendoor", "closedoor", "setdooropen", "setdoorclosed"]
 
@@ -15,6 +15,8 @@ var warp: Gen3FieldWarp
 var message: Gen3FieldMessage
 var menu: Gen3FieldMenu
 var start_menu: Gen3FieldStartMenu
+var windows: Gen3FieldWindows
+var sound_playing := Callable() # Given a [constant SOUND_WAITS] value, whether that is still heard; silent without one.
 var _keys_held: bool = false
 var _keys_pressed: bool = false
 var _pressed: Array[int] = []
@@ -54,6 +56,7 @@ static func open(game: GameData, group: int, number: int, at: Vector2i, directio
 	screen.menu = Gen3FieldMenu.new(screen.message, screen.host.input.engine)
 	screen.start_menu = Gen3FieldStartMenu.new(screen.message, screen.host.input.engine, game.world_start_menu(),
 		screen.host.services.placeholders)
+	screen.windows = Gen3FieldWindows.new(game, screen.host.input.engine, screen.vram.palette, events)
 	screen.doors = Gen3FieldDoor.new(camera, screen.vram, screen.host.input, events)
 	screen.vram.palette.faded.fill(0) # FieldCB_FadeTryShowMapPopup's FadeInFromBlack.
 	screen.weather.fade_screen(Gen3FieldWeather.Fade.FROM_BLACK, 0)
@@ -85,8 +88,18 @@ func picture() -> Image:
 	var objects: Gen3ObjectEvents = host.objects
 	var origin: Vector2i = objects.camera.screen_origin()
 	var overlay: Dictionary = objects.field_move_mon.screen()
-	return vram.draw_screen(objects.camera.grid, origin, SIZE, objects.sprites.oam(objects, origin), weather.bldalpha,
-		overlay if not overlay.is_empty() else message.overlay())
+	if overlay.is_empty():
+		overlay = message.overlay()
+	var dark: bool = windows.dark()
+	var image: Image = vram.draw_screen(objects.camera.grid, origin, SIZE, objects.sprites.oam(objects, origin), weather.bldalpha,
+		{} if dark else overlay)
+	if dark:
+		windows.shade(image)
+		if overlay.has("bg0_map"):
+			vram.draw_text(image, overlay)
+	windows.arrows = menu.arrows()
+	windows.draw(image)
+	return image
 
 
 func return_to_start_menu(faded: bool = true) -> void: # CB2_ReturnToFieldWithOpenMenu from a `start_menu_action`'s screen; a declined save never left the field.
@@ -118,6 +131,8 @@ func load_warp() -> void: # `WarpIntoMap` and `CB2_LoadMap`'s steps: everything 
 	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary, palette)
 	doors = Gen3FieldDoor.new(camera, vram, host.input, host.objects.events)
 	weather.sprites.camera = camera
+	windows.clear()
+	windows.set_flash_level(host.objects.events.flash_level)
 	_requests.append_array(_answer(loaded))
 
 
@@ -134,6 +149,8 @@ func _run_tasks(requests: Array) -> Array:
 		host.choose(choice)
 	_step_start_menu(out)
 	doors.step()
+	if windows.step():
+		host.resume()
 	weather.run_tasks()
 	return out
 
@@ -156,6 +173,8 @@ func _cross_connection() -> void: # New tilesets and the door cells, which are B
 	var palette: Gen3Palette = vram.palette
 	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary, palette)
 	doors = Gen3FieldDoor.new(camera, vram, host.input, host.objects.events)
+	windows.set_flash_level(host.objects.events.flash_level)
+	_requests.append_array(_answer(host.take_crossing()))
 
 
 func _answer(requests: Array) -> Array:
@@ -170,8 +189,10 @@ func _answered(row: Dictionary) -> bool:
 	var kind: String = row["kind"]
 	if kind == "warp":
 		warp.begin(row, _requests)
-	elif kind in HOST_FINISHED:
-		host.finish_wait()
+	elif kind in SOUND_WAITS:
+		var channel: StringName = SOUND_WAITS[kind]
+		_waiting = func() -> bool: return not sound_playing.is_valid() or not sound_playing.call(channel)
+		return kind != "fadeoutbgm"
 	elif kind in FADES:
 		_fade(row)
 	elif kind in DOOR_COMMANDS:
@@ -182,6 +203,13 @@ func _answered(row: Dictionary) -> bool:
 			host.finish_message()
 	elif kind == "close_message":
 		message.hide()
+		windows.hide_text()
+	elif kind in ["erasebox", "closebraillemessage"]:
+		windows.hide_text()
+	elif kind == "animateflash":
+		windows.animate_flash(int(row["operands"][0]))
+	elif windows.command(row):
+		_after_window(kind)
 	elif kind == "menu":
 		menu.open(row)
 	elif kind == "start_menu":
@@ -195,6 +223,13 @@ func _answered(row: Dictionary) -> bool:
 	else:
 		return kind in ["map_loaded", "redraw_map"]
 	return true
+
+
+func _after_window(kind: String) -> void:
+	if kind == "hidemonpic":
+		host.finish_wait()
+	elif kind == "braillemessage" and host.input.engine == &"firered":
+		message.open_box()
 
 
 func _fade(row: Dictionary) -> void: # ScrCmd_fadescreen and its two kin hold on IsPaletteNotActive.

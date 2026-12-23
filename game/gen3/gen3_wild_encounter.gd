@@ -1,5 +1,5 @@
 class_name Gen3WildEncounter
-extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps. Roamers, outbreaks, Feebas and the frontier wait on their own records.
+extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps. Outbreaks, Feebas and the frontier wait on their own records.
 
 const MAX_RATE: int = 1600
 const IMMUNITY_STEPS: int = 4
@@ -65,7 +65,7 @@ func rock_smash(map: Vector2i, avatar_flags: int) -> Dictionary:
 func sweet_scent(map: Vector2i, behavior: int, attributes: int) -> Dictionary:
 	var method: StringName = _tile_method(behavior, attributes)
 	var info: Dictionary = _tile_info(method, map)
-	return {} if info.is_empty() else _generate(info, method, false)
+	return {} if info.is_empty() else _meet(info, method, map, false)
 
 
 func fishing_bite(map: Vector2i, rod: StringName) -> bool:
@@ -112,7 +112,7 @@ func _standard(map: Vector2i, behavior: int, previous: int, avatar_flags: int) -
 		return {}
 	if not _rate_test(int(info["rate"]), avatar_flags):
 		return {}
-	return _generate(info, method)
+	return _meet(info, method, map)
 
 
 func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # TryStandardWildEncounter.
@@ -126,7 +126,7 @@ func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: in
 	if previous != behavior and _events.random.next() % 100 >= NEW_METATILE_ODDS:
 		return {}
 	var rate: int = int(info["rate"])
-	var mon: Dictionary = _generate(info, method) if _rate_test(rate, avatar_flags) else {}
+	var mon: Dictionary = _meet(info, method, map) if _rate_test(rate, avatar_flags) else {}
 	if mon.is_empty():
 		_rate_buff += rate
 	else:
@@ -219,6 +219,16 @@ func _rate_roll() -> int: # FireRed's WildEncounterRandom: ISO_RANDOMIZE2 on a s
 		return _events.random.next()
 	_frlg_rng = (_frlg_rng * 0x41C64E6D + 12345) & 0xFFFFFFFF
 	return _frlg_rng >> 16
+
+
+func _meet(info: Dictionary, method: StringName, map: Vector2i, check_level: bool = true) -> Dictionary: # The roamer comes before the map's own rows.
+	var roaming: Dictionary = Gen3Roamer.encounter(_data, _events, map)
+	if roaming.is_empty():
+		return _generate(info, method, check_level)
+	var level: int = int(roaming["level"])
+	if check_level and not _allowed_by_repel(level):
+		return {}
+	return {"species": int(roaming["species"]), "level": level, "area": String(method), "roamer": roaming}
 
 
 func _generate(info: Dictionary, method: StringName, check_level: bool = true) -> Dictionary: # TryGenerateWildMon's WILD_CHECK_REPEL and Emerald's WILD_CHECK_KEEN_EYE.

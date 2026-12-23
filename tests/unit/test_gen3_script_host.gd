@@ -649,10 +649,11 @@ func test_a_menu_stops_the_script_until_the_answer_lands_in_var_result() -> void
 	assert_eq(host.context.comparison, 1)
 
 
-func test_presentation_reads_vars_and_a_host_wait_lasts_until_the_screen_finishes() -> void:
+func test_presentation_reads_vars_names_species_nationally_and_a_host_wait_lasts_until_the_screen_finishes() -> void:
 	var host: Gen3ScriptHost = _services_host(PackedByteArray([0, 0x16, 0, 0x40, 9, 0,
 		_op("playmoncry"), 0, 0x40, 2, 0, _op("waitse"), _op("setflag"), 1, 0, 2]))
-	assert_eq(host.tick(), [{"kind": "playmoncry", "operands": [9, 2]}, {"kind": "waitse", "operands": []}])
+	host.objects.camera.data._species = [{"number": 1, "index": 9}]
+	assert_eq(host.tick(), [{"kind": "playmoncry", "operands": [1, 2]}, {"kind": "waitse", "operands": []}])
 	host.tick()
 	assert_false(host.objects.events.flag_get(1))
 	host.finish_wait()

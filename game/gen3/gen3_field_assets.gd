@@ -1,0 +1,92 @@
+class_name Gen3FieldAssets
+extends RefCounted # What field_specials.c, trade.c and roamer.c read for the scripts, by [Gen3Assets]' `field` section.
+
+const TRADE_BYTES: int = 60
+const TABLE: Dictionary = {
+	"trades": [[0xB4, 0xB4, 0x21C, 0x21C, 0xF0], 0x215ADC, 0x215A6C, 0x26CFFC, 0x26CFDC, 0x338ED0],
+	"decorations": [[0xF20, 0xF20, 0xF20, 0xF20, 0xF20], 0x3EB6E0, 0x3EB73C, 0x455758, 0x455188, 0x5A5C08],
+	"roamer_locations": [[0x7E, 0x7E, 0xB6, 0xB6, 0x7E], 0x402E9C, 0x402EF8, 0x466CB8, 0x4665A4, 0x5CEC30],
+}
+const DECOR_BYTES: int = 32
+const DECOR_COUNT: int = 121
+const DECOR_LIMITS: Array[int] = [10, 10, 10, 30, 30, 10, 40, 10] # Desks, chairs, plants, ornaments, mats, posters, dolls, cushions.
+const RUNS: Dictionary = { # Texts that lie one after another: how many, then the first.
+	"compatibility": [[4, 4, 4, 4, 4], 0x42CB9A, 0x42CBFA, 0x41E3AC, 0x41E1E8, 0x5EF7DA],
+	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],
+}
+const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads empty.
+	"floors": [[16, 16, 16, 16, 16], 0x3F839C, 0x3F83F8, 0x3F5BB4, 0x3F59F0, 0x5B2BB4],
+	"seagallop": [[0, 0, 8, 8, 0], 0, 0, 0x3E1850, 0x3E168C, 0],
+	"list_menus": [[0, 0, 84, 84, 208], 0, 0, 0x3F5C3C, 0x3F5A78, 0x5B2CF0],
+}
+const TEXT_LIMIT: int = 0x200
+const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
+
+
+static func extra(rom: RomFile, game: int, put: Callable) -> String:
+	for name: String in RUNS:
+		var at: int = int(RUNS[name][game + 1])
+		var out := PackedByteArray()
+		for index: int in int(RUNS[name][0][game]):
+			var text: PackedByteArray = _text(rom, at + out.size())
+			if text.is_empty():
+				return "%s row %d has no end." % [name, index]
+			out.append_array(text)
+		put.call(name, out, at)
+	for name: String in POINTERS:
+		var at: int = int(POINTERS[name][game + 1])
+		var out := PackedByteArray()
+		for index: int in int(POINTERS[name][0][game]):
+			var pointer: int = rom.u32le(at + index * 4)
+			var text: PackedByteArray = PackedByteArray([Gen3Text.EOS]) if pointer == 0 else _text(rom, Gen3Layout.rom_offset(pointer))
+			if text.is_empty():
+				return "%s row %d leaves the dump." % [name, index]
+			out.append_array(text)
+		put.call(name, out, at)
+	if MONEY_LABEL[game] != 0:
+		put.call("money_label", Gen3Assets.pointed(rom, MONEY_LABEL[game], 0, Gen3Assets.LZ), 0)
+		put.call("money_label_palette", Gen3Assets.pointed(rom, MONEY_LABEL[game], 2, Gen3Assets.LZ), 0)
+	return ""
+
+
+static func money_label(data: GameData) -> Image:
+	var assets: Gen3Assets = data.gen3_assets(&"field")
+	if not assets.has("money_label"):
+		return null
+	return Gen3Canvas.tiles(assets.bytes("money_label"), Gen3Canvas.colors(assets.bytes("money_label_palette")), 4)
+
+
+static func _text(rom: RomFile, at: int) -> PackedByteArray: # With its `EOS`; empty when none is near.
+	if not rom.in_bounds(at, 1):
+		return PackedByteArray()
+	var bytes: PackedByteArray = rom.slice(at, mini(TEXT_LIMIT, rom.size() - at))
+	var end: int = bytes.find(Gen3Text.EOS)
+	return bytes.slice(0, end + 1) if end >= 0 else PackedByteArray()
+
+
+static func texts(data: GameData, name: String) -> Array[String]:
+	var bytes: PackedByteArray = data.gen3_assets(&"field").bytes(name)
+	var out: Array[String] = []
+	var at: int = 0
+	while at < bytes.size():
+		var end: int = bytes.find(Gen3Text.EOS, at)
+		out.append(Gen3Text.decode_fixed(data.id, bytes, at, end - at))
+		at = end + 1
+	return out
+
+
+static func trade(data: GameData, index: int) -> Dictionary: # `struct InGameTrade`, its species national.
+	var bytes: PackedByteArray = data.gen3_assets(&"field").bytes("trades").slice(index * TRADE_BYTES, (index + 1) * TRADE_BYTES)
+	if bytes.size() < TRADE_BYTES:
+		return {}
+	return {"nickname": Gen3Text.decode_fixed(data.id, bytes, 0, 11), "species": data.gen3_species_number(bytes.decode_u16(12)),
+		"ivs": Array(bytes.slice(14, 20)), "ability_num": bytes[20], "ot_id": bytes.decode_u32(24), "contest": Array(bytes.slice(28, 33)) + [bytes[55]],
+		"personality": bytes.decode_u32(36), "item": bytes.decode_u16(40), "ot_name": Gen3Text.decode_fixed(data.id, bytes, 43, 11),
+		"ot_gender": bytes[54], "requested": data.gen3_species_number(bytes.decode_u16(56))}
+
+
+static func decoration(data: GameData, id: int) -> Dictionary: # A `struct Decoration`; empty past the table and for none.
+	if id < 1 or id >= DECOR_COUNT:
+		return {}
+	var row: PackedByteArray = data.gen3_assets(&"field").bytes("decorations").slice(id * DECOR_BYTES, (id + 1) * DECOR_BYTES)
+	return {"name": Gen3Text.decode_fixed(data.id, row, 1, 16), "category": row[19], "price": row.decode_u16(20)}

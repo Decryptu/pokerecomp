@@ -25,6 +25,7 @@ var game: StringName
 ## `gSaveBlock1Ptr->weather` and `weatherCycleStage`.
 var weather: int = 0
 var weather_cycle_stage: int = 0
+var flash_level: int = 0
 ## `IncrementGameStat`'s counters by `GAME_STAT_*`.
 var stats: Dictionary = {}
 ## `gSaveBlock1Ptr->secretBases[].secretBaseId`, the player's first, and secret_base.c's `sCurSecretBaseId`.
@@ -39,6 +40,21 @@ var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
+var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
+var daycare: Dictionary = Gen3Daycare.empty()
+var roamer: Dictionary = {} # `gSaveBlock1Ptr->roamer` with its location, empty while none is out.
+var fame_checker: Dictionary = {} # FireRed's `fameChecker`: person to {`state`, `texts`}.
+var gender: int = 0 # `playerGender`.
+var trainer_id: int = 0 # `playerTrainerId`, its public half the low 16 bits.
+var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
+var clock_offset: int = 0 # Seconds between the host's clock and [method Gen3Clock.local]'s day 0.
+var berry_minute: int = 0 # `lastBerryTreeUpdate`, in minutes of [Gen3Clock].
+var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo": true, "button_mode": 0, "frame": 0}
+var dex_seen: Dictionary = {} # By national number.
+var dex_caught: Dictionary = {}
+var decorations: Array[int] = []
+var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
+var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 

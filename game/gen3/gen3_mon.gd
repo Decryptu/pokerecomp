@@ -31,8 +31,8 @@ const HOLD_MACHO_BRACE: int = 24
 const HOLD_FRIENDSHIP_UP: int = 27
 const HOLD_PREVENT_EVOLVE: int = 38
 
-enum Friendship { GROW_LEVEL, VITAMIN, BATTLE_ITEM, LEAGUE_BATTLE, LEARN_TMHM, WALKING, FAINT_SMALL, FAINT_FIELD_POISON, FAINT_LARGE }
-const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10]]
+enum Friendship { GROW_LEVEL, VITAMIN, BATTLE_ITEM, LEAGUE_BATTLE, LEARN_TMHM, WALKING, FAINT_SMALL, FAINT_FIELD_POISON, FAINT_LARGE, MASSAGE }
+const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10], [3, 3, 3]]
 
 enum Evolve { FRIENDSHIP = 1, FRIENDSHIP_DAY, FRIENDSHIP_NIGHT, LEVEL, TRADE, TRADE_ITEM, ITEM, ATTACK_ABOVE, EQUAL, ATTACK_BELOW, SILCOON, CASCOON, NINJASK, SHEDINJA, BEAUTY }
 const EVOLVE_FRIENDSHIP: int = 220
@@ -264,7 +264,10 @@ static func level_evolution(data: GameData, mon: Dictionary, day: bool) -> int: 
 	var target: int = 0
 	if hold_effect(data, mon) == HOLD_PREVENT_EVOLVE or bool(mon["egg"]):
 		return 0
+	var clockless: bool = data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] # Whose two day-and-night cases are empty.
 	for row: Dictionary in data.evolutions(int(mon["species"])):
+		if clockless and int(row["method"]) in [Evolve.FRIENDSHIP_DAY, Evolve.FRIENDSHIP_NIGHT]:
+			continue
 		if _evolves(mon, int(row["method"]), int(row["parameter"]), day):
 			target = int(row["target"])
 	return target

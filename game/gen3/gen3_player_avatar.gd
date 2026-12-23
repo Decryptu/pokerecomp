@@ -594,7 +594,7 @@ func collide(result: Dictionary, direction: int, requests: Array) -> int:
 			"jumped_ledge":
 				objects.events.increment_stat(GAME_STAT_JUMPED_DOWN_LEDGES)
 			"stop_surfing":
-				_start_stop_surfing(direction, requests)
+				start_stop_surfing(direction, requests)
 			"push_boulder":
 				_boulder_id = int(request["object_id"])
 				_task_direction = direction
@@ -606,7 +606,7 @@ func collide(result: Dictionary, direction: int, requests: Array) -> int:
 	return int(result["collision"])
 
 
-func _start_stop_surfing(direction: int, requests: Array) -> void:
+func start_stop_surfing(direction: int, requests: Array) -> void:
 	_task_direction = direction
 	prevent_step = true
 	objects.events.controls_locked = true

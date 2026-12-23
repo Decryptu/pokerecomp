@@ -6,7 +6,7 @@ extends RefCounted
 
 const VIEW_WIDTH: int = Gen3MapGrid.OFFSET_W
 const VIEW_HEIGHT: int = Gen3MapGrid.OFFSET_H
-const PAN_Y: int = 32
+const PAN := Vector2i(0, 32)
 const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0),
 	Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1),
@@ -28,16 +28,18 @@ var scroll := Vector2i.ZERO
 var movement_offset := Vector2i.ZERO
 ## `gTotalCameraPixelOffsetX`/`Y` (u16): zeroed at a warp, less each `CameraUpdate`'s step, kept across connections.
 var pixel_offset := Vector2i.ZERO
+var entered := Callable() # `LoadMapFromCameraTransition`, between the new map's load and the old view's copy; given the old grid.
+var pan := Vector2i.ZERO # `SetCameraPanning`, on top of the standing [constant PAN].
 
 
-## The backup-map pixel at the screen's top-left: the BG and sprite offsets add 8 to [constant PAN_Y], `InstallCameraPanAheadCallback`'s pan.
+## The backup-map pixel at the screen's top-left: the BG and sprite offsets add 8 to [constant PAN], `InstallCameraPanAheadCallback`'s pan.
 func screen_origin() -> Vector2i:
-	return pos * 16 + scroll + Vector2i(0, PAN_Y + 8)
+	return pos * 16 + scroll + PAN + pan + Vector2i(0, 8)
 
 
 ## `UpdateCameraPanning`'s `gSpriteCoordOffsetX`/`Y`, which every sprite with `coordOffsetEnabled` adds.
 func sprite_coord_offset() -> Vector2i:
-	return Vector2i(_s16(pixel_offset.x), _s16(pixel_offset.y - PAN_Y - 8))
+	return Vector2i(_s16(pixel_offset.x - pan.x), _s16(pixel_offset.y - pan.y - PAN.y - 8))
 
 
 ## `SetSpritePosToMapCoords`: backup-map [param cell]'s screen corner, less [method sprite_coord_offset].
@@ -83,9 +85,12 @@ func move(step: Vector2i) -> bool:
 		return false
 	save_view()
 	var old: Vector2i = pos
+	var left: Gen3MapGrid = grid
 	_position_from(connection, direction, step)
 	load_map(int(connection["group"]), int(connection["number"]))
 	crossed = true
+	if entered.is_valid():
+		entered.call(left)
 	shift = old - pos
 	pos += step
 	_view_to_backup(direction)
