@@ -36,7 +36,7 @@ func _options_set(answer: Dictionary) -> void:
 	for key: String in answer:
 		if game.events.options.has(key):
 			game.events.options[key] = answer[key]
-	game.field.message.text_speed = int(game.events.options["text_speed"])
+	game.apply_options()
 	_back({})
 
 

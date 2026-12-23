@@ -1,0 +1,103 @@
+extends GutTest
+
+const NONE: Array[int] = []
+
+
+class Page extends Gen3Screen:
+	var seen: int = 0
+
+
+	func frame(_held: Array[int], _pressed: Array[int]) -> void:
+		seen += 1
+
+
+class Waiting extends RefCounted:
+	var heard: Array
+
+
+	func _init(into: Array) -> void:
+		heard = into
+
+
+	func answer(result: Dictionary) -> void:
+		heard.append(result)
+
+
+func _game(id: StringName = RomRegistry.EMERALD) -> Gen3Game:
+	return Gen3Game.new(Gen3FieldFixture.stand(id))
+
+
+func _run(game: Gen3Game, most: int = 600) -> void: # Until nothing covers the field and the player is free.
+	for frame: int in most:
+		game.frame(NONE, NONE)
+		if game.page() == null and not game.events.controls_locked and not game.field.vram.palette.fade_active and frame > 40:
+			return
+
+
+func test_a_page_holds_the_field_until_it_ends_and_keeps_whoever_waits_for_it() -> void:
+	var game: Gen3Game = _game()
+	var heard: Array = []
+	var page := Page.new()
+	game.push(page, Waiting.new(heard).answer) # Nothing else holds the listener.
+	game.frame(NONE, NONE)
+	assert_eq([game.page(), page.seen, heard], [page, 1, []])
+	page.finish({"slot": 2})
+	game.frame(NONE, NONE)
+	assert_null(game.page())
+	assert_eq(heard, [{"slot": 2}])
+
+
+func test_a_page_this_port_lacks_answers_at_once_and_is_reported() -> void:
+	var game: Gen3Game = _game()
+	var heard: Array = []
+	game.cover(&"no_such_page", {}, func(answer: Dictionary) -> void: heard.append(answer))
+	assert_null(game.page())
+	assert_eq(heard, [{}])
+	assert_eq(game.problems, [{"kind": "missing_page", "page": &"no_such_page"}])
+
+
+func test_a_loss_costs_money_heals_the_party_and_wakes_at_the_last_heal_location() -> void:
+	var game: Gen3Game = _game()
+	game.events.bag = Gen3Bag.new(game.data, game.events)
+	game.events.bag.money = 3001
+	game.events.party.assign([Gen3MenuFixture.mon("HURT", {"hp": 0, "status": Gen3Mon.POISON, "pp": [0]})])
+	game.events.last_heal_location = Gen3Warp.record(0, 1, -1, 5, 6)
+	game.take({"kind": "white_out"})
+	_run(game)
+	assert_eq(game.map(), [0, 1])
+	assert_eq(game.field.host.avatar.object().current, Vector2i(5, 6) + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET)
+	assert_eq(game.events.bag.money, 1501)
+	var mon: Dictionary = game.events.party[0]
+	assert_eq([mon["hp"], mon["status"], mon["pp"]], [30, 0, [10]])
+	assert_null(game.page())
+
+
+func test_play_time_carries_and_stops_at_the_last_second_it_can_show() -> void:
+	var game: Gen3Game = _game()
+	game.events.play_time = {"hours": 1, "minutes": 59, "seconds": 59, "frames": 59}
+	game.frame(NONE, NONE)
+	assert_eq(game.events.play_time, {"hours": 2, "minutes": 0, "seconds": 0, "frames": 0})
+	game.events.play_time = {"hours": 999, "minutes": 59, "seconds": 59, "frames": 7}
+	game.frame(NONE, NONE)
+	assert_eq(game.events.play_time, {"hours": 999, "minutes": 59, "seconds": 59, "frames": 7})
+
+
+func test_a_script_goes_on_after_what_this_port_cannot_show() -> void:
+	var game: Gen3Game = _game()
+	game.events.controls_locked = true
+	game.take({"kind": "startcontest"})
+	assert_eq(game.problems, [{"kind": "startcontest"}])
+	game.take({"kind": "choosecontestmon"})
+	assert_eq(game.events.var_get(Gen3ScriptHost.VAR_0X8004), Gen3GameSpecials.NOTHING_CHOSEN)
+
+
+func test_the_option_screen_changes_what_the_field_prints_and_is_heard() -> void:
+	var game: Gen3Game = _game()
+	assert_false(game.events.options["stereo"], "A cartridge starts on MONO.")
+	(game.data as Gen3FieldFixture).sections[&"ui"] = Gen3Assets.from_runs({"text_palette": PackedByteArray(), "frame_0": PackedByteArray([1]), "frame_palette_0": PackedByteArray([2]),
+		"frame_1": PackedByteArray([3]), "frame_palette_1": PackedByteArray([4])})
+	Gen3GameMenus.new(game)._options_set({"text_speed": 2, "frame": 1, "stereo": true, "unknown": 1})
+	assert_eq(game.field.message.text_speed, 2)
+	assert_eq(game.field.message._config["std_frame"], PackedByteArray([3]))
+	assert_true(game.events.options["stereo"])
+	assert_false(game.events.options.has("unknown"))
