@@ -82,7 +82,7 @@ Caches use Godot's `user://`; reimport after format updates. Saves survive; `--v
 
 Generation 3 is experimental: Ruby, Sapphire, FireRed, LeafGreen and Emerald start games once Settings > Advanced > Dev cartridges is on (`--dev` for CLI imports).
 They run their own maps, scripts, battles, menus, saves and sound. Nobody has played one from start to finish yet, so keep a second slot.
-Link and wireless play, contests, secret bases, Emerald's Battle Frontier, Trainer Hill and TV programmes are missing: their scripts answer as a cartridge with no partner, or go on without them.
+Link and wireless play, contests, secret bases, TV programmes and, in Emerald, the Battle Frontier past its Battle Tower, the Battle Tents and Trainer Hill are missing: their scripts answer as a cartridge with no partner, or turn the player away.
 [`Gen3Game`](game/gen3/gen3_game.gd) is one game in progress: call `frame(held, pressed)` with `PokeButton` lists, then `picture()`. What it could not show is in `problems`.
 [`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) is the field alone, and [`Gen3ScriptHost`](game/gen3/gen3_script_host.gd) runs its scripts.
 `tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks any map in a window.

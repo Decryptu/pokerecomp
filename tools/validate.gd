@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Checks imported caches against pinned pret values in each topic. Reimport stale caches first.
 ## Topics are scripts under `tools/checks/` with `func run(r) -> void`, found by file name.
-##   Godot --headless --path . -s res://tools/validate.gd -- all cut surf
+##   Godot --headless --path . -s res://tools/validate.gd -- all cut surf --game=ruby
 
 const CheckRun := preload("res://tools/lib/check_run.gd")
 const CHECKS: String = "res://tools/checks"
