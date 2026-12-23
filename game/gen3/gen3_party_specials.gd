@@ -18,7 +18,7 @@ const ROWS: Dictionary = {
 	"GetLeadMonFriendshipScore": [&"_friendship_score"], "GetNumMovesSelectedMonHas": [&"_move_count"],
 	"IsMonOTIDNotPlayers": [&"_foreign_id"], "MonOTNameNotPlayer": [&"_foreign_name"], "IsSelectedMonEgg": [&"_is_egg"],
 	"MoveDeleterForgetMove": [&"_forget_move"], "SavePlayerParty": [&"_save_party"], "LoadPlayerParty": [&"_load_party"],
-	"ReducePlayerPartyToSelectedMons": [&"_reduce_party"], "ScriptCheckFreePokemonStorageSpace": [&"_storage_space"],
+	"ReducePlayerPartyToSelectedMons": [&"_reduce_party"], "CallFrontierUtilFunc": [&"_frontier_util"], "ScriptCheckFreePokemonStorageSpace": [&"_storage_space"],
 	"ScriptGetPartyMonSpecies": [&"_party_species"], "GetPCBoxToSendMon": [&"_send_box"],
 	"ShouldShowBoxWasFullMessage": [&"_box_was_full"], "ScriptGetPokedexInfo": [&"_dex_info"], "SetSeenMon": [&"_set_seen"],
 	"IsNationalPokedexEnabled": [&"_national"], "EnableNationalPokedex": [&"_enable_national"],
@@ -71,6 +71,10 @@ const RESORT_REWARDS: Array[int] = [0x6B, 0x6A, 0x6C, 0x6D, 0x6E, 0x44]
 const LUXURY_BALL: int = 0xB
 
 var daycare: Gen3Daycare
+const SET_DATA: int = 2 # `FRONTIER_UTIL_FUNC_*`.
+const SAVE_PARTY: int = 6
+const SELECTED_ORDER: int = 4 # `FRONTIER_DATA_SELECTED_MON_ORDER`.
+
 var _saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var _trade: Dictionary = {} # `gEnemyParty[0]` between `CreateInGameTradePokemon` and the scene.
 
@@ -306,6 +310,15 @@ func _load_party() -> void:
 
 func _reduce_party() -> void:
 	events.party.assign(events.chosen_party.map(func(index: int) -> Dictionary: return events.party[index]))
+
+
+func _frontier_util() -> void: # `CallFrontierUtilFunc`'s two functions around the battle beside Steven; [member Gen3EventData.chosen_party] is the order it would set.
+	var function: int = events.var_get(0x8004)
+	if function == SAVE_PARTY:
+		for place: int in mini(events.chosen_party.size(), events.party.size()):
+			_saved_party[events.chosen_party[place]] = events.party[place].duplicate(true)
+	elif function != SET_DATA or events.var_get(0x8005) != SELECTED_ORDER:
+		requests.append({"kind": "unsupported_special", "name": "CallFrontierUtilFunc"})
 
 
 func _storage_space() -> int:

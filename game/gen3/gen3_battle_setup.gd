@@ -14,6 +14,10 @@ const KYOGRE_GROUDON: int = 0x1000
 const LEGENDARY: int = 0x2000
 const REGI: int = 0x4000
 const TWO_OPPONENTS: int = 0x8000
+const PARTNER: int = 0x400040 # `BATTLE_TYPE_INGAME_PARTNER | BATTLE_TYPE_MULTI`.
+const STEVEN: int = 804 # `TRAINER_STEVEN`, whose name and class his partner self goes by.
+const STEVEN_OT_ID: int = 61226
+const STEVEN_ROW: int = 20 # `struct StevenBattleMon`.
 const GHOST: int = 0x10000000
 const GHOST_UNVEILED: int = 0x1000000000
 const FIRERED_STYLES: Dictionary = {"wild": 0x200000000, "legendary": 0x400000000} # `BATTLE_TYPE_WILD_SCRIPTED` and `_LEGENDARY_FRLG`, which choose how a wild foe thinks.
@@ -200,6 +204,9 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 		foes = foes.slice(0, 3)
 		foes.resize(3)
 		foes.append_array(Gen3Mon.trainer_party(data, second, events.random).slice(0, 3))
+	if request.get("style", "") == Gen3BattleSpecials.STEVEN:
+		out["flags"] |= PARTNER
+		out["partner"] = {"trainer": STEVEN, "party": _steven_party()}
 	out["enemy"] = foes
 	for key: String in ["defeat_a", "defeat_b", "victory"]:
 		var name: String = {"defeat_a": "defeat_text_a", "defeat_b": "defeat_text_b", "victory": "victory_text"}[key]
@@ -209,6 +216,21 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 		kind = "trainer"
 	out["music"] = SONGS[engine][kind]
 	out["transition"] = _trainer_transition(first, row, 2 if out["flags"] & DOUBLE != 0 else 1)
+
+
+func _steven_party() -> Array[Dictionary]: # `FillPartnerParty`, which draws for each nature and then uses the loop's counter as the personality.
+	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("steven_mons")
+	var out: Array[Dictionary] = []
+	for index: int in table.size() / STEVEN_ROW:
+		var at: int = index * STEVEN_ROW
+		var moves: Array = range(4).map(func(slot: int) -> int: return table.decode_u16(at + 12 + slot * 2))
+		var mon: Dictionary = Gen3Mon.create(data, data.gen3_species_number(table.decode_u16(at)), table[at + 3], events.random, {"iv": table[at + 2],
+			"personality": index, "ot_id": STEVEN_OT_ID, "ot_name": String(data.trainer_party(STEVEN).get("name", "")), "moves": moves})
+		mon["evs"] = Array(table.slice(at + 5, at + 11))
+		Gen3Mon.calculate_stats(data, mon)
+		mon["hp"] = Gen3Mon.max_hp(mon)
+		out.append(mon)
+	return out
 
 
 func _trainer_transition(number: int, row: Dictionary, count: int) -> String:

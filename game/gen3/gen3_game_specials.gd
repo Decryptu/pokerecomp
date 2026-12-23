@@ -17,7 +17,7 @@ const ROWS: Dictionary = {
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
+	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
 }
 
 var game: Gen3Game
@@ -61,6 +61,12 @@ func _choose_mon(_row: Dictionary) -> void:
 		events.var_set(Gen3ScriptHost.VAR_0X8004, slot)
 		if _name == "ChooseMonForMoveRelearner" and slot < events.party.size():
 			events.var_set(Gen3ScriptHost.VAR_0X8005, Gen3Mon.relearner_moves(game.data, events.party[slot]).size()))
+
+
+func _choose_half(_row: Dictionary) -> void: # One to three that can fight, twins and all.
+	_cover(&"party", {"mode": "choose_many", "unique": false, "filter": func(mon: Dictionary) -> bool: return int(mon["hp"]) != 0}, func(answer: Dictionary) -> void:
+		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
 
 
 func _tutor(_row: Dictionary) -> void:

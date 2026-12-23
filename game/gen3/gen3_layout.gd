@@ -478,7 +478,7 @@ const EMERALD: Dictionary = {
 		"trainer_approach": 0x271354, "hide_mew_when_grass_cut": 0x267EDB, "cave_use_secret_power": 0x275A86,
 		"tree_use_secret_power": 0x275ADF, "shrub_use_secret_power": 0x275B38, "abnormal_weather_end": 0x273D1F,
 		"blueprint": 0x272604, "book_shelf": 0x2725D7, "brendan_pc": 0x1F860D, "cable_box_results": 0x277365,
-		"new_game": 0x2715DE, "white_out": 0x271857, "use_cut": 0x290705, "use_strength": 0x2908FD, "use_rock_smash": 0x2907F0, "use_flash": 0x2926F8, "water_berry_tree": 0x2744C0,
+		"new_game": 0x2715DE, "white_out": 0x271857, "use_cut": 0x290705, "use_strength": 0x2908FD, "use_rock_smash": 0x2907F0, "use_flash": 0x2926F8, "water_berry_tree": 0x2744C0, "steven_foe_a": 0x224157, "steven_foe_b": 0x224166,
 		"cannot_use_waterfall": 0x290A83, "closed_sootopolis_door": 0x1E615D, "egg_hatch": 0x291FC0,
 		"fall_down_hole": 0x2A8337, "fall_down_hole_mt_pyre": 0x2A8350, "field_poison": 0x2736BC,
 		"test_signpost": 0x2C8436, "hidden_item": 0x271CB7, "may_pc": 0x1F9553, "open_regi_entrance": 0x238EAF, "pc": 0x271D92,

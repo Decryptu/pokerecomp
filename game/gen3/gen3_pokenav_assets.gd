@@ -29,6 +29,9 @@ const TEXTS: Dictionary = {
 	"no_trainers": [0x410D23, 0x410D83, 0, 0, 0],
 	"help_full": [0, 0, 0, 0, 0x5EBED9],
 	"help_zoomed": [0, 0, 0, 0, 0x5EBEE9],
+	"help_contacts": [0, 0, 0, 0, 0x5EBF39],
+	"help_choices": [0, 0, 0, 0, 0x5EBF49],
+	"help_contact": [0, 0, 0, 0, 0x5EBF57],
 }
 const TABLE: Dictionary = {
 	"header_tiles": [LZ, 0xE88D4C, 0xE88D4C, 0, 0, 0xDC7B80],
@@ -54,7 +57,12 @@ const TABLE: Dictionary = {
 	"title_condition": [LZ, 0xE89978, 0xE89978, 0, 0, 0xDC8208],
 	"title_map": [LZ, 0xE88A88, 0xE88A88, 0, 0, 0xDC87F8],
 	"title_search": [LZ, 0xE8A1E0, 0xE8A1E0, 0, 0, 0xDC8C14],
+	"title_trainers": [LZ, 0xE8B204, 0xE8B204, 0, 0, 0xDC84AC],
+	"title_colors": [0x20, 0xE8ACE4, 0xE8ACE4, 0, 0, 0],
 	"title_palette": [[0x20, 0x20, 0, 0, 0xA0], 0xE88A68, 0xE88A68, 0, 0, 0xDC7F00],
+	"list_tiles": [[0x40, 0x40, 0, 0, LZ], 0xE9F9A8, 0xE9FB54, 0, 0, 0x61FB7C],
+	"list_palette": [0x20, 0xE9F988, 0xE9FB34, 0, 0, 0x61FB5C],
+	"arrow_tiles": [0x80, 0x3E3B5C, 0x3E3BB8, 0, 0, 0],
 	"light_tiles": [[0x100, 0x100, 0, 0, LZ], 0x3E41F4, 0x3E4250, 0, 0, 0x620124],
 	"light_palette": [0x20, 0x3E41D4, 0x3E4230, 0, 0, 0x620104],
 	"spinner_tiles": [LZ, 0x3E32B8, 0x3E3314, 0, 0, 0x61F5B0],
