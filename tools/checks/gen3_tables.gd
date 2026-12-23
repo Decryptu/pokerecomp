@@ -1717,7 +1717,7 @@ const SCRIPT_DIGESTS: Dictionary = {
 	&"sapphire": "0a428f00fac54590405012e31e9c44595ad0826d",
 	&"firered": "4aafbb29d312f9a9d2eeaf9208a98409fca4c0f6",
 	&"leafgreen": "5fc23433a4836f86b06b35efa2c9dfb9bcd19354",
-	&"emerald": "9040e540635d89362a0e5344befcc92125795236",
+	&"emerald": "f58eb471b965b99a9e38f502069681d90fa5705a",
 }
 
 
@@ -1804,7 +1804,7 @@ const SCRIPT_DATA_DIGESTS: Dictionary = {
 	&"sapphire": "15392d21bce0df8a5d110cf8cde7f2c14ec6fd2e",
 	&"firered": "b3372ceb1a91b2f09bd8119daab252122bfb6746",
 	&"leafgreen": "980f0d54e557dd1d832017f3b9e6a2f460d3ce66",
-	&"emerald": "013e30a8db4f56fc89f3958dca66c4a1d51eb29c",
+	&"emerald": "f3284db5d52c9b8bbda33713aac9760a39d3610f",
 }
 
 

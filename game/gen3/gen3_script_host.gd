@@ -177,15 +177,15 @@ func choose(value: int) -> void: # The player's answer to a `yesnobox` or `multi
 
 
 func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`, with a [enum Gen3TrainerBattle.Outcome]: a loss emits `white_out` and leaves the script stopped.
-	objects.events.battle_outcome = outcome
-	if not battle.finish(outcome, objects.events):
+	_take_outcome(outcome)
+	if not (battle.finish(outcome, objects.events) if battle_specials.style.is_empty() else battle_specials.finish(outcome)):
 		return [{"kind": "white_out"}]
 	resume()
 	return []
 
 
 func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle, or CB2_EndScriptedWildBattle for one a script goes on from; a lost or drawn battle emits `white_out`.
-	objects.events.battle_outcome = outcome
+	_take_outcome(outcome)
 	if not battle_specials.style.is_empty():
 		if not battle_specials.finish(outcome):
 			return [{"kind": "white_out"}]
@@ -202,6 +202,11 @@ func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle,
 		return [{"kind": "white_out"}]
 	unfreeze_field()
 	return []
+
+
+func _take_outcome(outcome: int) -> void: # `ReturnFromBattleToOverworld`.
+	objects.events.battle_outcome = outcome
+	objects.events.var_set(Gen3ScriptServices.VAR_RESULT, outcome)
 
 
 func try_frame_script() -> bool:
@@ -1269,6 +1274,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	timed.warps = warps
 	map_specials = timed
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
+	battle_specials.battle = battle
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	specials = [party_specials, map_specials, battle_specials, scene_specials]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
