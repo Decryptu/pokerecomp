@@ -16,7 +16,7 @@ const ROWS: Dictionary = {
 	"ShowFrontierGamblerGoMessage": [&"_gambler_goes"], "CallApprenticeFunction": [&"_apprentice"],
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
-	"BufferVarsForIVRater": [&"_rate_ivs"],
+	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
 	"CallBattlePyramidFunction": [&"_pyramid"], "CallBattleFactoryFunction": [&"_shut_door", 0], "CallSlateportTentFunction": [&"_shut_door", 0], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
@@ -376,6 +376,10 @@ func _maniac() -> void:
 	var won: Dictionary = of(events)["streaks_won"]
 	var streak: int = [0, 1].map(func(level: int) -> int: return int(won.get(key(MANIAC_SITES[asked][0], MANIAC_SITES[asked][1], level), 0))).max()
 	_say(Gen3FieldAssets.texts(data, "frontier_maniac")[asked * 3 + MANIAC_STREAKS[asked].filter(func(most: int) -> bool: return most < streak).size()])
+
+
+func _tell_nature() -> void: # Whose she was shown, as the party menu left it.
+	_say(Gen3FieldAssets.texts(data, "nature_girl")[Gen3Mon.nature(events.party[events.var_get(0x8004)])])
 
 
 func _gambler_asks() -> void:

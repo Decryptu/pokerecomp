@@ -26,7 +26,7 @@ class FrontierCartridge extends Gen3FieldFixture:
 			goods.encode_u16(row * 2, 100 + row)
 		for row: int in 20:
 			moves.encode_u16(row * 2, 200 + row)
-		return {"exchange_goods": goods, "frontier_tutors": moves, "exchange_notes": _texts("GOODS", 34), "tutor_notes": _texts("MOVE", 22), "brain_texts": _texts("WORDS", 28),
+		return {"exchange_goods": goods, "frontier_tutors": moves, "exchange_notes": _texts("GOODS", 34), "tutor_notes": _texts("MOVE", 22), "nature_girl": _texts("NATURE", 25), "brain_texts": _texts("WORDS", 28),
 			"tower_joints": _texts("", 7), "frontier_results": _texts("ROW", 28)}
 
 	func _mon_runs() -> Dictionary:
@@ -263,6 +263,12 @@ func test_the_lounges_breeder_judges_what_a_pokemon_was_born_with() -> void:
 	events.party.assign([{"ivs": [3, 31, 0, 12, 30, 7]}])
 	_call("BufferVarsForIVRater", 0)
 	assert_eq([0x8005, 0x8006, 0x8007].map(events.var_get), [83, 1, 31], "Their sum, then which is best and how good.")
+
+
+func test_the_lounges_girl_tells_a_pokemons_nature() -> void:
+	events.party.assign([{"personality": 0}, {"personality": 25 * 4 + 13}])
+	_call("ShowNatureGirlMessage", 1)
+	assert_eq(tower.services.field_text, "NATURE13")
 
 
 func test_the_results_board_tells_a_live_streak_from_the_last_one() -> void:

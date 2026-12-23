@@ -43,6 +43,7 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"ranking_hall": [[0, 0, 0, 0, 32], 0, 0, 0, 0, 0x611CB0], # Ten boards' title and mode, both levels, then each board's record.
 	"frontier_maniac": [[0, 0, 0, 0, 30], 0, 0, 0, 0, 0x5B2C50],
 	"frontier_gambler": [[0, 0, 0, 0, 24], 0, 0, 0, 0, 0x5B30A4],
+	"nature_girl": [[0, 0, 0, 0, 25], 0, 0, 0, 0, 0x5B3040],
 	"exchange_notes": [[0, 0, 0, 0, 34], 0, 0, 0, 0, 0x5B3170],
 	"tutor_notes": [[0, 0, 0, 0, 22], 0, 0, 0, 0, 0x5B3228],
 }
