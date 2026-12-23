@@ -13,8 +13,6 @@ const AREAS: Dictionary = { # The windows over the bag, in cells.
 }
 const MENU_WIDTHS: Dictionary = {&"ruby": 48, &"emerald": 56} # A grid's columns.
 const NOTE_WIDTHS: Dictionary = {"is_selected": 14, "toss_confirm": 15, "toss_how_many": 16, "deposit_how_many": 16} # FireRed's box for each prompt; its answers take 23 cells.
-const COUNT_ARROWS := Vector2i(212, 120)
-const PRICE_ARROWS := Vector2i(152, 72)
 const RETURNS: Dictionary = {"battle": "return_battle", "give": "return_party", "sell": "return_shop", "deposit": "return_pc"}
 
 var mode: String
@@ -22,7 +20,7 @@ var page: StringName
 var bag: Gen3Bag
 var view: Gen3BagView
 var _places: Dictionary = {}
-var _counter: Dictionary = {}
+var _quantity: Gen3QuantityBox
 var _grid: Dictionary = {}
 
 
@@ -116,12 +114,8 @@ func draw(canvas: Gen3Canvas) -> void:
 
 
 func draw_over(canvas: Gen3Canvas) -> void:
-	if engine != &"firered" or _counter.is_empty():
-		return
-	var at: Vector2i = PRICE_ARROWS if _counter["priced"] else COUNT_ARROWS
-	for name: String in ["up", "down"]:
-		var arrow: Image = Gen3BagView.arrow_image(data.gen3_assets(&"bag_ui"), name)
-		canvas.draw(arrow, at + Vector2i(-8, -8 if name == "up" else 24))
+	if _quantity != null:
+		_quantity.draw_arrows(canvas)
 
 
 func browse() -> void: # `Task_BagMenu_HandleInput`.
@@ -292,66 +286,11 @@ func hold(then: Callable) -> void: # Waits for A or B.
 			then.call())
 
 
-func pick_count(most: int, priced: bool, chosen: Callable) -> void: # `AdjustQuantityAccordingToDPadInput` in a window; [param chosen] gets the number, 0 for B.
-	var area: Rect2i = AREAS[engine]["price" if priced else "count"]
-	if engine == &"ruby" and view.pocket == &"berries" and not priced:
-		area = AREAS[engine]["berry_count"]
-	_counter = {"number": 1, "most": most, "priced": priced, "window": open(&"count", area), "then": chosen}
-	_draw_count()
-	task(_run_count)
-
-
-func _run_count() -> void:
-	if PokeButton.A in pressed or PokeButton.B in pressed:
-		sound("select")
-		var number: int = int(_counter["number"]) if PokeButton.A in pressed else 0
-		var chosen: Callable = _counter["then"]
-		_counter = {}
-		close(&"count")
-		task(Callable())
-		chosen.call(number)
-		return
-	var most: int = _counter["most"]
-	var number: int = stepped(int(_counter["number"]), most, repeated)
-	if number != int(_counter["number"]):
-		sound("select")
-		_counter["number"] = number
-		_draw_count()
-
-
-static func stepped(number: int, most: int, keys: Array[int]) -> int: # One up or down with a wrap, ten right or left without.
-	if PokeButton.UP in keys:
-		return number + 1 if number < most else 1
-	if PokeButton.DOWN in keys:
-		return number - 1 if number > 1 else most
-	if PokeButton.RIGHT in keys:
-		return mini(number + 10, most)
-	return maxi(number - 10, 1) if PokeButton.LEFT in keys else number
-
-
-func _draw_count() -> void:
-	var window: Gen3MenuWindow = _counter["window"]
-	var number: int = _counter["number"]
-	var priced: bool = _counter["priced"]
-	window.clear()
-	var money: String = Gen3MoneyBox.amount(self, unit_price() * number)
-	match engine:
-		&"ruby":
-			window.text(Vector2i.ZERO, "×")
-			window.text_right(Vector2i(24 if view.pocket == &"berries" else 18, 0), str(number))
-			if priced:
-				window.text_right(Vector2i(window.area.size.x * 8, 0), money)
-		&"emerald":
-			var digits: String = "%03d" if view.pocket == &"berries" else "%02d"
-			if priced:
-				window.text(Vector2i(0, 1), words("times", {1: digits % number}))
-				window.text(Vector2i(38, 1), money)
-			else:
-				window.text_centered(Vector2i(0, 2), 40, words("times", {1: digits % number}))
-		&"firered":
-			window.text(Vector2i(4, 10), words("times", {1: ("%02d" if priced else "%03d") % number}), window.ink, Gen3Font.SMALL)
-			if priced:
-				window.text(Vector2i(56, 10), money, window.ink, Gen3Font.SMALL)
+func pick_count(most: int, priced: bool, chosen: Callable) -> void: # [param chosen] gets the number, 0 for B.
+	var berries: bool = view.pocket == &"berries"
+	var area: String = "price" if priced else ("berry_count" if engine == &"ruby" and berries else "count")
+	_quantity = Gen3QuantityBox.new(self, AREAS[engine][area], {"most": most, "price": unit_price() if priced else -1,
+		"digits": 3 if (not priced if engine == &"firered" else berries) else 2}, chosen)
 
 
 func unit_price() -> int: # What a mart pays for one.
@@ -360,5 +299,5 @@ func unit_price() -> int: # What a mart pays for one.
 
 func finish(answer: Dictionary = {}) -> void:
 	super(answer)
-	_counter = {}
+	_quantity = null
 	_grid = {}

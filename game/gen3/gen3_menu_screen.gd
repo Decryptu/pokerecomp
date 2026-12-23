@@ -40,6 +40,7 @@ var _last_held: Array[int] = []
 var _repeat: int = REPEAT_START
 var _palettes: Dictionary = {}
 var _printer: Gen3Printer
+var _speech: StringName = Gen3Font.NORMAL # The font [method say] prints with.
 var _said: Callable
 var _choice: Dictionary = {}
 
@@ -206,8 +207,8 @@ func pair(palette: PackedInt32Array, indices: Array) -> PackedInt32Array:
 	return PackedInt32Array([palette[indices[0]], palette[indices[1]]])
 
 
-func open(name: StringName, area: Rect2i, kind: StringName = &"user", palette: StringName = &"text") -> Gen3MenuWindow: # Kinds are the player's `user` frame, FireRed's `std` one, the `message` box, its `help` bar and `none`.
-	var window := Gen3MenuWindow.new(area, {&"none": Vector2i.ZERO, &"help": Vector2i.ZERO, &"message": Vector2i(2, 1)}.get(_kind(kind), Vector2i.ONE), font)
+func open(name: StringName, area: Rect2i, kind: StringName = &"user", palette: StringName = &"text") -> Gen3MenuWindow: # Kinds are the player's `user` frame, FireRed's `std` one, the `message` box, its `help` bar, the field's `dialogue` box and `none`.
+	var window := Gen3MenuWindow.new(area, {&"none": Vector2i.ZERO, &"help": Vector2i.ZERO, &"message": Vector2i(2, 1), &"dialogue": Vector2i(2, 1)}.get(_kind(kind), Vector2i.ONE), font)
 	window.palette = colors(palette)
 	window.ink = pair(window.palette, metrics["ink"])
 	if kind != &"none":
@@ -225,13 +226,14 @@ func close(name: StringName) -> void:
 func _kind(kind: StringName) -> StringName: # Only FireRed has a second plain frame, and Ruby's menus print messages in the player's.
 	if kind == &"std" and engine != &"firered" or kind == &"message" and engine == &"ruby":
 		return &"user"
-	return kind
+	return &"message" if kind == &"dialogue" and engine != &"ruby" else kind
 
 
 func _frame(window: Gen3MenuWindow, kind: StringName) -> void:
 	var menu: Gen3Assets = data.gen3_assets(&"menu")
 	match kind:
 		&"message": _message_frame(window, menu.bytes("message_frame"))
+		&"dialogue": _dialogue_frame(window)
 		&"help": _help_frame(window, menu.bytes("help_frame"))
 		&"std": window.canvas.frame(Gen3Canvas.tiles(menu.bytes("std_frame"), colors(&"menu"), 9), Rect2i(Vector2i.ONE, window.area.size), window.paper)
 		_:
@@ -264,6 +266,16 @@ func _message_frame(window: Gen3MenuWindow, tiles: PackedByteArray) -> void: # W
 				window.canvas.draw(turned if lower else sheet, Vector2i(x, y) * 8, Rect2i(tile * 8, 0, 8, 8))
 
 
+func _dialogue_frame(window: Gen3MenuWindow) -> void: # Ruby's `Menu_DisplayDialogueFrame`.
+	var size: Vector2i = window.area.size + Vector2i(4, 2)
+	var map := PackedByteArray()
+	map.resize(size.x * size.y * 2)
+	for cell: int in size.x * size.y:
+		map.encode_u16(cell * 2, Gen3FieldMessage.ruby_frame(cell % size.x, cell / size.x, window.area.size.x))
+	window.canvas.fill(Rect2i(window.inset, window.area.size * 8), window.paper)
+	window.canvas.draw(Gen3Canvas.tilemap(data.world_text_box().get("frame", PackedByteArray()), map, window.palette, size), Vector2i.ZERO)
+
+
 func _message_tile(x: int, y: int, width: int, last: int) -> int: # -1 where the window's own tiles show.
 	var side: int = {0: 0, 1: 1, width - 2: 3, width - 1: 4}.get(x, 2)
 	if engine == &"firered":
@@ -279,7 +291,7 @@ func _message_tile(x: int, y: int, width: int, last: int) -> int: # -1 where the
 func say(message: String, then: Callable, area: Rect2i = Rect2i(2, 15, 27, 4), kind: StringName = &"message", speed: int = -1) -> void: # Prints in the page's message window, waits out its prompts and calls [param then]; the window stays.
 	var window: Gen3MenuWindow = open(&"message", area, kind)
 	var text_speed: int = setting("text_speed") if speed < 0 else speed
-	_printer = Gen3Printer.new(font, area.size * 8, window.palette, metrics["ink"] + [metrics["paper"]], {"line": metrics["line"], "top": Vector2i(0, metrics["message_top"]),
+	_printer = Gen3Printer.new(font, area.size * 8, window.palette, metrics["ink"] + [metrics["paper"]], {"style": _speech, "line": metrics["line"], "top": Vector2i(0, metrics["message_top"]),
 		"arrow": Gen3Printer.arrow_frames(data, engine, window.palette)})
 	_printer.start(message, Gen3Printer.SPEEDS[engine][text_speed])
 	_said = then

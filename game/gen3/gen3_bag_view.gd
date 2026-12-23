@@ -301,12 +301,15 @@ func _draw_sprites(canvas: Gen3Canvas) -> void:
 		_draw_swap_line(canvas)
 
 
-func item_icon(item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
-	return _cached([&"icon", item], func() -> Image:
-		var last: int = _assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
-		var row: int = last if item < 0 else (item if item < last else 0)
-		var palette: PackedInt32Array = Gen3Canvas.colors(_assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
-		return Gen3Canvas.tiles(_assets.bytes("icon_tiles"), palette, 3, row * 9, 9))
+func item_icon(item: int) -> Image:
+	return _cached([&"icon", item], icon_image.bind(_assets, item))
+
+
+static func icon_image(assets: Gen3Assets, item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
+	var last: int = assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
+	var row: int = last if item < 0 else (item if item < last else 0)
+	var palette: PackedInt32Array = Gen3Canvas.colors(assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
+	return Gen3Canvas.tiles(assets.bytes("icon_tiles"), palette, 3, row * 9, 9)
 
 
 func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of the bag or its ball, turned [param angle] 256ths counterclockwise.
@@ -346,8 +349,8 @@ func _line_end(line: Image) -> Image:
 	return _cached(&"line_end", func() -> Image: return Gen3Canvas.flipped(line.get_region(Rect2i(0, 0, 16, 16))))
 
 
-func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels, `sin(8n)`.
-	var sway: int = roundi(2.0 * sin(TAU * (_clock * 8 % 256) / 256.0))
+func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows, which sway two pixels by `sin(8n)`.
+	var sway: int = arrow_sway(_clock)
 	var at: int = pockets.find(pocket)
 	var ends: bool = page == &"firered" # Where FireRed's pockets stop.
 	var shown: Dictionary = {"up": list.above(), "down": list.below(),
@@ -358,6 +361,10 @@ func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels,
 			var shift := Vector2i(0, sway) if vertical else Vector2i(sway, 0)
 			var arrow: Image = _arrow(name)
 			canvas.draw(arrow, (_layout[name] as Vector2i) - arrow.get_size() / 2 + (shift if name in ["up", "left"] else -shift))
+
+
+static func arrow_sway(clock: int) -> int:
+	return roundi(2.0 * sin(TAU * (clock * 8 % 256) / 256.0))
 
 
 func _arrow(name: String) -> Image:

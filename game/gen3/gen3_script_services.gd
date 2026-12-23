@@ -58,7 +58,7 @@ func run(command: String, operands: Array, context: Gen3ScriptContext) -> bool: 
 		_gift(command, operands)
 		return true
 	if command in DECOR_COMMANDS:
-		_events.var_set(VAR_RESULT, int(_decor(command, _events.var_get(int(operands[0])))))
+		_events.var_set(VAR_RESULT, int(decor(command, _events.var_get(int(operands[0])))))
 		return true
 	return _record(command, operands, context)
 
@@ -201,7 +201,7 @@ func _set_move(mon: Dictionary, slot: int, move: int) -> void:
 		Gen3Mon.replace_move(_data, mon, slot, move)
 
 
-func _decor(command: String, id: int) -> bool: # decoration_inventory.c, whose categories each hold so many.
+func decor(command: String, id: int) -> bool: # decoration_inventory.c, whose categories each hold so many.
 	var owned: Array[int] = _events.decorations
 	match command:
 		"checkdecor": return id in owned
