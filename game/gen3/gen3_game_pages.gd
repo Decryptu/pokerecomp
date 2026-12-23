@@ -33,5 +33,6 @@ static func _scene(page: StringName, data: GameData, options: Dictionary) -> Gen
 		&"credits": return Gen3CreditsScreen.new(data, options)
 		&"hall_of_fame": return Gen3HallOfFameScreen.new(data, options)
 		&"battle": return Gen3BattleScreen.new(data, options)
+		&"transition": return Gen3BattleTransition.new(data, options)
 		&"hall_of_fame_records": return Gen3HallOfFameRecords.new(data, options)
 	return null
