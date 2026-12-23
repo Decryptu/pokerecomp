@@ -414,11 +414,13 @@ static func _span(within: Vector2i, start: int, step: int, limit: int) -> Vector
 	return Vector2i(from, to) if to > from else Vector2i.ZERO
 
 
+func _layer_look(bg: int) -> Vector3i:
+	return _look() if targets >> bg & 1 != 0 and (targets & 0x3F != 0x3F or effect == ALPHA) else Vector3i.ZERO
+
+
 func _draw_layer(bg: int) -> void:
 	var layer: Gen3BattleLayer = layers[bg]
-	var look := Vector3i.ZERO
-	if targets >> bg & 1 != 0 and (targets & 0x3F != 0x3F or effect == ALPHA):
-		look = _look()
+	var look: Vector3i = _layer_look(bg)
 	if look.x == ALPHA and not alpha_lines.is_empty() and not layer.map.is_empty():
 		_draw_bands(bg)
 		return
@@ -426,17 +428,21 @@ func _draw_layer(bg: int) -> void:
 		return
 	if not layer.mon.is_empty():
 		_draw_mon(bg, look)
-	if layer.map.is_empty():
-		return
+	if not layer.map.is_empty():
+		_draw_map(bg, look)
+
+
+func _draw_map(bg: int, look: Vector3i) -> void:
+	var layer: Gen3BattleLayer = layers[bg]
 	var tint: Vector2i = _even_tint(layer) if look.x != ALPHA else Gen3BattlePalette.MIXED
-	var source: Image = layer_image(layer, look if tint == Gen3BattlePalette.MIXED else Vector3i.ZERO, tint != Gen3BattlePalette.MIXED)
-	var masked: bool = window_on & 4 != 0 and window_out >> bg & 1 == 0 and window_obj >> bg & 1 != 0
-	if masked:
+	var mixed: bool = tint == Gen3BattlePalette.MIXED
+	var source: Image = layer_image(layer, look if mixed else Vector3i.ZERO, not mixed)
+	if window_on & 4 != 0 and window_out >> bg & 1 == 0 and window_obj >> bg & 1 != 0:
 		_draw_masked(layer, source)
 		return
 	for area: Rect2i in _areas(1 << bg):
 		_scroll(image, layer, source, area)
-		if tint != Gen3BattlePalette.MIXED:
+		if not mixed:
 			_tint(area, Gen3FieldVram.rgba(tint.y), tint.x)
 			if look != Vector3i.ZERO:
 				_tint(area, 0xFFFFFF if look.x == LIGHTEN else 0, look.y)
