@@ -26,8 +26,12 @@ var hardware_fade: Gen3AnimFade
 var random := Gen3Random.new()
 var missing: Dictionary = {} # What no library holds, by its ROM offset: how often it was asked for.
 var active: bool = false # `gAnimScriptActive`.
-var attacker: int = 0
-var target: int = 1
+var attacker: int = 0: # A byte, as the target is: a script can be handed both in one number.
+	set(value):
+		attacker = value & 0xFF
+var target: int = 1:
+	set(value):
+		target = value & 0xFF
 var effect_battler: int = 1
 var args := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var visual_tasks: int = 0

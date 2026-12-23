@@ -128,6 +128,13 @@ func test_a_battle_that_is_over_leaves_nothing_in_memory() -> void:
 	assert_eq(left.map(func(kept: WeakRef) -> bool: return kept.get_ref() == null), [true, true, true, true])
 
 
+func test_an_animation_told_both_battlers_in_one_number_tells_them_apart() -> void:
+	var vm: Gen3AnimVm = _screen([]).scene.vm
+	vm.argument = 0x0203
+	vm.of(&"ball").anim_task_get_battlers_from_arg(0)
+	assert_eq([vm.attacker, vm.target], [3, 2])
+
+
 func test_events_and_animations_nobody_knows_do_not_hold_the_battle() -> void:
 	var screen: Gen3BattleScreen = _screen([[{"kind": "fireworks"}, {}, {"kind": "move_animation", "attacker": 0, "target": 1, "move": 9999}, {"kind": "animation", "attacker": 9, "target": -4, "id": 9999}, {"kind": "hp", "battler": 3, "from": 1, "to": 0, "max": 0}]])
 	assert_lt(_play(screen), 200)
