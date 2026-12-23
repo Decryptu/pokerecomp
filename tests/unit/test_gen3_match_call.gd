@@ -315,6 +315,19 @@ func test_emerald_asks_what_to_do_and_rings() -> void:
 	assert_eq(heard, [263, 5, 264, 5])
 
 
+func test_the_lesson_keeps_the_list_open_until_somebody_is_called() -> void:
+	events.flag_set(STORY)
+	var lesson: Dictionary = {"called": false}
+	var screen: Gen3MatchCallScreen = _screen({"map": [0, 1], "lesson": lesson})
+	Gen3MenuFixture.step(screen, PokeButton.B, 60)
+	assert_false(screen.finished)
+	for button: int in [PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.B]:
+		Gen3MenuFixture.step(screen, button, 120)
+	assert_eq([lesson, screen.mode], [{"called": true}, Gen3MatchCallScreen.Mode.LIST])
+	Gen3MenuFixture.step(screen, PokeButton.B, 60)
+	assert_true(screen.finished)
+
+
 func test_somebody_near_is_not_called() -> void:
 	events.registered_trainers[_team(0, 0)] = true
 	var screen: Gen3MatchCallScreen = _screen({"map": [0, 0]})
