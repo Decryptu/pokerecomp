@@ -12,9 +12,7 @@ const GROUPED: Array[String] = ["send_out", "wild_appear", "party_summary", "tra
 const PATIENCE: int = 1800 # Frames a step may take before it is given up.
 const TURNOVER: int = 512 # Steps one frame may finish.
 const IDLE_LIMIT: int = 60 # Advances without an event or a request before the battle is taken as over.
-const MESSAGE_PAUSE: int = 64 # `B_WAIT_TIME_LONG`.
-const LEADS: Array[String] = ["send_out", "move_animation", "party_summary"] # What follows a message without its pause.
-const PROMPT: int = 0xFB
+const FAINT_PAUSE: int = 64 # What stands for the length of a cry, which nothing here knows.
 const SUMMARY_FRAMES: int = 93
 const EXP_DELAY: int = 13
 const LOW_HP_SOUND: int = 90
@@ -293,16 +291,7 @@ func _message(event: Dictionary) -> Array[Callable]:
 	var text: PackedByteArray = Gen3Text.encode(String(event.get("text", "")))
 	if bool(event.get("tutor", false)):
 		return tutor.say(text, _speed, int(event.get("focus", -1)), _events.is_empty() or not bool(_events[0].get("tutor", false)))
-	return [_once(func() -> void: scene.box.print_message(text, _speed)), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", _pause(text))))]
-
-
-func _pause(text: PackedByteArray) -> int: # `waitmessage`, which a prompt or an animation at once replaces.
-	if text.has(PROMPT) and text.find(PROMPT, maxi(text.size() - 3, 0)) >= 0:
-		return 0
-	if _events.is_empty():
-		var asked: Variant = engine.get("request")
-		return 0 if asked is Dictionary and String((asked as Dictionary).get("kind", "")) == "yes_no" else MESSAGE_PAUSE
-	return 0 if String(_events[0].get("kind", "")) in LEADS else MESSAGE_PAUSE
+	return [_once(func() -> void: scene.box.print_message(text, _speed)), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
 
 
 func _trainer_slide(event: Dictionary) -> Array[Callable]:
@@ -423,7 +412,7 @@ func _sound(event: Dictionary) -> Array[Callable]:
 func _cry(event: Dictionary) -> Array[Callable]:
 	var mode: Variant = event.get("mode", 0)
 	var number: int = int(CRY_MODES.get(mode, 0)) if mode is String or mode is StringName else int(mode)
-	return [_once(func() -> void: scene.sounds.append({"kind": "cry", "species": int(event.get("species", 0)), "mode": number})), _wait(MESSAGE_PAUSE if number == CRY_MODES["faint"] else 0)]
+	return [_once(func() -> void: scene.sounds.append({"kind": "cry", "species": int(event.get("species", 0)), "mode": number})), _wait(FAINT_PAUSE if number == CRY_MODES["faint"] else 0)]
 
 
 func _rest(event: Dictionary) -> Array[Callable]:

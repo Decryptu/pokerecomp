@@ -8,7 +8,7 @@ const COMMANDS: Array[String] = [
 	"dofaintanimation:1", "cleareffectsonfaint:1", "jumpifstatus:144", "jumpifstatus2:144", "jumpifability:114", "jumpifsideaffecting:124", "jumpifstat:11114",
 	"jumpifstatus3condition:1414", "jumpiftype:114", "getexp:1", "checkteamslost:4", "movevaluescleanup", "setmultihit:1", "decrementmultihit:4", "goto:4",
 	"jumpifbyte:1414", "jumpifhalfword:1424", "jumpifword:1444", "jumpifarrayequal:4414", "jumpifarraynotequal:4414", "setbyte:41", "addbyte:41", "subbyte:41",
-	"copyarray:441", "copyarraywithindex:4441", "orbyte:41", "orhalfword:42", "orword:44", "bicbyte:41", "bichalfword:42", "bicword:44", "idle:2", "idle",
+	"copyarray:441", "copyarraywithindex:4441", "orbyte:41", "orhalfword:42", "orword:44", "bicbyte:41", "bichalfword:42", "bicword:44", "pause:2", "idle",
 	"healthbar_update:1", "return", "end", "end2", "end3", "jumpifaffectedbyprotect:4", "call:4", "jumpiftype2:114", "jumpifabilitypresent:14", "endselectionscript",
 	"playanimation:114", "playanimation_var:144", "setgraphicalstatchangevalues", "playstatchangeanimation:111", "moveend:11", "typecalc2", "returnatktoball",
 	"getswitchedmondata:1", "switchindataupdate:1", "switchinanim:11", "jumpifcantswitch:14", "openpartyscreen:14", "switchhandleorder:11", "switchineffects:1",

@@ -343,8 +343,15 @@ func _c_printselectionstringfromtable(args: Array[int]) -> bool:
 	return not _known(attacker) or _c_printfromtable(args)
 
 
-func _c_waitmessage(_args: Array[int]) -> bool:
+func _c_waitmessage(args: Array[int]) -> bool:
+	if communication[DISPLAY] != 0:
+		_emit("pause", {"frames": args[0]})
 	communication[DISPLAY] = 0
+	return true
+
+
+func _c_pause(args: Array[int]) -> bool:
+	_emit("pause", {"frames": args[0]})
 	return true
 
 
