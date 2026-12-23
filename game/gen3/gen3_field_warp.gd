@@ -235,8 +235,7 @@ func _teleport_drop(player: Gen3ObjectEvents.ObjectEvent) -> void:
 	player.jump_y = mini(player.jump_y + _vertical_speed, 0)
 	if player.jump_y >= -8 and player.fixed_priority:
 		_restore_player_priority(player)
-		player.fixed_priority = false
-		player.trigger_ground_effects = true
+		Gen3ObjectEvents.free_priority(player)
 	if player.jump_y >= -48 and player.jump_y % 2 == 0:
 		_vertical_speed = maxi(_vertical_speed - 1, 1)
 	_teleport_turn(player, 4)

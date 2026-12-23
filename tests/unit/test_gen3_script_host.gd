@@ -266,6 +266,20 @@ func _walk_onto(host: Gen3ScriptHost, behavior: int) -> Array:
 	return output
 
 
+func test_a_priority_given_back_takes_the_ground_the_player_stands_on() -> void: # Briney's boat puts the player on another pier.
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = _host(PackedByteArray([0, 0xA8, 0xFF, 0, 0, 0, 0, 0xA9, 0xFF, 0, 0, 0, 2]), id)
+		var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
+		host.objects.step_movements()
+		assert_eq(player.current_elevation, 3, id)
+		host.objects.camera.grid.blocks[player.current.y * 32 + player.current.x] = 0x4000
+		host.objects.step_movements()
+		assert_eq(player.current_elevation, 3, id)
+		host.tick()
+		host.objects.step_movements()
+		assert_eq([player.fixed_priority, player.current_elevation], [false, 4], id)
+
+
 func test_hidden_items_read_each_engines_packing_and_a_taken_item_is_not_a_script() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD, {"hidden_item": 1})
 	var row: Dictionary = {"x": 3, "y": 4, "elevation": 0, "kind": 7, "item": 13, "hidden_item_id": 2}

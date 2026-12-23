@@ -1558,8 +1558,10 @@ func _object_command(command: String, operands: Array) -> void:
 func _shown_object_command(command: String, operands: Array, object: Gen3ObjectEvents.ObjectEvent) -> void:
 	match command:
 		"setobjectsubpriority", "setobjectpriority", "resetobjectsubpriority", "resetobjectpriority":
-			object.fixed_priority = command.begins_with("set")
-			if object.fixed_priority:
+			if command.begins_with("reset"):
+				Gen3ObjectEvents.free_priority(object)
+			else:
+				object.fixed_priority = true
 				object.subpriority = int(operands[3]) + 83
 		"copyobjectxytoperm", "moveobjectoffscreen": objects.override_template_coords(object)
 		"showobjectat", "hideobjectat": object.invisible = command == "hideobjectat"

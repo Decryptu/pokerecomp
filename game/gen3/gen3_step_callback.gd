@@ -82,9 +82,7 @@ func _ash(at: Vector2i, moved: bool) -> void:
 	if not moved or _behavior(at) != ASH_GRASS:
 		return
 	var fallarbor: bool = _avatar.objects.camera.grid.metatile_id_at(at.x, at.y) == 0x20A
-	_put(at, 0x212 if fallarbor else 0x206)
-	var player: Gen3ObjectEvents.ObjectEvent = _avatar.object()
-	_avatar.objects.start_effect_sprite(player, _avatar.objects.objects.find(player), Gen3ObjectEvents.ASH_PUFF, 0, false, _requests)
+	_avatar.objects.start_ash(_avatar.object(), 0x212 if fallarbor else 0x206, _requests)
 	var events: Gen3EventData = _avatar.objects.events
 	if events.bag != null and events.bag.has(SOOT_SACK, 1):
 		events.var_set(VAR_ASH, mini(events.var_get(VAR_ASH) + 1, 9999))

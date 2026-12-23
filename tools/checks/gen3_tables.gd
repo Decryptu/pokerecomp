@@ -1002,7 +1002,9 @@ func _grass() -> void:
 
 
 func _ash() -> void:
-	_effect_graphics({49: _r.data.world_ash_graphics()}, "gen3_ash", "fc4d7099756e877970810d38ffb485ff25c95cfc")
+	var expected: String = "64446d3003b77d4a4595a3c5f508e015f372730c" \
+		if _r.data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else "ef1a50f2ad039f7538d662338c98da2d3318a235"
+	_effect_graphics({7: _r.data.world_map_effect_graphics(7), 49: _r.data.world_ash_graphics()}, "gen3_ash", expected)
 
 
 func _landings() -> void:

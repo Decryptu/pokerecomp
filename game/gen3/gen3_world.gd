@@ -19,7 +19,7 @@ const WIDTH_BYTES: int = 0x200
 const RUBY_WIDTH_BYTES: int = 0x100
 const TEXT_COLOR_BYTES: int = 0x4A # FRLG's `sTextColorTable`, a nibble for each of 148 graphics.
 ## Effect id: `gFieldEffectObjectTemplatePointers` index, image count, anim count, frame height.
-const MAP_EFFECT_TEMPLATES: Dictionary = {5: [5, 5, 1, 16], 10: [9, 3, 1, 8], 13: [11, 2, 5, 16], 14: [12, 4, 1, 16],
+const MAP_EFFECT_TEMPLATES: Dictionary = {5: [5, 5, 1, 16], 7: [6, 5, 1, 16], 10: [9, 3, 1, 8], 13: [11, 2, 5, 16], 14: [12, 4, 1, 16],
 	15: [13, 2, 2, 8], 16: [14, 3, 1, 8], 24: [23, 2, 5, 16], 35: [27, 4, 9, 16], 39: [29, 3, 1, 8], 42: [31, 1, 1, 16],
 	53: [34, 8, 1, 32]}
 const SMALL_SPARKLE_PALETTE_TAG: int = 0x100F
@@ -185,7 +185,7 @@ static func _ground_templates(rom: RomFile, layout: Dictionary, out: Dictionary,
 		var specs: Dictionary = GRASS_TEMPLATES if grass else MAP_EFFECT_TEMPLATES
 		for effect: int in specs:
 			var spec: Array = specs[effect]
-			var grass_palette: bool = grass or effect in [5, 42]
+			var grass_palette: bool = grass or effect in [5, 7, 42]
 			var palette: int = int(layout["grass_palette" if grass_palette else "general_palette"])
 			if not rom.in_bounds(palette, Gen3Layout.PALETTE_BYTES):
 				return false

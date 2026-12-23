@@ -2658,6 +2658,22 @@ func _surfing_avatar(id: StringName, shore: bool, flags: int = Gen3PlayerAvatar.
 	return avatar
 
 
+func test_ash_leaves_the_grass_once_its_puff_shows_and_the_grass_then_covers_the_feet() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.EMERALD]:
+		var objects: Gen3ObjectEvents = _landing_objects(id, 0x24)
+		objects.camera.data._world_scripts["map_effect_templates"]["7"] = {"width": 16, "height": 16, "images": 5,
+			"anims": [[0xC0000, 0xC0001, 0xFFFF]], "palette_tag": 0x1005, "palette_offset": 9}
+		var player: Gen3ObjectEvents.ObjectEvent = objects.objects[0]
+		objects.step_movements()
+		objects.start_ash(player, 2, [])
+		var grass: Array = []
+		for frame: int in 6:
+			objects.step_movements()
+			grass.append([objects.camera.grid.metatile_id_at(player.current.x, player.current.y), objects.sprites.effects.any(
+				func(row: Dictionary) -> bool: return int(row["request"]["effect_id"]) == 4)])
+		assert_eq(grass, [[0x24, false], [0x24, false], [0x24, false], [0x24, false], [2, false], [2, true]], id)
+
+
 func _landing_objects(id: StringName, behavior: int) -> Gen3ObjectEvents:
 	var objects: Gen3ObjectEvents = _grass_objects(id, behavior)
 	var data: GameData = objects.camera.data

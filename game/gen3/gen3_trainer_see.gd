@@ -348,7 +348,7 @@ func _pop_out_of_ash(task: Dictionary, object: Gen3ObjectEvents.ObjectEvent, req
 ## The jump starts once the puff reaches its third cell (animCmdIndex 2).
 func _jump_out_of_ash(task: Dictionary, object: Gen3ObjectEvents.ObjectEvent, _requests: Array) -> bool:
 	if (task["puff"]["anim"] as Gen3SpriteAnim).cmd_index == 2:
-		object.fixed_priority = false
+		Gen3ObjectEvents.free_priority(object)
 		Gen3ObjectEvents.clear_held_movement_if_finished(object)
 		objects.set_held_movement(object, _action(JUMP_IN_PLACE, object.facing))
 		task["func"] = See.REVEAL_BURIED_WAIT

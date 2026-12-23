@@ -76,7 +76,7 @@ const TRACK_EFFECTS: Array[int] = [FLDEFF_SAND_FOOTPRINTS, FLDEFF_DEEP_SAND_FOOT
 const BIKE_TRACK_ANIMS: Array[int] = [1, 2, 7, 8, 1, 2, 6, 5, 5, 8, 3, 4, 6, 7, 3, 4]
 enum Tracks { NONE, FOOT, BIKE_TIRE }
 ## Map effect: y below the cell's corner, priority (-1: the object's), subpriority (-1: one ahead of it).
-const MAP_EFFECT_PLACEMENT: Dictionary = {5: [0, 3, 151], 13: [8, 2, 149], 14: [8, -1, 0], 23: [4, -1, -1],
+const MAP_EFFECT_PLACEMENT: Dictionary = {5: [0, 3, 151], 7: [8, 1, 82], 13: [8, 2, 149], 14: [8, -1, 0], 23: [4, -1, -1],
 	24: [8, 2, 149], 35: [8, 2, 149], 49: [8, 2, -1], 53: [0, 1, 82]}
 const DISPLAY_WIDTH: int = 240
 const DISPLAY_HEIGHT: int = 160
@@ -181,6 +181,8 @@ const RAISE_HAND_ACTION: int = 0x98 # and the first of their actions.
 ## `gTrainerFacingDirectionMovementTypes`, by `DIR_*`, diagonals included.
 const TRAINER_FACING_TYPES: Array[int] = [8, 8, 7, 9, 10, 8, 8, 7, 7]
 const ASH_PUFF: int = 49
+const FLDEFF_ASH: int = 7
+const ASH_DELAY: int = 4
 const EXCLAMATION_MARK_ICON: int = 0
 const ICON_PASSES: int = 61
 
@@ -609,6 +611,11 @@ static func set_direction(object: ObjectEvent, direction: int) -> void:
 	if not object.facing_locked:
 		object.facing = direction
 	object.movement_direction = direction
+
+
+static func free_priority(object: ObjectEvent) -> void: # `ResetObjectSubpriority`: the ground it stands on gives it its elevation again.
+	object.fixed_priority = false
+	object.trigger_ground_effects = true
 
 
 static func move_to_map_coords(object: ObjectEvent, cell: Vector2i) -> void:
@@ -1209,23 +1216,44 @@ func _step_effect_sprites(requests: Array) -> void:
 			_effect_sprites.remove_at(_effect_sprites.find(sprite))
 			if sprite.has("anim"):
 				sprites.free_effect_palette(sprite)
-		else:
-			if int(request["effect_id"]) == FLDEFF_SURF_BLOB:
-				_update_surf_blob(sprite)
-			elif int(request["effect_id"]) == UNDERWATER_BOB:
-				_update_underwater_bob(sprite)
-			elif sprite.get("grass", false) or sprite.get("map_effect", false):
-				sprites.update_field_effect(self, sprite)
-			if int(request["effect_id"]) == FLDEFF_FEET_IN_FLOWING_WATER and sprite["last_cell"] != object.current:
-				sprite["last_cell"] = object.current
-				if not sprite.get("invisible", false):
-					requests.append({"kind": "sound", "name": "puddle"})
-			if sprite.has("y_velocity"):
-				sprite["y_offset"] += sprite["y_velocity"]
-				sprite["y_velocity"] = int(sprite["y_velocity"]) + 1 if sprite["y_offset"] != 0 else 0
-			if sprite.has("anim"):
-				(sprite["anim"] as Gen3SpriteAnim).animate()
-			sprite["passes"] = int(sprite["passes"]) + 1
+		elif not sprite.has("ash") or _ash_shown(sprite, object, requests):
+			_run_effect_sprite(sprite, object, requests)
+
+
+func _run_effect_sprite(sprite: Dictionary, object: ObjectEvent, requests: Array) -> void:
+	var effect: int = int(sprite["request"]["effect_id"])
+	if effect == FLDEFF_SURF_BLOB:
+		_update_surf_blob(sprite)
+	elif effect == UNDERWATER_BOB:
+		_update_underwater_bob(sprite)
+	elif sprite.get("grass", false) or sprite.get("map_effect", false):
+		sprites.update_field_effect(self, sprite)
+	if effect == FLDEFF_FEET_IN_FLOWING_WATER and sprite["last_cell"] != object.current:
+		sprite["last_cell"] = object.current
+		if not sprite.get("invisible", false):
+			requests.append({"kind": "sound", "name": "puddle"})
+	if sprite.has("y_velocity"):
+		sprite["y_offset"] += sprite["y_velocity"]
+		sprite["y_velocity"] = int(sprite["y_velocity"]) + 1 if sprite["y_offset"] != 0 else 0
+	if sprite.has("anim"):
+		(sprite["anim"] as Gen3SpriteAnim).animate()
+	sprite["passes"] = int(sprite["passes"]) + 1
+
+
+func start_ash(player: ObjectEvent, metatile: int, requests: Array) -> void: # `StartAshFieldEffect`, at the cell the player walks to.
+	start_effect_sprite(player, objects.find(player), FLDEFF_ASH, 0, false, requests).merge(
+		{"ash": metatile, "ash_delay": ASH_DELAY, "invisible": true})
+
+
+func _ash_shown(sprite: Dictionary, player: ObjectEvent, requests: Array) -> bool: # `UpdateAshFieldEffect`: the grass is clean, and grows over the player's feet, once the puff shows.
+	sprite["ash_delay"] -= 1
+	if int(sprite["ash_delay"]) == -1:
+		var at: Vector2i = sprite["request"]["at"]
+		camera.grid.set_metatile_id(at.x, at.y, int(sprite["ash"]))
+		requests.append({"kind": "redraw_map"})
+		if player != null:
+			player.trigger_ground_effects = true
+	return int(sprite["ash_delay"]) < 0
 
 
 func _effect_finished(sprite: Dictionary, object: ObjectEvent) -> bool:
