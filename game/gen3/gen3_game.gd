@@ -5,7 +5,7 @@ const ROUTES: Dictionary = { # A request's kind to the method that answers it; [
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
 	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_skip",
-	"choosecontestmon": &"_skip", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
+	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
 }
 const MOST_HOURS: int = 999
@@ -226,6 +226,11 @@ func _field_special(row: Dictionary) -> void:
 func _skip(row: Dictionary) -> void:
 	_report(row)
 	field.host.resume()
+
+
+func _no_contest(row: Dictionary) -> void: # Nobody is entered, as when the player backs out.
+	events.var_set(Gen3ScriptHost.VAR_0X8004, Gen3GameSpecials.NOTHING_CHOSEN)
+	_skip(row)
 
 
 func _report(row: Dictionary) -> void:

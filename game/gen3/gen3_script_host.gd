@@ -1249,6 +1249,8 @@ func _run_special(name: String) -> int: # Its return value, which `specialvar` s
 			_output.append_array(group.requests)
 			if group.waits:
 				_hold_script()
+			else:
+				_step_over_wait()
 			return value
 	return _special(name)
 
@@ -1375,6 +1377,10 @@ func _screen_special(name: String) -> void: # Opens the screen [param name] does
 		_hold_script()
 		return
 	_output.append({"kind": "unsupported_special", "name": name})
+	_step_over_wait()
+
+
+func _step_over_wait() -> void: # A `waitstate` for a special that has already ended would never end.
 	var next: Dictionary = objects.camera.data.world_script_instruction(_executing.offset)
 	if next.get("command", "") == "waitstate":
 		_executing.offset = int(next["next_offset"])
