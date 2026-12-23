@@ -29,7 +29,7 @@ var _opened: int = -1 # Frames since the ball opened.
 var _closed: int = -1
 var _scale: int = 256
 var _place: Vector2i
-var _lift: int = 0
+var lift: int = 0
 var _tint: int = 0
 
 
@@ -81,11 +81,12 @@ func _return() -> void:
 	_scale = maxi(256 - 2 * mini(_opened, 18) - 16 * maxi(_opened - 18, 0), 0)
 	if _closed >= 0:
 		_closed += 1
+		done = _closed >= CLOSING.size()
 	elif _scale <= 16:
 		mon_visible = false
 		_closed = 0
 	else:
-		_lift = -(_opened * TRADE_LIFT) >> 8
+		lift = -(_opened * TRADE_LIFT) >> 8
 
 
 func draw(canvas: Gen3Canvas) -> void:
@@ -93,7 +94,7 @@ func draw(canvas: Gen3Canvas) -> void:
 		var picture: Image = _scene.tinted(["ball", _key], _mon, _tint, BALL_COLOR)
 		if _scale != 256:
 			picture = Gen3Canvas.scaled(picture, Vector2i.ONE * maxi(64 * _scale >> 8, 1))
-		Gen3Scene.centered(canvas, picture, _place + Vector2i(0, _lift))
+		Gen3Scene.centered(canvas, picture, _place + Vector2i(0, lift))
 	var frame: int = _ball_frame()
 	if frame >= 0:
 		var sheet: Image = _scene.cached("ball", func() -> Image:

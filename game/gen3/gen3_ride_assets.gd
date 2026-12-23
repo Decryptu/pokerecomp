@@ -1,0 +1,33 @@
+class_name Gen3RideAssets
+extends RefCounted # intro_credits_graphics.c's roadside and cyclists, which Ruby, Sapphire and Emerald show in their opening and their credits, by [Gen3Assets]' `ride` section.
+
+const TABLE: Dictionary = {
+	"grass_day": [0x20, 0x412210, 0x412270, 0, 0, 0x5F06E0],
+	"grass_dusk": [0x20, 0x412230, 0x412290, 0, 0, 0x5F0700],
+	"grass_night": [0x20, 0x412250, 0x4122B0, 0, 0, 0x5F0720],
+	"grass_tiles": [Gen3Assets.LZ, 0x412270, 0x4122D0, 0, 0, 0x5F0740],
+	"grass_map": [Gen3Assets.LZ, 0x4126F0, 0x412750, 0, 0, 0x5F0BC0],
+	"cloud_day": [0x60, 0x41282C, 0x41288C, 0, 0, 0x5F0CFC],
+	"cloud_dusk": [0x60, 0x41288C, 0x4128EC, 0, 0, 0x5F0D5C],
+	"cloud_tiles": [Gen3Assets.LZ, 0x4128EC, 0x41294C, 0, 0, 0x5F0DBC],
+	"cloud_map": [Gen3Assets.LZ, 0x412EC8, 0x412F28, 0, 0, 0x5F1398],
+	"puff_day": [0x20, 0x413198, 0x4131F8, 0, 0, 0x5F1668],
+	"puff_dusk": [0x20, 0x4131B8, 0x413218, 0, 0, 0x5F1688],
+	"puffs": [Gen3Assets.LZ, 0x4131D8, 0x413238, 0, 0, 0x5F16A8],
+	"tree_day": [0x20, 0x413314, 0x413374, 0, 0, 0x5F17E4],
+	"tree_dusk": [0x20, 0x413334, 0x413394, 0, 0, 0x5F1804],
+	"tree_tiles": [Gen3Assets.LZ, 0x413354, 0x4133B4, 0, 0, 0x5F1824],
+	"tree_map": [Gen3Assets.LZ, 0x4139DC, 0x413A3C, 0, 0, 0x5F1EAC],
+	"bush_day": [0x20, 0x413CE0, 0x413D40, 0, 0, 0x5F21B0],
+	"bushes": [Gen3Assets.LZ, 0x413D00, 0x413D60, 0, 0, 0x5F21D0],
+	"house_night": [0x40, 0x413E4C, 0x413EAC, 0, 0, 0x5F231C],
+	"house_tiles": [Gen3Assets.LZ, 0x413E8C, 0x413EEC, 0, 0, 0x5F235C],
+	"house_map": [Gen3Assets.LZ, 0x414098, 0x4140F8, 0, 0, 0x5F2568],
+	"roof_night": [0x20, 0x414078, 0x4140D8, 0, 0, 0x5F2548],
+	"roofs": [Gen3Assets.LZ, 0x414344, 0x4143A4, 0, 0, 0x5F2814],
+	"bicycle": [Gen3Assets.LZ, 0x415E1C, 0x415E7C, 0, 0, 0x5F4318],
+	"brendan_palette": [0x20, 0x4143C8, 0x414428, 0, 0, 0x5F2898],
+	"brendan": [Gen3Assets.LZ, 0x4143E8, 0x414448, 0, 0, 0x5F28B8],
+	"may_palette": [0x20, 0x414F84, 0x414FE4, 0, 0, 0x5F3470],
+	"may": [Gen3Assets.LZ, 0x415184, 0x4151E4, 0, 0, 0x5F3670],
+}
