@@ -36,7 +36,7 @@ const HANDLERS: Dictionary = {
 	"fadeoutbgm": &"_fadeoutbgm", "fadeinbgm": &"_fadeinbgm", "playmoncry": &"_playmoncry", "surf_music": &"_surf", "trainer_music": &"_trainer",
 	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "field_music": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
 	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound", "tempo": &"_tempo", "pitch": &"_pitch",
-	"restart_music": &"_restart",
+	"restart_music": &"_restart", "pan_sounds": &"_pan_sounds",
 }
 
 var audio: Object = null
@@ -196,6 +196,11 @@ func _restart(row: Dictionary) -> void: # `PlayBGM` of a song by name, or of the
 	audio.restart_music(int(audio.sound_id(String(row["name"]))) if row.has("name") else int(audio.current_music()))
 
 
+func _pan_sounds(row: Dictionary) -> void:
+	if audio.sound_playing():
+		audio.pan_sounds(int(row["pan"]))
+
+
 func _sound(row: Dictionary) -> void:
 	var id: int = int(row["id"]) if row.has("id") else int(audio.sound_id(String(row["name"])))
 	if id >= 0:
@@ -217,7 +222,9 @@ func _playfanfare(row: Dictionary) -> void:
 
 
 func _cry(row: Dictionary) -> void:
-	var options: Dictionary = {"duck": Gen3Sound.Duck.NONE} if bool(row.get("no_ducking", false)) else {}
+	var options: Dictionary = {"pan": int(row.get("pan", 0))}
+	if bool(row.get("no_ducking", false)):
+		options["duck"] = Gen3Sound.Duck.NONE
 	audio.play_cry(int(row["species"]), int(row.get("mode", Gen3Sound.Cry.NORMAL)), options)
 
 

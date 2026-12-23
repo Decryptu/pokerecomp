@@ -10,7 +10,7 @@ const CHANGED_FLAG: Dictionary = {&"ruby": 0x833, &"emerald": 0x893}
 
 var chat: Gen3EasyChat
 var events: Gen3EventData
-var rows: Array = [] # `words`, `now`, `most` and whether it is `rising`.
+var rows: Array = [] # `words`, `now`, `most`, whether it is `rising`, and `rand`, drawn once for whoever wants a number that lasts as long as the phrase.
 
 
 func _init(data: GameData, event_data: Gen3EventData) -> void: # `InitDewfordTrend`, the first time anyone asks.
@@ -41,6 +41,10 @@ func boring() -> bool: # `IsTrendyPhraseBoring`.
 
 func painting() -> int: # `GetDewfordHallPaintingNameIndex`.
 	return (words()[0] + words()[1]) & 7
+
+
+func seed_number() -> int: # What the slot machines are ordered by.
+	return int(rows[0]["now"]) + int(rows[0].get("rand", 0))
 
 
 func submit(phrase: Array) -> bool: # `TrySetTrendyPhrase`: whether [param phrase] is what everyone says from now on.
@@ -88,15 +92,14 @@ static func _age(row: Dictionary, amount: int) -> void: # Down to nothing, up to
 	row["now"] = now
 
 
-func _seeded(phrase: Array, rising: bool) -> Dictionary: # `SeedTrendRng`, whose last number only record mixing compares.
+func _seeded(phrase: Array, rising: bool) -> Dictionary: # `SeedTrendRng`.
 	var most: int = events.random.next() % 98
 	if most > 50:
 		most = events.random.next() % 98
 		if most > 80:
 			most = events.random.next() % 98
 	var now: int = events.random.next() % (most + 1) + 30
-	events.random.next()
-	return {"words": phrase, "now": now, "most": most + 30, "rising": rising}
+	return {"words": phrase, "now": now, "most": most + 30, "rising": rising, "rand": events.random.next()}
 
 
 static func _sort(from: Gen3EventData, trends: Array) -> void:

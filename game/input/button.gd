@@ -14,6 +14,7 @@ const A: int = 5
 const B: int = 6
 const START: int = 7
 const SELECT: int = 8
+const R: int = 9 # The Game Boy Advance's right shoulder: Generation 3 pages answer it, and no input action produces it yet.
 
 ## Source order: the d-pad, then the face buttons, then START and SELECT. Remap
 ## UI and touch layouts both list buttons in this order.

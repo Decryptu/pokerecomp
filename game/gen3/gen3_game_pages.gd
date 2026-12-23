@@ -7,6 +7,7 @@ static var LIVED: Dictionary = { # Made of the cartridge, the save's own data an
 	&"match_call": Gen3MatchCallScreen, &"trainers_eyes": Gen3MatchCallScreen, &"trainer_card": Gen3TrainerCardScreen, &"player_pc": Gen3PlayerPcScreen,
 	&"item_pc": Gen3ItemPcScreen, &"berry_tag": Gen3BerryTagScreen, &"easy_chat": Gen3EasyChatScreen, &"ribbons": Gen3PokenavMonList, &"diploma": Gen3DiplomaScreen,
 	&"pokeblock_case": Gen3PokeblockCase, &"berry_blender": Gen3BerryBlenderScreen,
+	&"roulette": Gen3RouletteScreen, &"roulette_offer": Gen3RouletteOffer,
 }
 static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
 	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
@@ -25,4 +26,5 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"egg_hatch": return Gen3EggHatchScreen.new(data, options["mon"], options)
 		&"condition": return Gen3ConditionScreen.for_mode(data, events, options)
 		&"trade": return Gen3TradeScreen.new(data, options["sent"], options["received"], options)
+		&"slot_machine": return (Gen3KantoSlotScreen if data.id in [&"firered", &"leafgreen"] else Gen3HoennSlotScreen).new(data, events, options)
 	return null
