@@ -194,3 +194,13 @@ func test_the_option_screen_changes_what_the_field_prints_and_is_heard() -> void
 	assert_eq(game.field.message._config["std_frame"], PackedByteArray([3]))
 	assert_true(game.events.options["stereo"])
 	assert_false(game.events.options.has("unknown"))
+
+
+func test_input_the_field_answers_sends_the_place_name_away() -> void:
+	var game: Gen3Game = _game()
+	_run(game)
+	for keys: Array in [[NONE, Gen3MapPopup.State.RESTING], [[PokeButton.START] as Array[int], Gen3MapPopup.State.GONE]]:
+		game.popup.state = Gen3MapPopup.State.RESTING
+		game.popup.set("_timer", 9)
+		game.frame(NONE, keys[0])
+		assert_eq(game.popup.state, keys[1])

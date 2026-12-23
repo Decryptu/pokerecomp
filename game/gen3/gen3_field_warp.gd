@@ -1,7 +1,7 @@
 class_name Gen3FieldWarp
 extends RefCounted # Ruby's `field_fadetransition.c`, FRLG's and Emerald's `field_screen_effect.c`: the tasks leaving and entering a map.
 
-enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN }
+enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN, SCENE_OUT, SCENE_IN }
 
 const SPIN_TURNS: Array[int] = [1, 3, 4, 2, 1]
 const TELEPORT_HEIGHT: int = Gen3ObjectEvents.DISPLAY_HEIGHT + 8
@@ -12,7 +12,10 @@ const FRLG_DOOR_OPEN_DELAY: int = 25
 const FRLG_DOOR_CLOSE_DELAY: int = 14
 const SOUNDS: Dictionary = {"warp": "exit", "teleport": "warp_in", "warpteleport": "warp_in", "mossdeep_gym": "warp_in",
 	"warpmossdeepgym": "warp_in"} # What each `Do*Warp` plays; a mode absent here plays none.
+const ARRIVAL_SOUNDS: Dictionary = {"teleport": "warp_out", "warpteleport": "warp_out", "mossdeep_gym": "warp_out",
+	"warpmossdeepgym": "warp_out"} # What each `FieldCB_*WarpExit` without a scene plays.
 const WHITE_MODES: Array[String] = ["warpwhitefade"]
+const UNFADED_MODES: Array[String] = ["warpspinenter"]
 
 var task: int = Task.NONE
 var _state: int = 0
@@ -26,6 +29,7 @@ var _spin_delay: int = 0
 var _turns: int = 0
 var _facing: int = 0
 var _player_priority: Vector3i
+var _scene: Gen3WarpScene
 var _screen_ref: WeakRef
 var _screen: Gen3FieldScreen:
 	get: return _screen_ref.get_ref()
@@ -33,13 +37,14 @@ var _screen: Gen3FieldScreen:
 
 func _init(screen: Gen3FieldScreen) -> void:
 	_screen_ref = weakref(screen)
+	_scene = Gen3WarpScene.new(screen)
 
 
 func active() -> bool:
 	return task != Task.NONE
 
 
-func begin(request: Dictionary, requests: Array) -> void: # The host's `warp` request: the `Do*Warp` its mode names. Modes without their own presentation fade as `DoDiveWarp` does.
+func begin(request: Dictionary, requests: Array) -> void: # The host's `warp` request: the `Do*Warp` its mode names; one without its own presentation fades as `DoDiveWarp` does.
 	var mode: String = request["mode"]
 	_mode = mode
 	_from_white = mode in WHITE_MODES
@@ -54,9 +59,12 @@ func begin(request: Dictionary, requests: Array) -> void: # The host's `warp` re
 	if mode in ["door", "warpdoor"]:
 		task = Task.ENTER_DOOR
 		return
+	if _scene.leave(request):
+		task = Task.SCENE_OUT
+		return
 	if _from_white:
 		_screen.weather.fade_screen(Gen3FieldWeather.Fade.TO_WHITE, WHITE_FADE_DELAY)
-	else:
+	elif mode not in UNFADED_MODES:
 		_fade_out()
 	if SOUNDS.has(mode):
 		requests.append({"kind": "sound", "name": SOUNDS[mode]})
@@ -74,29 +82,36 @@ func step(requests: Array) -> void:
 		Task.ESCAPE_IN: _escape_in(requests)
 		Task.TELEPORT_OUT: _teleport_out(requests)
 		Task.TELEPORT_IN: _teleport_in(requests)
+		Task.SCENE_OUT, Task.SCENE_IN: _step_scene(requests)
 
 
-func arrive() -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhite, on a map that just loaded.
+func arrive(mode: String = "") -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhite, on a map that just loaded.
 	var host: Gen3ScriptHost = _screen.host
 	var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
 	var behavior: int = host.objects.camera.grid.behavior_at(player.current.x, player.current.y) & 0xFF
+	_from_white = mode in WHITE_MODES
 	_state = 0
 	_timer = 0
 	_timer_b = 0
 	host.objects.events.controls_locked = true
-	if _mode == Gen3Porthole.MODE:
+	if mode == Gen3Porthole.MODE:
 		var sea := Gen3Porthole.new(_screen)
 		_screen.scene = func(requests: Array) -> bool: return sea.step(requests)
 		_fade_in(0)
 		return
-	if _mode in [Gen3Warp.ESCAPE, Gen3Warp.TELEPORT_MOVE]:
+	if mode in [Gen3Warp.ESCAPE, Gen3Warp.TELEPORT_MOVE]:
 		host.objects.freeze_except_player()
 		player.invisible = true
 		_reset_spin(player.facing)
-		task = Task.ESCAPE_IN if _mode == Gen3Warp.ESCAPE else Task.TELEPORT_IN
+		task = Task.ESCAPE_IN if mode == Gen3Warp.ESCAPE else Task.TELEPORT_IN
 		_fade_in(0)
 		return
-	if host.input.is_door(behavior):
+	if _scene.arrive(mode, behavior):
+		task = Task.SCENE_IN
+	elif ARRIVAL_SOUNDS.has(mode):
+		_screen.request({"kind": "sound", "name": ARRIVAL_SOUNDS[mode]})
+		task = Task.EXIT_NON_DOOR
+	elif host.input.is_door(behavior):
 		task = Task.EXIT_DOOR
 		if host.avatar.frlg:
 			_screen.vram.palette.faded.fill(_fill_color())
@@ -106,6 +121,13 @@ func arrive() -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhi
 	else:
 		task = Task.EXIT_NON_DOOR
 	_fade_in(WHITE_FADE_DELAY if _from_white else 0)
+
+
+func _step_scene(requests: Array) -> void:
+	match _scene.step(requests):
+		Gen3WarpScene.FADE: _fade_out()
+		Gen3WarpScene.DONE when task == Task.SCENE_OUT: _load()
+		Gen3WarpScene.DONE: _finish()
 
 
 func _fade_out() -> void: # WarpFadeOutScreen: into a cave is to white.
@@ -155,7 +177,7 @@ func _leave() -> void: # Task_WarpAndLoadMap, or FRLG's Task_Teleport2Warp.
 func _load() -> void:
 	task = Task.NONE
 	_screen.load_warp()
-	arrive()
+	arrive(_mode)
 
 
 func _reset_spin(facing: int) -> void:

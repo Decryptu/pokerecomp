@@ -51,6 +51,14 @@ func test_crossing_within_one_place_is_quiet_by_engine() -> void:
 		assert_eq(popup.state != Gen3MapPopup.State.GONE, row[2], "%s over section %d" % [row[0], row[1]])
 
 
+func test_a_map_that_loads_drops_the_last_name() -> void:
+	var popup: Plain = _popup(RomRegistry.EMERALD)
+	popup.show([0, 3])
+	_frames_until(popup, Gen3MapPopup.State.RESTING)
+	popup.arrived([0, 4])
+	assert_eq(popup.state, Gen3MapPopup.State.GONE)
+
+
 func test_the_hide_flag_keeps_it_away() -> void:
 	var data := GameData.new()
 	data.id = RomRegistry.EMERALD

@@ -3,7 +3,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
-	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
+	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed", "input_taken": &"_input_taken",
 	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_slot_machine",
 	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
@@ -56,8 +56,6 @@ func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	_mosaic += 1
 	for row: Dictionary in field.frame(held, pressed):
 		take(row)
-	if field.start_menu.active:
-		popup.hide()
 	popup.frame()
 	for sound: Dictionary in phone.frame(held, pressed, field.hears(&"effect")):
 		music.take(sound)
@@ -208,6 +206,10 @@ func take(row: Dictionary) -> void:
 	var method: StringName = ROUTES.get(String(row["kind"]), &"")
 	if method != &"":
 		call(method, row)
+
+
+func _input_taken(_row: Dictionary) -> void: # DoCB1_Overworld's `HideMapNamePopUpWindow`.
+	popup.hide()
 
 
 func _map_loaded(row: Dictionary) -> void:

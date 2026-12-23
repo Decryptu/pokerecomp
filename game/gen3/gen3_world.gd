@@ -202,13 +202,16 @@ static func _ground_templates(rom: RomFile, layout: Dictionary, out: Dictionary,
 
 static func _ash_template(rom: RomFile, layout: Dictionary, out: Dictionary, graphics: Dictionary) -> bool:
 	var palette: int = int(layout["ash_palette"])
-	var at: int = Gen3Layout.read_pointer(rom, int(layout["shadow_templates"]) + 32 * 4, 24)
-	var row: Dictionary = _sprite_template(rom, at, 1, 5, Vector2i(16, 16), out, graphics)
-	if row.is_empty() or int(row["palette_tag"]) != 0x100D or not rom.in_bounds(palette, Gen3Layout.PALETTE_BYTES):
-		return false
+	var rows: Dictionary = {}
+	for index: int in 2:
+		var at: int = Gen3Layout.read_pointer(rom, int(layout["shadow_templates"]) + (32 + index) * 4, 24)
+		var row: Dictionary = _sprite_template(rom, at, 1, 5, Vector2i(16, 16), out, graphics)
+		if row.is_empty() or int(row["palette_tag"]) != 0x100D or not rom.in_bounds(palette, Gen3Layout.PALETTE_BYTES):
+			return false
+		row["palette_offset"] = palette
+		rows[str(Gen3ObjectEvents.ASH_PUFF + index)] = row
 	graphics["object_palettes"][str(palette)] = {"bytes": Array(rom.slice(palette, Gen3Layout.PALETTE_BYTES))}
-	row["palette_offset"] = palette
-	out["ash_template"] = {"49": row}
+	out["ash_template"] = rows
 	return true
 
 

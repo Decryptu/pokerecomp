@@ -181,6 +181,7 @@ const RAISE_HAND_ACTION: int = 0x98 # and the first of their actions.
 ## `gTrainerFacingDirectionMovementTypes`, by `DIR_*`, diagonals included.
 const TRAINER_FACING_TYPES: Array[int] = [8, 8, 7, 9, 10, 8, 8, 7, 7]
 const ASH_PUFF: int = 49
+const ASH_LAUNCH: int = 50
 const FLDEFF_ASH: int = 7
 const ASH_DELAY: int = 4
 const EXCLAMATION_MARK_ICON: int = 0
@@ -1017,7 +1018,7 @@ func _init_movement_type(object: ObjectEvent, slot: int, requests: Array) -> voi
 
 func start_effect_sprite(object: ObjectEvent, slot: int, effect: int, passes: int, follow: bool,
 		requests: Array) -> Dictionary:
-	if effect in [ASH_PUFF, FLDEFF_FEET_IN_FLOWING_WATER, FLDEFF_BERRY_TREE_GROWTH_SPARKLE] \
+	if effect in [ASH_PUFF, ASH_LAUNCH, FLDEFF_FEET_IN_FLOWING_WATER, FLDEFF_BERRY_TREE_GROWTH_SPARKLE] \
 			or Gen3World.MAP_EFFECT_TEMPLATES.has(effect):
 		return _start_map_effect(object, slot, effect, requests)
 	var request: Dictionary = _effect_request(object, slot, effect)
@@ -1043,7 +1044,7 @@ func start_effect_sprite(object: ObjectEvent, slot: int, effect: int, passes: in
 
 
 func _start_map_effect(object: ObjectEvent, slot: int, effect: int, requests: Array) -> Dictionary:
-	var info: Dictionary = camera.data.world_ash_graphics() if effect == ASH_PUFF else camera.data.world_map_effect_graphics(15 if effect == FLDEFF_FEET_IN_FLOWING_WATER else effect)
+	var info: Dictionary = camera.data.world_ash_graphics(effect) if effect in [ASH_PUFF, ASH_LAUNCH] else camera.data.world_map_effect_graphics(15 if effect == FLDEFF_FEET_IN_FLOWING_WATER else effect)
 	var sprite_slot: int = sprites.effect_slot()
 	if info.is_empty() or sprite_slot < 0:
 		return {}
@@ -1846,6 +1847,10 @@ func _advance_jump(object: ObjectEvent, parameter: int, slot: int, requests: Arr
 func _finish_motion(object: ObjectEvent, slot: int, requests: Array, landing: bool = false) -> void:
 	shift_still_coords(object)
 	_ground(object, slot, "finish_step", requests, true, landing)
+
+
+func land(object: ObjectEvent, requests: Array) -> void: # `landingJump` and `triggerGroundEffectsOnStop`.
+	_finish_motion(object, objects.find(object), requests, true)
 
 
 static func shift_still_coords(object: ObjectEvent) -> void: # `ShiftStillObjectEventCoords`.

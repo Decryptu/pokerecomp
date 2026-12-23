@@ -475,8 +475,8 @@ func world_map_effect_graphics(effect: int) -> Dictionary:
 	return _world_effect_graphics("map_effect_templates", effect)
 
 
-func world_ash_graphics() -> Dictionary:
-	return _world_effect_graphics("ash_template", 49)
+func world_ash_graphics(effect: int = 49) -> Dictionary:
+	return _world_effect_graphics("ash_template", effect)
 
 
 func world_surf_blob_graphics() -> Dictionary:

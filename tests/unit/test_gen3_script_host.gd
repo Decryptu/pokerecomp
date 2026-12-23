@@ -511,7 +511,7 @@ func test_registered_rod_reels_in_a_fishing_battle_without_using_the_rod_or_repe
 	assert_true(events.bag.add(262, 1))
 	events.registered_item = 262
 	events.random.value = 1
-	assert_eq(host.step([], [PokeButton.SELECT]), [])
+	assert_eq(host.step([], [PokeButton.SELECT]), [{"kind": "input_taken"}])
 	assert_true(events.controls_locked)
 	assert_eq(player.graphics_id, host.avatar.graphics_for(Gen3PlayerAvatar.State.FISHING))
 	var reel: Array[int] = []

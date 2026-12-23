@@ -291,8 +291,11 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	var held_keys: int = _keys(held)
 	var new_keys: int = _keys(pressed)
 	_cancel_signpost(held_keys, new_keys, requests)
-	if not objects.events.controls_locked and not suspended and not _process_input(held_keys, new_keys, requests):
-		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
+	if not objects.events.controls_locked and not suspended:
+		if _process_input(held_keys, new_keys, requests):
+			requests.append({"kind": "input_taken"})
+		else:
+			requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
 	map_specials.pressed = new_keys

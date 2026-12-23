@@ -47,7 +47,8 @@ func crossed(from: Array, to: Array) -> void: # `LoadMapFromCameraTransition`, f
 	show(to)
 
 
-func arrived(map: Array) -> void: # `FieldCB_FadeTryShowMapPopup`, for a warp or a continued game.
+func arrived(map: Array) -> void: # `FieldCB_FadeTryShowMapPopup`, for a warp or a continued game; its map load had reset the tasks.
+	hide()
 	if bool(_data.world_map_header(int(map[0]), int(map[1])).get("show_map_name", false)):
 		show(map)
 
