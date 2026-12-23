@@ -108,6 +108,14 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 	return pen.x
 
 
+func symbol(target: Image, at: Vector2i, number: int, ink: PackedInt32Array, style: StringName = NORMAL) -> int: # `CHAR_EXTRA_SYMBOL`'s glyphs, the second half of each font.
+	var glyph: Image = _glyph(_style(style), 0x100 + number, ink)
+	if glyph != null:
+		target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), at)
+	var widths: PackedByteArray = _widths[_style(style)]
+	return at.x + (widths[0x100 + number] if widths.size() > 0x100 + number else 0)
+
+
 func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
 	draw(target, Vector2i(right.x - width(text, style), right.y), text, ink, style)
 

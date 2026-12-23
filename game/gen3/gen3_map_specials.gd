@@ -52,7 +52,7 @@ const ROWS: Dictionary = {
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
 	"GetRandomActiveShowIdx": [&"_absent", 0xFF], "GetNonMassOutbreakActiveTVShow": [&"_absent", 0xFF], "GetNextActiveShowIfMassOutbreak": [&"_absent", 0xFF],
 	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
-	"IsGabbyAndTyShowOnTheAir": [&"_absent", 0], "GabbyAndTyGetBattleNum": [&"_absent", 0], "ShouldHideFanClubInterviewer": [&"_absent", 1],
+	"IsGabbyAndTyShowOnTheAir": [&"_absent", 0], "GabbyAndTyGetBattleNum": [&"_absent", 0], "GabbyAndTyGetLastQuote": [&"_absent", 0], "ShouldHideFanClubInterviewer": [&"_absent", 1],
 	"ResetTVShowState": [&"_nothing"], "GabbyAndTyBeforeInterview": [&"_nothing"], "GabbyAndTyAfterInterview": [&"_nothing"], "GetGabbyAndTyLocalIds": [&"_nothing"],
 	"TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"InterviewBefore": [&"_absent", 0], "InterviewAfter": [&"_nothing"], "ShouldReadyContestArtist": [&"_nothing"],

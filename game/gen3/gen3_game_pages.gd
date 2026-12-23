@@ -15,6 +15,8 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"trainer_card": return Gen3TrainerCardScreen.new(data, events, options)
 		&"player_pc": return Gen3PlayerPcScreen.new(data, events, options)
 		&"item_pc": return Gen3ItemPcScreen.new(data, events, options)
+		&"pokenav": return Gen3PokenavScreen.new(data, events, options)
+		&"mail": return Gen3MailScreen.new(data, options)
 		&"clock": return Gen3WallClockScreen.new(data, options)
 		&"option": return Gen3OptionScreen.new(data, options)
 		&"save": return Gen3SavePrompt.new(data, options)
@@ -30,5 +32,6 @@ static func _scene(page: StringName, data: GameData, options: Dictionary) -> Gen
 		&"trade": return Gen3TradeScreen.new(data, options["sent"], options["received"], options)
 		&"credits": return Gen3CreditsScreen.new(data, options)
 		&"hall_of_fame": return Gen3HallOfFameScreen.new(data, options)
+		&"battle": return Gen3BattleScreen.new(data, options)
 		&"hall_of_fame_records": return Gen3HallOfFameRecords.new(data, options)
 	return null

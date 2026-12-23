@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox",
+	&"dex_view", &"mailbox", &"easy_chat",
 ]
 
 var berries: Gen3BerryTrees
@@ -56,7 +56,7 @@ var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the nu
 var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
 var clock_offset: int = 0 # Seconds between the host's clock and [method Gen3Clock.local]'s day 0.
 var berry_minute: int = 0 # `lastBerryTreeUpdate`, in minutes of [Gen3Clock].
-var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo": true, "button_mode": 0, "frame": 0}
+var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo": false, "button_mode": 0, "frame": 0}
 var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
 var decorations: Array[int] = []
@@ -66,6 +66,7 @@ var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
 var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
 var mailbox: Array = [] # The PC's letters, [Gen3Mailbox] rows.
+var easy_chat: Dictionary = {} # The player's phrases and `trendy`, the hipster's words, by [Gen3EasyChat]'s names.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 

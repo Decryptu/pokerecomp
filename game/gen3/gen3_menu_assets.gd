@@ -325,6 +325,8 @@ const TEXTS: Dictionary = { # Each ends at its own EOS.
 	"relearn_appeal": [0x42CCD0, 0x42CD30, 0, 0, 0x5EFA67],
 	"relearn_jam": [0x42CCD7, 0x42CD37, 0, 0, 0x5EFA6E],
 	"relearn_pp": [0, 0, 0, 0, 0x5EFA52],
+	"mail_from": [0x42C8A8, 0x42C908, 0x41E2A4, 0x41E0E0, 0x5EEA78],
+	"easy_chat_unknown": [0x42C8A4, 0x42C904, 0x41E103, 0x41DF3F, 0x5EEA42],
 }
 
 

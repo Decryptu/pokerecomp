@@ -48,10 +48,13 @@ static func mon(data: GameData, row: Dictionary, back: bool = false, frame: int 
 	return _cached(key, func() -> Image: return image(pixels(data, row, back, frame), Gen3Canvas.colors(palette(data, row))))
 
 
+static func trainer_pixels(data: GameData, picture: int) -> PackedByteArray:
+	return _cell(data, {"atlas": "trainers", "slot": picture})
+
+
 static func trainer(data: GameData, picture: int) -> Image: # `gTrainerFrontPicTable`'s row [param picture].
 	return _cached([data.id, "trainer", picture], func() -> Image:
-		var indices: PackedByteArray = _cell(data, {"atlas": "trainers", "slot": picture})
-		return image(indices, Gen3Canvas.colors(halfwords(data.gen3_trainer_palette(picture)))))
+		return image(trainer_pixels(data, picture), Gen3Canvas.colors(halfwords(data.gen3_trainer_palette(picture)))))
 
 
 static func icon(data: GameData, row: Dictionary, frame: int = 0) -> Image: # `CreateMonIcon`'s two frames.
