@@ -42,7 +42,7 @@ const ROWS: Dictionary = {
 	"CompareMagikarpSize": [&"_compare_size", 129, 0x4040], "GetMagikarpSizeRecordInfo": [&"_size_record", 129, 0x4040],
 	"RetrieveLotteryNumber": [&"_lottery_number"], "PickLotteryCornerTicket": [&"_lottery_ticket"],
 	"BufferLottoTicketNumber": [&"_lottery_text"], "GameClear": [&"_game_clear"],
-	"InitRoamer": [&"_init_roamer"], "UpdateTrainerCardPhotoIcons": [&"_card_icons"],
+	"TryPutNameRaterShowOnTheAir": [&"_renamed"], "NameRaterWasNicknameChanged": [&"_renamed"], "InitRoamer": [&"_init_roamer"], "UpdateTrainerCardPhotoIcons": [&"_card_icons"],
 	"SampleResortGorgeousMonAndReward": [&"_resort_gorgeous"],
 }
 const SPECIES_EGG: int = 412
@@ -107,6 +107,10 @@ func _internal(mon: Dictionary) -> int: # `MON_DATA_SPECIES_OR_EGG` as a script 
 	if mon.is_empty():
 		return 0
 	return SPECIES_EGG if bool(mon["egg"]) else data.gen3_species_id(int(mon["species"]))
+
+
+func _renamed() -> int: # Against what `ChangePokemonNickname` kept.
+	return int(services.strings[2] != String(_mon().get("nickname", "")))
 
 
 func _nickname() -> void:
@@ -341,8 +345,8 @@ func _has_all(range_of: Array, hoenn: bool) -> int:
 		return events.dex_caught.has(services.hoenn_species(number) if hoenn else number)))
 
 
-func _has_all_national() -> int: # Mew, Lugia, Ho-Oh, Celebi, Jirachi and Deoxys are not asked for.
-	return int(range(1, 385).all(func(number: int) -> bool: return number in [151, 249, 250, 251] or events.dex_caught.has(number)))
+func _has_all_national() -> int:
+	return int(Gen3Dex.completed_national(events))
 
 
 func _starter() -> int:
@@ -523,11 +527,12 @@ func _game_clear() -> void:
 	events.flag_set(GAME_CLEAR_FLAG[engine])
 	if int(events.stats.get(STAT_FIRST_HOF_TIME, 0)) == 0:
 		events.stats[STAT_FIRST_HOF_TIME] = int(events.play_time["hours"]) << 16 | int(events.play_time["minutes"]) << 8 | int(events.play_time["seconds"])
-	for mon: Dictionary in _hatched():
-		if not mon["ribbons"].has("champion"):
-			mon["ribbons"]["champion"] = 1
-			if RIBBON_FLAG.has(engine):
-				events.flag_set(RIBBON_FLAG[engine])
+	var unmarked: Array = _hatched().filter(func(mon: Dictionary) -> bool: return not mon["ribbons"].has("champion"))
+	for mon: Dictionary in unmarked:
+		mon["ribbons"]["champion"] = 1
+	if not unmarked.is_empty():
+		events.increment_stat(STAT_RIBBONS)
+		events.flag_set(RIBBON_FLAG[engine])
 	screen("GameClear", {"first": first})
 
 

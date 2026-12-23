@@ -2,8 +2,8 @@ class_name Gen3StepScreen
 extends Gen3Screen # A page run by queued steps: the first runs each frame until it answers true, and [method idle] reads the buttons once none is left.
 
 const SOUNDS: Dictionary = { # `SE_*` numbers these pages play; an engine's own come first.
-	&"ruby": {"success": 31, "failure": 32, "dex_scroll": 108, "dex_page": 109, "pokenav_on": 110, "pokenav_off": 111, "dex_search": 112},
-	&"emerald": {"success": 31, "failure": 32, "dex_scroll": 108, "dex_page": 109, "pokenav_on": 110, "pokenav_off": 111, "dex_search": 112},
+	&"ruby": {"success": 31, "failure": 32, "dex_scroll": 108, "dex_page": 109, "pokenav_on": 110, "pokenav_off": 111, "dex_search": 112, "card_flip": 54},
+	&"emerald": {"success": 31, "failure": 32, "dex_scroll": 108, "dex_page": 109, "pokenav_on": 110, "pokenav_off": 111, "dex_search": 112, "card_flip": 249, "card_flipping": 250, "card_open": 251},
 	&"firered": {"success": 25, "failure": 26, "dex_scroll": 101, "dex_page": 102, "dex_search": 105, "ball_tray": 107, "card_flip": 242, "card_flipping": 243, "card_open": 244, "bag_cursor": 245, "gate": 42, "swift": 199, "spit_up": 225, "hyper_beam": 240},
 }
 const SHARED_SOUNDS: Dictionary = {"use_item": 1, "pc_login": 2, "pc_off": 3, "pc_on": 4, "select": 5, "win_open": 6, "pin": 21, "boo": 22, "ball": 23}

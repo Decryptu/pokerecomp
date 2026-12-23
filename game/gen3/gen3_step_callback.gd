@@ -91,7 +91,7 @@ func _ash(at: Vector2i, moved: bool) -> void:
 
 
 func _bridge(at: Vector2i, from: Vector2i, moved: bool) -> void: # Fortree's planks sink under the player and the last one bounces.
-	var above: bool = _avatar.object().elevation & 1 == 0
+	var above: bool = _avatar.object().current_elevation & 1 == 0
 	if moved and from == NOWHERE:
 		_plank(at, true, above)
 	elif moved:

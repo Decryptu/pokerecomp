@@ -63,6 +63,32 @@ static func restore(data: GameData, row: Dictionary) -> Gen3FieldScreen: # Null 
 	return screen
 
 
+static func store_in(slot: Gen2SaveData, row: Dictionary) -> void: # The save slot's own heading beside [param row], for the launcher's list.
+	var events: Dictionary = row["events"]
+	slot.gen3 = row
+	slot.player_name = events["player_name"]
+	slot.player_id = int(events["trainer_id"]) & 0xFFFF
+	slot.gender = int(events["gender"])
+	slot.game_time = PokeGameTime.parse(events["play_time"])
+
+
+static func validate(row: Dictionary, data: GameData) -> Dictionary: # Whether [method restore] can be trusted with [param row].
+	var events: Variant = row.get("events")
+	var field: Variant = row.get("field")
+	if not events is Dictionary or not field is Dictionary:
+		return {"ok": false, "message": "the save holds no Generation 3 game"}
+	var party: Variant = (events as Dictionary).get("party", [])
+	if not party is Array or (party as Array).size() > Gen3ScriptServices.PARTY_SIZE:
+		return {"ok": false, "message": "the party cannot contain more than six Pokémon"}
+	for mon: Variant in party:
+		if not mon is Dictionary or data.species(int((mon as Dictionary).get("species", 0))).is_empty():
+			return {"ok": false, "message": "the party holds a Pokémon this cartridge does not have"}
+	var map: Variant = (field as Dictionary).get("map", [])
+	if not map is Array or (map as Array).size() != 2 or data.world_map_header(int(map[0]), int(map[1])).is_empty():
+		return {"ok": false, "message": "the save stands on a map this cartridge does not have"}
+	return {"ok": true, "message": ""}
+
+
 static func _restore_grid(camera: Gen3FieldCamera, saved: Dictionary) -> void: # `InitMapFromSavedGame`'s LoadSavedMapView: the view as the player left it, on a fresh map.
 	var layout: int = int(saved.get("layout", 0))
 	if layout != 0 and layout != int(camera.header.get("layout_id", 0)):

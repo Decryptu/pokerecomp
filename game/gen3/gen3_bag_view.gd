@@ -301,18 +301,21 @@ func _draw_sprites(canvas: Gen3Canvas) -> void:
 		_draw_swap_line(canvas)
 
 
-func item_icon(item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
-	return _cached([&"icon", item], func() -> Image:
-		var last: int = _assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
-		var row: int = last if item < 0 else (item if item < last else 0)
-		var palette: PackedInt32Array = Gen3Canvas.colors(_assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
-		return Gen3Canvas.tiles(_assets.bytes("icon_tiles"), palette, 3, row * 9, 9))
+func item_icon(item: int) -> Image:
+	return _cached([&"icon", item], icon_image.bind(_assets, item))
+
+
+static func icon_image(assets: Gen3Assets, item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
+	var last: int = assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
+	var row: int = last if item < 0 else (item if item < last else 0)
+	var palette: PackedInt32Array = Gen3Canvas.colors(assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
+	return Gen3Canvas.tiles(assets.bytes("icon_tiles"), palette, 3, row * 9, 9)
 
 
 func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of the bag or its ball, turned [param angle] 256ths counterclockwise.
 	return _cached([sprite, frame, posmod(angle, 256)], func() -> Image:
 		if angle != 0:
-			return _rotated(_turned(sprite, frame, 0), angle)
+			return Gen3Canvas.rotated(_turned(sprite, frame, 0), TAU * angle / 256.0)
 		if sprite == &"ball":
 			return Gen3Canvas.tiles(_assets.bytes("spinner"), Gen3Canvas.colors(_assets.bytes("spinner_palette")), 2)
 		var pouch: bool = page == &"berry_pouch"
@@ -320,34 +323,24 @@ func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of 
 		return Gen3Canvas.tiles(_assets.bytes(sheet), Gen3Canvas.colors(_assets.bytes("pouch_sprite_palette" if pouch else "bag_palette")), 8, frame * 64, 64))
 
 
-static func _rotated(sprite: Image, angle: int) -> Image:
-	var size: Vector2i = sprite.get_size()
-	var turned: Image = Image.create_empty(size.x, size.y, false, sprite.get_format())
-	var middle := Vector2(size) / 2.0
-	var basis := Transform2D(TAU * angle / 256.0, Vector2.ZERO)
-	for y: int in size.y:
-		for x: int in size.x:
-			var from := Vector2i((basis * (Vector2(x, y) - middle) + middle).floor())
-			if Rect2i(Vector2i.ZERO, size).has_point(from):
-				turned.set_pixel(x, y, sprite.get_pixelv(from))
-	return turned
-
-
 func _draw_swap_line(canvas: Gen3Canvas) -> void:
-	var line: Image = _cached(&"line", func() -> Image: return Gen3Canvas.tiles(_assets.bytes("swap_line"), Gen3Canvas.colors(_assets.bytes("swap_palette")), 2))
-	var at: Vector2i = (_layout["swap"] as Vector2i) + Vector2i(-8, list.row * 16 - 8)
-	var pieces: int = 9 if page == &"firered" else 8
-	for piece: int in pieces:
-		var left: int = piece * 16 - (8 if page != &"firered" and piece == pieces - 1 else 0)
-		canvas.draw(_line_end(line) if page == &"firered" and piece == pieces - 1 else line, at + Vector2i(left, 0), Rect2i(0, 0 if piece in [0, pieces - 1] and page == &"firered" or piece == 0 else 16, 16, 16))
+	var kanto: bool = page == &"firered"
+	var line: Image = _cached(&"line", func() -> Image: return swap_line(_assets, 9 if kanto else 8, kanto, 0 if kanto else 8))
+	canvas.draw(line, (_layout["swap"] as Vector2i) + Vector2i(-8, list.row * 16 - 8))
 
 
-func _line_end(line: Image) -> Image:
-	return _cached(&"line_end", func() -> Image: return Gen3Canvas.flipped(line.get_region(Rect2i(0, 0, 16, 16))))
+static func swap_line(assets: Gen3Assets, pieces: int, kanto: bool, margin: int = 0) -> Image: # The line a moved row would drop at, 16 pixels a piece; [param margin] pulls the last one back over its neighbour.
+	var piece: Image = Gen3Canvas.tiles(assets.bytes("swap_line"), Gen3Canvas.colors(assets.bytes("swap_palette")), 2)
+	var line := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(pieces * 16, 16))
+	for index: int in pieces:
+		var last: bool = index == pieces - 1
+		var part: Image = piece.get_region(Rect2i(0, 0 if index == 0 or last and kanto else 16, 16, 16))
+		line.draw(Gen3Canvas.flipped(part) if last and kanto else part, Vector2i(index * 16 - (margin if last else 0), 0))
+	return line.image
 
 
 func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels, `sin(8n)`.
-	var sway: int = roundi(2.0 * sin(TAU * (_clock * 8 % 256) / 256.0))
+	var sway: int = arrow_sway(_clock)
 	var at: int = pockets.find(pocket)
 	var ends: bool = page == &"firered" # Where FireRed's pockets stop.
 	var shown: Dictionary = {"up": list.above(), "down": list.below(),
@@ -358,6 +351,10 @@ func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels,
 			var shift := Vector2i(0, sway) if vertical else Vector2i(sway, 0)
 			var arrow: Image = _arrow(name)
 			canvas.draw(arrow, (_layout[name] as Vector2i) - arrow.get_size() / 2 + (shift if name in ["up", "left"] else -shift))
+
+
+static func arrow_sway(clock: int) -> int: # `SpriteCallback_ScrollIndicatorArrow`'s pixels after [param clock] frames.
+	return roundi(2.0 * sin(TAU * (clock * 8 % 256) / 256.0))
 
 
 func _arrow(name: String) -> Image:
@@ -409,9 +406,12 @@ func type_icon(type: int) -> Image:
 
 
 func _info_icon(tile: int, width: int) -> Image: # A 12-pixel strip of `gMenuInfoElements_Gfx`, sixteen tiles across.
-	return _cached([&"info", tile], func() -> Image:
-		var sheet: Image = Gen3Canvas.tiles(_assets.bytes("info_icons"), Gen3Canvas.colors(_assets.bytes("info_palette_1")), 16)
-		return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12)))
+	return _cached([&"info", tile], info_icon.bind(_assets, tile, width))
+
+
+static func info_icon(assets: Gen3Assets, tile: int, width: int) -> Image:
+	var sheet: Image = Gen3Canvas.tiles(assets.bytes("info_icons"), Gen3Canvas.colors(assets.bytes("info_palette_1")), 16)
+	return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12))
 
 
 func _draw_rows(canvas: Gen3Canvas) -> void:

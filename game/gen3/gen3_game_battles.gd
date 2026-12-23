@@ -1,0 +1,87 @@
+class_name Gen3GameBattles
+extends RefCounted # battle_setup.c around a battle: its song, the transition, the battle itself, then what its end does to the field.
+
+const STAT_BATTLES: int = 7
+const STAT_WILD: int = 8
+const STAT_TRAINER: int = 9
+const Outcome = Gen3TrainerBattle.Outcome
+
+var game: Gen3Game
+var _setup: Dictionary = {}
+var _request: Dictionary = {}
+
+
+func _init(session: Gen3Game) -> void:
+	game = session
+
+
+func begin(request: Dictionary) -> void:
+	_request = request
+	var maker := Gen3BattleSetup.new(game.field)
+	_setup = maker.build(request)
+	_setup["safari_balls"] = game.field.host.input.safari_balls
+	game.events.increment_stat(STAT_BATTLES)
+	game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
+	game.music.take({"kind": "battle_song", "id": _setup["music"]})
+	game.push(game.open(&"transition", {"picture": game.field.picture(), "transition": _setup["transition"]}), _fight)
+
+
+func _fight(_answer: Dictionary) -> void:
+	var battle: Gen3Screen = game.open(&"battle", _setup)
+	if battle == null:
+		game.problems.append({"kind": "missing_page", "page": &"battle"})
+	game.push(battle, _over)
+
+
+func _over(answer: Dictionary) -> void:
+	var outcome: int = int(answer.get("outcome", Outcome.WON))
+	var results: Dictionary = answer.get("results", {})
+	game.field.vram.palette.faded.fill(0)
+	_settle_roamer(outcome)
+	if results.has("safari_balls"):
+		game.field.host.input.safari_balls = int(results["safari_balls"])
+	var grown: Array = results.get("evolutions", []) if outcome in [Outcome.WON, Outcome.CAUGHT] else []
+	_evolve(grown, _return.bind(outcome))
+
+
+func _settle_roamer(outcome: int) -> void:
+	if _request.has("roamer"):
+		Gen3Roamer.finish(game.data, game.events, _setup["enemy"][0], outcome in [Outcome.WON, Outcome.CAUGHT])
+
+
+func _evolve(slots: Array, then: Callable) -> void: # `TryEvolvePokemon`, one after another.
+	if slots.is_empty():
+		then.call()
+		return
+	var slot: int = int(slots[0])
+	var species: int = Gen3Mon.level_evolution(game.data, game.events.party[slot], Gen3Clock.is_day(game.events)) if slot < game.events.party.size() else 0
+	Gen3GameMenus.new(game).evolve(slot, species, true, _evolve.bind(slots.slice(1), then))
+
+
+func _return(outcome: int) -> void:
+	var host: Gen3ScriptHost = game.field.host
+	var trainer: bool = _request["kind"] == "trainer_battle"
+	var rows: Array = host.finish_battle(outcome) if trainer else host.finish_wild_battle(outcome)
+	if not rows.is_empty():
+		for row: Dictionary in rows:
+			game.take(row)
+		return
+	if not trainer and _setup["flags"] & Gen3BattleSetup.SAFARI != 0 and host.input.safari_balls == 0 and _leave_safari(outcome):
+		return
+	game.field.come_back()
+	game.music.play_map()
+
+
+func _leave_safari(outcome: int) -> bool: # `CB2_EndSafariBattle` with no balls left.
+	var host: Gen3ScriptHost = game.field.host
+	if outcome == Outcome.CAUGHT:
+		game.field.come_back(func() -> void: host.use_script("safari_out_of_balls", 0))
+		game.music.play_map()
+		return true
+	if outcome != Outcome.NO_SAFARI_BALLS:
+		return false
+	host.run_native("safari_out_mid_battle")
+	game.field.load_warp()
+	game.field.warp.arrive()
+	game.music.play_map()
+	return true
