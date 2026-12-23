@@ -211,17 +211,6 @@ static func blended(palette: PackedByteArray, coefficient: int, color: int) -> P
 	return out
 
 
-static func mix(canvas: Gen3Canvas, sprite: Image, at: Vector2i, first: int, second: int) -> void: # `BLDALPHA_BLEND` in sixteenths, channel by channel, which [method Image.blend_rect] cannot do when the two exceed 16.
-	var area := Rect2i(at, sprite.get_size()).intersection(Rect2i(Vector2i.ZERO, canvas.image.get_size()))
-	for y: int in range(area.position.y, area.end.y):
-		for x: int in range(area.position.x, area.end.x):
-			var top: Color = sprite.get_pixel(x - at.x, y - at.y)
-			if top.a > 0.0:
-				var under: Color = canvas.image.get_pixel(x, y)
-				var sum: Color = (top * first + under * second) / 16.0
-				canvas.image.set_pixel(x, y, Color(minf(sum.r, 1.0), minf(sum.g, 1.0), minf(sum.b, 1.0)))
-
-
 func write(target: Image, at: Vector2i, text: Variant, palette: PackedInt32Array, ink: Array, options: Dictionary = {}) -> int: # `AddTextPrinterParameterized3` at speed 0. [param ink] is the text and shadow indices. Options: `style`, `line` and `cell`, a fixed or least letter width. Returns the x after the text.
 	var codes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
 	var pen: Vector2i = at
