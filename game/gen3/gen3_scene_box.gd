@@ -30,9 +30,10 @@ static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox
 	return box
 
 
-static func plain(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, ink: Array, options: Dictionary = {}) -> Gen3SceneBox: # A printer with no frame of its own.
+static func plain(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, ink: Array, options: Dictionary = {}) -> Gen3SceneBox: # A printer with no frame of its own, or `frame`, a whole picture under it.
 	var box := Gen3SceneBox.new()
 	box._setup(scene, window, colors, ink, options)
+	box._frame = options.get("frame")
 	return box
 
 
