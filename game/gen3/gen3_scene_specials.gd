@@ -3,7 +3,7 @@ extends Gen3Specials # The specials that only put on a show: field_screen_effect
 
 const ROWS: Dictionary = {
 	"VsSeekerFreezeObjectsAfterChargeComplete": [&"_stop_everyone"],
-	"DoOrbEffect": [&"_glow"], "FadeOutOrbEffect": [&"_dim_glow"],
+	"DoOrbEffect": [&"_glow"], "FadeOutOrbEffect": [&"_dim_glow"], "StartDroughtWeatherBlend": [&"_flash"],
 	"AnimateTeleporterHousing": [&"_light_teleporter"], "AnimateTeleporterCable": [&"_send_ball"], "DoPokemonLeagueLightingEffect": [&"_light_league"],
 	"OpenMuseumFossilPic": [&"_show_fossil"], "CloseMuseumFossilPic": [&"_hide_fossil"],
 	"DoMirageTowerCeilingCrumble": [&"_crumble"], "StartMirageTowerShake": [&"_shake_tower"], "StartPlayerDescendMirageTower": [&"_descend"],
@@ -13,8 +13,11 @@ const SCREEN := Vector2i(240, 160)
 const GLOW_CENTERS: Array[Vector2i] = [Vector2i(104, 80), Vector2i(136, 80), Vector2i(120, 80), Vector2i(120, 80)]
 const GLOW_COLORS: Array[int] = [0x1F, 0x7C00] # The red orb's and the blue one's.
 const GLOW_RADIUS: int = 160
+const GLOW_SPREAD: int = 163 # Two frames to set it up, a pixel a frame, one to clear the lines and one to see that.
 const GLOW_BLEND := Vector2i(12, 7)
 const GLOW_SHAKE := Vector2i(0, 4)
+const FLASH_RISE: int = 6 # Three sixteenths of white a frame, then one less every ten.
+const FLASH_FRAMES: int = FLASH_RISE + 16 * 10 + 2
 const TELEPORTER_LIGHTS: Array = [[0x2B5, 0x2B7], [0x2B6, 0x2B8], [0x28A, 0x296]] # `METATILE_SeaCottage_Teleporter_*`: the light and the door, by turns, then at rest.
 const TELEPORTER_TURNS: int = 13
 const CABLE: Array[int] = [0x285, 0x2B4]
@@ -131,10 +134,10 @@ func _step_glow(task: Dictionary) -> bool:
 	task["clock"] += 1
 	if task["fading"]:
 		return _fade_glow(task)
-	if task["radius"] <= GLOW_RADIUS:
-		task["radius"] += 2 * int(task["clock"] % 2 == 0)
-		if task["radius"] > GLOW_RADIUS:
-			_resume()
+	if task["clock"] < GLOW_SPREAD:
+		task["radius"] = maxi(task["clock"] / 2 * 2 - 1, 1)
+	elif task["clock"] == GLOW_SPREAD:
+		_resume()
 	elif task["clock"] % 4 == 0:
 		avatar.objects.camera.pan = GLOW_SHAKE if task["clock"] % 8 == 0 else -GLOW_SHAKE
 	return false
@@ -146,6 +149,15 @@ func _fade_glow(task: Dictionary) -> bool: # `UpdateOrbEffectBlend`: the light's
 	var blend: Vector2i = task["blend"]
 	task["blend"] = Vector2i(maxi(blend.x - 1, 0), blend.y) if task["clock"] % 16 == 8 else Vector2i(blend.x, mini(blend.y + 1, 16))
 	return task["blend"] == Vector2i(0, 16) and _resume()
+
+
+func _flash() -> void: # The sun Groudon brings, over Route 128.
+	_begin(&"_step_flash", {})
+
+
+func _step_flash(task: Dictionary) -> bool:
+	task["clock"] += 1
+	return task["clock"] == FLASH_FRAMES and _resume()
 
 
 func _light_teleporter() -> void:
@@ -341,6 +353,10 @@ func draw(image: Image) -> void: # What lies over the finished field.
 		image.blit_rect_mask(fossil, fossil, Rect2i(Vector2i.ZERO, fossil.get_size()), Vector2i(FOSSIL_X, _tasks[&"_step_fossil"]["y"]))
 	if _tasks.has(&"_step_glow"):
 		_draw_glow(image, _tasks[&"_step_glow"])
+	if _tasks.has(&"_step_flash"):
+		var clock: int = _tasks[&"_step_flash"]["clock"]
+		var white: int = mini(clock * 3, 16) if clock <= FLASH_RISE else maxi(16 - (clock - FLASH_RISE) / 10, 0)
+		Gen3Light.mix(image, Gen3Canvas.solid(SCREEN, 0xFFFFFFFF), Vector2i.ZERO, white, 16 - white)
 
 
 func _draw_crumbs(image: Image, fallen: int) -> void:

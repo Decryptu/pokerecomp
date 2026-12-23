@@ -1277,9 +1277,7 @@ func _run_special(name: String) -> int: # Its return value, which `specialvar` s
 		if group.rows().has(name):
 			var value: int = group.run(name)
 			_output.append_array(group.requests)
-			if group.waits:
-				_hold_script()
-			else:
+			if not group.waits: # The script runs on beside one that does, up to its own `waitstate`.
 				_step_over_wait()
 			return value
 	return _special(name)

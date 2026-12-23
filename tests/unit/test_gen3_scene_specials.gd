@@ -2,6 +2,7 @@ extends GutTest
 
 const FLAG_LIT: int = 2
 const LOOK_OUT: int = 273 # `LookThroughPorthole` among Emerald's specials.
+const ORB_LIGHT: int = 284 # `DoOrbEffect`.
 
 
 func _scenes(id: StringName, runs: Dictionary = {}) -> Gen3SceneSpecials:
@@ -49,6 +50,38 @@ func test_the_orbs_light_fills_the_screen_then_fades_and_steadies_the_camera() -
 	var dark: Image = _black()
 	scenes.draw(dark)
 	assert_eq(dark.get_pixel(1, 1), Color.BLACK)
+
+
+func test_the_drought_breaks_in_a_white_flash_that_dies_down() -> void:
+	var scenes: Gen3SceneSpecials = _scenes(RomRegistry.RUBY)
+	scenes.run("StartDroughtWeatherBlend")
+	assert_true(scenes.waits)
+	var seen: Array[float] = []
+	for frame: int in 160:
+		assert_true(scenes.step().is_empty())
+		var field: Image = _black()
+		scenes.draw(field)
+		seen.append(field.get_pixel(120, 80).r)
+	assert_eq(seen.find(1.0), 5, "White in six frames.")
+	assert_between(seen[85], 0.4, 0.6)
+	assert_lt(seen[159], 0.1)
+	assert_eq(_ends(scenes, 20), 7)
+
+
+func test_a_script_goes_on_beside_the_light_until_it_waits_for_it() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	screen.data._world_scripts["instructions"] = {"1": {"command": "special", "operands": [ORB_LIGHT], "offset": 1, "next_offset": 4},
+		"4": {"command": "delay", "operands": [150], "offset": 4, "next_offset": 7}, "7": {"command": "setvar", "operands": [0x8009, 1], "offset": 7, "next_offset": 12},
+		"12": {"command": "waitstate", "operands": [], "offset": 12, "next_offset": 13}, "13": {"command": "setvar", "operands": [0x8009, 2], "offset": 13, "next_offset": 18},
+		"18": {"command": "end", "operands": [], "offset": 18, "next_offset": 19}}
+	screen.host.start(1)
+	var reached: Array[int] = [0, 0, 0]
+	for frame: int in 400:
+		screen.frame()
+		reached[screen.host.objects.events.var_get(0x8009)] += 1
+	assert_between(reached[0], 145, 155, "The delay runs while the light spreads.")
+	assert_between(reached[1], 5, 20, "Then the script waits for the light to fill the screen.")
+	assert_gt(reached[2], 200)
 
 
 func test_fading_a_light_that_is_not_lit_does_not_hold_the_script() -> void:
