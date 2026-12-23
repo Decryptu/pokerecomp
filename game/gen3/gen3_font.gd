@@ -13,6 +13,8 @@ const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 }
 const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
 const RUBY_SHADOW: int = 14
+const EXTRA_SYMBOL: int = 0xF9
+const ESCAPE: int = 0x0C # `EXT_CTRL_CODE_ESCAPE`.
 
 var engine: StringName
 var _glyphs: Dictionary = {}
@@ -92,8 +94,23 @@ func _style(style: StringName) -> StringName:
 	return style if _glyphs.has(style) and not (_glyphs[style] as PackedByteArray).is_empty() else (NARROW if style == SHORT and _glyphs.has(NARROW) else NORMAL)
 
 
-static func _codes(text: Variant) -> PackedByteArray:
-	return text if text is PackedByteArray else Gen3Text.encode(String(text))
+static func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n` is the second sheet's, an escaped character its own glyph, and other control codes draw nothing.
+	var bytes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
+	var out := PackedInt32Array()
+	var at: int = 0
+	while at < bytes.size():
+		var code: int = bytes[at]
+		at += 1
+		if code == EXTRA_SYMBOL and at < bytes.size():
+			out.append(0x100 + bytes[at])
+			at += 1
+		elif code == Gen3Text.EXT_CTRL_CODE and at < bytes.size():
+			if bytes[at] == ESCAPE and at + 1 < bytes.size():
+				out.append(bytes[at + 1])
+			at += int(Gen3Text.EXT_CTRL_CODES[bytes[at]][1]) if bytes[at] < Gen3Text.EXT_CTRL_CODES.size() else 1
+		else:
+			out.append(code)
+	return out
 
 
 func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:
