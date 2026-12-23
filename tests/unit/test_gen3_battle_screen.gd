@@ -149,7 +149,7 @@ func test_requests_are_answered_in_the_contracts_shapes() -> void:
 
 
 func test_pages_of_the_host_answer_and_lists_stand_in_for_them() -> void:
-	var pages: Dictionary = {&"party": {"party": 1}, &"bag": {"item": Gen3MenuFixture.BALL}, &"naming": {"name": "BOB"}, &"summary": {"slot": 2}}
+	var pages: Dictionary = {&"party": {"party": 1}, &"bag": {"item": Gen3MenuFixture.BALL}, &"naming": {"name": "BOB"}, &"summary": {"slot": 2}, &"pokeblock_case": {"name": "RED", "flavors": [1, 0, 0, 0, 0]}}
 	var asked: Array[StringName] = []
 	var host: Dictionary = {"player": [Gen3MenuFixture.mon("MON", {"hp": 0}), Gen3MenuFixture.mon("SPARE")], "open_screen": func(page: StringName, _options: Dictionary) -> Gen3Screen:
 		asked.append(page)
@@ -158,8 +158,10 @@ func test_pages_of_the_host_answer_and_lists_stand_in_for_them() -> void:
 	assert_eq(int(_ask({"kind": "item", "battler": 0}, PokeButton.A, host).get("item", 0)), Gen3MenuFixture.BALL)
 	assert_eq(_ask({"kind": "nickname", "mon": Gen3MenuFixture.mon("MON")}, PokeButton.A, host), {"nickname": "BOB"})
 	assert_eq(_ask({"kind": "forget_move", "party_index": 0, "move": 1}, PokeButton.A, host), {"slot": 2})
-	assert_eq(asked, [&"party", &"bag", &"naming", &"summary"] as Array[StringName])
+	assert_eq(_ask({"kind": "block", "battler": 0}, PokeButton.A, host), pages[&"pokeblock_case"])
+	assert_eq(asked, [&"party", &"bag", &"naming", &"summary", &"pokeblock_case"] as Array[StringName])
 	host.erase("open_screen")
+	assert_eq(_ask({"kind": "block", "battler": 0}, PokeButton.A, host), {"cancel": true})
 	assert_eq(_ask({"kind": "switch", "battler": 0, "reason": "choice", "blocked": {}}, PokeButton.B, host), {"cancel": true})
 	assert_eq(_ask({"kind": "forget_move", "party_index": 0, "move": 1}, PokeButton.B, host), {"cancel": true})
 

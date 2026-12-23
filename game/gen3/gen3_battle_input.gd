@@ -45,7 +45,7 @@ func begin(request: Dictionary) -> void:
 	_request = request
 	_answer = null
 	_clock = 0
-	var pages: Dictionary = {"action": _open_action, "move": _open_move, "item": _open_item, "switch": _open_switch, "yes_no": _open_yes_no, "forget_move": _open_forget, "nickname": _open_nickname}
+	var pages: Dictionary = {"action": _open_action, "move": _open_move, "item": _open_item, "switch": _open_switch, "yes_no": _open_yes_no, "forget_move": _open_forget, "nickname": _open_nickname, "block": _open_block}
 	var open: Callable = pages.get(String(request.get("kind", "")), Callable())
 	if open.is_valid():
 		open.call()
@@ -453,3 +453,9 @@ func _open_nickname() -> void:
 	var named: Callable = func(result: Dictionary) -> void: _reply({"nickname": String(result.get("name", ""))})
 	if not _open(&"naming", {"kind": "pokemon", "mon": _request.get("mon", {})}, named):
 		_reply({"nickname": ""})
+
+
+func _open_block() -> void: # The Pokéblock case answers `name` and five `flavors`; nothing chosen is the menu again.
+	var thrown: Callable = func(result: Dictionary) -> void: _reply(result if result.has("flavors") else {"cancel": true})
+	if not _open(&"pokeblock_case", {"battle": true}, thrown):
+		_reply({"cancel": true})
