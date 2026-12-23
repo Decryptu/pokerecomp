@@ -51,7 +51,7 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_apply_settings()
-	if _running and Time.get_ticks_usec() - _taken_at >= STALL_USEC:
+	if _running and not _driven and Time.get_ticks_usec() - _taken_at >= STALL_USEC:
 		_restarts += 1
 		_stop_output()
 		_start_output()
@@ -248,18 +248,19 @@ func _service() -> void: # Fills the generator to [member _target_frames]: the o
 	_capacity = maxi(_capacity, free)
 	var target: int = mini(_target_frames * Gen3SoundEngine.SAMPLES_PER_FRAME, _capacity)
 	while free >= Gen3SoundEngine.SAMPLES_PER_FRAME and _capacity - free < target:
-		_playback.push_buffer(_frame())
+		if not _held:
+			_step(_buffer)
+		_playback.push_buffer(_silence if _held else _buffer)
 		free = _playback.get_frames_available()
 		_fed = true
 		_taken_at = now
 		_ticked_at = now
 	while not _held and now - _ticked_at >= STARVED_USEC + FRAME_USEC:
 		_ticked_at += FRAME_USEC
-		_do(_sound.frame)
+		_step(PackedVector2Array())
 
 
-func _frame() -> PackedVector2Array:
-	if _held:
-		return _silence
-	_do(_sound.frame.bind(_buffer))
-	return _buffer
+func _step(out: PackedVector2Array) -> void: # Reaches `_sound` under the lock, for [method open] replaces it.
+	_lock.lock()
+	_sound.frame(out)
+	_lock.unlock()
