@@ -109,6 +109,7 @@ func _use_from_bag(item: int) -> void: # What only shows a page comes back to th
 	match Gen3ItemUse.kind(game.data, item):
 		&"town_map": game.push(game.open(&"region_map", game.map_place()), func(_seen: Dictionary) -> void: bag())
 		&"mail": game.push(game.open(&"mail", {"item": item}), func(_seen: Dictionary) -> void: bag())
+		&"teachy_tv": Gen3GameLessons.new(game, false, bag).watch()
 		_: game.field.come_back(func() -> void: _use(item))
 
 
@@ -119,12 +120,16 @@ func _use(item: int) -> void:
 
 func registered(item: int) -> void: # `UseRegisteredKeyItemOnField`.
 	var refusal: String = game.actions.item_refusal(item)
+	var back: Callable = game.field.come_back.bind(game.field.host.unfreeze_field)
 	if not refusal.is_empty():
 		game.actions.say(refusal)
-	elif Gen3ItemUse.kind(game.data, item) == &"town_map":
-		game.cover(&"region_map", game.map_place(), func(_seen: Dictionary) -> void: game.field.come_back(game.field.host.unfreeze_field))
-	else:
-		_use(item)
+		return
+	match Gen3ItemUse.kind(game.data, item):
+		&"town_map": game.cover(&"region_map", game.map_place(), func(_seen: Dictionary) -> void: back.call())
+		&"teachy_tv":
+			var lessons := Gen3GameLessons.new(game, true, back)
+			game.field.fade_out(func() -> void: lessons.watch())
+		_: _use(item)
 
 
 func evolve(slot: int, species: int, can_stop: bool, then: Callable) -> void: # `BeginEvolutionScene` over a black picture.

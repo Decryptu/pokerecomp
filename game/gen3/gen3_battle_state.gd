@@ -550,6 +550,8 @@ func mon(battler: int) -> Dictionary: # The read-only snapshot the screen draws 
 		"caught": _is_caught(own)}
 
 
-func _is_caught(species: int) -> bool:
+func _is_caught(species: int) -> bool: # The tutorials' healthboxes do not say.
+	if type_flags & (Type.WALLY_TUTORIAL | Type.POKEDUDE) != 0:
+		return false
 	var caught: Variant = setup.get("caught", null)
 	return caught is Callable and (caught as Callable).is_valid() and bool((caught as Callable).call(species))

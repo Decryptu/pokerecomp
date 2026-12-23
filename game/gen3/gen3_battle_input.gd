@@ -16,6 +16,8 @@ const MEDICINE: int = 1 # `battleUsage`: the item wants a Pokémon.
 const ONE_MOVE_ITEMS: Array[int] = [34, 35, 138]
 const BLINK: int = 8
 const SELECT_SOUND: int = 5
+const LESSON_MOVE: int = 32 # When the Poké Dude's cursor moves, and when he picks.
+const LESSON_PICK: int = 64
 
 var scene: Gen3BattleScene
 var engine: Object
@@ -51,6 +53,41 @@ func begin(request: Dictionary) -> void:
 		open.call()
 	else:
 		_answer = {}
+
+
+func demonstrate(event: Dictionary) -> void: # `PokedudeSimulateInputChooseAction` and its twin for moves, whose menu keeps the PP and type it opened with.
+	_request = event
+	_answer = null
+	_clock = 0
+	_held_row = -1
+	_bounce(_battler())
+	if event["menu"] == "action":
+		_draw_action()
+	else:
+		_swaps[_battler()] = range(_moves().size())
+		_cursor = _move_cursor[_battler()]
+		_draw_moves()
+	_page = _press_alone
+
+
+func _press_alone(_pressed: Array[int]) -> void:
+	var fights: bool = _request["menu"] == "move"
+	var cursors: Array[int] = _move_cursor if fights else _action_cursor
+	if _clock > LESSON_PICK:
+		_select()
+		_reply({})
+	elif _clock == LESSON_MOVE + 1 and cursors[_battler()] != int(_request["cursor"]):
+		_select()
+		cursors[_battler()] = int(_request["cursor"])
+		if fights:
+			_draw_moves(_cursor)
+		else:
+			_draw_action()
+
+
+func forget(battler: int) -> void: # `PlayerHandleSwitchInAnim`: a new Pokémon's menus open on their first cells.
+	_action_cursor[battler] = 0
+	_move_cursor[battler] = 0
 
 
 func answer() -> Variant: # Null until the player has answered.
@@ -173,11 +210,11 @@ func _row(cell: int) -> Dictionary:
 	return _moves()[int(_swaps[_battler()][cell])]
 
 
-func _draw_moves() -> void:
+func _draw_moves(told: int = _move_cursor[_battler()]) -> void: # [param told] is the cell whose PP and type show.
 	var names: Array = []
 	for cell: int in _moves().size():
 		names.append(String(scene.data.move(int(_row(cell)["move"])).get("name", "")))
-	var row: Dictionary = _row(_move_cursor[_battler()])
+	var row: Dictionary = _row(told)
 	_box.move_menu(names, _move_cursor[_battler()], Vector2i(int(row["pp"]), int(row["max_pp"])), scene.data.type_name(int(row["type"])), "Switch\nwhich?" if _held_row >= 0 else "", _held_row)
 
 
@@ -333,8 +370,8 @@ func _open(page: StringName, options: Dictionary, answered: Callable) -> bool: #
 	return true
 
 
-func show_page(page: StringName, options: Dictionary) -> void: # A page with nothing to answer, where the host has one.
-	_open(page, options, func(_result: Dictionary) -> void: pass)
+func show_page(page: StringName, options: Dictionary, then: Callable = func(_result: Dictionary) -> void: pass) -> void: # A page the engine asked nothing of, where the host has one.
+	_open(page, options, then)
 
 
 func _list(title: String, rows: Array, cancel: bool, answered: Callable) -> void:

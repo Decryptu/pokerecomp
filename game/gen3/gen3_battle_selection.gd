@@ -213,20 +213,24 @@ func _asked_move(who: Gen3Battler) -> Array[int]: # `[action, slot, target]`, B_
 	return []
 
 
-func _ask_move(who: Gen3Battler) -> void:
+func _menu_rows(who: Gen3Battler) -> Array[Dictionary]: # What the move menu shows.
 	var rows: Array[Dictionary] = []
 	var unusable: int = _unusable_moves(who.index)
-	var targets: Array = []
 	for slot: int in 4:
 		if who.moves[slot] == 0:
 			continue
 		var kind: int = _shown_target(who, who.moves[slot])
 		rows.append({"slot": slot, "move": who.moves[slot], "pp": who.pp[slot], "max_pp": _max_pp(who.index, slot), "type": int(_move(who.moves[slot])["type"]), "target": kind,
 			"usable": unusable >> slot & 1 == 0, "targets": _choosable(who, who.moves[slot])})
+	return rows
+
+
+func _ask_move(who: Gen3Battler) -> void:
+	var targets: Array = []
 	for battler: int in battler_count:
 		if battler != who.index and not _gone(battler):
 			targets.append(battler)
-	_ask({"kind": "move", "battler": who.index, "moves": rows, "targets": targets})
+	_ask({"kind": "move", "battler": who.index, "moves": _menu_rows(who), "targets": targets})
 
 
 func _shown_target(who: Gen3Battler, move: int) -> int: # Curse aims at a foe only from a Ghost.

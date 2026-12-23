@@ -15,6 +15,8 @@ const DOUBLE: int = 1
 const SAFARI: int = 0x80
 const TUTOR_BACKS: Dictionary = {&"emerald": 6, &"firered": 5, &"ruby": 2}
 const STEVEN_BACK: int = 7
+const POKEDUDE: int = 0x100000000
+const POKEDUDE_BACK: int = 4
 const SLIDE_X: int = 115 # `StartHealthboxSlideIn`.
 const SLIDE_SPEED: int = 5
 const SLIDE_DELAY: int = 20
@@ -212,6 +214,8 @@ func opponent_trainer(index: int) -> Gen3BattleSprite: # `OpponentHandleDrawTrai
 
 
 func player_back() -> int: # The row of `gTrainerBackPicTable`.
+	if flags & POKEDUDE != 0:
+		return POKEDUDE_BACK
 	return int(TUTOR_BACKS[engine]) if flags & WALLY_TUTORIAL != 0 else int(setup.get("player_gender", 0)) & 1
 
 

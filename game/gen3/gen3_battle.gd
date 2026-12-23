@@ -142,8 +142,8 @@ func _end_battle() -> void: # `sEndTurnFuncsTable` past its first row.
 		B_OUTCOME_MON_FLED:
 			_buff_nick(text_buffer_1, attacker, mons[attacker].party_index)
 			script_at = _script("WildMonFled")
-		_:
-			action = B_ACTION_FINISHED
+		_: # The script that ended it runs on, by the action after the last battler's.
+			action = action_order[battler_count] if battler_count < BATTLERS else B_ACTION_FINISHED
 
 
 func _won() -> String:

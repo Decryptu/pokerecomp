@@ -13,6 +13,7 @@ const FOCUS_TAG: int = 0xD709 # `TAG_HEALTHBOX_PALS_1`; the next is the bar's.
 
 var printer: Gen3Printer
 var shown: bool = false
+var _asking: bool = false # The Poké Dude waits for A once he has spoken, where Oak's texts end on a prompt.
 var _scene: Gen3BattleScene
 var _frame: Image
 var _lit: Gen3Healthbox
@@ -24,7 +25,14 @@ func _init(scene: Gen3BattleScene) -> void:
 
 
 func frame(held: bool, pressed: bool) -> bool: # True on a frame a prompt was answered.
+	if shown and _asking and printer.done():
+		_asking = not pressed
+		return pressed
 	return shown and printer.frame(held, pressed)
+
+
+func waiting() -> bool:
+	return printer.waiting() or _asking and printer.done()
 
 
 func say(text: PackedByteArray, speed: int, focus: int, last: bool) -> Array[Callable]: # The field stays dark until the [param last] of several remarks.
@@ -35,7 +43,8 @@ func say(text: PackedByteArray, speed: int, focus: int, last: bool) -> Array[Cal
 		out.append_array([_light.bind(focus), _settled])
 	out.append_array([func() -> bool:
 		printer.start(text, speed)
-		return true, func() -> bool: return printer.done()])
+		_asking = _scene.setup.has("pokedude")
+		return true, func() -> bool: return printer.done() and not _asking])
 	if focus >= 0:
 		out.append_array([_dim, _settled, _release])
 	if last:
