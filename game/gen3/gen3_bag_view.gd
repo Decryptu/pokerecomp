@@ -339,8 +339,8 @@ static func swap_line(assets: Gen3Assets, pieces: int, kanto: bool, margin: int 
 	return line.image
 
 
-func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels, `sin(8n)`.
-	var sway: int = arrow_sway(_clock)
+func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway.
+	var sway: int = arrow_sway(_clock, _screen.engine)
 	var at: int = pockets.find(pocket)
 	var ends: bool = page == &"firered" # Where FireRed's pockets stop.
 	var shown: Dictionary = {"up": list.above(), "down": list.below(),
@@ -353,8 +353,8 @@ func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels,
 			canvas.draw(arrow, (_layout[name] as Vector2i) - arrow.get_size() / 2 + (shift if name in ["up", "left"] else -shift))
 
 
-static func arrow_sway(clock: int) -> int: # `SpriteCallback_ScrollIndicatorArrow`'s pixels after [param clock] frames.
-	return roundi(2.0 * sin(TAU * (clock * 8 % 256) / 256.0))
+static func arrow_sway(clock: int, engine: StringName) -> int: # `SpriteCallback_ScrollIndicatorArrow`'s pixels after [param clock] frames; R/S's drift outwards and start over.
+	return -((clock / 3 + 1) % 8) if engine == &"ruby" else roundi(2.0 * sin(TAU * (clock * 8 % 256) / 256.0))
 
 
 func _arrow(name: String) -> Image:

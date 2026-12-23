@@ -28,7 +28,7 @@ const ROWS: Dictionary = {
 	"CloseDeptStoreElevatorWindow": [&"_close_window"], "DisplayCurrentElevatorFloor": [&"_dept_window"],
 	"GetElevatorFloor": [&"_elevator_floor"], "InitElevatorFloorSelectMenuPos": [&"_elevator_choice"],
 	"DrawElevatorCurrentFloorWindow": [&"_floor_window", 0x8005], "CloseElevatorCurrentFloorWindow": [&"_close_window"],
-	"ListMenu": [&"_list_menu"], "ReturnToListMenu": [&"_list_menu"], "ShowScrollableMultichoice": [&"_scroll_menu"],
+	"ListMenu": [&"_list_menu"], "ReturnToListMenu": [&"_list_menu"], "ShowScrollableMultichoice": [&"_scroll_menu"], "ShowGlassWorkshopMenu": [&"_glass_menu"],
 	"DrawSeagallopDestinationMenu": [&"_seagallop_menu"], "GetSelectedSeagallopDestination": [&"_seagallop_choice"], "GetSeagallopNumber": [&"_seagallop_number"],
 	"IsPlayerLeftOfVermilionSailor": [&"_left_of_sailor"], "SetVermilionTrashCans": [&"_trash_cans"],
 	"Special_BeginCyclingRoadChallenge": [&"_cycling_begin"], "FinishCyclingRoadChallenge": [&"_cycling_finish"],
@@ -718,6 +718,12 @@ func _scroll_menu() -> void:
 	_scrolling("list_menus", 16, id, SCROLL_MENUS[id], 0)
 
 
+func _glass_menu() -> void: # Emerald's script asks `ShowScrollableMultichoice` instead, and its own special is empty.
+	var texts: Array[String] = Gen3FieldAssets.texts(data, "glass_workshop")
+	if not texts.is_empty():
+		menu(texts, Rect2i(1, 1, 9, 10), {"visible": 5})
+
+
 func _scrolling(table: String, width: int, id: int, row: Array, chosen: int) -> void:
 	var texts: Array[String] = Gen3FieldAssets.texts(data, table)
 	var window: Rect2i = row[2]
@@ -740,7 +746,7 @@ func _seagallop_menu() -> void:
 	var texts: Array[String] = Gen3FieldAssets.texts(data, "seagallop")
 	var choices: Array = _seagallop_places().map(func(place: int) -> String: return texts[place])
 	var rows_shown: int = choices.size() + 2
-	menu(choices + ["OTHER", "EXIT"], Rect2i(17, 2 if rows_shown == 5 else 0, 11, rows_shown * 2))
+	menu(choices + ["OTHER", "EXIT"], Rect2i(18, 3 if rows_shown == 5 else 1, 11, rows_shown * 2))
 
 
 func _seagallop_choice() -> int:

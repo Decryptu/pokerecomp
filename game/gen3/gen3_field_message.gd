@@ -28,6 +28,8 @@ const FONT_NORMAL: int = 0
 const FONT_MALE: int = 1
 const FONT_FEMALE: int = 2
 const TEXT_RED: int = 4
+const BOX_COLOR: int = PALETTE * 16 + 9 # An entry R/S's text palette leaves black, lent to the cursor.
+const BOX_RED: Array[int] = [0x9F, 0x2D] # `sub_8072D18`'s colour.
 const TEXT_BLUE: int = 8
 const ENGINES: Dictionary = { # Cells, line height, colours (text, paper, shadow), first line, speeds, scroll steps, autoscroll delay.
 	&"emerald": {"window": Rect2i(2, 15, 27, 4), "line": 16, "colors": [2, 1, 3], "top": 1, "speeds": [8, 4, 1],
@@ -70,6 +72,7 @@ var _arrow_delay: int = 0
 var _arrow_index: int = 0
 var _font: int = FONT_NORMAL
 var _colors: Array = []
+var _box := Rect2i()
 var _pressed: bool = false
 var _held: bool = false
 var _requests: Array = []
@@ -150,7 +153,7 @@ func step(held: bool, pressed: bool, requests: Array) -> bool: # Task_DrawFieldM
 
 
 func overlay() -> Dictionary:
-	return {"bg0_map": _map, "bg0_tiles": _tiles, "bg0_scroll": Vector2i.ZERO} if visible or _map.count(0) != BG_WORDS else {}
+	return {"bg0_map": _map, "bg0_tiles": _tiles, "bg0_scroll": Vector2i.ZERO, "box": _box} if visible or _map.count(0) != BG_WORDS else {}
 
 
 func text_width(text: PackedByteArray) -> int: # The width [method Gen3Text] [param text] prints in, as `GetStringWidth` measures it.
@@ -190,8 +193,9 @@ func clear_rect_on(tile: int, size: Vector2i, area: Rect2i) -> void:
 	_on_surface(tile, size, _clear_rect.bind(area))
 
 
-func outline_on(tile: int, size: Vector2i, area: Rect2i) -> void: # R/S's box cursor, drawn in the text's colour.
-	_on_surface(tile, size, _outline.bind(area))
+func put_box(area: Rect2i, row: Rect2i) -> void: # R/S's cursor around the pixels [param row] of a window, a sprite whose sides lie over the frame.
+	_palette.load(PackedByteArray(BOX_RED), BOX_COLOR)
+	_box = Rect2i(area.position * 8 + row.position - Vector2i(1, 0), row.size + Vector2i(2, 0))
 
 
 func draw_help(text: PackedByteArray) -> void: # DrawHelpMessageWindowWithText, or PrintTextOnHelpMessageWindow over a bar already up.
@@ -215,6 +219,7 @@ func erase_help() -> void: # DestroyHelpMessageWindow.
 
 
 func erase_window(area: Rect2i) -> void: # ClearToTransparentAndRemoveWindow, frame included.
+	_box = Rect2i()
 	for y: int in range(area.position.y - 1, area.end.y + 1):
 		for x: int in range(area.position.x - 1, area.end.x + 1):
 			_map[y * 32 + x] = 0
@@ -257,15 +262,6 @@ func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pix
 		else:
 			_draw_glyph(code)
 			_x += 1
-
-
-func _outline(area: Rect2i) -> void:
-	for x: int in range(area.position.x, area.end.x):
-		_put(x, area.position.y, _colors[0])
-		_put(x, area.end.y - 1, _colors[0])
-	for y: int in range(area.position.y, area.end.y):
-		_put(area.position.x, y, _colors[0])
-		_put(area.end.x - 1, y, _colors[0])
 
 
 func _clear_rect(area: Rect2i) -> void:

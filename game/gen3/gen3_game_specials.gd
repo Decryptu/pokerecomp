@@ -4,7 +4,6 @@ extends RefCounted # What a script's `special` shows, and the variables its page
 const NOTHING_CHOSEN: int = 0xFF
 const KANTO_NOTHING: int = 7 # `SLOT_CANCEL`, which FireRed's scripts read instead.
 const NO_MOVE: int = 4
-const MENU_CANCELLED: int = 127
 const VAR_ITEM: int = 0x800E
 const FIRST_HOME: int = 1 # Of `HEAL_LOCATION_*`: the player's bedrooms, or Pallet Town.
 const HALL_OF_FAME_TEAMS: int = 50
@@ -18,7 +17,7 @@ const ROWS: Dictionary = {
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ShowEasyChatScreen": &"_easy_chat", "ShowGlassWorkshopMenu": &"_glass_workshop", "OpenPokenavForTutorial": &"_pokenav",
+	"ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
 }
 
 var game: Gen3Game
@@ -178,10 +177,4 @@ func _easy_chat(row: Dictionary) -> void:
 		return
 	game.problems.append(row)
 	events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
-	game.field.host.resume()
-
-
-func _glass_workshop(row: Dictionary) -> void:
-	game.problems.append(row)
-	events.var_set(Gen3ScriptServices.VAR_RESULT, MENU_CANCELLED)
 	game.field.host.resume()

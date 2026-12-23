@@ -29,6 +29,7 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"floors": [[16, 16, 16, 16, 16], 0x3F839C, 0x3F83F8, 0x3F5BB4, 0x3F59F0, 0x5B2BB4],
 	"seagallop": [[0, 0, 8, 8, 0], 0, 0, 0x3E1850, 0x3E168C, 0],
 	"list_menus": [[0, 0, 84, 84, 208], 0, 0, 0x3F5C3C, 0x3F5A78, 0x5B2CF0],
+	"glass_workshop": [[8, 8, 0, 0, 0], 0x3F83DC, 0x3F8438, 0, 0, 0],
 }
 const TEXT_LIMIT: int = 0x200
 const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
