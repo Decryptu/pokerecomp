@@ -218,7 +218,9 @@ func test_a_capture_past_a_full_party_goes_to_the_pc() -> void:
 
 func test_the_safari_zone_shows_its_balls_and_gives_the_rest_back() -> void:
 	var battle: Gen3Battle = _battle([_mon()], [_foe()], [], {"flags": Gen3Battle.Type.SAFARI, "safari_balls": 7})
-	var boxes: Array = battle.advance().filter(func(event: Dictionary) -> bool: return event["kind"] == "healthbox")
+	while battle.main != &"_before_first_turn":
+		battle.call(battle.main)
+	var boxes: Array = battle.events.filter(func(event: Dictionary) -> bool: return event["kind"] == "healthbox")
 	assert_eq(boxes.map(func(event: Dictionary) -> int: return event["mon"]["safari_balls"]), [7])
 	battle.safari_balls -= 1
 	battle._show_status(0)
