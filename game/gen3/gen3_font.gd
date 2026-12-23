@@ -1,0 +1,133 @@
+class_name Gen3Font
+extends RefCounted # `text.c`'s fonts drawn onto an [Image] at once: menus' `AddTextPrinterParameterized` with speed 0.
+
+const SMALL: StringName = &"small"
+const NORMAL: StringName = &"normal"
+const NARROW: StringName = &"narrow"
+const SHORT: StringName = &"short"
+const CACHE_LIMIT: int = 4096
+const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
+	&"emerald": {SMALL: [64, 16, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], SHORT: [64, 16, 16, 2]},
+	&"firered": {SMALL: [32, 8, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2]},
+	&"ruby": {SMALL: [64, 8, 16, 4], NORMAL: [64, 8, 16, 4]},
+}
+const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
+const RUBY_SHADOW: int = 14
+
+var engine: StringName
+var _glyphs: Dictionary = {}
+var _widths: Dictionary = {}
+var _images: Dictionary = {}
+
+
+func _init(assets: Gen3Assets, engine_name: StringName) -> void:
+	engine = engine_name
+	for style: StringName in CELLS[engine]:
+		_glyphs[style] = assets.bytes("font_%s" % style)
+		_widths[style] = assets.bytes("font_%s_widths" % style)
+	if assets.has("font_small_map"):
+		_map_small(assets.bytes("font_small_map"))
+
+
+func _map_small(map: PackedByteArray) -> void: # `sFontType1Map` pairs Ruby's 8x8 tiles into the 8x16 cells the other fonts store.
+	var tiles: PackedByteArray = _glyphs[SMALL]
+	var tile_widths: PackedByteArray = _widths[SMALL]
+	var glyphs := PackedByteArray()
+	var widths := PackedByteArray()
+	for at: int in map.size():
+		glyphs.append_array(tiles.slice(map[at] * GbaTiles.TILE_BYTES, (map[at] + 1) * GbaTiles.TILE_BYTES))
+		if at & 1 == 1:
+			widths.append(tile_widths[map[at]])
+	_glyphs[SMALL] = glyphs
+	_widths[SMALL] = widths
+
+
+func height(style: StringName = NORMAL) -> int:
+	return int(CELLS[engine][_style(style)][2])
+
+
+func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: # `GetStringWidth`: the longest line's.
+	var widths: PackedByteArray = _widths[_style(style)]
+	var out: int = 0
+	var line: int = 0
+	for code: int in _codes(text):
+		if code == Gen3Text.EOS:
+			break
+		if code == Gen3Text.NEWLINE:
+			out = maxi(out, line)
+			line = 0
+		elif code < widths.size():
+			line += widths[code] + spacing
+	return maxi(out, line)
+
+
+func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters'. Returns the x after the text.
+	var face: StringName = _style(style)
+	var widths: PackedByteArray = _widths[face]
+	var line: int = int(options.get("line", 16))
+	var spacing: int = int(options.get("spacing", 0))
+	var pen: Vector2i = at
+	for code: int in _codes(text):
+		if code == Gen3Text.EOS:
+			break
+		if code == Gen3Text.NEWLINE:
+			pen = Vector2i(at.x, pen.y + line)
+			continue
+		var glyph: Image = _glyph(face, code, ink)
+		if glyph != null:
+			target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), pen)
+		pen.x += (widths[code] if code < widths.size() else 0) + spacing
+	return pen.x
+
+
+func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
+	draw(target, Vector2i(right.x - width(text, style), right.y), text, ink, style)
+
+
+func draw_centered(target: Image, area: Rect2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
+	draw(target, area.position + Vector2i((area.size.x - width(text, style)) / 2, 0), text, ink, style)
+
+
+func _style(style: StringName) -> StringName:
+	return style if _glyphs.has(style) and not (_glyphs[style] as PackedByteArray).is_empty() else (NARROW if style == SHORT and _glyphs.has(NARROW) else NORMAL)
+
+
+static func _codes(text: Variant) -> PackedByteArray:
+	return text if text is PackedByteArray else Gen3Text.encode(String(text))
+
+
+func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:
+	var key: Array = [style, code, ink[0], ink[1]]
+	if not _images.has(key):
+		if _images.size() > CACHE_LIMIT:
+			_images.clear()
+		_images[key] = _render(style, code, ink)
+	return _images[key]
+
+
+func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image:
+	var cell: Array = CELLS[engine][style]
+	var bytes: PackedByteArray = _glyphs[style]
+	var from: int = code * int(cell[0])
+	if from + int(cell[0]) > bytes.size():
+		return null
+	var size := Vector2i(cell[1], cell[2])
+	var pixels := PackedInt32Array()
+	pixels.resize(size.x * size.y)
+	for y: int in size.y:
+		for x: int in size.x:
+			var value: int = _wide(bytes, from, size.x, x, y) if int(cell[3]) == 2 else _ruby(bytes, from, x, y)
+			if value != 0:
+				pixels[y * size.x + x] = ink[value - 1]
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, pixels.to_byte_array())
+
+
+static func _wide(bytes: PackedByteArray, from: int, columns: int, x: int, y: int) -> int: # Two bits a pixel, big-endian by byte pair: 1 is text and 2 shadow.
+	var tile: int = from + (columns * 2 if y >= 8 else 0) + (16 if x >= 8 else 0)
+	var value: int = (bytes[tile + (y & 7) * 2 + ((x & 7) >> 2 ^ 1)] >> (6 - (x & 3) * 2)) & 3
+	return value if value != 3 else 0
+
+
+static func _ruby(bytes: PackedByteArray, from: int, x: int, y: int) -> int:
+	var value: int = (bytes[from + y * 4 + (x >> 1)] >> ((x & 1) * 4)) & 15
+	return 1 if value == RUBY_TEXT else (2 if value == RUBY_SHADOW else 0)

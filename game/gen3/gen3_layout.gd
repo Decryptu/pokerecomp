@@ -8,6 +8,7 @@ const ROM_WINDOW: int = 0x02000000
 
 ## `NUM_SPECIES` includes 25 unused Unown slots and the Hoenn run out of dex order.
 const SPECIES_COUNT: int = 412
+const SPECIES_EGG: int = 412 # The internal id after the last species, which scripts and icons use for an egg.
 const NATIONAL_DEX_COUNT: int = 386
 const PIC_TABLE_COUNT: int = 440
 const PIC_ENTRY_SIZE: int = 8
