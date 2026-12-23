@@ -45,8 +45,8 @@ var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it
 var daycare: Dictionary = Gen3Daycare.empty()
 var roamer: Dictionary = {} # `gSaveBlock1Ptr->roamer` with its location, empty while none is out.
 var fame_checker: Dictionary = {} # FireRed's `fameChecker`: person to {`state`, `texts`}.
-var gender: int = 0 # `playerGender`.
-var trainer_id: int = 0 # `playerTrainerId`, its public half the low 16 bits.
+var gender: int = 0 # `gSaveBlock2Ptr->playerGender`: 0 is the boy.
+var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the number shown.
 var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
 var clock_offset: int = 0 # Seconds between the host's clock and [method Gen3Clock.local]'s day 0.
 var berry_minute: int = 0 # `lastBerryTreeUpdate`, in minutes of [Gen3Clock].
