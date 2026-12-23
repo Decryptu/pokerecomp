@@ -13,7 +13,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"main_menu": Gen3MainMenuAssets, &"mart_ui": Gen3MartAssets, &"match_call": Gen3MatchCallAssets, &"menu": Gen3MenuAssets,
 	&"mon": Gen3MonAssets, &"naming": Gen3NamingAssets, &"new_game": Gen3NewGameAssets, &"party_ui": Gen3PartyAssets,
 	&"pokenav": Gen3PokenavAssets, &"region_map": Gen3RegionMapAssets, &"ride": Gen3RideAssets, &"scene": Gen3SceneAssets,
-	&"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"title": Gen3TitleAssets,
+	&"slot_machine": Gen3SlotMachineAssets, &"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"title": Gen3TitleAssets,
 	&"trade": Gen3TradeAssets, &"trainer_card": Gen3TrainerCardAssets, &"ui": Gen3UiAssets, &"wall_clock": Gen3WallClockAssets,
 }
 

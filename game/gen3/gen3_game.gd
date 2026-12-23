@@ -4,7 +4,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
-	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_skip",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_slot_machine",
 	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
 }
@@ -228,6 +228,10 @@ func _mart(row: Dictionary) -> void:
 
 func _field_special(row: Dictionary) -> void:
 	Gen3GameSpecials.new(self).run(row)
+
+
+func _slot_machine(row: Dictionary) -> void: # `ScrCmd_playslotmachine`.
+	cover(&"slot_machine", {"machine": events.var_get(int(row["operands"][0])) & 0xFF}, func(_answer: Dictionary) -> void: back_to_script())
 
 
 func _skip(row: Dictionary) -> void:

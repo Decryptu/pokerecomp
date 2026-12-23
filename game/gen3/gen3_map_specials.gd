@@ -84,6 +84,7 @@ const MACH_BIKE: int = 0x103
 const ACRO_BIKE: int = 0x110
 const SLOT_ORDER: Array[int] = [12, 2, 4, 5, 1, 8, 7, 11, 3, 10, 9, 6]
 const SLOT_LUCK: Array[int] = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]
+const SLOT_LUCK_KANTO: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]
 const PETALBURG_DOORS: Array = [[], [1, 7, 104], [1, 7, 78], [1, 7, 91], [7, 39], [1, 7, 52], [1, 65], [7, 13], [1, 26]] # A room's door columns, then their row.
 const PETALBURG_FRAME: int = 0x218
 const PETALBURG_DELAYS: Array[int] = [0, 1, 1, 1, 1]
@@ -358,8 +359,11 @@ func _leave_current() -> void:
 	avatar.start_stop_surfing(Gen3ObjectEvents.Direction.NORTH, requests)
 
 
-func _slot_machine() -> int: # Dewford's trend moves this from day to day; without one the machines keep their order.
-	return SLOT_LUCK[SLOT_ORDER[clampi(events.var_get(0x8004), 0, 11)] % 12] if engine != &"firered" else events.random.next() % 6
+func _slot_machine() -> int: # Hoenn's twelve change places with Dewford's trend; Celadon's draw their luck anew each time (`GetRandomSlotMachineId`).
+	if engine == &"firered":
+		return SLOT_LUCK_KANTO[events.random.next() % SLOT_LUCK_KANTO.size()]
+	var place: int = SLOT_ORDER[clampi(events.var_get(0x8004), 0, SLOT_ORDER.size() - 1)]
+	return SLOT_LUCK[(Gen3DewfordTrend.new(data, events).seed_number() + place) % SLOT_LUCK.size()]
 
 
 func _rival_kin() -> void:

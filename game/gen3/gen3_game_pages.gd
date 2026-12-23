@@ -23,4 +23,5 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"evolution": return Gen3EvolutionScreen.new(data, options["mon"], int(options["species"]), options)
 		&"egg_hatch": return Gen3EggHatchScreen.new(data, options["mon"], options)
 		&"trade": return Gen3TradeScreen.new(data, options["sent"], options["received"], options)
+		&"slot_machine": return (Gen3KantoSlotScreen if data.id in [&"firered", &"leafgreen"] else Gen3HoennSlotScreen).new(data, events, options)
 	return null
