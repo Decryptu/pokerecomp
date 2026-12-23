@@ -49,7 +49,7 @@ const VAR_BRINEY_LOCATION: int = 0x4096
 const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], [0x2E5, 0x2E8]]
 const HEAL_PETALBURG: int = 3
 const HEAL_DEWFORD: int = 15
-const SILENT_SPECIALS: Array[String] = ["NoOp", "CloseLink", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
+const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
 	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
 	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
 	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
@@ -95,6 +95,7 @@ var specials: Array = []
 var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
+var scene_specials: Gen3SceneSpecials
 var step_callback: Gen3StepCallback
 var _tiles: Gen3RotatingTiles
 var selected_slot: int = -1:
@@ -284,6 +285,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	requests.append_array(tick(button))
 	map_specials.button_pressed = new_keys != 0
 	requests.append_array(map_specials.step())
+	requests.append_array(scene_specials.step())
 	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
@@ -1242,6 +1244,7 @@ func _special_command(event: Dictionary) -> void:
 
 func _run_special(name: String) -> int: # Its return value, which `specialvar` stores.
 	if name in SILENT_SPECIALS:
+		_step_over_wait()
 		return 0
 	for group: Gen3Specials in specials:
 		if group.rows().has(name):
@@ -1266,7 +1269,8 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	timed.warps = warps
 	map_specials = timed
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
-	specials = [party_specials, map_specials, battle_specials]
+	scene_specials = Gen3SceneSpecials.new(services, avatar)
+	specials = [party_specials, map_specials, battle_specials, scene_specials]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	var kind: int = step_callback.kind if step_callback != null else 0
 	step_callback = Gen3StepCallback.new(avatar, input.engine)
@@ -1665,14 +1669,16 @@ func _show_message(event: Dictionary) -> void:
 	if message_running and event["command"] != "messageinstant":
 		return
 	var pointer: int = int(event["operands"][0])
+	message_visible = true
+	message_running = message_running or event["command"] != "messageinstant"
+	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
+		_output.append({"kind": "message", "mode": event["command"], "color": _text_color(), "text": services.field_text})
+		return
 	var row: Dictionary = objects.camera.data.world_script_data("texts", Gen3Layout.rom_offset(pointer))
 	if row.is_empty():
 		_executing.fail(int(event["offset"]), "missing_text", event)
 		return
 	var bytes := PackedByteArray(row["bytes"])
-	message_visible = true
-	if event["command"] != "messageinstant":
-		message_running = true
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
 	_output.append({"kind": "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
 		"text": Gen3Text.expand_placeholders(text, services.placeholders())})

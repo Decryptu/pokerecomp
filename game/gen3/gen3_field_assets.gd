@@ -1,11 +1,20 @@
 class_name Gen3FieldAssets
-extends RefCounted # What field_specials.c, trade.c and roamer.c read for the scripts, by [Gen3Assets]' `field` section.
+extends RefCounted # What field_specials.c, trade.c, roamer.c and mirage_tower.c read for the scripts, by [Gen3Assets]' `field` section.
 
 const TRADE_BYTES: int = 60
 const TABLE: Dictionary = {
 	"trades": [[0xB4, 0xB4, 0x21C, 0x21C, 0xF0], 0x215ADC, 0x215A6C, 0x26CFFC, 0x26CFDC, 0x338ED0],
 	"decorations": [[0xF20, 0xF20, 0xF20, 0xF20, 0xF20], 0x3EB6E0, 0x3EB73C, 0x455758, 0x455188, 0x5A5C08],
 	"deoxys_rock": [[0, 0, 0x160, 0x160, 0x160], 0, 0, 0x3F6276, 0x3F60B2, 0x5B3280], # A palette to each stage of Birth Island's puzzle.
+	"league_lights": [[0, 0, 0x180, 0x180, 0], 0, 0, 0x3F5FC0, 0x3F5DFC, 0],
+	"champion_lights": [[0, 0, 0x120, 0x120, 0], 0, 0, 0x3F6140, 0x3F5F7C, 0],
+	"kabutops_fossil": [[0, 0, 0x800, 0x800, 0], 0, 0, 0x3E1010, 0x3E0E4C, 0],
+	"kabutops_fossil_palette": [[0, 0, 0x20, 0x20, 0], 0, 0, 0x3E1810, 0x3E164C, 0],
+	"aerodactyl_fossil": [[0, 0, 0x800, 0x800, 0], 0, 0, 0x3E07F0, 0x3E062C, 0],
+	"aerodactyl_fossil_palette": [[0, 0, 0x20, 0x20, 0], 0, 0, 0x3E0FF0, 0x3E0E2C, 0],
+	"mirage_tower": [[0, 0, 0, 0, 0x920], 0, 0, 0, 0, 0x617274],
+	"mirage_fossil": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617C44],
+	"mirage_crumbles": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617CC4],
 	"roamer_locations": [[0x7E, 0x7E, 0xB6, 0xB6, 0x7E], 0x402E9C, 0x402EF8, 0x466CB8, 0x4665A4, 0x5CEC30],
 }
 const DECOR_BYTES: int = 32

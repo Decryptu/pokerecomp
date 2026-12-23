@@ -137,6 +137,7 @@ func picture() -> Image:
 	if overlay.is_empty():
 		overlay = message.overlay()
 	var dark: bool = windows.dark()
+	vram.scenery = host.scene_specials.scenery()
 	var image: Image = vram.draw_screen(objects.camera.grid, origin, SIZE, objects.sprites.oam(objects, origin), weather.bldalpha,
 		{} if dark else overlay)
 	if dark:
@@ -145,6 +146,7 @@ func picture() -> Image:
 			vram.draw_text(image, overlay)
 	windows.arrows = menu.arrows()
 	windows.draw(image)
+	host.scene_specials.draw(image)
 	return image
 
 

@@ -7,13 +7,13 @@ const LZ_LIMIT: int = 0x20000
 
 static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offset per GAMES]`, 0 where a cartridge lacks it. `bytes` may be five sizes.
 	&"audio": Gen3AudioAssets, &"bag_ui": Gen3BagAssets, &"battle": Gen3BattleAssets, &"battle_anim": Gen3BattleAnimAssets,
-	&"battle_ui": Gen3BattleUiAssets, &"credits": Gen3CreditsAssets, &"dex": Gen3DexAssets, &"egg_hatch": Gen3EggHatchAssets,
-	&"evolution": Gen3EvolutionAssets, &"field": Gen3FieldAssets, &"hall_of_fame": Gen3HallOfFameAssets, &"item_icons": Gen3ItemIconAssets,
-	&"main_menu": Gen3MainMenuAssets, &"mart_ui": Gen3MartAssets, &"menu": Gen3MenuAssets, &"mon": Gen3MonAssets, &"naming": Gen3NamingAssets,
-	&"new_game": Gen3NewGameAssets, &"party_ui": Gen3PartyAssets, &"region_map": Gen3RegionMapAssets, &"ride": Gen3RideAssets,
-	&"scene": Gen3SceneAssets, &"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets,
-	&"title": Gen3TitleAssets, &"trade": Gen3TradeAssets, &"trainer_card": Gen3TrainerCardAssets, &"ui": Gen3UiAssets,
-	&"wall_clock": Gen3WallClockAssets,
+	&"battle_ui": Gen3BattleUiAssets, &"credits": Gen3CreditsAssets, &"dex": Gen3DexAssets, &"easy_chat": Gen3EasyChatAssets,
+	&"egg_hatch": Gen3EggHatchAssets, &"evolution": Gen3EvolutionAssets, &"field": Gen3FieldAssets, &"hall_of_fame": Gen3HallOfFameAssets,
+	&"intro": Gen3IntroAssets, &"item_icons": Gen3ItemIconAssets, &"mail": Gen3MailAssets, &"main_menu": Gen3MainMenuAssets,
+	&"mart_ui": Gen3MartAssets, &"menu": Gen3MenuAssets, &"mon": Gen3MonAssets, &"naming": Gen3NamingAssets, &"new_game": Gen3NewGameAssets,
+	&"party_ui": Gen3PartyAssets, &"region_map": Gen3RegionMapAssets, &"ride": Gen3RideAssets, &"scene": Gen3SceneAssets,
+	&"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"title": Gen3TitleAssets,
+	&"trade": Gen3TradeAssets, &"trainer_card": Gen3TrainerCardAssets, &"ui": Gen3UiAssets, &"wall_clock": Gen3WallClockAssets,
 }
 
 var _index: Dictionary = {}

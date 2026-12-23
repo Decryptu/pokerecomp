@@ -25,6 +25,7 @@ static var _texels: Dictionary = {}
 var tiles := PackedByteArray()
 var palette: Gen3Palette
 var door_cells: Dictionary = {} # `DrawDoorMetatileAt`'s bottom-layer words by backup cell; [Gen3FieldDoor] owns them.
+var scenery: Array = [] # A picture and its place that BG0 shows at BG2's priority, under the people.
 var _frames: Array = []
 var _animation: Dictionary = {}
 var _layers: Array[Image] = []
@@ -92,6 +93,8 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 				_draw_door(layers[0], cell * 16 - origin, door_cells[cell])
 			elif layer_type < LAYER_TYPES:
 				_draw_metatile(layers, cell * 16 - origin, grid, grid.metatile_id_at(x, y), layer_type)
+	if not scenery.is_empty():
+		layers[1].blit_rect_mask(scenery[0], scenery[0], Rect2i(Vector2i.ZERO, scenery[0].get_size()), scenery[1])
 	if overlay.has("bg0_map"):
 		_draw_bg0(layers[3], overlay)
 	var sprites: Dictionary = _draw_oam(oam, size, palette)

@@ -1,5 +1,5 @@
 class_name Gen3Boot
-extends Gen3Screen # A cartridge switched on with an empty slot: the title, the main menu, then the professor. [member result] is the new trainer's `names` and `options`.
+extends Gen3Screen # A cartridge switched on with an empty slot: the opening, the title, the main menu, then the professor. [member result] is the new trainer's `names` and `options`.
 
 var options: Dictionary = {}
 var _data: GameData
@@ -10,7 +10,7 @@ var _then: Callable
 func _init(data: GameData) -> void:
 	_data = data
 	options = Gen3EventData.new(data.id).options
-	_title({})
+	_opening()
 
 
 func frame(held: Array[int], pressed: Array[int]) -> void:
@@ -32,6 +32,10 @@ func _show(shown: Gen3Screen, then: Callable) -> void:
 	_then = then
 
 
+func _opening() -> void:
+	_show(Gen3IntroScreen.new(_data), _title)
+
+
 func _title(_answer: Dictionary) -> void:
 	_show(Gen3TitleScreen.new(_data), _after_title)
 
@@ -40,7 +44,7 @@ func _after_title(answer: Dictionary) -> void:
 	if answer.get("action", "") == "start":
 		_menu(false)
 	else:
-		_title({})
+		_opening()
 
 
 func _menu(from_options: bool) -> void:

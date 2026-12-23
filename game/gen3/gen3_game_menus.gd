@@ -63,8 +63,8 @@ func dex_count() -> int: # -1 before the Pokédex.
 
 func party() -> void:
 	var host: Gen3ScriptHost = game.field.host
-	game.push(game.open(&"party", {"field_move": game.actions.move_refusal, "heal_map": game.map_name(game.events.last_heal_location), "escape_map": game.map_name(host.warps.escape)}),
-		_after_party)
+	game.push(game.open(&"party", {"field_move": game.actions.move_refusal, "heal_map": game.map_name(game.events.last_heal_location), "escape_map": game.map_name(host.warps.escape),
+		"mailbox": func(mon: Dictionary) -> bool: return Gen3Mailbox.send(game.events, mon)}), _after_party)
 
 
 func _after_party(answer: Dictionary) -> void:
@@ -101,12 +101,15 @@ func _after_bag(answer: Dictionary) -> void:
 	match String(answer.get("action", "")):
 		"used": evolve(int(answer["party"]), int(answer["evolve"]), false, bag)
 		"check_tag": bag()
-		"use_field":
-			if Gen3ItemUse.kind(game.data, item) == &"town_map":
-				game.push(game.open(&"region_map", game.map_place()), func(_seen: Dictionary) -> void: bag())
-			else:
-				game.field.come_back(func() -> void: _use(item))
+		"use_field": _use_from_bag(item)
 		_: _back({})
+
+
+func _use_from_bag(item: int) -> void: # What only shows a page comes back to the bag.
+	match Gen3ItemUse.kind(game.data, item):
+		&"town_map": game.push(game.open(&"region_map", game.map_place()), func(_seen: Dictionary) -> void: bag())
+		&"mail": game.push(game.open(&"mail", {"item": item}), func(_seen: Dictionary) -> void: bag())
+		_: game.field.come_back(func() -> void: _use(item))
 
 
 func _use(item: int) -> void:
