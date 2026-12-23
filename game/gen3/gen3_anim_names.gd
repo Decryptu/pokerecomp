@@ -15,6 +15,7 @@ const METHODS: Dictionary = {
 		"anim_task_load_ball_gfx": [0x13F9B0, 0x13F9B0, 0xEF508, 0xEF4E0, 0x170CFC],
 		"anim_task_load_healthbox_pals_for_level_up": [0x13F50C, 0x13F50C, 0xEF12C, 0xEF104, 0x170920],
 		"anim_task_load_pokeblock_gfx": [0x141BF4, 0x141BF4, 0xF1B58, 0xF1B30, 0x1732B0],
+		"anim_task_safari_get_reaction": [0, 0, 0xF1D5C, 0xF1D34, 0],
 		"anim_task_set_attacker_target_left_pos": [0x141D9C, 0x141D9C, 0xF1D04, 0xF1CDC, 0x17345C],
 		"anim_task_set_target_to_effect_battler": [0x141828, 0x141828, 0xF1778, 0xF1750, 0x172ED0],
 		"anim_task_substitute_fade_to_invisible": [0x1416E4, 0x1416E4, 0xF1640, 0xF1618, 0x172D98],
@@ -178,6 +179,7 @@ const METHODS: Dictionary = {
 		"anim_task_grudge_flames": [0xDF1C4, 0xDF1C4, 0xB68DC, 0xB68B0, 0x112C6C],
 		"anim_task_night_shade_clone": [0xDDE10, 0xDDE10, 0xB54FC, 0xB54D0, 0x11188C],
 		"anim_task_nightmare_clone": [0xDE1D0, 0xDE1D0, 0xB58C0, 0xB5894, 0x111C50],
+		"anim_task_ghost_get_out": [0, 0, 0xB6BD0, 0xB6BA4, 0],
 		"anim_task_spite_target_shadow": [0xDE3CC, 0xDE3CC, 0xB5AC0, 0xB5A94, 0x111E50],
 	},
 	&"heart": {
@@ -426,6 +428,7 @@ const METHODS: Dictionary = {
 		"sound_task_adjust_panning_var": [0x12B394, 0x12B394, 0xDD458, 0xDD430, 0x159278],
 		"sound_task_fire_blast": [0x12AF50, 0x12AF50, 0xDCE24, 0xDCDFC, 0x158B30],
 		"sound_task_loop_se_adjust_panning": [0x12B078, 0x12B078, 0xDCF4C, 0xDCF24, 0x158C58],
+		"sound_task_play_attacker_cry": [0x12B2D8, 0x12B2D8, 0, 0, 0],
 		"sound_task_play_cry_high_pitch": [0, 0, 0xDD080, 0xDD058, 0x158D8C],
 		"sound_task_play_cry_with_echo": [0, 0, 0xDD348, 0xDD320, 0x1590B8],
 		"sound_task_play_double_cry": [0x12B1AC, 0x12B1AC, 0xDD15C, 0xDD134, 0x158E9C],

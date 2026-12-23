@@ -101,6 +101,13 @@ func sound_task_play_cry_high_pitch(task_id: int) -> void: # `SoundTask_PlayCryH
 	destroy_anim_visual_task(task_id)
 
 
+func sound_task_play_attacker_cry(task_id: int) -> void: # Ruby's `sub_812B2B8`.
+	var species: int = vm.own_species(vm.attacker)
+	if species != 0:
+		play_cry(species, battle_anim_adjust_panning(SOUND_PAN_ATTACKER), CRY_MODE_ECHO_START)
+	destroy_anim_visual_task(task_id)
+
+
 func _cry_battler() -> int: # The battler a sound task's first argument names, or -1 for one that is not to be heard.
 	var battler: int = (vm.attacker if vm.args[0] & 1 == 0 else vm.target) ^ (0 if vm.args[0] < 2 else 2)
 	return -1 if vm.args[0] & 1 == 1 and not is_battler_sprite_visible(battler) else battler

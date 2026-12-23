@@ -464,7 +464,7 @@ func _play_animation(id: int, argument: int) -> bool:
 
 
 func _animate(battler: int, id: int, argument: int = 0) -> void:
-	_emit("animation", {"attacker": battler, "target": battler, "id": id, "argument": argument})
+	_emit("animation", {"attacker": battler, "target": battler, "id": id, "argument": argument, "chooser": communication[CHOOSER]})
 	if id == B_ANIM_SUBSTITUTE_FADE:
 		_emit("substitute", {"battler": battler, "shown": false, "behind": false})
 

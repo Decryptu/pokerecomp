@@ -6,6 +6,7 @@ const SHAPES: Dictionary = { # How [method table] reads a run: the type and the 
 	"gParticlesColorBlendTable": ["u16", 6], "gMagicalLeafBlendColors": ["u16", 1], "gFacadeBlendColors": ["u16", 1], "sMusicNotePaletteTagsTable": ["u16", 1], "gBallOpenFadeColors": ["u16", 1],
 	"gInclineMonCoordTable": ["s8", 2], "gSpeedDustPosTable": ["s8", 2], "sElectricChargingParticleCoordOffsets": ["s8", 2], "gTrickBagCoordinates": ["s8", 3], "sEruptionLaunchRockSpeeds": ["s16", 2],
 	"sShakeDirsPattern0": ["s8", 1], "sShakeDirsPattern1": ["s8", 1], "gDoomDesireLightBeamCoordTable": ["s8", 1], "gMorningSunLightBeamCoordsTable": ["s8", 1], "sHailCoordData": ["hail", 1],
+	"sCaptureStars": ["s8", 4],
 }
 const FIRST_TAG: int = 10000 # `ANIM_SPRITES_START`.
 const CLOSED_BALLS: Array[int] = [6, 10, 11] # Dive, Luxury and Premier Balls bring their own open picture.
@@ -15,7 +16,7 @@ const CRY_FRAMES: int = 60 # No length is known for a cry or an effect here: wha
 const EFFECT_FRAMES: int = 20
 const ORPHAN_FRAMES: int = 16 # How long a sprite without its callback stays.
 const PATIENCE: int = 1500 # Frames before a script is given up.
-const EVENT_KEYS: Array[String] = ["turn", "power", "damage", "friendship", "weather", "argument", "rollout", "fury_cutter", "item"]
+const EVENT_KEYS: Array[String] = ["turn", "power", "damage", "friendship", "weather", "argument", "rollout", "fury_cutter", "item", "chooser"]
 
 var scene: Gen3BattleScene
 var assets: Gen3Assets
@@ -40,6 +41,7 @@ var argument: int = 0 # `animArg`.
 var rollout: int = 1 # Turns Rollout or Ice Ball has gone on.
 var fury_cutter: int = 0
 var item: int = 0
+var chooser: int = 0 # `gBattleCommunication[MULTISTRING_CHOOSER]`.
 var flags: int = 0
 var environment: int = 0
 var custom_panning: int = 0

@@ -34,11 +34,11 @@ const SE_BALL_THROW: int = 61
 const SE_BALL_TRADE: int = 60
 const SE_RG_BALL_CLICK: int = 254
 const SE_SHINY: int = 102
+const SAFARI_REACTIONS: int = 3
 const TAG_HEALTHBOX_PALS_1: int = 55049
 const TAG_HEALTHBOX_PALS_2: int = 55050
 const BALLS: Dictionary = {1: 4, 2: 3, 3: 1, 5: 2, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11} # Ball numbers by item.
 const MASTER_BALL: int = 4
-const STARS: Array[Vector3i] = [Vector3i(10, 2, -3), Vector3i(15, 0, -4), Vector3i(-10, 2, -4)] # `sCaptureStars`.
 const CAUGHT: Dictionary = {&"ruby": 371, &"firered": 319, &"emerald": 531}
 const BURSTS: Array[String] = ["poke", "great", "safari", "ultra", "master", "safari", "dive", "ultra", "repeat", "timer", "great", "premier"] # `sBallParticleAnimationFuncs`.
 
@@ -547,12 +547,12 @@ func destroy_sprite_after_one_frame(sprite: Gen3BattleSprite) -> void: # `Destro
 func make_capture_stars(sprite: Gen3BattleSprite) -> void: # `MakeCaptureStars`
 	sprite.subpriority = maxi(sprite.subpriority, 1)
 	vm.load_particles(MASTER_BALL)
-	for star: Vector3i in STARS:
+	for star: Array in vm.table("sCaptureStars"):
 		var id: int = create_sprite(vm.particle_template(MASTER_BALL), sprite.x, sprite.y, sprite.subpriority - 1)
 		sprites[id].data[0] = 24
-		sprites[id].data[2] = sprite.x + star.x
-		sprites[id].data[4] = sprite.y + star.y
-		sprites[id].data[5] = star.z
+		sprites[id].data[2] = sprite.x + int(star[0])
+		sprites[id].data[4] = sprite.y + int(star[1])
+		sprites[id].data[5] = int(star[2])
 		init_anim_arc_translation(sprites[id])
 		sprites[id].callback = capture_star_flicker
 		sprites[id].start_anim(1)
@@ -871,6 +871,11 @@ func anim_task_load_pokeblock_gfx(task_id: int) -> void: # `AnimTask_LoadPokeblo
 func anim_task_free_pokeblock_gfx(task_id: int) -> void: # `AnimTask_FreePokeblockGfx`
 	free_gfx(ANIM_TAG_POKEBLOCK)
 	free_palette(ANIM_TAG_POKEBLOCK)
+	destroy_anim_visual_task(task_id)
+
+
+func anim_task_safari_get_reaction(task_id: int) -> void: # `AnimTask_SafariGetReaction`
+	vm.args[7] = vm.chooser if vm.chooser < SAFARI_REACTIONS else 0
 	destroy_anim_visual_task(task_id)
 
 

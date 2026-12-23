@@ -38,6 +38,7 @@ var open_screen := Callable(): # `func(name: StringName, options: Dictionary) ->
 var input: Gen3BattleInput
 var opening: Gen3BattleIntro
 var show: Gen3BattleShow
+var tutor: Gen3BattleTutor
 var _events: Array = []
 var _steps: Array[Callable] = []
 var _age: int = 0
@@ -59,6 +60,7 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 	scene = Gen3BattleScene.new(data, setup)
 	opening = Gen3BattleIntro.new(scene)
 	show = Gen3BattleShow.new(scene, opening)
+	tutor = Gen3BattleTutor.new(scene)
 	input = Gen3BattleInput.new(scene, engine)
 	var options: Dictionary = setup.get("options", {})
 	open_screen = setup.get("open_screen", Callable())
@@ -85,7 +87,8 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 			_asking = false
 			engine.call("answer", input.answer())
 	scene.frame()
-	if scene.box.frame(PokeButton.A in held or PokeButton.B in held, PokeButton.A in pressed or PokeButton.B in pressed):
+	var printer: Object = tutor if tutor.shown else scene.box
+	if printer.frame(PokeButton.A in held or PokeButton.B in held, PokeButton.A in pressed or PokeButton.B in pressed):
 		scene.sound(Gen3BattleInput.SELECT_SOUND)
 	_low_hp()
 
@@ -129,10 +132,14 @@ func _advance() -> void:
 			_steps.pop_front()
 			_age = 0
 		else:
-			_age += 1
+			_age += int(not _prompting())
 			if _age > PATIENCE:
 				_give_up()
 			return
+
+
+func _prompting() -> bool: # On the player to press a button, however long that takes.
+	return tutor.printer.waiting() if tutor.shown else scene.box.printer.waiting()
 
 
 func _give_up() -> void: # No step may hold the battle for ever.
@@ -284,6 +291,8 @@ func _redraw(battler: int) -> void:
 
 func _message(event: Dictionary) -> Array[Callable]:
 	var text: PackedByteArray = Gen3Text.encode(String(event.get("text", "")))
+	if bool(event.get("tutor", false)):
+		return tutor.say(text, _speed, int(event.get("focus", -1)), _events.is_empty() or not bool(_events[0].get("tutor", false)))
 	return [_once(func() -> void: scene.box.print_message(text, _speed)), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", _pause(text))))]
 
 

@@ -26,7 +26,9 @@ func begin(request: Dictionary) -> void:
 		game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
 	_stir_leaders()
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
-	game.push(game.open(&"transition", {"picture": game.field.picture(), "transition": _setup["transition"]}), _fight)
+	var camera: Gen3FieldCamera = game.field.host.objects.camera
+	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
+	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _fight)
 
 
 func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.
