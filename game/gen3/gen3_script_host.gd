@@ -294,7 +294,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
-	map_specials.button_pressed = new_keys != 0
+	map_specials.pressed = new_keys
 	requests.append_array(map_specials.step())
 	requests.append_array(scene_specials.step())
 	step_callback.step(requests)

@@ -47,6 +47,8 @@ const ROWS: Dictionary = {
 	"ShowFieldMessageStringVar4": [&"_say"], "GetProfOaksRatingMessage": [&"_rating"], "ShowPokedexRatingMessage": [&"_rating"],
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
+	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
+	"TryContestLinkup": [&"_await_link"], "TryBerryBlenderLinkup": [&"_await_link"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
 	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
@@ -65,6 +67,9 @@ const ROWS: Dictionary = {
 	"SetChampionSaveWarp": [&"_nothing"], "DoPCTurnOnEffect": [&"_pc_on"], "DoPCTurnOffEffect": [&"_pc_off"],
 	"ScriptMenu_CreatePCMultichoice": [&"_pc_menu"], "Script_FadeOutMapMusic": [&"_fade_music"], "UpdateBattlePointsWindow": [&"_nothing"], "SetEReaderTrainerGfxId": [&"_nothing"], "BrailleCursorToggle": [&"_nothing"],
 }
+const LINK_OPENS: int = 10 # Frames `Task_LinkupStart` takes.
+const LINKUP_FAILED: int = 5
+const B_BUTTON: int = 2
 const OUTDOORS: Array[int] = [1, 2, 3, 5, 6] # `IsMapTypeOutdoors`.
 const PC_HOENN: Array = [[0x4, 0x5], [0x25A, 0x27F], [0x259, 0x27E]] # A PC's dark and lit metatiles by 0x8004: a Center's, Brendan's and May's.
 const PC_KANTO: Array = [[0x62, 0x63], [0x28F, 0x28A], [0x28F, 0x28A]]
@@ -158,7 +163,7 @@ const ABNORMAL_ROUTES: Array[int] = [114, 115, 116, 118, 105, 125, 127, 129]
 var warps: Gen3Warp
 var selected_slot: int = -1 # `gSelectedObjectEvent`.
 var cycling_frames: int = -1 # `sBikeCyclingTimer`; -1 outside the challenge.
-var button_pressed: bool = false # Whether any button went down this frame.
+var pressed: int = 0 # The keys that went down this frame.
 var _task: Dictionary = {}
 var _lottery_clock: int = 0 # The same of Lilycove's lottery machine.
 var _pc_clock: int = 0 # The lit screen's flicker, which the script runs past; 0 when still.
@@ -1133,13 +1138,25 @@ func _ship_leaves() -> void:
 	_start(&"_step_shake", {"pan": Vector2i.ZERO, "count": 1, "delay": 50})
 
 
+func _await_link() -> void: # `Task_LinkupAwaitConnection` with no cable plugged in: only B ends it.
+	result(0)
+	_start(&"_step_link", {})
+
+
+func _step_link() -> void:
+	_task["clock"] = int(_task["clock"]) + 1
+	if int(_task["clock"]) > LINK_OPENS and pressed & B_BUTTON:
+		result(LINKUP_FAILED)
+		_end()
+
+
 func _braille_wait() -> void: # Regice's door in Ruby and Sapphire opens for two minutes without a button.
 	_start(&"_step_braille", {"left": BRAILLE_WAIT_FRAMES})
 
 
 func _step_braille() -> void:
 	_task["left"] = int(_task["left"]) - 1
-	if button_pressed:
+	if pressed != 0:
 		_task = {}
 		requests.append({"kind": "close_message"})
 		requests.append({"kind": "script_stop"})
