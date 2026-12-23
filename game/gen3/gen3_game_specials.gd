@@ -1,0 +1,170 @@
+class_name Gen3GameSpecials
+extends RefCounted # What a script's `special` shows, and the variables its page leaves for the script to read.
+
+const NOTHING_CHOSEN: int = 0xFF
+const KANTO_NOTHING: int = 7 # `SLOT_CANCEL`, which FireRed's scripts read instead.
+const NO_MOVE: int = 4
+const MENU_CANCELLED: int = 127
+const VAR_ITEM: int = 0x800E
+const FIRST_HOME: int = 1 # Of `HEAL_LOCATION_*`: the player's bedrooms, or Pallet Town.
+const HALL_OF_FAME_TEAMS: int = 50
+const STAT_HALL_OF_FAME: int = 10
+const ROWS: Dictionary = {
+	"ChoosePartyMon": &"_choose_mon", "ChooseMonForMoveRelearner": &"_choose_mon", "ChooseSendDaycareMon": &"_choose_mon",
+	"ChooseMonForMoveTutor": &"_tutor", "TeachMoveRelearnerMove": &"_relearn", "DisplayMoveTutorMenu": &"_relearn",
+	"SelectMoveDeleterMove": &"_choose_move", "SelectMove": &"_choose_move", "MoveDeleterChooseMoveToForget": &"_choose_move",
+	"ChangePokemonNickname": &"_nickname", "Bag_ChooseBerry": &"_choose_berry", "Berry_FadeAndGoToBerryBagMenu": &"_choose_berry",
+	"ChooseStarter": &"_starter", "EggHatch": &"_hatch", "DoInGameTradeScene": &"_trade", "GameClear": &"_game_clear", "DoCredits": &"_credits",
+	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
+	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
+	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
+	"ShowGlassWorkshopMenu": &"_glass_workshop",
+}
+
+var game: Gen3Game
+var events: Gen3EventData
+var _name: String
+
+
+func _init(session: Gen3Game) -> void:
+	game = session
+	events = session.events
+
+
+func run(row: Dictionary) -> void:
+	_name = row["name"]
+	if ROWS.has(_name):
+		call(ROWS[_name], row)
+		return
+	game.problems.append(row)
+	events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
+	game.field.host.resume()
+
+
+func _cover(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # [param then] reads the answer before the script goes on.
+	var held: Array = [self] # The page keeps this alive through its answer.
+	game.cover(page, options, func(answer: Dictionary) -> void:
+		if then.is_valid():
+			then.call(answer)
+		held.clear()
+		game.back_to_script())
+
+
+func _over(page: StringName, options: Dictionary) -> void: # A page drawn over the lit field, which it leaves as it was.
+	game.push(game.open(page, options.merged({"backdrop": game.field.picture()})), func(_answer: Dictionary) -> void: game.field.host.resume())
+
+
+func _choose_mon(_row: Dictionary) -> void:
+	_cover(&"party", {"mode": "choose"}, func(answer: Dictionary) -> void:
+		var nothing: int = KANTO_NOTHING if game.field.host.avatar.frlg else NOTHING_CHOSEN
+		var slot: int = int(answer["party"]) if answer.get("action", "") == "chosen" else nothing
+		events.var_set(Gen3ScriptHost.VAR_0X8004, slot)
+		if _name == "ChooseMonForMoveRelearner" and slot < events.party.size():
+			events.var_set(Gen3ScriptHost.VAR_0X8005, Gen3Mon.relearner_moves(game.data, events.party[slot]).size()))
+
+
+func _tutor(_row: Dictionary) -> void:
+	var tutor: int = events.var_get(Gen3ScriptHost.VAR_0X8005)
+	var options: Dictionary = {"mode": "use_item", "tutor": tutor}
+	if tutor >= Gen3Mon.STARTER_TUTORS[0][2] and game.field.host.avatar.frlg:
+		options["index"] = events.var_get(0x8007)
+	_cover(&"party", options, func(answer: Dictionary) -> void: events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("action", "") == "used")))
+
+
+func _relearn(_row: Dictionary) -> void:
+	_cover(&"relearner", {"party": events.var_get(Gen3ScriptHost.VAR_0X8004)}, func(answer: Dictionary) -> void:
+		events.var_set(Gen3ScriptHost.VAR_0X8004, int(bool(answer.get("learned", false)))))
+
+
+func _choose_move(_row: Dictionary) -> void:
+	_cover(&"summary", {"mode": "select_move", "index": events.var_get(Gen3ScriptHost.VAR_0X8004)}, func(answer: Dictionary) -> void:
+		var slot: int = int(answer.get("slot", -1))
+		events.var_set(Gen3ScriptHost.VAR_0X8005, slot if slot >= 0 else NO_MOVE))
+
+
+func _nickname(_row: Dictionary) -> void:
+	var mon: Dictionary = events.party[clampi(events.var_get(Gen3ScriptHost.VAR_0X8004), 0, events.party.size() - 1)]
+	var strings: Array = game.field.host.services.strings
+	strings[1] = mon["nickname"]
+	strings[2] = mon["nickname"]
+	_cover(&"naming", {"kind": "pokemon", "mon": mon, "initial": mon["nickname"]}, func(answer: Dictionary) -> void:
+		if not String(answer.get("name", "")).is_empty():
+			mon["nickname"] = answer["name"]
+		strings[1] = mon["nickname"])
+
+
+func _choose_berry(_row: Dictionary) -> void:
+	_cover(&"bag", {"mode": "berry_tree"}, func(answer: Dictionary) -> void:
+		events.var_set(VAR_ITEM, int(answer["item"]) if answer.get("action", "") == "chosen" else 0))
+
+
+func _starter(_row: Dictionary) -> void: # `CB2_ChooseStarter`, and the battle with no field between.
+	game.cover(&"starter", {}, func(answer: Dictionary) -> void:
+		game.take(game.field.host.choose_starter(int(answer.get("index", 0)))))
+
+
+func _hatch(row: Dictionary) -> void:
+	_cover(&"egg_hatch", {"mon": row["mon"]})
+
+
+func _trade(row: Dictionary) -> void:
+	_cover(&"trade", {"sent": row["sent"], "received": row["received"]})
+
+
+func _game_clear(row: Dictionary) -> void: # `CB2_DoHallOfFameScreen`, the credits, then the title.
+	var home: int = FIRST_HOME + (0 if game.field.host.avatar.frlg else events.gender)
+	events.continue_warp = Gen3Warp.heal_location(events.game, home)
+	events.increment_stat(STAT_HALL_OF_FAME)
+	if bool(row["first"]):
+		events.hall_of_fame.clear()
+	events.hall_of_fame.append(Gen3HallOfFameScreen.record(events.party))
+	if events.hall_of_fame.size() > HALL_OF_FAME_TEAMS:
+		events.hall_of_fame.pop_front()
+	game.cover(&"hall_of_fame", {"party": events.party, "player_name": events.player_name, "trainer_id": events.trainer_id, "play_time": events.play_time},
+		func(_answer: Dictionary) -> void: _credits({}))
+
+
+func _credits(_row: Dictionary) -> void:
+	game.push(game.open(&"credits", {"party": events.party}), func(_answer: Dictionary) -> void: game.ended = true)
+
+
+func _records(_row: Dictionary) -> void:
+	_cover(&"hall_of_fame_records", {"teams": events.hall_of_fame, "entries": int(events.stats.get(STAT_HALL_OF_FAME, 0))})
+
+
+func _storage(_row: Dictionary) -> void:
+	_over(&"storage", {})
+
+
+func _player_pc(_row: Dictionary) -> void:
+	_over(&"player_pc", {"bedroom": _name == "BedroomPC"})
+
+
+func _region_map(_row: Dictionary) -> void:
+	_cover(&"region_map", game.map_place())
+
+
+func _set_clock(_row: Dictionary) -> void:
+	_cover(&"clock", {"mode": "set"}, func(answer: Dictionary) -> void: Gen3Clock.set_local(events, int(answer.get("hours", 10)), int(answer.get("minutes", 0))))
+
+
+func _view_clock(_row: Dictionary) -> void:
+	_cover(&"clock", {"mode": "view", "time": Gen3Clock.local(events)})
+
+
+func _save(_row: Dictionary) -> void:
+	var answer := func(saved: bool) -> void:
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(saved))
+		game.field.host.resume()
+	Gen3GameMenus.new(game).save(answer, answer.bind(true))
+
+
+func _map_name(_row: Dictionary) -> void:
+	game.popup.show(game.map())
+	game.field.host.resume()
+
+
+func _glass_workshop(row: Dictionary) -> void:
+	game.problems.append(row)
+	events.var_set(Gen3ScriptServices.VAR_RESULT, MENU_CANCELLED)
+	game.field.host.resume()

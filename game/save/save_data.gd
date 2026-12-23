@@ -95,6 +95,7 @@ var nuzlocke: Dictionary = {}
 var reset_count: int = 0
 ## `wSaveFileExists`: false for a New Game until its first `SaveGameData`.
 var save_file_exists: bool = true
+var gen3: Dictionary = {} # A Generation 3 slot's whole game, as [method Gen3SaveState.capture] wrote it; the fields above only head it.
 
 
 func _init() -> void:
@@ -145,6 +146,7 @@ func to_dict() -> Dictionary:
 		"mailbox": _mailbox_dicts(),
 		"world": world.to_dict() if world != null else {},
 		"mods": mods.duplicate(true),
+		"gen3": gen3,
 		"run": {
 			"seed": run_seed,
 			"mods": run_mods.duplicate(true),
@@ -198,6 +200,8 @@ static func _read_header(out: Gen2SaveData, source: Dictionary) -> void:
 	out.nuzlocke = Gen2Nuzlocke.normalize(source.get("nuzlocke", {}))
 	out.reset_count = maxi(int(source.get("reset_count", 0)), 0)
 	out.save_file_exists = bool(source.get("save_file_exists", true))
+	var raw_gen3: Variant = source.get("gen3", {})
+	out.gen3 = raw_gen3 if raw_gen3 is Dictionary else {}
 
 
 static func _read_lists(out: Gen2SaveData, source: Dictionary) -> void:

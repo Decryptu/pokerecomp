@@ -34,6 +34,8 @@ const HOLD_PREVENT_EVOLVE: int = 38
 enum Friendship { GROW_LEVEL, VITAMIN, BATTLE_ITEM, LEAGUE_BATTLE, LEARN_TMHM, WALKING, FAINT_SMALL, FAINT_FIELD_POISON, FAINT_LARGE, MASSAGE }
 const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10], [3, 3, 3]]
 
+const STARTER_TUTORS: Array = [[3, 338, 15], [6, 307, 16], [9, 308, 17]] # Cape Brink's: species, move, tutor.
+
 enum Evolve { FRIENDSHIP = 1, FRIENDSHIP_DAY, FRIENDSHIP_NIGHT, LEVEL, TRADE, TRADE_ITEM, ITEM, ATTACK_ABOVE, EQUAL, ATTACK_BELOW, SILCOON, CASCOON, NINJASK, SHEDINJA, BEAUTY }
 const EVOLVE_FRIENDSHIP: int = 220
 const LEVEL_METHODS: Array[int] = [Evolve.LEVEL, Evolve.ATTACK_ABOVE, Evolve.EQUAL, Evolve.ATTACK_BELOW, Evolve.SILCOON, Evolve.CASCOON, Evolve.NINJASK]
@@ -312,7 +314,28 @@ static func can_learn_machine(data: GameData, species: int, machine: int) -> boo
 	return at < table.size() and table[at] >> (machine & 7) & 1 != 0
 
 
+static func tutor_move(data: GameData, tutor: int) -> int: # `GetTutorMove`.
+	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("tutor_moves")
+	if tutor * 2 < table.size():
+		return table.decode_u16(tutor * 2)
+	for row: Array in STARTER_TUTORS:
+		if row[2] == tutor:
+			return row[1]
+	return 0
+
+
+static func relearner_moves(data: GameData, mon: Dictionary) -> Array: # `GetMoveRelearnerMoves`: what its level has offered and it no longer knows.
+	var out: Array = []
+	for row: Dictionary in data.learnset(int(mon["species"])):
+		var move: int = int(row["move"])
+		if int(row["level"]) <= int(mon["level"]) and move not in out and move not in (mon["moves"] as Array).map(func(known: Variant) -> int: return int(known)):
+			out.append(move)
+	return out
+
+
 static func can_learn_tutor(data: GameData, species: int, tutor: int) -> bool:
+	if STARTER_TUTORS.any(func(row: Array) -> bool: return row[0] == species and row[2] == tutor):
+		return true
 	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("tutor_learnsets")
 	var row: int = table.size() / Gen3Layout.SPECIES_COUNT
 	var at: int = data.gen3_species_id(species) * row + (tutor >> 3)

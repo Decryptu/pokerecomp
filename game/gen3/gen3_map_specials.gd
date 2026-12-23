@@ -52,7 +52,7 @@ const ROWS: Dictionary = {
 	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
 	"IsGabbyAndTyShowOnTheAir": [&"_absent", 0], "GabbyAndTyGetBattleNum": [&"_absent", 0], "ShouldHideFanClubInterviewer": [&"_absent", 1],
 	"ResetTVShowState": [&"_nothing"], "GabbyAndTyBeforeInterview": [&"_nothing"], "GabbyAndTyAfterInterview": [&"_nothing"], "GetGabbyAndTyLocalIds": [&"_nothing"],
-	"TryPutNameRaterShowOnTheAir": [&"_absent", 0], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
+	"TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"InterviewBefore": [&"_absent", 0], "InterviewAfter": [&"_nothing"], "ShouldReadyContestArtist": [&"_nothing"],
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
