@@ -214,11 +214,18 @@ func _render(name: String) -> Image:
 	return Gen3Canvas.tiles(_assets.bytes("cursor_tiles"), Gen3Canvas.colors(_assets.bytes("cursor_palette")), 2, int(name.get_slice("_", 1)) * 4, 4)
 
 
-static func hoenn_picture(assets: Gen3Assets) -> Image: # The 8bpp affine map at its own size, screen aligned.
+static func hoenn_picture(assets: Gen3Assets, margin: int = 0) -> Image: # The 8bpp affine map at its own size, screen aligned; [param margin] pixels more on each side, as its first tile fills them.
 	var palette := PackedInt32Array()
 	palette.resize(112)
 	palette.append_array(Gen3Canvas.colors(assets.bytes("map_palette"), true))
-	return Gen3Canvas.tilemap8(assets.bytes("map_tiles"), assets.bytes("map_tilemap"), palette, Vector2i(64, 20)).get_region(Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE))
+	var tiles: PackedByteArray = assets.bytes("map_tiles")
+	var whole: Image = Gen3Canvas.tilemap8(tiles, assets.bytes("map_tilemap"), palette, Vector2i(64, 20))
+	if margin == 0:
+		return whole.get_region(Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE))
+	var wide := Gen3Canvas.new(Gen3Canvas.CLEAR, Gen3Canvas.SIZE + Vector2i(margin, margin) * 2)
+	wide.draw_wrapped(Gen3Canvas.tilemap8(tiles, PackedByteArray([0]), palette, Vector2i.ONE), Vector2i.ZERO, Rect2i(Vector2i.ZERO, wide.image.get_size()))
+	wide.draw(whole, Vector2i(margin, margin))
+	return wide.image
 
 
 static func player_icon(assets: Gen3Assets, gender: int) -> Image:

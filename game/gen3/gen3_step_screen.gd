@@ -117,9 +117,13 @@ func open(screen_name: StringName, options: Dictionary, done: Callable) -> bool:
 	var child: Variant = open_screen.call(screen_name, options) if open_screen.is_valid() else null
 	if child == null:
 		return false
+	attach(child, done)
+	return true
+
+
+func attach(child: Gen3Screen, done: Callable) -> void:
 	_child = child
 	_child_done = done
-	return true
 
 
 func _run_child(held: Array[int], pressed: Array[int]) -> void:
@@ -127,5 +131,7 @@ func _run_child(held: Array[int], pressed: Array[int]) -> void:
 	sounds.append_array(_child.take_sounds())
 	if _child.finished:
 		var answer: Dictionary = _child.result
+		var done: Callable = _child_done
 		_child = null
-		_child_done.call(answer)
+		_child_done = Callable()
+		done.call(answer)
