@@ -81,6 +81,34 @@ func test_the_three_who_fought_beside_a_partner_go_back_to_their_places() -> voi
 	assert_eq(int(events.party[3]["exp"]), 777)
 
 
+func test_a_lobby_finds_no_challenge_and_turns_the_player_away() -> void:
+	var game: Gen3Game = _game()
+	var events: Gen3EventData = game.events
+	var specials: Gen3PartySpecials = game.field.host.party_specials
+	specials.run("CallFrontierUtilFunc")
+	assert_eq(events.var_get(Gen3PartySpecials.VAR_CHALLENGE_STATUS), Gen3PartySpecials.NO_CHALLENGE, "Else its frame script starts again for ever.")
+	events.var_set(0x8004, Gen3PartySpecials.SET_DATA)
+	events.var_set(0x8006, 3)
+	specials.run("CallFrontierUtilFunc")
+	events.var_set(0x8004, Gen3PartySpecials.GET_STATUS)
+	specials.run("CallFrontierUtilFunc")
+	assert_eq(events.var_get(Gen3PartySpecials.VAR_CHALLENGE_STATUS), 3)
+	events.var_set(Gen3ScriptServices.VAR_RESULT, 1)
+	specials.run("ChoosePartyForBattleFrontier")
+	assert_eq(events.var_get(Gen3ScriptServices.VAR_RESULT), 0)
+
+
+func test_a_scene_this_port_lacks_gives_the_light_back() -> void:
+	var game: Gen3Game = _game()
+	game.field.weather.fade_screen(Gen3FieldWeather.Fade.TO_BLACK, 0)
+	_run(game)
+	assert_true(game.field.is_dark())
+	game.take({"kind": "unsupported_special", "name": "Script_DoRayquazaScene"})
+	_run(game)
+	assert_false(game.field.is_dark())
+	assert_eq(game.problems.size(), 1)
+
+
 func test_a_script_reads_how_its_battle_ended() -> void:
 	var host: Gen3ScriptHost = _game().field.host
 	host.battle_specials.style = Gen3BattleSpecials.STEVEN

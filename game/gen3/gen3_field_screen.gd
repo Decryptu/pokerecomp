@@ -104,6 +104,11 @@ func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a 
 		return true
 
 
+func is_dark() -> bool: # Faded out, with nothing on its way to light it again.
+	var weather: Gen3FieldWeather = host.objects.sprites.weather
+	return weather != null and weather.state == Gen3FieldWeather.PalState.SCREEN_FADING_OUT and not vram.palette.fade_active
+
+
 func enter(target: Dictionary) -> void: # WarpIntoMap and CB2_LoadMap with nothing seen of the map left behind; the caller lights the new one.
 	host.set_destination(target)
 	load_warp()

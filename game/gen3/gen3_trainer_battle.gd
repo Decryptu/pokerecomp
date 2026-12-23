@@ -84,6 +84,10 @@ func sets_map_vars(approaching_id: int) -> bool: # `SetMapVarsToTrainer` runs fo
 	return approaching_id == 0 or mode not in [Mode.SINGLE, Mode.CONTINUE]
 
 
+func rematch() -> bool:
+	return mode in [Mode.REMATCH, Mode.REMATCH_DOUBLE]
+
+
 func intro_speech(approaching_id: int) -> int:
 	return int(_speech[1 if approaching_id != 0 else 0]["intro"])
 

@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox", &"easy_chat",
+	&"dex_view", &"mailbox", &"easy_chat", &"frontier",
 ]
 
 var berries: Gen3BerryTrees
@@ -61,6 +61,7 @@ var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
 var decorations: Array[int] = []
 var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
+var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
