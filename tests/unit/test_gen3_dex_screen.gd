@@ -76,3 +76,68 @@ func test_glow_edges_hide_the_corners_they_run_into() -> void:
 	assert_eq(Gen3DexArea.glow_tile(2 | 0x10, &"emerald"), 2)
 	assert_eq(Gen3DexArea.glow_tile(0x80, &"emerald"), 24)
 	assert_eq([Gen3DexArea.glow_tile(5 | 0x10, &"ruby"), Gen3DexArea.glow_tile(5 | 0x10, &"emerald")], [44, 45])
+
+
+func _kanto() -> Gen3Dex: # The same species in FireRed, numbered 11 to 14 inside its cartridge.
+	_data = GameData.new()
+	_data.id = RomRegistry.FIRERED
+	_data.generation = RomRegistry.GEN3
+	var rows: Array = []
+	for index: int in NAMES.size():
+		rows.append({"number": index + 1, "index": index + 11, "name": NAMES[index], "types": [0, 0], "dex": {}})
+	_data._species = rows
+	_data._gen3_assets[&"dex"] = Gen3Assets.from_runs({"order_type": _words([13, 11, 14, 12]), "habitat_0": _words([2, 11, 12, 0, 0, 1, 13, 0, 0, 0, 2, 14, 11, 0, 0])})
+	_events = Gen3EventData.new(RomRegistry.FIRERED)
+	return Gen3Dex.new(_data, _events)
+
+
+func test_type_order_translates_the_cartridge_species() -> void:
+	var dex: Gen3Dex = _kanto()
+	for national: int in [1, 3, 4]:
+		_events.set_caught(national)
+	assert_eq(dex.entries(true, Gen3Dex.Order.TYPE), [3, 1, 4] as Array[int])
+
+
+func test_fire_red_numbers_start_at_one_unseen() -> void:
+	var dex: Gen3Dex = _kanto()
+	_events.set_seen(3)
+	assert_eq(dex.entries(true), [1, 2, 3] as Array[int])
+
+
+func test_habitat_pages_close_up_over_the_unseen() -> void:
+	var dex: Gen3Dex = _kanto()
+	assert_eq(Gen3DexHabitats.open_pages(dex, 0), [] as Array[Array])
+	_events.set_seen(2)
+	_events.set_seen(4)
+	assert_eq(Gen3DexHabitats.open_pages(dex, 0), [[2], [4]] as Array[Array], "the page of the third species alone is locked")
+
+
+func test_zoom_grows_from_the_label_and_stays_on_the_page() -> void:
+	assert_eq(Gen3DexHabitats.zoomed(Vector2i(11, 3), 0)[0].size, Vector2i(6, 3))
+	for label: Vector2i in [Vector2i(0, 12), Vector2i(22, 11), Vector2i(11, 3)]:
+		assert_eq(Gen3DexHabitats.zoomed(label, Gen3DexHabitats.ZOOM_FULL), [Gen3DexData.FULL_CELLS, Gen3DexData.FULL_DIVIDER])
+
+
+func test_row_list_steps_past_headers_and_scrolls_from_its_middle() -> void:
+	var list := Gen3RowList.new(12, 9, Vector2i(0, 1), [0, 3] as Array[int])
+	assert_true(list.move(1))
+	assert_true(list.move(1))
+	assert_eq(list.at(), 4, "over the header")
+	for step: int in 2:
+		list.move(1)
+	assert_eq(list.place(), Vector2i(1, 5), "the list moves under the middle row")
+	for step: int in 9:
+		list.move(1)
+	assert_eq([list.at(), list.below()], [11, false])
+	assert_false(list.move(1))
+	for step: int in 20:
+		list.move(-1)
+	assert_eq(list.place(), Vector2i(0, 1), "never on the header at the top")
+
+
+func test_row_list_seeks_a_row_to_its_middle() -> void:
+	var list := Gen3RowList.new(20, 9)
+	list.seek(10)
+	assert_eq(list.place(), Vector2i(6, 4))
+	list.seek(19)
+	assert_eq(list.place(), Vector2i(11, 8))

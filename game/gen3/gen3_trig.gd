@@ -23,3 +23,11 @@ static func transformed(source: Image, matrix: Array[int]) -> Image: # `SetOamMa
 
 static func turned(source: Image, angle: int) -> Image:
 	return transformed(source, [sine(angle + 64), sine(angle), -sine(angle), sine(angle + 64)])
+
+
+static func shadow(source: Image, scale: int, color: int) -> Image: # The picture at 256 / [param scale] of its size, in one colour.
+	var pixels: PackedInt32Array = transformed(source, [scale, 0, 0, scale]).get_data().to_int32_array()
+	for index: int in pixels.size():
+		if pixels[index] != 0:
+			pixels[index] = color
+	return Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8, pixels.to_byte_array())

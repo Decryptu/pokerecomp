@@ -71,11 +71,12 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 	return maxi(out, line)
 
 
-func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters'. Returns the x after the text.
+func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters', `least` `MIN_LETTER_SPACING`'s narrowest advance. Returns the x after the text.
 	var face: StringName = _style(style)
 	var widths: PackedByteArray = _widths[face]
 	var line: int = int(options.get("line", 16))
 	var spacing: int = int(options.get("spacing", 0))
+	var least: int = int(options.get("least", 0))
 	var pen: Vector2i = at
 	for code: int in _codes(text):
 		if code == Gen3Text.EOS:
@@ -86,7 +87,7 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		var glyph: Image = _glyph(face, code, ink) if code < KEYPAD else _icon(code - KEYPAD)
 		if glyph != null:
 			target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), pen)
-		pen.x += _advance(widths, code) + spacing
+		pen.x += maxi(_advance(widths, code), least) + spacing
 	return pen.x
 
 

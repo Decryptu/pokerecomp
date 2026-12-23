@@ -4,20 +4,39 @@ extends Gen3StepScreen # pokedex.c and pokedex_screen.c: what was seen and caugh
 var dex: Gen3Dex
 var page: Gen3DexPage
 var list: Gen3DexPage # The page the others go back to.
+var places: Dictionary = {} # Where FireRed's numbered lists were left, by whether they are national.
 var _art: Dictionary = {}
 
 
 func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void: # `new_species` shows only the page a first catch registers; `map` [group, number] places the player on the area page.
 	super(data, events, options)
 	dex = Gen3Dex.new(data, events)
-	fade = FADE_FULL
 	var registered: int = int(options.get("new_species", 0))
+	if engine == &"firered":
+		_open_kanto(registered)
+		return
+	fade = FADE_FULL
 	if registered > 0:
 		page = Gen3DexEntry.new(self, registered, true)
 	else:
 		list = Gen3DexList.new(self)
 		page = list
 		run([fade_in])
+
+
+func _open_kanto(registered: int) -> void: # `DexScreen_RegisterMonToPokedex` shows nothing of a species the Pokédex does not hold yet.
+	fade_color = Gen3DexKantoPage.WHITE
+	page = Gen3DexContents.new(self)
+	list = page
+	if registered == 0:
+		return
+	_events.set_caught(registered)
+	var habitats := Gen3DexHabitats.holding(self, registered, null)
+	if habitats == null or not (dex.national_enabled() or dex.regional_numbers.has(registered)):
+		run([call_once(finish.bind({"action": "close"}))])
+		return
+	page = habitats
+	habitats.register()
 
 
 func compose() -> Image:

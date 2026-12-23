@@ -290,11 +290,7 @@ func _draw_size(canvas: Gen3Canvas) -> void:
 
 func _draw_shadow(canvas: Gen3Canvas, name: String, picture: Image, center: Vector2i, scale: int, offset: int) -> void:
 	var shadow: Image = art("shadow/%s/%d" % [name, species], func() -> Image:
-		var colors: PackedInt32Array = Gen3Canvas.colors(dex.assets.bytes("silhouette"))
-		var pixels: PackedInt32Array = Gen3Trig.transformed(picture, [scale, 0, 0, scale]).get_data().to_int32_array()
-		for index: int in pixels.size():
-			pixels[index] = colors[1] if pixels[index] != 0 else 0
-		return Image.create_from_data(64, 64, false, Image.FORMAT_RGBA8, pixels.to_byte_array()))
+		return Gen3Trig.shadow(picture, scale, Gen3Canvas.colors(dex.assets.bytes("silhouette"))[1]))
 	canvas.draw(shadow, center + Vector2i(-32, offset - 32))
 
 

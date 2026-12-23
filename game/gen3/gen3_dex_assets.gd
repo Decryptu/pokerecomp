@@ -98,6 +98,13 @@ const TABLE: Dictionary = {
 	"map_SevenIsland": [LZ, 0, 0, 0x443CC4, 0x443B00, 0],
 	"area_tiles_kanto": [LZ, 0, 0, 0x46349C, 0x462ECC, 0],
 	"area_colors": [0x20, 0, 0, 0x46347C, 0x462EAC, 0],
+	"area_sections": [0x174, 0, 0, 0x4641A8, 0x463BD8, 0],
+	"arrows": [LZ, 0, 0, 0x463388, 0x462DB8, 0],
+	"arrows_palette": [0x20, 0, 0, 0x463368, 0x462D98, 0],
+	"outline": [LZ, 0, 0, 0x4633F8, 0x462E28, 0],
+	"info_icons": [0x2000, 0, 0, 0xE95DDC, 0xE95E5C, 0],
+	"info_palette_0": [0x20, 0, 0, 0xE95D9C, 0xE95E1C, 0],
+	"info_palette_1": [0x20, 0, 0, 0xE95DBC, 0xE95E3C, 0],
 }
 const FOOTPRINTS: Array[int] = [0x3B4F00, 0x3B4F5C, 0x43FB20, 0x43F95C, 0x56E694]
 const FOOTPRINT_COUNT: int = 413

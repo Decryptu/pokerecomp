@@ -13,8 +13,7 @@ const LANDMARKS: Dictionary = { # Sections shown only once their flag is set.
 	&"emerald": {85: 0x8BE, 68: 0x8A7, 210: 0x8DD, 199: 0x78, 209: 0x8DE, 202: 0x8DF},
 }
 const UNLISTED: Dictionary = {&"ruby": [], &"emerald": [203, 204, 205]}
-const ALTERING_CAVE: int = 210
-const ALTERING_VAR: int = 0x403E
+const ALTERING_VARS: Dictionary = {&"firered": 0x4024, &"emerald": 0x403E} # `VAR_ALTERING_CAVE_WILD_SET`.
 const CELLS := Vector2i(32, 20)
 const FULL: int = 0xFFFF
 const FULL_TILE: int = 16
@@ -67,31 +66,38 @@ func find(species: int) -> void: # `FindMapsWithMon`.
 	if species in HIDDEN:
 		return
 	if species == FEEBAS:
-		_add(FEEBAS_MAP.x, FEEBAS_MAP.y)
-	for group: int in [OUTDOORS] + DUNGEONS:
+		_add(FEEBAS_MAP)
+	for at: Vector2i in homes(_data, _events, species, [OUTDOORS] + DUNGEONS, (_screen.get_ref() as Gen3DexScreen)._options.get("roamers", [])):
+		_add(at)
+
+
+static func homes(data: GameData, events: Gen3EventData, species: int, groups: Array, roamers: Array) -> Array[Vector2i]: # The maps, as group and number, where a species lives or roams.
+	var out: Array[Vector2i] = []
+	for group: int in groups:
 		for number: int in MAP_LIMIT:
-			if _lives_at(species, group, number):
-				_add(group, number)
-	for roamer: Dictionary in ((_screen.get_ref() as Gen3DexScreen)._options.get("roamers", []) as Array):
+			if _lives_at(data, events, species, group, number):
+				out.append(Vector2i(group, number))
+	for roamer: Dictionary in roamers:
 		if int(roamer["species"]) == species:
-			_add(int(roamer["map"][0]), int(roamer["map"][1]))
+			out.append(Vector2i(int(roamer["map"][0]), int(roamer["map"][1])))
+	return out
 
 
-func _lives_at(species: int, group: int, number: int) -> bool:
+static func _lives_at(data: GameData, events: Gen3EventData, species: int, group: int, number: int) -> bool: # Only Altering Cave has more than one table, chosen by its var.
 	for method: StringName in METHODS:
-		var count: int = _data.world_encounter_variant_count(method, group, number)
-		for variant: int in count:
-			if count > 1 and variant != _events.var_get(ALTERING_VAR) % count:
-				continue
-			for slot: Dictionary in _data.world_encounter(method, group, number, variant).get("slots", []):
-				if int(slot["species"]) == species:
-					return true
+		var count: int = data.world_encounter_variant_count(method, group, number)
+		if count == 0:
+			continue
+		var variant: int = events.var_get(ALTERING_VARS[Gen3FieldInput.ENGINES[data.id]]) if count > 1 else 0
+		for slot: Dictionary in data.world_encounter(method, group, number, variant if variant < count else 0).get("slots", []):
+			if int(slot["species"]) == species:
+				return true
 	return false
 
 
-func _add(group: int, number: int) -> void:
-	var section: int = int(_data.world_map_header(group, number)["region_map_section"])
-	if group == OUTDOORS:
+func _add(at: Vector2i) -> void:
+	var section: int = int(_data.world_map_header(at.x, at.y)["region_map_section"])
+	if at.x == OUTDOORS:
 		sections[_map.corrected(_events, section)] = true
 	elif section < _map.none and section not in UNLISTED[_engine] and section not in dungeons:
 		var flag: int = LANDMARKS[_engine].get(section, 0)

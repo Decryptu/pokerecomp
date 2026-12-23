@@ -1,12 +1,12 @@
 class_name Gen3Dex
 extends RefCounted # The Pokédex's lists: what was seen and caught, in each listing order, and how a species is written there.
 
-enum Order { NUMERICAL, ALPHABETICAL, HEAVIEST, LIGHTEST, TALLEST, SMALLEST }
+enum Order { NUMERICAL, ALPHABETICAL, HEAVIEST, LIGHTEST, TALLEST, SMALLEST, TYPE }
 
 const NATIONAL_COUNT: int = 386
 const REGIONAL_COUNTS: Dictionary = {&"ruby": 202, &"firered": 151, &"emerald": 202}
 const NATIONAL_FLAGS: Dictionary = {&"ruby": 0x836, &"firered": 0x840, &"emerald": 0x896} # `FLAG_SYS_NATIONAL_DEX`.
-const TABLES: Dictionary = {Order.ALPHABETICAL: "order_name", Order.HEAVIEST: "order_weight", Order.LIGHTEST: "order_weight", Order.TALLEST: "order_height", Order.SMALLEST: "order_height"}
+const TABLES: Dictionary = {Order.ALPHABETICAL: "order_name", Order.HEAVIEST: "order_weight", Order.LIGHTEST: "order_weight", Order.TALLEST: "order_height", Order.SMALLEST: "order_height", Order.TYPE: "order_type"}
 const DESCENDING: Array[Order] = [Order.HEAVIEST, Order.TALLEST]
 const NAME_GROUPS: Array[String] = ["ABC", "DEF", "GHI", "JKL", "MNO", "PQR", "STU", "VWX", "YZ"]
 const FEET_AT := Vector2i(18, 12) # `CLEAR_TO` before one digit of feet, or two.
@@ -63,6 +63,8 @@ func entries(in_national: bool, order: Order = Order.NUMERICAL) -> Array[int]: #
 	var out: Array[int] = []
 	for index: int in table.size() / 2:
 		var national: int = table.decode_u16(index * 2)
+		if order == Order.TYPE:
+			national = _data.gen3_species_number(national)
 		if (in_national or regional_numbers.has(national)) and (seen(national) if order == Order.ALPHABETICAL else caught(national)):
 			out.append(national)
 	if order in DESCENDING:
@@ -70,12 +72,12 @@ func entries(in_national: bool, order: Order = Order.NUMERICAL) -> Array[int]: #
 	return out
 
 
-func _numerical(in_national: bool) -> Array[int]: # The national list also starts at the first seen.
+func _numerical(in_national: bool) -> Array[int]: # Hoenn's national list also starts at the first seen.
 	var out: Array[int] = []
 	out.assign(range(1, NATIONAL_COUNT + 1) if in_national else _by_number)
 	while not out.is_empty() and not seen(out.back()):
 		out.pop_back()
-	while in_national and not out.is_empty() and not seen(out.front()):
+	while in_national and engine != &"firered" and not out.is_empty() and not seen(out.front()):
 		out.pop_front()
 	return out
 
