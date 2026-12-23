@@ -17,7 +17,7 @@ const ROWS: Dictionary = {
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
+	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav", "PlayRoulette": &"_roulette",
 }
 
 var game: Gen3Game
@@ -47,11 +47,11 @@ func _cover(page: StringName, options: Dictionary, then: Callable = Callable()) 
 		game.back_to_script())
 
 
-func _over(page: StringName, options: Dictionary) -> void: # A page drawn over the lit field, which it leaves as it was.
+func _over(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # A page drawn over the lit field, which it leaves as it was; [param then] takes the place of the script's going on.
 	var shown: Gen3Screen = game.open(page, options.merged({"backdrop": game.field.picture()}))
 	if shown == null:
 		game.problems.append({"kind": "missing_page", "page": page})
-	game.push(shown, func(_answer: Dictionary) -> void: game.field.host.resume())
+	game.push(shown, then if then.is_valid() else func(_answer: Dictionary) -> void: game.field.host.resume())
 
 
 func _choose_mon(_row: Dictionary) -> void:
@@ -145,6 +145,18 @@ func _storage(_row: Dictionary) -> void:
 
 func _player_pc(_row: Dictionary) -> void:
 	_over(&"player_pc", {"bedroom": _name == "BedroomPC"})
+
+
+func _roulette(_row: Dictionary) -> void: # `PlayRoulette`.
+	var windows: Gen3FieldWindows = game.field.windows
+	var corner: int = int(game.field.host.input.engine == &"emerald")
+	windows.command({"kind": "showcoinsbox", "operands": [corner, corner]})
+	_over(&"roulette_offer", {}, func(answer: Dictionary) -> void:
+		windows.command({"kind": "hidecoinsbox"})
+		if bool(answer.get("plays", false)):
+			_cover(&"roulette", {})
+		else:
+			game.field.host.resume())
 
 
 func _region_map(_row: Dictionary) -> void:

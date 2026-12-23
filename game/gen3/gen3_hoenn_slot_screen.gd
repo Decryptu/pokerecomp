@@ -140,6 +140,7 @@ func _insert(coins: int) -> void:
 
 func _start() -> bool: # `SlotTask_StartSpin`.
 	reels.start()
+	count_use("slots")
 	display.close()
 	if reels.bias & Gen3HoennReels.REEL_TIME_BIAS != 0:
 		reel_time = Gen3ReelTime.new(self, _assets, reels, display, meter)

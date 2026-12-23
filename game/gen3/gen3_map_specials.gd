@@ -4,7 +4,7 @@ extends Gen3Specials # The specials that read or change the map, the clock, the 
 const ROWS: Dictionary = {
 	"GetPlayerFacingDirection": [&"_facing"], "GetPlayerAvatarBike": [&"_bike"], "SwapRegisteredBike": [&"_swap_bike"],
 	"ForcePlayerOntoBike": [&"_force_state", Gen3PlayerAvatar.Flag.MACH_BIKE], "ForcePlayerToStartSurfing": [&"_force_state", Gen3PlayerAvatar.Flag.SURFING],
-	"SeafoamIslandsB4F_CurrentDumpsPlayerOnLand": [&"_leave_current"], "GetSlotMachineId": [&"_slot_machine"],
+	"SeafoamIslandsB4F_CurrentDumpsPlayerOnLand": [&"_leave_current"], "GetSlotMachineId": [&"_slot_machine"], "PlayRoulette": [&"screen", "PlayRoulette"],
 	"GetRivalSonDaughterString": [&"_rival_kin"], "GetPlayerTrainerIdOnesDigit": [&"_id_digit"], "StorePlayerCoordsInVars": [&"_store_coords"],
 	"GetWeekCount": [&"_weeks"], "GetDaysUntilPacifidlogTMAvailable": [&"_pacifidlog_wait"], "SetPacifidlogTMReceivedDay": [&"_pacifidlog_set"],
 	"IsMirageIslandPresent": [&"_mirage_island"], "UpdateShoalTideFlag": [&"_shoal_tide"], "SetSSTidalFlag": [&"_board_tidal"],
