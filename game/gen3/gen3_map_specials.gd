@@ -60,7 +60,7 @@ const ROWS: Dictionary = {
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
-	"GetFirstFreePokeblockSlot": [&"_absent", 0xFFFF], "GetPokeblockFeederInFront": [&"_absent", 0xFFFF], "TryInitBattleTowerAwardManObjectEvent": [&"_nothing"],
+	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "TryInitBattleTowerAwardManObjectEvent": [&"_nothing"],
 	"TryHideBattleTowerReporter": [&"_nothing"], "LoadPlayerBag": [&"_nothing"], "SetUnlockedPokedexFlags": [&"_nothing"], "SetPostgameFlags": [&"_nothing"],
 	"SetChampionSaveWarp": [&"_nothing"], "DoPCTurnOnEffect": [&"_pc_on"], "DoPCTurnOffEffect": [&"_pc_off"],
 	"ScriptMenu_CreatePCMultichoice": [&"_pc_menu"], "Script_FadeOutMapMusic": [&"_fade_music"], "UpdateBattlePointsWindow": [&"_nothing"], "SetEReaderTrainerGfxId": [&"_nothing"], "BrailleCursorToggle": [&"_nothing"],
@@ -1055,6 +1055,13 @@ func _light_lottery(lit: bool) -> void:
 	for row: int in 2:
 		_put(LOTTERY_CELL + Vector2i(0, row), LOTTERY_TILES[int(lit)][row] | IMPASSABLE)
 	_redraw()
+
+
+func _feeder_in_front() -> void: # Whose block's name goes to `STR_VAR_1`.
+	var index: int = events.feeders.in_front(avatar.objects.camera.number, avatar.object().current + Gen3FieldCamera.DIRECTIONS[_facing()])
+	if index >= 0:
+		services.strings[0] = Gen3Pokeblocks.new(data, events).title(int(events.feeders.block(index)[Gen3Pokeblocks.COLOR]))
+	result(index & 0xFFFF)
 
 
 func _absent(answer: int) -> int: # What a feature this port does not have answers so that its script takes the quiet way out.

@@ -31,6 +31,7 @@ var repeated: Array[int] = [] # New keys, and the held ones once they repeat.
 var windows: Dictionary = {} # [Gen3MenuWindow]s by name, drawn in the order they opened.
 var fade: int = FADE_LAST
 var clock: int = 0
+var vocabulary: StringName = &"menu" # The section [method words] looks in before `menu`.
 var _fade_step: int = 0
 var _faded: Callable
 var _task: Callable
@@ -183,7 +184,7 @@ func fanfare(name: String) -> void:
 
 
 func words(name: String, values: Dictionary = {}) -> String: # A text of the cartridge's own; [param values] fill `STR_VAR_n` by number.
-	var bytes: PackedByteArray = data.gen3_assets(&"menu").bytes("text_%s" % name)
+	var bytes: PackedByteArray = data.gen3_assets(_vocabulary(name)).bytes("text_%s" % name)
 	var expanded: Dictionary = {"PLAYER": events.player_name, "RIVAL": events.rival_name}
 	for number: Variant in values:
 		expanded["STR_VAR_%d" % number if number is int else String(number)] = str(values[number])
@@ -191,7 +192,11 @@ func words(name: String, values: Dictionary = {}) -> String: # A text of the car
 
 
 func has_words(name: String) -> bool:
-	return data.gen3_assets(&"menu").has("text_%s" % name)
+	return data.gen3_assets(_vocabulary(name)).has("text_%s" % name)
+
+
+func _vocabulary(name: String) -> StringName:
+	return vocabulary if data.gen3_assets(vocabulary).has("text_%s" % name) else &"menu"
 
 
 func colors(kind: StringName) -> PackedInt32Array: # The palettes windows print with: `text` under selections and messages, `menu` under one-line prompts, `help` under FireRed's bar.

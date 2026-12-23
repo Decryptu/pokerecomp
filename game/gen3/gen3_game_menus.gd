@@ -4,6 +4,7 @@ extends RefCounted # start_menu.c's callbacks: the page each choice opens and wh
 const STAT_POKEDEX: int = 41
 const STAT_EVOLVED: int = 14
 const SHEDINJA: int = 292
+const ITEM_PAGES: Dictionary = {&"town_map": &"region_map", &"mail": &"mail", &"pokeblock_case": &"pokeblock_case"} # Of the items that do nothing else.
 
 var game: Gen3Game
 
@@ -106,10 +107,11 @@ func _after_bag(answer: Dictionary) -> void:
 
 
 func _use_from_bag(item: int) -> void: # What only shows a page comes back to the bag.
-	match Gen3ItemUse.kind(game.data, item):
-		&"town_map": game.push(game.open(&"region_map", game.map_place()), func(_seen: Dictionary) -> void: bag())
-		&"mail": game.push(game.open(&"mail", {"item": item}), func(_seen: Dictionary) -> void: bag())
-		_: game.field.come_back(func() -> void: _use(item))
+	var kind: StringName = Gen3ItemUse.kind(game.data, item)
+	if ITEM_PAGES.has(kind):
+		game.push(game.open(ITEM_PAGES[kind], {"item": item}.merged(game.map_place())), func(_seen: Dictionary) -> void: bag())
+	else:
+		game.field.come_back(func() -> void: _use(item))
 
 
 func _use(item: int) -> void:
@@ -119,10 +121,11 @@ func _use(item: int) -> void:
 
 func registered(item: int) -> void: # `UseRegisteredKeyItemOnField`.
 	var refusal: String = game.actions.item_refusal(item)
+	var kind: StringName = Gen3ItemUse.kind(game.data, item)
 	if not refusal.is_empty():
 		game.actions.say(refusal)
-	elif Gen3ItemUse.kind(game.data, item) == &"town_map":
-		game.cover(&"region_map", game.map_place(), func(_seen: Dictionary) -> void: game.field.come_back(game.field.host.unfreeze_field))
+	elif ITEM_PAGES.has(kind):
+		game.cover(ITEM_PAGES[kind], game.map_place(), func(_seen: Dictionary) -> void: game.field.come_back(game.field.host.unfreeze_field))
 	else:
 		_use(item)
 

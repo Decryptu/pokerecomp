@@ -4,7 +4,7 @@ extends RefCounted # The player's half of `battle_controller_player.c`: one requ
 const ACTIONS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const SAFARI_ACTIONS: Dictionary = {&"emerald": ["ball", "block", "go_near", "run"], &"firered": ["ball", "bait", "rock", "run"], &"ruby": ["ball", "block", "go_near", "run"]}
 const LABELS: Array[String] = ["FIGHT", "BAG", "POKéMON", "RUN"]
-const SAFARI_LABELS: Dictionary = {&"emerald": ["BALL", "{POKEBLOCK}", "GO NEAR", "RUN"], &"firered": ["BALL", "BAIT", "ROCK", "RUN"], &"ruby": ["BALL", "{POKEBLOCK}", "GO NEAR", "RUN"]}
+const SAFARI_LABELS: Dictionary = {&"emerald": ["BALL", "<POKEBLOCK>", "GO NEAR", "RUN"], &"firered": ["BALL", "BAIT", "ROCK", "RUN"], &"ruby": ["BALL", "<POKEBLOCK>", "GO NEAR", "RUN"]}
 const TURNS: Dictionary = {PokeButton.LEFT: [1, true], PokeButton.RIGHT: [1, false], PokeButton.UP: [2, true], PokeButton.DOWN: [2, false]} # The cursor's bit, and whether it must be set to move.
 const ORDER: Array[int] = [0, 2, 3, 1] # `sTargetIdentities`.
 const USER_OR_SELECTED: int = 2 # `MOVE_TARGET_*`.
@@ -45,7 +45,7 @@ func begin(request: Dictionary) -> void:
 	_request = request
 	_answer = null
 	_clock = 0
-	var pages: Dictionary = {"action": _open_action, "move": _open_move, "item": _open_item, "switch": _open_switch, "yes_no": _open_yes_no, "forget_move": _open_forget, "nickname": _open_nickname}
+	var pages: Dictionary = {"action": _open_action, "move": _open_move, "item": _open_item, "switch": _open_switch, "yes_no": _open_yes_no, "forget_move": _open_forget, "nickname": _open_nickname, "block": _open_block}
 	var open: Callable = pages.get(String(request.get("kind", "")), Callable())
 	if open.is_valid():
 		open.call()
@@ -401,6 +401,18 @@ func _open_item() -> void:
 			items.append(item)
 			rows.append({"text": row["name"]})
 	_list("BAG", rows, true, func(result: Dictionary) -> void: _picked_item({"item": items[result["index"]]} if result.has("index") else {}))
+
+
+func _open_block() -> void: # The Pokéblock case, which takes the block out itself.
+	if not _open(&"pokeblock_case", {"mode": "battle"}, _picked_block):
+		_picked_block({})
+
+
+func _picked_block(result: Dictionary) -> void:
+	if result.has("block"):
+		_reply({"name": result["name"], "flavors": (result["block"] as Array).slice(Gen3Pokeblocks.FIRST_FLAVOR, Gen3Pokeblocks.FIRST_FLAVOR + Gen3Pokeblocks.FLAVORS)})
+	else:
+		_reply({"cancel": true})
 
 
 func _picked_item(result: Dictionary) -> void:
