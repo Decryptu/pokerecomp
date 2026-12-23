@@ -140,7 +140,7 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	services = Gen3ScriptServices.new(objects.camera.data, objects.events)
 	services.gender = avatar.gender
 	battle = Gen3TrainerBattle.new(objects.events.game)
-	rematches = Gen3Rematches.new(objects.camera.data, objects.events)
+	rematches = (Gen3VsSeeker if avatar.frlg else Gen3Rematches).new(objects.camera.data, objects.events)
 	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
 	trainers = Gen3TrainerSee.new(objects, avatar)
@@ -180,6 +180,8 @@ func choose(value: int) -> void: # The player's answer to a `yesnobox` or `multi
 
 func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`, with a [enum Gen3TrainerBattle.Outcome]: a loss emits `white_out` and leaves the script stopped.
 	_take_outcome(outcome)
+	if battle_specials.style.is_empty():
+		rematches.fought(battle.opponent_a, selected_slot)
 	if not (battle.finish(outcome, objects.events) if battle_specials.style.is_empty() else battle_specials.finish(outcome)):
 		return [{"kind": "white_out"}]
 	if battle_specials.style.is_empty() and battle.opponent_a != Gen3TrainerBattle.TRAINER_SECRET_BASE:
@@ -395,8 +397,7 @@ func freeze_for_menu() -> void: # ShowStartMenu's FreezeObjectEvents, PlayerFree
 
 
 func unfreeze_field() -> void: # HideStartMenu's ScriptUnfreezeObjectEvents and UnlockPlayerFieldControls.
-	Gen3ObjectEvents.clear_held_movement_if_finished(avatar.object())
-	objects.unfreeze_all()
+	_unfreeze_objects()
 	end_field_menu()
 
 
@@ -478,7 +479,9 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	if not avatar.frlg and behavior == Gen3FieldInput.CRACKED_FLOOR_HOLE:
 		return _start_native("fall_down_hole")
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
-	rematches.step()
+	input.walk_friendship(requests)
+	if rematches.step(forced):
+		return _start_native("vs_seeker_charged")
 	var key: String = input.step_script(int(objects.camera.header.get("map_type", 0)), forced, requests)
 	if key.is_empty() and (not forced or input.engine == &"ruby"):
 		key = _brooding_script()
@@ -1284,6 +1287,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	map_specials = timed
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
 	battle_specials.battle = battle
+	rematches.bind(avatar)
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	specials = [party_specials, map_specials, battle_specials, scene_specials]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
@@ -1315,6 +1319,7 @@ func _special(name: String) -> int:
 		"IsTrainerReadyForRematch": return int(rematches.is_ready(battle.opponent_a))
 		"PlayerFaceTrainerAfterBattle": _face_trainer_after_battle()
 		"GetBattleOutcome": return events.battle_outcome
+		"VsSeekerResetObjectMovementAfterChargeComplete": (rematches as Gen3VsSeeker).settle()
 		"BattleSetup_StartRematchBattle":
 			_output.append(battle.begin(1))
 			_hold_script()
@@ -1436,16 +1441,16 @@ func _tile_puzzle_command(event: Dictionary) -> void: # rotating_tile_puzzle.c, 
 			_moving_id = int(moved["last"])
 			_wait_map = map
 			objects.events.var_set(Gen3ScriptServices.VAR_RESULT, _moving_id)
-			_move_slots(moved["movements"])
+			move_slots(moved["movements"])
 		"turnrotatingtileobjects":
 			if _tiles != null:
-				_move_slots(_tiles.turn())
+				move_slots(_tiles.turn())
 		"freerotatingtilepuzzle":
 			_tiles = null
 			_release(false)
 
 
-func _move_slots(rows: Dictionary) -> void: # Object slot to the movement bytes it starts.
+func move_slots(rows: Dictionary) -> void: # Object slot to the movement bytes it starts.
 	for slot: int in rows:
 		_movements[slot] = {"bytes": rows[slot], "at": 0, "finished": false}
 
@@ -1760,6 +1765,10 @@ func _release(with_selected: bool) -> void:
 	_close_message()
 	if with_selected and _selected() != null:
 		Gen3ObjectEvents.clear_held_movement_if_finished(_selected())
+	_unfreeze_objects()
+
+
+func _unfreeze_objects() -> void: # `ScriptUnfreezeObjectEvents`.
 	Gen3ObjectEvents.clear_held_movement_if_finished(avatar.object())
 	for slot: int in _movements:
 		Gen3ObjectEvents.unfreeze(objects.objects[slot])

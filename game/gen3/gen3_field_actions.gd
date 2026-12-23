@@ -179,7 +179,9 @@ func item_refusal(item: int) -> String: # What the bag says instead of closing; 
 			var escapes: bool = Gen3Warp.allows_escape(events.game, host.objects.camera.header) and host.warps.has_escape_destination(field.data)
 			return "" if escapes else "dads_advice"
 		&"wailmer_pail": return "" if host.water_tree() else "dads_advice"
-		&"vs_seeker": return "dads_advice"
+		&"vs_seeker":
+			var seeker: Gen3VsSeeker = host.rematches as Gen3VsSeeker
+			return "" if seeker != null and seeker.usable() else "dads_advice"
 	return ""
 
 
@@ -201,6 +203,7 @@ func use_item(item: int) -> bool: # Whether the field itself does what [param it
 		&"escape_rope": field.use_escape_rope()
 		&"wailmer_pail": host.show_watering()
 		&"itemfinder": _search()
+		&"vs_seeker": Gen3VsSeekerUse.new(self).start()
 		_: return false
 	return true
 

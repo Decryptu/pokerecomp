@@ -184,10 +184,13 @@ func dive_kind(behavior: int, map_type: int) -> int: # TrySetDiveWarp's tests, b
 	return CONNECTION_DIVE if behavior in HOENN_DIVEABLE else 0
 
 
-func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryStartStepCountScript: a script to start, or empty. Ruby ignores [param forced].
+func walk_friendship(requests: Array) -> void: # `UpdateFriendshipStepCounter`.
 	_events.var_set(flags["friendship"], (_events.var_get(flags["friendship"]) + 1) % 128)
 	if _events.var_get(flags["friendship"]) == 0:
 		requests.append({"kind": "party_walk_friendship"})
+
+
+func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryStartStepCountScript: a script to start, or empty. Ruby ignores [param forced].
 	if not forced or engine == &"ruby":
 		if _poison_step(map_type, requests):
 			return "field_poison"
