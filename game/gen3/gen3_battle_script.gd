@@ -447,12 +447,12 @@ func _animate_move() -> void: # A Pokémon behind a substitute steps out for its
 
 func _c_playanimation(args: Array[int]) -> bool:
 	active = _battler_for(args[0])
-	return _play_animation(args[1], _memory(args[2], 2))
+	return _play_animation(args[1], _memory(args[2], 2) if args[2] != 0 else 0)
 
 
 func _c_playanimation_var(args: Array[int]) -> bool:
 	active = _battler_for(args[0])
-	return _play_animation(_cell(args[1]), _memory(args[2], 2))
+	return _play_animation(_cell(args[1]), _memory(args[2], 2) if args[2] != 0 else 0)
 
 
 func _play_animation(id: int, argument: int) -> bool:

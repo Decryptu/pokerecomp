@@ -362,8 +362,8 @@ func _c_trydobeatup(args: Array[int]) -> bool: # A strike for each healthy membe
 		return _jump(args[0] if first != 0 else args[1])
 	var row: Dictionary = party[communication[0]]
 	_buff_nick(text_buffer_1, attacker, communication[0], true)
-	move_damage = int((_species_info(int(row["species"]))["stats"] as Array)[STAT_ATK]) * _power_of(current_move) * (int(row["level"]) * 2 / 5 + 2)
-	move_damage = move_damage / int((_species_info(_foe().species)["stats"] as Array)[STAT_DEF]) / 50 + 2
+	move_damage = int(_species_info(int(row["species"]))["stats"]["attack"]) * _power_of(current_move) * (int(row["level"]) * 2 / 5 + 2)
+	move_damage = move_damage / int(_species_info(_foe().species)["stats"]["defense"]) / 50 + 2
 	move_damage = move_damage * 15 / 10 if _user().protect.helping_hand else move_damage
 	communication[0] += 1
 	return true

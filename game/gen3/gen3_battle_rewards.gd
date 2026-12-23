@@ -86,11 +86,8 @@ func _pay_exp() -> void:
 		wild_victory = true
 	if int(row["hp"]) == 0:
 		return
-	move_damage = (exp_value if fought else 0) + (exp_share_value if held == HOLD_EFFECT_EXP_SHARE else 0)
-	move_damage = move_damage * 150 / 100 if held == HOLD_EFFECT_LUCKY_EGG else move_damage
-	move_damage = move_damage * 150 / 100 if _is(Type.TRAINER) else move_damage
 	var boosted: bool = _is_traded(row) and not _is(Type.POKEDUDE) and not (_is(Type.INGAME_PARTNER) and exp_getter >= PARTNER_START)
-	move_damage = move_damage * 150 / 100 if boosted else move_damage
+	_earn((exp_value if fought else 0) + (exp_share_value if held == HOLD_EFFECT_EXP_SHARE else 0), [held == HOLD_EFFECT_LUCKY_EGG, _is(Type.TRAINER), boosted])
 	exp_battler = 0
 	if _is_double() and (mons[2].party_index == exp_getter and not _gone(2) or _gone(0)):
 		exp_battler = 2
@@ -100,6 +97,12 @@ func _pay_exp() -> void:
 	_message(STRINGID_PKMNGAINEDEXP, exp_battler)
 	results["exp"] += move_damage
 	Gen3Mon.gain_evs(data, row, mons[fainted_battler].species)
+
+
+func _earn(amount: int, halves: Array[bool]) -> void: # Half as much again for each reason, rounded down every time.
+	move_damage = amount
+	for raised: bool in halves:
+		move_damage = move_damage * 150 / 100 if raised else move_damage
 
 
 func _raise_exp() -> void: # `Task_GiveExpToMon` and its kin: the bar goes no further than one level at a time.

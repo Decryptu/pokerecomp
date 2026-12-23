@@ -73,7 +73,7 @@ func _take_from_bag(user: int, answer: Dictionary) -> bool: # What the bag and p
 	last_item = item
 	string_vars[1] = String(data.item(item).get("name", ""))
 	_buff_words(text_buffer_2, String(setup.get("player_name", "")))
-	if item == 0 or bag != null and not bag.has(item):
+	if item == 0 or bag != null and not bag.has(item, 1):
 		return false
 	if item <= LAST_BALL:
 		return _take_ball(item)

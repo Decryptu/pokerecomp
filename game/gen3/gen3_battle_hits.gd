@@ -167,7 +167,7 @@ func _accuracy(move: int) -> int: # The chance in a hundred of a move that can m
 	var chance: int = int(_move(move)["accuracy"])
 	if _effect_of(move) == EFFECT_THUNDER and _weather_is(B_WEATHER_SUN):
 		chance = 50
-	chance = _table("accuracy_ratios", stage * 2) * chance / _table("accuracy_ratios", stage * 2 + 1)
+	chance = _table("accuracy_ratios", stage * 4) * chance / _table("accuracy_ratios", stage * 4 + 1)
 	if from.ability == ABILITY_COMPOUND_EYES:
 		chance = chance * 130 / 100
 	if to.ability == ABILITY_SAND_VEIL and _weather_is(B_WEATHER_SANDSTORM):
@@ -389,12 +389,13 @@ func _c_tryfaintmon(args: Array[int]) -> bool:
 		return true
 	hit_marker |= _faint_marker(active)
 	_enter("FaintAttacker" if args[0] == BS_ATTACKER else "FaintTarget")
-	_note_faint(other)
-	_avenge(other)
+	_note_faint(mini(other, BATTLERS - 1))
+	if target < battler_count:
+		_avenge(other)
 	return false
 
 
-func _note_faint(other: int) -> void:
+func _note_faint(other: int) -> void: # A move that strikes all leaves `gBattlerTarget` past the last battler once it is done.
 	if engine == &"ruby":
 		mons[other].last_taken_move = 0
 		mons[other].last_taken_from.fill(0)

@@ -259,7 +259,7 @@ func _settle_target(aimed: int) -> void:
 	if _is_double() and foes.follow_me_timer == 0 and (int(row["power"]) != 0 or int(row["target"]) != MOVE_TARGET_USER) and int(row["type"]) == TYPE_ELECTRIC and mons[aimed].ability != ABILITY_LIGHTNING_ROD:
 		var rod: int = _lightning_rod(aimed)
 		if rod >= 0:
-			_record_ability(rod)
+			_record_ability(rod, ABILITY_LIGHTNING_ROD)
 			mons[rod].special.lightning_rod = true
 			target = rod
 			return

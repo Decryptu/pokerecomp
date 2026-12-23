@@ -258,7 +258,7 @@ func _ask_switch(battler: int, reason: String) -> int:
 	reply = {}
 	if cancelled and reason in ["choice", "shift"]:
 		return NOT_SWITCHED
-	if cancelled or refusals.has(slot):
+	if cancelled or refusals.has(slot) or (parties[_side(battler)][slot] as Dictionary).is_empty():
 		if refusals.has(slot):
 			_say(refusals[slot])
 		_ask({"kind": "switch", "battler": battler, "reason": reason, "blocked": refusals})
@@ -270,7 +270,7 @@ func _switch_refusals(battler: int) -> Dictionary: # Why each party slot cannot 
 	var out: Dictionary = {}
 	var slots: Array = _slots(battler)
 	for slot: int in PARTY_SIZE:
-		var words: String = _switch_refusal(battler, slot, slots)
+		var words: String = _switch_refusal(battler, slot, slots) if not (parties[_side(battler)][slot] as Dictionary).is_empty() else ""
 		if words != "":
 			out[slot] = words
 	return out

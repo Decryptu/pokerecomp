@@ -185,6 +185,8 @@ var intimidate_battler: int = 0
 var _assets: Gen3Assets
 var _script_bytes := PackedByteArray()
 var _script_base: int = 0
+var _id_bytes := PackedByteArray()
+var _id_base: int = 0
 var _cells: Dictionary = {}
 var _move_rows: Dictionary = {}
 var _item_rows: Dictionary = {}
@@ -205,6 +207,8 @@ func _open(from: GameData, options: Dictionary) -> void:
 	_assets = from.gen3_assets(&"battle")
 	_script_bytes = _assets.bytes("scripts")
 	_script_base = ROM_BASE + _assets.base("scripts")
+	_id_bytes = _assets.bytes("string_ids")
+	_id_base = ROM_BASE + _assets.base("string_ids")
 	for name: String in Gen3BattleAssets.RAM:
 		var row: Array = Gen3BattleAssets.RAM[name]
 		for at: int in int(row[0]) * int(row[1]):
@@ -213,9 +217,15 @@ func _open(from: GameData, options: Dictionary) -> void:
 		mons.append(Gen3Battler.create(index))
 
 
-func _rom_byte(address: int) -> int:
+func _rom_byte(address: int) -> int: # From the scripts or from the lists of message ids they pick from.
 	var at: int = address - _script_base
-	return _script_bytes[at] if at >= 0 and at < _script_bytes.size() else 0
+	if at >= 0 and at < _script_bytes.size():
+		return _script_bytes[at]
+	at = address - _id_base
+	if at >= 0 and at < _id_bytes.size():
+		return _id_bytes[at]
+	push_error("A battle script reads 0x%08X, which no table names." % address)
+	return 0
 
 
 func _table(name: String, at: int) -> int:

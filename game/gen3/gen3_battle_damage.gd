@@ -140,17 +140,20 @@ func _base_damage(attacking: int, defending: int, move: int, side_status: int, p
 	damage = damage / maxi(1, _critical_stage(stats[1 if physical else 3], to.stages[STAT_DEF if physical else STAT_SPDEF], critical, -1)) / 50
 	if physical and from.status1 & STATUS1_BURN != 0 and from.ability != ABILITY_GUTS:
 		damage /= 2
-	var both: bool = _is_double() and _alive_on_side(target) == 2
-	if side_status & (SIDE_STATUS_REFLECT if physical else SIDE_STATUS_LIGHTSCREEN) != 0 and crit_multiplier == 1:
-		damage = 2 * (damage / 3) if both else damage / 2
-	if both and int(_move(move)["target"]) == MOVE_TARGET_BOTH:
-		damage /= 2
+	damage = _screened(damage, side_status & (SIDE_STATUS_REFLECT if physical else SIDE_STATUS_LIGHTSCREEN) != 0, int(_move(move)["target"]))
 	if physical:
 		return maxi(damage, 1) + 2
 	damage = _weather_damage(damage, type)
 	if from.flash_fire and type == TYPE_FIRE:
 		damage = 15 * damage / 10
 	return damage + 2
+
+
+func _screened(damage: int, screened: bool, aim: int) -> int: # Reflect or Light Screen, then a move spread over both foes.
+	var both: bool = _is_double() and _alive_on_side(target) == 2
+	if screened and crit_multiplier == 1:
+		damage = 2 * (damage / 3) if both else damage / 2
+	return damage / 2 if both and aim == MOVE_TARGET_BOTH else damage
 
 
 func _critical_stage(value: int, stage: int, critical: bool, helpful: int) -> int: # A critical hit ignores the attacker's drops and the defender's rises.
@@ -339,9 +342,9 @@ func _priority(battler: int) -> int:
 
 func _strikes_first(first: int, second: int, ignore_moves: bool) -> int: # `GetWhoStrikesFirst`: 0 the first, 1 the second, 2 a tie the second wins.
 	var speeds: Array[int] = [_speed(first), _speed(second)]
-	var priorities: Array[int] = [0, 0] if ignore_moves else [_priority(first), _priority(second)]
-	if priorities[0] != priorities[1]:
-		return 1 if priorities[0] < priorities[1] else 0
+	var ahead: int = 0 if ignore_moves else _priority(first) - _priority(second)
+	if ahead != 0:
+		return 1 if ahead < 0 else 0
 	if speeds[0] == speeds[1] and _next() & 1 != 0:
 		return 2
 	return 1 if speeds[0] < speeds[1] else 0
