@@ -242,3 +242,5 @@ func _no_contest(row: Dictionary) -> void: # Nobody is entered, as when the play
 
 func _report(row: Dictionary) -> void:
 	problems.append(row)
+	if field.is_dark(): # The script left the screen to something this port lacks, whose end would have lit it: Emerald's Rayquaza waits for the light.
+		field.come_back()

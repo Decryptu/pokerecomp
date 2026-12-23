@@ -343,8 +343,15 @@ func _c_printselectionstringfromtable(args: Array[int]) -> bool:
 	return not _known(attacker) or _c_printfromtable(args)
 
 
-func _c_waitmessage(_args: Array[int]) -> bool:
+func _c_waitmessage(args: Array[int]) -> bool:
+	if communication[DISPLAY] != 0:
+		_emit("pause", {"frames": args[0]})
 	communication[DISPLAY] = 0
+	return true
+
+
+func _c_pause(args: Array[int]) -> bool:
+	_emit("pause", {"frames": args[0]})
 	return true
 
 
@@ -464,7 +471,7 @@ func _play_animation(id: int, argument: int) -> bool:
 
 
 func _animate(battler: int, id: int, argument: int = 0) -> void:
-	_emit("animation", {"attacker": battler, "target": battler, "id": id, "argument": argument})
+	_emit("animation", {"attacker": battler, "target": battler, "id": id, "argument": argument, "chooser": communication[CHOOSER]})
 	if id == B_ANIM_SUBSTITUTE_FADE:
 		_emit("substitute", {"battler": battler, "shown": false, "behind": false})
 

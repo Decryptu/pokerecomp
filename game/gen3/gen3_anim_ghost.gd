@@ -386,6 +386,147 @@ func anim_task_spite_target_shadow_step3(task_id: int) -> void: # `AnimTask_Spit
 	task.data[15] += 1
 
 
+func anim_task_ghost_get_out(task_id: int) -> void: # `AnimTask_GhostGetOut`
+	var task: Gen3BattleTask = tasks[task_id]
+	task.data[15] = 0
+	task.run = anim_task_ghost_get_out_step1
+	task.run.call(task_id)
+
+
+func anim_task_ghost_get_out_step1(task_id: int) -> void: # `AnimTask_GhostGetOut_Step1`
+	var task: Gen3BattleTask = tasks[task_id]
+	var first: bool = get_battler_sprite_bg_priority_rank(vm.attacker) == 1
+	match task.data[15]:
+		0:
+			_begin_get_out(task)
+		1:
+			task.data[1] += 1
+			if task.data[1] & 1 != 0:
+				return
+			_blend_ghost(task, task.data[2])
+			if task.data[2] <= 11:
+				task.data[2] += 1
+				return
+			_blend_layer(task, 0x3F44, 0, 16)
+		2:
+			_load_scary_face()
+		4:
+			task.data[1] += 1
+			if task.data[1] & 1 != 0:
+				return
+			task.data[2] += 1
+			task.data[3] -= 1
+			set_reg(BLDALPHA, task.data[3] << 8 | task.data[2])
+			if task.data[3] != 0:
+				return
+			_blend_layer(task, 0x3F42, 0, 16)
+			set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 1)
+			set_anim_bg_attribute(2, BG_ANIM_PRIORITY, 2)
+		5:
+			clear_reg_bits(DISPCNT, 0x200 if first else 0x400)
+		6:
+			var top: int = maxi(sprites[task.data[4]].y + sprites[task.data[4]].y2 - 32, 0)
+			task.data[10] = vm.scanlines.wave(top, top + 64 & 0xFF, 4, 8, 0, 4 if first else 8, 1)
+		7:
+			palette.blend(task.data[7], 16, 12, 0x77FF)
+			set_reg_bits(DISPCNT, 0x200 if first else 0x400)
+			task.run = anim_task_ghost_get_out_step2
+			task.data[15] = 0
+	task.data[15] += 1
+
+
+func _begin_get_out(task: Gen3BattleTask) -> void:
+	set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 2)
+	set_anim_bg_attribute(2, BG_ANIM_PRIORITY, 1)
+	task.data[1] = 0
+	task.data[2] = 0
+	task.data[3] = 16
+	task.data[4] = get_anim_battler_sprite_id(ANIM_ATTACKER)
+	var ghost: Gen3BattleSprite = sprites[task.data[4]]
+	task.data[5] = ghost.priority
+	task.data[6] = (ghost.palette + 16) * 16
+	task.data[7] = 8 * 16
+	ghost.blend = ST_OAM_OBJ_BLEND
+	ghost.priority = 3
+
+
+func _blend_ghost(task: Gen3BattleTask, coefficient: int) -> void:
+	palette.blend(task.data[6], 16, coefficient, 0x66E0)
+	palette.blend(task.data[7], 16, coefficient, 0x66E0)
+
+
+func _blend_layer(task: Gen3BattleTask, control: int, over: int, under: int) -> void:
+	task.data[1] = 0
+	task.data[2] = over
+	task.data[3] = under
+	set_reg(BLDCNT, control)
+	set_reg(BLDALPHA, under << 8 | over)
+
+
+func _load_scary_face() -> void:
+	set_anim_bg_attribute(2, BG_ANIM_CHAR_BASE_BLOCK, 1)
+	set_anim_bg_attribute(2, BG_ANIM_SCREEN_SIZE, 0)
+	layers[2].x = 0
+	layers[2].y = 0
+	var anim_bg: Vector3i = get_battle_anim_bg_data(2)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFacePlayer"))
+	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimBgImage_ScaryFace"), anim_bg.y)
+	load_palette(vm.table("gBattleAnimBgPalette_ScaryFace"), anim_bg.z * 16, 32)
+
+
+func anim_task_ghost_get_out_step2(task_id: int) -> void: # `AnimTask_GhostGetOut_Step2`
+	var task: Gen3BattleTask = tasks[task_id]
+	task.data[1] += 1
+	task.data[8] = task.data[1] & 1
+	if task.data[8] == 0:
+		task.data[2] = SINE[task.data[1]] / 18
+	else:
+		task.data[3] = 16 - SINE[task.data[1]] / 18
+	set_reg(BLDALPHA, (task.data[3] << 8 | task.data[2]) & 0xFFFF)
+	if task.data[1] == 128:
+		task.data[15] = 0
+		task.run = anim_task_ghost_get_out_step3
+		task.run.call(task_id)
+
+
+func anim_task_ghost_get_out_step3(task_id: int) -> void: # `AnimTask_GhostGetOut_Step3`
+	var task: Gen3BattleTask = tasks[task_id]
+	match task.data[15]:
+		0:
+			vm.scanlines.state = 3
+			palette.blend(task.data[7], 16, 12, 0x66E0)
+		1:
+			_blend_layer(task, 0x3F44, 16, 0)
+		2:
+			task.data[2] -= 1
+			task.data[3] += 1
+			set_reg(BLDALPHA, task.data[3] << 8 | task.data[2])
+			if task.data[3] <= 15:
+				return
+			set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 2)
+			set_anim_bg_attribute(2, BG_ANIM_PRIORITY, 2)
+		3:
+			clear_battle_anim_bg(2)
+			fill_palette(0, 9 * 16, 32)
+			set_anim_bg_attribute(2, BG_ANIM_CHAR_BASE_BLOCK, 0)
+			task.data[1] = 12
+		4:
+			_blend_ghost(task, task.data[1])
+			if task.data[1] != 0:
+				task.data[1] -= 1
+				return
+			_blend_layer(task, 0x3F44, 0, 16)
+		5:
+			sprites[task.data[4]].priority = task.data[5]
+			sprites[task.data[4]].blend = ST_OAM_OBJ_NORMAL
+			set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 1)
+			set_anim_bg_attribute(2, BG_ANIM_PRIORITY, 1)
+			set_reg(BLDCNT, 0)
+			set_reg(BLDALPHA, 0)
+			destroy_anim_visual_task(task_id)
+	task.data[15] += 1
+
+
 func anim_destiny_bond_white_shadow(sprite: Gen3BattleSprite) -> void: # `AnimDestinyBondWhiteShadow`
 	var battler1_x: int = 0
 	var battler1_y: int = 0

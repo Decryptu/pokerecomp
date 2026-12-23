@@ -1,5 +1,5 @@
 class_name Gen3PokeblockCase
-extends Gen3MenuScreen # The Pokéblock case, `pokeblock.c`. Option `mode` is `field`, `feeder` or `battle`; answers `{slot, name, block}` with the block already gone from the case, or `{}`.
+extends Gen3MenuScreen # The Pokéblock case, `pokeblock.c`. Option `mode` is `field`, `feeder` or `battle`; answers `{slot, name, block, flavors}` with the block already gone from the case, or `{}`.
 
 const ITEM: int = 273 # `ITEM_POKEBLOCK_CASE`.
 const ROWS: int = 9 # `MAX_MENU_ITEMS`.
@@ -200,7 +200,7 @@ func _use() -> void:
 	var slot: int = list.at()
 	var block: Array = blocks.at(slot).duplicate()
 	blocks.clear(slot)
-	_leave({"slot": slot, "name": blocks.title(int(block[Gen3Pokeblocks.COLOR])), "block": block})
+	_leave({"slot": slot, "name": blocks.title(int(block[Gen3Pokeblocks.COLOR])), "block": block, "flavors": block.slice(Gen3Pokeblocks.FIRST_FLAVOR, Gen3Pokeblocks.FEEL)})
 
 
 func _leave(answer: Dictionary) -> void:

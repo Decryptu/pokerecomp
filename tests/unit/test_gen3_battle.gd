@@ -257,3 +257,14 @@ func test_scripts_branch_call_and_write_memory() -> void:
 			battle._run_script()
 	assert_eq(battle.communication[Gen3BattleState.CHOOSER], 0x49)
 	assert_eq(battle.action, Gen3Battle.B_ACTION_TRY_FINISH)
+
+
+func test_a_scripts_own_waits_are_told_and_only_after_something_was_said() -> void:
+	var said: int = int(Gen3BattleAssets.RAM["communication"][4]) + Gen3BattleState.DISPLAY
+	var battle: Gen3Battle = _started([_mon()], [_foe()], [["waitmessage", 64], ["setbyte", said, 1], ["waitmessage", 48], ["pause", 32], ["end"]])
+	battle.script_at = Gen3BattleState.ROM_BASE + FREE + 0x100
+	battle.action = Gen3Battle.B_ACTION_EXEC_SCRIPT
+	battle.events.clear()
+	for step: int in 5:
+		battle._run_script()
+	assert_eq(battle.events.map(func(event: Dictionary) -> Array: return [event["kind"], event.get("frames", 0)]), [["pause", 48], ["pause", 32]])

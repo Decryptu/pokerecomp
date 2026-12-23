@@ -403,18 +403,6 @@ func _open_item() -> void:
 	_list("BAG", rows, true, func(result: Dictionary) -> void: _picked_item({"item": items[result["index"]]} if result.has("index") else {}))
 
 
-func _open_block() -> void: # The Pokéblock case, which takes the block out itself.
-	if not _open(&"pokeblock_case", {"mode": "battle"}, _picked_block):
-		_picked_block({})
-
-
-func _picked_block(result: Dictionary) -> void:
-	if result.has("block"):
-		_reply({"name": result["name"], "flavors": (result["block"] as Array).slice(Gen3Pokeblocks.FIRST_FLAVOR, Gen3Pokeblocks.FIRST_FLAVOR + Gen3Pokeblocks.FLAVORS)})
-	else:
-		_reply({"cancel": true})
-
-
 func _picked_item(result: Dictionary) -> void:
 	var item: int = int(result.get("item", 0))
 	if item == 0:
@@ -465,3 +453,9 @@ func _open_nickname() -> void:
 	var named: Callable = func(result: Dictionary) -> void: _reply({"nickname": String(result.get("name", ""))})
 	if not _open(&"naming", {"kind": "pokemon", "mon": _request.get("mon", {})}, named):
 		_reply({"nickname": ""})
+
+
+func _open_block() -> void: # The Pokéblock case answers `name` and five `flavors`; nothing chosen is the menu again.
+	var thrown: Callable = func(result: Dictionary) -> void: _reply(result if result.has("flavors") else {"cancel": true})
+	if not _open(&"pokeblock_case", {"mode": "battle"}, thrown):
+		_reply({"cancel": true})

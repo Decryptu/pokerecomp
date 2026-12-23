@@ -362,15 +362,15 @@ func anim_speed_dust(sprite: Gen3BattleSprite) -> void: # `AnimSpeedDust`
 
 func anim_task_load_music_notes_pals(task_id: int) -> void: # `AnimTask_LoadMusicNotesPals`
 	var colors: PackedByteArray = vm.table("gBattleAnimSpritePal_MusicNotes2")
-	for index: int in 3:
+	for index: int in (vm.table("sMusicNotePaletteTagsTable") as Array).size(): # Five in Ruby, three later.
 		var bank: int = palette_of_tag(ANIM_TAG_MUSIC_NOTES_2) if index == 0 else palette.alloc_sprite(ANIM_SPRITES_START - index)
 		load_palette(colors.slice(index * 32), Gen3Palette.OBJ_OFFSET + (bank & 15) * 16, 32)
 	destroy_anim_visual_task(task_id)
 
 
 func anim_task_free_music_notes_pals(task_id: int) -> void: # `AnimTask_FreeMusicNotesPals`
-	for i: int in 3:
-		free_palette(vm.table("sMusicNotePaletteTagsTable")[i])
+	for tag: int in vm.table("sMusicNotePaletteTagsTable"):
+		free_palette(tag)
 	destroy_anim_visual_task(task_id)
 
 

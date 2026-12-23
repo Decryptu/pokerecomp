@@ -24,8 +24,17 @@ func begin(request: Dictionary) -> void:
 	if _setup["kind"] == "trainer" or request.has("scripted") and String(request["style"]) not in UNCOUNTED:
 		game.events.increment_stat(STAT_BATTLES)
 		game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
+	_stir_leaders()
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
-	game.push(game.open(&"transition", {"picture": game.field.picture(), "transition": _setup["transition"]}), _fight)
+	var camera: Gen3FieldCamera = game.field.host.objects.camera
+	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
+	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _fight)
+
+
+func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.
+	var trainer: bool = _setup["kind"] == "trainer"
+	if int(game.events.stats.get(STAT_TRAINER if trainer else STAT_WILD, 0)) % (20 if trainer else 60) == 0:
+		game.field.host.rematches.update_leaders()
 
 
 func _fight(_answer: Dictionary) -> void:

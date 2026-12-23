@@ -25,14 +25,8 @@ const PIC: int = 64 # `MON_PIC_WIDTH` and `MON_PIC_HEIGHT`.
 const CASTFORM: int = 385
 const TAG_NONE: int = 0xFFFF
 const BENT_SPOON: int = 10097 # The palette tag every clone of a battler borrows.
-const TAG_MOVE_EFFECT_MON: int = 55125
 const BACKDROP_BANK: int = 2 # `GetBattleBgPaletteNum`.
 const LAYER_SIZES: Array[Vector2i] = [Vector2i(32, 32), Vector2i(64, 32), Vector2i(32, 64), Vector2i(64, 64)]
-const EFFECT_MON := {"shape": 0, "size": 3, "priority": 1, "affine_mode": 1, "palette_tag": TAG_MOVE_EFFECT_MON} # `sSpriteTemplates_MoveEffectMons`.
-const SUBSPRITES: Dictionary = { # Position, size and first tile, as the two C tables write them.
-	"sFlyingSandSubspriteTable": [[Vector2i(-16, 0), Vector2i(32, 16), 0], [Vector2i(16, 0), Vector2i(32, 16), 8]],
-	"sFrozenIceCubeSubspriteTable": [[Vector2i(-16, -16), Vector2i(64, 64), 0], [Vector2i(-16, 48), Vector2i(64, 32), 64], [Vector2i(48, -16), Vector2i(32, 64), 96], [Vector2i(48, 48), Vector2i(32, 32), 128]],
-}
 static var SINE: PackedInt32Array = Gen3ObjectEvents.SINE
 
 var vm: Gen3AnimVm
@@ -286,7 +280,14 @@ func clone_sprite(from: int) -> int: # `gSprites[i] = gSprites[from]` in the fir
 
 
 func set_subsprites(sprite: Gen3BattleSprite, table: String) -> void:
-	sprite.subsprites = SUBSPRITES[table]
+	var bytes: PackedByteArray = vm.table(table)
+	var ruby: bool = scene.engine == &"ruby"
+	var stride: int = 8 if ruby else 4
+	sprite.subsprites = []
+	for at: int in range(0, bytes.size(), stride):
+		var place := Vector2i(bytes.decode_s16(at), bytes.decode_s16(at + 2)) if ruby else Vector2i(bytes.decode_s8(at), bytes.decode_s8(at + 1))
+		var look: int = bytes.decode_u16(at + (4 if ruby else 2))
+		sprite.subsprites.append([place, Gen3SpriteTemplate.SIZES[look & 3][look >> 2 & 3], look >> 4 & 0x3FF])
 
 
 func set_healthbox_priority(priority: int) -> void:
@@ -430,10 +431,10 @@ func create_invisible_sprite_copy(_battler: int, from: int, _species: int) -> in
 
 func create_additional_mon_sprite_for_move_anim(battler: int, back: bool, x: int, y: int, subpriority: int) -> int: # Another picture of what [param battler] shows.
 	var row: Dictionary = mons.row_of(battler)
-	var template: Dictionary = EFFECT_MON.duplicate()
+	var template: Dictionary = vm.template("sSpriteTemplates_MoveEffectMons").duplicate()
 	template["affine"] = mons.affine_table(0 if back else 1)
 	template["anims"] = [[1 << 16, Gen3SpriteAnim.END]]
-	var bank: int = palette.alloc_sprite(TAG_MOVE_EFFECT_MON) & 15
+	var bank: int = palette.alloc_sprite(int(template["palette_tag"])) & 15
 	palette.load(mons.palette_bytes(battler), Gen3Palette.OBJ_OFFSET + bank * 16)
 	return stage.create_sprite(template, mons.picture_sheet(row, back), bank, x, y + mons.picture_y(battler, back), subpriority & 0xFF)
 

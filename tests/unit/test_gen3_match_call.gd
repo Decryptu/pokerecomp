@@ -137,6 +137,20 @@ func test_a_rematch_brings_the_first_team_not_beaten_yet() -> void:
 	assert_eq(rematches.opponent(_team(4, 0)), _team(4, 2), "The last team comes back for ever.")
 
 
+func test_the_field_tells_the_rematches_how_battles_ended() -> void:
+	var host: Gen3ScriptHost = Gen3FieldFixture.stand(RomRegistry.EMERALD, events).host
+	host.rematches = rematches
+	events.flag_set(Gen3Rematches.HAS_MATCH_CALL)
+	host.battle.opponent_a = _team(2, 0)
+	host.finish_battle(Gen3TrainerBattle.Outcome.WON)
+	assert_true(rematches.registered(2))
+	rematches.ask(2)
+	host.battle.mode = Gen3TrainerBattle.Mode.REMATCH
+	host.battle.opponent_a = rematches.opponent(_team(2, 0))
+	host.finish_battle(Gen3TrainerBattle.Outcome.WON)
+	assert_eq([rematches.wants(2), rematches.won(2)], [0, 2])
+
+
 func test_steps_and_badges_make_trainers_ask() -> void:
 	for row: int in Gen3Rematches.SPECIAL_ROW:
 		_beat(_team(row, 0))

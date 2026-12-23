@@ -120,7 +120,7 @@ func test_a_block_used_away_from_the_field_leaves_the_case_with_its_name() -> vo
 	for game: StringName in HOENN:
 		var screen: Gen3PokeblockCase = _case(game, [RED, BLUE], "feeder")
 		_press(screen, [PokeButton.DOWN, PokeButton.A, PokeButton.A])
-		assert_eq(screen.result, {"slot": 1, "name": "BLOCK 2", "block": BLUE})
+		assert_eq(screen.result, {"slot": 1, "name": "BLOCK 2", "block": BLUE, "flavors": BLUE.slice(1, 6)})
 		assert_eq(Gen3Pokeblocks.new(screen.data, screen.events).count(), 1)
 
 

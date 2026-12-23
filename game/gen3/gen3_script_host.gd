@@ -95,6 +95,7 @@ var specials: Array = []
 var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
+var rematches: Gen3Rematches
 var scene_specials: Gen3SceneSpecials
 var step_callback: Gen3StepCallback
 var _tiles: Gen3RotatingTiles
@@ -138,9 +139,10 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	input = Gen3FieldInput.new(objects.events)
 	services = Gen3ScriptServices.new(objects.camera.data, objects.events)
 	services.gender = avatar.gender
+	battle = Gen3TrainerBattle.new(objects.events.game)
+	rematches = Gen3Rematches.new(objects.camera.data, objects.events)
 	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
-	battle = Gen3TrainerBattle.new(objects.events.game)
 	trainers = Gen3TrainerSee.new(objects, avatar)
 	warps.location = Gen3Warp.record(objects.camera.group, objects.camera.number, -1,
 		avatar.object().current.x - Gen3MapGrid.MAP_OFFSET, avatar.object().current.y - Gen3MapGrid.MAP_OFFSET)
@@ -180,6 +182,10 @@ func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`,
 	_take_outcome(outcome)
 	if not (battle.finish(outcome, objects.events) if battle_specials.style.is_empty() else battle_specials.finish(outcome)):
 		return [{"kind": "white_out"}]
+	if battle_specials.style.is_empty() and battle.opponent_a != Gen3TrainerBattle.TRAINER_SECRET_BASE:
+		rematches.register(battle.opponent_a)
+		if battle.rematch():
+			rematches.finished(battle.opponent_a)
 	resume()
 	return []
 
@@ -472,6 +478,7 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	if not avatar.frlg and behavior == Gen3FieldInput.CRACKED_FLOOR_HOLE:
 		return _start_native("fall_down_hole")
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
+	rematches.step()
 	var key: String = input.step_script(int(objects.camera.header.get("map_type", 0)), forced, requests)
 	if key.is_empty() and (not forced or input.engine == &"ruby"):
 		key = _brooding_script()
@@ -1225,6 +1232,8 @@ func _configure_battle(event: Dictionary) -> void:
 	if not battle.configure(event["operands"], at, trainers.approaching_id):
 		_executing.fail(int(event["offset"]), "unsupported_command", event)
 		return
+	if battle.rematch():
+		battle.opponent_a = rematches.opponent(battle.opponent_a)
 	if battle.sets_map_vars(trainers.approaching_id) and battle.local_id != 0:
 		objects.events.var_set(VAR_LAST_TALKED, battle.local_id)
 		var object: Gen3ObjectEvents.ObjectEvent = objects.by_identity(battle.local_id, objects.camera.number, objects.camera.group)
@@ -1302,7 +1311,8 @@ func _special(name: String) -> int:
 		"TryPrepareSecondApproachingTrainer":
 			events.var_set(Gen3ScriptServices.VAR_RESULT, int(trainers.prepare_second_trainer()))
 		"DoTrainerApproach": _output.append_array(trainers.start_approach())
-		"ShouldTryRematchBattle", "IsTrainerReadyForRematch": return 0 # Nothing fills trainerRematches yet.
+		"ShouldTryRematchBattle": return int(rematches.should_try(battle.opponent_a))
+		"IsTrainerReadyForRematch": return int(rematches.is_ready(battle.opponent_a))
 		"PlayerFaceTrainerAfterBattle": _face_trainer_after_battle()
 		"GetBattleOutcome": return events.battle_outcome
 		"BattleSetup_StartRematchBattle":
@@ -1564,6 +1574,7 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	warps.commit()
 	wild.restart_immunity()
 	map_specials.stop_cycling()
+	rematches.entered([camera.group, camera.number])
 	services.met_section = int(camera.header.get("region_map_section", 0))
 	Gen3Clock.update(objects.events)
 	if weather != null:
@@ -1612,6 +1623,7 @@ func complete_warp() -> Array[Dictionary]:
 	warps.location["y"] = avatar.object().current.y - Gen3MapGrid.MAP_OFFSET
 	warps.commit()
 	events.clear_temp()
+	rematches.entered([camera.group, camera.number])
 	Gen3Clock.update(events)
 	var next_grid: Gen3MapGrid = camera.grid
 	camera.grid = objects.camera.grid

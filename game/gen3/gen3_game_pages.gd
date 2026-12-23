@@ -5,13 +5,13 @@ static var LIVED: Dictionary = { # Made of the cartridge, the save's own data an
 	&"party": Gen3PartyScreen, &"bag": Gen3BagScreen, &"summary": Gen3SummaryScreen, &"mart": Gen3MartScreen, &"relearner": Gen3MoveRelearnerScreen,
 	&"storage": Gen3StorageScreen, &"region_map": Gen3RegionMapScreen, &"pokedex": Gen3DexScreen, &"pokenav": Gen3PokenavScreen,
 	&"match_call": Gen3MatchCallScreen, &"trainers_eyes": Gen3MatchCallScreen, &"trainer_card": Gen3TrainerCardScreen, &"player_pc": Gen3PlayerPcScreen,
-	&"item_pc": Gen3ItemPcScreen, &"berry_tag": Gen3BerryTagScreen, &"easy_chat": Gen3EasyChatScreen,
+	&"item_pc": Gen3ItemPcScreen, &"berry_tag": Gen3BerryTagScreen, &"easy_chat": Gen3EasyChatScreen, &"ribbons": Gen3PokenavMonList,
 	&"pokeblock_case": Gen3PokeblockCase,
 }
 static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
 	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
 	&"naming": Gen3NamingScreen, &"credits": Gen3CreditsScreen, &"hall_of_fame": Gen3HallOfFameScreen, &"battle": Gen3BattleScreen,
-	&"hall_of_fame_records": Gen3HallOfFameRecords,
+	&"transition": Gen3BattleTransition, &"hall_of_fame_records": Gen3HallOfFameRecords,
 }
 
 
@@ -23,5 +23,6 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 	match page:
 		&"evolution": return Gen3EvolutionScreen.new(data, options["mon"], int(options["species"]), options)
 		&"egg_hatch": return Gen3EggHatchScreen.new(data, options["mon"], options)
+		&"condition": return Gen3ConditionScreen.for_mode(data, events, options)
 		&"trade": return Gen3TradeScreen.new(data, options["sent"], options["received"], options)
 	return null
