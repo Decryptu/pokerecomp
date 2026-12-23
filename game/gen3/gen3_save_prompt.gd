@@ -3,7 +3,7 @@ extends Gen3Scene # start_menu.c's save dialogue over the field: the player's nu
 
 const SE_BOO: int = 22
 const SE_SAVE: Dictionary = {&"ruby": 55, &"firered": 48, &"emerald": 55}
-const JINGLE: int = 60 # The frames `IsSEPlaying` holds the last message for.
+const JINGLE: int = 42 # The save sound's length, for which `IsSEPlaying` holds the last message.
 const STAY: int = 60 # `SaveStartTimer`.
 const YES_NO := Vector2i(21, 9)
 const GENDERS: Array = [8, 4] # `TEXT_COLOR_BLUE` and `TEXT_COLOR_RED`; each one's shadow follows it.

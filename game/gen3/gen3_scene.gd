@@ -21,10 +21,12 @@ var pressed: Array[int] = []
 var repeated: Array[int] = [] # `gMain.newAndRepeatedKeys`.
 var shade: int = 0 # The fade's sixteenths as the last frame showed them.
 var shade_color: int = BLACK
+var tints: Dictionary = {} # `[sixteenths, colour]` by a name the scene gives some of its palettes, which [method tint] fades alone.
 var _repeat_start: int = REPEAT_START
 var _repeat_left: int = REPEAT_START
 var _repeat_held: Array[int] = []
 var _fader := Gen3Palette.new()
+var _tinted: Array = []
 var _images: Dictionary = {}
 var _colors: Dictionary = {}
 
@@ -69,9 +71,22 @@ func hit(button: int) -> bool:
 
 
 func fade(delay: int, from: int, to: int, color: int = BLACK) -> void: # `BeginNormalPaletteFade(PALETTES_ALL)`, on the picture instead of the colours.
+	tint([], delay, from, to, color)
+
+
+func tint(names: Array, delay: int, from: int, to: int, color: int) -> void: # The same fade over the palettes [param names] stand for, or over all of them for none.
 	if _fader.begin_fade(0, delay, from, to, color):
-		shade = from
-		shade_color = color & WHITE
+		_tinted = names
+		if names.is_empty():
+			shade_color = color & WHITE
+		_show_fade(from)
+
+
+func _show_fade(level: int) -> void:
+	if _tinted.is_empty():
+		shade = level
+	for part: Variant in _tinted:
+		tints[part] = [level, _fader.fade_color]
 
 
 func fading() -> bool: # `gPaletteFade.active`.
@@ -84,7 +99,7 @@ func _step_fade() -> void:
 	var level: int = _fader.fade_y
 	var on_bg: bool = not _fader.fade_obj_toggle and not _fader.fade_finishing
 	if _fader.update_fade() == Gen3Palette.Status.ACTIVE and on_bg:
-		shade = level
+		_show_fade(level)
 
 
 func play(id: int) -> void: # `PlaySE`.
@@ -93,6 +108,10 @@ func play(id: int) -> void: # `PlaySE`.
 
 func music(id: int) -> void: # `PlayBGM`.
 	sounds.append({"kind": "music", "id": id})
+
+
+func fanfare(id: int) -> void: # `PlayFanfare`.
+	sounds.append({"kind": "fanfare", "id": id})
 
 
 func fade_music(speed: int) -> void: # `FadeOutBGM`.
