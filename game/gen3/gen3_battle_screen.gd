@@ -62,6 +62,7 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 	opening = Gen3BattleIntro.new(scene)
 	input = Gen3BattleInput.new(scene, engine)
 	var options: Dictionary = setup.get("options", {})
+	open_screen = setup.get("open_screen", Callable())
 	animations = bool(options.get("scene", true))
 	_speed = int(Gen3Printer.SPEEDS[scene.engine][clampi(int(options.get("text_speed", 1)), 0, 2)])
 	opening.prepare()
@@ -261,7 +262,7 @@ func _undarken(battler: int) -> void:
 
 func _arrive(battler: int) -> void: # `BattleAnimateFrontSprite`.
 	var sprite: Gen3BattleSprite = scene.mons.sprite(battler)
-	if battler & 1 == 1:
+	if scene.mons.enters_moving(battler):
 		sprite.start_anim(1)
 	scene.cry(scene.mons.species(battler), 0, -64 if battler & 1 == 0 else 63)
 
@@ -547,7 +548,7 @@ func _pressed_any() -> bool:
 func _caught(event: Dictionary) -> Array[Callable]:
 	if not bool(event.get("new_species", false)):
 		return []
-	return [_once(func() -> void: input.show_page(&"dex", {"species": int((event.get("mon", {}) as Dictionary).get("species", 0)), "mon": event.get("mon", {})}))]
+	return [_once(func() -> void: input.show_page(&"pokedex", {"new_species": int((event.get("mon", {}) as Dictionary).get("species", 0))}))]
 
 
 func _end(_event: Dictionary) -> Array[Callable]: # `HandleEndTurn_FinishBattle`'s fade.

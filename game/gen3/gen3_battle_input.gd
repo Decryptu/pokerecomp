@@ -390,7 +390,7 @@ func _switched(result: Dictionary, must: bool) -> void:
 
 
 func _open_item() -> void:
-	if _open(&"bag", {"mode": "battle", "battler": _battler(), "kind": scene.setup.get("kind", "wild")}, _picked_item):
+	if _open(&"bag", {"mode": "battle", "target": {"active": _active(), "double": scene.is_double()}}, _picked_item):
 		return
 	var bag: Gen3Bag = scene.setup.get("bag")
 	var items: Array = []
@@ -444,8 +444,8 @@ func _move_rows(index: int, new_move: int) -> Array:
 func _open_forget() -> void:
 	var index: int = int(_request.get("party_index", 0))
 	var move: int = int(_request.get("move", 0))
-	var answered: Callable = func(result: Dictionary) -> void: _reply({"slot": int(result["slot"])} if int(result.get("slot", 4)) < 4 else {"cancel": true})
-	if not _open(&"summary", {"mode": "forget_move", "index": index, "move": move}, answered):
+	var answered: Callable = func(result: Dictionary) -> void: _reply({"slot": int(result["slot"])} if int(result.get("slot", -1)) in range(4) else {"cancel": true})
+	if not _open(&"summary", {"forget_move": move, "index": index, "party": _party()}, answered):
 		_list("Which move should be forgotten?", _move_rows(index, move), true, func(result: Dictionary) -> void: answered.call({"slot": result["index"]} if result.has("index") else {}))
 
 

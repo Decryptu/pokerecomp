@@ -232,9 +232,13 @@ func _anims(battler: int) -> Array:
 	var out: Array = []
 	for frame: int in frames(battler):
 		out.append([frame * FRAME_TILES | 1 << 16, Gen3SpriteAnim.END])
-	if side(battler) == 1 and species(battler) != CASTFORM and assets.has("front_anims"):
+	if enters_moving(battler):
 		out = [out[0], _front_anim(species(battler))]
 	return out
+
+
+func enters_moving(battler: int) -> bool: # Emerald's front pictures have a second sequence to come in with.
+	return side(battler) == 1 and species(battler) != CASTFORM and assets.has("front_anims")
 
 
 func _front_anim(number: int) -> Array: # `sAnims_*`'s second sequence, its frames counted in tiles.
