@@ -32,6 +32,7 @@ var trainers: Dictionary = {} # Sprite numbers by `Vector2i(side, index)`.
 var banks := Vector2i.ZERO
 var sliding: bool = false # `gIntroSlideFlags & 1`.
 var sounds: Array[Dictionary] = []
+var vm: Gen3AnimVm
 var _slides: Array = [] # `[healthbox, speed, delay]` rows on their way in.
 var _bounces: Dictionary = {}
 
@@ -48,6 +49,8 @@ func _init(game_data: GameData, battle_setup: Dictionary) -> void:
 	mons.shadow_bank = banks.x
 	backdrop = Gen3BattleBackdrop.pick(engine, setup, int(data.trainer(int(setup.get("trainer_a", 0))).get("class", -1)), data.id == RomRegistry.SAPPHIRE)
 	load_backdrop()
+	vm = Gen3AnimVm.new(self)
+	mons.hides_shadows = func() -> bool: return vm.active
 
 
 func close() -> void: # Breaks the callbacks' reference cycles.
@@ -60,6 +63,7 @@ func close() -> void: # Breaks the callbacks' reference cycles.
 		task.follow_up = Callable()
 		task.links = {}
 	mons.hides_shadows = func() -> bool: return false
+	vm.close()
 
 
 func sound(number: int, pan: int = 0) -> void: # [param number] in Emerald's `songs.h`; FireRed dropped six effects before SE_EXP and SE_CARD.
@@ -154,6 +158,7 @@ func _bouncer(battler: int, what: StringName) -> Gen3BattleSprite:
 
 
 func frame() -> void: # `BattleMainCB2`.
+	vm.frame()
 	for key: Array in _bounces:
 		var row: Array = _bounces[key]
 		_bouncer(key[0], key[1]).y2 = (int(row[2]) * Gen3ObjectEvents.SINE[row[0]] >> 8) + int(row[2])
@@ -165,8 +170,10 @@ func frame() -> void: # `BattleMainCB2`.
 		if view.healthbox != null:
 			view.healthbox.place()
 	stage.palette.update_fade()
+	vm.hardware_fade.step()
 	stage.run_tasks()
 	stage.palette.transfer()
+	vm.blank()
 
 
 func _step_slides() -> void: # `SpriteCB_HealthboxSlideIn`, the player's right one after a delay.

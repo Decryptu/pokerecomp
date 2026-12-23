@@ -1,6 +1,7 @@
 class_name Gen3AnimNames
 extends RefCounted # Which method of the animation libraries stands for each sprite callback and task the scripts point at, by its ROM offset in [constant Gen3Assets.GAMES].
 
+const IDLE: Array[int] = [0x1210, 0x1210, 0x7620, 0x7620, 0x7428] # `SpriteCallbackDummy`.
 const METHODS: Dictionary = {
 	&"ball": {
 		"anim_task_flash_healthbox_on_level_up": [0x13F6C0, 0x13F6C0, 0xEF218, 0xEF1F0, 0x170A0C],
@@ -272,7 +273,7 @@ const METHODS: Dictionary = {
 		"anim_task_invert_screen_color": [0xE2344, 0xE2344, 0xBA0FC, 0xBA0D0, 0x115F10],
 		"anim_task_move_sky_uppercut_bg": [0xD9CA0, 0xD9CA0, 0xB1544, 0xB1518, 0x10DABC],
 		"anim_task_shake_battle_platforms": [0xE26DC, 0xE26DC, 0xBA490, 0xBA464, 0x1162A4],
-		"smokescreen_impact": [0x463EC, 0x463EC, 0x4A918, 0x4A918, 0x753B4],
+		"smokescreen_puff": [0x463EC, 0x463EC, 0x4A918, 0x4A918, 0x753B4],
 	},
 	&"leaf": {
 		"anim_air_cutter_slice": [0xCC9DC, 0xCC9DC, 0xA459C, 0xA4570, 0x100B88],

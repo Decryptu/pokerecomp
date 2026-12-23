@@ -1,12 +1,6 @@
 class_name Gen3AnimVenom
 extends Gen3AnimMotion # Bug, poison, dark and dragon moves, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_LEFT: int = 1
-const B_POSITION_OPPONENT_RIGHT: int = 3
-const B_POSITION_PLAYER_LEFT: int = 0
-const B_POSITION_PLAYER_RIGHT: int = 2
-const B_SIDE_PLAYER: int = 0
-
 
 func anim_megahorn_horn(sprite: Gen3BattleSprite) -> void: # `AnimMegahornHorn`
 	if get_battler_side(vm.target) == B_SIDE_PLAYER:
@@ -152,11 +146,7 @@ func anim_missile_arc_step(sprite: Gen3BattleSprite) -> void: # `AnimMissileArc_
 	if translate_anim_horizontal_arc(sprite):
 		destroy_anim_sprite(sprite)
 	else:
-		var temp_data: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
-		var i: int = 0
-		while i < 8:
-			temp_data[i] = sprite.data[i]
-			i += 1
+		var temp_data: PackedInt32Array = sprite.data.duplicate()
 		var x2: int = sprite.x + sprite.x2
 		var y2: int = sprite.y + sprite.y2
 		if not translate_anim_horizontal_arc(sprite):
@@ -192,7 +182,7 @@ func anim_task_attacker_fade_to_invisible(task_id: int) -> void: # `AnimTask_Att
 
 func anim_task_attacker_fade_to_invisible_step(task_id: int) -> void: # `AnimTask_AttackerFadeToInvisible_Step`
 	var blend_a: int = tasks[task_id].data[1] >> 8
-	var blend_b: int = tasks[task_id].data[1]
+	var blend_b: int = tasks[task_id].data[1] & 0xFF
 	if tasks[task_id].data[2] == tasks[task_id].data[0] & 0xFF:
 		blend_a += 1
 		blend_b -= 1
@@ -215,7 +205,7 @@ func anim_task_attacker_fade_from_invisible(task_id: int) -> void: # `AnimTask_A
 
 func anim_task_attacker_fade_from_invisible_step(task_id: int) -> void: # `AnimTask_AttackerFadeFromInvisible_Step`
 	var blend_a: int = tasks[task_id].data[1] >> 8
-	var blend_b: int = tasks[task_id].data[1]
+	var blend_b: int = tasks[task_id].data[1] & 0xFF
 	if tasks[task_id].data[2] == tasks[task_id].data[0] & 0xFF:
 		blend_a -= 1
 		blend_b += 1
@@ -327,14 +317,14 @@ func anim_task_move_attacker_memento_shadow(task_id: int) -> void: # `AnimTask_M
 	task.data[3] = get_battler_sprite_bg_priority_rank(vm.attacker)
 	if task.data[3] == 1:
 		anim_bg = get_battle_anim_bg1_data()
-		task.data[10] = layers[1].y
+		task.data[10] = s16(layers[1].y)
 		set_reg(BLDCNT, 0x3F42)
 		fill_palette(0x0000, 0 + anim_bg.z * 16 & 0xFFFF, 32)
 		scanline_params = BG1VOFS
 		var0 = 2
 		layers[2].x += 240
 	else:
-		task.data[10] = layers[2].y
+		task.data[10] = s16(layers[2].y)
 		set_reg(BLDCNT, 0x3F44)
 		fill_palette(0x0000, 144, 32)
 		scanline_params = BG2VOFS
@@ -347,8 +337,8 @@ func anim_task_move_attacker_memento_shadow(task_id: int) -> void: # `AnimTask_M
 	task.data[2] = 0
 	set_all_battlers_sprite_priority(3)
 	for i: int in 112:
-		vm.scanlines.lines[0][i] = task.data[10]
-		vm.scanlines.lines[1][i] = task.data[10]
+		vm.scanlines.lines[0][i] = task.data[10] & 0xFFFF
+		vm.scanlines.lines[1][i] = task.data[10] & 0xFFFF
 	set_scanline(scanline_params)
 	set_reg(WINOUT, (0x3F00 | var0 ^ 63) & 0xFFFF)
 	set_reg(WININ, 0x3F3F)
@@ -413,10 +403,10 @@ func anim_task_move_target_memento_shadow(task_id: int) -> void: # `AnimTask_Mov
 		1:
 			if task.data[3] == 1:
 				anim_bg = get_battle_anim_bg1_data()
-				task.data[10] = layers[1].y
+				task.data[10] = s16(layers[1].y)
 				fill_palette(0x0000, 0 + anim_bg.z * 16 & 0xFFFF, 32)
 			else:
-				task.data[10] = layers[2].y
+				task.data[10] = s16(layers[2].y)
 				fill_palette(0x0000, 144, 32)
 			set_all_battlers_sprite_priority(3)
 			task.data[0] += 1
@@ -518,8 +508,8 @@ func do_memento_shadow_effect(task: Gen3BattleTask) -> void: # `DoMementoShadowE
 	if var2 != 0:
 		var0 = task.data[13] / var2
 		var1 = task.data[6] << 8
-		for i: int in range(task.data[4]):
-			vm.scanlines.lines[vm.scanlines.source][i] = task.data[10] - (i - 159) & 0xFFFF
+		for line: int in range(task.data[4]):
+			vm.scanlines.lines[vm.scanlines.source][line] = task.data[10] - (line - 159) & 0xFFFF
 		i = task.data[4]
 		while i <= task.data[5]:
 			if i >= 0:
@@ -528,15 +518,15 @@ func do_memento_shadow_effect(task: Gen3BattleTask) -> void: # `DoMementoShadowE
 			var1 += var0
 			i += 1
 		var4 = task.data[10] - (i - 159)
-		for i: int in range(i, task.data[7]):
-			if i >= 0:
-				vm.scanlines.lines[vm.scanlines.source][i] = var4
+		for line: int in range(i, task.data[7]):
+			if line >= 0:
+				vm.scanlines.lines[vm.scanlines.source][line] = var4 & 0xFFFF
 				var4 -= 1
 	else:
 		var4 = task.data[10] + 159
-		for i: int in 112:
-			vm.scanlines.lines[0][i] = var4
-			vm.scanlines.lines[1][i] = var4
+		for line: int in 112:
+			vm.scanlines.lines[0][line] = var4 & 0xFFFF
+			vm.scanlines.lines[1][line] = var4 & 0xFFFF
 			var4 -= 1
 
 
@@ -725,9 +715,9 @@ func anim_dragon_dance_orb(sprite: Gen3BattleSprite) -> void: # `AnimDragonDance
 	var r5: int = get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_HEIGHT)
 	var r0: int = get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_WIDTH)
 	if r5 > r0:
-		sprite.data[7] = r5 / 2
+		sprite.data[7] = s16(r5 / 2)
 	else:
-		sprite.data[7] = r0 / 2
+		sprite.data[7] = s16(r0 / 2)
 	sprite.x2 = cosine(sprite.data[6], sprite.data[7])
 	sprite.y2 = sine(sprite.data[6], sprite.data[7])
 	sprite.callback = anim_dragon_dance_orb_step
@@ -775,18 +765,18 @@ func anim_task_dragon_dance_waver(task_id: int) -> void: # `AnimTask_DragonDance
 	var task: Gen3BattleTask = tasks[task_id]
 	if get_battler_sprite_bg_priority_rank(vm.attacker) == 1:
 		scanline_params = BG1HOFS
-		task.data[2] = layers[1].x
+		task.data[2] = s16(layers[1].x)
 	else:
 		scanline_params = BG2HOFS
-		task.data[2] = layers[2].x
+		task.data[2] = s16(layers[2].x)
 	var y: int = get_battler_y_coord_with_elevation(vm.attacker)
 	task.data[3] = y - 32
 	task.data[4] = y + 32
 	if task.data[3] < 0:
 		task.data[3] = 0
 	for i: int in range(task.data[3], task.data[4] + 1):
-		vm.scanlines.lines[0][i] = task.data[2]
-		vm.scanlines.lines[1][i] = task.data[2]
+		vm.scanlines.lines[0][i] = task.data[2] & 0xFFFF
+		vm.scanlines.lines[1][i] = task.data[2] & 0xFFFF
 	set_scanline(scanline_params)
 	task.run = anim_task_dragon_dance_waver_step
 
@@ -823,7 +813,7 @@ func anim_task_dragon_dance_waver_step(task_id: int) -> void: # `AnimTask_Dragon
 
 
 func update_dragon_dance_scanline_effect(task: Gen3BattleTask) -> void: # `UpdateDragonDanceScanlineEffect`
-	var sine_index: int = task.data[5]
+	var sine_index: int = task.data[5] & 0xFFFF
 	for i: int in range(task.data[3], task.data[4] + 1):
 		vm.scanlines.lines[vm.scanlines.source][i] = (SINE[sine_index] * task.data[6] >> 7) + task.data[2] & 0xFFFF
 		sine_index = sine_index + 8 & 0xFF

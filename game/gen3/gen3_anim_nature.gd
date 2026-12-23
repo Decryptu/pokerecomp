@@ -1,7 +1,6 @@
 class_name Gen3AnimNature
 extends Gen3AnimMotion # Seeds, spores, petals, roots and things carried off, as `battle_anim_*.c` writes them.
 
-const B_SIDE_PLAYER: int = 0
 const SE_M_BUBBLE2: int = 125
 
 
@@ -66,9 +65,9 @@ func anim_solar_beam_small_orb_step(sprite: Gen3BattleSprite) -> void: # `AnimSo
 		stage.destroy_sprite(sprite)
 	else:
 		if sprite.data[5] > 0x7F:
-			sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 1 & 0xFF
+			sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 1
 		else:
-			sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 6 & 0xFF
+			sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 6
 		sprite.x2 += sine(sprite.data[5], 5)
 		sprite.y2 += cosine(sprite.data[5], 14)
 		sprite.data[5] = sprite.data[5] + 15 & 0xFF
@@ -113,7 +112,7 @@ func anim_hyper_beam_orb(sprite: Gen3BattleSprite) -> void: # `AnimHyperBeamOrb`
 	else:
 		sprite.x += 20
 	var speed: int = random()
-	sprite.data[0] = (speed & 31) + 64
+	sprite.data[0] = s16((speed & 31) + 64)
 	sprite.data[1] = sprite.x
 	sprite.data[2] = get_battler_sprite_coord(vm.target, COORD_X_2)
 	sprite.data[3] = sprite.y
@@ -133,7 +132,7 @@ func anim_hyper_beam_orb_step(sprite: Gen3BattleSprite) -> void: # `AnimHyperBea
 		if sprite.data[5] < 0x7F:
 			sprite.subpriority = sprite.data[6]
 		else:
-			sprite.subpriority = sprite.data[6] + 1 & 0xFF
+			sprite.subpriority = sprite.data[6] + 1
 		sprite.data[5] += 24
 		sprite.data[5] &= 0xFF
 
@@ -224,9 +223,9 @@ func anim_petal_dance_big_flower_step(sprite: Gen3BattleSprite) -> void: # `Anim
 		sprite.x2 += sine(sprite.data[5], 32)
 		sprite.y2 += cosine(sprite.data[5], -5)
 		if sprite.data[5] - 0x40 & 0xFFFF < 0x80:
-			sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) - 1 & 0xFF
+			sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) - 1
 		else:
-			sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) + 1 & 0xFF
+			sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) + 1
 		sprite.data[5] = sprite.data[5] + 5 & 0xFF
 	else:
 		destroy_anim_sprite(sprite)
@@ -367,9 +366,9 @@ func anim_move_twister_particle_step(sprite: Gen3BattleSprite) -> void: # `AnimM
 	sprite.x2 = cosine(sprite.data[5], sprite.data[3])
 	sprite.y2 = sine(sprite.data[5], 5)
 	if sprite.data[5] < 0x80:
-		sprite.priority = get_battler_sprite_bg_priority(vm.target) - 1 & 0xFFFF
+		sprite.priority = get_battler_sprite_bg_priority(vm.target) - 1
 	else:
-		sprite.priority = get_battler_sprite_bg_priority(vm.target) + 1 & 0xFFFF
+		sprite.priority = get_battler_sprite_bg_priority(vm.target) + 1
 	sprite.data[0] -= 1
 	if sprite.data[0] == 0:
 		destroy_anim_sprite(sprite)
@@ -488,7 +487,7 @@ func anim_ingrain_root(sprite: Gen3BattleSprite) -> void: # `AnimIngrainRoot`
 		sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y)
 		sprite.x2 = vm.args[0]
 		sprite.y2 = vm.args[1]
-		sprite.subpriority = vm.args[2] + 30 & 0xFF
+		sprite.subpriority = vm.args[2] + 30
 		sprite.start_anim(vm.args[3])
 		sprite.data[2] = vm.args[4]
 		sprite.data[0] += 1
@@ -508,7 +507,7 @@ func anim_frenzy_plant_root(sprite: Gen3BattleSprite) -> void: # `AnimFrenzyPlan
 	sprite.y = attacker_y + target_y * vm.args[0] / 100
 	sprite.x2 = vm.args[1]
 	sprite.y2 = vm.args[2]
-	sprite.subpriority = vm.args[3] + 30 & 0xFF
+	sprite.subpriority = vm.args[3] + 30
 	sprite.start_anim(vm.args[4])
 	sprite.data[2] = vm.args[5]
 	sprite.callback = anim_root_flicker_out
@@ -556,12 +555,12 @@ func move_along_linear_path(sprite: Gen3BattleSprite) -> bool: # `moveAlongLinea
 		x_end_pos = -32
 	elif x_end_pos == 255:
 		x_end_pos = 272
-	var y_end_pos_2: int = y_end_pos - y_start_pos
-	var r0: int = x_end_pos - x_start_pos
+	var y_end_pos_2: int = s16(y_end_pos - y_start_pos)
+	var r0: int = s16(x_end_pos - x_start_pos)
 	var var1: int = r0 * current_time / total_time
 	var vax_end_pos: int = y_end_pos_2 * current_time / total_time
-	sprite.x = var1 + x_start_pos
-	sprite.y = vax_end_pos + y_start_pos
+	sprite.x = s16(var1 + x_start_pos)
+	sprite.y = s16(vax_end_pos + y_start_pos)
 	current_time += 1
 	if current_time == total_time:
 		return true

@@ -2,7 +2,6 @@ class_name Gen3AnimEarth
 extends Gen3AnimMotion # Ground and rock moves and the sandstorm, as `battle_anim_*.c` writes them.
 
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_DIG: int = 175
 const SE_M_HEADBUTT: int = 162
 
@@ -123,11 +122,11 @@ func anim_task_dig_bounce_movement(task_id: int) -> void: # `AnimTask_DigBounceM
 			task.data[10] = get_anim_battler_sprite_id(ANIM_ATTACKER)
 			task.data[11] = get_battler_sprite_bg_priority_rank(vm.attacker)
 			if task.data[11] == 1:
-				task.data[12] = layers[1].x
-				task.data[13] = layers[1].y
+				task.data[12] = s16(layers[1].x)
+				task.data[13] = s16(layers[1].y)
 			else:
-				task.data[12] = layers[2].x
-				task.data[13] = layers[2].y
+				task.data[12] = s16(layers[2].x)
+				task.data[13] = s16(layers[2].y)
 			y = get_battler_y_coord_with_elevation(vm.attacker)
 			task.data[14] = y - 32
 			task.data[15] = y + 32
@@ -207,9 +206,9 @@ func anim_task_dig_rise_up_from_hole(task_id: int) -> void: # `AnimTask_DigRiseU
 			task.data[10] = get_anim_battler_sprite_id(ANIM_ATTACKER)
 			task.data[11] = get_battler_sprite_bg_priority_rank(vm.attacker)
 			if task.data[11] == 1:
-				task.data[12] = layers[1].x
+				task.data[12] = s16(layers[1].x)
 			else:
-				task.data[12] = layers[2].x
+				task.data[12] = s16(layers[2].x)
 			y = get_battler_y_coord_with_elevation(vm.attacker)
 			task.data[14] = y - 32
 			task.data[15] = y + 32
@@ -233,16 +232,16 @@ func set_dig_scanline_effect(use_bg1: int, y: int, end_y: int) -> void: # `SetDi
 	var bg_x: int = 0
 	var scanline_params: int = 0
 	if use_bg1 == 1:
-		bg_x = layers[1].x
+		bg_x = s16(layers[1].x)
 		scanline_params = BG1HOFS
 	else:
-		bg_x = layers[2].x
+		bg_x = s16(layers[2].x)
 		scanline_params = BG2HOFS
 	if y < 0:
 		y = 0
 	while y < end_y:
-		vm.scanlines.lines[0][y] = bg_x
-		vm.scanlines.lines[1][y] = bg_x
+		vm.scanlines.lines[0][y] = bg_x & 0xFFFF
+		vm.scanlines.lines[1][y] = bg_x & 0xFFFF
 		y += 1
 	while y < 160:
 		vm.scanlines.lines[0][y] = bg_x + 240 & 0xFFFF
@@ -296,12 +295,12 @@ func anim_task_horizontal_shake(task_id: int) -> void: # `AnimTask_HorizontalSha
 		task.data[15] = vm.args[1] + 3
 		task.data[14] = task.data[15]
 	else:
-		task.data[15] = vm.power / 10 + 3
-		task.data[14] = task.data[15]
+		task.data[15] = s16(vm.power / 10 + 3)
+		task.data[14] = s16(task.data[15])
 	task.data[3] = vm.args[2]
 	match vm.args[0]:
 		5:
-			task.data[13] = layers[3].x
+			task.data[13] = s16(layers[3].x)
 			task.run = anim_task_shake_platforms
 		4:
 			task.data[13] = 0
@@ -350,7 +349,7 @@ func anim_task_shake_platforms(task_id: int) -> void: # `AnimTask_ShakePlatforms
 					if task.data[14] == 0:
 						task.data[0] += 1
 		2:
-			layers[3].x = task.data[13]
+			layers[3].x = task.data[13] & 0xFFFF
 			destroy_anim_visual_task(task_id)
 
 
@@ -395,7 +394,7 @@ func set_battlers_x_offset_for_shake(task: Gen3BattleTask) -> void: # `SetBattle
 
 
 func anim_task_is_power_over99(task_id: int) -> void: # `AnimTask_IsPowerOver99`
-	vm.args[7] = int(vm.power > 99)
+	vm.args[7] = s16(int(vm.power > 99))
 	destroy_anim_visual_task(task_id)
 
 
@@ -406,8 +405,8 @@ func anim_task_position_fissure_bg_on_battler(task_id: int) -> void: # `AnimTask
 	var new_task: Gen3BattleTask = tasks[stage.create_task(wait_for_fissure_completion, vm.args[1])]
 	new_task.data[1] = 32 - get_battler_sprite_coord(battler, COORD_X_2) & 0x1FF
 	new_task.data[2] = 64 - get_battler_sprite_coord(battler, COORD_Y_PIC_OFFSET) & 0xFF
-	layers[3].x = new_task.data[1]
-	layers[3].y = new_task.data[2]
+	layers[3].x = new_task.data[1] & 0xFFFF
+	layers[3].y = new_task.data[2] & 0xFFFF
 	new_task.data[3] = vm.args[2]
 	destroy_anim_visual_task(task_id)
 
@@ -419,8 +418,8 @@ func wait_for_fissure_completion(task_id: int) -> void: # `WaitForFissureComplet
 		layers[3].y = 0
 		stage.destroy_task(task_id)
 	else:
-		layers[3].x = task.data[1]
-		layers[3].y = task.data[2]
+		layers[3].x = task.data[1] & 0xFFFF
+		layers[3].y = task.data[2] & 0xFFFF
 
 
 func anim_falling_rock(sprite: Gen3BattleSprite) -> void: # `AnimFallingRock`
@@ -510,7 +509,7 @@ func anim_task_load_sandstorm_background(task_id: int) -> void: # `AnimTask_Load
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
 	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimBgImage_Sandstorm"), anim_bg.y)
-	anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimBgTilemap_Sandstorm"), 0)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_Sandstorm"), 0)
 	load_palette(vm.table("gBattleAnimSpritePal_FlyingDirt"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
 	if vm.args[0] != 0 and get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 		var0 = 1
@@ -618,10 +617,10 @@ func anim_task_rollout(task_id: int) -> void: # `AnimTask_Rollout`
 	task.data[9] = 0
 	task.data[12] = 1
 	task.data[10] = task.data[8] / 8 - 1
-	task.data[2] = var0 * 8
-	task.data[3] = var1 * 8
-	task.data[4] = (var2 - var0) * 8 / task.data[8]
-	task.data[5] = (var3 - var1) * 8 / task.data[8]
+	task.data[2] = s16(var0 * 8)
+	task.data[3] = s16(var1 * 8)
+	task.data[4] = s16((var2 - var0) * 8 / task.data[8])
+	task.data[5] = s16((var3 - var1) * 8 / task.data[8])
 	task.data[6] = 0
 	task.data[7] = 0
 	var pan1: int = battle_anim_adjust_panning(SOUND_PAN_ATTACKER)
@@ -702,8 +701,8 @@ func create_rollout_dirt_sprite(task: Gen3BattleTask) -> void: # `CreateRolloutD
 	var sprite_id: int = create_sprite(sprite_template, x, y, 35)
 	if sprite_id != 64:
 		sprites[sprite_id].data[0] = 18
-		sprites[sprite_id].data[2] = task.data[12] * 20 + x + task.data[1] * 3
-		sprites[sprite_id].data[4] = y
+		sprites[sprite_id].data[2] = s16(task.data[12] * 20 + x + task.data[1] * 3)
+		sprites[sprite_id].data[4] = s16(y)
 		sprites[sprite_id].data[5] = -16 - task.data[1] * 2
 		sprites[sprite_id].tile = (sprites[sprite_id].tile + tile_offset) & 0xFFFF
 		init_anim_arc_translation(sprites[sprite_id])
@@ -806,7 +805,7 @@ func anim_task_seismic_toss_bg_accelerate_down_at_end(task_id: int) -> void: # `
 	if tasks[task_id].data[0] == 0:
 		update_anim_bg3_screen_size(false)
 		tasks[task_id].data[0] += 1
-		tasks[task_id].data[2] = layers[3].y
+		tasks[task_id].data[2] = s16(layers[3].y)
 	tasks[task_id].data[1] += 80
 	tasks[task_id].data[1] &= 0xFF
 	layers[3].y = tasks[task_id].data[2] + cosine(4, tasks[task_id].data[1]) & 0xFFFF

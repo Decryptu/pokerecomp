@@ -4,7 +4,6 @@ extends Gen3AnimMotion # Rings, hearts, faces and waves, as `battle_anim_*.c` wr
 const ANIM_TAG_MUSIC_NOTES_2: int = 10206
 const ANIM_TAG_THIN_RING: int = 10203
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const ANIM_SPRITES_START: int = 10000
 
 
@@ -62,18 +61,18 @@ func anim_hyper_voice_ring(sprite: Gen3BattleSprite) -> void: # `AnimHyperVoiceR
 	if get_battler_side(battler1) != B_SIDE_PLAYER:
 		start_x = get_battler_sprite_coord(battler1, x_coord_type) + vm.args[0]
 		if is_battler_sprite_visible(battler2 ^ 2):
-			sprite.subpriority = sprites[vm.battler_sprites[battler2 ^ 2]].subpriority - 1 & 0xFF
+			sprite.subpriority = sprites[vm.battler_sprites[battler2 ^ 2]].subpriority - 1
 		else:
-			sprite.subpriority = sprites[vm.battler_sprites[battler2]].subpriority - 1 & 0xFF
+			sprite.subpriority = sprites[vm.battler_sprites[battler2]].subpriority - 1
 	else:
 		start_x = get_battler_sprite_coord(battler1, x_coord_type) - vm.args[0]
 		if is_battler_sprite_visible(battler1 ^ 2):
 			if sprites[vm.battler_sprites[battler1]].x < sprites[vm.battler_sprites[battler1 ^ 2]].x:
-				sprite.subpriority = sprites[vm.battler_sprites[battler1 ^ 2]].subpriority + 1 & 0xFF
+				sprite.subpriority = sprites[vm.battler_sprites[battler1 ^ 2]].subpriority + 1
 			else:
-				sprite.subpriority = sprites[vm.battler_sprites[battler1]].subpriority - 1 & 0xFF
+				sprite.subpriority = sprites[vm.battler_sprites[battler1]].subpriority - 1
 		else:
-			sprite.subpriority = sprites[vm.battler_sprites[battler1]].subpriority - 1 & 0xFF
+			sprite.subpriority = sprites[vm.battler_sprites[battler1]].subpriority - 1
 	start_y = get_battler_sprite_coord(battler1, y_coord_type) + vm.args[1]
 	if is_battler_sprite_visible(battler2 ^ 2):
 		var found: Vector2i = set_average_battler_positions(battler2, vm.args[6])
@@ -416,8 +415,8 @@ func anim_task_fake_out(task_id: int) -> void: # `AnimTask_FakeOut`
 	set_reg(WINOUT, 0x3F3F)
 	set_reg(BLDCNT, 200)
 	set_reg(BLDY, 16)
-	tasks[task_id].data[0] = win0v
-	tasks[task_id].data[1] = win0h
+	tasks[task_id].data[0] = s16(win0v)
+	tasks[task_id].data[1] = s16(win0h)
 	tasks[task_id].run = anim_task_fake_out_step1
 
 
@@ -543,7 +542,7 @@ func anim_task_hearts_background(task_id: int) -> void: # `AnimTask_HeartsBackgr
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
 	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimBgImage_Attract"), anim_bg.y)
-	anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimBgTilemap_Attract"), 0)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_Attract"), 0)
 	load_palette(vm.table("gBattleAnimBgPalette_Attract"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
 	tasks[task_id].run = anim_task_hearts_background_step
 
@@ -598,9 +597,9 @@ func anim_task_scary_face(task_id: int) -> void: # `AnimTask_ScaryFace`
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
 	if get_battler_side(vm.target) == B_SIDE_OPPONENT:
-		anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimBgTilemap_ScaryFacePlayer"), 0)
+		anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFacePlayer"), 0)
 	else:
-		anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimBgTilemap_ScaryFaceOpponent"), 0)
+		anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFaceOpponent"), 0)
 	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimBgImage_ScaryFace"), anim_bg.y)
 	load_palette(vm.table("gBattleAnimBgPalette_ScaryFace"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
 	tasks[task_id].run = anim_task_scary_face_step
@@ -663,9 +662,9 @@ func anim_orbit_fast(sprite: Gen3BattleSprite) -> void: # `AnimOrbitFast`
 
 func anim_orbit_fast_step(sprite: Gen3BattleSprite) -> void: # `AnimOrbitFast_Step`
 	if sprite.data[1] >= 64 and sprite.data[1] <= 191:
-		sprite.subpriority = sprite.data[7] + 1 & 0xFF
+		sprite.subpriority = sprite.data[7] + 1
 	else:
-		sprite.subpriority = sprite.data[7] - 1 & 0xFF
+		sprite.subpriority = sprite.data[7] - 1
 	sprite.x2 = sine(sprite.data[1], sprite.data[2] >> 8)
 	sprite.y2 = cosine(sprite.data[1], sprite.data[3] >> 8)
 	sprite.data[1] = sprite.data[1] + 9 & 0xFF
@@ -781,7 +780,7 @@ func anim_devil(sprite: Gen3BattleSprite) -> void: # `AnimDevil`
 		sprite.x += vm.args[0]
 		sprite.y += vm.args[1]
 		sprite.start_anim(0)
-		sprite.subpriority = get_battler_sprite_subpriority(vm.target) - 1 & 0xFF
+		sprite.subpriority = get_battler_sprite_subpriority(vm.target) - 1
 		sprite.data[2] = 1
 	sprite.data[0] += sprite.data[2]
 	sprite.data[1] = sprite.data[0] * 4 % 256

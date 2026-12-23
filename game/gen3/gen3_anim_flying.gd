@@ -2,7 +2,6 @@ class_name Gen3AnimFlying
 extends Gen3AnimMotion # Flying moves, as `battle_anim_*.c` writes them.
 
 const ANIM_TAG_GUST: int = 10009
-const B_SIDE_PLAYER: int = 0
 
 
 func anim_elliptical_gust(sprite: Gen3BattleSprite) -> void: # `AnimEllipticalGust`
@@ -38,7 +37,7 @@ func anim_task_animate_gust_tornado_palette_step(task_id: int) -> void: # `AnimT
 	tasks[task_id].data[10] += 1
 	if tasks[task_id].data[10] - 1 == tasks[task_id].data[1]:
 		tasks[task_id].data[10] = 0
-		data2 = tasks[task_id].data[2]
+		data2 = tasks[task_id].data[2] & 0xFF
 		temp = palette.faded_color(0x100 + data2 * 16 + 8)
 		i = 7
 		base = data2 * 16
@@ -224,10 +223,10 @@ func anim_whirlwind_line(sprite: Gen3BattleSprite) -> void: # `AnimWhirlwindLine
 	sprite.anim.seek(vm.args[4])
 	sprite.x -= 32
 	sprite.data[1] = 0x0CCC
-	var offset: int = vm.args[4]
+	var offset: int = vm.args[4] & 0xFFFF
 	var mult: int = 12
 	sprite.x2 += mult * offset
-	sprite.data[0] = offset
+	sprite.data[0] = s16(offset)
 	sprite.data[7] = vm.args[3]
 	sprite.callback = anim_whirlwind_line_step
 

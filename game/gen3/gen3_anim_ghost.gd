@@ -1,8 +1,6 @@
 class_name Gen3AnimGhost
 extends Gen3AnimMotion # Ghost moves, as `battle_anim_*.c` writes them.
 
-const ANIM_TAG_BENT_SPOON: int = 10097
-const B_SIDE_PLAYER: int = 0
 const SE_M_CONFUSE_RAY: int = 196
 
 
@@ -308,10 +306,10 @@ func anim_task_spite_target_shadow_step1(task_id: int) -> void: # `AnimTask_Spit
 					task.data[4] = (sprites[task.data[13]].palette + 16) * 16
 					if position == 1:
 						var mask: int = 0x200
-						mask2 = mask
+						mask2 = s16(mask)
 					else:
 						var mask: int = 0x400
-						mask2 = mask
+						mask2 = s16(mask)
 					clear_reg_bits(DISPCNT, mask2)
 					task.data[15] += 1
 		1:
@@ -558,10 +556,10 @@ func anim_task_curse_stretching_black_bg_step1(task_id: int) -> void: # `AnimTas
 	var start_x: int = tasks[task_id].data[5]
 	var start_y: int = tasks[task_id].data[6]
 	if step_value < 16:
-		left = start_x - left_distance * 0.0625 * step_value & 0xFFFF
-		right = start_x + right_distance * 0.0625 * step_value & 0xFFFF
-		top = start_y - top_distance * 0.0625 * step_value & 0xFFFF
-		bottom = start_y + bottom_distance * 0.0625 * step_value & 0xFFFF
+		left = int(start_x - left_distance * 0.0625 * step_value) & 0xFFFF
+		right = int(start_x + right_distance * 0.0625 * step_value) & 0xFFFF
+		top = int(start_y - top_distance * 0.0625 * step_value) & 0xFFFF
+		bottom = int(start_y + bottom_distance * 0.0625 * step_value) & 0xFFFF
 	else:
 		left = 0
 		right = 240
@@ -672,7 +670,7 @@ func anim_ghost_status_sprite(sprite: Gen3BattleSprite) -> void: # `AnimGhostSta
 		if s16(coeff_a) < 0:
 			coeff_a = 0
 		set_reg(BLDALPHA, (coeff_b << 8 | coeff_a) & 0xFFFF)
-		sprite.data[6] = coeff_b << 8 | coeff_a
+		sprite.data[6] = s16(coeff_b << 8 | coeff_a)
 		if coeff_b == 16 and coeff_a == 0:
 			sprite.invisible = true
 			sprite.callback = anim_ghost_status_sprite_step
@@ -712,9 +710,9 @@ func anim_task_grudge_flames_step(task_id: int) -> void: # `AnimTask_GrudgeFlame
 				if sprite_id != 64:
 					sprites[sprite_id].data[0] = task_id
 					sprites[sprite_id].data[1] = int(get_battler_side(vm.attacker) == B_SIDE_PLAYER)
-					sprites[sprite_id].data[2] = i * 42 & 0xFF
+					sprites[sprite_id].data[2] = s16(i * 42 & 0xFF)
 					sprites[sprite_id].data[3] = task.data[11]
-					sprites[sprite_id].data[5] = i * 6
+					sprites[sprite_id].data[5] = s16(i * 6)
 					task.data[7] += 1
 			task.data[0] += 1
 		1:
@@ -766,7 +764,7 @@ func anim_grudge_flame(sprite: Gen3BattleSprite) -> void: # `AnimGrudgeFlame`
 	sprite.x2 = sine(sprite.data[2], sprite.data[3])
 	var index: int = sprite.data[2] - 65 & 0xFFFF
 	if index < 127:
-		sprite.priority = tasks[sprite.data[0]].data[5] + 1 & 0xFFFF
+		sprite.priority = tasks[sprite.data[0]].data[5] + 1
 	else:
 		sprite.priority = tasks[sprite.data[0]].data[5]
 	sprite.data[5] += 1

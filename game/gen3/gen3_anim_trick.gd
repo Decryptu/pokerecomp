@@ -7,7 +7,6 @@ const ANIM_WEATHER_RAIN: int = 2
 const ANIM_WEATHER_SANDSTORM: int = 3
 const ANIM_WEATHER_SUN: int = 1
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_BUBBLE2: int = 125
 const SE_M_LEER: int = 192
 const SE_M_SKETCH: int = 205
@@ -408,9 +407,9 @@ func _anim_foresight_magnifying_glass_step_1(sprite: Gen3BattleSprite, x: int, y
 	else:
 		sprite.data[0] = 12
 	sprite.data[1] = sprite.x
-	sprite.data[2] = x
+	sprite.data[2] = s16(x)
 	sprite.data[3] = sprite.y
-	sprite.data[4] = y
+	sprite.data[4] = s16(y)
 	init_anim_linear_translation(sprite)
 	sprite.data[5] += 1
 
@@ -506,10 +505,10 @@ func anim_task_mon_to_substitute_doll(task_id: int) -> void: # `AnimTask_MonToSu
 func anim_block_x(sprite: Gen3BattleSprite) -> void: # `AnimBlockX`
 	var y: int = 0
 	if get_battler_side(vm.target) == B_SIDE_PLAYER:
-		sprite.subpriority = get_battler_sprite_subpriority(vm.target) - 2 & 0xFF
+		sprite.subpriority = get_battler_sprite_subpriority(vm.target) - 2
 		y = -144
 	else:
-		sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 2 & 0xFF
+		sprite.subpriority = get_battler_sprite_subpriority(vm.target) + 2
 		y = -96
 	sprite.y = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET)
 	sprite.y2 = y

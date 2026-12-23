@@ -16,9 +16,6 @@ const BALL_ROLL_3: int = 4
 const BALL_ROTATE_LEFT: int = 2
 const BALL_ROTATE_RIGHT: int = 1
 const BALL_TRAINER_BLOCK: int = 5
-const B_POSITION_OPPONENT_LEFT: int = 1
-const B_POSITION_PLAYER_LEFT: int = 0
-const B_SIDE_PLAYER: int = 0
 const CRY_MODE_DOUBLES: int = 1
 const CRY_MODE_WEAK: int = 11
 const CRY_MODE_WEAK_DOUBLES: int = 12
@@ -176,7 +173,7 @@ func _throw(task_id: int, from: Vector2i, to: Vector2i) -> void:
 
 
 func anim_task_throw_ball_step(task_id: int) -> void: # `AnimTask_ThrowBall_Step`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	if sprites[sprite_id].data[0] & 0xFFFF == 0xFFFF:
 		destroy_anim_visual_task(task_id)
 
@@ -217,12 +214,12 @@ func task_player_throw_wait(task_id: int) -> void: # `Task_PlayerThrow_Wait`
 
 
 func ball_throw(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Throw`
-	var target_x: int = sprite.data[1]
-	var target_y: int = sprite.data[2]
+	var target_x: int = sprite.data[1] & 0xFFFF
+	var target_y: int = sprite.data[2] & 0xFFFF
 	sprite.data[1] = sprite.x
-	sprite.data[2] = target_x
+	sprite.data[2] = s16(target_x)
 	sprite.data[3] = sprite.y
-	sprite.data[4] = target_y
+	sprite.data[4] = s16(target_y)
 	sprite.data[5] = -40
 	init_anim_arc_translation(sprite)
 	sprite.callback = ball_arc
@@ -260,7 +257,7 @@ func ball_mon_shrink(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_MonShri
 
 func ball_mon_shrink_step(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_MonShrink_Step`
 	var sprite_id: int = vm.battler_sprites[vm.target]
-	var task_id: int = sprite.data[5]
+	var task_id: int = sprite.data[5] & 0xFF
 	tasks[task_id].data[1] += 1
 	if tasks[task_id].data[1] == 11:
 		play(SE_BALL_TRADE)
@@ -628,7 +625,7 @@ func load_ball_particle_gfx(ball: int) -> void: # `LoadBallParticleGfx`
 
 func animate_ball_open_particles(x: int, y: int, priority: int, subpriority: int, ball_id: int) -> int: # `AnimateBallOpenParticles`
 	load_ball_particle_gfx(ball_id)
-	var task_id: int = stage.create_task(Callable(self, BURSTS[ball_id] + "_ball_open_particle_animation"), 5)
+	var task_id: int = stage.create_task(Callable(vm.of(&"burst"), BURSTS[ball_id] + "_ball_open_particle_animation"), 5)
 	tasks[task_id].data[1] = x
 	tasks[task_id].data[2] = y
 	tasks[task_id].data[3] = priority
@@ -638,12 +635,24 @@ func animate_ball_open_particles(x: int, y: int, priority: int, subpriority: int
 	return task_id
 
 
+func incr_ball_particle_count() -> void: # `IncrBallParticleCount`
+	vm.ball_particles += 1
+
+
+func destroy_ball_open_animation_particle(sprite: Gen3BattleSprite) -> void: # `DestroyBallOpenAnimationParticle`
+	vm.ball_particles -= 1
+	if vm.ball_particles == 0 and not BURSTS.any(func(kind: String) -> bool: return stage.has_task(Callable(vm.of(&"burst"), kind + "_ball_open_particle_animation"))):
+		for ball: int in BURSTS.size():
+			vm.free_particles(ball)
+	stage.destroy_sprite(sprite)
+
+
 func launch_ball_fade_mon_task(unfade_later: bool, sprite_pal_num: int, selected_palettes: int, ball_id: int) -> int: # `LaunchBallFadeMonTask`
 	var task_id: int = stage.create_task(task_fade_mon_to_ball_color, 5)
 	tasks[task_id].data[15] = ball_id
 	tasks[task_id].data[3] = sprite_pal_num
-	tasks[task_id].data[10] = selected_palettes
-	tasks[task_id].data[11] = selected_palettes >> 16
+	tasks[task_id].data[10] = s16(selected_palettes)
+	tasks[task_id].data[11] = s16(selected_palettes >> 16)
 	if not unfade_later:
 		palette.blend(0x100 + sprite_pal_num * 16 & 0xFFFF, 16, 0, vm.table("gBallOpenFadeColors")[ball_id])
 		tasks[task_id].data[1] = 1
@@ -657,7 +666,7 @@ func launch_ball_fade_mon_task(unfade_later: bool, sprite_pal_num: int, selected
 
 
 func task_fade_mon_to_ball_color(task_id: int) -> void: # `Task_FadeMon_ToBallColor`
-	var ball_id: int = tasks[task_id].data[15]
+	var ball_id: int = tasks[task_id].data[15] & 0xFF
 	if tasks[task_id].data[2] <= 16:
 		palette.blend(0x100 + tasks[task_id].data[3] * 16 & 0xFFFF, 16, tasks[task_id].data[0], vm.table("gBallOpenFadeColors")[ball_id])
 		tasks[task_id].data[0] += tasks[task_id].data[1]
@@ -676,7 +685,7 @@ func task_fade_mon_to_normal(task_id: int) -> void: # `Task_FadeMon_ToNormal`
 
 
 func task_fade_mon_to_normal_step(task_id: int) -> void: # `Task_FadeMon_ToNormal_Step`
-	var ball_id: int = tasks[task_id].data[15]
+	var ball_id: int = tasks[task_id].data[15] & 0xFF
 	if tasks[task_id].data[2] <= 16:
 		palette.blend(0x100 + tasks[task_id].data[3] * 16 & 0xFFFF, 16, tasks[task_id].data[0], vm.table("gBallOpenFadeColors")[ball_id])
 		tasks[task_id].data[0] += tasks[task_id].data[1]
@@ -766,7 +775,7 @@ func task_shiny_stars(task_id: int) -> void: # `Task_ShinyStars`
 	var timer: int = tasks[task_id].data[10] - 1
 	if timer % 4 != 0:
 		return
-	var battler: int = tasks[task_id].data[0]
+	var battler: int = tasks[task_id].data[0] & 0xFF
 	var x: int = get_battler_sprite_coord(battler, COORD_X)
 	var y: int = get_battler_sprite_coord(battler, COORD_Y)
 	var star_idx: int = tasks[task_id].data[11]
@@ -803,7 +812,7 @@ func task_shiny_stars_wait(task_id: int) -> void: # `Task_ShinyStars_Wait`
 	var battler: int = 0
 	if tasks[task_id].data[12] == 0:
 		if tasks[task_id].data[1] == 1:
-			battler = tasks[task_id].data[0]
+			battler = tasks[task_id].data[0] & 0xFF
 			vm.battlers[battler].finished_shiny = true
 		stage.destroy_task(task_id)
 

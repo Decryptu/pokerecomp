@@ -2,7 +2,6 @@ class_name Gen3AnimElectric
 extends Gen3AnimMotion # Electric moves, as `battle_anim_*.c` writes them.
 
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_THUNDERBOLT: int = 118
 
 
@@ -46,7 +45,7 @@ func anim_spark_electricity(sprite: Gen3BattleSprite) -> void: # `AnimSparkElect
 	sprite.x2 = SINE[vm.args[0]] * vm.args[1] >> 8
 	sprite.y2 = SINE[vm.args[0] + 64] * vm.args[1] >> 8
 	if vm.args[6] & 1 != 0:
-		sprite.priority = get_battler_sprite_bg_priority(battler) + 1 & 0xFFFF
+		sprite.priority = get_battler_sprite_bg_priority(battler) + 1
 	var sine_val: int = SINE[vm.args[2]]
 	sprite.matrix.w = SINE[vm.args[2] + 64]
 	sprite.matrix.x = sprite.matrix.w
@@ -128,7 +127,7 @@ func anim_spark_electricity_flashing_step(sprite: Gen3BattleSprite) -> void: # `
 	sprite.x2 = sine(sprite.data[7], sprite.data[5])
 	sprite.y2 = cosine(sprite.data[7], sprite.data[5])
 	sprite.data[7] = sprite.data[7] + sprite.data[6] & 0xFF
-	if sprite.data[7] % sprite.data[4] == 0:
+	if sprite.data[4] == 0 or sprite.data[7] % sprite.data[4] == 0:
 		sprite.invisible = not sprite.invisible
 	sprite.data[0] -= 1
 	if sprite.data[0] + 1 <= 0:
@@ -159,7 +158,7 @@ func anim_task_electric_bolt_step(task_id: int) -> void: # `AnimTask_ElectricBol
 	var r12: int = 0
 	var sprite_id: int = 0
 	var r7: int = 0
-	var sp: int = tasks[task_id].data[2]
+	var sp: int = tasks[task_id].data[2] & 0xFF
 	var x: int = tasks[task_id].data[0]
 	var y: int = tasks[task_id].data[1]
 	if tasks[task_id].data[2] == 0:
@@ -410,9 +409,9 @@ func anim_task_volt_tackle_bolt(task_id: int) -> void: # `AnimTask_VoltTackleBol
 						task.data[5] = 80 - vm.args[0] * 10
 					else:
 						task.data[5] = vm.args[0] * 10 + 40
-						var temp: int = task.data[3]
+						var temp: int = task.data[3] & 0xFFFF
 						task.data[3] = task.data[4]
-						task.data[4] = temp
+						task.data[4] = s16(temp)
 			if task.data[3] < task.data[4]:
 				task.data[1] = 1
 				task.data[6] = 0

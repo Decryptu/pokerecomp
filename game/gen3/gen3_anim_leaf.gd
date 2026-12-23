@@ -2,7 +2,6 @@ class_name Gen3AnimLeaf
 extends Gen3AnimMotion # Leaf Blade, slices, shields, bottles, letters and aiming, as `battle_anim_*.c` writes them.
 
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_LEER: int = 192
 const SE_M_LOCK_ON: int = 210
 
@@ -105,6 +104,12 @@ func anim_task_leaf_blade_step(task_id: int) -> void: # `AnimTask_LeafBlade_Step
 			sprite.start_anim(task.data[3])
 			init_anim_arc_translation(sprite)
 			task.data[0] += 1
+		_:
+			_anim_task_leaf_blade_step_1(task_id, task, sprite, a)
+
+
+func _anim_task_leaf_blade_step_1(task_id: int, task: Gen3BattleTask, sprite: Gen3BattleSprite, a: int) -> void:
+	match a:
 		6:
 			anim_task_leaf_blade_step2(task, task_id)
 			if translate_anim_horizontal_arc(sprite):
@@ -239,14 +244,14 @@ func anim_flying_particle(sprite: Gen3BattleSprite) -> void: # `AnimFlyingPartic
 			sprite.priority = get_battler_sprite_bg_priority(battler)
 		1:
 			sprite.y = vm.args[0]
-			sprite.priority = get_battler_sprite_bg_priority(battler) + 1 & 0xFFFF
+			sprite.priority = get_battler_sprite_bg_priority(battler) + 1
 		2:
 			sprite.y = get_battler_sprite_coord(battler, COORD_Y_PIC_OFFSET) + vm.args[0]
 			sprite.priority = get_battler_sprite_bg_priority(battler)
 		3:
 			sprite.y = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) + vm.args[0]
 			get_anim_battler_sprite_id(ANIM_TARGET)
-			sprite.priority = get_battler_sprite_bg_priority(battler) + 1 & 0xFFFF
+			sprite.priority = get_battler_sprite_bg_priority(battler) + 1
 	sprite.callback = anim_flying_particle_step
 
 
@@ -313,10 +318,10 @@ func anim_needle_arm_spike(sprite: Gen3BattleSprite) -> void: # `AnimNeedleArmSp
 			sprite.y = b
 			sprite.data[5] = vm.args[2] + a
 			sprite.data[6] = vm.args[3] + b
-		x = sprite.x
-		sprite.data[1] = x * 16
-		y = sprite.y
-		sprite.data[2] = y * 16
+		x = sprite.x & 0xFFFF
+		sprite.data[1] = s16(x * 16)
+		y = sprite.y & 0xFFFF
+		sprite.data[2] = s16(y * 16)
 		sprite.data[3] = (sprite.data[5] - sprite.x) * 16 / vm.args[4]
 		sprite.data[4] = (sprite.data[6] - sprite.y) * 16 / vm.args[4]
 		c = arc_tan2_neg(sprite.data[5] - x, sprite.data[6] - y)
@@ -422,7 +427,7 @@ func anim_protect(sprite: Gen3BattleSprite) -> void: # `AnimProtect`
 	sprite.x = get_battler_sprite_coord2(vm.attacker, COORD_X) + vm.args[0]
 	sprite.y = get_battler_sprite_coord2(vm.attacker, COORD_Y) + vm.args[1]
 	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
-		sprite.priority = get_battler_sprite_bg_priority(vm.attacker) + 1 & 0xFFFF
+		sprite.priority = get_battler_sprite_bg_priority(vm.attacker) + 1
 	else:
 		sprite.priority = get_battler_sprite_bg_priority(vm.attacker)
 	sprite.data[0] = vm.args[2]
@@ -719,7 +724,7 @@ func anim_lock_on_target_step6(sprite: Gen3BattleSprite) -> void: # `AnimLockOnT
 
 
 func anim_lock_on_move_target(sprite: Gen3BattleSprite) -> void: # `AnimLockOnMoveTarget`
-	sprite.affine_param = vm.args[0]
+	sprite.affine_param = vm.args[0] & 0xFFFF
 	if vm.args[0] == 1:
 		sprite.x -= 0x18
 		sprite.y -= 0x18

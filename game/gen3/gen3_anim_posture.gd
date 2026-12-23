@@ -2,7 +2,6 @@ class_name Gen3AnimPosture
 extends Gen3AnimMotion # Squashed, shaken and copied battlers, as `battle_anim_*.c` writes them.
 
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 
 
 func anim_task_strong_frustration_grow_and_shrink(task_id: int) -> void: # `AnimTask_StrongFrustrationGrowAndShrink`
@@ -235,7 +234,7 @@ func anim_task_pain_split_movement(task_id: int) -> void: # `AnimTask_PainSplitM
 		sprites[sprite_id].x2 = 2
 		tasks[task_id].data[0] += 1
 	else:
-		sprite_id = tasks[task_id].data[10]
+		sprite_id = tasks[task_id].data[10] & 0xFF
 		tasks[task_id].data[2] += 1
 		if tasks[task_id].data[2] == 3:
 			tasks[task_id].data[2] = 0
@@ -335,9 +334,9 @@ func anim_reversal_orb_step(sprite: Gen3BattleSprite) -> void: # `AnimReversalOr
 	sprite.y2 = cosine(sprite.data[1], sprite.data[3] >> 8)
 	sprite.data[1] = sprite.data[1] + 9 & 0xFF
 	if sprite.data[1] & 0xFFFF < 64 or sprite.data[1] > 195:
-		sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) - 1 & 0xFF
+		sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) - 1
 	else:
-		sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) + 1 & 0xFF
+		sprite.subpriority = get_battler_sprite_subpriority(vm.attacker) + 1
 	if sprite.data[5] == 0:
 		sprite.data[2] += 0x400
 		sprite.data[3] += 0x100
@@ -379,7 +378,7 @@ func anim_task_role_play_silhouette_step1(task_id: int) -> void: # `AnimTask_Rol
 
 
 func anim_task_role_play_silhouette_step2(task_id: int) -> void: # `AnimTask_RolePlaySilhouette_Step2`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	tasks[task_id].data[10] -= 16
 	tasks[task_id].data[11] += 128
 	sprites[sprite_id].affine_mode |= ST_OAM_AFFINE_DOUBLE_MASK
@@ -452,11 +451,11 @@ func anim_task_acid_armor_step(task_id: int) -> void: # `AnimTask_AcidArmor_Step
 	var var3: int = 0
 	var task: Gen3BattleTask = tasks[task_id]
 	if get_battler_sprite_bg_priority_rank(task.data[5]) == 1:
-		bg_x = layers[1].x
-		bg_y = layers[1].y
+		bg_x = s16(layers[1].x)
+		bg_y = s16(layers[1].y)
 	else:
-		bg_x = layers[2].x
-		bg_y = layers[2].y
+		bg_x = s16(layers[2].x)
+		bg_y = s16(layers[2].y)
 	match task.data[0]:
 		0:
 			offset = task.data[14] * 2
@@ -534,7 +533,7 @@ func anim_task_deep_inhale(task_id: int) -> void: # `AnimTask_DeepInhale`
 
 func anim_task_deep_inhale_step(task_id: int) -> void: # `AnimTask_DeepInhale_Step`
 	var task: Gen3BattleTask = tasks[task_id]
-	var var0: int = task.data[0]
+	var var0: int = task.data[0] & 0xFFFF
 	task.data[0] += 1
 	var0 = (var0 - 20) & 0xFFFF
 	if var0 < 23:
@@ -557,8 +556,8 @@ func init_yawn_cloud_position(sprite: Gen3BattleSprite, start_x: int, start_y: i
 	sprite.y = start_y
 	sprite.data[4] = start_x << 4
 	sprite.data[5] = start_y << 4
-	sprite.data[6] = (dest_x - start_x << 4) / duration
-	sprite.data[7] = (dest_y - start_y << 4) / duration
+	sprite.data[6] = s16((dest_x - start_x << 4) / duration)
+	sprite.data[7] = s16((dest_y - start_y << 4) / duration)
 
 
 func update_yawn_cloud_position(sprite: Gen3BattleSprite) -> void: # `UpdateYawnCloudPosition`
@@ -621,16 +620,16 @@ func anim_task_slide_mon_for_focus_band_step2(task_id: int) -> void: # `AnimTask
 			else:
 				tasks[task_id].data[10] = 0
 			tasks[task_id].data[1] = tasks[task_id].data[13]
-	var0 = tasks[task_id].data[7]
-	var1 = tasks[task_id].data[8]
+	var0 = tasks[task_id].data[7] & 0xFFFF
+	var1 = tasks[task_id].data[8] & 0xFFFF
 	if tasks[task_id].data[2] & 0x8000 != 0:
-		sprites[tasks[task_id].data[15]].x2 = tasks[task_id].data[9] - (var0 >> 8)
+		sprites[tasks[task_id].data[15]].x2 = s16(tasks[task_id].data[9] - (var0 >> 8))
 	else:
-		sprites[tasks[task_id].data[15]].x2 = tasks[task_id].data[9] + (var0 >> 8)
+		sprites[tasks[task_id].data[15]].x2 = s16(tasks[task_id].data[9] + (var0 >> 8))
 	if tasks[task_id].data[3] & 0x8000 != 0:
-		sprites[tasks[task_id].data[15]].y2 = tasks[task_id].data[10] - (var1 >> 8)
+		sprites[tasks[task_id].data[15]].y2 = s16(tasks[task_id].data[10] - (var1 >> 8))
 	else:
-		sprites[tasks[task_id].data[15]].y2 = tasks[task_id].data[10] + (var1 >> 8)
+		sprites[tasks[task_id].data[15]].y2 = s16(tasks[task_id].data[10] + (var1 >> 8))
 	if tasks[task_id].data[0] < 1:
 		stage.destroy_task(task_id)
 		vm.visual_tasks -= 1
@@ -647,7 +646,7 @@ func anim_task_slide_mon_for_focus_band_step1(task_id: int) -> void: # `AnimTask
 				tasks[task_id].data[9] = tasks[task_id].data[4]
 				tasks[task_id].data[4] = -tasks[task_id].data[4]
 			else:
-				tasks[task_id].data[9] = var0
+				tasks[task_id].data[9] = s16(var0)
 			if tasks[task_id].data[10] == 0:
 				tasks[task_id].data[10] = tasks[task_id].data[5]
 				tasks[task_id].data[5] = -tasks[task_id].data[5]
@@ -657,15 +656,15 @@ func anim_task_slide_mon_for_focus_band_step1(task_id: int) -> void: # `AnimTask
 	var0 = (tasks[task_id].data[2] & 0x7FFF) + tasks[task_id].data[7] & 0xFFFF
 	var1 = (tasks[task_id].data[3] & 0x7FFF) + tasks[task_id].data[8] & 0xFFFF
 	if tasks[task_id].data[2] & 0x8000 != 0:
-		sprites[tasks[task_id].data[15]].x2 = tasks[task_id].data[9] - (var0 >> 8)
+		sprites[tasks[task_id].data[15]].x2 = s16(tasks[task_id].data[9] - (var0 >> 8))
 	else:
-		sprites[tasks[task_id].data[15]].x2 = tasks[task_id].data[9] + (var0 >> 8)
+		sprites[tasks[task_id].data[15]].x2 = s16(tasks[task_id].data[9] + (var0 >> 8))
 	if tasks[task_id].data[3] & 0x8000 != 0:
-		sprites[tasks[task_id].data[15]].y2 = tasks[task_id].data[10] - (var1 >> 8)
+		sprites[tasks[task_id].data[15]].y2 = s16(tasks[task_id].data[10] - (var1 >> 8))
 	else:
-		sprites[tasks[task_id].data[15]].y2 = tasks[task_id].data[10] + (var1 >> 8)
-	tasks[task_id].data[7] = var0
-	tasks[task_id].data[8] = var1
+		sprites[tasks[task_id].data[15]].y2 = s16(tasks[task_id].data[10] + (var1 >> 8))
+	tasks[task_id].data[7] = s16(var0)
+	tasks[task_id].data[8] = s16(var1)
 	if tasks[task_id].data[0] < 1:
 		tasks[task_id].data[0] = 30
 		tasks[task_id].data[13] = 0
@@ -857,7 +856,7 @@ func anim_task_glare_eye_dots_step(task_id: int) -> void: # `AnimTask_GlareEyeDo
 			task.data[1] += 1
 			if task.data[1] > 3:
 				task.data[1] = 0
-				var found: Vector2i = get_glare_eye_dot_coords(task.data[11], task.data[12], task.data[13], task.data[14], task.data[5], task.data[2])
+				var found: Vector2i = get_glare_eye_dot_coords(Vector2i(task.data[11], task.data[12]), Vector2i(task.data[13], task.data[14]), task.data[5], task.data[2])
 				x = found.x
 				y = found.y
 				for i: int in 2:

@@ -16,6 +16,8 @@ const ST_OAM_OBJ_WINDOW: int = 2
 const ST_OAM_AFFINE_OFF: int = 0
 const ST_OAM_AFFINE_NORMAL: int = 1
 const ST_OAM_AFFINE_DOUBLE: int = 3
+const ST_OAM_AFFINE_ON_MASK: int = 1
+const ST_OAM_AFFINE_DOUBLE_MASK: int = 2
 const SOUND_PAN_ATTACKER: int = -64
 const SOUND_PAN_TARGET: int = 63
 const SPRITE_NONE: int = 0xFF
@@ -91,7 +93,7 @@ func random() -> int:
 
 
 func play(number: int, pan: int = 0) -> void:
-	scene.sound(number, pan)
+	scene.sound(number, s8(pan))
 	vm.heard()
 
 
@@ -210,6 +212,11 @@ func show_palette(from: int, to: int, colors: int) -> void: # `CpuCopy` from the
 		palette.set_faded(to + index, palette.unfaded_color(from + index))
 
 
+func show_faded_bank(from: int, to: int) -> void: # The faded colours themselves, which the next fade does not know of.
+	for color: int in 16:
+		palette.set_faded(to + color, palette.faded_color(from + color))
+
+
 func load_palette(bytes: PackedByteArray, offset: int, size: int) -> void:
 	palette.load(bytes.slice(0, size), offset)
 
@@ -308,6 +315,13 @@ func destroy_anim_sprite(sprite: Gen3BattleSprite) -> void:
 func destroy_anim_visual_task(id: int) -> void:
 	stage.destroy_task(id)
 	vm.visual_tasks -= 1
+
+
+func find_task_id_by_func(run: Callable) -> int: # `FindTaskIdByFunc`: 0xFF without one.
+	for id: int in Gen3BattleStage.MAX_TASKS:
+		if tasks[id].active and tasks[id].run == run:
+			return id
+	return 0xFF
 
 
 func destroy_anim_sound_task(id: int) -> void:
@@ -678,7 +692,7 @@ func battle_anim_adjust_panning(pan: int) -> int:
 		pan = SOUND_PAN_TARGET if pan == SOUND_PAN_ATTACKER else pan
 	else:
 		pan = -pan
-	return clampi(pan, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET)
+	return clampi(s16(pan), SOUND_PAN_ATTACKER, SOUND_PAN_TARGET)
 
 
 func battle_anim_adjust_panning2(pan: int) -> int:
@@ -688,7 +702,7 @@ func battle_anim_adjust_panning2(pan: int) -> int:
 
 
 func keep_pan_in_range(pan: int, _old: int = 0) -> int:
-	return clampi(pan, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET)
+	return clampi(s16(pan), SOUND_PAN_ATTACKER, SOUND_PAN_TARGET)
 
 
 func calculate_pan_increment(from: int, to: int, step: int) -> int:

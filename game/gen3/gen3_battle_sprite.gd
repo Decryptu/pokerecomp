@@ -30,6 +30,7 @@ var mosaic: bool = false
 var h_flip: bool = false
 var v_flip: bool = false
 var affine_mode: int = 0
+var affine_param: int = 0 # `oam.affineParam`, which callbacks borrow to count with.
 var matrix := Vector4i(256, 0, 0, 256)
 var center := Vector2i.ZERO
 var anim := Gen3SpriteAnim.new()
@@ -74,6 +75,11 @@ func start_anim(number: int) -> void:
 
 func start_affine(number: int) -> void:
 	affine.start(number)
+
+
+func init_affine() -> void: # `InitSpriteAffineAnim`.
+	center_to_corner()
+	affine.start(0)
 
 
 func set_scale(horizontal: int, vertical: int, rotation: int) -> void: # `SetSpriteRotScale`: 0x100 is life size and a larger number smaller.

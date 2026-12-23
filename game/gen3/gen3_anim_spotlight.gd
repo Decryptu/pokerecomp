@@ -1,12 +1,7 @@
 class_name Gen3AnimSpotlight
 extends Gen3AnimMotion # Eyes, spotlights, sunbeams and swallowing, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_LEFT: int = 1
-const B_POSITION_OPPONENT_RIGHT: int = 3
-const B_POSITION_PLAYER_LEFT: int = 0
-const B_POSITION_PLAYER_RIGHT: int = 2
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_ENCORE: int = 222
 const SE_M_METRONOME: int = 186
 const SE_M_MORNING_SUN: int = 228
@@ -449,8 +444,8 @@ func anim_task_rapin_spin_mon_elevation(task_id: int) -> void: # `AnimTask_Rapin
 	task.data[15] = 0
 	var i: int = task.data[2]
 	while i <= task.data[3]:
-		vm.scanlines.lines[0][i] = var2
-		vm.scanlines.lines[1][i] = var2
+		vm.scanlines.lines[0][i] = var2 & 0xFFFF
+		vm.scanlines.lines[1][i] = var2 & 0xFFFF
 		i += 1
 	if to_bg2 == 1:
 		scanline_params = BG1HOFS
@@ -482,13 +477,13 @@ func rapin_spin_mon_elevation_step(task_id: int) -> void: # `RapinSpinMonElevati
 			task.data[12] = task.data[9]
 	var i: int = task.data[0]
 	while i < task.data[1]:
-		vm.scanlines.lines[0][i] = task.data[12]
-		vm.scanlines.lines[1][i] = task.data[12]
+		vm.scanlines.lines[0][i] = task.data[12] & 0xFFFF
+		vm.scanlines.lines[1][i] = task.data[12] & 0xFFFF
 		i += 1
 	i = task.data[1]
 	while i <= task.data[3]:
-		vm.scanlines.lines[0][i] = task.data[11]
-		vm.scanlines.lines[1][i] = task.data[11]
+		vm.scanlines.lines[0][i] = task.data[11] & 0xFFFF
+		vm.scanlines.lines[1][i] = task.data[11] & 0xFFFF
 		i += 1
 	if task.data[15] != 0:
 		if task.data[10] != 0:
@@ -573,7 +568,7 @@ func torment_attacker_step(task_id: int) -> void: # `TormentAttacker_Step`
 					if j == 6:
 						break
 				i += 1
-			task.data[6] = j
+			task.data[6] = s16(j)
 			task.data[0] = 5
 		5:
 			if task.data[6] == 0:
@@ -591,7 +586,7 @@ func anim_tri_attack_triangle(sprite: Gen3BattleSprite) -> void: # `AnimTriAttac
 		init_sprite_pos_to_anim_attacker(sprite, false)
 	sprite.data[0] += 1
 	if sprite.data[0] < 40:
-		var var_value: int = sprite.data[0]
+		var var_value: int = sprite.data[0] & 0xFFFF
 		if var_value & 1 == 0:
 			sprite.invisible = true
 		else:
@@ -806,7 +801,7 @@ func anim_task_morning_sun_light_beam(task_id: int) -> void: # `AnimTask_Morning
 			set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 1)
 			set_anim_bg_attribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1)
 			anim_bg = get_battle_anim_bg1_data()
-			anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
+			anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
 			if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 				layers[1].x = -135 & 0xFFFF
 			else:
@@ -814,8 +809,8 @@ func anim_task_morning_sun_light_beam(task_id: int) -> void: # `AnimTask_Morning
 			layers[1].y = 0
 			anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimMaskImage_LightBeam"), anim_bg.y)
 			load_palette(vm.table("gBattleAnimMaskPalette_LightBeam"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
-			tasks[task_id].data[10] = layers[1].x
-			tasks[task_id].data[11] = layers[1].y
+			tasks[task_id].data[10] = s16(layers[1].x)
+			tasks[task_id].data[11] = s16(layers[1].y)
 			tasks[task_id].data[0] += 1
 			play(SE_M_MORNING_SUN, battle_anim_adjust_panning(SOUND_PAN_ATTACKER))
 		1:
@@ -969,14 +964,14 @@ func anim_task_doom_desire_light_beam(task_id: int) -> void: # `AnimTask_DoomDes
 
 
 func _anim_task_doom_desire_light_beam_1(task_id: int) -> void:
-	var anim_bg: Vector3i = 0
+	var anim_bg := Vector3i.ZERO
 	set_reg(BLDCNT, 0x3F42)
 	set_reg(BLDALPHA, 0xD03)
 	set_anim_bg_attribute(1, BG_ANIM_SCREEN_SIZE, 0)
 	set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 1)
 	set_anim_bg_attribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1)
 	anim_bg = get_battle_anim_bg1_data()
-	anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
 	var position: int = get_battler_position(vm.target)
 	if is_double_battle():
 		if position == B_POSITION_OPPONENT_LEFT:
@@ -995,6 +990,6 @@ func _anim_task_doom_desire_light_beam_1(task_id: int) -> void:
 	layers[1].y = 0
 	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimMaskImage_LightBeam"), anim_bg.y)
 	load_palette(vm.table("gBattleAnimMaskPalette_LightBeam"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
-	tasks[task_id].data[10] = layers[1].x
-	tasks[task_id].data[11] = layers[1].y
+	tasks[task_id].data[10] = s16(layers[1].x)
+	tasks[task_id].data[11] = s16(layers[1].y)
 	tasks[task_id].data[0] += 1

@@ -1,9 +1,6 @@
 class_name Gen3AnimFire
 extends Gen3AnimMotion # Fire moves, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_RIGHT: int = 3
-const B_POSITION_PLAYER_RIGHT: int = 2
-const B_SIDE_PLAYER: int = 0
 const SE_M_FLAME_WHEEL: int = 144
 
 
@@ -295,7 +292,7 @@ func _anim_task_eruption_launch_rocks_step_2(task: Gen3BattleTask) -> void:
 func create_eruption_launch_rocks(sprite_id: int, task_id: int, active_sprites_idx: int) -> void: # `CreateEruptionLaunchRocks`
 	var sign_value: int = 0
 	var y: int = get_eruption_launch_rock_initial_y_pos(sprite_id)
-	var x: int = sprites[sprite_id].x
+	var x: int = sprites[sprite_id].x & 0xFFFF
 	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 		x = (x - 12) & 0xFFFF
 		sign_value = 1
@@ -305,15 +302,15 @@ func create_eruption_launch_rocks(sprite_id: int, task_id: int, active_sprites_i
 	var i: int = 0
 	var j: int = 0
 	while i <= 6:
-		var sprite_id: int = create_sprite(vm.template("gEruptionLaunchRockSpriteTemplate"), x, y, 2)
-		if sprite_id != 64:
-			sprites[sprite_id].tile = (sprites[sprite_id].tile + (j * 4 + 0x40)) & 0xFFFF
+		var rock: int = create_sprite(vm.template("gEruptionLaunchRockSpriteTemplate"), x, y, 2)
+		if rock != 64:
+			sprites[rock].tile = (sprites[rock].tile + (j * 4 + 0x40)) & 0xFFFF
 			j += 1
 			if j >= 5:
 				j = 0
-			init_eruption_launch_rock_coord_data(sprites[sprite_id], vm.table("sEruptionLaunchRockSpeeds")[i][0] * sign_value, vm.table("sEruptionLaunchRockSpeeds")[i][1])
-			sprites[sprite_id].data[6] = task_id
-			sprites[sprite_id].data[7] = active_sprites_idx
+			init_eruption_launch_rock_coord_data(sprites[rock], vm.table("sEruptionLaunchRockSpeeds")[i][0] * sign_value, vm.table("sEruptionLaunchRockSpeeds")[i][1])
+			sprites[rock].data[6] = task_id
+			sprites[rock].data[7] = active_sprites_idx
 			tasks[task_id].data[active_sprites_idx] += 1
 		i += 1
 
@@ -469,7 +466,7 @@ func anim_will_o_wisp_fire(sprite: Gen3BattleSprite) -> void: # `AnimWillOWispFi
 	if sprite.data[1] < 64 or sprite.data[1] > 195:
 		sprite.priority = get_battler_sprite_bg_priority(vm.target)
 	else:
-		sprite.priority = get_battler_sprite_bg_priority(vm.target) + 1 & 0xFFFF
+		sprite.priority = get_battler_sprite_bg_priority(vm.target) + 1
 	sprite.data[2] += 1
 	if sprite.data[2] > 0x14:
 		sprite.invisible = not sprite.invisible

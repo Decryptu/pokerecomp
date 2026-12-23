@@ -1,9 +1,7 @@
 class_name Gen3AnimPsychic
 extends Gen3AnimMotion # Psychic moves, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_LEFT: int = 1
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_TELEPORT: int = 203
 
 
@@ -72,7 +70,7 @@ func anim_defensive_wall_step3(sprite: Gen3BattleSprite) -> void: # `AnimDefensi
 	sprite.data[1] += 1
 	if sprite.data[1] == 2:
 		sprite.data[1] = 0
-		start_offset = sprite.data[0]
+		start_offset = sprite.data[0] & 0xFFFF
 		color_value = palette.faded_color(start_offset + 8)
 		for i: int in range(8, 0, -1):
 			palette.set_faded(start_offset + i, palette.faded_color(start_offset + i - 1))
@@ -234,7 +232,7 @@ func anim_task_imprison_orbs(task_id: int) -> void: # `AnimTask_ImprisonOrbs`
 	task.data[14] = get_battler_sprite_coord(vm.attacker, COORD_Y_PIC_OFFSET)
 	var var0: int = get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_WIDTH) / 3
 	var var1: int = get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_HEIGHT) / 3
-	task.data[12] = var0 if var0 > var1 else var1
+	task.data[12] = s16(var0 if var0 > var1 else var1)
 	set_reg(BLDCNT, 0x3F40)
 	set_reg(BLDALPHA, 16)
 	task.run = anim_task_imprison_orbs_step
@@ -375,14 +373,14 @@ func anim_task_extrasensory_distortion(task_id: int) -> void: # `AnimTask_Extras
 	if task.data[14] < 0:
 		task.data[14] = 0
 	if get_battler_sprite_bg_priority_rank(vm.target) == 1:
-		task.data[10] = layers[1].x
+		task.data[10] = s16(layers[1].x)
 		scanline_params = BG1HOFS
 	else:
-		task.data[10] = layers[2].x
+		task.data[10] = s16(layers[2].x)
 		scanline_params = BG2HOFS
 	for i: int in range(task.data[14], task.data[14] + 64 + 1):
-		vm.scanlines.lines[0][i] = task.data[10]
-		vm.scanlines.lines[1][i] = task.data[10]
+		vm.scanlines.lines[0][i] = task.data[10] & 0xFFFF
+		vm.scanlines.lines[1][i] = task.data[10] & 0xFFFF
 	set_scanline(scanline_params)
 	task.run = anim_task_extrasensory_distortion_step
 
@@ -396,7 +394,7 @@ func anim_task_extrasensory_distortion_step(task_id: int) -> void: # `AnimTask_E
 			sine_index = task.data[13]
 			i = task.data[14]
 			while i <= task.data[15]:
-				var var2: int = SINE[sine_index] >> task.data[12]
+				var var2: int = (SINE[sine_index] if sine_index < SINE.size() else 0) >> task.data[12]
 				if var2 > 0:
 					var2 += task.data[1] & 3
 				elif var2 < 0:

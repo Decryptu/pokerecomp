@@ -21,6 +21,7 @@ var finished_shiny: bool = false
 var wait_for_cry: bool = false
 var summary_shown: bool = false
 var low_hp: bool = false
+var faded: bool = false # The doll stays translucent behind a move's own animation.
 
 
 func leave() -> void: # `ClearTemporarySpeciesSpriteData`.

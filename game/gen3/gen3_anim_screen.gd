@@ -11,7 +11,6 @@ const BATTLE_ENVIRONMENT_POND: int = 5
 const BATTLE_ENVIRONMENT_SAND: int = 2
 const BATTLE_ENVIRONMENT_UNDERWATER: int = 3
 const BATTLE_ENVIRONMENT_WATER: int = 4
-const B_SIDE_PLAYER: int = 0
 const SE_M_STAT_DECREASE: int = 245
 const SE_M_STAT_INCREASE: int = 239
 const STAT_PALETTES: Array[String] = ["Attack", "Defense", "Accuracy", "Speed", "Evasion", "SpAttack", "SpDefense"] # By `STAT_ANIM_PAL_*`.
@@ -88,8 +87,8 @@ func anim_task_blend_particle(task_id: int) -> void: # `AnimTask_BlendParticle`
 
 
 func start_blend_anim_sprite_color(task_id: int, selected_palettes: int) -> void: # `StartBlendAnimSpriteColor`
-	tasks[task_id].data[0] = selected_palettes
-	tasks[task_id].data[1] = selected_palettes >> 16
+	tasks[task_id].data[0] = s16(selected_palettes)
+	tasks[task_id].data[1] = s16(selected_palettes >> 16)
 	tasks[task_id].data[2] = vm.args[1]
 	tasks[task_id].data[3] = vm.args[2]
 	tasks[task_id].data[4] = vm.args[3]
@@ -269,10 +268,10 @@ func stats_change_animation_step3(task_id: int) -> void: # `StatsChangeAnimation
 func anim_task_flash(task_id: int) -> void: # `AnimTask_Flash`
 	var selected_palettes: int = get_battle_mon_sprite_palettes_mask(1, 1, 1, 1)
 	set_palettes_to_color(selected_palettes, 0x0000)
-	tasks[task_id].data[14] = selected_palettes >> 16
+	tasks[task_id].data[14] = s16(selected_palettes >> 16)
 	selected_palettes = get_battle_palettes_mask(true, false, false, false, false, false, false) & 0xFFFF
 	set_palettes_to_color(selected_palettes, 0xFFFF)
-	tasks[task_id].data[15] = selected_palettes
+	tasks[task_id].data[15] = s16(selected_palettes)
 	tasks[task_id].data[0] = 0
 	tasks[task_id].data[1] = 0
 	tasks[task_id].run = anim_task_flash_step
@@ -435,19 +434,26 @@ func anim_task_free_backup_pal_buffer(task_id: int) -> void: # `AnimTask_FreeBac
 
 
 func anim_task_copy_pal_unfaded_to_backup(task_id: int) -> void: # `AnimTask_CopyPalUnfadedToBackup`
-	vm.backup[vm.args[1]] = palette.bank_bytes(anim_task_copy_pal_faded_to_unfaded(), true)
+	vm.backup[vm.args[1]] = palette.bank_bytes(_chosen_bank(), true)
 	destroy_anim_visual_task(task_id)
 
 
 func anim_task_copy_pal_unfaded_from_backup(task_id: int) -> void: # `AnimTask_CopyPalUnfadedFromBackup`
-	var first: int = anim_task_copy_pal_faded_to_unfaded() * 16
+	var first: int = _chosen_bank() * 16
 	var kept: PackedByteArray = vm.backup.get(vm.args[1], PackedByteArray())
 	for index: int in kept.size() / 2:
 		palette.set_unfaded(first + index, kept.decode_u16(index * 2))
 	destroy_anim_visual_task(task_id)
 
 
-func anim_task_copy_pal_faded_to_unfaded() -> int: # `AnimTask_CopyPalFadedToUnfaded`'s argument: the backdrop, the attacker or the target.
+func anim_task_copy_pal_faded_to_unfaded(task_id: int) -> void: # `AnimTask_CopyPalFadedToUnfaded`
+	var first: int = _chosen_bank() * 16
+	for index: int in range(first, first + 16):
+		palette.set_unfaded(index, palette.faded_color(index))
+	destroy_anim_visual_task(task_id)
+
+
+func _chosen_bank() -> int: # What these tasks' first argument names: the backdrop, the attacker or the target.
 	return 1 if vm.args[0] == 0 else 16 + (vm.attacker if vm.args[0] == 1 else vm.target)
 
 

@@ -1,10 +1,6 @@
 class_name Gen3AnimWater
 extends Gen3AnimMotion # Water moves, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_LEFT: int = 1
-const B_POSITION_PLAYER_LEFT: int = 0
-const B_SIDE_PLAYER: int = 0
-
 
 func anim_task_create_raindrops(task_id: int) -> void: # `AnimTask_CreateRaindrops`
 	var x: int = 0
@@ -66,14 +62,14 @@ func anim_water_bubble_projectile(sprite: Gen3BattleSprite) -> void: # `AnimWate
 
 
 func anim_water_bubble_projectile_step1(sprite: Gen3BattleSprite) -> void: # `AnimWaterBubbleProjectile_Step1`
-	var other_sprite_id: int = sprite.data[5]
-	var timer: int = sprites[other_sprite_id].data[4]
-	var trig_index: int = sprites[other_sprite_id].data[3]
+	var other_sprite_id: int = sprite.data[5] & 0xFF
+	var timer: int = sprites[other_sprite_id].data[4] & 0xFF
+	var trig_index: int = sprites[other_sprite_id].data[3] & 0xFFFF
 	sprite.data[0] = 1
 	anim_translate_linear(sprite)
 	sprite.x2 += sine(trig_index >> 8, sprites[other_sprite_id].data[0])
 	sprite.y2 += cosine(trig_index >> 8, sprites[other_sprite_id].data[1])
-	sprites[other_sprite_id].data[3] = trig_index + sprites[other_sprite_id].data[2]
+	sprites[other_sprite_id].data[3] = s16(trig_index + sprites[other_sprite_id].data[2])
 	timer -= 1
 	if timer != 0:
 		sprites[other_sprite_id].data[4] = timer
@@ -151,12 +147,12 @@ func anim_to_target_in_sin_wave(sprite: Gen3BattleSprite) -> void: # `AnimToTarg
 	init_anim_linear_translation(sprite)
 	sprite.data[5] = 0xD200 / sprite.data[0]
 	sprite.data[7] = vm.args[3]
-	var ret_arg: int = vm.args[7]
+	var ret_arg: int = vm.args[7] & 0xFFFF
 	if vm.args[7] > 127:
-		sprite.data[6] = (ret_arg - 127) * 256
+		sprite.data[6] = s16((ret_arg - 127) * 256)
 		sprite.data[7] = -sprite.data[7]
 	else:
-		sprite.data[6] = ret_arg * 256
+		sprite.data[6] = s16(ret_arg * 256)
 	sprite.callback = anim_to_target_in_sin_wave_step
 	sprite.callback.call(sprite)
 
@@ -192,10 +188,10 @@ func anim_hydro_cannon_charge(sprite: Gen3BattleSprite) -> void: # `AnimHydroCan
 	var priority: int = get_battler_sprite_subpriority(vm.attacker)
 	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 		sprite.x2 = 10
-		sprite.subpriority = priority + 2 & 0xFF
+		sprite.subpriority = priority + 2
 	else:
 		sprite.x2 = -10
-		sprite.subpriority = priority - 2 & 0xFF
+		sprite.subpriority = priority - 2
 	sprite.callback = anim_hydro_cannon_charge_step
 
 
@@ -592,7 +588,7 @@ func create_water_spout_rain_droplet(task: Gen3BattleTask, task_id: int) -> void
 	var sprite_id: int = create_sprite(vm.template("gSmallWaterOrbSpriteTemplate"), task.data[7], 0, 0)
 	if sprite_id != 64:
 		sprites[sprite_id].callback = anim_water_spout_rain
-		sprites[sprite_id].data[5] = y_pos_arg
+		sprites[sprite_id].data[5] = s16(y_pos_arg)
 		sprites[sprite_id].data[6] = task_id
 		sprites[sprite_id].data[7] = 9
 		task.data[9] += 1
@@ -794,7 +790,7 @@ func create_water_pulse_ring_bubbles(sprite: Gen3BattleSprite, x_diff: int, y_di
 		sprite_id = create_sprite(vm.template("gWaterPulseRingBubbleSpriteTemplate"), combined_x, combined_y + something, 130)
 		sprites[sprite_id].data[0] = 20
 		sprites[sprite_id].data[1] = random_something_y
-		sprites[sprite_id].subpriority = get_battler_sprite_subpriority(vm.attacker) - 1 & 0xFF
+		sprites[sprite_id].subpriority = get_battler_sprite_subpriority(vm.attacker) - 1
 		if random_something_x < 0:
 			sprites[sprite_id].data[2] = -random_something_x
 		else:
@@ -803,7 +799,7 @@ func create_water_pulse_ring_bubbles(sprite: Gen3BattleSprite, x_diff: int, y_di
 		sprite_id = create_sprite(vm.template("gWaterPulseRingBubbleSpriteTemplate"), combined_x, combined_y - something, 130)
 		sprites[sprite_id].data[0] = 20
 		sprites[sprite_id].data[1] = random_something_y
-		sprites[sprite_id].subpriority = get_battler_sprite_subpriority(vm.attacker) - 1 & 0xFF
+		sprites[sprite_id].subpriority = get_battler_sprite_subpriority(vm.attacker) - 1
 		if random_something_x > 0:
 			sprites[sprite_id].data[2] = -random_something_x
 		else:

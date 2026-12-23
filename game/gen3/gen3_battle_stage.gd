@@ -24,6 +24,7 @@ var under: int = 0x3F # Its second ones: with none, nothing is translucent.
 var effect: int = NONE
 var eva: int = 0
 var evb: int = 0
+var alpha_lines := PackedInt32Array() # `BLDALPHA` by scanline, or empty.
 var brightness: int = 0 # `BLDY`.
 var mosaic: int = 0 # The OBJ block side less one.
 var layer_mosaic: int = 0 # The backgrounds'.
@@ -418,6 +419,9 @@ func _draw_layer(bg: int) -> void:
 	var look := Vector3i.ZERO
 	if targets >> bg & 1 != 0 and (targets & 0x3F != 0x3F or effect == ALPHA):
 		look = _look()
+	if look.x == ALPHA and not alpha_lines.is_empty() and not layer.map.is_empty():
+		_draw_bands(bg)
+		return
 	if look.x == ALPHA and look.y == 0 and look.z >= 16:
 		return
 	if not layer.mon.is_empty():
@@ -436,6 +440,23 @@ func _draw_layer(bg: int) -> void:
 			_tint(area, Gen3FieldVram.rgba(tint.y), tint.x)
 			if look != Vector3i.ZERO:
 				_tint(area, 0xFFFFFF if look.x == LIGHTEN else 0, look.y)
+
+
+func _draw_bands(bg: int) -> void: # A layer whose blend [member alpha_lines] changes down the screen.
+	var row: int = 0
+	while row < SCREEN.size.y:
+		var alpha: int = alpha_lines[row] if row < alpha_lines.size() else 0
+		var end: int = row + 1
+		while end < SCREEN.size.y and end < alpha_lines.size() and alpha_lines[end] == alpha:
+			end += 1
+		var look := Vector3i(ALPHA, mini(alpha & 0x1F, 16), mini(alpha >> 8 & 0x1F, 16))
+		if look.y != 0 or look.z < 16:
+			var source: Image = layer_image(layers[bg], look, false)
+			for area: Rect2i in _areas(1 << bg):
+				var part: Rect2i = area.intersection(Rect2i(0, row, SCREEN.size.x, end - row))
+				if part.has_area():
+					_scroll(image, layers[bg], source, part)
+		row = end
 
 
 func _draw_mon(bg: int, look: Vector3i) -> void: # A battler's picture in the top left corner of the background's map.

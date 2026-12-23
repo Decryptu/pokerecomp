@@ -2,7 +2,6 @@ class_name Gen3AnimBlade
 extends Gen3AnimMotion # Projectiles, pincers and changes of size, as `battle_anim_*.c` writes them.
 
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_BLIZZARD2: int = 154
 const SE_M_HORN_ATTACK: int = 166
 const SE_M_SKETCH: int = 205
@@ -232,16 +231,16 @@ func anim_task_air_cutter_projectile(task_id: int) -> void: # `AnimTask_AirCutte
 		vm.args[4] ^= 0x80
 		if vm.args[4] >= 64:
 			var var_value: int = get_battler_sprite_subpriority(vm.target) + (vm.args[4] - 64) & 0xFFFF
-			tasks[task_id].data[2] = var_value
+			tasks[task_id].data[2] = s16(var_value)
 		else:
 			var var_value: int = get_battler_sprite_subpriority(vm.target) - vm.args[4] & 0xFFFF
-			tasks[task_id].data[2] = var_value
+			tasks[task_id].data[2] = s16(var_value)
 	elif vm.args[4] >= 64:
 		var var_value: int = get_battler_sprite_subpriority(vm.target) + (vm.args[4] - 64) & 0xFFFF
-		tasks[task_id].data[2] = var_value
+		tasks[task_id].data[2] = s16(var_value)
 	else:
 		var var_value: int = get_battler_sprite_subpriority(vm.target) - vm.args[4] & 0xFFFF
-		tasks[task_id].data[2] = var_value
+		tasks[task_id].data[2] = s16(var_value)
 	if tasks[task_id].data[2] < 3:
 		tasks[task_id].data[2] = 3
 	tasks[task_id].run = air_cutter_projectile_step1
@@ -508,7 +507,7 @@ func create_minimize_sprite(task: Gen3BattleTask, task_id: int) -> void: # `Crea
 		sprites[sprite_id].blend = ST_OAM_OBJ_BLEND
 		sprites[sprite_id].affine_mode = ST_OAM_AFFINE_DOUBLE
 		sprites[sprite_id].affine.paused = true
-		sprites[sprite_id].subpriority = task.data[7] - task.data[3] & 0xFF
+		sprites[sprite_id].subpriority = task.data[7] - task.data[3]
 		task.data[3] += 1
 		task.data[6] += 1
 		sprites[sprite_id].data[0] = 16
@@ -704,10 +703,10 @@ func anim_task_sketch_draw_mon(task_id: int) -> void: # `AnimTask_SketchDrawMon`
 	task.data[5] = 0
 	task.data[15] = get_battler_sprite_coord_attr(vm.target, COORD_ATTR_HEIGHT)
 	if get_battler_sprite_bg_priority_rank(vm.target) == 1:
-		task.data[6] = layers[1].x
+		task.data[6] = s16(layers[1].x)
 		params = BG1HOFS
 	else:
-		task.data[6] = layers[2].x
+		task.data[6] = s16(layers[2].x)
 		params = BG2HOFS
 	for i: int in range(task.data[0] - 0x40, task.data[0] + 1):
 		if i >= 0:
@@ -740,8 +739,8 @@ func anim_task_sketch_draw_mon_step(task_id: int) -> void: # `AnimTask_SketchDra
 					3:
 						task.data[5] += 1
 				if task.data[5] >= 0:
-					vm.scanlines.lines[0][task.data[5]] = task.data[6]
-					vm.scanlines.lines[1][task.data[5]] = task.data[6]
+					vm.scanlines.lines[0][task.data[5]] = task.data[6] & 0xFFFF
+					vm.scanlines.lines[1][task.data[5]] = task.data[6] & 0xFFFF
 				task.data[3] += 1
 				if task.data[3] >= task.data[15]:
 					vm.scanlines.state = 3

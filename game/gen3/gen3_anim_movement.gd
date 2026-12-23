@@ -1,12 +1,6 @@
 class_name Gen3AnimMovement
 extends Gen3AnimMotion # The battlers' own movements, as `battle_anim_*.c` writes them.
 
-const B_POSITION_OPPONENT_LEFT: int = 1
-const B_POSITION_OPPONENT_RIGHT: int = 3
-const B_POSITION_PLAYER_LEFT: int = 0
-const B_POSITION_PLAYER_RIGHT: int = 2
-const B_SIDE_PLAYER: int = 0
-
 
 func anim_task_shake_mon(task_id: int) -> void: # `AnimTask_ShakeMon`
 	var sprite_id: int = get_anim_battler_sprite_id(vm.args[0])
@@ -159,7 +153,7 @@ func anim_task_shake_and_sink_mon(task_id: int) -> void: # `AnimTask_ShakeAndSin
 
 
 func anim_task_shake_and_sink_mon_step(task_id: int) -> void: # `AnimTask_ShakeAndSinkMon_Step`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	var x: int = tasks[task_id].data[1]
 	tasks[task_id].data[8] += 1
 	if tasks[task_id].data[2] == tasks[task_id].data[8] - 1:
@@ -193,7 +187,7 @@ func anim_task_translate_mon_elliptical(task_id: int) -> void: # `AnimTask_Trans
 
 
 func anim_task_translate_mon_elliptical_step(task_id: int) -> void: # `AnimTask_TranslateMonElliptical_Step`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	sprites[sprite_id].x2 = sine(tasks[task_id].data[5], tasks[task_id].data[1])
 	sprites[sprite_id].y2 = -cosine(tasks[task_id].data[5], tasks[task_id].data[2])
 	sprites[sprite_id].y2 += tasks[task_id].data[2]
@@ -375,7 +369,7 @@ func anim_task_wind_up_lunge(task_id: int) -> void: # `AnimTask_WindUpLunge`
 
 
 func anim_task_wind_up_lunge_step1(task_id: int) -> void: # `AnimTask_WindUpLunge_Step1`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	tasks[task_id].data[11] += tasks[task_id].data[1]
 	sprites[sprite_id].x2 = tasks[task_id].data[11] >> 8
 	sprites[sprite_id].y2 = sine(tasks[task_id].data[10] >> 8 & 0xFF, tasks[task_id].data[2])
@@ -390,7 +384,7 @@ func anim_task_wind_up_lunge_step2(task_id: int) -> void: # `AnimTask_WindUpLung
 	if tasks[task_id].data[4] > 0:
 		tasks[task_id].data[4] -= 1
 	else:
-		sprite_id = tasks[task_id].data[0]
+		sprite_id = tasks[task_id].data[0] & 0xFF
 		tasks[task_id].data[12] += tasks[task_id].data[5]
 		sprites[sprite_id].x2 = (tasks[task_id].data[12] >> 8) + (tasks[task_id].data[11] >> 8)
 		tasks[task_id].data[6] -= 1
@@ -426,7 +420,7 @@ func anim_task_slide_off_screen(task_id: int) -> void: # `AnimTask_SlideOffScree
 
 
 func anim_task_slide_off_screen_step(task_id: int) -> void: # `AnimTask_SlideOffScreen_Step`
-	var sprite_id: int = tasks[task_id].data[0]
+	var sprite_id: int = tasks[task_id].data[0] & 0xFF
 	sprites[sprite_id].x2 += tasks[task_id].data[1]
 	if sprites[sprite_id].x2 + sprites[sprite_id].x < -32 or sprites[sprite_id].x2 + sprites[sprite_id].x > 272:
 		destroy_anim_visual_task(task_id)
@@ -451,9 +445,9 @@ func anim_task_sway_mon(task_id: int) -> void: # `AnimTask_SwayMon`
 
 
 func anim_task_sway_mon_step(task_id: int) -> void: # `AnimTask_SwayMonStep`
-	var sprite_id: int = tasks[task_id].data[4]
+	var sprite_id: int = tasks[task_id].data[4] & 0xFF
 	var sine_index: int = tasks[task_id].data[10] + tasks[task_id].data[2] & 0xFFFF
-	tasks[task_id].data[10] = sine_index
+	tasks[task_id].data[10] = s16(sine_index)
 	var wave_index: int = sine_index >> 8
 	var sine_value: int = sine(wave_index, tasks[task_id].data[1])
 	if tasks[task_id].data[0] == 0:
@@ -489,7 +483,7 @@ func anim_task_scale_mon_and_restore(task_id: int) -> void: # `AnimTask_ScaleMon
 func anim_task_scale_mon_and_restore_step(task_id: int) -> void: # `AnimTask_ScaleMonAndRestore_Step`
 	tasks[task_id].data[10] += tasks[task_id].data[0]
 	tasks[task_id].data[11] += tasks[task_id].data[1]
-	var sprite_id: int = tasks[task_id].data[4]
+	var sprite_id: int = tasks[task_id].data[4] & 0xFF
 	set_sprite_rot_scale(sprite_id, tasks[task_id].data[10], tasks[task_id].data[11], 0)
 	tasks[task_id].data[2] -= 1
 	if tasks[task_id].data[2] == 0:
@@ -572,7 +566,7 @@ func anim_task_rotate_mon_sprite_to_side_step(task_id: int) -> void: # `AnimTask
 
 func anim_task_shake_target_based_on_move_power_or_dmg(task_id: int) -> void: # `AnimTask_ShakeTargetBasedOnMovePowerOrDmg`
 	if vm.args[0] == 0:
-		tasks[task_id].data[15] = vm.power / 12
+		tasks[task_id].data[15] = s16(vm.power / 12)
 		if tasks[task_id].data[15] < 1:
 			tasks[task_id].data[15] = 1
 		if tasks[task_id].data[15] > 16:

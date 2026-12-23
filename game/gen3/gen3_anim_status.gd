@@ -26,7 +26,7 @@ func anim_task_frozen_ice_cube_step1(task_id: int) -> void: # `AnimTask_FrozenIc
 		tasks[task_id].run = anim_task_frozen_ice_cube_step2
 		tasks[task_id].data[1] = 0
 	else:
-		var var_value: int = tasks[task_id].data[1]
+		var var_value: int = tasks[task_id].data[1] & 0xFF
 		set_reg(BLDALPHA, (16 - var_value << 8 | var_value) & 0xFFFF)
 
 
@@ -57,14 +57,14 @@ func anim_task_frozen_ice_cube_step3(task_id: int) -> void: # `AnimTask_FrozenIc
 		tasks[task_id].run = anim_task_frozen_ice_cube_step4
 		tasks[task_id].data[1] = 0
 	else:
-		var var_value: int = tasks[task_id].data[1]
+		var var_value: int = tasks[task_id].data[1] & 0xFF
 		set_reg(BLDALPHA, (16 - var_value << 8 | var_value) & 0xFFFF)
 
 
 func anim_task_frozen_ice_cube_step4(task_id: int) -> void: # `AnimTask_FrozenIceCube_Step4`
 	tasks[task_id].data[1] += 1
 	if tasks[task_id].data[1] == 37:
-		var sprite_id: int = tasks[task_id].data[15]
+		var sprite_id: int = tasks[task_id].data[15] & 0xFF
 		stage.destroy_sprite(sprites[sprite_id])
 	elif tasks[task_id].data[1] == 39:
 		set_reg(BLDCNT, 0)

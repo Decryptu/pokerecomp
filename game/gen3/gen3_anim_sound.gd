@@ -53,16 +53,16 @@ func sound_task_fire_blast_step2(task_id: int) -> void: # `SoundTask_FireBlast_S
 
 
 func sound_task_loop_se_adjust_panning(task_id: int) -> void: # `SoundTask_LoopSEAdjustPanning`
-	var song_id: int = vm.args[0]
+	var song_id: int = vm.args[0] & 0xFFFF
 	var target_pan: int = vm.args[2]
 	var pan_increment: int = vm.args[3]
-	var r10: int = vm.args[4]
-	var r7: int = vm.args[5]
-	var r9: int = vm.args[6]
+	var r10: int = vm.args[4] & 0xFF
+	var r7: int = vm.args[5] & 0xFF
+	var r9: int = vm.args[6] & 0xFF
 	var source_pan: int = battle_anim_adjust_panning(vm.args[1])
 	target_pan = battle_anim_adjust_panning(target_pan)
 	pan_increment = calculate_pan_increment(source_pan, target_pan, pan_increment)
-	tasks[task_id].data[0] = song_id
+	tasks[task_id].data[0] = s16(song_id)
 	tasks[task_id].data[1] = source_pan
 	tasks[task_id].data[2] = target_pan
 	tasks[task_id].data[3] = pan_increment
@@ -88,9 +88,9 @@ func sound_task_loop_se_adjust_panning_step(task_id: int) -> void: # `SoundTask_
 	tasks[task_id].data[10] += 1
 	if tasks[task_id].data[10] - 1 == tasks[task_id].data[5]:
 		tasks[task_id].data[10] = 0
-		var d_pan: int = tasks[task_id].data[3]
-		var old_pan: int = tasks[task_id].data[11]
-		tasks[task_id].data[11] = d_pan + old_pan
+		var d_pan: int = tasks[task_id].data[3] & 0xFFFF
+		var old_pan: int = tasks[task_id].data[11] & 0xFFFF
+		tasks[task_id].data[11] = s16(d_pan + old_pan)
 		tasks[task_id].data[11] = keep_pan_in_range(tasks[task_id].data[11], old_pan)
 
 
@@ -115,12 +115,12 @@ func sound_task_play_double_cry(task_id: int) -> void: # `SoundTask_PlayDoubleCr
 	task.data[0] = vm.args[1]
 	task.data[1] = vm.own_species(battler)
 	task.data[2] = battle_anim_adjust_panning(SOUND_PAN_ATTACKER)
-	play_cry(task.data[1], task.data[2], CRY_MODE_GROWL_1 if vm.args[1] == DOUBLE_CRY_GROWL else CRY_MODE_ROAR_1)
+	play_cry(task.data[1], task.data[2], CRY_MODE_GROWL_1 if vm.args[1] == 255 else CRY_MODE_ROAR_1)
 	task.run = sound_task_play_double_cry_step
 
 
 func sound_task_play_double_cry_step(task_id: int) -> void: # `SoundTask_PlayDoubleCry_Step`
-	var species: int = tasks[task_id].data[1]
+	var species: int = tasks[task_id].data[1] & 0xFFFF
 	var pan: int = tasks[task_id].data[2]
 	if tasks[task_id].data[9] < 2:
 		tasks[task_id].data[9] += 1
@@ -144,7 +144,7 @@ func sound_task_play_cry_with_echo(task_id: int) -> void: # `SoundTask_PlayCryWi
 	tasks[task_id].data[10] = vm.args[0]
 	var pan: int = battle_anim_adjust_panning(SOUND_PAN_ATTACKER)
 	var species: int = vm.battler_species[vm.attacker]
-	tasks[task_id].data[1] = species
+	tasks[task_id].data[1] = s16(species)
 	tasks[task_id].data[2] = pan
 	if species != SPECIES_NONE:
 		tasks[task_id].run = sound_task_play_cry_with_echo_step
@@ -153,7 +153,7 @@ func sound_task_play_cry_with_echo(task_id: int) -> void: # `SoundTask_PlayCryWi
 
 
 func sound_task_play_cry_with_echo_step(task_id: int) -> void: # `SoundTask_PlayCryWithEcho_Step`
-	var species: int = tasks[task_id].data[1]
+	var species: int = tasks[task_id].data[1] & 0xFFFF
 	var pan: int = tasks[task_id].data[2]
 	match tasks[task_id].data[9]:
 		2:
@@ -177,14 +177,14 @@ func sound_task_play_cry_with_echo_step(task_id: int) -> void: # `SoundTask_Play
 
 
 func sound_task_play_se1_with_panning(task_id: int) -> void: # `SoundTask_PlaySE1WithPanning`
-	var song_id: int = vm.args[0]
+	var song_id: int = vm.args[0] & 0xFFFF
 	var pan: int = battle_anim_adjust_panning(vm.args[1])
 	play(song_id, pan)
 	destroy_anim_visual_task(task_id)
 
 
 func sound_task_play_se2_with_panning(task_id: int) -> void: # `SoundTask_PlaySE2WithPanning`
-	var song_id: int = vm.args[0]
+	var song_id: int = vm.args[0] & 0xFFFF
 	var pan: int = battle_anim_adjust_panning(vm.args[1])
 	play(song_id, pan)
 	destroy_anim_visual_task(task_id)
@@ -193,14 +193,14 @@ func sound_task_play_se2_with_panning(task_id: int) -> void: # `SoundTask_PlaySE
 func sound_task_adjust_panning_var(task_id: int) -> void: # `SoundTask_AdjustPanningVar`
 	var target_pan: int = vm.args[1]
 	var pan_increment: int = vm.args[2]
-	var r9: int = vm.args[3]
+	var r9: int = vm.args[3] & 0xFFFF
 	var source_pan: int = battle_anim_adjust_panning(vm.args[0])
 	target_pan = battle_anim_adjust_panning(target_pan)
 	pan_increment = calculate_pan_increment(source_pan, target_pan, pan_increment)
 	tasks[task_id].data[1] = source_pan
 	tasks[task_id].data[2] = target_pan
 	tasks[task_id].data[3] = pan_increment
-	tasks[task_id].data[5] = r9
+	tasks[task_id].data[5] = s16(r9)
 	tasks[task_id].data[10] = 0
 	tasks[task_id].data[11] = source_pan
 	tasks[task_id].run = sound_task_adjust_panning_var_step
@@ -208,13 +208,13 @@ func sound_task_adjust_panning_var(task_id: int) -> void: # `SoundTask_AdjustPan
 
 
 func sound_task_adjust_panning_var_step(task_id: int) -> void: # `SoundTask_AdjustPanningVar_Step`
-	var pan_increment: int = tasks[task_id].data[3]
+	var pan_increment: int = tasks[task_id].data[3] & 0xFFFF
 	tasks[task_id].data[10] += 1
 	if tasks[task_id].data[10] - 1 == tasks[task_id].data[5]:
 		tasks[task_id].data[10] = 0
-		var old_pan: int = tasks[task_id].data[11]
-		tasks[task_id].data[11] = pan_increment + old_pan
+		var old_pan: int = tasks[task_id].data[11] & 0xFFFF
+		tasks[task_id].data[11] = s16(pan_increment + old_pan)
 		tasks[task_id].data[11] = keep_pan_in_range(tasks[task_id].data[11], old_pan)
-	vm.custom_panning = tasks[task_id].data[11]
+	vm.custom_panning = tasks[task_id].data[11] & 0xFF
 	if tasks[task_id].data[11] == tasks[task_id].data[2]:
 		destroy_anim_visual_task(task_id)

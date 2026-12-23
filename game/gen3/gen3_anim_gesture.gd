@@ -1,11 +1,9 @@
 class_name Gen3AnimGesture
 extends Gen3AnimMotion # Poses, the moon, music and pointing fingers, as `battle_anim_*.c` writes them.
 
-const ANIM_TAG_BENT_SPOON: int = 10097
 const ANIM_TAG_GREEN_SPARKLE: int = 10195
 const ANIM_TAG_MOON: int = 10194
 const B_SIDE_OPPONENT: int = 1
-const B_SIDE_PLAYER: int = 0
 const SE_M_SWAGGER2: int = 194
 const MOONLIGHT: int = 0x7FBB
 

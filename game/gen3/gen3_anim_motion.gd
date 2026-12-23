@@ -225,8 +225,8 @@ func init_anim_linear_translation(sprite: Gen3BattleSprite) -> void: # `InitAnim
 		y_delta |= 1
 	else:
 		y_delta &= -2
-	sprite.data[1] = x_delta
-	sprite.data[2] = y_delta
+	sprite.data[1] = s16(x_delta)
+	sprite.data[2] = s16(y_delta)
 	sprite.data[4] = 0
 	sprite.data[3] = 0
 
@@ -242,22 +242,22 @@ func start_anim_linear_translation(sprite: Gen3BattleSprite) -> void: # `StartAn
 func anim_translate_linear(sprite: Gen3BattleSprite) -> bool: # `AnimTranslateLinear`
 	if sprite.data[0] == 0:
 		return true
-	var v1: int = sprite.data[1]
-	var v2: int = sprite.data[2]
-	var x: int = sprite.data[3]
-	var y: int = sprite.data[4]
+	var v1: int = sprite.data[1] & 0xFFFF
+	var v2: int = sprite.data[2] & 0xFFFF
+	var x: int = sprite.data[3] & 0xFFFF
+	var y: int = sprite.data[4] & 0xFFFF
 	x = (x + v1) & 0xFFFF
 	y = (y + v2) & 0xFFFF
 	if v1 & 1 != 0:
-		sprite.x2 = -(x >> 8)
+		sprite.x2 = s16(-(x >> 8))
 	else:
-		sprite.x2 = x >> 8
+		sprite.x2 = s16(x >> 8)
 	if v2 & 1 != 0:
-		sprite.y2 = -(y >> 8)
+		sprite.y2 = s16(-(y >> 8))
 	else:
-		sprite.y2 = y >> 8
-	sprite.data[3] = x
-	sprite.data[4] = y
+		sprite.y2 = s16(y >> 8)
+	sprite.data[3] = s16(x)
+	sprite.data[4] = s16(y)
 	sprite.data[0] -= 1
 	return false
 
@@ -298,8 +298,8 @@ func init_anim_fast_linear_translation(sprite: Gen3BattleSprite) -> void: # `Ini
 		y2 |= 1
 	else:
 		y2 &= -2
-	sprite.data[1] = x2
-	sprite.data[2] = y2
+	sprite.data[1] = s16(x2)
+	sprite.data[2] = s16(y2)
 	sprite.data[4] = 0
 	sprite.data[3] = 0
 
@@ -315,22 +315,22 @@ func init_and_run_anim_fast_linear_translation(sprite: Gen3BattleSprite) -> void
 func anim_fast_translate_linear(sprite: Gen3BattleSprite) -> bool: # `AnimFastTranslateLinear`
 	if sprite.data[0] == 0:
 		return true
-	var v1: int = sprite.data[1]
-	var v2: int = sprite.data[2]
-	var x: int = sprite.data[3]
-	var y: int = sprite.data[4]
+	var v1: int = sprite.data[1] & 0xFFFF
+	var v2: int = sprite.data[2] & 0xFFFF
+	var x: int = sprite.data[3] & 0xFFFF
+	var y: int = sprite.data[4] & 0xFFFF
 	x = (x + v1) & 0xFFFF
 	y = (y + v2) & 0xFFFF
 	if v1 & 1 != 0:
-		sprite.x2 = -(x >> 4)
+		sprite.x2 = s16(-(x >> 4))
 	else:
-		sprite.x2 = x >> 4
+		sprite.x2 = s16(x >> 4)
 	if v2 & 1 != 0:
-		sprite.y2 = -(y >> 4)
+		sprite.y2 = s16(-(y >> 4))
 	else:
-		sprite.y2 = y >> 4
-	sprite.data[3] = x
-	sprite.data[4] = y
+		sprite.y2 = s16(y >> 4)
+	sprite.data[3] = s16(x)
+	sprite.data[4] = s16(y)
 	sprite.data[0] -= 1
 	return false
 
@@ -575,14 +575,14 @@ func anim_task_blend_pal_in_and_out_by_tag(task: int) -> void: # `AnimTask_Blend
 
 
 func prepare_erupt_anim_task_data(task: Gen3BattleTask, sprite_id: int, x_scale_start: int, y_scale_start: int, x_scale_end: int, y_scale_end: int, duration: int) -> void: # `PrepareEruptAnimTaskData`
-	task.data[8] = duration
+	task.data[8] = s16(duration)
 	task.data[15] = sprite_id
 	task.data[9] = x_scale_start
 	task.data[10] = y_scale_start
 	task.data[13] = x_scale_end
 	task.data[14] = y_scale_end
-	task.data[11] = (x_scale_end - x_scale_start) / duration
-	task.data[12] = (y_scale_end - y_scale_start) / duration
+	task.data[11] = s16((x_scale_end - x_scale_start) / duration)
+	task.data[12] = s16((y_scale_end - y_scale_start) / duration)
 
 
 func update_erupt_anim_task(task: Gen3BattleTask) -> int: # `UpdateEruptAnimTask`
@@ -613,7 +613,7 @@ func anim_task_get_frustration_power_level(task_id: int) -> void: # `AnimTask_Ge
 		power_level = 2
 	else:
 		power_level = 3
-	vm.args[7] = power_level
+	vm.args[7] = s16(power_level)
 	destroy_anim_visual_task(task_id)
 
 

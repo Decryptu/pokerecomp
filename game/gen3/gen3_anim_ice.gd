@@ -1,8 +1,6 @@
 class_name Gen3AnimIce
 extends Gen3AnimMotion # Ice moves and hail, as `battle_anim_*.c` writes them.
 
-const B_SIDE_PLAYER: int = 0
-
 
 func anim_ice_punch_swirling_particle(sprite: Gen3BattleSprite) -> void: # `AnimIcePunchSwirlingParticle`
 	sprite.data[0] = vm.args[0]
@@ -247,7 +245,7 @@ func anim_swirling_fog_anim(sprite: Gen3BattleSprite) -> void: # `AnimSwirlingFo
 		if sprite.data[5] - 64 & 0xFFFF <= 0x7F:
 			sprite.priority = get_battler_sprite_bg_priority(sprite.data[7])
 		else:
-			sprite.priority = get_battler_sprite_bg_priority(sprite.data[7]) + 1 & 0xFFFF
+			sprite.priority = get_battler_sprite_bg_priority(sprite.data[7]) + 1
 		sprite.data[5] = sprite.data[5] + 3 & 0xFF
 	else:
 		destroy_anim_sprite(sprite)
@@ -265,7 +263,7 @@ func anim_task_haze_scrolling_fog(task_id: int) -> void: # `AnimTask_HazeScrolli
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
 	load_bg_tiles(anim_bg.x, vm.table("gWeatherFogHorizontalTiles"), 0x800, anim_bg.y)
-	anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimFogTilemap"), 0)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimFogTilemap"), 0)
 	load_palette(vm.table("gFogPalette"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
 	tasks[task_id].run = anim_task_haze_scrolling_fog_step
 
@@ -339,7 +337,7 @@ func anim_task_mist_ball_fog(task_id: int) -> void: # `AnimTask_MistBallFog`
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
 	load_bg_tiles(anim_bg.x, vm.table("gWeatherFogHorizontalTiles"), 0x800, anim_bg.y)
-	anim_bg = anim_load_compressed_bg_tilemap_handle_contest(vm.table("gBattleAnimFogTilemap"), 0)
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimFogTilemap"), 0)
 	load_palette(vm.table("gFogPalette"), 0 + anim_bg.z * 16 & 0xFFFF, 32)
 	tasks[task_id].data[15] = -1
 	tasks[task_id].run = anim_task_mist_ball_fog_step
@@ -401,7 +399,7 @@ func init_poison_gas_cloud_anim(sprite: Gen3BattleSprite) -> void: # `InitPoison
 		vm.args[1] = -vm.args[1]
 		vm.args[3] = -vm.args[3]
 		if sprite.data[7] & 0x8000 != 0 and vm.attacker & 1 == B_SIDE_PLAYER:
-			sprite.subpriority = sprites[get_anim_battler_sprite_id(ANIM_TARGET)].subpriority + 1 & 0xFF
+			sprite.subpriority = sprites[get_anim_battler_sprite_id(ANIM_TARGET)].subpriority + 1
 		sprite.data[6] = 1
 	sprite.x = get_battler_sprite_coord(vm.attacker, COORD_X_2)
 	sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y_PIC_OFFSET)
@@ -459,7 +457,7 @@ func move_poison_gas_cloud(sprite: Gen3BattleSprite) -> void: # `MovePoisonGasCl
 			if var0 <= 0x7F:
 				sprite.priority = sprite.data[7] >> 8
 			else:
-				sprite.priority = (sprite.data[7] >> 8) + 1 & 0xFFFF
+				sprite.priority = (sprite.data[7] >> 8) + 1
 			sprite.data[5] = sprite.data[5] + 4 & 0xFF
 			if sprite.data[0] <= 0:
 				sprite.data[0] = 0x300
@@ -635,6 +633,6 @@ func anim_ice_ball_particle(sprite: Gen3BattleSprite) -> void: # `AnimIceBallPar
 
 
 func anim_task_get_ice_ball_counter(task_id: int) -> void: # `AnimTask_GetIceBallCounter`
-	var arg: int = vm.args[0]
+	var arg: int = vm.args[0] & 0xFF
 	vm.args[arg] = vm.rollout - 1
 	destroy_anim_visual_task(task_id)

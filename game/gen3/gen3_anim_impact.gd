@@ -1,8 +1,6 @@
 class_name Gen3AnimImpact
 extends Gen3AnimMotion # Hits, fighting moves and the smokescreen, as `battle_anim_*.c` writes them.
 
-const B_POSITION_PLAYER_RIGHT: int = 2
-const B_SIDE_PLAYER: int = 0
 const SMOKESCREEN: int = 55019 # `TAG_SMOKESCREEN`.
 
 
@@ -532,11 +530,11 @@ func anim_task_blend_color_cycle_loop(task_id: int) -> void: # `AnimTask_BlendCo
 	if not fading():
 		if tasks[task_id].data[2] > 0:
 			if tasks[task_id].data[8] == 0:
-				start_blend_amount = tasks[task_id].data[3]
-				target_blend_amount = tasks[task_id].data[4]
+				start_blend_amount = tasks[task_id].data[3] & 0xFF
+				target_blend_amount = tasks[task_id].data[4] & 0xFF
 			else:
-				start_blend_amount = tasks[task_id].data[4]
-				target_blend_amount = tasks[task_id].data[3]
+				start_blend_amount = tasks[task_id].data[4] & 0xFF
+				target_blend_amount = tasks[task_id].data[3] & 0xFF
 			if tasks[task_id].data[2] == 1:
 				target_blend_amount = 0
 			blend_color_cycle(task_id, start_blend_amount, target_blend_amount)
@@ -553,13 +551,13 @@ func anim_task_blend_color_cycle_exclude(task_id: int) -> void: # `AnimTask_Blen
 	tasks[task_id].data[4] = vm.args[4]
 	tasks[task_id].data[5] = vm.args[5]
 	tasks[task_id].data[8] = 0
-	for battler: int in range(vm.battler_count):
+	for battler: int in range(mons.count()):
 		if battler != vm.attacker and battler != vm.target:
 			selected_palettes |= 1 << battler + 16
 	if vm.args[0] == 1:
 		selected_palettes |= 0xE
-	tasks[task_id].data[9] = selected_palettes >> 16
-	tasks[task_id].data[10] = selected_palettes & 0xFF
+	tasks[task_id].data[9] = s16(selected_palettes >> 16)
+	tasks[task_id].data[10] = s16(selected_palettes & 0xFF)
 	blend_color_cycle_exclude(task_id, 0, tasks[task_id].data[4])
 	tasks[task_id].run = anim_task_blend_color_cycle_exclude_loop
 
@@ -577,11 +575,11 @@ func anim_task_blend_color_cycle_exclude_loop(task_id: int) -> void: # `AnimTask
 	if not fading():
 		if tasks[task_id].data[2] > 0:
 			if tasks[task_id].data[8] == 0:
-				start_blend_amount = tasks[task_id].data[3]
-				target_blend_amount = tasks[task_id].data[4]
+				start_blend_amount = tasks[task_id].data[3] & 0xFF
+				target_blend_amount = tasks[task_id].data[4] & 0xFF
 			else:
-				start_blend_amount = tasks[task_id].data[4]
-				target_blend_amount = tasks[task_id].data[3]
+				start_blend_amount = tasks[task_id].data[4] & 0xFF
+				target_blend_amount = tasks[task_id].data[3] & 0xFF
 			if tasks[task_id].data[2] == 1:
 				target_blend_amount = 0
 			blend_color_cycle_exclude(task_id, start_blend_amount, target_blend_amount)
@@ -614,11 +612,11 @@ func anim_task_blend_color_cycle_by_tag_loop(task_id: int) -> void: # `AnimTask_
 	if not fading():
 		if tasks[task_id].data[2] > 0:
 			if tasks[task_id].data[8] == 0:
-				start_blend_amount = tasks[task_id].data[3]
-				target_blend_amount = tasks[task_id].data[4]
+				start_blend_amount = tasks[task_id].data[3] & 0xFF
+				target_blend_amount = tasks[task_id].data[4] & 0xFF
 			else:
-				start_blend_amount = tasks[task_id].data[4]
-				target_blend_amount = tasks[task_id].data[3]
+				start_blend_amount = tasks[task_id].data[4] & 0xFF
+				target_blend_amount = tasks[task_id].data[3] & 0xFF
 			if tasks[task_id].data[2] == 1:
 				target_blend_amount = 0
 			blend_color_cycle_by_tag(task_id, start_blend_amount, target_blend_amount)
@@ -745,8 +743,8 @@ func anim_task_shake_battle_platforms(task_id: int) -> void: # `AnimTask_ShakeBa
 	tasks[task_id].data[2] = vm.args[2]
 	tasks[task_id].data[3] = vm.args[3]
 	tasks[task_id].data[8] = vm.args[3]
-	layers[3].x = vm.args[0]
-	layers[3].y = vm.args[1]
+	layers[3].x = vm.args[0] & 0xFFFF
+	layers[3].y = vm.args[1] & 0xFFFF
 	tasks[task_id].run = anim_task_shake_battle_platforms_step
 	tasks[task_id].run.call(task_id)
 
@@ -756,7 +754,7 @@ func anim_task_shake_battle_platforms_step(task_id: int) -> void: # `AnimTask_Sh
 		if layers[3].x == tasks[task_id].data[0]:
 			layers[3].x = -tasks[task_id].data[0] & 0xFFFF
 		else:
-			layers[3].x = tasks[task_id].data[0]
+			layers[3].x = tasks[task_id].data[0] & 0xFFFF
 		if layers[3].y == -tasks[task_id].data[1]:
 			layers[3].y = 0
 		else:
@@ -864,7 +862,19 @@ func smokescreen_impact(x: int, y: int, persist: bool) -> int: # `SmokescreenImp
 	return main
 
 
-func smokescreen_impact(sprite: Gen3BattleSprite) -> void: # `SpriteCB_SmokescreenImpact`
+func smokescreen_impact_main(sprite: Gen3BattleSprite) -> void: # `SpriteCB_SmokescreenImpactMain`
+	if sprite.data[0] != 0:
+		return
+	free_gfx(SMOKESCREEN)
+	free_palette(SMOKESCREEN)
+	if sprite.data[1] == 0:
+		stage.destroy_sprite(sprite)
+	else:
+		sprite.callback = Callable()
+
+
+
+func smokescreen_puff(sprite: Gen3BattleSprite) -> void: # `SpriteCB_SmokescreenImpact`
 	if sprite.anim.ended:
 		sprites[sprite.data[0]].data[0] -= 1
 		stage.destroy_sprite(sprite)
