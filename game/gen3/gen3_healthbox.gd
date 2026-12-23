@@ -239,7 +239,11 @@ func set_hp_text(value: int) -> void:
 func _level(level: int) -> void:
 	var at: int = 80 if ours() else 72
 	if _engine == &"ruby":
-		_print(main.sheet, Rect2i(at, 8, 16, 8), ":%d" % level if level < MAX_LEVEL else str(level), 0, PAPER)
+		var small: Image = _paper(16, PAPER)
+		if level < MAX_LEVEL:
+			_font.draw(small, Vector2i(1, 0), ":", _ink(TEXT), Gen3Font.SMALL)
+		_font.draw(small, Vector2i(5 if level < MAX_LEVEL else 0, 0), str(level), _ink(TEXT), Gen3Font.SMALL)
+		_write(main.sheet, small, Rect2i(at, 8, 16, 8), 8)
 		return
 	var canvas: Image = _paper(24, PAPER)
 	var ink: PackedInt32Array = _ink(TEXT)

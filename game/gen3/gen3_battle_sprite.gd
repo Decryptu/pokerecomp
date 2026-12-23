@@ -35,6 +35,7 @@ var center := Vector2i.ZERO
 var anim := Gen3SpriteAnim.new()
 var affine := Gen3AffineAnim.new()
 var subsprites: Array = [] # `[offset, size, tile]` rows drawn in place of the sprite's own cell.
+var cut: int = 0 # Rows of the picture left from its top once it sinks, 0 for all.
 var anim_uses_sheet: bool = true
 var links: Dictionary = {} # What the cartridge packs in pointers or global ids.
 

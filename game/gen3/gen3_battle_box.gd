@@ -104,6 +104,11 @@ func show(number: int) -> void:
 	_dirty = true
 
 
+func blank() -> void: # The message window with nothing in it.
+	show(MESSAGE)
+	printer.start("")
+
+
 func print_message(text: Variant, speed: int, keep: bool = false) -> void:
 	printer.start(text, speed, keep)
 	if page != MESSAGE:

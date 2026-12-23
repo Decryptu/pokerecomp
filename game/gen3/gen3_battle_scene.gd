@@ -31,6 +31,7 @@ var backdrop: Dictionary = {}
 var trainers: Dictionary = {} # Sprite numbers by `Vector2i(side, index)`.
 var banks := Vector2i.ZERO
 var sliding: bool = false # `gIntroSlideFlags & 1`.
+var sounds: Array[Dictionary] = []
 var _slides: Array = [] # `[healthbox, speed, delay]` rows on their way in.
 var _bounces: Dictionary = {}
 
@@ -58,6 +59,18 @@ func close() -> void: # Breaks the callbacks' reference cycles.
 		task.run = Callable()
 		task.links.clear()
 	mons.hides_shadows = func() -> bool: return false
+
+
+func sound(number: int, pan: int = 0) -> void: # [param number] in Emerald's `songs.h`; FireRed dropped six effects before SE_EXP and SE_CARD.
+	raw_sound(number if engine != &"firered" or number < 31 or number > 247 else number - (6 if number < 54 else 7), pan)
+
+
+func raw_sound(number: int, pan: int = 0) -> void:
+	sounds.append({"kind": "sound", "id": number, "pan": pan})
+
+
+func cry(species: int, mode: int = 0, pan: int = 0) -> void: # [param species] as the cartridge numbers it.
+	sounds.append({"kind": "cry", "species": data.gen3_species_number(species), "mode": mode, "pan": pan})
 
 
 func sprite_palette(tag: int, bytes: PackedByteArray) -> int: # `LoadSpritePalette`: the bank it is in.
@@ -101,6 +114,12 @@ func add_healthbox(battler: int) -> Gen3Healthbox:
 		view.healthbox.destroy()
 	view.healthbox = Gen3Healthbox.new(stage, assets, box.font, engine, battler, is_double(), banks, flags & SAFARI != 0 and battler == 0)
 	return view.healthbox
+
+
+func toggle_numbers() -> void: # `SwapHpBarsWithHpText`, which singles have no use for.
+	for view: Gen3BattlerView in mons.views:
+		if is_double() and view.healthbox != null and view.battler & 1 == 0:
+			view.healthbox.toggle_numbers()
 
 
 func slide_healthbox(battler: int) -> void: # `StartHealthboxSlideIn`.
@@ -188,9 +207,13 @@ func player_back() -> int: # The row of `gTrainerBackPicTable`.
 	return int(TUTOR_BACKS[engine]) if flags & WALLY_TUTORIAL != 0 else int(setup.get("player_gender", 0)) & 1
 
 
+func back_picture(index: int) -> int:
+	return STEVEN_BACK if index == 1 else player_back()
+
+
 func player_trainer(index: int) -> Gen3BattleSprite: # `PlayerHandleDrawTrainerPic`'s, or the partner's beside.
 	var multi: bool = flags & INGAME_PARTNER != 0
-	var picture: int = STEVEN_BACK if index == 1 else player_back()
+	var picture: int = back_picture(index)
 	var x: int = 80 if not multi else (90 if index == 1 else 32)
 	var coords: PackedByteArray = assets.bytes("trainer_back_coords")
 	var size: int = coords[picture * 4] & 15 if picture * 4 < coords.size() else 8

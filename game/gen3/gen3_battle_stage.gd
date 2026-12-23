@@ -255,7 +255,8 @@ func _draw_sprite(sprite: Gen3BattleSprite, moved: Vector2i = Vector2i.ZERO, ext
 	if look.x == ALPHA and look.y == 0 and look.z >= 16:
 		return
 	if sprite.subsprites.is_empty():
-		_stamp(sprite_image(sprite, look), at)
+		var shown: Image = sprite_image(sprite, look)
+		_stamp(shown if sprite.cut == 0 else shown.get_region(Rect2i(0, 0, shown.get_width(), sprite.cut)), at)
 		return
 	for row: Array in sprite.subsprites:
 		var offset: Vector2i = row[0]
