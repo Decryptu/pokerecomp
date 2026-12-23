@@ -274,6 +274,16 @@ func _name() -> void: # `UpdateNickInHealthbox`.
 
 func draw_safari(balls: int) -> void: # The Safari Zone's box holds two lines of text and no battler.
 	var canvas: Image = _paper(72, PAPER)
+	if _engine == &"ruby": # Whose letters fill one row of tiles.
+		_font.draw(canvas, Vector2i.ZERO, "SAFARI BALLS", _ink(TEXT), Gen3Font.SMALL)
+		_write(main.sheet, canvas, Rect2i(24, 8, 56, 8), 8)
+		for cell: int in 7:
+			_element(main.sheet, _tile_at(24 + cell * 8, 0), RUBY_PAPER)
+		canvas = _paper(72, PAPER)
+		var count: int = _font.draw(canvas, Vector2i.ZERO, "Left: ", _ink(TEXT), Gen3Font.SMALL)
+		_font.draw_right(canvas, Vector2i(count + 10, 0), str(balls), _ink(TEXT), Gen3Font.SMALL)
+		_write(main.sheet, canvas, Rect2i(48, 24, 40, 8), 8)
+		return
 	_font.draw(canvas, Vector2i(0, 3), "SAFARI BALLS", _ink(TEXT), Gen3Font.SMALL)
 	_write(main.sheet, canvas, Rect2i(16, 5, 64, 11), 5)
 	canvas = _paper(72, PAPER)

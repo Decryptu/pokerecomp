@@ -30,7 +30,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	mode = String(options.get("mode", "field"))
 	page = StringName(options.get("page", &"berry_pouch" if mode == "berry_tree" and engine == &"firered" else engine))
 	view = Gen3BagView.new(self, page, int(options.get("gender", events.gender)) == 1, mode == "deposit")
-	view.pockets.assign([&"berries"] if mode == "berry_tree" else PAGE_POCKETS[page])
+	view.pockets.assign([&"berries"] if mode in ["berry_tree", "blender"] else PAGE_POCKETS[page])
 	view.last_words = words("close_bag" if engine != &"firered" else ("cancel" if page == &"firered" else "close"))
 	_places = bag.places.get_or_add(page, {})
 	open_pocket(StringName(options.get("pocket", _places.get("pocket", view.pockets[0]))), true)
@@ -41,7 +41,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 func open_pocket(pocket: StringName, again: bool = false) -> void: # Lists a pocket where it was left.
 	view.pocket = pocket if pocket in view.pockets else view.pockets[0]
 	view.rows = bag.contents(view.pocket)
-	view.list = Gen3ListMenu.new(view.rows.size() + 1, view.window_rows(), _places.get(view.pocket, Vector2i.ZERO), engine != &"ruby")
+	view.list = Gen3ListMenu.new(row_count(), view.window_rows(), _places.get(view.pocket, Vector2i.ZERO), engine != &"ruby")
 	if again:
 		view.list.center()
 	_remember()
@@ -53,7 +53,7 @@ func refresh() -> void: # Takes the bag as it now is, once the items a menu was 
 	view.source = -1
 	view.swapping = false
 	view.rows = bag.contents(view.pocket)
-	view.list.resize(view.rows.size() + 1, view.window_rows())
+	view.list.resize(row_count(), view.window_rows())
 	view.registered = events.registered_item
 	view.arrows = true
 	_remember()
@@ -69,6 +69,10 @@ func _remember() -> void:
 	_places["pocket"] = view.pocket
 	_places[view.pocket] = view.list.place()
 	view.registered = events.registered_item
+
+
+func row_count() -> int: # The items and the row that closes the bag, which Ruby leaves out where one must be chosen.
+	return view.rows.size() + int(mode != "blender" or engine != &"ruby")
 
 
 func item() -> int: # The item under the cursor, 0 on the last row.
@@ -128,10 +132,17 @@ func browse() -> void: # `Task_BagMenu_HandleInput`.
 		sound("select")
 		select_item()
 	elif PokeButton.A in pressed or PokeButton.B in pressed:
-		sound("select")
-		leave({"action": "cancel"})
+		_close()
 	else:
 		_step_list()
+
+
+func _close() -> void: # The Berry Blender will have a berry: Emerald buzzes and Ruby says nothing.
+	if mode != "blender":
+		sound("select")
+		leave({"action": "cancel"})
+	elif engine == &"emerald":
+		sound("failure")
 
 
 func select_item() -> void: # What A does on an item, by [member mode].
@@ -206,7 +217,7 @@ func _end_swap(above: bool) -> void: # The cursor follows a row that went down t
 	back_to_list()
 
 
-func menu(entries: Array, chosen: Callable) -> void: # A context menu of `menu` text keys in reading order, "" for a hole; [param chosen] gets the key, "cancel" for B.
+func menu(entries: Array, chosen: Callable, start: String = "") -> void: # A context menu of `menu` text keys in reading order, "" for a hole; [param chosen] gets the key, "cancel" for B.
 	view.source = view.list.at()
 	view.arrows = false
 	var areas: Dictionary = {1: Rect2i(22, 17, 7, 2), 2: Rect2i(22, 15, 7, 4), 4: Rect2i(15, 15, 14, 4), 6: Rect2i(15, 13, 14, 6)}
@@ -214,7 +225,7 @@ func menu(entries: Array, chosen: Callable) -> void: # A context menu of `menu` 
 		areas = {1: Rect2i(7, 10, 6, 2), 2: Rect2i(7, 8, 6, 4), 4: Rect2i(1, 8, 12, 4), 6: Rect2i(1, 6, 12, 6)}
 	var area: Rect2i = areas[entries.size()] if engine != &"firered" else Rect2i(22, 19 - entries.size() * 2, 7, entries.size() * 2)
 	var columns: int = 2 if entries.size() > 2 and engine != &"firered" else 1
-	_grid = {"entries": entries, "columns": columns, "at": entries.find(_first(entries)), "window": open(&"menu", area), "then": chosen}
+	_grid = {"entries": entries, "columns": columns, "at": entries.find(_first(entries) if start.is_empty() else start), "window": open(&"menu", area), "then": chosen}
 	_draw_grid()
 	task(_run_grid)
 

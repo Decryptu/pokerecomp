@@ -373,7 +373,7 @@ static func _render(indices: PackedByteArray, size: Vector2i, colors: PackedInt3
 		for at: int in indices.size():
 			pixels[at] = colors[indices[at]]
 	if pose is Array:
-		return _transform(pixels, size, pose[0], int(pose[1]) == Gen3BattleSprite.AFFINE_DOUBLE)
+		return Gen3Trig.sampled(pixels, size, pose[0], Rect2i(Vector2i.ZERO, size * 2 if int(pose[1]) == Gen3BattleSprite.AFFINE_DOUBLE else size))
 	var out := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, pixels.to_byte_array())
 	if int(pose) & 1 != 0:
 		out.flip_x()
@@ -384,41 +384,6 @@ static func _render(indices: PackedByteArray, size: Vector2i, colors: PackedInt3
 		framed.blit_rect(out, Rect2i(Vector2i.ZERO, size), size / 2)
 		return framed
 	return out
-
-
-static func _transform(pixels: PackedInt32Array, size: Vector2i, matrix: Vector4i, double: bool) -> Image: # The OBJ affine unit: each screen pixel of the box samples the texel its matrix names.
-	var box: Vector2i = size * 2 if double else size
-	var out := PackedInt32Array()
-	out.resize(box.x * box.y)
-	var half: Vector2i = box / 2
-	var width: int = size.x
-	var height: int = size.y
-	for row: int in box.y:
-		var u: int = -half.x * matrix.x + (row - half.y) * matrix.y + (width << 7)
-		var v: int = -half.x * matrix.z + (row - half.y) * matrix.w + (height << 7)
-		var to: int = row * box.x
-		var span: Vector2i = _span(_span(Vector2i(0, box.x), u, matrix.x, width << 8), v, matrix.z, height << 8)
-		u += matrix.x * span.x
-		v += matrix.z * span.x
-		for column: int in range(to + span.x, to + span.y):
-			out[column] = pixels[(v >> 8) * width + (u >> 8)]
-			u += matrix.x
-			v += matrix.z
-	return Image.create_from_data(box.x, box.y, false, Image.FORMAT_RGBA8, out.to_byte_array())
-
-
-static func _span(within: Vector2i, start: int, step: int, limit: int) -> Vector2i: # The columns of [param within] whose coordinate stays in 0 to [param limit].
-	if step == 0:
-		return within if start >= 0 and start < limit else Vector2i.ZERO
-	var from: int = within.x
-	var to: int = within.y
-	if step > 0:
-		from = maxi(from, ceili(float(-start) / step))
-		to = mini(to, ceili(float(limit - start) / step))
-	else:
-		from = maxi(from, floori(float(limit - start) / step) + 1)
-		to = mini(to, floori(float(-start) / step) + 1)
-	return Vector2i(from, to) if to > from else Vector2i.ZERO
 
 
 func _layer_look(bg: int) -> Vector3i:

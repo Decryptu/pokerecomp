@@ -195,6 +195,7 @@ func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryS
 		if not call.is_empty():
 			return call
 	if _events.flag_get(flags["safari"]):
+		_events.feeders.step()
 		safari_steps -= 1
 		if safari_steps == 0:
 			return "safari_times_up"
@@ -211,6 +212,7 @@ func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's calle
 
 func enter_safari() -> void: # EnterSafariMode.
 	_events.flag_set(flags["safari"])
+	_events.feeders.clear()
 	safari_steps = SAFARI_STEPS[engine]
 	safari_balls = SAFARI_BALLS
 
@@ -218,6 +220,7 @@ func enter_safari() -> void: # EnterSafariMode.
 func exit_safari() -> void:
 	safari_balls = 0
 	_events.flag_clear(flags["safari"])
+	_events.feeders.clear()
 	safari_steps = 0
 
 

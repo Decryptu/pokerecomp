@@ -457,5 +457,5 @@ func _open_nickname() -> void:
 
 func _open_block() -> void: # The Pokéblock case answers `name` and five `flavors`; nothing chosen is the menu again.
 	var thrown: Callable = func(result: Dictionary) -> void: _reply(result if result.has("flavors") else {"cancel": true})
-	if not _open(&"pokeblock_case", {"battle": true}, thrown):
+	if not _open(&"pokeblock_case", {"mode": "battle"}, thrown):
 		_reply({"cancel": true})

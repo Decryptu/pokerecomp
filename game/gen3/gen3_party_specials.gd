@@ -41,14 +41,13 @@ const ROWS: Dictionary = {
 	"CompareHeracrossSize": [&"_compare_size", 214, 0x403D], "GetHeracrossSizeRecordInfo": [&"_size_record", 214, 0x403D],
 	"CompareMagikarpSize": [&"_compare_size", 129, 0x4040], "GetMagikarpSizeRecordInfo": [&"_size_record", 129, 0x4040],
 	"RetrieveLotteryNumber": [&"_lottery_number"], "PickLotteryCornerTicket": [&"_lottery_ticket"],
-	"GetPokeblockNameByMonNature": [&"_favorite_pokeblock"], "BufferLottoTicketNumber": [&"_lottery_text"], "GameClear": [&"_game_clear"],
+	"GetPokeblockNameByMonNature": [&"_favorite_pokeblock"], "GetFirstFreePokeblockSlot": [&"_free_pokeblock_slot"], "BufferLottoTicketNumber": [&"_lottery_text"], "GameClear": [&"_game_clear"],
 	"TryPutNameRaterShowOnTheAir": [&"_renamed"], "NameRaterWasNicknameChanged": [&"_renamed"], "InitRoamer": [&"_init_roamer"], "UpdateTrainerCardPhotoIcons": [&"_card_icons"],
 	"SampleResortGorgeousMonAndReward": [&"_resort_gorgeous"],
 	"ChoosePartyForBattleFrontier": [&"_refuse", "ChoosePartyForBattleFrontier"],
 }
 const SPECIES_EGG: int = 412
 const TRADED_FRIENDSHIP: int = 70
-const POKEBLOCKS: Dictionary = {1: "RED", 4: "BLUE", 3: "PINK", 5: "GREEN", 2: "YELLOW"} # By the stat whose flavor each has.
 const VAR_STARTER_MON: Dictionary = {&"ruby": 0x4023, &"firered": 0x4031, &"emerald": 0x4023}
 const STARTERS: Dictionary = {&"ruby": [252, 255, 258], &"firered": [1, 7, 4], &"emerald": [252, 255, 258]}
 const GRASS: int = 12
@@ -100,12 +99,15 @@ func _mon(id: int = 0x8004) -> Dictionary: # The party member a variable names.
 
 
 func _favorite_pokeblock() -> int: # `CopyMonFavoritePokeblockName`.
-	var nature: int = Gen3Mon.nature(_lead())
-	for stat: int in POKEBLOCKS:
-		if Gen3Mon.nature_effect(nature, stat) > 0:
-			services.strings[0] = "%s POKéBLOCK" % POKEBLOCKS[stat]
-			return 1
-	return 0
+	var blocks := Gen3Pokeblocks.new(data, events)
+	var color: int = blocks.favorite(Gen3Mon.nature(_lead()))
+	if color != 0:
+		services.strings[0] = blocks.title(color)
+	return int(color != 0)
+
+
+func _free_pokeblock_slot() -> int:
+	return Gen3Pokeblocks.new(data, events).first_free() & 0xFFFF
 
 
 func _lead() -> Dictionary: # `GetLeadMonIndex`.

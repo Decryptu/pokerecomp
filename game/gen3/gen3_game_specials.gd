@@ -20,6 +20,7 @@ const ROWS: Dictionary = {
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "BattleTower_SoftReset": &"_reset",
+	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend",
 }
 
 var game: Gen3Game
@@ -130,6 +131,19 @@ func _name_mon(mon: Dictionary) -> void:
 func _choose_berry(_row: Dictionary) -> void:
 	_cover(&"bag", {"mode": "berry_tree"}, func(answer: Dictionary) -> void:
 		events.var_set(VAR_ITEM, int(answer["item"]) if answer.get("action", "") == "chosen" else 0))
+
+
+func _fill_feeder(_row: Dictionary) -> void: # `PokeblockAction_UseOnPokeblockFeeder`.
+	_cover(&"pokeblock_case", {"mode": "feeder"}, func(answer: Dictionary) -> void:
+		if answer.has("block"):
+			var player: Gen3ObjectEvents.ObjectEvent = game.field.host.avatar.object()
+			events.feeders.activate(game.map()[1], player.current + Gen3FieldCamera.DIRECTIONS[player.facing], answer["block"])
+			game.field.host.services.strings[0] = answer["name"]
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("slot", 0xFFFF))))
+
+
+func _blend(_row: Dictionary) -> void:
+	_cover(&"berry_blender", {"opponents": events.var_get(Gen3ScriptHost.VAR_0X8004)})
 
 
 func _starter(_row: Dictionary) -> void: # `CB2_ChooseStarter`, and the battle with no field between.

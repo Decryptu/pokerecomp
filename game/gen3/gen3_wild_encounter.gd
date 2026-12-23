@@ -32,6 +32,9 @@ const VITAL_SPIRIT: int = 72
 const WHITE_SMOKE: int = 73
 const SUCTION_CUPS: int = 21
 const STICKY_HOLD: int = 60
+const SYNCHRONIZE: int = 28
+const CUTE_CHARM: int = 56
+const FEEDER_ODDS: int = 80 # Of 100, that a Safari Pokémon comes for the block it likes.
 
 var disabled: bool = false # `sWildEncountersDisabled`.
 var _data: GameData
@@ -82,6 +85,39 @@ func fishing(map: Vector2i, rod: StringName) -> Dictionary:
 		return {}
 	var row: Dictionary = slots[_roll_slot(slots)]
 	return {"species": int(row["species"]), "level": _level(row), "area": "fishing"}
+
+
+func nature(map: Vector2i, cell: Vector2i) -> int: # Hoenn's `PickWildMonNature`: a block in a feeder near [param cell] draws one that likes it.
+	if _events.flag_get(int(Gen3FieldInput.FLAGS[_engine]["safari"])) and _events.random.next() % 100 < FEEDER_ODDS:
+		var feeder: int = _events.feeders.within_reach(map.y, cell)
+		var drawn: int = _fed_nature(_events.feeders.block(feeder)) if feeder >= 0 else -1
+		if drawn >= 0:
+			return drawn
+	if _engine == &"emerald" and _ability() == SYNCHRONIZE and _events.random.next() % 2 == 0:
+		return Gen3Mon.nature(_lead())
+	return _events.random.next() % Gen3Mon.NATURES
+
+
+func _fed_nature(block: Array) -> int: # The first that likes [param block] of all natures in a shuffled order, -1 for a block nobody likes.
+	var natures: Array = range(Gen3Mon.NATURES)
+	for index: int in Gen3Mon.NATURES - 1:
+		for other: int in range(index + 1, Gen3Mon.NATURES):
+			if _events.random.next() & 1 == 1:
+				var held: int = natures[index]
+				natures[index] = natures[other]
+				natures[other] = held
+	var blocks := Gen3Pokeblocks.new(_data, _events)
+	for drawn: int in natures:
+		if blocks.gain(drawn, block) > 0:
+			return drawn
+	return -1
+
+
+func gender(species: int) -> int: # Emerald's lead with Cute Charm calls the other gender; -1 leaves it to chance.
+	if _engine != &"emerald" or _ability() != CUTE_CHARM or int(_data.species(species).get("gender_ratio", 255)) in [0, 254, 255] or _events.random.next() % 3 == 0:
+		return -1
+	var lead: Dictionary = _lead()
+	return Gen3Mon.GENDER_MALE if Gen3Mon.gender_of(_data, int(lead["species"]), int(lead["personality"])) == Gen3Mon.GENDER_FEMALE else Gen3Mon.GENDER_FEMALE
 
 
 func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # CheckStandardWildEncounter: the `species`, `level` and `area` to fight, empty for none.

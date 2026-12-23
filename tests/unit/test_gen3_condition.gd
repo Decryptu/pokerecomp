@@ -8,16 +8,8 @@ const SHORT: int = 20
 const LIT: int = 90 # Frames until a page is lit and its graph still.
 const PALETTES: Array[String] = ["text_palette", "marks_palette", "ball_palette", "sparkle_palette", "list_palette", "list_ink", "back_palette", "list_marks"]
 
-var data: Cartridge
+var data: Gen3MenuFixture
 var events: Gen3EventData
-
-
-class Cartridge extends Gen3MenuFixture:
-	func species(number: int) -> Dictionary:
-		var colors: Array = []
-		colors.resize(16)
-		colors.fill(0)
-		return super(number).merged({"palette": {"normal": colors, "shiny": colors}})
 
 
 func before_each() -> void:
@@ -25,9 +17,7 @@ func before_each() -> void:
 
 
 func _cartridge(game: StringName) -> void:
-	data = Cartridge.new()
-	data.id = game
-	data.generation = RomRegistry.GEN3
+	data = Gen3MenuFixture.cartridge(game)
 	data.sections[&"condition"] = Gen3Assets.from_runs(_runs(game == RomRegistry.RUBY))
 	data.sections[&"pokenav"] = Gen3Assets.from_runs({"header_palette": Gen3MenuFixture._blank(0x40), "title_palette": Gen3MenuFixture._blank(0x100), "list_palette": Gen3MenuFixture._blank(0x20),
 		"text_help_mons": Gen3Text.encode("A"), "text_help_mon": Gen3Text.encode("A"), "text_help_marking": Gen3Text.encode("A"), "header_map": Gen3MenuFixture._blank(0x800), "help_map": Gen3MenuFixture._blank(0x800)})
@@ -136,10 +126,10 @@ func test_each_line_is_filled_between_the_edges_only() -> void:
 
 func test_sheen_adds_sparkles_and_the_most_shine_together() -> void:
 	assert_eq([0, 28, 29, 254, 255].map(Gen3ConditionGraph.sparkles), [0, 0, 1, 8, 9])
-	assert_eq(Gen3ConditionScreen.sparkles(1, 1), [Vector2i(0, 0)] as Array[Vector2i])
-	assert_eq(Gen3ConditionScreen.sparkles(1, 17), [Vector2i(0, 3), Vector2i(1, 0)] as Array[Vector2i])
-	assert_eq(Gen3ConditionScreen.sparkles(1, 60).size(), 0)
-	assert_eq(Gen3ConditionScreen.sparkles(9, 1).size(), 10)
+	assert_eq(Gen3ConditionView.sparkles(1, 1), [Vector2i(0, 0)] as Array[Vector2i])
+	assert_eq(Gen3ConditionView.sparkles(1, 17), [Vector2i(0, 3), Vector2i(1, 0)] as Array[Vector2i])
+	assert_eq(Gen3ConditionView.sparkles(1, 60).size(), 0)
+	assert_eq(Gen3ConditionView.sparkles(9, 1).size(), 10)
 
 
 func test_the_party_ends_in_cancel_and_goes_round() -> void:

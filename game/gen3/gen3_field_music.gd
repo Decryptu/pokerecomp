@@ -35,7 +35,8 @@ const HANDLERS: Dictionary = {
 	"playbgm": &"_playbgm", "fadedefaultbgm": &"_default", "restore_field_music": &"_default", "fadenewbgm": &"_fadenewbgm",
 	"fadeoutbgm": &"_fadeoutbgm", "fadeinbgm": &"_fadeinbgm", "playmoncry": &"_playmoncry", "surf_music": &"_surf", "trainer_music": &"_trainer",
 	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "field_music": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
-	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound",
+	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound", "tempo": &"_tempo", "pitch": &"_pitch",
+	"restart_music": &"_restart",
 }
 
 var audio: Object = null
@@ -188,7 +189,11 @@ func _default(_row: Dictionary) -> void: # `Overworld_ChangeMusicToDefault`.
 
 
 func _stop_sound(row: Dictionary) -> void:
-	audio.stop_sound(int(row["id"]))
+	audio.stop_sound(int(row["id"]) if row.has("id") else int(audio.sound_id(String(row["name"]))))
+
+
+func _restart(row: Dictionary) -> void: # `PlayBGM` of a song by name, or of the map's again.
+	audio.restart_music(int(audio.sound_id(String(row["name"]))) if row.has("name") else int(audio.current_music()))
 
 
 func _sound(row: Dictionary) -> void:
@@ -258,6 +263,14 @@ func _fade(row: Dictionary) -> void:
 
 func _stop(_row: Dictionary) -> void:
 	audio.stop_music()
+
+
+func _tempo(row: Dictionary) -> void:
+	audio.set_music_tempo(int(row["scale"]))
+
+
+func _pitch(row: Dictionary) -> void:
+	audio.set_sound_pitch(int(row["pitch"]))
 
 
 func _play_song(row: Dictionary) -> void:

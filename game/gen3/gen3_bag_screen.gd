@@ -9,6 +9,7 @@ const MENUS: Dictionary = { # `sItemPopupMenuChoicesTable` and its successors, i
 	&"firered": {&"items": ["use", "bag_give", "toss", "cancel"], &"balls": ["bag_give", "toss", "cancel"], &"machines": ["use", "bag_give", "exit"],
 		&"berries": ["use", "bag_give", "toss", "exit"], &"key": ["use", "register", "cancel"]},
 }
+const BLENDER_MENU: Dictionary = {&"ruby": ["check_tag", "", "bag_confirm", "cancel"], &"emerald": ["bag_confirm", "check_tag", "", "cancel"]} # Both start on CONFIRM.
 const CONTAINERS: Dictionary = {&"tm_case": &"tm_case", &"berry_pouch": &"berry_pouch"} # What FireRed's OPEN shows, by the item's kind.
 const FLUTES: Dictionary = { # The flags of the White Flute, then the Black, and the first one's item.
 	&"ruby": [0x84D, 0x84E], &"firered": [0x803, 0x804], &"emerald": [0x8AD, 0x8AE],
@@ -33,6 +34,9 @@ func select_item() -> void:
 		"sell": _sell()
 		"deposit": _deposit()
 		"berry_tree": leave({"action": "chosen", "item": item(), "quantity": 1})
+		"blender":
+			note("is_selected", fill("is_selected"))
+			menu(BLENDER_MENU[engine], _run_action, "bag_confirm")
 		_: _offer_menu(use)
 
 
@@ -75,6 +79,8 @@ func _run_action(action: String) -> void:
 		"register", "deselect":
 			events.registered_item = item() if action == "register" else 0
 			back_to_list()
+		"bag_confirm": leave({"action": "chosen", "item": item(), "quantity": 1})
+		"check_tag" when mode == "blender": nest(Gen3BerryTagScreen.new(data, events, {"item": item()}), _return_from_tag)
 		"check_tag": leave({"action": "check_tag", "item": item()})
 		_: back_to_list()
 
@@ -90,6 +96,11 @@ func _return_from_container(answer: Dictionary) -> void:
 		resume(back_to_list)
 	else:
 		finish(answer)
+
+
+func _return_from_tag(_seen: Dictionary) -> void: # The cursor is on the last berry shown.
+	open_pocket(view.pocket, true)
+	resume(back_to_list)
 
 
 func _use() -> void:

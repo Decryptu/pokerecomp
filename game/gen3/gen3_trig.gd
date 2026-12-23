@@ -6,19 +6,42 @@ static func sine(angle: int) -> int:
 	return Gen3ObjectEvents.SINE[angle & 0xFF]
 
 
-static func transformed(source: Image, matrix: Array[int]) -> Image: # `SetOamMatrix`: each screen pixel's place in the picture, a, b, c and d in 256ths; the frame keeps its size.
+static func transformed(source: Image, matrix: Array[int]) -> Image: # `SetOamMatrix`: a, b, c and d in 256ths; the frame keeps its size.
 	var size: Vector2i = source.get_size()
-	var pixels: PackedInt32Array = source.get_data().to_int32_array()
+	return sampled(source.get_data().to_int32_array(), size, Vector4i(matrix[0], matrix[1], matrix[2], matrix[3]), Rect2i(Vector2i.ZERO, size))
+
+
+static func sampled(pixels: PackedInt32Array, size: Vector2i, matrix: Vector4i, box: Rect2i, middle: Vector2i = box.size / 2) -> Image: # The affine units: each screen pixel of [param box] shows the texel its [param matrix] names, the picture's centre lying at [param middle].
 	var out := PackedInt32Array()
-	out.resize(pixels.size())
-	var half := size / 2
-	for y: int in size.y:
-		for x: int in size.x:
-			var column: int = (matrix[0] * (x - half.x) + matrix[1] * (y - half.y) >> 8) + half.x
-			var row: int = (matrix[2] * (x - half.x) + matrix[3] * (y - half.y) >> 8) + half.y
-			if column >= 0 and column < size.x and row >= 0 and row < size.y:
-				out[y * size.x + x] = pixels[row * size.x + column]
-	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, out.to_byte_array())
+	out.resize(box.size.x * box.size.y)
+	var left: int = box.position.x - middle.x
+	for row: int in box.size.y:
+		var down: int = box.position.y + row - middle.y
+		var u: int = left * matrix.x + down * matrix.y + (size.x << 7)
+		var v: int = left * matrix.z + down * matrix.w + (size.y << 7)
+		var to: int = row * box.size.x
+		var span: Vector2i = _span(_span(Vector2i(0, box.size.x), u, matrix.x, size.x << 8), v, matrix.z, size.y << 8)
+		u += matrix.x * span.x
+		v += matrix.z * span.x
+		for column: int in range(to + span.x, to + span.y):
+			out[column] = pixels[(v >> 8) * size.x + (u >> 8)]
+			u += matrix.x
+			v += matrix.z
+	return Image.create_from_data(box.size.x, box.size.y, false, Image.FORMAT_RGBA8, out.to_byte_array())
+
+
+static func _span(within: Vector2i, start: int, step: int, limit: int) -> Vector2i: # The columns of [param within] whose coordinate stays in 0 to [param limit].
+	if step == 0:
+		return within if start >= 0 and start < limit else Vector2i.ZERO
+	var from: int = within.x
+	var to: int = within.y
+	if step > 0:
+		from = maxi(from, ceili(float(-start) / step))
+		to = mini(to, ceili(float(limit - start) / step))
+	else:
+		from = maxi(from, floori(float(limit - start) / step) + 1)
+		to = mini(to, floori(float(-start) / step) + 1)
+	return Vector2i(from, to) if to > from else Vector2i.ZERO
 
 
 static func turned(source: Image, angle: int) -> Image:

@@ -48,7 +48,7 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
-	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_link_board", false],
+	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_remove_records"],
 	"TryContestLinkup": [&"_await_link"], "TryBerryBlenderLinkup": [&"_await_link"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
@@ -63,7 +63,8 @@ const ROWS: Dictionary = {
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
-	"GetFirstFreePokeblockSlot": [&"_absent", 0xFFFF], "GetPokeblockFeederInFront": [&"_absent", 0xFFFF], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
+	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
+	"ShowBerryBlenderRecordWindow": [&"_blender_records"], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
 	"TryHideBattleTowerReporter": [&"_nothing"], "LoadPlayerBag": [&"_nothing"], "SetUnlockedPokedexFlags": [&"_nothing"], "SetPostgameFlags": [&"_nothing"],
 	"SetChampionSaveWarp": [&"_nothing"], "DoPCTurnOnEffect": [&"_pc_on"], "DoPCTurnOffEffect": [&"_pc_off"],
 	"ScriptMenu_CreatePCMultichoice": [&"_pc_menu"], "Script_FadeOutMapMusic": [&"_fade_music"], "UpdateBattlePointsWindow": [&"_nothing"], "SetEReaderTrainerGfxId": [&"_nothing"], "BrailleCursorToggle": [&"_nothing"],
@@ -686,6 +687,26 @@ func _floor_window(id: int) -> void:
 	requests.append({"kind": "floor_window", "text": Gen3FieldAssets.texts(data, "floors")[clampi(events.var_get(id), 0, 15)]})
 
 
+func _remove_records() -> void: # The blender's or the link battles'.
+	_link_board(false)
+	requests.append({"kind": "text_window", "shown": {}})
+
+
+func _blender_records() -> void: # `ShowBerryBlenderRecordWindow`.
+	var words: Gen3Assets = data.gen3_assets(&"berry_blender")
+	var said := func(name: String) -> String: return Gen3Text.decode_fixed(data.id, words.bytes(name), 0, words.bytes(name).size())
+	var ruby: bool = engine == &"ruby"
+	var lines: Array = [[said.call("text_record"), Vector2i(64, 32) if ruby else Vector2i(120, 33), HORIZONTAL_ALIGNMENT_LEFT if ruby else HORIZONTAL_ALIGNMENT_CENTER],
+		[said.call("text_players"), Vector2i(64, 72) if ruby else Vector2i(52, 73), HORIZONTAL_ALIGNMENT_LEFT]]
+	for index: int in events.blender_records.size():
+		var speed: int = events.blender_records[index]
+		var at := Vector2i(138, 72 + index * 16) if ruby else Vector2i(188, 73 + index * 16)
+		if ruby:
+			lines.append([str(speed / 100), at, HORIZONTAL_ALIGNMENT_RIGHT])
+		lines.append([" . %02d%s" % [speed % 100, said.call("text_rpm")] if ruby else "%d.%02d%s" % [speed / 100, speed % 100, said.call("text_rpm")], at, HORIZONTAL_ALIGNMENT_LEFT if ruby else HORIZONTAL_ALIGNMENT_RIGHT])
+	requests.append({"kind": "text_window", "shown": {"window": Rect2i(7, 4, 16, 12) if ruby else Rect2i(6, 4, 18, 11), "lines": lines}})
+
+
 func _close_window() -> void:
 	requests.append({"kind": "floor_window", "text": ""})
 
@@ -1068,6 +1089,13 @@ func _light_lottery(lit: bool) -> void:
 	for row: int in 2:
 		_put(LOTTERY_CELL + Vector2i(0, row), LOTTERY_TILES[int(lit)][row] | IMPASSABLE)
 	_redraw()
+
+
+func _feeder_in_front() -> void: # Whose block's name goes to `STR_VAR_1`.
+	var index: int = events.feeders.in_front(avatar.objects.camera.number, avatar.object().current + Gen3FieldCamera.DIRECTIONS[_facing()])
+	if index >= 0:
+		services.strings[0] = Gen3Pokeblocks.new(data, events).title(int(events.feeders.block(index)[Gen3Pokeblocks.COLOR]))
+	result(index & 0xFFFF)
 
 
 func _absent(answer: int) -> int: # What a feature this port does not have answers so that its script takes the quiet way out.
