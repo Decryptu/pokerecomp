@@ -92,14 +92,17 @@ func contents(kind: StringName) -> Array[Vector2i]: # A pocket's items and count
 
 
 func move_slot(kind: StringName, from: int, to: int, trade: bool = false) -> void: # `MoveItemSlotInList` puts a stack before row [param to]; Ruby's bag trades the two.
-	var filled: Array[Vector2i] = contents(kind)
+	_keep(pockets(_events.game).find(kind), _moved(contents(kind), from, to, trade))
+
+
+static func _moved(filled: Array[Vector2i], from: int, to: int, trade: bool) -> Array[Vector2i]:
 	if trade:
 		var moved: Vector2i = filled[from]
 		filled[from] = filled[to]
 		filled[to] = moved
 	else:
 		filled.insert(to - 1 if to > from else to, filled.pop_at(from))
-	_keep(pockets(_events.game).find(kind), filled)
+	return filled
 
 
 func take(kind: StringName, at: int, count: int) -> void: # Items out of the stack the bag's cursor is on, which forgets a registered item with its last one.
@@ -113,10 +116,14 @@ func take(kind: StringName, at: int, count: int) -> void: # Items out of the sta
 
 
 func _keep(at: int, filled: Array[Vector2i]) -> void:
-	var pocket: Array = _empty((_pockets[at] as Array).size())
+	_pockets[at] = _padded(filled, (_pockets[at] as Array).size())
+
+
+static func _padded(filled: Array[Vector2i], size: int) -> Array:
+	var slots: Array = _empty(size)
 	for index: int in filled.size():
-		pocket[index] = filled[index]
-	_pockets[at] = pocket
+		slots[index] = filled[index]
+	return slots
 
 
 func pocket_of(item: int) -> int: # `GetPocketByItemId`: 0 for an item outside every pocket, else `POCKET_*`.
@@ -285,6 +292,24 @@ func pc_add(item: int, count: int) -> bool:
 	slots[free] = Vector2i(item, count)
 	_pc = slots
 	return true
+
+
+func pc_contents() -> Array[Vector2i]: # `CompactPCItems`.
+	var filled: Array[Vector2i] = []
+	filled.assign(_pc.filter(func(slot: Vector2i) -> bool: return slot.y > 0))
+	_pc = _padded(filled, _pc.size())
+	return filled
+
+
+func pc_move(from: int, to: int, trade: bool = false) -> void: # [method move_slot] for the PC's list.
+	_pc = _padded(_moved(pc_contents(), from, to, trade), _pc.size())
+
+
+func pc_take(at: int, count: int) -> void: # Items out of the stack at row [param at] of [method pc_contents].
+	var filled: Array[Vector2i] = pc_contents()
+	filled[at].y -= count
+	_pc = _padded(filled, _pc.size())
+	pc_contents()
 
 
 func add_money(amount: int) -> void:

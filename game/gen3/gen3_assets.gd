@@ -11,7 +11,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"main_menu": Gen3MainMenuAssets, &"mart_ui": Gen3MartAssets, &"menu": Gen3MenuAssets, &"mon": Gen3MonAssets, &"naming": Gen3NamingAssets,
 	&"new_game": Gen3NewGameAssets, &"party_ui": Gen3PartyAssets, &"region_map": Gen3RegionMapAssets, &"scene": Gen3SceneAssets,
 	&"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"title": Gen3TitleAssets,
-	&"ui": Gen3UiAssets,
+	&"trainer_card": Gen3TrainerCardAssets, &"ui": Gen3UiAssets, &"wall_clock": Gen3WallClockAssets,
 }
 
 var _index: Dictionary = {}
