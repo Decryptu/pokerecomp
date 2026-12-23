@@ -15,7 +15,11 @@ const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
 const RUBY_SHADOW: int = 14
 const EXTRA: int = 0x100 # `CHAR_EXTRA_SYMBOL`'s glyphs follow the font's first page.
 const ESCAPE: int = 0x0C # `EXT_CTRL_CODE_ESCAPE`.
-const KEYPAD: int = 0x1000 # `CHAR_KEYPAD_ICON`, as a code of its own.
+const CLEAR: int = 0x11 # `EXT_CTRL_CODE_CLEAR` moves the pen on by its argument, `CLEAR_TO` to it.
+const CLEAR_TO: int = 0x13
+const ADVANCE: int = 0x1000 # What [method _codes] adds to those arguments.
+const REACH: int = 0x2000
+const KEYPAD: int = 0x4000 # `CHAR_KEYPAD_ICON`, as a code of its own.
 const KEYPAD_ICONS: Array[Vector2i] = [ # `sKeypadIcons`: first tile and width; all are 12 pixels high.
 	Vector2i(0, 8), Vector2i(1, 8), Vector2i(2, 16), Vector2i(4, 16), Vector2i(6, 24), Vector2i(9, 24), Vector2i(12, 8), Vector2i(13, 8),
 	Vector2i(14, 8), Vector2i(15, 8), Vector2i(32, 8), Vector2i(33, 8), Vector2i(34, 8),
@@ -66,6 +70,8 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 		if code == Gen3Text.NEWLINE:
 			out = maxi(out, line)
 			line = 0
+		elif code >= ADVANCE and code < KEYPAD:
+			line = _moved(line, code)
 		else:
 			line += _advance(widths, code) + spacing
 	return maxi(out, line)
@@ -84,10 +90,14 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		if code == Gen3Text.NEWLINE:
 			pen = Vector2i(at.x, pen.y + line)
 			continue
-		var glyph: Image = _glyph(face, code, ink) if code < KEYPAD else _icon(code - KEYPAD)
+		if code >= ADVANCE and code < KEYPAD:
+			pen.x = at.x + _moved(pen.x - at.x, code)
+			continue
+		var glyph: Image = _glyph(face, code, ink) if code < ADVANCE else _icon(code - KEYPAD)
+		var advance: int = _advance(widths, code)
 		if glyph != null:
-			target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), pen)
-		pen.x += maxi(_advance(widths, code), least) + spacing
+			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
+		pen.x += maxi(advance, least) + spacing
 	return pen.x
 
 
@@ -97,6 +107,10 @@ func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32A
 
 func draw_centered(target: Image, area: Rect2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
 	draw(target, area.position + Vector2i((area.size.x - width(text, style)) / 2, 0), text, ink, style)
+
+
+static func _moved(x: int, code: int) -> int:
+	return maxi(x, code - REACH) if code >= REACH else x + code - ADVANCE
 
 
 func _style(style: StringName) -> StringName:
@@ -109,7 +123,7 @@ static func _advance(widths: PackedByteArray, code: int) -> int:
 	return widths[code] if code < widths.size() else 0
 
 
-func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n` is the second sheet's, an escaped character its own glyph, and other control codes draw nothing.
+func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n` is the second sheet's, an escaped character its own glyph, `CLEAR`s move the pen and other control codes draw nothing.
 	var bytes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
 	var out := PackedInt32Array()
 	var at: int = 0
@@ -125,6 +139,8 @@ func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n
 		elif code == Gen3Text.EXT_CTRL_CODE and at < bytes.size():
 			if bytes[at] == ESCAPE and at + 1 < bytes.size():
 				out.append(bytes[at + 1])
+			elif bytes[at] in [CLEAR, CLEAR_TO] and at + 1 < bytes.size():
+				out.append((ADVANCE if bytes[at] == CLEAR else REACH) + bytes[at + 1])
 			at += int(Gen3Text.EXT_CTRL_CODES[bytes[at]][1]) if bytes[at] < Gen3Text.EXT_CTRL_CODES.size() else 1
 		else:
 			out.append(code)

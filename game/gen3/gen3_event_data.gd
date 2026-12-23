@@ -17,6 +17,12 @@ const CLEARED_SYSTEM_FLAGS: Dictionary = {
 	&"leafgreen": [0x803, 0x804, STRENGTH_FLAG[&"leafgreen"], 0x807, 0x842],
 	&"emerald": [0x8AD, 0x8AE, STRENGTH_FLAG[&"emerald"], 0x8C1, 0x880],
 }
+const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the vars and the models with rows of their own.
+	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
+	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
+	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
+	&"dex_view",
+]
 
 var berries: Gen3BerryTrees
 ## The field's `gRngValue`, which is not saved.
@@ -25,6 +31,8 @@ var game: StringName
 ## `gSaveBlock1Ptr->weather` and `weatherCycleStage`.
 var weather: int = 0
 var weather_cycle_stage: int = 0
+var flash_level: int = 0
+var saved_music: int = 0 # `gSaveBlock1Ptr->savedMusic`, which outranks the map's until the next map.
 ## `IncrementGameStat`'s counters by `GAME_STAT_*`.
 var stats: Dictionary = {}
 ## `gSaveBlock1Ptr->secretBases[].secretBaseId`, the player's first, and secret_base.c's `sCurSecretBaseId`.
@@ -40,11 +48,22 @@ var battle_outcome: int = 0 # `gBattleOutcome`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
 var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
+var daycare: Dictionary = Gen3Daycare.empty()
+var roamer: Dictionary = {} # `gSaveBlock1Ptr->roamer` with its location, empty while none is out.
+var fame_checker: Dictionary = {} # FireRed's `fameChecker`: person to {`state`, `texts`}.
 var gender: int = 0 # `gSaveBlock2Ptr->playerGender`: 0 is the boy.
 var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the number shown.
 var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
-var dex_seen: Dictionary = {} # `gSaveBlock2Ptr->pokedex`, by national number.
+var clock_offset: int = 0 # Seconds between the host's clock and [method Gen3Clock.local]'s day 0.
+var berry_minute: int = 0 # `lastBerryTreeUpdate`, in minutes of [Gen3Clock].
+var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo": true, "button_mode": 0, "frame": 0}
+var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
+var decorations: Array[int] = []
+var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
+var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
+var hall_of_fame: Array = [] # Each clear's party, the first one first.
+var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
 var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
@@ -94,6 +113,43 @@ func clear_temp() -> void: # `ClearTempFieldEventData`, run on every map load.
 
 func increment_stat(id: int) -> void: # `IncrementGameStat`: counters stop at 0xFFFFFF.
 	stats[id] = mini(int(stats.get(id, 0)) + 1, 0xFFFFFF)
+
+
+func to_row() -> Dictionary: # JSON-safe; [method from_row] takes it back from JSON.
+	var row: Dictionary = {"flags": _flags.keys(), "vars": _vars.duplicate()}
+	for key: StringName in SAVED:
+		var value: Variant = get(key)
+		row[String(key)] = value.duplicate(true) if value is Array or value is Dictionary else value
+	if bag != null:
+		row["bag"] = bag.to_row()
+	if berries != null:
+		row["berries"] = berries.to_row()
+	if storage != null:
+		row["storage"] = storage.to_row()
+	return row
+
+
+func from_row(data: GameData, row: Dictionary) -> void: # A key the save lacks keeps its default.
+	for id: Variant in row.get("flags", []):
+		flag_set(int(id))
+	_vars = Gen3Mon.integers(row.get("vars", {}))
+	for key: StringName in SAVED:
+		if not row.has(String(key)):
+			continue
+		var value: Variant = Gen3Mon.integers(row[String(key)])
+		var kept: Variant = get(key)
+		if kept is Array and value is Array:
+			(kept as Array).assign(value)
+		elif kept is Dictionary and value is Dictionary:
+			(kept as Dictionary).merge(value, true)
+		elif typeof(kept) == typeof(value):
+			set(key, value)
+	bag = Gen3Bag.new(data, self)
+	bag.from_row(row.get("bag", {}))
+	berries = Gen3BerryTrees.new(data, random)
+	berries.from_row(String(row.get("berries", "")))
+	if row.has("storage"):
+		Gen3Storage.of(data, self).from_row(row["storage"])
 
 
 func set_seen(national: int) -> void: # `GetSetPokedexFlag`.

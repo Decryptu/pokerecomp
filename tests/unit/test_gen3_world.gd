@@ -2249,7 +2249,7 @@ func test_strength_opens_rubys_sealed_chamber_from_the_braille_spot() -> void:
 		assert_eq(ends, ["bang"] if opened else ["script_enable"], str(id))
 		assert_eq([grid.metatile_id_at(15, 26), grid.collision_at(14, 27), grid.collision_at(15, 27)],
 			[0x22B, 3, 0] if opened else [0x010, 0, 0], str(id))
-		assert_eq([objects.events.flag_get(Gen3PlayerAvatar.FLAG_SYS_BRAILLE_STRENGTH), objects.events.controls_locked],
+		assert_eq([objects.events.flag_get(0x850), objects.events.controls_locked],
 			[opened, not opened], str(id))
 		assert_true(objects.events.stats.is_empty(), "Strength counts no game stat")
 

@@ -1,0 +1,31 @@
+class_name Gen3TitleAssets
+extends RefCounted # title_screen.c's logo, legendary and version art, by [Gen3Assets]' `title` section. `legend` is the RSE Pokémon behind the logo, `mon` the box art FireRed and LeafGreen show.
+
+const TABLE: Dictionary = {
+	"logo_tiles": [Gen3Assets.LZ, 0xE9D8CC, 0xE9D8CC, 0xEAB8C4, 0xEAB944, 0xDDE690],
+	"logo_map": [Gen3Assets.LZ, 0xE9F7E4, 0xE9F990, 0xEAD390, 0xEAD508, 0xDE0644],
+	"logo_palette": [[0x1C0, 0x1C0, 0x1A0, 0x1A0, 0x1E0], 0xE9F624, 0xE9F7D0, 0xEAB6C4, 0xEAB744, 0xDDE258],
+	"legend_palette": [0x40, 0x393228, 0x3931B8, 0, 0, 0],
+	"legend_tiles": [Gen3Assets.LZ, 0x393268, 0x3931F8, 0, 0, 0x53F058],
+	"legend_map": [Gen3Assets.LZ, 0x393A04, 0x3937FC, 0, 0, 0x53F83C],
+	"cloud_tiles": [Gen3Assets.LZ, 0, 0, 0, 0, 0x53FC8C],
+	"cloud_map": [Gen3Assets.LZ, 0x393C10, 0x393A44, 0, 0, 0xDDE458],
+	"shine": [Gen3Assets.LZ, 0x393D2C, 0x393B74, 0x3BF6BC, 0x3BF6A4, 0x53FB3C],
+	"version": [Gen3Assets.LZ, 0xE9EFD0, 0xE9EFD0, 0, 0, 0xDDFD94],
+	"version_palette": [0x20, 0, 0, 0, 0, 0xDDE438],
+	"press_start": [Gen3Assets.LZ, 0xE9D644, 0xE9D644, 0, 0, 0xDE03E8],
+	"press_start_palette": [0x20, 0xE9D8AC, 0xE9D8AC, 0, 0, 0xDE03C8],
+	"alpha": [[0x40, 0x40, 0, 0, 0x80], 0x393E7C, 0x393CC4, 0, 0, 0x53FF70],
+	"mon_tiles": [Gen3Assets.LZ, 0, 0, 0xEAD608, 0xEAD788, 0],
+	"mon_map": [Gen3Assets.LZ, 0, 0, 0xEADEE4, 0xEAE1EC, 0],
+	"mon_palette": [0x20, 0, 0, 0xEAD5E8, 0xEAD768, 0],
+	"text_tiles": [Gen3Assets.LZ, 0, 0, 0xEAE0B4, 0xEAE3A8, 0],
+	"text_map": [Gen3Assets.LZ, 0, 0, 0xEAE374, 0xEAE668, 0],
+	"text_palette": [0x20, 0, 0, 0xEAE094, 0xEAE388, 0],
+	"border_tiles": [Gen3Assets.LZ, 0, 0, 0x3BF5FC, 0x3BF5DC, 0],
+	"border_map": [Gen3Assets.LZ, 0, 0, 0x3BF618, 0x3BF5F8, 0],
+	"sparks": [Gen3Assets.LZ, 0, 0, 0x3BF80C, 0x3BF7F4, 0],
+	"sparks_palette": [0x20, 0, 0, 0x3BF7EC, 0x3BF7D4, 0],
+	"streak": [Gen3Assets.LZ, 0, 0, 0, 0x3BF90C, 0],
+	"flame_places": [0x10, 0, 0, 0x3BFC44, 0, 0],
+}

@@ -8,7 +8,9 @@ const WARP_COMMANDS: Array[String] = ["warp", "warpsilent", "warpdoor", "warphol
 	"warpmossdeepgym", "warpspinenter", "warpwhitefade"]
 const OBJECT_COMMANDS: Array[String] = ["removeobject", "removeobjectat", "removeobject_at",
 	"addobject", "addobjectat", "addobject_at", "setobjectxy", "setobjectxyperm", "copyobjectxytoperm",
-	"showobjectat", "hideobjectat", "setobjectmovementtype", "setmetatile", "getplayerxy"]
+	"showobjectat", "hideobjectat", "setobjectmovementtype", "setmetatile", "getplayerxy",
+	"setobjectsubpriority", "resetobjectsubpriority", "setobjectpriority", "resetobjectpriority",
+	"moveobjectoffscreen", "createvobject", "turnvobject"]
 const HOST_COMMANDS: Array[String] = [
 	"message", "messageautoscroll", "messageinstant", "pokenavcall",
 	"waitmessage", "closemessage", "waitbuttonpress",
@@ -20,12 +22,14 @@ const HOST_COMMANDS: Array[String] = [
 	"yesnobox", "multichoice", "multichoicedefault", "multichoicegrid",
 	"braillemessage", "pokemart", "pokemartdecoration", "pokemartdecoration2",
 	"dofieldeffect", "setfieldeffectargument", "dotrainerbattle", "trainerbattlebegin",
+	"setwildbattle", "dowildbattle", "setstepcallback", "dotimebasedevents",
+	"initrotatingtilepuzzle", "moverotatingtileobjects", "turnrotatingtileobjects", "freerotatingtilepuzzle",
 ]
 const PRESENTATION: Dictionary = { # Emitted as `{kind: command, operands}`; these operands go through `VarGet`.
 	"playse": [], "playfanfare": [], "playbgm": [], "savebgm": [], "fadedefaultbgm": [], "fadenewbgm": [],
 	"fadeinbgm": [], "playmoncry": [0, 1], "showmonpic": [0], "opendoor": [0, 1], "closedoor": [0, 1],
 	"setdooropen": [0, 1], "setdoorclosed": [0, 1], "setweather": [0], "resetweather": [], "doweather": [],
-	"setflashlevel": [0], "setstepcallback": [], "dotimebasedevents": [], "setmaplayoutindex": [0],
+	"setflashlevel": [0], "setflashradius": [0], "setmaplayoutindex": [0],
 	"showmoneybox": [], "hidemoneybox": [], "updatemoneybox": [], "showcoinsbox": [], "hidecoinsbox": [],
 	"updatecoinsbox": [], "drawbox": [], "erasebox": [], "drawboxtext": [], "closebraillemessage": [],
 	"textcolor": [], "signmsg": [], "normalmsg": [], "unloadhelp": [],
@@ -36,7 +40,8 @@ const HOST_WAITS: Dictionary = { # Presentation that holds the script until `fin
 }
 const STOPPING_COMMANDS: Array[String] = ["yesnobox", "multichoice", "multichoicedefault", "multichoicegrid", # `ScriptContext_Stop`.
 	"pokemart", "pokemartdecoration", "pokemartdecoration2", "animateflash", "playslotmachine",
-	"dotrainerbattle", "trainerbattlebegin"]
+	"dotrainerbattle", "trainerbattlebegin", "dowildbattle", "choosecontestmon", "startcontest", "showcontestresults",
+	"contestlinktransfer", "showcontestwinner", "showcontestpainting"]
 const NATIVE_COMMANDS: Array[String] = ["waitmessage", "waitbuttonpress", "lock", "lockall", "lockfortrainer",
 	"waitmovement", "waitmovementat", "waitmovement_at"] # scrcmd.c::SetupNativeScript callers.
 const CONDITIONS: Array = [[0], [1], [2], [0, 1], [1, 2], [0, 2]]

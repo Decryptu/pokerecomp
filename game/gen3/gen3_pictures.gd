@@ -9,10 +9,10 @@ const CACHE_LIMIT: int = 64
 static var _cache: Dictionary = {}
 
 
-static func pixels(data: GameData, mon: Dictionary, back: bool = false, frame: int = -1) -> PackedByteArray: # `LoadSpecialPokePic`: 64x64 colour indices, Unown by its letter, Spinda spotted, an egg as itself.
-	var species: int = int(mon["species"])
-	var personality: int = int(mon.get("personality", 0))
-	if bool(mon.get("egg", false)):
+static func pixels(data: GameData, row: Dictionary, back: bool = false, frame: int = -1) -> PackedByteArray: # `LoadSpecialPokePic`: 64x64 colour indices, Unown by its letter, Spinda spotted, an egg as itself.
+	var species: int = int(row["species"])
+	var personality: int = int(row.get("personality", 0))
+	if bool(row.get("egg", false)):
 		return _unpack(data.gen3_assets(&"mon").bytes("egg_pic"))
 	if species == Gen3Layout.UNOWN_SPECIES:
 		return _cell(data, data.unown_pic(Gen3Mon.unown_letter(personality), back, frame))
@@ -21,10 +21,10 @@ static func pixels(data: GameData, mon: Dictionary, back: bool = false, frame: i
 	return _cell(data, data.species_pic(species, back, frame))
 
 
-static func palette(data: GameData, mon: Dictionary) -> PackedByteArray: # BGR555 halfwords.
-	if bool(mon.get("egg", false)):
+static func palette(data: GameData, row: Dictionary) -> PackedByteArray: # BGR555 halfwords.
+	if bool(row.get("egg", false)):
 		return data.gen3_assets(&"mon").bytes("egg_palette")
-	return halfwords(data.species(int(mon["species"])).get("palette", {}).get("shiny" if Gen3Mon.is_shiny(mon) else "normal", []))
+	return halfwords(data.species(int(row["species"])).get("palette", {}).get("shiny" if Gen3Mon.is_shiny(row) else "normal", []))
 
 
 static func halfwords(colors: Array) -> PackedByteArray:

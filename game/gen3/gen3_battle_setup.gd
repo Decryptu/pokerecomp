@@ -1,0 +1,259 @@
+class_name Gen3BattleSetup
+extends RefCounted # battle_setup.c: what a battle request becomes, the ground it is fought on, its song and the transition into it.
+
+enum Terrain { GRASS, LONG_GRASS, SAND, UNDERWATER, WATER, POND, MOUNTAIN, CAVE, BUILDING, PLAIN }
+enum Place { NORMAL, CAVE, FLASH, WATER } # `TRANSITION_TYPE_*`.
+
+const DOUBLE: int = 1 # `BATTLE_TYPE_*`, in Emerald's numbering; FireRed's own come after its last.
+const TRAINER: int = 8
+const FIRST_BATTLE: int = 0x10
+const SAFARI: int = 0x80
+const TUTORIAL: int = 0x200
+const ROAMER: int = 0x400
+const KYOGRE_GROUDON: int = 0x1000
+const LEGENDARY: int = 0x2000
+const REGI: int = 0x4000
+const TWO_OPPONENTS: int = 0x8000
+const GHOST: int = 0x10000000
+const GHOST_UNVEILED: int = 0x1000000000
+const STYLE_FLAGS: Dictionary = {"first": FIRST_BATTLE, "old_man": TUTORIAL, "wally": TUTORIAL, "legendary": LEGENDARY, "regi": LEGENDARY | REGI,
+	"ghost": GHOST, "ghost_unveiled": GHOST | GHOST_UNVEILED}
+const TALL_GRASS: Dictionary = {&"ruby": [0x02], &"firered": [0x02, 0xD1], &"emerald": [0x02]}
+const LONG_GRASS: int = 0x03
+const SAND: Dictionary = {&"ruby": [0x21, 0x06], &"firered": [0x21, 0x17], &"emerald": [0x21, 0x06]}
+const INDOOR_ENCOUNTER: int = 0x0B
+const MOUNTAIN_TOP: int = 0x0C
+const DEEP_WATER: Dictionary = {&"ruby": [0x11, 0x12, 0x15], &"firered": [0x11, 0x12, 0x15], &"emerald": [0x11, 0x12, 0x15]}
+const POND_BRIDGES: Array[int] = [0x71, 0x72, 0x73, 0x7A, 0x7B, 0x7C, 0x7D]
+const OCEAN_BRIDGE: int = 0x70
+const ROUTE_113 := Vector2i(0, 28)
+const SANDSTORM: int = 8
+const UNDERGROUND: int = 4
+const UNDERWATER: int = 5
+const OCEAN_ROUTE: int = 6
+const INDOORS: Array[int] = [8, 9]
+const WILD_TRANSITIONS: Array = [["slice", "white_bars_fade"], ["clockwise_wipe", "grid_squares"], ["blur", "grid_squares"], ["wave", "ripple"]] # By [enum Place]: against a weaker, then a stronger foe.
+const TRAINER_TRANSITIONS: Array = [["pokeballs_trail", "angled_wipes"], ["shuffle", "big_pokeball"], ["blur", "grid_squares"], ["swirl", "ripple"]]
+const MUGSHOTS: Dictionary = { # The Elite Four's own, by trainer.
+	&"ruby": {261: "sidney", 262: "phoebe", 263: "glacia", 264: "drake"}, &"emerald": {261: "sidney", 262: "phoebe", 263: "glacia", 264: "drake"},
+	&"firered": {410: "lorelei", 411: "bruno", 412: "agatha", 413: "lance", 735: "lorelei", 736: "bruno", 737: "agatha", 738: "lance"},
+}
+const CLASSES: Dictionary = { # `TRAINER_CLASS_*` that choose a song or a transition.
+	&"ruby": {2: "villain_leader", 49: "villain_leader", 3: "aqua", 4: "aqua", 50: "magma", 51: "magma", 25: "leader", 32: "champion", 46: "rival", 24: "elite_four"},
+	&"firered": {84: "leader", 87: "leader", 90: "champion"},
+	&"emerald": {13: "villain_leader", 53: "villain_leader", 3: "aqua", 11: "aqua", 9: "magma", 49: "magma", 32: "leader", 38: "champion", 50: "rival", 31: "elite_four"},
+}
+const SONGS: Dictionary = {
+	&"ruby": {"wild": 0x1C9, "trainer": 0x1CB, "leader": 0x1CC, "champion": 0x1CD, "rival": 0x1D0, "elite_four": 0x1D1, "aqua": 0x1CA, "magma": 0x1CA,
+		"villain_leader": 0x1D2},
+	&"firered": {"wild": 0x12A, "trainer": 0x129, "leader": 0x128, "champion": 0x12B, "roamer": 0x155},
+	&"emerald": {"wild": 0x1DA, "trainer": 0x1DC, "leader": 0x1DD, "champion": 0x1DE, "rival": 0x1E1, "elite_four": 0x1E2, "aqua": 0x1DB, "magma": 0x1DB,
+		"villain_leader": 0x1E3},
+}
+const WALLY: String = "WALLY"
+const ELITE_FOUR: Dictionary = {&"ruby": 24, &"firered": 87, &"emerald": 31}
+const MAGMA_CLASSES: Array[int] = [9, 49, 53] # Emerald's two teams have a transition each.
+const AQUA_CLASSES: Array[int] = [3, 11, 13]
+const LEGEND_TRANSITIONS: Dictionary = { # By national species.
+	&"ruby": {382: "ripple", 383: "angled_wipes", 377: "grid_squares", 378: "grid_squares", 379: "grid_squares"},
+	&"firered": {}, &"emerald": {382: "kyogre", 383: "groudon", 384: "rayquaza", 386: "blur", 249: "blur", 250: "blur", 151: "grid_squares",
+		377: "regirock", 378: "regice", 379: "registeel"},
+}
+
+var field: Gen3FieldScreen
+var data: GameData
+var events: Gen3EventData
+var engine: StringName
+
+
+func _init(screen: Gen3FieldScreen) -> void:
+	field = screen
+	data = screen.data
+	events = screen.host.objects.events
+	engine = screen.host.input.engine
+
+
+func build(request: Dictionary) -> Dictionary: # A `wild_battle` or `trainer_battle` request as [Gen3Battle]'s setup, with `music` and `transition` for the host.
+	var out: Dictionary = {
+		"kind": "trainer" if request["kind"] == "trainer_battle" else "wild", "flags": 0, "player": events.party, "trainer_a": 0, "trainer_b": 0,
+		"player_name": events.player_name, "player_gender": events.gender, "rival_name": events.rival_name, "ot_id": events.trainer_id,
+		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
+		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "options": events.options,
+		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events),
+		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
+	}
+	if out["kind"] == "trainer":
+		_trainer(out, request)
+	else:
+		_wild(out, request)
+	return out
+
+
+func badges() -> int:
+	var out: int = 0
+	for index: int in 8:
+		out |= int(events.flag_get(Gen3MapSpecials.FIRST_BADGE[engine] + index)) << index
+	return out
+
+
+func _wild(out: Dictionary, request: Dictionary) -> void:
+	var style: String = String(request.get("style", ""))
+	var foe: Dictionary = request.get("roamer", {})
+	if not foe.is_empty():
+		out["flags"] |= ROAMER
+	else:
+		foe = wild_mon(request)
+		if style not in ["legendary", "regi"]:
+			_give_held_item(foe)
+	out["enemy"] = [foe] as Array[Dictionary]
+	out["flags"] |= int(STYLE_FLAGS.get(style, 0))
+	if engine != &"firered" and int(foe["species"]) in [382, 383] and style == "legendary":
+		out["flags"] |= KYOGRE_GROUDON
+	if events.flag_get(int(field.host.input.flags["safari"])):
+		out["flags"] |= SAFARI
+	out["style"] = style
+	out["music"] = int(request.get("music", SONGS[engine].get("roamer", SONGS[engine]["wild"]) if request.has("roamer") else SONGS[engine]["wild"]))
+	out["transition"] = _wild_transition(style, foe)
+
+
+func _wild_transition(style: String, foe: Dictionary) -> String:
+	if style in ["old_man", "wally"]:
+		return "slice"
+	if style == "first":
+		return "blur"
+	if style in ["legendary", "regi"] and LEGEND_TRANSITIONS[engine].has(int(foe["species"])):
+		return LEGEND_TRANSITIONS[engine][int(foe["species"])]
+	if style == "legendary" and engine == &"ruby":
+		return "blur"
+	return WILD_TRANSITIONS[place()][int(int(foe["level"]) >= party_levels(1))]
+
+
+func wild_mon(row: Dictionary) -> Dictionary: # `CreateWildMon` and the scripted kin: the fixed gender, nature and Unown letter are drawn for.
+	var species: int = int(row["species"])
+	var options: Dictionary = {"ot_id": events.trainer_id, "ot_name": events.player_name, "ot_gender": events.gender, "item": int(row.get("item", 0)),
+		"met_location": int(field.host.objects.camera.header.get("region_map_section", 0))}
+	if row.has("iv"):
+		options["iv"] = int(row["iv"])
+	if row.has("personality"):
+		options["personality"] = int(row["personality"])
+	elif row.has("gender") or row.has("nature"):
+		options["personality"] = _personality(species, int(row.get("gender", -1)), int(row.get("nature", -1)))
+	return Gen3Mon.create(data, species, int(row["level"]), events.random, options)
+
+
+func _personality(species: int, gender: int, nature: int) -> int:
+	for attempt: int in 10000:
+		var value: int = Gen3Mon.random_long(events.random)
+		if (gender < 0 or Gen3Mon.gender_of(data, species, value) == gender) and (nature < 0 or value % Gen3Mon.NATURES == nature):
+			return value
+	return Gen3Mon.random_long(events.random)
+
+
+func _give_held_item(mon: Dictionary) -> void: # `SetWildMonHeldItem`, less often a lead with Compound Eyes' improvement in Emerald.
+	var items: Array = data.species(int(mon["species"])).get("items", [0, 0])
+	var roll: int = events.random.next() % 100
+	var common: int = 45
+	var rare: int = 95
+	if engine == &"emerald" and not events.party.is_empty() and not bool(events.party[0]["egg"]) and Gen3Mon.ability(data, events.party[0]) == 14:
+		common = 20
+		rare = 80
+	if int(items[0]) == int(items[1]) and int(items[0]) != 0:
+		mon["item"] = int(items[0])
+	elif roll >= common:
+		mon["item"] = int(items[0]) if roll < rare else int(items[1])
+
+
+func _trainer(out: Dictionary, request: Dictionary) -> void:
+	var first: int = int(request["opponent_a"])
+	var second: int = int(request["opponent_b"])
+	var row: Dictionary = data.trainer_party(first)
+	var foes: Array[Dictionary] = Gen3Mon.trainer_party(data, first, events.random)
+	out["trainer_a"] = first
+	out["flags"] = TRAINER | (DOUBLE if bool(row.get("double_battle", false)) else 0)
+	if second != 0:
+		out["trainer_b"] = second
+		out["flags"] |= DOUBLE | TWO_OPPONENTS
+		foes = foes.slice(0, 3)
+		foes.resize(3)
+		foes.append_array(Gen3Mon.trainer_party(data, second, events.random).slice(0, 3))
+	out["enemy"] = foes
+	for key: String in ["defeat_a", "defeat_b", "victory"]:
+		var name: String = {"defeat_a": "defeat_text_a", "defeat_b": "defeat_text_b", "victory": "victory_text"}[key]
+		out[name] = field.host.services.speech(int(request[key]))
+	var kind: String = CLASSES[engine].get(int(row.get("class", -1)), "trainer")
+	if kind == "rival" and String(row.get("name", "")) == WALLY:
+		kind = "trainer"
+	out["music"] = SONGS[engine][kind]
+	out["transition"] = _trainer_transition(first, row, 2 if out["flags"] & DOUBLE != 0 else 1)
+
+
+func _trainer_transition(number: int, row: Dictionary, count: int) -> String:
+	var trainer_class: int = int(row.get("class", -1))
+	if trainer_class == ELITE_FOUR[engine]:
+		return MUGSHOTS[engine].get(number, "champion")
+	if CLASSES[engine].get(trainer_class, "") == "champion":
+		return "champion"
+	if engine == &"emerald" and trainer_class in MAGMA_CLASSES:
+		return "magma"
+	if engine == &"emerald" and trainer_class in AQUA_CLASSES:
+		return "aqua"
+	var sum: int = 0
+	for mon: Dictionary in (row["party"] as Array).slice(0, count):
+		sum += int(mon["level"])
+	return TRAINER_TRANSITIONS[place()][int(sum & 0xFF >= party_levels(count))]
+
+
+func party_levels(count: int) -> int: # `GetSumOfPlayerPartyLevel`, a byte.
+	var able: Array = events.party.filter(func(mon: Dictionary) -> bool: return not bool(mon["egg"]) and int(mon["hp"]) != 0)
+	return able.slice(0, count).reduce(func(sum: int, mon: Dictionary) -> int: return sum + int(mon["level"]), 0) & 0xFF
+
+
+func _behavior() -> int:
+	var at: Vector2i = field.host.avatar.object().current
+	return field.host.objects.camera.grid.behavior_at(at.x, at.y) & 0xFF
+
+
+func place() -> Place: # `GetBattleTransitionTypeByMap`.
+	if events.flash_level != 0:
+		return Place.FLASH
+	if data.world_surfable(_behavior()):
+		return Place.WATER
+	match int(field.host.objects.camera.header.get("map_type", 0)):
+		UNDERGROUND: return Place.CAVE
+		UNDERWATER: return Place.WATER
+	return Place.NORMAL
+
+
+func terrain() -> Terrain: # `BattleSetup_GetEnvironmentId`.
+	var behavior: int = _behavior()
+	if behavior in TALL_GRASS[engine]:
+		return Terrain.GRASS
+	if behavior == LONG_GRASS and engine != &"firered":
+		return Terrain.LONG_GRASS
+	if behavior in SAND[engine]:
+		return Terrain.SAND
+	var water: bool = data.world_surfable(behavior)
+	var type: int = int(field.host.objects.camera.header.get("map_type", 0))
+	if type == UNDERGROUND:
+		return Terrain.BUILDING if behavior == INDOOR_ENCOUNTER else (Terrain.POND if water else Terrain.CAVE)
+	if type in INDOORS:
+		return Terrain.BUILDING
+	if type == UNDERWATER:
+		return Terrain.UNDERWATER
+	if type == OCEAN_ROUTE:
+		return Terrain.WATER if water else Terrain.PLAIN
+	if water:
+		return Terrain.WATER if behavior in DEEP_WATER[engine] else Terrain.POND
+	if behavior == MOUNTAIN_TOP:
+		return Terrain.MOUNTAIN
+	return Terrain.PLAIN if engine == &"firered" else _hoenn_terrain(behavior)
+
+
+func _hoenn_terrain(behavior: int) -> Terrain:
+	if field.host.avatar.flags & Gen3PlayerAvatar.Flag.SURFING != 0:
+		if behavior in POND_BRIDGES:
+			return Terrain.POND
+		if behavior == OCEAN_BRIDGE:
+			return Terrain.WATER
+	var camera: Gen3FieldCamera = field.host.objects.camera
+	return Terrain.SAND if Vector2i(camera.group, camera.number) == ROUTE_113 or events.weather == SANDSTORM else Terrain.PLAIN
