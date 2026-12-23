@@ -45,17 +45,7 @@ static func affine(rom: RomFile, table: int) -> Array: # [Gen3AffineAnim]'s rows
 
 
 static func affine_sequence(rom: RomFile, at: int) -> Array:
-	var out: Array = []
-	while out.size() < COMMAND_LIMIT and rom.in_bounds(at, 8):
-		var kind: int = rom.s16le(at)
-		if kind in [Gen3AffineAnim.LOOP, Gen3AffineAnim.JUMP, Gen3AffineAnim.END]:
-			out.append([kind, rom.s16le(at + 2)])
-		else:
-			out.append([kind, rom.s16le(at + 2), rom.s8(at + 4), rom.u8(at + 5)])
-		if kind == Gen3AffineAnim.END or kind == Gen3AffineAnim.JUMP:
-			break
-		at += 8
-	return out
+	return Gen3AffineAnim.sequence(rom.bytes(), at)
 
 
 static func _table(rom: RomFile, table: int, sequence: Callable) -> Array:

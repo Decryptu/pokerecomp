@@ -5,6 +5,8 @@ extends RefCounted
 const LOOP: int = 0x7FFD
 const JUMP: int = 0x7FFE
 const END: int = 0x7FFF
+const ROW_BYTES: int = 8
+const ROW_LIMIT: int = 64
 
 static var _bios_sine: PackedInt32Array = _bios_sine_table()
 
@@ -19,6 +21,20 @@ var beginning: bool = true
 var ended: bool = false
 var paused: bool = false
 var enabled: bool = true
+
+
+static func sequence(bytes: PackedByteArray, at: int = 0) -> Array: # The rows of an `AffineAnimCmd` array, up to its END or JUMP.
+	var out: Array = []
+	while out.size() < ROW_LIMIT and at >= 0 and at + ROW_BYTES <= bytes.size():
+		var kind: int = bytes.decode_s16(at)
+		if kind in [LOOP, JUMP, END]:
+			out.append([kind, bytes.decode_s16(at + 2)])
+		else:
+			out.append([kind, bytes.decode_s16(at + 2), bytes.decode_s8(at + 4), bytes[at + 5]])
+		if kind == END or kind == JUMP:
+			break
+		at += ROW_BYTES
+	return out
 
 
 func start(number: int) -> void:
