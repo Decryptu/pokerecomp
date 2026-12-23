@@ -16,6 +16,9 @@ const REGI: int = 0x4000
 const TWO_OPPONENTS: int = 0x8000
 const GHOST: int = 0x10000000
 const GHOST_UNVEILED: int = 0x1000000000
+const FIRERED_STYLES: Dictionary = {"wild": 0x200000000, "legendary": 0x400000000} # `BATTLE_TYPE_WILD_SCRIPTED` and `_LEGENDARY_FRLG`, which choose how a wild foe thinks.
+const RIVAL_TUTORIAL: int = 3 # `RIVAL_BATTLE_TUTORIAL`, either bit.
+const POKEMON_TOWER := Rect2i(1, 88, 1, 7) # Map group, then its floors.
 const STYLE_FLAGS: Dictionary = {"first": FIRST_BATTLE, "old_man": TUTORIAL, "wally": TUTORIAL, "legendary": LEGENDARY, "regi": LEGENDARY | REGI,
 	"ghost": GHOST, "ghost_unveiled": GHOST | GHOST_UNVEILED}
 const TALL_GRASS: Dictionary = {&"ruby": [0x02], &"firered": [0x02, 0xD1], &"emerald": [0x02]}
@@ -80,6 +83,7 @@ func build(request: Dictionary) -> Dictionary: # A `wild_battle` or `trainer_bat
 		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
 		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "options": events.options,
 		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events),
+		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}
 	if out["kind"] == "trainer":
@@ -87,6 +91,13 @@ func build(request: Dictionary) -> Dictionary: # A `wild_battle` or `trainer_bat
 	else:
 		_wild(out, request)
 	return out
+
+
+func _store(mon: Dictionary) -> Dictionary: # `SendMonToPC` for a full party, and the boxes `Cmd_givecaughtmon` names.
+	var storage: Gen3Storage = Gen3Storage.of(data, events)
+	var aimed: int = events.var_get(Gen3Storage.SEND_VAR[engine]) if Gen3Storage.SEND_VAR.has(engine) else storage.current
+	var placed: Dictionary = Gen3Storage.send(data, events, mon)
+	return {"name": storage.names[int(placed["box"])], "next": storage.names[aimed] if Gen3Storage.box_was_full(events) else ""}
 
 
 func badges() -> int:
@@ -109,11 +120,20 @@ func _wild(out: Dictionary, request: Dictionary) -> void:
 	out["flags"] |= int(STYLE_FLAGS.get(style, 0))
 	if engine != &"firered" and int(foe["species"]) in [382, 383] and style == "legendary":
 		out["flags"] |= KYOGRE_GROUDON
+	if engine == &"firered":
+		out["flags"] |= int(FIRERED_STYLES.get(style, 0))
 	if events.flag_get(int(field.host.input.flags["safari"])):
 		out["flags"] |= SAFARI
+	elif engine == &"firered" and style == "" and out["flags"] == 0 and _haunted():
+		out["flags"] |= GHOST
 	out["style"] = style
 	out["music"] = int(request.get("music", SONGS[engine].get("roamer", SONGS[engine]["wild"]) if request.has("roamer") else SONGS[engine]["wild"]))
 	out["transition"] = _wild_transition(style, foe)
+
+
+func _haunted() -> bool: # `CheckSilphScopeInPokemonTower`.
+	var camera: Gen3FieldCamera = field.host.objects.camera
+	return POKEMON_TOWER.has_point(Vector2i(camera.group, camera.number)) and not events.bag.has(Gen3BattleSpecials.SILPH_SCOPE, 1)
 
 
 func _wild_transition(style: String, foe: Dictionary) -> String:
@@ -170,6 +190,10 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 	var foes: Array[Dictionary] = Gen3Mon.trainer_party(data, first, events.random)
 	out["trainer_a"] = first
 	out["flags"] = TRAINER | (DOUBLE if bool(row.get("double_battle", false)) else 0)
+	var opening: Gen3TrainerBattle = field.host.battle
+	if engine == &"firered" and opening.mode == Gen3TrainerBattle.Mode.FACILITY_OR_EARLY_RIVAL:
+		out["rival_flags"] = opening.rival_flags
+		out["flags"] |= FIRST_BATTLE if opening.rival_flags & RIVAL_TUTORIAL != 0 else 0
 	if second != 0:
 		out["trainer_b"] = second
 		out["flags"] |= DOUBLE | TWO_OPPONENTS

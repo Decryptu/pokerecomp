@@ -450,7 +450,10 @@ func _healthbox(event: Dictionary) -> Array[Callable]:
 	return [_once(func() -> void:
 		var battler: int = int(event["battler"])
 		_view(battler).mon = event["mon"]
-		_redraw(battler))]
+		if _view(battler).healthbox == null:
+			_show_healthbox(battler)
+		else:
+			_redraw(battler))]
 
 
 func _substitute(event: Dictionary) -> Array[Callable]:

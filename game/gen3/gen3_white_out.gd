@@ -21,7 +21,7 @@ func _init(game: Gen3Game) -> void:
 	_game = game
 
 
-func frame(_held: Array[int], _pressed: Array[int]) -> void:
+func frame(_held: Array[int], pressed: Array[int]) -> void:
 	_clock += 1
 	if _clock < DARK_FRAMES:
 		return
@@ -30,7 +30,7 @@ func frame(_held: Array[int], _pressed: Array[int]) -> void:
 	elif _printer == null or _printer.done():
 		_leave()
 	else:
-		_printer.frame(false, false)
+		_printer.frame(false, _printer.state != Gen3Printer.State.TEXT and (PokeButton.A in pressed or PokeButton.B in pressed))
 
 
 func picture() -> Image:

@@ -93,8 +93,8 @@ func _foe(more: Dictionary = {}) -> Dictionary:
 	return _mon({"moves": [TACKLE, TACKLE, TACKLE, TACKLE]}.merged(more, true))
 
 
-func _battle(player: Array, enemy: Array, more: Array = []) -> Gen3Battle:
-	return Gen3Battle.new(_cartridge(more), {"kind": "wild", "flags": 0, "player": player, "enemy": enemy, "random": Dice.new(), "player_name": "ASH", "ot_id": 0, "badges": 0})
+func _battle(player: Array, enemy: Array, more: Array = [], options: Dictionary = {}) -> Gen3Battle:
+	return Gen3Battle.new(_cartridge(more), {"kind": "wild", "flags": 0, "player": player, "enemy": enemy, "random": Dice.new(), "player_name": "ASH", "ot_id": 0, "badges": 0}.merged(options, true))
 
 
 func _started(player: Array, enemy: Array, more: Array = []) -> Gen3Battle:
@@ -193,6 +193,52 @@ func test_a_refused_switch_is_asked_again_and_a_good_one_comes_in() -> void:
 	battle.answer({"cancel": true})
 	battle.advance()
 	assert_eq(battle.request["kind"], "action")
+
+
+func test_two_opponents_bring_three_each_even_when_one_is_short() -> void:
+	var foes: Array = [_foe({"nickname": "A1"}), {}, {}, _foe({"nickname": "B1"})]
+	var battle: Gen3Battle = _battle([_mon(), _mon()], foes, [], {"kind": "trainer", "flags": Gen3Battle.Type.TRAINER | Gen3Battle.Type.DOUBLE | Gen3Battle.Type.TWO_OPPONENTS})
+	assert_eq(battle.parties[1].map(func(row: Dictionary) -> String: return row.get("nickname", "")), ["A1", "", "", "B1", "", ""])
+
+
+func test_a_capture_past_a_full_party_goes_to_the_pc() -> void:
+	var team: Array = [_mon(), _mon(), _mon(), _mon(), _mon(), _mon()]
+	var kept: Array = []
+	var store: Callable = func(row: Dictionary) -> Dictionary:
+		kept.append(row)
+		return {"name": "BOX2", "next": "BOX1"}
+	var battle: Gen3Battle = _battle(team, [_foe({"nickname": "NEW"})], [], {"store": store})
+	battle.advance()
+	battle.attacker = 0
+	battle._c_givecaughtmon([])
+	assert_eq([team.size(), kept.size(), kept[0]["nickname"], kept[0]["ot_name"]], [6, 1, "NEW", "ASH"])
+	assert_true(battle.results["to_box"])
+	assert_eq(battle.string_vars, ["BOX2", "NEW", "BOX1"])
+
+
+func test_the_safari_zone_shows_its_balls_and_gives_the_rest_back() -> void:
+	var battle: Gen3Battle = _battle([_mon()], [_foe()], [], {"flags": Gen3Battle.Type.SAFARI, "safari_balls": 7})
+	while battle.main != &"_before_first_turn":
+		battle.call(battle.main)
+	var boxes: Array = battle.events.filter(func(event: Dictionary) -> bool: return event["kind"] == "healthbox")
+	assert_eq(boxes.map(func(event: Dictionary) -> int: return event["mon"]["safari_balls"]), [7])
+	battle.safari_balls -= 1
+	battle._show_status(0)
+	assert_eq(battle.events[-1]["mon"]["safari_balls"], 6)
+	battle._finish()
+	assert_eq(battle.results["safari_balls"], 6)
+
+
+func test_synchronize_hands_the_status_back_to_the_attacker() -> void:
+	var battle: Gen3Battle = _started([_mon()], [_foe()])
+	battle.attacker = 0
+	battle.target = 1
+	battle.mons[1].ability = Gen3Battle.ABILITY_SYNCHRONIZE
+	battle.synchronize_effect = Gen3Battle.MOVE_EFFECT_TOXIC
+	battle.hit_marker |= Gen3Battle.HITMARKER_SYNCHRONIZE_EFFECT
+	battle._end_synchronize()
+	assert_eq(battle.communication[Gen3Battle.EFFECT_BYTE], Gen3Battle.MOVE_EFFECT_POISON | Gen3Battle.MOVE_EFFECT_AFFECTS_USER)
+	assert_eq(battle.script_battler, 1)
 
 
 func test_scripts_branch_call_and_write_memory() -> void:

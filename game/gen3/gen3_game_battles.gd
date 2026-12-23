@@ -4,6 +4,7 @@ extends RefCounted # battle_setup.c around a battle: its song, the transition, t
 const STAT_BATTLES: int = 7
 const STAT_WILD: int = 8
 const STAT_TRAINER: int = 9
+const UNCOUNTED: Array[String] = ["old_man", "wally"] # The tutorials are in no statistic.
 const Outcome = Gen3TrainerBattle.Outcome
 
 var game: Gen3Game
@@ -20,8 +21,9 @@ func begin(request: Dictionary) -> void:
 	var maker := Gen3BattleSetup.new(game.field)
 	_setup = maker.build(request)
 	_setup["safari_balls"] = game.field.host.input.safari_balls
-	game.events.increment_stat(STAT_BATTLES)
-	game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
+	if _setup["kind"] == "trainer" or request.has("scripted") and String(request["style"]) not in UNCOUNTED:
+		game.events.increment_stat(STAT_BATTLES)
+		game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
 	game.push(game.open(&"transition", {"picture": game.field.picture(), "transition": _setup["transition"]}), _fight)
 
@@ -38,10 +40,19 @@ func _over(answer: Dictionary) -> void:
 	var results: Dictionary = answer.get("results", {})
 	game.field.vram.palette.faded.fill(0)
 	_settle_roamer(outcome)
+	_register(results)
 	if results.has("safari_balls"):
 		game.field.host.input.safari_balls = int(results["safari_balls"])
 	var grown: Array = results.get("evolutions", []) if outcome in [Outcome.WON, Outcome.CAUGHT] else []
 	_evolve(grown, _return.bind(outcome))
+
+
+func _register(results: Dictionary) -> void: # The Pokédex's news of the battle.
+	for species: int in results.get("seen", []):
+		game.events.set_seen(species)
+	var caught: Dictionary = results.get("caught", {})
+	if not caught.is_empty():
+		game.events.set_caught(int(caught["species"]))
 
 
 func _settle_roamer(outcome: int) -> void:
