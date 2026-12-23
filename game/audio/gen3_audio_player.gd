@@ -129,6 +129,14 @@ func set_music_volume(volume: int) -> void: # 256 is the song's own.
 	_do(_sound.set_music_volume.bind(volume))
 
 
+func set_music_tempo(scale: int) -> void: # 256 is the song's own.
+	_do(_sound.engine.set_tempo_scale.bind(Gen3SoundEngine.Player.BGM, scale))
+
+
+func set_sound_pitch(pitch: int) -> void: # Of the second effect player, in 256ths of a semitone.
+	_do(_sound.engine.set_track_pitch.bind(Gen3SoundEngine.Player.SE2, pitch))
+
+
 func play_sound(id: int, pan: int = 0) -> void: # [param pan] is -64 left to 63 right.
 	_do(_sound.play_sound.bind(id, pan))
 

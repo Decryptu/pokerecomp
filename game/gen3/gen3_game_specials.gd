@@ -18,7 +18,7 @@ const ROWS: Dictionary = {
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
-	"OpenPokeblockCaseOnFeeder": &"_fill_feeder",
+	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend",
 }
 
 var game: Gen3Game
@@ -111,6 +111,10 @@ func _fill_feeder(_row: Dictionary) -> void: # `PokeblockAction_UseOnPokeblockFe
 			events.feeders.activate(game.map()[1], player.current + Gen3FieldCamera.DIRECTIONS[player.facing], answer["block"])
 			game.field.host.services.strings[0] = answer["name"]
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("slot", 0xFFFF))))
+
+
+func _blend(_row: Dictionary) -> void:
+	_cover(&"berry_blender", {"opponents": events.var_get(Gen3ScriptHost.VAR_0X8004)})
 
 
 func _starter(_row: Dictionary) -> void: # `CB2_ChooseStarter`, and the battle with no field between.

@@ -26,6 +26,7 @@ var _picture_at := Vector2i.ZERO
 var _money: Variant = null
 var _coins: Variant = null
 var _floor: String = ""
+var _notice: Dictionary = {} # A framed `window`, in cells, and its `lines`: `[text, where, HORIZONTAL_ALIGNMENT_*]`.
 var _braille := PackedByteArray()
 var _radius: int = 0 # 0 shows the whole picture.
 var _target: int = 0
@@ -93,20 +94,24 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"picture":
 			_picture = row["image"]
 			_picture_at = row["at"] + Vector2i.ONE
-		"showmoneybox", "updatemoneybox":
-			if operands.size() < 3 or int(operands[2]) == 0:
-				_money = Vector2i(int(operands[0]), int(operands[1])) if row["kind"] == "showmoneybox" or _engine == &"ruby" else _money
+		"showmoneybox", "updatemoneybox": _place_money(operands, row["kind"] == "showmoneybox")
 		"hidemoneybox": _money = null
 		"showcoinsbox": _coins = Vector2i(int(operands[0]), int(operands[1]))
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
+		"text_window": _notice = row["shown"]
 		"braillemessage": _braille = row["bytes"]
 		"closebraillemessage": _braille = PackedByteArray()
 		"setflashlevel": set_flash_level(int(operands[0]))
 		"setflashradius": set_radius(int(operands[0]))
 		_: return false
 	return true
+
+
+func _place_money(operands: Array, opening: bool) -> void: # Only Ruby's update draws the box anew.
+	if (opening or _engine == &"ruby") and (operands.size() < 3 or int(operands[2]) == 0):
+		_money = Vector2i(int(operands[0]), int(operands[1]))
 
 
 func show_picture(species: int, at: Vector2i) -> void:
@@ -119,12 +124,14 @@ func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
 	_money = null
 	_coins = null
 	_floor = ""
+	_notice = {}
 	_braille = PackedByteArray()
 	arrows = []
 
 
-func hide_text() -> void: # The box's rows and RS/E's braille window close together.
+func hide_text() -> void: # The box's rows and RS/E's braille window close together, and so does what `erasebox` wipes.
 	_braille = PackedByteArray()
+	_notice = {}
 
 
 static func circle(radius: int, middle: int) -> PackedInt32Array: # `SetFlashScanlineEffectWindowBoundaries`: half the light's width on each line, below 0 where it has none.
@@ -161,7 +168,7 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 
 
 func draw(image: Image) -> void:
-	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _braille.is_empty() and arrows.is_empty():
+	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _notice.is_empty() and _braille.is_empty() and arrows.is_empty():
 		return
 	var canvas := Gen3Canvas.new()
 	canvas.image = image
@@ -174,6 +181,8 @@ func draw(image: Image) -> void:
 		_draw_coins(canvas, _coins)
 	if not _floor.is_empty():
 		_draw_floor(canvas)
+	if not _notice.is_empty():
+		_draw_notice(canvas)
 	if not _braille.is_empty():
 		_draw_braille(canvas)
 	for row: Array in arrows:
@@ -239,6 +248,13 @@ func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow a
 	var top: int = int(_engine == &"emerald")
 	_print(canvas, "Now on:", at + Vector2i((64 - _font.width("Now on:")) / 2, top))
 	_print(canvas, _floor, at + Vector2i((64 - _font.width(_floor)) / 2, 16 + top))
+
+
+func _draw_notice(canvas: Gen3Canvas) -> void:
+	_frame(canvas, _notice["window"])
+	for line: Array in _notice["lines"]:
+		var width: int = _font.width(line[0])
+		_print(canvas, line[0], line[1] - Vector2i({HORIZONTAL_ALIGNMENT_RIGHT: width, HORIZONTAL_ALIGNMENT_CENTER: (width + 1) / 2}.get(line[2], 0), 0))
 
 
 func _draw_braille(canvas: Gen3Canvas) -> void: # FRLG prints in its message box; RS names its window, and Emerald measures one.

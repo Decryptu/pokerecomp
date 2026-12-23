@@ -60,7 +60,8 @@ const ROWS: Dictionary = {
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
-	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "TryInitBattleTowerAwardManObjectEvent": [&"_nothing"],
+	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
+	"ShowBerryBlenderRecordWindow": [&"_blender_records"], "RemoveRecordsWindow": [&"_blender_records", false], "TryInitBattleTowerAwardManObjectEvent": [&"_nothing"],
 	"TryHideBattleTowerReporter": [&"_nothing"], "LoadPlayerBag": [&"_nothing"], "SetUnlockedPokedexFlags": [&"_nothing"], "SetPostgameFlags": [&"_nothing"],
 	"SetChampionSaveWarp": [&"_nothing"], "DoPCTurnOnEffect": [&"_pc_on"], "DoPCTurnOffEffect": [&"_pc_off"],
 	"ScriptMenu_CreatePCMultichoice": [&"_pc_menu"], "Script_FadeOutMapMusic": [&"_fade_music"], "UpdateBattlePointsWindow": [&"_nothing"], "SetEReaderTrainerGfxId": [&"_nothing"], "BrailleCursorToggle": [&"_nothing"],
@@ -671,6 +672,24 @@ func _dept_window() -> void:
 
 func _floor_window(id: int) -> void:
 	requests.append({"kind": "floor_window", "text": Gen3FieldAssets.texts(data, "floors")[clampi(events.var_get(id), 0, 15)]})
+
+
+func _blender_records(shown: bool = true) -> void: # `ShowBerryBlenderRecordWindow` and `RemoveRecordsWindow`.
+	if not shown:
+		requests.append({"kind": "text_window", "shown": {}})
+		return
+	var words: Gen3Assets = data.gen3_assets(&"berry_blender")
+	var said := func(name: String) -> String: return Gen3Text.decode_fixed(data.id, words.bytes(name), 0, words.bytes(name).size())
+	var ruby: bool = engine == &"ruby"
+	var lines: Array = [[said.call("text_record"), Vector2i(64, 32) if ruby else Vector2i(120, 33), HORIZONTAL_ALIGNMENT_LEFT if ruby else HORIZONTAL_ALIGNMENT_CENTER],
+		[said.call("text_players"), Vector2i(64, 72) if ruby else Vector2i(52, 73), HORIZONTAL_ALIGNMENT_LEFT]]
+	for index: int in events.blender_records.size():
+		var speed: int = events.blender_records[index]
+		var at := Vector2i(138, 72 + index * 16) if ruby else Vector2i(188, 73 + index * 16)
+		if ruby:
+			lines.append([str(speed / 100), at, HORIZONTAL_ALIGNMENT_RIGHT])
+		lines.append([" . %02d%s" % [speed % 100, said.call("text_rpm")] if ruby else "%d.%02d%s" % [speed / 100, speed % 100, said.call("text_rpm")], at, HORIZONTAL_ALIGNMENT_LEFT if ruby else HORIZONTAL_ALIGNMENT_RIGHT])
+	requests.append({"kind": "text_window", "shown": {"window": Rect2i(7, 4, 16, 12) if ruby else Rect2i(6, 4, 18, 11), "lines": lines}})
 
 
 func _close_window() -> void:
