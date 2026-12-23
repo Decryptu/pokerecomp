@@ -67,3 +67,57 @@ func test_the_overflow_message_shows_once_a_box() -> void:
 	Gen3Storage.send(null, events, _mon(2))
 	assert_true(Gen3Storage.box_was_full(events))
 	assert_false(Gen3Storage.box_was_full(events), "said once")
+
+
+func _knower(moves: Array) -> Dictionary:
+	return _mon(4).merged({"moves": moves, "egg": false, "item": 0}, true)
+
+
+func test_the_last_surfer_comes_back() -> void:
+	var storage := Gen3Storage.new()
+	var surfer: Dictionary = _knower([Gen3StorageRules.SURF])
+	storage.put(0, 0, surfer)
+	var party: Array[Dictionary] = [_knower([]), _knower([])]
+	assert_false(Gen3StorageRules.can_release(surfer, &"firered", {}, party, storage, []))
+	storage.put(3, 9, _knower([Gen3StorageRules.SURF]))
+	assert_true(Gen3StorageRules.can_release(surfer, &"firered", {}, party, storage, []))
+
+
+func test_emerald_keeps_three_usable_and_the_league_moves() -> void:
+	var storage := Gen3Storage.new()
+	var strong: Dictionary = _knower([Gen3StorageRules.STRENGTH])
+	storage.put(0, 0, strong)
+	var party: Array[Dictionary] = [_knower([])]
+	assert_false(Gen3StorageRules.can_release(strong, &"emerald", {}, party, storage, [0, 1]), "only two are left")
+	party.append(_knower([]))
+	assert_true(Gen3StorageRules.can_release(strong, &"emerald", {}, party, storage, [0, 1]))
+	assert_false(Gen3StorageRules.can_release(strong, &"emerald", {}, party, storage, [16.0, 10.0]), "Strength is needed on the League's first floor")
+
+
+func test_the_last_fighter_stays_in_the_party() -> void:
+	var fainted: Dictionary = _knower([]).merged({"hp": 0}, true)
+	var egg: Dictionary = _knower([]).merged({"egg": true}, true)
+	var party: Array[Dictionary] = [_knower([]), fainted, egg]
+	assert_false(Gen3StorageRules.others_can_fight(party, 0))
+	assert_true(Gen3StorageRules.others_can_fight(party, 1))
+
+
+func _glide(cursor: Gen3StorageCursor) -> Array:
+	while cursor.step():
+		pass
+	return [cursor.area, cursor.slot]
+
+
+func test_the_hand_goes_round_the_box() -> void:
+	var cursor := Gen3StorageCursor.new()
+	cursor.jump(Gen3StorageCursor.Area.BOX, 0)
+	assert_true(cursor.input([PokeButton.LEFT], [], false))
+	assert_eq(_glide(cursor), [Gen3StorageCursor.Area.BOX, 5], "left of the first column is the last")
+	cursor.input([PokeButton.UP], [], false)
+	assert_eq(_glide(cursor), [Gen3StorageCursor.Area.TITLE, 0])
+	cursor.input([PokeButton.UP], [], false)
+	assert_eq(_glide(cursor), [Gen3StorageCursor.Area.BUTTONS, 0])
+	assert_true(cursor.flipped)
+	cursor.input([PokeButton.UP], [], false)
+	assert_eq(_glide(cursor), [Gen3StorageCursor.Area.BOX, 24])
+	assert_false(cursor.flipped)
