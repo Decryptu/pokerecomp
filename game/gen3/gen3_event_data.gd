@@ -21,6 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
+	&"dex_view",
 ]
 
 var berries: Gen3BerryTrees
@@ -63,6 +64,7 @@ var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call kno
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
+var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 
@@ -148,3 +150,24 @@ func from_row(data: GameData, row: Dictionary) -> void: # A key the save lacks k
 	berries.from_row(String(row.get("berries", "")))
 	if row.has("storage"):
 		Gen3Storage.of(data, self).from_row(row["storage"])
+
+
+func set_seen(national: int) -> void: # `GetSetPokedexFlag`.
+	dex_seen[national] = true
+
+
+func set_caught(national: int) -> void:
+	dex_seen[national] = true
+	dex_caught[national] = true
+
+
+func seen_count(within: Dictionary = {}) -> int: # [param within] is a regional Pokédex by national number, [method Gen3Dex.regional]; empty counts the national one.
+	return _dex_count(dex_seen, within)
+
+
+func caught_count(within: Dictionary = {}) -> int:
+	return _dex_count(dex_caught, within)
+
+
+static func _dex_count(numbers: Dictionary, within: Dictionary) -> int:
+	return numbers.size() if within.is_empty() else numbers.keys().reduce(func(count: int, national: int) -> int: return count + int(within.has(national)), 0)

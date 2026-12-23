@@ -77,11 +77,12 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 	return maxi(out, line)
 
 
-func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters'. Returns the x after the text.
+func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters', `least` `MIN_LETTER_SPACING`'s narrowest advance. Returns the x after the text.
 	var face: StringName = _style(style)
 	var widths: PackedByteArray = _widths[face]
 	var line: int = int(options.get("line", 16))
 	var spacing: int = int(options.get("spacing", 0))
+	var least: int = int(options.get("least", 0))
 	var pen: Vector2i = at
 	for code: int in _codes(text):
 		if code == Gen3Text.EOS:
@@ -96,7 +97,7 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		var advance: int = _advance(widths, code)
 		if glyph != null:
 			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
-		pen.x += advance + spacing
+		pen.x += maxi(advance, least) + spacing
 	return pen.x
 
 
@@ -166,7 +167,7 @@ func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:
 	return _images[key]
 
 
-func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image:
+func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image: # `CopyGlyphToWindow` stops at the letter's own width, past which some sheets hold leftovers.
 	var cell: Array = CELLS[engine][style]
 	var bytes: PackedByteArray = _glyphs[style]
 	var from: int = code * int(cell[0])
@@ -175,8 +176,9 @@ func _render(style: StringName, code: int, ink: PackedInt32Array) -> Image:
 	var size := Vector2i(cell[1], cell[2])
 	var pixels := PackedInt32Array()
 	pixels.resize(size.x * size.y)
+	var drawn: int = size.x if engine == &"ruby" else mini(size.x, _advance(_widths[style], code))
 	for y: int in size.y:
-		for x: int in size.x:
+		for x: int in drawn:
 			var value: int = _wide(bytes, from, size.x, x, y) if int(cell[3]) == 2 else _ruby(bytes, from, x, y)
 			if value != 0:
 				pixels[y * size.x + x] = ink[value - 1]
