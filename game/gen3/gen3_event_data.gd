@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox", &"easy_chat",
+	&"dex_view", &"mailbox", &"easy_chat", &"pokeblocks",
 ]
 
 var berries: Gen3BerryTrees
@@ -66,6 +66,9 @@ var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
 var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
 var mailbox: Array = [] # The PC's letters, [Gen3Mailbox] rows.
+var pokeblocks: Array = [] # The case's slots, [Gen3Pokeblocks] rows.
+var feeders := Gen3SafariFeeders.new()
+var pokeblock_place := Vector2i.ZERO # Where the case was left, as scroll and row; a new session starts at the top.
 var easy_chat: Dictionary = {} # The player's phrases and `trendy`, the hipster's words, by [Gen3EasyChat]'s names.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
