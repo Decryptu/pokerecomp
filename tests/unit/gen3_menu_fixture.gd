@@ -12,6 +12,7 @@ const BALL: int = 4
 const REPEL: int = 86
 const BERRY: int = 133
 const ESCAPE_ROPE: int = 85
+const LETTER: int = 121
 const USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", RARE_CANDY: "rare_candy", SUN_STONE: "stone", TM_CUT: "machine", HM_SURF: "machine", REPEL: "repel", ESCAPE_ROPE: "escape_rope", BERRY: "medicine",
 	Gen3Bag.TM_CASE: "tm_case", Gen3Bag.BERRY_POUCH: "berry_pouch"}
 const BATTLE_USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", BALL: "ball", BERRY: "medicine"}
@@ -146,7 +147,9 @@ static func _mail_runs() -> Dictionary: # Letters in a colour apiece, written in
 
 
 static func _easy_chat_runs() -> Dictionary: # Five words a group, listed backwards, their second out of use; "A" lists the same word of two groups as one.
-	var out: Dictionary = {"names": PackedByteArray(), "letter_0": _halves([1 << 9, 1 << 9 | 1]), "letter_1": _halves([0xFFFF, 2, 17 << 9, 2 << 9 | 3, 3 << 9])}
+	var out: Dictionary = {"names": PackedByteArray(), "letter_0": _halves([1 << 9, 1 << 9 | 1]), "letter_1": _halves([0xFFFF, 2, 17 << 9, 2 << 9 | 3, 3 << 9]),
+		"phrase_profile": _halves([1 << 9, 1 << 9, 1 << 9, 1 << 9]), "phrase_event": _halves([2 << 9, 2 << 9, 2 << 9, 2 << 9]), "phrase_gift": _halves([3 << 9, 3 << 9, 3 << 9, 3 << 9]),
+		"phrase_sayings": _halves([4 << 9, 4 << 9, 5 << 9, 6 << 9])}
 	for group: int in Gen3EasyChatAssets.GROUP_COUNT:
 		(out["names"] as PackedByteArray).append_array(Gen3Text.encode("GROUP %d" % group))
 		out["order_%d" % group] = _halves([5, 4, 3, 2, 1] if group in Gen3EasyChatAssets.VALUE_GROUPS else [4, 3, 2, 1, 0])

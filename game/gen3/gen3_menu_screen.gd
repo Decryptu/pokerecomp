@@ -152,9 +152,13 @@ func leave(answer: Dictionary) -> void: # Fades to black and finishes with [para
 
 
 func nest(page: Gen3Screen, then: Callable) -> void: # Fades out, runs [param page] and gives its result to [param then], which fades this one back in.
-	fade_out(func() -> void:
+	var start := func() -> void:
 		_child = page
-		_child_done = then)
+		_child_done = then
+	if fade == FADE_LAST and _fade_step == 0:
+		start.call()
+	else:
+		fade_out(start)
 
 
 func _run_child(held_keys: Array[int], pressed_keys: Array[int]) -> void:
