@@ -56,7 +56,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 	titles.assign(["condition", Gen3PokenavMons.CATEGORIES[int(options["category"])] if _search else "party"])
 	if _search:
 		_title_ticks = TITLE_FRAMES[engine]
-	enter([call_once(_morph), _come, call_once(_shine)])
+	enter([call_once(_morph), _come, call_once(_shine)], [_page, _filled, _back, _picture])
 
 
 func idle() -> void:
@@ -167,11 +167,11 @@ static func sparkles(count: int, tick: int) -> Array[Vector2i]: # Which shine at
 
 
 func paint(canvas: Gen3Canvas) -> void:
-	canvas.draw(_pieces.made("page", _page), Vector2i.ZERO)
+	canvas.draw(_page(), Vector2i.ZERO)
 	if _drawn and _step > 0:
-		Gen3ConditionGraph.draw(canvas, _pieces.made("filled", _filled), Gen3ConditionGraph.between(_from, _to, _step - 1))
+		Gen3ConditionGraph.draw(canvas, _filled(), Gen3ConditionGraph.between(_from, _to, _step - 1))
 	if engine == &"ruby":
-		canvas.draw(_pieces.made("back", _layer.bind("back_tiles", "back_map", "back_palette", "back")), Vector2i.ZERO)
+		canvas.draw(_back(), Vector2i.ZERO)
 	if _shown < rows.size():
 		_paint_mon(canvas, rows[_shown])
 	if not _search:
@@ -188,7 +188,7 @@ func paint_over(canvas: Gen3Canvas) -> void:
 func _paint_mon(canvas: Gen3Canvas, row: Dictionary) -> void:
 	canvas.draw(_pieces.row(row, "page"), NAME[engine])
 	if _slide > AWAY:
-		canvas.draw(Gen3Pictures.mon(_data, row["mon"]), PICTURE + Vector2i(_slide, 0))
+		canvas.draw(_picture(), PICTURE + Vector2i(_slide, 0))
 	if not _search:
 		return
 	var ink: PackedInt32Array = _pieces.ink(Gen3PokenavMonArt.INKS[engine]["page"][0])
@@ -230,15 +230,25 @@ func _layer(tiles: String, map: String, palette: String, name: String, area: Rec
 
 
 func _page() -> Image:
-	var canvas := Gen3Canvas.new()
-	canvas.draw(_layer("tiles", "map", "palette", "page"), Vector2i.ZERO)
-	return canvas.image
+	return _pieces.made("page", _layer.bind("tiles", "map", "palette", "page"))
+
+
+func _back() -> Image: # Ruby's box behind the picture.
+	return _pieces.made("back", _layer.bind("back_tiles", "back_map", "back_palette", "back")) if engine == &"ruby" else null
+
+
+func _picture() -> Image:
+	return Gen3Pictures.mon(_data, rows[_shown]["mon"]) if _shown < rows.size() else null
 
 
 func _filled() -> Image: # The page as it looks through the graph.
+	return _pieces.made("filled", _fill)
+
+
+func _fill() -> Image:
 	var area: Rect2i = Gen3ConditionGraph.AREA
 	var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, area.size * 8)
-	canvas.draw(_pieces.made("page", _page), Vector2i.ZERO, Rect2i(area.position * 8, area.size * 8))
+	canvas.draw(_page(), Vector2i.ZERO, Rect2i(area.position * 8, area.size * 8))
 	var tiles: String = "tiles" if engine == &"ruby" else "graph_tiles"
 	canvas.draw(_layer(tiles, "graph_map", "graph_palette", "graph", area, 1.0 - WEIGHTS.y / (1.0 - WEIGHTS.x), true), Vector2i.ZERO)
 	canvas.draw(_layer(tiles, "graph_map", "graph_palette", "graph", area, WEIGHTS.x), Vector2i.ZERO)

@@ -26,7 +26,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 	titles.assign(["condition", Gen3PokenavMons.CATEGORIES[int(options["category"])]] if _search else ["ribbons"])
 	if _search and engine == &"ruby":
 		_art.color_marks(_assets.bytes("list_marks"))
-	enter()
+	enter([], [_pieces.frame, _seen])
 
 
 func idle() -> void:
@@ -57,11 +57,20 @@ func paint(canvas: Gen3Canvas) -> void:
 	var paper: Array = _pieces.look["paper"]
 	canvas.fill(Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), _pieces.color(paper[0], paper[1]))
 	for index: int in list.seen():
-		canvas.draw(_pieces.row(rows[index], "list", -1 if _search else int(rows[index]["value"])), Vector2i(TEXT_X[engine], list.y_of(index)))
+		canvas.draw(_row(index), Vector2i(TEXT_X[engine], list.y_of(index)))
 	canvas.draw(_pieces.frame(), Vector2i.ZERO)
 	if list.selected() < rows.size():
 		_paint_numbers(canvas, BOX_AT[engine])
 	list.draw_marks(canvas, _art)
+
+
+func _row(index: int) -> Image:
+	return _pieces.row(rows[index], "list", -1 if _search else int(rows[index]["value"]))
+
+
+func _seen() -> void:
+	for index: int in list.seen():
+		_row(index)
 
 
 func _paint_numbers(canvas: Gen3Canvas, at: Vector2i) -> void:

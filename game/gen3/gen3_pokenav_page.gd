@@ -12,6 +12,7 @@ var titles: Array[String] = [] # The sheet of the title, and of the one below it
 var _art: Gen3PokenavArt
 var _dim: float = FADE_FULL
 var _title_ticks: int = 0
+var _loads: Array[Callable] = []
 
 
 func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void:
@@ -19,8 +20,15 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 	_art = options["art"] if options.has("art") else Gen3PokenavArt.new(data, box)
 
 
-func enter(then: Array = []) -> void:
-	run([_dimmed.bind(0.0), func() -> bool: return _title_ticks == int(TITLE_FRAMES[engine])] + then)
+func enter(then: Array = [], loads: Array[Callable] = []) -> void: # Each of [param loads] makes a picture in a black frame of its own.
+	_loads = loads
+	run([_loaded, _dimmed.bind(0.0), func() -> bool: return _title_ticks == int(TITLE_FRAMES[engine])] + then)
+
+
+func _loaded() -> bool:
+	if not _loads.is_empty():
+		(_loads.pop_front() as Callable).call()
+	return _loads.is_empty()
 
 
 func leave() -> void:
@@ -34,7 +42,7 @@ func _dimmed(to: float) -> bool: # `PokenavFadeScreen`: all but the header.
 
 
 func animate() -> void:
-	if engine != &"ruby" or _dim == 0.0 or titles.is_empty() or titles[0] not in LATE:
+	if _loads.is_empty() and (engine != &"ruby" or _dim == 0.0 or titles.is_empty() or titles[0] not in LATE):
 		_title_ticks = mini(_title_ticks + 1, TITLE_FRAMES[engine])
 
 
@@ -48,10 +56,15 @@ func paint_over(_canvas: Gen3Canvas) -> void: # What covers the title too.
 
 func compose() -> Image:
 	var canvas := Gen3Canvas.new()
+	if _dim < FADE_FULL:
+		_compose_page(canvas)
+	canvas.draw(_art.header(help), Vector2i(0, -LIFT))
+	return canvas.image
+
+
+func _compose_page(canvas: Gen3Canvas) -> void:
 	paint(canvas)
 	for index: int in titles.size():
 		_art.draw_title(canvas, titles[index], index > 0, float(_title_ticks) / float(TITLE_FRAMES[engine]), TITLE_TOP[engine][index])
 	paint_over(canvas)
 	canvas.fade(int(_dim))
-	canvas.draw(_art.header(help), Vector2i(0, -LIFT))
-	return canvas.image

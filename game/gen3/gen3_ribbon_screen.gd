@@ -51,7 +51,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 	if engine == &"ruby":
 		_slide = SLIDES[engine]["out"][-1]
 		steps = [_slid.bind("in")]
-	enter(steps)
+	enter(steps, [_page, _icons, _back, _picture])
 
 
 func idle() -> void:
@@ -137,17 +137,17 @@ func _shrink() -> bool:
 
 func paint(canvas: Gen3Canvas) -> void:
 	canvas.fill(Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), _pieces.color("palette", BACKDROP))
-	canvas.draw(_pieces.made("page", _page), Vector2i.ZERO)
+	canvas.draw(_page(), Vector2i.ZERO)
 	if _covered:
 		canvas.fill(COVER, _pieces.color("palette", BACKDROP))
 	else:
-		canvas.draw(_pieces.made("icons_%d" % _shown, _icons.bind(ribbons)), ICONS)
+		canvas.draw(_icons(), ICONS)
 	if engine == &"ruby":
-		canvas.draw(_pieces.made("back", _back), Vector2i.ZERO)
+		canvas.draw(_back(), Vector2i.ZERO)
 	for paper: Array in PAPERS if engine == &"emerald" else []:
 		canvas.fill(paper[0], _pieces.color(paper[1], paper[2]))
 	_paint_words(canvas)
-	canvas.draw(Gen3Pictures.mon(_data, rows[_shown]["mon"]), (PICTURE[engine] as Vector2i) + Vector2i(_slide, 0))
+	canvas.draw(_picture(), (PICTURE[engine] as Vector2i) + Vector2i(_slide, 0))
 	if _zoom >= 0:
 		var side: int = CELL + _zoom * ZOOMS
 		var middle: Vector2i = ICONS + Vector2i(_big % Gen3Ribbons.ROW, _big / Gen3Ribbons.ROW) * CELL + Vector2i(CELL, CELL) / 2
@@ -166,14 +166,27 @@ func _paint_words(canvas: Gen3Canvas) -> void:
 
 
 func _page() -> Image:
-	return Gen3Canvas.tilemap(_assets.bytes("tiles"), _assets.bytes("map"), Gen3Canvas.colors(_assets.bytes("palette")), Vector2i(30, 20), {"stride": 32, "bank": BANKS[engine]})
+	return _layer("", BANKS[engine], 0)
 
 
-func _back() -> Image: # The box behind the picture.
-	return Gen3Canvas.tilemap(_assets.bytes("back_tiles"), _assets.bytes("back_map"), Gen3Canvas.colors(_assets.bytes("back_palette")), Vector2i(30, 20), {"stride": 32, "bank": BACK[0], "base": BACK[1]})
+func _back() -> Image: # Ruby's box behind the picture.
+	return _layer("back_", BACK[0], BACK[1]) if engine == &"ruby" else null
 
 
-func _icons(shown: Gen3Ribbons) -> Image: # `DrawAllRibbonsSmall`: half of each is kept.
+func _layer(name: String, bank: int, base: int) -> Image:
+	return _pieces.made("layer_" + name, func() -> Image:
+		return Gen3Canvas.tilemap(_assets.bytes(name + "tiles"), _assets.bytes(name + "map"), Gen3Canvas.colors(_assets.bytes(name + "palette")), Vector2i(30, 20), {"stride": 32, "bank": bank, "base": base}))
+
+
+func _picture() -> Image:
+	return Gen3Pictures.mon(_data, rows[_shown]["mon"])
+
+
+func _icons() -> Image:
+	return _pieces.made("icons_%d" % _shown, _small.bind(ribbons))
+
+
+func _small(shown: Gen3Ribbons) -> Image: # `DrawAllRibbonsSmall`: half of each is kept.
 	var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(Gen3Ribbons.ROW, Gen3Ribbons.GIFT_ROW + 1) * CELL)
 	for cell: int in shown.cells():
 		canvas.draw(_whole("small_tiles", shown.at(cell), 1), Vector2i(cell % Gen3Ribbons.ROW, cell / Gen3Ribbons.ROW) * CELL)
