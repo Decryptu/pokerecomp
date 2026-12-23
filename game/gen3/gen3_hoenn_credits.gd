@@ -117,10 +117,11 @@ func _step() -> void:
 
 func _run() -> void:
 	_task.call()
-	if _task.get_object() == null or finished:
+	if finished:
 		return
 	_step_page()
 	if _ride != null:
+		_follow_cues()
 		_step_road()
 		_ride.step(clock, fading())
 		_step_cyclists()
@@ -231,7 +232,7 @@ func _print_page() -> void:
 	tint(["text"], 0, 16, 0, _green())
 
 
-func _step_road() -> void: # `Task_CycleSceneryPalette`'s cues, then `Task_BikeScene`.
+func _follow_cues() -> void: # `Task_CycleSceneryPalette`'s.
 	match _scene:
 		0:
 			if _number == 2 and _cue == 0:
@@ -245,6 +246,9 @@ func _step_road() -> void: # `Task_CycleSceneryPalette`'s cues, then `Task_BikeS
 			_cue -= 1
 			if _cue == -1:
 				_road = Ride.CHASE
+
+
+func _step_road() -> void: # `Task_BikeScene`.
 	match _road:
 		Ride.SWAY: _sway()
 		Ride.SETTLE:

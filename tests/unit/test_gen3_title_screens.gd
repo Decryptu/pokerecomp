@@ -229,3 +229,28 @@ func test_the_hall_of_fame_saves_once_and_keeps_a_team_as_the_save_does() -> voi
 	assert_eq(records.team.size(), 2)
 	_tap(records, PokeButton.A)
 	assert_true(records.finished)
+
+
+func test_the_credits_run_out_and_wait_at_the_end_for_a_button() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var data: BlankData = _data(id)
+		var credits: BlankAssets = data.gen3_assets(&"credits")
+		var lines := PackedByteArray()
+		for line: String in LETTERS.left(10):
+			lines.append_array(Gen3Text.encode(line))
+		credits.runs["lines"] = lines
+		credits.runs["script"] = PackedByteArray([0, 0, 60, 0, 4, 1, 60, 0, 5, 0, 0x58, 2])
+		var screen := Gen3CreditsScreen.new(data, {"caught": [1], "starter": 1})
+		_run(screen, 1000 if id == RomRegistry.FIRERED else 1400)
+		assert_false(screen.finished, "%s shows its last picture." % id)
+		_tap(screen, PokeButton.A, 200)
+		assert_eq([screen.finished, screen.result], [true, {}])
+
+
+func test_the_credits_show_each_caught_pokemon_once_before_any_again_and_the_starter_last() -> void:
+	var shown: Array[int] = Gen3HoennCredits.slides([4, 5, 6, 7], 5, 9, Gen3Random.new())
+	var first: Array = shown.slice(0, 4)
+	first.sort()
+	assert_eq([shown.size(), first, shown[-1]], [9, [4, 5, 6, 7], 5])
+	assert_eq(Gen3HoennCredits.slides([4, 5, 6, 7], 5, 4, Gen3Random.new()).count(5), 1, "With enough caught the starter trades places.")
+	assert_eq(Gen3HoennCredits.slides([], 0, 2, Gen3Random.new()).size(), 2)

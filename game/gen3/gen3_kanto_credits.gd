@@ -92,32 +92,33 @@ func _step() -> void:
 		State.TEXT_OUT:
 			if not fading():
 				_print_names()
-		State.MAP_OUT, State.MAP_IN:
-			if not fading():
-				_show_map()
-		State.MON_OUT:
-			if not fading():
-				_leave_field()
-				_runner = []
-				_mon_step = 0
-				_wait = MON_TIMES[0]
-				fade(0, 16, 0)
-				_state = State.MON
 		State.MON: _step_mon()
-		State.CLOSING_OUT:
-			if not fading():
-				_leave_field()
-				_still = _closing(_index)
-				fade(0, 0 if _index != 0 else 16, 0)
-				_state = State.CLOSING_IN
-		State.CLOSING_IN:
-			if not fading():
-				_state = State.SCRIPT
 		State.HOLD:
 			if hit(PokeButton.A) or _waited():
 				finish({})
+		_:
+			if not fading():
+				_turn()
 	_step_field()
 	_step_runner()
+
+
+func _turn() -> void: # What each fade was for.
+	match _state:
+		State.MAP_OUT, State.MAP_IN: _show_map()
+		State.MON_OUT:
+			_leave_field()
+			_runner = []
+			_mon_step = 0
+			_wait = MON_TIMES[0]
+			fade(0, 16, 0)
+			_state = State.MON
+		State.CLOSING_OUT:
+			_leave_field()
+			_still = _closing(_index)
+			fade(0, 0 if _index != 0 else 16, 0)
+			_state = State.CLOSING_IN
+		State.CLOSING_IN: _state = State.SCRIPT
 
 
 func _waited() -> bool:
@@ -187,9 +188,9 @@ func _show_map() -> void: # `DoOverworldMapScrollScene`.
 	var view: PackedByteArray = _assets.bytes("views").slice(_index * VIEW_BYTES)
 	if view.size() >= VIEW_BYTES:
 		var numbers: Array = range(0, VIEW_BYTES, 2).map(func(at: int) -> int: return view.decode_s16(at))
-		_camera = Gen3FieldCamera.open(data, numbers[1], numbers[2], Vector2i(numbers[3], numbers[4]))
-		_speed = Vector2i(numbers[6], numbers[7])
-		_length = numbers[8]
+		_camera = Gen3FieldCamera.open(data, numbers[1], numbers[2], Vector2i(numbers[4], numbers[5]))
+		_speed = Vector2i(numbers[8], numbers[9])
+		_length = numbers[10]
 		if _camera != null:
 			_vram = Gen3FieldVram.load(_camera.grid.primary, _camera.grid.secondary)
 	_field = null
