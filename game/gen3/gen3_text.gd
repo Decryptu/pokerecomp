@@ -40,7 +40,9 @@ const PLACEHOLDERS: Array[String] = [
 const HOENN_PLACEHOLDERS: Array[String] = ["MAGMA", "AQUA", "MAXIE", "ARCHIE", "GROUDON", "KYOGRE"]
 const SWAPPED_PLACEHOLDERS: Array[String] = ["AQUA", "MAGMA", "ARCHIE", "MAXIE", "KYOGRE", "GROUDON"]
 ## FRLG and Emerald's `RenderText` reads an argument after each of these; Ruby's `PrintNextChar` draws glyphs.
-const ARGUMENT_CHARACTERS: Dictionary = {0xF7: "DYNAMIC", 0xF8: "KEYPAD_ICON", 0xF9: "EXTRA_SYMBOL"}
+const KEYPAD_ICON: int = 0xF8
+const EXTRA_SYMBOL: int = 0xF9
+const ARGUMENT_CHARACTERS: Dictionary = {0xF7: "DYNAMIC", KEYPAD_ICON: "KEYPAD_ICON", EXTRA_SYMBOL: "EXTRA_SYMBOL"}
 
 const CHARACTERS: Dictionary = {
 	0x00: " ", 0x01: "À", 0x02: "Á", 0x03: "Â", 0x04: "Ç", 0x05: "È", 0x06: "É",

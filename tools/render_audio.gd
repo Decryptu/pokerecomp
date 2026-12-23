@@ -1,12 +1,12 @@
 extends SceneTree
 
-## Renders one imported audio record through the sound engine and the APU, and
-## writes a WAV plus the per-frame register trace (the parity artefact) beside it.
-## Kinds are `music`, `sfx`, `stereo_sfx`, `cry` and `mon_cry`;
-## the id is the record index, the species for `mon_cry`, `<bank>:<id>` on a
-## Generation 1 cache, or `all`; last is the panning.
-##   ... -s res://tools/render_audio.gd -- crystal music 1 600 /tmp/out
+## Renders one imported audio record offline and writes a WAV, with the per-frame
+## register trace (the parity artefact) beside it for Generations 1 and 2.
+## Kinds are `music`, `sfx`, `stereo_sfx`, `cry` and `mon_cry`; the id is the record
+## index, the species for `mon_cry`, `<bank>:<id>` on a Generation 1 cache, or `all`.
+## On a Generation 3 one it is a song's number or name, or a cry's `<species>[:<mode>]`.
 ##   ... -s res://tools/render_audio.gd -- red music 2:186 600 /tmp/out
+##   ... -s res://tools/render_audio.gd -- emerald music mus_littleroot 600 /tmp/out 1
 
 
 func _initialize() -> void:
@@ -29,6 +29,10 @@ func _initialize() -> void:
 	if data == null:
 		printerr("No imported cache for %s. Run tools/import_rom.gd first." % game)
 		quit(1)
+		return
+
+	if data.generation == RomRegistry.GEN3:
+		quit(_run_gen3(data, kind, arguments[2], frames, stereo, prefix))
 		return
 
 	var assets: Dictionary = data.audio_assets()
@@ -80,6 +84,22 @@ func _sweep_gen1(
 		if not _render(record, kind, assets, frames, false, 0, name):
 			return 1
 	print("Rendered %d %s records into %s_*" % [rows.size(), kind, prefix])
+	return 0
+
+
+func _run_gen3(data: GameData, kind: StringName, id: String, frames: int, stereo: bool, prefix: String) -> int:
+	var count: int = data.species_count() + 1 if kind == &"cry" else Gen3SoundBank.open(data.gen3_assets(&"audio")).song_count()
+	var ids: Array = range(1, count) if id == "all" else [id]
+	for each: Variant in ids:
+		var result: Dictionary = PokeAudioRender.render_gen3(data, kind, str(each), frames, stereo)
+		if not result["ok"]:
+			printerr("Render of %s %s failed: %s" % [kind, each, result["reason"]])
+			return 1
+		var path: String = "%s_%s.wav" % [prefix, each] if id == "all" else prefix + ".wav"
+		if not PokeAudioRender.write_wav(path, result["pcm"], roundi(Gen3SoundEngine.MIX_RATE)):
+			printerr("Cannot write %s" % path)
+			return 1
+		print("%s: %d frames" % [path, result["frames"]])
 	return 0
 
 

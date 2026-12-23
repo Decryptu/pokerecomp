@@ -13,7 +13,6 @@ const KEY_RIGHT: int = 16
 const KEY_LEFT: int = 32
 const MOVEMENT_STEP_END: int = 0xFE
 const MAP_SCRIPT_ON_DIVE_WARP: int = 6
-const TIMED_SPECIALS: Array[String] = ["DoPCTurnOnEffect", "DoPCTurnOffEffect", "Script_FadeOutMapMusic"] # Presentation the script runs past.
 const VAR_0X8004: int = 0x8004
 const VAR_0X8005: int = 0x8005
 const VAR_0X8006: int = 0x8006
@@ -28,6 +27,7 @@ const FLDEFF_SMILEY_FACE_ICON: int = 64
 const FLDEFF_PHOTO_FLASH: int = 69
 const COLOR_WHITE: int = 0x7FFF
 const ITEM_ESCAPE_ROPE: int = 85
+const MOVEMENT_TYPE_BERRY_TREE: int = 12
 const GAME_STAT_TOTAL_BATTLES: int = 7
 const GAME_STAT_WILD_BATTLES: int = 8
 const GAME_STAT_FISHING_ENCOUNTERS: int = 12
@@ -47,48 +47,20 @@ const VAR_BRINEY_LOCATION: int = 0x4096
 const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], [0x2E5, 0x2E8]]
 const HEAL_PETALBURG: int = 3
 const HEAL_DEWFORD: int = 15
-const SPECIALS: Dictionary = { # `data/specials.inc` rows under Emerald's names.
-	&"ruby": {308: "IsPokerusInParty", 31: "NoOp", 148: "GetPlayerBigGuyGirlString", 0: "HealPlayerParty", 51: "GetTrainerBattleMode", 52: "ShowTrainerIntroSpeech", 53: "ShowTrainerCantBattleSpeech",
-		54: "GetTrainerFlag", 55: "DoTrainerApproach", 56: "PlayTrainerEncounterMusic",
-		57: "ShouldTryRematchBattle", 58: "IsTrainerReadyForRematch",
-		61: "HasEnoughMonsForDoubleBattle", 131: "CalculatePlayerPartyCount",
-		142: "DrawWholeMapView", 171: "RockSmashWildEncounter", 180: "GetBattleOutcome",
-		298: "TryUpdateRusturfTunnelState", 314: "SetTrainerFacingDirection",
-		60: "ShowPokemonStorageSystemPC", 95: "ShowEasyChatScreen", 150: "SetHiddenItemFlag",
-		196: "ShowLinkBattleRecords", 199: "TryFieldPoisonWhiteOut", 200: "SetCB2WhiteOut", 204: "ResetSSTidalFlag",
-		205: "EnterSafariMode", 206: "ExitSafariMode", 214: "DoPCTurnOnEffect", 215: "DoPCTurnOffEffect",
-		249: "BedroomPC", 250: "PlayerPC", 251: "FieldShowRegionMap", 262: "ScriptMenu_CreatePCMultichoice",
-		263: "AccessHallOfFamePC", 319: "DoFallWarp", 332: "Script_FadeOutMapMusic"},
-	&"firered": {31: "NoOp", 148: "GetPlayerBigGuyGirlString", 295: "Script_FacePlayer", 296: "Script_ClearHeldMovement", 0: "HealPlayerParty", 51: "GetTrainerBattleMode", 52: "ShowTrainerIntroSpeech",
-		53: "ShowTrainerCantBattleSpeech", 54: "GetTrainerFlag", 55: "DoTrainerApproach",
-		56: "PlayTrainerEncounterMusic", 57: "ShouldTryRematchBattle", 58: "IsTrainerReadyForRematch",
-		59: "BattleSetup_StartRematchBattle", 61: "HasEnoughMonsForDoubleBattle", 131: "CalculatePlayerPartyCount",
-		132: "CountPartyNonEggMons", 142: "DrawWholeMapView",
-		171: "RockSmashWildEncounter", 180: "GetBattleOutcome", 314: "SetTrainerFacingDirection", 388: "QuestLogNoOp", 391: "QuestLogNoOp",
-		392: "QuestLogNoOp", 361: "QuestLogNoOp", 308: "IsPokerusInParty", 433: "PlayerNotAtFacilityLobby", 387: "NoOp", 399: "SetBattledTrainerFlag", 408: "QuestLogNoOp", 409: "QuestLogNoOp",
-		60: "ShowPokemonStorageSystemPC", 95: "ShowEasyChatScreen", 150: "SetHiddenItemFlag",
-		196: "ShowLinkBattleRecords", 199: "TryFieldPoisonWhiteOut", 200: "SetCB2WhiteOut", 205: "EnterSafariMode",
-		206: "ExitSafariMode", 214: "DoPCTurnOnEffect", 215: "DoPCTurnOffEffect", 249: "BedroomPC", 250: "PlayerPC",
-		251: "FieldShowRegionMap", 262: "ScriptMenu_CreatePCMultichoice", 263: "AccessHallOfFamePC",
-		319: "DoFallWarp", 332: "Script_FadeOutMapMusic", 346: "DoPicboxCancel", 350: "CheckAddCoins",
-		362: "IsWirelessAdapterConnected", 366: "ShowWirelessCommunicationScreen", 369: "DisableMsgBoxWalkaway",
-		381: "NoOp", 382: "NoOp", 383: "NoOp", 400: "NoOp", 406: "BufferTMHMMoveName"},
-	&"emerald": {32: "NoOp", 151: "GetPlayerBigGuyGirlString", 297: "Script_FacePlayer", 298: "Script_ClearHeldMovement",
-		473: "CountPlayerTrainerStars", 310: "IsPokerusInParty", 515: "PlayerNotAtFacilityLobby", 421: "NoOp", 0: "HealPlayerParty", 54: "GetTrainerBattleMode", 55: "ShowTrainerIntroSpeech",
-		56: "ShowTrainerCantBattleSpeech", 57: "GetTrainerFlag", 58: "DoTrainerApproach",
-		59: "PlayTrainerEncounterMusic", 60: "ShouldTryRematchBattle", 61: "IsTrainerReadyForRematch",
-		62: "BattleSetup_StartRematchBattle", 64: "HasEnoughMonsForDoubleBattle", 134: "CalculatePlayerPartyCount",
-		135: "CountPartyNonEggMons", 145: "DrawWholeMapView",
-		174: "RockSmashWildEncounter", 183: "GetBattleOutcome", 300: "TryUpdateRusturfTunnelState",
-		316: "SetTrainerFacingDirection", 519: "PlayerFaceTrainerAfterBattle", 520: "ResetHealLocationFromDewford",
-		523: "TryPrepareSecondApproachingTrainer",
-		63: "ShowPokemonStorageSystemPC", 98: "ShowEasyChatScreen", 153: "SetHiddenItemFlag",
-		199: "ShowLinkBattleRecords", 202: "TryFieldPoisonWhiteOut", 203: "SetCB2WhiteOut", 207: "ResetSSTidalFlag",
-		208: "EnterSafariMode", 209: "ExitSafariMode", 217: "DoPCTurnOnEffect", 218: "DoPCTurnOffEffect",
-		252: "BedroomPC", 253: "PlayerPC", 254: "FieldShowRegionMap", 265: "ScriptMenu_CreatePCMultichoice",
-		266: "AccessHallOfFamePC", 321: "DoFallWarp", 334: "Script_FadeOutMapMusic", 344: "NoOp",
-		414: "BufferTMHMMoveName", 415: "IsWirelessAdapterConnected", 419: "ShowWirelessCommunicationScreen"},
-}
+const SILENT_SPECIALS: Array[String] = ["NoOp", "CloseLink", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
+	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
+	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
+	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
+const SCREEN_SPECIALS: Array[String] = ["ShowPokemonStorageSystemPC", "ShowEasyChatScreen", "ShowLinkBattleRecords",
+	"BedroomPC", "PlayerPC", "FieldShowRegionMap", "AccessHallOfFamePC",
+	"ShowWirelessCommunicationScreen", "ChoosePartyMon", "ChooseMonForMoveTutor", "ChooseMonForMoveRelearner", "TeachMoveRelearnerMove",
+	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "NameRaterWasNicknameChanged", "Bag_ChooseBerry",
+	"ShowDiploma", "ShowTownMap", "ChooseHalfPartyForBattle", "SaveGame", "ShowGlassWorkshopMenu",
+	"HallOfFamePCBeginFade", "ShowBattleRecords", "ShowFrontierManiacMessage", "ChooseMonForWirelessMinigame", "ShowMapNamePopup",
+	"SelectMove", "DisplayMoveTutorMenu", "ChangeBoxPokemonNickname", "MoveDeleterChooseMoveToForget", "Special_ShowDiploma", "DoCredits",
+	"Berry_FadeAndGoToBerryBagMenu", "Special_ViewWallClock", "StartWallClock"]
+const SPECIES_COMMANDS: Array[String] = ["playmoncry", "showmonpic"] # Their first operand is the cartridge's internal species.
+const OUTDOOR_MAP_TYPES: Array[int] = [1, 2, 3, 5, 6]
 const HANDLERS: Dictionary = {
 	"special": &"_special_command", "specialvar": &"_special_command",
 	"yesnobox": &"_menu_command", "multichoice": &"_menu_command", "multichoicedefault": &"_menu_command",
@@ -98,11 +70,16 @@ const HANDLERS: Dictionary = {
 	"trainerbattle": &"_trainer_command", "dotrainerbattle": &"_trainer_command",
 	"trainerbattlebegin": &"_trainer_command", "gotopostbattlescript": &"_trainer_command",
 	"gotobeatenscript": &"_trainer_command", "selectapproachingtrainer": &"_trainer_command",
+	"setwildbattle": &"_scripted_battle_command", "dowildbattle": &"_scripted_battle_command",
+	"setstepcallback": &"_step_command", "dotimebasedevents": &"_step_command",
+	"initrotatingtilepuzzle": &"_tile_puzzle_command", "moverotatingtileobjects": &"_tile_puzzle_command",
+	"turnrotatingtileobjects": &"_tile_puzzle_command", "freerotatingtilepuzzle": &"_tile_puzzle_command",
 }
 
 var input: Gen3FieldInput
 var warps := Gen3Warp.new()
 var warp_pending: bool = false
+var suspended: bool = false # While the screen is still fading back in, neither the script nor the buttons go on.
 var field_tasks := Callable() # The screen's half of `RunTasks`: given the script's requests, it returns those it left.
 var _warp_reset_avatar: bool = false
 var context: Gen3ScriptContext
@@ -112,7 +89,17 @@ var services: Gen3ScriptServices
 var wild: Gen3WildEncounter
 var battle: Gen3TrainerBattle
 var trainers: Gen3TrainerSee
-var selected_slot: int = -1
+var specials: Array = []
+var party_specials: Gen3PartySpecials
+var map_specials: Gen3MapSpecials
+var battle_specials: Gen3BattleSpecials
+var step_callback: Gen3StepCallback
+var _tiles: Gen3RotatingTiles
+var selected_slot: int = -1:
+	set(value):
+		selected_slot = value
+		if map_specials != null:
+			map_specials.selected_slot = value
 var message_visible: bool = false
 var signpost: bool = false # script.c's `sMsgIsSignpost`, which picks FRLG's frame.
 var message_running: bool = false
@@ -134,6 +121,7 @@ var _scent_faded := PackedByteArray()
 var _executing: Gen3ScriptContext
 var _field_arguments: Dictionary = {}
 var _approached_slots: Array[int] = []
+var _crossing: Array[Dictionary] = []
 var _layout_id: int = 0 # `setmaplayoutindex`'s `gSaveBlock1Ptr->mapLayoutId`; zero keeps the header's.
 var _sign_cancelable: bool = false # script.c's `sMsgBoxIsCancelable`.
 var _sign_inhibit: int = 0 # `gWalkAwayFromSignInhibitTimer`.
@@ -147,6 +135,7 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	input = Gen3FieldInput.new(objects.events)
 	services = Gen3ScriptServices.new(objects.camera.data, objects.events)
 	services.gender = avatar.gender
+	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
 	battle = Gen3TrainerBattle.new(objects.events.game)
 	trainers = Gen3TrainerSee.new(objects, avatar)
@@ -192,8 +181,13 @@ func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`,
 	return []
 
 
-func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle; a lost or drawn battle emits `white_out`.
+func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle, or CB2_EndScriptedWildBattle for one a script goes on from; a lost or drawn battle emits `white_out`.
 	objects.events.battle_outcome = outcome
+	if not battle_specials.style.is_empty():
+		if not battle_specials.finish(outcome):
+			return [{"kind": "white_out"}]
+		resume()
+		return []
 	wild.restart_immunity()
 	_wild_battle_pending = false
 	if _scent == Scent.BATTLE:
@@ -229,6 +223,19 @@ func run_map_script(type: int) -> Array[Dictionary]: # script.c::RunScriptImmedi
 	return _run_immediate(immediate)
 
 
+func run_native(key: String) -> Array[Dictionary]: # RunScriptImmediately on one of the cartridge's own scripts.
+	_output = []
+	var immediate := Gen3ScriptContext.new(objects.camera.data, objects.events)
+	immediate.start(objects.camera.data.world_native_script_offset(key))
+	return _run_immediate(immediate)
+
+
+func set_destination(target: Dictionary) -> void: # The next [method complete_warp] goes to [param target] on foot, as after a loss or a flight.
+	warps.destination = target.duplicate()
+	warp_pending = true
+	_warp_reset_avatar = true
+
+
 func _run_immediate(immediate: Gen3ScriptContext) -> Array[Dictionary]:
 	_executing = immediate
 	for iteration: int in 10000:
@@ -250,7 +257,7 @@ func tick(pressed: int = PokeButton.NONE) -> Array[Dictionary]:
 	_output = []
 	_executing = context
 	var native_complete: bool = _native_complete(pressed)
-	if not warp_pending: # Gen3Script.WARPS ends the cached graph; map loading replaces this context.
+	if not warp_pending and not suspended: # Gen3Script.WARPS ends the cached graph; map loading replaces this context.
 		_collect(context.tick(10000, native_complete, _command))
 	if _foreground_active and context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT]:
 		objects.events.controls_locked = warp_pending or _wild_battle_pending
@@ -269,10 +276,13 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	var held_keys: int = _keys(held)
 	var new_keys: int = _keys(pressed)
 	_cancel_signpost(held_keys, new_keys, requests)
-	if not objects.events.controls_locked and not _process_input(held_keys, new_keys, requests):
+	if not objects.events.controls_locked and not suspended and not _process_input(held_keys, new_keys, requests):
 		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
+	map_specials.button_pressed = new_keys != 0
+	requests.append_array(map_specials.step())
+	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
 		requests = field_tasks.call(requests)
@@ -285,10 +295,16 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 		match String(request["kind"]):
 			"script_enable": resume()
 			"script": start(int(request["offset"]), selected_slot)
+			"script_stop":
+				context.state = Gen3ScriptContext.State.STOPPED
+				_foreground_active = false
+				unfreeze_field()
+			"scene_warp": output.append_array(_warp_after_scene())
 			"dive_warp": output.append_array(finish_dive())
 			"dig_finished": output.append_array(_finish_dig())
 			"teleport_finished": output.append_array(_finish_teleport())
 			"sweet_scent_ready": _scent = Scent.READY
+			"flash_ready": output.append_array(_finish_flash())
 			_: output.append(request)
 	return output
 
@@ -369,6 +385,64 @@ func unfreeze_field() -> void: # HideStartMenu's ScriptUnfreezeObjectEvents and 
 	end_field_menu()
 
 
+func use_script(key: String, slot: int = 0) -> bool: # A field move's or key item's own script, for the Pokémon in party place [param slot].
+	_field_arguments[0] = slot
+	objects.events.var_set(Gen3ScriptServices.VAR_RESULT, slot)
+	return _start_native(key)
+
+
+func use_field_effect(effect: int, slot: int) -> Array[Dictionary]: # A field move the party menu starts without a script.
+	_output = []
+	_field_arguments[0] = slot
+	objects.events.controls_locked = true
+	_start_field_effect(effect)
+	return _output
+
+
+func use_flash(slot: int) -> bool:
+	var mon: Array = _mon_at(slot)
+	objects.events.controls_locked = true
+	return avatar.use_field_move(Gen3PlayerAvatar.FIELD_MOVE_FLASH, mon[0], mon[1], mon[2])
+
+
+func use_braille_puzzle(move: int, slot: int) -> bool:
+	var mon: Array = _mon_at(slot)
+	if not avatar.use_braille_puzzle(move, mon[0], mon[1], mon[2]):
+		return false
+	objects.events.controls_locked = true
+	return true
+
+
+func _finish_flash() -> Array[Dictionary]: # FldEff_UseFlash.
+	objects.events.flag_set(Gen3FieldWindows.FLAG_FLASH[input.engine])
+	_start_native("use_flash")
+	return [{"kind": "sound", "name": "m_reflect"}]
+
+
+func _berry_tree_ahead() -> int: # The faced tree's object slot, or -1.
+	var player: Gen3ObjectEvents.ObjectEvent = avatar.object()
+	var slot: int = objects.at_position(player.current + Gen3FieldCamera.DIRECTIONS[player.facing], player.previous_elevation)
+	return slot if slot >= 0 and objects.objects[slot].movement_type == MOVEMENT_TYPE_BERRY_TREE else -1
+
+
+func water_tree() -> bool: # `TryToWaterBerryTree`.
+	var slot: int = _berry_tree_ahead()
+	return slot >= 0 and objects.events.berries.water(objects.objects[slot].trainer_range)
+
+
+func show_watering() -> void:
+	_start_native("water_berry_tree", _berry_tree_ahead())
+
+
+func set_dive_warp() -> bool: # `TrySetDiveWarp`.
+	var kind: int = _dive_kind()
+	return kind != 0 and _set_dive_warp(kind)
+
+
+func can_dig() -> bool:
+	return _can_escape() and (_braille_dig_flag() != 0 or warps.has_escape_destination(objects.camera.data))
+
+
 func _start_native(key: String, selected: int = -1) -> bool:
 	var at: int = objects.camera.data.world_native_script_offset(key)
 	if at < 0:
@@ -390,9 +464,19 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 		return _start_native("fall_down_hole")
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
 	var key: String = input.step_script(int(objects.camera.header.get("map_type", 0)), forced, requests)
+	if key.is_empty() and (not forced or input.engine == &"ruby"):
+		key = _brooding_script()
 	if key.is_empty():
 		key = input.repel_script(forced)
 	return not key.is_empty() and _start_native(key)
+
+
+func _brooding_script() -> String: # `ShouldEggHatch`, then the map's own step rules.
+	var hatching: int = party_specials.daycare.step()
+	if hatching < 0:
+		return map_specials.walk()
+	objects.events.var_set(VAR_0X8004, hatching)
+	return "egg_hatch"
 
 
 func _check_wild(requests: Array, sweet_scent: bool = false) -> bool:
@@ -476,7 +560,7 @@ func use_escape_rope() -> Array[Dictionary]:
 		return []
 	if not objects.events.bag.remove(ITEM_ESCAPE_ROPE, 1):
 		return []
-	_reset_warp_state()
+	reset_travel()
 	return _escape_warp()
 
 
@@ -594,7 +678,7 @@ func _braille_dig_flag() -> int: # ShouldDoBrailleDigEffect uses layout cells.
 func _start_dig(mon: Array) -> bool:
 	if not _can_escape() or (_braille_dig_flag() == 0 and not warps.has_escape_destination(objects.camera.data)):
 		return false
-	_reset_warp_state()
+	reset_travel()
 	objects.events.controls_locked = true
 	return avatar.use_field_move(Gen3PlayerAvatar.FLDEFF_USE_DIG, mon[0], mon[1], mon[2])
 
@@ -616,7 +700,7 @@ func _start_teleport(mon: Array) -> bool:
 	if warp_pending or avatar.task != Gen3PlayerAvatar.Task.NONE or destination.is_empty() \
 			or objects.camera.data.world_map_header(destination["group"], destination["number"]).is_empty():
 		return false
-	_reset_warp_state()
+	reset_travel()
 	_reset_briney()
 	freeze_for_menu()
 	objects.events.controls_locked = true
@@ -645,12 +729,18 @@ func _reset_briney() -> void: # EventScript_ResetMrBriney shares the same flags 
 				events.flag_set(flag)
 
 
-func _reset_warp_state() -> void:
+func reset_travel() -> void: # `Overworld_ResetStateAfterFly` and its kin.
 	for flag: int in WARP_RESET_FLAGS[input.engine]:
 		objects.events.flag_clear(flag)
 	if avatar.frlg:
 		for variable: int in [0x404D, 0x405E, 0x406E]:
 			objects.events.var_set(variable, 0)
+
+
+func _warp_after_scene() -> Array[Dictionary]:
+	_output = []
+	_begin_warp("warp", true)
+	return _output
 
 
 func _escape_warp() -> Array[Dictionary]:
@@ -995,9 +1085,14 @@ func _present(event: Dictionary) -> void:
 		return
 	if command in ["setweather", "resetweather", "doweather"] and _weather_command(command, operands):
 		return
+	if command == "savebgm" or command == "playbgm" and int(operands[1]) == 1:
+		objects.events.saved_music = int(operands[0])
+	if command in SPECIES_COMMANDS:
+		operands[0] = objects.camera.data.gen3_species_number(int(operands[0]))
 	if command in Gen3ScriptContext.HOST_WAITS:
 		_wait = "host"
-	_output.append({"kind": command, "operands": operands})
+	if command != "savebgm":
+		_output.append({"kind": command, "operands": operands})
 
 
 func _weather_command(command: String, operands: Array) -> bool: # False without a field weather, leaving it to the caller.
@@ -1131,17 +1226,50 @@ func _configure_battle(event: Dictionary) -> void:
 
 func _special_command(event: Dictionary) -> void:
 	var operands: Array = event["operands"]
-	var table: Dictionary = SPECIALS[input.engine]
-	var name: String = table.get(int(operands.back()), "")
+	var name: String = Gen3SpecialNames.of(input.engine, int(operands.back()))
 	if name.is_empty():
 		_executing.fail(int(event["offset"]), "unsupported_special", event)
 		return
-	var value: int = _special(name)
+	var value: int = _run_special(name)
 	if event["command"] == "specialvar":
 		objects.events.var_set(int(operands[0]), value)
 
 
-func _special(name: String) -> int: # One row of [constant SPECIALS]: its return value, which `specialvar` stores.
+func _run_special(name: String) -> int: # Its return value, which `specialvar` stores.
+	if name in SILENT_SPECIALS:
+		return 0
+	for group: Gen3Specials in specials:
+		if group.rows().has(name):
+			var value: int = group.run(name)
+			_output.append_array(group.requests)
+			if group.waits:
+				_hold_script()
+			return value
+	return _special(name)
+
+
+func _hold_script() -> void: # Until `resume()`; a following `waitstate` does it by itself.
+	if objects.camera.data.world_script_instruction(_executing.offset).get("command", "") != "waitstate":
+		_executing.state = Gen3ScriptContext.State.WAITING
+
+
+func _bind_specials() -> void: # The groups hold the current map's avatar.
+	party_specials = Gen3PartySpecials.new(services, avatar)
+	var timed: Gen3MapSpecials = Gen3MapSpecials.new(services, avatar)
+	timed.warps = warps
+	map_specials = timed
+	battle_specials = Gen3BattleSpecials.new(services, avatar)
+	specials = [party_specials, map_specials, battle_specials]
+	services.met_section = int(objects.camera.header.get("region_map_section", 0))
+	var kind: int = step_callback.kind if step_callback != null else 0
+	step_callback = Gen3StepCallback.new(avatar, input.engine)
+	if kind != 0:
+		step_callback.activate(kind)
+	_tiles = null
+	objects.map_entered = _enter_connected_map
+
+
+func _special(name: String) -> int:
 	var events: Gen3EventData = objects.events
 	match name:
 		"GetTrainerFlag": return int(battle.flag_set(events))
@@ -1160,11 +1288,10 @@ func _special(name: String) -> int: # One row of [constant SPECIALS]: its return
 		"ShouldTryRematchBattle", "IsTrainerReadyForRematch": return 0 # Nothing fills trainerRematches yet.
 		"PlayerFaceTrainerAfterBattle": _face_trainer_after_battle()
 		"GetBattleOutcome": return events.battle_outcome
-		"CalculatePlayerPartyCount": return events.party.size()
-		"CountPartyNonEggMons": return events.party.filter(func(mon: Dictionary) -> bool: return not bool(mon["egg"])).size()
+		"BattleSetup_StartRematchBattle":
+			_output.append(battle.begin(1))
+			_hold_script()
 		"SetBattledTrainerFlag": events.flag_set(Gen3TrainerBattle.TRAINER_FLAGS_START + battle.opponent_a)
-		"HealPlayerParty": _output.append({"kind": "heal_party"})
-		"DrawWholeMapView": _output.append({"kind": "redraw_map"})
 		_: return _field_special(name)
 	return 0
 
@@ -1190,10 +1317,25 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 		"ExitSafariMode": input.exit_safari()
 		"ResetSSTidalFlag": events.flag_clear(input.flags["cruise"])
 		"DisableMsgBoxWalkaway": _walkaway_disabled = true
+		"SetWalkingIntoSignVars":
+			_sign_inhibit = Gen3FieldInput.SIGN_INHIBIT_FRAMES
+			_sign_cancelable = true
 		"IsWirelessAdapterConnected": return 0 # No wireless adapter; the script says so.
-		"NoOp", "QuestLogNoOp": pass
 		"SetCB2WhiteOut": _output.append({"kind": "white_out"})
 		_: return _player_special(name)
+	return 0
+
+
+func _party_special(name: String) -> int:
+	var party: Array[Dictionary] = objects.events.party
+	match name:
+		"CalculatePlayerPartyCount": return party.size()
+		"CountPartyNonEggMons": return party.filter(func(mon: Dictionary) -> bool: return not bool(mon["egg"])).size()
+		"HealPlayerParty":
+			for mon: Dictionary in party:
+				Gen3Mon.heal(objects.camera.data, mon)
+		"IsPokerusInParty": return int(party.any(func(mon: Dictionary) -> bool: return int(mon.get("pokerus", 0)) & 15 != 0))
+		_: _screen_special(name)
 	return 0
 
 
@@ -1211,21 +1353,70 @@ func _update_rusturf_tunnel() -> bool:
 func _player_special(name: String) -> int:
 	match name:
 		"PlayerNotAtFacilityLobby": return int(Vector2i(objects.camera.group, objects.camera.number) != (TRAINER_TOWER_LOBBY if avatar.frlg else TRAINER_HILL_ENTRANCE))
-		"IsPokerusInParty": return int(objects.events.party.any(func(mon: Dictionary) -> bool: return int(mon.get("pokerus", 0)) & 15 != 0))
+		"DrawWholeMapView": _output.append({"kind": "redraw_map"})
 		"GetPlayerBigGuyGirlString": services.strings[0] = "BIG GIRL" if avatar.gender else "BIG GUY"
 		"Script_FacePlayer": _face_player()
 		"Script_ClearHeldMovement":
 			if _selected() != null and _selected().held_movement_active:
 				Gen3ObjectEvents.clear_held_movement(_selected())
 		"CountPlayerTrainerStars": return int(objects.events.stats.get(Gen3FieldInput.GAME_STAT_ENTERED_HOF, 0) != 0) # Pokedex, paintings and symbols have no models.
-		_: _screen_special(name)
+		_: return _party_special(name)
 	return 0
 
 
-func _screen_special(name: String) -> void: # Opens the screen [param name] does; one without a `waitstate` after it is `ScriptContext_Stop`, so resume() when closed.
-	_output.append({"kind": "field_special", "name": name})
-	if name not in TIMED_SPECIALS and objects.camera.data.world_script_instruction(_executing.offset).get("command", "") != "waitstate":
-		_executing.state = Gen3ScriptContext.State.WAITING
+func _screen_special(name: String) -> void: # Opens the screen [param name] does, which ends with resume(); a special this port lacks is reported and stepped over.
+	if name in SCREEN_SPECIALS:
+		_output.append({"kind": "field_special", "name": name})
+		_hold_script()
+		return
+	_output.append({"kind": "unsupported_special", "name": name})
+	var next: Dictionary = objects.camera.data.world_script_instruction(_executing.offset)
+	if next.get("command", "") == "waitstate":
+		_executing.offset = int(next["next_offset"])
+
+
+func _scripted_battle_command(event: Dictionary) -> void:
+	var operands: Array = event["operands"]
+	if event["command"] == "setwildbattle":
+		battle_specials.set_wild(int(operands[0]), int(operands[1]), int(operands[2]))
+		return
+	_output.append(battle_specials.begin("wild"))
+
+
+func choose_starter(index: int) -> Dictionary: # The bag's answer; what returns is the battle it leads to.
+	return battle_specials.starter_chosen(index)
+
+
+func _step_command(event: Dictionary) -> void:
+	if event["command"] == "setstepcallback":
+		step_callback.activate(int(event["operands"][0]))
+	else:
+		Gen3Clock.update(objects.events)
+
+
+func _tile_puzzle_command(event: Dictionary) -> void: # rotating_tile_puzzle.c, which moves people itself.
+	var map := Vector2i(objects.camera.group, objects.camera.number)
+	match String(event["command"]):
+		"initrotatingtilepuzzle":
+			if _tiles == null:
+				_tiles = Gen3RotatingTiles.new(avatar, objects.events.var_get(int(event["operands"][0])) != 0)
+		"moverotatingtileobjects":
+			var moved: Dictionary = _tiles.move(objects.events.var_get(int(event["operands"][0])))
+			_moving_id = int(moved["last"])
+			_wait_map = map
+			objects.events.var_set(Gen3ScriptServices.VAR_RESULT, _moving_id)
+			_move_slots(moved["movements"])
+		"turnrotatingtileobjects":
+			if _tiles != null:
+				_move_slots(_tiles.turn())
+		"freerotatingtilepuzzle":
+			_tiles = null
+			_release(false)
+
+
+func _move_slots(rows: Dictionary) -> void: # Object slot to the movement bytes it starts.
+	for slot: int in rows:
+		_movements[slot] = {"bytes": rows[slot], "at": 0, "finished": false}
 
 
 func _field_poison_white_out() -> void: # field_poison.c::Task_TryFieldPoisonWhiteOut; the screen prints each faint, then resume().
@@ -1274,6 +1465,8 @@ func _object_command(command: String, operands: Array) -> void:
 			tile |= Gen3MapGrid.COLLISION_MASK
 		objects.camera.grid.set_metatile_id(at.x, at.y, tile)
 		return
+	if command in ["createvobject", "turnvobject"]:
+		return # The virtual objects of contests and the Battle Dome are not drawn.
 	if command == "getplayerxy":
 		if avatar != null:
 			var at: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
@@ -1281,7 +1474,7 @@ func _object_command(command: String, operands: Array) -> void:
 			objects.events.var_set(int(operands[1]), at.y)
 		return
 	var local_id: int = objects.events.var_get(int(operands[0])) & 0xFF
-	var map: Vector2i = _command_map(operands, 1) if command.ends_with("at") else Vector2i(objects.camera.group, objects.camera.number)
+	var map: Vector2i = _command_map(operands, 1) if command.ends_with("at") or command.ends_with("priority") else Vector2i(objects.camera.group, objects.camera.number)
 	var object: Gen3ObjectEvents.ObjectEvent = _movement_object(local_id, map)
 	match command:
 		"removeobject", "removeobjectat", "removeobject_at": objects.remove(local_id, map.y, map.x)
@@ -1294,12 +1487,19 @@ func _object_command(command: String, operands: Array) -> void:
 		"setobjectxy":
 			if object != null:
 				Gen3ObjectEvents.move_to_map_coords(object, _map_coords(operands, 1) + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET)
-		"copyobjectxytoperm":
+		_:
 			if object != null:
-				objects.override_template_coords(object)
-		"showobjectat", "hideobjectat":
-			if object != null:
-				object.invisible = command == "hideobjectat"
+				_shown_object_command(command, operands, object)
+
+
+func _shown_object_command(command: String, operands: Array, object: Gen3ObjectEvents.ObjectEvent) -> void:
+	match command:
+		"setobjectsubpriority", "setobjectpriority", "resetobjectsubpriority", "resetobjectpriority":
+			object.fixed_priority = command.begins_with("set")
+			if object.fixed_priority:
+				object.subpriority = int(operands[3]) + 83
+		"copyobjectxytoperm", "moveobjectoffscreen": objects.override_template_coords(object)
+		"showobjectat", "hideobjectat": object.invisible = command == "hideobjectat"
 
 
 func _warp_command(event: Dictionary) -> void:
@@ -1336,6 +1536,42 @@ func _begin_warp(mode: String, reset_avatar: bool, behavior: int = 0) -> void:
 	_output.append({"kind": "warp", "mode": mode, "behavior": behavior, "destination": warps.destination.duplicate()})
 
 
+func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `LoadMapFromCameraTransition`; [method take_crossing] hands on what the scripts ask for.
+	var camera: Gen3FieldCamera = objects.camera
+	var weather: Gen3FieldWeather = objects.sprites.weather
+	warps.destination = Gen3Warp.record(camera.group, camera.number, -1, -1, -1)
+	warps.commit()
+	wild.restart_immunity()
+	map_specials.stop_cycling()
+	services.met_section = int(camera.header.get("region_map_section", 0))
+	Gen3Clock.update(objects.events)
+	if weather != null:
+		weather.set_saved_from_header(camera.header)
+	step_callback.activate(0)
+	objects.events.saved_music = 0
+	objects.events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, objects.events, camera.header)
+	var entered: Gen3MapGrid = camera.grid
+	camera.grid = left
+	_layout_id = 0
+	_crossing = [{"kind": "map_crossed", "group": camera.group, "number": camera.number}]
+	_crossing.append_array(run_map_script(3))
+	camera.grid = entered
+	if _layout_id != 0:
+		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
+		camera.header["layout_id"] = _layout_id
+	_crossing.append_array(run_map_script(1))
+	Gen3Roamer.arrive(camera.data, objects.events, Vector2i(camera.group, camera.number), false)
+	if weather != null:
+		weather.do_current()
+	_crossing.append_array(run_map_script(5))
+
+
+func take_crossing() -> Array[Dictionary]:
+	var out: Array[Dictionary] = _crossing
+	_crossing = []
+	return out
+
+
 func complete_warp() -> Array[Dictionary]:
 	if not warp_pending:
 		return []
@@ -1355,11 +1591,13 @@ func complete_warp() -> Array[Dictionary]:
 	warps.location["y"] = avatar.object().current.y - Gen3MapGrid.MAP_OFFSET
 	warps.commit()
 	events.clear_temp()
+	Gen3Clock.update(events)
 	var next_grid: Gen3MapGrid = camera.grid
 	camera.grid = objects.camera.grid
 	objects.camera = camera
 	objects.load_templates()
 	context = Gen3ScriptContext.new(data, events)
+	step_callback.activate(0) # ResetFieldTasksArgs; the scripts below may set another.
 	_foreground_active = false
 	_wait = ""
 	_lock_task = false
@@ -1371,7 +1609,12 @@ func complete_warp() -> Array[Dictionary]:
 	var previous_grid: Gen3MapGrid = camera.grid
 	if weather != null:
 		weather.set_saved_from_header(camera.header)
+	if int(camera.header.get("map_type", 0)) in OUTDOOR_MAP_TYPES:
+		events.flag_clear(Gen3FieldWindows.FLAG_FLASH[input.engine])
+	events.saved_music = 0
+	events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, events, camera.header)
 	var output: Array[Dictionary] = run_map_script(3)
+	Gen3Roamer.arrive(data, events, Vector2i(camera.group, camera.number), true)
 	camera.grid = next_grid # overworld.c::LoadMapFromWarp runs ON_TRANSITION before InitMap/ON_LOAD.
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(data, camera.group, camera.number, previous_grid, _layout_id)
@@ -1395,6 +1638,7 @@ func complete_warp() -> Array[Dictionary]:
 	avatar.track_camera()
 	objects.spawn_in_view()
 	trainers = Gen3TrainerSee.new(objects, avatar)
+	_bind_specials()
 	output.append_array(run_map_script(4))
 	warp_pending = false
 	events.controls_locked = false

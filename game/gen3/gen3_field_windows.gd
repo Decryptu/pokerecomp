@@ -1,0 +1,275 @@
+class_name Gen3FieldWindows
+extends RefCounted # What scripts lay over the field besides its box and menus: a Pokémon's picture, money, coins, the lift's floor, braille, and a cave's darkness.
+
+const RADII: Dictionary = {&"ruby": [200, 72, 56, 40, 24, 0], &"firered": [200, 72, 56, 40, 24], &"emerald": [200, 72, 64, 56, 48, 40, 32, 24, 0]} # By flash level.
+const DARKEST: Dictionary = {&"ruby": 4, &"firered": 4, &"emerald": 7} # `SetDefaultFlashLevel` without Flash.
+const LIT: Dictionary = {&"ruby": 1, &"firered": 0, &"emerald": 1} # And with it.
+const RADIUS_STEP: Dictionary = {&"ruby": 1, &"firered": 2, &"emerald": 1}
+const FLAG_FLASH: Dictionary = {&"ruby": 0x828, &"firered": 0x806, &"emerald": 0x888}
+const INK: Dictionary = {&"ruby": [1, 8, 15], &"firered": [2, 3, 1], &"emerald": [2, 3, 1]} # Text, shadow and paper.
+const BLOCK: int = 8
+const DOT: int = 3
+const DOT_PITCH: int = 6
+const BRAILLE_ADVANCE: int = 16
+const BRAILLE_HEADER: int = 6
+const ARROW_ROWS: Array[int] = [9, 7, 5, 3, 1]
+const ARROW_COLOR := Color8(230, 57, 41)
+const CENTER := Vector2i(120, 80)
+const PICTURE_PERSONALITY: int = 0x8000 # CreateMonSprite_PicBox.
+
+var arrows: Array = [] # A scrolling menu's `[position, points down]` rows.
+var _data: GameData
+var _engine: StringName
+var _palette: Gen3Palette
+var _events: Gen3EventData
+var _font: Gen3Font
+var _picture: Image
+var _picture_at := Vector2i.ZERO
+var _money: Variant = null
+var _coins: Variant = null
+var _floor: String = ""
+var _braille := PackedByteArray()
+var _radius: int = 0 # 0 shows the whole picture.
+var _target: int = 0
+var _growing: int = 0 # The change every other frame while the light moves; 0 at rest.
+var _half: bool = false
+
+
+func _init(data: GameData, engine: StringName, palette: Gen3Palette, events: Gen3EventData) -> void:
+	_data = data
+	_engine = engine
+	_palette = palette
+	_events = events
+	_font = Gen3Font.new(data.gen3_assets(&"ui"), engine)
+
+
+static func default_flash_level(engine: StringName, events: Gen3EventData, header: Dictionary) -> int: # `SetDefaultFlashLevel`.
+	if not bool(header.get("requires_flash", false)):
+		return 0
+	return LIT[engine] if events.flag_get(FLAG_FLASH[engine]) else DARKEST[engine]
+
+
+func set_flash_level(level: int) -> void:
+	_events.flash_level = level if level >= 0 and level < RADII[_engine].size() else 0
+	_growing = 0
+	_radius = 0 if _events.flash_level == 0 else maxi(int(RADII[_engine][_events.flash_level]), 1)
+
+
+func animate_flash(level: int) -> void: # `AnimateFlash`; [method step] answers true once the light is there.
+	_radius = maxi(int(RADII[_engine][_events.flash_level]), 1)
+	_target = maxi(int(RADII[_engine][level]), 1)
+	_growing = int(RADIUS_STEP[_engine]) * (1 if _target > _radius else -1)
+	_half = false
+
+
+func set_radius(radius: int) -> void: # `setflashradius`, the Battle Pyramid's own light.
+	_growing = 0
+	_radius = maxi(radius, 1)
+
+
+func step() -> bool:
+	if _growing == 0:
+		return false
+	_half = not _half
+	if _half:
+		return false
+	_radius += _growing
+	if _growing > 0 and _radius <= _target or _growing < 0 and _radius >= _target:
+		return false
+	_growing = 0
+	_radius = _target
+	return true
+
+
+func dark() -> bool:
+	return _radius > 0
+
+
+func command(row: Dictionary) -> bool: # The script commands that only change what is shown.
+	var operands: Array = row.get("operands", [])
+	match String(row["kind"]):
+		"showmonpic": show_picture(int(operands[0]), Vector2i(int(operands[1]), int(operands[2])))
+		"hidemonpic": _picture = null
+		"showmoneybox", "updatemoneybox":
+			if operands.size() < 3 or int(operands[2]) == 0:
+				_money = Vector2i(int(operands[0]), int(operands[1])) if row["kind"] == "showmoneybox" or _engine == &"ruby" else _money
+		"hidemoneybox": _money = null
+		"showcoinsbox": _coins = Vector2i(int(operands[0]), int(operands[1]))
+		"updatecoinsbox": pass # Drawn from the live count.
+		"hidecoinsbox": _coins = null
+		"floor_window": _floor = row["text"]
+		"braillemessage": _braille = row["bytes"]
+		"closebraillemessage": _braille = PackedByteArray()
+		"setflashlevel": set_flash_level(int(operands[0]))
+		"setflashradius": set_radius(int(operands[0]))
+		_: return false
+	return true
+
+
+func show_picture(species: int, at: Vector2i) -> void:
+	_picture = Gen3Pictures.mon(_data, {"species": species, "personality": PICTURE_PERSONALITY, "ot_id": 0, "egg": false})
+	_picture_at = at + Vector2i.ONE
+
+
+func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
+	_picture = null
+	_money = null
+	_coins = null
+	_floor = ""
+	_braille = PackedByteArray()
+	arrows = []
+
+
+func hide_text() -> void: # The box's rows and RS/E's braille window close together.
+	_braille = PackedByteArray()
+
+
+func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the backdrop show.
+	if _radius <= 0:
+		return
+	var color: Color = PokePalette.from_packed(_palette.faded_color(0))
+	var spans := PackedInt32Array()
+	spans.resize(160)
+	spans.fill(-1)
+	var r: int = _radius
+	var error: int = _radius
+	var other: int = 0
+	while r >= other: # SetFlashScanlineEffectWindowBoundaries.
+		for pair: Vector2i in [Vector2i(other, r), Vector2i(r, other)]:
+			for y: int in [CENTER.y - pair.x, CENTER.y + pair.x]:
+				if y >= 0 and y < 160:
+					spans[y] = maxi(spans[y], pair.y)
+		error -= other * 2 - 1
+		other += 1
+		if error < 0:
+			error += 2 * (r - 1)
+			r -= 1
+	for y: int in 160:
+		if spans[y] < 0:
+			image.fill_rect(Rect2i(0, y, 240, 1), color)
+		elif spans[y] < CENTER.x:
+			image.fill_rect(Rect2i(0, y, CENTER.x - spans[y], 1), color)
+			image.fill_rect(Rect2i(CENTER.x + spans[y], y, CENTER.x - spans[y], 1), color)
+
+
+func draw(image: Image) -> void:
+	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _braille.is_empty() and arrows.is_empty():
+		return
+	var canvas := Gen3Canvas.new()
+	canvas.image = image
+	if _picture != null:
+		_frame(canvas, Rect2i(_picture_at, Vector2i(8, 8)))
+		canvas.draw(_picture, _picture_at * BLOCK)
+	if _money != null:
+		_draw_money(canvas, _money)
+	if _coins != null:
+		_draw_coins(canvas, _coins)
+	if not _floor.is_empty():
+		_draw_floor(canvas)
+	if not _braille.is_empty():
+		_draw_braille(canvas)
+	for row: Array in arrows:
+		_draw_arrow(canvas.image, row[0], row[1])
+
+
+func _frame(canvas: Gen3Canvas, area: Rect2i) -> void:
+	var box: Dictionary = _data.world_text_box()
+	var colors: PackedInt32Array = Gen3Canvas.colors(box.get("std_frame_palette", PackedByteArray()))
+	canvas.frame(Gen3Canvas.tiles(box.get("std_frame", PackedByteArray()), colors, 9), area, _ink()[2])
+
+
+func _ink() -> Array: # Text, shadow and paper.
+	var colors: PackedInt32Array = Gen3Canvas.colors(_data.world_text_box().get("frame_palette", PackedByteArray()))
+	return INK[_engine].map(func(index: int) -> int: return colors[index])
+
+
+func _print(canvas: Gen3Canvas, text: String, at: Vector2i, style: StringName = Gen3Font.NORMAL) -> void:
+	_font.draw(canvas.image, at, text, PackedInt32Array(_ink().slice(0, 2)), style)
+
+
+func _print_right(canvas: Gen3Canvas, text: String, right: Vector2i, style: StringName = Gen3Font.NORMAL) -> void:
+	_print(canvas, text, right - Vector2i(_font.width(text, style), 0), style)
+
+
+func _draw_money(canvas: Gen3Canvas, at: Vector2i) -> void: # DrawMoneyBox and OpenMoneyWindow.
+	var inside: Vector2i = at + Vector2i.ONE
+	var size: Vector2i = {&"ruby": Vector2i(12, 2), &"firered": Vector2i(8, 3), &"emerald": Vector2i(10, 2)}[_engine]
+	_frame(canvas, Rect2i(inside, size))
+	var amount: String = "¥%d" % _events.bag.money
+	var right: int = (inside.x + size.x) * BLOCK
+	if _engine == &"firered":
+		_print(canvas, "MONEY", inside * BLOCK)
+		_print_right(canvas, amount, Vector2i(right, inside.y * BLOCK + 12), Gen3Font.SMALL)
+		return
+	var label: Image = Gen3FieldAssets.money_label(_data)
+	if label != null:
+		canvas.draw(label, at * BLOCK + Vector2i(3, 3))
+	_print_right(canvas, amount, Vector2i(right, inside.y * BLOCK + int(_engine == &"emerald")))
+
+
+func _draw_coins(canvas: Gen3Canvas, at: Vector2i) -> void: # ShowCoinsWindow; Emerald gives the inside's corner.
+	var inside: Vector2i = at if _engine == &"emerald" else at + Vector2i.ONE
+	var frlg: bool = _engine == &"firered"
+	_frame(canvas, Rect2i(inside, Vector2i(8, 3 if frlg else 2)))
+	var text: String = "%d COINS" % _events.bag.coins
+	if frlg:
+		_print(canvas, "COINS", inside * BLOCK)
+		_print_right(canvas, text, inside * BLOCK + Vector2i(64, 12), Gen3Font.SMALL)
+	else:
+		_print_right(canvas, text, inside * BLOCK + Vector2i(64, int(_engine == &"emerald")))
+
+
+func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow and ShowDeptStoreElevatorFloorSelect.
+	var frlg: bool = _engine == &"firered"
+	var area := Rect2i(22, 1, 7, 4) if frlg else Rect2i(21, 1, 8, 4)
+	_frame(canvas, area)
+	var at: Vector2i = area.position * BLOCK
+	if frlg:
+		_print(canvas, "Now on:", at + Vector2i(0, 2))
+		_print_right(canvas, _floor, at + Vector2i(56, 16))
+		return
+	var top: int = int(_engine == &"emerald")
+	_print(canvas, "Now on:", at + Vector2i((64 - _font.width("Now on:")) / 2, top))
+	_print(canvas, _floor, at + Vector2i((64 - _font.width(_floor)) / 2, 16 + top))
+
+
+func _draw_braille(canvas: Gen3Canvas) -> void: # FRLG prints in its message box; RS names its window, and Emerald measures one.
+	var text: PackedByteArray = _braille if _engine == &"firered" else _braille.slice(BRAILLE_HEADER)
+	var lines: Array[PackedByteArray] = [PackedByteArray()]
+	for code: int in text:
+		if code == Gen3Text.EOS:
+			break
+		if code == Gen3Text.NEWLINE:
+			lines.append(PackedByteArray())
+		else:
+			lines[-1].append(code)
+	var at := Vector2i(16, 121)
+	var pitch: int = 16
+	if _engine == &"ruby":
+		_frame(canvas, Rect2i(_braille[0] + 1, _braille[1] + 1, _braille[2] - _braille[0] - 1, _braille[3] - _braille[1] - 1))
+		at = Vector2i(_braille[4], _braille[5]) * BLOCK
+		pitch = 24
+	elif _engine == &"emerald":
+		var longest: int = lines.reduce(func(best: int, line: PackedByteArray) -> int: return maxi(best, line.size()), 0)
+		var size := Vector2i(mini(longest * BRAILLE_ADVANCE / BLOCK, 28), mini(4 + 3 * (lines.size() - 1), 18))
+		var corner := Vector2i((28 - size.x) / 2 + 1, (18 - size.y) / 2 + 1)
+		_frame(canvas, Rect2i(corner, size))
+		at = corner * BLOCK + Vector2i(3, 8)
+		pitch = 24
+	for row: int in lines.size():
+		for column: int in lines[row].size():
+			_draw_cell(canvas, at + Vector2i(column * BRAILLE_ADVANCE, row * pitch), lines[row][column])
+
+
+func _draw_cell(canvas: Gen3Canvas, at: Vector2i, code: int) -> void: # A code's bits are its six dots, row by row; a space has none, not even hollow ones.
+	if code == 0:
+		return
+	var ink: Array = _ink()
+	for dot: int in 6:
+		canvas.fill(Rect2i(at + Vector2i(dot & 1, dot >> 1) * DOT_PITCH, Vector2i.ONE * DOT), ink[0 if code >> dot & 1 else 1])
+
+
+static func _draw_arrow(image: Image, at: Vector2i, down: bool) -> void:
+	for row: int in ARROW_ROWS.size():
+		var width: int = ARROW_ROWS[row if down else ARROW_ROWS.size() - 1 - row]
+		image.fill_rect(Rect2i(at.x - width / 2, at.y + row, width, 1), ARROW_COLOR)
