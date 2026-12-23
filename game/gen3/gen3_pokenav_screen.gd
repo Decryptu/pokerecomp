@@ -44,15 +44,18 @@ var _purple: bool = false
 var _lift: int = 0
 var _lifted: bool = false
 var _help: String = ""
+var _lamp: bool = false
 var _dim: float = 0.0
 var _shade: float = FADE_FULL
 
 
-func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void: # `map`, `at` and `exit` as [Gen3RegionMapScreen]; `rematch` lights the lamp, `trainers` false is Trainer's Eyes with nobody in it.
+func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void: # `map`, `at` and `exit` as [Gen3RegionMapScreen]; `rematch` and `trainers` override who waits for a battle here and whether Trainer's Eyes knows anybody.
 	super(data, events, options)
 	_look = LOOKS[engine]
 	_art = Gen3PokenavArt.new(data, box)
 	_set_entries(&"main", 0)
+	var map: Array = options.get("map", [])
+	_lamp = options.get("rematch", map.size() == 2 and Gen3Rematches.new(data, events).anybody_waiting(map))
 	fade = FADE_FULL
 	run([call_once(play.bind("pokenav_on")), _shaded.bind(0.0, _look["open"]), call_once(_enter.bind(&"main", 0)), _arrived])
 
@@ -131,7 +134,7 @@ func choose(entry: String) -> void:
 			else:
 				_refuse("no_ribbons")
 		"trainers":
-			if engine == &"ruby" and not bool(_options.get("trainers", true)):
+			if engine == &"ruby" and not bool(_options.get("trainers", not Gen3MatchCall.new(_data, _events).contacts().is_empty())):
 				_refuse("no_trainers")
 			else:
 				_feature(&"trainers_eyes" if engine == &"ruby" else &"match_call", {})
@@ -316,7 +319,7 @@ func _draw_menu(canvas: Gen3Canvas) -> void:
 	canvas.image.blit_rect(_art.dots(_color, _look["colors"]), Rect2i(Vector2i(clock / 2 % 8, 0), Gen3Canvas.SIZE), Vector2i.ZERO)
 	canvas.draw(_art.outline(), Vector2i.ZERO)
 	canvas.draw(_art.message(described), Vector2i.ZERO)
-	if bool(_options.get("rematch", false)) and clock / int(_look["blink"]) % 2 == 0:
+	if _lamp and clock / int(_look["blink"]) % 2 == 0:
 		canvas.draw(_art.light(), _art.look["light"])
 	if _absent:
 		return
@@ -357,10 +360,4 @@ func _draw_title(canvas: Gen3Canvas, title: StringName) -> void:
 		canvas.draw(halves[1], Vector2i(x + int(look[4]), look[1]))
 		canvas.draw(halves[0], Vector2i(x, look[1]))
 		return
-	var width: int = 64 if title == &"main" else 32
-	var left: int = floori((way - 1.0) * (128 if title == &"main" else 112))
-	if engine == &"emerald" and left + width / 2 < -16:
-		return
-	var pieces: Array[Image] = _art.title(row["name"], title == &"sub")
-	for half: int in 2:
-		canvas.draw(pieces[half], Vector2i(left + half * width, look[1]))
+	_art.draw_title(canvas, row["name"], title == &"sub", way, look[1])

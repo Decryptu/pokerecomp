@@ -23,10 +23,17 @@ const OPTIONS: Dictionary = { # Each label's sheet, first tile, palette run and 
 		"cancel": ["options", 0x180, "options_palette", 3], "back": ["options", 0x180, "options_palette", 3],
 	},
 }
-const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1}}
+const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1, "trainers": 4}}
+const TITLES_COLORED: Array[String] = ["trainers"] # Ruby's second palette.
 const HELP: Dictionary = { # Ruby's button list, as pieces of `help_map`: where to and what from, in cells.
 	"full": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(20, 4, 10, 2)], [7, Rect2i(0, 6, 7, 2)]],
 	"zoomed": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(10, 4, 10, 2)], [7, Rect2i(0, 6, 7, 2)]],
+	"contacts": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(0, 2, 10, 2)], [8, Rect2i(0, 6, 7, 2)]],
+	"contact": [[0, Rect2i(0, 0, 17, 2)], [8, Rect2i(0, 6, 7, 2)]],
+}
+const MARKS: Dictionary = { # Sheet, first tile and size in tiles.
+	&"ruby": {"cursor": ["list_tiles", 0, Vector2i(1, 2)], "up": ["arrow_tiles", 0, Vector2i(2, 1)], "down": ["arrow_tiles", 2, Vector2i(2, 1)]},
+	&"emerald": {"cursor": ["list_tiles", 0, Vector2i(1, 2)], "up": ["list_tiles", 4, Vector2i(2, 1)], "down": ["list_tiles", 2, Vector2i(2, 1)]},
 }
 const HELP_ROW: int = 22
 const HELP_BAR := Rect2i(8, 176, 128, 16) # Emerald's window: its paper, and a lighter line on top.
@@ -69,6 +76,26 @@ func title(name: String, sub: bool = false, zoomed: bool = false) -> Array[Image
 	for half: int in 2:
 		out.append(_made("title_%s_%d_%d" % [name, half, int(zoomed)], _title.bind(name, sub, half * (2 if zoomed else 1))))
 	return out
+
+
+func draw_title(canvas: Gen3Canvas, name: String, sub: bool, way: float, top: int) -> void: # [param way] from out of the picture, 0, to its place, 1.
+	var width: int = 32 if sub else 64
+	var left: int = floori((way - 1.0) * (112 if sub else 128))
+	if _engine == &"emerald" and left + width / 2 < -16:
+		return
+	var pieces: Array[Image] = title(name, sub)
+	for half: int in 2:
+		canvas.draw(pieces[half], Vector2i(left + half * width, top))
+
+
+func list_mark(name: String) -> Image: # The list's `cursor` and its `up` and `down` arrows.
+	return _made("mark_%s" % name, _list_mark.bind(name))
+
+
+func _list_mark(name: String) -> Image:
+	var row: Array = MARKS[_engine][name]
+	var size: Vector2i = row[2]
+	return Gen3Canvas.tiles(_assets.bytes(row[0]), Gen3Canvas.colors(_assets.bytes("list_palette")), size.x, row[1], 2)
 
 
 func spinner(ticks: int) -> Image:
@@ -162,7 +189,7 @@ func _dots(step: int, steps: int) -> Image:
 
 func _title(name: String, sub: bool, piece: int) -> Image:
 	var bank: int = int((TITLE_BANKS[_engine] as Dictionary).get(name, 0))
-	var palette: PackedInt32Array = Gen3Canvas.colors(_assets.bytes("title_palette"))
+	var palette: PackedInt32Array = Gen3Canvas.colors(_assets.bytes("title_colors" if _engine == &"ruby" and name in TITLES_COLORED else "title_palette"))
 	var size := Vector2i(4, 2) if sub else Vector2i(8, 4)
 	if _engine == &"ruby" and not sub and name != "map" and piece == 1:
 		size.x = 4
