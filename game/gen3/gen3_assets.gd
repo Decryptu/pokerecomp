@@ -6,7 +6,9 @@ const LZ: int = 0 # A row's size for an LZ77 run, whose header carries its own.
 const LZ_LIMIT: int = 0x20000
 
 static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offset per GAMES]`, 0 where a cartridge lacks it. `bytes` may be five sizes.
-	&"audio": Gen3AudioAssets, &"mon": Gen3MonAssets, &"ui": Gen3UiAssets, &"field": Gen3FieldAssets,
+	&"audio": Gen3AudioAssets, &"evolution": Gen3EvolutionAssets, &"field": Gen3FieldAssets, &"main_menu": Gen3MainMenuAssets,
+	&"mon": Gen3MonAssets, &"naming": Gen3NamingAssets, &"new_game": Gen3NewGameAssets, &"scene": Gen3SceneAssets,
+	&"starter": Gen3StarterAssets, &"ui": Gen3UiAssets,
 }
 
 var _index: Dictionary = {}
