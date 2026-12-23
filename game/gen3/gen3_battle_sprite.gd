@@ -40,6 +40,25 @@ var anim_uses_sheet: bool = true
 var links: Dictionary = {} # What the cartridge packs in pointers or global ids.
 
 
+func copy(to: int) -> Gen3BattleSprite: # A `struct Sprite` assignment.
+	var out := Gen3BattleSprite.new()
+	for property: Dictionary in get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 and not property["name"] in ["anim", "affine", "links"]:
+			out.set(property["name"], get(property["name"]))
+	out.id = to
+	out.data = data.duplicate()
+	out.links = links.duplicate()
+	_copy_state(anim, out.anim)
+	_copy_state(affine, out.affine)
+	return out
+
+
+static func _copy_state(from: RefCounted, to: RefCounted) -> void:
+	for property: Dictionary in from.get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0:
+			to.set(property["name"], from.get(property["name"]))
+
+
 func dimensions() -> Vector2i:
 	return Gen3SpriteTemplate.SIZES[shape][size]
 

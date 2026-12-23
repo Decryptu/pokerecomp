@@ -15,6 +15,8 @@ func _init() -> void:
 
 
 func load(bytes: PackedByteArray, offset: int) -> void:
+	if offset < 0 or offset >= COLORS:
+		return
 	super(bytes, offset)
 	_mark(offset, bytes.size() >> 1, Vector2i.ZERO)
 
@@ -25,6 +27,9 @@ func copy_unfaded(offset: int, count: int) -> void:
 
 
 func blend(offset: int, count: int, coeff: int, color: int) -> void:
+	count = mini(count, COLORS - offset)
+	if offset < 0 or count <= 0:
+		return
 	super(offset, count, coeff, color)
 	_mark(offset, count, Vector2i(coeff, color) if coeff != 0 else Vector2i.ZERO)
 
@@ -45,7 +50,7 @@ func set_color(index: int, color: int) -> void: # Both buffers.
 
 
 func _mark(offset: int, count: int, tint: Vector2i) -> void:
-	for bank: int in range(offset >> 4, (offset + count + 15) >> 4):
+	for bank: int in range(offset >> 4, mini((offset + count + 15) >> 4, tints.size())):
 		var whole: bool = offset <= bank * 16 + 1 and offset + count >= bank * 16 + 16
 		if whole:
 			tints[bank] = tint

@@ -3,6 +3,7 @@ extends RefCounted # `sprite.c`, `task.c` and the display registers for one batt
 
 const MAX_SPRITES: int = 64
 const MAX_TASKS: int = 16
+const SLOTS: int = 256 # Every u8 id is valid: those past the real slots share one idle object.
 const NONE: int = 0 # Colour effects, the first number of an effect triple.
 const ALPHA: int = 1
 const LIGHTEN: int = 2
@@ -19,11 +20,13 @@ var tasks: Array[Gen3BattleTask] = []
 var layers: Array[Gen3BattleLayer] = []
 var coord_offset := Vector2i.ZERO # `gSpriteCoordOffsetX` and `Y`.
 var targets: int = 0 # `BLDCNT`'s first targets.
+var under: int = 0x3F # Its second ones: with none, nothing is translucent.
 var effect: int = NONE
 var eva: int = 0
 var evb: int = 0
 var brightness: int = 0 # `BLDY`.
 var mosaic: int = 0 # The OBJ block side less one.
+var layer_mosaic: int = 0 # The backgrounds'.
 var win_h := PackedInt32Array([0, 0]) # `WIN0H` and `WIN1H`, `WIN_RANGE` halfwords.
 var win_v := PackedInt32Array([0, 0])
 var window_on: int = 0 # Bit 0 for WIN0, 1 for WIN1, 2 for the OBJ window.
@@ -38,14 +41,15 @@ var _layer_images: Dictionary = {}
 
 
 func _init() -> void:
-	sprites.resize(MAX_SPRITES + 1)
-	for id: int in MAX_TASKS + 1:
-		tasks.append(Gen3BattleTask.new())
+	sprites.resize(SLOTS)
+	tasks.resize(SLOTS)
+	for id: int in SLOTS:
+		tasks[id] = Gen3BattleTask.new() if id <= MAX_TASKS else tasks[MAX_TASKS]
 	for bg: int in 4:
 		layers.append(Gen3BattleLayer.new())
 		layers[bg].priority = bg
-	for id: int in MAX_SPRITES + 1:
-		sprites[id] = Gen3BattleSprite.new()
+	for id: int in SLOTS:
+		sprites[id] = Gen3BattleSprite.new() if id <= MAX_SPRITES else sprites[MAX_SPRITES]
 		sprites[id].in_use = false
 	image = Image.create_empty(SCREEN.size.x, SCREEN.size.y, false, Image.FORMAT_RGBA8)
 
@@ -164,11 +168,15 @@ func run_tasks() -> void:
 
 
 func has_task(run: Callable) -> bool: # `FuncIsActiveTask`.
-	return tasks.any(func(task: Gen3BattleTask) -> bool: return task.active and task.run == run)
+	for id: int in MAX_TASKS:
+		if tasks[id].active and tasks[id].run == run:
+			return true
+	return false
 
 
-func set_blend(first: int, kind: int) -> void: # `BLDCNT`.
+func set_blend(first: int, kind: int, second: int = 0x3F) -> void: # `BLDCNT`.
 	targets = first
+	under = second
 	effect = kind
 
 
@@ -191,7 +199,7 @@ func reset_windows() -> void:
 
 
 func picture() -> Image:
-	image.fill(_color(palette.faded_color(0)))
+	image.fill(_backdrop())
 	var order: PackedInt64Array = _sprite_order()
 	var next: int = 0
 	for priority: int in [3, 2, 1, 0]:
@@ -207,6 +215,13 @@ func picture() -> Image:
 	for row: Array in foreground:
 		_place(row[0], row[1], seen)
 	return image
+
+
+func _backdrop() -> Color:
+	var color: int = palette.faded_color(0)
+	if effect >= LIGHTEN and targets & 0x3F != 0x3F and targets & TARGET_BACKDROP != 0:
+		color = Gen3Palette.blend_color(color, mini(brightness, 16), 0x7FFF if effect == LIGHTEN else 0)
+	return _color(color)
 
 
 func _place(source: Image, at: Vector2i, areas: Array[Rect2i]) -> void:
@@ -238,31 +253,39 @@ func _sprite_order() -> PackedInt64Array: # Back to front, negated so that the n
 
 
 func _sprite_effect(sprite: Gen3BattleSprite) -> Vector3i:
-	if sprite.blend == Gen3BattleSprite.BLEND:
+	if sprite.blend == Gen3BattleSprite.BLEND and under != 0:
 		return Vector3i(ALPHA, eva, evb)
 	if targets & TARGET_OBJ == 0 or targets & 0x3F == 0x3F:
 		return Vector3i.ZERO
+	return _look()
+
+
+func _look() -> Vector3i:
 	if effect == ALPHA:
-		return Vector3i(ALPHA, eva, evb)
+		return Vector3i(ALPHA, eva, evb) if under != 0 else Vector3i.ZERO
 	return Vector3i(effect, brightness, 0) if effect != NONE else Vector3i.ZERO
 
 
-func _draw_sprite(sprite: Gen3BattleSprite, moved: Vector2i = Vector2i.ZERO, extra: Vector3i = Vector3i.ZERO) -> void:
-	var at: Vector2i = sprite.position() + sprite.center + moved
-	if sprite.coord_offset:
-		at += coord_offset
-	var look: Vector3i = extra if extra != Vector3i.ZERO else _sprite_effect(sprite)
+func _draw_sprite(sprite: Gen3BattleSprite) -> void:
+	var at: Vector2i = _on_screen(sprite.position() + (coord_offset if sprite.coord_offset else Vector2i.ZERO) + sprite.center)
+	var look: Vector3i = _sprite_effect(sprite)
 	if look.x == ALPHA and look.y == 0 and look.z >= 16:
 		return
 	if sprite.subsprites.is_empty():
 		var shown: Image = sprite_image(sprite, look)
 		_stamp(shown if sprite.cut == 0 else shown.get_region(Rect2i(0, 0, shown.get_width(), sprite.cut)), at)
+		if at.y + shown.get_height() > 256:
+			_stamp(shown, at - Vector2i(0, 256))
 		return
 	for row: Array in sprite.subsprites:
 		var offset: Vector2i = row[0]
 		if sprite.h_flip:
 			offset.x = -offset.x - (row[1] as Vector2i).x
-		_stamp(_cell_image(sprite, sprite.tile + int(row[2]), row[1], look), sprite.position() + offset)
+		_stamp(_cell_image(sprite, sprite.tile + int(row[2]), row[1], look), _on_screen(sprite.position() + offset))
+
+
+static func _on_screen(at: Vector2i) -> Vector2i: # OAM holds nine bits of x and eight of y.
+	return Vector2i(posmod(at.x + 256, 512) - 256, posmod(at.y + 96, 256) - 96)
 
 
 func _stamp(source: Image, at: Vector2i) -> void:
@@ -393,11 +416,13 @@ static func _span(within: Vector2i, start: int, step: int, limit: int) -> Vector
 func _draw_layer(bg: int) -> void:
 	var layer: Gen3BattleLayer = layers[bg]
 	var look := Vector3i.ZERO
-	if targets >> bg & 1 != 0 and targets & 0x3F != 0x3F and effect != NONE:
-		look = Vector3i(ALPHA, eva, evb) if effect == ALPHA else Vector3i(effect, brightness, 0)
-	for id: int in layer.mon_sprites:
-		_draw_sprite(sprites[id], Vector2i(-layer.x, -layer.y), look)
-	if layer.map.is_empty() or look.x == ALPHA and look.y == 0 and look.z >= 16:
+	if targets >> bg & 1 != 0 and (targets & 0x3F != 0x3F or effect == ALPHA):
+		look = _look()
+	if look.x == ALPHA and look.y == 0 and look.z >= 16:
+		return
+	if not layer.mon.is_empty():
+		_draw_mon(bg, look)
+	if layer.map.is_empty():
 		return
 	var tint: Vector2i = _even_tint(layer) if look.x != ALPHA else Gen3BattlePalette.MIXED
 	var source: Image = layer_image(layer, look if tint == Gen3BattlePalette.MIXED else Vector3i.ZERO, tint != Gen3BattlePalette.MIXED)
@@ -411,6 +436,39 @@ func _draw_layer(bg: int) -> void:
 			_tint(area, Gen3FieldVram.rgba(tint.y), tint.x)
 			if look != Vector3i.ZERO:
 				_tint(area, 0xFFFFFF if look.x == LIGHTEN else 0, look.y)
+
+
+func _draw_mon(bg: int, look: Vector3i) -> void: # A battler's picture in the top left corner of the background's map.
+	var layer: Gen3BattleLayer = layers[bg]
+	var shown: Image = _mon_image(layer, look)
+	var span: Vector2i = layer.size * 8
+	var areas: Array[Rect2i] = _areas(1 << bg)
+	if layer.lines.is_empty() and layer.columns.is_empty():
+		_place(shown, _corner(layer.x, layer.y, span), areas)
+		return
+	for row: int in SCREEN.size.y:
+		var from: int = posmod(row + (layer.columns[row] if row < layer.columns.size() else layer.y), span.y)
+		if from < shown.get_height():
+			var left: int = _corner(layer.lines[row] if row < layer.lines.size() else layer.x, 0, span).x
+			for area: Rect2i in areas:
+				var part: Rect2i = area.intersection(Rect2i(left, row, shown.get_width(), 1))
+				if part.has_area():
+					image.blend_rect(shown, Rect2i(part.position.x - left, from, part.size.x, 1), part.position)
+
+
+static func _corner(x: int, y: int, span: Vector2i) -> Vector2i: # Where the map's origin shows, from just left of or above the screen.
+	return Vector2i(posmod(64 - x, span.x) - 64, posmod(64 - y, span.y) - 64)
+
+
+func _mon_image(layer: Gen3BattleLayer, look: Vector3i) -> Image:
+	var size := Vector2i(64, 64)
+	var sheet: Gen3TileSheet = layer.mon["sheet"]
+	var colors: Array = palette.colors(int(layer.mon["bank"]), look)
+	var blocks: int = layer_mosaic if layer.mosaic else 0
+	var key: Array = [sheet.id, int(layer.mon["tile"]), size, colors[0], 0, blocks]
+	if not _images.has(key):
+		_images[key] = _render(sheet.cell(int(layer.mon["tile"]), size), size, colors[1], 0, blocks)
+	return _images[key]
 
 
 func _tint(area: Rect2i, color: int, coefficient: int) -> void:

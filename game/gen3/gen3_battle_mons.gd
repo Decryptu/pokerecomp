@@ -198,7 +198,7 @@ func load_sprite(battler: int) -> void: # `LoadBattleMonGfxAndAnimate`: the Pok√
 	shown.y = default_y(battler)
 
 
-func _row_of(battler: int) -> Dictionary: # A `Gen3Mon` row of what is on show.
+func row_of(battler: int) -> Dictionary: # A `Gen3Mon` row of what is on show.
 	return {"species": data.gen3_species_number(species(battler)), "personality": personality(battler), "ot_id": int(views[battler].mon.get("ot_id", 0)), "egg": false}
 
 
@@ -207,8 +207,18 @@ func frames(battler: int) -> int:
 	return maxi(int((pictures as Dictionary).get("back" if side(battler) == 0 else "front", 1)), 1) if pictures is Dictionary else 1
 
 
+func affine_table(of_side: int) -> Array:
+	return _affine[of_side]
+
+
+func picture_y(battler: int, back: bool) -> int: # The `y_offset` of what is on show, whichever side it is drawn from.
+	var bytes: PackedByteArray = assets.bytes("back_coords" if back else "front_coords")
+	var at: int = species(battler) * 4 + 1
+	return bytes[at] if at < bytes.size() else 0
+
+
 func sheet(battler: int) -> Gen3TileSheet:
-	return picture_sheet(_row_of(battler), side(battler) == 0, frames(battler))
+	return picture_sheet(row_of(battler), side(battler) == 0, frames(battler))
 
 
 func picture_sheet(row: Dictionary, back: bool, frame_count: int = 1) -> Gen3TileSheet:
@@ -244,7 +254,7 @@ func palette_bytes(battler: int) -> PackedByteArray:
 
 
 func _palette_row(battler: int) -> Dictionary: # A transformed Pok√©mon keeps its own shininess.
-	var row: Dictionary = _row_of(battler)
+	var row: Dictionary = row_of(battler)
 	row["personality"] = int(views[battler].mon.get("personality", 0))
 	return row
 

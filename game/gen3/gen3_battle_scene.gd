@@ -53,11 +53,12 @@ func _init(game_data: GameData, battle_setup: Dictionary) -> void:
 func close() -> void: # Breaks the callbacks' reference cycles.
 	for sprite: Gen3BattleSprite in stage.sprites:
 		sprite.callback = Callable()
-		sprite.links.clear()
+		sprite.links = {}
 	for task: Gen3BattleTask in stage.tasks:
 		task.active = false
 		task.run = Callable()
-		task.links.clear()
+		task.follow_up = Callable()
+		task.links = {}
 	mons.hides_shadows = func() -> bool: return false
 
 

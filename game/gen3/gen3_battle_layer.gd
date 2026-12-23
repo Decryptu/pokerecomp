@@ -11,7 +11,8 @@ var priority: int = 3
 var visible: bool = false
 var lines := PackedInt32Array() # A horizontal offset for each scanline, or empty.
 var columns := PackedInt32Array() # A vertical one.
-var mon_sprites: Array[int] = [] # Sprites `MoveBattlerSpriteToBG` copied here.
+var mon: Dictionary = {} # What `MoveBattlerSpriteToBG` copied to the map's corner: `sheet`, `tile` and palette `bank`.
+var mosaic: bool = false
 var version: int = 0
 var banks: Array[int] = []
 
