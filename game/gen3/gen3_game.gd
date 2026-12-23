@@ -4,7 +4,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
-	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_skip",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "playslotmachine": &"_skip",
 	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
 }
@@ -19,6 +19,7 @@ var field: Gen3FieldScreen
 var actions: Gen3FieldActions
 var music: Gen3FieldMusic
 var popup: Gen3MapPopup
+var phone: Gen3PhoneCall
 var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
 var has_save: bool = false
 var ended: bool = false # The credits have run: the title screen follows.
@@ -35,6 +36,7 @@ func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
 	music.attach(screen)
 	actions = Gen3FieldActions.new(screen)
 	popup = Gen3MapPopup.new(data, events)
+	phone = Gen3PhoneCall.new(data)
 	if audio is Gen3AudioPlayer:
 		(audio as Gen3AudioPlayer).game_options = events.options
 	apply_options()
@@ -56,6 +58,8 @@ func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	if field.start_menu.active:
 		popup.hide()
 	popup.frame()
+	for sound: Dictionary in phone.frame(held, pressed, field.hears(&"effect")):
+		music.take(sound)
 
 
 func picture() -> Image:
@@ -67,6 +71,7 @@ func picture() -> Image:
 		image.resize(cells.x, cells.y, Image.INTERPOLATE_NEAREST)
 		image.resize(Gen3Canvas.SIZE.x, Gen3Canvas.SIZE.y, Image.INTERPOLATE_NEAREST)
 	popup.draw(image)
+	phone.draw(image)
 	return image
 
 
@@ -204,6 +209,14 @@ func _poison_fainted(row: Dictionary) -> void:
 func _walk(_row: Dictionary) -> void:
 	for mon: Dictionary in events.party:
 		Gen3Mon.adjust_friendship(data, mon, Gen3Mon.Friendship.WALKING, section(), events.random)
+
+
+func _phone_call(row: Dictionary) -> void: # A trainer rings, or a script has someone's text read out.
+	popup.hide()
+	var host: Gen3ScriptHost = field.host
+	var scripted: bool = row.has("text")
+	var words := func() -> String: return row["text"] if scripted else Gen3MatchCall.new(data, events).chat(int(row["caller"]), section())["text"]
+	music.take(phone.ring(words, host.finish_message if scripted else host.unfreeze_field, int(events.options["text_speed"]), scripted))
 
 
 func _start_menu_action(row: Dictionary) -> void:
