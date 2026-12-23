@@ -269,3 +269,17 @@ func test_a_trade_shows_both_pokemon_and_waits_for_a_to_leave() -> void:
 		assert_false(screen.finished)
 		_tap(screen, PokeButton.A, 60)
 		assert_eq([screen.finished, screen.result], [true, {}])
+
+
+func test_the_opening_runs_out_or_is_cut_short_once_the_notice_is_gone() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.SAPPHIRE, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var whole := Gen3IntroScreen.new(_data(id))
+		_run(whole, 4000)
+		assert_eq([whole.finished, whole.result], [true, {}], "%s ends by itself." % id)
+		var cut := Gen3IntroScreen.new(_data(id))
+		_tap(cut, PokeButton.START, 200)
+		assert_false(cut.finished, "%s keeps the notice up." % id)
+		_tap(cut, PokeButton.B, 0)
+		assert_eq(cut.finished, id != RomRegistry.FIRERED)
+		_tap(cut, PokeButton.START, 0)
+		assert_true(cut.finished)
