@@ -98,7 +98,8 @@ func _runs_of(section: StringName) -> Dictionary:
 		&"mon": return _mon_runs()
 		&"ui": return {"text_palette": _blank(0xA0), "menu_palette": _blank(0x20), "frame_0": _blank(9 * 32), "frame_palette_0": _blank(0x20)}
 		&"menu":
-			var runs: Dictionary = {"message_palette": _blank(0x20), "message_frame": _blank(0x240), "help_frame": _blank(0x280), "std_frame": _blank(9 * 32)}
+			var runs: Dictionary = {"message_palette": _blank(0x20), "message_frame": _blank(0x240), "help_frame": _blank(0x280), "std_frame": _blank(9 * 32),
+				"text_tag_measure": PackedByteArray([0xFD, 2, 0xAD, 0xFD, 3, Gen3Text.EOS])}
 			for name: String in TEXTS:
 				runs["text_%s" % name] = Gen3Text.encode(TEXTS[name])
 			return runs
