@@ -77,7 +77,7 @@ func _begin() -> void: # `BattleStartClearSetData` and the intro.
 	for who: Gen3Battler in mons.slice(0, battler_count):
 		who.party_index = _first_able(who)
 		who.disable.first_turn = 2
-		if who.index == 0 and _is(Type.SAFARI):
+		if who.index == 0 and _is(Type.SAFARI) or _row(who.index).is_empty():
 			continue
 		_load_battler(who)
 	for side: int in 2:
