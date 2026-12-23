@@ -384,6 +384,17 @@ func test_step_counters_end_repel_and_poison_each_engines_period() -> void:
 	assert_eq(int(events.party[0]["status"]), 0)
 
 
+func test_a_poison_faint_pauses_a_script_only_when_it_does_not_pause_itself() -> void:
+	var states: Array = []
+	for rest: Array in [[0x27, 2], [2]]:
+		var host: Gen3ScriptHost = _host(PackedByteArray([0] + rest))
+		host._executing = host.context
+		host.objects.events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 0, "status": 8}]
+		host._field_poison_white_out()
+		states.append(host.context.state)
+	assert_eq(states, [Gen3ScriptContext.State.RUNNING, Gen3ScriptContext.State.WAITING], "Paused twice, it would wait for a second answer that never comes.")
+
+
 func test_diving_needs_its_badge_and_prefers_a_connection_to_the_map_script() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD, {"use_dive": 1})
 	_warp_map(host)
@@ -832,9 +843,25 @@ func test_frlg_quest_log_specials_are_no_screens_and_its_menu_flag_is_not_ignore
 	host.objects.events.party = [{"pokerus": 0x12}]
 	assert_eq(host._special("IsPokerusInParty"), 1, "The nurse's last question must not stop the script either.")
 	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED, "A quest log special must not stop the script for a screen.")
+	host.objects.events.var_set(Gen3ScriptServices.VAR_RESULT, 2)
+	host._run_special("GetQuestLogState")
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), 0, "Or the nurse takes the last menu's answer for a replay and stays silent.")
 	host.objects.camera.data._world_scripts["multichoice"] = []
 	host._menu_command({"command": "multichoice", "operands": [19, 8, 20, 2]})
 	assert_false(host._output.back()["ignore_b"], "FALSE | TRUE << 1 still lets B cancel.")
+
+
+func test_a_question_the_script_reads_back_is_always_answered() -> void:
+	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
+	host._executing = host.context
+	var events: Gen3EventData = host.objects.events
+	var answers: Dictionary = {}
+	for name: String in ["DoesPlayerHaveNoDecorations", "SetLilycoveLadyGfx"]:
+		events.var_set(Gen3ScriptServices.VAR_RESULT, 7)
+		host._run_special(name)
+		answers[name] = events.var_get(Gen3ScriptServices.VAR_RESULT)
+	assert_eq(answers, {"DoesPlayerHaveNoDecorations": 1, "SetLilycoveLadyGfx": 0})
+	assert_eq(events.var_get(Gen3MapSpecials.VAR_OBJECT_LOOK), Gen3MapSpecials.LADY_LOOK, "She does not wear the player's clothes.")
 
 
 ## `setfieldeffectargument` picks the party slot the model shows, and an effect with no model stays a request.

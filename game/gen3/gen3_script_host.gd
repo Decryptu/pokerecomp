@@ -50,7 +50,7 @@ const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], 
 const HEAL_PETALBURG: int = 3
 const HEAL_DEWFORD: int = 15
 const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
-	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
+	"QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
 	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
 	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
 const SPECIES_COMMANDS: Array[String] = ["playmoncry", "showmonpic"] # Their first operand is the cartridge's internal species.
@@ -1493,7 +1493,7 @@ func _field_poison_white_out() -> void: # field_poison.c::Task_TryFieldPoisonWhi
 			names.append(String(mon["nickname"]))
 	events.var_set(Gen3ScriptServices.VAR_RESULT, int(services.usable_mons() == 0))
 	_output.append({"kind": "poison_fainted", "names": names})
-	_executing.state = Gen3ScriptContext.State.WAITING
+	_hold_script()
 
 
 func _trainer_music() -> void:
