@@ -62,19 +62,25 @@ const FLDEFF_USE_STRENGTH: int = 40
 const FLDEFF_USE_WATERFALL: int = 43
 const FLDEFF_USE_DIVE: int = 44
 const FLDEFF_SWEET_SCENT: int = 51
+const FLDEFF_USE_BRAILLE_PUZZLE: int = 60
 const FLDEFF_USE_TELEPORT: int = 63
+const FIELD_MOVE_FLASH: int = 0x100 # `SetUpFieldMove_Flash` makes the task itself, so it has no number of its own.
 const FIELD_MOVE_SOUNDS: Dictionary = {2: "m_cut", 37: "m_rock_throw"}
 ## The modeled `CreateFieldMoveTask` effects and the `GAME_STAT_USED_*` their `FldEff_Use*` counts, or -1.
 const FIELD_MOVE_STATS: Dictionary = {Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS: 18, Gen3CutGrass.FLDEFF_USE_CUT_ON_TREE: 18,
 	37: 19, FLDEFF_USE_DIG: -1, FLDEFF_USE_STRENGTH: -1, Gen3SecretPower.FLDEFF_USE_CAVE: -1, Gen3SecretPower.FLDEFF_USE_TREE: -1,
-	Gen3SecretPower.FLDEFF_USE_SHRUB: -1, FLDEFF_SWEET_SCENT: -1, FLDEFF_USE_TELEPORT: -1}
+	Gen3SecretPower.FLDEFF_USE_SHRUB: -1, FLDEFF_SWEET_SCENT: -1, FLDEFF_USE_TELEPORT: -1, FLDEFF_USE_BRAILLE_PUZZLE: -1, FIELD_MOVE_FLASH: -1}
 const MB_WATERFALL: int = 0x13
 ## Ruby's `ShouldDoBrailleStrengthEffect` spots and `DoBrailleStrengthEffect`'s chamber entrance, in backup cells.
-const DESERT_RUINS: Vector2i = Vector2i(24, 6)
-const DESERT_RUINS_SPOTS: Array[Vector2i] = [Vector2i(16, 30), Vector2i(17, 30), Vector2i(18, 30)]
+const DESERT_RUINS := Vector2i(24, 6)
+const ANCIENT_TOMB := Vector2i(24, 68)
+const BRAILLE_PUZZLES: Dictionary = { # By the move that opens a sealed chamber: the map, the cells it is used on and the flag it leaves.
+	&"ruby": {70: [DESERT_RUINS, [Vector2i(16, 30), Vector2i(17, 30), Vector2i(18, 30)], 0x850], 19: [ANCIENT_TOMB, [Vector2i(15, 32)], 0x852]},
+	&"emerald": {249: [DESERT_RUINS, [Vector2i(12, 30), Vector2i(13, 30), Vector2i(14, 30)], 0x8B0], 148: [ANCIENT_TOMB, [Vector2i(15, 32)], 0x8B2]},
+}
+const MOVE_STRENGTH: int = 70
 const SEALED_CHAMBER_ENTRANCE: Dictionary = {Vector2i(14, 26): 0x22A, Vector2i(15, 26): 0x22B, Vector2i(16, 26): 0x22C,
 	Vector2i(14, 27): 0xE32, Vector2i(15, 27): 0x233, Vector2i(16, 27): 0xE34}
-const FLAG_SYS_BRAILLE_STRENGTH: int = 0x850
 const TERRAIN_WATER: int = 2
 const MAP_TYPE_UNDERWATER: int = 5
 const MOVEMENT_TYPE_PLAYER: int = 0xB
@@ -138,6 +144,7 @@ var _task_direction: int = 0
 var _boulder_id: int = -1
 var _shown_mon: Array = []
 var _mount_cell: Vector2i = Vector2i.ZERO
+var _puzzle: int = 0 # The flag of the braille puzzle being solved.
 var _field_move: int = 0
 var _mat_count: int = 0
 var _gate_map: String = ""
@@ -594,7 +601,7 @@ func collide(result: Dictionary, direction: int, requests: Array) -> int:
 			"jumped_ledge":
 				objects.events.increment_stat(GAME_STAT_JUMPED_DOWN_LEDGES)
 			"stop_surfing":
-				_start_stop_surfing(direction, requests)
+				start_stop_surfing(direction, requests)
 			"push_boulder":
 				_boulder_id = int(request["object_id"])
 				_task_direction = direction
@@ -606,13 +613,14 @@ func collide(result: Dictionary, direction: int, requests: Array) -> int:
 	return int(result["collision"])
 
 
-func _start_stop_surfing(direction: int, requests: Array) -> void:
+func start_stop_surfing(direction: int, requests: Array) -> void:
 	_task_direction = direction
 	prevent_step = true
 	objects.events.controls_locked = true
 	flags = (flags & ~Flag.SURFING) | Flag.ON_FOOT
 	if frlg:
 		objects.freeze_except_player()
+	objects.events.saved_music = 0
 	requests.append({"kind": "restore_field_music"})
 	task = Task.SURF_WAIT
 	_start_dismount(requests)
@@ -802,6 +810,7 @@ func use_surf(species: int, personality: int, ot_id: int) -> Array:
 	_shown_mon = [species, personality, ot_id]
 	task = Task.MOUNT_INIT
 	objects.task_effects.append(FLDEFF_USE_SURF)
+	objects.events.saved_music = 0
 	return [{"kind": "surf_music"}]
 
 
@@ -896,36 +905,55 @@ func _step_field_move(requests: Array) -> void:
 			task = Task.MOVE_RUN
 		Task.MOVE_RUN:
 			objects.task_effects.erase(_field_move)
-			match _field_move:
-				Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS:
-					requests.append_array(objects.cut_grass.start(player))
-				FLDEFF_USE_DIG:
-					requests.append({"kind": "dig_finished"})
-				FLDEFF_USE_TELEPORT:
-					requests.append({"kind": "teleport_finished"})
-				FLDEFF_SWEET_SCENT:
-					requests.append({"kind": "sweet_scent_ready"})
-				FLDEFF_USE_STRENGTH:
-					requests.append_array(_start_strength())
-				Gen3SecretPower.FLDEFF_USE_CAVE, Gen3SecretPower.FLDEFF_USE_TREE, Gen3SecretPower.FLDEFF_USE_SHRUB:
-					objects.secret_power.start(_field_move, player, flags & (Flag.MACH_BIKE | Flag.ACRO_BIKE) != 0)
-				_:
-					requests.append_array([{"kind": "sound", "name": FIELD_MOVE_SOUNDS[_field_move]}, {"kind": "script_enable"}])
+			_run_field_move(player, requests)
 			prevent_step = false
 			task = Task.NONE
 
 
-## `StartStrengthFieldEffect`; Ruby's braille branch opens the chamber and unlocks the field without the script.
-func _start_strength() -> Array:
-	var events: Gen3EventData = objects.events
-	if events.game not in [RomRegistry.RUBY, RomRegistry.SAPPHIRE] or events.flag_get(FLAG_SYS_BRAILLE_STRENGTH) \
-			or Vector2i(objects.camera.group, objects.camera.number) != DESERT_RUINS \
-			or object().current not in DESERT_RUINS_SPOTS:
-		return [{"kind": "script_enable"}]
+func _run_field_move(player: Gen3ObjectEvents.ObjectEvent, requests: Array) -> void:
+	match _field_move:
+		Gen3CutGrass.FLDEFF_USE_CUT_ON_GRASS:
+			requests.append_array(objects.cut_grass.start(player))
+		FLDEFF_USE_DIG:
+			requests.append({"kind": "dig_finished"})
+		FLDEFF_USE_TELEPORT:
+			requests.append({"kind": "teleport_finished"})
+		FLDEFF_SWEET_SCENT:
+			requests.append({"kind": "sweet_scent_ready"})
+		FIELD_MOVE_FLASH:
+			requests.append({"kind": "flash_ready"})
+		FLDEFF_USE_BRAILLE_PUZZLE:
+			requests.append_array(_open_sealed_chamber(_puzzle))
+		FLDEFF_USE_STRENGTH:
+			requests.append_array(_start_strength())
+		Gen3SecretPower.FLDEFF_USE_CAVE, Gen3SecretPower.FLDEFF_USE_TREE, Gen3SecretPower.FLDEFF_USE_SHRUB:
+			objects.secret_power.start(_field_move, player, flags & (Flag.MACH_BIKE | Flag.ACRO_BIKE) != 0)
+		_:
+			requests.append_array([{"kind": "sound", "name": FIELD_MOVE_SOUNDS[_field_move]}, {"kind": "script_enable"}])
+
+
+func braille_puzzle(move: int) -> int: # `ShouldDoBraille*Effect`: the flag [param move] would set here, or 0.
+	var row: Array = BRAILLE_PUZZLES.get(Gen3FieldInput.ENGINES[objects.events.game], {}).get(move, [])
+	if row.is_empty() or objects.events.flag_get(row[2]) or Vector2i(objects.camera.group, objects.camera.number) != row[0]:
+		return 0
+	return row[2] if object().current in row[1] else 0
+
+
+func use_braille_puzzle(move: int, species: int, personality: int, ot_id: int) -> bool:
+	_puzzle = braille_puzzle(move)
+	return _puzzle != 0 and use_field_move(FLDEFF_USE_BRAILLE_PUZZLE, species, personality, ot_id)
+
+
+func _start_strength() -> Array: # `StartStrengthFieldEffect`; Ruby's braille branch opens the chamber and unlocks the field without the script.
+	var flag: int = braille_puzzle(MOVE_STRENGTH)
+	return [{"kind": "script_enable"}] if flag == 0 else _open_sealed_chamber(flag)
+
+
+func _open_sealed_chamber(flag: int) -> Array:
 	for cell: Vector2i in SEALED_CHAMBER_ENTRANCE:
 		objects.camera.grid.set_metatile_id(cell.x, cell.y, SEALED_CHAMBER_ENTRANCE[cell])
-	events.flag_set(FLAG_SYS_BRAILLE_STRENGTH)
-	events.controls_locked = false
+	objects.events.flag_set(flag)
+	objects.events.controls_locked = false
 	return [{"kind": "sound", "name": "bang"}]
 
 

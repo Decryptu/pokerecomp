@@ -115,6 +115,12 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
 
 
+func draw_text(screen: Image, overlay: Dictionary) -> void: # BG0 alone over a picture whose other layers a window hid.
+	var layer: Image = Image.create(screen.get_width(), screen.get_height(), false, Image.FORMAT_RGBA8)
+	_draw_bg0(layer, overlay)
+	screen.blit_rect_mask(layer, layer, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i.ZERO)
+
+
 static func _compose(layers: Array[PackedByteArray], sprites: Dictionary, pixel: int, weights: Vector2i) -> int: # One sprite pixel as RGBA bytes, or [constant KEEP] behind a BG; [param layers] is by BG priority, and a semi-transparent sprite blends with the first BG it covers.
 	var owner: int = sprites["priority"][pixel]
 	if owner < 0:

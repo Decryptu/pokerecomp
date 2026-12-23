@@ -31,8 +31,8 @@ const HOLD_MACHO_BRACE: int = 24
 const HOLD_FRIENDSHIP_UP: int = 27
 const HOLD_PREVENT_EVOLVE: int = 38
 
-enum Friendship { GROW_LEVEL, VITAMIN, BATTLE_ITEM, LEAGUE_BATTLE, LEARN_TMHM, WALKING, FAINT_SMALL, FAINT_FIELD_POISON, FAINT_LARGE }
-const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10]]
+enum Friendship { GROW_LEVEL, VITAMIN, BATTLE_ITEM, LEAGUE_BATTLE, LEARN_TMHM, WALKING, FAINT_SMALL, FAINT_FIELD_POISON, FAINT_LARGE, MASSAGE }
+const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10], [3, 3, 3]]
 
 enum Evolve { FRIENDSHIP = 1, FRIENDSHIP_DAY, FRIENDSHIP_NIGHT, LEVEL, TRADE, TRADE_ITEM, ITEM, ATTACK_ABOVE, EQUAL, ATTACK_BELOW, SILCOON, CASCOON, NINJASK, SHEDINJA, BEAUTY }
 const EVOLVE_FRIENDSHIP: int = 220
@@ -264,7 +264,10 @@ static func level_evolution(data: GameData, mon: Dictionary, day: bool) -> int: 
 	var target: int = 0
 	if hold_effect(data, mon) == HOLD_PREVENT_EVOLVE or bool(mon["egg"]):
 		return 0
+	var clockless: bool = data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] # Whose two day-and-night cases are empty.
 	for row: Dictionary in data.evolutions(int(mon["species"])):
+		if clockless and int(row["method"]) in [Evolve.FRIENDSHIP_DAY, Evolve.FRIENDSHIP_NIGHT]:
+			continue
 		if _evolves(mon, int(row["method"]), int(row["parameter"]), day):
 			target = int(row["target"])
 	return target
@@ -348,7 +351,7 @@ static func trainer_party(data: GameData, number: int, random: Gen3Random) -> Ar
 	return out
 
 
-static func integers(value: Variant) -> Variant: # A saved row back from JSON, whose numbers are floats.
+static func integers(value: Variant) -> Variant: # A saved row back from JSON, whose numbers are floats and whose keys are text.
 	if value is float:
 		return int(value)
 	if value is Array:
@@ -356,6 +359,6 @@ static func integers(value: Variant) -> Variant: # A saved row back from JSON, w
 	if value is Dictionary:
 		var out: Dictionary = {}
 		for key: Variant in value:
-			out[key] = integers(value[key])
+			out[int(key) if key is String and (key as String).is_valid_int() else key] = integers(value[key])
 		return out
 	return value

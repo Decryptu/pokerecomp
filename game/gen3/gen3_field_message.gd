@@ -116,6 +116,12 @@ func show(text: PackedByteArray, mode: String, color: int, sign_frame: bool = fa
 		_run_all()
 
 
+func open_box() -> void: # FRLG's `braillemessage` draws the frame alone.
+	_colors = (_engine["colors"] as Array).duplicate()
+	_load_frame()
+	_draw_frame()
+
+
 func hide() -> void: # HideFieldMessageBox, which clears only the box's rows.
 	visible = false
 	printing = false
