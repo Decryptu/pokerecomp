@@ -223,7 +223,7 @@ func _intro(event: Dictionary) -> Array[Callable]: # `BattleIntroPrepareBackgrou
 		if scene.flags & Gen3BattleScene.INGAME_PARTNER != 0:
 			opening.enter_trainer(0, 1, true)
 		for battler: int in range(1, scene.mons.count(), 2) if wild else []:
-			_slide_wild(battler)
+			_slide_wild(battler, (event.get("mons", {}) as Dictionary).get(battler, engine.call("mon", battler)))
 		if not wild:
 			opening.enter_trainer(1, 0, true)
 			if scene.flags & Gen3BattleScene.TWO_OPPONENTS != 0:
@@ -238,8 +238,8 @@ func _anything_arriving() -> bool:
 	return scene.mons.views.any(func(view: Gen3BattlerView) -> bool: return view.present and scene.mons.sprite(view.battler).x2 != 0)
 
 
-func _slide_wild(battler: int) -> void: # `SpriteCB_WildMon`.
-	var sprite: Gen3BattleSprite = scene.mons.enter(battler, engine.call("mon", battler))
+func _slide_wild(battler: int, mon: Dictionary) -> void: # `SpriteCB_WildMon`.
+	var sprite: Gen3BattleSprite = scene.mons.enter(battler, mon)
 	sprite.invisible = false
 	sprite.x2 = -Gen3BattleIntro.OFFSCREEN
 	scene.stage.palette.blend(Gen3Palette.OBJ_OFFSET + battler * 16, 16, 10, DARK)
@@ -254,7 +254,7 @@ func _wild_appear(event: Dictionary) -> Array[Callable]: # `SpriteCB_WildMonShow
 	var battler: int = int(event["battler"])
 	return [_once(func() -> void:
 		if not _is_out(battler):
-			_slide_wild(battler)
+			_slide_wild(battler, event["mon"])
 			scene.mons.sprite(battler).x2 = 0
 		_view(battler).mon = event.get("mon", _view(battler).mon)
 		_show_healthbox(battler)

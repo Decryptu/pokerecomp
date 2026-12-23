@@ -10,6 +10,7 @@ enum { COORD_ATTR_HEIGHT, COORD_ATTR_WIDTH, COORD_ATTR_TOP, COORD_ATTR_BOTTOM, C
 enum { ANIM_ATTACKER, ANIM_TARGET, ANIM_ATK_PARTNER, ANIM_DEF_PARTNER }
 enum { BG_ANIM_SCREEN_SIZE, BG_ANIM_AREA_OVERFLOW_MODE, BG_ANIM_MOSAIC, BG_ANIM_CHAR_BASE_BLOCK, BG_ANIM_PRIORITY, BG_ANIM_PALETTES_MODE, BG_ANIM_SCREEN_BASE_BLOCK }
 
+const UNVEIL: int = 255
 const ST_OAM_OBJ_NORMAL: int = 0
 const ST_OAM_OBJ_BLEND: int = 1
 const ST_OAM_OBJ_WINDOW: int = 2
@@ -573,8 +574,10 @@ func load_bg_tiles(bg: int, tiles: PackedByteArray, _size: int = 0, _first: int 
 	anim_load_compressed_bg_gfx(bg, tiles)
 
 
-func change_species(attacker: int, target: int, castform: bool) -> void: # `HandleSpeciesGfxDataChange`.
-	if castform:
+func change_species(attacker: int, target: int, kind: int) -> void: # `HandleSpeciesGfxDataChange`.
+	if kind == UNVEIL:
+		mons.unveil(attacker)
+	elif kind != 0:
 		mons.change_form(attacker, vm.argument)
 	else:
 		mons.change_species(attacker, target)

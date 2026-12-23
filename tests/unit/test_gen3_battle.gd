@@ -123,6 +123,31 @@ func test_a_battle_opens_with_the_intro_and_asks_for_an_action() -> void:
 	assert_eq(battle.mon(1)["hp"], 100)
 
 
+func _haunted(flags: int) -> Gen3Battle: # A battle in the Pokémon Tower.
+	var data: Cartridge = _cartridge()
+	data.id = &"firered"
+	data.runs["text_ghost_name"] = Gen3Text.encode("GHOST")
+	_place(data.runs["scripts"], Gen3BattleAssets.SCRIPTS["SilphScopeUnveiled"][1], [["playanimation", Gen3BattleIds.BS_OPPONENT1, Gen3BattleIds.B_ANIM_SILPH_SCOPED, 0], ["end2"]])
+	return Gen3Battle.new(data, {"kind": "wild", "flags": flags, "player": [_mon()], "enemy": [_foe({"nickname": "MON1"})], "random": Dice.new()})
+
+
+func test_a_ghost_nobody_can_name_stays_a_ghost() -> void:
+	var battle: Gen3Battle = _haunted(Gen3Battle.Type.GHOST)
+	battle.advance()
+	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"], battle.mon(0)["veiled"]], ["GHOST", true, false])
+	assert_eq(battle.results["seen"], [], "nor does the Pokédex know it")
+
+
+func test_the_silph_scope_names_the_ghost_before_the_player_sends_one() -> void:
+	var battle: Gen3Battle = _haunted(Gen3Battle.Type.GHOST | Gen3Battle.Type.GHOST_UNVEILED)
+	var events: Array[Dictionary] = battle.advance()
+	assert_eq([events[0]["mons"][1]["nickname"], events[0]["mons"][1]["veiled"]], ["GHOST", true], "it slides in as a ghost")
+	var kinds: Array = events.map(func(event: Dictionary) -> String: return event["kind"])
+	assert_between(kinds.find("animation"), kinds.find("wild_appear"), kinds.find("send_out"))
+	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"]], ["MON1", false])
+	assert_eq(battle.results["seen"], [1])
+
+
 func test_base_damage_follows_the_formula() -> void:
 	var battle: Gen3Battle = _started([_mon()], [_foe()])
 	assert_eq(battle._base_damage(0, 1, TACKLE, 0), 100 * 40 * 22 / 100 / 50 + 2)

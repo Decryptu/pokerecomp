@@ -769,7 +769,7 @@ func anim_task_transform_mon(task_id: int) -> void: # `AnimTask_TransformMon`
 				if task.data[1] == (15 if task.data[0] == 1 else 0):
 					task.data[0] += 1
 		2:
-			change_species(vm.attacker, vm.target, task.data[10] != 0)
+			change_species(vm.attacker, vm.target, task.data[10])
 			var shown: Gen3BattleSprite = sprites[vm.battler_sprites[vm.attacker]]
 			if not layers[bg].mon.is_empty():
 				layers[bg].mon["sheet"] = shown.sheet

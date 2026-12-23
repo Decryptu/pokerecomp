@@ -141,9 +141,24 @@ func coord_attr(battler: int, attribute: int) -> int: # `GetBattlerSpriteCoordAt
 
 
 func default_y(battler: int) -> int: # `GetBattlerSpriteDefault_Y`, or the doll's.
+	if is_veiled(battler): # `GetGhostSpriteDefault_Y`.
+		return coord(battler, COORD_Y)
 	if views[battler].substitute_sprite:
 		return coord(battler, COORD_Y) + (17 if side(battler) == 0 else 16)
 	return coord(battler, COORD_Y_PIC_OFFSET_DEFAULT)
+
+
+func is_veiled(battler: int) -> bool: # The Pokémon Tower's, until the Silph Scope names it.
+	return bool(views[battler].mon.get("veiled", false))
+
+
+func unveil(battler: int) -> void: # `HandleSpeciesGfxDataChange`: 255.
+	var view: Gen3BattlerView = views[battler]
+	view.mon["veiled"] = false
+	view.mon["nickname"] = String(data.species(int(view.mon["species"]))["name"])
+	load_sprite(battler)
+	if view.healthbox != null:
+		view.healthbox.draw(view.mon)
 
 
 func y_with_elevation(battler: int) -> int:
@@ -203,6 +218,8 @@ func row_of(battler: int) -> Dictionary: # A `Gen3Mon` row of what is on show.
 
 
 func frames(battler: int) -> int:
+	if is_veiled(battler):
+		return 1
 	var pictures: Variant = data.species(data.gen3_species_number(species(battler))).get("pic_frames", {})
 	return maxi(int((pictures as Dictionary).get("back" if side(battler) == 0 else "front", 1)), 1) if pictures is Dictionary else 1
 
@@ -218,6 +235,8 @@ func picture_y(battler: int, back: bool) -> int: # The `y_offset` of what is on 
 
 
 func sheet(battler: int) -> Gen3TileSheet:
+	if is_veiled(battler): # `DecompressGhostFrontPic`.
+		return Gen3TileSheet.of_tiles(assets.bytes("ghost_front"))
 	return picture_sheet(row_of(battler), side(battler) == 0, frames(battler))
 
 
@@ -253,6 +272,8 @@ func _front_anim(number: int) -> Array: # `sAnims_*`'s second sequence, its fram
 
 
 func palette_bytes(battler: int) -> PackedByteArray:
+	if is_veiled(battler):
+		return assets.bytes("ghost_palette").slice(0, 32)
 	var bytes: PackedByteArray = Gen3Pictures.palette(data, _palette_row(battler))
 	return bytes.slice(views[battler].form * 32, views[battler].form * 32 + 32) if species(battler) == CASTFORM else bytes.slice(0, 32)
 
@@ -298,4 +319,4 @@ func update_shadows() -> void: # `SpriteCB_EnemyShadow`.
 		var owner: Gen3BattleSprite = sprite(battler)
 		shadow.x = owner.x
 		shadow.x2 = owner.x2
-		shadow.invisible = elevation(battler) == 0 or owner.invisible or view.behind_substitute or bool(hides_shadows.call()) or not is_present(battler)
+		shadow.invisible = elevation(battler) == 0 or is_veiled(battler) or owner.invisible or view.behind_substitute or bool(hides_shadows.call()) or not is_present(battler)

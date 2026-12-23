@@ -66,7 +66,7 @@ const PAYLOAD_SPAN: int = 2
 const BYTES_KEY: String = "bytes"
 
 const FORMAT_VERSION: int = 206
-const GEN3_SCRIPT_VERSION: int = 8
+const GEN3_SCRIPT_VERSION: int = 9
 
 ## What [method state] answers. Stale is told from missing because an older
 ## build's import needs the same dump again, not a first import.

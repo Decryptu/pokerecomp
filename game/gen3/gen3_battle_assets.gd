@@ -36,6 +36,7 @@ const TEXTS: Dictionary = { # One offset per [constant Gen3Assets.GAMES], packed
 	"wild_tutorial": [0x400597, 0x4005F3, 0x3FD31A, 0x3FD156, 0x5CBB6D],
 	"ghost_unknown": [0, 0, 0x3FD349, 0x3FD185, 0],
 	"ghost": [0, 0, 0x3FD37D, 0x3FD1B9, 0],
+	"ghost_name": [0, 0, 0x41D1B8, 0x41CFF4, 0],
 	"trainer_wants": [0x4005C6, 0x400622, 0x3FD3D6, 0x3FD212, 0x5CBB9C],
 	"two_trainers_want": [0, 0, 0, 0, 0x5CCE17],
 	"go_first": [0x4006B8, 0x400714, 0x3FD4CE, 0x3FD30A, 0x5CBC8E],

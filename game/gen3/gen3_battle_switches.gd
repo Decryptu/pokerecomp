@@ -198,7 +198,7 @@ func _c_switchinanim(args: Array[int]) -> bool:
 func _see(battler: int) -> void: # The Pokédex entry of a foe that came out, for whoever keeps the Pokédex.
 	var unseen: int = Type.LINK | Type.EREADER_TRAINER
 	if engine == &"firered":
-		unseen |= Type.GHOST_UNVEILED | Type.GHOST | Type.OLD_MAN_TUTORIAL | Type.POKEDUDE
+		unseen |= Type.OLD_MAN_TUTORIAL | Type.POKEDUDE | (0 if _is(Type.GHOST_UNVEILED) else Type.GHOST)
 	elif engine == &"ruby":
 		unseen |= Type.BATTLE_TOWER
 	else:

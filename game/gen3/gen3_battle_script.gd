@@ -463,11 +463,20 @@ func _c_playanimation_var(args: Array[int]) -> bool:
 
 
 func _play_animation(id: int, argument: int) -> bool:
-	var always: bool = id in UNSTOPPABLE_ANIMATIONS or engine == &"firered" and id == B_ANIM_SILPH_SCOPED
+	var unveils: bool = engine == &"firered" and id == B_ANIM_SILPH_SCOPED
+	var always: bool = id in UNSTOPPABLE_ANIMATIONS or unveils
 	if not always and (hit_marker & HITMARKER_NO_ANIMATIONS != 0 or mons[active].status3 & STATUS3_SEMI_INVULNERABLE != 0 and not id in WEATHER_ANIMATIONS):
 		return true
 	_animate(active, id, argument)
+	if unveils:
+		veiled = false
+		_rename(active, String(data.species(mons[active].species)["name"]))
 	return true
+
+
+func _rename(battler: int, nickname: String) -> void:
+	_row(battler)["nickname"] = nickname
+	mons[battler].nickname = nickname
 
 
 func _animate(battler: int, id: int, argument: int = 0) -> void:

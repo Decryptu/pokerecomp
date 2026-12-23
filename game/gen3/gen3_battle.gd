@@ -82,8 +82,13 @@ func _begin() -> void: # `BattleStartClearSetData` and the intro.
 		_load_battler(who)
 	for side: int in 2:
 		hp_on_switch_out[side] = mons[side].hp
+	veiled = _is(Type.GHOST)
+	if veiled:
+		_rename(OPPONENT, _text("ghost_name"))
 	_take_places()
-	main = &"_before_first_turn"
+	main = &"_send_player"
+	if _is(Type.GHOST_UNVEILED):
+		_execute(_script("SilphScopeUnveiled"))
 
 
 func _first_able(who: Gen3Battler) -> int: # `SetBattlePartyIds`.
@@ -97,7 +102,7 @@ func _first_able(who: Gen3Battler) -> int: # `SetBattlePartyIds`.
 
 func _take_places() -> void:
 	var trainers: bool = _is(Type.TRAINER)
-	_emit("intro", {"wild": not trainers})
+	_emit("intro", {"wild": not trainers, "mons": {} if trainers else {1: mon(1), 3: mon(3) if _is_double() else {}}})
 	for battler: int in _knows_battlers(OPPONENT):
 		_see(battler)
 		if not trainers:
@@ -109,6 +114,10 @@ func _take_places() -> void:
 	if trainers:
 		_message(STRINGID_INTROSENDOUT, OPPONENT)
 		_send_out_side(OPPONENT)
+
+
+func _send_player() -> void: # `BattleIntroPrintPlayerSendsOut`.
+	main = &"_before_first_turn"
 	if type_flags & Type.SAFARI == 0 and not (_is(Type.OLD_MAN_TUTORIAL) and engine == &"firered"):
 		_message(STRINGID_INTROSENDOUT, PLAYER)
 		_send_out_side(PLAYER)

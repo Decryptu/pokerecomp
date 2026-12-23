@@ -70,6 +70,7 @@ var side_statuses: Array[int] = [0, 0]
 var knocked_off: Array[int] = [0, 0]
 
 var type_flags: int = 0
+var veiled: bool = false # The foe is still the Pokémon Tower's GHOST.
 var environment: int = 0
 var weather: int = 0
 var weather_duration: int = 0
@@ -552,7 +553,7 @@ func mon(battler: int) -> Dictionary: # The read-only snapshot the screen draws 
 		"moves": from.moves.duplicate(), "pp": from.pp.duplicate(), "max_pp": max_pps, "types": from.types.duplicate(), "ability": from.ability, "item": from.item,
 		"stages": from.stages.duplicate(), "substitute": from.status2 & STATUS2_SUBSTITUTE != 0, "transformed": from.transformed_species, "exp": experience,
 		"exp_floor": Gen3Mon.exp_for_level(data, own, level), "exp_next": Gen3Mon.exp_for_level(data, own, mini(level + 1, Gen3Mon.MAX_LEVEL)),
-		"caught": _is_caught(own)}
+		"caught": _is_caught(own), "veiled": veiled and _side(battler) == OPPONENT, "default_name": from.nickname == String(data.species(own).get("name", ""))}
 
 
 func _is_caught(species: int) -> bool: # The tutorials' healthboxes do not say.

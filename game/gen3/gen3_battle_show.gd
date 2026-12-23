@@ -173,7 +173,9 @@ func _landed(battler: int, show_healthbox: Callable) -> bool:
 	return true
 
 
-func shiny(battler: int) -> Array[Callable]: # `TryShinyAnimAfterMonAnim`.
+func shiny(battler: int) -> Array[Callable]: # `TryShinyAnimAfterMonAnim`, which a ghost keeps to itself.
+	if scene.mons.is_veiled(battler):
+		return []
 	return [func() -> bool:
 		vm.refresh()
 		_ball().try_shiny_animation(battler)

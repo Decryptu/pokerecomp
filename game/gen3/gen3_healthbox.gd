@@ -192,7 +192,7 @@ func _status_color(row: int) -> int:
 
 
 func _ball(shown: bool) -> void:
-	if not ours() and bool(_mon.get("caught", false)):
+	if not ours() and bool(_mon.get("caught", false)) and not bool(_mon.get("veiled", false)):
 		_element(bar.sheet, 8, CAUGHT if shown else EMPTY)
 
 
@@ -255,7 +255,7 @@ func _level(level: int) -> void:
 func _name() -> void: # `UpdateNickInHealthbox`.
 	var nickname: String = String(_mon.get("nickname", ""))
 	var gender: int = int(_mon.get("gender", -1))
-	if int(_mon.get("species", 0)) in NIDORAN and bool(_mon.get("default_name", false)):
+	if int(_mon.get("species", 0)) in NIDORAN and bool(_mon.get("default_name", false)) or bool(_mon.get("veiled", false)):
 		gender = -1
 	var canvas: Image = _paper(64, PAPER)
 	var ruby: bool = _engine == &"ruby"

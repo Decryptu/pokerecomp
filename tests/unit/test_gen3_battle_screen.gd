@@ -135,6 +135,19 @@ func test_an_animation_told_both_battlers_in_one_number_tells_them_apart() -> vo
 	assert_eq([vm.attacker, vm.target], [3, 2])
 
 
+func test_a_veiled_foe_is_drawn_as_a_ghost_until_unveiled() -> void:
+	var screen: Gen3BattleScreen = _screen([], RomRegistry.FIRERED)
+	var mons: Gen3BattleMons = screen.scene.mons
+	(mons.assets as Gen3Assets).bytes("ghost_palette").fill(1)
+	mons.enter(1, Fight.snapshot(1).merged({"veiled": true, "nickname": "GHOST"}, true))
+	assert_eq(mons.default_y(1), mons.coord(1, Gen3BattleMons.COORD_Y))
+	var palette: PackedByteArray = mons.palette_bytes(1)
+	mons.unveil(1)
+	assert_ne(mons.palette_bytes(1), palette)
+	assert_eq(mons.views[1].mon["nickname"], mons.data.species(1)["name"])
+
+
+
 func test_events_and_animations_nobody_knows_do_not_hold_the_battle() -> void:
 	var screen: Gen3BattleScreen = _screen([[{"kind": "fireworks"}, {}, {"kind": "move_animation", "attacker": 0, "target": 1, "move": 9999}, {"kind": "animation", "attacker": 9, "target": -4, "id": 9999}, {"kind": "hp", "battler": 3, "from": 1, "to": 0, "max": 0}]])
 	assert_lt(_play(screen), 200)
