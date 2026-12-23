@@ -8,6 +8,7 @@ const DOUBLE: int = 1 # `BATTLE_TYPE_*`, in Emerald's numbering; FireRed's own c
 const TRAINER: int = 8
 const FIRST_BATTLE: int = 0x10
 const SAFARI: int = 0x80
+const BATTLE_TOWER: int = 0x100
 const TUTORIAL: int = 0x200
 const ROAMER: int = 0x400
 const KYOGRE_GROUDON: int = 0x1000
@@ -90,7 +91,9 @@ func build(request: Dictionary) -> Dictionary: # A `wild_battle` or `trainer_bat
 		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}
-	if out["kind"] == "trainer":
+	if request.has("opponent"):
+		_facility(out, request["opponent"])
+	elif out["kind"] == "trainer":
 		_trainer(out, request)
 	else:
 		_wild(out, request)
@@ -216,6 +219,15 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 		kind = "trainer"
 	out["music"] = SONGS[engine][kind]
 	out["transition"] = _trainer_transition(first, row, 2 if out["flags"] & DOUBLE != 0 else 1)
+
+
+func _facility(out: Dictionary, foe: Dictionary) -> void: # Whom no row of `gTrainers` describes: a name, `class_name`, `picture` and `party`, with the `flags` of where they fight.
+	out["opponent"] = foe
+	out["trainer_picture"] = int(foe["picture"])
+	out["flags"] = TRAINER | int(foe.get("flags", BATTLE_TOWER))
+	out["enemy"] = foe["party"]
+	out["music"] = SONGS[engine]["trainer"]
+	out["transition"] = "pokeballs_trail" if int(foe["party"][0]["level"]) < party_levels(1) else "big_pokeball" # `BattleSetup_GetBattleTowerBattleTransition`.
 
 
 func _steven_party() -> Array[Dictionary]: # `FillPartnerParty`, which draws for each nature and then uses the loop's counter as the personality.

@@ -20,11 +20,13 @@ const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
 const STEVEN: String = "steven"
 const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
-const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN] # Losing these does not black out, or leaves it to the script.
+const TOWER: String = "tower"
+const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] # Losing these does not black out, or leaves it to the script.
 
 var enemy: Dictionary = {} # `gEnemyParty[0]` as a script left it: national species, level, item.
 var style: String = "" # The battle under way, empty for none of these.
 var battle: Gen3TrainerBattle
+var tower: Gen3BattleTower
 
 
 func rows() -> Dictionary:
@@ -64,7 +66,12 @@ func _tutorial(name: String, species: int) -> void:
 	_begin(name)
 
 
-func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds only the one beside Steven is fought.
+func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and Ruby's Battle Tower are fought.
+	if engine == &"ruby" and events.var_get(0x8004) == 0:
+		style = TOWER
+		requests.append({"kind": "trainer_battle", "style": TOWER, "opponent": tower.opponent()})
+		waits = true
+		return
 	if engine != &"emerald" or events.var_get(0x8004) != STEVEN_BATTLE:
 		requests.append({"kind": "unsupported_special", "name": "DoSpecialTrainerBattle"})
 		return

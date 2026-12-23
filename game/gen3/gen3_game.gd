@@ -4,7 +4,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
-	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "playslotmachine": &"_skip",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_skip",
 	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
 }
@@ -22,6 +22,7 @@ var popup: Gen3MapPopup
 var phone: Gen3PhoneCall
 var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
 var has_save: bool = false
+var saved: Dictionary = {} # The row last saved, or the one this game continued from.
 var ended: bool = false # The credits have run: the title screen follows.
 var problems: Array[Dictionary] = [] # What a script asked for and this port has no answer to.
 var _pages: Array = [] # `[Gen3Screen, Callable]`, the one shown last.
@@ -171,8 +172,17 @@ func store() -> bool:
 	if not save.is_valid():
 		return false
 	events.increment_stat(STAT_SAVED)
-	has_save = save.call(Gen3SaveState.capture(field)) or has_save
+	var row: Dictionary = Gen3SaveState.capture(field)
+	if save.call(row):
+		has_save = true
+		saved = row
 	return has_save
+
+
+func _save_progress(_row: Dictionary) -> void: # `SAVE_EREADER` writes `gSaveBlock2` alone, so the next CONTINUE still starts where the player last saved.
+	if save.is_valid() and not saved.is_empty():
+		saved = Gen3SaveState.with_progress(saved, events)
+		save.call(saved)
 
 
 func back_to_script() -> void: # `CB2_ReturnToFieldContinueScriptPlayMapMusic`.

@@ -63,7 +63,7 @@ const ROWS: Dictionary = {
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_nothing"],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
-	"GetFirstFreePokeblockSlot": [&"_absent", 0xFFFF], "GetPokeblockFeederInFront": [&"_absent", 0xFFFF], "TryInitBattleTowerAwardManObjectEvent": [&"_nothing"],
+	"GetFirstFreePokeblockSlot": [&"_absent", 0xFFFF], "GetPokeblockFeederInFront": [&"_absent", 0xFFFF], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
 	"TryHideBattleTowerReporter": [&"_nothing"], "LoadPlayerBag": [&"_nothing"], "SetUnlockedPokedexFlags": [&"_nothing"], "SetPostgameFlags": [&"_nothing"],
 	"SetChampionSaveWarp": [&"_nothing"], "DoPCTurnOnEffect": [&"_pc_on"], "DoPCTurnOffEffect": [&"_pc_off"],
 	"ScriptMenu_CreatePCMultichoice": [&"_pc_menu"], "Script_FadeOutMapMusic": [&"_fade_music"], "UpdateBattlePointsWindow": [&"_nothing"], "SetEReaderTrainerGfxId": [&"_nothing"], "BrailleCursorToggle": [&"_nothing"],
@@ -324,6 +324,13 @@ func _dynamic() -> Vector2i:
 func _from_outdoors() -> bool: # `IsMapTypeOutdoors(GetLastUsedWarpMapType())`.
 	var header: Dictionary = data.world_map_header(int(warps.last.get("group", -1)), int(warps.last.get("number", -1))) if not warps.last.is_empty() else {}
 	return int(header.get("map_type", 0)) in OUTDOORS
+
+
+func _show_person(local_id: int) -> void: # `TryInitLocalObjectEvent`.
+	var objects: Gen3ObjectEvents = avatar.objects
+	var template: Dictionary = objects.template_by_id(local_id, objects.camera.number, objects.camera.group)
+	if not template.is_empty() and not events.flag_get(int(template["flag"])):
+		objects.spawn(template, objects.camera.number, objects.camera.group)
 
 
 func _nothing() -> int:

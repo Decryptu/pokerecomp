@@ -149,5 +149,5 @@ func test_the_link_results_stay_up_until_the_script_takes_them_down() -> void:
 	for name: String in ["ShowLinkBattleRecords", "RemoveRecordsWindow"]:
 		screen.host.map_specials.run(name)
 		assert_true(screen.windows.command(screen.host.map_specials.requests[0]))
-		assert_eq(screen.windows._board, name == "ShowLinkBattleRecords")
+		assert_eq(screen.windows._board.is_empty(), name != "ShowLinkBattleRecords")
 		assert_false(screen.host.map_specials.waits)

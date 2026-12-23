@@ -4,7 +4,7 @@ extends RefCounted # battle_setup.c around a battle: its song, the transition, t
 const STAT_BATTLES: int = 7
 const STAT_WILD: int = 8
 const STAT_TRAINER: int = 9
-const UNCOUNTED: Array[String] = ["old_man", "wally"] # The tutorials are in no statistic.
+const UNCOUNTED: Array[String] = ["old_man", "wally", Gen3BattleSpecials.STEVEN, Gen3BattleSpecials.TOWER] # In no statistic.
 const Outcome = Gen3TrainerBattle.Outcome
 
 var game: Gen3Game
@@ -21,7 +21,7 @@ func begin(request: Dictionary) -> void:
 	var maker := Gen3BattleSetup.new(game.field)
 	_setup = maker.build(request)
 	_setup["safari_balls"] = game.field.host.input.safari_balls
-	if _setup["kind"] == "trainer" or request.has("scripted") and String(request["style"]) not in UNCOUNTED:
+	if (_setup["kind"] == "trainer" or request.has("scripted")) and String(request.get("style", "")) not in UNCOUNTED:
 		game.events.increment_stat(STAT_BATTLES)
 		game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
 	_stir_leaders()

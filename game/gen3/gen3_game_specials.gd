@@ -19,7 +19,7 @@ const ROWS: Dictionary = {
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
-	"Script_DoRayquazaScene": &"_rayquaza",
+	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "BattleTower_SoftReset": &"_reset",
 }
 
 var game: Gen3Game
@@ -69,6 +69,18 @@ func _choose_half(_row: Dictionary) -> void: # One to three that can fight, twin
 	_cover(&"party", {"mode": "choose_many", "unique": false, "filter": func(mon: Dictionary) -> bool: return int(mon["hp"]) != 0}, func(answer: Dictionary) -> void:
 		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _choose_three(_row: Dictionary) -> void: # `SetBattleTowerPlayerParty`: the three left are the party the script goes on with.
+	var level: int = int(Gen3BattleTower.of(events)["level"])
+	_cover(&"party", {"mode": "choose_many", "min": Gen3BattleTower.PARTY, "filter": Gen3BattleTower.admits.bind(game.data, level)}, func(answer: Dictionary) -> void:
+		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
+		events.party.assign(events.saved_party.duplicate(true) if events.chosen_party.is_empty() else events.chosen_party.map(func(index: int) -> Dictionary: return events.party[index]))
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _reset(_row: Dictionary) -> void: # `DoSoftReset`: the title screen, from where CONTINUE takes up what was saved.
+	game.ended = true
 
 
 func _tutor(_row: Dictionary) -> void:

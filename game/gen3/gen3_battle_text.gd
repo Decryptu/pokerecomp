@@ -200,7 +200,7 @@ func _person(token: String) -> String:
 func _trainer_row(token: String) -> Dictionary:
 	if token.begins_with("partner"):
 		return data.trainer_party(partner_trainer) if partner_trainer != 0 else (setup.get("partner", {}) as Dictionary)
-	return data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
+	return setup["opponent"] if setup.has("opponent") else data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
 
 
 func _nickname(battler: int, party_index: int = -1) -> String:

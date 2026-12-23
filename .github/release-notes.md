@@ -4,7 +4,7 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 ## Added
 
 - Ruby, Sapphire, FireRed, LeafGreen and Emerald start games from the launcher once Settings > Advanced > Dev cartridges is on. The title screen, the opening speech, the field and its scripts, battles, the bag, party, PC, Pokédex, shops and saves run from your own cartridge. They are experimental and nobody has played one from start to finish yet.
-- Not there yet: link and wireless play, contests, secret bases, the Battle Frontier and Tower, Trainer Hill and TV programmes.
+- Not there yet: link and wireless play, contests, secret bases, Emerald's Battle Frontier, Trainer Hill and TV programmes.
 
 ## Changed
 

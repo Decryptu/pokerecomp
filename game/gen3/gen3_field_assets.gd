@@ -23,6 +23,8 @@ const DECOR_LIMITS: Array[int] = [10, 10, 10, 30, 30, 10, 40, 10] # Desks, chair
 const RUNS: Dictionary = { # Texts that lie one after another: how many, then the first.
 	"compatibility": [[4, 4, 4, 4, 4], 0x42CB9A, 0x42CBFA, 0x41E3AC, 0x41E1E8, 0x5EF7DA],
 	"link_board": [[3, 3, 0, 0, 3], 0x42CA04, 0x42CA64, 0, 0, 0x5EF68D], # Whose results, the totals and the columns' heads.
+	"tower_joints": [[7, 7, 0, 0, 0], 0x400E3F, 0x400E9B, 0, 0, 0], # What stands between the names of those kept out.
+	"tower_records": [[7, 7, 0, 0, 0], 0x42CA5D, 0x42CABD, 0, 0, 0], # The title, both levels, the streak, and which one it is.
 	"link_dashes": [[2, 2, 0, 0, 2], 0x42CA50, 0x42CAB0, 0, 0, 0x5B3D84],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
 	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],

@@ -15,6 +15,7 @@ const BRAILLE_HEADER: int = 6
 const CENTER := Vector2i(120, 80)
 const PICTURE_PERSONALITY: int = 0x8000 # CreateMonSprite_PicBox.
 const BOARD := Rect2i(2, 1, 26, 17)
+const TOWER_BOARD := Rect2i(4, 2, 23, 15)
 const BOARD_COLUMNS: Dictionary = {&"ruby": [25, 89, 137, 185], &"emerald": [8, 80, 128, 176]}
 const GAME_STAT_LINK_WINS: int = 23
 
@@ -29,7 +30,7 @@ var _picture_at := Vector2i.ZERO
 var _money: Variant = null
 var _coins: Variant = null
 var _floor: String = ""
-var _board: bool = false # The link battle records.
+var _board: Dictionary = {} # The request for the records on show: `link_board`, or Ruby's `tower_board`.
 var _braille := PackedByteArray()
 var _radius: int = 0 # 0 shows the whole picture.
 var _target: int = 0
@@ -105,7 +106,7 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
-		"link_board": _board = bool(row["shown"])
+		"link_board", "tower_board": _show_board(row)
 		"braillemessage": _braille = row["bytes"]
 		"closebraillemessage": _braille = PackedByteArray()
 		"setflashlevel": set_flash_level(int(operands[0]))
@@ -124,14 +125,14 @@ func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
 	_money = null
 	_coins = null
 	_floor = ""
-	_board = false
+	_board = {}
 	_braille = PackedByteArray()
 	arrows = []
 
 
 func hide_text() -> void: # The box's rows and RS/E's braille window close together.
 	_braille = PackedByteArray()
-	_board = false
+	_board = {}
 
 
 static func circle(radius: int, middle: int) -> PackedInt32Array: # `SetFlashScanlineEffectWindowBoundaries`: half the light's width on each line, below 0 where it has none.
@@ -168,7 +169,7 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 
 
 func draw(image: Image) -> void:
-	if _picture == null and _money == null and _coins == null and _floor.is_empty() and not _board and _braille.is_empty() and arrows.is_empty():
+	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _board.is_empty() and _braille.is_empty() and arrows.is_empty():
 		return
 	var canvas := Gen3Canvas.new()
 	canvas.image = image
@@ -181,8 +182,10 @@ func draw(image: Image) -> void:
 		_draw_coins(canvas, _coins)
 	if not _floor.is_empty():
 		_draw_floor(canvas)
-	if _board:
+	if _board.get("kind", "") == "link_board":
 		_draw_board(canvas)
+	elif not _board.is_empty():
+		_draw_tower_board(canvas)
 	if not _braille.is_empty():
 		_draw_braille(canvas)
 	for row: Array in arrows:
@@ -270,6 +273,31 @@ func _draw_board(canvas: Gen3Canvas) -> void: # `ShowLinkBattleRecords`, whose f
 		for column: int in 4:
 			var at: Vector2i = corner + Vector2i(BOARD_COLUMNS[_engine][column], (64 if ruby else 57) + row * 16)
 			_font.draw(canvas.image, at, dashes[mini(column, 1)], PackedInt32Array(_ink().slice(0, 2)), Gen3Font.NORMAL, {"least": 6 if ruby else 0})
+
+
+func _show_board(row: Dictionary) -> void:
+	_board = row if bool(row.get("shown", true)) else {}
+
+
+func _draw_tower_board(canvas: Gen3Canvas) -> void: # `ShowBattleTowerRecords`: the streak and the best of each level.
+	var texts: Array[String] = Gen3FieldAssets.texts(_data, "tower_records")
+	var title: String = Gen3Text.expand_placeholders(texts[0], {"PLAYER": _events.player_name})
+	_frame(canvas, TOWER_BOARD)
+	_print(canvas, title, Vector2i(24 + (200 - _font.width(title)) / 2, 16))
+	for x: int in range(5, 26):
+		_print(canvas, "-", Vector2i(x, 10) * BLOCK)
+	for level: int in 2:
+		var top: int = 6 + level * 6
+		_print(canvas, texts[1 + level], Vector2i(5, top) * BLOCK)
+		_print_streak(canvas, texts[4 if _board["running"][level] else 6], int(_board["streaks"][level]), top)
+		_print_streak(canvas, texts[5], int(_board["records"][level]), top + 2)
+
+
+func _print_streak(canvas: Gen3Canvas, kind: String, streak: int, row: int) -> void:
+	var label: String = Gen3FieldAssets.texts(_data, "tower_records")[3].replace("<STR_VAR_1>", "")
+	_print(canvas, kind, Vector2i(10, row) * BLOCK)
+	_print(canvas, label, Vector2i(17, row) * BLOCK)
+	_print_right(canvas, str(streak), Vector2i(17, row) * BLOCK + Vector2i(_font.width(label) + 24, 0))
 
 
 func _draw_braille(canvas: Gen3Canvas) -> void: # FRLG prints in its message box; RS names its window, and Emerald measures one.

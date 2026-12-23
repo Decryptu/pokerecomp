@@ -26,8 +26,11 @@ func test_each_feat_adds_a_star() -> void:
 			events.set_caught(national)
 	assert_eq(_card(RomRegistry.EMERALD, fill).debut, Vector3i(12, 34, 56))
 	assert_eq(_card(RomRegistry.EMERALD, fill).stars, 2, "the last regional species are not asked for")
-	assert_eq(_card(RomRegistry.RUBY, fill, {"tower_streak": 49}).stars, 2)
-	assert_eq(_card(RomRegistry.RUBY, fill, {"tower_streak": 50}).stars, 3)
+	for best: int in [49, 50]:
+		var tower := func(events: Gen3EventData) -> void:
+			fill.call(events)
+			events.frontier["best"] = best
+		assert_eq(_card(RomRegistry.RUBY, tower).stars, 2 + int(best == 50))
 	var symbols := func(events: Gen3EventData) -> void:
 		for index: int in 14:
 			events.flag_set(0x8C4 + index)

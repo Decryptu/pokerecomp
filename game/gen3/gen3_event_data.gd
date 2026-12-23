@@ -62,6 +62,7 @@ var dex_caught: Dictionary = {}
 var decorations: Array[int] = []
 var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
+var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
