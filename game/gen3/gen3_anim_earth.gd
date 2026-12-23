@@ -571,7 +571,7 @@ func anim_flying_sand_crescent(sprite: Gen3BattleSprite) -> void: # `AnimFlyingS
 		else:
 			sprite.x = -64
 		sprite.y = vm.args[0]
-		set_subsprites(sprite, "sFlyingSandSubspriteTable")
+		set_subsprites(sprite, "sFlyingSandSubsprites")
 		sprite.data[1] = vm.args[1]
 		sprite.data[2] = vm.args[2]
 		sprite.data[0] += 1

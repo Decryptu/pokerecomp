@@ -15,7 +15,7 @@ func anim_task_frozen_ice_cube(task_id: int) -> void: # `AnimTask_FrozenIceCube`
 	var sprite_id: int = create_sprite(vm.template("sFrozenIceCubeSpriteTemplate"), x, y, 4)
 	if not has_gfx(ANIM_TAG_ICE_CUBE):
 		sprites[sprite_id].invisible = true
-	set_subsprites(sprites[sprite_id], "sFrozenIceCubeSubspriteTable")
+	set_subsprites(sprites[sprite_id], "sFrozenIceCubeSubsprites")
 	tasks[task_id].data[15] = sprite_id
 	tasks[task_id].run = anim_task_frozen_ice_cube_step1
 

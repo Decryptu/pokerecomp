@@ -4,7 +4,7 @@ extends RefCounted # The player's half of `battle_controller_player.c`: one requ
 const ACTIONS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const SAFARI_ACTIONS: Dictionary = {&"emerald": ["ball", "block", "go_near", "run"], &"firered": ["ball", "bait", "rock", "run"], &"ruby": ["ball", "block", "go_near", "run"]}
 const LABELS: Array[String] = ["FIGHT", "BAG", "POKéMON", "RUN"]
-const SAFARI_LABELS: Dictionary = {&"emerald": ["BALL", "{POKEBLOCK}", "GO NEAR", "RUN"], &"firered": ["BALL", "BAIT", "ROCK", "RUN"], &"ruby": ["BALL", "{POKEBLOCK}", "GO NEAR", "RUN"]}
+const SAFARI_LABELS: Dictionary = {&"emerald": ["BALL", "<POKEBLOCK>", "GO NEAR", "RUN"], &"firered": ["BALL", "BAIT", "ROCK", "RUN"], &"ruby": ["BALL", "<POKEBLOCK>", "GO NEAR", "RUN"]}
 const TURNS: Dictionary = {PokeButton.LEFT: [1, true], PokeButton.RIGHT: [1, false], PokeButton.UP: [2, true], PokeButton.DOWN: [2, false]} # The cursor's bit, and whether it must be set to move.
 const ORDER: Array[int] = [0, 2, 3, 1] # `sTargetIdentities`.
 const USER_OR_SELECTED: int = 2 # `MOVE_TARGET_*`.
