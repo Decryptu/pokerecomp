@@ -40,6 +40,16 @@ func test_a_game_comes_back_from_its_file_as_it_was_left() -> void:
 	assert_eq(int(back.host.warps.escape["number"]), 1)
 
 
+func test_a_continue_opens_again_the_doors_the_map_opens_as_it_loads() -> void:
+	var screen: Gen3FieldScreen = _played()
+	var rom := RomFile.from_bytes(PackedByteArray([0, 0xA2, 2, 0, 1, 0, 0x55, 1, 0, 0, 2]), RomRegistry.EMERALD)
+	for at: int in [1, 10]:
+		screen.data._world_scripts["instructions"][str(at)] = Gen3Script.instruction(rom, at)
+	screen.data._world_headers["0:0"]["map_scripts"] = [{"type": Gen3FieldScreen.MAP_SCRIPT_ON_LOAD, "script_offset": 1}]
+	var back: Gen3FieldScreen = Gen3SaveState.restore(screen.data, _saved(screen))
+	assert_eq(back.host.objects.camera.grid.block_at(9, 8) & 0x3FF, 0x155)
+
+
 func test_the_credits_send_the_next_continue_home_once() -> void:
 	var screen: Gen3FieldScreen = _played()
 	screen.host.objects.events.continue_warp = Gen3Warp.record(0, 1, -1, 5, 5)

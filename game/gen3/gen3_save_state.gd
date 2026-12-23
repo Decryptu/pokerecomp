@@ -60,7 +60,7 @@ static func restore(data: GameData, row: Dictionary) -> Gen3FieldScreen: # Null 
 	for key: StringName in WARPS:
 		screen.host.warps.set(key, saved.get("warps", {}).get(String(key), {}))
 	screen.windows.set_flash_level(events.flash_level)
-	screen.come_back()
+	screen.continue_saved()
 	return screen
 
 

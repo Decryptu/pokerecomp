@@ -1618,17 +1618,17 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	camera.grid = left
 	_layout_id = 0
 	_crossing = [{"kind": "map_crossed", "group": camera.group, "number": camera.number}]
-	_crossing.append_array(run_map_script(3))
+	_crossing.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_TRANSITION))
 	Gen3RenewableItems.enter(camera.data, objects.events, Vector2i(camera.group, camera.number))
 	camera.grid = entered
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
 		camera.header["layout_id"] = _layout_id
-	_crossing.append_array(run_map_script(1))
+	_crossing.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
 	Gen3Roamer.arrive(camera.data, objects.events, Vector2i(camera.group, camera.number), false)
 	if weather != null:
 		weather.do_current()
-	_crossing.append_array(run_map_script(5))
+	_crossing.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_RESUME))
 
 
 func take_crossing() -> Array[Dictionary]:
@@ -1679,14 +1679,14 @@ func complete_warp() -> Array[Dictionary]:
 		events.flag_clear(Gen3FieldWindows.FLAG_FLASH[input.engine])
 	events.saved_music = 0
 	events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, events, camera.header)
-	var output: Array[Dictionary] = run_map_script(3)
+	var output: Array[Dictionary] = run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_TRANSITION)
 	Gen3RenewableItems.enter(data, events, Vector2i(camera.group, camera.number))
 	Gen3Roamer.arrive(data, events, Vector2i(camera.group, camera.number), true)
 	camera.grid = next_grid # overworld.c::LoadMapFromWarp runs ON_TRANSITION before InitMap/ON_LOAD.
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(data, camera.group, camera.number, previous_grid, _layout_id)
 		camera.header["layout_id"] = _layout_id
-	output.append_array(run_map_script(1))
+	output.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
 	var templates: Array = objects.templates
 	objects = Gen3ObjectEvents.new(camera, events, palettes)
 	objects.templates = templates
@@ -1694,7 +1694,7 @@ func complete_warp() -> Array[Dictionary]:
 	if weather != null: # ResumeMap: after InitObjectEventPalettes, whose reset would free the weather's slots.
 		weather.start()
 		weather.resume_paused()
-	output.append_array(run_map_script(5)) # ResumeMap comes before InitObjectEventsLocal, so these scripts only change what spawns.
+	output.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_RESUME)) # ResumeMap comes before InitObjectEventsLocal, so these scripts only change what spawns.
 	var cell: Vector2i = at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
 	var behavior: int = camera.grid.behavior_at(cell.x, cell.y) & 0xFF
 	var map := Vector2i(camera.group, camera.number)

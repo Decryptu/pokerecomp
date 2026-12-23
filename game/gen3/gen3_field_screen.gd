@@ -4,6 +4,8 @@ extends RefCounted # `overworld.c`'s field frame around [Gen3ScriptHost]: it ans
 const SIZE := Vector2i(240, 160)
 const SOUND_WAITS: Dictionary = {"waitse": &"effect", "waitfanfare": &"fanfare", "waitmoncry": &"cry", "fadeoutbgm": &"music"}
 const FADES: Array[String] = ["fadescreen", "fadescreenspeed", "fadescreenswapbuffers"]
+const MAP_SCRIPT_ON_LOAD: int = 1
+const MAP_SCRIPT_ON_TRANSITION: int = 3
 const MAP_SCRIPT_ON_RESUME: int = 5
 const MAP_SCRIPT_ON_RETURN: int = 7
 const DOOR_COMMANDS: Array[String] = ["opendoor", "closedoor", "setdooropen", "setdoorclosed"]
@@ -92,6 +94,11 @@ func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a 
 	host.suspended = true
 	fade_in()
 	scene = _once_faded.bind(then)
+
+
+func continue_saved() -> void: # `InitMapFromSavedGame`: the saved view covers what was near the player, ON_LOAD opens the rest of the map's doors.
+	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_LOAD)))
+	come_back()
 
 
 func _once_faded(_requests_out: Array, then: Callable) -> bool:
