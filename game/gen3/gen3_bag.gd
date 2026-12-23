@@ -54,6 +54,25 @@ static func _empty(size: int) -> Array:
 	return slots
 
 
+func to_row() -> Dictionary: # Every stack as `[item, count]`, in the pockets' own order.
+	var pairs: Callable = func(slots: Array) -> Array: return slots.map(func(stack: Vector2i) -> Array: return [stack.x, stack.y])
+	return {"money": money, "coins": coins, "pockets": _pockets.map(pairs), "pc": pairs.call(_pc)}
+
+
+func from_row(row: Dictionary) -> void:
+	money = clampi(int(row.get("money", 0)), 0, MAX_MONEY)
+	coins = clampi(int(row.get("coins", 0)), 0, MAX_COINS)
+	var saved: Array = row.get("pockets", [])
+	for pocket: int in mini(saved.size(), _pockets.size()):
+		_fill(_pockets[pocket], saved[pocket])
+	_fill(_pc, row.get("pc", []))
+
+
+static func _fill(slots: Array, saved: Array) -> void:
+	for at: int in slots.size():
+		slots[at] = Vector2i(int(saved[at][0]), int(saved[at][1])) if at < saved.size() else Vector2i.ZERO
+
+
 static func pockets(game: StringName) -> Array[StringName]:
 	return KANTO_POCKETS if game in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else HOENN_POCKETS
 
