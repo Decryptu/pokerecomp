@@ -165,7 +165,7 @@ func frame() -> void: # `BattleMainCB2`.
 	vm.frame()
 	for key: Array in _bounces:
 		var row: Array = _bounces[key]
-		_bouncer(key[0], key[1]).y2 = (int(row[2]) * Gen3ObjectEvents.SINE[row[0]] >> 8) + int(row[2])
+		_bouncer(key[0], key[1]).y2 = (int(row[2]) * Gen3Trig.SINE[row[0]] >> 8) + int(row[2])
 		row[0] = (int(row[0]) + int(row[1])) & 0xFF
 	_step_slides()
 	stage.animate_sprites()

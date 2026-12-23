@@ -81,7 +81,9 @@ func keep(kind: int, answer: Dictionary, strings: Array[String]) -> void: # `Set
 			events.var_set(Gen3ScriptHost.VAR_0X8004, int(after != chat.default_phrase("event" if kind == Kind.PROFILE else "gift")))
 	elif not answer.is_empty():
 		_answer(kind, after, strings)
-	if KEPT.has(kind) and not answer.is_empty():
+	if kind == Kind.SONG and not answer.is_empty(): # Which the bard only keeps once it has been sung.
+		events.mauville_man["lyrics"] = after
+	elif KEPT.has(kind) and not answer.is_empty():
 		events.easy_chat[KEPT[kind]] = after
 
 

@@ -1,9 +1,18 @@
 class_name Gen3Trig
-extends RefCounted # `gSineTable` and the affine sprites that turn by it: 256 steps a circle, 256 to the unit.
+extends RefCounted # `gSineTable` and the affine sprites that turn by it: 256 steps a circle, 256 to the unit. It names no other class, so the table is there whichever loads first.
+
+static var SINE: PackedInt32Array = _sine_table()
+
+
+static func _sine_table() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for index: int in 320:
+		out.append(int(sin(index * PI / 128.0) * 256.0))
+	return out
 
 
 static func sine(angle: int) -> int:
-	return Gen3ObjectEvents.SINE[angle & 0xFF]
+	return SINE[angle & 0xFF]
 
 
 static func transformed(source: Image, matrix: Array[int]) -> Image: # `SetOamMatrix`: a, b, c and d in 256ths; the frame keeps its size.

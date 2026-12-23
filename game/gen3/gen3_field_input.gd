@@ -18,6 +18,7 @@ const MAP_TYPE_SECRET_BASE: int = 9
 const OUTDOOR_SURFACE_MAP_TYPES: Array[int] = [1, 2, 3, 6] # Town, city, route, ocean route.
 const GAME_STAT_STEPS: int = 5
 const GAME_STAT_ENTERED_HOF: int = 10
+const GAME_STAT_SAFARI: int = 17
 const STATUS_POISONED: int = 0x88 # STATUS1_POISON | STATUS1_TOXIC_POISON.
 const SIGN_INHIBIT_FRAMES: int = 6 # script.c::SetWalkingIntoSignVars.
 const HIDDEN_ITEM_KINDS: Array[int] = [5, 6, 7]
@@ -214,6 +215,7 @@ func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's calle
 
 
 func enter_safari() -> void: # EnterSafariMode.
+	_events.increment_stat(GAME_STAT_SAFARI)
 	_events.flag_set(flags["safari"])
 	_events.feeders.clear()
 	safari_steps = SAFARI_STEPS[engine]

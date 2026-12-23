@@ -41,7 +41,7 @@ func _init(game_data: GameData) -> void:
 	_look = ENGINES[engine]
 	_palette = Gen3Canvas.colors(_assets.bytes("logo_palette") + _assets.bytes("legend_palette"))
 	for line: int in 256:
-		_wave.append(int(Gen3ObjectEvents.SINE[line * 4 & 255]) * 4 / 256)
+		_wave.append(int(Gen3Trig.SINE[line * 4 & 255]) * 4 / 256)
 	music(MUSIC)
 	fade(1, 16, 0, WHITE)
 

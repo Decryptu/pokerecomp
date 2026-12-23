@@ -16,6 +16,8 @@ const TABLE: Dictionary = {
 	"mirage_fossil": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617C44],
 	"mirage_crumbles": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617CC4],
 	"outbreaks": [[0x3C, 0x3C, 0, 0, 0x3C], 0x3D1414, 0x3D1470, 0, 0, 0x58D094], # Five swarms of [constant Gen3Television.OUTBREAK_BYTES].
+	"bard": [[0x15244, 0x15244, 0, 0, 0x15018], 0x41701C, 0x41707C, 0, 0, 0x5F5494], # Of [Gen3BardSong]: every word's sounds, their lengths and their pitches.
+	"stories": [[0x240, 0x240, 0, 0, 0x240], 0x3E53FC, 0x3E5458, 0, 0, 0x59F048], # Of [Gen3MauvilleMan]; the texts below are its own pointers'.
 	"lady_looks": [[0, 0, 0, 0, 0x10], 0, 0, 0, 0, 0x60B074], # Of [Gen3LilycoveLady].
 	"lady_questions": [[0, 0, 0, 0, 0x120], 0, 0, 0, 0, 0x60B084],
 	"lady_answers": [[0, 0, 0, 0, 0x20], 0, 0, 0, 0, 0x60B1E4],
@@ -43,10 +45,12 @@ const RUNS: Dictionary = { # Texts that lie one after another: how many, then th
 	"crush_speed": [[0, 0, 1, 1, 1], 0, 0, 0x41D108, 0x41CF44, 0x5ED850],
 	"powder": [[0, 0, 1, 1, 1], 0, 0, 0x4166C5, 0x416501, 0x5EDCDE],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
+	"giddy_joints": [[2, 2, 0, 0, 2], 0x411362, 0x4113C2, 0, 0, 0x2942FD],
+	"list_end": [[1, 1, 0, 0, 1], 0x41087D, 0x4108DD, 0, 0, 0x5EB7EA],
 	"lady_name": [[0, 0, 0, 0, 1], 0, 0, 0, 0, 0x5EC6B2],
 	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],
 }
-const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads empty.
+const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads empty; a seventh number is how far apart they lie.
 	"floors": [[16, 16, 16, 16, 16], 0x3F839C, 0x3F83F8, 0x3F5BB4, 0x3F59F0, 0x5B2BB4],
 	"seagallop": [[0, 0, 8, 8, 0], 0, 0, 0x3E1850, 0x3E168C, 0],
 	"list_menus": [[0, 0, 84, 84, 208], 0, 0, 0x3F5C3C, 0x3F5A78, 0x5B2CF0],
@@ -57,6 +61,11 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"frontier_gambler": [[0, 0, 0, 0, 24], 0, 0, 0, 0, 0x5B30A4],
 	"nature_girl": [[0, 0, 0, 0, 25], 0, 0, 0, 0, 0x5B3040],
 	"exchange_notes": [[0, 0, 0, 0, 34], 0, 0, 0, 0, 0x5B3170],
+	"giddy_adjectives": [[8, 8, 0, 0, 8], 0x3E53A4, 0x3E5400, 0, 0, 0x59EFF0],
+	"giddy_questions": [[8, 8, 0, 0, 8], 0x3E53C4, 0x3E5420, 0, 0, 0x59F010],
+	"story_titles": [[36, 36, 0, 0, 36], 0x3E5400, 0x3E545C, 0, 0, 0x59F04C, 16],
+	"story_actions": [[36, 36, 0, 0, 36], 0x3E5404, 0x3E5460, 0, 0, 0x59F050, 16],
+	"story_texts": [[36, 36, 0, 0, 36], 0x3E5408, 0x3E5464, 0, 0, 0x59F054, 16],
 	"lady_requests": [[0, 0, 0, 0, 6], 0, 0, 0, 0, 0x60B224],
 	"lady_friends": [[0, 0, 0, 0, 10], 0, 0, 0, 0, 0x60B310],
 	"tutor_notes": [[0, 0, 0, 0, 22], 0, 0, 0, 0, 0x5B3228],
@@ -87,9 +96,10 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 		put.call(name, out, at)
 	for name: String in POINTERS:
 		var at: int = int(POINTERS[name][game + 1])
+		var stride: int = int(POINTERS[name][6]) if POINTERS[name].size() > 6 else 4
 		var out := PackedByteArray()
 		for index: int in int(POINTERS[name][0][game]):
-			var pointer: int = rom.u32le(at + index * 4)
+			var pointer: int = rom.u32le(at + index * stride)
 			var text: PackedByteArray = PackedByteArray([Gen3Text.EOS]) if pointer == 0 else read_text(rom, Gen3Layout.rom_offset(pointer))
 			if text.is_empty():
 				return "%s row %d leaves the dump." % [name, index]

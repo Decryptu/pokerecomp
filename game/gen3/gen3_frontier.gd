@@ -355,11 +355,6 @@ func _brain() -> Dictionary: # `CreateFrontierBrainPokemon`, and what they say b
 		"win": words[symbol * 14 + _site()], "lose": words[symbol * 14 + 7 + _site()]}
 
 
-func _say(text: String) -> void:
-	services.field_text = text
-	requests.append({"kind": "message", "mode": "message", "color": 3, "text": text})
-
-
 func _rate_ivs() -> void: # Their sum in 0x8005, and the best of them in 0x8007 with its place in 0x8006; a coin chooses between equals.
 	var ivs: Array = events.party[events.var_get(0x8004)]["ivs"].map(func(value: Variant) -> int: return int(value))
 	var best_at: int = 0
@@ -375,21 +370,21 @@ func _maniac() -> void:
 	var asked: int = mini(events.var_get(VAR_MANIAC), MANIAC_SITES.size() - 1)
 	var won: Dictionary = of(events)["streaks_won"]
 	var streak: int = [0, 1].map(func(level: int) -> int: return int(won.get(key(MANIAC_SITES[asked][0], MANIAC_SITES[asked][1], level), 0))).max()
-	_say(Gen3FieldAssets.texts(data, "frontier_maniac")[asked * 3 + MANIAC_STREAKS[asked].filter(func(most: int) -> bool: return most < streak).size()])
+	say(Gen3FieldAssets.texts(data, "frontier_maniac")[asked * 3 + MANIAC_STREAKS[asked].filter(func(most: int) -> bool: return most < streak).size()])
 
 
 func _tell_nature() -> void: # Whose she was shown, as the party menu left it.
-	_say(Gen3FieldAssets.texts(data, "nature_girl")[Gen3Mon.nature(events.party[events.var_get(0x8004)])])
+	say(Gen3FieldAssets.texts(data, "nature_girl")[Gen3Mon.nature(events.party[events.var_get(0x8004)])])
 
 
 func _gambler_asks() -> void:
 	var bet: int = events.var_get(VAR_GAMBLER)
-	_say(Gen3FieldAssets.texts(data, "frontier_gambler")[bet])
+	say(Gen3FieldAssets.texts(data, "frontier_gambler")[bet])
 	events.var_set(VAR_GAMBLER_SET, bet)
 
 
 func _gambler_goes() -> void:
-	_say(Gen3FieldAssets.texts(data, "frontier_gambler")[BETS.size() + events.var_get(VAR_GAMBLER_SET)])
+	say(Gen3FieldAssets.texts(data, "frontier_gambler")[BETS.size() + events.var_get(VAR_GAMBLER_SET)])
 
 
 func _goods_window(shown: bool) -> void:

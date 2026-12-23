@@ -69,7 +69,7 @@ func _print() -> void: # `PrintWhiteOutRecoveryMessage`.
 	var palette := PackedInt32Array([0, Gen3FieldVram.rgba(INK[0]), Gen3FieldVram.rgba(INK[1])])
 	var engine: StringName = _game.field.host.input.engine
 	_printer = Gen3Printer.new(Gen3Font.new(_game.data.gen3_assets(&"ui"), engine), MESSAGE.size, palette, [1, 2, 0], {"top": Vector2i(2, 8)})
-	_printer.start(Gen3Text.expand_placeholders(texts[int(_home)], _game.field.host.services.placeholders()), 1)
+	_printer.start(_game.field.host.services.filled(texts[int(_home)]), 1)
 
 
 func _leave() -> void:

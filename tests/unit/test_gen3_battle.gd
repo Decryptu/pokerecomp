@@ -241,6 +241,14 @@ func test_a_capture_past_a_full_party_goes_to_the_pc() -> void:
 	assert_eq(battle.string_vars, ["BOX2", "NEW", "BOX1"])
 
 
+func test_only_the_players_own_side_counts_towards_the_statistics() -> void:
+	var battle: Gen3Battle = _battle([_mon()], [_foe()])
+	for side: int in 2:
+		battle.attacker = side
+		battle._c_incrementgamestat([26 + side])
+	assert_eq(battle.results["counted"], [26])
+
+
 func test_the_safari_zone_shows_its_balls_and_gives_the_rest_back() -> void:
 	var battle: Gen3Battle = _battle([_mon()], [_foe()], [], {"flags": Gen3Battle.Type.SAFARI, "safari_balls": 7})
 	while battle.main != &"_before_first_turn":

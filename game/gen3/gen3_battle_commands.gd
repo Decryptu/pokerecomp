@@ -13,7 +13,7 @@ const COMMANDS: Array[String] = [
 	"playanimation:114", "playanimation_var:144", "setgraphicalstatchangevalues", "playstatchangeanimation:111", "moveend:11", "typecalc2", "returnatktoball",
 	"getswitchedmondata:1", "switchindataupdate:1", "switchinanim:11", "jumpifcantswitch:14", "openpartyscreen:14", "switchhandleorder:11", "switchineffects:1",
 	"trainerslidein:1", "playse:2", "fanfare:2", "playfaintcry:1", "endlinkbattle", "returntoball:1", "handlelearnnewmove:441", "yesnoboxlearnmove:4",
-	"yesnoboxstoplearningmove:4", "hitanimation:1", "getmoneyreward", "idle:1", "swapattackerwithtarget", "idle:1", "drawpartystatussummary:1", "hidepartystatussummary:1",
+	"yesnoboxstoplearningmove:4", "hitanimation:1", "getmoneyreward", "idle:1", "swapattackerwithtarget", "incrementgamestat:1", "drawpartystatussummary:1", "hidepartystatussummary:1",
 	"jumptocalledmove:1", "statusanimation:1", "status2animation:14", "chosenstatusanimation:114", "yesnobox", "cancelallactions", "adjustsetdamage", "removeitem:1",
 	"atknameinbuff1", "drawlvlupbox", "resetsentmonsvalue", "setatktoplayer0", "makevisible:1", "recordlastability:1", "buffermovetolearn", "jumpifplayerran:4",
 	"hpthresholds:1", "hpthresholds2:1", "useitemonopponent", "various:11", "setprotectlike", "tryexplosion", "setatkhptozero", "jumpifnexttargetvalid:4",

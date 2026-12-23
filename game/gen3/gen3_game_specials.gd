@@ -22,7 +22,7 @@ const ROWS: Dictionary = {
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
-	"QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
+	"PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 }
 
 var game: Gen3Game
@@ -178,6 +178,11 @@ func _set_prize(_row: Dictionary) -> void: # Which stays in the bag until the qu
 func _quiz_question(row: Dictionary) -> void:
 	events.lilycove_lady["reply"] = Gen3EasyChat.NO_WORD
 	_open_phrase(row, Gen3EasyChatScreen.Kind.QUIZ_QUESTION)
+
+
+func _sing(row: Dictionary) -> void:
+	var song := Gen3BardSong.new(game.field, row["words"], Gen3EasyChat.new(game.data, events))
+	game.field.scene = func(requests: Array) -> bool: return song.step(requests)
 
 
 func _blend(_row: Dictionary) -> void:

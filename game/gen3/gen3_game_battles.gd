@@ -64,7 +64,9 @@ func _over(answer: Dictionary) -> void:
 	_evolve(grown, _return.bind(outcome))
 
 
-func _register(results: Dictionary) -> void: # The Pokédex's news of the battle.
+func _register(results: Dictionary) -> void: # The Pokédex's news of the battle, and the statistics'.
+	for stat: int in results.get("counted", []):
+		game.events.increment_stat(stat)
 	for species: int in results.get("seen", []):
 		game.events.set_seen(species)
 	var caught: Dictionary = results.get("caught", {})

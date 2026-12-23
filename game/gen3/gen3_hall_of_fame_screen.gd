@@ -202,7 +202,7 @@ func _step_confetti() -> void:
 	_confetti = _confetti.filter(func(piece: Dictionary) -> bool: return piece["drop"] <= 120)
 	for piece: Dictionary in _confetti:
 		piece["drop"] += 1 + int(piece["extra"])
-		piece["sway"] = (_random.next() % 4 + 8) * int(Gen3ObjectEvents.SINE[int(piece["angle"]) & 0xFF]) / 256
+		piece["sway"] = (_random.next() % 4 + 8) * int(Gen3Trig.SINE[int(piece["angle"]) & 0xFF]) / 256
 		piece["angle"] += 4
 
 

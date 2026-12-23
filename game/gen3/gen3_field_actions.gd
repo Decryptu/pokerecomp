@@ -227,7 +227,7 @@ func say(key: String, then: Callable = Callable()) -> void: # `DisplayItemMessag
 
 func _print(key: String, then: Callable) -> void: # A `menu` text in the message box, closed with A or B.
 	var bytes: PackedByteArray = field.data.gen3_assets(&"menu").bytes("text_%s" % key)
-	var text: String = Gen3Text.expand_placeholders(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size()), host.services.placeholders())
+	var text: String = host.services.filled(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size()))
 	field.message.show(Gen3Text.encode(text), "message", Gen3ScriptHost.TEXT_COLOR_DEFAULT)
 	field.scene = func(_requests: Array) -> bool:
 		if field.message.printing or not field.pressed_any([PokeButton.A, PokeButton.B]):

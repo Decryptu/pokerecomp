@@ -306,7 +306,7 @@ func _halfwords(name: String, from: int, count: int) -> Array:
 
 
 func _draw_lines(canvas: Gen3Canvas) -> void: # `SetLineStatesByBet`, and `Task_FlashWinningLine` over it.
-	var level: int = Gen3ObjectEvents.SINE[maxi(_glow, 0) * 8 & 0x7F] >> 5
+	var level: int = Gen3Trig.SINE[maxi(_glow, 0) * 8 & 0x7F] >> 5
 	for line: int in LINE_SIZES.size():
 		if _glow >= 0 and reels.won[line]:
 			canvas.draw(_cells(["line", line, level], _line_cells[line], _flash(level)), Vector2i.ZERO)
@@ -324,7 +324,7 @@ func _flash(level: int) -> PackedInt32Array:
 
 func _draw_lights(canvas: Gen3Canvas) -> void:
 	if _glow > 0:
-		var row: int = Gen3ObjectEvents.SINE[(_glow - 1) / LIGHTS_WAIT * 32 & 0x7F] >> 7
+		var row: int = Gen3Trig.SINE[(_glow - 1) / LIGHTS_WAIT * 32 & 0x7F] >> 7
 		canvas.draw(_cells(["lights", row], _light_cells, colors_of("light_palettes", _assets).slice(row * 16, row * 16 + 16)), Vector2i.ZERO)
 
 

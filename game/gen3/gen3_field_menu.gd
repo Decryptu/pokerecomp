@@ -34,6 +34,7 @@ var _top: int = 0
 var _first: int = 0 # The first row's pixel.
 var _box := Vector2i.ZERO # R/S's cursor.
 var _cancel: int = B_RESULT
+var _then: Callable # Turns the row picked into what the script reads.
 
 
 func _init(message: Gen3FieldMessage, engine: StringName) -> void:
@@ -50,7 +51,8 @@ func open(request: Dictionary) -> void: # ScriptMenu_YesNo, ScriptMenu_Multichoi
 	_cursor = int(request.get("default", 0))
 	_visible = mini(int(request.get("visible", _count)), _count)
 	_top = clampi(_cursor - _visible + 1, 0, _count - _visible)
-	_first = 0 if _engine == &"firered" and request.has("visible") else int(ROW_TOP[_engine]) # FRLG's `ListMenu` rows start higher.
+	_then = request.get("then", Callable())
+	_first = int(request["first"]) if request.has("first") else 0 if _engine == &"firered" and request.has("visible") else int(ROW_TOP[_engine]) # FRLG's `ListMenu` rows start higher.
 	_cancel = int(request.get("cancel", B_RESULT))
 	_wrap = _count > 3 and _visible == _count
 	_delay = YES_NO_DELAY if _yes_no else CHOICE_DELAY[_engine]
@@ -99,7 +101,7 @@ func step(pressed: Array[int], requests: Array) -> int: # The result the script 
 func _close(result: int) -> int:
 	active = false
 	_message.erase_window(_area)
-	return result
+	return int(_then.call(result)) if _then.is_valid() else result
 
 
 func _window(request: Dictionary, cells: int) -> Rect2i:

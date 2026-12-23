@@ -28,7 +28,7 @@ const TAG_NONE: int = 0xFFFF
 const BENT_SPOON: int = 10097 # The palette tag every clone of a battler borrows.
 const BACKDROP_BANK: int = 2 # `GetBattleBgPaletteNum`.
 const LAYER_SIZES: Array[Vector2i] = [Vector2i(32, 32), Vector2i(64, 32), Vector2i(32, 64), Vector2i(64, 64)]
-static var SINE: PackedInt32Array = Gen3ObjectEvents.SINE
+static var SINE: PackedInt32Array = Gen3Trig.SINE
 
 var vm: Gen3AnimVm
 var scene: Gen3BattleScene

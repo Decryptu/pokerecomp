@@ -71,7 +71,7 @@ func _slide(id: int) -> void:
 	var environment: int = int(scene.backdrop["slide"])
 	stage.layers[1].x += 8 if environment in [SAND, WATER] or environment in STEADY else 6
 	if environment == WATER:
-		stage.layers[1].y = (Gen3ObjectEvents.SINE[(data[6] * 256 / 360 + 64) & 0xFF] >> 5) - 8
+		stage.layers[1].y = (Gen3Trig.SINE[(data[6] * 256 / 360 + 64) & 0xFF] >> 5) - 8
 		data[6] = (data[6] + (4 if data[6] < 180 else 6)) % 360
 	match data[0]:
 		0: _slide_start(data, environment)

@@ -48,7 +48,7 @@ func wave(from: int, to: int, frequency: int, amplitude: int, delay: int, regist
 	begin(Gen3AnimLibrary.BG0HOFS + register, false)
 	var length: int = maxi(256 / maxi(frequency, 1), 1)
 	for line: int in LINES * 2:
-		lines[0][WAVE + line] = Gen3AnimLibrary.SINE[line * frequency & 0xFF] * amplitude / 256
+		lines[0][WAVE + line] = Gen3Trig.SINE[line * frequency & 0xFF] * amplitude / 256
 	for line: int in range(from, mini(to, LINES)):
 		lines[0][line] = lines[0][WAVE + line - from]
 		lines[1][line] = lines[0][WAVE + line - from]

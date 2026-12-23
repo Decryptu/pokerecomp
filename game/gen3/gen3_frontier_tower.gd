@@ -244,7 +244,7 @@ func _partner_speaks() -> void: # `ShowPartnerCandidateMessage`.
 			services.strings[1] = species_name(_species_of(row))
 		Line.ACCEPT: _take_partner(trainers, place)
 	var spoken: int = maxi(_assets.bytes("partner_classes").find(_class_of(number)), 0)
-	_say(_partner_lines()[spoken * Gen3BattleTowerAssets.PARTNER_TEXTS[2] + line])
+	say(_partner_lines()[spoken * Gen3BattleTowerAssets.PARTNER_TEXTS[2] + line])
 
 
 func _partner_lines() -> Array[String]:

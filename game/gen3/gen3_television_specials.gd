@@ -130,17 +130,11 @@ func _rename() -> int: # `TryPutNameRaterShowOnTheAir`, against what `ChangePoke
 
 
 func _tell(group: String, line: int) -> void:
-	services.field_text = Gen3FieldAssets.texts(data, group)[line]
-	_print()
-
-
-func _print() -> void:
-	requests.append({"kind": "message", "mode": "message", "color": 3, "text": services.field_text})
+	say(Gen3FieldAssets.texts(data, group)[line])
 
 
 func _phrase(words: Array) -> void: # `ConvertEasyChatWordsToString`, as the letters are read out.
-	services.field_text = "\n".join(Gen3EasyChat.new(data, events).lines(words, 2, 2))
-	_print()
+	say("\n".join(Gen3EasyChat.new(data, events).lines(words, 2, 2)))
 
 
 func _word(words: Array, at: int) -> String:

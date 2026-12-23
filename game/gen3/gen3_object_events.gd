@@ -118,7 +118,6 @@ const GRAPHICS_FALLBACK: Dictionary = {&"ruby": 5, &"sapphire": 5, &"firered": 1
 const OBJ_EVENT_GFX_BARD: int = 69
 const VAR_FARAWAY_ISLAND_STEP_COUNTER: int = 0x403A
 ## `trig.c`'s `gSineTable`: sin(i * pi / 128) in Q8.8, truncated; 320 entries, so index + 64 reads the cosine.
-static var SINE: PackedInt32Array = _sine_table()
 ## `MOVEMENT_ACTION_*`: [Hoenn id, FRLG id, motion, parameter].
 const MOTION_FAMILIES: Array = [
 	[0x00, 0x00, Motion.FACE, 0], [0x04, 0x0C, Motion.WALK, Pace.SLOW],
@@ -400,7 +399,7 @@ func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: G
 	events = event_data
 	if events.berries == null:
 		events.berries = Gen3BerryTrees.new(camera.data, events.random)
-	mauville_man = (events.trainer_id & 0xFFFF) % 10 / 2 # SetMauvilleOldMan.
+	mauville_man = Gen3MauvilleMan.number(events)
 	var id: StringName = camera.data.id
 	_frlg = id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
 	for type: int in 256:
@@ -789,13 +788,6 @@ func _build_more_motions() -> void:
 		var family: bool = options.get("family", false)
 		for direction: int in (range(1, 5) if family else [int(options.get("direction", 0))]):
 			_motions[int(row[column]) + (direction - 1 if family else 0)] = [int(row[3]), direction, int(row[4]), options]
-
-
-static func _sine_table() -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for index: int in 320:
-		out.append(int(sin(index * PI / 128.0) * 256.0))
-	return out
 
 
 ## `dirn_to_anim`: a family's action for one direction; past east, its south one.
@@ -1580,7 +1572,7 @@ func _advance_start_anim(object: ObjectEvent, mode: int) -> bool:
 	var data: PackedInt32Array = object.sprite_data
 	if mode == 2:
 		data[7] = (data[7] + 4) & 0xFF
-		object.x2 = SINE[data[7]] >> 7
+		object.x2 = Gen3Trig.SINE[data[7]] >> 7
 		return data[7] == 0
 	if mode == 0:
 		return object.anim.ended
@@ -1592,7 +1584,7 @@ func _advance_start_anim(object: ObjectEvent, mode: int) -> bool:
 				data[5] += 1
 				data[7] = data[5]
 				_restart_anim(object, 0)
-			object.jump_y = -(3 * SINE[data[6]] >> 7)
+			object.jump_y = -(3 * Gen3Trig.SINE[data[6]] >> 7)
 			object.single_movement_active = object.jump_y != 0
 		1:
 			data[4] += 1

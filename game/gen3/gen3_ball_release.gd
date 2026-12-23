@@ -73,7 +73,7 @@ func _emerge() -> void:
 	var flown: int = mini(maxi(_opened - 1, 0) * 4, FLIGHT)
 	_place = _at + (_goal - _at) * flown / FLIGHT
 	if _opened > 0 and flown < FLIGHT:
-		_place -= Vector2i.ONE * (Gen3ObjectEvents.SINE[flown] / 8)
+		_place -= Vector2i.ONE * (Gen3Trig.SINE[flown] / 8)
 	done = flown == FLIGHT and _tint == 0 and _opened * 2 > SPARK_END + SPARKS * 2
 
 

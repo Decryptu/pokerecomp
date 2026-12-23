@@ -1285,6 +1285,8 @@ func _run_special(name: String) -> int: # Its return value, which `specialvar` s
 			_output.append_array(group.requests)
 			if not group.waits: # The script runs on beside one that does, up to its own `waitstate`.
 				_step_over_wait()
+			elif group.stops:
+				_hold_script()
 			return value
 	return _special(name)
 
@@ -1312,7 +1314,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
 	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
-	specials = [television, lilycove_lady, party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
+	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0
@@ -1740,7 +1742,7 @@ func _show_message(event: Dictionary) -> void:
 	message_visible = event["command"] != "pokenavcall"
 	message_running = message_running or event["command"] != "messageinstant"
 	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
-		_output.append({"kind": "message", "mode": event["command"], "color": text_color(), "text": services.field_text})
+		_output.append({"kind": "message", "mode": event["command"], "color": text_color(), "text": services.filled(services.field_text)})
 		return
 	var row: Dictionary = objects.camera.data.world_script_data("texts", Gen3Layout.rom_offset(pointer))
 	if row.is_empty():
@@ -1749,7 +1751,7 @@ func _show_message(event: Dictionary) -> void:
 	var bytes := PackedByteArray(row["bytes"])
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
 	_output.append({"kind": "phone_call" if event["command"] == "pokenavcall" else "message", "mode": event["command"], "bytes": bytes, "color": text_color(),
-		"text": Gen3Text.expand_placeholders(text, services.placeholders())})
+		"text": services.filled(text)})
 
 
 func text_color() -> int: # field_specials.c::ContextNpcGetTextColor, which only FRLG has.

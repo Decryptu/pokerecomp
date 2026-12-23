@@ -151,7 +151,7 @@ func _await_fade() -> bool:
 
 
 static func _sine(index: int, amplitude: int) -> int:
-	return amplitude * Gen3ObjectEvents.SINE[index & 0xFF] >> 8
+	return amplitude * Gen3Trig.SINE[index & 0xFF] >> 8
 
 
 func _blur() -> bool:

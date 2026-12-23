@@ -308,7 +308,11 @@ func speech(pointer: int) -> String: # One of a script's texts by its pointer, f
 	if row.is_empty():
 		return ""
 	var bytes := PackedByteArray(row["bytes"])
-	return Gen3Text.expand_placeholders(Gen3Text.decode_fixed(_events.game, bytes, 0, bytes.size()), placeholders())
+	return filled(Gen3Text.decode_fixed(_events.game, bytes, 0, bytes.size()))
+
+
+func filled(text: String) -> String:
+	return Gen3Text.expand_placeholders(text, placeholders())
 
 
 func placeholders() -> Dictionary: # The values of `GetExpandedPlaceholder`, the string buffers first so that their own placeholders expand too.

@@ -624,7 +624,7 @@ func _drought_state_run() -> void:
 					drought_timer = 60
 		1:
 			drought_timer = (drought_timer + 3) & 0x7F
-			drought_stage = ((Gen3ObjectEvents.SINE[drought_timer] - 1) >> 6) + 2
+			drought_stage = ((Gen3Trig.SINE[drought_timer] - 1) >> 6) + 2
 			if drought_stage != drought_last_stage:
 				apply_if_idle(-drought_stage - 1)
 			drought_last_stage = drought_stage

@@ -187,7 +187,7 @@ static func centered(canvas: Gen3Canvas, sprite: Image, at: Vector2i) -> void: #
 
 
 static func sine(index: int, amplitude: int) -> int: # `Sin`.
-	return amplitude * Gen3ObjectEvents.SINE[index & 255] >> 8
+	return amplitude * Gen3Trig.SINE[index & 255] >> 8
 
 
 static func cosine(index: int, amplitude: int) -> int:

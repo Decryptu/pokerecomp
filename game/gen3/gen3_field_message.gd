@@ -60,6 +60,7 @@ var _text := PackedByteArray()
 var _at: int = 0
 var _x: int = 0
 var _y: int = 0
+var _left: int = 0 # Where its lines start.
 var _state: int = State.HANDLE_CHAR
 var _delay: int = 0
 var _speed: int = 0
@@ -95,6 +96,7 @@ func show(text: PackedByteArray, mode: String, color: int, sign_frame: bool = fa
 	_can_speed_up = not _auto
 	_text = text
 	_at = 0
+	_left = 0
 	_x = 0
 	_y = int(_engine["top"])
 	_state = State.HANDLE_CHAR
@@ -117,6 +119,21 @@ func show(text: PackedByteArray, mode: String, color: int, sign_frame: bool = fa
 		_load_frame()
 		_draw_frame()
 		_run_all()
+
+
+func hold(text: PackedByteArray, left: int) -> void: # `DrawSongTextWindow`: [method letter] writes the text, a letter at each call.
+	show(text, "message", 3)
+	_left = left
+	_x = left
+	_speed = 0
+	_load_frame()
+	_draw_frame()
+	printing = false
+
+
+func letter() -> void:
+	while _render() == Render.REPEAT:
+		pass
 
 
 func open_box() -> void: # FRLG's `braillemessage` draws the frame alone.
@@ -390,7 +407,7 @@ func _handle_char() -> int:
 	var code: int = _next()
 	match code:
 		Gen3Text.NEWLINE:
-			_x = 0
+			_x = _left
 			_y += int(_engine["line"])
 			return Render.REPEAT
 		Gen3Text.PLACEHOLDER:
@@ -452,7 +469,7 @@ func _control() -> int:
 			_y = int(_engine["top"]) + _next()
 		15:
 			_fill()
-			_x = 0
+			_x = _left
 			_y = int(_engine["top"])
 		17:
 			_clear_span(_next())

@@ -369,6 +369,12 @@ func _c_swapattackerwithtarget(_args: Array[int]) -> bool:
 	return true
 
 
+func _c_incrementgamestat(args: Array[int]) -> bool: # A catch, a Splash or a Struggle of the player's.
+	if _side(attacker) == PLAYER:
+		results["counted"].append(args[0])
+	return true
+
+
 func _swap_sides() -> void:
 	active = attacker
 	attacker = target

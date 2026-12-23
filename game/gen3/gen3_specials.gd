@@ -7,7 +7,8 @@ var data: GameData
 var events: Gen3EventData
 var engine: StringName
 var requests: Array[Dictionary] = [] # What the last special asks of the screen.
-var waits: bool = false # Whether that special is followed by `ScriptContext_Stop`.
+var waits: bool = false # Whether the script's next `waitstate` lasts until `resume()`.
+var stops: bool = false # Whether that special stops the script itself, no `waitstate` following.
 
 
 func _init(host_services: Gen3ScriptServices, player: Gen3PlayerAvatar) -> void:
@@ -25,6 +26,7 @@ func rows() -> Dictionary:
 func run(name: String) -> int: # The value `specialvar` stores; a handler without one gives 0.
 	requests = []
 	waits = false
+	stops = false
 	var row: Array = rows()[name]
 	var value: Variant = callv(row[0], row.slice(1))
 	return int(value) if value != null else 0
@@ -49,6 +51,11 @@ func sound(name: String) -> void:
 func screen(name: String, options: Dictionary = {}) -> void: # A full-screen scene, which ends with `resume()`.
 	requests.append({"kind": "field_special", "name": name}.merged(options))
 	waits = true
+
+
+func say(text: String) -> void: # `ShowFieldMessage`, which fills its text in.
+	services.field_text = services.filled(text)
+	requests.append({"kind": "message", "mode": "message", "color": 3, "text": services.field_text})
 
 
 func menu(choices: Array, window: Rect2i, options: Dictionary = {}) -> void: # A list whose window is sized by its text when [param window] has no size.

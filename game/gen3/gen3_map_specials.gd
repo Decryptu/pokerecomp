@@ -56,8 +56,7 @@ const ROWS: Dictionary = {
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
 	"ShouldHideFanClubInterviewer": [&"_absent", 1], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"ShouldReadyContestArtist": [&"_nothing"],
-	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
-	"HasHipsterTaughtWord": [&"_absent", 1], "GetQuestLogState": [&"_absent", 0],
+	"GetQuestLogState": [&"_absent", 0],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
 	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
 	"ShowBerryBlenderRecordWindow": [&"_blender_records"], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
@@ -132,7 +131,6 @@ const DEOXYS_CELLS: Array[Vector2i] = [Vector2i(15, 12), Vector2i(11, 14), Vecto
 	Vector2i(18, 11), Vector2i(15, 14), Vector2i(11, 14), Vector2i(19, 14), Vector2i(15, 15), Vector2i(15, 10)]
 const DEOXYS_STEPS: Array[int] = [4, 8, 8, 8, 4, 4, 4, 6, 3, 3]
 const FLAG_DEOXYS_AWAKE: int = 0x848
-const HIPSTER: int = 1 # Of Mauville's old men, the one who has nothing left to teach once he has taught.
 const TIDAL_PLACES: Array[String] = ["SLATEPORT CITY", "BATTLE FRONTIER", "SOUTHERN ISLAND", "NAVEL ROCK", "BIRTH ISLAND", "FARAWAY ISLAND", "EXIT"]
 const TIDAL_TICKETS: Array = [[2, 0x113, 0x8B3, 0x1AE], [3, 0x172, 0x8E0, 0x1DB], [4, 0x173, 0x8D5, 0x1AF], [5, 0x178, 0x8D6, 0x1B0]] # Place, ticket, its ship's flag, its shown flag.
 const FLAG_MET_SCOTT: int = 0x1D0
@@ -1122,7 +1120,7 @@ func _pokenav_menu() -> void:
 
 
 func _say() -> void:
-	requests.append({"kind": "message", "mode": "message", "color": 3, "text": services.field_text})
+	say(services.field_text)
 
 
 func _rating() -> void: # Every ten caught another line; the last is for a complete regional Pokédex.
@@ -1135,8 +1133,7 @@ func _rating() -> void: # Every ten caught another line; the last is for a compl
 	elif count >= 200:
 		var mythical: int = int(events.dex_caught.has(385)) + int(events.dex_caught.has(386))
 		line = lines.size() - 1 if count - mythical >= 200 else lines.size() - 2
-	services.field_text = lines[line]
-	_say()
+	say(lines[line])
 
 
 func _register_trainer() -> void:
@@ -1238,5 +1235,4 @@ func _deep_link() -> void: # `BufferDeepLinkPhrase`: what a man in Dewford's hal
 
 
 func _say_phrase() -> void:
-	services.field_text = Gen3EasyChatPhrases.new(data, events).message(events.var_get(0x8004))
-	_say()
+	say(Gen3EasyChatPhrases.new(data, events).message(events.var_get(0x8004)))
