@@ -26,6 +26,7 @@ var game: StringName
 var weather: int = 0
 var weather_cycle_stage: int = 0
 var flash_level: int = 0
+var saved_music: int = 0 # `gSaveBlock1Ptr->savedMusic`, which outranks the map's until the next map.
 ## `IncrementGameStat`'s counters by `GAME_STAT_*`.
 var stats: Dictionary = {}
 ## `gSaveBlock1Ptr->secretBases[].secretBaseId`, the player's first, and secret_base.c's `sCurSecretBaseId`.

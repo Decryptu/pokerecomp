@@ -185,13 +185,18 @@ func _answer(requests: Array) -> Array:
 	return out
 
 
+func hears(channel: StringName) -> bool: # Whether [param channel] is still sounding.
+	return sound_playing.is_valid() and sound_playing.call(channel)
+
+
 func _answered(row: Dictionary) -> bool:
 	var kind: String = row["kind"]
 	if kind == "warp":
+		_requests.append({"kind": "leave_map", "destination": row["destination"]})
 		warp.begin(row, _requests)
 	elif kind in SOUND_WAITS:
 		var channel: StringName = SOUND_WAITS[kind]
-		_waiting = func() -> bool: return not sound_playing.is_valid() or not sound_playing.call(channel)
+		_waiting = func() -> bool: return not hears(channel)
 		return kind != "fadeoutbgm"
 	elif kind in FADES:
 		_fade(row)

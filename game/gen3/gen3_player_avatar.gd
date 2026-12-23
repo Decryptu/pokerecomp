@@ -613,6 +613,7 @@ func start_stop_surfing(direction: int, requests: Array) -> void:
 	flags = (flags & ~Flag.SURFING) | Flag.ON_FOOT
 	if frlg:
 		objects.freeze_except_player()
+	objects.events.saved_music = 0
 	requests.append({"kind": "restore_field_music"})
 	task = Task.SURF_WAIT
 	_start_dismount(requests)
@@ -802,6 +803,7 @@ func use_surf(species: int, personality: int, ot_id: int) -> Array:
 	_shown_mon = [species, personality, ot_id]
 	task = Task.MOUNT_INIT
 	objects.task_effects.append(FLDEFF_USE_SURF)
+	objects.events.saved_music = 0
 	return [{"kind": "surf_music"}]
 
 

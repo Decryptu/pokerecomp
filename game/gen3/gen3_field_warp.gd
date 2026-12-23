@@ -1,5 +1,5 @@
 class_name Gen3FieldWarp
-extends RefCounted # Ruby's `field_fadetransition.c`, FRLG's and Emerald's `field_screen_effect.c`: the tasks leaving and entering a map. BGMusicStopped waits on nothing yet.
+extends RefCounted # Ruby's `field_fadetransition.c`, FRLG's and Emerald's `field_screen_effect.c`: the tasks leaving and entering a map.
 
 enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN }
 
@@ -139,7 +139,7 @@ func _leave() -> void: # Task_WarpAndLoadMap, or FRLG's Task_Teleport2Warp.
 			_screen.host.objects.freeze_except_player()
 			_state = 1
 		1:
-			if not _screen.vram.palette.fade_active:
+			if not _screen.vram.palette.fade_active and not _screen.hears(&"map_music"):
 				_state = 2
 		2:
 			_load()

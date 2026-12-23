@@ -1011,11 +1011,14 @@ func _present(event: Dictionary) -> void:
 		return
 	if command in ["setweather", "resetweather", "doweather"] and _weather_command(command, operands):
 		return
+	if command == "savebgm" or command == "playbgm" and int(operands[1]) == 1:
+		objects.events.saved_music = int(operands[0])
 	if command in SPECIES_COMMANDS:
 		operands[0] = objects.camera.data.gen3_species_number(int(operands[0]))
 	if command in Gen3ScriptContext.HOST_WAITS:
 		_wait = "host"
-	_output.append({"kind": command, "operands": operands})
+	if command != "savebgm":
+		_output.append({"kind": command, "operands": operands})
 
 
 func _weather_command(command: String, operands: Array) -> bool: # False without a field weather, leaving it to the caller.
@@ -1471,11 +1474,13 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	if weather != null:
 		weather.set_saved_from_header(camera.header)
 	step_callback.activate(0)
+	objects.events.saved_music = 0
 	objects.events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, objects.events, camera.header)
 	var entered: Gen3MapGrid = camera.grid
 	camera.grid = left
 	_layout_id = 0
-	_crossing = run_map_script(3)
+	_crossing = [{"kind": "map_crossed", "group": camera.group, "number": camera.number}]
+	_crossing.append_array(run_map_script(3))
 	camera.grid = entered
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
@@ -1485,7 +1490,6 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	if weather != null:
 		weather.do_current()
 	_crossing.append_array(run_map_script(5))
-	_crossing.append({"kind": "map_crossed", "group": camera.group, "number": camera.number})
 
 
 func take_crossing() -> Array[Dictionary]:
@@ -1533,6 +1537,7 @@ func complete_warp() -> Array[Dictionary]:
 		weather.set_saved_from_header(camera.header)
 	if int(camera.header.get("map_type", 0)) in OUTDOOR_MAP_TYPES:
 		events.flag_clear(Gen3FieldWindows.FLAG_FLASH[input.engine])
+	events.saved_music = 0
 	events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, events, camera.header)
 	var output: Array[Dictionary] = run_map_script(3)
 	Gen3Roamer.arrive(data, events, Vector2i(camera.group, camera.number), true)

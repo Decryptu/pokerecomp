@@ -819,7 +819,7 @@ func _cycling_results(frames: int, collisions: int) -> void: # `DetermineCycling
 func _cycling_state() -> void:
 	if Vector2i(int(warps.last.get("group", -1)), int(warps.last.get("number", -1))) != CYCLING_ENTRANCE and events.var_get(CYCLING_STATE) in [2, 3]:
 		events.var_set(CYCLING_STATE, 0)
-		requests.append({"kind": "savebgm", "operands": [0]})
+		events.saved_music = 0
 
 
 func _television(metatile: int) -> void:
