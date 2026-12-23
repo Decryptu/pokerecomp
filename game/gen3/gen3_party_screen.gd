@@ -1,0 +1,431 @@
+class_name Gen3PartyScreen
+extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item, give_item, choose or choose_many.
+
+const BADGE_FLAGS: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867} # `FLAG_BADGE01_GET`.
+const FIELD_MOVES: Dictionary = { # `sFieldMoves`: the first [constant BADGE_MOVES] need the badge of their row.
+	&"ruby": [15, 148, 249, 70, 57, 19, 291, 127, 100, 91, 290, 208, 135, 230],
+	&"firered": [148, 15, 19, 70, 57, 249, 127, 100, 91, 208, 135, 230],
+	&"emerald": [15, 148, 249, 70, 57, 19, 291, 127, 100, 91, 290, 208, 135, 230],
+}
+const BADGE_MOVES: Dictionary = {&"ruby": 8, &"firered": 7, &"emerald": 8}
+const TELEPORT: int = 100
+const DIG: int = 91
+const MILK_DRINK: int = 208
+const SOFT_BOILED: int = 135
+const FIELD_WORDS: Dictionary = {148: "field_flash", 15: "field_cut", 19: "field_fly", 70: "field_strength", 57: "field_surf", 249: "field_rock_smash", 127: "field_waterfall",
+	100: "field_teleport", 91: "field_dig", 208: "field_heal", 135: "field_heal", 230: "field_sweet_scent"}
+const ORDER_WORDS: Array[String] = ["first", "second", "third", "fourth"]
+const HELP_AREA := Rect2i(0, 13, 18, 3)
+
+var mode: String = "field"
+var entered: Array[int] = [] # The slots a `choose_many` has so far, in order.
+
+
+func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
+	super(game_data, event_data, screen_options)
+	mode = String(options.get("mode", "field"))
+	item = int(options.get("item", 0))
+	var active: Array = options.get("active", [])
+	view.double = bool(options.get("double", active.size() > 1))
+	if options.has("order"):
+		order.assign(options["order"])
+	else:
+		for place: int in active.size():
+			var at: int = order.find(int(active[place]))
+			order[at] = order[place]
+			order[place] = int(active[place])
+	show_party()
+	view.chosen = clampi(slot_of(int(options.get("index", order[0] if not order.is_empty() else 0))), 0, 5)
+	match mode:
+		"use_item": item_notes()
+		"choose_many":
+			view.many = true
+			_mark_entries()
+	if mode == "use_item" and item == SACRED_ASH:
+		fade_in(heal_all)
+	else:
+		resume(begin)
+
+
+func begin() -> void: # The page's own question, asked again after each answer that keeps it open.
+	view.source = -1
+	match mode:
+		"use_item": choose_target()
+		"battle_item":
+			prompt("use_which")
+			pick(_battle_target)
+		"give_item":
+			prompt("give_which")
+			pick(_chosen_to_hold)
+		"choose_many":
+			prompt("choose_confirm" if has_words("choose_confirm") else "choose_mon")
+			pick(_open_actions, _confirm_entries)
+		"choose":
+			prompt(String(options.get("prompt", _question())))
+			pick(_chosen)
+		_:
+			prompt(_question())
+			pick(_open_actions)
+
+
+func _question() -> String: # `ShouldUseChooseMonText`.
+	var able: int = events.party.filter(func(mon: Dictionary) -> bool: return mon["egg"] or int(mon["hp"]) != 0).size()
+	return "choose_mon" if able > 1 or options.get("reason", "") == "fainted" else "choose_cancel"
+
+
+func _cancelled() -> void:
+	if mode == "battle" and String(options.get("reason", "choice")) in ["fainted", "baton_pass"]:
+		effect("failure")
+		return
+	sound("select")
+	leave({"action": "cancel"})
+
+
+func _chosen(slot: int) -> void:
+	if slot == CANCELLED:
+		_cancelled()
+	elif options.has("filter") and not (options["filter"] as Callable).call(mon_at(slot)):
+		effect("failure")
+	else:
+		sound("select")
+		leave({"action": "chosen", "party": order[slot]})
+
+
+func _battle_target(slot: int) -> void: # The battle applies the item itself, so this only refuses one that could do nothing.
+	if slot == CANCELLED:
+		_cancelled()
+		return
+	var mon: Dictionary = mon_at(slot)
+	if mon["egg"]:
+		effect("failure")
+		return
+	sound("select")
+	if Gen3ItemEffect.needs_move(data, item):
+		choose_move(mon, func(move_slot: int) -> void:
+			if move_slot == CANCELLED:
+				begin()
+			else:
+				_answer_target(mon, slot, move_slot))
+	else:
+		_answer_target(mon, slot, 0)
+
+
+func _answer_target(mon: Dictionary, slot: int, move_slot: int) -> void:
+	var row: PackedByteArray = Gen3ItemEffect.row(data, item)
+	var fights: bool = order[slot] in options.get("active", [])
+	var volatile: bool = not row.is_empty() and (row[3] & 1 != 0 or row[0] & INFATUATION != 0)
+	if fights and volatile or Gen3ItemEffect.use(data, mon.duplicate(true), item, move_slot):
+		leave({"action": "chosen", "party": order[slot], "slot": move_slot})
+	else:
+		_refuse()
+
+
+func _open_actions(slot: int) -> void:
+	if slot == CANCELLED:
+		_cancelled()
+		return
+	sound("select")
+	var rows: Array = _action_rows(mon_at(slot))
+	prompt("what_mon" if engine == &"ruby" and mode == "field" or engine != &"ruby" else "choose_mon", named(mon_at(slot)))
+	var blue: Array = range(rows.size()).filter(func(row: int) -> bool: return rows[row] is int)
+	var labels: Array = rows.map(func(row: Variant) -> String: return String(data.move(row)["name"]) if row is int else words(row))
+	actions("battle" if mode != "field" else "actions", labels, func(row: int) -> void: _act(rows[row] if row >= 0 else "cancel"),
+		{"blue": blue, "wrap": rows.size() > 3 or engine == &"ruby", "moved": func(row: int) -> void: _describe(rows[row])})
+
+
+func _action_rows(mon: Dictionary) -> Array: # `SetPartyMonFieldSelectionActions` and `GetPartyMenuActionsType`: texts by name, and field moves as numbers.
+	var alone: bool = view.party.size() == 1
+	match mode:
+		"battle":
+			var send: Array = [] if mon["egg"] or alone else ["send_out" if options.get("reason", "") == "fainted" else "shift"]
+			return send + ["summary", "cancel"]
+		"choose_many":
+			var slot: int = view.chosen
+			return ([] if view.notes.get(slot) == "not_able" else ["no_entry" if slot in entered else "enter"]) + ["summary", "cancel"]
+	var moves: Array = [] if mon["egg"] else (mon["moves"] as Array).map(func(move: Variant) -> int: return int(move)).filter(func(move: int) -> bool: return move in FIELD_MOVES[engine])
+	var rows: Array = moves + ["summary"] if engine == &"ruby" else ["summary"] + moves
+	if not alone:
+		rows.append("switch")
+	if not mon["egg"]:
+		rows.append("mail" if Gen3PartyView.is_mail(int(mon["item"])) else "item")
+	return rows + ["cancel"]
+
+
+func _describe(row: Variant) -> void: # FireRed's bar over a field move.
+	close(&"help")
+	if engine == &"firered" and row is int:
+		var window: Gen3MenuWindow = open(&"help", HELP_AREA, &"help", &"help")
+		window.text(Vector2i(3, 6), words(FIELD_WORDS[row]), pair(window.palette, [1, 2]), Gen3Font.NORMAL, 14)
+
+
+func _act(row: Variant) -> void:
+	if row is int:
+		_field_move(row)
+		return
+	match row:
+		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party})), _back_from_summary)
+		"switch": _choose_switch()
+		"item": _item_menu()
+		"mail": _mail_menu()
+		"shift", "send_out": _send_out()
+		"enter": _enter()
+		"no_entry":
+			entered.erase(view.chosen)
+			_mark_entries()
+			begin()
+		_: begin()
+
+
+func _back_from_summary(answer: Dictionary) -> void:
+	view.chosen = int(answer.get("index", view.chosen))
+	resume(begin)
+
+
+func _choose_switch() -> void:
+	view.source = view.chosen
+	prompt("move_where")
+	pick(func(slot: int) -> void:
+		sound("select")
+		var from: int = view.source
+		if slot == CANCELLED or slot == from:
+			view.chosen = from if slot == CANCELLED else slot
+			begin()
+		else:
+			close(&"prompt")
+			swap_slots(from, slot, begin))
+
+
+func _send_out() -> void: # `TrySwitchInPokemon`.
+	var refusal: Variant = _send_refusal(current(), order[view.chosen])
+	if refusal == null:
+		leave({"action": "chosen", "party": order[view.chosen]})
+		return
+	effect("failure")
+	close(&"prompt")
+	say(refusal, _settle.bind(refusal), layout("message"), &"user")
+
+
+func _send_refusal(mon: Dictionary, index: int) -> Variant: # Its message, or null.
+	if int(mon["hp"]) == 0:
+		return words("no_energy", named(mon))
+	if index in options.get("active", []):
+		return words("already_in_battle", named(mon))
+	if mon["egg"]:
+		return words("egg_cant_battle")
+	return (options.get("blocked", {}) as Dictionary).get(index)
+
+
+func _settle(message: String) -> void: # A line that did not wait for a button itself does so now.
+	if message.contains("PAUSE_UNTIL_PRESS"):
+		begin()
+	else:
+		press(begin)
+
+
+func _field_move(move: int) -> void: # `CursorCb_FieldMove`.
+	var row: int = (FIELD_MOVES[engine] as Array).find(move)
+	if row < int(BADGE_MOVES[engine]) and not events.flag_get(int(BADGE_FLAGS[engine]) + row):
+		notice("need_badge", {}, begin)
+		return
+	if move in [MILK_DRINK, SOFT_BOILED]:
+		if int(current()["hp"]) > int(current()["stats"][0]) / 5:
+			_share_health()
+		else:
+			field_message("not_enough_hp", begin)
+		return
+	var refusal: String = String((options["field_move"] as Callable).call(order[view.chosen], move)) if options.has("field_move") else ""
+	if refusal != "":
+		field_message(refusal, begin)
+		return
+	var answer: Dictionary = {"action": "field_move", "party": order[view.chosen], "move": move}
+	var map: String = String(options.get({TELEPORT: "heal_map", DIG: "escape_map"}.get(move, ""), ""))
+	if map != "" and engine != &"ruby":
+		close(&"prompt")
+		ask(words("return_to_heal" if move == TELEPORT else "escape_from_here", {1: map}), leave.bind(answer), begin, layout("message"), &"user")
+	else:
+		leave(answer)
+
+
+func _share_health() -> void: # fldeff_softboiled.c.
+	view.source = view.chosen
+	prompt("use_which")
+	pick(_share_with)
+
+
+func _share_with(slot: int) -> void:
+	var from: int = view.source
+	if slot == CANCELLED:
+		sound("select")
+		begin()
+		return
+	var taker: Dictionary = mon_at(slot)
+	var giver: Dictionary = mon_at(from)
+	if int(taker["hp"]) == 0 or slot == from or int(taker["hp"]) == int(taker["stats"][0]):
+		sound("select")
+		notice("no_effect", {}, _share_health_again.bind(from))
+		return
+	var share: int = int(giver["stats"][0]) / 5
+	var before: int = int(giver["hp"])
+	giver["hp"] = before - share
+	effect("use_item")
+	count_hp(from, before, func() -> void:
+		var had: int = int(taker["hp"])
+		taker["hp"] = mini(had + share, int(taker["stats"][0]))
+		effect("use_item")
+		count_hp(slot, had, func() -> void: notice("hp_restored", named(taker, int(taker["hp"]) - had), begin)))
+
+
+func _share_health_again(from: int) -> void:
+	view.source = from
+	prompt("use_which")
+	pick(_share_with)
+
+
+func _item_menu() -> void: # GIVE, TAKE, CANCEL.
+	var mon: Dictionary = current()
+	prompt("what_item", named(mon))
+	actions("items", [words("give"), words("take"), words("cancel")], _item_action.bind(mon), {"wrap": false})
+
+
+func _item_action(row: int, mon: Dictionary) -> void:
+	match row:
+		0: nest(Gen3BagScreen.new(data, events, _page_options({"mode": "give"})), _given_from_bag.bind(mon))
+		1: _take_item(mon)
+		_: begin()
+
+
+func _given_from_bag(answer: Dictionary, mon: Dictionary) -> void:
+	close(&"prompt")
+	var given: int = int(answer.get("item", 0)) if answer.get("action", "") == "chosen" else 0
+	resume(begin if given == 0 else _hold.bind(mon, given, begin))
+
+
+func _mail_menu() -> void: # READ, TAKE, CANCEL.
+	var mon: Dictionary = current()
+	prompt("what_mail" if has_words("what_mail") else "what_item", named(mon))
+	actions("mail", [words("read"), words("take"), words("cancel")], _mail_action.bind(mon), {"wrap": engine == &"ruby"})
+
+
+func _mail_action(row: int, mon: Dictionary) -> void:
+	match row:
+		0: leave({"action": "read_mail", "party": order[view.chosen]})
+		1: _take_mail(mon)
+		_: begin()
+
+
+func _chosen_to_hold(slot: int) -> void:
+	if slot == CANCELLED:
+		_cancelled()
+	elif mon_at(slot)["egg"]:
+		effect("failure")
+	else:
+		sound("select")
+		_hold(mon_at(slot), item, leave.bind({"action": "used", "party": order[slot], "evolve": 0}), leave.bind({"action": "cancel"}))
+
+
+func _hold(mon: Dictionary, given: int, then: Callable, refused: Callable = then) -> void: # `Task_GiveHoldItem` and `Task_SwitchHoldItemsPrompt`.
+	var old: int = int(mon["item"])
+	if old == 0:
+		events.bag.remove(given, 1)
+		mon["item"] = given
+		notice("given_item", named(mon, data.item(given)["name"]), then)
+	elif Gen3PartyView.is_mail(old):
+		notice("remove_mail", {}, refused)
+	else:
+		close(&"prompt")
+		ask(words("already_holding", named(mon, data.item(old)["name"])), _swap_held.bind(mon, given, then, refused), refused, layout("message"), &"user")
+
+
+func _swap_held(mon: Dictionary, given: int, then: Callable, refused: Callable) -> void:
+	var old: int = int(mon["item"])
+	events.bag.remove(given, 1)
+	if not events.bag.add(old, 1):
+		events.bag.add(given, 1)
+		notice("bag_full", _bag_name(), refused)
+		return
+	mon["item"] = given
+	notice("switched_item", {1: data.item(given)["name"], 2: data.item(old)["name"]}, then)
+
+
+func _bag_name() -> Dictionary: # FireRed's line names the bag.
+	return {1: "BAG"}
+
+
+func _take_item(mon: Dictionary) -> void: # `CursorCb_TakeItem`.
+	var old: int = int(mon["item"])
+	if old == 0:
+		notice("not_holding", named(mon), begin)
+	elif not events.bag.add(old, 1):
+		notice("bag_full", _bag_name(), begin)
+	else:
+		mon["item"] = 0
+		notice("received_item", named(mon, data.item(old)["name"]), begin)
+
+
+func _take_mail(mon: Dictionary) -> void: # `CursorCb_TakeMail`; option `mailbox` takes the row and answers whether the PC had room.
+	close(&"prompt")
+	var strip := func() -> void:
+		ask(words("mail_lost"), func() -> void:
+			if events.bag.add(int(mon["item"]), 1):
+				mon["item"] = 0
+				notice("mail_taken", {}, begin)
+			else:
+				notice("bag_full", _bag_name(), begin), begin, layout("message"), &"user")
+	if not options.has("mailbox"):
+		strip.call()
+		return
+	ask(words("send_mail"), func() -> void:
+		if (options["mailbox"] as Callable).call(mon):
+			mon["item"] = 0
+			notice("mail_sent", {}, begin)
+		else:
+			notice("mailbox_full", {}, begin), strip, layout("message"), &"user")
+
+
+func _mark_entries() -> void: # `DisplayPartyPokemonDataForChooseHalf`.
+	for slot: int in view.party.size():
+		var mon: Dictionary = mon_at(slot)
+		var able: bool = not mon["egg"] and (not options.has("filter") or (options["filter"] as Callable).call(mon))
+		view.notes[slot] = "not_able" if not able else (ORDER_WORDS[entered.find(slot)] if slot in entered else "able")
+
+
+func _enter() -> void: # `CursorCb_Enter`.
+	var most: int = int(options.get("max", 3))
+	if entered.size() >= most:
+		effect("failure")
+		var name: String = "no_more_than_two" if most == 2 and has_words("no_more_than_two") else "no_more_than"
+		notice(name, {1: most}, begin)
+		return
+	entered.append(view.chosen)
+	_mark_entries()
+	if entered.size() == most:
+		view.chosen = Gen3PartyView.CONFIRM
+	begin()
+
+
+func _confirm_entries() -> void: # `CheckBattleEntriesAndGetMessage`.
+	var refusal: String = _entry_refusal()
+	if refusal != "":
+		effect("failure")
+		prompt(refusal, {1: options.get("min", 1)})
+		press(begin)
+		return
+	sound("select")
+	leave({"action": "chosen_many", "party": entered.map(func(slot: int) -> int: return order[slot])})
+
+
+func _entry_refusal() -> String:
+	var least: int = int(options.get("min", 1))
+	if entered.size() < least:
+		return "no_mon_for_battle" if least == 1 else ("two_needed" if least == 2 and has_words("two_needed") else "mons_needed")
+	if not bool(options.get("unique", true)):
+		return ""
+	for at: int in entered.size():
+		for other: int in range(at + 1, entered.size()):
+			var first: Dictionary = mon_at(entered[at])
+			var second: Dictionary = mon_at(entered[other])
+			if first["species"] == second["species"]:
+				return "cant_be_same"
+			if int(first["item"]) != 0 and first["item"] == second["item"]:
+				return "no_identical_items"
+	return ""

@@ -13,6 +13,12 @@ const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 }
 const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
 const RUBY_SHADOW: int = 14
+const EXTRA_SYMBOL: int = 0xF9
+const ESCAPE: int = 0x0C # `EXT_CTRL_CODE_ESCAPE`.
+const CLEAR: int = 0x11 # `EXT_CTRL_CODE_CLEAR` moves the pen on by its argument, `CLEAR_TO` to it.
+const CLEAR_TO: int = 0x13
+const ADVANCE: int = 0x1000 # What [method _codes] adds to those arguments.
+const REACH: int = 0x2000
 
 var engine: StringName
 var _glyphs: Dictionary = {}
@@ -56,6 +62,8 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 		if code == Gen3Text.NEWLINE:
 			out = maxi(out, line)
 			line = 0
+		elif code >= ADVANCE:
+			line = _moved(line, code)
 		elif code < widths.size():
 			line += widths[code] + spacing
 	return maxi(out, line)
@@ -73,10 +81,14 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		if code == Gen3Text.NEWLINE:
 			pen = Vector2i(at.x, pen.y + line)
 			continue
+		if code >= ADVANCE:
+			pen.x = at.x + _moved(pen.x - at.x, code)
+			continue
 		var glyph: Image = _glyph(face, code, ink)
+		var advance: int = widths[code] if code < widths.size() else 0
 		if glyph != null:
-			target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), pen)
-		pen.x += (widths[code] if code < widths.size() else 0) + spacing
+			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
+		pen.x += advance + spacing
 	return pen.x
 
 
@@ -88,12 +100,33 @@ func draw_centered(target: Image, area: Rect2i, text: Variant, ink: PackedInt32A
 	draw(target, area.position + Vector2i((area.size.x - width(text, style)) / 2, 0), text, ink, style)
 
 
+static func _moved(x: int, code: int) -> int:
+	return maxi(x, code - REACH) if code >= REACH else x + code - ADVANCE
+
+
 func _style(style: StringName) -> StringName:
 	return style if _glyphs.has(style) and not (_glyphs[style] as PackedByteArray).is_empty() else (NARROW if style == SHORT and _glyphs.has(NARROW) else NORMAL)
 
 
-static func _codes(text: Variant) -> PackedByteArray:
-	return text if text is PackedByteArray else Gen3Text.encode(String(text))
+static func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n` is the second sheet's, an escaped character its own glyph, `CLEAR`s move the pen and other control codes draw nothing.
+	var bytes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
+	var out := PackedInt32Array()
+	var at: int = 0
+	while at < bytes.size():
+		var code: int = bytes[at]
+		at += 1
+		if code == EXTRA_SYMBOL and at < bytes.size():
+			out.append(0x100 + bytes[at])
+			at += 1
+		elif code == Gen3Text.EXT_CTRL_CODE and at < bytes.size():
+			if bytes[at] == ESCAPE and at + 1 < bytes.size():
+				out.append(bytes[at + 1])
+			elif bytes[at] in [CLEAR, CLEAR_TO] and at + 1 < bytes.size():
+				out.append((ADVANCE if bytes[at] == CLEAR else REACH) + bytes[at + 1])
+			at += int(Gen3Text.EXT_CTRL_CODES[bytes[at]][1]) if bytes[at] < Gen3Text.EXT_CTRL_CODES.size() else 1
+		else:
+			out.append(code)
+	return out
 
 
 func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:
