@@ -395,6 +395,7 @@ func _take_mail(mon: Dictionary) -> void: # `CursorCb_TakeMail`; option `mailbox
 		ask(words("mail_lost"), func() -> void:
 			if events.bag.add(int(mon["item"]), 1):
 				mon["item"] = 0
+				mon.erase("mail")
 				notice("mail_taken", {}, begin)
 			else:
 				notice("bag_full", _bag_name(), begin), begin, layout("message"), &"user")
