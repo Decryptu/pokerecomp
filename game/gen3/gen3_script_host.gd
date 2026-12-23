@@ -95,6 +95,7 @@ var specials: Array = []
 var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
+var trainer_tower: Gen3TrainerTower
 var rematches: Gen3Rematches
 var scene_specials: Gen3SceneSpecials
 var step_callback: Gen3StepCallback
@@ -232,6 +233,8 @@ func try_frame_script() -> bool:
 func run_map_script(type: int) -> Array[Dictionary]: # script.c::RunScriptImmediately has a separate context and no frame tasks.
 	if type == FRAME_TABLE:
 		return []
+	if type == Gen3FieldScreen.MAP_SCRIPT_ON_RESUME:
+		objects.events.tower_clock = false
 	_output = []
 	var immediate := Gen3ScriptContext.new(objects.camera.data, objects.events)
 	if not immediate.start_map_script(objects.camera.group, objects.camera.number, type):
@@ -1290,7 +1293,9 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	battle_specials.battle = battle
 	rematches.bind(avatar)
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
-	specials = [party_specials, map_specials, battle_specials, scene_specials]
+	trainer_tower = Gen3TrainerTower.new(services, avatar, battle_specials)
+	trainer_tower.set_layout = _set_layout
+	specials = [party_specials, map_specials, battle_specials, scene_specials, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	var kind: int = step_callback.kind if step_callback != null else 0
 	step_callback = Gen3StepCallback.new(avatar, input.engine)
@@ -1298,6 +1303,10 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 		step_callback.activate(kind)
 	_tiles = null
 	objects.map_entered = _enter_connected_map
+
+
+func _set_layout(id: int) -> void: # `SetCurrentMapLayout`.
+	_layout_id = id
 
 
 func _special(name: String) -> int:
@@ -1504,11 +1513,9 @@ func _object_command(command: String, operands: Array) -> void:
 		return
 	if command in ["createvobject", "turnvobject"]:
 		return # The virtual objects of contests and the Battle Dome are not drawn.
-	if command == "getplayerxy":
-		if avatar != null:
-			var at: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
-			objects.events.var_set(int(operands[0]), at.x)
-			objects.events.var_set(int(operands[1]), at.y)
+	if command == "getplayerxy": # `gSaveBlock1Ptr->pos`, the way in already while the map's own scripts run.
+		objects.events.var_set(int(operands[0]), objects.camera.pos.x)
+		objects.events.var_set(int(operands[1]), objects.camera.pos.y)
 		return
 	var local_id: int = objects.events.var_get(int(operands[0])) & 0xFF
 	var map: Vector2i = _command_map(operands, 1) if command.ends_with("at") or command.ends_with("priority") else Vector2i(objects.camera.group, objects.camera.number)
@@ -1698,7 +1705,7 @@ func _show_message(event: Dictionary) -> void:
 	message_visible = true
 	message_running = message_running or event["command"] != "messageinstant"
 	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
-		_output.append({"kind": "message", "mode": event["command"], "color": _text_color(), "text": services.field_text})
+		_output.append({"kind": "message", "mode": event["command"], "color": text_color(), "text": services.field_text})
 		return
 	var row: Dictionary = objects.camera.data.world_script_data("texts", Gen3Layout.rom_offset(pointer))
 	if row.is_empty():
@@ -1706,11 +1713,11 @@ func _show_message(event: Dictionary) -> void:
 		return
 	var bytes := PackedByteArray(row["bytes"])
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
-	_output.append({"kind": "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
+	_output.append({"kind": "message", "mode": event["command"], "bytes": bytes, "color": text_color(),
 		"text": Gen3Text.expand_placeholders(text, services.placeholders())})
 
 
-func _text_color() -> int: # field_specials.c::ContextNpcGetTextColor, which only FRLG has.
+func text_color() -> int: # field_specials.c::ContextNpcGetTextColor, which only FRLG has.
 	var color: int = objects.events.var_get(VAR_TEXT_COLOR)
 	if not avatar.frlg:
 		return TEXT_COLOR_NEUTRAL

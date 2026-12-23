@@ -15,7 +15,7 @@ const TOKENS: Dictionary = { # What each `$FD xx` stands for, `B_TXT_*` in every
 		"player", "name_a", "name_b", "name_a", "player", "lose_a", "win_a", "script_party", "pc_owner", "attacker_prefix_1", "target_prefix_1", "attacker_prefix_2", "target_prefix_2",
 		"attacker_prefix_3", "target_prefix_3", "class_b", "name_b", "lose_b", "win_b", "partner_class", "partner_name", "buffer_3"],
 }
-const SPEECHES: Dictionary = {"lose_a": "defeat_text_a", "lose_b": "defeat_text_b", "win_a": "victory_text", "win_b": "victory_text"}
+const SPEECHES: Dictionary = {"lose_a": "defeat_text_a", "lose_b": "defeat_text_b", "win_a": "victory_text", "win_b": "victory_text_b"}
 const RIVAL_CLASSES: Array[int] = [81, 89, 90] # FireRed's RIVAL_EARLY, RIVAL_LATE and CHAMPION, who go by the name the player gave.
 const FIRST_STRING: int = 12 # `BATTLESTRINGS_TABLE_START`.
 const PRESS: String = "<PAUSE_UNTIL_PRESS>"
@@ -28,6 +28,7 @@ var string_move_type: int = 0
 var hp_scale: int = 0
 var script_party_index: int = 0
 var last_message: String = ""
+var _voice: StringName = Gen3Font.NORMAL # The font of the speech being put in a message.
 
 var _strings: Dictionary = {}
 
@@ -145,6 +146,7 @@ func _word(code: int) -> String:
 		return ""
 	var token: String = tokens[code]
 	if SPEECHES.has(token):
+		_voice = (setup.get("speech_fonts", [Gen3Font.NORMAL, Gen3Font.NORMAL]) as Array)[int(token.ends_with("_b"))]
 		return String(setup.get(SPEECHES[token], "")) + PRESS
 	if token.begins_with("mon_"):
 		return _nickname(int(token.trim_prefix("mon_")))
@@ -189,7 +191,7 @@ func _person(token: String) -> String:
 			return String(_trainer_row(token).get("class_name", ""))
 		"name_a", "name_b", "partner_name":
 			var row: Dictionary = _trainer_row(token)
-			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name"):
+			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name") and not setup.has("trainer_row"):
 				return String(setup["rival_name"])
 			return String(row.get("name", ""))
 		"pc_owner":
@@ -200,7 +202,7 @@ func _person(token: String) -> String:
 func _trainer_row(token: String) -> Dictionary:
 	if token.begins_with("partner"):
 		return data.trainer_party(partner_trainer) if partner_trainer != 0 else (setup.get("partner", {}) as Dictionary)
-	return data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
+	return setup["trainer_row"] if setup.has("trainer_row") else data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
 
 
 func _nickname(battler: int, party_index: int = -1) -> String:
@@ -285,7 +287,8 @@ func _message(id: int, battler: int) -> void: # `PrepareStringBattle`.
 
 func _say(text: String) -> void:
 	last_message = text
-	_emit("message", {"text": text})
+	_emit("message", {"text": text} if _voice == Gen3Font.NORMAL else {"text": text, "font": _voice})
+	_voice = Gen3Font.NORMAL
 
 
 func _battle_string(id: int) -> String: # `BufferStringBattle`.

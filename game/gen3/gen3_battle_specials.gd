@@ -20,7 +20,8 @@ const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
 const STEVEN: String = "steven"
 const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
-const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN] # Losing these does not black out, or leaves it to the script.
+const TOWER: String = "trainer_tower"
+const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] # Losing these does not black out, or leaves it to the script.
 
 var enemy: Dictionary = {} # `gEnemyParty[0]` as a script left it: national species, level, item.
 var style: String = "" # The battle under way, empty for none of these.
@@ -74,6 +75,12 @@ func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds only
 	style = STEVEN
 	requests.append(battle.begin(2).merged({"style": STEVEN}))
 	waits = true
+
+
+func begin_tower(foe: Dictionary) -> Dictionary: # `DoTrainerTowerBattle`, against whom [method Gen3TrainerTower.foe] tells of.
+	battle.reset_opponents()
+	style = TOWER
+	return battle.begin(1).merged({"style": TOWER, "foe": foe})
 
 
 func _choose_starter() -> void:

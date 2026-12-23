@@ -8,7 +8,6 @@ const PREMIER_BALL: int = 12
 const BONUS_COUNT: int = 10
 const MOST: int = 99
 const STAT_SHOPPED: int = 38 # `GAME_STAT_SHOPPED`.
-const SPEECH: Array[StringName] = [Gen3Font.MALE, Gen3Font.FEMALE]
 
 var mode: String # `normal`, or the two kinds of decoration shop, whose clerks speak differently.
 var view: Gen3MartView
@@ -37,15 +36,14 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 
 
 func _speak() -> void: # `GetMartFontId`: FireRed's clerks have a voice each.
-	var fonts: Array = data.world_text_box().get("fonts", [])
-	if engine != &"firered" or fonts.size() <= SPEECH.size():
+	font.adopt_voices(data.world_text_box().get("fonts", []))
+	if engine != &"firered":
 		return
 	var slot: int = _field.host.selected_slot
 	var clerk: int = _field.host.objects.objects[slot].graphics_id if slot >= 0 else 0
 	var table: PackedByteArray = data.world_text_box().get("colors", PackedByteArray())
 	var color: int = table[clerk >> 1] >> ((clerk & 1) * 4) & 15 if slot >= 0 and clerk >> 1 < table.size() else 0
-	_speech = SPEECH[mini(color, 1)]
-	font.adopt(_speech, fonts[SPEECH.find(_speech) + 1])
+	_speech = Gen3Font.VOICES[mini(color, 1)]
 
 
 func animate() -> void:

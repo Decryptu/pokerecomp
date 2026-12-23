@@ -14,8 +14,10 @@ const KYOGRE_GROUDON: int = 0x1000
 const LEGENDARY: int = 0x2000
 const REGI: int = 0x4000
 const TWO_OPPONENTS: int = 0x8000
+const TRAINER_TOWER: int = 0x800000000
 const PARTNER: int = 0x400040 # `BATTLE_TYPE_INGAME_PARTNER | BATTLE_TYPE_MULTI`.
 const STEVEN: int = 804 # `TRAINER_STEVEN`, whose name and class his partner self goes by.
+const VOICES: Array[StringName] = [Gen3Font.MALE, Gen3Font.FEMALE, Gen3Font.NORMAL, Gen3Font.NORMAL] # `sNpcTextColorToFont`.
 const STEVEN_OT_ID: int = 61226
 const STEVEN_ROW: int = 20 # `struct StevenBattleMon`.
 const GHOST: int = 0x10000000
@@ -85,12 +87,14 @@ func build(request: Dictionary) -> Dictionary: # A `wild_battle` or `trainer_bat
 		"kind": "trainer" if request["kind"] == "trainer_battle" else "wild", "flags": 0, "player": events.party, "trainer_a": 0, "trainer_b": 0,
 		"player_name": events.player_name, "player_gender": events.gender, "rival_name": events.rival_name, "ot_id": events.trainer_id,
 		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
-		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "options": events.options,
+		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "battle_scene": int(field.host.objects.camera.header.get("battle_scene", 0)), "options": events.options,
 		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events),
 		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}
-	if out["kind"] == "trainer":
+	if request.has("foe"):
+		_tower(out, request["foe"])
+	elif out["kind"] == "trainer":
 		_trainer(out, request)
 	else:
 		_wild(out, request)
@@ -211,11 +215,20 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 	for key: String in ["defeat_a", "defeat_b", "victory"]:
 		var name: String = {"defeat_a": "defeat_text_a", "defeat_b": "defeat_text_b", "victory": "victory_text"}[key]
 		out[name] = field.host.services.speech(int(request[key]))
+	var voice: StringName = VOICES[field.host.text_color() & 3]
+	out["speech_fonts"] = [voice, voice]
 	var kind: String = CLASSES[engine].get(int(row.get("class", -1)), "trainer")
 	if kind == "rival" and String(row.get("name", "")) == WALLY:
 		kind = "trainer"
 	out["music"] = SONGS[engine][kind]
 	out["transition"] = _trainer_transition(first, row, 2 if out["flags"] & DOUBLE != 0 else 1)
+
+
+func _tower(out: Dictionary, foe: Dictionary) -> void: # Nobody of `gTrainers`; `BattleSetup_GetBattleTowerBattleTransition` weighs the two leads.
+	out.merge(foe, true)
+	out["flags"] = TRAINER | TRAINER_TOWER | (DOUBLE if foe["pair"] else 0)
+	out["music"] = SONGS[engine]["trainer"]
+	out["transition"] = "pokeballs_trail" if int(foe["enemy"][0]["level"]) < party_levels(1) else "big_pokeball"
 
 
 func _steven_party() -> Array[Dictionary]: # `FillPartnerParty`, which draws for each nature and then uses the loop's counter as the personality.

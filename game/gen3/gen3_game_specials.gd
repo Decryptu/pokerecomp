@@ -18,6 +18,7 @@ const ROWS: Dictionary = {
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
+	"ShowBattleRecords": &"_battle_records",
 }
 
 var game: Gen3Game
@@ -137,6 +138,10 @@ func _credits(_row: Dictionary) -> void:
 
 func _records(_row: Dictionary) -> void:
 	_cover(&"hall_of_fame_records", {"teams": events.hall_of_fame, "entries": int(events.stats.get(STAT_HALL_OF_FAME, 0))})
+
+
+func _battle_records(_row: Dictionary) -> void:
+	_cover(&"battle_records", {"tower": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
 
 
 func _storage(_row: Dictionary) -> void:

@@ -14,7 +14,7 @@ var _font: Gen3Font
 var _palette := PackedInt32Array()
 var _base: Array = []
 var _colors: Array = [] # Text, shadow and paper as palette indices; paper 0 is clear.
-var _style: StringName
+var style: StringName
 var _line: int = 16
 var _top := Vector2i.ZERO
 var _text := PackedByteArray()
@@ -33,7 +33,7 @@ func _init(font: Gen3Font, size: Vector2i, palette: PackedInt32Array, colors: Ar
 	_palette = palette
 	_base = colors
 	_colors = colors.duplicate()
-	_style = options.get("style", Gen3Font.NORMAL)
+	style = options.get("style", Gen3Font.NORMAL)
 	_line = int(options.get("line", 16))
 	_top = options.get("top", Vector2i.ZERO)
 	_arrow.assign(options.get("arrow", []))
@@ -177,7 +177,7 @@ func _wait(at: State) -> void:
 
 
 func _glyph(code: int) -> void:
-	_pen.x = _font.draw(image, _pen, PackedByteArray([code]), PackedInt32Array([_palette[_colors[0]], _palette[_colors[1]]]), _style)
+	_pen.x = _font.draw(image, _pen, PackedByteArray([code]), PackedInt32Array([_palette[_colors[0]], _palette[_colors[1]]]), style)
 
 
 func _control(code: int) -> void: # The codes menus and battles print with; [constant Gen3Text.EXT_CTRL_CODES] has every width.

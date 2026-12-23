@@ -291,7 +291,7 @@ func _message(event: Dictionary) -> Array[Callable]:
 	var text: PackedByteArray = Gen3Text.encode(String(event.get("text", "")))
 	if bool(event.get("tutor", false)):
 		return tutor.say(text, _speed, int(event.get("focus", -1)), _events.is_empty() or not bool(_events[0].get("tutor", false)))
-	return [_once(func() -> void: scene.box.print_message(text, _speed)), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
+	return [_once(func() -> void: scene.box.print_message(text, _speed, false, StringName(event.get("font", Gen3Font.NORMAL)))), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
 
 
 func _trainer_slide(event: Dictionary) -> Array[Callable]:
