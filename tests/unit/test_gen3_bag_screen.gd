@@ -30,7 +30,9 @@ func test_b_and_the_last_row_both_leave() -> void:
 		var screen: Gen3BagScreen = _open(game)
 		_press(screen, [PokeButton.B])
 		assert_eq(screen.result, {"action": "cancel"})
+		var closed: WeakRef = weakref(screen)
 		screen = _reopen()
+		assert_null(closed.get_ref(), "Nothing keeps a bag that was closed.")
 		_press(screen, [PokeButton.DOWN, PokeButton.DOWN, PokeButton.DOWN, PokeButton.A])
 		assert_eq(screen.result, {"action": "cancel"})
 

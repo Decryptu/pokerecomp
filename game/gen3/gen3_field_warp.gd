@@ -26,11 +26,13 @@ var _spin_delay: int = 0
 var _turns: int = 0
 var _facing: int = 0
 var _player_priority: Vector3i
-var _screen: Gen3FieldScreen
+var _screen_ref: WeakRef
+var _screen: Gen3FieldScreen:
+	get: return _screen_ref.get_ref()
 
 
 func _init(screen: Gen3FieldScreen) -> void:
-	_screen = screen
+	_screen_ref = weakref(screen)
 
 
 func active() -> bool:

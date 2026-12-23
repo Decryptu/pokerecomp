@@ -120,6 +120,14 @@ func test_a_battle_plays_every_event_and_hands_back_the_engines_outcome() -> voi
 		assert_eq(screen.result, {"outcome": 1, "results": {"money": 80}}, game)
 
 
+func test_a_battle_that_is_over_leaves_nothing_in_memory() -> void:
+	var screen: Gen3BattleScreen = _screen([[{"kind": "move_animation", "attacker": 0, "target": 1, "move": 33, "turn": 0}], {"kind": "yes_no", "text": "REALLY?"}])
+	var left: Array[WeakRef] = [weakref(screen), weakref(screen.scene), weakref(screen.scene.vm), weakref(screen.scene.stage)]
+	assert_lt(_play(screen), LIMIT)
+	screen = null
+	assert_eq(left.map(func(kept: WeakRef) -> bool: return kept.get_ref() == null), [true, true, true, true])
+
+
 func test_events_and_animations_nobody_knows_do_not_hold_the_battle() -> void:
 	var screen: Gen3BattleScreen = _screen([[{"kind": "fireworks"}, {}, {"kind": "move_animation", "attacker": 0, "target": 1, "move": 9999}, {"kind": "animation", "attacker": 9, "target": -4, "id": 9999}, {"kind": "hp", "battler": 3, "from": 1, "to": 0, "max": 0}]])
 	assert_lt(_play(screen), 200)

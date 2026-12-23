@@ -12,7 +12,9 @@ const CIRCLE_SPEEDS: Dictionary = {0: 4, 32: 8}
 
 var running: bool = false
 var flash: bool = false # The spray asks the scene for its flash back from white at tick 32.
-var _scene: Gen3Scene
+var _scene_ref: WeakRef
+var _scene: Gen3Scene:
+	get: return _scene_ref.get_ref()
 var _picture: Image
 var _shower: Shower
 var _tick: int = 0
@@ -21,7 +23,7 @@ var _sparkles: Array[Dictionary] = []
 
 
 func _init(scene: Gen3Scene, assets: Gen3Assets) -> void:
-	_scene = scene
+	_scene_ref = weakref(scene)
 	_picture = Gen3Canvas.tiles(assets.bytes("sparkle"), Gen3Canvas.colors(assets.bytes("sparkle_palette")), 1)
 
 

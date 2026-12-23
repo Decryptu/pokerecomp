@@ -49,7 +49,9 @@ var machine: int = -1 # The item whose move the TYPE to PP table shows, 0 for da
 var arrows: bool = true
 var pockets: Array[StringName] = [] # Those LEFT and RIGHT can go to.
 var _data: GameData
-var _screen: Gen3MenuScreen
+var _screen_ref: WeakRef
+var _screen: Gen3MenuScreen:
+	get: return _screen_ref.get_ref()
 var _assets: Gen3Assets
 var _layout: Dictionary
 var _images: Dictionary = {}
@@ -71,7 +73,7 @@ var _disc: Dictionary = {"item": 0, "next": 0, "y": DISC_HIDDEN, "rising": false
 
 
 func _init(screen: Gen3MenuScreen, page_name: StringName, female: bool, deposit: bool = false) -> void:
-	_screen = screen
+	_screen_ref = weakref(screen)
 	_data = screen.data
 	page = page_name
 	_assets = _data.gen3_assets(&"bag_ui")

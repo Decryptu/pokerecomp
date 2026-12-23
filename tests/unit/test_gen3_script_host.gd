@@ -617,7 +617,8 @@ func test_bag_rules_follow_each_engine_and_refuse_an_overflow_whole() -> void:
 	var data := GameData.new()
 	data.generation = RomRegistry.GEN3
 	data._items = [{"number": 1, "pocket": 1}, {"number": 2, "pocket": 4}, {"number": 3, "pocket": 5}, {"number": 4, "pocket": 3}]
-	var split := Gen3Bag.new(data, Gen3EventData.new(RomRegistry.EMERALD))
+	var emerald := Gen3EventData.new(RomRegistry.EMERALD)
+	var split := Gen3Bag.new(data, emerald)
 	assert_true(split.add(1, 90))
 	assert_true(split.add(1, 20))
 	assert_true(split.has(1, 110))

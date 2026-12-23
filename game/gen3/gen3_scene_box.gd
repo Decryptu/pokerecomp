@@ -8,7 +8,9 @@ var printer: Gen3Printer
 var visible: bool = true
 var _frame: Image
 var _at := Vector2i.ZERO
-var _scene: Gen3Scene
+var _scene_ref: WeakRef
+var _scene: Gen3Scene:
+	get: return _scene_ref.get_ref()
 
 
 static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox: # The field's own message box. Options: `window` in cells, `tiles` and `palette` for another frame, `colors` for the text, shadow and paper, and `font`.
@@ -38,7 +40,7 @@ static func plain(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, in
 
 
 func _setup(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, ink: Array, options: Dictionary) -> void:
-	_scene = scene
+	_scene_ref = weakref(scene)
 	_at = window.position * 8
 	printer = Gen3Printer.new(options.get("font", scene.font), window.size * 8, colors, ink, options)
 

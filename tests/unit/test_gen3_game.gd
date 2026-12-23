@@ -52,6 +52,15 @@ func test_a_page_holds_the_field_until_it_ends_and_keeps_whoever_waits_for_it() 
 	assert_eq(heard, [{"slot": 2}])
 
 
+func test_a_game_that_is_left_leaves_nothing_in_memory() -> void:
+	var game: Gen3Game = _game()
+	game.push(Page.new())
+	game.frame(NONE, NONE)
+	var left: Array[WeakRef] = [weakref(game.field), weakref(game.field.host.avatar), weakref(game.field.host.objects), weakref(game.events)]
+	game = null
+	assert_eq(left.map(func(kept: WeakRef) -> bool: return kept.get_ref() == null), [true, true, true, true])
+
+
 func test_what_follows_an_evolution_survives_the_battle_that_asked_for_it() -> void:
 	var game: Gen3Game = Bare.new(Gen3FieldFixture.stand(RomRegistry.EMERALD))
 	var heard: Array = []

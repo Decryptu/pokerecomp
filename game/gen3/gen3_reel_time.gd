@@ -41,7 +41,9 @@ const PIKACHU_X: int = 280
 
 var done: bool = false
 var scroll: int = 0
-var _screen: Gen3CornerGame
+var _screen_ref: WeakRef
+var _screen: Gen3CornerGame:
+	get: return _screen_ref.get_ref()
 var _assets: Gen3Assets
 var _reels: Gen3HoennReels
 var _display: Gen3SlotDisplay
@@ -69,7 +71,7 @@ var _aura_lit: bool = false
 
 
 func _init(screen: Gen3CornerGame, assets: Gen3Assets, reels: Gen3HoennReels, display: Gen3SlotDisplay, meter: Gen3PowerMeter) -> void: # `ReelTime_Init`.
-	_screen = screen
+	_screen_ref = weakref(screen)
 	_assets = assets
 	_reels = reels
 	_display = display

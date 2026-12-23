@@ -18,7 +18,9 @@ var done: bool = false
 var clock: int = 0 # Frames since the ball appeared.
 var mon_visible: bool = false
 var white: int = 0 # How far the scene behind is faded to white.
-var _scene: Gen3Scene
+var _scene_ref: WeakRef
+var _scene: Gen3Scene:
+	get: return _scene_ref.get_ref()
 var _mon: Image
 var _key: Variant
 var _at: Vector2i
@@ -34,7 +36,7 @@ var _tint: int = 0
 
 
 func _init(scene: Gen3Scene, mon: Image, at: Vector2i, goal: Vector2i, options: Dictionary = {}) -> void: # Options: `recall` for the way back in, `delay` before the ball opens.
-	_scene = scene
+	_scene_ref = weakref(scene)
 	_mon = mon
 	_key = mon.get_instance_id()
 	_at = at

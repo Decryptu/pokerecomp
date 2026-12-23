@@ -31,7 +31,9 @@ var grid_shown: bool = true
 var open_slots: Array[int] = [] # The grid's icons, by the wheel's slots.
 var covered: Array[int] = [] # The squares under a ball.
 var hidden_slots: Array[int] = [] # The wheel's icons already played.
-var _scene: Gen3CornerGame
+var _scene_ref: WeakRef
+var _scene: Gen3CornerGame:
+	get: return _scene_ref.get_ref()
 var _assets: Gen3Assets
 var _board: Gen3RouletteBoard
 var _wheel: Gen3RouletteWheel
@@ -40,7 +42,7 @@ var _turner: Gen3RouletteTurner
 
 
 func _init(scene: Gen3CornerGame, assets: Gen3Assets, board: Gen3RouletteBoard, wheel: Gen3RouletteWheel) -> void:
-	_scene = scene
+	_scene_ref = weakref(scene)
 	_assets = assets
 	_board = board
 	_wheel = wheel

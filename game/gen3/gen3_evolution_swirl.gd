@@ -9,7 +9,9 @@ const FLIPS: Array[int] = [0, Gen3Canvas.HFLIP, Gen3Canvas.VFLIP, Gen3Canvas.HFL
 
 var running: bool = false
 var loaded: bool = false # A step puts its palette over whatever fade the last one was under.
-var _scene: Gen3Scene
+var _scene_ref: WeakRef
+var _scene: Gen3Scene:
+	get: return _scene_ref.get_ref()
 var _assets: Gen3Assets
 var _angle: int = 0
 var _wait: int = 0
@@ -23,7 +25,7 @@ var _layers: Array[Image] = []
 
 
 func _init(scene: Gen3Scene, assets: Gen3Assets) -> void:
-	_scene = scene
+	_scene_ref = weakref(scene)
 	_assets = assets
 
 

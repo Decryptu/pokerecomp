@@ -90,8 +90,9 @@ func _init(battle: Gen3BattleScene) -> void:
 	refresh()
 
 
-func close() -> void: # Breaks the cycles between the libraries and this.
+func close() -> void: # Breaks the cycles between the scene, the libraries and this.
 	active = false
+	scene = null
 	_made.clear()
 	_templates.clear()
 	commands.close()

@@ -83,11 +83,7 @@ func fade_in() -> void: # FadeInFromBlack.
 func fade_out(then: Callable) -> void: # Runs [param then] once the picture is black, which a script may already have seen to.
 	if vram.palette.fade_active or vram.palette.faded.count(0) < vram.palette.faded.size():
 		weather.fade_screen(Gen3FieldWeather.Fade.TO_BLACK, 0)
-	scene = func(_requests_out: Array) -> bool:
-		if vram.palette.fade_active:
-			return false
-		then.call()
-		return true
+	scene = _once_faded.bind(then)
 
 
 func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a screen that covered the field: the map's own scripts, then the script and the buttons once it is lit.
@@ -95,13 +91,16 @@ func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a 
 	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_RETURN)))
 	host.suspended = true
 	fade_in()
-	scene = func(_requests_out: Array) -> bool:
-		if vram.palette.fade_active:
-			return false
-		host.suspended = false
-		if then.is_valid():
-			then.call()
-		return true
+	scene = _once_faded.bind(then)
+
+
+func _once_faded(_requests_out: Array, then: Callable) -> bool:
+	if vram.palette.fade_active:
+		return false
+	host.suspended = false
+	if then.is_valid():
+		then.call()
+	return true
 
 
 func is_dark() -> bool: # Faded out, with nothing on its way to light it again.
@@ -260,7 +259,7 @@ func _answered(row: Dictionary) -> bool:
 		warp.begin(row, _requests)
 	elif kind in SOUND_WAITS:
 		var channel: StringName = SOUND_WAITS[kind]
-		_waiting = func() -> bool: return not hears(channel)
+		_waiting = _silent.bind(channel)
 		return kind != "fadeoutbgm"
 	elif kind in FADES:
 		_fade(row)
@@ -285,10 +284,10 @@ func _answered(row: Dictionary) -> bool:
 		host.freeze_for_menu()
 		start_menu.open(host.objects.events)
 	elif kind == "waitdooranim":
-		_waiting = func() -> bool: return not doors.running
+		_waiting = _doors_still
 	elif kind == "waitfieldeffect":
 		var effect: int = int(row["operands"][0])
-		_waiting = func() -> bool: return not host.objects.field_effect_active(effect)
+		_waiting = _effect_over.bind(effect)
 	else:
 		return kind == "redraw_map"
 	return true
@@ -304,7 +303,23 @@ func _after_window(kind: String) -> void:
 func _fade(row: Dictionary) -> void: # ScrCmd_fadescreen and its two kin hold on IsPaletteNotActive.
 	var operands: Array = row["operands"]
 	weather.fade_screen(int(operands[0]), int(operands[1]) if operands.size() > 1 else 0)
-	_waiting = func() -> bool: return not vram.palette.fade_active
+	_waiting = _fade_over
+
+
+func _silent(channel: StringName) -> bool:
+	return not hears(channel)
+
+
+func _doors_still() -> bool:
+	return not doors.running
+
+
+func _effect_over(effect: int) -> bool:
+	return not host.objects.field_effect_active(effect)
+
+
+func _fade_over() -> bool:
+	return not vram.palette.fade_active
 
 
 func _door(kind: String, operands: Array) -> void:

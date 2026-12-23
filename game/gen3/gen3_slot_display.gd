@@ -65,7 +65,9 @@ class Letter:
 	var anim: Gen3SpriteAnim
 
 var scene: int = -1
-var _screen: Gen3Scene
+var _screen_ref: WeakRef
+var _screen: Gen3Scene:
+	get: return _screen_ref.get_ref()
 var _assets: Gen3Assets
 var _reels: Gen3HoennReels
 var _letters: Array[Letter] = []
@@ -74,7 +76,7 @@ var _shine: int = -1
 
 
 func _init(screen: Gen3Scene, assets: Gen3Assets, reels: Gen3HoennReels) -> void:
-	_screen = screen
+	_screen_ref = weakref(screen)
 	_assets = assets
 	_reels = reels
 

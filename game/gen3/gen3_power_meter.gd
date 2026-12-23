@@ -10,14 +10,16 @@ const DRAIN_FRAMES: int = 20
 const PALETTE: int = 4
 
 var bolts: int = 0 # Those that show.
-var _screen: Gen3Scene
+var _screen_ref: WeakRef
+var _screen: Gen3Scene:
+	get: return _screen_ref.get_ref()
 var _assets: Gen3Assets
 var _spark: int = -1 # Frames the newest bolt has spun, below 0 for none.
 var _drain: int = -1
 
 
 func _init(screen: Gen3Scene, assets: Gen3Assets) -> void:
-	_screen = screen
+	_screen_ref = weakref(screen)
 	_assets = assets
 
 

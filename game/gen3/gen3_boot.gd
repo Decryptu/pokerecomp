@@ -51,9 +51,13 @@ func _menu(from_options: bool) -> void:
 	_show(Gen3MainMenuScreen.new(_data, {"frame": options["frame"], "from_options": from_options}), _after_menu)
 
 
+func _after_speech(names: Dictionary) -> void:
+	finish({"names": names, "options": options})
+
+
 func _after_menu(answer: Dictionary) -> void:
 	match String(answer.get("action", "")):
-		"new_game": _show(Gen3NewGameScreen.new(_data, options), func(names: Dictionary) -> void: finish({"names": names, "options": options}))
+		"new_game": _show(Gen3NewGameScreen.new(_data, options), _after_speech)
 		"option", "options": _show(Gen3OptionScreen.new(_data, options), _after_options)
 		_: _title({})
 

@@ -13,7 +13,9 @@ const ENGINES: Dictionary = {
 
 var cursor: int = 0
 var window: Rect2i
-var _scene: Gen3Scene
+var _scene_ref: WeakRef
+var _scene: Gen3Scene:
+	get: return _scene_ref.get_ref()
 var _count: int
 var _layout: Dictionary
 var _wrap: bool
@@ -21,7 +23,7 @@ var _image: Image
 
 
 func _init(scene: Gen3Scene, area: Rect2i, items: Array, options: Dictionary = {}) -> void: # [param area] is the window's inside, in cells. Options: `wrap`, `cursor`, `frame`, `row`, `top` and Ruby's outline `width` in cells.
-	_scene = scene
+	_scene_ref = weakref(scene)
 	window = area
 	_count = items.size()
 	_wrap = bool(options.get("wrap", false))

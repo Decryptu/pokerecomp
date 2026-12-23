@@ -32,7 +32,9 @@ var money: int = 0
 var coins: int = 0
 var places: Dictionary = {} # `gBagPosition`: the open `pocket` and each list's scroll and row, by the page that shows it.
 var _data: GameData
-var _events: Gen3EventData
+var _events_ref: WeakRef
+var _events: Gen3EventData:
+	get: return _events_ref.get_ref()
 var _frlg: bool = false
 var _pockets: Array = []
 var _pc: Array = []
@@ -40,7 +42,7 @@ var _pc: Array = []
 
 func _init(data: GameData, events: Gen3EventData) -> void:
 	_data = data
-	_events = events
+	_events_ref = weakref(events)
 	_frlg = events.game in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
 	for size: int in POCKET_SLOTS[events.game]:
 		_pockets.append(_empty(size))
