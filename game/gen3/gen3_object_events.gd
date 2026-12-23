@@ -346,6 +346,7 @@ class ObjectEvent:
 	var disguise_ready: bool = false
 
 
+var map_entered := Callable() # Given the grid the player walked off.
 var _player_dashing: bool = false
 var _player_tile_center: bool = false
 var camera: Gen3FieldCamera
@@ -383,9 +384,11 @@ var _graphics: Dictionary = {}
 ## [param palettes] is the field's palette RAM, shared with the background and the weather.
 func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: Gen3Palette = null) -> void:
 	camera = field_camera
+	camera.entered = enter_map
 	events = event_data
 	if events.berries == null:
 		events.berries = Gen3BerryTrees.new(camera.data, events.random)
+	mauville_man = (events.trainer_id & 0xFFFF) % 10 / 2 # SetMauvilleOldMan.
 	var id: StringName = camera.data.id
 	_frlg = id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
 	for type: int in 256:
@@ -428,11 +431,16 @@ func _clone_target(clone: Dictionary) -> Dictionary:
 	return rows[int(clone["target_local_id"]) - 1]
 
 
-## `UpdateObjectEventsForCameraUpdate`: a crossing loads templates, clears temp data and shifts objects by `gCamera`.
+func enter_map(left: Gen3MapGrid) -> void: # The data half of `LoadMapFromCameraTransition`; the scripts belong to [member map_entered].
+	load_templates()
+	events.clear_temp()
+	if map_entered.is_valid():
+		map_entered.call(left)
+
+
+## `UpdateObjectEventsForCameraUpdate`: a crossing shifts objects by `gCamera`.
 func follow_camera() -> void:
 	if camera.crossed:
-		load_templates()
-		events.clear_temp()
 		for object: ObjectEvent in objects:
 			if object.active:
 				object.initial -= camera.shift

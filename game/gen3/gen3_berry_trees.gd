@@ -17,6 +17,16 @@ func _init(game_data: GameData, rng: Gen3Random = null) -> void:
 	_records.resize(COUNT * RECORD_SIZE)
 
 
+func to_row() -> String:
+	return Marshalls.raw_to_base64(_records)
+
+
+func from_row(row: String) -> void:
+	var saved: PackedByteArray = Marshalls.base64_to_raw(row)
+	if saved.size() == _records.size():
+		_records = saved
+
+
 func record(id: int) -> Dictionary:
 	if id < 0 or id >= COUNT:
 		return {}

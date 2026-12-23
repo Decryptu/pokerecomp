@@ -4,18 +4,17 @@ extends RefCounted
 ## `item.c`'s bag and PC, with `money.c`'s and `coins.c`'s totals. FireRed and LeafGreen keep one 999 stack per item;
 ## Ruby, Sapphire and Emerald split stacks at 99 (berries 999) and refuse a second TM or berry slot once one exists.
 
-const POCKET_SLOTS: Dictionary = {
-	RomRegistry.RUBY: [20, 20, 16, 64, 46], RomRegistry.SAPPHIRE: [20, 20, 16, 64, 46],
+const HOENN_POCKETS: Array[StringName] = [&"items", &"balls", &"machines", &"berries", &"key"] # `POCKET_*` from 1.
+const KANTO_POCKETS: Array[StringName] = [&"items", &"key", &"balls", &"machines", &"berries"]
+const POCKET_SLOTS: Dictionary = { # `gBagPockets`, in the same order.
+	RomRegistry.RUBY: [20, 16, 64, 46, 20], RomRegistry.SAPPHIRE: [20, 16, 64, 46, 20],
 	RomRegistry.FIRERED: [42, 30, 13, 58, 43], RomRegistry.LEAFGREEN: [42, 30, 13, 58, 43],
-	RomRegistry.EMERALD: [30, 30, 16, 64, 46],
+	RomRegistry.EMERALD: [30, 16, 64, 46, 30],
 }
 const PC_SLOTS: Dictionary = {
 	RomRegistry.RUBY: 50, RomRegistry.SAPPHIRE: 50,
 	RomRegistry.FIRERED: 30, RomRegistry.LEAFGREEN: 30, RomRegistry.EMERALD: 50,
 }
-const KEY_POCKET: int = 1
-const TM_POCKET: int = 3
-const BERRY_POCKET: int = 4
 const STACK: int = 99
 const LARGE_STACK: int = 999
 const MAX_MONEY: int = 999999
@@ -31,6 +30,7 @@ const GOT_BERRY_POUCH_FLAG: int = 0x847
 
 var money: int = 0
 var coins: int = 0
+var places: Dictionary = {} # `gBagPosition`: the open `pocket` and each list's scroll and row, by the page that shows it.
 var _data: GameData
 var _events: Gen3EventData
 var _frlg: bool = false
@@ -52,6 +52,71 @@ static func _empty(size: int) -> Array:
 	slots.resize(size)
 	slots.fill(Vector2i.ZERO)
 	return slots
+
+
+func to_row() -> Dictionary: # Every stack as `[item, count]`, in the pockets' own order.
+	var pairs: Callable = func(slots: Array) -> Array: return slots.map(func(stack: Vector2i) -> Array: return [stack.x, stack.y])
+	return {"money": money, "coins": coins, "pockets": _pockets.map(pairs), "pc": pairs.call(_pc)}
+
+
+func from_row(row: Dictionary) -> void:
+	money = clampi(int(row.get("money", 0)), 0, MAX_MONEY)
+	coins = clampi(int(row.get("coins", 0)), 0, MAX_COINS)
+	var saved: Array = row.get("pockets", [])
+	for pocket: int in mini(saved.size(), _pockets.size()):
+		_fill(_pockets[pocket], saved[pocket])
+	_fill(_pc, row.get("pc", []))
+
+
+static func _fill(slots: Array, saved: Array) -> void:
+	for at: int in slots.size():
+		slots[at] = Vector2i(int(saved[at][0]), int(saved[at][1])) if at < saved.size() else Vector2i.ZERO
+
+
+static func pockets(game: StringName) -> Array[StringName]:
+	return KANTO_POCKETS if game in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else HOENN_POCKETS
+
+
+static func kind_of_pocket(game: StringName, number: int) -> StringName: # The kind `POCKET_*` [param number] is in [param game], or empty.
+	return pockets(game)[number - 1] if number > 0 else &""
+
+
+func contents(kind: StringName) -> Array[Vector2i]: # A pocket's items and counts, tidied as opening the bag leaves them: machines and berries by number, the rest with their gaps closed.
+	var at: int = pockets(_events.game).find(kind)
+	var filled: Array[Vector2i] = []
+	filled.assign((_pockets[at] as Array).filter(func(slot: Vector2i) -> bool: return slot.y > 0))
+	if kind in [&"machines", &"berries"]:
+		filled.sort()
+	_keep(at, filled)
+	return filled
+
+
+func move_slot(kind: StringName, from: int, to: int, trade: bool = false) -> void: # `MoveItemSlotInList` puts a stack before row [param to]; Ruby's bag trades the two.
+	var filled: Array[Vector2i] = contents(kind)
+	if trade:
+		var moved: Vector2i = filled[from]
+		filled[from] = filled[to]
+		filled[to] = moved
+	else:
+		filled.insert(to - 1 if to > from else to, filled.pop_at(from))
+	_keep(pockets(_events.game).find(kind), filled)
+
+
+func take(kind: StringName, at: int, count: int) -> void: # Items out of the stack the bag's cursor is on, which forgets a registered item with its last one.
+	var filled: Array[Vector2i] = contents(kind)
+	var item: int = filled[at].x
+	filled[at].y -= count
+	_keep(pockets(_events.game).find(kind), filled)
+	contents(kind)
+	if _events.registered_item == item and not has(item, 1):
+		_events.registered_item = 0
+
+
+func _keep(at: int, filled: Array[Vector2i]) -> void:
+	var pocket: Array = _empty((_pockets[at] as Array).size())
+	for index: int in filled.size():
+		pocket[index] = filled[index]
+	_pockets[at] = pocket
 
 
 func pocket_of(item: int) -> int: # `GetPocketByItemId`: 0 for an item outside every pocket, else `POCKET_*`.
@@ -97,8 +162,9 @@ func add(item: int, count: int) -> bool:
 
 func _split_plan(pocket: int, item: int, count: int) -> Array: # `AddBagItem` on a copy of the pocket, so a refused overflow changes nothing.
 	var slots: Array = _pockets[pocket].duplicate()
-	var capacity: int = LARGE_STACK if pocket == BERRY_POCKET else STACK
-	var single: bool = pocket in [TM_POCKET, BERRY_POCKET]
+	var kind: StringName = pockets(_events.game)[pocket]
+	var capacity: int = LARGE_STACK if kind == &"berries" else STACK
+	var single: bool = kind in [&"machines", &"berries"]
 	for index: int in slots.size():
 		var slot: Vector2i = slots[index]
 		if slot.x != item:
@@ -143,9 +209,10 @@ func _one_stack_plan(pocket: int, item: int, count: int) -> Array:
 
 
 func _take_container(pocket: int, item: int) -> bool: # FireRed's first TM or berry brings its case or pouch, even when the item itself then finds no slot.
-	if pocket == TM_POCKET and not _grant_key_item(TM_CASE):
+	var kind: StringName = KANTO_POCKETS[pocket]
+	if kind == &"machines" and not _grant_key_item(TM_CASE):
 		return false
-	if pocket == BERRY_POCKET:
+	if kind == &"berries":
 		if not _grant_key_item(BERRY_POUCH):
 			return false
 		_events.flag_set(GOT_BERRY_POUCH_FLAG)
@@ -157,10 +224,11 @@ func _take_container(pocket: int, item: int) -> bool: # FireRed's first TM or be
 func _grant_key_item(item: int) -> bool:
 	if has(item, 1):
 		return true
-	var free: int = _pockets[KEY_POCKET].find(Vector2i.ZERO)
+	var keys: Array = _pockets[KANTO_POCKETS.find(&"key")]
+	var free: int = keys.find(Vector2i.ZERO)
 	if free < 0:
 		return false
-	_pockets[KEY_POCKET][free] = Vector2i(item, 1)
+	keys[free] = Vector2i(item, 1)
 	return true
 
 
