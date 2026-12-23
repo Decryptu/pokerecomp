@@ -312,25 +312,12 @@ func item_icon(item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a lis
 func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of the bag or its ball, turned [param angle] 256ths counterclockwise.
 	return _cached([sprite, frame, posmod(angle, 256)], func() -> Image:
 		if angle != 0:
-			return _rotated(_turned(sprite, frame, 0), angle)
+			return Gen3Canvas.rotated(_turned(sprite, frame, 0), TAU * angle / 256.0)
 		if sprite == &"ball":
 			return Gen3Canvas.tiles(_assets.bytes("spinner"), Gen3Canvas.colors(_assets.bytes("spinner_palette")), 2)
 		var pouch: bool = page == &"berry_pouch"
 		var sheet: String = "pouch" if pouch else ("bag_female" if _images["female"] else "bag_male")
 		return Gen3Canvas.tiles(_assets.bytes(sheet), Gen3Canvas.colors(_assets.bytes("pouch_sprite_palette" if pouch else "bag_palette")), 8, frame * 64, 64))
-
-
-static func _rotated(sprite: Image, angle: int) -> Image:
-	var size: Vector2i = sprite.get_size()
-	var turned: Image = Image.create_empty(size.x, size.y, false, sprite.get_format())
-	var middle := Vector2(size) / 2.0
-	var basis := Transform2D(TAU * angle / 256.0, Vector2.ZERO)
-	for y: int in size.y:
-		for x: int in size.x:
-			var from := Vector2i((basis * (Vector2(x, y) - middle) + middle).floor())
-			if Rect2i(Vector2i.ZERO, size).has_point(from):
-				turned.set_pixel(x, y, sprite.get_pixelv(from))
-	return turned
 
 
 func _draw_swap_line(canvas: Gen3Canvas) -> void:
