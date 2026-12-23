@@ -470,6 +470,7 @@ func _start_native(key: String, selected: int = -1) -> bool:
 func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBasedScript.
 	var events: Gen3EventData = objects.events
 	events.increment_stat(Gen3FieldInput.GAME_STAT_STEPS)
+	map_specials.count_step()
 	if _try_coord_event(requests):
 		return true
 	var player: Gen3ObjectEvents.ObjectEvent = avatar.object()
@@ -1592,6 +1593,7 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	_layout_id = 0
 	_crossing = [{"kind": "map_crossed", "group": camera.group, "number": camera.number}]
 	_crossing.append_array(run_map_script(3))
+	Gen3RenewableItems.enter(camera.data, objects.events, Vector2i(camera.group, camera.number))
 	camera.grid = entered
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
@@ -1652,6 +1654,7 @@ func complete_warp() -> Array[Dictionary]:
 	events.saved_music = 0
 	events.flash_level = Gen3FieldWindows.default_flash_level(input.engine, events, camera.header)
 	var output: Array[Dictionary] = run_map_script(3)
+	Gen3RenewableItems.enter(data, events, Vector2i(camera.group, camera.number))
 	Gen3Roamer.arrive(data, events, Vector2i(camera.group, camera.number), true)
 	camera.grid = next_grid # overworld.c::LoadMapFromWarp runs ON_TRANSITION before InitMap/ON_LOAD.
 	if _layout_id != 0:

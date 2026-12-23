@@ -15,6 +15,8 @@ const TABLE: Dictionary = {
 	"mirage_tower": [[0, 0, 0, 0, 0x920], 0, 0, 0, 0, 0x617274],
 	"mirage_fossil": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617C44],
 	"mirage_crumbles": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617CC4],
+	"finder_arrows": [0x280, 0, 0, 0x464530, 0x463F60, 0], # itemfinder.c's four arrows and star.
+	"renewable_items": [0x1A4, 0, 0, 0x479D94, 0x479680, 0],
 	"roamer_locations": [[0x7E, 0x7E, 0xB6, 0xB6, 0x7E], 0x402E9C, 0x402EF8, 0x466CB8, 0x4665A4, 0x5CEC30],
 }
 const DECOR_BYTES: int = 32

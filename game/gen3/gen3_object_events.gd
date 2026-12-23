@@ -978,6 +978,7 @@ func step_movements(player_dashing: bool = false, player_tile_center: bool = fal
 	requests.append_array(secret_power.animate())
 	requests.append_array(heal_machine.animate())
 	fly.animate()
+	sprites.step_pics()
 	sprites.step_reflections(self)
 	return requests
 

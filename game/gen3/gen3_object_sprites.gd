@@ -283,6 +283,12 @@ func _shadow_entry(objects: Gen3ObjectEvents, shadow: Dictionary, origin: Vector
 			"palette": 0, "size": size, "tiles": data.world_sprite_image(int(frame[0]), int(frame[1]))}}
 
 
+func step_pics() -> void: # The `step` of each that carries one, which answers true once it is done with.
+	for pic: Dictionary in pics.duplicate():
+		if pic.has("step") and pic["step"].call(pic):
+			pics.erase(pic)
+
+
 func _pic_entry(pic: Dictionary) -> Dictionary:
 	var double: bool = pic.get("double_size", false)
 	var at: Vector2i = pic["position"] - pic["size"] / (1 if double else 2)

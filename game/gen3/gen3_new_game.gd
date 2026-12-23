@@ -34,6 +34,7 @@ static func open(data: GameData, saved: Gen3EventData) -> Gen3FieldScreen: # `CB
 		Gen3PlayerAvatar.Flag.ON_FOOT, -1, saved)
 	if field == null:
 		return null
+	Gen3RenewableItems.take_all(data, saved)
 	field.host.run_native("new_game")
 	field.enter(target)
 	if kanto:
