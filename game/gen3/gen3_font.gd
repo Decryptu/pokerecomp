@@ -5,10 +5,12 @@ const SMALL: StringName = &"small"
 const NORMAL: StringName = &"normal"
 const NARROW: StringName = &"narrow"
 const SHORT: StringName = &"short"
+const MALE: StringName = &"male" # FireRed's two for people's speech, which [method adopt] brings.
+const FEMALE: StringName = &"female"
 const CACHE_LIMIT: int = 4096
 const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 	&"emerald": {SMALL: [64, 16, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], SHORT: [64, 16, 16, 2]},
-	&"firered": {SMALL: [32, 8, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2]},
+	&"firered": {SMALL: [32, 8, 16, 2], NORMAL: [64, 16, 16, 2], NARROW: [64, 16, 16, 2], MALE: [64, 16, 16, 2], FEMALE: [64, 16, 16, 2]},
 	&"ruby": {SMALL: [64, 8, 16, 4], NORMAL: [64, 8, 16, 4]},
 }
 const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
@@ -41,6 +43,11 @@ func _init(assets: Gen3Assets, engine_name: StringName) -> void:
 	_keypad_tiles = assets.bytes("keypad_tiles") if assets.has("keypad_tiles") else PackedByteArray()
 	if assets.has("font_small_map"):
 		_map_small(assets.bytes("font_small_map"))
+
+
+func adopt(style: StringName, sheet: Dictionary) -> void: # A font of [method GameData.world_text_box]'s.
+	_glyphs[style] = sheet["glyphs"]
+	_widths[style] = sheet["widths"]
 
 
 func _map_small(map: PackedByteArray) -> void: # `sFontType1Map` pairs Ruby's 8x8 tiles into the 8x16 cells the other fonts store.
@@ -99,6 +106,14 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
 		pen.x += maxi(advance, least) + spacing
 	return pen.x
+
+
+func symbol(target: Image, at: Vector2i, number: int, ink: PackedInt32Array, style: StringName = NORMAL) -> int: # `CHAR_EXTRA_SYMBOL`'s glyphs, the second half of each font.
+	var glyph: Image = _glyph(_style(style), 0x100 + number, ink)
+	if glyph != null:
+		target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), at)
+	var widths: PackedByteArray = _widths[_style(style)]
+	return at.x + (widths[0x100 + number] if widths.size() > 0x100 + number else 0)
 
 
 func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:

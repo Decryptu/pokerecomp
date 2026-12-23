@@ -212,7 +212,7 @@ func _run_count() -> void:
 		else:
 			resume_list()
 		return
-	var number: int = Gen3BagMenu.stepped(_number, rows[list.at()].y, repeated)
+	var number: int = Gen3QuantityBox.stepped(_number, rows[list.at()].y, repeated)
 	if number != _number:
 		_number = number
 		draw_count()

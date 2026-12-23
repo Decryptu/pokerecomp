@@ -52,6 +52,13 @@ static func heal_location(game: StringName, id: int) -> Dictionary:
 	return record(row.x, row.y, -1, row.z, row.w)
 
 
+static func heal_id(game: StringName, target: Dictionary) -> int: # [method heal_location]'s id for [param target], 0 for none.
+	for id: int in range(1, HEAL_LOCATIONS[Gen3FieldInput.ENGINES[game]].size() + 1):
+		if heal_location(game, id) == target:
+			return id
+	return 0
+
+
 static func _s8(value: int) -> int: # overworld.c::SetWarpData takes signed bytes, including script coordinates.
 	return ((value & 0xFF) ^ 0x80) - 0x80
 

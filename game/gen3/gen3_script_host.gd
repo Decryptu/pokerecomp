@@ -38,6 +38,8 @@ const RUSTURF_ROCK_FLAGS: Array[int] = [0x3A3, 0x3A4]
 const SEALED_CHAMBER_OUTER_ROOM := Vector2i(24, 71)
 const BRAILLE_DIG_FLAGS: Dictionary = {&"ruby": 0x84F, &"emerald": 0x8AF}
 const DIG_PASSAGE: Array[int] = [0x22A, 0x22B, 0x22C, 0xE32, 0x233, 0xE34]
+const VAR_WEATHER_LOCATION: int = 0x4037 # `VAR_ABNORMAL_WEATHER_LOCATION`, and whether losing ends it.
+const VAR_END_WEATHER: int = 0x4039
 const WARP_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope and Overworld_ResetStateAfterTeleport.
 	&"ruby": [0x828, 0x829, 0x82B, 0x82C, 0x82D],
 	&"emerald": [0x888, 0x889, 0x88B, 0x88C, 0x88D],
@@ -47,14 +49,14 @@ const VAR_BRINEY_LOCATION: int = 0x4096
 const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], [0x2E5, 0x2E8]]
 const HEAL_PETALBURG: int = 3
 const HEAL_DEWFORD: int = 15
-const SILENT_SPECIALS: Array[String] = ["NoOp", "CloseLink", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
+const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
 	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
 	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
 	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
 const SCREEN_SPECIALS: Array[String] = ["ShowPokemonStorageSystemPC", "ShowEasyChatScreen", "ShowLinkBattleRecords",
 	"BedroomPC", "PlayerPC", "FieldShowRegionMap", "AccessHallOfFamePC",
 	"ShowWirelessCommunicationScreen", "ChoosePartyMon", "ChooseMonForMoveTutor", "ChooseMonForMoveRelearner", "TeachMoveRelearnerMove",
-	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "NameRaterWasNicknameChanged", "Bag_ChooseBerry",
+	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "Bag_ChooseBerry",
 	"ShowDiploma", "ShowTownMap", "ChooseHalfPartyForBattle", "SaveGame", "ShowGlassWorkshopMenu",
 	"HallOfFamePCBeginFade", "ShowBattleRecords", "ShowFrontierManiacMessage", "ChooseMonForWirelessMinigame", "ShowMapNamePopup",
 	"SelectMove", "DisplayMoveTutorMenu", "ChangeBoxPokemonNickname", "MoveDeleterChooseMoveToForget", "Special_ShowDiploma", "DoCredits",
@@ -93,6 +95,7 @@ var specials: Array = []
 var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
+var scene_specials: Gen3SceneSpecials
 var step_callback: Gen3StepCallback
 var _tiles: Gen3RotatingTiles
 var selected_slot: int = -1:
@@ -282,6 +285,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	requests.append_array(tick(button))
 	map_specials.button_pressed = new_keys != 0
 	requests.append_array(map_specials.step())
+	requests.append_array(scene_specials.step())
 	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
@@ -729,12 +733,15 @@ func _reset_briney() -> void: # EventScript_ResetMrBriney shares the same flags 
 				events.flag_set(flag)
 
 
-func reset_travel() -> void: # `Overworld_ResetStateAfterFly` and its kin.
+func reset_travel(lost: bool = false) -> void: # `Overworld_ResetStateAfterFly` and its kin; [param lost] is `Overworld_ResetStateAfterWhiteOut`.
 	for flag: int in WARP_RESET_FLAGS[input.engine]:
 		objects.events.flag_clear(flag)
 	if avatar.frlg:
-		for variable: int in [0x404D, 0x405E, 0x406E]:
+		for variable: int in [0x405E, 0x406E] if lost else [0x404D, 0x405E, 0x406E]:
 			objects.events.var_set(variable, 0)
+	elif lost and input.engine == &"emerald" and objects.events.var_get(VAR_END_WEATHER) == 1:
+		objects.events.var_set(VAR_END_WEATHER, 0)
+		objects.events.var_set(VAR_WEATHER_LOCATION, 0)
 
 
 func _warp_after_scene() -> Array[Dictionary]:
@@ -1237,6 +1244,7 @@ func _special_command(event: Dictionary) -> void:
 
 func _run_special(name: String) -> int: # Its return value, which `specialvar` stores.
 	if name in SILENT_SPECIALS:
+		_step_over_wait()
 		return 0
 	for group: Gen3Specials in specials:
 		if group.rows().has(name):
@@ -1244,6 +1252,8 @@ func _run_special(name: String) -> int: # Its return value, which `specialvar` s
 			_output.append_array(group.requests)
 			if group.waits:
 				_hold_script()
+			else:
+				_step_over_wait()
 			return value
 	return _special(name)
 
@@ -1259,7 +1269,8 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	timed.warps = warps
 	map_specials = timed
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
-	specials = [party_specials, map_specials, battle_specials]
+	scene_specials = Gen3SceneSpecials.new(services, avatar)
+	specials = [party_specials, map_specials, battle_specials, scene_specials]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	var kind: int = step_callback.kind if step_callback != null else 0
 	step_callback = Gen3StepCallback.new(avatar, input.engine)
@@ -1370,6 +1381,10 @@ func _screen_special(name: String) -> void: # Opens the screen [param name] does
 		_hold_script()
 		return
 	_output.append({"kind": "unsupported_special", "name": name})
+	_step_over_wait()
+
+
+func _step_over_wait() -> void: # A `waitstate` for a special that has already ended would never end.
 	var next: Dictionary = objects.camera.data.world_script_instruction(_executing.offset)
 	if next.get("command", "") == "waitstate":
 		_executing.offset = int(next["next_offset"])
@@ -1654,14 +1669,16 @@ func _show_message(event: Dictionary) -> void:
 	if message_running and event["command"] != "messageinstant":
 		return
 	var pointer: int = int(event["operands"][0])
+	message_visible = true
+	message_running = message_running or event["command"] != "messageinstant"
+	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
+		_output.append({"kind": "message", "mode": event["command"], "color": _text_color(), "text": services.field_text})
+		return
 	var row: Dictionary = objects.camera.data.world_script_data("texts", Gen3Layout.rom_offset(pointer))
 	if row.is_empty():
 		_executing.fail(int(event["offset"]), "missing_text", event)
 		return
 	var bytes := PackedByteArray(row["bytes"])
-	message_visible = true
-	if event["command"] != "messageinstant":
-		message_running = true
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
 	_output.append({"kind": "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
 		"text": Gen3Text.expand_placeholders(text, services.placeholders())})

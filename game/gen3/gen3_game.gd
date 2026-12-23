@@ -1,0 +1,237 @@
+class_name Gen3Game
+extends RefCounted # One Generation 3 game in progress: the field, the pages that cover it, and who answers what the field asks for.
+
+const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
+	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
+	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_skip",
+	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
+	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
+}
+const MOST_HOURS: int = 999
+const FRAMES_PER_SECOND: int = 60
+const MOSAIC: Array[int] = [2, 4, 6, 8, 10, 8, 6, 4, 2] # `Task_FieldPoisonEffect`'s `tMosaic`, frame by frame.
+const STAT_SAVED: int = 0
+
+var data: GameData
+var events: Gen3EventData
+var field: Gen3FieldScreen
+var actions: Gen3FieldActions
+var music: Gen3FieldMusic
+var popup: Gen3MapPopup
+var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
+var has_save: bool = false
+var ended: bool = false # The credits have run: the title screen follows.
+var problems: Array[Dictionary] = [] # What a script asked for and this port has no answer to.
+var _pages: Array = [] # `[Gen3Screen, Callable]`, the one shown last.
+var _mosaic: int = MOSAIC.size()
+
+
+func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
+	field = screen
+	data = screen.data
+	events = screen.host.objects.events
+	music = Gen3FieldMusic.new(data, audio)
+	music.attach(screen)
+	actions = Gen3FieldActions.new(screen)
+	popup = Gen3MapPopup.new(data, events)
+	screen.message.text_speed = int(events.options["text_speed"])
+
+
+func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
+	_count_time()
+	if not _pages.is_empty():
+		_run_page(held, pressed)
+		return
+	_mosaic += 1
+	for row: Dictionary in field.frame(held, pressed):
+		take(row)
+	if field.start_menu.active:
+		popup.hide()
+	popup.frame()
+
+
+func picture() -> Image:
+	if not _pages.is_empty():
+		return (_pages.back()[0] as Gen3Screen).picture()
+	var image: Image = field.picture()
+	if _mosaic < MOSAIC.size():
+		var cells: Vector2i = Gen3Canvas.SIZE / (MOSAIC[_mosaic] + 1)
+		image.resize(cells.x, cells.y, Image.INTERPOLATE_NEAREST)
+		image.resize(Gen3Canvas.SIZE.x, Gen3Canvas.SIZE.y, Image.INTERPOLATE_NEAREST)
+	popup.draw(image)
+	return image
+
+
+func page() -> Gen3Screen: # The page that covers the field, or null.
+	return null if _pages.is_empty() else _pages.back()[0]
+
+
+func _count_time() -> void: # `PlayTimeCounter_Update`.
+	var time: Dictionary = events.play_time
+	if int(time["hours"]) >= MOST_HOURS and int(time["minutes"]) == 59 and int(time["seconds"]) == 59:
+		return
+	time["frames"] = int(time["frames"]) + 1
+	for step: Array in [["frames", FRAMES_PER_SECOND, "seconds"], ["seconds", 60, "minutes"], ["minutes", 60, "hours"]]:
+		if int(time[step[0]]) < int(step[1]):
+			return
+		time[step[0]] = 0
+		time[step[2]] = int(time[step[2]]) + 1
+
+
+func _run_page(held: Array[int], pressed: Array[int]) -> void:
+	var row: Array = _pages.back()
+	var shown: Gen3Screen = row[0]
+	shown.frame(held, pressed)
+	for sound: Dictionary in shown.take_sounds():
+		music.take(sound)
+	if "wants_save" in shown and shown.get("wants_save"):
+		shown.call("saved", store())
+	if shown.finished:
+		_pages.erase(row)
+		if (row[1] as Callable).is_valid():
+			(row[1] as Callable).call(shown.result)
+
+
+func push(shown: Gen3Screen, then: Callable = Callable()) -> void: # [param then] is given the page's result, or `{}` at once for a page this port lacks.
+	popup.hide()
+	if shown != null:
+		_pages.append([shown, kept(then)])
+	elif then.is_valid():
+		then.call({})
+
+
+static func kept(then: Callable) -> Callable: # A method's Callable does not keep its RefCounted alive, and the session's helpers live only as long as the page they wait on.
+	if not then.is_valid():
+		return then
+	var row: Array = [then, then.get_object()]
+	return func(...values: Array) -> void: (row[0] as Callable).callv(values)
+
+
+func open(screen: StringName, options: Dictionary = {}) -> Gen3Screen:
+	return Gen3GamePages.make(screen, data, events, look().merged(options, true))
+
+
+func cover(screen: StringName, options: Dictionary, then: Callable) -> void: # The page once the field has faded out; a page this port lacks leaves it lit.
+	var shown: Gen3Screen = open(screen, options)
+	if shown == null:
+		problems.append({"kind": "missing_page", "page": screen})
+		then.call({})
+		return
+	var waiting: Callable = kept(then)
+	field.fade_out(func() -> void: push(shown, waiting))
+
+
+func look() -> Dictionary: # What every page may want to know.
+	return events.options.merged({"open_screen": open, "gender": events.gender, "day": Gen3Clock.is_day(events), "map_section": section(), "map": map(),
+		"random": events.random, "national_dex": national_dex()})
+
+
+func section() -> int:
+	return int(field.host.objects.camera.header.get("region_map_section", 0))
+
+
+func map() -> Array:
+	return [field.host.objects.camera.group, field.host.objects.camera.number]
+
+
+func national_dex() -> bool:
+	return events.flag_get(Gen3ScriptServices.NATIONAL_DEX[field.host.input.engine][0])
+
+
+func map_place() -> Dictionary: # Where the region map puts the player.
+	var out: Dictionary = {"map": map(), "at": field.host.avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET}
+	var way_out: Dictionary = field.host.warps.escape
+	if not way_out.is_empty() and int(way_out.get("group", -1)) >= 0:
+		out["exit"] = {"map": [int(way_out["group"]), int(way_out["number"])], "at": Vector2i(int(way_out["x"]), int(way_out["y"]))}
+	return out
+
+
+func map_name(warp: Dictionary) -> String: # A warp's map, as the party menu's TELEPORT and DIG ask about it.
+	if warp.is_empty() or int(warp.get("group", -1)) < 0:
+		return ""
+	var header: Dictionary = data.world_map_header(int(warp["group"]), int(warp["number"]))
+	var name: PackedByteArray = Gen3RegionMap.new(data).title(int(header.get("region_map_section", 0)))
+	return Gen3Text.decode_fixed(events.game, name, 0, name.size())
+
+
+func store() -> bool:
+	if not save.is_valid():
+		return false
+	events.increment_stat(STAT_SAVED)
+	has_save = save.call(Gen3SaveState.capture(field)) or has_save
+	return has_save
+
+
+func back_to_script() -> void: # `CB2_ReturnToFieldContinueScriptPlayMapMusic`.
+	field.host.resume()
+	field.come_back()
+	music.play_map()
+
+
+func take(row: Dictionary) -> void:
+	music.take(row)
+	var method: StringName = ROUTES.get(String(row["kind"]), &"")
+	if method != &"":
+		call(method, row)
+
+
+func _map_loaded(row: Dictionary) -> void:
+	popup.arrived([int(row["group"]), int(row["number"])])
+
+
+func _map_crossed(row: Dictionary) -> void:
+	var left: Dictionary = field.host.warps.last
+	popup.crossed([int(left.get("group", 0)), int(left.get("number", 0))], [int(row["group"]), int(row["number"])])
+
+
+func _poison_flash(_row: Dictionary) -> void:
+	_mosaic = 0
+	music.take({"kind": "sound", "name": "field_poison"})
+
+
+func _poison_fainted(row: Dictionary) -> void:
+	actions.tell_faints(row["names"], field.host.resume)
+
+
+func _walk(_row: Dictionary) -> void:
+	for mon: Dictionary in events.party:
+		Gen3Mon.adjust_friendship(data, mon, Gen3Mon.Friendship.WALKING, section(), events.random)
+
+
+func _start_menu_action(row: Dictionary) -> void:
+	Gen3GameMenus.new(self).start_menu(String(row["action"]))
+
+
+func _use_registered_item(row: Dictionary) -> void:
+	Gen3GameMenus.new(self).registered(int(row["item"]))
+
+
+func _battle(row: Dictionary) -> void:
+	Gen3GameBattles.new(self).begin(row)
+
+
+func _white_out(_row: Dictionary) -> void:
+	push(Gen3WhiteOut.new(self))
+
+
+func _mart(row: Dictionary) -> void:
+	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "field": field}), func(_answer: Dictionary) -> void: field.host.resume())
+
+
+func _field_special(row: Dictionary) -> void:
+	Gen3GameSpecials.new(self).run(row)
+
+
+func _skip(row: Dictionary) -> void:
+	_report(row)
+	field.host.resume()
+
+
+func _no_contest(row: Dictionary) -> void: # Nobody is entered, as when the player backs out.
+	events.var_set(Gen3ScriptHost.VAR_0X8004, Gen3GameSpecials.NOTHING_CHOSEN)
+	_skip(row)
+
+
+func _report(row: Dictionary) -> void:
+	problems.append(row)

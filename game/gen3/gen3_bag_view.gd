@@ -301,12 +301,15 @@ func _draw_sprites(canvas: Gen3Canvas) -> void:
 		_draw_swap_line(canvas)
 
 
-func item_icon(item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
-	return _cached([&"icon", item], func() -> Image:
-		var last: int = _assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
-		var row: int = last if item < 0 else (item if item < last else 0)
-		var palette: PackedInt32Array = Gen3Canvas.colors(_assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
-		return Gen3Canvas.tiles(_assets.bytes("icon_tiles"), palette, 3, row * 9, 9))
+func item_icon(item: int) -> Image:
+	return _cached([&"icon", item], icon_image.bind(_assets, item))
+
+
+static func icon_image(assets: Gen3Assets, item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.
+	var last: int = assets.bytes("icon_tiles").size() / Gen3BagAssets.ICON_BYTES - 1
+	var row: int = last if item < 0 else (item if item < last else 0)
+	var palette: PackedInt32Array = Gen3Canvas.colors(assets.bytes("icon_palettes").slice(row * 0x20, row * 0x20 + 0x20))
+	return Gen3Canvas.tiles(assets.bytes("icon_tiles"), palette, 3, row * 9, 9)
 
 
 func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of the bag or its ball, turned [param angle] 256ths counterclockwise.
@@ -403,9 +406,12 @@ func type_icon(type: int) -> Image:
 
 
 func _info_icon(tile: int, width: int) -> Image: # A 12-pixel strip of `gMenuInfoElements_Gfx`, sixteen tiles across.
-	return _cached([&"info", tile], func() -> Image:
-		var sheet: Image = Gen3Canvas.tiles(_assets.bytes("info_icons"), Gen3Canvas.colors(_assets.bytes("info_palette_1")), 16)
-		return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12)))
+	return _cached([&"info", tile], info_icon.bind(_assets, tile, width))
+
+
+static func info_icon(assets: Gen3Assets, tile: int, width: int) -> Image:
+	var sheet: Image = Gen3Canvas.tiles(assets.bytes("info_icons"), Gen3Canvas.colors(assets.bytes("info_palette_1")), 16)
+	return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12))
 
 
 func _draw_rows(canvas: Gen3Canvas) -> void:

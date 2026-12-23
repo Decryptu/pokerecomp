@@ -1,5 +1,5 @@
 class_name Gen3PartyScreen
-extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item, give_item, give_mail, choose or choose_many.
+extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item (or a move `tutor` by number), give_item, give_mail, choose or choose_many.
 
 const BADGE_FLAGS: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867} # `FLAG_BADGE01_GET`.
 const FIELD_MOVES: Dictionary = { # `sFieldMoves`: the first [constant BADGE_MOVES] need the badge of their row.
@@ -166,7 +166,7 @@ func _act(row: Variant) -> void:
 		_field_move(row)
 		return
 	match row:
-		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party})), _back_from_summary)
+		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party, "locked": mode in ["battle", "battle_item"]})), _back_from_summary)
 		"switch": _choose_switch()
 		"item": _item_menu()
 		"mail": _mail_menu()
@@ -395,6 +395,7 @@ func _take_mail(mon: Dictionary) -> void: # `CursorCb_TakeMail`; option `mailbox
 		ask(words("mail_lost"), func() -> void:
 			if events.bag.add(int(mon["item"]), 1):
 				mon["item"] = 0
+				mon.erase("mail")
 				notice("mail_taken", {}, begin)
 			else:
 				notice("bag_full", _bag_name(), begin), begin, layout("message"), &"user")

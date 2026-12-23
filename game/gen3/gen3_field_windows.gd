@@ -90,6 +90,9 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 	match String(row["kind"]):
 		"showmonpic": show_picture(int(operands[0]), Vector2i(int(operands[1]), int(operands[2])))
 		"hidemonpic": _picture = null
+		"picture":
+			_picture = row["image"]
+			_picture_at = row["at"] + Vector2i.ONE
 		"showmoneybox", "updatemoneybox":
 			if operands.size() < 3 or int(operands[2]) == 0:
 				_money = Vector2i(int(operands[0]), int(operands[1])) if row["kind"] == "showmoneybox" or _engine == &"ruby" else _money
@@ -124,19 +127,16 @@ func hide_text() -> void: # The box's rows and RS/E's braille window close toget
 	_braille = PackedByteArray()
 
 
-func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the backdrop show.
-	if _radius <= 0:
-		return
-	var color: Color = PokePalette.from_packed(_palette.faded_color(0))
+static func circle(radius: int, middle: int) -> PackedInt32Array: # `SetFlashScanlineEffectWindowBoundaries`: half the light's width on each line, below 0 where it has none.
 	var spans := PackedInt32Array()
 	spans.resize(160)
 	spans.fill(-1)
-	var r: int = _radius
-	var error: int = _radius
+	var r: int = radius
+	var error: int = radius
 	var other: int = 0
-	while r >= other: # SetFlashScanlineEffectWindowBoundaries.
+	while r >= other:
 		for pair: Vector2i in [Vector2i(other, r), Vector2i(r, other)]:
-			for y: int in [CENTER.y - pair.x, CENTER.y + pair.x]:
+			for y: int in [middle - pair.x, middle + pair.x]:
 				if y >= 0 and y < 160:
 					spans[y] = maxi(spans[y], pair.y)
 		error -= other * 2 - 1
@@ -144,6 +144,14 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 		if error < 0:
 			error += 2 * (r - 1)
 			r -= 1
+	return spans
+
+
+func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the backdrop show.
+	if _radius <= 0:
+		return
+	var color: Color = PokePalette.from_packed(_palette.faded_color(0))
+	var spans: PackedInt32Array = circle(_radius, CENTER.y)
 	for y: int in 160:
 		if spans[y] < 0:
 			image.fill_rect(Rect2i(0, y, 240, 1), color)

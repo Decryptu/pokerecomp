@@ -15,7 +15,8 @@ const ESCAPE_ROPE: int = 85
 const USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", RARE_CANDY: "rare_candy", SUN_STONE: "stone", TM_CUT: "machine", HM_SURF: "machine", REPEL: "repel", ESCAPE_ROPE: "escape_rope", BERRY: "medicine",
 	Gen3Bag.TM_CASE: "tm_case", Gen3Bag.BERRY_POUCH: "berry_pouch"}
 const BATTLE_USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", BALL: "ball", BERRY: "medicine"}
-const TEXTS: Dictionary = {"needs_replace": "MORE", "stop_learning": "STOP?"}
+const TEXTS: Dictionary = {"needs_replace": "MORE", "stop_learning": "STOP?", "memo_met": "MET", "memo_hatched": "HATCHED", "memo_trade": "TRADE", "memo_probably": "PROBABLY", "memo_fateful": "FATEFUL",
+	"memo_met_somewhere": "SOMEWHERE", "mail_from": "FROM ", "easy_chat_unknown": "???"}
 
 var sections: Dictionary = {}
 
@@ -61,6 +62,10 @@ func species(number: int) -> Dictionary:
 		"learnset": [{"level": 11, "move": 45}] if number == 1 else [], "evolutions": [{"method": Gen3Mon.Evolve.ITEM, "parameter": SUN_STONE, "condition": 0, "target": 2}] if number == 1 else []}
 
 
+func gen3_species_number(internal: int) -> int:
+	return internal
+
+
 func move(number: int) -> Dictionary:
 	return {"name": "MOVE%d" % number, "pp": 10, "type": 0, "power": 40, "accuracy": 100}
 
@@ -96,8 +101,12 @@ func _runs_of(section: StringName) -> Dictionary:
 			for name: String in TEXTS:
 				runs["text_%s" % name] = Gen3Text.encode(TEXTS[name])
 			return runs
+		&"summary_ui": return {"palette": _blank(0x100), "text_palette": _blank(0x20), "pp_palette": _blank(0x20), "header_palette": _blank(0x20), "moves_palette": _blank(0x20),
+			"contest_moves": _blank(0xB18), "contest_effects": _blank(0xC0)}
 		&"party_ui": return {"bg_palette": _blank(0x160)}
-		&"bag_ui": return {"field_uses": _uses(USES, Gen3BagAssets.FIELD_USES), "battle_uses": _uses(BATTLE_USES, Gen3BagAssets.BATTLE_USES), "icon_tiles": _blank(Gen3BagAssets.ICON_BYTES), "icon_palettes": _blank(0x20)}
+		&"mail": return _mail_runs()
+		&"easy_chat": return _easy_chat_runs()
+		&"bag_ui": return {"info_palette_1": _blank(0x20), "field_uses": _uses(USES, Gen3BagAssets.FIELD_USES), "battle_uses": _uses(BATTLE_USES, Gen3BagAssets.BATTLE_USES), "icon_tiles": _blank(Gen3BagAssets.ICON_BYTES), "icon_palettes": _blank(0x20)}
 	return {}
 
 
@@ -120,6 +129,42 @@ func _mon_runs() -> Dictionary:
 	var machines: PackedByteArray = _blank(0xCE0)
 	machines.fill(0xFF)
 	return {"experience": experience, "item_effects": effects, "tmhm_learnsets": machines}
+
+
+static func _mail_runs() -> Dictionary: # Letters in a colour apiece, written in ink 0x7FFF.
+	var rows: PackedByteArray = _blank(Gen3MailAssets.DESIGNS * Gen3MailAssets.ROW_BYTES)
+	var out: Dictionary = {"rows": rows}
+	for design: int in Gen3MailAssets.DESIGNS:
+		rows.encode_u16(design * Gen3MailAssets.ROW_BYTES + Gen3MailAssets.COLORS_AT, 0x7FFF)
+		var palette: PackedByteArray = _blank(0x20)
+		palette.encode_u16(2, design + 1)
+		var tiles: PackedByteArray = _blank(0x40)
+		for at: int in range(0x20, 0x40):
+			tiles[at] = 0x11
+		out.merge({"palette_%d" % design: palette, "tiles_%d" % design: tiles, "map_%d" % design: _blank(0x500)})
+	return out
+
+
+static func _easy_chat_runs() -> Dictionary: # Five words a group, listed backwards, their second out of use; "A" lists the same word of two groups as one.
+	var out: Dictionary = {"names": PackedByteArray(), "letter_0": _halves([1 << 9, 1 << 9 | 1]), "letter_1": _halves([0xFFFF, 2, 17 << 9, 2 << 9 | 3, 3 << 9])}
+	for group: int in Gen3EasyChatAssets.GROUP_COUNT:
+		(out["names"] as PackedByteArray).append_array(Gen3Text.encode("GROUP %d" % group))
+		out["order_%d" % group] = _halves([5, 4, 3, 2, 1] if group in Gen3EasyChatAssets.VALUE_GROUPS else [4, 3, 2, 1, 0])
+		if group in Gen3EasyChatAssets.VALUE_GROUPS:
+			continue
+		var texts := PackedByteArray()
+		for word: int in 5:
+			texts.append_array(Gen3Text.encode("WORD %d %d" % [group, word]))
+		out["words_%d" % group] = texts
+		out["used_%d" % group] = PackedByteArray([1, 0, 1, 1, 1])
+	return out
+
+
+static func _halves(values: Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	for value: int in values:
+		out.append_array([value & 0xFF, value >> 8])
+	return out
 
 
 static func _blank(size: int) -> PackedByteArray:
