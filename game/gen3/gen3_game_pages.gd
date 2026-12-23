@@ -12,6 +12,8 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"storage": return Gen3StorageScreen.new(data, events, options)
 		&"region_map": return Gen3RegionMapScreen.new(data, events, options)
 		&"pokedex": return Gen3DexScreen.new(data, events, options)
+		&"pokenav": return Gen3PokenavScreen.new(data, events, options)
+		&"match_call", &"trainers_eyes": return Gen3MatchCallScreen.new(data, events, options)
 		&"trainer_card": return Gen3TrainerCardScreen.new(data, events, options)
 		&"player_pc": return Gen3PlayerPcScreen.new(data, events, options)
 		&"item_pc": return Gen3ItemPcScreen.new(data, events, options)
