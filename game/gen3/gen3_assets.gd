@@ -7,6 +7,7 @@ const LZ_LIMIT: int = 0x20000
 
 static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offset per GAMES]`, 0 where a cartridge lacks it. `bytes` may be five sizes.
 	&"mon": Gen3MonAssets, &"ui": Gen3UiAssets,
+	&"scene": Gen3SceneAssets, &"naming": Gen3NamingAssets,
 }
 
 var _index: Dictionary = {}

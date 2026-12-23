@@ -1,0 +1,224 @@
+class_name Gen3Scene
+extends Gen3Screen # What the scenes outside the field share: `ReadKeys`' repeat, the whole-screen palette fade, cached pictures and one-shot text.
+
+const REPEAT_START: int = 40 # `InitKeys`.
+const REPEAT_CONTINUE: int = 5
+const BLACK: int = 0
+const WHITE: int = 0x7FFF
+const WHITE_ALPHA: int = 0xFFFF # `RGB_WHITEALPHA`, which fades to the same white.
+const SE_WIN_OPEN: int = 6 # The numbers all three engines share.
+const SE_BALL: int = 23
+const ICON_TILES: int = 16 # keypad_icons.png's tiles a row.
+
+var data: GameData
+var engine: StringName
+var font: Gen3Font
+var ui: Gen3Assets
+var shared: Gen3Assets
+var clock: int = 0
+var held: Array[int] = []
+var pressed: Array[int] = []
+var repeated: Array[int] = [] # `gMain.newAndRepeatedKeys`.
+var shade: int = 0 # The fade's sixteenths as the last frame showed them.
+var shade_color: int = BLACK
+var _repeat_start: int = REPEAT_START
+var _repeat_left: int = REPEAT_START
+var _repeat_held: Array[int] = []
+var _fader := Gen3Palette.new()
+var _images: Dictionary = {}
+var _colors: Dictionary = {}
+
+
+func _init(game_data: GameData) -> void:
+	data = game_data
+	engine = Gen3FieldInput.ENGINES[data.id]
+	ui = data.gen3_assets(&"ui")
+	shared = data.gen3_assets(&"scene")
+	font = Gen3Font.new(ui, engine)
+
+
+func frame(held_buttons: Array[int], pressed_buttons: Array[int]) -> void:
+	if finished:
+		return
+	_read_keys(held_buttons, pressed_buttons)
+	_step()
+	_step_fade()
+	clock += 1
+
+
+func _step() -> void:
+	pass
+
+
+func _read_keys(held_buttons: Array[int], pressed_buttons: Array[int]) -> void:
+	held = held_buttons
+	pressed = pressed_buttons
+	repeated = pressed_buttons
+	if not held.is_empty() and held == _repeat_held:
+		_repeat_left -= 1
+		if _repeat_left == 0:
+			repeated = held
+			_repeat_left = REPEAT_CONTINUE
+	else:
+		_repeat_left = _repeat_start
+	_repeat_held = held.duplicate()
+
+
+func hit(button: int) -> bool:
+	return button in pressed
+
+
+func fade(delay: int, from: int, to: int, color: int = BLACK) -> void: # `BeginNormalPaletteFade(PALETTES_ALL)`, on the picture instead of the colours.
+	if _fader.begin_fade(0, delay, from, to, color):
+		shade = from
+		shade_color = color & WHITE
+
+
+func fading() -> bool: # `gPaletteFade.active`.
+	return _fader.fade_active
+
+
+func _step_fade() -> void:
+	if not _fader.fade_active:
+		return
+	var level: int = _fader.fade_y
+	var on_bg: bool = not _fader.fade_obj_toggle and not _fader.fade_finishing
+	if _fader.update_fade() == Gen3Palette.Status.ACTIVE and on_bg:
+		shade = level
+
+
+func play(id: int) -> void: # `PlaySE`.
+	sounds.append({"kind": "sound", "id": id})
+
+
+func music(id: int) -> void: # `PlayBGM`.
+	sounds.append({"kind": "music", "id": id})
+
+
+func cry(species: int) -> void:
+	sounds.append({"kind": "cry", "species": species, "mode": 0})
+
+
+func shaded(canvas: Gen3Canvas) -> Image:
+	canvas.fade(shade, shade_color)
+	return canvas.image
+
+
+func cached(key: Variant, make: Callable) -> Image:
+	if not _images.has(key):
+		_images[key] = make.call()
+	return _images[key]
+
+
+func colors_of(name: String, assets: Gen3Assets = null, opaque: bool = false) -> PackedInt32Array: # One of the section's palettes, decoded once.
+	var key: Array = ["colors", name, assets, opaque]
+	if not _colors.has(key):
+		_colors[key] = Gen3Canvas.colors((assets if assets != null else shared).bytes(name), opaque)
+	return _colors[key]
+
+
+static func sine(index: int, amplitude: int) -> int: # `Sin`.
+	return amplitude * Gen3ObjectEvents.SINE[index & 255] >> 8
+
+
+static func cosine(index: int, amplitude: int) -> int:
+	return sine(index + 64, amplitude)
+
+
+static func brightened(palette: PackedByteArray, index: int, levels: Vector3i) -> PackedByteArray: # `MultiplyInvertedPaletteRGBComponents` on one colour of sixteen.
+	var out: PackedByteArray = palette.duplicate()
+	var color: int = palette.decode_u16(index * 2)
+	var mixed: int = 0
+	for channel: int in 3:
+		var value: int = (color >> (channel * 5)) & 31
+		mixed |= (value + ((31 - value) * levels[channel] >> 4)) << (channel * 5)
+	out.encode_u16(index * 2, mixed)
+	return out
+
+
+static func blended(palette: PackedByteArray, coefficient: int, color: int) -> PackedByteArray: # `BlendPalette` on a copy.
+	var out: PackedByteArray = palette.duplicate()
+	for index: int in palette.size() >> 1:
+		out.encode_u16(index * 2, Gen3Palette.blend_color(palette.decode_u16(index * 2), coefficient, color))
+	return out
+
+
+static func mix(canvas: Gen3Canvas, sprite: Image, at: Vector2i, first: int, second: int) -> void: # `BLDALPHA_BLEND` in sixteenths, channel by channel, which [method Image.blend_rect] cannot do when the two exceed 16.
+	var area := Rect2i(at, sprite.get_size()).intersection(Rect2i(Vector2i.ZERO, canvas.image.get_size()))
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var top: Color = sprite.get_pixel(x - at.x, y - at.y)
+			if top.a > 0.0:
+				var under: Color = canvas.image.get_pixel(x, y)
+				var sum: Color = (top * first + under * second) / 16.0
+				canvas.image.set_pixel(x, y, Color(minf(sum.r, 1.0), minf(sum.g, 1.0), minf(sum.b, 1.0)))
+
+
+func write(target: Image, at: Vector2i, text: Variant, palette: PackedInt32Array, ink: Array, options: Dictionary = {}) -> int: # `AddTextPrinterParameterized3` at speed 0. [param ink] is the text and shadow indices. Options: `style`, `line` and `cell`, a fixed or least letter width. Returns the x after the text.
+	var codes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
+	var pen: Vector2i = at
+	var index: int = 0
+	var colors: Array = ink.duplicate()
+	var style: StringName = options.get("style", Gen3Font.NORMAL)
+	while index < codes.size() and codes[index] != Gen3Text.EOS:
+		var code: int = codes[index]
+		match code:
+			Gen3Text.NEWLINE: pen = Vector2i(at.x, pen.y + int(options.get("line", 16)))
+			Gen3Text.EXT_CTRL_CODE: pen.x = _control(codes, index + 1, pen.x, at.x, colors)
+			0xF8: pen.x += _keypad(target, pen, codes[index + 1], palette)
+			_:
+				var glyph := PackedInt32Array([palette[colors[0]], palette[colors[1]]])
+				var end: int = font.draw(target, pen, PackedByteArray([code]), glyph, style)
+				pen.x = maxi(end, pen.x + int(options.get("cell", 0)))
+		index += maxi(Gen3Text.unit_width(data.id, codes, index), 1)
+	return pen.x
+
+
+func _control(codes: PackedByteArray, at: int, pen: int, left: int, colors: Array) -> int:
+	match codes[at]:
+		1: colors[0] = codes[at + 1]
+		3: colors[1] = codes[at + 1]
+		4:
+			colors[0] = codes[at + 1]
+			colors[1] = codes[at + 3]
+		13, 18: return left + codes[at + 1]
+		17: return pen + codes[at + 1]
+		19: return maxi(pen, left + codes[at + 1])
+	return pen
+
+
+func _keypad(target: Image, at: Vector2i, icon: int, palette: PackedInt32Array) -> int: # `DrawKeypadIcon`.
+	var row: int = icon * 4
+	var table: PackedByteArray = shared.bytes("keypad_icons")
+	if row + 4 > table.size():
+		return 0
+	var tile: int = table.decode_u16(row)
+	var sheet: Image = cached(["keypad", palette], func() -> Image: return Gen3Canvas.tiles(shared.bytes("keypad_tiles"), palette, ICON_TILES))
+	target.blend_rect(sheet, Rect2i(tile % ICON_TILES * 8, tile / ICON_TILES * 8, table[row + 2], table[row + 3]), at)
+	return table[row + 2]
+
+
+static func filled(text: PackedByteArray, buffers: Dictionary) -> PackedByteArray: # `StringExpandPlaceholders`: [param buffers] is encoded or plain text by placeholder id; one it lacks prints nothing.
+	var out := PackedByteArray()
+	var index: int = 0
+	while index < text.size():
+		if text[index] == Gen3Text.PLACEHOLDER and index + 1 < text.size():
+			var value: Variant = buffers.get(text[index + 1], PackedByteArray())
+			var codes: PackedByteArray = value if value is PackedByteArray else Gen3Text.encode(String(value))
+			var end: int = codes.find(Gen3Text.EOS)
+			out.append_array(codes if end < 0 else codes.slice(0, end))
+			index += 2
+		else:
+			out.append(text[index])
+			index += 1
+	return out
+
+
+func text_speed(options: Dictionary) -> int: # A letter's frames, by the OPTION screen's TEXT SPEED.
+	return int(Gen3Printer.SPEEDS[engine][clampi(int(options.get("text_speed", 1)), 0, 2)])
+
+
+func map_image(name: String, tiles: String, palettes: PackedInt32Array, size: Vector2i, options: Dictionary = {}) -> Image: # One of this scene's text BGs, drawn once.
+	return cached([name, tiles, options], func() -> Image:
+		var assets: Gen3Assets = options.get("assets", shared)
+		return Gen3Canvas.tilemap(assets.bytes(tiles), assets.bytes(name), palettes, size, options))
