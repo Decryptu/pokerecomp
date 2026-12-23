@@ -2,7 +2,6 @@ class_name Gen3VsSeeker
 extends Gen3Rematches # vs_seeker.c's rules: FireRed's and LeafGreen's trainers, asked for another battle by an item that a hundred steps charge. Wishes are by local id.
 
 enum Reply { NOBODY, UNFOUGHT, REMATCHES }
-enum Answer { ANY, YES, NO }
 
 const ITEM: int = 362
 const PARTIES: int = 6
