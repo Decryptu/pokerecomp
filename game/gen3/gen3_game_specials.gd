@@ -125,7 +125,9 @@ func _game_clear(row: Dictionary) -> void: # `CB2_DoHallOfFameScreen`, the credi
 
 
 func _credits(_row: Dictionary) -> void:
-	game.push(game.open(&"credits", {"party": events.party}), func(_answer: Dictionary) -> void: game.ended = true)
+	var known: Dictionary = {"caught": events.dex_caught.keys(), "starter": game.field.host.party_specials.starter_species(), "seen": int(events.stats.get(STAT_HALL_OF_FAME, 0)) > 1,
+		"backdrop": game.field.picture()}
+	game.push(game.open(&"credits", known), func(_answer: Dictionary) -> void: game.ended = true)
 
 
 func _records(_row: Dictionary) -> void:
@@ -149,7 +151,7 @@ func _set_clock(_row: Dictionary) -> void:
 
 
 func _view_clock(_row: Dictionary) -> void:
-	_cover(&"clock", {"mode": "view", "time": Gen3Clock.local(events)})
+	_cover(&"clock", {"mode": "view", "time": func() -> Dictionary: return Gen3Clock.local(events)})
 
 
 func _save(_row: Dictionary) -> void:
