@@ -16,6 +16,7 @@ const BALL_ROLL_3: int = 4
 const BALL_ROTATE_LEFT: int = 2
 const BALL_ROTATE_RIGHT: int = 1
 const BALL_TRAINER_BLOCK: int = 5
+const BALL_GHOST_DODGE: int = 6 # FireRed's.
 const CRY_MODE_DOUBLES: int = 1
 const CRY_MODE_WEAK: int = 11
 const CRY_MODE_WEAK_DOUBLES: int = 12
@@ -146,6 +147,8 @@ func anim_task_free_ball_gfx(task_id: int) -> void: # `AnimTask_FreeBallGfx`
 func anim_task_is_ball_blocked_by_trainer(task_id: int) -> void: # `AnimTask_IsBallBlockedByTrainer`
 	if vm.throw_case == BALL_TRAINER_BLOCK:
 		vm.args[7] = -1
+	elif vm.throw_case == BALL_GHOST_DODGE:
+		vm.args[7] = -2
 	else:
 		vm.args[7] = 0
 	destroy_anim_visual_task(task_id)
@@ -230,6 +233,8 @@ func ball_arc(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Arc`
 	if translate_anim_horizontal_arc(sprite):
 		if vm.throw_case == BALL_TRAINER_BLOCK:
 			sprite.callback = ball_block
+		elif vm.throw_case == BALL_GHOST_DODGE:
+			sprite.callback = ghost_ball_dodge
 		else:
 			sprite.start_anim(1)
 			sprite.x += sprite.x2
@@ -241,10 +246,8 @@ func ball_arc(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Arc`
 			sprite.data[5] = 0
 			sprite.callback = ball_mon_shrink
 			ball_id = item_id_to_ball_id(vm.item)
-			match ball_id:
-				0:
-					animate_ball_open_particles(sprite.x, sprite.y - 5 & 0xFF, 1, 28, ball_id)
-					launch_ball_fade_mon_task(false, vm.target, 14, ball_id)
+			animate_ball_open_particles(sprite.x, sprite.y - 5 & 0xFF, 1, 28, ball_id)
+			launch_ball_fade_mon_task(false, vm.target, 14, ball_id)
 
 
 func ball_mon_shrink(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_MonShrink`
@@ -500,7 +503,7 @@ func ball_capture_step(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Captu
 			scene.sounds.append({"kind": "fanfare", "id": CAUGHT[scene.engine]})
 		315:
 			mons.views[vm.target].invisible = true
-			stage.destroy_sprite(sprites[vm.battler_sprites[vm.target]])
+			mons.leave(vm.target)
 			sprite.data[0] = 0
 			sprite.callback = ball_fade_out
 
@@ -566,10 +569,8 @@ func ball_release_step(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Relea
 	sprite.start_affine(0)
 	sprite.callback = ball_release_wait
 	var ball_id: int = item_id_to_ball_id(vm.item)
-	match ball_id:
-		0:
-			animate_ball_open_particles(sprite.x, sprite.y - 5 & 0xFF, 1, 28, ball_id)
-			launch_ball_fade_mon_task(true, vm.target, 14, ball_id)
+	animate_ball_open_particles(sprite.x, sprite.y - 5 & 0xFF, 1, 28, ball_id)
+	launch_ball_fade_mon_task(true, vm.target, 14, ball_id)
 	sprites[vm.battler_sprites[vm.target]].invisible = false
 	sprites[vm.battler_sprites[vm.target]].start_affine(1)
 	sprites[vm.battler_sprites[vm.target]].animate()
@@ -613,6 +614,30 @@ func ball_block_step(sprite: Gen3BattleSprite) -> void: # `SpriteCB_Ball_Block_S
 	sprite.data[0] = sprite.data[0] + 0x800 & 0xFF
 	sprite.data[1] = sprite.data[1] + 0x680 & 0xFF
 	if sprite.y + sprite.y2 > 160 or sprite.x + sprite.x2 < -8:
+		sprite.data[0] = 0
+		sprite.callback = destroy_sprite_after_one_frame
+		vm.doing = false
+		set_healthbox_priority(1)
+
+
+func ghost_ball_dodge(sprite: Gen3BattleSprite) -> void: # `GhostBallDodge`
+	sprite.x += sprite.x2
+	sprite.y += sprite.y2
+	sprite.x2 = 0
+	sprite.y2 = 0
+	sprite.data[0] = 34
+	sprite.data[1] = sprite.x
+	sprite.data[2] = sprite.x - 8
+	sprite.data[3] = sprite.y
+	sprite.data[4] = 144
+	sprite.data[5] = 32
+	init_anim_arc_translation(sprite)
+	translate_anim_vertical_arc(sprite)
+	sprite.callback = ghost_ball_dodge_2
+
+
+func ghost_ball_dodge_2(sprite: Gen3BattleSprite) -> void: # `GhostBallDodge2`
+	if translate_anim_vertical_arc(sprite) or sprite.y + sprite.y2 >= 65:
 		sprite.data[0] = 0
 		sprite.callback = destroy_sprite_after_one_frame
 		vm.doing = false
