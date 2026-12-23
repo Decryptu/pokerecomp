@@ -34,8 +34,8 @@ const HANDLERS: Dictionary = {
 	"sound": &"_sound", "fanfare": &"_fanfare", "cry": &"_cry", "music": &"_music", "playse": &"_playse", "playfanfare": &"_playfanfare",
 	"playbgm": &"_playbgm", "fadedefaultbgm": &"_default", "restore_field_music": &"_default", "fadenewbgm": &"_fadenewbgm",
 	"fadeoutbgm": &"_fadeoutbgm", "fadeinbgm": &"_fadeinbgm", "playmoncry": &"_playmoncry", "surf_music": &"_surf", "trainer_music": &"_trainer",
-	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
-	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song",
+	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "field_music": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
+	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound",
 }
 
 var audio: Object = null
@@ -44,11 +44,14 @@ var _engine: StringName
 var _songs: Dictionary
 
 
-func _init(screen: Gen3FieldScreen, player: Object = null) -> void:
-	field = screen
+func _init(data: GameData, player: Object = null) -> void:
 	audio = player
-	_engine = screen.host.input.engine
+	_engine = Gen3FieldInput.ENGINES[data.id]
 	_songs = SONGS[_engine]
+
+
+func attach(screen: Gen3FieldScreen) -> void: # The field whose maps choose the songs; the pages before it need none.
+	field = screen
 	screen.sound_playing = playing
 
 
@@ -184,8 +187,12 @@ func _default(_row: Dictionary) -> void: # `Overworld_ChangeMusicToDefault`.
 		audio.fade_new(song, 8)
 
 
+func _stop_sound(row: Dictionary) -> void:
+	audio.stop_sound(int(row["id"]))
+
+
 func _sound(row: Dictionary) -> void:
-	var id: int = audio.sound_id(String(row["name"]))
+	var id: int = int(row["id"]) if row.has("id") else int(audio.sound_id(String(row["name"])))
 	if id >= 0:
 		audio.play_sound(id, int(row.get("pan", 0)))
 
@@ -218,6 +225,8 @@ func _music(row: Dictionary) -> void:
 		audio.play_music(int(row["id"]))
 	elif _songs.has(row["name"]) and (row["name"] != "cycling" or _may_override()):
 		change_to(_songs[row["name"]])
+		if row.get("saved", false):
+			field.host.objects.events.saved_music = _songs[row["name"]]
 	elif audio.sound_id(String(row["name"])) >= 0:
 		audio.play_music(audio.sound_id(String(row["name"])))
 

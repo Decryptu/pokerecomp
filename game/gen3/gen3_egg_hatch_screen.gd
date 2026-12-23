@@ -108,6 +108,15 @@ func _step_state() -> void:
 					cry(int(mon["species"]))
 					_wait = CRY
 					_animated = ANIMATED
+		State.CRY, State.HATCHED, State.ASK: _step_words()
+		State.CHOOSE: _choose()
+		State.FADE_OUT:
+			if not fading():
+				_finish("")
+
+
+func _step_words() -> void: # From the cry to the nickname question.
+	match state:
 		State.CRY:
 			if _wait == 0:
 				_say(0, "hatched", 0)
@@ -123,10 +132,6 @@ func _step_state() -> void:
 			if _boxes[1].done():
 				_menu = Gen3SceneMenu.new(self, _look["choice"], ["YES", "NO"], {"frame": int(_options.get("frame", 0))}.merged({"top": 2, "row": 14} if engine == &"firered" else {}))
 				state = State.CHOOSE
-		State.CHOOSE: _choose()
-		State.FADE_OUT:
-			if not fading():
-				_finish("")
 
 
 func _say(message: int, text: String, speed: int) -> void:
