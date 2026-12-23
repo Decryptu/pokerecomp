@@ -162,7 +162,11 @@ static func _mixed(from: int, to: int, sixteenths: int) -> int:
 func call_window() -> Image:
 	return _made("call_window", func() -> Image:
 		var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR)
-		var tiles: PackedByteArray = _assets.bytes("call_frame_tiles")
-		var sheet: PackedByteArray = tiles.slice(0, 4 * 32) + tiles.slice(3 * 32)
-		canvas.frame(Gen3Canvas.tiles(sheet, Gen3Canvas.colors(_assets.bytes("call_frame_palette")), 9), CALL, color(["call_palette", 1]))
+		draw_call_frame(canvas, _assets, CALL, color(["call_palette", 1]))
 		return canvas.image)
+
+
+static func draw_call_frame(canvas: Gen3Canvas, assets: Gen3Assets, area: Rect2i, paper: int) -> void: # `DrawMatchCallTextBoxBorder`, whose eight tiles leave the middle out.
+	var tiles: PackedByteArray = assets.bytes("call_frame_tiles")
+	var sheet: PackedByteArray = tiles.slice(0, 4 * 32) + tiles.slice(3 * 32)
+	canvas.frame(Gen3Canvas.tiles(sheet, Gen3Canvas.colors(assets.bytes("call_frame_palette")), 9), area, paper)

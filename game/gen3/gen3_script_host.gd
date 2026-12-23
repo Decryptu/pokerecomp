@@ -53,14 +53,6 @@ const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom
 	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
 	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
 	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
-const SCREEN_SPECIALS: Array[String] = ["ShowPokemonStorageSystemPC", "ShowEasyChatScreen", "ShowLinkBattleRecords",
-	"BedroomPC", "PlayerPC", "FieldShowRegionMap", "AccessHallOfFamePC",
-	"ShowWirelessCommunicationScreen", "ChoosePartyMon", "ChooseMonForMoveTutor", "ChooseMonForMoveRelearner", "TeachMoveRelearnerMove",
-	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "Bag_ChooseBerry",
-	"ShowDiploma", "ShowTownMap", "ChooseHalfPartyForBattle", "SaveGame", "ShowGlassWorkshopMenu",
-	"HallOfFamePCBeginFade", "ShowBattleRecords", "ShowFrontierManiacMessage", "ChooseMonForWirelessMinigame", "ShowMapNamePopup",
-	"SelectMove", "DisplayMoveTutorMenu", "ChangeBoxPokemonNickname", "MoveDeleterChooseMoveToForget", "Special_ShowDiploma", "DoCredits",
-	"Berry_FadeAndGoToBerryBagMenu", "Special_ViewWallClock", "StartWallClock"]
 const SPECIES_COMMANDS: Array[String] = ["playmoncry", "showmonpic"] # Their first operand is the cartridge's internal species.
 const OUTDOOR_MAP_TYPES: Array[int] = [1, 2, 3, 5, 6]
 const HANDLERS: Dictionary = {
@@ -96,6 +88,7 @@ var party_specials: Gen3PartySpecials
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
 var rematches: Gen3Rematches
+var ringer: Gen3Ringer
 var scene_specials: Gen3SceneSpecials
 var step_callback: Gen3StepCallback
 var _tiles: Gen3RotatingTiles
@@ -141,6 +134,7 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	services.gender = avatar.gender
 	battle = Gen3TrainerBattle.new(objects.events.game)
 	rematches = Gen3Rematches.new(objects.camera.data, objects.events)
+	ringer = Gen3Ringer.new(objects.camera.data, objects.events, rematches)
 	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
 	trainers = Gen3TrainerSee.new(objects, avatar)
@@ -294,7 +288,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
-	map_specials.button_pressed = new_keys != 0
+	map_specials.pressed = new_keys
 	requests.append_array(map_specials.step())
 	requests.append_array(scene_specials.step())
 	step_callback.step(requests)
@@ -482,9 +476,21 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 	var key: String = input.step_script(int(objects.camera.header.get("map_type", 0)), forced, requests)
 	if key.is_empty() and (not forced or input.engine == &"ruby"):
 		key = _brooding_script()
+	if key.is_empty() and _is_rung(requests):
+		return true
 	if key.is_empty():
 		key = input.repel_script(forced)
 	return not key.is_empty() and _start_native(key)
+
+
+func _is_rung(requests: Array) -> bool: # `StartMatchCall`; [method unfreeze_field] is its end.
+	var caller: int = ringer.step(objects.camera.header)
+	if caller == Gen3Rematches.NOBODY:
+		return false
+	freeze_for_menu()
+	objects.events.controls_locked = true
+	requests.append({"kind": "phone_call", "caller": caller})
+	return true
 
 
 func _brooding_script() -> String: # `ShouldEggHatch`, then the map's own step rules.
@@ -1392,7 +1398,7 @@ func _player_special(name: String) -> int:
 
 
 func _screen_special(name: String) -> void: # Opens the screen [param name] does, which ends with resume(); a special this port lacks is reported and stepped over.
-	if name in SCREEN_SPECIALS:
+	if Gen3GameSpecials.ROWS.has(name):
 		_output.append({"kind": "field_special", "name": name})
 		_hold_script()
 		return
@@ -1687,7 +1693,7 @@ func _show_message(event: Dictionary) -> void:
 	if message_running and event["command"] != "messageinstant":
 		return
 	var pointer: int = int(event["operands"][0])
-	message_visible = true
+	message_visible = event["command"] != "pokenavcall"
 	message_running = message_running or event["command"] != "messageinstant"
 	if pointer >= Gen3Script.RAM_START and pointer < Gen3Script.RAM_END: # `gStringVar4`, the one buffer scripts print.
 		_output.append({"kind": "message", "mode": event["command"], "color": _text_color(), "text": services.field_text})
@@ -1698,7 +1704,7 @@ func _show_message(event: Dictionary) -> void:
 		return
 	var bytes := PackedByteArray(row["bytes"])
 	var text: String = Gen3Text.decode_fixed(objects.events.game, bytes, 0, bytes.size())
-	_output.append({"kind": "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
+	_output.append({"kind": "phone_call" if event["command"] == "pokenavcall" else "message", "mode": event["command"], "bytes": bytes, "color": _text_color(),
 		"text": Gen3Text.expand_placeholders(text, services.placeholders())})
 
 

@@ -12,12 +12,14 @@ const ROWS: Dictionary = {
 	"ChoosePartyMon": &"_choose_mon", "ChooseMonForMoveRelearner": &"_choose_mon", "ChooseSendDaycareMon": &"_choose_mon",
 	"ChooseMonForMoveTutor": &"_tutor", "TeachMoveRelearnerMove": &"_relearn", "DisplayMoveTutorMenu": &"_relearn",
 	"SelectMoveDeleterMove": &"_choose_move", "SelectMove": &"_choose_move", "MoveDeleterChooseMoveToForget": &"_choose_move",
-	"ChangePokemonNickname": &"_nickname", "Bag_ChooseBerry": &"_choose_berry", "Berry_FadeAndGoToBerryBagMenu": &"_choose_berry",
+	"ChangePokemonNickname": &"_nickname", "ChangeBoxPokemonNickname": &"_nickname_boxed", "ShowDiploma": &"_diploma", "Special_ShowDiploma": &"_diploma",
+	 "Bag_ChooseBerry": &"_choose_berry", "Berry_FadeAndGoToBerryBagMenu": &"_choose_berry",
 	"ChooseStarter": &"_starter", "EggHatch": &"_hatch", "DoInGameTradeScene": &"_trade", "GameClear": &"_game_clear", "DoCredits": &"_credits",
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
+	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
+	"Script_DoRayquazaScene": &"_rayquaza",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend",
 }
 
@@ -88,8 +90,23 @@ func _choose_move(_row: Dictionary) -> void:
 		events.var_set(Gen3ScriptHost.VAR_0X8005, int(answer["index"]) if answer.get("action", "") == "move" else NO_MOVE))
 
 
+func _diploma(_row: Dictionary) -> void:
+	_cover(&"diploma", {})
+
+
+func _nickname_boxed(_row: Dictionary) -> void: # The one a gift just sent to the PC, by `gSpecialVar_MonBoxId` and `_MonBoxPos`.
+	var place: Dictionary = events.storage.sent if events.storage != null else {}
+	if place.is_empty() or events.storage.at(place["box"], place["slot"]).is_empty():
+		game.field.host.resume()
+		return
+	_name_mon(events.storage.at(place["box"], place["slot"]))
+
+
 func _nickname(_row: Dictionary) -> void:
-	var mon: Dictionary = events.party[clampi(events.var_get(Gen3ScriptHost.VAR_0X8004), 0, events.party.size() - 1)]
+	_name_mon(events.party[clampi(events.var_get(Gen3ScriptHost.VAR_0X8004), 0, events.party.size() - 1)])
+
+
+func _name_mon(mon: Dictionary) -> void:
 	var strings: Array = game.field.host.services.strings
 	strings[1] = mon["nickname"]
 	strings[2] = mon["nickname"]
@@ -180,8 +197,12 @@ func _save(_row: Dictionary) -> void:
 	Gen3GameMenus.new(game).save(answer, answer.bind(true))
 
 
-func _pokenav(_row: Dictionary) -> void:
-	_cover(&"pokenav", game.map_place())
+func _pokenav_lesson(_row: Dictionary) -> void:
+	_cover(&"pokenav", game.map_place().merged({"lesson": {"called": false}}))
+
+
+func _rayquaza(_row: Dictionary) -> void:
+	_cover(&"rayquaza_scene", {"full": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
 
 
 func _map_name(_row: Dictionary) -> void:

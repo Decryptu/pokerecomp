@@ -28,6 +28,7 @@ var choices: Array[String] = [] # `call`, `check` and `cancel`, while they are a
 var choice: int = 0
 var said: String = "" # The last thing heard on the line.
 var _map: Array = []
+var _lesson: Dictionary = {} # Shared with the menu while Mr. Stone waits for the first call: `called`.
 var _look: Dictionary
 var _pieces: Gen3MatchCallArt
 var _printer: Gen3Printer
@@ -50,6 +51,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 	titles.assign(["trainers"])
 	help = "contacts"
 	_map = options.get("map", [])
+	_lesson = options.get("lesson", {})
 	_look = LOOKS[engine]
 	_pieces = Gen3MatchCallArt.new(data, box)
 	model = Gen3MatchCall.new(data, events)
@@ -83,6 +85,9 @@ func _on_list() -> void:
 		else:
 			_ask()
 	elif PokeButton.B in _pressed:
+		if not bool(_lesson.get("called", true)):
+			play("failure")
+			return
 		_open = false
 		leave()
 
@@ -125,6 +130,8 @@ func _on_options() -> void:
 
 func _call() -> void:
 	mode = Mode.CALL
+	if not _lesson.is_empty():
+		_lesson["called"] = true
 	_asked = false
 	_speaking = not model.close_by(chosen(), _map)
 	var palette: PackedInt32Array = Gen3Canvas.colors(_data.gen3_assets(&"match_call").bytes("call_palette"), true)

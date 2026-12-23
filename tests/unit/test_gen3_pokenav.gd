@@ -88,6 +88,18 @@ func test_a_page_nobody_provides_is_refused_and_the_menu_stays() -> void:
 	assert_eq([screen.menu, screen.cursor], [&"condition", 1])
 
 
+func test_the_lesson_lets_only_a_call_through_then_the_way_out() -> void:
+	var lesson: Dictionary = {"called": false}
+	var screen: Gen3PokenavScreen = _open({"lesson": lesson, "open_screen": _host(func() -> Gen3Screen: return null)})
+	_press(screen, [PokeButton.B, PokeButton.A])
+	assert_eq([screen.finished, screen.menu, asked, _ids(screen)], [false, &"main", [], [32, 32]])
+	lesson["called"] = true
+	_press(screen, [PokeButton.A])
+	assert_eq([screen.menu, _ids(screen)], [&"main", [32]])
+	_press(screen, [PokeButton.B])
+	assert_true(screen.finished)
+
+
 func test_a_page_of_the_host_returns_to_its_entry() -> void:
 	var child := Gen3Screen.new()
 	var screen: Gen3PokenavScreen = _open({"open_screen": _host(func() -> Gen3Screen: return child)})

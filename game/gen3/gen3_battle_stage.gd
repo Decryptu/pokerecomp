@@ -253,6 +253,13 @@ func _sprite_order() -> PackedInt64Array: # Back to front, negated so that the n
 	return out
 
 
+func back_to_front() -> Array[Gen3BattleSprite]: # The sprites a picture composed elsewhere has to draw, in that order.
+	var out: Array[Gen3BattleSprite] = []
+	for key: int in _sprite_order():
+		out.append(sprites[-key & 0xFF])
+	return out
+
+
 func _sprite_effect(sprite: Gen3BattleSprite) -> Vector3i:
 	if sprite.blend == Gen3BattleSprite.BLEND and under != 0:
 		return Vector3i(ALPHA, eva, evb)
