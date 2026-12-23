@@ -9,6 +9,12 @@ const TM_CUT: int = 289
 const HM_SURF: int = 341
 const KEY: int = 260
 const BALL: int = 4
+const REPEL: int = 86
+const BERRY: int = 133
+const ESCAPE_ROPE: int = 85
+const USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", RARE_CANDY: "rare_candy", SUN_STONE: "stone", TM_CUT: "machine", HM_SURF: "machine", REPEL: "repel", ESCAPE_ROPE: "escape_rope", BERRY: "medicine",
+	Gen3Bag.TM_CASE: "tm_case", Gen3Bag.BERRY_POUCH: "berry_pouch"}
+const BATTLE_USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", BALL: "ball", BERRY: "medicine"}
 const TEXTS: Dictionary = {"needs_replace": "MORE", "stop_learning": "STOP?"}
 
 var sections: Dictionary = {}
@@ -60,7 +66,7 @@ func move(number: int) -> Dictionary:
 
 
 func item(number: int) -> Dictionary:
-	return {"number": number, "name": "ITEM%d" % number, "price": 200, "hold_effect": 0, "hold_effect_parameter": 0, "description": "", "importance": int(number == KEY), "registrability": int(number == KEY),
+	return {"number": number, "name": "ITEM%d" % number, "price": 200, "hold_effect": 0, "hold_effect_parameter": 100 if number == REPEL else 0, "description": "", "importance": int(number == KEY), "registrability": int(number == KEY),
 		"pocket": _pocket(number), "type": 4, "battle_usage": 0, "secondary_id": 0}
 
 
@@ -91,7 +97,15 @@ func _runs_of(section: StringName) -> Dictionary:
 				runs["text_%s" % name] = Gen3Text.encode(TEXTS[name])
 			return runs
 		&"party_ui": return {"bg_palette": _blank(0x160)}
+		&"bag_ui": return {"field_uses": _uses(USES, Gen3BagAssets.FIELD_USES), "battle_uses": _uses(BATTLE_USES, Gen3BagAssets.BATTLE_USES), "icon_tiles": _blank(Gen3BagAssets.ICON_BYTES), "icon_palettes": _blank(0x20)}
 	return {}
+
+
+static func _uses(named: Dictionary, rows: Dictionary) -> PackedByteArray:
+	var out: PackedByteArray = _blank(400)
+	for number: int in named:
+		out[number] = rows.keys().find(named[number])
+	return out
 
 
 func _mon_runs() -> Dictionary:
