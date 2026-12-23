@@ -263,6 +263,11 @@ static func filled(text: PackedByteArray, buffers: Dictionary) -> PackedByteArra
 	return out
 
 
+static func played(time: Variant, spaced: bool = false) -> String: # `FormatPlayTime`, from `{hours, minutes}` or a count of seconds; Ruby spaces its colon.
+	var seconds: int = int(time.get("hours", 0)) * 3600 + int(time.get("minutes", 0)) * 60 if time is Dictionary else int(time)
+	return ("%d : %02d" if spaced else "%d:%02d") % [seconds / 3600, seconds / 60 % 60]
+
+
 func text_speed(options: Dictionary) -> int: # A letter's frames, by the OPTION screen's TEXT SPEED.
 	return int(Gen3Printer.SPEEDS[engine][clampi(int(options.get("text_speed", 1)), 0, 2)])
 
