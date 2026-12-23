@@ -342,6 +342,24 @@ func test_step_warp_tiles_take_each_engines_presentation() -> void:
 		assert_true(output.any(func(event: Dictionary) -> bool: return event["kind"] == "warp" and event["mode"] == row[2]))
 
 
+func test_only_mossdeeps_gym_warp_leaves_people_where_the_floor_carried_them() -> void:
+	for row: Array in [[0x0E, Vector2i(6, 5)], [0x67, Vector2i(4, 5)]]:
+		var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
+		_warp_map(host)
+		var template: Dictionary = Gen3ObjectEvents.EMPTY_TEMPLATE.duplicate()
+		template.merge({"local_id": 1, "x": 4, "y": 5}, true)
+		for map: String in ["0:0", "0:1"]:
+			host.objects.camera.data._world_headers[map]["events"]["objects"] = [template]
+		host.objects.load_templates()
+		host.objects.set_template_coords(1, Vector2i(6, 5))
+		var cell: Vector2i = host.avatar.object().current + Vector2i.DOWN - Vector2i.ONE * 7
+		host.objects.camera.data._world_headers["0:0"]["events"]["warps"] = [
+			{"x": cell.x, "y": cell.y, "elevation": 0, "group": 0, "number": 1, "warp_id": 0}]
+		_walk_onto(host, row[0])
+		host.complete_warp()
+		assert_eq(host.objects.by_identity(1, 1, 0).current - Vector2i.ONE * 7, row[1])
+
+
 func test_a_hole_starts_its_script_after_setup_and_an_ordinary_floor_hole_needs_no_warp_row() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.FIRERED, {"fall_warp": 1})
 	_warp_map(host)

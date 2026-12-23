@@ -4,6 +4,7 @@ extends RefCounted
 const VIRIDIAN_FOREST := Vector2i(1, 0)
 const ESCAPE: String = "escape"
 const TELEPORT_MOVE: String = "teleport_move"
+const MOSSDEEP_GYM: Array[String] = ["mossdeep_gym", "warpmossdeepgym"] # DoMossdeepGymWarp, by its tile and its script command.
 const HEAL_LOCATIONS: Dictionary = { # heal_location.c::GetHealLocation: one-based rows of sHealLocations.
 	&"ruby": [
 		Vector4i(1, 1, 4, 2), Vector4i(1, 3, 4, 2), Vector4i(0, 0, 20, 17), Vector4i(0, 1, 19, 20),

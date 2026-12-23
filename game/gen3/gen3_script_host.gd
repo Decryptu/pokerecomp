@@ -76,6 +76,7 @@ var warp_pending: bool = false
 var suspended: bool = false # While the screen is still fading back in, neither the script nor the buttons go on.
 var field_tasks := Callable() # The screen's half of `RunTasks`: given the script's requests, it returns those it left.
 var _warp_reset_avatar: bool = false
+var _warp_keeps_people: bool = false # SKIP_OBJECT_EVENT_LOAD
 var context: Gen3ScriptContext
 var avatar: Gen3PlayerAvatar
 var objects: Gen3ObjectEvents
@@ -247,6 +248,7 @@ func set_destination(target: Dictionary) -> void: # The next [method complete_wa
 	warps.destination = target.duplicate()
 	warp_pending = true
 	_warp_reset_avatar = true
+	_warp_keeps_people = false
 
 
 func _run_immediate(immediate: Gen3ScriptContext) -> Array[Dictionary]:
@@ -1597,6 +1599,7 @@ func _warp_command(event: Dictionary) -> void:
 func _begin_warp(mode: String, reset_avatar: bool, behavior: int = 0) -> void:
 	warp_pending = true
 	_warp_reset_avatar = reset_avatar
+	_warp_keeps_people = mode in Gen3Warp.MOSSDEEP_GYM
 	objects.events.controls_locked = true
 	_output.append({"kind": "warp", "mode": mode, "behavior": behavior, "destination": warps.destination.duplicate()})
 
@@ -1663,7 +1666,8 @@ func complete_warp() -> Array[Dictionary]:
 	var next_grid: Gen3MapGrid = camera.grid
 	camera.grid = objects.camera.grid
 	objects.camera = camera
-	objects.load_templates()
+	if not _warp_keeps_people:
+		objects.load_templates()
 	context = Gen3ScriptContext.new(data, events)
 	step_callback.activate(0) # ResetFieldTasksArgs; the scripts below may set another.
 	_foreground_active = false
