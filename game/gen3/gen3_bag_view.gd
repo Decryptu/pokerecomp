@@ -46,7 +46,7 @@ var swapping: bool = false
 var words: String = ""
 var machine: int = -1 # The item whose move the TYPE to PP table shows, 0 for dashes; -1 hides it.
 var arrows: bool = true
-var pockets: Array[StringName] = []
+var pockets: Array[StringName] = [] # Those LEFT and RIGHT can go to.
 var _data: GameData
 var _screen: Gen3MenuScreen
 var _assets: Gen3Assets
@@ -197,8 +197,9 @@ func _paint_background() -> Image:
 		&"ruby", &"emerald":
 			var map: PackedByteArray = _assets.bytes("screen_map_flat" if page == &"ruby" else "screen_map").duplicate()
 			var dots: Array = DOT_TILES[page]
-			for index: int in pockets.size():
-				map.encode_u16((int(dots[2]) * 32 + 5 + index) * 2, dots[1] if pockets[index] == pocket else dots[0])
+			var all: Array = Gen3BagMenu.PAGE_POCKETS[page]
+			for index: int in all.size():
+				map.encode_u16((int(dots[2]) * 32 + 5 + index) * 2, dots[1] if all[index] == pocket else dots[0])
 			for y: int in range(2, 18):
 				for x: int in range(14, 29):
 					map.encode_u16((y * 32 + x) * 2, RUBY_ROW_TILE if page == &"ruby" else map.decode_u16((y * 32 + x) * 2))
@@ -284,7 +285,7 @@ func _draw_label(canvas: Gen3Canvas) -> void: # Ruby's pocket names are rows of 
 	for side: int in 2 if shift != 0 else 1:
 		var kind: StringName = pocket if side == 0 else _left
 		var label: Image = _cached([&"title", kind], func() -> Image:
-			return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), _assets.bytes("labels_map"), _palette, Vector2i(8, 2), {"stride": 32, "from": Vector2i(0, (pockets.find(kind) + 1) * 2)}))
+			return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), _assets.bytes("labels_map"), _palette, Vector2i(8, 2), {"stride": 32, "from": Vector2i(0, ((Gen3BagMenu.PAGE_POCKETS[&"ruby"] as Array).find(kind) + 1) * 2)}))
 		_clipped(canvas, label, Rect2i(32, 80, 64, 16), shift if side == 0 else shift - 64 * signi(shift))
 
 
