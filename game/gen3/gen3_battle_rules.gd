@@ -117,8 +117,6 @@ func _pick_target(move: int, kind: int = -1) -> int: # `GetMoveTarget`; [param k
 func _cancel_multi_turn(battler: int) -> void: # `CancelMultiTurnMoves`.
 	var from: Gen3Battler = mons[battler]
 	from.status2 &= ~(STATUS2_MULTIPLETURNS | STATUS2_LOCK_CONFUSE | STATUS2_UPROAR | STATUS2_BIDE)
-	if from.status3 & STATUS3_SEMI_INVULNERABLE != 0:
-		_emit("invisible", {"battler": battler, "hidden": false})
 	from.status3 &= ~STATUS3_SEMI_INVULNERABLE
 	from.disable.rollout_timer = 0
 	from.disable.fury_cutter = 0

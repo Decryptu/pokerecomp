@@ -54,13 +54,13 @@ var setup: Dictionary = {}
 var random: Gen3Random
 var bag: Gen3Bag
 var map_section: int = 0
-var trainer_items: Array = [[], []]
+var trainer_items: Array[int] = [] # What the trainer still carries, 0 where one was used.
 
 var events: Array[Dictionary] = []
 var request: Dictionary = {}
 var reply: Dictionary = {}
 var finished: bool = false
-var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false}
+var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false, "seen": [], "money_lost": 0}
 
 var parties: Array = [[], []]
 var mons: Array[Gen3Battler] = []
@@ -129,7 +129,6 @@ var switch_in_abilities: int = 0
 var switch_in_items: int = 0
 var overworld_weather_done: bool = false
 var synchronize_effect: int = 0
-var caught_index: int = 0
 
 var sent_in: Array[int] = [0, 0]
 var given_exp: int = 0
@@ -141,6 +140,7 @@ var exp_share_value: int = 0
 var levelled: int = 0
 var wild_victory: bool = false
 var old_stats: Array = []
+var level_reached: bool = false
 
 var run_tries: int = 0
 var safari_near: int = 0
@@ -170,12 +170,16 @@ var exp_state: int = 0
 var battle_style: int = 0
 var level_box_state: int = 0
 var learn_state: int = 0
+var learn_index: int = 0 # `sLearningMoveTableID`, over the moves of the level just reached.
+var move_to_learn: int = 0
 
 var script_at: int = 0 # `gBattlescriptCurrInstr`, a ROM address.
 var script_stack: Array[int] = []
 var callbacks: Array[StringName] = []
 var main: StringName = &"_begin" # `gBattleMainFunc`.
 var form_change: int = 0
+var hidden: int = 0 # A bit for each battler whose picture is out of sight: under ground, under water or in the air.
+var tutorial_flags: int = 0 # What Oak has said so far in FireRed's first battle, `BtlCtrl_OakOldMan_TestState2Flag`.
 var intimidate_battler: int = 0
 
 var _assets: Gen3Assets
@@ -394,9 +398,19 @@ func _set_status(battler: int, status: int) -> void: # `REQUEST_STATUS_BATTLE`.
 	_store_status(battler)
 
 
-func _store_status(battler: int) -> void:
+func _store_status(battler: int) -> void: # The screen hears of it from `updatestatusicon`, once the script has said so.
 	_row(battler)["status"] = mons[battler].status1
-	_emit("status", {"battler": battler, "status": mons[battler].status1})
+
+
+func _show_status(battler: int) -> void:
+	if not _gone(battler):
+		_emit("status", {"battler": battler, "status": mons[battler].status1})
+
+
+func _set_hidden(battler: int, now: bool) -> void:
+	if (hidden & _bit(battler) != 0) != now:
+		hidden ^= _bit(battler)
+		_emit("invisible", {"battler": battler, "hidden": now})
 
 
 func _set_item(battler: int, item: int) -> void: # `REQUEST_HELDITEM_BATTLE`.
