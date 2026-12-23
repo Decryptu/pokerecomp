@@ -112,6 +112,8 @@ func _take_places() -> void:
 	if type_flags & Type.SAFARI == 0 and not (_is(Type.OLD_MAN_TUTORIAL) and engine == &"firered"):
 		_message(STRINGID_INTROSENDOUT, PLAYER)
 		_send_out_side(PLAYER)
+	if _is(Type.SAFARI):
+		_show_balls()
 	if _is(Type.FIRST_BATTLE) and engine == &"firered":
 		_begin_lesson()
 
