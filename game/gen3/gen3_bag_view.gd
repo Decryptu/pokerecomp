@@ -334,20 +334,23 @@ static func _rotated(sprite: Image, angle: int) -> Image:
 
 
 func _draw_swap_line(canvas: Gen3Canvas) -> void:
-	var line: Image = _cached(&"line", func() -> Image: return Gen3Canvas.tiles(_assets.bytes("swap_line"), Gen3Canvas.colors(_assets.bytes("swap_palette")), 2))
-	var at: Vector2i = (_layout["swap"] as Vector2i) + Vector2i(-8, list.row * 16 - 8)
-	var pieces: int = 9 if page == &"firered" else 8
-	for piece: int in pieces:
-		var left: int = piece * 16 - (8 if page != &"firered" and piece == pieces - 1 else 0)
-		canvas.draw(_line_end(line) if page == &"firered" and piece == pieces - 1 else line, at + Vector2i(left, 0), Rect2i(0, 0 if piece in [0, pieces - 1] and page == &"firered" or piece == 0 else 16, 16, 16))
+	var kanto: bool = page == &"firered"
+	var line: Image = _cached(&"line", func() -> Image: return swap_line(_assets, 9 if kanto else 8, kanto, 0 if kanto else 8))
+	canvas.draw(line, (_layout["swap"] as Vector2i) + Vector2i(-8, list.row * 16 - 8))
 
 
-func _line_end(line: Image) -> Image:
-	return _cached(&"line_end", func() -> Image: return Gen3Canvas.flipped(line.get_region(Rect2i(0, 0, 16, 16))))
+static func swap_line(assets: Gen3Assets, pieces: int, kanto: bool, margin: int = 0) -> Image: # The line a moved row would drop at, 16 pixels a piece; [param margin] pulls the last one back over its neighbour.
+	var piece: Image = Gen3Canvas.tiles(assets.bytes("swap_line"), Gen3Canvas.colors(assets.bytes("swap_palette")), 2)
+	var line := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(pieces * 16, 16))
+	for index: int in pieces:
+		var last: bool = index == pieces - 1
+		var part: Image = piece.get_region(Rect2i(0, 0 if index == 0 or last and kanto else 16, 16, 16))
+		line.draw(Gen3Canvas.flipped(part) if last and kanto else part, Vector2i(index * 16 - (margin if last else 0), 0))
+	return line.image
 
 
 func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels, `sin(8n)`.
-	var sway: int = roundi(2.0 * sin(TAU * (_clock * 8 % 256) / 256.0))
+	var sway: int = arrow_sway(_clock)
 	var at: int = pockets.find(pocket)
 	var ends: bool = page == &"firered" # Where FireRed's pockets stop.
 	var shown: Dictionary = {"up": list.above(), "down": list.below(),
@@ -358,6 +361,10 @@ func _draw_arrows(canvas: Gen3Canvas) -> void: # The red arrows sway two pixels,
 			var shift := Vector2i(0, sway) if vertical else Vector2i(sway, 0)
 			var arrow: Image = _arrow(name)
 			canvas.draw(arrow, (_layout[name] as Vector2i) - arrow.get_size() / 2 + (shift if name in ["up", "left"] else -shift))
+
+
+static func arrow_sway(clock: int) -> int: # `SpriteCallback_ScrollIndicatorArrow`'s pixels after [param clock] frames.
+	return roundi(2.0 * sin(TAU * (clock * 8 % 256) / 256.0))
 
 
 func _arrow(name: String) -> Image:

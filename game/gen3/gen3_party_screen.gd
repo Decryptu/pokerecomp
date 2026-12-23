@@ -1,5 +1,5 @@
 class_name Gen3PartyScreen
-extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item, give_item, choose or choose_many.
+extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item, give_item, give_mail, choose or choose_many.
 
 const BADGE_FLAGS: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867} # `FLAG_BADGE01_GET`.
 const FIELD_MOVES: Dictionary = { # `sFieldMoves`: the first [constant BADGE_MOVES] need the badge of their row.
@@ -57,6 +57,9 @@ func begin() -> void: # The page's own question, asked again after each answer t
 		"give_item":
 			prompt("give_which")
 			pick(_chosen_to_hold)
+		"give_mail":
+			prompt("give_which")
+			pick(_chosen_for_mail)
 		"choose_many":
 			prompt("choose_confirm" if has_words("choose_confirm") else "choose_mon")
 			pick(_open_actions, _confirm_entries)
@@ -323,10 +326,24 @@ func _chosen_to_hold(slot: int) -> void:
 		_hold(mon_at(slot), item, leave.bind({"action": "used", "party": order[slot], "evolve": 0}), leave.bind({"action": "cancel"}))
 
 
+func _chosen_for_mail(slot: int) -> void: # `TryGiveMailToSelectedMon` with option `letter`, a [Gen3Mailbox] row.
+	if slot == CANCELLED:
+		_cancelled()
+	elif mon_at(slot)["egg"]:
+		effect("failure")
+	elif int(mon_at(slot)["item"]) != 0:
+		sound("select")
+		notice("mail_cant_hold", {}, leave.bind({"action": "cancel"}))
+	else:
+		sound("select")
+		Gen3Mailbox.give(mon_at(slot), options["letter"])
+		notice("mail_given", {}, leave.bind({"action": "given", "party": order[slot]}))
+
+
 func _hold(mon: Dictionary, given: int, then: Callable, refused: Callable = then) -> void: # `Task_GiveHoldItem` and `Task_SwitchHoldItemsPrompt`.
 	var old: int = int(mon["item"])
 	if old == 0:
-		events.bag.remove(given, 1)
+		_supply(given)
 		mon["item"] = given
 		notice("given_item", named(mon, data.item(given)["name"]), then)
 	elif Gen3PartyView.is_mail(old):
@@ -338,13 +355,23 @@ func _hold(mon: Dictionary, given: int, then: Callable, refused: Callable = then
 
 func _swap_held(mon: Dictionary, given: int, then: Callable, refused: Callable) -> void:
 	var old: int = int(mon["item"])
-	events.bag.remove(given, 1)
+	_supply(given)
 	if not events.bag.add(old, 1):
-		events.bag.add(given, 1)
+		_supply(given, true)
 		notice("bag_full", _bag_name(), refused)
 		return
 	mon["item"] = given
 	notice("switched_item", {1: data.item(given)["name"], 2: data.item(old)["name"]}, then)
+
+
+func _supply(given: int, back: bool = false) -> void: # The item to hold leaves the bag, or the PC with option `from_pc`; [param back] returns it.
+	var from_pc: bool = options.get("from_pc", false)
+	if back:
+		(events.bag.pc_add if from_pc else events.bag.add).call(given, 1)
+	elif not from_pc:
+		events.bag.remove(given, 1)
+	else:
+		events.bag.pc_take(events.bag.pc_contents().find_custom(func(slot: Vector2i) -> bool: return slot.x == given), 1)
 
 
 func _bag_name() -> Dictionary: # FireRed's line names the bag.
