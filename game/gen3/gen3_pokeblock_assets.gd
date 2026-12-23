@@ -30,6 +30,16 @@ const TEXTS: Dictionary = {
 	"text_ate": [0x40EC67, 0x40ECC7, 0, 0, 0x5E937F],
 	"text_ate_happily": [0x40EC78, 0x40ECD8, 0, 0, 0x5E9390],
 	"text_ate_disdainfully": [0x40EC91, 0x40ECF1, 0, 0, 0x5E93A9],
+	"text_nature": [0x410E8D, 0x410EED, 0, 0, 0x5EBF8D],
+	"text_gets": [0x411598, 0x4115F8, 0, 0, 0x5EC7A0],
+	"text_wont_eat": [0x4115F8, 0x411658, 0, 0, 0x5EC800],
+	"text_coolness": [0x4115A7, 0x411607, 0, 0, 0x5EC7AF],
+	"text_beauty": [0x4115B1, 0x411611, 0, 0, 0x5EC7B9],
+	"text_cuteness": [0x4115B9, 0x411619, 0, 0, 0x5EC7C1],
+	"text_smartness": [0x4115C3, 0x411623, 0, 0, 0x5EC7CB],
+	"text_toughness": [0x4115CE, 0x41162E, 0, 0, 0x5EC7D6],
+	"text_was_enhanced": [0x4115D9, 0x411639, 0, 0, 0x5EC7E1],
+	"text_nothing_changed": [0x4115E7, 0x411647, 0, 0, 0x5EC7EF],
 }
 const COLORS: int = 14
 const NAMES: Array = [COLORS, 1, 0x3F7ED8, 0x3F7F34, 0, 0, 0x5B2630] # `gPokeblockNames` past its NULL.

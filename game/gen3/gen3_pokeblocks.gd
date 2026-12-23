@@ -8,6 +8,8 @@ const FLAVORS: int = 5
 const FEEL: int = 6
 const NONE: Array[int] = [0, 0, 0, 0, 0, 0, 0]
 const SHOWN_FEEL: int = 99
+const SHEEN: int = 5 # Where a Pokémon's `contest` keeps it, past the five conditions.
+const FULL: int = 255 # A condition's and the sheen's most.
 const FAVORITE_AMOUNT: int = 20 # `sFavoritePokeblocksTable`'s single flavor and feel; its colors are 1 to 5 in the flavors' order.
 
 var slots: Array # The save's own array; a slot past its end is empty.
@@ -97,6 +99,24 @@ func likes(nature: int, flavor: int) -> int: # That nature's -1, 0 or 1 for one 
 	var single: Array[int] = NONE.duplicate()
 	single[FIRST_FLAVOR + flavor] = 1
 	return gain(nature, single)
+
+
+func feed(mon: Dictionary, block: Array) -> Array[int]: # `AddPokeblockToConditions`: how far each condition went; a flavor its nature minds counts a tenth more or less.
+	var changes: Array[int] = [0, 0, 0, 0, 0]
+	var contest: Array = mon["contest"]
+	if int(contest[SHEEN]) == FULL:
+		return changes
+	var nature: int = Gen3Mon.nature(mon)
+	var way: int = signi(gain(nature, block))
+	for flavor: int in FLAVORS:
+		var amount: int = int(block[FIRST_FLAVOR + flavor])
+		if way != 0 and likes(nature, flavor) == way:
+			amount += way * ((amount + 5) / 10)
+		var before: int = int(contest[flavor])
+		contest[flavor] = clampi(before + amount, 0, FULL)
+		changes[flavor] = int(contest[flavor]) - before
+	contest[SHEEN] = mini(int(contest[SHEEN]) + int(block[FEEL]), FULL)
+	return changes
 
 
 func favorite(nature: int) -> int: # `CopyMonFavoritePokeblockName`'s color, 0 for a nature with no favorite.

@@ -1,5 +1,5 @@
 class_name Gen3PokeblockCase
-extends Gen3MenuScreen # The Pokéblock case, `pokeblock.c`. Option `mode` is `field`, `feeder` or `battle`; answers `{slot, name, block, flavors}` with the block already gone from the case, or `{}`.
+extends Gen3MenuScreen # The Pokéblock case, `pokeblock.c`. Option `mode` is `field`, whose blocks go to the party from here, `feeder` or `battle`, which answer `{slot, name, block, flavors}` with the block already gone from the case; else it answers `{}`.
 
 const ITEM: int = 273 # `ITEM_POKEBLOCK_CASE`.
 const ROWS: int = 9 # `MAX_MENU_ITEMS`.
@@ -198,6 +198,10 @@ func _back() -> void:
 
 func _use() -> void:
 	var slot: int = list.at()
+	if String(options.get("mode", "field")) == "field":
+		events.pokeblock_place = list.place()
+		nest(Gen3PokeblockUseScreen.new(data, events, options.merged({"slot": slot}, true)), func(_answer: Dictionary) -> void: resume(_open_case))
+		return
 	var block: Array = blocks.at(slot).duplicate()
 	blocks.clear(slot)
 	_leave({"slot": slot, "name": blocks.title(int(block[Gen3Pokeblocks.COLOR])), "block": block, "flavors": block.slice(Gen3Pokeblocks.FIRST_FLAVOR, Gen3Pokeblocks.FEEL)})
