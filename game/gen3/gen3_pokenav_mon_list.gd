@@ -42,7 +42,8 @@ func idle() -> void:
 
 func _visit() -> void:
 	var options: Dictionary = _options.merged({"rows": rows, "index": list.selected(), "art": _art}, true)
-	attach(Gen3ConditionScreen.new(_data, _events, options), func(answer: Dictionary) -> void:
+	var child: Gen3Screen = Gen3ConditionScreen.new(_data, _events, options) if _search else Gen3RibbonScreen.new(_data, _events, options)
+	attach(child, func(answer: Dictionary) -> void:
 		list.select(int(answer.get("index", list.selected())))
 		run([_dimmed.bind(0.0)]))
 
@@ -68,11 +69,16 @@ func _paint_numbers(canvas: Gen3Canvas, at: Vector2i) -> void:
 	if _search:
 		draw_rank(canvas, box.font, _assets.bytes("text_number"), int(rows[list.selected()]["rank"]), ink)
 		return
-	box.font.draw_right(canvas.image, at + Vector2i(TOTAL[engine][0], 0), str(list.selected() + 1), ink)
-	box.font.draw(canvas.image, at + Vector2i(int(TOTAL[engine][0]) + int(engine == &"ruby"), 0), "/", ink)
-	box.font.draw_right(canvas.image, at + Vector2i(TOTAL[engine][1], 0), str(rows.size()), ink)
+	draw_total(canvas, box.font, at, list.selected() + 1, rows.size(), ink)
 
 
 static func draw_rank(canvas: Gen3Canvas, font: Gen3Font, words: PackedByteArray, rank: int, ink: PackedInt32Array) -> void: # "No. 12" in the left box.
 	font.draw(canvas.image, (BOX_AT[font.engine] as Vector2i) + Vector2i(RANK[font.engine][0], 0), words, ink)
 	font.draw_right(canvas.image, (BOX_AT[font.engine] as Vector2i) + Vector2i(RANK[font.engine][1], 0), str(rank), ink)
+
+
+static func draw_total(canvas: Gen3Canvas, font: Gen3Font, at: Vector2i, place: int, total: int, ink: PackedInt32Array) -> void: # "3/12" there.
+	var edges: Array = TOTAL[font.engine]
+	font.draw_right(canvas.image, at + Vector2i(edges[0], 0), str(place), ink)
+	font.draw(canvas.image, at + Vector2i(int(edges[0]) + int(font.engine == &"ruby"), 0), "/", ink)
+	font.draw_right(canvas.image, at + Vector2i(edges[1], 0), str(total), ink)

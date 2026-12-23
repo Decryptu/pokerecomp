@@ -35,6 +35,9 @@ const TEXTS: Dictionary = {
 	"help_mons": [0, 0, 0, 0, 0x5EBEF9],
 	"help_mon": [0, 0, 0, 0, 0x5EBF0E],
 	"help_marking": [0, 0, 0, 0, 0x5EBF22],
+	"help_winners": [0, 0, 0, 0, 0x5EBF60],
+	"help_ribbons": [0, 0, 0, 0, 0x5EBF73],
+	"help_ribbon": [0, 0, 0, 0, 0x5EBF84],
 }
 const TABLE: Dictionary = {
 	"header_tiles": [LZ, 0xE88D4C, 0xE88D4C, 0, 0, 0xDC7B80],
@@ -60,6 +63,7 @@ const TABLE: Dictionary = {
 	"title_condition": [LZ, 0xE89978, 0xE89978, 0, 0, 0xDC8208],
 	"title_map": [LZ, 0xE88A88, 0xE88A88, 0, 0, 0xDC87F8],
 	"title_search": [LZ, 0xE8A1E0, 0xE8A1E0, 0, 0, 0xDC8C14],
+	"title_ribbons": [LZ, 0xE8B3A0, 0xE8B3A0, 0, 0, 0xDC8AA4],
 	"title_kinds": [LZ, 0xE8A5D8, 0xE8A5D8, 0, 0, 0],
 	"title_party": [LZ, 0, 0, 0, 0, 0xDC8F64],
 	"title_cool": [LZ, 0, 0, 0, 0, 0xDC8E64],

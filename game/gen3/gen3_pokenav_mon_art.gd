@@ -1,14 +1,16 @@
 class_name Gen3PokenavMonArt
 extends RefCounted # How the PokéNav writes a Pokémon, `NAME♂/Lv5`, and the frame of its lists of them.
 
-const INKS: Dictionary = { # Palette, letters and shadow: in a list, and on a page of its own.
+const INKS: Dictionary = { # Palette, letters and shadow: in a list, by the graph, and over the ribbons.
 	&"ruby": {
 		"list": [["list_ink", 1, 8], ["text_palette", 12, 13], ["text_palette", 10, 11]],
 		"page": [["palette", 1, 8], ["text_palette", 12, 13], ["text_palette", 10, 11]],
+		"ribbon": [["text_palette", 1, 5], ["text_palette", 12, 13], ["text_palette", 10, 11]],
 	},
 	&"emerald": {
 		"list": [["list_ink", 2, 3], ["list_ink", 5, 6], ["list_ink", 7, 8]],
 		"page": [["text_palette", 8, 9], ["text_palette", 4, 5], ["text_palette", 6, 7]],
+		"ribbon": [["text_palette", 2, 3], ["text_palette", 5, 6], ["text_palette", 7, 8]],
 	},
 }
 const LOOKS: Dictionary = { # Where the gender and the level go, the count's right edge, the list's palette bank, its colour behind the rows and the left box's ink.
@@ -53,16 +55,16 @@ func made(key: String, render: Callable) -> Image:
 	return _pictures[key]
 
 
-func row(entry: Dictionary, place: String, count: int = -1) -> Image: # [param place] is `list` or `page`; [param count] follows the level.
-	return made("row_%d_%d_%s" % [entry["box"], entry["slot"], place], _row.bind(entry["mon"], INKS[_engine][place], count, place == "list"))
+func row(entry: Dictionary, place: String, count: int = -1) -> Image: # [param place] is one of [constant INKS]; [param count] follows the level.
+	return made("row_%d_%d_%s" % [entry["box"], entry["slot"], place], _row.bind(entry["mon"], INKS[_engine][place], count, place != "page"))
 
 
-func _row(mon: Dictionary, inks: Array, count: int, listed: bool) -> Image:
+func _row(mon: Dictionary, inks: Array, count: int, named: bool) -> Image:
 	var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, ROW)
 	var top: int = int(_engine == &"emerald")
 	var font: Gen3Font = _box.font
 	var plain: PackedInt32Array = ink(inks[0])
-	var gender: String = _mons.gender(mon, listed and _engine == &"emerald")
+	var gender: String = _mons.gender(mon, named and _engine == &"emerald")
 	font.draw(canvas.image, Vector2i(0, top), String(mon["nickname"]), plain)
 	if gender != "":
 		font.draw(canvas.image, Vector2i(look["gender"], top), gender, ink(inks[1 if gender == "♂" else 2]))

@@ -294,10 +294,7 @@ func animate() -> void:
 
 
 static func has_ribbons(data: GameData, events: Gen3EventData) -> bool: # The party's and the boxes' Pokémon.
-	var mons: Array = events.party.duplicate()
-	for slots: Array in Gen3Storage.of(data, events).boxes:
-		mons.append_array(slots)
-	return mons.any(func(mon: Dictionary) -> bool: return not (mon.get("ribbons", {}) as Dictionary).is_empty())
+	return not Gen3PokenavMons.new(data, events).winners().is_empty()
 
 
 func compose() -> Image:

@@ -23,7 +23,7 @@ const OPTIONS: Dictionary = { # Each label's sheet, first tile, palette run and 
 		"cancel": ["options", 0x180, "options_palette", 3], "back": ["options", 0x180, "options_palette", 3],
 	},
 }
-const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1, "trainers": 4, "party": 1, "cool": 4, "beauty": 1, "cute": 2}}
+const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1, "trainers": 4, "party": 1, "cool": 4, "beauty": 1, "cute": 2, "ribbons": 2}}
 const TITLE_SHEETS: Dictionary = { # Ruby's titles that share a sheet: which, and their first tile.
 	"party": ["title_search", 0x10], "beauty": ["title_search", 0x20], "cute": ["title_search", 0x30], "smart": ["title_kinds", 0], "tough": ["title_kinds", 0x10], "cool": ["title_kinds", 0x20],
 }
@@ -36,6 +36,9 @@ const HELP: Dictionary = { # Ruby's button list, as pieces of `help_map`: where 
 	"contact": [[0, Rect2i(0, 0, 17, 2)], [8, Rect2i(0, 6, 7, 2)]],
 	"mons": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(17, 0, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
 	"mon": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(10, 2, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
+	"winners": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(20, 2, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
+	"ribbons": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(0, 2, 10, 2)], [8, Rect2i(0, 6, 7, 2)]],
+	"ribbon": [[0, Rect2i(0, 0, 17, 2)], [8, Rect2i(0, 6, 7, 2)]],
 	"marking": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(0, 4, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
 }
 const MARKS: Dictionary = { # Sheet, first tile and size in tiles.
