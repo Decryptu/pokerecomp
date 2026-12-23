@@ -27,6 +27,7 @@ const FLDEFF_SMILEY_FACE_ICON: int = 64
 const FLDEFF_PHOTO_FLASH: int = 69
 const COLOR_WHITE: int = 0x7FFF
 const ITEM_ESCAPE_ROPE: int = 85
+const MOVEMENT_TYPE_BERRY_TREE: int = 12
 const GAME_STAT_TOTAL_BATTLES: int = 7
 const GAME_STAT_WILD_BATTLES: int = 8
 const GAME_STAT_FISHING_ENCOUNTERS: int = 12
@@ -78,6 +79,7 @@ const HANDLERS: Dictionary = {
 var input: Gen3FieldInput
 var warps := Gen3Warp.new()
 var warp_pending: bool = false
+var suspended: bool = false # While the screen is still fading back in, neither the script nor the buttons go on.
 var field_tasks := Callable() # The screen's half of `RunTasks`: given the script's requests, it returns those it left.
 var _warp_reset_avatar: bool = false
 var context: Gen3ScriptContext
@@ -221,6 +223,19 @@ func run_map_script(type: int) -> Array[Dictionary]: # script.c::RunScriptImmedi
 	return _run_immediate(immediate)
 
 
+func run_native(key: String) -> Array[Dictionary]: # RunScriptImmediately on one of the cartridge's own scripts.
+	_output = []
+	var immediate := Gen3ScriptContext.new(objects.camera.data, objects.events)
+	immediate.start(objects.camera.data.world_native_script_offset(key))
+	return _run_immediate(immediate)
+
+
+func set_destination(target: Dictionary) -> void: # The next [method complete_warp] goes to [param target] on foot, as after a loss or a flight.
+	warps.destination = target.duplicate()
+	warp_pending = true
+	_warp_reset_avatar = true
+
+
 func _run_immediate(immediate: Gen3ScriptContext) -> Array[Dictionary]:
 	_executing = immediate
 	for iteration: int in 10000:
@@ -242,7 +257,7 @@ func tick(pressed: int = PokeButton.NONE) -> Array[Dictionary]:
 	_output = []
 	_executing = context
 	var native_complete: bool = _native_complete(pressed)
-	if not warp_pending: # Gen3Script.WARPS ends the cached graph; map loading replaces this context.
+	if not warp_pending and not suspended: # Gen3Script.WARPS ends the cached graph; map loading replaces this context.
 		_collect(context.tick(10000, native_complete, _command))
 	if _foreground_active and context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT]:
 		objects.events.controls_locked = warp_pending or _wild_battle_pending
@@ -261,7 +276,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	var held_keys: int = _keys(held)
 	var new_keys: int = _keys(pressed)
 	_cancel_signpost(held_keys, new_keys, requests)
-	if not objects.events.controls_locked and not _process_input(held_keys, new_keys, requests):
+	if not objects.events.controls_locked and not suspended and not _process_input(held_keys, new_keys, requests):
 		requests.append_array(avatar.step(Gen3Bike.dpad_direction(held_keys), new_keys, held_keys))
 	var button: int = PokeButton.A if PokeButton.A in pressed else (PokeButton.B if PokeButton.B in pressed else PokeButton.NONE)
 	requests.append_array(tick(button))
@@ -289,6 +304,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 			"dig_finished": output.append_array(_finish_dig())
 			"teleport_finished": output.append_array(_finish_teleport())
 			"sweet_scent_ready": _scent = Scent.READY
+			"flash_ready": output.append_array(_finish_flash())
 			_: output.append(request)
 	return output
 
@@ -367,6 +383,64 @@ func unfreeze_field() -> void: # HideStartMenu's ScriptUnfreezeObjectEvents and 
 	Gen3ObjectEvents.clear_held_movement_if_finished(avatar.object())
 	objects.unfreeze_all()
 	end_field_menu()
+
+
+func use_script(key: String, slot: int = 0) -> bool: # A field move's or key item's own script, for the Pokémon in party place [param slot].
+	_field_arguments[0] = slot
+	objects.events.var_set(Gen3ScriptServices.VAR_RESULT, slot)
+	return _start_native(key)
+
+
+func use_field_effect(effect: int, slot: int) -> Array[Dictionary]: # A field move the party menu starts without a script.
+	_output = []
+	_field_arguments[0] = slot
+	objects.events.controls_locked = true
+	_start_field_effect(effect)
+	return _output
+
+
+func use_flash(slot: int) -> bool:
+	var mon: Array = _mon_at(slot)
+	objects.events.controls_locked = true
+	return avatar.use_field_move(Gen3PlayerAvatar.FIELD_MOVE_FLASH, mon[0], mon[1], mon[2])
+
+
+func use_braille_puzzle(move: int, slot: int) -> bool:
+	var mon: Array = _mon_at(slot)
+	if not avatar.use_braille_puzzle(move, mon[0], mon[1], mon[2]):
+		return false
+	objects.events.controls_locked = true
+	return true
+
+
+func _finish_flash() -> Array[Dictionary]: # FldEff_UseFlash.
+	objects.events.flag_set(Gen3FieldWindows.FLAG_FLASH[input.engine])
+	_start_native("use_flash")
+	return [{"kind": "sound", "name": "m_reflect"}]
+
+
+func _berry_tree_ahead() -> int: # The faced tree's object slot, or -1.
+	var player: Gen3ObjectEvents.ObjectEvent = avatar.object()
+	var slot: int = objects.at_position(player.current + Gen3FieldCamera.DIRECTIONS[player.facing], player.previous_elevation)
+	return slot if slot >= 0 and objects.objects[slot].movement_type == MOVEMENT_TYPE_BERRY_TREE else -1
+
+
+func water_tree() -> bool: # `TryToWaterBerryTree`.
+	var slot: int = _berry_tree_ahead()
+	return slot >= 0 and objects.events.berries.water(objects.objects[slot].trainer_range)
+
+
+func show_watering() -> void:
+	_start_native("water_berry_tree", _berry_tree_ahead())
+
+
+func set_dive_warp() -> bool: # `TrySetDiveWarp`.
+	var kind: int = _dive_kind()
+	return kind != 0 and _set_dive_warp(kind)
+
+
+func can_dig() -> bool:
+	return _can_escape() and (_braille_dig_flag() != 0 or warps.has_escape_destination(objects.camera.data))
 
 
 func _start_native(key: String, selected: int = -1) -> bool:
@@ -486,7 +560,7 @@ func use_escape_rope() -> Array[Dictionary]:
 		return []
 	if not objects.events.bag.remove(ITEM_ESCAPE_ROPE, 1):
 		return []
-	_reset_warp_state()
+	reset_travel()
 	return _escape_warp()
 
 
@@ -604,7 +678,7 @@ func _braille_dig_flag() -> int: # ShouldDoBrailleDigEffect uses layout cells.
 func _start_dig(mon: Array) -> bool:
 	if not _can_escape() or (_braille_dig_flag() == 0 and not warps.has_escape_destination(objects.camera.data)):
 		return false
-	_reset_warp_state()
+	reset_travel()
 	objects.events.controls_locked = true
 	return avatar.use_field_move(Gen3PlayerAvatar.FLDEFF_USE_DIG, mon[0], mon[1], mon[2])
 
@@ -626,7 +700,7 @@ func _start_teleport(mon: Array) -> bool:
 	if warp_pending or avatar.task != Gen3PlayerAvatar.Task.NONE or destination.is_empty() \
 			or objects.camera.data.world_map_header(destination["group"], destination["number"]).is_empty():
 		return false
-	_reset_warp_state()
+	reset_travel()
 	_reset_briney()
 	freeze_for_menu()
 	objects.events.controls_locked = true
@@ -655,7 +729,7 @@ func _reset_briney() -> void: # EventScript_ResetMrBriney shares the same flags 
 				events.flag_set(flag)
 
 
-func _reset_warp_state() -> void:
+func reset_travel() -> void: # `Overworld_ResetStateAfterFly` and its kin.
 	for flag: int in WARP_RESET_FLAGS[input.engine]:
 		objects.events.flag_clear(flag)
 	if avatar.frlg:

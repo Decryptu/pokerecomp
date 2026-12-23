@@ -388,6 +388,7 @@ func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: G
 	events = event_data
 	if events.berries == null:
 		events.berries = Gen3BerryTrees.new(camera.data, events.random)
+	mauville_man = (events.trainer_id & 0xFFFF) % 10 / 2 # SetMauvilleOldMan.
 	var id: StringName = camera.data.id
 	_frlg = id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
 	for type: int in 256:

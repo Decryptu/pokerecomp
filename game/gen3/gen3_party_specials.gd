@@ -325,7 +325,7 @@ func _dex_count(marked: Dictionary, national: bool) -> int:
 
 
 func _set_seen() -> void:
-	events.dex_seen[services.species(events.var_get(0x8004))] = true
+	events.set_seen(services.species(events.var_get(0x8004)))
 
 
 func _national() -> int:

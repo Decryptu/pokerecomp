@@ -377,7 +377,7 @@ func picture() -> Image:
 		if _sizes[index] > 0:
 			_draw_mon(canvas, index)
 	_sparkles.draw(canvas, false, spark)
-	canvas.draw(_textbox(), Vector2i.ZERO)
+	canvas.draw(battle_box(), Vector2i.ZERO)
 	_box.draw(canvas)
 	if _cursor >= 0:
 		_draw_choice(canvas)
@@ -407,10 +407,6 @@ func _draw_mon(canvas: Gen3Canvas, index: int) -> void:
 		var side: int = 64 * 256 / (65536 / _sizes[index])
 		sprite = Gen3Canvas.scaled(sprite, Vector2i(side, side))
 	centered(canvas, sprite, MIDDLE)
-
-
-func _textbox() -> Image:
-	return map_image("textbox_map", "textbox_tiles", colors_of("textbox_palette", _assets), Vector2i(30, 20), {"assets": _assets, "stride": 32})
 
 
 func _draw_choice(canvas: Gen3Canvas) -> void: # `HandleBattleWindow` with the battle's own YES and NO.

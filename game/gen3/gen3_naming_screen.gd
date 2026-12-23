@@ -508,7 +508,7 @@ func _draw_cursor(canvas: Gen3Canvas) -> void:
 		return Gen3Canvas.tiles(_assets.bytes(shape), Gen3Canvas.colors(colors), 2))
 	var column: int = _layout["columns"][PAGES[page]][cursor.x]
 	var x: int = column * 8 if engine == &"ruby" else column
-	mix(canvas, sprite, _layout["cursor"] + Vector2i(x, cursor.y * 16), 12, 8)
+	Gen3Light.mix(canvas.image, sprite, _layout["cursor"] + Vector2i(x, cursor.y * 16), 12, 8)
 
 
 func _controls_layer() -> Image: # `PrintControls`.

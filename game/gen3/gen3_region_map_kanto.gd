@@ -22,7 +22,10 @@ const FLY_TICKS := Vector2i(30, 90)
 const MENU_ROWS: Array[int] = [6, 6, 4, 3] # `yOffset` by the last row's number.
 const MENU_MAPS: Array[String] = ["switch_1", "switch_1", "switch_all", "switch_3"]
 
-var _screen: Gen3RegionMapScreen
+var _screen: Gen3RegionMapScreen:
+	get:
+		return _owner.get_ref()
+var _owner: WeakRef # The screen owns this.
 var _map: Gen3RegionMap
 var _data: GameData
 var _events: Gen3EventData
@@ -47,7 +50,7 @@ var _guide_time: int = 0
 
 
 func _init(screen: Gen3RegionMapScreen, data: GameData, events: Gen3EventData) -> void:
-	_screen = screen
+	_owner = weakref(screen)
 	_map = screen.map
 	_data = data
 	_events = events

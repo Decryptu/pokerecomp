@@ -168,8 +168,7 @@ func enable_national_dex() -> void:
 
 func register(mon: Dictionary) -> void: # `HandleSetPokedexFlag` for a Pokémon the player now owns.
 	if not bool(mon["egg"]):
-		_events.dex_seen[int(mon["species"])] = true
-		_events.dex_caught[int(mon["species"])] = true
+		_events.set_caught(int(mon["species"]))
 
 
 func give(mon: Dictionary) -> Given: # `GiveMonToPlayer`.
@@ -301,6 +300,14 @@ func doubles_state() -> int: # `HasEnoughMonsForDoubleBattle`'s `PLAYER_HAS_*`: 
 	if _events.party.size() == 1:
 		return 1
 	return 0 if usable_mons() > 1 else 2
+
+
+func speech(pointer: int) -> String: # One of a script's texts by its pointer, filled in; empty for none.
+	var row: Dictionary = _data.world_script_data("texts", Gen3Layout.rom_offset(pointer)) if pointer != 0 else {}
+	if row.is_empty():
+		return ""
+	var bytes := PackedByteArray(row["bytes"])
+	return Gen3Text.expand_placeholders(Gen3Text.decode_fixed(_events.game, bytes, 0, bytes.size()), placeholders())
 
 
 func placeholders() -> Dictionary: # The values of `GetExpandedPlaceholder`, the string buffers first so that their own placeholders expand too.

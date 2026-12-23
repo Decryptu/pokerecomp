@@ -351,7 +351,7 @@ static func trainer_party(data: GameData, number: int, random: Gen3Random) -> Ar
 	return out
 
 
-static func integers(value: Variant) -> Variant: # A saved row back from JSON, whose numbers are floats.
+static func integers(value: Variant) -> Variant: # A saved row back from JSON, whose numbers are floats and whose keys are text.
 	if value is float:
 		return int(value)
 	if value is Array:
@@ -359,6 +359,6 @@ static func integers(value: Variant) -> Variant: # A saved row back from JSON, w
 	if value is Dictionary:
 		var out: Dictionary = {}
 		for key: Variant in value:
-			out[key] = integers(value[key])
+			out[int(key) if key is String and (key as String).is_valid_int() else key] = integers(value[key])
 		return out
 	return value

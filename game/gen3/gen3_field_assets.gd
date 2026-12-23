@@ -12,6 +12,7 @@ const DECOR_COUNT: int = 121
 const DECOR_LIMITS: Array[int] = [10, 10, 10, 30, 30, 10, 40, 10] # Desks, chairs, plants, ornaments, mats, posters, dolls, cushions.
 const RUNS: Dictionary = { # Texts that lie one after another: how many, then the first.
 	"compatibility": [[4, 4, 4, 4, 4], 0x42CB9A, 0x42CBFA, 0x41E3AC, 0x41E1E8, 0x5EF7DA],
+	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
 	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],
 }
 const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads empty.

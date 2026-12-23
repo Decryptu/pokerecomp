@@ -4,6 +4,8 @@ extends RefCounted # `overworld.c`'s field frame around [Gen3ScriptHost]: it ans
 const SIZE := Vector2i(240, 160)
 const SOUND_WAITS: Dictionary = {"waitse": &"effect", "waitfanfare": &"fanfare", "waitmoncry": &"cry", "fadeoutbgm": &"music"}
 const FADES: Array[String] = ["fadescreen", "fadescreenspeed", "fadescreenswapbuffers"]
+const MAP_SCRIPT_ON_RESUME: int = 5
+const MAP_SCRIPT_ON_RETURN: int = 7
 const DOOR_COMMANDS: Array[String] = ["opendoor", "closedoor", "setdooropen", "setdoorclosed"]
 
 var data: GameData
@@ -17,6 +19,7 @@ var menu: Gen3FieldMenu
 var start_menu: Gen3FieldStartMenu
 var windows: Gen3FieldWindows
 var sound_playing := Callable() # Given a [constant SOUND_WAITS] value, whether that is still heard; silent without one.
+var scene := Callable() # What the field plays by itself, given each frame's requests until it answers true.
 var _keys_held: bool = false
 var _keys_pressed: bool = false
 var _pressed: Array[int] = []
@@ -25,42 +28,85 @@ var _requests: Array = []
 
 
 static func open(game: GameData, group: int, number: int, at: Vector2i, direction: int = 1, gender: int = 0,
-		flags: int = Gen3PlayerAvatar.Flag.ON_FOOT, forced_weather: int = -1) -> Gen3FieldScreen: # Standing on layout cell [param at]; null where the player cannot stand.
+		flags: int = Gen3PlayerAvatar.Flag.ON_FOOT, forced_weather: int = -1, saved: Gen3EventData = null) -> Gen3FieldScreen: # Standing on layout cell [param at]; null where the player cannot stand.
 	var camera: Gen3FieldCamera = Gen3FieldCamera.open(game, group, number, at)
 	if camera == null:
 		return null
 	var screen := Gen3FieldScreen.new()
-	screen.data = game
-	screen.vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary)
-	var events := Gen3EventData.new(game.id)
-	var objects := Gen3ObjectEvents.new(camera, events, screen.vram.palette)
-	screen.weather = Gen3FieldWeather.new(game, screen.vram.palette, events)
-	objects.sprites.weather = screen.weather
-	screen.weather.sprites.camera = camera
-	if forced_weather < 0:
-		screen.weather.set_saved_from_header(camera.header)
-	else:
-		screen.weather.set_saved(forced_weather)
-	screen.weather.start()
-	screen.weather.resume_paused()
+	var objects: Gen3ObjectEvents = screen.set_up(camera, saved if saved != null else Gen3EventData.new(game.id), forced_weather)
 	var avatar := Gen3PlayerAvatar.open(objects, at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET, direction, gender)
 	if avatar == null:
 		return null
 	avatar.transition(flags)
 	avatar.track_camera()
 	objects.spawn_in_view()
-	screen.host = Gen3ScriptHost.new(avatar)
-	screen.host.field_tasks = screen._run_tasks
-	screen.warp = Gen3FieldWarp.new(screen)
-	screen.message = Gen3FieldMessage.new(game.world_text_box(), screen.host.input.engine, screen.vram.palette)
-	screen.menu = Gen3FieldMenu.new(screen.message, screen.host.input.engine)
-	screen.start_menu = Gen3FieldStartMenu.new(screen.message, screen.host.input.engine, game.world_start_menu(),
-		screen.host.services.placeholders)
-	screen.windows = Gen3FieldWindows.new(game, screen.host.input.engine, screen.vram.palette, events)
-	screen.doors = Gen3FieldDoor.new(camera, screen.vram, screen.host.input, events)
-	screen.vram.palette.faded.fill(0) # FieldCB_FadeTryShowMapPopup's FadeInFromBlack.
-	screen.weather.fade_screen(Gen3FieldWeather.Fade.FROM_BLACK, 0)
+	screen.control(avatar)
 	return screen
+
+
+func set_up(camera: Gen3FieldCamera, events: Gen3EventData, forced_weather: int = -1) -> Gen3ObjectEvents: # The map's graphics, weather and people, before the player stands among them.
+	data = camera.data
+	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary)
+	var objects := Gen3ObjectEvents.new(camera, events, vram.palette)
+	weather = Gen3FieldWeather.new(data, vram.palette, events)
+	objects.sprites.weather = weather
+	weather.sprites.camera = camera
+	if forced_weather < 0:
+		weather.set_saved_from_header(camera.header)
+	else:
+		weather.set_saved(forced_weather)
+	weather.start()
+	weather.resume_paused()
+	return objects
+
+
+func control(avatar: Gen3PlayerAvatar) -> void: # The scripts, windows and menus around [param avatar], then FieldCB_FadeTryShowMapPopup's FadeInFromBlack.
+	var camera: Gen3FieldCamera = avatar.objects.camera
+	var events: Gen3EventData = avatar.objects.events
+	host = Gen3ScriptHost.new(avatar)
+	host.field_tasks = _run_tasks
+	warp = Gen3FieldWarp.new(self)
+	message = Gen3FieldMessage.new(data.world_text_box(), host.input.engine, vram.palette)
+	menu = Gen3FieldMenu.new(message, host.input.engine)
+	start_menu = Gen3FieldStartMenu.new(message, host.input.engine, data.world_start_menu(), host.services.placeholders)
+	windows = Gen3FieldWindows.new(data, host.input.engine, vram.palette, events)
+	doors = Gen3FieldDoor.new(camera, vram, host.input, events)
+	fade_in()
+
+
+func fade_in() -> void: # FadeInFromBlack.
+	vram.palette.reset_fade()
+	vram.palette.faded.fill(0)
+	weather.fade_screen(Gen3FieldWeather.Fade.FROM_BLACK, 0)
+
+
+func fade_out(then: Callable) -> void: # Runs [param then] once the picture is black, which a script may already have seen to.
+	if vram.palette.fade_active or vram.palette.faded.count(0) < vram.palette.faded.size():
+		weather.fade_screen(Gen3FieldWeather.Fade.TO_BLACK, 0)
+	scene = func(_requests_out: Array) -> bool:
+		if vram.palette.fade_active:
+			return false
+		then.call()
+		return true
+
+
+func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a screen that covered the field: the map's own scripts, then the script and the buttons once it is lit.
+	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_RESUME)))
+	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_RETURN)))
+	host.suspended = true
+	fade_in()
+	scene = func(_requests_out: Array) -> bool:
+		if vram.palette.fade_active:
+			return false
+		host.suspended = false
+		if then.is_valid():
+			then.call()
+		return true
+
+
+func enter(target: Dictionary) -> void: # WarpIntoMap and CB2_LoadMap with nothing seen of the map left behind; the caller lights the new one.
+	host.set_destination(target)
+	load_warp()
 
 
 func frame(held: Array[int] = [], pressed: Array[int] = []) -> Array: # One frame: `CB1_Overworld`, then `OverworldBasic` and VBlank's palette transfer. What the field could not answer returns.
@@ -116,6 +162,10 @@ func use_escape_rope() -> bool:
 	return true
 
 
+func pressed_any(buttons: Array[int]) -> bool: # This frame's new buttons, for a [member scene].
+	return buttons.any(func(button: int) -> bool: return button in _pressed)
+
+
 func request(row: Dictionary) -> void: # A task's request for the next [method frame]'s return.
 	_requests.append(row)
 
@@ -142,6 +192,7 @@ func _run_tasks(requests: Array) -> Array:
 		_waiting = Callable()
 		host.finish_wait()
 	warp.step(out)
+	_step_scene(out)
 	if message.step(_keys_held, _keys_pressed, out):
 		host.finish_message()
 	var choice: int = menu.step(_pressed, out)
@@ -153,6 +204,12 @@ func _run_tasks(requests: Array) -> Array:
 		host.resume()
 	weather.run_tasks()
 	return out
+
+
+func _step_scene(out: Array) -> void: # A scene may leave another in its place.
+	var running: Callable = scene
+	if running.is_valid() and running.call(out) and scene == running:
+		scene = Callable()
 
 
 func _step_start_menu(out: Array) -> void:
@@ -226,7 +283,7 @@ func _answered(row: Dictionary) -> bool:
 		var effect: int = int(row["operands"][0])
 		_waiting = func() -> bool: return not host.objects.field_effect_active(effect)
 	else:
-		return kind in ["map_loaded", "redraw_map"]
+		return kind == "redraw_map"
 	return true
 
 
