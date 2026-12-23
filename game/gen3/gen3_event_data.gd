@@ -39,6 +39,7 @@ var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
+var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 
