@@ -585,10 +585,13 @@ func _frame_ruby() -> void: # DrawDialogueFrame's GetDialogueFrameTilemapEntry a
 	var width: int = _window.size.x
 	for y: int in _window.size.y + 2:
 		for x: int in width + 6:
-			var row: int = y - 4 + 3 if y >= 4 else mini(y, 2)
-			var column: int = x - (width + 2) + 4 if x >= width + 2 else mini(x, 3)
-			var entry: int = RUBY_FRAME[row][column] if column < 7 and row < 5 else 9
-			_map[(14 + y) * 32 + x] = (PALETTE << 12) | (FRAME_TILE + entry)
+			_map[(14 + y) * 32 + x] = (PALETTE << 12) | (FRAME_TILE + ruby_frame(x, y, width))
+
+
+static func ruby_frame(x: int, y: int, width: int) -> int: # `GetDialogueFrameTilemapEntry` around [param width] cells of text.
+	var row: int = y - 4 + 3 if y >= 4 else mini(y, 2)
+	var column: int = x - (width + 2) + 4 if x >= width + 2 else mini(x, 3)
+	return RUBY_FRAME[row][column] if column < 7 and row < 5 else 9
 
 
 func _frame_tile(x: int, y: int, tile: int, flip: int) -> void:

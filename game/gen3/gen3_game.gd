@@ -216,7 +216,7 @@ func _white_out(_row: Dictionary) -> void:
 
 
 func _mart(row: Dictionary) -> void:
-	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "backdrop": field.picture()}), func(_answer: Dictionary) -> void: field.host.resume())
+	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "field": field}), func(_answer: Dictionary) -> void: field.host.resume())
 
 
 func _field_special(row: Dictionary) -> void:

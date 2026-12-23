@@ -79,8 +79,7 @@ func _relearn(_row: Dictionary) -> void:
 
 func _choose_move(_row: Dictionary) -> void:
 	_cover(&"summary", {"mode": "select_move", "index": events.var_get(Gen3ScriptHost.VAR_0X8004)}, func(answer: Dictionary) -> void:
-		var slot: int = int(answer.get("slot", -1))
-		events.var_set(Gen3ScriptHost.VAR_0X8005, slot if slot >= 0 else NO_MOVE))
+		events.var_set(Gen3ScriptHost.VAR_0X8005, int(answer["index"]) if answer.get("action", "") == "move" else NO_MOVE))
 
 
 func _nickname(_row: Dictionary) -> void:

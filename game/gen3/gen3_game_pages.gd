@@ -7,6 +7,8 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"party": return Gen3PartyScreen.new(data, events, options)
 		&"bag": return Gen3BagScreen.new(data, events, options)
 		&"summary": return Gen3SummaryScreen.new(data, events, options)
+		&"mart": return Gen3MartScreen.new(data, events, options)
+		&"relearner": return Gen3MoveRelearnerScreen.new(data, events, options)
 		&"storage": return Gen3StorageScreen.new(data, events, options)
 		&"region_map": return Gen3RegionMapScreen.new(data, events, options)
 		&"pokedex": return Gen3DexScreen.new(data, events, options)

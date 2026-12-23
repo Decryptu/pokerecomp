@@ -163,7 +163,7 @@ func _act(row: Variant) -> void:
 		_field_move(row)
 		return
 	match row:
-		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party})), _back_from_summary)
+		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party, "locked": mode in ["battle", "battle_item"]})), _back_from_summary)
 		"switch": _choose_switch()
 		"item": _item_menu()
 		"mail": _mail_menu()
