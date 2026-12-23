@@ -137,6 +137,31 @@ func test_a_battle_shows_its_own_pokemon_first_but_answers_party_indexes() -> vo
 	assert_eq(_names(screen), ["A", "B", "C"])
 
 
+func test_a_partner_stands_beside_but_is_not_the_players_to_send() -> void:
+	var mine: Array = [Gen3MenuFixture.mon("A"), Gen3MenuFixture.mon("B")]
+	var team: Array = Gen3Battle.halves(mine, [Gen3MenuFixture.mon("X"), Gen3MenuFixture.mon("Y")])
+	var screen: Gen3PartyScreen = _open(RomRegistry.EMERALD, mine, {"mode": "battle", "team": team, "active": [0, Gen3Battle.PARTNER_START], "blocked": {Gen3Battle.PARTNER_START + 1: "NOT YOURS"}})
+	assert_eq(screen.view.layout, &"multi")
+	assert_eq([0, 1].map(func(slot: int) -> String: return screen.mon_at(slot)["nickname"]), ["A", "X"])
+	assert_eq(range(6).filter(screen.view.has_mon).size(), 4, "Empty places are passed over.")
+	screen.view.chosen = screen.order.find(Gen3Battle.PARTNER_START + 1)
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A])
+	assert_false(screen.finished)
+	screen.view.chosen = screen.order.find(1)
+	_press(screen, [PokeButton.A, PokeButton.A])
+	assert_eq(screen.result, {"action": "chosen", "party": 1})
+
+
+func test_a_partner_s_team_slides_in_and_leaves_by_itself() -> void:
+	var mine: Array = [Gen3MenuFixture.mon("A")]
+	var screen: Gen3PartyScreen = _open(RomRegistry.EMERALD, mine, {"mode": "showcase", "team": Gen3Battle.halves(mine, [Gen3MenuFixture.mon("X")])})
+	assert_false(screen.finished)
+	_press(screen, [PokeButton.A, PokeButton.B], 10)
+	assert_false(screen.finished, "No button hurries it.")
+	Gen3MenuFixture.settle(screen, 400)
+	assert_true(screen.finished)
+
+
 func test_entries_keep_their_order_and_refuse_twins() -> void:
 	var party: Array = [Gen3MenuFixture.mon("A"), Gen3MenuFixture.mon("B"), Gen3MenuFixture.mon("C", {"species": 2})]
 	var screen: Gen3PartyScreen = _open(RomRegistry.EMERALD, party, {"mode": "choose_many", "min": 2, "max": 2})

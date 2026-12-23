@@ -10,7 +10,7 @@ const AI_SCRIPT_SAFARI: int = 0x40000000
 const AI_SCRIPT_FIRST_BATTLE: int = 0x80000000
 const AI_ALL_CHECKS: int = AI_SCRIPT_CHECK_BAD_MOVE | AI_SCRIPT_TRY_TO_FAINT | AI_SCRIPT_CHECK_VIABILITY
 const AI_THINKERS: int = Type.TRAINER | Type.FIRST_BATTLE | Type.SAFARI | Type.ROAMER # A wild Pokémon's own move is drawn at random.
-const NO_TRAINER_ITEMS: int = Type.LINK | Type.SAFARI | Type.BATTLE_TOWER | Type.EREADER_TRAINER | Type.SECRET_BASE | Type.TRAINER_TOWER | Type.INGAME_PARTNER
+const NO_TRAINER_ITEMS: int = Type.LINK | Type.SAFARI | FRONTIER | Type.EREADER_TRAINER | Type.SECRET_BASE | Type.TRAINER_TOWER | Type.INGAME_PARTNER
 const AI_ITEM_FULL_RESTORE: int = 1
 const AI_ITEM_HEAL_HP: int = 2
 const AI_ITEM_CURE_CONDITION: int = 3
@@ -39,7 +39,7 @@ func _ai_flags() -> int:
 		out = AI_SCRIPT_ROAMING
 	elif _is(Type.FIRST_BATTLE) and engine != &"firered":
 		out = AI_SCRIPT_FIRST_BATTLE
-	elif type_flags & (Type.EREADER_TRAINER | Type.BATTLE_TOWER | Type.TRAINER_TOWER | Type.SECRET_BASE) != 0 and engine != &"ruby":
+	elif type_flags & (Type.EREADER_TRAINER | FRONTIER | Type.TRAINER_TOWER | Type.SECRET_BASE) != 0 and engine != &"ruby":
 		out = AI_ALL_CHECKS
 	elif _is(Type.WILD_SCRIPTED):
 		out = AI_SCRIPT_CHECK_BAD_MOVE

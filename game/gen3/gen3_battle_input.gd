@@ -344,7 +344,12 @@ func _list(title: String, rows: Array, cancel: bool, answered: Callable) -> void
 
 
 func _party() -> Array:
-	return scene.setup.get("player", [])
+	var own: Array = scene.setup.get("player", [])
+	return Gen3Battle.halves(own, scene.setup["partner"]["party"]) if _beside_partner() else own
+
+
+func _beside_partner() -> bool:
+	return not (scene.setup.get("partner", {}) as Dictionary).is_empty()
 
 
 func _active() -> Array:
@@ -356,8 +361,20 @@ func _active() -> Array:
 
 
 func _party_options(more: Dictionary) -> Dictionary:
-	var out: Dictionary = {"mode": "battle", "battler": _battler(), "active": _active(), "double": scene.is_double()}
+	var out: Dictionary = {"mode": "battle", "battler": _battler()}
+	out.merge(_line_up())
 	out.merge(more, true)
+	return out
+
+
+func _line_up() -> Dictionary: # Who the party page puts first: also those that have fainted, which `active` leaves out.
+	var second: int = Gen3Battle.PARTNER_START if _beside_partner() else 1
+	var front: Array = [int(scene.mons.views[0].mon.get("party_index", 0))]
+	if scene.is_double():
+		front.append(int(scene.mons.views[2].mon.get("party_index", second)))
+	var out: Dictionary = {"active": _active(), "double": scene.is_double(), "front": front}
+	if _beside_partner():
+		out["team"] = _party()
 	return out
 
 
@@ -365,6 +382,9 @@ func _party_rows(usable: Callable) -> Array:
 	var out: Array = []
 	for index: int in _party().size():
 		var mon: Dictionary = _party()[index]
+		if mon.is_empty():
+			out.append({"text": "-", "usable": false})
+			continue
 		var named: String = String(mon.get("nickname", ""))
 		out.append({"text": named if not named.is_empty() else String(scene.data.species(int(mon["species"])).get("name", "")), "note": "Lv%d %d/%d" % [int(mon["level"]), int(mon["hp"]), Gen3Mon.max_hp(mon)], "usable": usable.call(index, mon)})
 	return out
@@ -390,7 +410,7 @@ func _switched(result: Dictionary, must: bool) -> void:
 
 
 func _open_item() -> void:
-	if _open(&"bag", {"mode": "battle", "target": {"active": _active(), "double": scene.is_double()}}, _picked_item):
+	if _open(&"bag", {"mode": "battle", "target": _line_up()}, _picked_item):
 		return
 	var bag: Gen3Bag = scene.setup.get("bag")
 	var items: Array = []

@@ -45,6 +45,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	selecting = new_move != 0 or String(options.get("mode", "view")) == "select_move"
 	locked = bool(options.get("locked", false))
 	facts = Gen3SummaryFacts.new(data, events)
+	facts.borrowed = options.get("borrowed", [])
 	_view = Gen3SummaryKanto.new(data, facts, font) if _kanto() else Gen3SummaryHoenn.new(data, facts, font)
 	if _kanto():
 		last_page = MOVES

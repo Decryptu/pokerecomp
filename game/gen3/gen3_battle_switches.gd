@@ -12,6 +12,8 @@ const VARIOUS: Dictionary = { # `Cmd_various` by number; what is missing only wa
 		8: &"_count_recalled", 9: &"_recall_left", 10: &"_recall_right", 11: &"_play_flute"},
 	&"ruby": {0: &"_cancel_multi_turn", 1: &"_aim_back", 2: &"_check_running", 3: &"_aim_again", 4: &"_check_fainted", 5: &"_forget_entry", 6: &"_check_choice"},
 }
+const ASK_FORFEIT: int = 13
+const CONFIRMED_ACTION: int = 3 # The last of [Gen3BattleSelection]'s states.
 const RUNS: int = 0 # `IsRunningFromBattleImpossible`.
 const CANNOT_RUN: int = 1
 const PREVENTED: int = 2
@@ -199,6 +201,8 @@ func _see(battler: int) -> void: # The Pokédex entry of a foe that came out, fo
 		unseen |= Type.GHOST_UNVEILED | Type.GHOST | Type.OLD_MAN_TUTORIAL | Type.POKEDUDE
 	elif engine == &"ruby":
 		unseen |= Type.BATTLE_TOWER
+	else:
+		unseen |= FRONTIER
 	if _side(battler) == OPPONENT and type_flags & unseen == 0 and not mons[battler].species in (results["seen"] as Array):
 		results["seen"].append(mons[battler].species)
 
@@ -282,6 +286,7 @@ func _switch_refusal(battler: int, slot: int, slots: Array) -> String:
 		return _text("no_energy")
 	string_vars[0] = String(row["nickname"])
 	if not slot in slots:
+		string_vars[0] = String(_trainer_row("partner").get("name", ""))
 		return _text("not_yours")
 	if int(row["hp"]) == 0:
 		return _text("no_energy")
@@ -399,6 +404,8 @@ func _runs(battler: int) -> bool: # `TryRunFromBattle`.
 		last_ability = ABILITY_RUN_AWAY
 		who.protect.flee_type = 2
 		away = true
+	elif _in_frontier() and _is(Type.TRAINER):
+		away = true
 	elif _is(Type.GHOST) and not _is(Type.GHOST_UNVEILED):
 		away = _side(battler) == PLAYER
 	else:
@@ -440,10 +447,21 @@ func _running_impossible(battler: int) -> int: # `IsRunningFromBattleImpossible`
 
 func _c_various(args: Array[int]) -> bool:
 	active = _battler_for(args[0])
+	if engine == &"emerald" and args[1] == ASK_FORFEIT:
+		return _asks_forfeit(mons[active])
 	var handler: StringName = (VARIOUS[engine] as Dictionary).get(args[1], &"")
 	if handler != &"":
 		call(handler, active)
 	return true
+
+
+func _asks_forfeit(who: Gen3Battler) -> bool: # `VARIOUS_EMIT_YESNOBOX`, whose yes `STATE_SELECTION_SCRIPT_MAY_RUN` takes for running.
+	var yes: int = _ask_yes_no()
+	if yes == 1:
+		hit_marker |= HITMARKER_RUN
+		who.chosen_action = B_ACTION_RUN
+		who.state_after_script = CONFIRMED_ACTION
+	return yes >= 0
 
 
 func _aim_back(battler: int) -> void:

@@ -125,6 +125,14 @@ func open_box() -> void: # FRLG's `braillemessage` draws the frame alone.
 	_draw_frame()
 
 
+func describe(text: String) -> void: # `AddTextPrinterParameterized2` at once, in place of what the box says.
+	var lines: PackedStringArray = text.split("\n")
+	_on_surface(WINDOW_TILE, _window.size, func() -> void:
+		_fill()
+		for row: int in lines.size():
+			_print_all(Vector2i(0, int(_engine["top"]) + row * 16), Gen3Text.encode(lines[row])))
+
+
 func hide() -> void: # HideFieldMessageBox, which clears only the box's rows.
 	visible = false
 	printing = false

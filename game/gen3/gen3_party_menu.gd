@@ -34,9 +34,13 @@ func layout(name: String) -> Variant:
 
 
 func show_party() -> void:
-	if order.size() != events.party.size():
-		order.assign(range(events.party.size()))
-	view.party = order.map(func(index: int) -> Dictionary: return events.party[index])
+	if order.size() != team().size():
+		order.assign(range(team().size()))
+	view.party = order.map(func(index: int) -> Dictionary: return team()[index])
+
+
+func team() -> Array: # The player's party, or with `team` the two halves of a battle beside a partner.
+	return options.get("team", events.party)
 
 
 func slot_of(index: int) -> int:
@@ -44,7 +48,7 @@ func slot_of(index: int) -> int:
 
 
 func mon_at(slot: int) -> Dictionary:
-	return events.party[order[slot]]
+	return team()[order[slot]]
 
 
 func current() -> Dictionary:
@@ -99,7 +103,7 @@ func _run_pick(then: Callable, on_confirm: Callable) -> void:
 
 func _moved_cursor() -> int: # `UpdatePartySelectionSingleLayout` and its double twin.
 	var at: int = view.chosen
-	var last: int = view.party.size() - 1
+	var last: int = range(view.party.size()).filter(view.has_mon).back()
 	var low: int = Gen3PartyView.CONFIRM if view.many else Gen3PartyView.CANCEL
 	if PokeButton.UP in repeated:
 		_side = 0
@@ -107,12 +111,12 @@ func _moved_cursor() -> int: # `UpdatePartySelectionSingleLayout` and its double
 			return Gen3PartyView.CANCEL
 		if at == low:
 			return last
-		return at - 1
+		return at - 1 if at > last else _beside(at, -1)
 	if PokeButton.DOWN in repeated:
 		_side = 0
 		if at == Gen3PartyView.CANCEL:
 			return 0
-		return low if at == last else at + 1
+		return low if at == last else (at + 1 if at > last else _beside(at, 1))
 	if PokeButton.RIGHT in repeated:
 		return _right_of(at, last)
 	if PokeButton.LEFT in repeated and at <= last:
@@ -120,20 +124,28 @@ func _moved_cursor() -> int: # `UpdatePartySelectionSingleLayout` and its double
 	return at
 
 
+func _beside(at: int, step: int) -> int: # `GetNewSlotDoubleLayout`.
+	at += step
+	while not view.has_mon(at):
+		at += step
+	return at
+
+
 func _right_of(at: int, last: int) -> int:
-	if not view.double:
+	if view.layout == &"single":
 		return (_side if _side > 0 and _side <= last else 1) if at == 0 and last > 0 else at
 	var first: int = at * 2 + 2
-	if at > 1 or last < first:
+	if at > 1:
 		return at
-	return _side if _side in [first, first + 1] and _side <= last else first
+	var to: int = _side if _side in [first, first + 1] and _side <= last else first
+	return to if view.has_mon(to) else at
 
 
 func _left_of(at: int) -> int:
-	if at < (2 if view.double else 1):
+	if at < (1 if view.layout == &"single" else 2):
 		return at
 	_side = at
-	return at / 2 - 1 if view.double else 0
+	return 0 if view.layout == &"single" else at / 2 - 1
 
 
 func field_message(name: String, then: Callable) -> void: # A refused field move's line, which A or B puts away.

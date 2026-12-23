@@ -145,6 +145,12 @@ func _trainer_in(sprite: Gen3BattleSprite) -> void: # `SpriteCB_TrainerSlideIn`.
 		return
 	sprite.x2 += sprite.data[0]
 	if sprite.x2 == 0:
+		sprite.callback = Callable() if sprite.y2 == 0 else _trainer_up
+
+
+func _trainer_up(sprite: Gen3BattleSprite) -> void: # `SpriteCB_TrainerSlideVertical`.
+	sprite.y2 -= 2
+	if sprite.y2 == 0:
 		sprite.callback = Callable()
 
 
@@ -160,7 +166,7 @@ func leave_trainer(side: int, index: int, throwing: bool = false) -> void:
 	sprite.data[2] = PLAYER_GONE if side == 0 else OPPONENT_GONE
 	sprite.data[3] = 0
 	sprite.callback = _trainer_out.bind(key)
-	if side == 0:
+	if side == 0 and not scene.faces_player():
 		sprite.start_anim(1)
 		if throwing:
 			var bank: int = scene.sprite_palette(BACK_TAG + index, scene.assets.bytes("trainer_back_palette_%d" % scene.back_picture(index)))

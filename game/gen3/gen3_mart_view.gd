@@ -12,7 +12,6 @@ const LAYOUTS: Dictionary = { # The list in pixels with its rows, the text's cor
 		"move": Vector2i(8, 112), "shaded": Vector2i(12, 8)},
 }
 const DECOR_AT := Vector2i(20, 84) # Where `AddDecorationIconObject` centres a piece of furniture or a doll.
-const SHIELDS: Array[int] = [0x2A, 0x2B] # Which it lifts by four pixels.
 const DEAR: int = 10000 # The one price Ruby prints from a picture, `Draw10000Sprite`, as it leaves its row no room.
 const RED: Array[int] = [2, 8]
 const GRAY: Array[int] = [3, 2]
@@ -173,22 +172,7 @@ func _draw_icon(canvas: Gen3Canvas) -> void: # An item's lies in the corner of a
 	if not decor or number == 0:
 		canvas.draw(_cached([&"icon", number], Gen3BagView.icon_image.bind(_data.gen3_assets(&"bag_ui"), number if number != 0 else -1)), (_layout["icon"] as Vector2i) - Vector2i(16, 16))
 		return
-	var picture: Image = _cached([&"decor", number], _decor_picture.bind(number))
-	if _assets.has("decor_icon_%d" % number):
-		canvas.draw(picture, DECOR_AT - Vector2i(12, 12))
-	else:
-		canvas.draw(picture, DECOR_AT - picture.get_size() / 2 - Vector2i(0, 4 if number in SHIELDS else 0))
-
-
-func _decor_picture(number: int) -> Image: # An icon, a piece of the secret bases' tileset or an object's own sprite.
-	if _assets.has("decor_icon_%d" % number):
-		return Gen3Canvas.tiles(_assets.bytes("decor_icon_%d" % number), Gen3Canvas.colors(_assets.bytes("decor_palette_%d" % number)), 3)
-	if _assets.has("decor_map_%d" % number):
-		var map: PackedByteArray = _assets.bytes("decor_map_%d" % number)
-		return Gen3Canvas.tilemap(_assets.bytes("base_tiles"), map.slice(2), Gen3Canvas.colors(_assets.bytes("base_palettes")), Vector2i(map[0], map[1]))
-	var graphics: Dictionary = _data.world_object_graphics(_assets.bytes("decor_object_%d" % number).decode_u16(0))
-	var frame: Array = graphics["images"][0]
-	return Gen3Canvas.tiles(_data.world_sprite_image(int(frame[0]), int(frame[1])), Gen3Canvas.colors(_data.world_object_palette(int(graphics["palette_tag"]))), int(graphics["width"]) / 8)
+	Gen3MartAssets.draw_decoration(canvas, _data, number, DECOR_AT, _cached([&"decor", number], Gen3MartAssets.picture.bind(_data, number)))
 
 
 func _draw_move(canvas: Gen3Canvas) -> void: # `LoadTmHmNameInMart`.

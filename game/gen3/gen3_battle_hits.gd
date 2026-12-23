@@ -402,6 +402,8 @@ func _note_faint(other: int) -> void: # A move that strikes all leaves `gBattler
 	if _side(active) == OPPONENT:
 		return
 	hit_marker |= HITMARKER_PLAYER_FAINTED
+	if _in_frontier(): # `ShouldSkipFriendshipChange`.
+		return
 	var foe: Gen3Battler = mons[other]
 	if engine != &"ruby":
 		foe = mons[3] if _is_double() and mons[3].level > mons[1].level else mons[1]

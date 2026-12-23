@@ -314,6 +314,10 @@ static func can_learn_machine(data: GameData, species: int, machine: int) -> boo
 	return at < table.size() and table[at] >> (machine & 7) & 1 != 0
 
 
+static func tutor_count(data: GameData) -> int:
+	return data.gen3_assets(&"mon").bytes("tutor_moves").size() / 2
+
+
 static func tutor_move(data: GameData, tutor: int) -> int: # `GetTutorMove`.
 	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("tutor_moves")
 	if tutor * 2 < table.size():

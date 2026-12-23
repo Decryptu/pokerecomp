@@ -179,10 +179,21 @@ func store() -> bool:
 	return has_save
 
 
-func _save_progress(_row: Dictionary) -> void: # `SAVE_EREADER` writes `gSaveBlock2` alone, so the next CONTINUE still starts where the player last saved.
-	if save.is_valid() and not saved.is_empty():
+func _save_progress(row: Dictionary) -> void: # `SAVE_EREADER` writes `gSaveBlock2` alone, so the next CONTINUE still starts where the player last saved.
+	if row.has("from"):
+		_save_challenge(row["from"])
+	elif save.is_valid() and not saved.is_empty():
 		saved = Gen3SaveState.with_progress(saved, events)
 		save.call(saved)
+
+
+func _save_challenge(from: Dictionary) -> void: # `SaveGameFrontier`: the whole party is saved, and CONTINUE starts at [param from].
+	var party: Array[Dictionary] = events.party.duplicate()
+	events.party.assign(events.saved_party.duplicate(true))
+	events.continue_warp = from
+	store()
+	events.party.assign(party)
+	events.continue_warp = {}
 
 
 func back_to_script() -> void: # `CB2_ReturnToFieldContinueScriptPlayMapMusic`.

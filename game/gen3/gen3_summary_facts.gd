@@ -25,6 +25,7 @@ const DEX_COUNTS: Dictionary = {&"ruby": 202, &"firered": 151, &"emerald": 202} 
 var data: GameData
 var events: Gen3EventData
 var engine: StringName
+var borrowed: Array = [] # Pokémon that are not the player's to know: a partner's in battle, whose memo is their nature alone.
 var _assets: Gen3Assets
 var _texts: Dictionary = {}
 var _map: Gen3RegionMap
@@ -172,7 +173,9 @@ func _emerald_memo(mon: Dictionary, words: Callable) -> String: # `BufferMonTrai
 	var level: int = int(mon["met_level"])
 	var nowhere: bool = section >= int(HOENN_SECTIONS[engine])
 	var key: String = "memo_trade"
-	if is_own(mon):
+	if borrowed.any(func(row: Dictionary) -> bool: return is_same(row, mon)):
+		key = "memo_nature"
+	elif is_own(mon):
 		key = ("memo_hatched" if level == 0 else "memo_met") + ("_somewhere" if nowhere else "")
 	elif section == MET_FATEFUL:
 		key = "memo_fateful"

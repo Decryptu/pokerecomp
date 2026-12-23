@@ -1,23 +1,34 @@
 class_name Gen3BattleTowerAssets
-extends RefCounted # battle_tower.c's tables in Ruby and Sapphire, by [Gen3Assets]' `battle_tower` section. FireRed keeps the Pokémon without a tower.
+extends RefCounted # battle_tower.c's tables and Emerald's frontier_util.c, by [Gen3Assets]' `battle_tower` section. FireRed keeps the Pokémon without a tower.
 
-const CLASS_COUNT: int = 77
+const CLASS_COUNT: Array[int] = [77, 77, 0, 0, 82]
 const TRAINER_BYTES: int = 24
+const FRONTIER_TRAINER_BYTES: int = 52
+const FRONTIER_TRAINERS: int = 300
 const MON_BYTES: int = 16
+const SET_END: int = 0xFFFF
+const PARTNER_TEXTS: Array[int] = [0x5DD500, 50, 5] # `sPartnerTrainerTextTables`: a class and a pointer to its five lines each.
 const TABLE: Dictionary = {
-	"trainers": [100 * TRAINER_BYTES, 0x402F1C, 0x402F78, 0, 0, 0],
+	"trainers": [[100 * TRAINER_BYTES, 100 * TRAINER_BYTES, 0, 0, FRONTIER_TRAINERS * FRONTIER_TRAINER_BYTES], 0x402F1C, 0x402F78, 0, 0, 0x5D5ACC],
 	"mons_50": [300 * MON_BYTES, 0x4038FC, 0x403958, 0, 0, 0],
 	"mons_100": [300 * MON_BYTES, 0x404BBC, 0x404C18, 0, 0, 0],
-	"items": [63 * 2, 0x40387C, 0x4038D8, 0, 0, 0],
-	"male_classes": [30, 0x405E7C, 0x405ED8, 0, 0, 0],
-	"female_classes": [20, 0x405E9A, 0x405EF6, 0, 0, 0],
-	"male_people": [30, 0x405EAE, 0x405F0A, 0, 0, 0],
-	"female_people": [20, 0x405ECC, 0x405F28, 0, 0, 0],
-	"banned": [10 * 2, 0x405EE0, 0x405F3C, 0, 0, 0],
+	"mons": [882 * MON_BYTES, 0, 0, 0, 0, 0x5D97BC],
+	"items": [63 * 2, 0x40387C, 0x4038D8, 0, 0, 0x5CECB0],
+	"male_classes": [30, 0x405E7C, 0x405ED8, 0, 0, 0x5DCEDC],
+	"female_classes": [20, 0x405E9A, 0x405EF6, 0, 0, 0x5DCEFA],
+	"male_people": [30, 0x405EAE, 0x405F0A, 0, 0, 0x5DCF0E],
+	"female_people": [20, 0x405ECC, 0x405F28, 0, 0, 0x5DCF2C],
+	"banned": [10 * 2, 0x405EE0, 0x405F3C, 0, 0, 0x611C9A],
 	"short_prizes": [6 * 2, 0x405EF6, 0x405F52, 0, 0, 0],
 	"long_prizes": [9 * 2, 0x405F02, 0x405F5E, 0, 0, 0],
-	"class_pictures": [CLASS_COUNT, 0x1FDDE8, 0x1FDD78, 0, 0, 0],
-	"class_numbers": [CLASS_COUNT, 0x1FDE35, 0x1FDDC5, 0, 0, 0],
+	"class_pictures": [CLASS_COUNT, 0x1FDDE8, 0x1FDD78, 0, 0, 0x31F578],
+	"class_numbers": [CLASS_COUNT, 0x1FDE35, 0x1FDDC5, 0, 0, 0x31F5CA],
+	"ranges": [2 * 8 * 4, 0, 0, 0, 0, 0x5DF9FA], # The first and last trainer by challenge, then for a challenge's last battle.
+	"brain_mons": [7 * 2 * 3 * 20, 0, 0, 0, 0, 0x61156C],
+	"brain_streaks": [7 * 4, 0, 0, 0, 0, 0x611550], # Silver, gold, every so many after, and what the battle being fought adds.
+	"brain_trainers": [7 * 2, 0, 0, 0, 0, 0x611D30],
+	"brain_people": [7 * 2, 0, 0, 0, 0, 0x611C8C],
+	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 
 
@@ -26,8 +37,45 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 		return ""
 	var names := PackedByteArray()
 	var first: int = int(Gen3Layout.for_id(rom.id)["trainer_class_names"])
-	for index: int in CLASS_COUNT:
+	for index: int in CLASS_COUNT[game]:
 		var number: int = rom.u8(int(TABLE["class_numbers"][game + 1]) + index)
 		names.append_array(rom.slice(first + number * Gen3Layout.TRAINER_CLASS_NAME_SIZE, Gen3Layout.TRAINER_CLASS_NAME_SIZE))
 	put.call("class_names", names, first)
+	return _frontier(rom, int(TABLE["trainers"][game + 1]), put) if TABLE["mons"][game + 1] != 0 else ""
+
+
+static func _frontier(rom: RomFile, trainers: int, put: Callable) -> String: # Each trainer's list of Pokémon with its end, and what a partner says.
+	var sets := PackedByteArray()
+	for number: int in FRONTIER_TRAINERS:
+		var at: int = Gen3Layout.rom_offset(rom.u32le(trainers + number * FRONTIER_TRAINER_BYTES + 48))
+		var length: int = 0
+		while rom.in_bounds(at + length, 2) and rom.u16le(at + length) != SET_END:
+			length += 2
+		if not rom.in_bounds(at + length, 2):
+			return "frontier trainer %d's Pokémon have no end." % number
+		sets.append_array(rom.slice(at, length + 2))
+	put.call("mon_sets", sets, trainers)
+	var classes := PackedByteArray()
+	var words := PackedByteArray()
+	for row: int in PARTNER_TEXTS[1]:
+		classes.append(rom.u8(PARTNER_TEXTS[0] + row * 8))
+		var lines: int = Gen3Layout.rom_offset(rom.u32le(PARTNER_TEXTS[0] + row * 8 + 4))
+		for line: int in PARTNER_TEXTS[2]:
+			words.append_array(Gen3FieldAssets.read_text(rom, Gen3Layout.rom_offset(rom.u32le(lines + line * 4))))
+	put.call("partner_classes", classes, PARTNER_TEXTS[0])
+	put.call("partner_texts", words, PARTNER_TEXTS[0])
 	return ""
+
+
+static func mon_set(assets: Gen3Assets, number: int) -> Array[int]: # A Frontier trainer's rows of `mons`.
+	var sets: PackedByteArray = assets.bytes("mon_sets")
+	var at: int = 0
+	for skipped: int in number:
+		while sets.decode_u16(at) != SET_END:
+			at += 2
+		at += 2
+	var out: Array[int] = []
+	while sets.decode_u16(at) != SET_END:
+		out.append(sets.decode_u16(at))
+		at += 2
+	return out

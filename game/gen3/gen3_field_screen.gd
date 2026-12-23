@@ -149,7 +149,7 @@ func picture() -> Image:
 		windows.shade(image)
 		if overlay.has("bg0_map"):
 			vram.draw_text(image, overlay)
-	windows.arrows = menu.arrows()
+	windows.follow(menu)
 	windows.draw(image)
 	host.scene_specials.draw(image)
 	return image

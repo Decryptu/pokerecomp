@@ -1,5 +1,5 @@
 class_name Gen3PartyScreen
-extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item (or a move `tutor` by number), give_item, give_mail, choose or choose_many.
+extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item (or a move `tutor` by number), give_item, give_mail, choose, choose_many or showcase.
 
 const BADGE_FLAGS: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867} # `FLAG_BADGE01_GET`.
 const FIELD_MOVES: Dictionary = { # `sFieldMoves`: the first [constant BADGE_MOVES] need the badge of their row.
@@ -16,6 +16,11 @@ const FIELD_WORDS: Dictionary = {148: "field_flash", 15: "field_cut", 19: "field
 	100: "field_teleport", 91: "field_dig", 208: "field_heal", 135: "field_heal", 230: "field_sweet_scent"}
 const ORDER_WORDS: Array[String] = ["first", "second", "third", "fourth"]
 const HELP_AREA := Rect2i(0, 13, 18, 3)
+const MULTI_ORDER: Array[int] = [0, 3, 1, 2, 4, 5] # `BufferBattlePartyOrder` beside a partner, then `sMultiBattleOrder`.
+const MULTI_SUMMARY: Array[int] = [0, 2, 3, 1, 4, 5]
+const SHOWCASE_SLIDE: int = 256
+const SHOWCASE_FRAMES: int = 256
+const SHOWCASE_SOUND: int = 120 # `SE_M_HARDEN`.
 
 var mode: String = "field"
 var entered: Array[int] = [] # The slots a `choose_many` has so far, in order.
@@ -26,14 +31,17 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	mode = String(options.get("mode", "field"))
 	item = int(options.get("item", 0))
 	var active: Array = options.get("active", [])
-	view.double = bool(options.get("double", active.size() > 1))
+	if mode == "showcase":
+		view.layout = &"showcase"
+	elif options.has("team"):
+		view.layout = &"multi"
+		order = MULTI_ORDER.duplicate()
+	elif bool(options.get("double", active.size() > 1)):
+		view.layout = &"double"
 	if options.has("order"):
 		order.assign(options["order"])
 	else:
-		for place: int in active.size():
-			var at: int = order.find(int(active[place]))
-			order[at] = order[place]
-			order[place] = int(active[place])
+		_lead_with(options.get("front", active))
 	show_party()
 	view.chosen = clampi(slot_of(int(options.get("index", order[0] if not order.is_empty() else 0))), 0, 5)
 	match mode:
@@ -41,10 +49,34 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 		"choose_many":
 			view.many = true
 			_mark_entries()
+		"showcase":
+			view.chosen = CANCELLED
+			_slide_partner(SHOWCASE_SLIDE)
 	if mode == "use_item" and item == SACRED_ASH:
 		fade_in(heal_all)
 	else:
 		resume(begin)
+
+
+func _lead_with(front: Array) -> void: # `UpdatePartyToBattleOrder`: whoever fights stands first.
+	for place: int in front.size():
+		var at: int = order.find(int(front[place]))
+		if at >= 0:
+			order[at] = order[place]
+			order[place] = int(front[place])
+
+
+func _slide_partner(from: int) -> void:
+	for slot: int in Gen3PartyView.ALLIES[&"showcase"]:
+		view.slides[slot] = from
+
+
+func _show_partner() -> void: # `Task_MultiPartnerPartySlideIn`, then a pause that no button shortens.
+	var from: int = int(view.slides[3]) - 8
+	_slide_partner(from)
+	if from == 0:
+		sounds.append({"kind": "sound", "id": SHOWCASE_SOUND})
+		wait(SHOWCASE_FRAMES, leave.bind({}))
 
 
 func begin() -> void: # The page's own question, asked again after each answer that keeps it open.
@@ -66,13 +98,14 @@ func begin() -> void: # The page's own question, asked again after each answer t
 		"choose":
 			prompt(String(options.get("prompt", _question())))
 			pick(_chosen)
+		"showcase": task(_show_partner)
 		_:
 			prompt(_question())
 			pick(_open_actions)
 
 
 func _question() -> String: # `ShouldUseChooseMonText`.
-	var able: int = events.party.filter(func(mon: Dictionary) -> bool: return mon["egg"] or int(mon["hp"]) != 0).size()
+	var able: int = team().filter(func(mon: Dictionary) -> bool: return not mon.is_empty() and (mon["egg"] or int(mon["hp"]) != 0)).size()
 	return "choose_mon" if able > 1 or options.get("reason", "") == "fainted" else "choose_cancel"
 
 
@@ -171,7 +204,7 @@ func _act(row: Variant) -> void:
 		_field_move(row)
 		return
 	match row:
-		"summary": nest(Gen3SummaryScreen.new(data, events, _page_options({"index": view.chosen, "party": view.party, "locked": mode in ["battle", "battle_item"]})), _back_from_summary)
+		"summary": _open_summary()
 		"switch": _choose_switch()
 		"item": _item_menu()
 		"mail": _mail_menu()
@@ -184,9 +217,12 @@ func _act(row: Variant) -> void:
 		_: begin()
 
 
-func _back_from_summary(answer: Dictionary) -> void:
-	view.chosen = int(answer.get("index", view.chosen))
-	resume(_reopen)
+func _open_summary() -> void:
+	var shown: Array = (MULTI_SUMMARY if view.layout == &"multi" else range(view.party.size())).filter(view.has_mon)
+	var mons: Array = shown.map(func(slot: int) -> Dictionary: return view.party[slot])
+	nest(Gen3SummaryScreen.new(data, events, _page_options({"index": shown.find(view.chosen), "party": mons, "borrowed": team().slice(Gen3Battle.PARTNER_START) if options.has("team") else [], "locked": mode in ["battle", "battle_item"]})), func(answer: Dictionary) -> void:
+		view.chosen = shown[int(answer["index"])] if answer.has("index") else view.chosen
+		resume(_reopen))
 
 
 func _choose_switch() -> void:
@@ -214,6 +250,8 @@ func _send_out() -> void: # `TrySwitchInPokemon`.
 
 
 func _send_refusal(mon: Dictionary, index: int) -> Variant: # Its message, or null.
+	if view.is_ally(view.chosen):
+		return (options.get("blocked", {}) as Dictionary).get(index)
 	if int(mon["hp"]) == 0:
 		return words("no_energy", named(mon))
 	if index in options.get("active", []):

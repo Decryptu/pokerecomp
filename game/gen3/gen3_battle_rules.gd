@@ -184,7 +184,7 @@ func _disobeys() -> int: # `IsMonDisobedient`: 0 obeys, 1 ignores the order, 2 d
 
 
 func _obedience_limit(from: Gen3Battler) -> int: # The level obeyed without question; -1 when nothing is.
-	if _side(attacker) == OPPONENT or _is(Type.LINK) or _is(Type.POKEDUDE) or _is(Type.INGAME_PARTNER) and attacker == 2:
+	if _side(attacker) == OPPONENT or _is(Type.LINK) or _is(Type.POKEDUDE) or _in_frontier() or _is(Type.INGAME_PARTNER) and attacker == 2:
 		return -1
 	if not setup.has("ot_id") or from.ot_id == int(setup["ot_id"]) and from.ot_name == String(setup.get("player_name", from.ot_name)) or _has_badge(8):
 		return -1

@@ -18,7 +18,7 @@ const ROWS: Dictionary = {
 	"GetLeadMonFriendshipScore": [&"_friendship_score"], "GetNumMovesSelectedMonHas": [&"_move_count"],
 	"IsMonOTIDNotPlayers": [&"_foreign_id"], "MonOTNameNotPlayer": [&"_foreign_name"], "IsSelectedMonEgg": [&"_is_egg"],
 	"MoveDeleterForgetMove": [&"_forget_move"], "SavePlayerParty": [&"_save_party"], "LoadPlayerParty": [&"_load_party"],
-	"ReducePlayerPartyToSelectedMons": [&"_reduce_party"], "CallFrontierUtilFunc": [&"_frontier_util"], "ScriptCheckFreePokemonStorageSpace": [&"_storage_space"],
+	"ReducePlayerPartyToSelectedMons": [&"_reduce_party"], "ScriptCheckFreePokemonStorageSpace": [&"_storage_space"],
 	"ScriptGetPartyMonSpecies": [&"_party_species"], "GetPCBoxToSendMon": [&"_send_box"],
 	"ShouldShowBoxWasFullMessage": [&"_box_was_full"], "ScriptGetPokedexInfo": [&"_dex_info"], "SetSeenMon": [&"_set_seen"],
 	"IsNationalPokedexEnabled": [&"_national"], "EnableNationalPokedex": [&"_enable_national"],
@@ -44,7 +44,6 @@ const ROWS: Dictionary = {
 	"GetPokeblockNameByMonNature": [&"_favorite_pokeblock"], "GetFirstFreePokeblockSlot": [&"_free_pokeblock_slot"], "BufferLottoTicketNumber": [&"_lottery_text"], "GameClear": [&"_game_clear"],
 	"TryPutNameRaterShowOnTheAir": [&"_renamed"], "NameRaterWasNicknameChanged": [&"_renamed"], "InitRoamer": [&"_init_roamer"], "UpdateTrainerCardPhotoIcons": [&"_card_icons"],
 	"SampleResortGorgeousMonAndReward": [&"_resort_gorgeous"],
-	"ChoosePartyForBattleFrontier": [&"_refuse", "ChoosePartyForBattleFrontier"],
 }
 const SPECIES_EGG: int = 412
 const TRADED_FRIENDSHIP: int = 70
@@ -71,16 +70,6 @@ const RESORT_REWARDS: Array[int] = [0x6B, 0x6A, 0x6C, 0x6D, 0x6E, 0x44]
 const LUXURY_BALL: int = 0xB
 
 var daycare: Gen3Daycare
-const GET_STATUS: int = 0 # `FRONTIER_UTIL_FUNC_*`.
-const GET_DATA: int = 1
-const SET_DATA: int = 2
-const SAVE_PARTY: int = 6
-const NO_CHALLENGE: int = 0xFF
-const VAR_CHALLENGE_STATUS: int = 0x4000
-const FRONTIER_DATA: Array[String] = ["status", "level_mode", "battle", "paused", "", "", "unrecorded"] # `FRONTIER_DATA_*` in [member Gen3EventData.frontier].
-const BATTLE_OUTCOME: int = 5
-const SELECTED_ORDER: int = 4 # `FRONTIER_DATA_SELECTED_MON_ORDER`.
-
 var _trade: Dictionary = {} # `gEnemyParty[0]` between `CreateInGameTradePokemon` and the scene.
 
 
@@ -318,32 +307,6 @@ func _load_party() -> void:
 
 func _reduce_party() -> void:
 	events.party.assign(events.chosen_party.map(func(index: int) -> Dictionary: return events.party[index]))
-
-
-func _frontier_util() -> void: # The part of `CallFrontierUtilFunc` its lobbies cannot do without, and what stands around the battle beside Steven.
-	var field: int = events.var_get(0x8005)
-	var named: String = FRONTIER_DATA[field] if field < FRONTIER_DATA.size() else ""
-	match events.var_get(0x8004):
-		GET_STATUS:
-			var status: int = int(events.frontier.get("status", 0))
-			events.var_set(VAR_CHALLENGE_STATUS, status if status != 0 else NO_CHALLENGE)
-		GET_DATA when field == BATTLE_OUTCOME:
-			events.var_set(Gen3ScriptServices.VAR_RESULT, events.battle_outcome)
-			events.battle_outcome = 0
-		GET_DATA when not named.is_empty():
-			events.var_set(Gen3ScriptServices.VAR_RESULT, int(events.frontier.get(named, 0)))
-		SET_DATA when not named.is_empty():
-			events.frontier[named] = events.var_get(0x8006)
-		SET_DATA when field == SELECTED_ORDER: pass # [member Gen3EventData.chosen_party] is that order.
-		SAVE_PARTY:
-			for place: int in mini(events.chosen_party.size(), events.party.size()):
-				events.saved_party[events.chosen_party[place]] = events.party[place].duplicate(true)
-		_: requests.append({"kind": "unsupported_special", "name": "CallFrontierUtilFunc"})
-
-
-func _refuse(name: String) -> void: # Nobody chosen: the receptionist calls the challenge off before the script saves and walks into rooms this port cannot run.
-	requests.append({"kind": "unsupported_special", "name": name})
-	events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
 
 
 func _storage_space() -> int:

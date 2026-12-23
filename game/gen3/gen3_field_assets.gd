@@ -15,6 +15,8 @@ const TABLE: Dictionary = {
 	"mirage_tower": [[0, 0, 0, 0, 0x920], 0, 0, 0, 0, 0x617274],
 	"mirage_fossil": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617C44],
 	"mirage_crumbles": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617CC4],
+	"exchange_goods": [[0, 0, 0, 0, 0x44], 0, 0, 0, 0, 0x5B312C], # What each of the four corners shows by row, its last row none.
+	"frontier_tutors": [[0, 0, 0, 0, 0x28], 0, 0, 0, 0, 0x5B31F8], # Ten moves to each of the two.
 	"roamer_locations": [[0x7E, 0x7E, 0xB6, 0xB6, 0x7E], 0x402E9C, 0x402EF8, 0x466CB8, 0x4665A4, 0x5CEC30],
 }
 const DECOR_BYTES: int = 32
@@ -23,8 +25,9 @@ const DECOR_LIMITS: Array[int] = [10, 10, 10, 30, 30, 10, 40, 10] # Desks, chair
 const RUNS: Dictionary = { # Texts that lie one after another: how many, then the first.
 	"compatibility": [[4, 4, 4, 4, 4], 0x42CB9A, 0x42CBFA, 0x41E3AC, 0x41E1E8, 0x5EF7DA],
 	"link_board": [[3, 3, 0, 0, 3], 0x42CA04, 0x42CA64, 0, 0, 0x5EF68D], # Whose results, the totals and the columns' heads.
-	"tower_joints": [[7, 7, 0, 0, 0], 0x400E3F, 0x400E9B, 0, 0, 0], # What stands between the names of those kept out.
+	"tower_joints": [[7, 7, 0, 0, 7], 0x400E3F, 0x400E9B, 0, 0, 0x5CCB79], # What stands between the names of those kept out.
 	"tower_records": [[7, 7, 0, 0, 0], 0x42CA5D, 0x42CABD, 0, 0, 0], # The title, both levels, the streak, and which one it is.
+	"frontier_results": [[0, 0, 0, 0, 28], 0, 0, 0, 0, 0x5EE158], # Eleven titles by facility and mode, both levels, then the words around the numbers.
 	"link_dashes": [[2, 2, 0, 0, 2], 0x42CA50, 0x42CAB0, 0, 0, 0x5B3D84],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
 	"dex_ratings": [[21, 21, 16, 16, 21], 0x1C4536, 0x1C44C6, 0x1A6D8F, 0x1A6D6B, 0x2A5D6C],
@@ -34,6 +37,12 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"seagallop": [[0, 0, 8, 8, 0], 0, 0, 0x3E1850, 0x3E168C, 0],
 	"list_menus": [[0, 0, 84, 84, 208], 0, 0, 0x3F5C3C, 0x3F5A78, 0x5B2CF0],
 	"glass_workshop": [[8, 8, 0, 0, 0], 0x3F83DC, 0x3F8438, 0, 0, 0],
+	"brain_texts": [[0, 0, 0, 0, 28], 0, 0, 0, 0, 0x611D40], # Seven each: lost and won for silver, lost and won for gold.
+	"ranking_hall": [[0, 0, 0, 0, 32], 0, 0, 0, 0, 0x611CB0], # Ten boards' title and mode, both levels, then each board's record.
+	"frontier_maniac": [[0, 0, 0, 0, 30], 0, 0, 0, 0, 0x5B2C50],
+	"frontier_gambler": [[0, 0, 0, 0, 24], 0, 0, 0, 0, 0x5B30A4],
+	"exchange_notes": [[0, 0, 0, 0, 34], 0, 0, 0, 0, 0x5B3170],
+	"tutor_notes": [[0, 0, 0, 0, 22], 0, 0, 0, 0, 0x5B3228],
 }
 const TEXT_LIMIT: int = 0x200
 const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
@@ -44,7 +53,7 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 		var at: int = int(RUNS[name][game + 1])
 		var out := PackedByteArray()
 		for index: int in int(RUNS[name][0][game]):
-			var text: PackedByteArray = _text(rom, at + out.size())
+			var text: PackedByteArray = read_text(rom, at + out.size())
 			if text.is_empty():
 				return "%s row %d has no end." % [name, index]
 			out.append_array(text)
@@ -54,7 +63,7 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 		var out := PackedByteArray()
 		for index: int in int(POINTERS[name][0][game]):
 			var pointer: int = rom.u32le(at + index * 4)
-			var text: PackedByteArray = PackedByteArray([Gen3Text.EOS]) if pointer == 0 else _text(rom, Gen3Layout.rom_offset(pointer))
+			var text: PackedByteArray = PackedByteArray([Gen3Text.EOS]) if pointer == 0 else read_text(rom, Gen3Layout.rom_offset(pointer))
 			if text.is_empty():
 				return "%s row %d leaves the dump." % [name, index]
 			out.append_array(text)
@@ -72,7 +81,7 @@ static func money_label(data: GameData) -> Image:
 	return Gen3Canvas.tiles(assets.bytes("money_label"), Gen3Canvas.colors(assets.bytes("money_label_palette")), 4)
 
 
-static func _text(rom: RomFile, at: int) -> PackedByteArray: # With its `EOS`; empty when none is near.
+static func read_text(rom: RomFile, at: int) -> PackedByteArray: # With its `EOS`; empty when none is near.
 	if not rom.in_bounds(at, 1):
 		return PackedByteArray()
 	var bytes: PackedByteArray = rom.slice(at, mini(TEXT_LIMIT, rom.size() - at))

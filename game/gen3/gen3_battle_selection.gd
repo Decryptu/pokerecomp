@@ -4,7 +4,6 @@ extends Gen3BattleItems # `HandleTurnActionSelectionState`: what every battler w
 const BEFORE: int = 0 # `STATE_*`, without the ones that only wait for a controller.
 const CHOOSING: int = 1
 const DETAILS: int = 2
-const CONFIRMED_ACTION: int = 3
 const SPEAKING: int = 4
 const PENDING: int = -1
 const ACTIONS: Dictionary = {"fight": B_ACTION_USE_MOVE, "bag": B_ACTION_USE_ITEM, "pokemon": B_ACTION_SWITCH, "run": B_ACTION_RUN, "cancel_partner": B_ACTION_CANCEL_PARTNER}
@@ -12,7 +11,7 @@ const SAFARI_ACTIONS: Dictionary = {
 	&"emerald": {"ball": B_ACTION_SAFARI_BALL, "block": B_ACTION_SAFARI_POKEBLOCK, "go_near": B_ACTION_SAFARI_GO_NEAR, "run": B_ACTION_SAFARI_RUN},
 	&"firered": {"ball": B_ACTION_SAFARI_BALL, "bait": B_ACTION_SAFARI_BAIT, "rock": B_ACTION_SAFARI_GO_NEAR, "run": B_ACTION_SAFARI_RUN},
 }
-const NO_ITEMS: int = Type.LINK | Type.BATTLE_TOWER | Type.EREADER_TRAINER
+const NO_ITEMS: int = Type.LINK | (FRONTIER & ~Type.PYRAMID) | Type.EREADER_TRAINER
 
 var chosen_block: Dictionary = {} # The Pokéblock thrown this turn: its `name` and five `flavors`.
 
@@ -40,8 +39,11 @@ func _advance_choice(who: Gen3Battler) -> bool: # False while it waits.
 		SPEAKING:
 			attacker = who.index
 			script_at = who.selection_script
-			while not who.selection_done:
+			while not who.selection_done and request.is_empty():
 				_run_script()
+			who.selection_script = script_at
+			if not who.selection_done:
+				return false
 			who.action_state = who.state_after_script
 			return true
 	return false
@@ -141,6 +143,8 @@ func _begin_fight(who: Gen3Battler) -> bool:
 
 
 func _begin_run(who: Gen3Battler) -> bool:
+	if _in_frontier() and _is(Type.TRAINER):
+		return _speak(who, "AskIfWantsToForfeitMatch", BEFORE)
 	if _is(Type.TRAINER):
 		who.action_state = BEFORE
 		_execute(_script("PrintCantRunFromTrainer"))

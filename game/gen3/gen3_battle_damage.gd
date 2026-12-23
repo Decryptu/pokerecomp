@@ -27,7 +27,7 @@ func _has_badge(number: int) -> bool: # The player's badges, counted from 1.
 
 
 func _badge_boosts(number: int, battler: int) -> bool: # `ShouldGetStatBadgeBoost`.
-	return _side(battler) == PLAYER and type_flags & (Type.LINK | Type.EREADER_TRAINER) == 0 and _has_badge(number)
+	return _side(battler) == PLAYER and type_flags & (Type.LINK | Type.EREADER_TRAINER) == 0 and not _in_frontier() and _has_badge(number)
 
 
 func _any_ability(ability: int) -> bool: # `ABILITYEFFECT_FIELD_SPORT`'s default case, which counts the fainted too.
@@ -85,7 +85,7 @@ func _raw_stats(from: Gen3Battler, to: Gen3Battler, type: int) -> Array[int]: # 
 func _species_items(out: Array[int], from: Gen3Battler, to: Gen3Battler) -> void:
 	var held: int = int(_item(from.item)["effect"])
 	var guard: int = int(_item(to.item)["effect"])
-	if type_flags & Type.BATTLE_TOWER == 0:
+	if type_flags & FRONTIER == 0:
 		if held == HOLD_EFFECT_SOUL_DEW and from.species in [SPECIES_LATIAS, SPECIES_LATIOS]:
 			out[2] = 150 * out[2] / 100
 		if guard == HOLD_EFFECT_SOUL_DEW and to.species in [SPECIES_LATIAS, SPECIES_LATIOS]:
@@ -322,7 +322,7 @@ func _speed(battler: int) -> int: # A battler's speed as `GetWhoStrikesFirst` co
 	if from.ability == ABILITY_SWIFT_SWIM and _weather_is(B_WEATHER_RAIN) or from.ability == ABILITY_CHLOROPHYLL and _weather_is(B_WEATHER_SUN):
 		speed *= 2
 	speed = _staged(speed, from.stages[STAT_SPEED])
-	if _side(battler) == PLAYER and not _is(Type.LINK) and _has_badge(3):
+	if _side(battler) == PLAYER and not _is(Type.LINK) and not _in_frontier() and _has_badge(3):
 		speed = speed * 110 / 100
 	if _hold(battler) == HOLD_EFFECT_MACHO_BRACE:
 		speed /= 2

@@ -4,10 +4,11 @@ extends Gen3BattleIds # Every global of `battle.h` one battle needs, the cartrid
 enum Type { # `BATTLE_TYPE_*` as Emerald numbers them; FireRed's own bits sit from GHOST and above 31.
 	DOUBLE = 1, LINK = 2, IS_MASTER = 4, TRAINER = 8, FIRST_BATTLE = 0x10, LINK_IN_BATTLE = 0x20, MULTI = 0x40, SAFARI = 0x80, BATTLE_TOWER = 0x100,
 	WALLY_TUTORIAL = 0x200, OLD_MAN_TUTORIAL = 0x200, ROAMER = 0x400, EREADER_TRAINER = 0x800, KYOGRE_GROUDON = 0x1000, LEGENDARY = 0x2000, REGI = 0x4000,
-	TWO_OPPONENTS = 0x8000, INGAME_PARTNER = 0x400000, SECRET_BASE = 0x8000000, GHOST = 0x10000000, POKEDUDE = 0x100000000, WILD_SCRIPTED = 0x200000000,
+	TWO_OPPONENTS = 0x8000, DOME = 0x10000, PALACE = 0x20000, ARENA = 0x40000, FACTORY = 0x80000, PIKE = 0x100000, PYRAMID = 0x200000, INGAME_PARTNER = 0x400000, SECRET_BASE = 0x8000000, GHOST = 0x10000000, POKEDUDE = 0x100000000, WILD_SCRIPTED = 0x200000000,
 	LEGENDARY_FRLG = 0x400000000, TRAINER_TOWER = 0x800000000, GHOST_UNVEILED = 0x1000000000,
 }
 const FIRERED_TYPES: Dictionary = {Type.GHOST_UNVEILED: 0x2000, Type.GHOST: 0x8000, Type.POKEDUDE: 0x10000, Type.WILD_SCRIPTED: 0x20000, Type.LEGENDARY_FRLG: 0x40000, Type.TRAINER_TOWER: 0x80000}
+const FRONTIER: int = Type.BATTLE_TOWER | Type.DOME | Type.PALACE | Type.ARENA | Type.FACTORY | Type.PIKE | Type.PYRAMID
 const PLAYER: int = 0
 const OPPONENT: int = 1
 const BATTLERS: int = 4
@@ -444,8 +445,12 @@ func _max_pp(battler: int, slot: int) -> int:
 	return Gen3Mon.max_pp(data, mons[battler].moves[slot], mons[battler].pp_ups[slot])
 
 
+func _in_frontier() -> bool: # Emerald's rules for its Battle Frontier, which Ruby's Battle Tower does without.
+	return engine == &"emerald" and type_flags & FRONTIER != 0
+
+
 func _keeps_items() -> bool: # The battles whose thefts would be permanent for the player: none here is linked, so the towers, and the secret bases Ruby tells by the opponent.
-	return type_flags & (Type.EREADER_TRAINER | Type.BATTLE_TOWER | Type.LINK | Type.SECRET_BASE | Type.TRAINER_TOWER) != 0
+	return type_flags & (Type.EREADER_TRAINER | FRONTIER | Type.LINK | Type.SECRET_BASE | Type.TRAINER_TOWER) != 0
 
 
 func _weather_works() -> bool: # `WEATHER_HAS_EFFECT`.

@@ -17,6 +17,7 @@ const SHAPES: int = 0x5A71B0 # `sDecorTilemaps`.
 const TILESET: int = 0x3DFC5C # `gTileset_SecretBase`.
 const CAVE_TILESET: int = 0x3DFA7C # `gTileset_SecretBaseRedCave`, whose metatiles name the other's tiles.
 const TILESET_TILES: int = 0x200
+const SHIELDS: Array[int] = [0x2A, 0x2B] # Which `AddDecorationIconObject` lifts by four pixels.
 const SPRITE: int = 4 # `DECORPERM_SPRITE`.
 const CELLS: Array[Vector2i] = [Vector2i(2, 2), Vector2i(4, 2), Vector2i(8, 4), Vector2i(8, 4), Vector2i(4, 4), Vector2i(2, 4), Vector2i(4, 8), Vector2i(4, 8), Vector2i(8, 8), Vector2i(8, 4)] # `sDecorationMovementInfo`'s sprite by `DECORSHAPE_*`, in tiles.
 
@@ -68,6 +69,26 @@ static func _map(rom: RomFile, shape: int, cells: int) -> PackedByteArray: # `Se
 		var corner: int = rom.bytes()[_pointer(rom, rows + 8) + index]
 		out.encode_u16(2 + to * 2, rom.u16le(words + (cell * 8 + corner) * 2) & 0x0FFF | bank)
 	return out
+
+
+static func picture(data: GameData, id: int) -> Image: # An icon, a piece of the secret bases' tileset or an object's own sprite.
+	var assets: Gen3Assets = data.gen3_assets(&"mart_ui")
+	if assets.has("decor_icon_%d" % id):
+		return Gen3Canvas.tiles(assets.bytes("decor_icon_%d" % id), Gen3Canvas.colors(assets.bytes("decor_palette_%d" % id)), 3)
+	if assets.has("decor_map_%d" % id):
+		var map: PackedByteArray = assets.bytes("decor_map_%d" % id)
+		return Gen3Canvas.tilemap(assets.bytes("base_tiles"), map.slice(2), Gen3Canvas.colors(assets.bytes("base_palettes")), Vector2i(map[0], map[1]))
+	var graphics: Dictionary = data.world_object_graphics(assets.bytes("decor_object_%d" % id).decode_u16(0))
+	var frame: Array = graphics["images"][0]
+	return Gen3Canvas.tiles(data.world_sprite_image(int(frame[0]), int(frame[1])), Gen3Canvas.colors(data.world_object_palette(int(graphics["palette_tag"]))), int(graphics["width"]) / 8)
+
+
+static func draw_decoration(canvas: Gen3Canvas, data: GameData, id: int, center: Vector2i, made: Image = null) -> void: # `AddDecorationIconObject`; [param made] is a [method picture] kept from before.
+	var image: Image = made if made != null else picture(data, id)
+	if data.gen3_assets(&"mart_ui").has("decor_icon_%d" % id):
+		canvas.draw(image, center - Vector2i(12, 12))
+	else:
+		canvas.draw(image, center - image.get_size() / 2 - Vector2i(0, 4 if id in SHIELDS else 0))
 
 
 static func text(data: GameData, id: int) -> String: # A decoration's description.

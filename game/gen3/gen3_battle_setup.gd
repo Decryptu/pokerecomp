@@ -59,6 +59,8 @@ const SONGS: Dictionary = {
 		"villain_leader": 0x1E3},
 }
 const WALLY: String = "WALLY"
+const BRAIN_CLASSES: Array[int] = [0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40] # Salon Maiden to Pyramid King.
+const BRAIN_SONG: int = 471
 const ELITE_FOUR: Dictionary = {&"ruby": 24, &"firered": 87, &"emerald": 31}
 const MAGMA_CLASSES: Array[int] = [9, 49, 53] # Emerald's two teams have a transition each.
 const AQUA_CLASSES: Array[int] = [3, 11, 13]
@@ -208,9 +210,7 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 	if second != 0:
 		out["trainer_b"] = second
 		out["flags"] |= DOUBLE | TWO_OPPONENTS
-		foes = foes.slice(0, 3)
-		foes.resize(3)
-		foes.append_array(Gen3Mon.trainer_party(data, second, events.random).slice(0, 3))
+		foes = _pair(foes, Gen3Mon.trainer_party(data, second, events.random))
 	if request.get("style", "") == Gen3BattleSpecials.STEVEN:
 		out["flags"] |= PARTNER
 		out["partner"] = {"trainer": STEVEN, "party": _steven_party()}
@@ -227,11 +227,34 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 
 func _facility(out: Dictionary, foe: Dictionary) -> void: # Whom no row of `gTrainers` describes: a name, `class_name`, `picture` and `party`, with the `flags` of where they fight.
 	out["opponent"] = foe
-	out["trainer_picture"] = int(foe["picture"])
-	out["flags"] = TRAINER | int(foe.get("flags", BATTLE_TOWER))
+	out["flags"] = TRAINER | int(foe.get("flags", BATTLE_TOWER)) | (DOUBLE if bool(foe.get("double", false)) else 0)
 	out["enemy"] = foe["party"]
-	out["music"] = SONGS[engine]["trainer"]
+	out["defeat_text_a"] = foe.get("lose", "")
+	out["victory_text"] = foe.get("win", "")
+	if foe.has("second"):
+		var second: Dictionary = foe["second"]
+		out["flags"] |= DOUBLE | TWO_OPPONENTS
+		out["enemy"] = _pair(foe["party"], second["party"])
+		out["defeat_text_b"] = second.get("lose", "")
+		out["victory_text_b"] = second.get("win", "")
+	if foe.has("partner"):
+		out["flags"] |= PARTNER
+		out["partner"] = foe["partner"]
+	out["music"] = _facility_song(foe)
 	out["transition"] = "pokeballs_trail" if int(foe["party"][0]["level"]) < party_levels(1) else "big_pokeball" # `BattleSetup_GetBattleTowerBattleTransition`.
+
+
+func _facility_song(foe: Dictionary) -> int: # `GetTrainerBattleSong` goes by the class even here.
+	if engine == &"emerald" and int(foe["class"]) in BRAIN_CLASSES:
+		return BRAIN_SONG
+	return SONGS[engine].get(CLASSES[engine].get(int(foe["class"]), "trainer") if engine == &"emerald" else "trainer", SONGS[engine]["trainer"])
+
+
+static func _pair(first: Array[Dictionary], second: Array[Dictionary]) -> Array[Dictionary]: # Two trainers' teams, the second's from the fourth place on.
+	var out: Array[Dictionary] = first.slice(0, 3)
+	out.resize(3)
+	out.append_array(second.slice(0, 3))
+	return out
 
 
 func _steven_party() -> Array[Dictionary]: # `FillPartnerParty`, which draws for each nature and then uses the loop's counter as the personality.

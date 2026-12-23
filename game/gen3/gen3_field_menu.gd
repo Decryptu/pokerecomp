@@ -16,6 +16,7 @@ const CURSOR: int = 0xEF # ▶.
 const ARROWS_Y: Dictionary = {&"ruby": Vector2i(0, 0), &"firered": Vector2i(0, 2), &"emerald": Vector2i(0, 2)} # From the window's top and bottom.
 
 var active: bool = false
+var beside: Dictionary = {} # What the chosen row shows elsewhere: `notes`, and with `goods` they go in the message box.
 var _message: Gen3FieldMessage
 var _engine: StringName
 var _area := Rect2i()
@@ -65,6 +66,17 @@ func open(request: Dictionary) -> void: # ScriptMenu_YesNo, ScriptMenu_Multichoi
 	_message.draw_window(_area, Gen3FieldMessage.MENU_TILE)
 	_draw_rows()
 	active = true
+	beside = request.get("beside", {})
+	_describe()
+
+
+func chosen() -> int:
+	return _cursor
+
+
+func _describe() -> void:
+	if beside.has("goods"):
+		_message.describe(beside["notes"][_cursor])
 
 
 func step(pressed: Array[int], requests: Array) -> int: # The result the script reads, or [constant NOTHING].
@@ -129,6 +141,7 @@ func _move(button: int, requests: Array) -> void:
 	requests.append({"kind": "sound", "name": "select"})
 	var old: Vector2i = _cell(_cursor)
 	_cursor = next
+	_describe()
 	var top: int = clampi(_top, _cursor - _visible + 1, _cursor) if _visible < _count else _top
 	if top != _top:
 		_top = top

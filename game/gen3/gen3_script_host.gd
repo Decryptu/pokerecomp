@@ -1291,7 +1291,10 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	battle_specials = Gen3BattleSpecials.new(services, avatar)
 	battle_specials.battle = battle
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
-	battle_specials.tower = Gen3BattleTower.new(services, avatar)
+	var facility: Gen3Facility = Gen3FrontierTower.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
+	facility.warps = warps
+	facility.battle = battle
+	battle_specials.tower = facility
 	specials = [party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	var kind: int = step_callback.kind if step_callback != null else 0

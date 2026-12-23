@@ -19,7 +19,7 @@ const ROWS: Dictionary = {
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
-	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "BattleTower_SoftReset": &"_reset",
+	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
 }
 
@@ -77,6 +77,13 @@ func _choose_three(_row: Dictionary) -> void: # `SetBattleTowerPlayerParty`: the
 	_cover(&"party", {"mode": "choose_many", "min": Gen3BattleTower.PARTY, "filter": Gen3BattleTower.admits.bind(game.data, level)}, func(answer: Dictionary) -> void:
 		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
 		events.party.assign(events.saved_party.duplicate(true) if events.chosen_party.is_empty() else events.chosen_party.map(func(index: int) -> Dictionary: return events.party[index]))
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _choose_for_frontier(_row: Dictionary) -> void: # As many as the script says, who only later become the party.
+	var count: int = events.var_get(Gen3ScriptHost.VAR_0X8005)
+	_cover(&"party", {"mode": "choose_many", "min": count, "max": count, "filter": Gen3Facility.admits.bind(game.data, events.var_get(Gen3ScriptHost.VAR_0X8004))}, func(answer: Dictionary) -> void:
+		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
 
 
@@ -218,6 +225,11 @@ func _save(_row: Dictionary) -> void:
 	var answer := func(saved: bool) -> void:
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(saved))
 		game.field.host.resume()
+	var facility: Gen3Facility = game.field.host.battle_specials.tower
+	if facility != null and facility.shut:
+		facility.shut = false
+		answer.call(false)
+		return
 	Gen3GameMenus.new(game).save(answer, answer.bind(true))
 
 

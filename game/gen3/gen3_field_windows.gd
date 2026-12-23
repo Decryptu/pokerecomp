@@ -18,6 +18,11 @@ const BOARD := Rect2i(2, 1, 26, 17)
 const TOWER_BOARD := Rect2i(4, 2, 23, 15)
 const BOARD_COLUMNS: Dictionary = {&"ruby": [25, 89, 137, 185], &"emerald": [8, 80, 128, 176]}
 const GAME_STAT_LINK_WINS: int = 23
+const GOODS_AREA := Rect2i(2, 9, 4, 4)
+const ITEM_AT := Vector2i(36, 92)
+const DECOR_AT := Vector2i(33, 88)
+const NO_GOODS: int = 0xFFFF # `ITEM_LIST_END`, whose icon is the way back.
+const TUTOR_AREA := Rect2i(1, 7, 12, 6)
 
 var arrows: Array = [] # A scrolling menu's `[centre, points down]` rows.
 var _data: GameData
@@ -30,6 +35,11 @@ var _picture_at := Vector2i.ZERO
 var _money: Variant = null
 var _coins: Variant = null
 var _floor: String = ""
+var _points: bool = false
+var _goods_shown: bool = false
+var _goods: Dictionary = {} # The open list's [method Gen3Frontier.beside], and its chosen row.
+var _chosen: int = 0
+var _tutor: String = ""
 var _notice: Dictionary = {} # A framed `window`, in cells, and its `lines`: `[text, where, HORIZONTAL_ALIGNMENT_*]`.
 var _board: Dictionary = {} # The request for the records on show: `link_board`, or Ruby's `tower_board`.
 var _braille := PackedByteArray()
@@ -91,6 +101,15 @@ func dark() -> bool:
 	return _radius > 0
 
 
+func follow(menu: Gen3FieldMenu) -> void: # What stands beside a list with more rows, or tells of the chosen one.
+	arrows = menu.arrows()
+	_goods = menu.beside if menu.active and menu.beside.has("goods") else {}
+	if menu.active and menu.beside.has("notes"):
+		_chosen = menu.chosen()
+		if _goods.is_empty():
+			_tutor = menu.beside["notes"][_chosen]
+
+
 func command(row: Dictionary) -> bool: # The script commands that only change what is shown.
 	var operands: Array = row.get("operands", [])
 	match String(row["kind"]):
@@ -105,6 +124,9 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
+		"points_window": _points = row["shown"]
+		"goods_window": _goods_shown = row["shown"]
+		"tutor_window": _tutor = ""
 		"text_window": _notice = row["shown"]
 		"link_board", "tower_board": _show_board(row)
 		"braillemessage": _braille = row["bytes"]
@@ -129,6 +151,9 @@ func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
 	_picture = null
 	_money = null
 	_coins = null
+	_points = false
+	_goods_shown = false
+	_tutor = ""
 	_floor = ""
 	_notice = {}
 	_board = {}
@@ -176,7 +201,8 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 
 
 func draw(image: Image) -> void:
-	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _notice.is_empty() and _board.is_empty() and _braille.is_empty() and arrows.is_empty():
+	if [_picture, _money, _coins].all(func(shown: Variant) -> bool: return shown == null) and not (_points or _goods_shown) \
+			and [_floor, _tutor, _notice, _board, _braille, arrows].all(func(shown: Variant) -> bool: return shown.is_empty()):
 		return
 	var canvas := Gen3Canvas.new()
 	canvas.image = image
@@ -189,6 +215,7 @@ func draw(image: Image) -> void:
 		_draw_coins(canvas, _coins)
 	if not _floor.is_empty():
 		_draw_floor(canvas)
+	_draw_exchange(canvas)
 	if not _notice.is_empty():
 		_draw_notice(canvas)
 	if _board.get("kind", "") == "link_board":
@@ -246,6 +273,32 @@ func _draw_coins(canvas: Gen3Canvas, at: Vector2i) -> void: # ShowCoinsWindow; E
 		_print_right(canvas, text, inside * BLOCK + Vector2i(64, 12), Gen3Font.SMALL)
 	else:
 		_print_right(canvas, text, inside * BLOCK + Vector2i(64, int(_engine == &"emerald")))
+
+
+func _draw_points(canvas: Gen3Canvas) -> void: # `ShowBattlePointsWindow`, drawn from the live count.
+	_frame(canvas, Rect2i(1, 1, 6, 2))
+	_print_right(canvas, "%4dBP" % int(_events.frontier.get("points", 0)), Vector2i(56, 9))
+
+
+func _draw_exchange(canvas: Gen3Canvas) -> void: # The Battle Frontier's prices, and what its points buy.
+	if _points:
+		_draw_points(canvas)
+	if _goods_shown:
+		_draw_goods(canvas)
+	if not _tutor.is_empty():
+		_frame(canvas, TUTOR_AREA)
+		_print(canvas, _tutor, TUTOR_AREA.position * BLOCK + Vector2i(0, 1))
+
+
+func _draw_goods(canvas: Gen3Canvas) -> void: # `FillFrontierExchangeCornerWindowAndItemIcon`.
+	_frame(canvas, GOODS_AREA)
+	if _goods.is_empty():
+		return
+	var number: int = _goods["goods"][_chosen]
+	if bool(_goods["decor"]) and number != NO_GOODS:
+		Gen3MartAssets.draw_decoration(canvas, _data, number, DECOR_AT)
+	else:
+		canvas.draw(Gen3BagView.icon_image(_data.gen3_assets(&"bag_ui"), number if number != NO_GOODS else -1), ITEM_AT - Vector2i(16, 16))
 
 
 func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow and ShowDeptStoreElevatorFloorSelect.

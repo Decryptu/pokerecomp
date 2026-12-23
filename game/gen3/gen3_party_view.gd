@@ -15,12 +15,16 @@ const NIDORAN_F: int = 29
 const NIDORAN_M: int = 32
 const ICON_WAITS: Array[int] = [29, 22, 14, 8, 6] # `sMonIconAnims` by [method level]; a fainted Pokémon's icon repeats its first frame.
 const STATUS_ORDER: Dictionary = {"poison": 0, "paralysis": 1, "sleep": 2, "freeze": 3, "burn": 4, "pokerus": 5, "faint": 6}
-const SLOTS: Dictionary = { # Every slot's corner in cells: alone, then beside a partner in a double battle.
-	false: {&"ruby": [Vector2i(0, 3), Vector2i(11, 1), Vector2i(11, 4), Vector2i(11, 7), Vector2i(11, 10), Vector2i(11, 13)],
+const SLOTS: Dictionary = { # Every slot's corner in cells: alone, two at once, two with a partner's, and the page that shows that partner.
+	&"single": {&"ruby": [Vector2i(0, 3), Vector2i(11, 1), Vector2i(11, 4), Vector2i(11, 7), Vector2i(11, 10), Vector2i(11, 13)],
 		&"other": [Vector2i(1, 3), Vector2i(12, 1), Vector2i(12, 4), Vector2i(12, 7), Vector2i(12, 10), Vector2i(12, 13)]},
-	true: {&"ruby": [Vector2i(0, 1), Vector2i(0, 8), Vector2i(11, 1), Vector2i(11, 5), Vector2i(11, 9), Vector2i(11, 13)],
+	&"double": {&"ruby": [Vector2i(0, 1), Vector2i(0, 8), Vector2i(11, 1), Vector2i(11, 5), Vector2i(11, 9), Vector2i(11, 13)],
 		&"other": [Vector2i(1, 1), Vector2i(1, 8), Vector2i(12, 1), Vector2i(12, 5), Vector2i(12, 9), Vector2i(12, 13)]},
+	&"multi": {&"other": [Vector2i(1, 1), Vector2i(1, 8), Vector2i(12, 2), Vector2i(12, 5), Vector2i(12, 9), Vector2i(12, 12)]},
+	&"showcase": {&"other": [Vector2i(1, 2), Vector2i(12, 3), Vector2i(12, 6), Vector2i(1, 11), Vector2i(12, 12), Vector2i(12, 15)]},
 }
+const MAINS: Dictionary = {&"single": [0], &"double": [0, 1], &"multi": [0, 1], &"showcase": [0, 3]}
+const ALLIES: Dictionary = {&"multi": [1, 4, 5], &"showcase": [3, 4, 5]} # The slots of a partner's Pokémon.
 const PLACES: Dictionary = { # Corners of the text and centres of the sprites inside a wide or a main slot. `hp` and `max` are right edges in Ruby.
 	&"emerald": {
 		true: {"name": Vector2i(24, 11), "level": Vector2i(32, 20), "gender": Vector2i(64, 20), "hp": Vector2i(38, 37), "max": Vector2i(53, 37), "bar": Vector2i(24, 35), "note": Vector2i(12, 34),
@@ -44,8 +48,9 @@ const GENDER_INDICES: Array[int] = [11, 12]
 const BAR_COLORS: Dictionary = {FULL: [57, 58], GREEN: [57, 58], YELLOW: [73, 74], RED: [89, 90], 0: [89, 90]} # Into indices 9 and 10.
 const EDGE: Array[int] = [4, 5, 6] # `sPartyBoxPalOffsets1` and `2`, and the runs `LoadPartyBoxPalette` copies there.
 const FACE: Array[int] = [1, 7, 8]
-const BOX_COLORS: Dictionary = {NORMAL: [[52, 53, 54], [49, 55, 56]], &"faint": [[84, 85, 86], [81, 87, 88]]}
-const BOX_CHOSEN: Dictionary = {NORMAL: [[116, 117, 118], [97, 103, 104]], &"faint": [[148, 149, 150], [97, 103, 104]]}
+const BOX_COLORS: Dictionary = {NORMAL: [[52, 53, 54], [49, 55, 56]], &"faint": [[84, 85, 86], [81, 87, 88]], &"ally": [[68, 69, 70], [65, 71, 72]]}
+const BOX_CHOSEN: Dictionary = {NORMAL: [[116, 117, 118], [97, 103, 104]], &"faint": [[148, 149, 150], [97, 103, 104]], &"ally": [[132, 133, 134], [97, 103, 104]]}
+const NO_BUTTON: Array[int] = [14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14] # Bare ground where CANCEL would be.
 const BOX_SOURCE: Array = [[100, 101, 102], [161, 167, 168]]
 const EMPTY_INDICES: Array[int] = [1, 11, 12]
 const EMPTY_COLORS: Array[int] = [17, 27, 28]
@@ -62,7 +67,7 @@ const RUBY_NOTES: Dictionary = {"no_use": 0, "first": 4, "second": 6, "third": 8
 const RUBY_WORD_TILES: int = 0x40 # The level's and genders' tiles in the same sheet.
 
 var party: Array = []
-var double: bool = false
+var layout: StringName = &"single" # A row of [constant SLOTS].
 var many: bool = false # A CONFIRM button above CANCEL.
 var chosen: int = 0
 var source: int = -1
@@ -117,22 +122,30 @@ static func ailment(mon: Dictionary) -> String: # `GetMonAilment`; "" with nothi
 
 
 func is_main(slot: int) -> bool:
-	return slot == 0 or double and slot == 1
+	return slot in MAINS[layout]
+
+
+func is_ally(slot: int) -> bool:
+	return slot in ALLIES.get(layout, [])
+
+
+func has_mon(slot: int) -> bool: # Two trainers' teams leave slots empty between them.
+	return slot < party.size() and not (party[slot] as Dictionary).is_empty()
 
 
 func corner(slot: int) -> Vector2i:
-	return (SLOTS[double][&"ruby" if _engine == &"ruby" else &"other"][slot] as Vector2i) * 8 + Vector2i(int(slides.get(slot, 0)), 0)
+	return (SLOTS[layout][&"ruby" if _engine == &"ruby" else &"other"][slot] as Vector2i) * 8 + Vector2i(int(slides.get(slot, 0)), 0)
 
 
 func draw(canvas: Gen3Canvas, clock: int) -> void:
 	canvas.draw(_background(), Vector2i.ZERO)
 	for slot: int in Gen3Mon.PARTY_SIZE:
 		canvas.draw(_slot(slot), corner(slot) + (Vector2i(0, 1) if _engine == &"ruby" else Vector2i.ZERO))
-		if _engine == &"ruby" and slot < party.size():
+		if _engine == &"ruby" and has_mon(slot):
 			canvas.draw(_ruby_text(slot), corner(slot))
-	if _engine != &"ruby":
+	if _engine != &"ruby" and layout != &"showcase":
 		_draw_buttons(canvas)
-	for slot: int in range(party.size() - 1, -1, -1):
+	for slot: int in range(party.size() - 1, -1, -1).filter(has_mon):
 		_draw_sprites(canvas, slot, clock)
 
 
@@ -148,6 +161,8 @@ func _background() -> Image:
 		elif many:
 			canvas.draw(_button("confirm", chosen == CONFIRM), Vector2i(23, 16) * 8)
 			canvas.draw(_button("cancel", chosen == CANCEL), Vector2i(23, 18) * 8)
+		elif layout == &"showcase":
+			canvas.draw(_tile_block(NO_BUTTON, 7, _bank(1)), Vector2i(23, 17) * 8)
 		else:
 			canvas.draw(_button("cancel", chosen == CANCEL), Vector2i(23, 17) * 8)
 		_back[key] = canvas.image
@@ -224,11 +239,11 @@ func _state(slot: int) -> StringName:
 		return MOVING
 	if slot == source:
 		return SOURCE
-	return &"faint" if int(party[slot]["hp"]) == 0 else NORMAL
+	return &"faint" if int(party[slot]["hp"]) == 0 else (&"ally" if is_ally(slot) else NORMAL)
 
 
 func _slot(slot: int) -> Image:
-	if slot >= party.size():
+	if not has_mon(slot):
 		return _empty_slot()
 	var mon: Dictionary = party[slot]
 	var hp: int = int(shown_hp.get(slot, mon["hp"]))

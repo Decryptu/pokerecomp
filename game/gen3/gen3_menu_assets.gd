@@ -296,7 +296,7 @@ const TEXTS: Dictionary = { # Each ends at its own EOS.
 	"egg_nice_place": [0x42D178, 0x42D1D8, 0x419B12, 0x41994E, 0x5EA678],
 	"egg_springs": [0x42D1D7, 0x42D237, 0x419B4E, 0x41998A, 0x5EA6D7],
 	"egg_traveler": [0, 0, 0x419ADE, 0x41991A, 0x5EA702],
-	"memo_nature": [0x42D0FB, 0x42D15B, 0, 0, 0],
+	"memo_nature": [0x42D0FB, 0x42D15B, 0, 0, 0x5EA5DB],
 	"memo_nature_space": [0x42D0FA, 0x42D15A, 0, 0, 0],
 	"memo_comma": [0x42D105, 0x42D165, 0, 0, 0],
 	"memo_hatched": [0x42D10F, 0x42D16F, 0x419924, 0x419760, 0x5EA516],

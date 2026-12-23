@@ -22,7 +22,7 @@ const ROWS: Dictionary = {
 	"ObjectEventInteractionPlantBerryTree": [&"_berry_plant"], "ObjectEventInteractionRemoveBerryTree": [&"_berry_remove"],
 	"ObjectEventInteractionWaterBerryTree": [&"_berry_water"], "PlayerHasBerries": [&"_has_berries"], "HasAtLeastOneBerry": [&"_any_berry"],
 	"IncrementDailyPickedBerries": [&"_nothing"], "IncrementDailyPlantedBerries": [&"_nothing"], "DoWateringBerryTreeAnim": [&"_water_pose"],
-	"ShakeCamera": [&"_shake_camera"], "DoSealedChamberShakingEffect_Long": [&"_shake", Vector2i(0, 2), 50, 5], "DoSealedChamberShakingEffect_Short": [&"_shake", Vector2i(0, 3), 2, 5],
+	"ShakeCamera": [&"_shake_camera"], "OffsetCameraForBattle": [&"_offset_camera"], "DoSealedChamberShakingEffect_Long": [&"_shake", Vector2i(0, 2), 50, 5], "DoSealedChamberShakingEffect_Short": [&"_shake", Vector2i(0, 3), 2, 5],
 	"MoveElevator": [&"_elevator"], "SpawnCameraObject": [&"_camera_object", true], "RemoveCameraObject": [&"_camera_object", false],
 	"SetDeptStoreFloor": [&"_dept_floor"], "GetDeptStoreDefaultFloorChoice": [&"_dept_choice"], "ShowDeptStoreElevatorFloorSelect": [&"_dept_window"],
 	"CloseDeptStoreElevatorWindow": [&"_close_window"], "DisplayCurrentElevatorFloor": [&"_dept_window"],
@@ -627,6 +627,10 @@ func _shake_camera() -> void:
 	_shake(Vector2i(events.var_get(0x8005), events.var_get(0x8004)), events.var_get(0x8006), events.var_get(0x8007))
 
 
+func _offset_camera() -> void:
+	avatar.objects.camera.pan = Vector2i(8, 0)
+
+
 func _shake(pan: Vector2i, count: int, delay: int) -> void:
 	_start(&"_step_shake", {"pan": pan, "count": count, "delay": maxi(delay, 1)})
 
@@ -753,7 +757,7 @@ func _scroll_menu() -> void:
 	if id >= SCROLL_MENUS.size():
 		result(0x7F)
 		return
-	_scrolling("list_menus", 16, id, SCROLL_MENUS[id], 0)
+	_scrolling("list_menus", 16, id, SCROLL_MENUS[id], 0, Gen3Frontier.beside(data, id))
 
 
 func _glass_menu() -> void: # Emerald's script asks `ShowScrollableMultichoice` instead, and its own special is empty.
@@ -762,11 +766,11 @@ func _glass_menu() -> void: # Emerald's script asks `ShowScrollableMultichoice` 
 		menu(texts, Rect2i(1, 1, 9, 10), {"visible": 5})
 
 
-func _scrolling(table: String, width: int, id: int, row: Array, chosen: int) -> void:
+func _scrolling(table: String, width: int, id: int, row: Array, chosen: int, beside: Dictionary = {}) -> void:
 	var texts: Array[String] = Gen3FieldAssets.texts(data, table)
 	var window: Rect2i = row[2]
 	window.size.x = 0 # Both engines measure the longest row.
-	menu(texts.slice(id * width, id * width + int(row[1])), window, {"visible": row[0], "default": clampi(chosen, 0, int(row[1]) - 1)})
+	menu(texts.slice(id * width, id * width + int(row[1])), window, {"visible": row[0], "default": clampi(chosen, 0, int(row[1]) - 1), "beside": beside})
 
 
 func _seagallop_places() -> Array[int]: # The places on the page 0x8005 names, without the one the ship is at.

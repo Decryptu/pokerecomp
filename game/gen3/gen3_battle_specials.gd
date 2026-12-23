@@ -26,7 +26,7 @@ const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] 
 var enemy: Dictionary = {} # `gEnemyParty[0]` as a script left it: national species, level, item.
 var style: String = "" # The battle under way, empty for none of these.
 var battle: Gen3TrainerBattle
-var tower: Gen3BattleTower
+var tower: Gen3Facility
 
 
 func rows() -> Dictionary:
@@ -66,8 +66,8 @@ func _tutorial(name: String, species: int) -> void:
 	_begin(name)
 
 
-func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and Ruby's Battle Tower are fought.
-	if engine == &"ruby" and events.var_get(0x8004) == 0:
+func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and the Battle Towers' are fought.
+	if engine != &"firered" and events.var_get(0x8004) == 0:
 		style = TOWER
 		requests.append({"kind": "trainer_battle", "style": TOWER, "opponent": tower.opponent()})
 		waits = true

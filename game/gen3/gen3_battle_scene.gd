@@ -15,6 +15,8 @@ const DOUBLE: int = 1
 const SAFARI: int = 0x80
 const TUTOR_BACKS: Dictionary = {&"emerald": 6, &"firered": 5, &"ruby": 2}
 const STEVEN_BACK: int = 7
+const PLAYER_FRONT: int = 71 # `TRAINER_PIC_BRENDAN`, then May's.
+const PARTNER_DROP: int = 48
 const SLIDE_X: int = 115 # `StartHealthboxSlideIn`.
 const SLIDE_SPEED: int = 5
 const SLIDE_DELAY: int = 20
@@ -201,14 +203,19 @@ func _front_y(picture: int) -> int: # `gTrainerFrontPicCoords`, over every train
 
 
 func opponent_trainer(index: int) -> Gen3BattleSprite: # `OpponentHandleDrawTrainerPic`'s sprite, at rest.
-	var number: int = int(setup.get("trainer_b" if index == 1 else "trainer_a", 0))
-	var picture: int = int(setup.get("trainer_picture", data.trainer(number).get("picture", 0)))
+	var known: Dictionary = setup.get("opponent", {})
+	var row: Dictionary = data.trainer(int(setup.get("trainer_b" if index == 1 else "trainer_a", 0))) if known.is_empty() else (known["second"] if index == 1 else known)
+	var picture: int = int(row.get("picture", 0))
 	var x: int = 176
 	if flags & TWO_OPPONENTS != 0:
 		x = 152 if index == 1 else 200
+	return _trainer_front(Vector2i(1, index), picture, TRAINER_FRONT, Vector2i(x, _front_y(picture)), 1 + index * 2)
+
+
+func _trainer_front(key: Vector2i, picture: int, template: Dictionary, at: Vector2i, battler: int) -> Gen3BattleSprite:
 	var bank: int = sprite_palette(TRAINER_TAG + picture, Gen3Pictures.halfwords(data.gen3_trainer_palette(picture)))
 	var sheet: Gen3TileSheet = Gen3TileSheet.of_pixels(Gen3Pictures.trainer_pixels(data, picture), Gen3Pictures.SIDE)
-	return _trainer(Vector2i(1, index), TRAINER_FRONT, sheet, bank, Vector2i(x, _front_y(picture)), 1 + index * 2)
+	return _trainer(key, template, sheet, bank, at, battler)
 
 
 func player_back() -> int: # The row of `gTrainerBackPicTable`.
@@ -219,7 +226,16 @@ func back_picture(index: int) -> int:
 	return STEVEN_BACK if index == 1 else player_back()
 
 
+func faces_player() -> bool: # A partner with no back picture, beside whom the player's front is drawn too.
+	return (setup.get("partner", {}) as Dictionary).has("picture")
+
+
 func player_trainer(index: int) -> Gen3BattleSprite: # `PlayerHandleDrawTrainerPic`'s, or the partner's beside.
+	if faces_player():
+		var front: int = int(setup["partner"]["picture"]) if index == 1 else PLAYER_FRONT + player_back()
+		var risen: Gen3BattleSprite = _trainer_front(Vector2i(0, index), front, TRAINER_FRONT.merged({"h_flip": 1}), Vector2i(32 if index == 1 else 90, _front_y(front) + 40), index * 2)
+		risen.y2 = PARTNER_DROP
+		return risen
 	var multi: bool = flags & INGAME_PARTNER != 0
 	var picture: int = back_picture(index)
 	var x: int = 80 if not multi else (90 if index == 1 else 32)

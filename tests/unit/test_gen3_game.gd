@@ -69,33 +69,34 @@ func test_the_three_who_fought_beside_a_partner_go_back_to_their_places() -> voi
 	var events: Gen3EventData = game.events
 	events.party.assign(["A", "B", "C", "D"].map(func(name: String) -> Dictionary: return Gen3MenuFixture.mon(name)))
 	var specials: Gen3PartySpecials = game.field.host.party_specials
+	var ask := func(asked: int) -> void:
+		events.var_set(0x8004, asked)
+		game.field.host.battle_specials.tower.run("CallFrontierUtilFunc")
 	specials.run("SavePlayerParty")
 	events.chosen_party.assign([3, 1])
+	events.var_set(0x8005, Gen3Frontier.DATA_CHOSEN)
+	ask.call(2)
 	specials.run("ReducePlayerPartyToSelectedMons")
 	assert_eq(events.party.map(func(mon: Dictionary) -> String: return mon["nickname"]), ["D", "B"])
 	events.party[0]["exp"] = 777
-	events.var_set(0x8004, Gen3PartySpecials.SAVE_PARTY)
-	specials.run("CallFrontierUtilFunc")
+	ask.call(6)
 	specials.run("LoadPlayerParty")
 	assert_eq(events.party.map(func(mon: Dictionary) -> String: return mon["nickname"]), ["A", "B", "C", "D"])
 	assert_eq(int(events.party[3]["exp"]), 777)
 
 
-func test_a_lobby_finds_no_challenge_and_turns_the_player_away() -> void:
+func test_a_lobby_finds_no_challenge_until_one_is_set() -> void:
 	var game: Gen3Game = _game()
 	var events: Gen3EventData = game.events
-	var specials: Gen3PartySpecials = game.field.host.party_specials
-	specials.run("CallFrontierUtilFunc")
-	assert_eq(events.var_get(Gen3PartySpecials.VAR_CHALLENGE_STATUS), Gen3PartySpecials.NO_CHALLENGE, "Else its frame script starts again for ever.")
-	events.var_set(0x8004, Gen3PartySpecials.SET_DATA)
+	var tower: Gen3Facility = game.field.host.battle_specials.tower
+	tower.run("CallFrontierUtilFunc")
+	assert_eq(events.var_get(Gen3Facility.VAR_TEMP_0), Gen3Frontier.NO_CHALLENGE, "Else its frame script starts again for ever.")
+	events.var_set(0x8004, 2)
 	events.var_set(0x8006, 3)
-	specials.run("CallFrontierUtilFunc")
-	events.var_set(0x8004, Gen3PartySpecials.GET_STATUS)
-	specials.run("CallFrontierUtilFunc")
-	assert_eq(events.var_get(Gen3PartySpecials.VAR_CHALLENGE_STATUS), 3)
-	events.var_set(Gen3ScriptServices.VAR_RESULT, 1)
-	specials.run("ChoosePartyForBattleFrontier")
-	assert_eq(events.var_get(Gen3ScriptServices.VAR_RESULT), 0)
+	tower.run("CallFrontierUtilFunc")
+	events.var_set(0x8004, 0)
+	tower.run("CallFrontierUtilFunc")
+	assert_eq(events.var_get(Gen3Facility.VAR_TEMP_0), 3)
 
 
 func test_a_scene_this_port_lacks_gives_the_light_back() -> void:

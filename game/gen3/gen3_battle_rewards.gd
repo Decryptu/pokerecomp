@@ -26,7 +26,7 @@ func _c_getexp(args: Array[int]) -> bool: # A step a call: 0 who may be paid, 1 
 	fainted_battler = _battler_for(args[0])
 	match exp_state:
 		0:
-			var unpaid: int = Type.LINK | Type.SAFARI | Type.BATTLE_TOWER | Type.EREADER_TRAINER | Type.TRAINER_TOWER
+			var unpaid: int = Type.LINK | Type.SAFARI | FRONTIER | Type.EREADER_TRAINER | Type.TRAINER_TOWER
 			exp_state = 6 if _side(fainted_battler) != OPPONENT or type_flags & unpaid != 0 else 1
 			if exp_state == 1:
 				given_exp |= 1 << mons[fainted_battler].party_index

@@ -28,13 +28,17 @@ func begin(request: Dictionary) -> void:
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
 	var camera: Gen3FieldCamera = game.field.host.objects.camera
 	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
-	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _fight)
+	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
 
 
 func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.
 	var trainer: bool = _setup["kind"] == "trainer"
 	if int(game.events.stats.get(STAT_TRAINER if trainer else STAT_WILD, 0)) % (20 if trainer else 60) == 0:
 		game.field.host.rematches.update_leaders()
+
+
+func _meet_partner(_answer: Dictionary) -> void: # `CB2_PreInitIngamePlayerPartnerBattle`.
+	game.push(game.open(&"party", {"mode": "showcase", "team": Gen3Battle.halves(_setup["player"], _setup["partner"]["party"])}), _fight)
 
 
 func _fight(_answer: Dictionary) -> void:

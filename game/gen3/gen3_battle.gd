@@ -7,7 +7,7 @@ const VICTORY_CLASSES: Dictionary = { # Trainer classes by the song that greets 
 	&"firered": {84: "leader", 90: "leader"},
 	&"emerald": {31: "league", 38: "league", 3: "villain", 9: "villain", 11: "villain", 13: "villain", 49: "villain", 53: "villain", 32: "leader"},
 }
-const TOWERS: int = Type.BATTLE_TOWER | Type.EREADER_TRAINER | Type.TRAINER_TOWER
+const TOWERS: int = FRONTIER | Type.EREADER_TRAINER | Type.TRAINER_TOWER
 const FLEE_SCRIPTS: Array[String] = ["GotAwaySafely", "SmokeBallEscape", "RanAwayUsingMonAbility"]
 const POKERUS_ROLLS: Array[int] = [0x4000, 0x8000, 0xC000]
 
@@ -33,17 +33,17 @@ func _seat_parties(options: Dictionary) -> void:
 		var partner: Dictionary = options["partner"]
 		type_flags |= Type.INGAME_PARTNER | Type.MULTI
 		partner_trainer = int(partner.get("trainer", 0))
-		own = _halves(own, partner.get("party", []))
+		own = halves(own, partner.get("party", []))
 	if _is(Type.TWO_OPPONENTS) and foes.size() < PARTY_SIZE and not foes.slice(0, PARTNER_START).has({}):
 		var first: int = mini((data.trainer_party(trainer_a).get("party", []) as Array).size(), PARTNER_START) if trainer_a != 0 else PARTNER_START
-		foes = _halves(foes.slice(0, first), foes.slice(first))
+		foes = halves(foes.slice(0, first), foes.slice(first))
 	parties = [own, foes]
 	for party: Array in parties:
 		while party.size() < PARTY_SIZE:
 			party.append({})
 
 
-func _halves(first: Array, second: Array) -> Array: # Two trainers on one side bring three Pokémon each.
+static func halves(first: Array, second: Array) -> Array: # Two trainers on one side bring three Pokémon each.
 	var out: Array = []
 	for team: Array in [first, second]:
 		for slot: int in PARTNER_START:
@@ -137,6 +137,9 @@ func _end_battle() -> void: # `sEndTurnFuncsTable` past its first row.
 				communication[CHOOSER] = 1 if int(setup["rival_flags"]) & Gen3TrainerBattle.RIVAL_HEAL_AFTER != 0 else 2
 				attacker = OPPONENT
 			script_at = _script("LocalBattleLost")
+		B_OUTCOME_RAN when _in_frontier() and _is(Type.TRAINER):
+			script_at = _script("PrintPlayerForfeited")
+			battle_outcome = Gen3TrainerBattle.Outcome.FORFEITED
 		B_OUTCOME_RAN:
 			script_at = _script(FLEE_SCRIPTS[mons[attacker].protect.flee_type])
 		B_OUTCOME_MON_FLED:
@@ -151,7 +154,7 @@ func _won() -> String:
 		return "PayDayMoneyAndPickUpItems"
 	if type_flags & TOWERS != 0:
 		if engine != &"ruby":
-			_play_music("trainer")
+			_play_music("leader" if bool((setup.get("opponent", {}) as Dictionary).get("brain", false)) else "trainer")
 		return "TowerWon"
 	_play_music((VICTORY_CLASSES[engine] as Dictionary).get(int(data.trainer_party(trainer_a).get("class", 0)), "trainer"))
 	return "LocalTrainerBattleWon"

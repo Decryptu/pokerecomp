@@ -1,0 +1,107 @@
+class_name Gen3Facility
+extends Gen3Specials # What Ruby's Battle Tower and Emerald's Frontier have in common: whom they send, how the map and the battle show them, and whom they turn away.
+
+const LEVEL_LIMIT: int = 50 # Of the first level; the second has none.
+const VAR_TEMP_0: int = 0x4000
+const VAR_PERSON: int = 0x4010 # `VAR_OBJ_GFX_ID_0`.
+const BOY: int = 7 # `OBJ_EVENT_GFX_BOY_1`.
+const FRUSTRATION: int = 218
+const RIBBONS: Array[String] = ["winning", "victory"] # A level each.
+const RIBBON_STREAK: int = 55
+const STAT_RIBBONS: int = 42
+const MOST_WINS: int = 9999
+
+var warps: Gen3Warp
+var battle: Gen3TrainerBattle
+var shut: bool = false # The next save, which a challenge asks for at its door, fails: this port lacks the rooms behind it.
+var _assets: Gen3Assets
+
+
+func _init(host_services: Gen3ScriptServices, player: Gen3PlayerAvatar) -> void:
+	super(host_services, player)
+	_assets = data.gen3_assets(&"battle_tower")
+
+
+func opponent() -> Dictionary: # Whom `DoSpecialTrainerBattle` fights, as [Gen3BattleSetup] takes them.
+	return {}
+
+
+static func admits(mon: Dictionary, from: GameData, level: int) -> bool: # `IsMonAllowedInBattleTower`.
+	return not bool(mon["egg"]) and (level != 0 or int(mon["level"]) <= LEVEL_LIMIT) and int(mon["species"]) not in banned(from)
+
+
+static func banned(from: GameData) -> Array:
+	var species: PackedByteArray = from.gen3_assets(&"battle_tower").bytes("banned")
+	return range(species.size() / 2).map(func(row: int) -> int: return from.gen3_species_number(species.decode_u16(row * 2)))
+
+
+static func _twins(mon: Dictionary, team: Array) -> bool: # Whether [param team] already has its species or its item.
+	return team.any(func(other: Dictionary) -> bool: return other["species"] == mon["species"] or int(mon["item"]) != 0 and other["item"] == mon["item"])
+
+
+func _admitted(mon: Dictionary, level: int) -> bool:
+	return admits(mon, data, level)
+
+
+func _able(level: int, first: int = 0) -> int: # How many may enter together, counting round the party from [param first].
+	var team: Array = []
+	for place: int in events.party.size():
+		var mon: Dictionary = events.party[(first + place) % events.party.size()]
+		if _admitted(mon, level) and not _twins(mon, team):
+			team.append(mon)
+	return team.size()
+
+
+func _kept_out() -> String: # `AppendBattleTowerBannedSpeciesName` for each one caught.
+	var joints: Array[String] = Gen3FieldAssets.texts(data, "tower_joints") # and, comma, space, scroll, newline, are, are
+	var caught: Array = banned(data).filter(func(species: int) -> bool: return events.dex_caught.has(species))
+	var out: String = ""
+	for index: int in caught.size():
+		out += joints[0] if index == caught.size() - 1 else joints[1]
+		if index % 2 == 1:
+			out += joints[4] if index == 1 else joints[3]
+		out += species_name(caught[index])
+	if caught.is_empty():
+		return joints[2] + joints[5]
+	return out + (joints[3] if caught.size() % 2 == 1 else joints[2]) + joints[6]
+
+
+func _person(kind: int) -> int: # `SetBattleTowerTrainerGfxId`.
+	for sex: String in ["male", "female"]:
+		var at: int = _assets.bytes(sex + "_classes").find(kind)
+		if at >= 0:
+			return _assets.bytes(sex + "_people")[at]
+	return BOY
+
+
+static func _scrolled(lines: PackedStringArray) -> String:
+	return lines[0] + "\n" + "<PROMPT_SCROLL>".join(lines.slice(1))
+
+
+func _shown(name: String, kind: int, team: Array[Dictionary]) -> Dictionary: # The row [Gen3BattleSetup] takes for whom `gTrainers` does not describe.
+	var class_bytes: int = Gen3Layout.TRAINER_CLASS_NAME_SIZE
+	return {"name": name, "picture": _assets.bytes("class_pictures")[kind], "class": _assets.bytes("class_numbers")[kind],
+		"class_name": Gen3Text.decode_fixed(data.id, _assets.bytes("class_names"), kind * class_bytes, class_bytes), "party": team}
+
+
+func _train(mon: Dictionary, evs: Array, friendship: int) -> Dictionary:
+	mon["evs"] = evs
+	mon["friendship"] = friendship
+	Gen3Mon.calculate_stats(data, mon)
+	mon["hp"] = Gen3Mon.max_hp(mon)
+	return mon
+
+
+static func _spread(bits: int) -> Array: # `CreateMonWithEVSpread`: 510 shared out, each in a byte.
+	var raised: Array = range(6).map(func(stat: int) -> int: return bits >> stat & 1)
+	var share: int = 510 / maxi(raised.count(1), 1) & 0xFF
+	return raised.map(func(bit: int) -> int: return bit * share)
+
+
+func _award(level: int, chosen: Array, party: Array) -> void: # `AwardBattleTowerRibbons`, past the streak that earns them.
+	var fresh: Array = chosen.map(func(index: Variant) -> Dictionary: return party[int(index)]).filter(func(mon: Dictionary) -> bool: return not mon["ribbons"].has(RIBBONS[level]))
+	for mon: Dictionary in fresh:
+		mon["ribbons"][RIBBONS[level]] = 1
+	result(int(not fresh.is_empty()))
+	if not fresh.is_empty():
+		events.increment_stat(STAT_RIBBONS)

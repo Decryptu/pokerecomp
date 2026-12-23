@@ -148,7 +148,7 @@ const SCRIPT_TABLES: Dictionary = {
 	"safari": [0x32DC, 0x345C, 0x36B0],
 }
 const SCRIPTS: Dictionary = { # `BattleScript_*` the C code jumps to, 0 where an engine has none.
-	"AbilityCuredStatus": [0x2D9A, 0x2F29, 0x2FE4], "AbilityNoSpecificStatLoss": [0x2D47, 0x2ED6, 0x2F87], "AbilityNoStatLoss": [0x2CDF, 0x2E6E, 0x2F1F],
+	"AskIfWantsToForfeitMatch": [0, 0, 0x3312], "PrintPlayerForfeited": [0, 0, 0x3319], "AbilityCuredStatus": [0x2D9A, 0x2F29, 0x2FE4], "AbilityNoSpecificStatLoss": [0x2D47, 0x2ED6, 0x2F87], "AbilityNoStatLoss": [0x2CDF, 0x2E6E, 0x2F1F],
 	"ActionSelectionItemsCantBeUsed": [0x2F6D, 0x30FC, 0x31D1], "ActionSwitch": [0x2292, 0x23A5, 0x246D], "AllStatsUp": [0x2668, 0x27AD, 0x287F],
 	"AlreadyAtFullHp": [0x17F9, 0x1829, 0x1853], "ApplySecondaryEffect": [0x2D94, 0x2F23, 0x2FD4], "AtkDefDown": [0x283E, 0x298D, 0x2A6F],
 	"BRNPrevention": [0x2CE9, 0x2E78, 0x2F29], "BerryConfuseHealEnd2": [0x2F18, 0x30A7, 0x317C], "BerryCureBrnEnd2": [0x2E2A, 0x2FB9, 0x308E],
