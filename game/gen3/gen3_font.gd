@@ -13,8 +13,17 @@ const CELLS: Dictionary = { # Bytes a glyph, its cell, and its bits a pixel.
 }
 const RUBY_TEXT: int = 15 # `ApplyColors_ShadowedFont`'s two source colours.
 const RUBY_SHADOW: int = 14
+const EXTRA: int = 0x100 # `CHAR_EXTRA_SYMBOL`'s glyphs follow the font's first page.
+const ESCAPE: int = 0x0C # `EXT_CTRL_CODE_ESCAPE`.
+const KEYPAD: int = 0x1000 # `CHAR_KEYPAD_ICON`, as a code of its own.
+const KEYPAD_ICONS: Array[Vector2i] = [ # `sKeypadIcons`: first tile and width; all are 12 pixels high.
+	Vector2i(0, 8), Vector2i(1, 8), Vector2i(2, 16), Vector2i(4, 16), Vector2i(6, 24), Vector2i(9, 24), Vector2i(12, 8), Vector2i(13, 8),
+	Vector2i(14, 8), Vector2i(15, 8), Vector2i(32, 8), Vector2i(33, 8), Vector2i(34, 8),
+]
 
 var engine: StringName
+var keypad: PackedInt32Array # The window's 16 colours: button icons are blitted with them, whatever the text's ink.
+var _keypad_tiles: PackedByteArray
 var _glyphs: Dictionary = {}
 var _widths: Dictionary = {}
 var _images: Dictionary = {}
@@ -25,6 +34,7 @@ func _init(assets: Gen3Assets, engine_name: StringName) -> void:
 	for style: StringName in CELLS[engine]:
 		_glyphs[style] = assets.bytes("font_%s" % style)
 		_widths[style] = assets.bytes("font_%s_widths" % style)
+	_keypad_tiles = assets.bytes("keypad_tiles") if assets.has("keypad_tiles") else PackedByteArray()
 	if assets.has("font_small_map"):
 		_map_small(assets.bytes("font_small_map"))
 
@@ -56,8 +66,8 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 		if code == Gen3Text.NEWLINE:
 			out = maxi(out, line)
 			line = 0
-		elif code < widths.size():
-			line += widths[code] + spacing
+		else:
+			line += _advance(widths, code) + spacing
 	return maxi(out, line)
 
 
@@ -73,10 +83,10 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		if code == Gen3Text.NEWLINE:
 			pen = Vector2i(at.x, pen.y + line)
 			continue
-		var glyph: Image = _glyph(face, code, ink)
+		var glyph: Image = _glyph(face, code, ink) if code < KEYPAD else _icon(code - KEYPAD)
 		if glyph != null:
 			target.blend_rect(glyph, Rect2i(Vector2i.ZERO, glyph.get_size()), pen)
-		pen.x += (widths[code] if code < widths.size() else 0) + spacing
+		pen.x += _advance(widths, code) + spacing
 	return pen.x
 
 
@@ -92,8 +102,43 @@ func _style(style: StringName) -> StringName:
 	return style if _glyphs.has(style) and not (_glyphs[style] as PackedByteArray).is_empty() else (NARROW if style == SHORT and _glyphs.has(NARROW) else NORMAL)
 
 
-static func _codes(text: Variant) -> PackedByteArray:
-	return text if text is PackedByteArray else Gen3Text.encode(String(text))
+static func _advance(widths: PackedByteArray, code: int) -> int:
+	if code >= KEYPAD:
+		return KEYPAD_ICONS[code - KEYPAD].y
+	return widths[code] if code < widths.size() else 0
+
+
+func _codes(text: Variant) -> PackedInt32Array: # Glyph numbers: `EXTRA_SYMBOL n` is the second sheet's, an escaped character its own glyph, and other control codes draw nothing.
+	var bytes: PackedByteArray = text if text is PackedByteArray else Gen3Text.encode(String(text))
+	var out := PackedInt32Array()
+	var at: int = 0
+	while at < bytes.size():
+		var code: int = bytes[at]
+		at += 1
+		if code == Gen3Text.EXTRA_SYMBOL and at < bytes.size():
+			out.append(EXTRA + bytes[at])
+			at += 1
+		elif code == Gen3Text.KEYPAD_ICON and engine != &"ruby" and at < bytes.size():
+			out.append(KEYPAD + mini(bytes[at], KEYPAD_ICONS.size() - 1))
+			at += 1
+		elif code == Gen3Text.EXT_CTRL_CODE and at < bytes.size():
+			if bytes[at] == ESCAPE and at + 1 < bytes.size():
+				out.append(bytes[at + 1])
+			at += int(Gen3Text.EXT_CTRL_CODES[bytes[at]][1]) if bytes[at] < Gen3Text.EXT_CTRL_CODES.size() else 1
+		else:
+			out.append(code)
+	return out
+
+
+func _icon(icon: int) -> Image: # `DrawKeypadIcon`.
+	var key: Array = [&"keypad", icon, keypad]
+	if keypad.is_empty() or _keypad_tiles.is_empty():
+		return null
+	if not _images.has(key):
+		var sheet: Image = Gen3Canvas.tiles(_keypad_tiles, keypad, 16)
+		var place: Vector2i = KEYPAD_ICONS[icon]
+		_images[key] = sheet.get_region(Rect2i(place.x % 16 * 8, place.x / 16 * 8, place.y, 12))
+	return _images[key]
 
 
 func _glyph(style: StringName, code: int, ink: PackedInt32Array) -> Image:

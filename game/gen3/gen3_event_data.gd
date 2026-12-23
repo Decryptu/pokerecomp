@@ -40,6 +40,11 @@ var battle_outcome: int = 0 # `gBattleOutcome`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
 var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
+var gender: int = 0 # `gSaveBlock2Ptr->playerGender`: 0 is the boy.
+var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the number shown.
+var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
+var dex_seen: Dictionary = {} # `gSaveBlock2Ptr->pokedex`, by national number.
+var dex_caught: Dictionary = {}
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 
