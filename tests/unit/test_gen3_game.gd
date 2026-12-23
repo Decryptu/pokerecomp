@@ -103,7 +103,7 @@ func test_a_scene_this_port_lacks_gives_the_light_back() -> void:
 	game.field.weather.fade_screen(Gen3FieldWeather.Fade.TO_BLACK, 0)
 	_run(game)
 	assert_true(game.field.is_dark())
-	game.take({"kind": "unsupported_special", "name": "Script_DoRayquazaScene"})
+	game.take({"kind": "unsupported_special", "name": "DoNoSuchScene"})
 	_run(game)
 	assert_false(game.field.is_dark())
 	assert_eq(game.problems.size(), 1)

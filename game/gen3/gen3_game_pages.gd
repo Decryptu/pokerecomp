@@ -10,7 +10,7 @@ static var LIVED: Dictionary = { # Made of the cartridge, the save's own data an
 static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
 	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
 	&"naming": Gen3NamingScreen, &"credits": Gen3CreditsScreen, &"hall_of_fame": Gen3HallOfFameScreen, &"battle": Gen3BattleScreen,
-	&"hall_of_fame_records": Gen3HallOfFameRecords,
+	&"hall_of_fame_records": Gen3HallOfFameRecords, &"rayquaza_scene": Gen3RayquazaScreen,
 }
 
 
