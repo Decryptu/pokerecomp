@@ -142,3 +142,12 @@ func test_a_link_without_a_cable_waits_for_b_and_says_it_failed() -> void:
 	specials.pressed = 2 # B
 	assert_eq(specials.step(), [{"kind": "script_enable"}] as Array[Dictionary])
 	assert_eq(specials.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3MapSpecials.LINKUP_FAILED)
+
+
+func test_the_link_results_stay_up_until_the_script_takes_them_down() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	for name: String in ["ShowLinkBattleRecords", "RemoveRecordsWindow"]:
+		screen.host.map_specials.run(name)
+		assert_true(screen.windows.command(screen.host.map_specials.requests[0]))
+		assert_eq(screen.windows._board, name == "ShowLinkBattleRecords")
+		assert_false(screen.host.map_specials.waits)

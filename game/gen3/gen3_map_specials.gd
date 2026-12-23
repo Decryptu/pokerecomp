@@ -48,6 +48,7 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
+	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_link_board", false],
 	"TryContestLinkup": [&"_await_link"], "TryBerryBlenderLinkup": [&"_await_link"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
@@ -1136,6 +1137,10 @@ func _ferry() -> void:
 func _ship_leaves() -> void:
 	sound("ss_anne_horn")
 	_start(&"_step_shake", {"pan": Vector2i.ZERO, "count": 1, "delay": 50})
+
+
+func _link_board(shown: bool) -> void:
+	requests.append({"kind": "link_board", "shown": shown})
 
 
 func _await_link() -> void: # `Task_LinkupAwaitConnection` with no cable plugged in: only B ends it.

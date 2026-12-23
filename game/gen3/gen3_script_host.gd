@@ -53,14 +53,6 @@ const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom
 	"GetQuestLogState", "QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
 	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
 	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
-const SCREEN_SPECIALS: Array[String] = ["ShowPokemonStorageSystemPC", "ShowEasyChatScreen", "ShowLinkBattleRecords",
-	"BedroomPC", "PlayerPC", "FieldShowRegionMap", "AccessHallOfFamePC",
-	"ShowWirelessCommunicationScreen", "ChoosePartyMon", "ChooseMonForMoveTutor", "ChooseMonForMoveRelearner", "TeachMoveRelearnerMove",
-	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "Bag_ChooseBerry",
-	"ShowDiploma", "ShowTownMap", "ChooseHalfPartyForBattle", "SaveGame", "ShowGlassWorkshopMenu",
-	"HallOfFamePCBeginFade", "ShowBattleRecords", "ShowFrontierManiacMessage", "ChooseMonForWirelessMinigame", "ShowMapNamePopup",
-	"SelectMove", "DisplayMoveTutorMenu", "ChangeBoxPokemonNickname", "MoveDeleterChooseMoveToForget", "Special_ShowDiploma", "DoCredits",
-	"Berry_FadeAndGoToBerryBagMenu", "Special_ViewWallClock", "StartWallClock"]
 const SPECIES_COMMANDS: Array[String] = ["playmoncry", "showmonpic"] # Their first operand is the cartridge's internal species.
 const OUTDOOR_MAP_TYPES: Array[int] = [1, 2, 3, 5, 6]
 const HANDLERS: Dictionary = {
@@ -1392,7 +1384,7 @@ func _player_special(name: String) -> int:
 
 
 func _screen_special(name: String) -> void: # Opens the screen [param name] does, which ends with resume(); a special this port lacks is reported and stepped over.
-	if name in SCREEN_SPECIALS:
+	if Gen3GameSpecials.ROWS.has(name):
 		_output.append({"kind": "field_special", "name": name})
 		_hold_script()
 		return

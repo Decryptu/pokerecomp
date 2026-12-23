@@ -14,6 +14,9 @@ const BRAILLE_ADVANCE: int = 16
 const BRAILLE_HEADER: int = 6
 const CENTER := Vector2i(120, 80)
 const PICTURE_PERSONALITY: int = 0x8000 # CreateMonSprite_PicBox.
+const BOARD := Rect2i(2, 1, 26, 17)
+const BOARD_COLUMNS: Dictionary = {&"ruby": [25, 89, 137, 185], &"emerald": [8, 80, 128, 176]}
+const GAME_STAT_LINK_WINS: int = 23
 
 var arrows: Array = [] # A scrolling menu's `[centre, points down]` rows.
 var _data: GameData
@@ -26,6 +29,7 @@ var _picture_at := Vector2i.ZERO
 var _money: Variant = null
 var _coins: Variant = null
 var _floor: String = ""
+var _board: bool = false # The link battle records.
 var _braille := PackedByteArray()
 var _radius: int = 0 # 0 shows the whole picture.
 var _target: int = 0
@@ -101,6 +105,7 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
+		"link_board": _board = bool(row["shown"])
 		"braillemessage": _braille = row["bytes"]
 		"closebraillemessage": _braille = PackedByteArray()
 		"setflashlevel": set_flash_level(int(operands[0]))
@@ -119,12 +124,14 @@ func clear() -> void: # A new map's `InitTextBoxGfxAndPrinters`.
 	_money = null
 	_coins = null
 	_floor = ""
+	_board = false
 	_braille = PackedByteArray()
 	arrows = []
 
 
 func hide_text() -> void: # The box's rows and RS/E's braille window close together.
 	_braille = PackedByteArray()
+	_board = false
 
 
 static func circle(radius: int, middle: int) -> PackedInt32Array: # `SetFlashScanlineEffectWindowBoundaries`: half the light's width on each line, below 0 where it has none.
@@ -161,7 +168,7 @@ func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the b
 
 
 func draw(image: Image) -> void:
-	if _picture == null and _money == null and _coins == null and _floor.is_empty() and _braille.is_empty() and arrows.is_empty():
+	if _picture == null and _money == null and _coins == null and _floor.is_empty() and not _board and _braille.is_empty() and arrows.is_empty():
 		return
 	var canvas := Gen3Canvas.new()
 	canvas.image = image
@@ -174,6 +181,8 @@ func draw(image: Image) -> void:
 		_draw_coins(canvas, _coins)
 	if not _floor.is_empty():
 		_draw_floor(canvas)
+	if _board:
+		_draw_board(canvas)
 	if not _braille.is_empty():
 		_draw_braille(canvas)
 	for row: Array in arrows:
@@ -239,6 +248,28 @@ func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow a
 	var top: int = int(_engine == &"emerald")
 	_print(canvas, "Now on:", at + Vector2i((64 - _font.width("Now on:")) / 2, top))
 	_print(canvas, _floor, at + Vector2i((64 - _font.width(_floor)) / 2, 16 + top))
+
+
+func _draw_board(canvas: Gen3Canvas) -> void: # `ShowLinkBattleRecords`, whose five partners nobody without a link has.
+	var ruby: bool = _engine == &"ruby"
+	var corner := Vector2i.ZERO if ruby else BOARD.position * BLOCK
+	var width: int = 240 if ruby else BOARD.size.x * BLOCK
+	var texts: Array[String] = Gen3FieldAssets.texts(_data, "link_board")
+	var dashes: Array[String] = Gen3FieldAssets.texts(_data, "link_dashes")
+	var values: Dictionary = {"PLAYER": _events.player_name}
+	for index: int in 3:
+		var count: String = str(int(_events.stats.get(GAME_STAT_LINK_WINS + index, 0)))
+		values["STR_VAR_%d" % (index + 1)] = count.lpad(4) if ruby else count
+	var title: String = Gen3Text.expand_placeholders(texts[0], values)
+	var total: String = Gen3Text.expand_placeholders(texts[1], values)
+	_frame(canvas, BOARD)
+	_print(canvas, title, corner + Vector2i((width - _font.width(title)) / 2, 8 if ruby else 1))
+	_print(canvas, total, corner + (Vector2i(24, 24) if ruby else Vector2i((width - _font.width(total)) / 2, 17)))
+	_print(canvas, texts[2], corner + (Vector2i(96, 48) if ruby else Vector2i(0, 41)))
+	for row: int in 5:
+		for column: int in 4:
+			var at: Vector2i = corner + Vector2i(BOARD_COLUMNS[_engine][column], (64 if ruby else 57) + row * 16)
+			_font.draw(canvas.image, at, dashes[mini(column, 1)], PackedInt32Array(_ink().slice(0, 2)), Gen3Font.NORMAL, {"least": 6 if ruby else 0})
 
 
 func _draw_braille(canvas: Gen3Canvas) -> void: # FRLG prints in its message box; RS names its window, and Emerald measures one.

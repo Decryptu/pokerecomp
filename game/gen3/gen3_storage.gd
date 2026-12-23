@@ -10,6 +10,7 @@ const SEND_VAR: Dictionary = {&"firered": 0x4037, &"emerald": 0x4036} # `VAR_PC_
 const FULL_FLAG: Dictionary = {&"firered": 0x843, &"emerald": 0x8D7} # `FLAG_SHOWN_BOX_WAS_FULL_MESSAGE`.
 
 var current: int = 0
+var sent: Dictionary = {} # Where [method send] last put one: `box` and `slot`.
 var names: Array[String] = []
 var wallpapers: Array[int] = []
 var boxes: Array = [] # One Array of [constant SLOTS] Dictionaries a box; an empty slot is `{}`.
@@ -35,6 +36,7 @@ static func of(data: GameData, events: Gen3EventData) -> Gen3Storage: # The save
 
 static func send(data: GameData, events: Gen3EventData, mon: Dictionary) -> Dictionary: # `SendMonToPC`: [method add], and the box later messages name.
 	var placed: Dictionary = of(data, events).add(mon)
+	of(data, events).sent = placed
 	var engine: StringName = Gen3FieldInput.ENGINES[events.game]
 	if not placed.is_empty() and SEND_VAR.has(engine):
 		if events.var_get(SEND_VAR[engine]) != int(placed["box"]):
