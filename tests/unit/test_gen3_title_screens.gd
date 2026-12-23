@@ -254,3 +254,17 @@ func test_the_credits_show_each_caught_pokemon_once_before_any_again_and_the_sta
 	assert_eq([shown.size(), first, shown[-1]], [9, [4, 5, 6, 7], 5])
 	assert_eq(Gen3HoennCredits.slides([4, 5, 6, 7], 5, 4, Gen3Random.new()).count(5), 1, "With enough caught the starter trades places.")
 	assert_eq(Gen3HoennCredits.slides([], 0, 2, Gen3Random.new()).size(), 2)
+
+
+func test_a_trade_shows_both_pokemon_and_waits_for_a_to_leave() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var data: BlankData = _data(id)
+		data.gen3_assets(&"trade").runs["signal_steps"] = PackedByteArray([0, 1, 1, 1, 16, 0xFF])
+		var screen := Gen3TradeScreen.new(data, _mon(data, 1, [1]), _mon(data, 2, [1]), {"trainer": "REYLEY"})
+		_run(screen, 2400)
+		assert_false(screen.finished, "%s holds its last message." % id)
+		assert_eq(screen.take_sounds().filter(func(row: Dictionary) -> bool: return row["kind"] == "fanfare").size(), 1)
+		_tap(screen, PokeButton.B, 60)
+		assert_false(screen.finished)
+		_tap(screen, PokeButton.A, 60)
+		assert_eq([screen.finished, screen.result], [true, {}])
