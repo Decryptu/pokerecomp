@@ -58,6 +58,8 @@ const TABLE: Dictionary = {
 	"call_palette": [0x20, 0, 0, 0, 0, 0x6226E0],
 	"call_frame_tiles": [0x100, 0, 0, 0, 0, 0x60EA6C],
 	"call_frame_palette": [0x20, 0, 0, 0, 0, 0x60EA4C],
+	"ring_tiles": [LZ, 0, 0, 0, 0, 0x60EB8C],
+	"ring_palette": [0x20, 0, 0, 0, 0, 0x60EB6C],
 }
 
 

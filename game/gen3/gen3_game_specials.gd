@@ -19,6 +19,7 @@ const ROWS: Dictionary = {
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
+	"Script_DoRayquazaScene": &"_rayquaza",
 }
 
 var game: Gen3Game
@@ -184,6 +185,10 @@ func _save(_row: Dictionary) -> void:
 
 func _pokenav_lesson(_row: Dictionary) -> void:
 	_cover(&"pokenav", game.map_place().merged({"lesson": {"called": false}}))
+
+
+func _rayquaza(_row: Dictionary) -> void:
+	_cover(&"rayquaza_scene", {"full": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
 
 
 func _map_name(_row: Dictionary) -> void:

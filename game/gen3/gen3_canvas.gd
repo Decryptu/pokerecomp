@@ -119,6 +119,37 @@ func draw_wrapped(source: Image, scroll: Vector2i, rows: Rect2i = Rect2i(Vector2
 		y += height
 
 
+func draw_zoomed(source: Image, texel: Vector2i, at: Vector2i, step: int, area: Rect2i) -> void: # `SetBgAffine` unturned, inside [param area]: [param texel], in 256ths, shows at [param at], and each pixel is [param step] further. Past its edges the layer is clear.
+	var size: Vector2i = source.get_size()
+	var strip: Image = Image.create_empty(area.size.x, size.y, false, Image.FORMAT_RGBA8)
+	for x: int in area.size.x:
+		var column: int = (texel.x + step * (area.position.x + x - at.x)) >> 8
+		if column >= 0 and column < size.x:
+			strip.blit_rect(source, Rect2i(column, 0, 1, size.y), Vector2i(x, 0))
+	for y: int in range(area.position.y, area.end.y):
+		var row: int = (texel.y + step * (y - at.y)) >> 8
+		if row >= 0 and row < size.y:
+			image.blend_rect(strip, Rect2i(0, row, area.size.x, 1), Vector2i(area.position.x, y))
+
+
+static func glow(source: Image, first: int, second: int) -> Image: # A layer for [method add], under `BLDALPHA_BLEND(first, second)`.
+	var bytes: PackedByteArray = source.get_data()
+	for at: int in range(3, bytes.size(), 4):
+		bytes[at] = bytes[at] * (16 - second) >> 4
+	var out: Image = Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8, bytes)
+	out.convert(Image.FORMAT_RGBAF)
+	out.adjust_bcs(float(first) / (16 - second), 1.0, 1.0)
+	return out
+
+
+func add(light: Image, area: Rect2i) -> void: # Two shares that pass sixteen brighten what lies below, which only floating colours can hold until the sum is cut at white.
+	var part: Image = image.get_region(area)
+	part.convert(Image.FORMAT_RGBAF)
+	part.blend_rect(light, area, Vector2i.ZERO)
+	part.convert(Image.FORMAT_RGBA8)
+	image.blit_rect(part, Rect2i(Vector2i.ZERO, area.size), area.position)
+
+
 func fill(area: Rect2i, color: int) -> void:
 	image.blend_rect(solid(area.size, color), Rect2i(Vector2i.ZERO, area.size), area.position)
 
