@@ -295,3 +295,8 @@ func map_image(name: String, tiles: String, palettes: PackedInt32Array, size: Ve
 	return cached([name, tiles, options], func() -> Image:
 		var assets: Gen3Assets = options.get("assets", shared)
 		return Gen3Canvas.tilemap(assets.bytes(tiles), assets.bytes(name), palettes, size, options))
+
+
+func battle_box() -> Image: # `gBattleTextboxTilemap`, the battle's empty message box.
+	var assets: Gen3Assets = data.gen3_assets(&"evolution")
+	return map_image("textbox_map", "textbox_tiles", colors_of("textbox_palette", assets), Vector2i(30, 20), {"assets": assets, "stride": 32})
