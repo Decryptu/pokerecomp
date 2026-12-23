@@ -11,7 +11,7 @@ var _at := Vector2i.ZERO
 var _scene: Gen3Scene
 
 
-static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox: # The field's own message box. Options: `window` in cells, `tiles` and `palette` for another frame, `colors` for the text, shadow and paper.
+static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox: # The field's own message box. Options: `window` in cells, `tiles` and `palette` for another frame, `colors` for the text, shadow and paper, and `font`.
 	var box := Gen3SceneBox.new()
 	var config: Dictionary = scene.data.world_text_box()
 	var look: Dictionary = Gen3FieldMessage.ENGINES[scene.engine]
@@ -26,7 +26,7 @@ static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox
 		_: _emerald_frame(words, window)
 	box._frame = Gen3Canvas.tilemap(options.get("tiles", config.get("frame", PackedByteArray())), words, colors, Vector2i(30, 20), {"stride": STRIDE})
 	var ink: Array = options.get("colors", [look["colors"][0], look["colors"][2], look["colors"][1]])
-	box._setup(scene, window, colors, ink, {"line": look["line"], "top": Vector2i(0, look["top"]), "arrow": Gen3Printer.arrow_frames(scene.data, scene.engine, colors)})
+	box._setup(scene, window, colors, ink, {"line": look["line"], "top": Vector2i(0, look["top"]), "font": options.get("font", scene.font), "arrow": Gen3Printer.arrow_frames(scene.data, scene.engine, colors)})
 	return box
 
 
@@ -39,7 +39,7 @@ static func plain(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, in
 func _setup(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, ink: Array, options: Dictionary) -> void:
 	_scene = scene
 	_at = window.position * 8
-	printer = Gen3Printer.new(scene.font, window.size * 8, colors, ink, options)
+	printer = Gen3Printer.new(options.get("font", scene.font), window.size * 8, colors, ink, options)
 
 
 func start(text: Variant, speed: int) -> void:

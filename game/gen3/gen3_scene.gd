@@ -95,6 +95,10 @@ func music(id: int) -> void: # `PlayBGM`.
 	sounds.append({"kind": "music", "id": id})
 
 
+func fade_music(speed: int) -> void: # `FadeOutBGM`.
+	sounds.append({"kind": "music_fade", "speed": speed})
+
+
 func cry(species: int) -> void:
 	sounds.append({"kind": "cry", "species": species, "mode": 0})
 
@@ -115,6 +119,47 @@ func colors_of(name: String, assets: Gen3Assets = null, opaque: bool = false) ->
 	if not _colors.has(key):
 		_colors[key] = Gen3Canvas.colors((assets if assets != null else shared).bytes(name), opaque)
 	return _colors[key]
+
+
+func window_frame(index: int = -1) -> Image: # A menu window's nine tiles: the OPTION screen's frame [param index], or below 0 the engine's own (`LoadStdWindowGfx` on FireRed).
+	return cached(["window_frame", index], func() -> Image:
+		if index < 0 and shared.has("std_window"):
+			return Gen3Canvas.tiles(shared.bytes("std_window"), Gen3Canvas.colors(shared.bytes("window_palettes").slice(0x60, 0x80)), 9)
+		var run: PackedByteArray = shared.bytes("frames")
+		var at: int = maxi(index, 0) * Gen3SceneAssets.FRAME_BYTES
+		if at >= run.size():
+			at = 0
+		var row: PackedByteArray = run.slice(at, at + Gen3SceneAssets.FRAME_BYTES)
+		return Gen3Canvas.tiles(row, Gen3Canvas.colors(row.slice(Gen3SceneAssets.FRAME_TILES)), 9, 0, 9))
+
+
+func tinted(key: Variant, source: Image, coefficient: int, color: int) -> Image: # `BlendPalette` on a drawn sprite.
+	if coefficient <= 0:
+		return source
+	return cached(["tinted", key, coefficient, color], func() -> Image:
+		var paint := Color.hex(0)
+		for channel: int in 3:
+			paint[channel] = ((color >> (channel * 5)) & 31) / 31.0
+		paint.a = coefficient / 16.0
+		var over: Image = Image.create_empty(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8)
+		over.fill(paint)
+		var out: Image = source.duplicate()
+		out.blend_rect_mask(over, source, Rect2i(Vector2i.ZERO, source.get_size()), Vector2i.ZERO)
+		return out)
+
+
+func thinned(key: Variant, source: Image, sixteenths: int) -> Image: # A sprite under `BLDALPHA_BLEND(sixteenths, 16 - sixteenths)`.
+	if sixteenths >= 16:
+		return source
+	return cached(["thinned", key, sixteenths], func() -> Image:
+		var bytes: PackedByteArray = source.get_data()
+		for at: int in range(3, bytes.size(), 4):
+			bytes[at] = bytes[at] * sixteenths >> 4
+		return Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8, bytes))
+
+
+static func centered(canvas: Gen3Canvas, sprite: Image, at: Vector2i) -> void: # A sprite's `x` and `y` name its middle.
+	canvas.draw(sprite, at - sprite.get_size() / 2)
 
 
 static func sine(index: int, amplitude: int) -> int: # `Sin`.
@@ -172,6 +217,10 @@ func write(target: Image, at: Vector2i, text: Variant, palette: PackedInt32Array
 				pen.x = maxi(end, pen.x + int(options.get("cell", 0)))
 		index += maxi(Gen3Text.unit_width(data.id, codes, index), 1)
 	return pen.x
+
+
+func plain(codes: Variant) -> String: # Encoded text as the save keeps it.
+	return Gen3Text.decode_fixed(data.id, codes, 0, codes.size()) if codes is PackedByteArray else String(codes)
 
 
 func _control(codes: PackedByteArray, at: int, pen: int, left: int, colors: Array) -> int:
