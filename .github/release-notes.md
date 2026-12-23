@@ -3,8 +3,8 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- The experimental Generation 3 field preview now accepts live movement and interactions, opens the START menu, and runs Pokémon Center healing, map transitions, and wild encounter triggers.
-- The Generation 3 field model now supports fishing, Sweet Scent, Rock Smash encounters, Dig, Escape Rope, and Teleport to the last heal point. Generation 3 remains experimental and is still unplayable from the launcher.
+- Ruby, Sapphire, FireRed, LeafGreen and Emerald start games from the launcher once Settings > Advanced > Dev cartridges is on. The title screen, the opening speech, the field and its scripts, battles, the bag, party, PC, Pokédex, shops and saves run from your own cartridge. They are experimental and nobody has played one from start to finish yet.
+- Not there yet: link and wireless play, contests, secret bases, the Battle Frontier and Tower, Trainer Hill and TV programmes.
 
 ## Changed
 
@@ -12,7 +12,7 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Updating this release
 
-- Reimport Generation 3 cartridges to refresh their script caches. Game Boy and Game Boy Color imports remain compatible, and saves are preserved.
+- Reimport Generation 3 cartridges: their caches now hold the art, sound and tables the games need. Game Boy and Game Boy Color imports remain compatible, and saves are preserved.
 
 ## Which file
 

@@ -75,8 +75,8 @@ func hints() -> Array:
 	var id: StringName = _stage.selected_id()
 	var card: Gen2Cartridge = _stage.selected_cartridge()
 	var seated: bool = card != null and card.imported
-	# A generation with an importer and no world to walk seats its cartridge and
-	# reads it; only the registry says whether pressing it can start a game.
+	# A cartridge can be seated and read before its game is built; only the
+	# registry says whether pressing it can start one.
 	var playable: bool = seated and RomRegistry.is_playable(id)
 	var entries: Array = []
 	if not seated or playable:
