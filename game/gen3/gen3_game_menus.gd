@@ -36,7 +36,7 @@ func _options_set(answer: Dictionary) -> void:
 	for key: String in answer:
 		if game.events.options.has(key):
 			game.events.options[key] = answer[key]
-	game.field.message.text_speed = int(game.events.options["text_speed"])
+	game.apply_options()
 	_back({})
 
 
@@ -100,7 +100,7 @@ func _after_bag(answer: Dictionary) -> void:
 	var item: int = int(answer.get("item", 0))
 	match String(answer.get("action", "")):
 		"used": evolve(int(answer["party"]), int(answer["evolve"]), false, bag)
-		"check_tag": bag()
+		"check_tag": game.push(game.open(&"berry_tag", {"item": item}), func(_seen: Dictionary) -> void: bag())
 		"use_field": _use_from_bag(item)
 		_: _back({})
 
@@ -133,13 +133,14 @@ func evolve(slot: int, species: int, can_stop: bool, then: Callable) -> void: # 
 		then.call()
 		return
 	var mon: Dictionary = party_now[slot]
+	var waiting: Callable = Gen3Game.kept(then)
 	game.push(game.open(&"evolution", {"mon": mon, "species": species, "can_stop": can_stop, "party": party_now, "index": slot}), func(answer: Dictionary) -> void:
 		if bool(answer.get("evolved", false)):
 			game.events.increment_stat(STAT_EVOLVED)
 			game.field.host.services.register(mon)
 			if bool(answer.get("shedinja", false)):
 				_leave_shell(mon)
-		then.call())
+		waiting.call())
 
 
 func _leave_shell(mon: Dictionary) -> void: # `CreateShedinja`.

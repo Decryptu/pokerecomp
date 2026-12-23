@@ -20,6 +20,11 @@ const FRAMES: Array = [[0, 20], [0, 20], [0x471EEC, 10], [0x4717D8, 10], [0x5102
 const RUBY_FRAMES: int = 0xE9ADDC # Ruby's and Sapphire's twenty run on from each other, tiles then palette.
 
 
+static func frame(data: GameData, index: int) -> Dictionary: # `LoadUserWindowBorderGfx`: the window the OPTION screen chose.
+	var ui: Gen3Assets = data.gen3_assets(&"ui")
+	return {"tiles": ui.bytes("frame_%d" % index), "palette": ui.bytes("frame_palette_%d" % index)}
+
+
 static func extra(rom: RomFile, game: int, put: Callable) -> String:
 	for frame: int in int(FRAMES[game][1]):
 		var tiles := PackedByteArray()

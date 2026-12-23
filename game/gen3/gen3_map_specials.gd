@@ -28,7 +28,7 @@ const ROWS: Dictionary = {
 	"CloseDeptStoreElevatorWindow": [&"_close_window"], "DisplayCurrentElevatorFloor": [&"_dept_window"],
 	"GetElevatorFloor": [&"_elevator_floor"], "InitElevatorFloorSelectMenuPos": [&"_elevator_choice"],
 	"DrawElevatorCurrentFloorWindow": [&"_floor_window", 0x8005], "CloseElevatorCurrentFloorWindow": [&"_close_window"],
-	"ListMenu": [&"_list_menu"], "ReturnToListMenu": [&"_list_menu"], "ShowScrollableMultichoice": [&"_scroll_menu"],
+	"ListMenu": [&"_list_menu"], "ReturnToListMenu": [&"_list_menu"], "ShowScrollableMultichoice": [&"_scroll_menu"], "ShowGlassWorkshopMenu": [&"_glass_menu"],
 	"DrawSeagallopDestinationMenu": [&"_seagallop_menu"], "GetSelectedSeagallopDestination": [&"_seagallop_choice"], "GetSeagallopNumber": [&"_seagallop_number"],
 	"IsPlayerLeftOfVermilionSailor": [&"_left_of_sailor"], "SetVermilionTrashCans": [&"_trash_cans"],
 	"Special_BeginCyclingRoadChallenge": [&"_cycling_begin"], "FinishCyclingRoadChallenge": [&"_cycling_finish"],
@@ -48,7 +48,8 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
-	"IsTrendyPhraseBoring": [&"_not_trendy"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_not_trendy"],
+	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
+	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
 	"GetRandomActiveShowIdx": [&"_absent", 0xFF], "GetNonMassOutbreakActiveTVShow": [&"_absent", 0xFF], "GetNextActiveShowIfMassOutbreak": [&"_absent", 0xFF],
 	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
@@ -717,6 +718,12 @@ func _scroll_menu() -> void:
 	_scrolling("list_menus", 16, id, SCROLL_MENUS[id], 0)
 
 
+func _glass_menu() -> void: # Emerald's script asks `ShowScrollableMultichoice` instead, and its own special is empty.
+	var texts: Array[String] = Gen3FieldAssets.texts(data, "glass_workshop")
+	if not texts.is_empty():
+		menu(texts, Rect2i(1, 1, 9, 10), {"visible": 5})
+
+
 func _scrolling(table: String, width: int, id: int, row: Array, chosen: int) -> void:
 	var texts: Array[String] = Gen3FieldAssets.texts(data, table)
 	var window: Rect2i = row[2]
@@ -739,7 +746,7 @@ func _seagallop_menu() -> void:
 	var texts: Array[String] = Gen3FieldAssets.texts(data, "seagallop")
 	var choices: Array = _seagallop_places().map(func(place: int) -> String: return texts[place])
 	var rows_shown: int = choices.size() + 2
-	menu(choices + ["OTHER", "EXIT"], Rect2i(17, 2 if rows_shown == 5 else 0, 11, rows_shown * 2))
+	menu(choices + ["OTHER", "EXIT"], Rect2i(18, 3 if rows_shown == 5 else 1, 11, rows_shown * 2))
 
 
 func _seagallop_choice() -> int:
@@ -1147,4 +1154,22 @@ func _no_decorations() -> int:
 
 
 func _trendy_phrase() -> void:
-	services.strings[0] = "TASTY FOOD"
+	services.strings[0] = Gen3DewfordTrend.new(data, events).text(events.var_get(0x8004))
+
+
+func _trend_boring() -> void:
+	result(int(Gen3DewfordTrend.new(data, events).boring()))
+
+
+func _trend_painting() -> void:
+	result(Gen3DewfordTrend.new(data, events).painting())
+
+
+func _deep_link() -> void: # `BufferDeepLinkPhrase`: what a man in Dewford's hall ties the phrase to.
+	var chat := Gen3EasyChat.new(data, events)
+	services.strings[1] = chat.text(chat.random_word(Gen3DewfordTrend.HOBBIES if events.random.next() & 1 != 0 else Gen3DewfordTrend.LIFESTYLE))
+
+
+func _say_phrase() -> void:
+	services.field_text = Gen3EasyChatPhrases.new(data, events).message(events.var_get(0x8004))
+	_say()

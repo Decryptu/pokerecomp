@@ -6,7 +6,7 @@ const EVENTS: Dictionary = {
 	"intro": "_intro", "message": "_message", "trainer_slide": "_trainer_slide", "party_summary": "_party_summary", "send_out": "_send_out", "recall": "_recall", "faint": "_faint",
 	"wild_appear": "_wild_appear", "move_animation": "_move_animation", "animation": "_animation", "status_animation": "_status_animation", "hit": "_hit", "sound": "_sound", "cry": "_cry",
 	"fanfare": "_fanfare", "music": "_music", "hp": "_hp", "status": "_status", "substitute": "_substitute", "transform": "_transform", "form": "_form", "invisible": "_invisible",
-	"exp": "_exp", "level_up": "_level_up", "healthbox": "_healthbox", "ball_throw": "_ball_throw", "caught": "_caught", "end": "_end",
+	"exp": "_exp", "level_up": "_level_up", "healthbox": "_healthbox", "ball_throw": "_ball_throw", "caught": "_caught", "dex_page": "_dex_page", "end": "_end", "pause": "_rest",
 }
 const GROUPED: Array[String] = ["send_out", "wild_appear", "party_summary", "trainer_slide"] # Consecutive ones of a kind run side by side.
 const PATIENCE: int = 1800 # Frames a step may take before it is given up.
@@ -23,10 +23,8 @@ const FAINT_SOUND: int = 16
 const HIT_SOUNDS: Dictionary = {"normal": 13, "super": 14, "weak": 12}
 const HIT_FRAMES: int = 32
 const BOX_FRAMES: int = 21
+const CRY_MODES: Dictionary = {"normal": 0, "doubles": 1, "faint": 5, "weak": 11, "weak_doubles": 12} # `CRY_MODE_*`; a faint's also waits.
 const DARK: int = 0x2108 # `RGB(8, 8, 8)`.
-const FADE_FRAMES: int = 20
-const LEVEL_UP: int = 0 # `B_ANIM_LVL_UP`.
-const BANNER_FRAMES: int = 12
 
 var data: GameData
 var setup: Dictionary
@@ -39,7 +37,7 @@ var open_screen := Callable(): # `func(name: StringName, options: Dictionary) ->
 			input.open_screen = value
 var input: Gen3BattleInput
 var opening: Gen3BattleIntro
-var animations: bool = true
+var show: Gen3BattleShow
 var _events: Array = []
 var _steps: Array[Callable] = []
 var _age: int = 0
@@ -60,10 +58,11 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 		engine = (load(ENGINE_PATH) as GDScript).new(data, setup)
 	scene = Gen3BattleScene.new(data, setup)
 	opening = Gen3BattleIntro.new(scene)
+	show = Gen3BattleShow.new(scene, opening)
 	input = Gen3BattleInput.new(scene, engine)
 	var options: Dictionary = setup.get("options", {})
 	open_screen = setup.get("open_screen", Callable())
-	animations = bool(options.get("scene", true))
+	show.animations = bool(options.get("scene", true))
 	_speed = int(Gen3Printer.SPEEDS[scene.engine][clampi(int(options.get("text_speed", 1)), 0, 2)])
 	opening.prepare()
 	scene.box.blank()
@@ -246,7 +245,7 @@ func _wild_appear(event: Dictionary) -> Array[Callable]: # `SpriteCB_WildMonShow
 			scene.mons.sprite(battler).x2 = 0
 		_view(battler).mon = event.get("mon", _view(battler).mon)
 		_show_healthbox(battler)
-		_undarken(battler)), func() -> bool: return not scene.healthboxes_sliding() and scene.mons.sprite(battler).anim.ended]
+		_undarken(battler)), func() -> bool: return not scene.healthboxes_sliding() and scene.mons.sprite(battler).anim.ended] + show.shiny(battler)
 
 
 func _undarken(battler: int) -> void:
@@ -317,24 +316,13 @@ func _party_summary(event: Dictionary) -> Array[Callable]:
 
 
 func _send_out(event: Dictionary) -> Array[Callable]:
-	var battler: int = int(event["battler"])
-	var side: int = battler & 1
-	var index: int = battler >> 1 if scene.trainers.has(Vector2i(side, battler >> 1)) else 0
-	var out: Array[Callable] = [_once(func() -> void: opening.hide_summary(side))]
-	if scene.trainers.has(Vector2i(side, index)):
-		out.append(_once(func() -> void: opening.leave_trainer(side, index, true)))
-		out.append(_wait(31))
-	out.append(_once(func() -> void:
-		scene.mons.enter(battler, event["mon"])
-		scene.mons.sprite(battler).invisible = false
-		_arrive(battler)
-		_show_healthbox(battler)))
-	out.append(func() -> bool: return not scene.healthboxes_sliding() and not opening.trainer_moving(side, index))
-	return out
+	return show.send_out(event, _show_healthbox)
 
 
 func _recall(event: Dictionary) -> Array[Callable]:
-	return [_once(_leave.bind(int(event["battler"])))]
+	var out: Array[Callable] = show.recall(int(event["battler"]))
+	out.append(_once(_leave.bind(int(event["battler"]))))
+	return out
 
 
 func _leave(battler: int) -> void:
@@ -353,7 +341,9 @@ func _faint(event: Dictionary) -> Array[Callable]: # `PlayerHandleFaintAnimation
 		return []
 	var sprite: Gen3BattleSprite = scene.mons.sprite(battler)
 	var clock: Array[int] = [0]
-	return [_once(func() -> void: scene.sound(FAINT_SOUND)), _sink.bind(sprite, battler, clock), _once(_leave.bind(battler))]
+	var out: Array[Callable] = show.step_out(battler)
+	out.append_array([_once(func() -> void: scene.sound(FAINT_SOUND)), _sink.bind(sprite, battler, clock), _once(_leave.bind(battler))])
+	return out
 
 
 func _sink(sprite: Gen3BattleSprite, battler: int, clock: Array[int]) -> bool:
@@ -368,20 +358,20 @@ func _sink(sprite: Gen3BattleSprite, battler: int, clock: Array[int]) -> bool:
 	return rows <= 0
 
 
-func _move_animation(_event: Dictionary) -> Array[Callable]:
-	return []
+func _move_animation(event: Dictionary) -> Array[Callable]:
+	return show.move(event)
 
 
-func _animation(_event: Dictionary) -> Array[Callable]:
-	return []
+func _animation(event: Dictionary) -> Array[Callable]:
+	return show.general(event)
 
 
-func _status_animation(_event: Dictionary) -> Array[Callable]:
-	return []
+func _status_animation(event: Dictionary) -> Array[Callable]:
+	return show.status(event)
 
 
-func _ball_throw(_event: Dictionary) -> Array[Callable]:
-	return []
+func _ball_throw(event: Dictionary) -> Array[Callable]:
+	return show.throw_ball(event)
 
 
 func _hit(event: Dictionary) -> Array[Callable]: # `DoHitAnimBlinkSpriteEffect`, the healthbox shaking beside it.
@@ -422,7 +412,13 @@ func _sound(event: Dictionary) -> Array[Callable]:
 
 
 func _cry(event: Dictionary) -> Array[Callable]:
-	return [_once(func() -> void: scene.sounds.append({"kind": "cry", "species": int(event.get("species", 0)), "mode": event.get("mode", 0)}))]
+	var mode: Variant = event.get("mode", 0)
+	var number: int = int(CRY_MODES.get(mode, 0)) if mode is String or mode is StringName else int(mode)
+	return [_once(func() -> void: scene.sounds.append({"kind": "cry", "species": int(event.get("species", 0)), "mode": number})), _wait(MESSAGE_PAUSE if number == CRY_MODES["faint"] else 0)]
+
+
+func _rest(event: Dictionary) -> Array[Callable]:
+	return [_wait(int(event.get("frames", 0)))]
 
 
 func _fanfare(event: Dictionary) -> Array[Callable]:
@@ -454,18 +450,14 @@ func _healthbox(event: Dictionary) -> Array[Callable]:
 	return [_once(func() -> void:
 		var battler: int = int(event["battler"])
 		_view(battler).mon = event["mon"]
-		_redraw(battler))]
+		if _view(battler).healthbox == null:
+			_show_healthbox(battler)
+		else:
+			_redraw(battler))]
 
 
 func _substitute(event: Dictionary) -> Array[Callable]:
-	var battler: int = int(event["battler"])
-	var shown: bool = bool(event.get("shown", true))
-	if not _is_out(battler):
-		return []
-	return [_once(func() -> void:
-		_view(battler).behind_substitute = shown or bool(event.get("behind", false))
-		if _view(battler).substitute_sprite != shown:
-			scene.mons.set_substitute(battler, shown))]
+	return show.substitute(event)
 
 
 func _transform(event: Dictionary) -> Array[Callable]:
@@ -507,12 +499,14 @@ func _exp(event: Dictionary) -> Array[Callable]: # `Task_GiveExpWithExpBar`, wit
 
 
 func _rise(battler: int, level: int) -> Array[Callable]: # `Task_LaunchLvlUpAnim` and `Task_UpdateLvlInHealthbox`.
-	return [_once(func() -> void:
+	var out: Array[Callable] = show.level_up(battler)
+	out.append(_once(func() -> void:
 		var mon: Dictionary = _view(battler).mon
 		mon["level"] = level
 		mon["exp_floor"] = int(mon["exp"])
 		mon["exp_next"] = int(mon["exp"]) + 1
-		_redraw(battler))]
+		_redraw(battler)))
+	return out
 
 
 func _level_up(event: Dictionary) -> Array[Callable]: # `Cmd_drawlvlupbox`.
@@ -545,14 +539,16 @@ func _pressed_any() -> bool:
 	return true
 
 
-func _caught(event: Dictionary) -> Array[Callable]:
-	if not bool(event.get("new_species", false)):
-		return []
-	return [_once(func() -> void: input.show_page(&"pokedex", {"new_species": int((event.get("mon", {}) as Dictionary).get("species", 0))}))]
+func _caught(_event: Dictionary) -> Array[Callable]:
+	return [show.settled]
+
+
+func _dex_page(event: Dictionary) -> Array[Callable]: # `Cmd_displaydexinfo`: a species caught for the first time.
+	return [show.settled, _once(func() -> void: input.show_page(&"pokedex", {"new_species": int(event.get("species", 0))}))]
 
 
 func _end(_event: Dictionary) -> Array[Callable]: # `HandleEndTurn_FinishBattle`'s fade.
-	return [func() -> bool:
+	return [show.settled, func() -> bool:
 		_dark = mini(_dark + 1, 16)
 		return _dark >= 16]
 

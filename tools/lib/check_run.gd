@@ -95,11 +95,13 @@ func each_game(body: Callable) -> void:
 	each_game_of(RomRegistry.GEN2, body)
 
 
-## The same for one generation's cartridges. A cache that will not open is one
-## failure, not a crash. [member crystal] is meaningless outside Generation 2
-## and stays false there.
+## The same for one generation's cartridges, or those `--game=<id>` names. A cache
+## that will not open is one failure, not a crash. [member crystal] is meaningless
+## outside Generation 2 and stays false there.
 func each_game_of(generation: int, body: Callable) -> void:
 	for id: StringName in RomRegistry.ids_of_generation(generation):
+		if not _asked_for(id):
+			continue
 		var opened: GameData = GameData.open(id)
 		if opened == null:
 			game_id = &""
@@ -112,6 +114,11 @@ func each_game_of(generation: int, body: Callable) -> void:
 	game_id = &""
 	data = null
 	crystal = false
+
+
+static func _asked_for(id: StringName) -> bool:
+	var named: Array = Array(OS.get_cmdline_user_args()).filter(func(argument: String) -> bool: return argument.begins_with("--game="))
+	return named.is_empty() or "--game=%s" % id in named
 
 
 ## A world opened on [param cell], with [param state] or a fresh one. Answers

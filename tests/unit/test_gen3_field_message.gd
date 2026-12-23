@@ -90,6 +90,44 @@ func test_a_menu_wraps_only_past_three_rows_and_b_answers_as_the_script_expects(
 	assert_eq(menu.step(a, requests), 1, "The first row is YES, which reads 1.")
 
 
+func test_a_row_moves_on_to_its_price_and_prints_no_control_code() -> void:
+	var message := Gen3FieldMessage.new(_config(), &"emerald", Gen3Palette.new())
+	assert_eq(message.text_width(PackedByteArray([0xBB, 0xFC, 0x13, 40, 0xFC, 0x06, 0x00, 0xBB, 0xFF])), 46)
+	assert_eq(message.text_width(PackedByteArray([0xBB, 0xFC, 0x11, 3, 0xBB, 0xFF])), 15)
+
+
+func test_a_script_names_the_corner_of_a_lists_frame_and_ruby_boxes_the_row() -> void:
+	var message := Gen3FieldMessage.new(_config(), &"ruby", Gen3Palette.new())
+	var menu := Gen3FieldMenu.new(message, &"ruby")
+	menu.open({"left": 0, "top": 0, "choices": ["A", "AAA"]})
+	assert_ne(int(message.overlay()["bg0_map"][0]), 0)
+	assert_eq(message.overlay()["box"], Rect2i(7, 8, 26, 16), "Three cells of text, and a pixel over the frame on either side.")
+	for button: int in [PokeButton.SELECT, PokeButton.SELECT, PokeButton.DOWN]:
+		menu.step([button] as Array[int], [])
+	assert_eq((message.overlay()["box"] as Rect2i).position, Vector2i(7, 24))
+	assert_eq(menu.step([PokeButton.A] as Array[int], []), 1)
+	assert_eq(message.overlay(), {}, "Nothing stays on the screen.")
+
+
+func test_the_glass_workshop_scrolls_through_its_eight_rows() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.RUBY)
+	var rows := PackedByteArray()
+	for row: int in 8:
+		rows.append_array(PackedByteArray([0xBB + row, Gen3Text.EOS]))
+	(screen.data as Gen3FieldFixture).sections[&"field"] = Gen3Assets.from_runs({"glass_workshop": rows})
+	var specials: Gen3Specials = screen.host.map_specials
+	specials.run("ShowGlassWorkshopMenu")
+	assert_true(specials.waits)
+	var menu := Gen3FieldMenu.new(Gen3FieldMessage.new(_config(), &"ruby", Gen3Palette.new()), &"ruby")
+	menu.open(specials.requests[0])
+	var shown: Array = []
+	for press: int in 11:
+		menu.step([PokeButton.DOWN] as Array[int], [])
+		shown.append(menu.arrows().map(func(row: Array) -> bool: return row[1]))
+	assert_eq([shown[0], shown[6], shown[10]], [[true], [false, true], [false]], "More below, both ways, then only above.")
+	assert_eq(menu.step([PokeButton.A] as Array[int], []), 7)
+
+
 func _start_menu(engine: StringName, events: Gen3EventData) -> Gen3FieldStartMenu:
 	var labels: Array = ["A", "A", "A", "A", "A", "A", "A", "A", "A"]
 	var message := Gen3FieldMessage.new(_config(), engine, Gen3Palette.new())

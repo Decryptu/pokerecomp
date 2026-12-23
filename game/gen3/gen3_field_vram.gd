@@ -192,6 +192,9 @@ func _draw_bg0(layer: Image, overlay: Dictionary) -> void:
 			var place: Vector2i = at + offset
 			if place.x < size.x and place.y < size.y and place.x > -8 and place.y > -8:
 				layer.blit_rect(image, TILE_RECT, place)
+	var box: Rect2i = overlay.get("box", Rect2i())
+	for side: Rect2i in [Rect2i(1, 0, box.size.x - 2, 1), Rect2i(1, box.size.y - 1, box.size.x - 2, 1), Rect2i(0, 1, 1, box.size.y - 2), Rect2i(box.size.x - 1, 1, 1, box.size.y - 2)] if box.has_area() else []:
+		layer.fill_rect(Rect2i(box.position + side.position, side.size), PokePalette.from_packed(palette.faded_color(Gen3FieldMessage.BOX_COLOR)))
 
 
 func _bg0_tile(word: int, data: PackedByteArray) -> Image: # Null when the word draws nothing; text prints new tile bytes every frame, so those key it.

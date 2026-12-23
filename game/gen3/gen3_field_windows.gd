@@ -12,12 +12,10 @@ const DOT: int = 3
 const DOT_PITCH: int = 6
 const BRAILLE_ADVANCE: int = 16
 const BRAILLE_HEADER: int = 6
-const ARROW_ROWS: Array[int] = [9, 7, 5, 3, 1]
-const ARROW_COLOR := Color8(230, 57, 41)
 const CENTER := Vector2i(120, 80)
 const PICTURE_PERSONALITY: int = 0x8000 # CreateMonSprite_PicBox.
 
-var arrows: Array = [] # A scrolling menu's `[position, points down]` rows.
+var arrows: Array = [] # A scrolling menu's `[centre, points down]` rows.
 var _data: GameData
 var _engine: StringName
 var _palette: Gen3Palette
@@ -33,6 +31,7 @@ var _radius: int = 0 # 0 shows the whole picture.
 var _target: int = 0
 var _growing: int = 0 # The change every other frame while the light moves; 0 at rest.
 var _half: bool = false
+var _clock: int = 0
 
 
 func _init(data: GameData, engine: StringName, palette: Gen3Palette, events: Gen3EventData) -> void:
@@ -68,6 +67,7 @@ func set_radius(radius: int) -> void: # `setflashradius`, the Battle Pyramid's o
 
 
 func step() -> bool:
+	_clock = _clock + 1 if not arrows.is_empty() else 0
 	if _growing == 0:
 		return false
 	_half = not _half
@@ -177,13 +177,13 @@ func draw(image: Image) -> void:
 	if not _braille.is_empty():
 		_draw_braille(canvas)
 	for row: Array in arrows:
-		_draw_arrow(canvas.image, row[0], row[1])
+		var arrow: Image = Gen3BagView.arrow_image(_data.gen3_assets(&"bag_ui"), "down" if row[1] else "up")
+		canvas.draw(arrow, row[0] - arrow.get_size() / 2 + Vector2i(0, Gen3BagView.arrow_sway(_clock, _engine) * (-1 if row[1] else 1)))
 
 
 func _frame(canvas: Gen3Canvas, area: Rect2i) -> void:
-	var box: Dictionary = _data.world_text_box()
-	var colors: PackedInt32Array = Gen3Canvas.colors(box.get("std_frame_palette", PackedByteArray()))
-	canvas.frame(Gen3Canvas.tiles(box.get("std_frame", PackedByteArray()), colors, 9), area, _ink()[2])
+	var frame: Dictionary = Gen3UiAssets.frame(_data, int(_events.options["frame"]))
+	canvas.frame(Gen3Canvas.tiles(frame["tiles"], Gen3Canvas.colors(frame["palette"]), 9), area, _ink()[2])
 
 
 func _ink() -> Array: # Text, shadow and paper.
@@ -275,9 +275,3 @@ func _draw_cell(canvas: Gen3Canvas, at: Vector2i, code: int) -> void: # A code's
 	var ink: Array = _ink()
 	for dot: int in 6:
 		canvas.fill(Rect2i(at + Vector2i(dot & 1, dot >> 1) * DOT_PITCH, Vector2i.ONE * DOT), ink[0 if code >> dot & 1 else 1])
-
-
-static func _draw_arrow(image: Image, at: Vector2i, down: bool) -> void:
-	for row: int in ARROW_ROWS.size():
-		var width: int = ARROW_ROWS[row if down else ARROW_ROWS.size() - 1 - row]
-		image.fill_rect(Rect2i(at.x - width / 2, at.y + row, width, 1), ARROW_COLOR)

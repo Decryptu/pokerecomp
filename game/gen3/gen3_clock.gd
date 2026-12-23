@@ -67,6 +67,7 @@ static func _pass_days(events: Gen3EventData, engine: StringName, days: int) -> 
 	events.var_set(VAR_LOTTERY_L, lottery)
 	events.var_set(VAR_BIRCH_STATE, (events.var_get(VAR_BIRCH_STATE) + days) % 7)
 	events.flag_set(SHOAL_ITEM[engine])
+	Gen3DewfordTrend.pass_days(events, days)
 
 
 static func _randomize(value: int) -> int: # `ISO_RANDOMIZE2`.

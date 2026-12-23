@@ -206,5 +206,5 @@ func _draw_arrows(canvas: Gen3Canvas) -> void:
 	for name: String in ["up", "down"]:
 		if list.above() if name == "up" else list.below():
 			var arrow: Image = _cached([&"arrow", name], Gen3BagView.arrow_image.bind(_data.gen3_assets(&"bag_ui"), name))
-			var sway: int = Gen3BagView.arrow_sway(_clock)
+			var sway: int = Gen3BagView.arrow_sway(_clock, _screen.engine)
 			canvas.draw(arrow, (_layout[name] as Vector2i) - arrow.get_size() / 2 + Vector2i(0, sway if name == "up" else -sway))

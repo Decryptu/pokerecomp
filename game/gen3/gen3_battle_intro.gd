@@ -123,7 +123,6 @@ func _slide_open(data: PackedInt32Array, environment: int) -> void:
 	_split(data[2])
 	if data[2] == 0:
 		stage.layers[3].lines = PackedInt32Array()
-		stage.layers[1].visible = false
 		data[0] = 4
 
 

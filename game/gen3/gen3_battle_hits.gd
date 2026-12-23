@@ -464,7 +464,7 @@ func _end_defrost() -> int:
 
 
 func _end_synchronize() -> int:
-	return ENDS_IN_SCRIPT if _synchronizes(target, false) else ENDS_NEXT
+	return ENDS_IN_SCRIPT if _synchronizes(target, true) else ENDS_NEXT
 
 
 func _end_contact() -> int:
@@ -476,7 +476,7 @@ func _end_immunity() -> int:
 
 
 func _end_synchronize_user() -> int:
-	return ENDS_IN_SCRIPT if _synchronizes(attacker, true) else ENDS_NEXT
+	return ENDS_IN_SCRIPT if _synchronizes(attacker, false) else ENDS_NEXT
 
 
 func _end_choice() -> int:

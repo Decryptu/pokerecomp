@@ -412,8 +412,14 @@ func _store_status(battler: int) -> void: # The screen hears of it from `updates
 	_row(battler)["status"] = mons[battler].status1
 
 
+func _show_balls() -> void: # The Safari Zone's box, in the place of a Pokémon's.
+	_emit("healthbox", {"battler": 0, "mon": {"battler": 0, "safari_balls": safari_balls}})
+
+
 func _show_status(battler: int) -> void:
-	if not _gone(battler):
+	if battler == 0 and _is(Type.SAFARI):
+		_show_balls()
+	elif not _gone(battler):
 		_emit("status", {"battler": battler, "status": mons[battler].status1})
 
 
