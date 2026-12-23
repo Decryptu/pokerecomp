@@ -23,13 +23,20 @@ const OPTIONS: Dictionary = { # Each label's sheet, first tile, palette run and 
 		"cancel": ["options", 0x180, "options_palette", 3], "back": ["options", 0x180, "options_palette", 3],
 	},
 }
-const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1, "trainers": 4}}
-const TITLES_COLORED: Array[String] = ["trainers"] # Ruby's second palette.
+const TITLE_BANKS: Dictionary = {&"ruby": {}, &"emerald": {"main": 3, "condition": 1, "map": 0, "search": 1, "trainers": 4, "party": 1, "cool": 4, "beauty": 1, "cute": 2}}
+const TITLE_SHEETS: Dictionary = { # Ruby's titles that share a sheet: which, and their first tile.
+	"party": ["title_search", 0x10], "beauty": ["title_search", 0x20], "cute": ["title_search", 0x30], "smart": ["title_kinds", 0], "tough": ["title_kinds", 0x10], "cool": ["title_kinds", 0x20],
+}
+const TITLES_COLORED: Array[String] = ["trainers", "cool", "smart", "tough"] # Ruby's second palette.
 const HELP: Dictionary = { # Ruby's button list, as pieces of `help_map`: where to and what from, in cells.
+	"none": [[0, Rect2i(0, 0, 17, 2)]],
 	"full": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(20, 4, 10, 2)], [7, Rect2i(0, 6, 7, 2)]],
 	"zoomed": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(10, 4, 10, 2)], [7, Rect2i(0, 6, 7, 2)]],
 	"contacts": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(0, 2, 10, 2)], [8, Rect2i(0, 6, 7, 2)]],
 	"contact": [[0, Rect2i(0, 0, 17, 2)], [8, Rect2i(0, 6, 7, 2)]],
+	"mons": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(17, 0, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
+	"mon": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(10, 2, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
+	"marking": [[0, Rect2i(0, 0, 17, 2)], [0, Rect2i(0, 4, 10, 2)], [10, Rect2i(0, 6, 7, 2)]],
 }
 const MARKS: Dictionary = { # Sheet, first tile and size in tiles.
 	&"ruby": {"cursor": ["list_tiles", 0, Vector2i(1, 2)], "up": ["arrow_tiles", 0, Vector2i(2, 1)], "down": ["arrow_tiles", 2, Vector2i(2, 1)]},
@@ -45,6 +52,7 @@ var look: Dictionary
 var _engine: StringName
 var _assets: Gen3Assets
 var _font: Gen3Font
+var _marks_palette: PackedByteArray
 var _pictures: Dictionary = {}
 
 
@@ -52,6 +60,7 @@ func _init(data: GameData, box: Gen3MenuBox) -> void:
 	_engine = box.engine
 	look = LOOKS[_engine]
 	_assets = data.gen3_assets(&"pokenav")
+	_marks_palette = _assets.bytes("list_palette")
 	_font = box.font
 
 
@@ -92,10 +101,14 @@ func list_mark(name: String) -> Image: # The list's `cursor` and its `up` and `d
 	return _made("mark_%s" % name, _list_mark.bind(name))
 
 
+func color_marks(palette: PackedByteArray) -> void: # Ruby's search has them in colours of its own.
+	_marks_palette = palette
+
+
 func _list_mark(name: String) -> Image:
 	var row: Array = MARKS[_engine][name]
 	var size: Vector2i = row[2]
-	return Gen3Canvas.tiles(_assets.bytes(row[0]), Gen3Canvas.colors(_assets.bytes("list_palette")), size.x, row[1], 2)
+	return Gen3Canvas.tiles(_assets.bytes(row[0]), Gen3Canvas.colors(_marks_palette), size.x, row[1], 2)
 
 
 func spinner(ticks: int) -> Image:
@@ -193,7 +206,9 @@ func _title(name: String, sub: bool, piece: int) -> Image:
 	var size := Vector2i(4, 2) if sub else Vector2i(8, 4)
 	if _engine == &"ruby" and not sub and name != "map" and piece == 1:
 		size.x = 4
-	return Gen3Canvas.tiles(_assets.bytes("title_" + name), palette, size.x, piece * (8 if sub else 32), size.x * size.y, bank)
+	var sheet: Array = TITLE_SHEETS.get(name, []) if _engine == &"ruby" else []
+	var tiles: PackedByteArray = _assets.bytes("title_" + name if sheet.is_empty() else sheet[0])
+	return Gen3Canvas.tiles(tiles, palette, size.x, (0 if sheet.is_empty() else int(sheet[1])) + piece * (8 if sub else 32), size.x * size.y, bank)
 
 
 func _sprite(name: String, size: Vector2i, first: int) -> Image:

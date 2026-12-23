@@ -45,8 +45,7 @@ var menu_texts: Array[PackedByteArray] = []
 var menu_cursor: int = 0
 var yes_no: int = -1
 var popup_box: int = -1
-var marks: int = 0
-var marks_cursor: int = -1
+var mark_menu: Gen3MarkMenu
 var _choosing: bool = true # On the five choices, before any box is open.
 var _choice: int = 0
 var _refused: String = ""
@@ -634,27 +633,21 @@ func _has_mail(mon: Dictionary) -> bool:
 
 func _mark() -> void:
 	say("mark_mon")
-	marks = int(shown.get("markings", 0))
-	marks_cursor = 0
+	mark_menu = Gen3MarkMenu.new(_data, box, int(shown.get("markings", 0)))
 	run([_read_marks])
 
 
-func _read_marks() -> bool: # `HandleMonMarkingsMenuInput`: four marks, OK and CANCEL.
-	var step: int = int(PokeButton.DOWN in _pressed) - int(PokeButton.UP in _pressed)
-	if step != 0:
+func _read_marks() -> bool:
+	var did: StringName = mark_menu.step(_pressed)
+	if did != &"":
 		play("select")
-		marks_cursor = posmod(marks_cursor + step, 6)
-	elif pressed_any([PokeButton.A, PokeButton.B]):
-		play("select")
-		if PokeButton.A in _pressed and marks_cursor < 4:
-			marks ^= 1 << marks_cursor
-			return false
-		if PokeButton.A in _pressed and marks_cursor == 4:
-			shown["markings"] = marks
-		marks_cursor = -1
-		_clear_message()
-		return true
-	return false
+	if did == &"taken":
+		shown["markings"] = mark_menu.marks
+	if did not in [&"taken", &"left"]:
+		return false
+	mark_menu = null
+	_clear_message()
+	return true
 
 
 func _summary() -> void: # Every Pokémon of the box or party can be paged through; a held one shows alone.

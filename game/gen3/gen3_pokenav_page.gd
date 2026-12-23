@@ -5,6 +5,7 @@ const TITLE_FRAMES: Dictionary = {&"ruby": 16, &"emerald": 12}
 const RATES: Dictionary = {&"ruby": 1.5, &"emerald": 2.0} # Sixteenths a frame.
 const TITLE_TOP: Dictionary = {&"ruby": [1, 28], &"emerald": [0, 26]} # The title's and the one's below it.
 const LIFT: int = 32
+const LATE: Array[String] = ["condition", "ribbons"] # Ruby's titles that wait until the page is lit.
 
 var help: String = "" # The button list under the header.
 var titles: Array[String] = [] # The sheet of the title, and of the one below it if there is one.
@@ -15,7 +16,7 @@ var _title_ticks: int = 0
 
 func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void:
 	super(data, events, options)
-	_art = Gen3PokenavArt.new(data, box)
+	_art = options["art"] if options.has("art") else Gen3PokenavArt.new(data, box)
 
 
 func enter(then: Array = []) -> void:
@@ -33,7 +34,8 @@ func _dimmed(to: float) -> bool: # `PokenavFadeScreen`: all but the header.
 
 
 func animate() -> void:
-	_title_ticks = mini(_title_ticks + 1, TITLE_FRAMES[engine])
+	if engine != &"ruby" or _dim == 0.0 or titles.is_empty() or titles[0] not in LATE:
+		_title_ticks = mini(_title_ticks + 1, TITLE_FRAMES[engine])
 
 
 func paint(_canvas: Gen3Canvas) -> void: # The page itself, under its title.
