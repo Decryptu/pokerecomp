@@ -10,7 +10,6 @@ const NIDORAN: int = 29
 const GUIDE_PAGES: int = 3
 const GUIDE_TOPS: Array = [[7], [3, 10, 15], [3, 8, 13]] # Each page's windows, in cells.
 const PIKACHU_PAGES: int = 3
-const BAR_TEXT_END: int = 236
 const GUIDE_CURSOR := Vector2i(230, 149)
 const PIKACHU_CURSOR := Vector2i(226, 145)
 const CURSOR_DELAY: int = 8
@@ -559,15 +558,10 @@ func _filled_map(columns: int, rows: int, entry: int) -> PackedByteArray:
 func _bar(title: String, right: String, rules: bool) -> Image: # `CreateTopBarWindowLoadPalette`, and the guide's rules in the same palette.
 	var canvas := Gen3Canvas.new(0)
 	var colors: PackedInt32Array = Gen3Canvas.colors(shared.bytes("window_palettes").slice(0x40, 0x60))
-	canvas.fill(Rect2i(0, 0, 240, 16), colors[15])
+	canvas.draw(top_bar(_assets.bytes(title) if title != "" else PackedByteArray(), _assets.bytes(right), colors), Vector2i.ZERO)
 	if rules:
 		for row: Array in [[2, 0xD002], [19, 0xD00E]]:
 			canvas.draw(Gen3Canvas.tilemap(_assets.bytes("guide_tiles"), _filled_map(30, 1, int(row[1]) & 0x3FF), colors, Vector2i(30, 1)), Vector2i(0, int(row[0]) * 8))
-	if title != "":
-		write(canvas.image, Vector2i(4, 1), _assets.bytes(title), colors, [1, 2], {"style": Gen3Font.NARROW})
-	var words := Gen3Canvas.new(0)
-	var width: int = write(words.image, Vector2i.ZERO, _assets.bytes(right), colors, [1, 2], {"style": Gen3Font.SMALL})
-	canvas.draw(words.image, Vector2i(BAR_TEXT_END - width, 1))
 	return canvas.image
 
 

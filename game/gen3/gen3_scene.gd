@@ -5,6 +5,7 @@ const REPEAT_START: int = 40 # `InitKeys`.
 const REPEAT_CONTINUE: int = 5
 const BLACK: int = 0
 const WHITE: int = 0x7FFF
+const BAR_END: int = 236
 const WHITE_ALPHA: int = 0xFFFF # `RGB_WHITEALPHA`, which fades to the same white.
 const SE_WIN_OPEN: int = 6 # The numbers all three engines share.
 const SE_BALL: int = 23
@@ -300,3 +301,13 @@ func map_image(name: String, tiles: String, palettes: PackedInt32Array, size: Ve
 func battle_box() -> Image: # `gBattleTextboxTilemap`, the battle's empty message box.
 	var assets: Gen3Assets = data.gen3_assets(&"evolution")
 	return map_image("textbox_map", "textbox_tiles", colors_of("textbox_palette", assets), Vector2i(30, 20), {"assets": assets, "stride": 32})
+
+
+func top_bar(title: PackedByteArray, words: PackedByteArray, colors: PackedInt32Array) -> Image: # `TopBarWindowPrintTwoStrings`, `HofPCTopBar_PrintPair` on Emerald.
+	var canvas := Gen3Canvas.new(0, Vector2i(Gen3Canvas.SIZE.x, 16))
+	canvas.fill(Rect2i(0, 0, 240, 16), colors[15])
+	write(canvas.image, Vector2i(4, 1), title, colors, [1, 2], {"style": Gen3Font.NARROW if engine == &"firered" else Gen3Font.NORMAL})
+	var right := Gen3Canvas.new(0)
+	var width: int = write(right.image, Vector2i.ZERO, words, colors, [1, 2], {"style": Gen3Font.SMALL})
+	canvas.draw(right.image, Vector2i(BAR_END - width, 1))
+	return canvas.image
