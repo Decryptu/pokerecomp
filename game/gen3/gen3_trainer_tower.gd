@@ -29,7 +29,6 @@ const SPEECH_AT: Dictionary = {Speech.INTRO: 0x0E, Speech.PLAYER_LOST: 0x1A, Spe
 const MONS_AT: int = 0x40
 const MON_BYTES: int = 44 # `struct BattleTowerPokemon`.
 const NAME_BYTES: int = 11
-const CLASS_NAME_BYTES: int = 13
 
 var battles: Gen3BattleSpecials
 var set_layout := Callable() # `SetCurrentMapLayout`, for the map about to be laid out.
@@ -153,11 +152,11 @@ func _speak() -> void: # `BufferTowerOpponentSpeech`.
 
 func _battle() -> void: # `DoTrainerTowerBattle`.
 	events.tower_clock = true
-	requests.append(battles.begin_tower(foe()))
+	requests.append(battles.begin_tower(opponent()))
 	waits = true
 
 
-func foe() -> Dictionary: # `InitTrainerTowerBattleStruct` and `BuildEnemyParty`, as [Gen3BattleSetup] puts them in the battle.
+func opponent() -> Dictionary: # `InitTrainerTowerBattleStruct` and `BuildEnemyParty`, as [Gen3BattleSetup] puts them in the battle.
 	var laid: PackedByteArray = _floor()
 	var kind: int = _kind(laid)
 	var pair: bool = kind == Challenge.DOUBLE
@@ -165,16 +164,16 @@ func foe() -> Dictionary: # `InitTrainerTowerBattleStruct` and `BuildEnemyParty`
 	var first: PackedByteArray = _trainer(laid, index)
 	var facility: int = first[NAME_BYTES]
 	var trainer_class: int = _assets.bytes("classes")[facility]
-	var out: Dictionary = {"pair": pair, "trainer_picture": _assets.bytes("pictures")[facility], "enemy": _team(laid, kind, index), "speech_fonts": [], "trainer_row": {
-		"name": Gen3Text.decode_fixed(data.id, first, 0, NAME_BYTES), "class": trainer_class,
-		"class_name": Gen3Text.decode_fixed(data.id, _assets.bytes("class_names"), trainer_class * CLASS_NAME_BYTES, CLASS_NAME_BYTES)}}
+	var speeches: Dictionary = {"speech_fonts": []}
 	for side: int in 2 if pair else 1:
 		var speaker: PackedByteArray = _trainer(laid, index + side)
-		out["defeat_text_" + "ab"[side]] = _words(speaker, Speech.PLAYER_WON)
-		out["victory_text" if side == 0 else "victory_text_b"] = _words(speaker, Speech.PLAYER_LOST)
+		speeches["defeat_text_" + "ab"[side]] = _words(speaker, Speech.PLAYER_WON)
+		speeches["victory_text" if side == 0 else "victory_text_b"] = _words(speaker, Speech.PLAYER_LOST)
 		events.var_set(VAR_VOICE, side)
-		out["speech_fonts"].append(Gen3Font.VOICES[_take_voice(kind, facility) & 1])
-	return out
+		speeches["speech_fonts"].append(Gen3Font.VOICES[_take_voice(kind, facility) & 1])
+	return {"name": Gen3Text.decode_fixed(data.id, first, 0, NAME_BYTES), "class": trainer_class, "picture": _assets.bytes("pictures")[facility], "speeches": speeches,
+		"class_name": Gen3Text.decode_fixed(data.id, _assets.bytes("class_names"), trainer_class * Gen3Layout.TRAINER_CLASS_NAME_SIZE, Gen3Layout.TRAINER_CLASS_NAME_SIZE),
+		"party": _team(laid, kind, index), "flags": Gen3BattleSetup.TRAINER_TOWER | (Gen3BattleSetup.DOUBLE if pair else 0)}
 
 
 func _team(laid: PackedByteArray, kind: int, index: int) -> Array[Dictionary]: # Whom it is made of goes by the floors cleared.

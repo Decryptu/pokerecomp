@@ -130,3 +130,24 @@ func test_the_museum_shows_only_the_two_fossils_it_has() -> void:
 	assert_eq((scenes.requests[0]["image"] as Image).get_width(), 64)
 	scenes.run("CloseMuseumFossilPic")
 	assert_null(scenes.requests[0]["image"])
+
+
+func test_a_link_without_a_cable_waits_for_b_and_says_it_failed() -> void:
+	var specials: Gen3MapSpecials = Gen3FieldFixture.stand(RomRegistry.EMERALD).host.map_specials
+	specials.run("TryTradeLinkup")
+	assert_true(specials.waits)
+	specials.pressed = 1 # A
+	var asked: Array = range(60).map(func(_frame: int) -> int: return specials.step().size())
+	assert_eq(asked.max(), 0)
+	specials.pressed = 2 # B
+	assert_eq(specials.step(), [{"kind": "script_enable"}] as Array[Dictionary])
+	assert_eq(specials.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3MapSpecials.LINKUP_FAILED)
+
+
+func test_the_link_results_stay_up_until_the_script_takes_them_down() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	for name: String in ["ShowLinkBattleRecords", "RemoveRecordsWindow"]:
+		screen.host.map_specials.run(name)
+		assert_true(screen.windows.command(screen.host.map_specials.requests[0]))
+		assert_eq(screen.windows._board.is_empty(), name != "ShowLinkBattleRecords")
+		assert_false(screen.host.map_specials.waits)

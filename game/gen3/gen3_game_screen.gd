@@ -62,6 +62,7 @@ func resume(data: GameData, save: Gen2SaveData) -> bool:
 	_open_audio()
 	_play(field)
 	game.has_save = true
+	game.saved = save.gen3
 	game.music.play_map()
 	return true
 

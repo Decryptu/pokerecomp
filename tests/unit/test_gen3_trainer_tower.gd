@@ -206,13 +206,12 @@ func test_speeches_are_made_of_words_in_the_speakers_voice() -> void:
 
 func test_a_team_goes_by_the_floors_won_at_the_best_level_of_the_party() -> void:
 	_start(0)
-	var foe: Dictionary = tower.foe()
-	assert_eq(foe["trainer_row"], {"name": "FOE0", "class": 2, "class_name": "SAILOR"})
-	assert_eq(foe["trainer_picture"], 9)
-	assert_eq(foe["enemy"].map(func(mon: Dictionary) -> int: return mon["species"]), [1, 3])
+	var foe: Dictionary = tower.opponent()
+	assert_eq([foe["name"], foe["class"], foe["class_name"], foe["picture"]], ["FOE0", 2, "SAILOR", 9])
+	assert_eq(foe["party"].map(func(mon: Dictionary) -> int: return mon["species"]), [1, 3])
 	_ask(4)
-	assert_eq(tower.foe()["enemy"].map(func(mon: Dictionary) -> int: return mon["species"]), [2, 4])
-	var mon: Dictionary = foe["enemy"][0]
+	assert_eq(tower.opponent()["party"].map(func(mon: Dictionary) -> int: return mon["species"]), [2, 4])
+	var mon: Dictionary = foe["party"][0]
 	assert_eq([mon["level"], mon["item"], mon["moves"], mon["pp_ups"], mon["friendship"], mon["ability_num"], mon["personality"]], [55, 200, [33, 45], [1, 2], 200, 1, 0x1234])
 	assert_eq([mon["ivs"], mon["evs"]], [[31, 0, 0, 0, 0, 7], [252, 0, 0, 0, 0, 0]])
 	assert_eq(mon["hp"], Gen3Mon.max_hp(mon))
@@ -221,11 +220,12 @@ func test_a_team_goes_by_the_floors_won_at_the_best_level_of_the_party() -> void
 func test_a_pair_sends_one_each_and_both_speak() -> void:
 	_start(0)
 	_stand_on(2)
-	var foe: Dictionary = tower.foe()
-	assert_eq(foe["enemy"].map(func(mon: Dictionary) -> int: return mon["species"]), [1, 15])
-	assert_eq(foe["speech_fonts"], [Gen3Font.FEMALE, Gen3Font.MALE])
-	assert_string_starts_with(foe["defeat_text_b"], "WORD 3 1")
-	assert_string_starts_with(foe["victory_text_b"], "WORD 2 1")
+	var setup: Dictionary = Gen3BattleSetup.new(field).build({"kind": "trainer_battle", "opponent": tower.opponent()})
+	assert_eq(setup["flags"], Gen3Battle.Type.TRAINER | Gen3Battle.Type.TRAINER_TOWER | Gen3Battle.Type.DOUBLE)
+	assert_eq(setup["enemy"].map(func(mon: Dictionary) -> int: return mon["species"]), [1, 15])
+	assert_eq(setup["speech_fonts"], [Gen3Font.FEMALE, Gen3Font.MALE])
+	assert_string_starts_with(setup["defeat_text_b"], "WORD 3 1")
+	assert_string_starts_with(setup["victory_text_b"], "WORD 2 1")
 
 
 func test_the_battle_is_the_towers_own_and_hands_its_outcome_to_the_script() -> void:
@@ -235,7 +235,7 @@ func test_the_battle_is_the_towers_own_and_hands_its_outcome_to_the_script() -> 
 	assert_true(tower.waits)
 	var setup: Dictionary = Gen3BattleSetup.new(field).build(tower.requests[0])
 	assert_eq(setup["flags"], Gen3Battle.Type.TRAINER | Gen3Battle.Type.TRAINER_TOWER)
-	assert_eq(setup["trainer_row"]["name"], "FOE2")
+	assert_eq(setup["opponent"]["name"], "FOE2")
 	assert_eq(setup["transition"], "big_pokeball")
 	assert_eq(field.host.finish_battle(Gen3TrainerBattle.Outcome.LOST), [] as Array[Dictionary], "Nobody blacks out here.")
 	assert_eq(events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3TrainerBattle.Outcome.LOST)

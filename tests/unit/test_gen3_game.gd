@@ -103,7 +103,7 @@ func test_a_scene_this_port_lacks_gives_the_light_back() -> void:
 	game.field.weather.fade_screen(Gen3FieldWeather.Fade.TO_BLACK, 0)
 	_run(game)
 	assert_true(game.field.is_dark())
-	game.take({"kind": "unsupported_special", "name": "Script_DoRayquazaScene"})
+	game.take({"kind": "unsupported_special", "name": "DoNoSuchScene"})
 	_run(game)
 	assert_false(game.field.is_dark())
 	assert_eq(game.problems.size(), 1)
@@ -116,6 +116,18 @@ func test_a_script_reads_how_its_battle_ended() -> void:
 	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3TrainerBattle.Outcome.LOST)
 	host.finish_wild_battle(Gen3TrainerBattle.Outcome.CAUGHT)
 	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3TrainerBattle.Outcome.CAUGHT)
+
+
+func test_a_gift_the_pc_took_is_named_there() -> void:
+	var game: Gen3Game = Bare.new(Gen3FieldFixture.stand(RomRegistry.EMERALD))
+	var gift: Dictionary = {"species": 1, "nickname": "MON", "moves": [], "pp": [], "pp_ups": []}
+	Gen3Storage.send(null, game.events, gift)
+	game.take({"kind": "field_special", "name": "ChangeBoxPokemonNickname"})
+	for frame: int in 60:
+		game.frame(NONE, NONE)
+	game.page().finish({"name": "BOX"})
+	game.frame(NONE, NONE)
+	assert_eq(game.events.storage.at(0, 0)["nickname"], "BOX")
 
 
 func test_a_page_this_port_lacks_answers_at_once_and_is_reported() -> void:

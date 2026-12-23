@@ -12,12 +12,12 @@
   <a href="https://x.com/DecryptTV"><img src="https://img.shields.io/badge/follow-%40DecryptTV-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
 </p>
 
-A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy
-Pokémon games. Gold, Silver, Crystal, Red, Blue and Yellow are playable from the
-bedroom to the Hall of Fame and their own credits. It is written from
-scratch in GDScript, not an emulator, static recompilation or disassembly. A
-user-supplied cartridge dump is SHA-1 verified, decoded once into a cache, then
-released. No game data ships here: bring your own ROM.
+A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy Pokémon games.
+Gold, Silver, Crystal, Red, Blue and Yellow are playable from the bedroom to the Hall of Fame
+and their own credits; the Game Boy Advance games are [experimental](#getting-started). It is
+written from scratch in GDScript, not an emulator, static recompilation or disassembly. A
+user-supplied cartridge dump is SHA-1 verified, decoded once into a cache, then released. No
+game data ships here: bring your own ROM.
 
 ## Download
 
@@ -78,15 +78,14 @@ godot --path .
 ```
 
 The launcher also imports through its file picker or a dump dropped onto a bay.
-
 Caches use Godot's `user://`; reimport after format updates. Saves survive; `--verify` checks without writing.
 
-Generation 3 is experimental and **not playable**. Enable Settings > Advanced > Dev cartridges (`--dev` for CLI imports). [Script hosts](game/gen3/gen3_script_host.gd)
-use `start(offset)` or `run_map_script(type)`; call `step(held, pressed)` per frame with `PokeButton` lists and handle returned events. SELECT casts a registered rod. A bag screen can cast through `use_fishing_rod(item)`.
-After each screen task call `finish_message()`, `finish_wait()`, `choose(value)`, `finish_battle(outcome)`, `finish_wild_battle(outcome)`, `complete_warp()`, `finish_dive()`, `end_field_menu()` or `resume()`.
-[`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) does that for the field: `open()`, then `frame(held, pressed)` and `picture()` per frame. It answers warps, doors, fades, weather, messages and menus, and returns the rest. `tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks it in a window.
-On return from the party menu, call `screen.host.use_dig(slot)`, `use_sweet_scent(slot)`, or `use_teleport(slot)` on the host. Teleport requires a heal point set by a map script. Use `screen.use_escape_rope()` after acknowledging the bag's item prompt.
-Unsupported commands emit `script_error` and stop.
+Generation 3 is experimental: Ruby, Sapphire, FireRed, LeafGreen and Emerald start games once Settings > Advanced > Dev cartridges is on (`--dev` for CLI imports).
+They run their own maps, scripts, battles, menus, saves and sound. Nobody has played one from start to finish yet, so keep a second slot.
+Link and wireless play, contests, secret bases, Emerald's Battle Frontier, Trainer Hill and TV programmes are missing: their scripts answer as a cartridge with no partner, or go on without them.
+[`Gen3Game`](game/gen3/gen3_game.gd) is one game in progress: call `frame(held, pressed)` with `PokeButton` lists, then `picture()`. What it could not show is in `problems`.
+[`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) is the field alone, and [`Gen3ScriptHost`](game/gen3/gen3_script_host.gd) runs its scripts.
+`tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks any map in a window.
 
 ## Playing
 
@@ -95,7 +94,7 @@ restores the last save. Slots support naming, editing, import and export.
 Generation 1 `.sav` imports carry the whole game; Generation 2 imports carry
 player and party only. See [save compatibility](docs/SAVES.md).
 
-Choose a mode when creating a slot; it is fixed for that run:
+Choose a mode when creating a slot; it is fixed for that run (Generation 3 is always Vanilla):
 
 | Mode | Rules |
 |---|---|

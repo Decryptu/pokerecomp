@@ -64,6 +64,7 @@ var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call kno
 var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, by [method Gen3TrainerTower.record].
 var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that challenge's timer; no save keeps it.
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
+var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.

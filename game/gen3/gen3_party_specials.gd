@@ -44,7 +44,7 @@ const ROWS: Dictionary = {
 	"GetPokeblockNameByMonNature": [&"_favorite_pokeblock"], "BufferLottoTicketNumber": [&"_lottery_text"], "GameClear": [&"_game_clear"],
 	"TryPutNameRaterShowOnTheAir": [&"_renamed"], "NameRaterWasNicknameChanged": [&"_renamed"], "InitRoamer": [&"_init_roamer"], "UpdateTrainerCardPhotoIcons": [&"_card_icons"],
 	"SampleResortGorgeousMonAndReward": [&"_resort_gorgeous"],
-	"ChoosePartyForBattleFrontier": [&"_refuse", "ChoosePartyForBattleFrontier"], "ChooseBattleTowerPlayerParty": [&"_refuse", "ChooseBattleTowerPlayerParty"],
+	"ChoosePartyForBattleFrontier": [&"_refuse", "ChoosePartyForBattleFrontier"],
 }
 const SPECIES_EGG: int = 412
 const TRADED_FRIENDSHIP: int = 70
@@ -82,7 +82,6 @@ const FRONTIER_DATA: Array[String] = ["status", "level_mode", "battle", "paused"
 const BATTLE_OUTCOME: int = 5
 const SELECTED_ORDER: int = 4 # `FRONTIER_DATA_SELECTED_MON_ORDER`.
 
-var _saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var _trade: Dictionary = {} # `gEnemyParty[0]` between `CreateInGameTradePokemon` and the scene.
 
 
@@ -308,11 +307,11 @@ func _forget_move() -> void:
 
 
 func _save_party() -> void:
-	_saved_party = events.party.duplicate(true)
+	events.saved_party = events.party.duplicate(true)
 
 
 func _load_party() -> void:
-	events.party.assign(_saved_party.duplicate(true))
+	events.party.assign(events.saved_party.duplicate(true))
 
 
 func _reduce_party() -> void:
@@ -336,7 +335,7 @@ func _frontier_util() -> void: # The part of `CallFrontierUtilFunc` its lobbies 
 		SET_DATA when field == SELECTED_ORDER: pass # [member Gen3EventData.chosen_party] is that order.
 		SAVE_PARTY:
 			for place: int in mini(events.chosen_party.size(), events.party.size()):
-				_saved_party[events.chosen_party[place]] = events.party[place].duplicate(true)
+				events.saved_party[events.chosen_party[place]] = events.party[place].duplicate(true)
 		_: requests.append({"kind": "unsupported_special", "name": "CallFrontierUtilFunc"})
 
 

@@ -2,6 +2,7 @@ class_name Gen3SaveState
 extends RefCounted # What a save holds: the event data, and the field as `SaveObjectEvents`, `SaveMapView` and `gSaveBlock1Ptr` keep it. JSON-safe both ways.
 
 const WARPS: Array[StringName] = [&"location", &"last", &"dynamic", &"escape"]
+const SECOND_BLOCK: Array[String] = ["play_time", "options", "dex_seen", "dex_caught", "dex_view", "frontier"]
 const OBJECT_NUMBERS: Array[StringName] = [&"graphics_id", &"movement_type", &"trainer_type", &"local_id", &"map_number", &"map_group", &"current_elevation",
 	&"previous_elevation", &"trainer_range"]
 const OBJECT_SWITCHES: Array[StringName] = [&"facing_locked", &"invisible", &"disable_jump_landing_effect", &"fixed_priority", &"hide_reflection"]
@@ -61,6 +62,14 @@ static func restore(data: GameData, row: Dictionary) -> Gen3FieldScreen: # Null 
 	screen.windows.set_flash_level(events.flash_level)
 	screen.come_back()
 	return screen
+
+
+static func with_progress(row: Dictionary, events: Gen3EventData) -> Dictionary: # [param row] with what `gSaveBlock2` holds now.
+	var out: Dictionary = row.duplicate(true)
+	var now: Dictionary = events.to_row()
+	for key: String in SECOND_BLOCK:
+		out["events"][key] = now[key]
+	return out
 
 
 static func store_in(slot: Gen2SaveData, row: Dictionary) -> void: # The save slot's own heading beside [param row], for the launcher's list.

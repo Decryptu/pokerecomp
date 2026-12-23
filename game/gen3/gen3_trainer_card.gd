@@ -41,7 +41,7 @@ var stars: int = 0
 var _events: Gen3EventData
 
 
-func _init(data: GameData, events: Gen3EventData, records: Dictionary = {}) -> void: # [param records] holds what no model keeps: `tower_wins`, `tower_streak`, `battle_points`, `berries_picked` and `jumps_in_row`.
+func _init(data: GameData, events: Gen3EventData, records: Dictionary = {}) -> void: # [param records] holds what no model keeps: `battle_points`, `berries_picked` and `jumps_in_row`.
 	engine = Gen3FieldInput.ENGINES[data.id]
 	_events = events
 	name = events.player_name
@@ -62,7 +62,7 @@ func _init(data: GameData, events: Gen3EventData, records: Dictionary = {}) -> v
 	pokeblocks = _stat(STAT_POKEBLOCKS, 0xFFFF)
 	union_room = _stat(STAT_UNION_ROOM, 0xFFFF)
 	berry_crush = _stat(STAT_BERRY_CRUSH, 0xFFFF)
-	tower = Vector2i(mini(int(records.get("tower_wins", 0)), 9999), mini(int(records.get("tower_streak", 0)), 9999))
+	tower = Vector2i(int(events.frontier.get("wins", 0)), int(events.frontier.get("best", 0)))
 	battle_points = int(records.get("battle_points", 0))
 	for badge: int in BADGES:
 		badges.append(events.flag_get(int(FLAGS[engine]["badges"]) + badge))

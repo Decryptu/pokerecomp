@@ -12,12 +12,14 @@ const ROWS: Dictionary = {
 	"ChoosePartyMon": &"_choose_mon", "ChooseMonForMoveRelearner": &"_choose_mon", "ChooseSendDaycareMon": &"_choose_mon",
 	"ChooseMonForMoveTutor": &"_tutor", "TeachMoveRelearnerMove": &"_relearn", "DisplayMoveTutorMenu": &"_relearn",
 	"SelectMoveDeleterMove": &"_choose_move", "SelectMove": &"_choose_move", "MoveDeleterChooseMoveToForget": &"_choose_move",
-	"ChangePokemonNickname": &"_nickname", "Bag_ChooseBerry": &"_choose_berry", "Berry_FadeAndGoToBerryBagMenu": &"_choose_berry",
+	"ChangePokemonNickname": &"_nickname", "ChangeBoxPokemonNickname": &"_nickname_boxed", "ShowDiploma": &"_diploma", "Special_ShowDiploma": &"_diploma",
+	 "Bag_ChooseBerry": &"_choose_berry", "Berry_FadeAndGoToBerryBagMenu": &"_choose_berry",
 	"ChooseStarter": &"_starter", "EggHatch": &"_hatch", "DoInGameTradeScene": &"_trade", "GameClear": &"_game_clear", "DoCredits": &"_credits",
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav",
+	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
+	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "BattleTower_SoftReset": &"_reset",
 	"ShowBattleRecords": &"_battle_records",
 }
 
@@ -70,6 +72,18 @@ func _choose_half(_row: Dictionary) -> void: # One to three that can fight, twin
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
 
 
+func _choose_three(_row: Dictionary) -> void: # `SetBattleTowerPlayerParty`: the three left are the party the script goes on with.
+	var level: int = int(Gen3BattleTower.of(events)["level"])
+	_cover(&"party", {"mode": "choose_many", "min": Gen3BattleTower.PARTY, "filter": Gen3BattleTower.admits.bind(game.data, level)}, func(answer: Dictionary) -> void:
+		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
+		events.party.assign(events.saved_party.duplicate(true) if events.chosen_party.is_empty() else events.chosen_party.map(func(index: int) -> Dictionary: return events.party[index]))
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _reset(_row: Dictionary) -> void: # `DoSoftReset`: the title screen, from where CONTINUE takes up what was saved.
+	game.ended = true
+
+
 func _tutor(_row: Dictionary) -> void:
 	var tutor: int = events.var_get(Gen3ScriptHost.VAR_0X8005)
 	var options: Dictionary = {"mode": "use_item", "tutor": tutor}
@@ -88,8 +102,23 @@ func _choose_move(_row: Dictionary) -> void:
 		events.var_set(Gen3ScriptHost.VAR_0X8005, int(answer["index"]) if answer.get("action", "") == "move" else NO_MOVE))
 
 
+func _diploma(_row: Dictionary) -> void:
+	_cover(&"diploma", {})
+
+
+func _nickname_boxed(_row: Dictionary) -> void: # The one a gift just sent to the PC, by `gSpecialVar_MonBoxId` and `_MonBoxPos`.
+	var place: Dictionary = events.storage.sent if events.storage != null else {}
+	if place.is_empty() or events.storage.at(place["box"], place["slot"]).is_empty():
+		game.field.host.resume()
+		return
+	_name_mon(events.storage.at(place["box"], place["slot"]))
+
+
 func _nickname(_row: Dictionary) -> void:
-	var mon: Dictionary = events.party[clampi(events.var_get(Gen3ScriptHost.VAR_0X8004), 0, events.party.size() - 1)]
+	_name_mon(events.party[clampi(events.var_get(Gen3ScriptHost.VAR_0X8004), 0, events.party.size() - 1)])
+
+
+func _name_mon(mon: Dictionary) -> void:
 	var strings: Array = game.field.host.services.strings
 	strings[1] = mon["nickname"]
 	strings[2] = mon["nickname"]
@@ -171,8 +200,12 @@ func _save(_row: Dictionary) -> void:
 	Gen3GameMenus.new(game).save(answer, answer.bind(true))
 
 
-func _pokenav(_row: Dictionary) -> void:
-	_cover(&"pokenav", game.map_place())
+func _pokenav_lesson(_row: Dictionary) -> void:
+	_cover(&"pokenav", game.map_place().merged({"lesson": {"called": false}}))
+
+
+func _rayquaza(_row: Dictionary) -> void:
+	_cover(&"rayquaza_scene", {"full": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
 
 
 func _map_name(_row: Dictionary) -> void:

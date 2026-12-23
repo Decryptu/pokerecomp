@@ -4,7 +4,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed",
-	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "playslotmachine": &"_skip",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_skip",
 	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
 	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
 }
@@ -19,8 +19,10 @@ var field: Gen3FieldScreen
 var actions: Gen3FieldActions
 var music: Gen3FieldMusic
 var popup: Gen3MapPopup
+var phone: Gen3PhoneCall
 var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
 var has_save: bool = false
+var saved: Dictionary = {} # The row last saved, or the one this game continued from.
 var ended: bool = false # The credits have run: the title screen follows.
 var problems: Array[Dictionary] = [] # What a script asked for and this port has no answer to.
 var _pages: Array = [] # `[Gen3Screen, Callable]`, the one shown last.
@@ -35,6 +37,7 @@ func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
 	music.attach(screen)
 	actions = Gen3FieldActions.new(screen)
 	popup = Gen3MapPopup.new(data, events)
+	phone = Gen3PhoneCall.new(data)
 	if audio is Gen3AudioPlayer:
 		(audio as Gen3AudioPlayer).game_options = events.options
 	apply_options()
@@ -56,6 +59,8 @@ func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	if field.start_menu.active:
 		popup.hide()
 	popup.frame()
+	for sound: Dictionary in phone.frame(held, pressed, field.hears(&"effect")):
+		music.take(sound)
 
 
 func picture() -> Image:
@@ -67,6 +72,7 @@ func picture() -> Image:
 		image.resize(cells.x, cells.y, Image.INTERPOLATE_NEAREST)
 		image.resize(Gen3Canvas.SIZE.x, Gen3Canvas.SIZE.y, Image.INTERPOLATE_NEAREST)
 	popup.draw(image)
+	phone.draw(image)
 	return image
 
 
@@ -167,8 +173,17 @@ func store() -> bool:
 	if not save.is_valid():
 		return false
 	events.increment_stat(STAT_SAVED)
-	has_save = save.call(Gen3SaveState.capture(field)) or has_save
+	var row: Dictionary = Gen3SaveState.capture(field)
+	if save.call(row):
+		has_save = true
+		saved = row
 	return has_save
+
+
+func _save_progress(_row: Dictionary) -> void: # `SAVE_EREADER` writes `gSaveBlock2` alone, so the next CONTINUE still starts where the player last saved.
+	if save.is_valid() and not saved.is_empty():
+		saved = Gen3SaveState.with_progress(saved, events)
+		save.call(saved)
 
 
 func back_to_script() -> void: # `CB2_ReturnToFieldContinueScriptPlayMapMusic`.
@@ -207,6 +222,14 @@ func _walk(_row: Dictionary) -> void:
 		Gen3Mon.adjust_friendship(data, mon, Gen3Mon.Friendship.WALKING, section(), events.random)
 
 
+func _phone_call(row: Dictionary) -> void: # A trainer rings, or a script has someone's text read out.
+	popup.hide()
+	var host: Gen3ScriptHost = field.host
+	var scripted: bool = row.has("text")
+	var words := func() -> String: return row["text"] if scripted else Gen3MatchCall.new(data, events).chat(int(row["caller"]), section())["text"]
+	music.take(phone.ring(words, host.finish_message if scripted else host.unfreeze_field, int(events.options["text_speed"]), scripted))
+
+
 func _start_menu_action(row: Dictionary) -> void:
 	Gen3GameMenus.new(self).start_menu(String(row["action"]))
 
@@ -243,5 +266,5 @@ func _no_contest(row: Dictionary) -> void: # Nobody is entered, as when the play
 
 func _report(row: Dictionary) -> void:
 	problems.append(row)
-	if field.is_dark(): # The script left the screen to something this port lacks, whose end would have lit it: Emerald's Rayquaza waits for the light.
+	if field.is_dark(): # The script left the screen to something this port lacks, whose end would have lit it.
 		field.come_back()

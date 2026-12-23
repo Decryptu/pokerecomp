@@ -98,10 +98,18 @@ func idle() -> void:
 		if engine == &"emerald":
 			play("select")
 		_describe(entries[cursor])
-	elif PokeButton.A in _pressed:
-		choose(entries[cursor])
-	elif PokeButton.B in _pressed:
-		_back()
+	elif PokeButton.A in _pressed or PokeButton.B in _pressed:
+		if _taught(entries[cursor] if PokeButton.A in _pressed else "off"):
+			play("failure")
+		elif PokeButton.A in _pressed:
+			choose(entries[cursor])
+		else:
+			_back()
+
+
+func _taught(entry: String) -> bool: # Whether Mr. Stone's lesson holds [param entry] back: only a call goes, then the way out too.
+	var lesson: Dictionary = _options.get("lesson", {})
+	return not lesson.is_empty() and entry != "trainers" and not (entry == "off" and bool(lesson["called"]))
 
 
 func _move(way: int) -> void:
@@ -137,7 +145,7 @@ func choose(entry: String) -> void:
 			if engine == &"ruby" and not bool(_options.get("trainers", not Gen3MatchCall.new(_data, _events).contacts().is_empty())):
 				_refuse("no_trainers")
 			else:
-				_feature(&"trainers_eyes" if engine == &"ruby" else &"match_call", {})
+				_feature(&"trainers_eyes" if engine == &"ruby" else &"match_call", {"lesson": _options.get("lesson", {})})
 		"party":
 			_feature(&"condition", {"mode": &"party"})
 		_:

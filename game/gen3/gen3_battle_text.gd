@@ -191,7 +191,7 @@ func _person(token: String) -> String:
 			return String(_trainer_row(token).get("class_name", ""))
 		"name_a", "name_b", "partner_name":
 			var row: Dictionary = _trainer_row(token)
-			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name") and not setup.has("trainer_row"):
+			if engine == &"firered" and int(row.get("class", 0)) in RIVAL_CLASSES and setup.has("rival_name") and not setup.has("opponent"):
 				return String(setup["rival_name"])
 			return String(row.get("name", ""))
 		"pc_owner":
@@ -202,7 +202,7 @@ func _person(token: String) -> String:
 func _trainer_row(token: String) -> Dictionary:
 	if token.begins_with("partner"):
 		return data.trainer_party(partner_trainer) if partner_trainer != 0 else (setup.get("partner", {}) as Dictionary)
-	return setup["trainer_row"] if setup.has("trainer_row") else data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
+	return setup["opponent"] if setup.has("opponent") else data.trainer_party(trainer_b if token.ends_with("_b") else trainer_a)
 
 
 func _nickname(battler: int, party_index: int = -1) -> String:

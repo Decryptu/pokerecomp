@@ -20,12 +20,13 @@ const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
 const STEVEN: String = "steven"
 const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
-const TOWER: String = "trainer_tower"
+const TOWER: String = "tower"
 const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] # Losing these does not black out, or leaves it to the script.
 
 var enemy: Dictionary = {} # `gEnemyParty[0]` as a script left it: national species, level, item.
 var style: String = "" # The battle under way, empty for none of these.
 var battle: Gen3TrainerBattle
+var tower: Gen3BattleTower
 
 
 func rows() -> Dictionary:
@@ -65,7 +66,11 @@ func _tutorial(name: String, species: int) -> void:
 	_begin(name)
 
 
-func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds only the one beside Steven is fought.
+func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and Ruby's Battle Tower are fought.
+	if engine == &"ruby" and events.var_get(0x8004) == 0:
+		requests.append(begin_tower(tower.opponent()))
+		waits = true
+		return
 	if engine != &"emerald" or events.var_get(0x8004) != STEVEN_BATTLE:
 		requests.append({"kind": "unsupported_special", "name": "DoSpecialTrainerBattle"})
 		return
@@ -77,10 +82,10 @@ func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds only
 	waits = true
 
 
-func begin_tower(foe: Dictionary) -> Dictionary: # `DoTrainerTowerBattle`, against whom [method Gen3TrainerTower.foe] tells of.
+func begin_tower(opponent: Dictionary) -> Dictionary: # Somebody `gTrainers` has no row for, whom [Gen3BattleSetup] puts in the battle.
 	battle.reset_opponents()
 	style = TOWER
-	return battle.begin(1).merged({"style": TOWER, "foe": foe})
+	return {"kind": "trainer_battle", "style": TOWER, "opponent": opponent}
 
 
 func _choose_starter() -> void:

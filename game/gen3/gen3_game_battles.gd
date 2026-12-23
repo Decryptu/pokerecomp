@@ -4,7 +4,7 @@ extends RefCounted # battle_setup.c around a battle: its song, the transition, t
 const STAT_BATTLES: int = 7
 const STAT_WILD: int = 8
 const STAT_TRAINER: int = 9
-const UNCOUNTED: Array[String] = ["old_man", "wally", Gen3BattleSpecials.TOWER] # In no statistic.
+const UNCOUNTED: Array[String] = ["old_man", "wally", Gen3BattleSpecials.STEVEN, Gen3BattleSpecials.TOWER] # In no statistic.
 const Outcome = Gen3TrainerBattle.Outcome
 
 var game: Gen3Game
