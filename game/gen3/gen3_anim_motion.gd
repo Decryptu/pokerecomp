@@ -173,6 +173,14 @@ func translate_anim_horizontal_arc(sprite: Gen3BattleSprite) -> bool: # `Transla
 	return false
 
 
+func translate_anim_vertical_arc(sprite: Gen3BattleSprite) -> bool: # `TranslateAnimVerticalArc`
+	if anim_translate_linear(sprite):
+		return true
+	sprite.data[7] += sprite.data[6]
+	sprite.x2 += sine(sprite.data[7] >> 8 & 0xFF, sprite.data[5])
+	return false
+
+
 func set_sprite_primary_coords_from_secondary_coords(sprite: Gen3BattleSprite) -> void: # `SetSpritePrimaryCoordsFromSecondaryCoords`
 	sprite.x += sprite.x2
 	sprite.y += sprite.y2

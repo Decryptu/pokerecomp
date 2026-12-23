@@ -103,6 +103,8 @@ func refresh() -> void:
 	for battler: int in Gen3BattleMons.BATTLERS:
 		battler_sprites[battler] = battlers[battler].sprite
 		battler_species[battler] = own_species(battler)
+	if not battlers[0].present and scene.trainers.has(Vector2i.ZERO):
+		battler_sprites[0] = scene.trainers[Vector2i.ZERO]
 
 
 func of(topic: StringName) -> Gen3AnimLibrary:
@@ -333,7 +335,11 @@ func free_particles(ball: int) -> void: # `FreeBallParticleGfx`.
 
 
 func ball_of(battler: int) -> int: # `GetBattlerPokeballItemId` as a ball number.
-	return (of(&"ball") as Gen3AnimBall).item_id_to_ball_id(int(battlers[battler].mon.get("ball", 0)))
+	var mon: Dictionary = battlers[battler].mon
+	var party: Array = scene.setup.get("player" if battler & 1 == 0 else "enemy", [])
+	var index: int = int(mon.get("party_index", -1))
+	var own: Dictionary = party[index] if index >= 0 and index < party.size() else {}
+	return (of(&"ball") as Gen3AnimBall).item_id_to_ball_id(int(mon.get("ball", own.get("ball", 0))))
 
 
 func own_species(battler: int) -> int: # Whatever it has turned into.
