@@ -310,7 +310,7 @@ func _print_page(target: Image, screen: Gen3SummaryScreen) -> void:
 
 
 func _print_prompt(target: Image, screen: Gen3SummaryScreen) -> void:
-	if screen.page == Gen3SummaryScreen.SKILLS or screen.new_move != 0:
+	if screen.page == Gen3SummaryScreen.SKILLS or screen.selecting:
 		return
 	var text: String = screen.words("prompt_cancel" if screen.page == Gen3SummaryScreen.INFO else ("prompt_switch" if screen.choosing and not screen.locked else "prompt_info"))
 	if engine == &"ruby":

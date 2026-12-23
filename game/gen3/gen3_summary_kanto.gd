@@ -209,7 +209,7 @@ func _print_header(target: Image, screen: Gen3SummaryScreen) -> void: # `PokeSum
 	var controls: String = ["prompt_page_cancel", "prompt_page", "prompt_info", "prompt_switch"][screen.page]
 	if bool(mon["egg"]):
 		controls = "prompt_cancel"
-	elif screen.new_move != 0:
+	elif screen.selecting:
 		controls = "prompt_delete"
 	elif screen.page == Gen3SummaryScreen.LAST and screen.locked:
 		controls = "prompt_pick"

@@ -90,6 +90,16 @@ func test_a_new_move_takes_the_chosen_slot_but_never_a_hidden_machines() -> void
 			assert_eq(screen.result["slot"], -1, "Keeping the four says so.")
 
 
+func test_the_move_deleter_takes_any_move_and_hands_back_its_slot() -> void:
+	for game: StringName in GAMES:
+		var screen: Gen3SummaryScreen = _open(game, [Gen3MenuFixture.mon("A", FOUR)], {"mode": "select_move"})
+		_press(screen, [PokeButton.DOWN, PokeButton.DOWN, PokeButton.A])
+		assert_eq(screen.result, {"action": "move", "index": 2}, "Even a hidden machine's.")
+		screen = _open(game, [Gen3MenuFixture.mon("A", FOUR)], {"mode": "select_move"})
+		_press(screen, [PokeButton.UP, PokeButton.A])
+		assert_eq(screen.result, {"action": "cancel"})
+
+
 func test_the_memo_knows_its_own_trainer() -> void:
 	var data := Gen3MenuFixture.cartridge(RomRegistry.EMERALD)
 	var events: Gen3EventData = Gen3MenuFixture.events_for(data)

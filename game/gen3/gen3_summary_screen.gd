@@ -22,6 +22,7 @@ var last_page: int = LAST
 var choosing: bool = false
 var slot: int = 0
 var swapping: int = NONE # The slot the chosen move would go to.
+var selecting: bool = false # The page only picks a move: `select_move` the one to delete, `forget_move` the one [member new_move] replaces.
 var new_move: int = 0
 var refused: bool = false # "HM moves can't be forgotten now."
 var locked: bool = false
@@ -41,12 +42,13 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	super(game_data, event_data, screen_options)
 	mons = options.get("party", events.party)
 	new_move = int(options.get("forget_move", 0))
+	selecting = new_move != 0 or String(options.get("mode", "view")) == "select_move"
 	locked = bool(options.get("locked", false))
 	facts = Gen3SummaryFacts.new(data, events)
 	_view = Gen3SummaryKanto.new(data, facts, font) if _kanto() else Gen3SummaryHoenn.new(data, facts, font)
 	if _kanto():
 		last_page = MOVES
-	if new_move != 0:
+	if selecting:
 		first_page = LAST if _kanto() else MOVES
 		last_page = LAST
 		page = first_page
@@ -54,7 +56,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	_show(int(options.get("index", 0)))
 	status_columns = _status_target()
 	detail_columns = _detail_target()
-	fade_in(_browse if new_move == 0 else _pick)
+	fade_in(_pick if selecting else _browse)
 
 
 func animate() -> void:
@@ -131,9 +133,13 @@ func _show(next: int) -> void:
 		sounds.append({"kind": "cry", "species": int(mon["species"]), "mode": 0})
 
 
-func _answer(chosen: int = NONE) -> void:
-	effect("select")
-	leave({"index": index, "slot": chosen})
+func _answer(chosen: int = NONE, audible: bool = true) -> void:
+	if audible:
+		effect("select")
+	if selecting and new_move == 0:
+		leave({"action": "cancel"} if chosen == NONE else {"action": "move", "index": chosen})
+	else:
+		leave({"index": index, "slot": chosen})
 
 
 func _browse() -> void: # `Task_HandleInput`.
@@ -219,15 +225,15 @@ func _stop_picking() -> void: # `CloseMoveSelectMode`, or back to FireRed's list
 func _pick() -> void: # `Task_HandleInput_MoveSelect` and `Task_HandleReplaceMoveInput`.
 	if PokeButton.UP in pressed or PokeButton.DOWN in pressed:
 		slot = _next_slot(slot, -1 if PokeButton.UP in pressed else 1, Gen3Mon.MOVES)
-	elif new_move != 0 and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed):
+	elif selecting and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed):
 		refused = false
 		_turn(-1 if PokeButton.LEFT in pressed else 1)
 	elif refused:
 		refused = not (PokeButton.A in pressed or PokeButton.B in pressed)
 	elif PokeButton.A in pressed:
 		_pick_move()
-	elif PokeButton.B in pressed and new_move != 0:
-		_answer()
+	elif PokeButton.B in pressed and selecting:
+		_answer(NONE, not _kanto())
 	elif PokeButton.B in pressed:
 		_stop_picking()
 
@@ -245,8 +251,8 @@ func _next_slot(from: int, step: int, last: int) -> int: # `ChangeSelectedMove` 
 
 
 func _pick_move() -> void:
-	if new_move != 0:
-		if slot < Gen3Mon.MOVES and move_at(slot) in Gen3SummaryFacts.HMS and not bool(options.get("deleter", false)):
+	if selecting:
+		if new_move != 0 and slot < Gen3Mon.MOVES and move_at(slot) in Gen3SummaryFacts.HMS:
 			effect("failure")
 			refused = true
 		else:
