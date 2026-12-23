@@ -28,7 +28,8 @@ class BlankData extends GameData:
 		return sections[section]
 
 	func species(number: int) -> Dictionary:
-		var row: Dictionary = {"name": "MON%d" % number, "index": number, "learnset": [], "evolutions": [], "base_stats": [40, 40, 40, 40, 40, 40], "abilities": [1, 0], "growth_rate": 0, "gender_ratio": 127, "friendship": 70}
+		var gray: Array = range(16).map(func(level: int) -> int: return level * 0x421)
+		var row: Dictionary = {"name": "MON%d" % number, "index": number, "learnset": [], "evolutions": [], "base_stats": [40, 40, 40, 40, 40, 40], "abilities": [1, 0], "growth_rate": 0, "gender_ratio": 127, "friendship": 70, "palette": {"normal": gray, "shiny": gray}}
 		return row.merged(rows.get(number, {}), true)
 
 	func move(number: int) -> Dictionary:
