@@ -157,12 +157,24 @@ func overlay() -> Dictionary:
 
 
 func text_width(text: PackedByteArray) -> int: # The width [method Gen3Text] [param text] prints in, as `GetStringWidth` measures it.
-	var width: int = 0
 	var widths: PackedByteArray = _config["fonts"][FONT_NORMAL]["widths"]
-	for code: int in text:
-		if code != Gen3Text.EOS and code < widths.size():
-			width += widths[code]
-	return width
+	return _walk(text, func(code: int, at: int) -> int: return at + (widths[code] if code < widths.size() else 0))
+
+
+func _walk(text: PackedByteArray, letter: Callable) -> int: # Hands [param letter] each letter and the pixels before it, for the pixels after it; `CLEAR` and `CLEAR_TO` move on and other control codes print nothing.
+	var pixels: int = 0
+	var at: int = 0
+	while at < text.size() and text[at] != Gen3Text.EOS:
+		if text[at] != Gen3Text.EXT_CTRL_CODE or at + 1 >= text.size():
+			pixels = letter.call(text[at], pixels)
+			at += 1
+			continue
+		var argument: int = text[at + 2] if at + 2 < text.size() else 0
+		match text[at + 1]:
+			Gen3Font.CLEAR: pixels += argument
+			Gen3Font.CLEAR_TO: pixels = maxi(pixels, argument)
+		at += 1 + int(Gen3Text.EXT_CTRL_CODES[mini(text[at + 1], Gen3Text.EXT_CTRL_CODES.size() - 1)][1])
+	return pixels
 
 
 func draw_window(area: Rect2i, tile: int) -> void: # `AddTextPrinterParameterized` at once on a window: [param area] is its cells and [param tile] its first.
@@ -241,12 +253,11 @@ func _on_surface(tile: int, size: Vector2i, body: Callable) -> void:
 
 
 func _print_all(at: Vector2i, text: PackedByteArray) -> void:
-	_x = at.x
 	_y = at.y
-	for code: int in text:
-		if code == Gen3Text.EOS:
-			return
+	_walk(text, func(code: int, pixels: int) -> int:
+		_x = at.x + pixels
 		_draw_glyph(code)
+		return _x - at.x)
 
 
 func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pixel between letters, and the box's line height.

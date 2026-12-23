@@ -90,6 +90,12 @@ func test_a_menu_wraps_only_past_three_rows_and_b_answers_as_the_script_expects(
 	assert_eq(menu.step(a, requests), 1, "The first row is YES, which reads 1.")
 
 
+func test_a_row_moves_on_to_its_price_and_prints_no_control_code() -> void:
+	var message := Gen3FieldMessage.new(_config(), &"emerald", Gen3Palette.new())
+	assert_eq(message.text_width(PackedByteArray([0xBB, 0xFC, 0x13, 40, 0xFC, 0x06, 0x00, 0xBB, 0xFF])), 46)
+	assert_eq(message.text_width(PackedByteArray([0xBB, 0xFC, 0x11, 3, 0xBB, 0xFF])), 15)
+
+
 func test_a_script_names_the_corner_of_a_lists_frame_and_ruby_boxes_the_row() -> void:
 	var message := Gen3FieldMessage.new(_config(), &"ruby", Gen3Palette.new())
 	var menu := Gen3FieldMenu.new(message, &"ruby")

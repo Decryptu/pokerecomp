@@ -30,6 +30,7 @@ var _delay: int = 0
 var _lines: Array[PackedByteArray] = []
 var _visible: int = 0 # The rows a list shows at once; it scrolls when there are more.
 var _top: int = 0
+var _first: int = 0 # The first row's pixel.
 var _box := Vector2i.ZERO # R/S's cursor.
 var _cancel: int = B_RESULT
 
@@ -48,6 +49,7 @@ func open(request: Dictionary) -> void: # ScriptMenu_YesNo, ScriptMenu_Multichoi
 	_cursor = int(request.get("default", 0))
 	_visible = mini(int(request.get("visible", _count)), _count)
 	_top = clampi(_cursor - _visible + 1, 0, _count - _visible)
+	_first = 0 if _engine == &"firered" and request.has("visible") else int(ROW_TOP[_engine]) # FRLG's `ListMenu` rows start higher.
 	_cancel = int(request.get("cancel", B_RESULT))
 	_wrap = _count > 3 and _visible == _count
 	_delay = YES_NO_DELAY if _yes_no else CHOICE_DELAY[_engine]
@@ -106,7 +108,7 @@ func _window(request: Dictionary, cells: int) -> Rect2i:
 
 func _cell(index: int) -> Vector2i:
 	var row: int = (index - _top) / _columns
-	return Vector2i(index % _columns * _column_width, row * int(ROW_HEIGHT[_engine]) + int(ROW_TOP[_engine]))
+	return Vector2i(index % _columns * _column_width, row * int(ROW_HEIGHT[_engine]) + _first)
 
 
 func _move(button: int, requests: Array) -> void:
