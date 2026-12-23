@@ -17,6 +17,8 @@ static func make(page: StringName, data: GameData, events: Gen3EventData, option
 		&"item_pc": return Gen3ItemPcScreen.new(data, events, options)
 		&"pokenav": return Gen3PokenavScreen.new(data, events, options)
 		&"mail": return Gen3MailScreen.new(data, options)
+		&"berry_tag": return Gen3BerryTagScreen.new(data, events, options)
+		&"easy_chat": return Gen3EasyChatScreen.new(data, events, options)
 		&"clock": return Gen3WallClockScreen.new(data, options)
 		&"option": return Gen3OptionScreen.new(data, options)
 		&"save": return Gen3SavePrompt.new(data, options)

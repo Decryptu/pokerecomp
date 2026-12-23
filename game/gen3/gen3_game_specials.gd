@@ -18,7 +18,8 @@ const ROWS: Dictionary = {
 	"AccessHallOfFamePC": &"_records", "HallOfFamePCBeginFade": &"_records", "ShowPokemonStorageSystemPC": &"_storage",
 	"PlayerPC": &"_player_pc", "BedroomPC": &"_player_pc", "FieldShowRegionMap": &"_region_map", "ShowTownMap": &"_region_map",
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
-	"ChooseHalfPartyForBattle": &"_choose_half", "ShowGlassWorkshopMenu": &"_glass_workshop", "OpenPokenavForTutorial": &"_pokenav",
+	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "ShowGlassWorkshopMenu": &"_glass_workshop",
+	"OpenPokenavForTutorial": &"_pokenav",
 }
 
 var game: Gen3Game
@@ -173,6 +174,17 @@ func _pokenav(_row: Dictionary) -> void:
 
 func _map_name(_row: Dictionary) -> void:
 	game.popup.show(game.map())
+	game.field.host.resume()
+
+
+func _easy_chat(row: Dictionary) -> void:
+	var phrases := Gen3EasyChatPhrases.new(game.data, events)
+	var kind: int = events.var_get(Gen3ScriptHost.VAR_0X8004)
+	if phrases.opens(kind):
+		_cover(&"easy_chat", phrases.options(kind), func(answer: Dictionary) -> void: phrases.keep(kind, answer, game.field.host.services.strings))
+		return
+	game.problems.append(row)
+	events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
 	game.field.host.resume()
 
 

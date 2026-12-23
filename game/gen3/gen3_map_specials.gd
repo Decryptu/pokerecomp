@@ -48,7 +48,8 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"],
-	"IsTrendyPhraseBoring": [&"_not_trendy"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_not_trendy"],
+	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
+	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
 	"GetRandomActiveShowIdx": [&"_absent", 0xFF], "GetNonMassOutbreakActiveTVShow": [&"_absent", 0xFF], "GetNextActiveShowIfMassOutbreak": [&"_absent", 0xFF],
 	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
@@ -1147,4 +1148,22 @@ func _no_decorations() -> int:
 
 
 func _trendy_phrase() -> void:
-	services.strings[0] = "TASTY FOOD"
+	services.strings[0] = Gen3DewfordTrend.new(data, events).text(events.var_get(0x8004))
+
+
+func _trend_boring() -> void:
+	result(int(Gen3DewfordTrend.new(data, events).boring()))
+
+
+func _trend_painting() -> void:
+	result(Gen3DewfordTrend.new(data, events).painting())
+
+
+func _deep_link() -> void: # `BufferDeepLinkPhrase`: what a man in Dewford's hall ties the phrase to.
+	var chat := Gen3EasyChat.new(data, events)
+	services.strings[1] = chat.text(chat.random_word(Gen3DewfordTrend.HOBBIES if events.random.next() & 1 != 0 else Gen3DewfordTrend.LIFESTYLE))
+
+
+func _say_phrase() -> void:
+	services.field_text = Gen3EasyChatPhrases.new(data, events).message(events.var_get(0x8004))
+	_say()

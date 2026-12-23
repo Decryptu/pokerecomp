@@ -126,8 +126,13 @@ func _answer_target(mon: Dictionary, slot: int, move_slot: int) -> void:
 func _open_actions(slot: int) -> void:
 	if slot == CANCELLED:
 		_cancelled()
-		return
-	sound("select")
+	else:
+		sound("select")
+		_reopen()
+
+
+func _reopen() -> void: # The chosen Pokémon's menu, which every page opened from it returns to.
+	var slot: int = view.chosen
 	var rows: Array = _action_rows(mon_at(slot))
 	prompt("what_mon" if engine == &"ruby" and mode == "field" or engine != &"ruby" else "choose_mon", named(mon_at(slot)))
 	var blue: Array = range(rows.size()).filter(func(row: int) -> bool: return rows[row] is int)
@@ -181,7 +186,7 @@ func _act(row: Variant) -> void:
 
 func _back_from_summary(answer: Dictionary) -> void:
 	view.chosen = int(answer.get("index", view.chosen))
-	resume(begin)
+	resume(_reopen)
 
 
 func _choose_switch() -> void:
@@ -300,7 +305,10 @@ func _item_action(row: int, mon: Dictionary) -> void:
 func _given_from_bag(answer: Dictionary, mon: Dictionary) -> void:
 	close(&"prompt")
 	var given: int = int(answer.get("item", 0)) if answer.get("action", "") == "chosen" else 0
-	resume(begin if given == 0 else _hold.bind(mon, given, begin))
+	if given != 0 and int(mon["item"]) == 0 and Gen3PartyView.is_mail(given):
+		_hold(mon, given, begin)
+	else:
+		resume(_reopen if given == 0 else _hold.bind(mon, given, begin))
 
 
 func _mail_menu() -> void: # READ, TAKE, CANCEL.
@@ -344,8 +352,7 @@ func _hold(mon: Dictionary, given: int, then: Callable, refused: Callable = then
 	var old: int = int(mon["item"])
 	if old == 0:
 		_supply(given)
-		mon["item"] = given
-		notice("given_item", named(mon, data.item(given)["name"]), then)
+		_put(mon, given, then)
 	elif Gen3PartyView.is_mail(old):
 		notice("remove_mail", {}, refused)
 	else:
@@ -359,9 +366,41 @@ func _swap_held(mon: Dictionary, given: int, then: Callable, refused: Callable) 
 	if not events.bag.add(old, 1):
 		_supply(given, true)
 		notice("bag_full", _bag_name(), refused)
-		return
+	elif engine == &"ruby" and Gen3PartyView.is_mail(given):
+		notice("received_item", named(mon, data.item(old)["name"]), _put.bind(mon, given, then))
+	else:
+		_put(mon, given, then)
+
+
+func _put(mon: Dictionary, given: int, then: Callable) -> void: # A letter is written before its line, which Ruby words the same after a switch.
+	if Gen3PartyView.is_mail(given):
+		nest(Gen3EasyChatScreen.new(data, events, _page_options({"kind": Gen3EasyChatScreen.Kind.MAIL})), _written.bind(mon, given, then))
+	else:
+		_tell_held(mon, given, then)
+
+
+func _tell_held(mon: Dictionary, given: int, then: Callable) -> void: # `DisplayGaveHeldItemMessage` or `DisplaySwitchedHeldItemMessage`.
+	var old: int = int(mon["item"])
 	mon["item"] = given
-	notice("switched_item", {1: data.item(given)["name"], 2: data.item(old)["name"]}, then)
+	if old == 0 or engine == &"ruby" and Gen3PartyView.is_mail(given):
+		notice("given_item", named(mon, data.item(given)["name"]), then)
+	else:
+		notice("switched_item", {1: data.item(given)["name"], 2: data.item(old)["name"]}, then)
+
+
+func _written(answer: Dictionary, mon: Dictionary, given: int, then: Callable) -> void: # `CB2_ReturnToPartyMenuFromWritingMail`: with nothing written, everything goes back.
+	var old: int = int(mon["item"])
+	if not answer.is_empty():
+		mon["mail"] = Gen3Mailbox.letter(given, events.player_name, events.trainer_id, int(mon["species"]), answer["words"])
+		resume(_tell_held.bind(mon, given, then))
+		return
+	if old != 0:
+		events.bag.remove(old, 1)
+	_supply(given, true)
+	if mode == "give_item":
+		finish({"action": "cancel"})
+	else:
+		resume(begin if engine == &"ruby" else _reopen)
 
 
 func _supply(given: int, back: bool = false) -> void: # The item to hold leaves the bag, or the PC with option `from_pc`; [param back] returns it.

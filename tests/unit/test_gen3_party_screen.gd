@@ -165,3 +165,31 @@ func test_an_item_given_over_another_puts_the_old_one_back() -> void:
 	_press(screen, [PokeButton.A, PokeButton.A], 60)
 	assert_eq(int(screen.events.party[0]["item"]), 51)
 	assert_eq([screen.events.bag.has(50, 1), screen.events.bag.has(51, 1)], [true, false])
+
+
+func test_a_letter_is_written_before_it_is_held() -> void:
+	for game: StringName in GAMES:
+		var screen: Gen3PartyScreen = _open(game, [Gen3MenuFixture.mon("A")], {"mode": "give_item", "item": Gen3MenuFixture.LETTER})
+		screen.events.bag.add(Gen3MenuFixture.LETTER, 1)
+		_press(screen, [PokeButton.A], 80)
+		var page: Gen3Screen = screen._child
+		assert_true(page is Gen3EasyChatScreen)
+		page.finish({"words": [Gen3EasyChat.number(1, 0)]})
+		_press(screen, [PokeButton.UP, PokeButton.A], 80)
+		var mon: Dictionary = screen.events.party[0]
+		assert_eq([mon["item"], mon["mail"]["item"], mon["mail"]["words"][0]], [Gen3MenuFixture.LETTER, Gen3MenuFixture.LETTER, Gen3EasyChat.number(1, 0)])
+		assert_false(screen.events.bag.has(Gen3MenuFixture.LETTER, 1))
+		assert_eq(screen.result.get("action"), "used")
+
+
+func test_a_letter_nobody_wrote_goes_back_with_the_item_it_replaced() -> void:
+	for game: StringName in GAMES:
+		var screen: Gen3PartyScreen = _open(game, [Gen3MenuFixture.mon("A", {"item": 50})], {"mode": "give_item", "item": Gen3MenuFixture.LETTER})
+		screen.events.bag.add(Gen3MenuFixture.LETTER, 1)
+		_press(screen, [PokeButton.A, PokeButton.A, PokeButton.UP], 80)
+		(screen._child as Gen3EasyChatScreen).finish()
+		_press(screen, [PokeButton.UP], 40)
+		assert_eq(int(screen.events.party[0]["item"]), 50, game)
+		assert_false(screen.events.party[0].has("mail"))
+		assert_eq([screen.events.bag.has(50, 1), screen.events.bag.has(Gen3MenuFixture.LETTER, 1)], [false, true])
+		assert_eq(screen.result.get("action"), "cancel")
