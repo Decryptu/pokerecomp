@@ -105,7 +105,7 @@ static func kept(then: Callable) -> Callable: # A method's Callable does not kee
 	if not then.is_valid():
 		return then
 	var row: Array = [then, then.get_object()]
-	return func(answer: Dictionary) -> void: (row[0] as Callable).call(answer)
+	return func(...values: Array) -> void: (row[0] as Callable).callv(values)
 
 
 func open(screen: StringName, options: Dictionary = {}) -> Gen3Screen:

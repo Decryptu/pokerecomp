@@ -42,16 +42,17 @@ func run(row: Dictionary) -> void:
 
 
 func _cover(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # [param then] reads the answer before the script goes on.
-	var held: Array = [self] # The page keeps this alive through its answer.
 	game.cover(page, options, func(answer: Dictionary) -> void:
 		if then.is_valid():
 			then.call(answer)
-		held.clear()
 		game.back_to_script())
 
 
 func _over(page: StringName, options: Dictionary) -> void: # A page drawn over the lit field, which it leaves as it was.
-	game.push(game.open(page, options.merged({"backdrop": game.field.picture()})), func(_answer: Dictionary) -> void: game.field.host.resume())
+	var shown: Gen3Screen = game.open(page, options.merged({"backdrop": game.field.picture()}))
+	if shown == null:
+		game.problems.append({"kind": "missing_page", "page": page})
+	game.push(shown, func(_answer: Dictionary) -> void: game.field.host.resume())
 
 
 func _choose_mon(_row: Dictionary) -> void:
