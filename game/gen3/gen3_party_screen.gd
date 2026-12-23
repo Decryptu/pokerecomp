@@ -1,5 +1,5 @@
 class_name Gen3PartyScreen
-extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item, give_item, choose or choose_many.
+extends Gen3PartyItems # The party menu. `mode`: field, battle, battle_item, use_item (or a move `tutor` by number), give_item, choose or choose_many.
 
 const BADGE_FLAGS: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867} # `FLAG_BADGE01_GET`.
 const FIELD_MOVES: Dictionary = { # `sFieldMoves`: the first [constant BADGE_MOVES] need the badge of their row.

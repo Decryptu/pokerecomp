@@ -38,6 +38,8 @@ const RUSTURF_ROCK_FLAGS: Array[int] = [0x3A3, 0x3A4]
 const SEALED_CHAMBER_OUTER_ROOM := Vector2i(24, 71)
 const BRAILLE_DIG_FLAGS: Dictionary = {&"ruby": 0x84F, &"emerald": 0x8AF}
 const DIG_PASSAGE: Array[int] = [0x22A, 0x22B, 0x22C, 0xE32, 0x233, 0xE34]
+const VAR_WEATHER_LOCATION: int = 0x4037 # `VAR_ABNORMAL_WEATHER_LOCATION`, and whether losing ends it.
+const VAR_END_WEATHER: int = 0x4039
 const WARP_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope and Overworld_ResetStateAfterTeleport.
 	&"ruby": [0x828, 0x829, 0x82B, 0x82C, 0x82D],
 	&"emerald": [0x888, 0x889, 0x88B, 0x88C, 0x88D],
@@ -54,7 +56,7 @@ const SILENT_SPECIALS: Array[String] = ["NoOp", "CloseLink", "QuestLog_StartReco
 const SCREEN_SPECIALS: Array[String] = ["ShowPokemonStorageSystemPC", "ShowEasyChatScreen", "ShowLinkBattleRecords",
 	"BedroomPC", "PlayerPC", "FieldShowRegionMap", "AccessHallOfFamePC",
 	"ShowWirelessCommunicationScreen", "ChoosePartyMon", "ChooseMonForMoveTutor", "ChooseMonForMoveRelearner", "TeachMoveRelearnerMove",
-	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "NameRaterWasNicknameChanged", "Bag_ChooseBerry",
+	"SelectMoveDeleterMove", "ChooseSendDaycareMon", "ChangePokemonNickname", "Bag_ChooseBerry",
 	"ShowDiploma", "ShowTownMap", "ChooseHalfPartyForBattle", "SaveGame", "ShowGlassWorkshopMenu",
 	"HallOfFamePCBeginFade", "ShowBattleRecords", "ShowFrontierManiacMessage", "ChooseMonForWirelessMinigame", "ShowMapNamePopup",
 	"SelectMove", "DisplayMoveTutorMenu", "ChangeBoxPokemonNickname", "MoveDeleterChooseMoveToForget", "Special_ShowDiploma", "DoCredits",
@@ -729,12 +731,15 @@ func _reset_briney() -> void: # EventScript_ResetMrBriney shares the same flags 
 				events.flag_set(flag)
 
 
-func reset_travel() -> void: # `Overworld_ResetStateAfterFly` and its kin.
+func reset_travel(lost: bool = false) -> void: # `Overworld_ResetStateAfterFly` and its kin; [param lost] is `Overworld_ResetStateAfterWhiteOut`.
 	for flag: int in WARP_RESET_FLAGS[input.engine]:
 		objects.events.flag_clear(flag)
 	if avatar.frlg:
-		for variable: int in [0x404D, 0x405E, 0x406E]:
+		for variable: int in [0x405E, 0x406E] if lost else [0x404D, 0x405E, 0x406E]:
 			objects.events.var_set(variable, 0)
+	elif lost and input.engine == &"emerald" and objects.events.var_get(VAR_END_WEATHER) == 1:
+		objects.events.var_set(VAR_END_WEATHER, 0)
+		objects.events.var_set(VAR_WEATHER_LOCATION, 0)
 
 
 func _warp_after_scene() -> Array[Dictionary]:

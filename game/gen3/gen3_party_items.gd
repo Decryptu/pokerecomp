@@ -18,11 +18,11 @@ var item: int = 0
 
 
 func is_machine() -> bool:
-	return item >= Gen3Bag.TM01 and item <= Gen3Bag.HM08
+	return options.has("tutor") or item >= Gen3Bag.TM01 and item <= Gen3Bag.HM08
 
 
 func machine_move() -> int:
-	return data.tmhm_move(item - Gen3Bag.TM01 + 1)
+	return Gen3Mon.tutor_move(data, int(options["tutor"])) if options.has("tutor") else data.tmhm_move(item - Gen3Bag.TM01 + 1)
 
 
 func item_notes() -> void: # What each slot shows in its HP's place for a machine or a stone.
@@ -41,6 +41,8 @@ func is_stone() -> bool:
 
 
 func _learns(mon: Dictionary) -> bool:
+	if options.has("tutor"):
+		return not mon["egg"] and Gen3Mon.can_learn_tutor(data, int(mon["species"]), int(options["tutor"]))
 	return not mon["egg"] and Gen3Mon.can_learn_machine(data, int(mon["species"]), item - Gen3Bag.TM01)
 
 
@@ -263,6 +265,8 @@ func _teach_machine(mon: Dictionary) -> void: # `ItemUseCB_TMHM`.
 
 
 func _machine_done(mon: Dictionary) -> void:
+	if options.has("tutor"):
+		return
 	Gen3Mon.adjust_friendship(data, mon, Gen3Mon.Friendship.LEARN_TMHM, int(options.get("map_section", -1)), events.random)
 	if item < HM01:
 		_spend()

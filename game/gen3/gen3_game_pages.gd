@@ -1,0 +1,26 @@
+class_name Gen3GamePages
+extends RefCounted # The pages a game can open, by the names its models and other pages call them.
+
+
+static func make(page: StringName, data: GameData, events: Gen3EventData, options: Dictionary) -> Gen3Screen: # Null for a page this port lacks.
+	match page:
+		&"party": return Gen3PartyScreen.new(data, events, options)
+		&"bag": return Gen3BagScreen.new(data, events, options)
+		&"summary": return Gen3SummaryScreen.new(data, events, options)
+		&"storage": return Gen3StorageScreen.new(data, events, options)
+		&"region_map": return Gen3RegionMapScreen.new(data, events, options)
+		&"pokedex": return Gen3DexScreen.new(data, events, options)
+		&"option": return Gen3OptionScreen.new(data, options)
+		&"save": return Gen3SavePrompt.new(data, options)
+		&"starter": return Gen3StarterScreen.new(data, options)
+	return _scene(page, data, options)
+
+
+static func _scene(page: StringName, data: GameData, options: Dictionary) -> Gen3Screen: # Those that play out by themselves around one Pokémon or team.
+	match page:
+		&"naming": return Gen3NamingScreen.new(data, options)
+		&"evolution": return Gen3EvolutionScreen.new(data, options["mon"], int(options["species"]), options)
+		&"egg_hatch": return Gen3EggHatchScreen.new(data, options["mon"], options)
+		&"hall_of_fame": return Gen3HallOfFameScreen.new(data, options)
+		&"hall_of_fame_records": return Gen3HallOfFameRecords.new(data, options)
+	return null
