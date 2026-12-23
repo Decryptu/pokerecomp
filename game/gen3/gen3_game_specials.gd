@@ -21,7 +21,8 @@ const ROWS: Dictionary = {
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
-	"ShowBattleRecords": &"_battle_records",
+	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
+	"QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 }
 
 var game: Gen3Game
@@ -150,6 +151,35 @@ func _fill_feeder(_row: Dictionary) -> void: # `PokeblockAction_UseOnPokeblockFe
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("slot", 0xFFFF))))
 
 
+func _offer_block(_row: Dictionary) -> void: # `PokeblockAction_GiveToContestLady`.
+	_cover(&"pokeblock_case", {"mode": "lady"}, func(answer: Dictionary) -> void:
+		if answer.has("block"):
+			events.var_set(Gen3ScriptHost.VAR_0X8004, int(game.field.host.lilycove_lady.take_block(answer["block"])))
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("slot", 0xFFFF))))
+
+
+func _pick_for_lady(mode: String, then: Callable) -> void:
+	_cover(&"bag", {"mode": mode}, func(answer: Dictionary) -> void:
+		var chosen: bool = answer.get("action", "") == "chosen"
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(chosen))
+		if chosen:
+			events.var_set(VAR_ITEM, int(answer["item"]))
+			then.call(int(answer["item"])))
+
+
+func _offer_gift(_row: Dictionary) -> void:
+	_pick_for_lady("favor", func(item: int) -> void: events.bag.remove(item, 1))
+
+
+func _set_prize(_row: Dictionary) -> void: # Which stays in the bag until the quiz is written.
+	_pick_for_lady("quiz", func(_item: int) -> void: pass)
+
+
+func _quiz_question(row: Dictionary) -> void:
+	events.lilycove_lady["reply"] = Gen3EasyChat.NO_WORD
+	_open_phrase(row, Gen3EasyChatScreen.Kind.QUIZ_QUESTION)
+
+
 func _blend(_row: Dictionary) -> void:
 	_cover(&"berry_blender", {"opponents": events.var_get(Gen3ScriptHost.VAR_0X8004)})
 
@@ -252,8 +282,11 @@ func _map_name(_row: Dictionary) -> void:
 
 
 func _easy_chat(row: Dictionary) -> void:
-	var phrases := Gen3EasyChatPhrases.new(game.data, events)
-	var kind: int = events.var_get(Gen3ScriptHost.VAR_0X8004)
+	_open_phrase(row, events.var_get(Gen3ScriptHost.VAR_0X8004))
+
+
+func _open_phrase(row: Dictionary, kind: int) -> void:
+	var phrases := Gen3EasyChatPhrases.new(game.data, events, game.field.host.lilycove_lady)
 	if phrases.opens(kind):
 		_cover(&"easy_chat", phrases.options(kind), func(answer: Dictionary) -> void: phrases.keep(kind, answer, game.field.host.services.strings))
 		return

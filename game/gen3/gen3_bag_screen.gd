@@ -10,6 +10,7 @@ const MENUS: Dictionary = { # `sItemPopupMenuChoicesTable` and its successors, i
 		&"berries": ["use", "bag_give", "toss", "exit"], &"key": ["use", "register", "cancel"]},
 }
 const BLENDER_MENU: Dictionary = {&"ruby": ["check_tag", "", "bag_confirm", "cancel"], &"emerald": ["bag_confirm", "check_tag", "", "cancel"]} # Both start on CONFIRM.
+const LADY_MENUS: Dictionary = {"favor": "bag_give", "quiz": "bag_confirm"} # What Lilycove's ladies may be given or have set as a prize, neither of which is ever a key item.
 const CONTAINERS: Dictionary = {&"tm_case": &"tm_case", &"berry_pouch": &"berry_pouch"} # What FireRed's OPEN shows, by the item's kind.
 const FLUTES: Dictionary = { # The flags of the White Flute, then the Black, and the first one's item.
 	&"ruby": [0x84D, 0x84E], &"firered": [0x803, 0x804], &"emerald": [0x8AD, 0x8AE],
@@ -37,6 +38,10 @@ func select_item() -> void:
 		"blender":
 			note("is_selected", fill("is_selected"))
 			menu(BLENDER_MENU[engine], _run_action, "bag_confirm")
+		"favor", "quiz":
+			note("is_selected", fill("is_selected"))
+			var barred: bool = int(data.item(item()).get("importance", 0)) != 0 or use == &"enigma_berry"
+			menu(["cancel"] if barred else [LADY_MENUS[mode], "cancel"], _run_action)
 		_: _offer_menu(use)
 
 
@@ -74,6 +79,7 @@ func _use_label(use: StringName) -> String:
 func _run_action(action: String) -> void:
 	match action:
 		"use", "check", "walk", "open": _use()
+		"bag_give" when mode == "favor": leave({"action": "chosen", "item": item(), "quantity": 1})
 		"bag_give": _give()
 		"toss": _toss()
 		"register", "deselect":

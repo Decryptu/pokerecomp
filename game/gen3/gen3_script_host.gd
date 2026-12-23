@@ -86,6 +86,7 @@ var battle: Gen3TrainerBattle
 var trainers: Gen3TrainerSee
 var specials: Array = []
 var party_specials: Gen3PartySpecials
+var lilycove_lady: Gen3LilycoveLady
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
 var trainer_tower: Gen3TrainerTower
@@ -1310,7 +1311,8 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	trainer_tower.set_layout = _set_layout
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
-	specials = [television, party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
+	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
+	specials = [television, lilycove_lady, party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0

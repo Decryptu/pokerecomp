@@ -57,7 +57,7 @@ const ROWS: Dictionary = {
 	"ShouldHideFanClubInterviewer": [&"_absent", 1], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"ShouldReadyContestArtist": [&"_nothing"],
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
-	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_dress_lady"], "GetQuestLogState": [&"_absent", 0],
+	"HasHipsterTaughtWord": [&"_absent", 1], "GetQuestLogState": [&"_absent", 0],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
 	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
 	"ShowBerryBlenderRecordWindow": [&"_blender_records"], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
@@ -133,9 +133,6 @@ const DEOXYS_CELLS: Array[Vector2i] = [Vector2i(15, 12), Vector2i(11, 14), Vecto
 const DEOXYS_STEPS: Array[int] = [4, 8, 8, 8, 4, 4, 4, 6, 3, 3]
 const FLAG_DEOXYS_AWAKE: int = 0x848
 const HIPSTER: int = 1 # Of Mauville's old men, the one who has nothing left to teach once he has taught.
-const FAVOR_LADY: int = 1 # Of Lilycove's ladies, one whose favor is already done.
-const LADY_LOOK: int = 20 # `OBJ_EVENT_GFX_WOMAN_2`, kept in `VAR_OBJ_GFX_ID_0`.
-const VAR_OBJECT_LOOK: int = 0x4010
 const TIDAL_PLACES: Array[String] = ["SLATEPORT CITY", "BATTLE FRONTIER", "SOUTHERN ISLAND", "NAVEL ROCK", "BIRTH ISLAND", "FARAWAY ISLAND", "EXIT"]
 const TIDAL_TICKETS: Array = [[2, 0x113, 0x8B3, 0x1AE], [3, 0x172, 0x8E0, 0x1DB], [4, 0x173, 0x8D5, 0x1AF], [5, 0x178, 0x8D6, 0x1B0]] # Place, ticket, its ship's flag, its shown flag.
 const FLAG_MET_SCOTT: int = 0x1D0
@@ -1221,11 +1218,6 @@ func _step_braille() -> void:
 
 func _no_decorations() -> void:
 	result(int(events.decorations.is_empty()))
-
-
-func _dress_lady() -> void: # The favor lady's clothes; only the contest lady brings a Pokémon.
-	_store(VAR_OBJECT_LOOK, LADY_LOOK)
-	result(0)
 
 
 func _trendy_phrase() -> void:

@@ -886,14 +886,9 @@ func test_frlg_quest_log_specials_are_no_screens_and_its_menu_flag_is_not_ignore
 func test_a_question_the_script_reads_back_is_always_answered() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
 	host._executing = host.context
-	var events: Gen3EventData = host.objects.events
-	var answers: Dictionary = {}
-	for name: String in ["DoesPlayerHaveNoDecorations", "SetLilycoveLadyGfx"]:
-		events.var_set(Gen3ScriptServices.VAR_RESULT, 7)
-		host._run_special(name)
-		answers[name] = events.var_get(Gen3ScriptServices.VAR_RESULT)
-	assert_eq(answers, {"DoesPlayerHaveNoDecorations": 1, "SetLilycoveLadyGfx": 0})
-	assert_eq(events.var_get(Gen3MapSpecials.VAR_OBJECT_LOOK), Gen3MapSpecials.LADY_LOOK, "She does not wear the player's clothes.")
+	host.objects.events.var_set(Gen3ScriptServices.VAR_RESULT, 7)
+	host._run_special("DoesPlayerHaveNoDecorations")
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), 1)
 
 
 func test_kanto_names_a_found_tm_and_measures_a_record_its_own_way() -> void:

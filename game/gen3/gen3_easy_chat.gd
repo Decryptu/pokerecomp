@@ -102,6 +102,10 @@ func allowed(word: int) -> bool: # `IsEasyChatIndexAndGroupUnlocked`, for a word
 	return used.is_empty() or used[index] != 0
 
 
+func offered(word: int) -> bool: # `IsEasyChatAnswerUnlocked`.
+	return word >> INDEX_BITS in groups() and allowed(word)
+
+
 func group_words(group: int) -> Array[int]: # In the order the page lists them.
 	var out: Array[int] = []
 	for index: int in _order(group):

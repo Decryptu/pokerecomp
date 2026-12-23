@@ -178,7 +178,7 @@ func _drop(cancelled: bool) -> void: # `UpdatePokeblockSwapMenu`.
 func _show_actions() -> void:
 	_arrows = false
 	var tossing: bool = String(options.get("mode", "field")) == "field"
-	var labels: Array = [words("use"), words("toss"), words("cancel")] if tossing else [words("use"), words("cancel")]
+	var labels: Array = [words("use"), words("toss"), words("cancel")] if tossing else [words("give" if options.get("mode") == "lady" else "use"), words("cancel")]
 	choose(&"actions", _layout["actions"][labels.size()], labels, func(row: int) -> void:
 		close(&"actions")
 		if row == 0:

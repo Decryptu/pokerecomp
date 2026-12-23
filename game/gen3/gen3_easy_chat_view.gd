@@ -33,11 +33,14 @@ const LOOKS: Dictionary = { # Each phrase's window, and where the title, footer 
 		"title": Rect2i(56, 2, 128, 16), "footer": Rect2i(4, 11, 24, 2), "options": [28, 115, 191], "text": 2, "pointer": 1, "others": 157,
 	},
 	&"emerald": {
-		&"four": Rect2i(3, 4, 24, 4), &"talk": Rect2i(3, 4, 24, 4), &"six": Rect2i(3, 3, 24, 6), &"nine": Rect2i(3, 0, 24, 10), &"two": Rect2i(3, 5, 24, 2), &"one": Rect2i(16, 5, 12, 2),
-		"title": Rect2i(48, 1, 144, 16), "footer": Rect2i(1, 11, 28, 2), "options": [20, 115, 200], "text": 1, "pointer": 0, "others": 158,
+		&"four": Rect2i(3, 4, 24, 4), &"talk": Rect2i(3, 4, 24, 4), &"six": Rect2i(3, 3, 24, 6), &"nine": Rect2i(3, 0, 24, 10), &"two": Rect2i(3, 5, 24, 2), &"one": Rect2i(16, 5, 12, 2), &"quiz": Rect2i(5, 3, 20, 10), &"answer": Rect2i(9, 4, 12, 2),
+		"title": Rect2i(48, 1, 144, 16), "footer": Rect2i(1, 11, 28, 2), "text": 1, "pointer": 0, "others": 158,
 	},
 }
-const EMERALD_OPTIONS: Array[int] = [16, 111, 196]
+const EMERALD_OPTIONS: Dictionary = {"": [16, 111, 196], "quiz": [16, 78, 130, 160], "answer": [16, 80, 134, 170]} # By what turns the quiz over; the pointer is 4 further on.
+const FOOTER_ROWS: Dictionary = {"": [11, 11, 2], "quiz": [24, 11, 2], "answer": [21, 11, 2]} # `AdjustBgTilemapForFooter`: which rows of the background go where, and how many.
+const NO_FOOTER: Array[int] = [0, 10, 4]
+const QUESTION_GAPS: Array[int] = [6, 3]
 const LETTER_COLUMNS: Array[int] = [0, 12, 24, 56, 68, 80, 92]
 const LETTERS_AT: int = 32
 const BUTTONS_AT := Vector2i(216, 112)
@@ -175,7 +178,8 @@ func _switch() -> Array:
 func draw(canvas: Gen3Canvas) -> void: # From BG3 up, with the sprites between.
 	canvas.draw(_cached("room", _room), Vector2i.ZERO)
 	canvas.draw(_cached(["phrase", page.phrase.duplicate()], _phrase), _window().position * 8)
-	_draw_pointer(canvas, _pointer_at() + Vector2i(_sway if page.pointing else 0, 0))
+	if page.kind != Gen3EasyChatScreen.Kind.QUIZ_QUESTION:
+		_draw_pointer(canvas, _pointer_at() + Vector2i(_sway if page.pointing else 0, 0))
 	if int(shown["side"]) > SIDE_HIDDEN:
 		canvas.draw(_cached("side", _sprite.bind("side_tiles", "side_palette", 8, 0, 64)), SIDE_AT + Vector2i(shown["side"], 0))
 	var pane: Rect2i = shown["pane"]
@@ -238,17 +242,28 @@ func _sheet(cells: Vector2i) -> Gen3Canvas: # A window's own pixels, which cut i
 
 func _room() -> Image: # The background, with the footer's window in it.
 	var out := Gen3Canvas.new()
-	out.draw(Gen3Canvas.tilemap(assets.bytes("window_tiles"), assets.bytes("window_map"), _palette("window_palette", true), Vector2i(30, 20), {"stride": 32}), Vector2i.ZERO)
+	var map: PackedByteArray = assets.bytes("window_map")
+	var moved: Array = NO_FOOTER if page.kind == Gen3EasyChatScreen.Kind.QUIZ_QUESTION else FOOTER_ROWS[_turner()]
+	for at: int in int(moved[2]) * 64:
+		map[int(moved[1]) * 64 + at] = assets.bytes("window_map")[int(moved[0]) * 64 + at]
+	out.draw(Gen3Canvas.tilemap(assets.bytes("window_tiles"), map, _palette("window_palette", true), Vector2i(30, 20), {"stride": 32}), Vector2i.ZERO)
+	if moved == NO_FOOTER:
+		return out.image
 	var area: Rect2i = _look()["footer"]
 	var footer: Gen3Canvas = _sheet(area.size)
 	var top: int = _look()["text"]
 	if page.engine == &"firered":
 		page.font.draw(footer.image, Vector2i(0, top), _bytes("chat_footer"), _ink())
 	else:
-		for option: int in EMERALD_OPTIONS.size():
-			page.font.draw(footer.image, Vector2i(EMERALD_OPTIONS[option], top), page.words("chat_footer_%d" % (option + 1)), _ink())
+		var places: Array = EMERALD_OPTIONS[_turner()]
+		for option: int in places.size():
+			page.font.draw(footer.image, Vector2i(places[option], top), page.words("chat_footer_%s" % (_turner() if option == Gen3EasyChatScreen.FOOTER else str(option + 1))), _ink())
 	out.draw(footer.image, area.position * 8)
 	return out.image
+
+
+func _turner() -> String:
+	return "" if page.footer() == Gen3EasyChatScreen.FOOTER else "answer" if page.kind == Gen3EasyChatScreen.Kind.QUIZ_SET_QUESTION else "quiz"
 
 
 func _bytes(name: String) -> PackedByteArray: # A text whose control codes place its words.
@@ -257,14 +272,15 @@ func _bytes(name: String) -> PackedByteArray: # A text whose control codes place
 
 func _phrase() -> Image: # `PrintCurrentPhrase`.
 	var out: Gen3Canvas = _sheet(_window().size)
+	var asked: bool = page.kind == Gen3EasyChatScreen.Kind.QUIZ_QUESTION # Whose gaps are small and whose missing words leave none.
 	for row: int in page.rows:
-		var x: int = GAP
+		var x: int = QUESTION_GAPS[0] if asked else GAP
 		for column: int in page.columns:
 			var at: int = row * page.columns + column
 			if at >= page.phrase.size():
 				break
 			var empty: bool = page.phrase[at] == Gen3EasyChat.NO_WORD
-			x = page.font.draw(out.image, Vector2i(x, int(_look()["text"]) + row * ROW), _dashes() if empty else page.chat.text(page.phrase[at]), _ink(4 if empty else 2)) + GAP
+			x = page.font.draw(out.image, Vector2i(x, int(_look()["text"]) + row * ROW), (PackedByteArray([Gen3Text.EOS]) if asked else _dashes()) if empty else page.chat.text(page.phrase[at]), _ink(4 if empty else 2)) + (QUESTION_GAPS[1] if asked else GAP)
 	return out.image
 
 
@@ -285,7 +301,7 @@ func _frames() -> Image: # The title and the frame around the phrase, over the l
 	var title: String = Gen3EasyChatScreen.KINDS[page.kind][1]
 	if not title.is_empty():
 		var palette: PackedInt32Array = _palette("title_palette", true)
-		page.font.draw_centered(out.image, _look()["title"], page.words("chat_title_" + title), PackedInt32Array([palette[2], palette[3]]))
+		page.font.draw_centered(out.image, _look()["title"], page.words("chat_title_" + title, {"DYNAMIC 0": page.options.get("author", "")}), PackedInt32Array([palette[2], palette[3]]))
 	var area: Rect2i = _window().grow(1)
 	_nine(out, _tiles("frame_tiles", "frame_palette"), area)
 	if page.layout == &"nine":
@@ -308,7 +324,7 @@ static func _part(at: int, size: int) -> int:
 func _pointer_at() -> Vector2i: # The middle of the 8x8 triangle.
 	var at: Vector2i = page.cursor
 	if at.y == page.rows:
-		return Vector2i(_look()["options"][at.x], LIST_TOP + int(_look()["pointer"]))
+		return Vector2i(_look()["options"][at.x] if page.engine == &"firered" else EMERALD_OPTIONS[_turner()][at.x] + 4, LIST_TOP + int(_look()["pointer"]))
 	var x: int = _window().position.x * 8 + 13
 	for column: int in at.x:
 		var word: int = page.phrase[at.y * page.columns + column]

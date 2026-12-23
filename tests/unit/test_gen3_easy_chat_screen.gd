@@ -117,11 +117,38 @@ func test_a_script_reads_what_the_phrase_was() -> void:
 
 
 func test_each_game_opens_its_own_kinds() -> void:
-	for spec: Array in [[RomRegistry.RUBY, Kind.SAYING, Kind.FAN], [RomRegistry.FIRERED, Gen3EasyChatScreen.KANTO_QUESTIONS, Kind.TREND], [RomRegistry.EMERALD, Kind.QUESTIONS, 15]]:
+	for spec: Array in [[RomRegistry.RUBY, Kind.SAYING, Kind.FAN], [RomRegistry.FIRERED, Gen3EasyChatScreen.KANTO_QUESTIONS, Kind.TREND], [RomRegistry.EMERALD, Kind.QUIZ_ANSWER, Kind.QUESTIONS + 1]]:
 		var data := Gen3MenuFixture.cartridge(spec[0])
 		var phrases := Gen3EasyChatPhrases.new(data, Gen3MenuFixture.events_for(data))
 		assert_true(phrases.opens(spec[1]))
 		assert_false(phrases.opens(spec[2]))
+
+
+func test_a_quiz_turns_from_its_question_to_the_answer_and_back() -> void:
+	var quiz: Dictionary = {"question": [_word(1, 0)] + Gen3EasyChatScreen.blank(8), "answer": _word(1, 2), "reply": Gen3EasyChat.NO_WORD}
+	var screen: Gen3EasyChatScreen = _open(RomRegistry.EMERALD, {"kind": Kind.QUIZ_QUESTION, "quiz": quiz, "author": "Lady"})
+	assert_eq(screen.phrase[0], _word(1, 0))
+	_press(screen, [PokeButton.A])
+	assert_eq([screen.kind, screen.phrase], [Kind.QUIZ_ANSWER, [Gen3EasyChat.NO_WORD]])
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.DOWN, PokeButton.A, PokeButton.UP, PokeButton.LEFT, PokeButton.A])
+	assert_eq([screen.kind, quiz["reply"]], [Kind.QUIZ_QUESTION, Gen3EasyChat.NO_WORD], "an answer not given is forgotten")
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.DOWN, PokeButton.A, PokeButton.START, PokeButton.A])
+	assert_true(screen.finished)
+	assert_ne(quiz["reply"], Gen3EasyChat.NO_WORD)
+	assert_eq(screen.result, {"words": [quiz["reply"]]})
+
+
+func test_a_quiz_of_ones_own_needs_both_sides() -> void:
+	var quiz: Dictionary = {"question": Gen3EasyChatScreen.blank(9), "answer": Gen3EasyChat.NO_WORD, "reply": Gen3EasyChat.NO_WORD}
+	var screen: Gen3EasyChatScreen = _open(RomRegistry.EMERALD, {"kind": Kind.QUIZ_SET_QUESTION, "quiz": quiz})
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.START, PokeButton.A, PokeButton.A, PokeButton.B])
+	assert_eq(screen.kind, Kind.QUIZ_SET_QUESTION)
+	_press(screen, [PokeButton.UP, PokeButton.LEFT, PokeButton.A])
+	assert_eq(screen.kind, Kind.QUIZ_SET_ANSWER)
+	assert_ne(quiz["question"][0], Gen3EasyChat.NO_WORD, "the question is kept as the page turns")
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.START, PokeButton.A])
+	assert_true(screen.finished)
+	assert_ne(quiz["answer"], Gen3EasyChat.NO_WORD)
 
 
 func test_the_first_new_phrase_becomes_the_trend() -> void:

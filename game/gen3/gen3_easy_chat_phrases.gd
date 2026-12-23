@@ -16,15 +16,17 @@ const MYSTERY_GIFT: int = 2
 var data: GameData
 var events: Gen3EventData
 var chat: Gen3EasyChat
+var lady: Gen3LilycoveLady # Who keeps the quiz.
 
 
-func _init(game_data: GameData, event_data: Gen3EventData) -> void:
+func _init(game_data: GameData, event_data: Gen3EventData, quiz_lady: Gen3LilycoveLady = null) -> void:
+	lady = quiz_lady
 	data = game_data
 	events = event_data
 	chat = Gen3EasyChat.new(data, events)
 
 
-func opens(kind: int) -> bool: # The quiz's kinds are not here, nor what each game's own special passes over.
+func opens(kind: int) -> bool: # Not what each game's own special passes over.
 	if chat.engine == &"firered":
 		return kind in KANTO
 	return Gen3EasyChatScreen.KINDS.has(kind) and (chat.engine == &"emerald" or kind <= Kind.SAYING)
@@ -58,10 +60,14 @@ func saved(name: String) -> Array: # The words a new game has until the player w
 
 func options(kind: int) -> Dictionary:
 	var person: int = events.var_get(VAR_PERSON) if kind == Kind.INTERVIEW else int(PEOPLE.get(kind, Person.NONE))
-	return {"kind": kind, "words": phrase(kind), "person": person, "gender": events.gender}
+	var out: Dictionary = {"kind": kind, "words": phrase(kind), "person": person, "gender": events.gender}
+	return out.merged({"quiz": lady.lady(), "author": lady.author_name()}) if Gen3EasyChatScreen.QUIZ_PARTS.has(kind) else out
 
 
 func keep(kind: int, answer: Dictionary, strings: Array[String]) -> void: # `SetSpecialEasyChatResult` and `DidPhraseChange`.
+	if Gen3EasyChatScreen.QUIZ_PARTS.has(kind): # The page keeps those itself.
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not answer.is_empty()))
+		return
 	var before: Array = phrase(kind)
 	var after: Array = answer.get("words", before)
 	var count: int = Gen3EasyChatScreen.word_count(kind)

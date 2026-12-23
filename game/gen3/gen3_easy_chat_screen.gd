@@ -1,8 +1,8 @@
 class_name Gen3EasyChatScreen
-extends Gen3MenuScreen # easy_chat.c's page. Options: `kind` (`EASY_CHAT_TYPE_*`), the `words` it starts from, `person` ([enum Person]), `gender`. The result is `{"words": Array}`, or empty when the player gave up.
+extends Gen3MenuScreen # easy_chat.c's page. Options: `kind` (`EASY_CHAT_TYPE_*`), the `words` it starts from, `person` ([enum Person]), `gender`, the quiz lady's `quiz` and its `author`. The result is `{"words": Array}`, or empty when the player gave up.
 
 enum Person { REPORTER_MALE, REPORTER_FEMALE, BOY, NONE }
-enum Kind { PROFILE, START, WON, LOST, MAIL, INTERVIEW, SONG, FAN_CLUB, SHOW, TREND, GABBY, CONTEST, TOWER, SAYING, FAN, APPRENTICE = 19, QUESTIONS }
+enum Kind { PROFILE, START, WON, LOST, MAIL, INTERVIEW, SONG, FAN_CLUB, SHOW, TREND, GABBY, CONTEST, TOWER, SAYING, FAN, QUIZ_ANSWER, QUIZ_QUESTION, QUIZ_SET_QUESTION, QUIZ_SET_ANSWER, APPRENTICE, QUESTIONS }
 const NO_WORD: int = Gen3EasyChat.NO_WORD
 const KINDS: Dictionary = { # The layout, then the texts of the title, the instructions and the last question.
 	Kind.PROFILE: [&"four", "profile", "profile", "profile"], Kind.START: [&"six", "start", "battle", "start"],
@@ -14,11 +14,15 @@ const KINDS: Dictionary = { # The layout, then the texts of the title, the instr
 	Kind.TOWER: [&"one", "interview", "feelings", "answer"], Kind.SAYING: [&"two", "saying", "saying", "answer"],
 	Kind.FAN: [&"one", "fan", "image", "image"], Kind.APPRENTICE: [&"six", "apprentice", "image", "apprentice"],
 	Kind.QUESTIONS: [&"four", "questions", "questions", "answer"],
+	Kind.QUIZ_ANSWER: [&"answer", "quiz_answer", "quiz_answer", "quiz_answer"], Kind.QUIZ_QUESTION: [&"quiz", "quiz", "quiz", ""],
+	Kind.QUIZ_SET_QUESTION: [&"nine", "", "quiz_write", "quiz"], Kind.QUIZ_SET_ANSWER: [&"answer", "quiz_answer", "quiz_pick", "quiz"],
 }
 const KANTO_QUESTIONS: int = 14 # FireRed's number for the questionnaire.
-const LAYOUTS: Dictionary = {&"four": [2, 2, 4], &"six": [2, 3, 6], &"nine": [2, 5, 9], &"two": [2, 1, 2], &"one": [1, 1, 1], &"talk": [2, 2, 4]} # Columns, rows, words.
+const LAYOUTS: Dictionary = {&"four": [2, 2, 4], &"six": [2, 3, 6], &"nine": [2, 5, 9], &"two": [2, 1, 2], &"one": [1, 1, 1], &"talk": [2, 2, 4], &"quiz": [2, 5, 9], &"answer": [1, 1, 1]} # Columns, rows, words.
 const RUBY_TALK: Array[int] = [1, 4, 4]
-const FOOTER: int = 3 # DEL. ALL, CANCEL and OK.
+const FOOTER: int = 3 # DEL. ALL, CANCEL and OK, then what turns a quiz's page over.
+const QUIZ_BACKS: Dictionary = {Kind.QUIZ_ANSWER: Kind.QUIZ_QUESTION, Kind.QUIZ_QUESTION: Kind.QUIZ_ANSWER, Kind.QUIZ_SET_QUESTION: Kind.QUIZ_SET_ANSWER, Kind.QUIZ_SET_ANSWER: Kind.QUIZ_SET_QUESTION}
+const QUIZ_PARTS: Dictionary = {Kind.QUIZ_ANSWER: "reply", Kind.QUIZ_QUESTION: "question", Kind.QUIZ_SET_QUESTION: "question", Kind.QUIZ_SET_ANSWER: "answer"} # Of [member Gen3EventData.lilycove_lady].
 const SIDE: int = -1 # The column of the three buttons beside the keyboard.
 const BUTTONS: int = 3
 const LETTERS: Array = [[1, 2, 3, 4, 5, 6, 0], [7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18, 19], [20, 21, 22, 23, 24, 25, 26]] # `sAlphabetGroupIdMap`.
@@ -56,22 +60,26 @@ var _then: Callable
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
 	chat = Gen3EasyChat.new(data, events)
-	kind = int(options.get("kind", Kind.PROFILE))
-	if engine == &"firered" and kind == KANTO_QUESTIONS:
-		kind = Kind.QUESTIONS
+	var asked: int = int(options.get("kind", Kind.PROFILE))
+	_turn_to(Kind.QUESTIONS if engine == &"firered" and asked == KANTO_QUESTIONS else asked)
+
+
+func _turn_to(page: int) -> void:
+	kind = page
 	layout = KINDS[kind][0]
 	var shape: Array = RUBY_TALK if layout == &"talk" and engine == &"ruby" else LAYOUTS[layout]
 	columns = shape[0]
 	rows = shape[1]
 	phrase = blank(shape[2])
-	var start: Array = options.get("words", [])
+	var start: Array = Array([options["quiz"][QUIZ_PARTS[kind]]] if layout == &"answer" else options["quiz"][QUIZ_PARTS[kind]]) if QUIZ_PARTS.has(kind) else options.get("words", [])
 	for at: int in mini(start.size(), phrase.size()):
 		phrase[at] = int(start[at])
 	_saved = phrase.duplicate()
 	groups = chat.groups()
+	cursor = Vector2i.ZERO
+	alphabet = false
 	view = (Gen3EasyChatRubyView if engine == &"ruby" else Gen3EasyChatView).new(self)
-	_back()
-	fade_in(_run_phrase)
+	resume(_back)
 
 
 static func blank(count: int) -> Array[int]:
@@ -145,7 +153,30 @@ func _back() -> void: # To the phrase and its instructions.
 	pointing = true
 	view.pointed()
 	_message(_pair("help_" + KINDS[kind][2]))
-	task(_run_phrase)
+	task(_run_question if kind == Kind.QUIZ_QUESTION else _run_phrase)
+
+
+func _run_question() -> void: # `HandleEasyChatInput_QuizQuestion`.
+	if PokeButton.A in pressed:
+		_turn_quiz()
+	elif PokeButton.B in pressed:
+		sound("select")
+		_ask_exit()
+
+
+func _turn_quiz() -> void: # `DoQuizButton`: an answer not yet given is forgotten.
+	if kind != Kind.QUIZ_ANSWER:
+		_keep_quiz()
+	fade_out(_turn_to.bind(QUIZ_BACKS[kind]))
+
+
+func _keep_quiz() -> void: # `SaveCurrentPhrase`.
+	if QUIZ_PARTS.has(kind):
+		options["quiz"][QUIZ_PARTS[kind]] = phrase[0] if layout == &"answer" else phrase.duplicate()
+
+
+func footer() -> int:
+	return FOOTER + int(QUIZ_PARTS.has(kind))
 
 
 func _notice(lines: Array, then: Callable = _back) -> void: # Waits for A or B.
@@ -171,7 +202,9 @@ func _question(lines: Array, start: int, yes: Callable, no: Callable = _back) ->
 
 
 func _run_phrase() -> void: # `HandleEasyChatInput_Phrase` and `_MainScreenButtons`.
-	if PokeButton.A in pressed:
+	if PokeButton.A in pressed and cursor == Vector2i(FOOTER, rows):
+		_turn_quiz()
+	elif PokeButton.A in pressed:
 		sound("select")
 		if cursor.y < rows:
 			_open_keys()
@@ -201,7 +234,7 @@ func _point(at: Vector2i) -> void:
 func _moved(step: Vector2i) -> Vector2i:
 	var at: Vector2i = cursor + step
 	at.y = posmod(at.y, rows + 1)
-	var width: int = FOOTER if at.y == rows else columns
+	var width: int = footer() if at.y == rows else columns
 	if step.x != 0:
 		at.x = posmod(at.x, width)
 	elif engine == &"ruby":
@@ -231,11 +264,14 @@ func _ask_exit() -> void:
 	var text: String = "chat_stop_mail" if kind == Kind.MAIL else "chat_quit"
 	if engine == &"ruby" and kind == Kind.TREND:
 		text = "chat_quit_interview"
-	var leaving: Callable = leave.bind({})
+	var leaving := func() -> void:
+		if kind in [Kind.QUIZ_SET_QUESTION, Kind.QUIZ_SET_ANSWER]:
+			_keep_quiz()
+		leave({})
 	if engine == &"ruby" and kind in PLAIN_FAREWELL:
 		_question([words(text)], 1, _question.bind(_pair("no_save"), 1, leaving))
 	else:
-		_question([words(text)], 1, leaving)
+		_question(_pair("quit_quiz") if kind in [Kind.QUIZ_QUESTION, Kind.QUIZ_ANSWER] else [words(text)], 1, leaving)
 
 
 func _confirm() -> void:
@@ -245,6 +281,7 @@ func _confirm() -> void:
 		&"same": _notice([words("chat_trend_same")])
 		&"two": _notice([words("chat_two_words")])
 		&"kept": _notice(_pair("cannot_quit"))
+		&"write", &"pick": _notice([words("chat_quiz_%s" % _verdict())])
 		_: _ask_confirm()
 
 
@@ -258,6 +295,10 @@ func _verdict() -> StringName: # `TryConfirmWords`: what keeps the phrase from b
 		return &"two" if NO_WORD in phrase else &"ask"
 	if kind in KEPT:
 		return &"kept" if none else &"ask"
+	if kind == Kind.QUIZ_SET_QUESTION:
+		return &"write" if none else &"pick" if int(options["quiz"]["answer"]) == NO_WORD else &"ask"
+	if kind == Kind.QUIZ_SET_ANSWER:
+		return &"pick" if none else &"ask" if (options["quiz"]["question"] as Array).any(func(word: int) -> bool: return word != NO_WORD) else &"write"
 	return &"exit" if kind != Kind.QUESTIONS and (none or not changed()) else &"ask"
 
 
@@ -272,12 +313,14 @@ func _ruby_verdict(none: bool) -> StringName:
 
 
 func _ask_confirm() -> void:
-	var lines: Array = [words("chat_ask_" + KINDS[kind][3]), words("chat_ask_as_shown")]
+	var lines: Array = [words("chat_ask_" + KINDS[kind][3])] + ([] if KINDS[kind][3] == "quiz" else [words("chat_ask_as_shown")])
 	if engine == &"ruby":
 		joined = true
 		if kind in JOINED or KINDS[kind][3] == "answer":
 			lines = [" ".join(PackedStringArray(lines))]
-	_question(lines, 0, func() -> void: leave({"words": phrase.duplicate()}), _restore_song if kind == Kind.SONG and changed() else _back)
+	_question(lines, 0, func() -> void:
+		_keep_quiz()
+		leave({"words": phrase.duplicate()}), _restore_song if kind == Kind.SONG and changed() else _back)
 
 
 func _restore_song() -> void:
