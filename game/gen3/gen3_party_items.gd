@@ -282,7 +282,7 @@ func offer_replace(mon: Dictionary, move: int, learned: Callable, refused: Calla
 
 
 func _page_options(more: Dictionary) -> Dictionary: # What the player set, for a page opened from this one.
-	for name: String in ["frame", "text_speed", "map_names"]:
+	for name: String in ["frame", "text_speed"]:
 		if options.has(name):
 			more[name] = options[name]
 	return more

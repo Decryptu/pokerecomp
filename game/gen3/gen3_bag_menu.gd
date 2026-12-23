@@ -31,7 +31,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	bag = events.bag
 	mode = String(options.get("mode", "field"))
 	page = StringName(options.get("page", &"berry_pouch" if mode == "berry_tree" and engine == &"firered" else engine))
-	view = Gen3BagView.new(self, page, int(options.get("gender", 0)) == 1, mode == "deposit")
+	view = Gen3BagView.new(self, page, int(options.get("gender", events.gender)) == 1, mode == "deposit")
 	view.pockets.assign([&"berries"] if mode == "berry_tree" else PAGE_POCKETS[page])
 	view.last_words = words("close_bag" if engine != &"firered" else ("cancel" if page == &"firered" else "close"))
 	_places = bag.places.get_or_add(page, {})

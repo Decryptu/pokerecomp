@@ -97,6 +97,10 @@ func draw_over(_canvas: Gen3Canvas) -> void: # What the page has over them.
 	pass
 
 
+func setting(name: String) -> int: # What the opener asks for, or the player's own option.
+	return int(options.get(name, events.options.get(name, 0)))
+
+
 func finish(answer: Dictionary = {}) -> void: # Drops every callback, whose lambdas would otherwise keep this page alive.
 	super(answer)
 	for name: StringName in [&"_task", &"_faded", &"_said", &"_child_done"]:
@@ -232,7 +236,7 @@ func _frame(window: Gen3MenuWindow, kind: StringName) -> void:
 		&"std": window.canvas.frame(Gen3Canvas.tiles(menu.bytes("std_frame"), colors(&"menu"), 9), Rect2i(Vector2i.ONE, window.area.size), window.paper)
 		_:
 			var ui: Gen3Assets = data.gen3_assets(&"ui")
-			var number: int = int(options.get("frame", 0))
+			var number: int = setting("frame")
 			var palette: PackedInt32Array = Gen3Canvas.colors(ui.bytes("frame_palette_%d" % number))
 			window.canvas.frame(Gen3Canvas.tiles(ui.bytes("frame_%d" % number), palette, 9), Rect2i(Vector2i.ONE, window.area.size), window.paper)
 
@@ -274,7 +278,7 @@ func _message_tile(x: int, y: int, width: int, last: int) -> int: # -1 where the
 
 func say(message: String, then: Callable, area: Rect2i = Rect2i(2, 15, 27, 4), kind: StringName = &"message", speed: int = -1) -> void: # Prints in the page's message window, waits out its prompts and calls [param then]; the window stays.
 	var window: Gen3MenuWindow = open(&"message", area, kind)
-	var text_speed: int = int(options.get("text_speed", 1)) if speed < 0 else speed
+	var text_speed: int = setting("text_speed") if speed < 0 else speed
 	_printer = Gen3Printer.new(font, area.size * 8, window.palette, metrics["ink"] + [metrics["paper"]], {"line": metrics["line"], "top": Vector2i(0, metrics["message_top"]),
 		"arrow": Gen3Printer.arrow_frames(data, engine, window.palette)})
 	_printer.start(message, Gen3Printer.SPEEDS[engine][text_speed])

@@ -409,9 +409,12 @@ func type_icon(type: int) -> Image:
 
 
 func _info_icon(tile: int, width: int) -> Image: # A 12-pixel strip of `gMenuInfoElements_Gfx`, sixteen tiles across.
-	return _cached([&"info", tile], func() -> Image:
-		var sheet: Image = Gen3Canvas.tiles(_assets.bytes("info_icons"), Gen3Canvas.colors(_assets.bytes("info_palette_1")), 16)
-		return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12)))
+	return _cached([&"info", tile], info_icon.bind(_assets, tile, width))
+
+
+static func info_icon(assets: Gen3Assets, tile: int, width: int) -> Image:
+	var sheet: Image = Gen3Canvas.tiles(assets.bytes("info_icons"), Gen3Canvas.colors(assets.bytes("info_palette_1")), 16)
+	return sheet.get_region(Rect2i(tile % 16 * 8, tile / 16 * 8, width, 12))
 
 
 func _draw_rows(canvas: Gen3Canvas) -> void:

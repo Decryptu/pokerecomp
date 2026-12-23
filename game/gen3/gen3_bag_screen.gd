@@ -197,7 +197,7 @@ func _use_on_party() -> void:
 
 func _party_options(what: String) -> Dictionary:
 	var passed: Dictionary = {"mode": what, "item": item()}
-	for name: String in ["frame", "text_speed", "gender", "day", "map_section", "map_names"]:
+	for name: String in ["frame", "text_speed", "gender", "day", "map_section"]:
 		if options.has(name):
 			passed[name] = options[name]
 	return passed
