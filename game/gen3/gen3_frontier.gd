@@ -16,6 +16,7 @@ const ROWS: Dictionary = {
 	"ShowFrontierGamblerGoMessage": [&"_gambler_goes"], "CallApprenticeFunction": [&"_apprentice"],
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
+	"BufferVarsForIVRater": [&"_rate_ivs"],
 	"CallBattlePyramidFunction": [&"_pyramid"], "CallBattleFactoryFunction": [&"_shut_door", 0], "CallSlateportTentFunction": [&"_shut_door", 0], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
@@ -73,6 +74,11 @@ static func of(from: Gen3EventData) -> Dictionary:
 static func pass_days(from: Gen3EventData, days: int) -> void: # `UpdateFrontierManiac` and `UpdateFrontierGambler`.
 	from.var_set(VAR_MANIAC, (from.var_get(VAR_MANIAC) + days) % MANIAC_SITES.size())
 	from.var_set(VAR_GAMBLER, (from.var_get(VAR_GAMBLER) + days) % BETS.size())
+
+
+static func best(from: Gen3EventData, site: int) -> int: # The longest streak ever won at [param site], at any level and in any mode.
+	var records: Dictionary = of(from)["streaks_best"]
+	return records.keys().filter(func(place: String) -> bool: return place.begins_with("%d_" % site)).reduce(func(most: int, place: String) -> int: return maxi(most, int(records[place])), 0)
 
 
 static func key(site: int, mode: int, level: int) -> String:
@@ -352,6 +358,17 @@ func _brain() -> Dictionary: # `CreateFrontierBrainPokemon`, and what they say b
 func _say(text: String) -> void:
 	services.field_text = text
 	requests.append({"kind": "message", "mode": "message", "color": 3, "text": text})
+
+
+func _rate_ivs() -> void: # Their sum in 0x8005, and the best of them in 0x8007 with its place in 0x8006; a coin chooses between equals.
+	var ivs: Array = events.party[events.var_get(0x8004)]["ivs"].map(func(value: Variant) -> int: return int(value))
+	var best_at: int = 0
+	for at: int in range(1, ivs.size()):
+		if ivs[at] > ivs[best_at] or ivs[at] == ivs[best_at] and events.random.next() & 1 != 0:
+			best_at = at
+	events.var_set(0x8005, ivs.reduce(func(sum: int, value: int) -> int: return sum + value, 0))
+	events.var_set(0x8006, best_at)
+	events.var_set(0x8007, ivs[best_at])
 
 
 func _maniac() -> void:

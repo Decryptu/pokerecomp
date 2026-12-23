@@ -47,6 +47,10 @@ func seed_number() -> int: # What the slot machines are ordered by.
 	return int(rows[0]["now"]) + int(rows[0].get("rand", 0))
 
 
+static func rand_of(from: Gen3EventData) -> int: # `dewfordTrends[0].rand`, 0 until anyone asks.
+	return int(from.easy_chat["trends"][0].get("rand", 0)) if from.easy_chat.has("trends") else 0
+
+
 func submit(phrase: Array) -> bool: # `TrySetTrendyPhrase`: whether [param phrase] is what everyone says from now on.
 	for at: int in rows.size():
 		if words(at) == phrase:

@@ -74,7 +74,7 @@ func _said(words: String, header: Array) -> PackedByteArray:
 func _emerald_runs() -> Dictionary:
 	var callers: Array = []
 	for row: int in Gen3Rematches.SPECIAL_ROW:
-		callers.append_array([row, 0, 0x101, 0x101, 0x101, 0x101, 0, 0x101, 0x201, 0])
+		callers.append_array([row, 0, 0x101, 0x101, 0x101, 0x101, 7, 0x101, 0x201, 0])
 	return {
 		"rematches": _rows(78), "callers": _halves(callers), "check_0": _page("ROW"), "check_%d" % LEADER_ROW: _page("LEADER"),
 		"contact_0": PackedByteArray([Gen3MatchCall.Kind.NPC, TOWN]) + _halves([STORY]), "contact_0_about": Gen3Text.encode("PRES"), "contact_0_name": Gen3Text.encode("STONE"),
@@ -86,6 +86,7 @@ func _emerald_runs() -> Dictionary:
 		"special_0": _halves([0, 40, ALWAYS]) + _page("OLD"), "special_1": _halves([0, 41, HEARD]) + _page("NEW"),
 		"say_request_1_1": PackedByteArray([0, 1, 0xFF]) + Gen3Text.encode("HERE"), "say_request_2_1": PackedByteArray([0, 1, 0xFF]) + Gen3Text.encode("THERE"),
 		"say_battle_1_1": PackedByteArray([0, 2, 3]) + Gen3Text.encode("CHAT"), "say_general_1_1": PackedByteArray([0, 0xFF, 0xFF]) + Gen3Text.encode("CHAT"),
+		"say_general_3_7": PackedByteArray([0, 4, 5, 0xFD, 3, 0, 0xFD, 4, 0xFF]), "facility_0": Gen3Text.encode("TOWER"),
 		"text_no_signal": Gen3Text.encode("NO SIGNAL"), "text_unknown": Gen3Text.encode("UNKNOWN"), "text_close_by": Gen3Text.encode("CLOSE BY"),
 		"text_strategy": Gen3Text.encode("S"), "text_pokemon": Gen3Text.encode("P"), "text_introduction": Gen3Text.encode("I"), "call_palette": Gen3MenuFixture._blank(0x20),
 	}
@@ -261,6 +262,18 @@ func test_a_trainer_may_ask_for_a_battle_on_the_phone() -> void:
 	rematches.finished(_team(0, 0))
 	assert_true(model.close_by(trainer, [0, 0]))
 	assert_false(model.close_by(trainer, [0, 1]))
+
+
+func test_a_streak_at_the_tower_gets_talked_about() -> void:
+	_beat(_team(0, 0))
+	events.registered_trainers[_team(0, 0)] = true
+	var model := Gen3MatchCall.new(data, events)
+	var said := func() -> Array: return range(60).map(func(_call: int) -> String: return model.answer(_named(model, "T1"), [0, 1])["text"])
+	Gen3Frontier.of(events)["streaks_best"][Gen3Frontier.key(Gen3Frontier.Site.TOWER, Gen3Frontier.Mode.DOUBLES, 1)] = 1
+	assert_does_not_have(said.call(), "TOWER 1", "One win is no streak.")
+	Gen3Frontier.of(events)["streaks_best"][Gen3Frontier.key(Gen3Frontier.Site.TOWER, Gen3Frontier.Mode.DOUBLES, 1)] = 21
+	assert_has(said.call(), "TOWER 21")
+	assert_has(said.call(), "CHAT", "Nobody talks of it every time.")
 
 
 func _screen(options: Dictionary = {"map": [0, 1]}) -> Gen3MatchCallScreen:

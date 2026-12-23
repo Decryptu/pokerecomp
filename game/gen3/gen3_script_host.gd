@@ -313,7 +313,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 				context.state = Gen3ScriptContext.State.STOPPED
 				_foreground_active = false
 				unfreeze_field()
-			"scene_warp": output.append_array(_warp_after_scene())
+			"scene_warp": output.append_array(_warp_after_scene(request.get("mode", "warp")))
 			"dive_warp": output.append_array(finish_dive())
 			"dig_finished": output.append_array(_finish_dig())
 			"teleport_finished": output.append_array(_finish_teleport())
@@ -769,9 +769,9 @@ func reset_travel(lost: bool = false) -> void: # `Overworld_ResetStateAfterFly` 
 		objects.events.var_set(VAR_WEATHER_LOCATION, 0)
 
 
-func _warp_after_scene() -> Array[Dictionary]:
+func _warp_after_scene(mode: String) -> Array[Dictionary]:
 	_output = []
-	_begin_warp("warp", true)
+	_begin_warp(mode, true)
 	return _output
 
 
@@ -1364,6 +1364,7 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 			if events.last_heal_location == Gen3Warp.heal_location(events.game, HEAL_DEWFORD):
 				events.set_heal_location(HEAL_PETALBURG)
 		"DoFallWarp": _begin_warp("fall", true)
+		"LookThroughPorthole": _look_through_porthole()
 		"DoPicboxCancel": _close_message()
 		"EnterSafariMode": input.enter_safari()
 		"ExitSafariMode": input.exit_safari()
@@ -1376,6 +1377,16 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 		"SetCB2WhiteOut": _output.append({"kind": "white_out"})
 		_: return _player_special(name)
 	return 0
+
+
+func _look_through_porthole() -> void:
+	var events: Gen3EventData = objects.events
+	var at: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
+	for flag: int in Gen3Porthole.FLAGS + [input.flags["cruise"]]:
+		events.flag_set(flag)
+	warps.dynamic = Gen3Warp.record(objects.camera.group, objects.camera.number, -1, at.x, at.y)
+	warps.destination = Gen3Porthole.place(events, events.var_get(input.flags["cruise_steps"]))
+	_begin_warp(Gen3Porthole.MODE, true)
 
 
 func _party_special(name: String) -> int:

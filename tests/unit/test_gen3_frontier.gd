@@ -259,6 +259,12 @@ func test_a_tutor_names_the_move_and_finds_its_number() -> void:
 	assert_eq(events.var_get(0x8005), 229 - 214)
 
 
+func test_the_lounges_breeder_judges_what_a_pokemon_was_born_with() -> void:
+	events.party.assign([{"ivs": [3, 31, 0, 12, 30, 7]}])
+	_call("BufferVarsForIVRater", 0)
+	assert_eq([0x8005, 0x8006, 0x8007].map(events.var_get), [83, 1, 31], "Their sum, then which is best and how good.")
+
+
 func test_the_results_board_tells_a_live_streak_from_the_last_one() -> void:
 	state["streaks_won"] = {"0_1_0": 5}
 	state["streaks_live"] = {"0_1_0": 1}

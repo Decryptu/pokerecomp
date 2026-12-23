@@ -1,6 +1,7 @@
 extends GutTest
 
 const FLAG_LIT: int = 2
+const LOOK_OUT: int = 273 # `LookThroughPorthole` among Emerald's specials.
 
 
 func _scenes(id: StringName, runs: Dictionary = {}) -> Gen3SceneSpecials:
@@ -151,3 +152,52 @@ func test_the_link_results_stay_up_until_the_script_takes_them_down() -> void:
 		assert_true(screen.windows.command(screen.host.map_specials.requests[0]))
 		assert_eq(screen.windows._board.is_empty(), name != "ShowLinkBattleRecords")
 		assert_false(screen.host.map_specials.waits)
+
+
+func _aboard(state: int, steps: int) -> Gen3FieldScreen: # Beside a porthole on 0:0, once the picture is lit at sea.
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	var data: Gen3FieldFixture = screen.data
+	for route: int in [47, 48, 49]:
+		data._world_headers["0:%d" % route] = data._world_headers["0:1"]
+	data._world_scripts["instructions"] = {"1": {"command": "special", "operands": [LOOK_OUT], "offset": 1, "next_offset": 4},
+		"4": {"command": "end", "operands": [], "offset": 4, "next_offset": 5}}
+	var events: Gen3EventData = screen.host.objects.events
+	events.var_set(Gen3Porthole.VAR_STATE, state)
+	events.var_set(screen.host.input.flags["cruise_steps"], steps)
+	for frame: int in 60:
+		screen.frame()
+	screen.host.start(1)
+	for frame: int in 400:
+		screen.frame()
+		if screen.scene.is_valid():
+			break
+	return screen
+
+
+func _ashore(screen: Gen3FieldScreen, pressed: Array[int] = []) -> bool: # Whether the player gets back to where they looked from.
+	screen.frame(pressed, pressed)
+	for frame: int in 400:
+		screen.frame()
+		if not screen.scene.is_valid() and not screen.host.objects.events.controls_locked:
+			break
+	var camera: Gen3FieldCamera = screen.host.objects.camera
+	return camera.number == 0 and screen.host.avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET == Vector2i(3, 3)
+
+
+func test_the_ship_sails_past_the_porthole_until_a_is_pressed() -> void:
+	var screen: Gen3FieldScreen = _aboard(Gen3Porthole.DEPART_SLATEPORT, 61)
+	var events: Gen3EventData = screen.host.objects.events
+	assert_eq(screen.host.objects.camera.number, 48, "The route it is on by now.")
+	assert_true(events.flag_get(Gen3MapPopup.HIDE_FLAG))
+	for frame: int in 100:
+		screen.frame()
+	assert_gt(events.var_get(screen.host.input.flags["cruise_steps"]), 65, "Looking takes the ship along.")
+	assert_true(_ashore(screen, [PokeButton.A] as Array[int]))
+	assert_false(events.flag_get(Gen3MapPopup.HIDE_FLAG))
+	assert_eq(events.var_get(Gen3Porthole.VAR_STATE), Gen3Porthole.DEPART_SLATEPORT)
+
+
+func test_the_view_ends_where_the_currents_do() -> void:
+	var screen: Gen3FieldScreen = _aboard(Gen3Porthole.HALFWAY_SLATEPORT, Gen3FieldInput.SS_TIDAL_MAX_STEPS - 2)
+	assert_true(_ashore(screen))
+	assert_eq(screen.host.objects.events.var_get(Gen3Porthole.VAR_STATE), 10)

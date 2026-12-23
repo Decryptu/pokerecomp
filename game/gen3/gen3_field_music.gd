@@ -144,7 +144,8 @@ func _may_override() -> bool:
 
 
 func _map_loaded(_row: Dictionary) -> void:
-	play_map()
+	if not field.host.objects.events.flag_get(FLAG_KEEP_MUSIC): # The one arrival that sets it plays nothing of its own.
+		play_map()
 
 
 func _leave_map(row: Dictionary) -> void: # `TryFadeOutOldMapMusic`.

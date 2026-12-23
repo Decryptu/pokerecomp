@@ -19,9 +19,11 @@ const OVERRIDES: Array[int] = [0x625388, 4, 24]
 const CLASS_PICS: int = 0x31F578
 const RATINGS: Array[int] = [0x60F020, 21]
 const TEAM_NAMES: Array[int] = [0x60EFC4, 6]
+const FACILITIES: Array[int] = [0x60EFF4, 7] # `sBattleFrontierFacilityNames`.
 const SAYS: Dictionary = { # `MatchCallText` tables by the topic a caller's row names, and how many texts each has.
 	"battle_1": [0x60E3B8, 15], "battle_2": [0x60E430, 14], "battle_3": [0x60E4A0, 14],
 	"request_1": [0x60E510, 14], "request_2": [0x60E580, 14], "general_1": [0x60E5F0, 64],
+	"general_2": [0x60E7F0, 14], "general_3": [0x60E860, 14], "general_4": [0x60E8D0, 14], "general_5": [0x60E940, 14], "general_6": [0x60E9B0, 14],
 }
 const TEXTS: Dictionary = {
 	"registered": [0x410E39, 0x410E99, 0, 0, 0x5EBE5F],
@@ -141,6 +143,9 @@ static func _calls(rom: RomFile, put: Callable) -> String:
 	for row: int in RATINGS[1]:
 		if not _text(rom, _pointer(rom, RATINGS[0] + row * 4), "rating_%d" % row, PackedByteArray(), put):
 			return "Birch's rating %d is missing." % row
+	for row: int in FACILITIES[1]:
+		if not _text(rom, _pointer(rom, FACILITIES[0] + row * 4), "facility_%d" % row, PackedByteArray(), put):
+			return "Match call facility %d has no name." % row
 	for row: int in TEAM_NAMES[1]:
 		var at: int = TEAM_NAMES[0] + row * 8
 		if not _text(rom, _pointer(rom, at + 4), "team_%d" % rom.u16le(at), PackedByteArray(), put):

@@ -82,6 +82,11 @@ func arrive() -> void: # FieldCB_DefaultWarpExit and FieldCB_WarpExitFadeFromWhi
 	_timer = 0
 	_timer_b = 0
 	host.objects.events.controls_locked = true
+	if _mode == Gen3Porthole.MODE:
+		var sea := Gen3Porthole.new(_screen)
+		_screen.scene = func(requests: Array) -> bool: return sea.step(requests)
+		_fade_in(0)
+		return
 	if _mode in [Gen3Warp.ESCAPE, Gen3Warp.TELEPORT_MOVE]:
 		host.objects.freeze_except_player()
 		player.invisible = true

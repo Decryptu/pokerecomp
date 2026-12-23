@@ -14,13 +14,17 @@ const NATIONAL_DEX: int = 0x896
 const COMPLETE_DEX: int = 200
 const MYTHICAL: Array[int] = [385, 386]
 const LAND_AND_WATER: Array[StringName] = [&"land", &"surf"]
+const FRONTIER_TALK: Array = [ # `GetFrontierStreakInfo`: a facility and the topic its record is told under, in the order of the names.
+	[Gen3Frontier.Site.TOWER, 3], [Gen3Frontier.Site.DOME, 4], [Gen3Frontier.Site.PALACE, 3], [Gen3Frontier.Site.ARENA, 3],
+	[Gen3Frontier.Site.PIKE, 5], [Gen3Frontier.Site.FACTORY, 3], [Gen3Frontier.Site.PYRAMID, 6],
+]
 
 var rematches: Gen3Rematches
-var dewford: int = 0 # `dewfordTrends[0].rand`, once something keeps the town's trend.
 var _data: GameData
 var _events: Gen3EventData
 var _assets: Gen3Assets
 var _regions: Gen3RegionMap
+var _talked_of: int = 0 # `sBattleFrontierStreakInfo`: the row of [constant FRONTIER_TALK] a call is about.
 
 
 func _init(data: GameData, events: Gen3EventData) -> void:
@@ -237,8 +241,15 @@ func chat(row: int, here: int) -> Dictionary: # `SelectMatchCallMessage`, for a 
 		return {"text": _say("request", callers.decode_u16(caller + 16), row), "asked": true}
 	if _events.random.next() % 3 != 0:
 		return {"text": _say("battle", callers.decode_u16(caller + 4 + _events.random.next() % 3 * 2), row), "asked": false}
-	_events.random.next()
-	return {"text": _say("general", callers.decode_u16(caller + 10), row), "asked": false}
+	return {"text": _say("general", _general_topic(callers, caller), row), "asked": false}
+
+
+func _general_topic(callers: PackedByteArray, caller: int) -> int: # `GetGeneralMatchCallText`: half the calls are about a streak at the Battle Frontier, if there is one.
+	var about: Array = range(FRONTIER_TALK.size()).filter(func(place: int) -> bool: return Gen3Frontier.best(_events, FRONTIER_TALK[place][0]) > 1)
+	if _events.random.next() & 1 != 0 or about.is_empty():
+		return callers.decode_u16(caller + 10)
+	_talked_of = about[_events.random.next() % about.size()]
+	return int(FRONTIER_TALK[_talked_of][1]) << 8 | callers[caller + 12]
 
 
 func _asks_now(row: int) -> bool: # `ShouldTrainerRequestBattle`: the day, the battles fought and the trainer's number pick at most one.
@@ -248,6 +259,7 @@ func _asks_now(row: int) -> bool: # `ShouldTrainerRequestBattle`: the day, the b
 	var fought: Array = range(rematches.size()).filter(func(other: int) -> bool: return rematches.beaten(rematches.team(other, 0)))
 	var count: int = fought.filter(func(other: int) -> bool: return other < Gen3Rematches.SPECIAL_ROW).size()
 	var battles: int = int(_events.stats.get(Gen3Rematches.TRAINER_BATTLES, 0))
+	var dewford: int = Gen3DewfordTrend.rand_of(_events)
 	var pick: int = ((int(Gen3Clock.local(_events)["days"]) ^ dewford) + (dewford ^ battles)) ^ (_events.trainer_id & 0xFFFF)
 	pick %= maxi(count * 13 / 10, 1)
 	return pick < count and fought[pick] == row
@@ -261,7 +273,7 @@ func _say(table: String, id: int, row: int) -> String:
 	return _filled(_text(name, buffers.size()), buffers)
 
 
-func _word(which: int, row: int) -> String: # `sPopulateMatchCallStringVarFuncs`, but for the Battle Frontier's streaks.
+func _word(which: int, row: int) -> String: # `sPopulateMatchCallStringVarFuncs`.
 	match which:
 		0:
 			var pair: String = "team_%d" % rematches.team(row, 0)
@@ -273,6 +285,8 @@ func _word(which: int, row: int) -> String: # `sPopulateMatchCallStringVarFuncs`
 		3:
 			var party: Array = _data.trainer(rematches.last_beaten(rematches.team(row, 0))).get("party", [])
 			return "" if party.is_empty() else _species(int(party[_events.random.next() % party.size()]["species"]))
+		4: return _text("facility_%d" % _talked_of)
+		5: return str(Gen3Frontier.best(_events, FRONTIER_TALK[_talked_of][0]))
 	return ""
 
 

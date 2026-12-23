@@ -202,7 +202,7 @@ func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryS
 		safari_steps -= 1
 		if safari_steps == 0:
 			return "safari_times_up"
-	return _cruise_step()
+	return cruise_step()
 
 
 func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's caller tests forced tiles.
@@ -255,7 +255,7 @@ func _story_call(map_type: int) -> String:
 	return ""
 
 
-func _cruise_step() -> String: # CountSSTidalStep; FireRed has no such step.
+func cruise_step() -> String: # CountSSTidalStep; FireRed has no such step.
 	if not flags.has("cruise_steps") or not _events.flag_get(flags["cruise"]):
 		return ""
 	_events.var_set(flags["cruise_steps"], _events.var_get(flags["cruise_steps"]) + 1)

@@ -977,6 +977,8 @@ func _flip_fan(leaving: bool) -> void: # A coin for each member in turn, else th
 func _lose_fans() -> void:
 	var hours: int = int(events.play_time["hours"])
 	var timer: int = FAN_VARS[engine][1]
+	if hours >= Gen3Game.MOST_HOURS:
+		return
 	for attempt: int in 8:
 		if _fans() < 5:
 			events.var_set(timer, hours)
