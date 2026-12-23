@@ -508,7 +508,7 @@ func _paper() -> int:
 
 
 func _nidoran_picture() -> Image:
-	return Gen3Pictures.mon(data, {"species": NIDORAN})
+	return portrait(NIDORAN)
 
 
 func picture() -> Image:

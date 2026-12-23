@@ -366,7 +366,7 @@ func _leave_scene() -> void:
 
 
 func _mon_picture() -> Image:
-	return Gen3Pictures.mon(data, {"species": _layout["mon"]})
+	return portrait(int(_layout["mon"]))
 
 
 func _stage(level: int) -> Image: # `sBirchSpeechBgMap`, its first eight colours [param level] into the gradient.

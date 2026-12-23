@@ -158,6 +158,10 @@ func thinned(key: Variant, source: Image, sixteenths: int) -> Image: # A sprite 
 		return Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8, bytes))
 
 
+func portrait(species: int) -> Image: # A species' front as `CreateMonPicSprite(species, SHINY_ODDS, 0)` shows it, never shiny.
+	return Gen3Pictures.mon(data, {"species": species, "ot_id": 8})
+
+
 static func centered(canvas: Gen3Canvas, sprite: Image, at: Vector2i) -> void: # A sprite's `x` and `y` name its middle.
 	canvas.draw(sprite, at - sprite.get_size() / 2)
 
@@ -260,6 +264,13 @@ static func filled(text: PackedByteArray, buffers: Dictionary) -> PackedByteArra
 		else:
 			out.append(text[index])
 			index += 1
+	return out
+
+
+static func anim(sequences: Array) -> Gen3SpriteAnim: # Each sequence is `[image, duration]` rows, or `[Gen3SpriteAnim.JUMP, command]`.
+	var out := Gen3SpriteAnim.new()
+	for sequence: Array in sequences:
+		out.anims.append(sequence.map(func(row: Array) -> int: return int(row[0]) | int(row[1]) << 16))
 	return out
 
 
