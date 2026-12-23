@@ -64,6 +64,32 @@ func test_what_follows_an_evolution_survives_the_battle_that_asked_for_it() -> v
 	assert_eq(heard, [{"after": true}])
 
 
+func test_the_three_who_fought_beside_a_partner_go_back_to_their_places() -> void:
+	var game: Gen3Game = _game()
+	var events: Gen3EventData = game.events
+	events.party.assign(["A", "B", "C", "D"].map(func(name: String) -> Dictionary: return Gen3MenuFixture.mon(name)))
+	var specials: Gen3PartySpecials = game.field.host.party_specials
+	specials.run("SavePlayerParty")
+	events.chosen_party.assign([3, 1])
+	specials.run("ReducePlayerPartyToSelectedMons")
+	assert_eq(events.party.map(func(mon: Dictionary) -> String: return mon["nickname"]), ["D", "B"])
+	events.party[0]["exp"] = 777
+	events.var_set(0x8004, Gen3PartySpecials.SAVE_PARTY)
+	specials.run("CallFrontierUtilFunc")
+	specials.run("LoadPlayerParty")
+	assert_eq(events.party.map(func(mon: Dictionary) -> String: return mon["nickname"]), ["A", "B", "C", "D"])
+	assert_eq(int(events.party[3]["exp"]), 777)
+
+
+func test_a_script_reads_how_its_battle_ended() -> void:
+	var host: Gen3ScriptHost = _game().field.host
+	host.battle_specials.style = Gen3BattleSpecials.STEVEN
+	assert_eq(host.finish_battle(Gen3TrainerBattle.Outcome.LOST), [] as Array[Dictionary], "The script sees to a loss beside Steven.")
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3TrainerBattle.Outcome.LOST)
+	host.finish_wild_battle(Gen3TrainerBattle.Outcome.CAUGHT)
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), Gen3TrainerBattle.Outcome.CAUGHT)
+
+
 func test_a_page_this_port_lacks_answers_at_once_and_is_reported() -> void:
 	var game: Gen3Game = _game()
 	var heard: Array = []

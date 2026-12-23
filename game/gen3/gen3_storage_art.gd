@@ -154,10 +154,6 @@ func marks(combination: int) -> Image:
 	return _sprite("marks_tiles", "marks_palette", Vector2i(32, 8), combination * 4)
 
 
-func marks_tile(tile: int, size: Vector2i = Vector2i(8, 8)) -> Image:
-	return _sprite("marks_menu_tiles", "marks_menu_palette", size, tile)
-
-
 func words(label: String, name: PackedByteArray = PackedByteArray()) -> PackedByteArray: # One of the section's texts with its buffer filled; Ruby joins the name on by hand (`sub_80986E8`'s kinds).
 	var text: PackedByteArray = assets.bytes(label)
 	var letters: PackedByteArray = name.slice(0, name.find(Gen3Text.EOS)) if name.has(Gen3Text.EOS) else name

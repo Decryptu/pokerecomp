@@ -19,7 +19,6 @@ const MESSAGE := Rect2i(11, 17, 18, 2)
 const YES_NO := Rect2i(24, 11, 5, 4)
 const POPUP_AT := Vector2i(120, 64)
 const MARKS_AT := Vector2i(176, 16)
-const MARKS_WORDS: Dictionary = {&"ruby": Vector2i(64, 32), &"firered": Vector2i(32, 32), &"emerald": Vector2i(32, 32)}
 const MARKS_Y: Dictionary = {&"ruby": 145, &"firered": 146, &"emerald": 146}
 const MENU_WIDTH_EXTRA: Dictionary = {&"ruby": 0, &"firered": 2, &"emerald": 2}
 const MENU_LEFT: Dictionary = {&"ruby": 0, &"firered": 8, &"emerald": 8}
@@ -70,8 +69,8 @@ func draw(page: Gen3StorageScreen) -> Image:
 		page.goods.draw_description(canvas, art)
 	if page.popup_box >= 0:
 		_draw_popup(canvas, page)
-	if page.marks_cursor >= 0:
-		_draw_marks_menu(canvas, page)
+	if page.mark_menu != null:
+		page.mark_menu.draw(canvas, MARKS_AT)
 	return canvas.image
 
 
@@ -297,15 +296,3 @@ func _draw_popup(canvas: Gen3Canvas, page: Gen3StorageScreen) -> void: # `Choose
 		art.font.draw_centered(canvas.image, Rect2i(POPUP_AT.x + 8, top, 64, 16), texts[row], ink)
 	for side: int in 2:
 		canvas.draw(art.arrow(side == 1), POPUP_AT + Vector2i(side * 72 + (page.clock / 4) % 6 * (side * 2 - 1), 16))
-
-
-func _draw_marks_menu(canvas: Gen3Canvas, page: Gen3StorageScreen) -> void: # `CreateMonMarkingsMenuSprites`.
-	box.window(canvas, Rect2i(MARKS_AT / 8 + Vector2i.ONE, Vector2i(6, 12)))
-	for mark: int in 4:
-		var on: int = page.marks >> mark & 1
-		canvas.draw(art.marks_tile(mark * 2 + on), MARKS_AT + Vector2i(28, 12 + mark * 16))
-	canvas.draw(art.marks_tile(9, MARKS_WORDS[_engine]), MARKS_AT + Vector2i(16, 72))
-	if _engine == &"ruby":
-		box.cursor(canvas, MARKS_AT + Vector2i(8, 8 + page.marks_cursor * 16), 48)
-	else:
-		canvas.draw(art.marks_tile(8), MARKS_AT + Vector2i(8, 12 + page.marks_cursor * 16))

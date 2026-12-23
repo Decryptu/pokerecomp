@@ -1,38 +1,27 @@
 class_name Gen3GamePages
 extends RefCounted # The pages a game can open, by the names its models and other pages call them.
 
+static var LIVED: Dictionary = { # Made of the cartridge, the save's own data and the options.
+	&"party": Gen3PartyScreen, &"bag": Gen3BagScreen, &"summary": Gen3SummaryScreen, &"mart": Gen3MartScreen, &"relearner": Gen3MoveRelearnerScreen,
+	&"storage": Gen3StorageScreen, &"region_map": Gen3RegionMapScreen, &"pokedex": Gen3DexScreen, &"pokenav": Gen3PokenavScreen,
+	&"match_call": Gen3MatchCallScreen, &"trainers_eyes": Gen3MatchCallScreen, &"trainer_card": Gen3TrainerCardScreen, &"player_pc": Gen3PlayerPcScreen,
+	&"item_pc": Gen3ItemPcScreen, &"berry_tag": Gen3BerryTagScreen, &"easy_chat": Gen3EasyChatScreen, &"ribbons": Gen3PokenavMonList,
+}
+static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
+	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
+	&"naming": Gen3NamingScreen, &"credits": Gen3CreditsScreen, &"hall_of_fame": Gen3HallOfFameScreen, &"battle": Gen3BattleScreen,
+	&"transition": Gen3BattleTransition, &"hall_of_fame_records": Gen3HallOfFameRecords,
+}
+
 
 static func make(page: StringName, data: GameData, events: Gen3EventData, options: Dictionary) -> Gen3Screen: # Null for a page this port lacks.
+	if LIVED.has(page):
+		return (LIVED[page] as GDScript).new(data, events, options)
+	if SHOWN.has(page):
+		return (SHOWN[page] as GDScript).new(data, options)
 	match page:
-		&"party": return Gen3PartyScreen.new(data, events, options)
-		&"bag": return Gen3BagScreen.new(data, events, options)
-		&"summary": return Gen3SummaryScreen.new(data, events, options)
-		&"mart": return Gen3MartScreen.new(data, events, options)
-		&"relearner": return Gen3MoveRelearnerScreen.new(data, events, options)
-		&"storage": return Gen3StorageScreen.new(data, events, options)
-		&"region_map": return Gen3RegionMapScreen.new(data, events, options)
-		&"pokedex": return Gen3DexScreen.new(data, events, options)
-		&"trainer_card": return Gen3TrainerCardScreen.new(data, events, options)
-		&"player_pc": return Gen3PlayerPcScreen.new(data, events, options)
-		&"item_pc": return Gen3ItemPcScreen.new(data, events, options)
-		&"pokenav": return Gen3PokenavScreen.new(data, events, options)
-		&"mail": return Gen3MailScreen.new(data, options)
-		&"clock": return Gen3WallClockScreen.new(data, options)
-		&"option": return Gen3OptionScreen.new(data, options)
-		&"save": return Gen3SavePrompt.new(data, options)
-		&"starter": return Gen3StarterScreen.new(data, options)
-	return _scene(page, data, options)
-
-
-static func _scene(page: StringName, data: GameData, options: Dictionary) -> Gen3Screen: # Those that play out by themselves around one Pokémon or team.
-	match page:
-		&"naming": return Gen3NamingScreen.new(data, options)
 		&"evolution": return Gen3EvolutionScreen.new(data, options["mon"], int(options["species"]), options)
 		&"egg_hatch": return Gen3EggHatchScreen.new(data, options["mon"], options)
+		&"condition": return Gen3ConditionScreen.for_mode(data, events, options)
 		&"trade": return Gen3TradeScreen.new(data, options["sent"], options["received"], options)
-		&"credits": return Gen3CreditsScreen.new(data, options)
-		&"hall_of_fame": return Gen3HallOfFameScreen.new(data, options)
-		&"battle": return Gen3BattleScreen.new(data, options)
-		&"transition": return Gen3BattleTransition.new(data, options)
-		&"hall_of_fame_records": return Gen3HallOfFameRecords.new(data, options)
 	return null

@@ -36,7 +36,7 @@ func draw_over(canvas: Gen3Canvas) -> void:
 
 func draw_arrow(canvas: Gen3Canvas, direction: String, at: Vector2i) -> void:
 	var arrow: Image = image("arrow_%s" % direction, Gen3BagView.arrow_image.bind(data.gen3_assets(&"bag_ui"), direction))
-	var sway: int = Gen3BagView.arrow_sway(clock)
+	var sway: int = Gen3BagView.arrow_sway(clock, engine)
 	canvas.draw(arrow, at - arrow.get_size() / 2 + Vector2i(0, sway if direction == "up" else -sway))
 
 

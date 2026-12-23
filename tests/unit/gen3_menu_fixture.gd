@@ -12,6 +12,7 @@ const BALL: int = 4
 const REPEL: int = 86
 const BERRY: int = 133
 const ESCAPE_ROPE: int = 85
+const LETTER: int = 121
 const USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", RARE_CANDY: "rare_candy", SUN_STONE: "stone", TM_CUT: "machine", HM_SURF: "machine", REPEL: "repel", ESCAPE_ROPE: "escape_rope", BERRY: "medicine",
 	Gen3Bag.TM_CASE: "tm_case", Gen3Bag.BERRY_POUCH: "berry_pouch"}
 const BATTLE_USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", BALL: "ball", BERRY: "medicine"}
@@ -97,7 +98,8 @@ func _runs_of(section: StringName) -> Dictionary:
 		&"mon": return _mon_runs()
 		&"ui": return {"text_palette": _blank(0xA0), "menu_palette": _blank(0x20), "frame_0": _blank(9 * 32), "frame_palette_0": _blank(0x20)}
 		&"menu":
-			var runs: Dictionary = {"message_palette": _blank(0x20), "message_frame": _blank(0x240), "help_frame": _blank(0x280), "std_frame": _blank(9 * 32)}
+			var runs: Dictionary = {"message_palette": _blank(0x20), "message_frame": _blank(0x240), "help_frame": _blank(0x280), "std_frame": _blank(9 * 32),
+				"text_tag_measure": PackedByteArray([0xFD, 2, 0xAD, 0xFD, 3, Gen3Text.EOS])}
 			for name: String in TEXTS:
 				runs["text_%s" % name] = Gen3Text.encode(TEXTS[name])
 			return runs
@@ -146,7 +148,9 @@ static func _mail_runs() -> Dictionary: # Letters in a colour apiece, written in
 
 
 static func _easy_chat_runs() -> Dictionary: # Five words a group, listed backwards, their second out of use; "A" lists the same word of two groups as one.
-	var out: Dictionary = {"names": PackedByteArray(), "letter_0": _halves([1 << 9, 1 << 9 | 1]), "letter_1": _halves([0xFFFF, 2, 17 << 9, 2 << 9 | 3, 3 << 9])}
+	var out: Dictionary = {"names": PackedByteArray(), "letter_0": _halves([1 << 9, 1 << 9 | 1]), "letter_1": _halves([0xFFFF, 2, 17 << 9, 2 << 9 | 3, 3 << 9]),
+		"phrase_profile": _halves([1 << 9, 1 << 9, 1 << 9, 1 << 9]), "phrase_event": _halves([2 << 9, 2 << 9, 2 << 9, 2 << 9]), "phrase_gift": _halves([3 << 9, 3 << 9, 3 << 9, 3 << 9]),
+		"phrase_sayings": _halves([4 << 9, 4 << 9, 5 << 9, 6 << 9])}
 	for group: int in Gen3EasyChatAssets.GROUP_COUNT:
 		(out["names"] as PackedByteArray).append_array(Gen3Text.encode("GROUP %d" % group))
 		out["order_%d" % group] = _halves([5, 4, 3, 2, 1] if group in Gen3EasyChatAssets.VALUE_GROUPS else [4, 3, 2, 1, 0])

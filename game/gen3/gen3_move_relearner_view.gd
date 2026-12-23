@@ -187,7 +187,7 @@ func _sway(name: String) -> Vector2i: # `UpdateMoveTutorMenuCursorPosition`, or 
 	var forward: bool = name in ["down", "right"]
 	var along: Vector2i = Vector2i.RIGHT if name in ["left", "right"] else Vector2i.DOWN
 	if _screen.engine == &"emerald":
-		return along * Gen3BagView.arrow_sway(_screen.clock) * (-1 if forward else 1)
+		return along * Gen3BagView.arrow_sway(_screen.clock, _screen.engine) * (-1 if forward else 1)
 	return along * floori(sin(TAU * (_screen.clock * 10 % 256) / 256.0) * (3 if along == Vector2i.RIGHT else 1)) * (1 if forward else -1)
 
 

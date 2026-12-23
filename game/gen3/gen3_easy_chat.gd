@@ -128,6 +128,19 @@ func letter_words(letter: int) -> Array[int]: # `SetUnlockedWordsByAlphabet`: of
 	return out
 
 
+func random_word(group: int) -> int: # `GetRandomEasyChatWordFromGroup`, whether the player may use it or not.
+	var at: int = events.random.next()
+	return number(group, _order(group)[at % _order(group).size()] if _by_value(group) else at % _words(group).size())
+
+
+func default_phrase(name: String) -> Array: # The words `phrase_*` of [Gen3EasyChatAssets] keeps, or none.
+	return Array(_halves("phrase_" + name))
+
+
+func differ(one: Array, other: Array) -> bool: # `DidPhraseChange`; Ruby compares how the words read.
+	return one.map(text) != other.map(text) if engine == &"ruby" else one != other
+
+
 static func trendy_words(from: Gen3EventData) -> Array: # The hipster's words he has taught, by index.
 	return from.easy_chat.get("trendy", [])
 

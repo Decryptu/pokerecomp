@@ -6,7 +6,7 @@ const ROWS: Dictionary = {
 	"BattleSetup_StartLegendaryBattle": [&"_begin", "legendary"], "StartRegiBattle": [&"_begin", "regi"],
 	"StartGroudonKyogreBattle": [&"_begin", "legendary"], "StartMarowakBattle": [&"_ghost"],
 	"StartOldManTutorialBattle": [&"_tutorial", "old_man", 13], "StartWallyTutorialBattle": [&"_tutorial", "wally", 280],
-	"ChooseStarter": [&"_choose_starter"],
+	"ChooseStarter": [&"_choose_starter"], "DoSpecialTrainerBattle": [&"_special_trainer"],
 }
 const MUSIC: Dictionary = { # By national species, where the battle does not take the wild theme.
 	&"ruby": {377: 0x1CE, 378: 0x1CE, 379: 0x1CE, 382: 0x1CF, 383: 0x1CF},
@@ -18,10 +18,13 @@ const FIRST_FOE_LEVEL: int = 2
 const STARTER_LEVEL: int = 5
 const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
-const SAFE_STYLES: Array[String] = ["first", "old_man", "wally"] # Losing these does not black out.
+const STEVEN: String = "steven"
+const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
+const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN] # Losing these does not black out, or leaves it to the script.
 
 var enemy: Dictionary = {} # `gEnemyParty[0]` as a script left it: national species, level, item.
 var style: String = "" # The battle under way, empty for none of these.
+var battle: Gen3TrainerBattle
 
 
 func rows() -> Dictionary:
@@ -59,6 +62,18 @@ func _ghost() -> void:
 func _tutorial(name: String, species: int) -> void:
 	enemy = {"species": species, "level": 5, "item": 0, "gender": 0}
 	_begin(name)
+
+
+func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds only the one beside Steven is fought.
+	if engine != &"emerald" or events.var_get(0x8004) != STEVEN_BATTLE:
+		requests.append({"kind": "unsupported_special", "name": "DoSpecialTrainerBattle"})
+		return
+	for side: int in 2:
+		var foe: Dictionary = data.world_script_instruction(data.world_native_script_offset("steven_foe_" + "ab"[side]))
+		battle.configure(foe["operands"], int(foe["next_offset"]), side)
+	style = STEVEN
+	requests.append(battle.begin(2).merged({"style": STEVEN}))
+	waits = true
 
 
 func _choose_starter() -> void:

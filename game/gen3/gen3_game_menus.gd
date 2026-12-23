@@ -100,7 +100,7 @@ func _after_bag(answer: Dictionary) -> void:
 	var item: int = int(answer.get("item", 0))
 	match String(answer.get("action", "")):
 		"used": evolve(int(answer["party"]), int(answer["evolve"]), false, bag)
-		"check_tag": bag()
+		"check_tag": game.push(game.open(&"berry_tag", {"item": item}), func(_seen: Dictionary) -> void: bag())
 		"use_field": _use_from_bag(item)
 		_: _back({})
 
