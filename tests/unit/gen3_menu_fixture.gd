@@ -97,7 +97,8 @@ func _runs_of(section: StringName) -> Dictionary:
 			for name: String in TEXTS:
 				runs["text_%s" % name] = Gen3Text.encode(TEXTS[name])
 			return runs
-		&"summary_ui": return {"palette": _blank(0x100), "text_palette": _blank(0x20), "pp_palette": _blank(0x20), "header_palette": _blank(0x20), "moves_palette": _blank(0x20)}
+		&"summary_ui": return {"palette": _blank(0x100), "text_palette": _blank(0x20), "pp_palette": _blank(0x20), "header_palette": _blank(0x20), "moves_palette": _blank(0x20),
+			"contest_moves": _blank(0xB18), "contest_effects": _blank(0xC0)}
 		&"party_ui": return {"bg_palette": _blank(0x160)}
 		&"bag_ui": return {"info_palette_1": _blank(0x20), "field_uses": _uses(USES, Gen3BagAssets.FIELD_USES), "battle_uses": _uses(BATTLE_USES, Gen3BagAssets.BATTLE_USES), "icon_tiles": _blank(Gen3BagAssets.ICON_BYTES), "icon_palettes": _blank(0x20)}
 	return {}

@@ -37,7 +37,7 @@ func _init(game_data: GameData, event_data: Gen3EventData) -> void:
 	_assets = data.gen3_assets(&"summary_ui")
 
 
-func text(table: String, index: int) -> String: # The [param index]th text of `move_text`, `natures` or `contest_text`.
+func text(table: String, index: int) -> String: # The [param index]th text of `move_text`, `natures`, `contest_text` or `categories`.
 	if not _texts.has(table):
 		var rows: Array[PackedByteArray] = []
 		var bytes: PackedByteArray = _assets.bytes(table)

@@ -1,5 +1,5 @@
 class_name Gen3SummaryAssets
-extends RefCounted # The summary screens' graphics, the balls and markings they show, and the move, nature and contest tables they print, by [Gen3Assets]' `summary_ui` section.
+extends RefCounted # The summary screens' graphics and the move relearner's, the balls and markings they show, and the move, nature and contest tables they print, by [Gen3Assets]' `summary_ui` section.
 
 const LZ: int = 0 # [constant Gen3Assets.LZ].
 const TABLE: Dictionary = {
@@ -49,11 +49,17 @@ const TABLE: Dictionary = {
 	"markings_palette": [0x20, 0x3C1338, 0x3C1394, 0x463740, 0x463170, 0x61D120],
 	"contest_moves": [0xB18, 0x3CF5B0, 0x3CF60C, 0, 0, 0x58C2B4],
 	"contest_effects": [0xC0, 0x3D00C8, 0x3D0124, 0, 0, 0x58CDCC],
+	"relearner_sprites": [0x180, 0x402B94, 0x402BF0, 0x3FF868, 0x3FF6A4, 0x5CEA18],
+	"relearner_sprites_palette": [0x20, 0x402B74, 0x402BD0, 0x3FF848, 0x3FF684, 0x5CE9F8],
+	"relearner_tiles": [LZ, 0, 0, 0xE97DFC, 0xE97E7C, 0],
+	"relearner_palette": [0x20, 0, 0, 0xE97DDC, 0xE97E5C, 0],
+	"relearner_map": [LZ, 0, 0, 0xE97EC4, 0xE97F44, 0],
 }
 const POINTERS: Dictionary = { # Tables of texts: how many and where each game keeps their pointers.
 	"move_text": [354, [0x3C09F4, 0x3C0A50, 0x488748, 0x488034, 0x61C524]],
 	"natures": [25, [0x3C1020, 0x3C107C, 0x463EC0, 0x4638F0, 0x61CB50]],
 	"contest_text": [48, [0x3CADF0, 0x3CAE4C, 0, 0, 0x587C50]],
+	"categories": [5, [0x3CAF8C, 0x3CAFE8, 0, 0, 0x587D48]],
 }
 const BALLS: Array = [[0x20A944, 0x20A9A4], [0x20A8D4, 0x20A934], [0x2605DC, 0x26063C], [0x2605BC, 0x26061C], [0x32C400, 0x32C460]] # `gBallSpriteSheets` and `gBallSpritePalettes`.
 const BALL_COUNT: int = 12
