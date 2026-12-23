@@ -341,8 +341,8 @@ func _has_all(range_of: Array, hoenn: bool) -> int:
 		return events.dex_caught.has(services.hoenn_species(number) if hoenn else number)))
 
 
-func _has_all_national() -> int: # Mew, Lugia, Ho-Oh, Celebi, Jirachi and Deoxys are not asked for.
-	return int(range(1, 385).all(func(number: int) -> bool: return number in [151, 249, 250, 251] or events.dex_caught.has(number)))
+func _has_all_national() -> int:
+	return int(Gen3Dex.completed_national(events))
 
 
 func _starter() -> int:
