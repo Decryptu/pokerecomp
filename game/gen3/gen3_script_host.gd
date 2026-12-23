@@ -1308,8 +1308,11 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	battle_specials.tower = facility
 	trainer_tower = Gen3TrainerTower.new(services, avatar, battle_specials)
 	trainer_tower.set_layout = _set_layout
-	specials = [party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
+	var television := Gen3TelevisionSpecials.new(services, avatar)
+	television.tower = facility
+	specials = [television, party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
+	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0
 	step_callback = Gen3StepCallback.new(avatar, input.engine)
 	if kind != 0:
@@ -1696,6 +1699,8 @@ func complete_warp() -> Array[Dictionary]:
 		camera.grid = Gen3MapGrid.open(data, camera.group, camera.number, previous_grid, _layout_id)
 		camera.header["layout_id"] = _layout_id
 	output.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
+	if int(camera.header.get("map_type", 0)) in Gen3BattleSetup.INDOORS:
+		Gen3Television.new(data, events).light_screens(camera)
 	var templates: Array = objects.templates
 	objects = Gen3ObjectEvents.new(camera, events, palettes)
 	objects.templates = templates

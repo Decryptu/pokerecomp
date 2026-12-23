@@ -98,7 +98,11 @@ func _greet() -> void:
 
 func opponent() -> Dictionary: # `FillBattleTowerTrainerParty`, and how the battle names and shows them.
 	var number: int = int(of(events)["trainer"])
-	return _shown(Gen3Text.decode_fixed(data.id, _assets.bytes("trainers"), number * Gen3BattleTowerAssets.TRAINER_BYTES + 1, 8), _trainer_class(number), _team(number))
+	return _shown(_name_of(number), _trainer_class(number), _team(number))
+
+
+func _name_of(number: int) -> String:
+	return Gen3Text.decode_fixed(data.id, _assets.bytes("trainers"), number * Gen3BattleTowerAssets.TRAINER_BYTES + 1, 8)
 
 
 func _team(number: int) -> Array[Dictionary]:
@@ -202,11 +206,17 @@ func _keep_progress() -> void:
 	var state: int = events.var_get(0x8004)
 	if state in [State.NONE, State.GREETED] and (int(tower["challenges"][level]) > 1 or int(tower["battles"][level]) > 1):
 		_keep_streak(tower)
+	_note_interview(_name_of(int(tower["trainer"])))
 	if state != State.GREETED:
 		tower["states"][level] = state
 	events.var_set(VAR_TEMP_0, 0)
 	tower["saved"] = 1
 	requests.append({"kind": "save_progress"})
+
+
+func interview() -> Dictionary:
+	var level: int = int(of(events)["last_level"])
+	return {"fights": streak(of(events), level), "level": str(LEVELS[level])}
 
 
 func _choose_prize() -> void:

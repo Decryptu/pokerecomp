@@ -155,6 +155,7 @@ func _give_medicine(user: int, item: int, effect: PackedByteArray, slot: int, mo
 	_refresh(user, helped, row, before)
 	string_vars[0] = String(row["nickname"])
 	if int(row["hp"]) != before:
+		results["healed"] = 1 if before != 0 and helped >= 0 and _side(user) == PLAYER else int(results["healed"])
 		string_vars[1] = str(int(row["hp"]) - before)
 		_say(_text("hp_restored"))
 	else:

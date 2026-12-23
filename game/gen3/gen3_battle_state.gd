@@ -61,7 +61,7 @@ var events: Array[Dictionary] = []
 var request: Dictionary = {}
 var reply: Dictionary = {}
 var finished: bool = false
-var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false, "seen": [], "money_lost": 0}
+var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false, "seen": [], "money_lost": 0, "fought": [0, 0], "last_move": 0, "hurt": 0, "lost": 0, "healed": 0}
 
 var parties: Array = [[], []]
 var mons: Array[Gen3Battler] = []

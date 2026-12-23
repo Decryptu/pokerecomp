@@ -15,6 +15,7 @@ const TABLE: Dictionary = {
 	"mirage_tower": [[0, 0, 0, 0, 0x920], 0, 0, 0, 0, 0x617274],
 	"mirage_fossil": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617C44],
 	"mirage_crumbles": [[0, 0, 0, 0, 0x80], 0, 0, 0, 0, 0x617CC4],
+	"outbreaks": [[0x3C, 0x3C, 0, 0, 0x3C], 0x3D1414, 0x3D1470, 0, 0, 0x58D094], # Five swarms of [constant Gen3Television.OUTBREAK_BYTES].
 	"exchange_goods": [[0, 0, 0, 0, 0x44], 0, 0, 0, 0, 0x5B312C], # What each of the four corners shows by row, its last row none.
 	"frontier_tutors": [[0, 0, 0, 0, 0x28], 0, 0, 0, 0, 0x5B31F8], # Ten moves to each of the two.
 	"finder_arrows": [0x280, 0, 0, 0x464530, 0x463F60, 0], # itemfinder.c's four arrows and star.
@@ -49,8 +50,19 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"nature_girl": [[0, 0, 0, 0, 25], 0, 0, 0, 0, 0x5B3040],
 	"exchange_notes": [[0, 0, 0, 0, 34], 0, 0, 0, 0, 0x5B3170],
 	"tutor_notes": [[0, 0, 0, 0, 22], 0, 0, 0, 0, 0x5B3228],
+	"tv_news_soon": [[4, 4, 0, 0, 5], 0x3D1450, 0x3D14AC, 0, 0, 0x58D108], # By [enum Gen3Television.News], as what follows is by the line a show has come to.
+	"tv_news_now": [[4, 4, 0, 0, 5], 0x3D1460, 0x3D14BC, 0, 0, 0x58D11C],
+	"tv_news_ending": [[4, 4, 0, 0, 5], 0x3D1470, 0x3D14CC, 0, 0, 0x58D130],
+	"tv_fan_letter": [[8, 8, 0, 0, 8], 0x3D148C, 0x3D14E8, 0, 0, 0x58D150],
+	"tv_happenings": [[6, 6, 0, 0, 6], 0x3D14AC, 0x3D1508, 0, 0, 0x58D170],
+	"tv_opinions": [[5, 5, 0, 0, 5], 0x3D14C4, 0x3D1520, 0, 0, 0x58D188],
+	"tv_outbreak": [[1, 1, 0, 0, 1], 0x3D14D8, 0x3D1534, 0, 0, 0x58D19C],
+	"tv_tower_profile": [[15, 15, 0, 0, 15], 0x3D1564, 0x3D15C0, 0, 0, 0x58D240],
+	"tv_name_rater": [[19, 19, 0, 0, 19], 0x3D15A0, 0x3D15FC, 0, 0, 0x58D338],
+	"tv_contest_lady": [[0, 0, 0, 0, 4], 0, 0, 0, 0, 0x58D384],
+	"tv_tape": [[9, 9, 0, 0, 9], 0x3D161C, 0x3D1678, 0, 0, 0x58D66C],
 }
-const TEXT_LIMIT: int = 0x200
+const TEXT_LIMIT: int = 0x300
 const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
 
 

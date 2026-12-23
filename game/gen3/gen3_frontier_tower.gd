@@ -3,7 +3,7 @@ extends Gen3Frontier # battle_tower.c in Emerald: who fights in the Battle Tower
 
 const TOWER_ROWS: Dictionary = {
 	"CallBattleTowerFunc": [&"_ask", [&"_begin_challenge", &"_tell_tower", &"_set_tower", &"_send_opponent", &"_battle_won", &"_award_ribbons", &"_save_challenge", &"_greet",
-		&"_nothing", &"_nothing", &"_gather_partners", &"_partner_speaks", &"_unlinked", &"_nothing", &"_show_partner", &"_nothing"]],
+		&"_nothing", &"_nothing", &"_gather_partners", &"_partner_speaks", &"_unlinked", &"_nothing", &"_show_partner", &"_note_battle"]],
 	"BufferBattleTowerElevatorFloors": [&"_elevator_floors"],
 }
 enum Line { INTRO, FIRST_MON, SECOND_MON, ACCEPT, REJECT } # `PARTNER_MSGID_*`.
@@ -117,6 +117,15 @@ func _greet() -> void:
 func _battle_won() -> void:
 	of(events)["battle"] = int(of(events)["battle"]) + 1
 	result(int(of(events)["battle"]))
+
+
+func _note_battle() -> void:
+	if _mode() == Mode.SINGLES:
+		_note_interview(_name_of(battle.opponent_a))
+
+
+func interview() -> Dictionary:
+	return {"fights": _streak(), "level": "LV. 50" if int(of(events)["level_mode"]) == 0 else "OPEN LEVEL"}
 
 
 func _award_ribbons() -> void:

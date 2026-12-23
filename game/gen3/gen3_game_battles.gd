@@ -6,6 +6,7 @@ const STAT_WILD: int = 8
 const STAT_TRAINER: int = 9
 const UNCOUNTED: Array[String] = ["old_man", "wally", Gen3BattleSpecials.STEVEN, Gen3BattleSpecials.TOWER] # In no statistic.
 const Outcome = Gen3TrainerBattle.Outcome
+const OFF_AIR: int = Gen3Battle.Type.SAFARI | Gen3Battle.Type.FIRST_BATTLE | Gen3Battle.Type.WALLY_TUTORIAL # No news comes of these, nor of a facility's.
 
 var game: Gen3Game
 var _setup: Dictionary = {}
@@ -54,6 +55,9 @@ func _over(answer: Dictionary) -> void:
 	game.field.vram.palette.faded.fill(0)
 	_settle_roamer(outcome)
 	_register(results)
+	game.events.battle_results = results
+	if int(_setup["flags"]) & OFF_AIR == 0 and not _request.has("opponent"):
+		Gen3Television.new(game.data, game.events).after_battle()
 	if results.has("safari_balls"):
 		game.field.host.input.safari_balls = int(results["safari_balls"])
 	var grown: Array = results.get("evolutions", []) if outcome in [Outcome.WON, Outcome.CAUGHT] else []

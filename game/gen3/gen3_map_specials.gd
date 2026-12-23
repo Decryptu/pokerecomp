@@ -33,7 +33,6 @@ const ROWS: Dictionary = {
 	"IsPlayerLeftOfVermilionSailor": [&"_left_of_sailor"], "SetVermilionTrashCans": [&"_trash_cans"],
 	"Special_BeginCyclingRoadChallenge": [&"_cycling_begin"], "FinishCyclingRoadChallenge": [&"_cycling_finish"],
 	"GetRecordedCyclingRoadResults": [&"_cycling_record"], "UpdateCyclingRoadState": [&"_cycling_state"],
-	"TurnOffTVScreen": [&"_television", 2], "TurnOnTVScreen": [&"_television", 3], "GetMomOrDadStringForTVMessage": [&"_mom_or_dad"],
 	"LoopWingFlapSE": [&"_wing_flaps"], "IsEnoughForCostInVar0x8005": [&"_can_pay"], "SubtractMoneyFromVar0x8005": [&"_pay"],
 	"GetNumFansOfPlayerInTrainerFanClub": [&"_fans"], "IsFanClubMemberFanOfPlayer": [&"_is_fan"], "BufferFanClubTrainerName": [&"_fan_idol"],
 	"Script_TryGainNewFanFromCounter": [&"_gain_fan"], "TryLoseFansFromPlayTime": [&"_lose_fans"], "UpdateTrainerFanClubGameClear": [&"_first_fans"],
@@ -55,12 +54,8 @@ const ROWS: Dictionary = {
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
 	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CheckPlayerHasSecretBase": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
-	"GetRandomActiveShowIdx": [&"_absent", 0xFF], "GetNonMassOutbreakActiveTVShow": [&"_absent", 0xFF], "GetNextActiveShowIfMassOutbreak": [&"_absent", 0xFF],
-	"CheckForBigMovieOrEmergencyNewsOnTV": [&"_absent", 0], "CheckForPlayersHouseNews": [&"_absent", 0], "IsTVShowInSearchOfTrainersAiring": [&"_absent", 0],
-	"IsGabbyAndTyShowOnTheAir": [&"_absent", 0], "GabbyAndTyGetBattleNum": [&"_absent", 0], "GabbyAndTyGetLastQuote": [&"_absent", 0], "ShouldHideFanClubInterviewer": [&"_absent", 1],
-	"ResetTVShowState": [&"_nothing"], "GabbyAndTyBeforeInterview": [&"_nothing"], "GabbyAndTyAfterInterview": [&"_nothing"], "GetGabbyAndTyLocalIds": [&"_nothing"],
-	"TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
-	"InterviewBefore": [&"_absent", 0], "InterviewAfter": [&"_nothing"], "ShouldReadyContestArtist": [&"_nothing"],
+	"ShouldHideFanClubInterviewer": [&"_absent", 1], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
+	"ShouldReadyContestArtist": [&"_nothing"],
 	"GetCurrentMauvilleMan": [&"_absent", HIPSTER], "Script_GetCurrentMauvilleMan": [&"_absent", HIPSTER], "SetMauvilleOldManObjEventGfx": [&"_nothing"],
 	"HasHipsterTaughtWord": [&"_absent", 1], "Script_GetLilycoveLadyId": [&"_absent", FAVOR_LADY], "GetFavorLadyState": [&"_absent", 1], "SetLilycoveLadyGfx": [&"_dress_lady"], "GetQuestLogState": [&"_absent", 0],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
@@ -93,6 +88,7 @@ const MACH_BIKE: int = 0x103
 const ACRO_BIKE: int = 0x110
 const SLOT_ORDER: Array[int] = [12, 2, 4, 5, 1, 8, 7, 11, 3, 10, 9, 6]
 const SLOT_LUCK: Array[int] = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]
+const SLOT_LUCK_SERVICE: Array[int] = [3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5] # While the news speaks of its service day.
 const SLOT_LUCK_KANTO: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]
 const PETALBURG_DOORS: Array = [[], [1, 7, 104], [1, 7, 78], [1, 7, 91], [7, 39], [1, 7, 52], [1, 65], [7, 13], [1, 26]] # A room's door columns, then their row.
 const PETALBURG_FRAME: int = 0x218
@@ -123,8 +119,6 @@ const CYCLING_COLLISIONS: int = 0x4027
 const CYCLING_TIME_L: int = 0x4028
 const CYCLING_TIME_H: int = 0x4029
 const CYCLING_ENTRANCE := Vector2i(29, 12)
-const MB_TELEVISION: int = 0x86
-const LITTLEROOT_HOUSES: Array = [Vector2i(1, 0), Vector2i(1, 2)]
 const FAN_VARS: Dictionary = {&"ruby": [0x4041, 0x4042, 0x4095], &"firered": [0x4038, 0x4039, 0x4073], &"emerald": [0x4041, 0x4042, 0x4095]} # Flags, timer, scene.
 const FAN_NAMES: Dictionary = {10: "WINONA", 11: "STEVEN", 12: "WALLACE", 13: "PHOEBE", 14: "GLACIA"}
 const KANTO_FAN_NAMES: Dictionary = {4: "LT. SURGE", 6: "KOGA"}
@@ -386,7 +380,8 @@ func _slot_machine() -> int: # Hoenn's twelve change places with Dewford's trend
 	if engine == &"firered":
 		return SLOT_LUCK_KANTO[events.random.next() % SLOT_LUCK_KANTO.size()]
 	var place: int = SLOT_ORDER[clampi(events.var_get(0x8004), 0, SLOT_ORDER.size() - 1)]
-	return SLOT_LUCK[(Gen3DewfordTrend.new(data, events).seed_number() + place) % SLOT_LUCK.size()]
+	var luck: Array[int] = SLOT_LUCK_SERVICE if Gen3Television.new(data, events).news_active(Gen3Television.News.GAME_CORNER, _map()) else SLOT_LUCK
+	return luck[(Gen3DewfordTrend.new(data, events).seed_number() + place) % luck.size()]
 
 
 func _rival_kin() -> void:
@@ -885,24 +880,6 @@ func _cycling_state() -> void:
 	if Vector2i(int(warps.last.get("group", -1)), int(warps.last.get("number", -1))) != CYCLING_ENTRANCE and events.var_get(CYCLING_STATE) in [2, 3]:
 		events.var_set(CYCLING_STATE, 0)
 		events.saved_music = 0
-
-
-func _television(metatile: int) -> void:
-	for y: int in _grid().height:
-		for x: int in _grid().width:
-			if _grid().behavior_at(x, y) & 0xFF == MB_TELEVISION:
-				_grid().set_metatile_id(x, y, metatile | IMPASSABLE)
-	_redraw()
-
-
-func _mom_or_dad() -> void:
-	if _map() == LITTLEROOT_HOUSES[events.gender]:
-		events.var_set(0x4003, 1)
-	var kept: int = events.var_get(0x4003)
-	if kept == 0:
-		kept = 1 if events.random.next() % 2 != 0 else 2
-		events.var_set(0x4003, kept)
-	services.strings[0] = "MOM" if kept == 1 or kept > 2 and kept % 2 == 0 else "DAD"
 
 
 func _wing_flaps() -> void:

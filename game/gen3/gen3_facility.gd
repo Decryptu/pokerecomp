@@ -26,6 +26,15 @@ func opponent() -> Dictionary: # Whom `DoSpecialTrainerBattle` fights, as [Gen3B
 	return {}
 
 
+func interview() -> Dictionary: # What the lobby's reporter asks about: how many wins in a row, at which level.
+	return {}
+
+
+func _note_interview(opponent_name: String) -> void: # `SetTowerInterviewData`.
+	var fight: Dictionary = events.battle_results
+	events.television["tower"] = {"opponent": opponent_name, "species": int(fight.get("fought", [0])[0]), "defeated": int(fight.get("foe", 0)), "won": int(events.battle_outcome == Gen3TrainerBattle.Outcome.WON)}
+
+
 static func admits(mon: Dictionary, from: GameData, level: int) -> bool: # `IsMonAllowedInBattleTower`.
 	return not bool(mon["egg"]) and (level != 0 or int(mon["level"]) <= LEVEL_LIMIT) and int(mon["species"]) not in banned(from)
 

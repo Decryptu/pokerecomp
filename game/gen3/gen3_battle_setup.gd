@@ -187,8 +187,9 @@ func wild_mon(row: Dictionary) -> Dictionary: # `CreateWildMon` and the scripted
 	var species: int = int(row["species"])
 	var options: Dictionary = {"ot_id": events.trainer_id, "ot_name": events.player_name, "ot_gender": events.gender, "item": int(row.get("item", 0)),
 		"met_location": int(field.host.objects.camera.header.get("region_map_section", 0))}
-	if row.has("iv"):
-		options["iv"] = int(row["iv"])
+	for key: String in ["iv", "moves"]:
+		if row.has(key):
+			options[key] = row[key]
 	if row.has("personality"):
 		options["personality"] = int(row["personality"])
 	elif row.has("area") and engine != &"firered":

@@ -260,7 +260,10 @@ func _rate_roll() -> int: # FireRed's WildEncounterRandom: ISO_RANDOMIZE2 on a s
 func _meet(info: Dictionary, method: StringName, map: Vector2i, check_level: bool = true) -> Dictionary: # The roamer comes before the map's own rows.
 	var roaming: Dictionary = Gen3Roamer.encounter(_data, _events, map)
 	if roaming.is_empty():
-		return _generate(info, method, check_level)
+		var swarming: Dictionary = Gen3Television.new(_data, _events).swarm(map) if method == &"land" and _engine != &"firered" else {}
+		if swarming.is_empty() or check_level and (not _allowed_by_repel(int(swarming["level"])) or _engine == &"emerald" and _keen_eye_refuses(int(swarming["level"]))):
+			return _generate(info, method, check_level)
+		return swarming.merged({"area": String(method)})
 	var level: int = int(roaming["level"])
 	if check_level and not _allowed_by_repel(level):
 		return {}

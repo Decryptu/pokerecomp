@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower",
+	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television",
 ]
 
 var berries: Gen3BerryTrees
@@ -45,6 +45,7 @@ var rival_name: String = "" # FireRed and LeafGreen's `gSaveBlock1Ptr->rivalName
 var registered_item: int = 0 # `gSaveBlock1Ptr->registeredItem`.
 var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
+var battle_results: Dictionary = {} # `gBattleResults` of the last battle.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
 var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
@@ -75,6 +76,7 @@ var blender_records: Array[int] = [0, 0, 0] # The highest speeds of two, three a
 var feeders := Gen3SafariFeeders.new()
 var pokeblock_place := Vector2i.ZERO # Where the case was left, as scroll and row; a new session starts at the top.
 var easy_chat: Dictionary = {} # The player's phrases and `trendy`, the hipster's words, by [Gen3EasyChat]'s names.
+var television: Dictionary = {} # `tvShows`, `pokeNews`, the mass outbreak and `gabbyAndTyData`, by [Gen3Television].
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 

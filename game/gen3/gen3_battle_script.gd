@@ -551,6 +551,8 @@ func _c_healthbarupdate(args: Array[int]) -> bool:
 		return true
 	var from: int = mons[active].hp
 	var to: int = clampi(from - move_damage, 0, mons[active].max_hp())
+	if _side(active) == PLAYER and move_damage > 0:
+		results["hurt"] = 1
 	_emit("hp", {"battler": active, "from": from, "to": to, "max": mons[active].max_hp()})
 	return true
 

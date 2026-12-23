@@ -182,6 +182,11 @@ func _finish() -> void:
 		for slot: int in PARTY_SIZE:
 			if levelled & 1 << slot != 0:
 				results["evolutions"].append(slot)
+	results["last_move"] = last_used_moves[PLAYER]
+	for battler: int in battler_count: # Who stood on the field at the end: the player's own two, then the first foe.
+		if _side(battler) == PLAYER:
+			results["fought"][battler / 2] = mons[battler].species
+	results["foe"] = mons[1].species
 	if _is(Type.SAFARI):
 		results["safari_balls"] = safari_balls
 	if type_flags & Type.POKEDUDE == 0:

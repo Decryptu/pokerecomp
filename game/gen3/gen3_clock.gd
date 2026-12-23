@@ -68,6 +68,7 @@ static func _pass_days(events: Gen3EventData, engine: StringName, days: int) -> 
 	events.var_set(VAR_BIRCH_STATE, (events.var_get(VAR_BIRCH_STATE) + days) % 7)
 	events.flag_set(SHOAL_ITEM[engine])
 	Gen3DewfordTrend.pass_days(events, days)
+	Gen3Television.new(null, events).pass_days(days)
 	if engine == &"emerald":
 		Gen3Frontier.pass_days(events, days)
 

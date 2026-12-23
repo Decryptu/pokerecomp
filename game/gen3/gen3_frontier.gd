@@ -183,7 +183,7 @@ func _ranking_hall(level: int) -> void:
 	requests.append({"kind": "text_window", "shown": Gen3FrontierBoards.hall(data, events, events.var_get(0x8005), level)})
 
 
-func _raise_records() -> void: # `CheckPutFrontierTVShowOnAir`, of which this port has no shows.
+func _raise_records() -> void: # `CheckPutFrontierTVShowOnAir`, whose show only a record mix puts on the air.
 	var best: Dictionary = of(events)["streaks_best"]
 	best[_here()] = maxi(int(best.get(_here(), 0)), _streak())
 

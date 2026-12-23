@@ -260,7 +260,7 @@ func _white_out(_row: Dictionary) -> void:
 
 
 func _mart(row: Dictionary) -> void:
-	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "field": field}), func(_answer: Dictionary) -> void: field.host.resume())
+	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "field": field, "sale": Gen3Television.new(data, events).news_active(Gen3Television.News.SLATEPORT, field.host.services.map)}), func(_answer: Dictionary) -> void: field.host.resume())
 
 
 func _field_special(row: Dictionary) -> void:

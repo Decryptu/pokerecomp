@@ -34,6 +34,7 @@ var gender: int:
 	get: return _events.gender
 	set(value): _events.gender = value
 var met_section: int = 0 # The current map's section, where a gift was met.
+var map: Vector2i = Vector2i.ZERO # Its group and number.
 var _data: GameData
 var _events: Gen3EventData
 
@@ -260,7 +261,7 @@ func _record(command: String, operands: Array, context: Gen3ScriptContext) -> bo
 		"setworldmapflag": _events.flag_set(int(operands[0]))
 		"comparestat":
 			context.comparison = Gen3ScriptContext._compare(int(_events.stats.get(int(operands[0]), 0)), int(operands[1]))
-		"getpokenewsactive": _events.var_set(VAR_RESULT, 0) # No television, so never any news.
+		"getpokenewsactive": _events.var_set(VAR_RESULT, int(Gen3Television.new(_data, _events).news_active(int(operands[0]), map)))
 		"setberrytree": _events.berries.plant(int(operands[0]), int(operands[1]), int(operands[2]), false)
 		"getbraillestringwidth": _events.var_set(VAR_0X8004, _braille_width(int(operands[0])))
 		"trywondercardscript": pass # No Wonder Card was ever received.

@@ -8,6 +8,7 @@ const KANTO: Array[int] = [Kind.PROFILE, Kind.START, Kind.WON, Kind.LOST, Gen3Ea
 const PEOPLE: Dictionary = {Kind.FAN_CLUB: Person.REPORTER_FEMALE, Kind.SHOW: Person.REPORTER_MALE, Kind.GABBY: Person.REPORTER_FEMALE, Kind.CONTEST: Person.REPORTER_MALE,
 	Kind.TOWER: Person.REPORTER_FEMALE, Kind.FAN: Person.BOY}
 const VAR_PERSON: int = 0x8006
+const PLACED: Array[int] = [Kind.FAN_CLUB, Kind.CONTEST] # Whose answers go one by one to the word `VAR_0x8006` asks for.
 const USED_FLAG: Dictionary = {&"ruby": 0x805, &"firered": 0x82D, &"emerald": 0x865} # `FLAG_SYS_CHAT_USED`, FireRed's `FLAG_SYS_SET_TRAINER_CARD_PROFILE`.
 const LINE_MOST: int = 18 # Of the words a battle starts with, three to a line; Ruby never measures them.
 const MYSTERY_GIFT: int = 2
@@ -32,7 +33,23 @@ func opens(kind: int) -> bool: # The quiz's kinds are not here, nor what each ga
 func phrase(kind: int) -> Array: # Where the player starts from.
 	if kind == Kind.TREND:
 		return Gen3DewfordTrend.new(data, events).words()
+	if kind in PLACED or kind == Kind.INTERVIEW or kind == Kind.TOWER:
+		return Gen3Television.new(data, events).words().slice(_place(kind), _place(kind) + Gen3EasyChatScreen.word_count(kind))
 	return saved(KEPT[kind]) if KEPT.has(kind) else []
+
+
+func _place(kind: int) -> int:
+	return events.var_get(VAR_PERSON) if kind in PLACED else 0
+
+
+func _tell_television(kind: int, words: Array) -> void: # The show being made, or Gabby and Ty's tape.
+	var tv := Gen3Television.new(data, events)
+	if kind == Kind.GABBY:
+		tv.record({"quote": words[0]})
+		return
+	for at: int in words.size():
+		if _place(kind) + at < tv.words().size():
+			tv.words()[_place(kind) + at] = words[at]
 
 
 func saved(name: String) -> Array: # The words a new game has until the player writes their own.
@@ -81,6 +98,9 @@ func _answer(kind: int, words: Array, strings: Array[String]) -> void: # What Ho
 					break
 			if chat.engine == &"ruby" and Gen3EasyChat.NO_WORD in words:
 				events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
+		Kind.INTERVIEW, Kind.FAN_CLUB, Kind.GABBY, Kind.CONTEST, Kind.TOWER:
+			_tell_television(kind, words)
+			return
 		_: return
 	events.var_set(Gen3ScriptHost.VAR_0X8004, value)
 
