@@ -23,6 +23,11 @@ class Waiting extends RefCounted:
 		heard.append(result)
 
 
+class Bare extends Gen3Game: # Every page it opens is a [Page].
+	func open(_screen: StringName, _options: Dictionary = {}) -> Gen3Screen:
+		return Page.new()
+
+
 func _game(id: StringName = RomRegistry.EMERALD) -> Gen3Game:
 	return Gen3Game.new(Gen3FieldFixture.stand(id))
 
@@ -45,6 +50,18 @@ func test_a_page_holds_the_field_until_it_ends_and_keeps_whoever_waits_for_it() 
 	game.frame(NONE, NONE)
 	assert_null(game.page())
 	assert_eq(heard, [{"slot": 2}])
+
+
+func test_what_follows_an_evolution_survives_the_battle_that_asked_for_it() -> void:
+	var game: Gen3Game = Bare.new(Gen3FieldFixture.stand(RomRegistry.EMERALD))
+	var heard: Array = []
+	game.events.party.assign([Gen3MenuFixture.mon("PAL")])
+	var menus := Gen3GameMenus.new(game)
+	menus.evolve(0, 2, true, Waiting.new(heard).answer.bind({"after": true}))
+	assert_true(game.page() is Page)
+	game.page().finish({"evolved": false})
+	game.frame(NONE, NONE)
+	assert_eq(heard, [{"after": true}])
 
 
 func test_a_page_this_port_lacks_answers_at_once_and_is_reported() -> void:
