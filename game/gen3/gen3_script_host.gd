@@ -88,6 +88,7 @@ var trainers: Gen3TrainerSee
 var specials: Array = []
 var party_specials: Gen3PartySpecials
 var lilycove_lady: Gen3LilycoveLady
+var apprentice: Gen3Apprentice
 var map_specials: Gen3MapSpecials
 var battle_specials: Gen3BattleSpecials
 var trainer_tower: Gen3TrainerTower
@@ -314,6 +315,9 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	requests.append_array(scene_specials.step())
 	requests.append_array(secret_base.step())
 	requests.append_array(battle_specials.tower.step())
+	apprentice.speaking = message_running
+	apprentice.pressed = button != PokeButton.NONE
+	requests.append_array(apprentice.step())
 	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
@@ -1322,6 +1326,9 @@ func _run_special(name: String) -> int: # Its return value, which `specialvar` s
 		if group.rows().has(name):
 			var value: int = group.run(name)
 			_output.append_array(group.requests)
+			if group.requests.any(func(row: Dictionary) -> bool: return row["kind"] == "message"): # Which a `waitmessage` outlasts as it does the script's own.
+				message_visible = true
+				message_running = true
 			if not group.waits: # The script runs on beside one that does, up to its own `waitstate`.
 				_step_over_wait()
 			elif group.stops:
@@ -1359,7 +1366,8 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
 	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
-	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), Gen3Walda.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower, Gen3ContestSpecials.new(services, avatar)]
+	apprentice = Gen3Apprentice.new(services, avatar)
+	specials = [television, lilycove_lady, apprentice, Gen3MauvilleMan.new(services, avatar), Gen3Walda.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower, Gen3ContestSpecials.new(services, avatar)]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0

@@ -10,6 +10,7 @@ const RIBBONS: Array[String] = ["winning", "victory"] # A level each.
 const RIBBON_STREAK: int = 55
 const STAT_RIBBONS: int = 42
 const MOST_WINS: int = 9999
+const SPEECH_WIDTH: int = 204
 
 var warps: Gen3Warp
 var battle: Gen3TrainerBattle
@@ -164,6 +165,16 @@ func _person(kind: int) -> int: # `SetBattleTowerTrainerGfxId`.
 		if at >= 0:
 			return _assets.bytes(sex + "_people")[at]
 	return BOY
+
+
+func _spoken(bytes: PackedByteArray, at: int) -> String:
+	return _sentence(range(6).map(func(word: int) -> int: return bytes.decode_u16(at + word * 2)))
+
+
+func _sentence(words: Array) -> String: # `FrontierSpeechToString`: two lines, or three where those are too long.
+	var chat := Gen3EasyChat.new(data, events)
+	var out: String = "\n".join(chat.lines(words, 3, 2))
+	return out if Gen3Font.new(data.gen3_assets(&"ui"), engine).width(out) <= SPEECH_WIDTH else _scrolled(chat.lines(words, 2, 3))
 
 
 static func _scrolled(lines: PackedStringArray) -> String:

@@ -65,6 +65,11 @@ const TABLE: Dictionary = {
 	"pyramid_colors": [7 * 0x20, 0, 0, 0, 0, 0xD856C8], # The floor's own palette on each.
 	"dome_moves": [355 * 16, 0, 0, 0, 0, 0x60B358], # Each move's points towards sixteen ways to fight.
 	"dome_styles": [31 * 16, 0, 0, 0, 0, 0x60C988], # The points a style takes.
+	"apprentices": [Gen3Apprentice.COUNT * Gen3Apprentice.ROW_BYTES, 0, 0, 0, 0, 0x610970],
+	"apprentice_moves": [355, 0, 0, 0, 0, 0x611370], # Which they may ask about.
+	"apprentice_questions": [10, 0, 0, 0, 0, 0x6114D3],
+	"first_apprentices": [8, 0, 0, 0, 0, 0x611548], # One of whom comes first of all.
+	"apprentice_streaks": [10, 0, 0, 0, 0, 0x5DF9EC], # The wins after which one fights, by how much they asked.
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 

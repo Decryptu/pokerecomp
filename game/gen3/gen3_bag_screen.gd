@@ -11,7 +11,7 @@ const MENUS: Dictionary = { # `sItemPopupMenuChoicesTable` and its successors, i
 		&"berries": ["use", "bag_give", "toss", "exit"], &"key": ["use", "register", "cancel"]},
 }
 const BLENDER_MENU: Dictionary = {&"ruby": ["check_tag", "", "bag_confirm", "cancel"], &"emerald": ["bag_confirm", "check_tag", "", "cancel"]} # Both start on CONFIRM.
-const LADY_MENUS: Dictionary = {"favor": "bag_give", "quiz": "bag_confirm"} # What Lilycove's ladies may be given or have set as a prize, neither of which is ever a key item.
+const OFFERS: Dictionary = {"favor": "bag_give", "quiz": "bag_confirm", "apprentice": "bag_show"} # What Lilycove's ladies may be given or have set as a prize, and what an apprentice is told to use: never a key item.
 const BARRED: Array[int] = [2, 3, 5] # The pockets whose items do nothing on the Battle Pyramid's floors: balls, machines and key items.
 const CONTAINERS: Dictionary = {&"tm_case": &"tm_case", &"berry_pouch": &"berry_pouch"} # What FireRed's OPEN shows, by the item's kind.
 const FLUTES: Dictionary = { # The flags of the White Flute, then the Black, and the first one's item.
@@ -40,10 +40,10 @@ func select_item() -> void:
 		"blender":
 			note("is_selected", fill("is_selected"))
 			menu(BLENDER_MENU[engine], _run_action, "bag_confirm")
-		"favor", "quiz":
+		"favor", "quiz", "apprentice":
 			note("is_selected", fill("is_selected"))
 			var barred: bool = int(data.item(item()).get("importance", 0)) != 0 or use == &"enigma_berry"
-			menu(["cancel"] if barred else [LADY_MENUS[mode], "cancel"], _run_action)
+			menu(["cancel"] if barred else [OFFERS[mode], "cancel"], _run_action)
 		_: _offer_menu(use)
 
 
@@ -89,7 +89,7 @@ func _run_action(action: String) -> void:
 		"register", "deselect":
 			events.registered_item = item() if action == "register" else 0
 			back_to_list()
-		"bag_confirm": leave({"action": "chosen", "item": item(), "quantity": 1})
+		"bag_confirm", "bag_show": leave({"action": "chosen", "item": item(), "quantity": 1})
 		"check_tag" when mode == "blender": nest(Gen3BerryTagScreen.new(data, events, {"item": item()}), _return_from_tag)
 		"check_tag": leave({"action": "check_tag", "item": item()})
 		_: back_to_list()

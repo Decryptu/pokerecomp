@@ -125,6 +125,24 @@ func test_host_faults_synchronously_before_later_bytecode_changes_state() -> voi
 	assert_false(host.objects.events.controls_locked)
 
 
+class Speaker extends Gen3Specials:
+	func rows() -> Dictionary:
+		return {"HealPlayerParty": [&"say", "A special's own words."]}
+
+
+func test_a_script_waits_for_what_a_special_says_as_for_its_own_messages() -> void:
+	var host: Gen3ScriptHost = _host(PackedByteArray([0, _op("special"), 0, 0, _op("waitmessage"), _op("setflag"), 1, 0, _op("end")]))
+	host.specials.push_front(Speaker.new(host.services, host.avatar))
+	assert_eq(host.tick()[0]["text"], "A special's own words.")
+	for frame: int in 4:
+		host.tick()
+	assert_false(host.objects.events.flag_get(1))
+	host.finish_message()
+	for frame: int in 2:
+		host.tick()
+	assert_true(host.objects.events.flag_get(1))
+
+
 func test_a_busy_message_refuses_replacement_without_reading_the_second_pointer() -> void:
 	var host: Gen3ScriptHost = _host(PackedByteArray([0,
 		0x67, 0x40, 0, 0, 8, 0x67, 0x41, 0, 0, 8, 0x66, 2]))

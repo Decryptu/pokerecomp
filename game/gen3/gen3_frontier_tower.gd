@@ -27,8 +27,10 @@ const CANDIDATES: int = 6
 const CANDIDATE_MONS: int = 8 # Where `trainerIds` keeps the candidates' Pokémon, two each.
 const PARTNER_PLACE: int = 17 # And the one chosen, then their two.
 const TRAINER_PLACES: int = 20
+const PLACES: int = 22 # Past the cartridge's own, the two an apprentice would bring: rows of their team where the rest have rows of `mons`.
 const NOBODY: int = 0xFFFF
-const SPEECH_WIDTH: int = 204
+const FLAG_APPRENTICE_HIDDEN: int = 0x360 # `FLAG_HIDE_BATTLE_TOWER_MULTI_BATTLE_PARTNER_ALT_1`.
+const APPRENTICE_SPREAD: int = 85
 const LINK_DONE: int = 6
 const SPEECHES: Dictionary = {"greet": 12, "win": 24, "lose": 36} # Where each speech's six words lie in a trainer's row.
 
@@ -57,16 +59,14 @@ func _unlinked() -> void: # `LoadLinkMultiOpponentsData` is through at once with
 
 
 func _forget_trainers() -> void:
-	var trainers: Array = []
-	trainers.resize(TRAINER_PLACES)
-	trainers.fill(NOBODY)
-	of(events)["trainers"] = trainers
+	of(events)["trainers"] = []
 
 
 func _trainers() -> Array:
-	if (of(events)["trainers"] as Array).size() < TRAINER_PLACES:
-		_forget_trainers()
-	return of(events)["trainers"]
+	var trainers: Array = of(events)["trainers"]
+	while trainers.size() < PLACES:
+		trainers.append(NOBODY)
+	return trainers
 
 
 func _tell_tower() -> void:
@@ -111,8 +111,13 @@ func _send_opponent() -> void: # `SetNextFacilityOpponent`.
 	events.var_set(VAR_PERSON, _person(_class_of(battle.opponent_a)))
 
 
-func _next_opponent(number: int) -> void: # Nobody twice in a challenge.
+func _next_opponent(number: int) -> void: # Nobody twice in a challenge, but for a former apprentice come to show what they learnt.
 	var trainers: Array = _trainers()
+	var known: Array = _apprentices(func(threshold: int) -> bool: return threshold == _streak()) if _site() == Site.TOWER and _mode() == Mode.SINGLES else []
+	if not known.is_empty():
+		battle.opponent_a = known[events.random.next() % known.size()]
+		trainers[number] = battle.opponent_a
+		return
 	battle.opponent_a = _unmet(number, _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS)
 	if number + 1 < (BATTLES if _tent() == "" else TENT_BATTLES):
 		trainers[number] = battle.opponent_a
@@ -125,19 +130,30 @@ func _unmet(count: int, draw: Callable) -> int: # Somebody who is not among the 
 	return next
 
 
+func _apprentices(due: Callable) -> Array: # The numbers of those who left to fight at this level, their time [param due] by how much they were taught.
+	return range(Gen3Apprentice.KEPT).filter(func(place: int) -> bool:
+		var one: Dictionary = Gen3Apprentice.saved(events)[place]
+		return not one.is_empty() and int(one["level_mode"]) - 1 == int(of(events)["level_mode"]) and due.call(_assets.bytes("apprentice_streaks")[int(one["questions"])])
+	).map(func(place: int) -> int: return Gen3Apprentice.FIRST_NUMBER + place)
+
+
 func _class_of(number: int) -> int:
-	return _trainer_bytes(number)[0]
+	return _apprentice_row(number)[Gen3Apprentice.CLASS_AT] if Gen3Apprentice.is_one(number) else _trainer_bytes(number)[0]
 
 
-func _speech(number: int, name: String) -> String: # `FrontierSpeechToString`: two lines, or three where those are too long.
-	return _spoken(_trainer_bytes(number), int(SPEECHES[name]))
+func _apprentice_row(number: int) -> PackedByteArray:
+	return Gen3Apprentice.row(_assets, int(_apprentice(number)["id"]))
 
 
-func _spoken(bytes: PackedByteArray, at: int) -> String:
-	var words: Array = range(6).map(func(word: int) -> int: return bytes.decode_u16(at + word * 2))
-	var chat := Gen3EasyChat.new(data, events)
-	var out: String = "\n".join(chat.lines(words, 3, 2))
-	return out if Gen3Font.new(data.gen3_assets(&"ui"), engine).width(out) <= SPEECH_WIDTH else _scrolled(chat.lines(words, 2, 3))
+func _speech(number: int, name: String) -> String:
+	if not Gen3Apprentice.is_one(number):
+		return _spoken(_trainer_bytes(number), int(SPEECHES[name]))
+	match name:
+		"win": return _sentence(_apprentice(number)["speech"])
+		"lose": return _spoken(_apprentice_row(number), Gen3Apprentice.LOST_AT)
+	services.strings[0] = String(_apprentice(number)["player"])
+	services.strings[1] = str(int(_apprentice(number)["number"]))
+	return services.filled(Gen3Apprentice.texts(data)[Gen3Apprentice.CHALLENGES_AT + int(_apprentice(number)["id"])])
 
 
 func _greet() -> void:
@@ -209,9 +225,21 @@ func _mon(row: int, trainer: int, ot_id: int, rank: int = trainer) -> Dictionary
 	return _train(mon, _spread(table[at + 11]), 0 if FRUSTRATION in _moves_of(row) else 255)
 
 
+func _taught_mon(number: int, place: int, gender: int = 0) -> Dictionary: # `CreateApprenticeMon`.
+	var own: Dictionary = _apprentice(number)["party"][place]
+	var ot_id: int = _apprentice_row(number).decode_u16(Gen3Apprentice.OT_ID_AT)
+	var personality: int = (ot_id >> 8 | (ot_id & 0xFF) << 8) + data.gen3_species_id(int(own["species"])) + int(_apprentice(number)["number"])
+	var mon: Dictionary = Gen3Mon.create(data, int(own["species"]), _level(), events.random, {"iv": 31, "personality": personality, "ot_id": ot_id, "ot_name": _name_of(number),
+		"ot_gender": gender, "item": int(own["item"]), "moves": own["moves"]})
+	return _train(mon, range(6).map(func(_stat: int) -> int: return APPRENTICE_SPREAD), int(mon["friendship"]))
+
+
 func _team(number: int, count: int, beside: Array[Dictionary]) -> Array[Dictionary]: # `FillTrainerParty`, where a second opponent too picks from the first one's Pokémon.
-	var ot_id: int = Gen3Mon.random_long(events.random)
 	var out: Array[Dictionary] = []
+	if Gen3Apprentice.is_one(number):
+		out.assign(range(TEAM).map(func(place: int) -> Dictionary: return _taught_mon(number, place)))
+		return out
+	var ot_id: int = Gen3Mon.random_long(events.random)
 	while out.size() < count:
 		var row: int = _drawn(battle.opponent_a)
 		if not _twins({"species": _species_of(row), "item": _item_of(row)}, beside + out):
@@ -235,7 +263,8 @@ func opponent() -> Dictionary: # `DoSpecialTrainerBattle` for the Frontier.
 	var team: Array[Dictionary] = []
 	first["second"] = _foe(battle.opponent_b, _party_size(), first["party"])
 	for place: int in _party_size():
-		team.append(_mon(int(_trainers()[PARTNER_PLACE + 1 + place]), partner, ot_id))
+		var brought: int = int(_trainers()[PARTNER_PLACE + 1 + place])
+		team.append(_taught_mon(partner, brought, int(_class_of(partner) in _assets.bytes("female_classes"))) if Gen3Apprentice.is_one(partner) else _mon(brought, partner, ot_id))
 	first["partner"] = _shown(_name_of(partner), _class_of(partner), team)
 	return first
 
@@ -253,6 +282,22 @@ func _gather_partners() -> void: # `LoadMultiPartnerCandidatesData`, before the 
 		templates[place + 1]["graphics_id"] = _person(_class_of(trainers[place]))
 		for mon: int in 2:
 			trainers[CANDIDATE_MONS + place * 2 + mon] = _candidate_mon(trainers, place, mon, own)
+	_gather_apprentice(trainers, templates, own)
+
+
+func _gather_apprentice(trainers: Array, templates: Array, own: Array) -> void: # One who has none of the Pokémon the player brings, and two of theirs.
+	var free: Array = _apprentices(func(threshold: int) -> bool: return threshold / BATTLES <= _challenge()).filter(func(number: int) -> bool:
+		return (_apprentice(number)["party"] as Array).all(func(mon: Dictionary) -> bool: return int(mon["species"]) not in own))
+	if free.is_empty():
+		return
+	trainers[CANDIDATES] = free[events.random.next() % free.size()]
+	templates[CANDIDATES + 1]["graphics_id"] = _person(_class_of(trainers[CANDIDATES]))
+	events.flag_clear(FLAG_APPRENTICE_HIDDEN)
+	var at: int = CANDIDATE_MONS + CANDIDATES * 2
+	trainers[at] = events.random.next() % TEAM
+	trainers[at + 1] = trainers[at]
+	while trainers[at + 1] == trainers[at]:
+		trainers[at + 1] = events.random.next() % TEAM
 
 
 func _candidate_mon(trainers: Array, place: int, mon: int, own: Array) -> int:
@@ -271,15 +316,29 @@ func _partner_speaks() -> void: # `ShowPartnerCandidateMessage`.
 	var place: int = events.var_get(Gen3ScriptHost.VAR_LAST_TALKED) - 2
 	var line: int = events.var_get(0x8005)
 	var number: int = int(trainers[place])
+	var taught: bool = Gen3Apprentice.is_one(number)
 	match line:
 		Line.INTRO: services.strings[0] = _name_of(number)
 		Line.FIRST_MON, Line.SECOND_MON:
 			var row: int = int(trainers[CANDIDATE_MONS + place * 2 + line - Line.FIRST_MON])
-			services.strings[0] = String(data.move(_moves_of(row)[0]).get("name", ""))
-			services.strings[1] = species_name(_species_of(row))
+			var mon: Dictionary = _apprentice(number)["party"][row] if taught else {"species": _species_of(row), "moves": _moves_of(row)}
+			services.strings[0] = String(data.move(int(mon["moves"][0])).get("name", ""))
+			services.strings[1] = species_name(int(mon["species"]))
 		Line.ACCEPT: _take_partner(trainers, place)
+	if taught:
+		_apprentice_speaks(number, line)
+		return
 	var spoken: int = maxi(_assets.bytes("partner_classes").find(_class_of(number)), 0)
 	say(_partner_lines()[spoken * Gen3BattleTowerAssets.PARTNER_TEXTS[2] + line])
+
+
+func _apprentice_speaks(number: int, line: int) -> void:
+	var teacher: String = _apprentice(number)["player"]
+	services.strings[0 if line == Line.INTRO else 2] = teacher
+	if line == Line.INTRO:
+		services.strings[1] = str(int(_apprentice(number)["number"]))
+		services.strings[2] = _name_of(number)
+	say(Gen3FieldAssets.texts(data, "apprentice_partners")[int(_apprentice(number)["id"]) * Gen3BattleTowerAssets.PARTNER_TEXTS[2] + line])
 
 
 func _partner_lines() -> Array[String]:

@@ -24,7 +24,7 @@ const ROWS: Dictionary = {
 	"DoBattleFactorySelectScreen": &"_rent", "DoBattleFactorySwapScreen": &"_swap_rentals", "ShowDomeTourneyTree": &"_tourney", "ShowDomeOpponentInfo": &"_tourney",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "ShowTrainerHillRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
-	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
+	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "ApprenticeOpenBagMenu": &"_advise_item", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 	"CableCar": &"_cable_car", "DoSeagallopFerryScene": &"_ferry",
 }
 
@@ -206,7 +206,7 @@ func _offer_block(_row: Dictionary) -> void: # `PokeblockAction_GiveToContestLad
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.get("slot", 0xFFFF))))
 
 
-func _pick_for_lady(mode: String, then: Callable) -> void:
+func _pick_in_bag(mode: String, then: Callable) -> void:
 	_cover(&"bag", {"mode": mode}, func(answer: Dictionary) -> void:
 		var chosen: bool = answer.get("action", "") == "chosen"
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(chosen))
@@ -216,11 +216,16 @@ func _pick_for_lady(mode: String, then: Callable) -> void:
 
 
 func _offer_gift(_row: Dictionary) -> void:
-	_pick_for_lady("favor", func(item: int) -> void: events.bag.remove(item, 1))
+	_pick_in_bag("favor", func(item: int) -> void: events.bag.remove(item, 1))
+
+
+func _advise_item(_row: Dictionary) -> void: # `ApprenticeOpenBagMenu`.
+	events.var_set(0x8005, 0)
+	_pick_in_bag("apprentice", func(item: int) -> void: events.var_set(0x8005, item))
 
 
 func _set_prize(_row: Dictionary) -> void: # Which stays in the bag until the quiz is written.
-	_pick_for_lady("quiz", func(_item: int) -> void: pass)
+	_pick_in_bag("quiz", func(_item: int) -> void: pass)
 
 
 func _quiz_question(row: Dictionary) -> void:

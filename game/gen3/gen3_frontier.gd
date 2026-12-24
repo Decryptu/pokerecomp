@@ -13,14 +13,14 @@ const ROWS: Dictionary = {
 	"TakeFrontierBattlePoints": [&"_change_points", -1], "GiveFrontierBattlePoints": [&"_change_points", 1], "ShowBattlePointsWindow": [&"_points_window", true],
 	"UpdateBattlePointsWindow": [&"_nothing"], "CloseBattlePointsWindow": [&"_points_window", false], "ShowRankingHallRecordsWindow": [&"_ranking_hall", 0],
 	"ScrollRankingHallRecordsWindow": [&"_ranking_hall", 1], "ShowFrontierManiacMessage": [&"_maniac"], "ShowFrontierGamblerLookingMessage": [&"_gambler_asks"],
-	"ShowFrontierGamblerGoMessage": [&"_gambler_goes"], "CallApprenticeFunction": [&"_apprentice"],
+	"ShowFrontierGamblerGoMessage": [&"_gambler_goes"],
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
 	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
 	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {},
-	"pyramid": {}, "bags": {}}
+	"pyramid": {}, "bags": {}, "apprentice": {}, "apprentices": [{}, {}, {}, {}]} # The last two are [Gen3Apprentice]'s: who is being taught, and who has left.
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
@@ -54,11 +54,9 @@ const TENT_LEVEL: int = 2 # `FRONTIER_LVL_TENT`, after 50 and open.
 const TENTS: Dictionary = {Site.PALACE: "verdanturf_", Site.ARENA: "fallarbor_", Site.FACTORY: "slateport_"} # Whose rules each tent fights by.
 const STAT_SINGLES: int = 32
 const SKETCH: int = 166
-const APPRENTICE_CHECK_GONE: int = 10
 const GOODS: Dictionary = {3: Vector2i(0, 11), 4: Vector2i(11, 6), 5: Vector2i(17, 7), 6: Vector2i(24, 10)} # Each corner's run of the tables, by `SCROLL_MULTI_*`; the first two sell decorations.
 const TUTORS: Dictionary = {9: Vector2i(0, 11), 10: Vector2i(11, 11)}
 const TUTOR_MOVES: int = 10
-const FLAG_APPRENTICE_LEFT: int = 0x934 # `FLAG_DAILY_APPRENTICE_LEAVES`.
 const MANIAC_SITES: Array = [[Site.TOWER, 0], [Site.TOWER, 1], [Site.TOWER, 2], [Site.TOWER, 3], [Site.DOME, 0], [Site.FACTORY, 0], [Site.PALACE, 0], [Site.ARENA, 0], [Site.PIKE, 0], [Site.PYRAMID, 0]]
 const MANIAC_STREAKS: Array = [[21, 56], [21, 35], [255, 255], [255, 255], [2, 4], [7, 21], [7, 21], [14, 28], [13, 112], [7, 56]]
 const BETS: Array = [[Site.TOWER, 0], [Site.TOWER, 1], [Site.TOWER, 2], [Site.DOME, 0], [Site.DOME, 1], [Site.FACTORY, 0], [Site.FACTORY, 1], [Site.PALACE, 0], [Site.PALACE, 1],
@@ -338,6 +336,8 @@ func _brain_row(site: int = _site()) -> Dictionary:
 
 
 func _name_of(number: int) -> String:
+	if Gen3Apprentice.is_one(number):
+		return Gen3Apprentice.name_of(data, int(_apprentice(number)["id"]))
 	return String(_brain_row().get("name", "")) if number == BRAIN else Gen3Text.decode_fixed(data.id, _trainer_bytes(number), 4, 8)
 
 
@@ -434,9 +434,5 @@ func _tutor_number() -> void:
 	events.var_set(0x8005, 0 if numbers.is_empty() else numbers[0])
 
 
-func _apprentice() -> void: # The lobby's pupil, whose lessons this port does not have, has always left for the day.
-	if events.var_get(0x8004) == APPRENTICE_CHECK_GONE:
-		events.var_set(0x8004, 1)
-		events.flag_set(FLAG_APPRENTICE_LEFT)
-	else:
-		requests.append({"kind": "unsupported_special", "name": "CallApprenticeFunction"})
+func _apprentice(number: int) -> Dictionary: # Whom [method Gen3Apprentice.is_one] knows by [param number].
+	return Gen3Apprentice.saved(events)[number - Gen3Apprentice.FIRST_NUMBER]

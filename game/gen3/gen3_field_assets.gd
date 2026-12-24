@@ -48,6 +48,8 @@ const RUNS: Dictionary = { # Texts that lie one after another: how many, then th
 	"crush_speed": [[0, 0, 1, 1, 1], 0, 0, 0x41D108, 0x41CF44, 0x5ED850],
 	"powder": [[0, 0, 1, 1, 1], 0, 0, 0x4166C5, 0x416501, 0x5EDCDE],
 	"pyramid_asks": [[0, 0, 0, 0, 2], 0, 0, 0, 0, 0x252CA7], # Whether to rest, then whether to leave for good.
+	"level_modes": [[0, 0, 0, 0, 2], 0, 0, 0, 0, 0x5EAEB1],
+	"apprentice_gift": [[0, 0, 0, 0, 2], 0, 0, 0, 0, 0x5ED193], # Whether to have a Pokémon hold something after all.
 	"safari_window": [[1, 1, 1, 1, 1], 0x42C4BD, 0x42C51D, 0x416319, 0x416155, 0x5EE6FF], # The START menu's count of balls, and FireRed's of steps.
 	"pyramid_window": [[0, 0, 0, 0, 1], 0, 0, 0, 0, 0x5EE716],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
@@ -68,6 +70,8 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"pyramid_banners": [[0, 0, 0, 0, 8], 0, 0, 0, 0, 0x57F544],
 	"frontier_maniac": [[0, 0, 0, 0, 30], 0, 0, 0, 0, 0x5B2C50],
 	"frontier_gambler": [[0, 0, 0, 0, 24], 0, 0, 0, 0, 0x5B30A4],
+	"apprentice_texts": [[0, 0, 0, 0, 288], 0, 0, 0, 0, 0x610EF0], # Seven tables by apprentice, as [constant Gen3Apprentice.MESSAGES] finds its way in them.
+	"apprentice_partners": [[0, 0, 0, 0, 80], 0, 0, 0, 0, 0x5DCFD8],
 	"nature_girl": [[0, 0, 0, 0, 25], 0, 0, 0, 0, 0x5B3040],
 	"exchange_notes": [[0, 0, 0, 0, 34], 0, 0, 0, 0, 0x5B3170],
 	"giddy_adjectives": [[8, 8, 0, 0, 8], 0x3E53A4, 0x3E5400, 0, 0, 0x59EFF0],

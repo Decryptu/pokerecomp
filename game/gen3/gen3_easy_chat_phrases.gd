@@ -37,6 +37,8 @@ func phrase(kind: int) -> Array: # Where the player starts from.
 		return Gen3DewfordTrend.new(data, events).words()
 	if kind in PLACED or kind == Kind.INTERVIEW or kind == Kind.TOWER:
 		return Gen3Television.new(data, events).words().slice(_place(kind), _place(kind) + Gen3EasyChatScreen.word_count(kind))
+	if kind == Kind.APPRENTICE: # Who says what the last one did, until told otherwise.
+		return Gen3Apprentice.saved(events)[0].get("speech", [])
 	return saved(KEPT[kind]) if KEPT.has(kind) else []
 
 
@@ -108,6 +110,9 @@ func _answer(kind: int, words: Array, strings: Array[String]) -> void: # What Ho
 				events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
 		Kind.INTERVIEW, Kind.FAN_CLUB, Kind.GABBY, Kind.CONTEST, Kind.TOWER:
 			_tell_television(kind, words)
+			return
+		Kind.APPRENTICE:
+			Gen3Frontier.of(events)["apprentice"]["speech"] = words
 			return
 		_: return
 	events.var_set(Gen3ScriptHost.VAR_0X8004, value)
