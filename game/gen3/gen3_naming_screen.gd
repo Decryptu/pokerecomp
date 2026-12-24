@@ -80,7 +80,7 @@ var _flash_delay: int = 0
 var _flash_total: int = 0
 var _flash_shown: int = 0
 var _walker: Gen3SpriteAnim
-var _walker_palette := PackedInt32Array()
+var _asked: int = 0
 
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void:
@@ -437,21 +437,13 @@ func _draw_icon(canvas: Gen3Canvas) -> void:
 	elif kind == "rival" and _assets.has("rival"):
 		var sheet: Image = cached("rival", func() -> Image: return Gen3Canvas.tiles(_assets.bytes("rival"), Gen3Canvas.colors(_assets.bytes("rival_palette")), 2))
 		canvas.draw(sheet, _layout["walker"], Rect2i(0, RIVAL_FRAMES[clock / 10 & 3] * 4, 16, 32))
-	elif _walker != null and not _walker.tiles.is_empty():
-		var tiles: PackedByteArray = data.world_sprite_image(int(_walker.tiles[0]), int(_walker.tiles[1]))
-		var walker: Image = cached(["walker", _walker.image], Gen3Canvas.tiles.bind(tiles, _walker_palette, 2))
-		canvas.draw(cached(["walker_flipped", _walker.image], Gen3Canvas.flipped.bind(walker)) if _walker.h_flip else walker, _layout["walker"])
+	elif _walker != null:
+		canvas.draw(person_image(_asked, _walker), _layout["walker"])
 
 
-func _make_walker(graphics_id: int, anim: int) -> void: # Whoever is asked, seen from the front.
-	var graphics: Dictionary = data.world_object_graphics(graphics_id)
-	if graphics.is_empty():
-		return
-	_walker = Gen3SpriteAnim.new()
-	_walker.anims = graphics["anims"]
-	_walker.images = graphics["images"]
-	_walker.start(anim)
-	_walker_palette = Gen3Canvas.colors(data.world_object_palette(int(graphics["palette_tag"])))
+func _make_walker(graphics_id: int, sequence: int) -> void: # Whoever is asked, seen from the front.
+	_asked = graphics_id
+	_walker = person(graphics_id, sequence)
 
 
 func _draw_pages(canvas: Gen3Canvas) -> void: # The next page waits behind and the two trade places halfway through a swap.

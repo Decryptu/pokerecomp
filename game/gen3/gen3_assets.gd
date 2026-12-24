@@ -16,7 +16,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"pokeblock": Gen3PokeblockAssets, &"pokenav": Gen3PokenavAssets, &"rayquaza": Gen3RayquazaAssets, &"region_map": Gen3RegionMapAssets, &"rental": Gen3RentalAssets, &"dome": Gen3DomeAssets, &"ribbons": Gen3RibbonAssets, &"ride": Gen3RideAssets, &"roulette": Gen3RouletteAssets, &"scene": Gen3SceneAssets,
 	&"slot_machine": Gen3SlotMachineAssets, &"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"teachy_tv": Gen3TeachyTvAssets, &"title": Gen3TitleAssets,
 	&"trade": Gen3TradeAssets, &"transition": Gen3TransitionAssets, &"trainer_card": Gen3TrainerCardAssets,
-	&"trainer_tower": Gen3TrainerTowerAssets, &"ui": Gen3UiAssets, &"wall_clock": Gen3WallClockAssets,
+	&"trainer_tower": Gen3TrainerTowerAssets, &"ui": Gen3UiAssets, &"voyage": Gen3VoyageAssets, &"wall_clock": Gen3WallClockAssets,
 }
 
 var _index: Dictionary = {}

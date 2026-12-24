@@ -25,6 +25,7 @@ const ROWS: Dictionary = {
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "ShowTrainerHillRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
 	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
+	"CableCar": &"_cable_car", "DoSeagallopFerryScene": &"_ferry",
 }
 
 var game: Gen3Game
@@ -52,6 +53,13 @@ func _cover(page: StringName, options: Dictionary, then: Callable = Callable()) 
 		if then.is_valid():
 			then.call(answer)
 		game.back_to_script())
+
+
+func _travel(page: StringName, options: Dictionary) -> void: # `WarpIntoMap` at the end of a ride, with nothing seen of the map left behind.
+	game.cover(page, options, func(_answer: Dictionary) -> void:
+		game.field.enter(game.field.host.warps.destination)
+		game.field.warp.arrive()
+		game.music.play_map())
 
 
 func _over(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # A page drawn over the lit field, whose message box it takes; [param then] takes the place of the script's going on.
@@ -328,6 +336,16 @@ func _pokenav_lesson(_row: Dictionary) -> void:
 
 func _rayquaza(_row: Dictionary) -> void:
 	_cover(&"rayquaza_scene", {"full": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
+
+
+func _cable_car(_row: Dictionary) -> void:
+	_travel(&"cable_car", {"down": events.var_get(Gen3ScriptHost.VAR_0X8004) != 0})
+
+
+func _ferry(_row: Dictionary) -> void:
+	var harbour: int = events.var_get(0x8006)
+	game.field.host.warps.destination = Gen3SeagallopScreen.destination(harbour)
+	_travel(&"seagallop", {"from": events.var_get(Gen3ScriptHost.VAR_0X8004), "to": harbour, "music_playing": game.field.hears.bind(&"map_music")})
 
 
 func _map_name(_row: Dictionary) -> void:

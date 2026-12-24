@@ -35,7 +35,7 @@ const HANDLERS: Dictionary = {
 	"playbgm": &"_playbgm", "fadedefaultbgm": &"_default", "restore_field_music": &"_default", "fadenewbgm": &"_fadenewbgm",
 	"fadeoutbgm": &"_fadeoutbgm", "fadeinbgm": &"_fadeinbgm", "playmoncry": &"_playmoncry", "surf_music": &"_surf", "trainer_music": &"_trainer",
 	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "field_music": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
-	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound", "tempo": &"_tempo", "pitch": &"_pitch",
+	"play_song": &"_play_song", "music_in": &"_music_in", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound", "tempo": &"_tempo", "pitch": &"_pitch",
 	"restart_music": &"_restart", "pan_sounds": &"_pan_sounds", "sound_volume": &"_volume", "music_volume": &"_music_volume", "song_over": &"_song_over",
 }
 
@@ -299,6 +299,10 @@ func _song_over(row: Dictionary) -> void: # The bard's: Emerald takes the music 
 
 func _play_song(row: Dictionary) -> void:
 	audio.play_music(int(row["id"]))
+
+
+func _music_in(row: Dictionary) -> void: # `FadeInNewBGM`.
+	audio.fade_in_new(int(row["id"]), int(row["speed"]))
 
 
 func _battle_song(row: Dictionary) -> void: # `PlayMapChosenOrBattleBGM`.

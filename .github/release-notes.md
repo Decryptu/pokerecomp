@@ -4,7 +4,7 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 ## Added
 
 - Ruby, Sapphire, FireRed, LeafGreen and Emerald start games from the launcher once Settings > Advanced > Dev cartridges is on. The title screen, the opening speech, the field and its scripts, battles, the bag, party, PC, Pokédex, shops and saves run from your own cartridge, and so do the Safari Zones, Game Corners, Pokéblocks, the VS Seeker, the Teachy TV, the Trainer Tower and the Battle Towers. Secret bases and their decorations, the TV programmes, the Lilycove ladies and the old men of Mauville play too. They are experimental: a script has played all five to their credits, but nobody has by hand yet.
-- Emerald's Battle Frontier runs with its seven facilities, their Frontier Brains and the three Battle Tents, and so does Trainer Hill. Pokémon Contests run in all of Hoenn, from the reception desk to the portraits in the museum. Not there yet: link and wireless play.
+- Emerald's Battle Frontier runs with its seven facilities, their Frontier Brains and the three Battle Tents, and so does Trainer Hill. Pokémon Contests run in all of Hoenn, from the reception desk to the portraits in the museum. The ferry to the Sevii Islands, the cable car up Mt. Chimney and the S.S. Anne's departure are shown. Not there yet: link and wireless play.
 
 ## Changed
 

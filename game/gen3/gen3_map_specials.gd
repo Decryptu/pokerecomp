@@ -45,7 +45,7 @@ const ROWS: Dictionary = {
 	"DoLotteryCornerComputerEffect": [&"_lottery_on"], "EndLotteryCornerComputerEffect": [&"_light_lottery", false],
 	"ShowFieldMessageStringVar4": [&"_say"], "GetProfOaksRatingMessage": [&"_rating"], "ShowPokedexRatingMessage": [&"_rating"],
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
-	"CableCarWarp": [&"_cable_car_warp"], "CableCar": [&"_ride"], "DoSeagallopFerryScene": [&"_ferry"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
+	"CableCarWarp": [&"_cable_car_warp"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
 	"DisplayBerryPowderVendorMenu": [&"_counter", "powder_window", true], "RemoveBerryPowderVendorMenu": [&"_counter", "powder_window", false], "ShowBerryCrushRankings": [&"_rankings"],
 	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_remove_records"],
@@ -127,8 +127,6 @@ const FLAG_DEOXYS_AWAKE: int = 0x848
 const TIDAL_PLACES: Array[String] = ["SLATEPORT CITY", "BATTLE FRONTIER", "SOUTHERN ISLAND", "NAVEL ROCK", "BIRTH ISLAND", "FARAWAY ISLAND", "EXIT"]
 const TIDAL_TICKETS: Array = [[2, 0x113, 0x8B3, 0x1AE], [3, 0x172, 0x8E0, 0x1DB], [4, 0x173, 0x8D5, 0x1AF], [5, 0x178, 0x8D6, 0x1B0]] # Place, ticket, its ship's flag, its shown flag.
 const FLAG_MET_SCOTT: int = 0x1D0
-const FERRY_STOPS: Array = [[3, 5, 0x17, 0x20], [32, 4, 8, 5], [33, 4, 8, 5], [38, 0, 8, 5], [35, 5, 8, 5], [36, 2, 8, 5], [37, 2, 8, 5],
-	[31, 6, 8, 5], [3, 8, 0x15, 7], [2, 59, 8, 5], [2, 58, 8, 5]] # `sSeag`.
 const BRAILLE_WAIT_FRAMES: int = 7230
 const ABNORMAL_VAR: int = 0x4037
 const ABNORMAL_MAPS: Array[int] = [29, 30, 31, 33, 20, 40, 42, 44]
@@ -1073,20 +1071,15 @@ func _cable_car_warp() -> void:
 	warps.destination = Gen3Warp.record(19, 0 if events.var_get(0x8004) != 0 else 1, -1, 6, 4)
 
 
-func _ride() -> void: # The scene in between is not drawn.
-	requests.append({"kind": "scene_warp"})
-	waits = true
-
-
-func _ferry() -> void:
-	var row: Array = FERRY_STOPS[clampi(events.var_get(0x8006), 0, FERRY_STOPS.size() - 1)]
-	warps.destination = Gen3Warp.record(row[0], row[1], -1, row[2], row[3])
-	_ride()
-
-
 func _ship_leaves() -> void:
 	sound("ss_anne_horn")
-	_start(&"_step_shake", {"pan": Vector2i.ZERO, "count": 1, "delay": 50})
+	_start(&"_step_liner", {"liner": Gen3LinerDeparture.new(avatar.objects)})
+
+
+func _step_liner() -> void:
+	match (_task["liner"] as Gen3LinerDeparture).step():
+		Gen3LinerDeparture.Phase.GONE: sound("ss_anne_horn")
+		Gen3LinerDeparture.Phase.OVER: _end()
 
 
 func _counter(kind: String, shown: bool) -> void:

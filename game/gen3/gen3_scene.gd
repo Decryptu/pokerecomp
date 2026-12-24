@@ -182,6 +182,24 @@ func portrait(species: int) -> Image: # A species' front as `CreateMonPicSprite(
 	return Gen3Pictures.mon(data, {"species": species, "ot_id": 8})
 
 
+func person(graphics_id: int, sequence: int) -> Gen3SpriteAnim: # One of the field's people on a page of their own, for the page to step.
+	var graphics: Dictionary = data.world_object_graphics(graphics_id)
+	var out := Gen3SpriteAnim.new()
+	out.anims = graphics.get("anims", [])
+	out.images = graphics.get("images", [])
+	out.start(sequence)
+	return out
+
+
+func person_image(graphics_id: int, shown: Gen3SpriteAnim) -> Image: # Nothing before their first step.
+	if shown.tiles.is_empty():
+		return Gen3Canvas.solid(Vector2i(16, 32), Gen3Canvas.CLEAR)
+	var drawn: Image = cached(["person", graphics_id, shown.image], func() -> Image:
+		var colors: PackedByteArray = data.world_object_palette(int(data.world_object_graphics(graphics_id)["palette_tag"]))
+		return Gen3Canvas.tiles(data.world_sprite_image(int(shown.tiles[0]), int(shown.tiles[1])), Gen3Canvas.colors(colors), 2))
+	return cached(["person", graphics_id, shown.image, "flipped"], Gen3Canvas.flipped.bind(drawn)) if shown.h_flip else drawn
+
+
 static func centered(canvas: Gen3Canvas, sprite: Image, at: Vector2i) -> void: # A sprite's `x` and `y` name its middle.
 	canvas.draw(sprite, at - sprite.get_size() / 2)
 
