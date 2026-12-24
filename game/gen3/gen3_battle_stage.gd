@@ -403,6 +403,8 @@ func _draw_layer(bg: int) -> void:
 		_draw_mon(bg, look)
 	if not layer.map.is_empty():
 		_draw_map(bg, look)
+	for row: Array in layer.windows:
+		_place(row[0], row[1] - Vector2i(layer.x, layer.y), _areas(1 << bg))
 
 
 func _draw_map(bg: int, look: Vector3i) -> void:

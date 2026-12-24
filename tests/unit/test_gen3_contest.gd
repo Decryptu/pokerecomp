@@ -14,10 +14,7 @@ func before_each() -> void:
 
 
 func _contest(category: int = 0) -> Gen3Contest: # The seats appeal in their own order.
-	var data: Gen3ContestFixture = Gen3ContestFixture.hall()
-	var out := Gen3Contest.new(data, random, category, 0)
-	out.invite(data, false)
-	out.enter(Gen3MenuFixture.mon("A", {"moves": [PLAIN, 2, 3, 4], "contest": [200, 0, 0, 0, 0, 0]}), "ASH", 0)
+	var out: Gen3Contest = Gen3ContestFixture.hall().contest(random, category)
 	out.begin()
 	for index: int in Gen3Contest.SEATS:
 		out.seats[index].turn = index

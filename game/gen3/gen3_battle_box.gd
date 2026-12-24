@@ -228,22 +228,22 @@ func _stamp_cursor(target: Image, kind: StringName, at: Vector2i) -> void:
 			var tile: Image = Gen3Canvas.tiles(_tiles, colors, 1, 1 + row, 1)
 			target.blend_rect(tile, Rect2i(0, 0, 8, 8), at + Vector2i(0, row * 8))
 		return
-	var width: int = RUBY_CURSOR_WIDTHS[kind]
+	var box: Image = cursor(_assets.bytes("menu_cursor"), RUBY_CURSOR_WIDTHS[kind])
+	target.blend_rect(box, Rect2i(Vector2i.ZERO, box.get_size()), at - Vector2i(1, 0))
+
+
+static func cursor(tiles: PackedByteArray, width: int) -> Image: # `MenuCursor_Create814A5C0`'s box around [param width] pixels, from the one before them.
 	var tint := PackedInt32Array()
 	tint.resize(16)
 	tint.fill(Gen3FieldVram.rgba(RED))
 	tint[0] = 0
-	var tiles: PackedByteArray = _assets.bytes("menu_cursor")
-	var left: Image = Gen3Canvas.tiles(tiles, tint, 1, 0, 2)
+	var out := Image.create_empty(width + 2, CURSOR_BOX, false, Image.FORMAT_RGBA8)
+	out.blend_rect(Gen3Canvas.tiles(tiles, tint, 1, 0, 2), Rect2i(0, 0, 8, CURSOR_BOX), Vector2i.ZERO)
 	var middle: Image = Gen3Canvas.tiles(tiles, tint, 4, 6, 8)
-	var right: Image = Gen3Canvas.tiles(tiles, tint, 1, 4, 2)
-	target.blend_rect(left, Rect2i(0, 0, 8, CURSOR_BOX), at + Vector2i(-1, 0))
-	var x: int = 7
-	while x < width - 7:
-		var run: int = mini(32, width - 7 - x)
-		target.blend_rect(middle, Rect2i(0, 0, run, CURSOR_BOX), at + Vector2i(x, 0))
-		x += run
-	target.blend_rect(right, Rect2i(0, 0, 8, CURSOR_BOX), at + Vector2i(width - 7, 0))
+	for x: int in range(8, width - 6, 32):
+		out.blend_rect(middle, Rect2i(0, 0, mini(32, width - 6 - x), CURSOR_BOX), Vector2i(x, 0))
+	out.blend_rect(Gen3Canvas.tiles(tiles, tint, 1, 4, 2), Rect2i(0, 0, 8, CURSOR_BOX), Vector2i(width - 6, 0))
+	return out
 
 
 func rows() -> Array: # What [member Gen3BattleStage.foreground] draws.

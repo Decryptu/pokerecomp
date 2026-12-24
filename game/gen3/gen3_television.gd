@@ -5,7 +5,7 @@ enum Show { NONE, FAN_LETTER, HAPPENINGS, OPINIONS, NAME_RATER = 5, CONTEST_PROF
 enum News { NONE, SLATEPORT, GAME_CORNER, LILYCOVE, BLEND_MASTER }
 enum Air { OFF, SOON, NOW } # `POKENEWS_STATE_*`.
 
-const EMPTY: Dictionary = {"shows": [], "news": [], "outbreak": {}, "tape": {}, "words": [], "tower": {}}
+const EMPTY: Dictionary = {"shows": [], "news": [], "outbreak": {}, "tape": {}, "words": [], "tower": {}, "contest": {}}
 const NO_TAPE: Dictionary = {"mons": [0, 0], "move": 0, "quote": Gen3EasyChat.NO_WORD, "hurt": 0, "lost": 0, "healed": 0, "told": {}, "on_air": 0, "place": 0, "battles": 0}
 const NOTHING: int = 0xFF
 const SLOTS: int = 5 # `NUM_NORMAL_TVSHOW_SLOTS`; the others hold what was mixed.
@@ -78,6 +78,11 @@ func blank(count: int) -> void: # `InitializeEasyChatWordArray`, for the show be
 
 func words() -> Array:
 	return kept("words")
+
+
+func note_contest(facts: Dictionary) -> void: # `BravoTrainerPokemonProfile_BeforeInterview1` and `2`: what an interview after the contest will tell of.
+	if shows().size() < SLOTS:
+		events.television["contest"] = (kept("contest") as Dictionary).merged(facts, true)
 
 
 func file(kind: int, facts: Dictionary) -> void:

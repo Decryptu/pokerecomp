@@ -66,6 +66,10 @@ var attention: int = 0 # `attentionLevel`.
 var target: int = 0 # Whom Transform and Role Play look at.
 
 
+func row() -> Dictionary: # As the pictures take a Pokémon.
+	return {"species": species, "personality": personality, "ot_id": ot_id, "hp": 1, "nickname": nickname}
+
+
 func out() -> bool: # `Contest_IsMonsTurnDisabled`.
 	return skipped != 0 or finished
 

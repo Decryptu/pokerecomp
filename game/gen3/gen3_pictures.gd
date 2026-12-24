@@ -67,6 +67,17 @@ static func icon_in(data: GameData, row: Dictionary, colors: PackedInt32Array, b
 	return Gen3Canvas.tiles(data.gen3_assets(&"mon").bytes("icons"), colors, ICON_SIDE / 8, (_icon_slot(data, row) * 2 + frame) * ICON_TILES, ICON_TILES, bank)
 
 
+static func icon_tiles(data: GameData, row: Dictionary, frame: int = 0) -> PackedByteArray: # Of an icon a background shows, whose colours are [method icon_palette].
+	var at: int = (_icon_slot(data, row) * 2 + frame) * ICON_TILES * GbaTiles.TILE_BYTES
+	return data.gen3_assets(&"mon").bytes("icons").slice(at, at + ICON_TILES * GbaTiles.TILE_BYTES)
+
+
+static func icon_palette(data: GameData, row: Dictionary) -> PackedByteArray:
+	var assets: Gen3Assets = data.gen3_assets(&"mon")
+	var at: int = assets.bytes("icon_palette_indices")[_icon_slot(data, row)] * 32
+	return assets.bytes("icon_palettes").slice(at, at + 32)
+
+
 static func _icon_slot(data: GameData, row: Dictionary) -> int:
 	var egg: bool = bool(row.get("egg", false))
 	var slot: int = Gen3Layout.SPECIES_EGG if egg else data.gen3_species_id(int(row["species"]))

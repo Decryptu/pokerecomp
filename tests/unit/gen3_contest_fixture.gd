@@ -51,7 +51,21 @@ func _contest_runs() -> Dictionary:
 	for index: int in 5:
 		excitement[index * 5 + index] = 1
 		excitement[index * 5 + (index + 1) % 5] = 0xFF
-	return {"opponents": foes, "opponent_filter": filter, "scripts": _pick_scripts(), "combo_starters": PackedByteArray([0, 1]), "excitement": excitement}
+	var out: Dictionary = _table(Gen3ContestAssets)
+	for name: String in Gen3ContestAssets.TEXTS:
+		out[name] = Gen3Text.encode("WORDS")
+	for name: String in Gen3ContestAssets.LISTS:
+		for index: int in int(Gen3ContestAssets.LISTS[name][0]):
+			out["%s_%d" % [name, index]] = Gen3Text.encode("SAID")
+	out.merge({"opponents": foes, "opponent_filter": filter, "scripts": _pick_scripts(), "combo_starters": PackedByteArray([0, 1]), "excitement": excitement}, true)
+	return out
+
+
+func contest(stream: Gen3Random, category: int = 0, rank: int = 0) -> Gen3Contest: # The player's moves are 1 to 4.
+	var out := Gen3Contest.new(self, stream, category, rank)
+	out.invite(self, false)
+	out.enter(mon("A", {"moves": [1, 2, 3, 4], "contest": [200, 0, 0, 0, 0, 0]}), "ASH", 0)
+	return out
 
 
 static func _pick_scripts() -> PackedByteArray: # The first scores a move of effect FAVORITE - 1 up; the others end at once.

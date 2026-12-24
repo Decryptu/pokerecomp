@@ -137,8 +137,8 @@ func set_music_tempo(scale: int) -> void: # 256 is the song's own.
 	_do(_sound.engine.set_tempo_scale.bind(Gen3SoundEngine.Player.BGM, scale))
 
 
-func set_sound_pitch(pitch: int) -> void: # Of the second effect player, in 256ths of a semitone.
-	_do(_sound.engine.set_track_pitch.bind(Gen3SoundEngine.Player.SE2, pitch))
+func set_sound_pitch(pitch: int, first: bool = false) -> void: # Of the second effect player, or the [param first], in 256ths of a semitone.
+	_do(_sound.engine.set_track_pitch.bind(Gen3SoundEngine.Player.SE1 if first else Gen3SoundEngine.Player.SE2, pitch))
 
 
 func set_sound_volume(volume: int) -> void: # Of the same player; 256 is the sound's own.

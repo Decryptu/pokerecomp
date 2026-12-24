@@ -48,13 +48,17 @@ func _init(game_data: GameData, battle_setup: Dictionary) -> void:
 	flags = int(setup.get("flags", 0))
 	assets = data.gen3_assets(&"battle_ui")
 	mons = Gen3BattleMons.new(data, stage, flags & DOUBLE != 0)
+	_furnish()
+	load_backdrop()
+	vm = Gen3AnimVm.new(self)
+	mons.hides_shadows = func() -> bool: return vm.active
+
+
+func _furnish() -> void: # The text box, the healthboxes' palettes and the place.
 	box = Gen3BattleBox.new(data, engine, int((setup.get("options", {}) as Dictionary).get("frame", 0)))
 	banks = Vector2i(sprite_palette(HEALTHBOX_TAG, assets.bytes("healthbox_palette")), sprite_palette(HEALTHBAR_TAG, assets.bytes("healthbar_palette")))
 	mons.shadow_bank = banks.x
 	backdrop = Gen3BattleBackdrop.pick(engine, setup, int(data.trainer(int(setup.get("trainer_a", 0))).get("class", -1)), data.id == RomRegistry.SAPPHIRE)
-	load_backdrop()
-	vm = Gen3AnimVm.new(self)
-	mons.hides_shadows = func() -> bool: return vm.active
 
 
 func close() -> void: # Breaks the callbacks' reference cycles.

@@ -15,6 +15,7 @@ var mon: Dictionary = {} # What `MoveBattlerSpriteToBG` copied to the map's corn
 var mosaic: bool = false
 var version: int = 0
 var banks: Array[int] = []
+var windows: Array = [] # `[image, position]` rows printed over the map, which scroll with it.
 
 
 func fill(tile_bytes: PackedByteArray, map_bytes: PackedByteArray, tile_size: Vector2i = Vector2i(32, 32), first_tile: int = 0) -> void:

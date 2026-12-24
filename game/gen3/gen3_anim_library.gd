@@ -624,13 +624,14 @@ func anim_load_compressed_bg_tilemap_handle_contest(target: Vector3i, map: Packe
 	layers[target.x].changed()
 
 
-func clear_battle_anim_bg(bg: int) -> void:
-	layers[bg].mon = {}
-	layers[bg].clear()
+func clear_battle_anim_bg(bg: int) -> void: # A contest has one background for its animations.
+	var layer: Gen3BattleLayer = layers[get_battle_anim_bg_data(bg).x]
+	layer.mon = {}
+	layer.clear()
 
 
 func reset_battle_anim_bg(second: bool) -> void:
-	var bg: int = 2 if second else 1
+	var bg: int = 2 if second and not is_contest() else 1
 	clear_battle_anim_bg(bg)
 	layers[bg].x = 0
 	layers[bg].y = 0

@@ -5,33 +5,6 @@ const LIMIT: int = 6000
 const NONE: Array[int] = []
 
 
-class Cartridge:
-	extends Gen3MenuFixture
-
-	func _runs_of(section: StringName) -> Dictionary:
-		if section == &"battle_anim":
-			return _table(Gen3BattleAnimAssets)
-		if section != &"battle_ui":
-			return super(section)
-		var out: Dictionary = _table(Gen3BattleUiAssets)
-		var still: PackedByteArray = var_to_bytes([])
-		var ball: Dictionary = {"tile_tag": 1, "palette_tag": 1, "anims": [], "affine": [], "shape": 0, "size": 0, "affine_mode": 0, "blend": 0, "priority": 0, "tile": 0}
-		var balls: Array = []
-		balls.resize(Gen3BattleUiAssets.BALL_COUNT)
-		balls.fill(ball)
-		out.merge({"front_anims": still, "player_affine": still, "opponent_affine": still, "box_map": _blank(0x1000), "ball_templates": var_to_bytes(balls), "particle_templates": var_to_bytes(balls)}, true)
-		for index: int in Gen3BattleUiAssets.BALL_COUNT:
-			out.merge({"ball_%d" % index: _blank(0x180), "ball_palette_%d" % index: _blank(0x20), "particle_%d" % index: _blank(0x100), "particle_palette_%d" % index: _blank(0x20), "trainer_back_anims_%d" % index: still})
-		return out
-
-	static func _table(provider: GDScript) -> Dictionary: # Every run a cartridge has, all noughts.
-		var out: Dictionary = {}
-		for name: String in provider.TABLE:
-			var size: int = (provider.TABLE[name][0] as Array).max() if provider.TABLE[name][0] is Array else int(provider.TABLE[name][0])
-			out[name] = _blank(size if size != Gen3Assets.LZ else (0xC0 if name.contains("palette") else 0x1000))
-		return out
-
-
 class Fight: # Plays its turns: an Array of events, or a Dictionary to ask.
 	extends RefCounted
 
@@ -77,9 +50,7 @@ class Page: # A page of the host's that answers as soon as it is shown.
 
 
 func _screen(turns: Array, game: StringName = RomRegistry.EMERALD, more: Dictionary = {}) -> Gen3BattleScreen:
-	var data := Cartridge.new()
-	data.id = game
-	data.generation = RomRegistry.GEN3
+	var data: Gen3MenuFixture = Gen3MenuFixture.cartridge(game)
 	var fight := Fight.new()
 	fight.turns = turns
 	var setup: Dictionary = {"kind": "wild", "flags": 0, "player": [Gen3MenuFixture.mon("MON")], "enemy": [Gen3MenuFixture.mon("FOE")], "options": {"scene": true, "text_speed": 2, "frame": 0}}
@@ -196,8 +167,7 @@ func test_pages_of_the_host_answer_and_lists_stand_in_for_them() -> void:
 
 func test_the_field_leaves_through_a_transition_that_always_ends() -> void:
 	for game: StringName in GAMES:
-		var data := Cartridge.new()
-		data.id = game
+		var data: Gen3MenuFixture = Gen3MenuFixture.cartridge(game)
 		for transition: String in ["blur", "slice", "no_such_transition"]:
 			var screen := Gen3BattleTransition.new(data, {"picture": Gen3Canvas.solid(Gen3Canvas.SIZE, Gen3FieldVram.rgba(0x7FFF)), "transition": transition})
 			Gen3MenuFixture.settle(screen, 900)

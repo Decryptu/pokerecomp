@@ -25,7 +25,7 @@ const TABLE: Dictionary = {
 	"applause": [Gen3Assets.LZ, 0xE69648, 0xE69648, 0, 0, 0xD8EAE4],
 	"applause_meter": [0x80, 0xE6978C, 0xE6978C, 0, 0, 0xD8EC24],
 	"sprite_palette": [0x20, 0xE6980C, 0xE6980C, 0, 0, 0xD8ECA4],
-	"text_palette": [0x20, 0, 0, 0, 0, 0x618138],
+	"text_palette": [0x20, 0, 0, 0, 0, 0x587C30],
 	"results_tiles": [Gen3Assets.LZ, 0xD1977C, 0xD1977C, 0, 0, 0xC19588],
 	"results_palette": [Gen3Assets.LZ, 0xD1A618, 0xD1A618, 0, 0, 0xC1A2B4],
 	"results_map": [Gen3Assets.LZ, 0xD1A364, 0xD1A364, 0, 0, 0xC1A000],
@@ -33,7 +33,7 @@ const TABLE: Dictionary = {
 	"results_banner_map": [Gen3Assets.LZ, 0xD1A250, 0xD1A250, 0, 0, 0xC19EEC],
 	"results_titles": [[0x200, 0x200, 0, 0, 0x130], 0xE964B8, 0xE964B8, 0, 0, 0xDC63F8],
 	"results_box": [0x100, 0x3D1640, 0x3D169C, 0, 0, 0x58D6D0],
-	"results_box_palette": [0x20, 0x3D1740, 0x3D179C, 0, 0, 0x58D6B0],
+	"results_box_palette": [0x20, 0x3D1740, 0x3D179C, 0, 0, 0x58D7D0],
 	"confetti": [Gen3Assets.LZ, 0xD2D7D4, 0xD2D7D4, 0, 0, 0xC2D428],
 	"confetti_palette": [Gen3Assets.LZ, 0xD2D8F4, 0xD2D8F4, 0, 0, 0xC2D548],
 }

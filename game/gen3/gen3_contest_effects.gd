@@ -9,6 +9,7 @@ enum Says {
 	IGNORED, NO_BETTER, BAD_CONDITION, UNAFFECTED, ATTRACTED,
 }
 const SEATS: int = 4
+const UNBORING: int = 3 # `CONTEST_EFFECT_REPETITION_NOT_BORING`.
 const APPEALS: int = 5
 const BEST_CONDITION: int = 30
 const MOVE_BYTES: int = 8

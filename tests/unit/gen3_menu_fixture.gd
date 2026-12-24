@@ -13,6 +13,7 @@ const REPEL: int = 86
 const BERRY: int = 133
 const ESCAPE_ROPE: int = 85
 const LETTER: int = 121
+const SPECIES: int = 32 # As many as the made-up icons cover.
 const USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", RARE_CANDY: "rare_candy", SUN_STONE: "stone", TM_CUT: "machine", HM_SURF: "machine", REPEL: "repel", ESCAPE_ROPE: "escape_rope", BERRY: "medicine",
 	Gen3Bag.TM_CASE: "tm_case", Gen3Bag.BERRY_POUCH: "berry_pouch"}
 const BATTLE_USES: Dictionary = {POTION: "medicine", REVIVE: "medicine", BALL: "ball", BERRY: "medicine"}
@@ -109,6 +110,8 @@ func _runs_of(section: StringName) -> Dictionary:
 		&"summary_ui": return {"palette": _blank(0x100), "text_palette": _blank(0x20), "pp_palette": _blank(0x20), "header_palette": _blank(0x20), "moves_palette": _blank(0x20),
 			"contest_moves": _blank(0xB18), "contest_effects": _blank(0xC0)}
 		&"party_ui": return {"bg_palette": _blank(0x160)}
+		&"battle_ui": return _battle_runs()
+		&"battle_anim": return _table(Gen3BattleAnimAssets)
 		&"mail": return _mail_runs()
 		&"easy_chat": return _easy_chat_runs()
 		&"bag_ui": return {"info_palette_1": _blank(0x20), "field_uses": _uses(USES, Gen3BagAssets.FIELD_USES), "battle_uses": _uses(BATTLE_USES, Gen3BagAssets.BATTLE_USES), "icon_tiles": _blank(Gen3BagAssets.ICON_BYTES), "icon_palettes": _blank(0x20)}
@@ -133,7 +136,28 @@ func _mon_runs() -> Dictionary:
 			effects[(int(row[0]) - POTION) * Gen3MonAssets.EFFECT_BYTES + at] = row[1][at]
 	var machines: PackedByteArray = _blank(0xCE0)
 	machines.fill(0xFF)
-	return {"experience": experience, "item_effects": effects, "tmhm_learnsets": machines}
+	return {"experience": experience, "item_effects": effects, "tmhm_learnsets": machines, "icons": _blank(SPECIES * 0x400), "icon_palettes": _blank(0x60), "icon_palette_indices": _blank(SPECIES)}
+
+
+static func _battle_runs() -> Dictionary:
+	var out: Dictionary = _table(Gen3BattleUiAssets)
+	var still: PackedByteArray = var_to_bytes([])
+	var ball: Dictionary = {"tile_tag": 1, "palette_tag": 1, "anims": [], "affine": [], "shape": 0, "size": 0, "affine_mode": 0, "blend": 0, "priority": 0, "tile": 0}
+	var balls: Array = []
+	balls.resize(Gen3BattleUiAssets.BALL_COUNT)
+	balls.fill(ball)
+	out.merge({"front_anims": still, "player_affine": still, "opponent_affine": still, "box_map": _blank(0x1000), "ball_templates": var_to_bytes(balls), "particle_templates": var_to_bytes(balls)}, true)
+	for index: int in Gen3BattleUiAssets.BALL_COUNT:
+		out.merge({"ball_%d" % index: _blank(0x180), "ball_palette_%d" % index: _blank(0x20), "particle_%d" % index: _blank(0x100), "particle_palette_%d" % index: _blank(0x20), "trainer_back_anims_%d" % index: still})
+	return out
+
+
+static func _table(provider: GDScript) -> Dictionary: # Every run a cartridge has, all noughts.
+	var out: Dictionary = {}
+	for name: String in provider.TABLE:
+		var size: int = (provider.TABLE[name][0] as Array).max() if provider.TABLE[name][0] is Array else int(provider.TABLE[name][0])
+		out[name] = _blank(size if size != Gen3Assets.LZ else (0xC0 if name.contains("palette") else 0x1000))
+	return out
 
 
 static func _mail_runs() -> Dictionary: # Letters in a colour apiece, written in ink 0x7FFF.

@@ -47,3 +47,21 @@ func test_a_frame_crosses_its_own_flip_with_the_sprite_s() -> void:
 	sprite.start_anim(0)
 	stage.animate_sprites()
 	assert_eq(_inked(stage), [0] as Array[int])
+
+
+func test_a_layer_s_window_scrolls_with_it_and_shows_where_it_does() -> void:
+	var stage := Gen3BattleStage.new()
+	var layer: Gen3BattleLayer = stage.layers[1]
+	var blank := PackedByteArray()
+	blank.resize(0x800)
+	layer.fill(blank, blank)
+	layer.visible = true
+	layer.windows = [[Gen3Canvas.solid(Vector2i(2, 8), Gen3FieldVram.rgba(0x1F)), Vector2i(4, 0)]]
+	assert_eq(_inked(stage), [4, 5] as Array[int])
+	layer.x = 3
+	assert_eq(_inked(stage), [1, 2] as Array[int])
+	stage.window_on = 1
+	stage.win_h[0] = 2 << 8 | 240
+	stage.win_v[0] = 160
+	stage.window_out = 0
+	assert_eq(_inked(stage), [2] as Array[int])

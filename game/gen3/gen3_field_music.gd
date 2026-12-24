@@ -278,7 +278,7 @@ func _tempo(row: Dictionary) -> void:
 
 
 func _pitch(row: Dictionary) -> void:
-	audio.set_sound_pitch(int(row["pitch"]))
+	audio.set_sound_pitch(int(row["pitch"]), bool(row.get("first", false)))
 
 
 func _volume(row: Dictionary) -> void:
