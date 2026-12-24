@@ -97,25 +97,40 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 		layers[1].blit_rect_mask(scenery[0], scenery[0], Rect2i(Vector2i.ZERO, scenery[0].get_size()), scenery[1])
 	if overlay.has("bg0_map"):
 		_draw_bg0(layers[3], overlay)
-	var sprites: Dictionary = _draw_oam(oam, size, palette)
+	var veil: Gen3FieldVeil = Gen3FieldVeil.of(oam, size, palette)
+	var sprites: Dictionary = _draw_oam(oam if veil == null else oam.slice(0, veil.from), size, palette)
+	if veil != null:
+		layers.append(veil.whole(size))
 	_mask_windows(layers, sprites, size, overlay)
+	var shown: Image = layers.pop_back() if veil != null else null
+	var weights := Vector2i(mini(bldalpha & 0x1F, 16), mini((bldalpha >> 8) & 0x1F, 16))
 	var screen: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	screen.fill(PokePalette.from_packed(palette.faded_color(0)))
 	var whole := Rect2i(Vector2i.ZERO, size)
-	for layer: Image in layers:
-		screen.blit_rect_mask(layer, layer, whole, Vector2i.ZERO)
+	for index: int in layers.size():
+		if veil != null and index == layers.size() - veil.priority:
+			_cover(screen, layers.slice(0, index), veil, shown, weights)
+		screen.blit_rect_mask(layers[index], layers[index], whole, Vector2i.ZERO)
+	if veil != null and veil.priority == 0:
+		_cover(screen, layers, veil, shown, weights)
 	var pixels: PackedInt32Array = sprites["pixels"]
 	if pixels.is_empty():
 		return screen
 	var bytes: PackedByteArray = screen.get_data()
 	var by_priority: Array[PackedByteArray] = [layers[3].get_data(), layers[2].get_data(), layers[1].get_data(),
 		layers[0].get_data()]
-	var weights := Vector2i(mini(bldalpha & 0x1F, 16), mini((bldalpha >> 8) & 0x1F, 16))
 	for pixel: int in pixels:
 		var color: int = _compose(by_priority, sprites, pixel, weights)
 		if color != KEEP:
 			bytes.encode_u32(pixel * 4, color)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
+
+
+static func _cover(screen: Image, layers: Array[Image], veil: Gen3FieldVeil, shown: Image, weights: Vector2i) -> void: # The BGs at the veil's priority or below, which it mixes with, apart from the backdrop, which it hides.
+	var under: Image = Image.create(screen.get_width(), screen.get_height(), false, Image.FORMAT_RGBA8)
+	for layer: Image in layers:
+		under.blit_rect_mask(layer, layer, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i.ZERO)
+	veil.cover(screen, under, shown, weights)
 
 
 func draw_text(screen: Image, overlay: Dictionary) -> void: # BG0 alone over a picture whose other layers a window hid.
@@ -240,8 +255,8 @@ static func _mask_windows(layers: Array[Image], sprites: Dictionary, size: Vecto
 			if left == edges[edge + 1]:
 				continue
 			var bits: int = _window_bits(spans, overlay, left, y)
-			for layer: int in 4:
-				if not bits & (1 << (3 - layer)):
+			for layer: int in layers.size():
+				if not bits & (1 << (3 - layer) if layer < 4 else 0x10):
 					layers[layer].fill_rect(Rect2i(left, y, edges[edge + 1] - left, 1), Color(0, 0, 0, 0))
 	var priority: PackedInt32Array = sprites["priority"]
 	for pixel: int in sprites["pixels"]:
@@ -348,7 +363,7 @@ static func _draw_oam(oam: Array, size: Vector2i, colors: Gen3Palette) -> Dictio
 		var bank: int = (Gen3Palette.OBJ_OFFSET + int(sprite["palette"]) * 16) * 2
 		var priority: int = sprite["priority"]
 		var blended: int = int(sprite.get("blend", false))
-		for texel: int in _opaque_texels(sprite):
+		for texel: int in opaque_texels(sprite):
 			var screen_x: int = (left + (texel & 0x3FF)) & 0x1FF
 			var screen_y: int = (top + ((texel >> 10) & 0x3FF)) & 0xFF
 			if screen_x >= size.x or screen_y >= size.y:
@@ -365,15 +380,12 @@ static func _draw_oam(oam: Array, size: Vector2i, colors: Gen3Palette) -> Dictio
 	return {"color": color, "priority": owner, "blend": blend, "pixels": pixels}
 
 
-static func _opaque_texels(sprite: Dictionary) -> PackedInt32Array: # Non-zero texels as x, y << 10 and colour index << 20, kept per picture; a matrix sprite's angle changes each frame, so those skip the cache.
+static func opaque_texels(sprite: Dictionary) -> PackedInt32Array: # Non-zero texels as x, y << 10 and colour index << 20, kept per picture and matrix.
 	var data: PackedByteArray = sprite["tiles"]
-	var matrix: bool = sprite.has("matrix")
-	var key: Array = []
-	if not matrix:
-		key = [data, sprite["size"], bool(sprite["flip"].x), bool(sprite["flip"].y), sprite.get("double_size", false)]
-		var cached: Variant = _texels.get(key)
-		if cached != null:
-			return cached
+	var key: Array = [data, sprite["size"], bool(sprite["flip"].x), bool(sprite["flip"].y), sprite.get("double_size", false), sprite.get("matrix")]
+	var cached: Variant = _texels.get(key)
+	if cached != null:
+		return cached
 	var dims: Vector2i = sprite["size"] * (2 if sprite.get("double_size", false) else 1)
 	var out := PackedInt32Array()
 	for y: int in dims.y:
@@ -381,10 +393,9 @@ static func _opaque_texels(sprite: Dictionary) -> PackedInt32Array: # Non-zero t
 			var index: int = _sprite_color(sprite, Vector2i(x, y), data)
 			if index != 0:
 				out.append(x | y << 10 | index << 20)
-	if not matrix:
-		if _texels.size() > TEXEL_CACHE_LIMIT:
-			_texels.clear()
-		_texels[key] = out
+	if _texels.size() > TEXEL_CACHE_LIMIT:
+		_texels.clear()
+	_texels[key] = out
 	return out
 
 

@@ -188,7 +188,7 @@ func _explain_miss() -> void: # `CheckWonderGuardAndLevitate`: a miss that would
 	if to.ability == ABILITY_LEVITATE and type == TYPE_GROUND:
 		_ward_off(ABILITY_LEVITATE, B_MSG_GROUND_MISS)
 		return
-	var multipliers: Array[int] = _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0)
+	var multipliers: Array[int] = _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0, to.types[0] != to.types[1])
 	if 0 in multipliers:
 		move_result |= MOVE_RESULT_DOESNT_AFFECT_FOE
 		mons[attacker].protect.target_not_affected = true
@@ -257,7 +257,7 @@ func _c_typecalc(_args: Array[int]) -> bool:
 	if to.ability == ABILITY_LEVITATE and type == TYPE_GROUND:
 		_levitates(true)
 	else:
-		for multiplier: int in _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0):
+		for multiplier: int in _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0, to.types[0] != to.types[1]):
 			move_result = _modulate(multiplier, _power_of(current_move), move_result)
 	if to.ability == ABILITY_WONDER_GUARD and _attacks_this_turn(current_move) and _wonder_guards(move_result, current_move):
 		_wonder_guard_blocks()
@@ -287,7 +287,7 @@ func _c_typecalc2(_args: Array[int]) -> bool: # Only whether the move can touch 
 	if to.ability == ABILITY_LEVITATE and type == TYPE_GROUND:
 		_levitates(false)
 	else:
-		for multiplier: int in _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0):
+		for multiplier: int in _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0, to.types[0] != to.types[1]):
 			if multiplier == 0:
 				move_result |= MOVE_RESULT_DOESNT_AFFECT_FOE
 				break
@@ -395,14 +395,17 @@ func _c_tryfaintmon(args: Array[int]) -> bool:
 		return true
 	hit_marker |= _faint_marker(active)
 	_enter("FaintAttacker" if args[0] == BS_ATTACKER else "FaintTarget")
-	_note_faint(mini(other, BATTLERS - 1))
+	_note_faint(other)
 	if target < battler_count:
 		_avenge(other)
 	return false
 
 
 func _note_faint(other: int) -> void: # A move that strikes all leaves `gBattlerTarget` past the last battler once it is done.
-	if engine == &"ruby":
+	var stray: bool = other >= BATTLERS
+	if stray and engine == &"ruby":
+		given_exp = 0 # Which lies where Ruby then clears the last moves taken.
+	elif engine == &"ruby":
 		mons[other].last_taken_move = 0
 		mons[other].last_taken_from.fill(0)
 	if _side(active) == OPPONENT:
@@ -411,7 +414,7 @@ func _note_faint(other: int) -> void: # A move that strikes all leaves `gBattler
 	results["lost"] = 1
 	if _in_frontier(): # `ShouldSkipFriendshipChange`.
 		return
-	var foe: Gen3Battler = mons[other]
+	var foe: Gen3Battler = mons[other] if not stray else mons[active]
 	if engine != &"ruby":
 		foe = mons[3] if _is_double() and mons[3].level > mons[1].level else mons[1]
 	var gap: int = foe.level - mons[active].level

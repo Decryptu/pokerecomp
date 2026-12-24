@@ -84,7 +84,7 @@ func _write(page: Image) -> void: # `PrintMailText`: a line without words leaves
 func _signature_at(signature: String) -> Vector2i:
 	if engine != &"emerald":
 		return RUBY_SIGNATURES[design] if engine == &"ruby" else FIRERED_SIGNATURES[design]
-	return EMERALD_SIGNATURE + Vector2i((EMERALD_SIGNATURES[design].x - font.width(signature)) / 2, EMERALD_SIGNATURES[design].y)
+	return EMERALD_SIGNATURE + Vector2i(font.centered(EMERALD_SIGNATURES[design].x, signature), EMERALD_SIGNATURES[design].y)
 
 
 func _draw_icon(page: Gen3Canvas) -> void:

@@ -86,7 +86,7 @@ func _ai_best_slot() -> int:
 		if mons[ai_user].moves[slot] == 0 or ai_scores[slot] < ai_scores[best[0]]:
 			continue
 		if ai_scores[slot] > ai_scores[best[0]]:
-			best.clear()
+			best.assign([] if engine == &"emerald" else [slot]) # Ruby and FireRed list a new best move twice.
 		best.append(slot)
 	return best[_next() % best.size()]
 
@@ -339,7 +339,7 @@ func _best_replacement() -> int: # `GetMostSuitableMonToSwitchInto`: the best ma
 func _match_up(from: Array[int], to: Array[int]) -> int: # `ModulateByTypeEffectiveness` for both of a foe's types, in tenths and in a byte.
 	var out: int = 10
 	for type: int in from:
-		for multiplier: int in _chart(type, to, false):
+		for multiplier: int in _chart(type, to, false, to[0] != to[1]):
 			out = out * multiplier / 10 & 0xFF
 	return out
 

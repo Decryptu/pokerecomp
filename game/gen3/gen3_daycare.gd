@@ -165,9 +165,9 @@ func _run_cycle() -> int:
 	return -1
 
 
-func _lay_egg() -> void: # `TriggerPendingDaycareEgg`; Emerald's Everstone parent hands its nature down half the time.
+func _lay_egg() -> void: # `TriggerPendingDaycareEgg`; Emerald's Everstone parent hands its nature down half the time, and the others leave the upper half to [method give_egg].
 	var random: Gen3Random = _events.random
-	var personality: int = (random.next() << 16) | (random.next() % 0xFFFE + 1)
+	var personality: int = (random.next() << 16 if _engine == &"emerald" else 0) | (random.next() % 0xFFFE + 1)
 	var parent: int = _nature_parent() if _engine == &"emerald" else -1
 	if parent >= 0:
 		var wanted: int = Gen3Mon.nature(boarder(parent)["mon"])
@@ -205,6 +205,8 @@ func give_egg() -> Dictionary: # `_GiveEggFromDaycare`: the egg joins the party.
 		species = MALE_OFFSPRING.get(species, species)
 	if INCENSE_BABIES.has(species) and parents.all(func(mon: Dictionary) -> bool: return int(mon["item"]) != INCENSE_BABIES[species][0]):
 		species = INCENSE_BABIES[species][1]
+	if _engine != &"emerald":
+		personality = (personality & 0xFFFF) | (_events.random.next() << 16)
 	var egg: Dictionary = make_egg(_data, _events, species, {"personality": personality})
 	_inherit_ivs(egg)
 	_inherit_moves(egg, parents[1], parents[0])
@@ -252,18 +254,25 @@ static func make_egg(data: GameData, events: Gen3EventData, species: int, option
 	return egg
 
 
-func _inherit_ivs(egg: Dictionary) -> void: # `InheritIVs`, whose unfixed removal can name a stat twice.
+func _inherit_ivs(egg: Dictionary) -> void: # `InheritIVs`, whose removal takes out a wrong row: Emerald the turn's, the others the stat's own, so a stat can be named twice.
 	var random: Gen3Random = _events.random
 	var available: Array = [0, 1, 2, 3, 4, 5]
 	var chosen: Array[int] = []
 	for index: int in INHERITED_IVS:
 		chosen.append(available[random.next() % (6 - index)])
-		available.remove_at(index)
+		_strike(available, index if _engine == &"emerald" else chosen[index])
 	var from: Array[int] = []
 	for index: int in INHERITED_IVS:
 		from.append(random.next() % SLOTS)
 	for index: int in INHERITED_IVS:
 		egg["ivs"][chosen[index]] = int(boarder(from[index])["mon"]["ivs"][chosen[index]])
+
+
+static func _strike(stats: Array, row: int) -> void: # `RemoveIVIndexFromList`: what stood past the shortened list stays there.
+	stats[row] = 0xFF
+	var kept: Array = stats.filter(func(stat: int) -> bool: return stat != 0xFF)
+	for index: int in kept.size():
+		stats[index] = kept[index]
 
 
 func _inherit_moves(egg: Dictionary, father: Dictionary, mother: Dictionary) -> void: # `BuildEggMoveset`: the father's egg moves, his machines, then the level-up moves both parents know.

@@ -427,7 +427,7 @@ func test_directional_stairs_warp_on_foot_with_the_bike_delay() -> void:
 func test_step_counters_end_repel_and_poison_each_engines_period() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.FIRERED, {"repel_wore_off": 1, "field_poison": 1})
 	var events: Gen3EventData = host.objects.events
-	events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 1, "status": 8}]
+	events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 1, "status": 8, "friendship": 70}]
 	events.var_set(0x4020, 1)
 	var requests: Array = []
 	host._on_step(requests)
@@ -453,9 +453,10 @@ func test_a_poison_faint_pauses_a_script_only_when_it_does_not_pause_itself() ->
 	for rest: Array in [[0x27, 2], [2]]:
 		var host: Gen3ScriptHost = _host(PackedByteArray([0] + rest))
 		host._executing = host.context
-		host.objects.events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 0, "status": 8}]
+		host.objects.events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 0, "status": 8, "friendship": 70}]
 		host._field_poison_white_out()
 		states.append(host.context.state)
+		assert_eq(host.objects.events.party[0]["friendship"], 65)
 	assert_eq(states, [Gen3ScriptContext.State.RUNNING, Gen3ScriptContext.State.WAITING], "Paused twice, it would wait for a second answer that never comes.")
 
 

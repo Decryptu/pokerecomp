@@ -39,16 +39,17 @@ var _wait: int = 0
 var _places: Array[Vector2i] = []
 var _animated: int = 0
 var _band: Array[int] = BAND.duplicate()
-var _confetti := Gen3Confetti.new()
+var _confetti: Gen3Confetti
 var _player_x: int = 120
 var _words: Image
 var _title: Image
 
 
-func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `party`, `player_name`, `gender`, `trainer_id`, `play_time`, `national_dex` (default true), `save` (default true) and `frame`.
+func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `party`, `player_name`, `gender`, `trainer_id`, `play_time`, `national_dex` (default true), `save` (default true), `frame` and `random`.
 	super(game_data)
 	help_for = Gen3HelpTopics.OFF
 	_options = options
+	_confetti = Gen3Confetti.new(options.get("random", Gen3Random.new()))
 	_assets = data.gen3_assets(&"hall_of_fame")
 	_look = ENGINES[engine]
 	_inks = colors_of("text_palette", ui)
@@ -150,7 +151,7 @@ func _present() -> void:
 func _cheer() -> void:
 	_words = _layer(func(image: Image) -> void:
 		var text: PackedByteArray = _assets.bytes("welcome")
-		write(image, Vector2i((Gen3Canvas.SIZE.x - font.width(text, Gen3Font.NORMAL)) / 2, _look["welcome"]), text, _inks, _look["ink"]))
+		write(image, Vector2i(font.centered(Gen3Canvas.SIZE.x, text, Gen3Font.NORMAL), _look["welcome"]), text, _inks, _look["ink"]))
 	play(_look["songs"][2])
 	_wait = CHEERING + 1
 	state = State.CHEER

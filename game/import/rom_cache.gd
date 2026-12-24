@@ -65,7 +65,7 @@ const PAYLOAD_KEY: String = "payload"
 const PAYLOAD_SPAN: int = 2
 const BYTES_KEY: String = "bytes"
 
-const FORMAT_VERSION: int = 206
+const FORMAT_VERSION: int = 207
 const GEN3_SCRIPT_VERSION: int = 9
 
 ## What [method state] answers. Stale is told from missing because an older

@@ -105,13 +105,15 @@ func draw(canvas: Gen3Canvas, cursor: Gen3StorageCursor) -> void:
 			center = cursor.at + HAND_AT + Vector2i(0, cursor.dip)
 		center.x += roundi(sin((FLIGHT - left) * PI / 16) * 16) * int(sprite["swing"]) if left > 0 else 0
 		var scale: int = int(sprite["scale"])
-		canvas.draw(_picture(int(sprite["item"]), scale), center - Vector2i.ONE * (16 * scale / LARGE))
+		Gen3Scene.centered(canvas, _picture(int(sprite["item"]), scale), center)
 
 
 func _picture(item: int, scale: int) -> Image:
 	var key: int = item << 9 | scale
 	if not _cache.has(key):
-		_cache[key] = Gen3Canvas.scaled(Gen3ItemIconAssets.icon(_data, item), Vector2i.ONE * maxi(24 * scale / LARGE, 1))
+		var whole: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+		whole.blit_rect(Gen3ItemIconAssets.icon(_data, item), Rect2i(0, 0, 24, 24), Vector2i.ZERO)
+		_cache[key] = Gen3Trig.sized(whole, Vector2i(scale, scale))
 	return _cache[key]
 
 

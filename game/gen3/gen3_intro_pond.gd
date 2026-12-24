@@ -6,7 +6,7 @@ const LAYERS := Vector2i(32, 32)
 const HEIGHTS: Array[int] = [40, 24, 80] # Where the three nearer layers start, and how fast they come down.
 const ENGINES: Dictionary = {
 	&"ruby": {"logo": 561, "pan": 741, "speeds": [0x18000, 0x10000, 0xC000], "shadow": 880},
-	&"emerald": {"logo": 129, "pan": 562, "speeds": [0xC000, 0x8000, 0x6000], "shadow": 832},
+	&"emerald": {"logo": 129, "pan": 562, "speeds": [0xC000, 0x8000, 0x6000], "shadow": 833},
 }
 const PAN_END: int = 904
 const FADE_AT: int = 1008
@@ -19,7 +19,7 @@ const LOGO_HOLD: int = 128
 const LETTER_WAITS: Array[int] = [0, 23, 23, 49, 62, 36, 36, 10, 10]
 const LETTER_SPEEDS: Array[int] = [-256, -192, -128, -64, 0, 64, 128, 192, 256]
 const LETTER_COLORS: Dictionary = {15: 0, 4: 16, 10: 32} # Which of the palette's colours take which row of `letter_fade`.
-const COLOR_AT: int = 144
+const COLOR_AT: int = 147
 const LEAVE_AT: int = 257
 const GROW_AT: int = 273
 const GROW_TIME: int = 48
@@ -69,6 +69,7 @@ func _step() -> void:
 
 func _fly_past() -> void: # `SpriteCB_FlygonSilhouette`.
 	var way: int = _shadow["way"]
+	_shadow["shown"] = _shadow["scale"]
 	if _shadow["far"]:
 		_shadow["offset"] = Vector2i(sine(way, 34), -cosine(way, 60))
 		_shadow["scale"] += 2
@@ -106,6 +107,8 @@ func picture() -> Image:
 	if not _shadow.is_empty() and _shadow["far"]:
 		_draw_shadow(canvas)
 	for index: int in [2, 1, 0]:
+		if index == 0 and engine == &"emerald":
+			_draw_sparkles(canvas)
 		canvas.draw(_pond(index), Vector2i(0, -_rise(index)))
 	if not _shadow.is_empty() and not _shadow["far"]:
 		_draw_shadow(canvas)
@@ -113,7 +116,6 @@ func picture() -> Image:
 		_draw_drop(canvas, _drops[index])
 	if engine == &"emerald":
 		_draw_letters(canvas)
-		_draw_sparkles(canvas)
 	else:
 		_draw_words(canvas)
 	return shaded(canvas)
@@ -127,7 +129,7 @@ func _draw_shadow(canvas: Gen3Canvas) -> void:
 	var sprite: Image = cel("shadow", "shadow_palette", 8)
 	var at: Vector2i = _shadow["at"] + _shadow["offset"]
 	if engine == &"emerald":
-		grown(canvas, sprite, at, 0x10000 / int(_shadow["scale"]))
+		grown(canvas, sprite, at, _shadow.get("shown", 256))
 	elif _shadow.has("shown"):
 		var turn: int = _shadow["shown"][0]
 		var scale: int = _shadow["shown"][1]
@@ -142,7 +144,7 @@ func _draw_drop(canvas: Gen3Canvas, drop: Gen3WaterDrop) -> void:
 	for index: int in range(drop.rings.size() - 1, -1, -1):
 		var ring: Dictionary = drop.rings[index]
 		if ring["scale"] > 0:
-			grown(canvas, _ring(ring["palette"]), drop.at, 0x10000 / int(ring["scale"]))
+			grown(canvas, _ring(ring["palette"]), drop.at + drop.offset, ring["scale"]) # The offset it fell with, which it was moved by once already.
 	if drop.phase == Gen3WaterDrop.Phase.RINGS:
 		return
 	for part: int in [2, 1, 0]:
@@ -217,12 +219,12 @@ func _draw_letters(canvas: Gen3Canvas) -> void: # Emerald's: the letters spring 
 		if grow >= 0:
 			size = 256 + grow * 8
 			x += grow * LETTER_SPEEDS[index] / 256
-		grown(strip, _word("letter", 80 + int(LETTERS[index][0]) * 4, 2, 4), Vector2i(x, 76 - LOGO_Y), size)
+		grown(strip, _word("letter", 80 + int(LETTERS[index][0]) * 4, 2, 4), Vector2i(x, 76 - LOGO_Y), 0x10000 / size)
 	var entered: int = counter - int(_look["logo"])
 	var logo := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(64, 128)) if entered >= 0 else null
 	if logo != null:
-		grown(logo, _word("logo", 128, 4, 32), Vector2i(32, 64), 256 + maxi(grow, 0) * 2)
-	var light: Vector2i = _light((LOGO_IN - 1 - entered) / 2 if entered < LOGO_IN else (counter - LEAVE_AT + 1) / 2)
+		grown(logo, _word("logo", 128, 4, 32), Vector2i(32, 64), 0x10000 / (256 + maxi(grow, 0) * 2))
+	var light: Vector2i = _light((LOGO_IN - 2 - entered) / 2 if entered < LOGO_IN else (counter - LEAVE_AT + 2) / 2)
 	if logo != null:
 		Gen3Light.mix(canvas.image, logo.image, Vector2i(88, 10), light.x, light.y)
 	if grow >= 0:
@@ -238,4 +240,4 @@ func _draw_sparkles(canvas: Gen3Canvas) -> void: # `Task_CreateSparkles`: one af
 	var index: int = passed / SPARKLE_GAP
 	var born: int = index * SPARKLE_GAP
 	if born < 120:
-		centered(canvas, cel("sparkle", "lightning_palette", 2, passed % SPARKLE_GAP / 2 % 5 * 4, 4), SPARKLES[index] + Vector2i(0, (born + 1) / 2))
+		centered(canvas, cel("sparkle", "lightning_palette", 2, passed % SPARKLE_GAP / 2 % 5 * 4, 4), SPARKLES[index] + Vector2i(0, (born + 2) / 2))

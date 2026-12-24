@@ -63,7 +63,7 @@ func _step_star() -> void: # `SpriteCB_Star`, which drops a grain of dust on sev
 	_rise = _rise + 1 if _rise < 3 else -3
 	var from: Vector2i = _star + Vector2i(0, _bob(age)) + speed
 	if from.x > 0 and from.x < 240:
-		_dust.append({"from": from, "speed": speed, "age": 0})
+		_dust.append({"from": from, "speed": speed, "age": 1})
 
 
 func _bob(age: int) -> int:

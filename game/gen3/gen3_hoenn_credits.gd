@@ -226,7 +226,7 @@ func _print_page() -> void:
 		var title: bool = titles[line] != 0
 		var colors: PackedInt32Array = palettes.slice(16) if title and engine == &"ruby" else palettes
 		var codes: PackedByteArray = _lines[line]
-		write(_text, Vector2i((Gen3Canvas.SIZE.x - font.width(codes, Gen3Font.NORMAL)) / 2, int(_look["top"]) + index * LINE), codes, colors, _look["title" if title else "text"])
+		write(_text, Vector2i(font.centered(Gen3Canvas.SIZE.x, codes, Gen3Font.NORMAL), int(_look["top"]) + index * LINE), codes, colors, _look["title" if title else "text"])
 	_number += 1
 	_printed = true
 	tint(["text"], 0, 16, 0, _green())
@@ -490,7 +490,7 @@ func _draw_mon(canvas: Gen3Canvas, mon: Dictionary) -> void:
 		card.draw(portrait(mon["species"]), Vector2i.ZERO)
 		return card.image)
 	if mon["size"] < 256:
-		whole = Gen3Canvas.scaled(whole, Vector2i.ONE * maxi(mon["size"] / 4, 1))
+		whole = Gen3Trig.sized(whole, Vector2i.ONE * int(mon["size"]))
 	elif mon["state"] == 3:
 		whole = thinned(key, whole, mon["wait"])
 	centered(canvas, whole, Vector2i(mon["x"], mon["y"]))

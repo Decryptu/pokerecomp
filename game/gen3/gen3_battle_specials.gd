@@ -40,6 +40,7 @@ func set_wild(species: int, level: int, item: int) -> void: # `CreateScriptedWil
 
 func _event_mon() -> void:
 	set_wild(events.var_get(0x8004), events.var_get(0x8005), events.var_get(0x8006))
+	enemy["fateful"] = true
 
 
 func begin(name: String) -> Dictionary:

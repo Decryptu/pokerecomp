@@ -273,7 +273,7 @@ func _draw_text(canvas: Gen3Canvas) -> void:
 	var text: String = dex.page(species, _text_page)
 	var at: Vector2i = _layout["text"]
 	if at.x < 0:
-		at.x = (Gen3Canvas.SIZE.x - screen.box.font.width(text)) / 2
+		at.x = screen.box.font.centered(Gen3Canvas.SIZE.x, text)
 	_write(canvas, at, text)
 
 

@@ -15,7 +15,7 @@ static func in_use(events: Gen3EventData) -> bool:
 
 static func slots(events: Gen3EventData) -> Array: # Ten `[item, count]`, holes included, and the save's own.
 	var bags: Dictionary = events.frontier.get_or_add("bags", {})
-	var level: String = str(int(events.frontier.get("level_mode", 0)))
+	var level: int = int(events.frontier.get("level_mode", 0)) # A number, as [method Gen3Mon.integers] brings a saved key back.
 	var out: Array = bags.get_or_add(level, [])
 	while out.size() < PLACES:
 		out.append([0, 0])

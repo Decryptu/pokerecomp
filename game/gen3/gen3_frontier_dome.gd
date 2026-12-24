@@ -498,4 +498,4 @@ func _show_round() -> void: # The names that go out and the lines that go on, be
 
 
 func _throw_confetti() -> void:
-	Gen3Confetti.over_field(avatar.objects.sprites)
+	Gen3Confetti.over_field(avatar.objects.sprites, avatar.objects.events.random)

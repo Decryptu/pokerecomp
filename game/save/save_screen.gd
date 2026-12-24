@@ -232,7 +232,7 @@ func save_screen_snapshot() -> Dictionary:
 	}
 
 
-func _is_gen3() -> bool: # Whose saves the pages for original SRAM, the editor, Mystery Gift and the challenge modes do not read.
+func _is_gen3() -> bool: # Whose saves the editor, Mystery Gift and the challenge modes do not read.
 	return _data != null and _data.generation == RomRegistry.GEN3
 
 
@@ -449,6 +449,7 @@ func _refresh_details() -> void:
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
 		if _is_gen3():
+			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
 			_add_gen3_summary(body, save)
 			_add_slot_management(body)
@@ -474,8 +475,7 @@ func _refresh_details() -> void:
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
 	actions.add_child(_action("New game", Gen2LauncherButton.Variant.PRIMARY, &"plus", _request_new_game))
-	if not _is_gen3():
-		actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
+	actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 	# Renaming, exporting or deleting a slot with no file behind it can only
 	# report failure, so a free slot is offered none of it.
 	if bool(row["exists"]):
@@ -514,8 +514,7 @@ func _add_slot_management(body: VBoxContainer) -> void:
 	file_row.add_child(_action("Import", Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
 		_slot_import_dialog.show_picker(Vector2i(900, 600))
 	))
-	if not _is_gen3():
-		file_row.add_child(_action("Export .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_sav_export))
+	file_row.add_child(_action("Export .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_sav_export))
 	file_row.add_child(_action("Delete", Gen2LauncherButton.Variant.DANGER, &"trash", _request_delete))
 
 
@@ -642,6 +641,7 @@ func _build_new_game_form(body: VBoxContainer) -> void:
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
 	actions.add_child(_action("Start game", Gen2LauncherButton.Variant.PRIMARY, &"check", _create_from_form))
+	actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 	actions.add_child(_action("Cancel", Gen2LauncherButton.Variant.NEUTRAL, &"", cancel_new_game))
 
 

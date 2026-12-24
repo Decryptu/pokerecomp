@@ -16,7 +16,7 @@ const ROWS: Dictionary = {
 	"GetAbnormalWeatherMapNameAndType": [&"_abnormal_place"], "PetalburgGymSlideOpenRoomDoors": [&"_petalburg_slide"], "PetalburgGymUnlockRoomDoors": [&"_petalburg_doors", 4],
 	"MauvilleGymPressSwitch": [&"_mauville_switch"], "MauvilleGymSetDefaultBarriers": [&"_mauville_beams", true], "MauvilleGymDeactivatePuzzle": [&"_mauville_off"],
 	"SetSootopolisGymCrackedIceMetatiles": [&"_sootopolis_ice"], "SetIcefallCaveCrackedIceMetatiles": [&"_icefall_ice"],
-	"RotatingGate_InitPuzzle": [&"_gates"], "RotatingGate_InitPuzzleAndGraphics": [&"_gates"],
+	"RotatingGate_InitPuzzle": [&"_gates", false], "RotatingGate_InitPuzzleAndGraphics": [&"_gates", true],
 	"ObjectEventInteractionGetBerryTreeData": [&"_berry_tree"], "ObjectEventInteractionGetBerryName": [&"_berry_name"],
 	"ObjectEventInteractionGetBerryCountString": [&"_berry_count"], "ObjectEventInteractionPickBerryTree": [&"_berry_pick"],
 	"ObjectEventInteractionPlantBerryTree": [&"_berry_plant"], "ObjectEventInteractionRemoveBerryTree": [&"_berry_remove"],
@@ -102,6 +102,7 @@ const ICEFALL_ICE: int = 0x35A
 const ICEFALL_CELLS: Array[Vector2i] = [Vector2i(8, 3), Vector2i(10, 5), Vector2i(15, 5), Vector2i(8, 9), Vector2i(9, 9),
 	Vector2i(16, 9), Vector2i(8, 10), Vector2i(9, 10), Vector2i(8, 14)]
 const TRIPS: Array[int] = [8, 16, 24, 32, 38, 46, 52, 56, 57]
+const RUBY_TRIPS: int = 23 # `ShakeScreenInElevator`, however far it goes.
 const LOCALID_CAMERA: int = 0x7F
 const WATERING_POSES: int = 11
 const DEPT_STORE: Dictionary = {&"ruby": Vector2i(13, 17), &"emerald": Vector2i(13, 16)}
@@ -540,8 +541,11 @@ func _icefall_ice() -> void:
 			_put(ICEFALL_CELLS[index], ICEFALL_ICE)
 
 
-func _gates() -> void:
-	avatar.load_rotating_gates(true)
+func _gates(shown: bool) -> void:
+	if shown:
+		avatar.show_rotating_gates()
+	else:
+		avatar.load_rotating_gates(true)
 
 
 func _tree() -> int: # `GetObjectEventBerryTreeId(gSelectedObjectEvent)`.
@@ -559,7 +563,10 @@ func _berry_tree() -> void:
 	events.var_set(0x8005, range(4).filter(func(bit: int) -> bool: return int(tree["watered"]) >> bit & 1 != 0).size())
 	events.var_set(0x8006, int(tree["yield"]))
 	if int(tree["berry"]) != 0:
-		services.strings[0] = services.berry_count_text(_berry_item(), int(tree["yield"]))
+		if engine == &"ruby": # Whose own words follow with BERRY.
+			_berry_name()
+		else:
+			_berry_count()
 
 
 func _berry_name() -> void:
@@ -644,7 +651,7 @@ func _step_shake() -> void:
 func _elevator() -> void:
 	sound("elevator")
 	var floors: int = mini(absi(events.var_get(0x8005) - events.var_get(0x8006)), 8)
-	_start(&"_step_shake", {"pan": Vector2i(0, 1), "count": TRIPS[floors], "delay": 3, "finish": "ding_dong"})
+	_start(&"_step_shake", {"pan": Vector2i(0, 1), "count": RUBY_TRIPS if engine == &"ruby" else TRIPS[floors], "delay": 3, "finish": "ding_dong"})
 
 
 func _camera_object(spawned: bool) -> void:
@@ -671,7 +678,7 @@ func _dept_level() -> int: # 0 to 4 for 1F to 5F, 5 for the roof; another map co
 
 func _dept_floor() -> void:
 	var level: int = _dept_level()
-	events.var_set(VAR_DEPT_FLOOR, 15 if level == 5 else 4 + level)
+	events.var_set(VAR_DEPT_FLOOR, 15 if level == 5 else level + (0 if engine == &"ruby" else 4))
 
 
 func _dept_choice() -> int:
@@ -854,7 +861,7 @@ func _cycling_record() -> int:
 
 
 func _cycling_results(frames: int, collisions: int) -> void: # `DetermineCyclingRoadResults`: up to five points each for collisions and time.
-	services.strings[0] = "%d times" % collisions if collisions < 100 else "99 times +"
+	services.strings[0] = ("%d time(s)" if engine == &"emerald" else "%d times") % collisions if collisions < 100 else "99 times +"
 	services.strings[1] = "%2d.%02d seconds" % [frames / 60, frames % 60 * 100 / 60] if frames < 3600 else "1 minute +"
 	var points: int = 0
 	for limit: int in [1, 4, 10, 20, 100]:

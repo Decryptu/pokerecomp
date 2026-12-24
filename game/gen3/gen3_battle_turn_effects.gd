@@ -235,12 +235,11 @@ func _poison(from: Gen3Battler) -> bool:
 	return from.status1 & STATUS1_POISON != 0 and from.hp != 0 and _drain(from, 8, "PoisonTurnDmg")
 
 
-func _bad_poison(from: Gen3Battler) -> bool:
+func _bad_poison(from: Gen3Battler) -> bool: # The party never hears of the counter, which starts again after a switch.
 	if from.status1 & STATUS1_TOXIC_POISON == 0 or from.hp == 0:
 		return false
 	if from.status1 & STATUS1_TOXIC_COUNTER != STATUS1_TOXIC_COUNTER:
 		from.status1 += TOXIC_TURN
-	_row(from.index)["status"] = from.status1
 	_drain(from, 16, "PoisonTurnDmg")
 	move_damage *= (from.status1 & STATUS1_TOXIC_COUNTER) >> 8
 	return true

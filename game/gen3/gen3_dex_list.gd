@@ -223,10 +223,9 @@ func _draw_wheel(canvas: Gen3Canvas) -> void:
 		var angle: int = step * TURN + _angle
 		if absi(angle) >= 64 or selected + step < 0 or selected + step >= entries.size():
 			continue
-		var height: int = Gen3Trig.sine(angle + 64) * 64 / 256
 		var picture: Image = dex.picture(entries[selected + step])
 		var y: int = CENTER.y + Gen3Trig.sine(angle) * 76 / 256
-		canvas.draw(picture if height >= 64 else Gen3Canvas.scaled(picture, Vector2i(64, height)), Vector2i(CENTER.x - 32, y - height / 2))
+		Gen3Scene.centered(canvas, picture if angle == 0 else Gen3Trig.sized(picture, Vector2i(256, Gen3Trig.sine(angle + 64))), Vector2i(CENTER.x, y))
 
 
 func _draw_rows(canvas: Gen3Canvas) -> void:

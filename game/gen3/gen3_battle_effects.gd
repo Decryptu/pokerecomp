@@ -251,11 +251,10 @@ func _heal_paralysis(_to: Gen3Battler, _announced: bool) -> void:
 	_enter_after("TargetPRLZHeal")
 
 
-func _start_thrash(to: Gen3Battler, _announced: bool) -> void:
+func _start_thrash(to: Gen3Battler, _announced: bool) -> void: # Stays on its command, which then runs again with no effect left to give.
 	to.status2 |= STATUS2_MULTIPLETURNS
 	to.locked_move = current_move
 	to.status2 |= ((_next() & 1) + 2) * LOCK_CONFUSE_TURN
-	script_at += 1
 
 
 func _is_mail(item: int) -> bool:

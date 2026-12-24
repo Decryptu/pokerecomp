@@ -101,3 +101,29 @@ func test_an_escalator_turns_its_steps_a_section_a_frame() -> void:
 		if grid.metatile_id_at(at.x, at.y) not in seen:
 			seen.append(grid.metatile_id_at(at.x, at.y))
 	assert_eq(seen, [0x282, 0x280, 0x284])
+
+
+class Previews extends Gen3FieldFixture:
+	func gen3_assets(_section: StringName) -> Gen3Assets: # Section 5 is a cave with a picture and 6 a forest.
+		var rows := PackedByteArray()
+		rows.resize(32)
+		rows[0] = 5
+		rows[16] = 6
+		rows[17] = Gen3MapTransition.FOREST
+		return Gen3Assets.from_runs({"previews": rows})
+
+
+func test_only_another_sections_picture_is_shown_on_the_way_in() -> void:
+	var data := Previews.new()
+	for row: Array in [[1, 5, Gen3MapTransition.CAVE], [5, 5, Gen3MapTransition.NEITHER], [1, 6, Gen3MapTransition.FOREST], [1, 7, Gen3MapTransition.NEITHER]]:
+		assert_eq(Gen3MapTransition.pictured(data, {"region_map_section": row[0]}, {"region_map_section": row[1]}), row[2], str(row))
+
+
+func test_a_cave_is_crossed_into_and_out_of_but_not_within() -> void:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	screen.host.warps.destination = Gen3Warp.record(0, 1, -1, 5, 5)
+	for row: Array in [[1, 4, {"enter": true}], [4, 1, {"enter": false}], [4, 4, {}], [1, 8, {}]]:
+		screen.host.objects.camera.header = {"map_type": row[0], "region_map_section": 0}
+		screen.data._world_headers["0:1"]["map_type"] = row[1]
+		screen.data._world_headers["0:1"]["region_map_section"] = 0
+		assert_eq(Gen3MapTransition.between(screen), row[2], str(row))

@@ -405,8 +405,7 @@ func _draw_mon(canvas: Gen3Canvas, index: int) -> void:
 	var faded: Array = tints.get(&"mons", [0, WHITE])
 	var sprite: Image = tinted(["mon", index, second], Gen3Pictures.mon(data, row, false, second), faded[0], faded[1])
 	if _sizes[index] != FULL_SIZE:
-		var side: int = 64 * 256 / (65536 / _sizes[index])
-		sprite = Gen3Canvas.scaled(sprite, Vector2i(side, side))
+		sprite = Gen3Trig.sized(sprite, Vector2i.ONE * _sizes[index])
 	centered(canvas, sprite, MIDDLE)
 
 

@@ -51,6 +51,7 @@ func _init(game_data: GameData, battle_setup: Dictionary) -> void:
 	_furnish()
 	load_backdrop()
 	vm = Gen3AnimVm.new(self)
+	vm.random = setup.get("random", vm.random)
 	mons.hides_shadows = func() -> bool: return vm.active
 
 

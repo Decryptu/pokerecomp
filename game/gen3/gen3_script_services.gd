@@ -258,7 +258,9 @@ func _record(command: String, operands: Array, context: Gen3ScriptContext) -> bo
 		"settrainerflag": _events.flag_set(Gen3TrainerBattle.TRAINER_FLAGS_START + value)
 		"cleartrainerflag": _events.flag_clear(Gen3TrainerBattle.TRAINER_FLAGS_START + value)
 		"setrespawn": _events.set_heal_location(value)
-		"setworldmapflag": _events.flag_set(int(operands[0]))
+		"setworldmapflag":
+			_events.first_visit = not _events.flag_get(int(operands[0]))
+			_events.flag_set(int(operands[0]))
 		"comparestat":
 			context.comparison = Gen3ScriptContext._compare(int(_events.stats.get(int(operands[0]), 0)), int(operands[1]))
 		"getpokenewsactive": _events.var_set(VAR_RESULT, int(Gen3Television.new(_data, _events).news_active(int(operands[0]), map)))

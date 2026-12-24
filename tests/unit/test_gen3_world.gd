@@ -2797,8 +2797,7 @@ func test_rotating_gate_collision_turns_shared_vars_once_and_preserves_static_qu
 	assert_eq(avatar.collision_at(avatar.object(), at, 3, true), {"collision": 0, "requests": []})
 	assert_eq(avatar.gate_orientation(0), 1)
 	var result: Dictionary = avatar.collision_at(avatar.object(), at, 3)
-	assert_eq(result, {"collision": 0, "requests": [{"kind": "rotate_gate", "gate": 0,
-		"orientation": 1, "rotation": 2}]})
+	assert_eq(result, {"collision": 0, "requests": [{"kind": "sound", "name": "rotating_gate"}]})
 	assert_eq(objects.events.var_get(0x4000), 0x0202)
 	avatar.load_rotating_gates()
 	assert_eq(avatar.gate_orientation(0), 2)
@@ -2813,7 +2812,7 @@ func test_rotating_gate_collision_turns_shared_vars_once_and_preserves_static_qu
 		avatar.object().current = at + Vector2i(1, 0)
 		var requests: Array = []
 		avatar.collide(avatar.check_collision(3), 3, requests)
-		assert_eq(requests, [{"kind": "rotate_gate", "gate": 0, "orientation": 1, "rotation": 2}])
+		assert_eq(requests, [{"kind": "sound", "name": "rotating_gate"}])
 		assert_eq(avatar.gate_orientation(0), 2)
 	objects.camera.group = 0
 	assert_eq(avatar.rotating_gate_collision(3, at), {"collision": 0, "requests": []})

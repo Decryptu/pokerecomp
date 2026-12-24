@@ -112,7 +112,7 @@ func _draw_data() -> Image: # `DexScreen_DrawMonDexPage`.
 	if known:
 		canvas.draw(dex.footprint(species, colors[1]), STATS_AT + Vector2i(88, 40))
 		var text: String = dex.page(species)
-		font.draw(canvas.image, Vector2i(maxi((240 - font.width(text)) / 2, 0), TEXT_Y), text, PackedInt32Array([colors[FLAVOR_INK.x], colors[FLAVOR_INK.y]]), Gen3Font.NORMAL, LINE)
+		font.draw(canvas.image, Vector2i(maxi(font.centered(240, text), 0), TEXT_Y), text, PackedInt32Array([colors[FLAVOR_INK.x], colors[FLAVOR_INK.y]]), Gen3Font.NORMAL, LINE)
 	return canvas.image
 
 
@@ -132,8 +132,8 @@ func _draw_area() -> Image: # `DexScreen_DrawMonAreaPage`.
 	canvas.draw(Gen3Pictures.icon(_data, {"species": species}), Vector2i(8, 16))
 	write_number(canvas, Vector2i(40, 16), species)
 	write(canvas, Vector2i(43, 28), dex.species_name(species), PLAIN, Gen3Font.NORMAL)
-	write(canvas, Vector2i(16 + (80 - font.width("SIZE", Gen3Font.SMALL)) / 2, 60), "SIZE")
-	write(canvas, Vector2i(144 + (80 - font.width("AREA", Gen3Font.SMALL)) / 2, 20 + lower * 8), "AREA")
+	write(canvas, Vector2i(16 + font.centered(80, "SIZE", Gen3Font.SMALL), 60), "SIZE")
+	write(canvas, Vector2i(144 + font.centered(80, "AREA", Gen3Font.SMALL), 20 + lower * 8), "AREA")
 	if dex.caught(species):
 		draw_types(canvas, Vector2i(40, 41), species)
 		_draw_sizes(canvas)
@@ -141,7 +141,7 @@ func _draw_area() -> Image: # `DexScreen_DrawMonAreaPage`.
 	var marks: Array[int] = _areas(open)
 	if marks.is_empty():
 		canvas.draw(Gen3Canvas.tiles(dex.assets.bytes("ellipse"), colors, 11), Vector2i(140, 60 + lower * 8))
-		write(canvas, Vector2i(136 + (96 - font.width("AREA UNKNOWN", Gen3Font.SMALL)) / 2, 61 + lower * 8), "AREA UNKNOWN")
+		write(canvas, Vector2i(136 + font.centered(96, "AREA UNKNOWN", Gen3Font.SMALL), 61 + lower * 8), "AREA UNKNOWN")
 	else:
 		_draw_markers(canvas, marks, MARKERS_AT + Vector2i(0, lower * 8))
 	return canvas.image

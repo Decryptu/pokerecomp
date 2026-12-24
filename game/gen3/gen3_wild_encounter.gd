@@ -51,7 +51,7 @@ func _init(data: GameData, events: Gen3EventData, engine: StringName) -> void:
 	_data = data
 	_events = events
 	_engine = engine
-	_frlg_rng = events.random.value >> 16 # SeedWildEncounterRng(Random()), without moving the stream the field shares.
+	_frlg_rng = events.random.next() # SeedWildEncounterRng(Random()).
 
 
 func restart_immunity() -> void: # RestartWildEncounterImmunitySteps, after a warp or a battle.

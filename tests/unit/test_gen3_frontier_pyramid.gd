@@ -118,6 +118,9 @@ func test_a_new_streak_packs_the_battle_bag_and_a_running_one_keeps_it() -> void
 	assert_eq(Gen3PyramidBag.slots(events)[0], [21, 99])
 	state["level_mode"] = 1
 	assert_eq(Gen3PyramidBag.contents(events), [] as Array[Vector2i], "Each level has its own.")
+	state["level_mode"] = 0
+	events.frontier = Gen3Mon.integers(JSON.parse_string(JSON.stringify(state)))
+	assert_eq(Gen3PyramidBag.slots(events)[0], [21, 99], "A reload finds it packed.")
 
 
 func test_a_full_battle_bag_takes_all_that_is_held_or_nothing() -> void:

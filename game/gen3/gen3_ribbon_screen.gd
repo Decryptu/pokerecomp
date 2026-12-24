@@ -17,7 +17,7 @@ const CELL: int = 16
 const COVER := Rect2i(88, 32, 152, 64) # Ruby's window without the ribbons, while the next picture comes,
 const BACKDROP: int = 14 # and the colour behind.
 const BACK: Array[int] = [13, 0x100]
-const ZOOMS: int = 4 # A chosen ribbon grows from 16 pixels to 32.
+const ZOOMS: int = 4 # The steps a chosen ribbon takes from half its size to all of it.
 
 var rows: Array[Dictionary] = []
 var index: int = 0
@@ -149,9 +149,9 @@ func paint(canvas: Gen3Canvas) -> void:
 	_paint_words(canvas)
 	canvas.draw(_picture(), (PICTURE[engine] as Vector2i) + Vector2i(_slide, 0))
 	if _zoom >= 0:
-		var side: int = CELL + _zoom * ZOOMS
+		var scale: int = 128 + _zoom * 32
 		var middle: Vector2i = ICONS + Vector2i(_big % Gen3Ribbons.ROW, _big / Gen3Ribbons.ROW) * CELL + Vector2i(CELL, CELL) / 2
-		canvas.draw(_pieces.made("big_%d_%d" % [ribbons.at(_big), side], _large.bind(ribbons.at(_big), side)), middle - Vector2i(side, side) / 2)
+		Gen3Scene.centered(canvas, _pieces.made("big_%d_%d" % [ribbons.at(_big), scale], _large.bind(ribbons.at(_big), Vector2i(scale, scale))), middle)
 
 
 func _paint_words(canvas: Gen3Canvas) -> void:
@@ -203,8 +203,8 @@ func _whole(tiles: String, ribbon: int, columns: int) -> Image: # A picture from
 	return canvas.image
 
 
-func _large(ribbon: int, side: int) -> Image: # Emerald keeps the big ones whole.
+func _large(ribbon: int, scale: Vector2i) -> Image: # Emerald keeps the big ones whole.
 	if engine == &"ruby":
-		return Gen3Canvas.scaled(_whole("big_tiles", ribbon, 2), Vector2i(side, side))
+		return Gen3Trig.sized(_whole("big_tiles", ribbon, 2), scale)
 	var icons: PackedByteArray = _assets.bytes("icons")
-	return Gen3Canvas.scaled(Gen3Canvas.tiles(_assets.bytes("big_tiles"), Gen3Canvas.colors(_assets.bytes("icon_palettes")), 4, icons.decode_u16(ribbon * 4) * 16, 16, icons.decode_u16(ribbon * 4 + 2)), Vector2i(side, side))
+	return Gen3Trig.sized(Gen3Canvas.tiles(_assets.bytes("big_tiles"), Gen3Canvas.colors(_assets.bytes("icon_palettes")), 4, icons.decode_u16(ribbon * 4) * 16, 16, icons.decode_u16(ribbon * 4 + 2)), scale)

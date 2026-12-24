@@ -505,9 +505,18 @@ static func _import_species(rom: RomFile, layout: Dictionary, on_progress: Calla
 			"front_tiles": [Gen3Layout.PIC_TILES, Gen3Layout.PIC_TILES],
 			"pic_coordinates": Gen3Pics.coordinates(rom, layout, species),
 		})
+		if species == Gen3Layout.DEOXYS and layout.has("form_stats"):
+			record["form_stats"] = _form_stats(rom, int(layout["form_stats"]))
 		out.append(record)
 		if on_progress.is_valid():
 			on_progress.call("species", number, Gen3Layout.NATIONAL_DEX_COUNT)
+	return out
+
+
+static func _form_stats(rom: RomFile, at: int) -> Dictionary: # What Deoxys has by the cartridge it is on.
+	var out: Dictionary = {}
+	for stat: int in Gen3Mon.STAT_KEYS.size():
+		out[Gen3Mon.STAT_KEYS[stat]] = rom.u16le(at + stat * 2)
 	return out
 
 

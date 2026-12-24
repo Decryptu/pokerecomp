@@ -1668,7 +1668,8 @@ func _avatar_states(avatar: Gen3PlayerAvatar) -> String:
 		for flags: int in 256:
 			avatar.flags = flags
 			out.append(avatar.graphics_by_current_state())
-			out.append(avatar.state_flag_by_graphics(flags))
+			var state: int = range(Gen3PlayerAvatar.State.UNDERWATER + 1).map(avatar.graphics_for).find(flags)
+			out.append(Gen3PlayerAvatar.STATE_FLAGS[state] if state >= 0 else Gen3PlayerAvatar.Flag.ON_FOOT)
 			avatar.set_state_mask(flags ^ 0x55)
 			out.append(avatar.flags)
 	avatar.gender = 1
@@ -1715,8 +1716,8 @@ func _graphics_hash(record: Dictionary) -> String:
 ## Exact bytecode streams from pret handlers, with operand boundaries checked by executing the matching ARM
 ## builds; all map, standard, trainer and native roots.
 const SCRIPT_DIGESTS: Dictionary = {
-	&"ruby": "65a42c57bdbdb4e7f5c7e2866d12c2c460f92e68",
-	&"sapphire": "d38901f15b2f415d05d19bf88e993c82882b2a6d",
+	&"ruby": "26879ae21dab7759779fc242112c3c0c9e3ba52b",
+	&"sapphire": "c2b5125303febf0d5cdeb4b8066cab4347a2cfa4",
 	&"firered": "4aafbb29d312f9a9d2eeaf9208a98409fca4c0f6",
 	&"leafgreen": "5fc23433a4836f86b06b35efa2c9dfb9bcd19354",
 	&"emerald": "d33f3cec74d19c72d38ba5766792a0373cf3ed62",
@@ -1868,13 +1869,12 @@ func _gate_probe(avatar: Gen3PlayerAvatar, count: int, prefix: Array) -> String:
 		avatar.objects.events.var_set(0x4000 + word, orientation | (orientation << 8))
 	var result: Dictionary = avatar.rotating_gate_collision(int(prefix[6]), Vector2i(int(prefix[2]), int(prefix[3])), int(prefix[7]) != 0)
 	var values: Array = prefix + [int(result["collision"] != 0)]
+	var turned: Array = [-1, -1, -1]
 	for gate: int in count:
 		values.append(avatar.gate_orientation(gate))
-	if result["requests"].is_empty():
-		values.append_array([-1, -1, -1])
-	else:
-		var effect: Dictionary = result["requests"][0]
-		values.append_array([effect["gate"], effect["orientation"], effect["rotation"]])
+		if avatar.gate_orientation(gate) != orientation:
+			turned = [gate, orientation, 1 if posmod(orientation - 1, 4) == avatar.gate_orientation(gate) else 2]
+	values.append_array(turned)
 	return _script_numbers(values)
 
 

@@ -32,6 +32,7 @@ static func capture(field: Gen3FieldScreen) -> Dictionary:
 static func restore(data: GameData, row: Dictionary) -> Gen3FieldScreen: # Null for a row this cartridge has no map for.
 	var events := Gen3EventData.new(data.id)
 	events.from_row(data, row.get("events", {}))
+	events.random.value = randi()
 	if not events.continue_warp.is_empty():
 		var target: Dictionary = events.continue_warp
 		events.continue_warp = {}

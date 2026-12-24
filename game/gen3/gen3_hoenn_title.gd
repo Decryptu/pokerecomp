@@ -231,8 +231,7 @@ func _light_layer() -> Image: # The legendary with the moving layer's light adde
 			rows += 1
 		out.blend_rect(light, Rect2i(PAD + shift, from, Gen3Canvas.SIZE.x, rows), Vector2i(0, line))
 		line += rows
-	out.convert(Image.FORMAT_RGBA8)
-	return out
+	return Gen3Light.seen(out)
 
 
 func _paint_legend(glow: int) -> Image:
@@ -244,8 +243,7 @@ func _paint_legend(glow: int) -> Image:
 		only[14 * 16 + 15] = -1
 		return Gen3Canvas.tilemap(_assets.bytes("legend_tiles"), _assets.bytes("legend_map"), only, Vector2i(30, 20), {"stride": 32}))
 	canvas.image.blend_rect_mask(Gen3Canvas.solid(Gen3Canvas.SIZE, glow), marks, Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO)
-	canvas.image.convert(Gen3Light.FORMAT)
-	return canvas.image
+	return Gen3Light.levels(canvas.image)
 
 
 func _clouds() -> Image:

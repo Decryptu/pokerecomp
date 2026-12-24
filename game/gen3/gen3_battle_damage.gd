@@ -26,8 +26,14 @@ func _has_badge(number: int) -> bool: # The player's badges, counted from 1.
 	return int(setup.get("badges", 0)) & 1 << number - 1 != 0
 
 
-func _badge_boosts(number: int, battler: int) -> bool: # `ShouldGetStatBadgeBoost`.
-	return _side(battler) == PLAYER and type_flags & (Type.LINK | Type.EREADER_TRAINER) == 0 and not _in_frontier() and _has_badge(number)
+func _badge_boosts(number: int, battler: int) -> bool: # `ShouldGetStatBadgeBoost`: Ruby's `BADGE_BOOST` leaves the wild out.
+	if _side(battler) != PLAYER or type_flags & (Type.LINK | Type.EREADER_TRAINER) != 0 or not _has_badge(number):
+		return false
+	if engine == &"firered":
+		return true
+	if type_flags & FRONTIER != 0 or _is(Type.TRAINER) and trainer_a == Gen3TrainerBattle.TRAINER_SECRET_BASE:
+		return false
+	return engine == &"emerald" or _is(Type.TRAINER)
 
 
 func _any_ability(ability: int) -> bool: # `ABILITYEFFECT_FIELD_SPORT`'s default case, which counts the fainted too.
@@ -186,8 +192,8 @@ func _ai_damage(attacking: int, defending: int) -> void: # `AI_CalcDmg`.
 	_scale_damage(attacking)
 
 
-func _chart(type: int, types: Array[int], foresight: bool) -> Array[int]: # The chart's multipliers in tenths for one attack, in the table's order.
-	var key: int = type | types[0] << 6 | types[1] << 12 | (1 << 18 if foresight else 0)
+func _chart(type: int, types: Array[int], foresight: bool, second: bool) -> Array[int]: # The chart's multipliers in tenths for one attack, in the table's order.
+	var key: int = type | types[0] << 6 | types[1] << 12 | int(foresight) << 18 | int(second) << 19
 	if _chart_rows.has(key):
 		return _chart_rows[key]
 	var out: Array[int] = []
@@ -197,7 +203,7 @@ func _chart(type: int, types: Array[int], foresight: bool) -> Array[int]: # The 
 			break
 		if chart[at] == type and chart[at + 1] == types[0]:
 			out.append(chart[at + 2])
-		if chart[at] == type and chart[at + 1] == types[1] and types[0] != types[1]:
+		if chart[at] == type and chart[at + 1] == types[1] and second:
 			out.append(chart[at + 2])
 	_chart_rows[key] = out
 	return out
@@ -238,17 +244,17 @@ func _type_calc(move: int, attacking: int, defending: int) -> int: # `TypeCalc`:
 	if to.ability == ABILITY_LEVITATE and type == TYPE_GROUND:
 		flags = MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE
 	else:
-		for multiplier: int in _chart(type, _compared_types(to), to.status2 & STATUS2_FORESIGHT != 0):
+		for multiplier: int in _chart(type, to.types, to.status2 & STATUS2_FORESIGHT != 0, _second_counts(to.types)):
 			flags = _modulate(multiplier, _power_of(move), flags)
 	if to.ability == ABILITY_WONDER_GUARD and flags & MOVE_RESULT_MISSED == 0 and _attacks_this_turn(move) and _wonder_guards(flags, move):
 		flags |= MOVE_RESULT_MISSED
 	return flags
 
 
-func _compared_types(to: Gen3Battler) -> Array[int]: # Ruby skips the second type when it equals the current target's first, whoever is asked about.
-	if engine == &"ruby" and mons[target].types[0] == to.types[1]:
-		return [to.types[0], to.types[0]]
-	return to.types
+func _second_counts(types: Array[int]) -> bool: # Whether a second type is another; Ruby compares it with the current target's first, whoever is asked about.
+	if engine != &"ruby":
+		return types[0] != types[1]
+	return types[1] != (mons[target].types[0] if target < BATTLERS else 0) # Past the last battler lies damage taken, less than 256.
 
 
 func _ai_type_calc(move: int, species: int, ability: int) -> int: # `AI_TypeCalc`, against a species rather than a battler.
@@ -259,7 +265,7 @@ func _ai_type_calc(move: int, species: int, ability: int) -> int: # `AI_TypeCalc
 	if ability == ABILITY_LEVITATE and type == TYPE_GROUND:
 		flags = MOVE_RESULT_MISSED | MOVE_RESULT_DOESNT_AFFECT_FOE
 	else:
-		for multiplier: int in _chart(type, _types_of(species), false):
+		for multiplier: int in _chart(type, _types_of(species), false, _second_counts(_types_of(species))):
 			flags = _modulate(multiplier, _power_of(move), flags)
 	if ability == ABILITY_WONDER_GUARD and _wonder_guards(flags, move):
 		flags |= MOVE_RESULT_DOESNT_AFFECT_FOE

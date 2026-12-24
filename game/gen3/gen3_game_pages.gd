@@ -16,6 +16,7 @@ static var SHOWN: Dictionary = { # Made of the cartridge and the options alone.
 	&"mail": Gen3MailScreen, &"clock": Gen3WallClockScreen, &"option": Gen3OptionScreen, &"save": Gen3SavePrompt, &"starter": Gen3StarterScreen,
 	&"naming": Gen3NamingScreen, &"credits": Gen3CreditsScreen, &"hall_of_fame": Gen3HallOfFameScreen, &"battle": Gen3BattleScreen,
 	&"transition": Gen3FrontierTransition, &"hall_of_fame_records": Gen3HallOfFameRecords, &"rayquaza_scene": Gen3RayquazaScreen, &"seagallop": Gen3SeagallopScreen,
+	&"map_transition": Gen3MapTransition,
 }
 
 

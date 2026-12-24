@@ -3,7 +3,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
-	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed", "input_taken": &"_input_taken",
+	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_transition": &"_map_transition", "map_crossed": &"_map_crossed", "input_taken": &"_input_taken",
 	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_slot_machine",
 	"choosecontestmon": &"_contest", "startcontest": &"_contest", "showcontestresults": &"_contest", "showcontestwinner": &"_contest", "showcontestpainting": &"_contest", "contestlinktransfer": &"_skip",
 	"unsupported_special": &"_report", "script_error": &"_report",
@@ -51,6 +51,7 @@ func apply_options() -> void: # What the field draws by the OPTION screen's choi
 
 
 func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
+	_draw_random()
 	_count_time()
 	events.press_shoulder(held)
 	events.press_shoulder(pressed)
@@ -101,6 +102,15 @@ func help_context() -> int: # The uppermost page's that has one, then a script's
 
 func page() -> Gen3Screen: # The page that covers the field, or null.
 	return null if _pages.is_empty() else _pages.back()[0]
+
+
+func _draw_random() -> void: # `VBlankIntr`'s and `VBlankCB_Battle`'s `Random`; Emerald keeps the Frontier's battles to what they draw themselves.
+	var battle: Gen3BattleScreen = page() as Gen3BattleScreen
+	if battle != null and battle.scene.engine != &"ruby":
+		if battle.scene.engine == &"emerald" and battle.scene.flags & Gen3BattleState.FRONTIER != 0:
+			return
+		events.random.next()
+	events.random.next()
 
 
 func _count_time() -> void: # `PlayTimeCounter_Update`, and the Trainer Tower's clock.
@@ -260,8 +270,12 @@ func _input_taken(_row: Dictionary) -> void: # DoCB1_Overworld's `HideMapNamePop
 func _map_loaded(row: Dictionary) -> void:
 	var base: bool = Gen3Decor.is_base(field.host.objects.camera)
 	popup.arrived([int(row["group"]), int(row["number"])], Gen3SecretBase.title(data, events) if base else "")
-	if base and events.var_get(Gen3SecretBase.VAR_SETTLED) == 0: # `SecretBaseMapPopupEnabled`.
+	if field.warp.preview != null or base and events.var_get(Gen3SecretBase.VAR_SETTLED) == 0: # `SecretBaseMapPopupEnabled`.
 		popup.hide()
+
+
+func _map_transition(row: Dictionary) -> void:
+	push(open(&"map_transition", row["look"]), func(_answer: Dictionary) -> void: field.warp.land())
 
 
 func _map_crossed(row: Dictionary) -> void:

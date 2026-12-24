@@ -136,8 +136,7 @@ func _begin_fight(who: Gen3Battler) -> bool:
 	if who.protect.no_valid_moves:
 		return _speak(who, "NoMovesLeft", CONFIRMED_ACTION)
 	if who.disable.encored_move != 0:
-		who.chosen_move = who.disable.encored_move
-		who.chosen_slot = who.disable.encored_slot
+		who.chosen_move = who.disable.encored_move # The slot stays the last one chosen freely.
 		who.action_state = CONFIRMED_ACTION
 	return true
 

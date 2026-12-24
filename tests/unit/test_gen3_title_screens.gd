@@ -300,3 +300,22 @@ func test_the_opening_runs_out_or_is_cut_short_once_the_notice_is_gone() -> void
 		assert_eq(cut.finished, id != RomRegistry.FIRERED)
 		_tap(cut, PokeButton.START, 0)
 		assert_true(cut.finished)
+
+
+func test_only_the_sea_and_the_town_take_turns_with_their_colors() -> void: # `CycleSceneryPalette(1)`, the forest's, does nothing.
+	for row: Array in [[&"sea", true], [&"sea_dusk", true], [&"forest", false], [&"forest_dusk", false], [&"town_night", true]]:
+		var ride := Gen3Ride.new(BlankAssets.new(), row[0], [0, 0, 0], 0)
+		var turns: Dictionary = {}
+		for frame: int in 16:
+			ride.step(frame)
+			turns[ride._swapped] = true
+		assert_eq(turns.size() == 2, row[1], row[0])
+
+
+func test_the_road_rises_from_where_the_pond_left_off() -> void:
+	var ride := Gen3IntroRide.new(_data(RomRegistry.RUBY))
+	var seen: Array = []
+	for frame: int in 700:
+		ride.frame([], [])
+		seen.append(ride._ride.rise)
+	assert_eq([seen[0], seen[140], seen[396], seen[699]], [36, 0, 48, 0])

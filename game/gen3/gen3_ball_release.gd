@@ -95,7 +95,7 @@ func draw(canvas: Gen3Canvas) -> void:
 	if mon_visible:
 		var picture: Image = _scene.tinted(["ball", _key], _mon, _tint, BALL_COLOR)
 		if _scale != 256:
-			picture = Gen3Canvas.scaled(picture, Vector2i.ONE * maxi(64 * _scale >> 8, 1))
+			picture = Gen3Trig.sized(picture, Vector2i(_scale, _scale))
 		Gen3Scene.centered(canvas, picture, _place + Vector2i(0, lift))
 	var frame: int = _ball_frame()
 	if frame >= 0:
