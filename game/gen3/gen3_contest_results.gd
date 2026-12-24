@@ -51,6 +51,10 @@ func _record() -> void:
 	events.increment_stat(STAT_ENTERED)
 	if contest.winner() == Gen3Contest.PLAYER:
 		events.increment_stat(STAT_WON)
+	var winners := Gen3ContestWinners.new(data, events)
+	winners.hang(contest)
+	contest.portrait = winners.sketch(contest)
+	Gen3FanClub.new(events).gain(Gen3FanClub.CONTEST)
 
 
 func _say(name: String, values: Dictionary = {}, stays: int = -1) -> void:

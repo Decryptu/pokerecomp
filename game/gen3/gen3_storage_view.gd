@@ -200,7 +200,7 @@ func _draw_shown(canvas: Gen3Canvas, page: Gen3StorageScreen) -> void:
 		return
 	var picture: Image = Gen3Pictures.mon(_data, page.shown)
 	if page.mosaic > 0:
-		picture = Gen3Canvas.scaled(Gen3Canvas.scaled(picture, picture.get_size() / (page.mosaic + 1)), picture.get_size())
+		picture = Gen3Canvas.mosaic(picture, page.mosaic + 1, PICTURE_AT)
 	canvas.draw(picture, PICTURE_AT)
 	if page.mode != Gen3StorageScreen.Mode.ITEMS:
 		canvas.draw(art.marks(int(page.shown.get("markings", 0))), Vector2i(24, MARKS_Y[_engine]))

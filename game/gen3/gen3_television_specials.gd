@@ -11,12 +11,13 @@ const ROWS: Dictionary = {
 	"TV_IsScriptShowKindAlreadyInQueue": [&"_is_queued"], "IsTVShowAlreadyInQueue": [&"_is_queued"],
 	"GabbyAndTyGetBattleNum": [&"_battle_number"], "GabbyAndTyBeforeInterview": [&"_tape_battle"], "GabbyAndTyAfterInterview": [&"_tape_done"],
 	"GabbyAndTyGetLastQuote": [&"_last_quote"], "GabbyAndTyGetLastBattleTrivia": [&"_last_battle"], "GetGabbyAndTyLocalIds": [&"_crew"],
-	"InterviewBefore": [&"_ask"], "InterviewAfter": [&"_answered"], "TryPutNameRaterShowOnTheAir": [&"_rename"],
+	"SetContestCategoryStringVarForInterview": [&"_name_contest"], "InterviewBefore": [&"_ask"], "InterviewAfter": [&"_answered"], "TryPutNameRaterShowOnTheAir": [&"_rename"],
 	"TurnOffTVScreen": [&"_screen", Gen3Television.TV_OFF], "TurnOnTVScreen": [&"_screen", Gen3Television.TV_ON], "GetMomOrDadStringForTVMessage": [&"_mom_or_dad"],
 }
 const WORDS: Dictionary = {Show.FAN_LETTER: 6, Show.HAPPENINGS: 6, Show.OPINIONS: 2, Show.CONTEST_PROFILE: 2, Show.TOWER_PROFILE: 1} # How many each interview asks for.
 const PHRASE_ONE: int = 50 # States that print the player's words instead of a line.
 const PHRASE_TWO: int = 51
+const FIRST_RANK: int = 5 # `STDSTRING_NORMAL`, after the categories.
 const FLAG_NO_INTERVIEW: int = 1 # `FLAG_TEMP_SKIP_GABBY_INTERVIEW`.
 const STAT_INTERVIEWS: int = 6
 const VAR_PARENT: int = 0x4003
@@ -112,6 +113,10 @@ func _answered() -> void:
 		Show.FAN_LETTER: tv.file(kind, {"species": int(_lead()["species"]), "words": words})
 		Show.HAPPENINGS: tv.file(kind, {"words": words})
 		Show.OPINIONS: tv.file(kind, {"species": int(_lead()["species"]), "nickname": String(_lead()["nickname"]), "question": events.var_get(0x8007), "words": words})
+		Show.CONTEST_PROFILE:
+			if not (tv.kept("contest") as Dictionary).is_empty():
+				tv.file(kind, (tv.kept("contest") as Dictionary).merged({"words": words}))
+				events.television["contest"] = {}
 		Show.TOWER_PROFILE: tv.file(kind, (tv.kept("tower") as Dictionary).merged(tower.interview()).merged({"content": int(events.var_get(0x8004) == 0), "words": words}))
 
 
@@ -160,6 +165,7 @@ func _air_show() -> void:
 		Show.HAPPENINGS: line = _happenings(show, strings)
 		Show.OPINIONS: _opinions(show, strings)
 		Show.NAME_RATER: line = _name_rater(show, strings)
+		Show.CONTEST_PROFILE: _contest_profile(show, strings)
 		Show.TOWER_PROFILE: _tower_profile(show, strings)
 		Show.OUTBREAK: _swarm_news(show, strings)
 	if line == PHRASE_ONE or line == PHRASE_TWO:
@@ -248,6 +254,44 @@ func _name_rater(show: Dictionary, strings: Array[String]) -> int: # The lines p
 			strings[0] = String(show["player"])
 			state = 9 + int(show["rating"])
 	return line
+
+
+func _name_contest() -> void: # `SetContestCategoryStringVarForInterview`.
+	var show: Dictionary = tv.shows()[events.var_get(0x8004)] if events.var_get(0x8004) < tv.shows().size() else tv.kept("contest")
+	services.strings[1] = data.world_std_string(int(show.get("category", 0)))
+
+
+func _contest_profile(show: Dictionary, strings: Array[String]) -> void: # `DoTVShowBravoTrainerPokemonProfile`.
+	var species: String = species_name(int(show["species"]))
+	var category: String = data.world_std_string(int(show["category"]))
+	var place: int = int(show["place"])
+	strings[0] = String(show["player"])
+	match state:
+		0:
+			strings[1] = category
+			strings[2] = data.world_std_string(FIRST_RANK + int(show["rank"]))
+			state = 8 if String(show["nickname"]) == species else 1
+		1:
+			strings.assign([species, String(show["nickname"]), category])
+			state = 2
+		2: state = 3 if place == 0 else 4
+		3, 4:
+			strings[1] = _word(show["words"], 0)
+			strings[2] = str(place + 1)
+			state = 5
+		5:
+			strings[1] = category
+			strings[2] = _word(show["words"], 1)
+			state = 6 if int(show["move"]) != 0 else 7
+		6:
+			strings.assign([species, String(data.move(int(show["move"])).get("name", "")), _word(show["words"], 1)])
+			state = 7
+		7:
+			strings[1] = species
+			_done(show)
+		8:
+			strings[0] = species
+			state = 2
 
 
 func _tower_profile(show: Dictionary, strings: Array[String]) -> void:

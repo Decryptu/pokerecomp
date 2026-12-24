@@ -21,6 +21,7 @@ const NO_MOVE: int = 5
 
 var rank: int = 0
 var party_index: int = 0
+var portrait: Dictionary = {} # `gCurContestWinner`, as the artist has painted it.
 var excitement: int = 0
 var crowd_bonus: int = 0
 

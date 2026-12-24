@@ -220,6 +220,15 @@ func test_a_letter_nobody_wrote_goes_back_with_the_item_it_replaced() -> void:
 		assert_eq(screen.result.get("action"), "cancel")
 
 
+func test_a_choice_can_say_who_is_able_and_bars_nobody() -> void:
+	for game: StringName in GAMES:
+		var able: Callable = func(mon: Dictionary) -> bool: return mon["nickname"] == "A"
+		var screen: Gen3PartyScreen = _open(game, [Gen3MenuFixture.mon("A"), Gen3MenuFixture.mon("B")], {"mode": "choose", "able": able})
+		assert_eq(screen.view.notes, {0: "able", 1: "not_able"}, game)
+		_press(screen, [PokeButton.DOWN, PokeButton.A])
+		assert_eq(screen.result.get("party"), 1, game)
+
+
 func test_what_the_battle_bag_had_no_room_for_is_taken_or_thrown_away() -> void:
 	var party: Array = [Gen3MenuFixture.mon("A", {"item": Gen3MenuFixture.POTION}), Gen3MenuFixture.mon("B"), Gen3MenuFixture.mon("C", {"item": Gen3MenuFixture.REPEL})]
 	var screen: Gen3PartyScreen = _open(RomRegistry.EMERALD, party, {"mode": "held_items"})

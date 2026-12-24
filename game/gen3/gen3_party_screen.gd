@@ -50,6 +50,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 			view.many = true
 			_mark_entries()
 		"held_items": _mark_holders()
+		"choose": _mark_able()
 		"showcase":
 			view.chosen = CANCELLED
 			_slide_partner(SHOWCASE_SLIDE)
@@ -528,6 +529,11 @@ func _mark_entries() -> void: # `DisplayPartyPokemonDataForChooseHalf`.
 		var mon: Dictionary = mon_at(slot)
 		var able: bool = not mon["egg"] and (not options.has("filter") or (options["filter"] as Callable).call(mon))
 		view.notes[slot] = "not_able" if not able else (ORDER_WORDS[entered.find(slot)] if slot in entered else "able")
+
+
+func _mark_able() -> void: # `DisplayPartyPokemonDataForContest`, which bars nobody from being chosen.
+	for slot: int in view.party.size() if options.has("able") else 0:
+		view.notes[slot] = "able" if (options["able"] as Callable).call(mon_at(slot)) else "not_able"
 
 
 func _enter() -> void: # `CursorCb_Enter`.

@@ -22,6 +22,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"base_decorations", &"room_decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
 	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television", &"lilycove_lady", &"mauville_man", &"walda",
+	&"contest_winners",
 ]
 
 var berries: Gen3BerryTrees
@@ -87,6 +88,9 @@ var mauville_man: Dictionary = {} # `oldMan`, by [Gen3MauvilleMan]; the song is 
 var lilycove_lady: Dictionary = {} # `lilycoveLady`, by [Gen3LilycoveLady].
 var walda: Dictionary = {} # `waldaPhrase`, by [Gen3Walda].
 var television: Dictionary = {} # `tvShows`, `pokeNews`, the mass outbreak and `gabbyAndTyData`, by [Gen3Television].
+var contest_winners: Array = [] # `contestWinners`, by [Gen3ContestWinners].
+var contest: Gen3Contest # The one being held or just over, from the lobby to the hall and back.
+var contest_slot: int = 0 # `gContestMonPartyIndex`.
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}
 

@@ -34,8 +34,8 @@ const ROWS: Dictionary = {
 	"Special_BeginCyclingRoadChallenge": [&"_cycling_begin"], "FinishCyclingRoadChallenge": [&"_cycling_finish"],
 	"GetRecordedCyclingRoadResults": [&"_cycling_record"], "UpdateCyclingRoadState": [&"_cycling_state"],
 	"LoopWingFlapSE": [&"_wing_flaps"], "IsEnoughForCostInVar0x8005": [&"_can_pay"], "SubtractMoneyFromVar0x8005": [&"_pay"],
-	"GetNumFansOfPlayerInTrainerFanClub": [&"_fans"], "IsFanClubMemberFanOfPlayer": [&"_is_fan"], "BufferFanClubTrainerName": [&"_fan_idol"],
-	"Script_TryGainNewFanFromCounter": [&"_gain_fan"], "TryLoseFansFromPlayTime": [&"_lose_fans"], "UpdateTrainerFanClubGameClear": [&"_first_fans"],
+	"GetNumFansOfPlayerInTrainerFanClub": [&"_fan_club", &"count"], "IsFanClubMemberFanOfPlayer": [&"_fan_club", &"likes", true], "BufferFanClubTrainerName": [&"_fan_idol"],
+	"Script_TryGainNewFanFromCounter": [&"_fan_club", &"gain", true], "TryLoseFansFromPlayTime": [&"_fan_club", &"leave"], "UpdateTrainerFanClubGameClear": [&"_fan_club", &"found"],
 	"SetFlavorTextFlagFromSpecialVars": [&"_fame_text"], "UpdatePickStateFromSpecialVar8005": [&"_fame_state"], "UpdateLoreleiDollCollection": [&"_lorelei_dolls"],
 	"StickerManGetBragFlags": [&"_brag_flags"], "OverworldWhiteOutGetMoneyLoss": [&"_white_out_loss"], "GetMartEmployeeObjectEventId": [&"_mart_clerk"],
 	"HasEnoughBerryPowder": [&"_nothing"], "WonderNews_GetRewardInfo": [&"_nothing"], "DoDeoxysTriangleInteraction": [&"_deoxys_triangle"], "ShouldDoBrailleRegicePuzzle": [&"_nothing"],
@@ -53,9 +53,8 @@ const ROWS: Dictionary = {
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"], "PrintPlayerBerryPowderAmount": [&"_nothing"],
 	"IsTrendyPhraseBoring": [&"_trend_boring"], "BufferTrendyPhraseString": [&"_trendy_phrase"], "GetDewfordHallPaintingNameIndex": [&"_trend_painting"],
 	"BufferRandomHobbyOrLifestyleString": [&"_deep_link"], "BufferDeepLinkPhrase": [&"_deep_link"], "ShowEasyChatProfile": [&"_say_phrase"], "ShowEasyChatMessage": [&"_say_phrase"],
-	"ShouldTryGetTrainerScript": [&"_not_trendy"], "CountPlayerMuseumPaintings": [&"_nothing"],
+	"ShouldTryGetTrainerScript": [&"_not_trendy"], "TryContestGModeLinkup": [&"_await_link"], "TryContestEModeLinkup": [&"_await_link"],
 	"ShouldHideFanClubInterviewer": [&"_absent", 1], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
-	"ShouldReadyContestArtist": [&"_nothing"],
 	"GetQuestLogState": [&"_absent", 0],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
 	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
@@ -118,12 +117,6 @@ const CYCLING_COLLISIONS: int = 0x4027
 const CYCLING_TIME_L: int = 0x4028
 const CYCLING_TIME_H: int = 0x4029
 const CYCLING_ENTRANCE := Vector2i(29, 12)
-const FAN_VARS: Dictionary = {&"ruby": [0x4041, 0x4042, 0x4095], &"firered": [0x4038, 0x4039, 0x4073], &"emerald": [0x4041, 0x4042, 0x4095]} # Flags, timer, scene.
-const FAN_NAMES: Dictionary = {10: "WINONA", 11: "STEVEN", 12: "WALLACE", 13: "PHOEBE", 14: "GLACIA"}
-const KANTO_FAN_NAMES: Dictionary = {4: "LT. SURGE", 6: "KOGA"}
-const FAN_HIDERS: Dictionary = {&"ruby": [0x315, 0x316, 0x317, 0x318], &"firered": [0x6C, 0x6D, 0x6E, 0x6F], &"emerald": [0x315, 0x316, 0x317, 0x318, 0x2DA]}
-const FIRST_FANS: Dictionary = {&"ruby": [13, 8, 10], &"firered": [0, 1, 2], &"emerald": [13, 8, 10]}
-const FAN_COUNTS: Array[int] = [2, 1, 2, 1]
 const DOLL_FLAGS: int = 0xA5
 const LOSS_BY_BADGES: Array[int] = [2, 4, 6, 9, 12, 16, 20, 25, 30]
 const FIRST_BADGE: Dictionary = {&"ruby": 0x807, &"firered": 0x820, &"emerald": 0x867}
@@ -901,81 +894,13 @@ func _pay() -> void:
 	events.bag.remove_money(events.var_get(0x8005))
 
 
-func _fan_bit(member: int) -> int: # FireRed keeps its members in the high byte that the others number from 8.
-	return 1 << (member + 8 if engine == &"firered" else member)
-
-
-func _fan_members() -> Array:
-	return range(8) if engine == &"firered" else range(8, 16)
-
-
-func _fan_word() -> int:
-	return events.var_get(FAN_VARS[engine][0])
-
-
-func _fans() -> int:
-	return _fan_members().filter(func(member: int) -> bool: return _fan_word() & _fan_bit(member) != 0).size()
-
-
-func _is_fan() -> int:
-	return int(_fan_word() & _fan_bit(events.var_get(0x8004)) != 0)
+func _fan_club(method: StringName, of_member: bool = false) -> int:
+	var value: Variant = Gen3FanClub.new(events).callv(method, [events.var_get(0x8004)] if of_member else [])
+	return int(value) if value != null else 0
 
 
 func _fan_idol() -> void:
-	var member: int = events.var_get(0x8004)
-	services.strings[0] = KANTO_FAN_NAMES.get(member, events.rival_name) if engine == &"firered" else FAN_NAMES.get(member, "WALLACE")
-
-
-func _gain_fan() -> int:
-	var word: int = _fan_word()
-	var count: int = word & 0x7F
-	if events.var_get(FAN_VARS[engine][2]) != 2:
-		return count
-	count += FAN_COUNTS[events.var_get(0x8004) & 3]
-	if count > 19:
-		count = 20 if _fans() >= 3 else 0
-		if count == 0:
-			_flip_fan(false)
-	events.var_set(FAN_VARS[engine][0], _fan_word() & ~0x7F | count)
-	return count
-
-
-func _flip_fan(leaving: bool) -> void: # A coin for each member in turn, else the last one that could change.
-	var able: Array = _fan_members().filter(func(member: int) -> bool: return (_fan_word() & _fan_bit(member) != 0) == leaving)
-	var chosen: int = able.back()
-	for member: int in able:
-		if events.random.next() & 1 != 0:
-			chosen = member
-			break
-	events.var_set(FAN_VARS[engine][0], _fan_word() ^ _fan_bit(chosen))
-
-
-func _lose_fans() -> void:
-	var hours: int = int(events.play_time["hours"])
-	var timer: int = FAN_VARS[engine][1]
-	if hours >= Gen3Game.MOST_HOURS:
-		return
-	for attempt: int in 8:
-		if _fans() < 5:
-			events.var_set(timer, hours)
-			return
-		if hours - events.var_get(timer) < 12:
-			return
-		_flip_fan(true)
-		events.var_set(timer, events.var_get(timer) + 12)
-
-
-func _first_fans() -> void:
-	if _fan_word() & 0x80 != 0:
-		return
-	var word: int = _fan_word() | 0x80
-	for member: int in FIRST_FANS[engine]:
-		word |= _fan_bit(member)
-	events.var_set(FAN_VARS[engine][0], word)
-	events.var_set(FAN_VARS[engine][1], int(events.play_time["hours"]))
-	for flag: int in FAN_HIDERS[engine]:
-		events.flag_clear(flag)
-	events.var_set(FAN_VARS[engine][2], 1)
+	services.strings[0] = Gen3FanClub.new(events).idol(events.var_get(0x8004))
 
 
 func _fame_row() -> Dictionary:

@@ -94,9 +94,7 @@ func _shaded(source: Image, level: int) -> Image:
 		return source
 	var out: Image = source.duplicate()
 	if mosaic > 0 and source == ground:
-		out.resize(ceili(float(SIZE.x) / (mosaic + 1)), ceili(float(SIZE.y) / (mosaic + 1)), Image.INTERPOLATE_NEAREST)
-		out.resize(out.get_width() * (mosaic + 1), out.get_height() * (mosaic + 1), Image.INTERPOLATE_NEAREST)
-		out.crop(SIZE.x, SIZE.y)
+		out = Gen3Canvas.mosaic(source, mosaic + 1)
 	if level > 0:
 		var shade: Image = Gen3Canvas.solid(SIZE, Gen3FieldVram.rgba(0) & 0xFFFFFF | mini(level * 16, 255) << 24)
 		out.blend_rect_mask(shade, source, Rect2i(Vector2i.ZERO, SIZE), Vector2i.ZERO)

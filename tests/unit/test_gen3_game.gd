@@ -178,10 +178,8 @@ func test_play_time_carries_and_stops_at_the_last_second_it_can_show() -> void:
 func test_a_script_goes_on_after_what_this_port_cannot_show() -> void:
 	var game: Gen3Game = _game()
 	game.events.controls_locked = true
-	game.take({"kind": "startcontest"})
-	assert_eq(game.problems, [{"kind": "startcontest"}])
-	game.take({"kind": "choosecontestmon"})
-	assert_eq(game.events.var_get(Gen3ScriptHost.VAR_0X8004), Gen3GameSpecials.NOTHING_CHOSEN)
+	game.take({"kind": "contestlinktransfer"})
+	assert_eq(game.problems, [{"kind": "contestlinktransfer"}])
 
 
 func test_the_option_screen_changes_what_the_field_prints_and_is_heard() -> void:

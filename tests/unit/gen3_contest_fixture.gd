@@ -1,7 +1,8 @@
 class_name Gen3ContestFixture
 extends Gen3MenuFixture # A made-up Hoenn cartridge whose move n has contest effect n - 1, worth 20 and startling by 30, and category (n - 1) % 5. Move 1 leads to move 2.
 
-const FOES: int = 12 # Foe n is of rank n / 4 and of every category, but the last of each rank, which the game's end brings or takes away.
+const FOES: int = 16 # Foe n is of rank n / 4 and of every category, but the last of each rank, which the game's end brings or takes away.
+const HUNG: int = 8 # Portrait n of a new game shows "OLD n" of "ONE n", of category n % 5 and rank n % 4.
 const FAVORITE: int = 7 # What the first script scores up.
 const FAVORED: int = 10
 
@@ -17,6 +18,7 @@ func _runs_of(section: StringName) -> Dictionary:
 	var runs: Dictionary = super(section)
 	match section:
 		&"contest": return _contest_runs()
+		&"painting": return _painting_runs()
 		&"summary_ui":
 			var moves: PackedByteArray = _blank(0xB18)
 			var effects: PackedByteArray = _blank(0xC0)
@@ -57,7 +59,32 @@ func _contest_runs() -> Dictionary:
 	for name: String in Gen3ContestAssets.LISTS:
 		for index: int in int(Gen3ContestAssets.LISTS[name][0]):
 			out["%s_%d" % [name, index]] = Gen3Text.encode("SAID")
-	out.merge({"opponents": foes, "opponent_filter": filter, "scripts": _pick_scripts(), "combo_starters": PackedByteArray([0, 1]), "excitement": excitement}, true)
+	out.merge({"opponents": foes, "opponent_filter": filter, "scripts": _pick_scripts(), "combo_starters": PackedByteArray([0, 1]), "excitement": excitement, "winners": _portraits()}, true)
+	return out
+
+
+static func _portraits() -> PackedByteArray:
+	var out: PackedByteArray = _blank(HUNG * Gen3ContestWinners.ROW)
+	for slot: int in HUNG:
+		var at: int = slot * Gen3ContestWinners.ROW
+		out.encode_u16(at + 8, slot + 1)
+		out[at + 0xA] = slot % 5
+		_put(out, at + 0xB, "OLD %d" % slot)
+		_put(out, at + 0x16, "ONE %d" % slot)
+		out[at + 0x1E] = slot % 4
+	return out
+
+
+static func _painting_runs() -> Dictionary: # The background's colour 1 is white, and every frame is all of it.
+	var out: Dictionary = _table(Gen3PaintingAssets)
+	out["palettes"].encode_u16(2, 0x7FFF)
+	for frame: int in 6:
+		out["tiles_%d" % frame].fill(1)
+	for name: String in Gen3PaintingAssets.TEXTS:
+		out[name] = Gen3Text.encode(" %s " % name.trim_prefix("text_").to_upper())
+	for name: String in Gen3PaintingAssets.LISTS:
+		for index: int in int(Gen3PaintingAssets.LISTS[name][0]):
+			out["%s_%d" % [name, index]] = Gen3Text.encode("%s %d " % [name.trim_prefix("text_").to_upper(), index])
 	return out
 
 

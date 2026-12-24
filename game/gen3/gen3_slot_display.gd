@@ -315,12 +315,5 @@ func _image(letter: Letter) -> Image:
 		return out)
 
 
-func _blocky(image: Image, kind: int, corner: Vector2i, side: int) -> Image: # OBJ mosaic, whose blocks are the screen's.
-	return _screen.cached(["mosaic", kind, corner, side], func() -> Image:
-		var out: Image = image.duplicate()
-		var bounds := Rect2i(Vector2i.ZERO, image.get_size())
-		for y: int in bounds.size.y:
-			for x: int in bounds.size.x:
-				var from := Vector2i(x - (corner.x + x) % side, y - (corner.y + y) % side)
-				out.set_pixel(x, y, image.get_pixelv(from) if bounds.has_point(from) else Color.TRANSPARENT)
-		return out)
+func _blocky(image: Image, kind: int, corner: Vector2i, side: int) -> Image:
+	return _screen.cached(["mosaic", kind, corner, side], func() -> Image: return Gen3Canvas.mosaic(image, side, corner))

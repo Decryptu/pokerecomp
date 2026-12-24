@@ -86,6 +86,7 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"tv_fan_letter": [[8, 8, 0, 0, 8], 0x3D148C, 0x3D14E8, 0, 0, 0x58D150],
 	"tv_happenings": [[6, 6, 0, 0, 6], 0x3D14AC, 0x3D1508, 0, 0, 0x58D170],
 	"tv_opinions": [[5, 5, 0, 0, 5], 0x3D14C4, 0x3D1520, 0, 0, 0x58D188],
+	"tv_contest_profile": [[9, 9, 0, 0, 9], 0x3D1540, 0x3D159C, 0, 0, 0x58D204],
 	"tv_outbreak": [[1, 1, 0, 0, 1], 0x3D14D8, 0x3D1534, 0, 0, 0x58D19C],
 	"tv_tower_profile": [[15, 15, 0, 0, 15], 0x3D1564, 0x3D15C0, 0, 0, 0x58D240],
 	"tv_name_rater": [[19, 19, 0, 0, 19], 0x3D15A0, 0x3D15FC, 0, 0, 0x58D338],

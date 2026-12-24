@@ -5,7 +5,7 @@ const News := Gen3Television.News
 const Kind := Gen3EasyChatScreen.Kind
 const ROUTE: int = 17 # Where the only swarm of these cartridges is, a map number.
 const LINES: Dictionary = {"tv_news_soon": 5, "tv_news_now": 5, "tv_news_ending": 5, "tv_fan_letter": 8, "tv_happenings": 6, "tv_opinions": 5, "tv_outbreak": 1,
-	"tv_tower_profile": 15, "tv_name_rater": 19, "tv_tape": 9}
+	"tv_tower_profile": 15, "tv_name_rater": 19, "tv_tape": 9, "tv_contest_profile": 9}
 const WORD: int = 5 << 9 # A group's first word, spelled "WORD 5 0".
 
 var field: Gen3FieldScreen
@@ -93,6 +93,16 @@ func test_a_fan_clubs_questions_each_keep_their_own_word() -> void:
 	events.var_set(0x8004, 0)
 	assert_eq(_watch(), ["opinions 0", "opinions 3", "opinions 4"])
 	assert_eq(scripts.services.strings[2], "WORD 5 2")
+
+
+func test_a_contest_is_told_of_once_with_its_place_and_last_move() -> void:
+	for row: Array in [[{"place": 0, "move": 33, "nickname": "PIKA"}, [0, 1, 2, 3, 5, 6, 7]], [{"place": 2, "move": 0, "nickname": "MON25"}, [0, 8, 2, 4, 5, 7]]]:
+		_open(RomRegistry.EMERALD)
+		events.television["contest"] = {"category": 1, "rank": 2, "species": 25}.merged(row[0])
+		_interview(Show.CONTEST_PROFILE, Kind.CONTEST, [WORD, WORD + 2])
+		assert_eq(_watch(), row[1].map(func(line: int) -> String: return "contest profile %d" % line))
+		_interview(Show.CONTEST_PROFILE, Kind.CONTEST, [WORD, WORD])
+		assert_eq(tv.shows(), [], "One contest makes one show.")
 
 
 func test_a_new_nickname_makes_the_name_raters_show() -> void:

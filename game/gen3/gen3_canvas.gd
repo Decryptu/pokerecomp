@@ -151,7 +151,8 @@ func add(light: Image, area: Rect2i) -> void: # Two shares that pass sixteen bri
 
 
 func fill(area: Rect2i, color: int) -> void:
-	image.blend_rect(solid(area.size, color), Rect2i(Vector2i.ZERO, area.size), area.position)
+	if area.has_area():
+		image.blend_rect(solid(area.size, color), Rect2i(Vector2i.ZERO, area.size), area.position)
 
 
 func outline(area: Rect2i, color: int) -> void:
@@ -182,6 +183,16 @@ static func scaled(source: Image, size: Vector2i) -> Image: # An affine sprite's
 	var out: Image = source.duplicate()
 	out.resize(maxi(size.x, 1), maxi(size.y, 1), Image.INTERPOLATE_NEAREST)
 	return out
+
+
+static func mosaic(source: Image, side: int, corner: Vector2i = Vector2i.ZERO) -> Image: # `REG_MOSAIC`: every block shows its first pixel. The blocks are the screen's, where [param corner] is the picture's own.
+	var inset := Vector2i(posmod(corner.x, side), posmod(corner.y, side))
+	var cells := Vector2i(ceili(float(source.get_width() + inset.x) / side), ceili(float(source.get_height() + inset.y) / side))
+	var out: Image = Image.create_empty(cells.x * side, cells.y * side, false, source.get_format())
+	out.blit_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), inset + Vector2i.ONE * (side / 2)) # Shrinking takes the middle of each block.
+	out.resize(cells.x, cells.y, Image.INTERPOLATE_NEAREST)
+	out.resize(cells.x * side, cells.y * side, Image.INTERPOLATE_NEAREST)
+	return out.get_region(Rect2i(inset, source.get_size()))
 
 
 static func flipped(source: Image) -> Image:

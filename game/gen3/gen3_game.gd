@@ -5,8 +5,8 @@ const ROUTES: Dictionary = { # A request's kind to the method that answers it; [
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_crossed": &"_map_crossed", "input_taken": &"_input_taken",
 	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_slot_machine",
-	"choosecontestmon": &"_no_contest", "startcontest": &"_skip", "showcontestresults": &"_skip", "contestlinktransfer": &"_skip",
-	"showcontestwinner": &"_skip", "showcontestpainting": &"_skip", "unsupported_special": &"_report", "script_error": &"_report",
+	"choosecontestmon": &"_contest", "startcontest": &"_contest", "showcontestresults": &"_contest", "showcontestwinner": &"_contest", "showcontestpainting": &"_contest", "contestlinktransfer": &"_skip",
+	"unsupported_special": &"_report", "script_error": &"_report",
 }
 const MOST_HOURS: int = 999
 const FRAMES_PER_SECOND: int = 60
@@ -68,9 +68,7 @@ func picture() -> Image:
 		return (_pages.back()[0] as Gen3Screen).picture()
 	var image: Image = field.picture()
 	if _mosaic < MOSAIC.size():
-		var cells: Vector2i = Gen3Canvas.SIZE / (MOSAIC[_mosaic] + 1)
-		image.resize(cells.x, cells.y, Image.INTERPOLATE_NEAREST)
-		image.resize(Gen3Canvas.SIZE.x, Gen3Canvas.SIZE.y, Image.INTERPOLATE_NEAREST)
+		image = Gen3Canvas.mosaic(image, MOSAIC[_mosaic] + 1)
 	popup.draw(image)
 	phone.draw(image)
 	return image
@@ -301,9 +299,8 @@ func _skip(row: Dictionary) -> void:
 	field.host.resume()
 
 
-func _no_contest(row: Dictionary) -> void: # Nobody is entered, as when the player backs out.
-	events.var_set(Gen3ScriptHost.VAR_0X8004, Gen3GameSpecials.NOTHING_CHOSEN)
-	_skip(row)
+func _contest(row: Dictionary) -> void:
+	Gen3GameContests.new(self).run(row)
 
 
 func _report(row: Dictionary) -> void:

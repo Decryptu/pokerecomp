@@ -48,6 +48,7 @@ const WARP_RESET_FLAGS: Dictionary = { # Overworld_ResetStateAfterDigEscRope and
 const VAR_BRINEY_LOCATION: int = 0x4096
 const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], [0x2E5, 0x2E8]]
 const HEAL_PETALBURG: int = 3
+const SPECIAL_WARPS: Dictionary = {"DoFallWarp": "fall", "DoContestHallWarp": "warp"}
 const HEAL_DEWFORD: int = 15
 const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
 	"QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
@@ -1355,7 +1356,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
 	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
-	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), Gen3Walda.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower]
+	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), Gen3Walda.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower, Gen3ContestSpecials.new(services, avatar)]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0
@@ -1414,7 +1415,7 @@ func _field_special(name: String) -> int: # The specials field_control_avatar.c'
 		"ResetHealLocationFromDewford":
 			if events.last_heal_location == Gen3Warp.heal_location(events.game, HEAL_DEWFORD):
 				events.set_heal_location(HEAL_PETALBURG)
-		"DoFallWarp": _begin_warp("fall", true)
+		"DoFallWarp", "DoContestHallWarp": _begin_warp(SPECIAL_WARPS[name], true)
 		"LookThroughPorthole": _look_through_porthole()
 		"DoPicboxCancel": _close_message()
 		"EnterSafariMode": input.enter_safari()
