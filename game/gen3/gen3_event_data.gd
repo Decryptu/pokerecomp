@@ -57,6 +57,8 @@ var trainer_id: int = 0 # `playerTrainerId`'s four bytes; the low half is the nu
 var play_time: Dictionary = {"hours": 0, "minutes": 0, "seconds": 0, "frames": 0}
 var clock_offset: int = 0 # Seconds between the host's clock and [method Gen3Clock.local]'s day 0.
 var berry_minute: int = 0 # `lastBerryTreeUpdate`, in minutes of [Gen3Clock].
+enum ButtonMode { NORMAL, LR, L_IS_A }
+
 var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo": false, "button_mode": 0, "frame": 0}
 var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
@@ -188,3 +190,12 @@ func caught_count(within: Dictionary = {}) -> int:
 
 static func _dex_count(numbers: Dictionary, within: Dictionary) -> int:
 	return numbers.size() if within.is_empty() else numbers.keys().reduce(func(count: int, national: int) -> int: return count + int(within.has(national)), 0)
+
+
+func shoulder(buttons: Array[int]) -> int: # `GetLRKeysPressed`: -1 for L and 1 for R when the options have them turn pages.
+	return int(PokeButton.R in buttons) - int(PokeButton.L in buttons) if int(options["button_mode"]) == ButtonMode.LR else 0
+
+
+func press_shoulder(buttons: Array[int]) -> void: # `ReadKeys`: L is A as well when the options say so.
+	if int(options["button_mode"]) == ButtonMode.L_IS_A and PokeButton.L in buttons and PokeButton.A not in buttons:
+		buttons.append(PokeButton.A)

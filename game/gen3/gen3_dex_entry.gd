@@ -96,7 +96,7 @@ func _center_mon() -> bool:
 func _run_info() -> void:
 	var move: int = int(PokeButton.DOWN in screen._pressed) - int(PokeButton.UP in screen._pressed)
 	var views: Array = _layout["views"]
-	var choice: int = clampi(_choice + int(PokeButton.RIGHT in screen._pressed) - int(PokeButton.LEFT in screen._pressed), 0, 3)
+	var choice: int = clampi(_choice + _side(), 0, 3)
 	if screen.pressed_any([PokeButton.B]) or (screen.pressed_any([PokeButton.A]) and views[_choice] == ""):
 		screen.play("pc_off")
 		(screen.list as Gen3DexList).arrive()
@@ -166,15 +166,19 @@ func _run_view() -> void:
 	elif view == "cry" and screen.pressed_any([PokeButton.A]):
 		_playing = true
 		cry(species)
-	elif screen.pressed_any([PokeButton.LEFT]) and at > 0:
+	elif _side() < 0 and at > 0:
 		screen.play("dex_page")
 		_switch(order[at - 1])
-	elif screen.pressed_any([PokeButton.RIGHT]) and at < 2:
+	elif _side() > 0 and at < 2:
 		if order[at + 1] == "size" and not dex.caught(species):
 			screen.play("failure")
 			return
 		screen.play("dex_page")
 		_switch(order[at + 1])
+
+
+func _side() -> int:
+	return signi(int(PokeButton.RIGHT in screen._pressed) - int(PokeButton.LEFT in screen._pressed) + _events.shoulder(screen._pressed))
 
 
 func over(canvas: Gen3Canvas) -> void:

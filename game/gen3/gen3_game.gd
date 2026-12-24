@@ -50,6 +50,8 @@ func apply_options() -> void: # What the field draws by the OPTION screen's choi
 
 func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	_count_time()
+	events.press_shoulder(held)
+	events.press_shoulder(pressed)
 	if not _pages.is_empty():
 		_run_page(held, pressed)
 		return

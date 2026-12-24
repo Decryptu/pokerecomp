@@ -122,3 +122,13 @@ func test_the_bars_and_pp_shades_round_as_the_cartridges_do() -> void:
 	assert_eq(Gen3SummaryKanto.bar(0, 48, 6, 6), [0, 0, 0, 0, 0, 0])
 	assert_eq([20, 10, 5, 0].map(func(pp: int) -> int: return Gen3SummaryFacts.emerald_pp(pp, 20)), [3, 0, 1, 2])
 	assert_eq([20, 10, 5, 0].map(func(pp: int) -> int: return Gen3SummaryFacts.kanto_pp(pp, 20)), [0, 1, 2, 3])
+
+
+func test_the_shoulders_turn_the_pages_when_the_options_say_so() -> void:
+	for game: StringName in GAMES:
+		var screen: Gen3SummaryScreen = _open(game, [Gen3MenuFixture.mon("A", FOUR)])
+		screen.events.options["button_mode"] = Gen3EventData.ButtonMode.LR
+		_press(screen, [PokeButton.R])
+		assert_eq(screen.page, Gen3SummaryScreen.SKILLS, String(game))
+		_press(screen, [PokeButton.L])
+		assert_eq(screen.page, Gen3SummaryScreen.INFO)

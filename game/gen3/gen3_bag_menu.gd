@@ -150,7 +150,7 @@ func select_item() -> void: # What A does on an item, by [member mode].
 
 
 func _side() -> int:
-	return int(PokeButton.RIGHT in pressed) - int(PokeButton.LEFT in pressed)
+	return clampi(int(PokeButton.RIGHT in pressed) - int(PokeButton.LEFT in pressed) + events.shoulder(pressed), -1, 1)
 
 
 func _turn(side: int) -> bool:

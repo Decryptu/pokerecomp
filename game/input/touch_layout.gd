@@ -14,6 +14,9 @@ const GROUP_SELECT: StringName = &"select"
 const GROUPS: Array[StringName] = [
 	GROUP_PAD, GROUP_A, GROUP_B, GROUP_START, GROUP_SELECT,
 ]
+const GROUP_L: StringName = &"l"
+const GROUP_R: StringName = &"r"
+const SHOULDERS: Dictionary = {GROUP_L: PokeButton.L, GROUP_R: PokeButton.R} # Only a Game Boy Advance game shows them.
 
 ## The name A and B shared while they were one cluster on a fixed diagonal. Read
 ## on the way in and never written, so a layout arranged before they came apart
@@ -66,6 +69,8 @@ const DEFAULT_ANCHORS: Dictionary = {
 		GROUP_A: Vector2(0.68, 0.57),
 		GROUP_SELECT: Vector2(0.38, 0.88),
 		GROUP_START: Vector2(0.62, 0.88),
+		GROUP_L: Vector2(0.24, 0.12),
+		GROUP_R: Vector2(0.76, 0.12),
 	},
 	ORIENTATION_LANDSCAPE: {
 		GROUP_PAD: Vector2(0.12, 0.55),
@@ -73,6 +78,8 @@ const DEFAULT_ANCHORS: Dictionary = {
 		GROUP_A: Vector2(0.79, 0.62),
 		GROUP_SELECT: Vector2(0.12, 0.90),
 		GROUP_START: Vector2(0.88, 0.90),
+		GROUP_L: Vector2(0.12, 0.12),
+		GROUP_R: Vector2(0.88, 0.12),
 	},
 }
 
@@ -81,7 +88,7 @@ const DEFAULT_OPACITY: float = 0.65
 
 ## Where a mod's own buttons start, and how far down the column steps. Above the
 ## d-pad and the face buttons in portrait, inside the left margin in landscape,
-## so the stock four keep the corners they were arranged into.
+## so the stock ones keep the corners they were arranged into.
 const MOD_ANCHOR: Dictionary = {
 	ORIENTATION_PORTRAIT: Vector2(0.5, 0.14),
 	ORIENTATION_LANDSCAPE: Vector2(0.12, 0.14),
@@ -177,7 +184,7 @@ func mod_action_at(point: Vector2, area: Rect2, placing: StringName = &"") -> St
 ## the area, which is the only way an options screen can hand back a layout the
 ## player cannot press.
 func set_anchor(orientation: StringName, group: StringName, centre: Vector2, area: Vector2) -> void:
-	var placeable: bool = GROUPS.has(group) or mod_groups().has(group)
+	var placeable: bool = GROUPS.has(group) or SHOULDERS.has(group) or mod_groups().has(group)
 	if not ORIENTATIONS.has(orientation) or not placeable or area.x <= 0.0 or area.y <= 0.0:
 		return
 	var half: Vector2 = group_size(group) * 0.5
@@ -198,7 +205,7 @@ func group_size(group: StringName) -> Vector2:
 			return Vector2(PAD_SIZE, PAD_SIZE) * scale
 		GROUP_A, GROUP_B:
 			return Vector2(FACE_DIAMETER, FACE_DIAMETER) * scale
-		GROUP_START, GROUP_SELECT:
+		GROUP_START, GROUP_SELECT, GROUP_L, GROUP_R:
 			return MENU_SIZE * scale
 	# A mod's button is the same pill, since it is one press like those two.
 	if mod_groups().has(group):
@@ -228,21 +235,22 @@ func group_rect(group: StringName, area: Rect2, placing: StringName = &"") -> Re
 
 ## Every pressable rectangle, keyed by [PokeButton]. The d-pad is not in here:
 ## it is one control with four answers, which [method direction_at] resolves.
-func button_rects(area: Rect2, placing: StringName = &"") -> Dictionary:
+func button_rects(area: Rect2, placing: StringName = &"", shoulders: bool = false) -> Dictionary:
 	var rects: Dictionary = {}
-	for group: StringName in GROUP_BUTTONS:
-		rects[GROUP_BUTTONS[group]] = group_rect(group, area, placing)
+	var groups: Dictionary = GROUP_BUTTONS.merged(SHOULDERS) if shoulders else GROUP_BUTTONS
+	for group: StringName in groups:
+		rects[groups[group]] = group_rect(group, area, placing)
 	return rects
 
 
 ## The button a point presses, or [constant PokeButton.NONE]. The d-pad is asked
 ## first, so a finger sliding off it onto an overlapping face button keeps
 ## walking rather than swapping to A halfway through a step.
-func button_at(point: Vector2, area: Rect2, placing: StringName = &"") -> int:
+func button_at(point: Vector2, area: Rect2, placing: StringName = &"", shoulders: bool = false) -> int:
 	var direction: int = direction_at(point, area, placing)
 	if direction != PokeButton.NONE:
 		return direction
-	var rects: Dictionary = button_rects(area, placing)
+	var rects: Dictionary = button_rects(area, placing, shoulders)
 	for button: int in rects:
 		if (rects[button] as Rect2).has_point(point):
 			return button
@@ -275,7 +283,7 @@ func to_dict() -> Dictionary:
 		for group: StringName in GROUPS:
 			var centre: Vector2 = anchor(orientation, group)
 			groups[String(group)] = [centre.x, centre.y]
-		# A mod's own placements are written beside the stock four and read back
+		# A mod's own placements are written beside the stock ones and read back
 		# without knowing which mods are installed, so an uninstalled mod's
 		# position waits rather than being thrown away.
 		for group: StringName in (anchors.get(orientation, {}) as Dictionary):

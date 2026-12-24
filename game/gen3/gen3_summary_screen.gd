@@ -150,9 +150,9 @@ func _browse() -> void: # `Task_HandleInput`.
 		_change_mon(-1)
 	elif PokeButton.DOWN in pressed:
 		_change_mon(1)
-	elif PokeButton.LEFT in pressed:
+	elif PokeButton.LEFT in pressed or events.shoulder(pressed) < 0:
 		_turn(-1)
-	elif PokeButton.RIGHT in pressed:
+	elif PokeButton.RIGHT in pressed or events.shoulder(pressed) > 0:
 		_turn(1)
 	elif PokeButton.A in pressed:
 		_confirm()
@@ -226,9 +226,9 @@ func _stop_picking() -> void: # `CloseMoveSelectMode`, or back to FireRed's list
 func _pick() -> void: # `Task_HandleInput_MoveSelect` and `Task_HandleReplaceMoveInput`.
 	if PokeButton.UP in pressed or PokeButton.DOWN in pressed:
 		slot = _next_slot(slot, -1 if PokeButton.UP in pressed else 1, Gen3Mon.MOVES)
-	elif selecting and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed):
+	elif selecting and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed or events.shoulder(pressed) != 0):
 		refused = false
-		_turn(-1 if PokeButton.LEFT in pressed else 1)
+		_turn(-1 if PokeButton.LEFT in pressed or events.shoulder(pressed) < 0 else 1)
 	elif refused:
 		refused = not (PokeButton.A in pressed or PokeButton.B in pressed)
 	elif PokeButton.A in pressed:

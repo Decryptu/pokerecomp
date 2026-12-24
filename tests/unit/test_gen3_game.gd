@@ -219,3 +219,15 @@ func test_the_rain_is_as_dark_after_a_page_as_before_it() -> void:
 			_run(game)
 			assert_eq(palette.unfaded, loaded, "the weather darkens the cartridge's colours, never its own")
 			assert_true(game.field.weather.is_not_fading_in(), "a script waits for the weather's light")
+
+
+func test_the_shoulders_do_what_the_options_say() -> void:
+	const MODES := Gen3EventData.ButtonMode
+	for mode: int in [MODES.NORMAL, MODES.LR, MODES.L_IS_A]:
+		var game: Gen3Game = _game()
+		game.events.options["button_mode"] = mode
+		var pressed: Array[int] = [PokeButton.L]
+		game.frame(pressed, pressed)
+		assert_eq(PokeButton.A in pressed, mode == MODES.L_IS_A)
+		assert_eq(game.events.shoulder([PokeButton.L]), -1 if mode == MODES.LR else 0)
+		assert_eq(game.events.shoulder([PokeButton.R]), 1 if mode == MODES.LR else 0)

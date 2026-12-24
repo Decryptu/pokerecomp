@@ -171,3 +171,13 @@ func test_a_list_scrolls_only_once_its_cursor_is_past_the_middle() -> void:
 		list.move(1)
 	assert_eq([list.scroll, list.at()], [4, 11])
 	assert_false(list.move(1), "The last row is the end.")
+
+
+func test_the_shoulders_turn_the_pockets_when_the_options_say_so() -> void:
+	for mode: int in [Gen3EventData.ButtonMode.NORMAL, Gen3EventData.ButtonMode.LR]:
+		var screen: Gen3BagScreen = _open(RomRegistry.EMERALD, {}, STOCK)
+		events.options["button_mode"] = mode
+		_press(screen, [PokeButton.R])
+		assert_eq(screen.view.pocket != &"items", mode == Gen3EventData.ButtonMode.LR)
+		_press(screen, [PokeButton.L])
+		assert_eq(screen.view.pocket, &"items")

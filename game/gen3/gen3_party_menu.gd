@@ -105,14 +105,14 @@ func _moved_cursor() -> int: # `UpdatePartySelectionSingleLayout` and its double
 	var at: int = view.chosen
 	var last: int = range(view.party.size()).filter(view.has_mon).back()
 	var low: int = Gen3PartyView.CONFIRM if view.many else Gen3PartyView.CANCEL
-	if PokeButton.UP in repeated:
+	if PokeButton.UP in repeated or events.shoulder(repeated) < 0:
 		_side = 0
 		if at == 0:
 			return Gen3PartyView.CANCEL
 		if at == low:
 			return last
 		return at - 1 if at > last else _beside(at, -1)
-	if PokeButton.DOWN in repeated:
+	if PokeButton.DOWN in repeated or events.shoulder(repeated) > 0:
 		_side = 0
 		if at == Gen3PartyView.CANCEL:
 			return 0

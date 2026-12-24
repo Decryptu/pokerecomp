@@ -48,3 +48,4 @@ unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
 script = ExtResource("4")
+shoulders = true

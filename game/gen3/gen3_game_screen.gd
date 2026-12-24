@@ -101,7 +101,7 @@ func _step() -> void:
 	var held: Array[int] = []
 	var pressed: Array[int] = _queued
 	_queued = []
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		if PokeButton.held(button) or button in pressed:
 			held.append(button)
 			if button not in _held and button not in pressed:
@@ -126,7 +126,7 @@ func _step_boot(held: Array[int], pressed: Array[int]) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void: # A press shorter than a frame is still a press.
-	var button: int = PokeButton.pressed_in(event)
+	var button: int = PokeButton.pressed_in(event, PokeButton.ADVANCE)
 	if button != 0:
 		if button not in _held and button not in _queued:
 			_queued.append(button)

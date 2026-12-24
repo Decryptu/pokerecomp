@@ -41,7 +41,7 @@ func _browse() -> void:
 			_ask("teach", _teach, _offer)
 		else:
 			_ask("give_up", leave.bind({"learned": false}), _offer)
-	elif engine != &"firered" and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed):
+	elif engine != &"firered" and (PokeButton.LEFT in pressed or PokeButton.RIGHT in pressed or events.shoulder(pressed) != 0):
 		sound("select")
 		view.contest = not view.contest
 		view.refresh()

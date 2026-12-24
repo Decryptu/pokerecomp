@@ -240,6 +240,9 @@ func _read_buttons() -> void:
 		_press()
 	elif PokeButton.B in _pressed:
 		_leave("continue_box", 1)
+	elif not in_party() and _events.shoulder(_held) != 0:
+		play("select")
+		scroll(posmod(storage.current + _events.shoulder(_held), Gen3Storage.BOXES))
 	elif PokeButton.SELECT in _pressed:
 		auto = not auto
 
