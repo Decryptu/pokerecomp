@@ -491,7 +491,7 @@ const EMERALD: Dictionary = {
 		"ss_tidal_step": 0x23C050, "trainer_hill_timer": 0x2C8393, "trash_can": 0x2725F2,
 		"trick_house_door": 0x26A22A, "tv": 0x27EE0B, "use_dive": 0x290B0F, "use_dive_underwater": 0x290B5A,
 		"use_surf": 0x271EA0, "use_waterfall": 0x290A49, "vase": 0x2725E9, "wally_call": 0x1DF7BA,
-		"pyramid_next_floor": 0x252BE8, "pyramid_trainer": 0x252C4F, "pyramid_item": 0x252C6A, "pyramid_retire": 0x252C88,
+		"pyramid_next_floor": 0x252BE8, "pyramid_trainer": 0x252C4F, "pyramid_item": 0x252C6A, "pyramid_retire": 0x252C88, "trainer_hill_trainer": 0x2C83F0,
 		"wireless_box_results": 0x277B8A},
 	"general_palette": 0x4F77B8, "ash_palette": 0x4FACB8, "grass_palette": 0x4F77D8,
 	"weather_palette": 0x54C270, "weather_sheets": 0x54C290, "drought_colors": 0x54014C,

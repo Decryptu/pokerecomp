@@ -26,7 +26,7 @@ const REVEAL_TRAINER: Array[int] = [0x59, 0x67]
 
 var objects: Gen3ObjectEvents
 var avatar: Gen3PlayerAvatar
-## `gApproachingTrainers`: slot, script offset (-1 for Trainer Hill's shared script) and sight distance.
+## `gApproachingTrainers`: slot, script offset and sight distance.
 var approaching: Array[Dictionary] = []
 ## Emerald's `gApproachingTrainerId` and `gTrainerApproachedPlayer`.
 var approaching_id: int = 0
@@ -124,7 +124,6 @@ func _check_trainer(slot: int, two_usable_mons: bool, facility_flag: Callable) -
 	if facility:
 		if not facility_flag.is_valid() or facility_flag.call(slot):
 			return 0
-		script = -1 if layout in Gen3ObjectEvents.TRAINER_HILL_LAYOUTS else script
 	else:
 		head = script_head(objects.camera.data, script)
 		if head.size() < 4 or objects.events.flag_get(TRAINER_FLAGS_START + head.decode_u16(2)):

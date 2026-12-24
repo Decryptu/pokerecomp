@@ -20,14 +20,12 @@ const LAYOUT_ROOF: int = 306
 const HEIGHT: int = Gen3TrainerTowerAssets.HEIGHT
 const CHALLENGES: int = Gen3TrainerTowerAssets.CHALLENGES
 const NO_FLOOR: int = 3 # What the roof answers for its kind of floor.
-const MOST_TIME: int = 215999 # `TRAINER_TOWER_MAX_TIME`, in frames.
 const YOUNGSTER: int = 18 # `OBJ_EVENT_GFX_YOUNGSTER`, for a class with no look of its own.
 const WIDEST: int = 196
 const WORDS: int = 6
 const TRAINER_BYTES: int = 0x148
 const SPEECH_AT: Dictionary = {Speech.INTRO: 0x0E, Speech.PLAYER_LOST: 0x1A, Speech.PLAYER_WON: 0x26, Speech.AFTER: 0x32}
 const MONS_AT: int = 0x40
-const MON_BYTES: int = 44 # `struct BattleTowerPokemon`.
 const NAME_BYTES: int = 11
 
 var battles: Gen3BattleSpecials
@@ -45,26 +43,11 @@ func rows() -> Dictionary:
 	return ROWS
 
 
-static func record(from: Gen3EventData, challenge: int = -1) -> Dictionary: # `gSaveBlock1Ptr->trainerTower`'s row for [param challenge], or for the one under way.
-	var number: int = int(from.trainer_tower.get("challenge", 0)) if challenge < 0 else challenge
-	return from.trainer_tower.get_or_add("record_%d" % number, {"timer": 0, "best": MOST_TIME, "cleared": 0, "set": 0, "prize": false, "checked": false, "met_owner": false, "lost": false})
-
-
-static func tick(from: Gen3EventData) -> void: # `VBlankIntr`'s `vblankCounter1`.
-	if from.tower_clock:
-		var row: Dictionary = record(from)
-		row["timer"] = int(row["timer"]) + 1
-
-
 static func validate(from: Gen3EventData, assets: Gen3Assets) -> void: # `ValidateOrResetCurTrainerTowerRecord`: another set of floors makes the record void.
-	var row: Dictionary = record(from)
+	var row: Dictionary = Gen3TimeAttack.record(from)
 	var header: PackedByteArray = assets.bytes("header")
 	if header.size() > 1 and int(row["set"]) != header[1]:
-		row.merge({"set": header[1], "best": MOST_TIME, "prize": false}, true)
-
-
-static func time_words(frames: int) -> Array[String]: # `PRINT_TOWER_TIME`: minutes, seconds and hundredths.
-	return ["%2d" % (frames / 3600), "%2d" % (frames % 3600 / 60), "%02d" % (frames % 60 * 168 / 100)]
+		row.merge({"set": header[1], "best": Gen3TimeAttack.MOST_TIME, "prize": false}, true)
 
 
 func _call() -> void: # `CallTrainerTowerFunc`.
@@ -177,8 +160,8 @@ func opponent() -> Dictionary: # `InitTrainerTowerBattleStruct` and `BuildEnemyP
 
 
 func _team(laid: PackedByteArray, kind: int, index: int) -> Array[Dictionary]: # Whom it is made of goes by the floors cleared.
-	var cleared: int = int(record(events)["cleared"]) % HEIGHT
-	var level: int = events.party.reduce(func(top: int, mon: Dictionary) -> int: return top if bool(mon["egg"]) else maxi(top, int(mon["level"])), 0)
+	var cleared: int = int(Gen3TimeAttack.record(events)["cleared"]) % HEIGHT
+	var level: int = Gen3TimeAttack.top_level(events.party)
 	var out: Array[Dictionary] = []
 	match kind:
 		Challenge.DOUBLE:
@@ -192,20 +175,8 @@ func _team(laid: PackedByteArray, kind: int, index: int) -> Array[Dictionary]: #
 	return out
 
 
-func _mon(trainer: PackedByteArray, index: int, level: int) -> Dictionary: # `CreateBattleTowerMon`.
-	var row: PackedByteArray = trainer.slice(MONS_AT + index * MON_BYTES, MONS_AT + (index + 1) * MON_BYTES)
-	var mon: Dictionary = Gen3Mon.create(data, data.gen3_species_number(row.decode_u16(0)), level, events.random, {"iv": 0, "personality": row.decode_u32(28),
-		"ot_id": row.decode_u32(20), "item": row.decode_u16(2), "moves": range(4).map(func(slot: int) -> int: return row.decode_u16(4 + slot * 2)),
-		"nickname": Gen3Text.decode_fixed(data.id, row, 32, NAME_BYTES)})
-	var bits: int = row.decode_u32(24)
-	mon["pp_ups"] = range((mon["moves"] as Array).size()).map(func(slot: int) -> int: return row[13] >> slot * 2 & 3)
-	mon["evs"] = Array(row.slice(14, 20))
-	mon["ivs"] = range(6).map(func(stat: int) -> int: return bits >> stat * 5 & 31)
-	mon["ability_num"] = bits >> 31
-	mon["friendship"] = row[43]
-	Gen3Mon.calculate_stats(data, mon)
-	mon["hp"] = Gen3Mon.max_hp(mon)
-	return mon
+func _mon(trainer: PackedByteArray, index: int, level: int) -> Dictionary:
+	return Gen3TimeAttack.mon(data, events.random, trainer.slice(MONS_AT + index * Gen3TimeAttack.MON_BYTES), level)
 
 
 func _challenge_type() -> void:
@@ -214,76 +185,56 @@ func _challenge_type() -> void:
 
 
 func _clear_floor() -> void:
-	record(events)["cleared"] = int(record(events)["cleared"]) + 1
+	Gen3TimeAttack.record(events)["cleared"] = int(Gen3TimeAttack.record(events)["cleared"]) + 1
 
 
 func _floor_cleared() -> void: # Only the next floor up is still to be won.
 	var laid: PackedByteArray = _floor()
-	result(int(laid.is_empty() or floor_index() != int(record(events)["cleared"]) or _layout() - LAYOUT_LOBBY > laid[1]))
+	result(int(laid.is_empty() or floor_index() != int(Gen3TimeAttack.record(events)["cleared"]) or _layout() - LAYOUT_LOBBY > laid[1]))
 
 
 func _start() -> void:
 	var challenge: int = events.var_get(VAR_ARGUMENT)
 	events.trainer_tower["challenge"] = challenge if challenge < CHALLENGES else 0
 	validate(events, _assets)
-	record(events).merge({"cleared": 0, "timer": 0, "met_owner": false, "checked": false}, true)
-	events.tower_clock = true
+	Gen3TimeAttack.record(events)["cleared"] = 0
+	Gen3TimeAttack.start(events)
 
 
 func _owner_state() -> void:
-	var row: Dictionary = record(events)
-	events.tower_clock = false
-	result(int(row["met_owner"]) + int(row["prize"] and row["checked"]))
-	row["met_owner"] = true
+	result(Gen3TimeAttack.meet_owner(events))
 
 
 func _give_prize() -> void:
 	var item: int = _assets.bytes("prizes").decode_u16(_floor(0)[3] * 2)
-	if record(events)["prize"]:
+	if Gen3TimeAttack.record(events)["prize"]:
 		result(2)
 	elif events.bag.add(item, 1):
 		services.strings[1] = String(data.item(item).get("name", ""))
-		record(events)["prize"] = true
+		Gen3TimeAttack.record(events)["prize"] = true
 		result(0)
 	else:
 		result(1)
 
 
 func _final_time() -> void:
-	var row: Dictionary = record(events)
-	result(2 if row["checked"] else int(int(row["best"]) <= int(row["timer"])))
-	if not row["checked"]:
-		row["best"] = mini(int(row["best"]), int(row["timer"]))
-	row["checked"] = true
+	result(Gen3TimeAttack.check_time(events))
 
 
 func _resume_clock() -> void:
-	var row: Dictionary = record(events)
-	if row["met_owner"]:
-		return
-	if int(row["timer"]) >= MOST_TIME:
-		row["timer"] = MOST_TIME
-	else:
-		events.tower_clock = true
+	Gen3TimeAttack.resume_clock(events)
 
 
 func _set_lost() -> void:
-	record(events)["lost"] = true
+	Gen3TimeAttack.record(events)["lost"] = true
 
 
-func _status() -> void: # `GetTrainerTowerChallengeStatus`: 0 on coming back beaten.
-	result(0 if record(events)["lost"] else 2)
-	record(events)["lost"] = false
+func _status() -> void: # `GetTrainerTowerChallengeStatus`.
+	result(Gen3TimeAttack.status(events))
 
 
 func _tell_time() -> void:
-	var row: Dictionary = record(events)
-	if int(row["timer"]) >= MOST_TIME:
-		events.tower_clock = false
-		row["timer"] = MOST_TIME
-	var words: Array[String] = time_words(int(row["timer"]))
-	for index: int in words.size():
-		services.strings[index] = words[index]
+	Gen3TimeAttack.show_time(events, services.strings)
 
 
 func _doubles() -> void:
@@ -313,4 +264,4 @@ func _music() -> void: # `PlayTrainerTowerEncounterMusic`.
 
 
 func _beaten() -> void:
-	result(int(record(events)["met_owner"]))
+	result(int(Gen3TimeAttack.record(events)["met_owner"]))

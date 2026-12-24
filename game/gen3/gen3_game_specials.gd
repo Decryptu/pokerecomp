@@ -23,7 +23,7 @@ const ROWS: Dictionary = {
 	"ChooseItemsToTossFromPyramidBag": &"_toss_battle_items", "BattlePyramidChooseMonHeldItems": &"_free_hands",
 	"DoBattleFactorySelectScreen": &"_rent", "DoBattleFactorySwapScreen": &"_swap_rentals", "ShowDomeTourneyTree": &"_tourney", "ShowDomeOpponentInfo": &"_tourney",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
-	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
+	"ShowBattleRecords": &"_battle_records", "ShowTrainerHillRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
 	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 }
 
@@ -319,11 +319,6 @@ func _save(_row: Dictionary) -> void:
 	var answer := func(saved: bool) -> void:
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(saved))
 		game.field.host.resume()
-	var facility: Gen3Facility = game.field.host.battle_specials.tower
-	if facility != null and facility.shut:
-		facility.shut = false
-		answer.call(false)
-		return
 	Gen3GameMenus.new(game).save(answer, answer.bind(true))
 
 

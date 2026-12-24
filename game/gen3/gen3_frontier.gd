@@ -17,7 +17,6 @@ const ROWS: Dictionary = {
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
 	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
-	"CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
 	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {},
@@ -56,7 +55,6 @@ const TENTS: Dictionary = {Site.PALACE: "verdanturf_", Site.ARENA: "fallarbor_",
 const STAT_SINGLES: int = 32
 const SKETCH: int = 166
 const APPRENTICE_CHECK_GONE: int = 10
-const TRAINER_HILL_SAVE: int = 14
 const GOODS: Dictionary = {3: Vector2i(0, 11), 4: Vector2i(11, 6), 5: Vector2i(17, 7), 6: Vector2i(24, 10)} # Each corner's run of the tables, by `SCROLL_MULTI_*`; the first two sell decorations.
 const TUTORS: Dictionary = {9: Vector2i(0, 11), 10: Vector2i(11, 11)}
 const TUTOR_MOVES: int = 10
@@ -434,13 +432,6 @@ func _tutor_number() -> void:
 	var move: int = _tutor_move(events.var_get(VAR_TUTOR), events.var_get(VAR_TUTOR_ROW))
 	var numbers: Array = range(Gen3Mon.tutor_count(data)).filter(func(tutor: int) -> bool: return Gen3Mon.tutor_move(data, tutor) == move)
 	events.var_set(0x8005, 0 if numbers.is_empty() else numbers[0])
-
-
-func _shut_door(at: int) -> void: # Where no party is chosen, the script turns the player away for a save that failed.
-	if events.var_get(0x8004) == at:
-		shut = true
-		requests.append({"kind": "unsupported_special", "name": "the rooms behind this lobby"})
-	result(0)
 
 
 func _apprentice() -> void: # The lobby's pupil, whose lessons this port does not have, has always left for the day.

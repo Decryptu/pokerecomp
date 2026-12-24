@@ -81,7 +81,7 @@ func page() -> Gen3Screen: # The page that covers the field, or null.
 
 
 func _count_time() -> void: # `PlayTimeCounter_Update`, and the Trainer Tower's clock.
-	Gen3TrainerTower.tick(events)
+	Gen3TimeAttack.tick(events)
 	var time: Dictionary = events.play_time
 	if int(time["hours"]) >= MOST_HOURS and int(time["minutes"]) == 59 and int(time["seconds"]) == 59:
 		return

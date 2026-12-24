@@ -1,5 +1,5 @@
 class_name Gen3TrainerTowerAssets
-extends RefCounted # `trainer_tower.c`'s tables, its built-in floors and the board of records, which only FireRed and LeafGreen have, by [Gen3Assets]' `trainer_tower` section.
+extends RefCounted # FireRed's trainer_tower.c and Emerald's trainer_hill.c: their tables, their built-in floors and the board of records both hang up, by [Gen3Assets]' `trainer_tower` section.
 
 const TABLE: Dictionary = {
 	"header": [8, 0, 0, 0x48280C, 0x4820F8, 0],
@@ -15,9 +15,11 @@ const TABLE: Dictionary = {
 	"pictures": [0x96, 0, 0, 0x253918, 0x2538F4, 0],
 	"classes": [0x96, 0, 0, 0x2539AE, 0x25398A, 0],
 	"class_names": [0x56F, 0, 0, 0x23E5C8, 0x23E5A4, 0],
-	"board_tiles": [0xC0, 0, 0, 0x3F63F8, 0x3F6234, 0],
-	"board_palette": [0x20, 0, 0, 0x3F64B8, 0x3F62F4, 0],
-	"board_map": [0x800, 0, 0, 0x3F64D8, 0x3F6314, 0],
+	"board_tiles": [0xC0, 0, 0, 0x3F63F8, 0x3F6234, 0x5B3484],
+	"board_palette": [0x20, 0, 0, 0x3F64B8, 0x3F62F4, 0x5B3544],
+	"board_map": [0x800, 0, 0, 0x3F64D8, 0x3F6314, 0x5B3564],
+	"hill": [4 * 0xEE8, 0, 0, 0, 0, 0x626814], # `sChallenge_Normal` and its floors, then the three others.
+	"hill_prizes": [20 * 12, 0, 0, 0, 0, 0x62A48C], # Two sets of ten lists of six.
 }
 const FLOORS: Array[int] = [0, 0, 0x482814, 0x482100, 0] # `gTrainerTowerFloors`, by challenge and then by floor.
 const CHALLENGES: int = 4

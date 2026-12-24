@@ -1343,7 +1343,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	secret_base = Gen3SecretBase.new(services, avatar)
 	secret_base.warps = warps
-	var facility: Gen3Facility = Gen3FrontierPyramid.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
+	var facility: Gen3Facility = Gen3TrainerHill.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
 	battle.stationed = facility.trainer_here

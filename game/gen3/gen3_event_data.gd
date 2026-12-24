@@ -66,7 +66,7 @@ var decorations: Array[int] = []
 var base_decorations: Array = [] # What [Gen3Decor] placed in the player's secret base, and in their room.
 var room_decorations: Array = []
 var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
-var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, by [method Gen3TrainerTower.record].
+var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, or Emerald's `trainerHill` and `trainerHillTimes`, by [method Gen3TimeAttack.record].
 var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that challenge's timer; no save keeps it.
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
 var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
@@ -95,8 +95,8 @@ func _init(game_id: StringName) -> void:
 	game = game_id
 
 
-func in_challenge() -> bool: # `InBattlePike() || CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE`.
-	return hall in [&"pike", &"pyramid", &"pyramid_top"]
+func in_challenge() -> bool: # `InBattlePike() || CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge()`.
+	return hall in [&"pike", &"pyramid", &"pyramid_top", &"hill"]
 
 
 func set_heal_location(id: int) -> void:

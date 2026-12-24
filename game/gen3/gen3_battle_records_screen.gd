@@ -1,10 +1,13 @@
 class_name Gen3BattleRecordsScreen
-extends Gen3MenuScreen # FireRed's battle_records.c: the Trainer Tower's TIME BOARD for option `tower`, else the results of link battles, of which there are none here.
+extends Gen3MenuScreen # battle_records.c: Emerald's TIME BOARD of Trainer Hill; in FireRed the Trainer Tower's for option `tower`, else the results of link battles, of which there are none here.
 
 const AT := Vector2i(16, 8) # The window's corner.
 const INK: Array[int] = [2, 3]
 const WINDOW_WIDTH: int = 208
 const CHALLENGES: Array[String] = ["board_single", "board_double", "board_knockout", "board_mixed"]
+const RACES: Array[String] = ["board_normal", "board_variety", "board_unique", "board_expert"]
+const RACES_Y: int = 18
+const RACE_ROWS: Array[int] = [15, 17]
 const TITLE_X: int = 74
 const NAMES_X: int = 24
 const TIMES_X: int = 96
@@ -27,7 +30,9 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	var page := Gen3Canvas.new()
 	page.draw(Gen3Canvas.tilemap(assets.bytes("board_tiles"), assets.bytes("board_map"), Gen3Canvas.colors(assets.bytes("board_palette")), Vector2i(30, 20), {"stride": 32}), Vector2i.ZERO)
 	_page = page.image
-	if bool(options.get("tower", false)):
+	if engine == &"emerald":
+		_write_races()
+	elif bool(options.get("tower", false)):
 		_write_times()
 	else:
 		_write_results()
@@ -49,11 +54,22 @@ func _write(at: Vector2i, text: String) -> void:
 	font.draw(_page, AT + at, text, PackedInt32Array([palette[INK[0]], palette[INK[1]]]))
 
 
+func _write_races() -> void: # `PrintOnTrainerHillRecordsWindow`.
+	var title: String = words("board_title")
+	_write(Vector2i((WINDOW_WIDTH - font.width(title)) / 2, 2), title)
+	for race: int in RACES.size():
+		var at: int = RACES_Y + (RACE_ROWS[0] + RACE_ROWS[1]) * race
+		var time: Array[String] = Gen3TimeAttack.time_words(int(Gen3TimeAttack.record(events, race)["best"]))
+		var line: String = words("board_cleared") + words("board_time", {1: time[0], 2: time[1], 3: time[2]})
+		_write(Vector2i(0, at), words(RACES[race]))
+		_write(Vector2i(WINDOW_WIDTH - font.width(line), at + RACE_ROWS[0]), line)
+
+
 func _write_times() -> void: # `PrintTrainerTowerRecords`.
 	Gen3TrainerTower.validate(events, data.gen3_assets(&"trainer_tower"))
 	_write(Vector2i(TITLE_X, 0), words("board_title"))
 	for challenge: int in CHALLENGES.size():
-		var time: Array[String] = Gen3TrainerTower.time_words(int(Gen3TrainerTower.record(events, challenge)["best"]))
+		var time: Array[String] = Gen3TimeAttack.time_words(int(Gen3TimeAttack.record(events, challenge)["best"]))
 		_write(Vector2i(NAMES_X, FIRST_Y + ROW * challenge), words(CHALLENGES[challenge]))
 		_write(Vector2i(TIMES_X, FIRST_Y + ROW * challenge), words("board_time", {1: time[0], 2: time[1], 3: time[2]}))
 

@@ -128,11 +128,11 @@ func test_only_the_next_floor_up_is_still_to_be_won() -> void:
 
 
 func test_the_clock_runs_from_the_start_until_the_owner_is_met() -> void:
-	Gen3TrainerTower.tick(events)
-	assert_eq(int(Gen3TrainerTower.record(events)["timer"]), 0)
+	Gen3TimeAttack.tick(events)
+	assert_eq(int(Gen3TimeAttack.record(events)["timer"]), 0)
 	_start(1)
 	for frame: int in 3700:
-		Gen3TrainerTower.tick(events)
+		Gen3TimeAttack.tick(events)
 	_ask(13)
 	assert_eq(field.host.services.strings, [" 1", " 1", "67"] as Array[String])
 	field.host.run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_RESUME)
@@ -147,7 +147,7 @@ func test_the_clock_runs_from_the_start_until_the_owner_is_met() -> void:
 
 func test_the_clock_stands_still_at_an_hour() -> void:
 	_start(0)
-	Gen3TrainerTower.record(events)["timer"] = Gen3TrainerTower.MOST_TIME + 5
+	Gen3TimeAttack.record(events)["timer"] = Gen3TimeAttack.MOST_TIME + 5
 	_ask(13)
 	assert_eq(field.host.services.strings, ["59", "59", "99"] as Array[String])
 	assert_false(events.tower_clock)
@@ -155,7 +155,7 @@ func test_the_clock_stands_still_at_an_hour() -> void:
 
 func test_the_owner_gives_one_prize_and_keeps_the_best_time() -> void:
 	_start(0)
-	Gen3TrainerTower.record(events)["timer"] = 5000
+	Gen3TimeAttack.record(events)["timer"] = 5000
 	assert_eq(_ask(7), 0)
 	assert_eq(_ask(8), 0)
 	assert_true(events.bag.has(HP_UP, 1))
@@ -164,28 +164,28 @@ func test_the_owner_gives_one_prize_and_keeps_the_best_time() -> void:
 	assert_eq(_ask(9), 2)
 	assert_eq(_ask(7), 2, "He has nothing more to say.")
 	_start(0)
-	Gen3TrainerTower.record(events)["timer"] = 6000
+	Gen3TimeAttack.record(events)["timer"] = 6000
 	assert_eq(_ask(7), 0)
 	assert_eq(_ask(8), 2)
 	assert_eq(_ask(9), 1)
-	assert_eq(int(Gen3TrainerTower.record(events)["best"]), 5000)
+	assert_eq(int(Gen3TimeAttack.record(events)["best"]), 5000)
 
 
 func test_each_challenge_has_a_record_of_its_own_that_a_save_keeps() -> void:
 	_start(2)
 	_ask(4)
-	Gen3TrainerTower.record(events)["best"] = 1234
+	Gen3TimeAttack.record(events)["best"] = 1234
 	var back := Gen3EventData.new(RomRegistry.FIRERED)
 	back.from_row(data, JSON.parse_string(JSON.stringify(events.to_row())))
-	assert_eq(Gen3TrainerTower.record(back), Gen3TrainerTower.record(events))
-	assert_eq(int(Gen3TrainerTower.record(back, 0)["best"]), Gen3TrainerTower.MOST_TIME)
-	assert_eq(int(Gen3TrainerTower.record(back)["cleared"]), 1)
+	assert_eq(Gen3TimeAttack.record(back), Gen3TimeAttack.record(events))
+	assert_eq(int(Gen3TimeAttack.record(back, 0)["best"]), Gen3TimeAttack.MOST_TIME)
+	assert_eq(int(Gen3TimeAttack.record(back)["cleared"]), 1)
 
 
 func test_another_set_of_floors_voids_the_record() -> void:
-	Gen3TrainerTower.record(events).merge({"set": 3, "best": 10, "prize": true}, true)
+	Gen3TimeAttack.record(events).merge({"set": 3, "best": 10, "prize": true}, true)
 	_ask(12)
-	assert_eq([int(Gen3TrainerTower.record(events)["best"]), Gen3TrainerTower.record(events)["prize"]], [Gen3TrainerTower.MOST_TIME, false])
+	assert_eq([int(Gen3TimeAttack.record(events)["best"]), Gen3TimeAttack.record(events)["prize"]], [Gen3TimeAttack.MOST_TIME, false])
 
 
 func test_a_defeat_is_told_once() -> void:

@@ -13,7 +13,6 @@ const MOST_WINS: int = 9999
 
 var warps: Gen3Warp
 var battle: Gen3TrainerBattle
-var shut: bool = false # The next save, which a challenge asks for at its door, fails: this port lacks the rooms behind it.
 var _assets: Gen3Assets
 
 

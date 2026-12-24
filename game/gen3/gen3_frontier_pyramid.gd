@@ -213,15 +213,15 @@ func floor_colors() -> PackedByteArray: # `SetPyramidFloorPalette`.
 
 
 func light() -> int:
-	return int(maze(events)["light"]) if keeps_trainers() else 0
+	return int(maze(events)["light"]) if _in_pyramid() else 0
 
 
 func map_name() -> String:
-	return Gen3FieldAssets.texts(data, "pyramid_banners")[FLOORS_NAMED if not _is_maze() else _room()] if keeps_trainers() else ""
+	return Gen3FieldAssets.texts(data, "pyramid_banners")[FLOORS_NAMED if not _is_maze() else _room()] if _in_pyramid() else ""
 
 
 func floor_note() -> Dictionary: # `ShowPyramidFloorWindow`.
-	if not keeps_trainers():
+	if not _in_pyramid():
 		return {}
 	var number: int = mini(_room(), FLOORS_NAMED)
 	return {"width": 12 if number == FLOORS_NAMED else 10, "text": Gen3Text.expand_placeholders(Gen3FieldAssets.texts(data, "pyramid_window")[0], {"STR_VAR_1": Gen3FieldAssets.texts(data, "pyramid_floor_names")[number]})}
@@ -239,11 +239,15 @@ func way_up() -> String: # The native script of the way out underfoot.
 
 
 func keeps_trainers() -> bool:
+	return _in_pyramid()
+
+
+func _in_pyramid() -> bool: # `CurrentBattlePyramidLocation`.
 	return HALLS.get(_layout(), &"") in [&"pyramid", &"pyramid_top"]
 
 
 func trainer_of(local_id: int) -> int:
-	return int(_trainers()[local_id - 1]) if keeps_trainers() and local_id in range(1, TRAINER_PLACES + 1) else -1
+	return int(_trainers()[local_id - 1]) if _in_pyramid() and local_id in range(1, TRAINER_PLACES + 1) else -1
 
 
 func has_fought(local_id: int) -> bool:
@@ -254,8 +258,12 @@ func greeting(local_id: int) -> String:
 	return _speech(trainer_of(local_id), "greet")
 
 
-func song_of(number: int) -> int: # `GetTrainerEncounterMusicIdInBattlePyramid`.
-	var kind: int = _assets.bytes("class_numbers")[_class_of(number)]
+func song_of(number: int) -> int:
+	return _entrance_song(_class_of(number))
+
+
+func _entrance_song(facility: int) -> int: # `GetTrainerEncounterMusicIdInBattlePyramid`, whose table Trainer Hill repeats.
+	var kind: int = _assets.bytes("class_numbers")[facility]
 	var songs: PackedByteArray = _assets.bytes("pyramid_songs")
 	for at: int in range(0, songs.size(), 4):
 		if songs[at] == kind:
@@ -356,7 +364,7 @@ func _misread_streak(level: int) -> int: # The cartridge asks for the streak of 
 
 
 func rules() -> Dictionary: # What a battle here does otherwise: how it is run from, and what Pickup finds.
-	if not keeps_trainers():
+	if not _in_pyramid():
 		return super()
 	var set_of: int = mini(_streak() / BATTLES, WILD_ROUNDS - 1)
 	return {"run": _maze().run_odds, "finds": range(ROUND_ITEMS).map(func(index: int) -> int: return _item_at(set_of, index)), "finds_odds": Array(_assets.bytes("pyramid_pickup_odds"))}
