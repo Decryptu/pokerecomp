@@ -92,8 +92,8 @@ func _challenge() -> int:
 	return _streak() / BATTLES
 
 
-func _random_trainer(battle_number: int) -> int: # `GetRandomScaledFrontierTrainerId`: a challenge's last battle draws from later ones.
-	var challenge: int = _challenge()
+func _random_trainer(battle_number: int, later: int = 0) -> int: # `GetRandomScaledFrontierTrainerId`: a challenge's last battle draws from later ones.
+	var challenge: int = _challenge() + later
 	var at: int = (mini(challenge, BATTLES) + (BATTLES + 1 if battle_number == BATTLES - 1 and challenge <= BATTLES else 0)) * 4
 	var table: PackedByteArray = _assets.bytes("ranges")
 	return table.decode_u16(at) + events.random.next() % (table.decode_u16(at + 2) - table.decode_u16(at) + 1)
@@ -196,10 +196,14 @@ func _moves_of(row: int) -> Array:
 	return range(4).map(func(slot: int) -> int: return _assets.bytes(_tent() + "mons").decode_u16(row * Gen3BattleTowerAssets.MON_BYTES + 2 + slot * 2))
 
 
-func _mon(row: int, trainer: int, ot_id: int) -> Dictionary: # `CreateMonWithEVSpreadNatureOTID` and what follows it.
+func _ivs_of(trainer: int) -> int:
+	return CLASS_IVS.filter(func(tier: Array) -> bool: return trainer < int(tier[0]))[0][1]
+
+
+func _mon(row: int, trainer: int, ot_id: int, rank: int = trainer) -> Dictionary: # `CreateMonWithEVSpreadNatureOTID` and what follows it; [param rank] is the number the IVs go by.
 	var table: PackedByteArray = _assets.bytes(_tent() + "mons")
 	var at: int = row * Gen3BattleTowerAssets.MON_BYTES
-	var iv: int = CLASS_IVS.filter(func(tier: Array) -> bool: return trainer < int(tier[0]))[0][1] if _tent() == "" else 0
+	var iv: int = _ivs_of(rank) if _tent() == "" else 0
 	var mon: Dictionary = Gen3Mon.create(data, _species_of(row), _level(), events.random, {"iv": iv, "personality": _personality(table[at + 12]), "ot_id": ot_id,
 		"ot_name": _name_of(trainer), "ot_gender": int(_class_of(trainer) in _assets.bytes("female_classes")), "item": _item_of(row), "moves": _moves_of(row)})
 	return _train(mon, _spread(table[at + 11]), 0 if FRUSTRATION in _moves_of(row) else 255)

@@ -143,8 +143,11 @@ func oam(objects: Gen3ObjectEvents, origin: Vector2i) -> Array:
 	for reflection: Dictionary in reflections:
 		var entry: Dictionary = _reflection_entry(objects, reflection, origin)
 		entries[int(reflection["sprite_slot"])] = entry
+	var loose: Array = [] # What some write past the sprites' own OAM.
 	for pic: Dictionary in pics:
-		entries[int(pic["sprite_slot"])] = _pic_entry(pic)
+		loose.append_array(pic.get("loose", []))
+		if pic.has("sprite_slot"):
+			entries[int(pic["sprite_slot"])] = _pic_entry(pic)
 	if weather != null:
 		entries.merge(weather.sprites.oam_entries(weather.contrast_slot, weather.picture_slot))
 	_sort(entries)
@@ -157,7 +160,7 @@ func oam(objects: Gen3ObjectEvents, origin: Vector2i) -> Array:
 				out.append(entries[slot]["part"])
 		elif not objects.objects[slot].sprite_invisible:
 			out.append_array(_parts(objects.objects[slot], entries[slot]))
-	return out
+	return out + loose
 
 
 func effect_slot(reverse: bool = true) -> int:
@@ -370,7 +373,7 @@ func update_field_effect(objects: Gen3ObjectEvents, effect: Dictionary) -> void:
 	effect["invisible"] = hidden or field_effect_off_screen(objects, effect)
 	if not effect.has("elevation") or id == 41:
 		return
-	var add: int = 4 if id == 4 and anim.cmd_index == 0 else 0
+	var add: int = 4 if id == 4 and anim.cmd_index == 0 else int(effect.get("behind", 0))
 	var sub: int = subpriority_at(center.y + size.y / 2, int(effect["elevation"]), add)
 	if id in [4, 17]:
 		sub = _grass_subpriority(objects, effect["position"], size, sub)

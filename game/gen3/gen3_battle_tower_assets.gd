@@ -50,6 +50,8 @@ const TABLE: Dictionary = {
 	"pike_speeches": [42 * 12, 0, 0, 0, 0, 0x6123E4],
 	"pike_hints": [9, 0, 0, 0, 0, 0x61266C], # By room.
 	"pike_healed": [6 * 3, 0, 0, 0, 0, 0x612675], # How many the Queen's attendant heals, by the room hinted at and the one chosen.
+	"dome_moves": [355 * 16, 0, 0, 0, 0, 0x60B358], # Each move's points towards sixteen ways to fight.
+	"dome_styles": [31 * 16, 0, 0, 0, 0, 0x60C988], # The points a style takes.
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 

@@ -187,6 +187,7 @@ func _finish() -> void:
 			if levelled & 1 << slot != 0:
 				results["evolutions"].append(slot)
 	results["last_move"] = last_used_moves[PLAYER]
+	results["foe_move"] = last_used_moves[1 - PLAYER]
 	for battler: int in battler_count: # Who stood on the field at the end: the player's own two, then the first foe.
 		if _side(battler) == PLAYER:
 			results["fought"][battler / 2] = mons[battler].species

@@ -58,15 +58,22 @@ static func trainer(data: GameData, picture: int) -> Image: # `gTrainerFrontPicT
 
 
 static func icon(data: GameData, row: Dictionary, frame: int = 0) -> Image: # `CreateMonIcon`'s two frames.
+	var slot: int = _icon_slot(data, row)
+	var assets: Gen3Assets = data.gen3_assets(&"mon")
+	return _cached([data.id, "icon", slot, frame], func() -> Image: return icon_in(data, row, Gen3Canvas.colors(assets.bytes("icon_palettes")), assets.bytes("icon_palette_indices")[slot], frame))
+
+
+static func icon_in(data: GameData, row: Dictionary, colors: PackedInt32Array, bank: int = 0, frame: int = 0) -> Image: # In other colours than its own.
+	return Gen3Canvas.tiles(data.gen3_assets(&"mon").bytes("icons"), colors, ICON_SIDE / 8, (_icon_slot(data, row) * 2 + frame) * ICON_TILES, ICON_TILES, bank)
+
+
+static func _icon_slot(data: GameData, row: Dictionary) -> int:
 	var egg: bool = bool(row.get("egg", false))
 	var slot: int = Gen3Layout.SPECIES_EGG if egg else data.gen3_species_id(int(row["species"]))
 	if slot == Gen3Layout.UNOWN_SPECIES:
 		var letter: int = Gen3Mon.unown_letter(int(row.get("personality", 0)))
 		slot = slot if letter == 0 else Gen3Layout.UNOWN_B + letter - 1
-	return _cached([data.id, "icon", slot, frame], func() -> Image:
-		var assets: Gen3Assets = data.gen3_assets(&"mon")
-		return Gen3Canvas.tiles(assets.bytes("icons"), Gen3Canvas.colors(assets.bytes("icon_palettes")), ICON_SIDE / 8,
-			slot * ICON_TILES * 2 + frame * ICON_TILES, ICON_TILES, assets.bytes("icon_palette_indices")[slot]))
+	return slot
 
 
 static func _cached(key: Array, make: Callable) -> Image:

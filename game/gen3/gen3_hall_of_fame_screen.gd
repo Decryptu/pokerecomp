@@ -9,7 +9,6 @@ const BAND: Array[int] = [16, 7]
 const SHOWN: int = 120
 const CHEERING: int = 400
 const CONFETTI_END: int = 110
-const CONFETTI: int = 17
 const DIM: int = 12
 const ANIMATED: int = 34 # How long Emerald's second picture stays.
 const HALF: int = 3
@@ -33,7 +32,6 @@ var wants_save: bool = false # The host must save now, then call [method saved].
 var _options: Dictionary
 var _assets: Gen3Assets
 var _look: Dictionary
-var _random := Gen3Random.new()
 var _box: Gen3SceneBox
 var _inks := PackedInt32Array()
 var _shown: int = 0
@@ -41,7 +39,7 @@ var _wait: int = 0
 var _places: Array[Vector2i] = []
 var _animated: int = 0
 var _band: Array[int] = BAND.duplicate()
-var _confetti: Array[Dictionary] = []
+var _confetti := Gen3Confetti.new()
 var _player_x: int = 120
 var _words: Image
 var _title: Image
@@ -78,7 +76,7 @@ func _step() -> void:
 		_step_team()
 	else:
 		_step_player()
-	_step_confetti()
+	_confetti.step()
 
 
 func _step_team() -> void:
@@ -162,7 +160,7 @@ func _step_player() -> void:
 		State.CHEER:
 			var left: int = _wait - 1
 			if left & 3 == 0 and left > CONFETTI_END:
-				_throw()
+				_confetti.throw()
 			if _wait == 0:
 				_words = null
 				_band = [0, 7]
@@ -190,20 +188,6 @@ func _step_player() -> void:
 		State.LEAVE:
 			if not fading():
 				finish({"team": team})
-
-
-func _throw() -> void: # `CreateHofConfettiSprite`.
-	var x: int = _random.next() % Gen3Canvas.SIZE.x
-	var y: int = -(_random.next() % 8)
-	_confetti.append({"at": Vector2i(x, y), "cel": _random.next() % CONFETTI, "extra": 0 if _random.next() & 3 else 1, "drop": 0, "sway": 0, "angle": 0})
-
-
-func _step_confetti() -> void:
-	_confetti = _confetti.filter(func(piece: Dictionary) -> bool: return piece["drop"] <= 120)
-	for piece: Dictionary in _confetti:
-		piece["drop"] += 1 + int(piece["extra"])
-		piece["sway"] = (_random.next() % 4 + 8) * int(Gen3Trig.SINE[int(piece["angle"]) & 0xFF]) / 256
-		piece["angle"] += 4
 
 
 func _say(text: String) -> void:
@@ -299,9 +283,9 @@ func picture() -> Image:
 		canvas.draw(_words, Vector2i.ZERO)
 	if _box != null:
 		_box.draw(canvas)
-	for piece: Dictionary in _confetti:
+	for piece: Dictionary in _confetti.pieces:
 		var cel: int = piece["cel"]
-		centered(canvas, cached(["confetti", cel], func() -> Image: return Gen3Canvas.tiles(_assets.bytes("confetti"), colors_of("confetti_palette", _assets), 1, cel, 1)), piece["at"] + Vector2i(piece["sway"], piece["drop"]))
+		centered(canvas, cached(["confetti", cel], func() -> Image: return Gen3Canvas.tiles(_assets.bytes("confetti"), colors_of("confetti_palette", _assets), 1, cel, 1)), Gen3Confetti.place(piece))
 	return shaded(canvas)
 
 

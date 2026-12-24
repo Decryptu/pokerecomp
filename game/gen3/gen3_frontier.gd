@@ -20,7 +20,7 @@ const ROWS: Dictionary = {
 	"CallBattlePyramidFunction": [&"_pyramid"], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": []}
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {}}
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
@@ -91,7 +91,7 @@ static func key(site: int, mode: int, level: int) -> String:
 
 
 static func runs(site: int, mode: int) -> bool: # Whether this port has the rooms behind a lobby's door.
-	return site in [Site.TOWER, Site.PALACE, Site.ARENA, Site.FACTORY, Site.PIKE] and mode != Mode.LINK_MULTIS
+	return site in [Site.TOWER, Site.DOME, Site.PALACE, Site.ARENA, Site.FACTORY, Site.PIKE] and mode != Mode.LINK_MULTIS
 
 
 static func beside(game: GameData, list: int) -> Dictionary: # What a list's chosen row shows next to it.
@@ -168,7 +168,7 @@ func _tell_data() -> void:
 func _set_data() -> void:
 	var field: int = events.var_get(0x8005)
 	match field:
-		DATA_CHOSEN: of(events)["chosen"] = Array(events.chosen_party)
+		DATA_CHOSEN: of(events)["chosen"] = events.chosen_party.duplicate()
 		DATA_HEARD: of(events)["heard"][_brain_key()] = 1
 		_ when field < DATA.size(): of(events)[DATA[field]] = events.var_get(0x8006)
 
@@ -182,8 +182,7 @@ func _quit() -> void:
 	screen("BattleTower_SoftReset")
 
 
-func _keep_party() -> void: # `SaveSelectedParty`.
-	var chosen: Array = of(events)["chosen"]
+func _keep_party(chosen: Array = of(events)["chosen"]) -> void: # `SaveSelectedParty`.
 	for place: int in mini(chosen.size(), events.party.size()):
 		events.saved_party[int(chosen[place])] = events.party[place].duplicate(true)
 
@@ -305,21 +304,19 @@ func _singles_streak() -> int:
 	return int(events.stats.get(STAT_SINGLES, 0))
 
 
-func _restore_items() -> void:
-	var chosen: Array = of(events)["chosen"]
+func _restore_items(chosen: Array = of(events)["chosen"]) -> void:
 	for place: int in mini(chosen.size(), events.party.size()):
 		events.party[place]["item"] = int(events.saved_party[int(chosen[place])]["item"])
 
 
-func _forget_sketched() -> void: # `ResetSketchedMoves`, which then keeps the whole Pokémon.
-	var chosen: Array = of(events)["chosen"]
+func _forget_sketched(chosen: Array = of(events)["chosen"]) -> void: # `ResetSketchedMoves`, which then keeps the whole Pokémon.
 	for place: int in mini(chosen.size(), events.party.size()):
 		var before: Array = events.saved_party[int(chosen[place])]["moves"]
 		var mon: Dictionary = events.party[place]
 		for slot: int in (mon["moves"] as Array).size():
 			if int(mon["moves"][slot]) not in before:
 				Gen3Mon.replace_move(data, mon, slot, SKETCH)
-	_keep_party()
+	_keep_party(chosen)
 
 
 func _buffer_name() -> void:
@@ -334,8 +331,8 @@ func _trainer_bytes(number: int) -> PackedByteArray:
 	return _assets.bytes(_tent() + "trainers").slice(number * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES, (number + 1) * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES)
 
 
-func _brain_row() -> Dictionary:
-	return data.trainer_party(_assets.bytes("brain_trainers").decode_u16(_site() * 2))
+func _brain_row(site: int = _site()) -> Dictionary:
+	return data.trainer_party(_assets.bytes("brain_trainers").decode_u16(site * 2))
 
 
 func _name_of(number: int) -> String:
@@ -356,9 +353,13 @@ func _personality(nature: int, ot_id: int = -1) -> int: # [param ot_id] is one i
 	return 0
 
 
+func _stake() -> int: # `GetFronterBrainSymbol`: 2 with both won, when neither is fought for again.
+	return _brain_status() - 3 if _symbols() == 2 and _brain_status() != 0 else _symbols()
+
+
 func _brain() -> Dictionary: # `CreateFrontierBrainPokemon`, and what they say by the symbol at stake.
 	var row: Dictionary = _brain_row()
-	var symbol: int = _symbols() if _symbols() < 2 else _brain_status() - 3
+	var symbol: int = _stake()
 	var team: Array[Dictionary] = _brain_team(symbol)
 	var words: Array[String] = Gen3FieldAssets.texts(data, "brain_texts")
 	return {"name": row["name"], "picture": row["picture"], "class": row["class"], "class_name": row["class_name"], "party": team, "brain": true,

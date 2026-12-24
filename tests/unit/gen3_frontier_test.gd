@@ -12,6 +12,10 @@ class FrontierCartridge extends Gen3FieldFixture:
 	func _runs_of(section: StringName) -> Dictionary:
 		if section == &"field":
 			return _field()
+		if section == &"battle":
+			return {"type_chart": PackedByteArray([1, 2, 20, 1, 3, 5, 4, 2, 0, 0xFF, 0xFF, 0])}
+		if section == &"dome":
+			return {"text_round_0": Gen3Text.encode("FIRST"), "text_round_1": Gen3Text.encode("SECOND"), "text_round_2": Gen3Text.encode("THIRD"), "text_round_3": Gen3Text.encode("FINAL")}
 		return _tower() if section == &"battle_tower" else super(section)
 
 	static func _texts(name: String, count: int) -> PackedByteArray:
@@ -89,7 +93,7 @@ class FrontierCartridge extends Gen3FieldFixture:
 			"slateport_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "slateport_mons": mons, "slateport_mon_sets": sets, "slateport_prizes": PackedByteArray([23, 0]),
 			"verdanturf_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "verdanturf_mons": mons, "verdanturf_mon_sets": sets, "verdanturf_prizes": PackedByteArray([8, 0]),
 			"early_prizes": PackedByteArray([63, 0, 64, 0]), "late_prizes": PackedByteArray([180, 0, 181, 0]), "banned": PackedByteArray([150, 0]), "class_pictures": PackedByteArray(range(CLASSES)), "class_numbers": PackedByteArray(range(CLASSES)),
-			"class_names": _blank(Gen3Layout.TRAINER_CLASS_NAME_SIZE * CLASSES), "brain_streaks": PackedByteArray([35, 70, 35, 1]) + _blank(16) + PackedByteArray([28, 140, 56, 1]) + _blank(4), "brain_people": _blank(14), "brain_trainers": _blank(14),
+			"class_names": _blank(Gen3Layout.TRAINER_CLASS_NAME_SIZE * CLASSES), "dome_moves": _blank(355 * 16), "dome_styles": _blank(31 * 16), "brain_streaks": PackedByteArray([35, 70, 35, 1, 4, 9, 5, 0]) + _blank(12) + PackedByteArray([28, 140, 56, 1]) + _blank(4), "brain_people": _blank(14), "brain_trainers": _blank(14),
 			"partner_classes": PackedByteArray(range(CLASSES)), "partner_texts": _texts("PARTNER", CLASSES * 5)}
 
 

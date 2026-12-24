@@ -1320,7 +1320,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	secret_base = Gen3SecretBase.new(services, avatar)
 	secret_base.warps = warps
-	var facility: Gen3Facility = Gen3FrontierPike.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
+	var facility: Gen3Facility = Gen3FrontierDome.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
 	objects.events.hall = facility.hall()
@@ -1559,8 +1559,12 @@ func _object_command(command: String, operands: Array) -> void:
 			tile |= Gen3MapGrid.COLLISION_MASK
 		objects.camera.grid.set_metatile_id(at.x, at.y, tile)
 		return
-	if command in ["createvobject", "turnvobject"]:
-		return # The virtual objects of contests and the Battle Dome are not drawn.
+	if command == "createvobject":
+		objects.create_virtual(int(operands[1]), int(operands[0]), _map_coords(operands, 2), int(operands[4]), int(operands[5]))
+		return
+	if command == "turnvobject":
+		objects.turn_virtual(int(operands[0]), int(operands[1]))
+		return
 	if command == "getplayerxy": # `gSaveBlock1Ptr->pos`, the way in already while the map's own scripts run.
 		objects.events.var_set(int(operands[0]), objects.camera.pos.x)
 		objects.events.var_set(int(operands[1]), objects.camera.pos.y)

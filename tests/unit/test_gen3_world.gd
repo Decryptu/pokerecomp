@@ -2198,6 +2198,30 @@ func test_sparkle_hides_then_stops() -> void:
 	assert_eq(frames, 49, "14 animating, then 35 hidden")
 
 
+func test_a_virtual_object_is_drawn_until_another_takes_its_number() -> void:
+	var objects: Gen3ObjectEvents = _field_objects(RomRegistry.EMERALD)
+	var data: GameData = objects.camera.data
+	data._sections["gba_graphics"] = true
+	data._world_tilesets = {"sprite_images": {"1": {"bytes": PackedByteArray([1])}, "2": {"bytes": PackedByteArray([2])}}}
+	data._world_scripts["sprite_images"] = {"5": [[1, 32], [2, 32]]}
+	data._world_scripts["sprite_anims"] = {"7": [[0x100000, 0xFFFF], [0x100001, 0xFFFF], [0x100001, 0xFFFF], [0x100001, 0xFFFF]]}
+	data._world_scripts["object_graphics"] = [{"width": 16, "height": 32, "anims": 7, "images": 5, "palette_slot": 3, "oam": {"shape": 2, "size": 2}, "subsprite_tables": 0}]
+	objects.create_virtual(9, 0, Vector2i(2, 2), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	var first: Array = objects.sprites.oam(objects, Vector2i.ZERO)
+	assert_eq(first.map(func(part: Dictionary) -> Array: return [part["palette"], part["size"], part["tiles"][0]]), [[3, Vector2i(16, 32), 1]])
+	objects.turn_virtual(9, Gen3ObjectEvents.Direction.NORTH)
+	objects.step_movements()
+	assert_eq(objects.sprites.oam(objects, Vector2i.ZERO)[0]["tiles"][0], 2)
+	objects.create_virtual(9, 0, Vector2i(3, 2), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	var again: Array = objects.sprites.oam(objects, Vector2i.ZERO)
+	assert_eq([again.size(), again[0]["x"], again[0]["tiles"][0]], [1, first[0]["x"] + 16, 1])
+	objects.create_virtual(10, 0, Vector2i(3, 3), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	assert_eq(objects.sprites.oam(objects, Vector2i.ZERO).size(), 2)
+
+
 ## `Task_DoFieldMove_*` for Rock Smash: pose, the banner once the pose's anim wait finishes, face again, then the
 ## sound and the script. Underwater the banner starts at once.
 func test_field_move_task_poses_shows_the_mon_then_runs_the_move() -> void:

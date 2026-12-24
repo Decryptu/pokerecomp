@@ -20,7 +20,7 @@ const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
 const STEVEN: String = "steven"
 const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
-const HALL_BATTLES: Array[int] = [0, 4, 5, 6, 7, 9] # Those of the Frontier's halls this port has: the Tower, the Palace, the Arena, the Factory and the Pike's two.
+const HALL_BATTLES: Array[int] = [0, 3, 4, 5, 6, 7, 9] # Those of the Frontier's halls this port has: the Tower, the Dome, the Palace, the Arena, the Factory and the Pike's two.
 const TOWER: String = "tower"
 const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] # Losing these does not black out, or leaves it to the script.
 

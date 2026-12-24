@@ -58,6 +58,7 @@ const FLDEFF_FIELD_MOVE_SHOW_MON: int = 6
 const FLDEFF_SURF_BLOB: int = 8
 const FLDEFF_DUST: int = 10
 const UNDERWATER_BOB: int = -1
+const VIRTUAL: int = -2 # Someone `createvobject` drew.
 enum Bob { NONE, PLAYER_AND_MON, JUST_MON }
 ## `surfBlobDirectionAnims`, by movement direction.
 const SURF_BLOB_ANIMS: Array[int] = [0, 0, 1, 2, 3, 0, 0, 1, 1]
@@ -1090,6 +1091,36 @@ func start_sprite(effect: int, position: Vector2i, priority: int, subpriority: i
 	requests.append(request)
 	_effect_sprites.append(sprite)
 	return sprite
+
+
+func create_virtual(number: int, graphics_id: int, at: Vector2i, elevation: int, direction: int) -> void: # `CreateVirtualObject`: a picture of someone, whom nothing on the map meets.
+	destroy_effect_sprite(_virtual(number))
+	var info: Dictionary = graphics_info(graphics_id)
+	var sprite_slot: int = sprites.effect_slot()
+	if info.is_empty() or sprite_slot < 0:
+		return
+	sprites.load_palette(info, false)
+	var anim := Gen3SpriteAnim.new()
+	anim.anims = info.get("anims", [])
+	anim.images = info.get("images", [])
+	anim.start(DIRECTION_ANIM_OFFSETS[direction])
+	_effect_sprites.append({"request": {"kind": "field_effect", "effect_id": VIRTUAL, "object_id": -1, "local_id": -1, "map_number": -1, "map_group": -1},
+		"virtual": number, "sprite_slot": sprite_slot, "anim": anim, "info": info, "map_effect": true, "unlisted": true, "passes": 0, "end": -1, "follow": false,
+		"position": camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 16 - (int(info["height"]) >> 1)),
+		"priority": Gen3ObjectSprites.ELEVATION_PRIORITY[elevation], "elevation": elevation, "behind": 1, "subpriority": 0, "palette": int(info.get("palette_slot", 0)) & 0xF})
+
+
+func turn_virtual(number: int, direction: int) -> void:
+	var sprite: Dictionary = _virtual(number)
+	if not sprite.is_empty():
+		(sprite["anim"] as Gen3SpriteAnim).start(DIRECTION_ANIM_OFFSETS[direction])
+
+
+func _virtual(number: int) -> Dictionary:
+	for sprite: Dictionary in _effect_sprites:
+		if int(sprite.get("virtual", -1)) == number:
+			return sprite
+	return {}
 
 
 func _init_linked_map_effect(object: ObjectEvent, sprite: Dictionary, requests: Array) -> void:

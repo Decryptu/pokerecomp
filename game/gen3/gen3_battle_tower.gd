@@ -148,7 +148,7 @@ func _set_property() -> void:
 		2: tower["battles"][level] = value
 		3: tower["challenges"][level] = value
 		4: tower["trainer"] = value
-		5: tower["chosen"] = Array(events.chosen_party)
+		5: tower["chosen"] = events.chosen_party.duplicate()
 		6:
 			tower["wins"] = mini(int(tower["wins"]) + 1, MOST_WINS)
 			tower["battles"][level] = int(tower["battles"][level]) + 1
