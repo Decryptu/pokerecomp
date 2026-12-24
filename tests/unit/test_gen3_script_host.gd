@@ -951,3 +951,11 @@ func test_a_fade_that_swaps_buffers_gives_back_the_colours_it_took() -> void: # 
 		palette.unfaded.encode_u16(2, 0x4321)
 		screen._fade({"kind": row[0], "operands": [Gen3FieldWeather.Fade.FROM_BLACK]})
 		assert_eq(palette.unfaded_color(1), row[1], row[0])
+
+
+func test_strength_leaves_the_name_its_script_goes_on_to_say() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = Gen3FieldFixture.stand(id).host
+		host.objects.events.party.assign([Gen3MenuFixture.mon("PAL"), Gen3MenuFixture.mon("BOB")])
+		host.use_field_effect(Gen3PlayerAvatar.FLDEFF_USE_STRENGTH, 1)
+		assert_eq(host.services.strings[0], "BOB", id)

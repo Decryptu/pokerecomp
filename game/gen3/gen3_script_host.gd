@@ -1217,6 +1217,9 @@ func _start_field_effect(effect: int) -> void: # FieldEffectStart for what scrip
 		Gen3PlayerAvatar.FLDEFF_USE_TELEPORT: _start_teleport(_field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_SURF: _output.append_array(avatar.callv("use_surf", _field_mon()))
 		Gen3PlayerAvatar.FLDEFF_USE_WATERFALL: avatar.callv("use_waterfall", _field_mon())
+		Gen3PlayerAvatar.FLDEFF_USE_STRENGTH: # The script has no command of its own for the name it goes on to say.
+			services.strings[0] = String(objects.events.party[int(_field_arguments.get(0, 0))]["nickname"])
+			avatar.callv("use_field_move", [effect] + _field_mon())
 		Gen3PlayerAvatar.FLDEFF_USE_DIVE: avatar.callv("use_dive", _field_mon())
 		Gen3Fly.FLDEFF_NPCFLY_OUT: _output.append_array(objects.fly.npc_fly_out())
 		Gen3HealMachine.FLDEFF_POKECENTER_HEAL, Gen3HealMachine.FLDEFF_HALL_OF_FAME_RECORD: objects.heal_machine.start(effect)
