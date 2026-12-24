@@ -22,6 +22,9 @@ const POKEDUDE_BACK: int = 4
 const SLIDE_X: int = 115 # `StartHealthboxSlideIn`.
 const SLIDE_SPEED: int = 5
 const SLIDE_DELAY: int = 20
+const PLAIN_GROUND: int = 256
+const CAUGHT_AT := Vector2i(88, 48)
+const CAUGHT_AT_KANTO := Vector2i(88, 32)
 
 var data: GameData
 var engine: StringName
@@ -39,6 +42,7 @@ var sounds: Array[Dictionary] = []
 var vm: Gen3AnimVm
 var _slides: Array = [] # `[healthbox, speed, delay]` rows on their way in.
 var _bounces: Dictionary = {}
+var _caught: Array = [] # The row [method show_caught] stands in front.
 
 
 func _init(game_data: GameData, battle_setup: Dictionary) -> void:
@@ -196,13 +200,20 @@ func _step_slides() -> void: # `SpriteCB_HealthboxSlideIn`, the player's right o
 			_slides.erase(row)
 
 
+func show_caught(mon: Dictionary) -> void: # What `Cmd_displaydexinfo` comes back to: its page cleared every sprite, and the ground is that past the platforms.
+	stage.layers[3].x = PLAIN_GROUND
+	for sprite: Gen3BattleSprite in stage.sprites:
+		sprite.invisible = true
+	_caught = [[Gen3Pictures.mon(data, mon, false, 0), CAUGHT_AT if engine != &"firered" else CAUGHT_AT_KANTO]]
+
+
 func picture() -> Image:
-	stage.foreground = box.rows()
+	stage.foreground = _caught + box.rows()
 	return stage.picture()
 
 
 func overlay_picture() -> Image: # [method picture] without the place and the shadows on it, for a mod that shows it another way: whole again while an attack brings a background of its own.
-	stage.foreground = box.rows()
+	stage.foreground = _caught + box.rows()
 	if not on_own_ground():
 		return stage.picture()
 	var out: Array[int] = [3]

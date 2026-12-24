@@ -166,9 +166,11 @@ static func gender(data: GameData, mon: Dictionary) -> int:
 	return gender_of(data, int(mon["species"]), int(mon["personality"]))
 
 
-static func is_shiny(mon: Dictionary) -> bool:
+static func is_shiny(mon: Dictionary) -> bool: # Never a species alone, with no personality to be so by.
+	if not mon.has("personality"):
+		return false
 	var ot_id: int = int(mon.get("ot_id", 0))
-	var personality: int = int(mon.get("personality", 0))
+	var personality: int = int(mon["personality"])
 	return (ot_id >> 16) ^ (ot_id & 0xFFFF) ^ (personality >> 16) ^ (personality & 0xFFFF) < SHINY_ODDS
 
 

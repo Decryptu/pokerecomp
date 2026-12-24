@@ -27,7 +27,7 @@ func test_a_ghost_nobody_can_name_stays_a_ghost() -> void:
 	var battle: Gen3Battle = _haunted(Gen3Battle.Type.GHOST)
 	battle.advance()
 	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"], battle.mon(0)["veiled"]], ["GHOST", true, false])
-	assert_eq(battle.results["seen"], [], "nor does the Pokédex know it")
+	assert_eq(battle.results["seen"], {}, "nor does the Pokédex know it")
 
 
 func test_the_silph_scope_names_the_ghost_before_the_player_sends_one() -> void:
@@ -37,7 +37,7 @@ func test_the_silph_scope_names_the_ghost_before_the_player_sends_one() -> void:
 	var kinds: Array = events.map(func(event: Dictionary) -> String: return event["kind"])
 	assert_between(kinds.find("animation"), kinds.find("wild_appear"), kinds.find("send_out"))
 	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"]], ["MON1", false])
-	assert_eq(battle.results["seen"], [1])
+	assert_eq(battle.results["seen"].keys(), [1])
 
 
 func test_base_damage_follows_the_formula() -> void:

@@ -71,7 +71,7 @@ func leave_results() -> void:
 func relist(in_national: bool, new_order: Gen3Dex.Order) -> void:
 	national = in_national
 	order = new_order
-	_events.dex_view = {"national": national, "order": order}
+	_events.dex_view.merge({"national": national, "order": order}, true)
 	entries = dex.entries(national, order)
 	selected = 0
 	rotation = TOP

@@ -50,6 +50,10 @@ func test_stats_follow_level_values_and_nature_and_a_lost_hp_stays_lost() -> voi
 	assert_eq(mon["hp"], 0, "A level does not wake a fainted Pokémon.")
 
 
+func test_a_species_with_no_personality_is_never_shiny() -> void:
+	assert_eq([Gen3Mon.is_shiny({"species": 1}), Gen3Mon.is_shiny({"species": 1, "personality": 0, "ot_id": 0})], [false, true])
+
+
 func test_a_form_with_stats_of_its_own_is_worked_out_from_them() -> void:
 	var data: Rows = _data()
 	var mon: Dictionary = _mon({"species": 5, "exp": 5000})

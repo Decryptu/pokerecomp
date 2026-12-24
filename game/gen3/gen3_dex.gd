@@ -157,8 +157,12 @@ func footprint(national: int, color: int) -> Image: # `DrawFootprint`: one bit a
 	return Image.create_from_data(16, 16, false, Image.FORMAT_RGBA8, pixels.to_byte_array())
 
 
+func row(national: int) -> Dictionary: # `CreateMonSpriteFromNationalDexNumber`'s, by `SHINY_ODDS` for a trainer.
+	return {"species": national, "personality": _events.dex_look(national), "ot_id": Gen3Mon.SHINY_ODDS}
+
+
 func picture(national: int) -> Image: # The question mark until it is seen.
 	if seen(national):
-		return Gen3Pictures.mon(_data, {"species": national}, false, 0)
+		return Gen3Pictures.mon(_data, row(national), false, 0)
 	var palette: PackedInt32Array = Gen3Canvas.colors(assets.bytes("unknown_palette_pic"))
 	return Gen3Canvas.tiles(assets.bytes("unknown_tiles_pic"), palette, 8, 0, 64)

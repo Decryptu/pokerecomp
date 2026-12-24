@@ -205,7 +205,7 @@ func _c_switchinanim(args: Array[int]) -> bool:
 	return true
 
 
-func _see(battler: int) -> void: # The Pokédex entry of a foe that came out, for whoever keeps the Pokédex.
+func _see(battler: int) -> void: # The Pokédex entry of a foe that came out, for whoever keeps the Pokédex: its personality by species, which Ruby notes at the catch alone.
 	var unseen: int = Type.LINK | Type.EREADER_TRAINER
 	if engine == &"firered":
 		unseen |= Type.OLD_MAN_TUTORIAL | Type.POKEDUDE | (0 if _is(Type.GHOST_UNVEILED) else Type.GHOST)
@@ -213,8 +213,8 @@ func _see(battler: int) -> void: # The Pokédex entry of a foe that came out, fo
 		unseen |= Type.BATTLE_TOWER
 	else:
 		unseen |= FRONTIER
-	if _side(battler) == OPPONENT and type_flags & unseen == 0 and not mons[battler].species in (results["seen"] as Array):
-		results["seen"].append(mons[battler].species)
+	if _side(battler) == OPPONENT and type_flags & unseen == 0 and not (results["seen"] as Dictionary).has(mons[battler].species):
+		results["seen"][mons[battler].species] = mons[battler].personality if engine != &"ruby" else -1
 
 
 func _c_jumpifcantswitch(args: Array[int]) -> bool:

@@ -595,7 +595,8 @@ func _caught(_event: Dictionary) -> Array[Callable]:
 
 
 func _dex_page(event: Dictionary) -> Array[Callable]: # `Cmd_displaydexinfo`: a species caught for the first time.
-	return [show.settled, _once(func() -> void: input.show_page(&"pokedex", {"new_species": int(event.get("species", 0))}))]
+	return [show.settled, _once(func() -> void: input.show_page(&"pokedex", {"new_species": int(event["species"]), "mon": event["mon"]},
+		func(_answer: Dictionary) -> void: scene.show_caught(event["mon"])))]
 
 
 func _end(_event: Dictionary) -> Array[Callable]: # `HandleEndTurn_FinishBattle`'s fade.

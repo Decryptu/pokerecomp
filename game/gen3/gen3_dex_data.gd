@@ -129,7 +129,7 @@ func _draw_area() -> Image: # `DexScreen_DrawMonAreaPage`.
 		if open[index]:
 			var row: Array = MAPS[index]
 			canvas.draw(Gen3Canvas.tiles(dex.assets.bytes(row[0]), colors, row[2]), ((row[1] as Vector2i) + Vector2i(0, lower)) * 8)
-	canvas.draw(Gen3Pictures.icon(_data, {"species": species}), Vector2i(8, 16))
+	canvas.draw(Gen3Pictures.icon(_data, dex.row(species)), Vector2i(8, 16))
 	write_number(canvas, Vector2i(40, 16), species)
 	write(canvas, Vector2i(43, 28), dex.species_name(species), PLAIN, Gen3Font.NORMAL)
 	write(canvas, Vector2i(16 + font.centered(80, "SIZE", Gen3Font.SMALL), 60), "SIZE")

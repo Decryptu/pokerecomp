@@ -169,7 +169,7 @@ func enable_national_dex() -> void:
 
 func register(mon: Dictionary) -> void: # `HandleSetPokedexFlag` for a Pokémon the player now owns.
 	if not bool(mon["egg"]):
-		_events.set_caught(int(mon["species"]))
+		_events.set_caught(int(mon["species"]), int(mon["personality"]))
 
 
 func give(mon: Dictionary) -> Given: # `GiveMonToPlayer`.

@@ -34,6 +34,7 @@ const ARROW_INDEX: int = 93
 var species: int
 var view: String = "info"
 var _registered: bool
+var _new_mon: Dictionary
 var _choice: int = 0
 var _text_page: int = 0
 var _spared: String = "mon" # What stays lit through a fade: `mon`, `bar` or nothing.
@@ -46,13 +47,14 @@ var _needle := Vector2i(NEEDLE_REST, NEEDLE_REST)
 var _layout: Dictionary
 
 
-func _init(owner: Gen3DexScreen, national: int, registered: bool = false) -> void:
+func _init(owner: Gen3DexScreen, national: int, new_mon: Dictionary = {}) -> void: # [param new_mon] is the first caught of its species.
 	super(owner)
 	species = national
 	_layout = LAYOUTS[screen.engine]
-	_registered = registered
-	if registered:
-		_events.set_caught(national)
+	_new_mon = new_mon
+	_registered = not new_mon.is_empty()
+	if _registered:
+		_events.set_caught(national, int(new_mon.get("personality", -1)))
 		_spared = ""
 	screen.run([screen.fade_in, screen.call_once(_arrived)])
 
@@ -183,7 +185,7 @@ func _side() -> int:
 
 func over(canvas: Gen3Canvas) -> void:
 	if _spared == "mon":
-		canvas.draw(dex.picture(species), _mon - Vector2i(32, 32))
+		canvas.draw(Gen3Pictures.mon(_data, _new_mon, false, 0) if _registered else dex.picture(species), _mon - Vector2i(32, 32))
 	elif _spared == "bar":
 		canvas.draw(_bar(), Vector2i.ZERO)
 

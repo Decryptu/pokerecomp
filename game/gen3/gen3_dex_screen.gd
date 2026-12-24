@@ -22,7 +22,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 		return
 	fade = FADE_FULL
 	if registered > 0:
-		page = Gen3DexEntry.new(self, registered, true)
+		page = Gen3DexEntry.new(self, registered, options.get("mon", {"species": registered}))
 	else:
 		list = Gen3DexList.new(self)
 		page = list
@@ -35,7 +35,7 @@ func _open_kanto(registered: int) -> void: # `DexScreen_RegisterMonToPokedex` sh
 	list = page
 	if registered == 0:
 		return
-	_events.set_caught(registered)
+	_events.set_caught(registered, int((_options.get("mon", {}) as Dictionary).get("personality", -1)))
 	var habitats := Gen3DexHabitats.holding(self, registered, null)
 	if habitats == null or not (dex.national_enabled() or dex.regional_numbers.has(registered)):
 		run([call_once(finish.bind({"action": "close"}))])

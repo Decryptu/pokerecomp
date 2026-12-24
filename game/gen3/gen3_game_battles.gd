@@ -73,11 +73,12 @@ func _over(answer: Dictionary) -> void:
 func _register(results: Dictionary) -> void: # The Pokédex's news of the battle, and the statistics'.
 	for stat: int in results.get("counted", []):
 		game.events.increment_stat(stat)
-	for species: int in results.get("seen", []):
-		game.events.set_seen(species)
+	var seen: Dictionary = results.get("seen", {})
+	for species: int in seen:
+		game.events.set_seen(species, seen[species])
 	var caught: Dictionary = results.get("caught", {})
 	if not caught.is_empty():
-		game.events.set_caught(int(caught["species"]))
+		game.events.set_caught(int(caught["species"]), int(caught["personality"]))
 
 
 func _settle_roamer(outcome: int) -> void:
