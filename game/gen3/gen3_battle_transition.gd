@@ -76,11 +76,15 @@ func _init(game_data: GameData, options: Dictionary) -> void:
 	_random = options.get("random", null) if options.get("random", null) != null else Gen3Random.new()
 	view = Gen3TransitionView.new(options.get("picture", Gen3Canvas.solid(Gen3TransitionView.SIZE, Gen3FieldVram.rgba(0))), options.get("ground", null))
 	_name = String(options.get("transition", ""))
-	_steps = STEPS["mugshot"] if _name in MUGSHOTS[engine] else STEPS.get(_name, STEPS["blur"])
+	_steps = _steps_of(_name)
 	_lines.resize(LINES)
 	_extra.resize(LINES)
 	_count = _pace["blinks"]
 	_fader.load(PackedByteArray([0xFF, 0x7F]), 0)
+
+
+func _steps_of(name: String) -> Array:
+	return STEPS["mugshot"] if name in MUGSHOTS[engine] else STEPS.get(name, STEPS["blur"])
 
 
 func picture() -> Image:

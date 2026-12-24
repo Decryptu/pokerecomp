@@ -17,6 +17,8 @@ var window := PackedInt32Array() # `REG_WIN0H` by line.
 var window_shows: int = NO_WINDOW # Which side of the window keeps the field.
 var cover: Image # BG0, over everything but sprites.
 var cover_across := PackedInt32Array()
+var cover_down := PackedInt32Array()
+var cover_at := Vector2i.ZERO # Its scroll as a whole.
 var cover_windowed: bool = false
 var cover_blend := Vector2i(16, 0) # `REG_BLDALPHA`'s two weights.
 var mosaic: int = 0
@@ -27,6 +29,7 @@ var light := PackedInt32Array() # `REG_BLDY` toward white by line, inside `light
 var light_window := PackedInt32Array()
 var dark: int = 0 # `REG_BLDY` toward black.
 var sprites: Array = [] # `[image, middle]` rows.
+var sprites_behind: bool = false # Whether BG0 is over them.
 var _lit: Image
 var _lit_for: Array = []
 
@@ -68,15 +71,22 @@ func picture() -> Image:
 	_draw_field(canvas.image, _shaded(ground, ground_dark), true)
 	if people != null:
 		_draw_field(canvas.image, _shaded(people, front_dark), false)
+	if sprites_behind:
+		_draw_sprites(canvas)
 	if cover != null:
 		_draw_cover(canvas)
-	for row: Array in sprites:
-		var image: Image = row[0]
-		canvas.draw(image, Vector2i(row[1]) - image.get_size() / 2)
+	if not sprites_behind:
+		_draw_sprites(canvas)
 	_draw_light(canvas)
 	canvas.fade(tint.x, tint.y)
 	canvas.fade(dark)
 	return canvas.image
+
+
+func _draw_sprites(canvas: Gen3Canvas) -> void:
+	for row: Array in sprites:
+		var image: Image = row[0]
+		canvas.draw(image, Vector2i(row[1]) - image.get_size() / 2)
 
 
 func _shaded(source: Image, level: int) -> Image:
@@ -158,24 +168,25 @@ func _lit_cover() -> Image: # BG0 at its weight and 1/256 opaque, so that blendi
 
 
 func _cover_rows(target: Image, source: Image, mask: Image = null) -> void:
-	if cover_across.is_empty() and not cover_windowed:
-		_cover_row(target, source, mask, Rect2i(0, 0, SIZE.x, LINES), 0)
+	if cover_across.is_empty() and cover_down.is_empty() and cover_at == Vector2i.ZERO and not cover_windowed:
+		_cover_row(target, source, mask, Rect2i(0, 0, SIZE.x, LINES), Vector2i.ZERO)
 		return
 	for y: int in LINES:
 		var shown := Vector2i(0, SIZE.x)
 		if cover_windowed:
 			shown = span(_at(window, y))
 		if shown.y > shown.x:
-			_cover_row(target, source, mask, Rect2i(shown.x, y, shown.y - shown.x, 1), _at(cover_across, y) if not cover_across.is_empty() else 0)
+			var from := cover_at + Vector2i(_at(cover_across, y) if not cover_across.is_empty() else 0, y + (_at(cover_down, y) if not cover_down.is_empty() else 0))
+			_cover_row(target, source, mask, Rect2i(shown.x, y, shown.y - shown.x, 1), Vector2i(from.x, posmod(from.y, source.get_height())))
 
 
-static func _cover_row(target: Image, source: Image, mask: Image, area: Rect2i, scroll: int) -> void:
+static func _cover_row(target: Image, source: Image, mask: Image, area: Rect2i, scroll: Vector2i) -> void:
 	var width: int = source.get_width()
 	var left: int = area.position.x
 	while left < area.end.x:
-		var x: int = posmod(scroll + left, width)
+		var x: int = posmod(scroll.x + left, width)
 		var count: int = mini(area.end.x - left, width - x)
-		var from := Rect2i(x, area.position.y, count, area.size.y)
+		var from := Rect2i(x, scroll.y, count, area.size.y)
 		if mask == null:
 			target.blend_rect(source, from, Vector2i(left, area.position.y))
 		else:

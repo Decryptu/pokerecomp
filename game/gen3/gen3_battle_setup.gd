@@ -45,6 +45,11 @@ const OCEAN_ROUTE: int = 6
 const INDOORS: Array[int] = [8, 9]
 const WILD_TRANSITIONS: Array = [["slice", "white_bars_fade"], ["clockwise_wipe", "grid_squares"], ["blur", "grid_squares"], ["wave", "ripple"]] # By [enum Place]: against a weaker, then a stronger foe.
 const TRAINER_TRANSITIONS: Array = [["pokeballs_trail", "angled_wipes"], ["shuffle", "big_pokeball"], ["blur", "grid_squares"], ["swirl", "ripple"]]
+const FRONTIER_TRANSITIONS: Dictionary = { # Emerald's, by where they fight.
+	0: ["logo_wiggle", "logo_wave", "squares", "squares_scroll", "circles_meet", "circles_cross", "circles_uneven_spiral", "circles_even_spiral",
+		"circles_meet_in_turn", "circles_cross_in_turn", "circles_uneven_spiral_in_turn", "circles_even_spiral_in_turn"],
+	Gen3BattleState.Type.DOME: ["logo_wiggle", "squares", "squares_scroll", "squares_spiral"], Gen3BattleState.Type.PYRAMID: ["squares", "squares_scroll", "squares_spiral"],
+}
 const MUGSHOTS: Dictionary = { # The Elite Four's own, by trainer.
 	&"ruby": {261: "sidney", 262: "phoebe", 263: "glacia", 264: "drake"}, &"emerald": {261: "sidney", 262: "phoebe", 263: "glacia", 264: "drake"},
 	&"firered": {410: "lorelei", 411: "bruno", 412: "agatha", 413: "lance", 735: "lorelei", 736: "bruno", 737: "agatha", 738: "lance"},
@@ -273,8 +278,15 @@ func _facility(out: Dictionary, foe: Dictionary) -> void: # Whom no row of `gTra
 		out["flags"] |= PARTNER
 		out["partner"] = foe["partner"]
 	out["music"] = _facility_song(foe)
-	out["transition"] = "pokeballs_trail" if int(foe["party"][0]["level"]) < party_levels(1) else "big_pokeball" # `BattleSetup_GetBattleTowerBattleTransition`.
+	out["transition"] = _facility_transition(out["flags"], int(foe["party"][0]["level"]))
 	out.merge(foe.get("speeches", {}), true)
+
+
+func _facility_transition(flags: int, level: int) -> String: # `GetSpecialBattleTransition`, before Emerald `BattleSetup_GetBattleTowerBattleTransition`.
+	if engine != &"emerald" or flags & (Gen3BattleState.Type.SECRET_BASE | TRAINER_TOWER) != 0:
+		return "pokeballs_trail" if level < party_levels(1) else "big_pokeball"
+	var list: Array = FRONTIER_TRANSITIONS.get(flags & (Gen3BattleState.Type.DOME | Gen3BattleState.Type.PYRAMID), FRONTIER_TRANSITIONS[0])
+	return list[events.random.next() % list.size()]
 
 
 func _facility_song(foe: Dictionary) -> int: # `GetTrainerBattleSong` goes by the class even here.
