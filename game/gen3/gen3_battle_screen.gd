@@ -109,7 +109,18 @@ func picture() -> Image:
 		return input.nested.picture()
 	if finished:
 		return Gen3Canvas.solid(Gen3Canvas.SIZE, Gen3FieldVram.rgba(0))
-	var out: Image = scene.picture()
+	return _finish(scene.picture())
+
+
+func covered() -> bool: # By a page of its own, or done.
+	return finished or input.nested != null
+
+
+func overlay_picture() -> Image: # [method picture] over a place someone else draws.
+	return _finish(scene.overlay_picture())
+
+
+func _finish(out: Image) -> Image:
 	mods.draw(out, input)
 	if _dark > 0:
 		out.blend_rect(Gen3Canvas.solid(Gen3Canvas.SIZE, mini(_dark * 16, 255) << 24), Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO)

@@ -91,19 +91,18 @@ func _index() -> void:
 			_users[number][id] = true
 
 
-static func tone(palette: Gen3Palette) -> Array[Vector3]: # What a fade and the weather do to the map's colours now, as nearly as one gain and one lift a channel tell it: `shown = colour * gain + lift`.
-	var loaded: PackedByteArray = palette.loaded()
-	if loaded.slice(0, BG_COLORS * 2) == palette.faded.slice(0, BG_COLORS * 2):
+static func tone(loaded: PackedByteArray, faded: PackedByteArray) -> Array[Vector3]: # What a fade and the weather make of colours, as nearly as one gain and one lift a channel tell it: `shown = colour * gain + lift`.
+	if loaded == faded:
 		return PLAIN
 	var sums: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-	for at: int in range(2, BG_COLORS * 2, 2):
+	for at: int in range(0, loaded.size(), 2):
 		var from: Vector3 = _channels(loaded.decode_u16(at))
-		var to: Vector3 = _channels(palette.faded.decode_u16(at))
+		var to: Vector3 = _channels(faded.decode_u16(at))
 		sums[0] += from
 		sums[1] += to
 		sums[2] += from * from
 		sums[3] += from * to
-	var count: float = float(BG_COLORS - 1)
+	var count: float = loaded.size() / 2.0
 	var spread: Vector3 = sums[2] * count - sums[0] * sums[0]
 	var gain: Vector3 = (sums[3] * count - sums[0] * sums[1]) / spread.max(Vector3.ONE * 0.001)
 	return [gain, (sums[1] - gain * sums[0]) / count]

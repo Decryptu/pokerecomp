@@ -28,8 +28,9 @@ func begin(request: Dictionary) -> void:
 	_stir_leaders()
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
 	var camera: Gen3FieldCamera = game.field.host.objects.camera
-	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
-	game.push(game.open(&"transition", {"picture": game.glance(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
+	var shown: Image = game.glance()
+	var ground: Image = shown if shown != null else game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
+	game.push(game.open(&"transition", {"picture": shown if shown != null else game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
 
 
 func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.

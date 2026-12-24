@@ -201,6 +201,20 @@ func picture() -> Image:
 	return stage.picture()
 
 
+func overlay_picture() -> Image: # [method picture] without the place, for a mod that shows it another way: whole again while an attack brings a background of its own.
+	stage.foreground = box.rows()
+	if not on_own_ground():
+		return stage.picture()
+	var out: Array[int] = [3]
+	if stage.layers[1].tiles == assets.bytes(backdrop["entry"] + "_tiles"):
+		out.append(1)
+	return stage.picture(out)
+
+
+func on_own_ground() -> bool: # Whether the battle's place is what stands behind it.
+	return stage.layers[3].tiles == assets.bytes(backdrop["tiles"])
+
+
 func _front_y(picture: int) -> int: # `gTrainerFrontPicCoords`, over every trainer who shares the picture.
 	for number: int in data.trainer_count():
 		var row: Dictionary = data.trainer(number)

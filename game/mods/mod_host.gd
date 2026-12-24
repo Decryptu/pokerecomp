@@ -103,6 +103,7 @@ const RENDERER_INTERFACE_MASK_METHOD: String = "set_interface_masked"
 ## on. Framed, that mapping was the surface itself, a whole multiple of 160x144; a
 ## surface filling the window is not, so this is where the screen is.
 const RENDERER_SCREEN_RECT_METHOD: String = "set_screen_rect"
+const RENDERER_TONE_METHOD: String = "set_tone" # Optional, Generation 3 only: what a fade and the weather make of every colour, `set_tone(gain: Vector3, lift: Vector3)`.
 ## The id of the built-in 2D renderer, which is always registered for both
 ## renderer kinds.
 const BUILT_IN_RENDERER: StringName = &"gen2"
@@ -2241,14 +2242,19 @@ static func renderer_uses_hardware_viewport(renderer: Node) -> bool:
 
 
 ## [constant RENDERER_DRAW_LIST_METHOD] and [constant RENDERER_DRAW_REACH_METHOD].
-static func renderer_set_draw_list(renderer: Node, list: Gen2WorldDrawList) -> void:
+static func renderer_set_draw_list(renderer: Node, list: RefCounted) -> void: # A [Gen2WorldDrawList] or a [Gen3WorldDrawList].
 	if renderer == null or list == null:
 		return
 	if renderer.has_method(RENDERER_DRAW_LIST_METHOD):
 		renderer.call(RENDERER_DRAW_LIST_METHOD, list)
 	var reach: Variant = renderer.call(RENDERER_DRAW_REACH_METHOD) \
 		if renderer.has_method(RENDERER_DRAW_REACH_METHOD) else 0
-	list.reach_pixels = maxi(0, int(reach)) if reach is int or reach is float else 0
+	list.set(&"reach_pixels", maxi(0, int(reach)) if reach is int or reach is float else 0)
+
+
+static func renderer_call(renderer: Node, method: String, arguments: Array) -> void: # For one of the optional methods.
+	if renderer != null and renderer.has_method(method):
+		renderer.callv(method, arguments)
 
 
 ## Offers [param event] to a world [param renderer], returning whether it was

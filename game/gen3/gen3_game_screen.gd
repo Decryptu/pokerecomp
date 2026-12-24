@@ -7,6 +7,7 @@ const MAX_CATCH_UP: int = 4
 
 var game: Gen3Game
 var boot: Gen3Boot
+var view: Gen3View
 var _data: GameData
 var _slot: Gen2SaveData
 var _audio: Gen3AudioPlayer
@@ -25,7 +26,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_drop_view()
 	Gen3Mods.close()
+
+
+func _drop_view() -> void:
+	if view != null:
+		view.close()
+		view = null
 
 
 func _take_selected() -> void: # The launcher's choice, for the scene entered through a scene change.
@@ -89,6 +97,7 @@ func _play(field: Gen3FieldScreen) -> void:
 	game = Gen3Game.new(field, _audio)
 	game.save = _store
 	boot = null
+	view = Gen3View.new(%Screen, game)
 
 
 func _process(delta: float) -> void:
@@ -98,7 +107,7 @@ func _process(delta: float) -> void:
 	for index: int in frames:
 		_step()
 	if game != null or boot != null:
-		(%Screen as Gen3Display).show_picture(game.picture() if game != null else boot.picture())
+		(%Screen as Gen3Display).show_picture(view.picture() if game != null else boot.picture())
 
 
 func _step() -> void:
@@ -115,6 +124,7 @@ func _step() -> void:
 		game.frame(held, pressed)
 		if game.ended:
 			get_tree().change_scene_to_file.call_deferred(SAVE_SCENE)
+			_drop_view()
 			game = null
 	elif boot != null:
 		_step_boot(held, pressed)
@@ -137,6 +147,8 @@ func _unhandled_input(event: InputEvent) -> void: # A press shorter than a frame
 	if button != 0:
 		if button not in _held and button not in _queued:
 			_queued.append(button)
+		get_viewport().set_input_as_handled()
+	elif view != null and view.handles(event):
 		get_viewport().set_input_as_handled()
 
 

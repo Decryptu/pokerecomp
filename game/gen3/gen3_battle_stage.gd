@@ -200,13 +200,15 @@ func reset_windows() -> void:
 	window_obj = 0x3F
 
 
-func picture() -> Image:
+func picture(left_out: Array[int] = []) -> Image: # Clear where the first of the [param left_out] backgrounds would be, for whoever draws what is behind.
 	image.fill(_backdrop())
+	for area: Rect2i in _areas(1 << left_out[0]) if not left_out.is_empty() else []:
+		image.fill_rect(area, Color.TRANSPARENT)
 	var order: PackedInt64Array = _sprite_order()
 	var next: int = 0
 	for priority: int in [3, 2, 1, 0]:
 		for bg: int in [3, 2, 1, 0]:
-			if layers[bg].priority == priority and layers[bg].visible:
+			if layers[bg].priority == priority and layers[bg].visible and bg not in left_out:
 				_draw_layer(bg)
 		while next < order.size() and -order[next] >> 24 >= priority:
 			_draw_sprite(sprites[-order[next] & 0xFF])

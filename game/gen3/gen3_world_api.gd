@@ -10,6 +10,7 @@ const METHODS: Array[StringName] = [&"land", &"surf"]
 var _field_ref: WeakRef
 var field: Gen3FieldScreen:
 	get: return _field_ref.get_ref()
+var _art: Gen3WorldArt = null
 var _reach := PackedByteArray()
 var _reach_key: Array = []
 var _reach_revision: int = 0
@@ -54,6 +55,12 @@ func map_size_cells() -> Vector2i:
 
 func grid() -> Gen3MapGrid: # The loaded map's own cells, which [constant OFFSET] is added to for: its metatiles, collision, elevation and behaviour.
 	return _grid()
+
+
+func art() -> Gen3WorldArt: # What the loaded map is drawn with; another one once other tilesets are loaded.
+	if _art == null or _art.stale(field):
+		_art = Gen3WorldArt.live(field)
+	return _art
 
 
 func outside() -> bool: # Under the sky, which a cave is not.

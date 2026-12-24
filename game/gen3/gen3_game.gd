@@ -92,9 +92,8 @@ func _draw_notes(image: Image) -> Image:
 	return image
 
 
-func glance() -> Image: # The field as the player sees it now, whoever draws it, for what starts from that picture.
-	var shown: Image = seen.call() if seen.is_valid() else null
-	return shown if shown != null else field.picture()
+func glance() -> Image: # The field as a mod shows it now, null where the hardware's picture is all there is.
+	return seen.call() if seen.is_valid() else null
 
 
 func _open_help() -> bool: # All else stands still until it closes.
