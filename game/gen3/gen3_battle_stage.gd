@@ -202,7 +202,7 @@ func reset_windows() -> void:
 
 func picture(left_out: Array[int] = []) -> Image: # Clear where the first of the [param left_out] backgrounds would be, for whoever draws what is behind.
 	image.fill(_backdrop())
-	for area: Rect2i in _areas(1 << left_out[0]) if not left_out.is_empty() else []:
+	for area: Rect2i in seen_areas(left_out[0]) if not left_out.is_empty() else []:
 		image.fill_rect(area, Color.TRANSPARENT)
 	var order: PackedInt64Array = _sprite_order()
 	var next: int = 0
@@ -277,8 +277,12 @@ func _look() -> Vector3i:
 	return Vector3i(effect, brightness, 0) if effect != NONE else Vector3i.ZERO
 
 
+func corner_of(sprite: Gen3BattleSprite) -> Vector2i: # Where the first pixel of its picture is on the screen.
+	return _on_screen(sprite.position() + (coord_offset if sprite.coord_offset else Vector2i.ZERO) + sprite.center)
+
+
 func _draw_sprite(sprite: Gen3BattleSprite) -> void:
-	var at: Vector2i = _on_screen(sprite.position() + (coord_offset if sprite.coord_offset else Vector2i.ZERO) + sprite.center)
+	var at: Vector2i = corner_of(sprite)
 	var look: Vector3i = _sprite_effect(sprite)
 	if look.x == ALPHA and look.y == 0 and look.z >= 16:
 		return
@@ -304,6 +308,10 @@ func _stamp(source: Image, at: Vector2i) -> void:
 		image.blend_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), at)
 		return
 	_place(source, at, _areas(0x10))
+
+
+func seen_areas(bg: int) -> Array[Rect2i]: # Where the windows let a background show.
+	return _areas(1 << bg)
 
 
 func _areas(bit: int) -> Array[Rect2i]: # The screen rectangles where the windows show [param bit].

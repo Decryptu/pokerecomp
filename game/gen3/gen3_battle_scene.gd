@@ -201,14 +201,41 @@ func picture() -> Image:
 	return stage.picture()
 
 
-func overlay_picture() -> Image: # [method picture] without the place, for a mod that shows it another way: whole again while an attack brings a background of its own.
+func overlay_picture() -> Image: # [method picture] without the place and the shadows on it, for a mod that shows it another way: whole again while an attack brings a background of its own.
 	stage.foreground = box.rows()
 	if not on_own_ground():
 		return stage.picture()
 	var out: Array[int] = [3]
 	if stage.layers[1].tiles == assets.bytes(backdrop["entry"] + "_tiles"):
 		out.append(1)
-	return stage.picture(out)
+	for view: Gen3BattlerView in mons.views:
+		stage.sprites[view.shadow_sprite].invisible = true
+	stage.picture(out)
+	mons.update_shadows()
+	return stage.image
+
+
+func open_rows() -> Vector2i: # The first row of the screen the place shows in and the one past the last: a battle opens like a curtain.
+	var out := Vector2i(Gen3BattleStage.SCREEN.size.y, 0)
+	for area: Rect2i in stage.seen_areas(3):
+		out = Vector2i(mini(out.x, area.position.y), maxi(out.y, area.end.y))
+	return out
+
+
+func standing() -> Array[Dictionary]: # Who is on the battle's ground now, for a mod that casts their shadows: each one's `picture`, its `corner` on the screen, and the point the `feet` are at, or over.
+	var out: Array[Dictionary] = []
+	for battler: int in mons.count():
+		var sprite: Gen3BattleSprite = mons.sprite(battler)
+		if mons.is_present(battler) and (not sprite.invisible or stage.layers.any(func(layer: Gen3BattleLayer) -> bool: return layer.mon.get("sheet") == sprite.sheet)):
+			out.append(_stander(sprite, mons.base(battler).y))
+	for key: Vector2i in trainers:
+		if not stage.sprites[trainers[key]].invisible:
+			out.append(_stander(stage.sprites[trainers[key]], mons.base(key.x).y))
+	return out
+
+
+func _stander(sprite: Gen3BattleSprite, middle: int) -> Dictionary:
+	return {"picture": stage.sprite_image(sprite), "corner": stage.corner_of(sprite), "feet": Vector2i(sprite.position().x, middle + 32)}
 
 
 func on_own_ground() -> bool: # Whether the battle's place is what stands behind it.

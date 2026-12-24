@@ -2,6 +2,7 @@ class_name Gen3View
 extends RefCounted # A mod's renderers under a Generation 3 slot's own picture: the world's while the field shows, the battle's while a battle does. The slot's picture then leaves their place clear, and without them it is the hardware's.
 
 const GROUND_BANKS := Vector2i(Gen3BattleScene.TERRAIN_BANK * 32, (Gen3BattleScene.TERRAIN_BANK + 3) * 32) # A battle's place in palette RAM, in bytes.
+const EVERYWHERE := Rect2(-4096.0, -4096.0, 8192.0, 8192.0)
 const FIELD_BANKS := Vector2i(0, Gen3WorldArt.BG_COLORS * 2)
 
 var _display: Gen3Display
@@ -11,6 +12,8 @@ var _world: Node = null
 var _battle: Node = null
 var _list: Gen3WorldDrawList
 var _sky := TextureRect.new() # The weather, over the whole of the window.
+var _dark := Control.new() # What the slot's picture blacks out, past its edges.
+var _open := Rect2() # What it does not, in pixels of its own.
 var _art: Gen3WorldArt = null
 var _map := PokeWorldAPI.NO_MAP
 var _fight: Gen3BattleScreen = null
@@ -30,6 +33,11 @@ func _init(display: Gen3Display, game: Gen3Game) -> void:
 	_sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_display.add_child(_sky)
+	_dark.show_behind_parent = true
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.draw.connect(_draw_dark)
+	_display.add_child(_dark)
 	_display.resized.connect(_fit)
 	_build()
 
@@ -40,7 +48,7 @@ func close() -> void:
 		_host.view_changed.disconnect(_build)
 	if _display.resized.is_connected(_fit):
 		_display.resized.disconnect(_fit)
-	for node: Node in [_world, _battle, _sky]:
+	for node: Node in [_world, _battle, _sky, _dark]:
 		Gen2Screen.drop(node)
 	_world = null
 	_battle = null
@@ -94,7 +102,25 @@ func picture() -> Image: # The slot's, for this frame.
 	_sky.visible = walking
 	if fighting:
 		return _follow_battle(page)
+	_darken(Rect2(Vector2.ZERO, Gen3Canvas.SIZE) if walking and _game.field.windows.dark() else EVERYWHERE, _game.field.windows.darkness())
 	return _follow_field() if walking else _game.picture()
+
+
+func _darken(open: Rect2, color: Color = Color.BLACK) -> void:
+	_dark.visible = open != EVERYWHERE
+	_dark.modulate = color
+	if open != _open:
+		_open = open
+		_dark.queue_redraw()
+
+
+func _draw_dark() -> void:
+	var drawn: Rect2 = Gen3Display.fit(_dark.size)
+	var whole := Rect2(Vector2.ZERO, _dark.size)
+	var open: Rect2 = whole.intersection(Rect2(drawn.position + _open.position * drawn.size / Vector2(Gen3Canvas.SIZE), _open.size * drawn.size / Vector2(Gen3Canvas.SIZE)))
+	for edge: Rect2 in [Rect2(0.0, 0.0, whole.size.x, open.position.y), Rect2(0.0, open.end.y, whole.size.x, whole.size.y - open.end.y),
+			Rect2(0.0, 0.0, open.position.x, whole.size.y), Rect2(open.end.x, 0.0, whole.size.x - open.end.x, whole.size.y)]:
+		_dark.draw_rect(edge, Color.WHITE)
 
 
 static func _show(node: Node, shown: bool) -> void:
@@ -126,6 +152,10 @@ func _follow_battle(battle: Gen3BattleScreen) -> Image:
 		_battle.call("set_view", battle.scene)
 	_tell_tone(_battle, battle.scene.stage.palette, GROUND_BANKS)
 	_battle.call("refresh")
+	var rows: Vector2i = battle.scene.open_rows()
+	var top: float = EVERYWHERE.position.y if rows.x <= 0 else float(rows.x)
+	var foot: float = EVERYWHERE.end.y if rows.y >= Gen3Canvas.SIZE.y else float(rows.y)
+	_darken(Rect2(EVERYWHERE.position.x, top, EVERYWHERE.size.x, maxf(foot - top, 0.0)))
 	return battle.overlay_picture()
 
 
