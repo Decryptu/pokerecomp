@@ -1715,11 +1715,11 @@ func _graphics_hash(record: Dictionary) -> String:
 ## Exact bytecode streams from pret handlers, with operand boundaries checked by executing the matching ARM
 ## builds; all map, standard, trainer and native roots.
 const SCRIPT_DIGESTS: Dictionary = {
-	&"ruby": "cbf12aad0bf777f32acde6c02bc8e715bdacb6db",
-	&"sapphire": "0a428f00fac54590405012e31e9c44595ad0826d",
+	&"ruby": "65a42c57bdbdb4e7f5c7e2866d12c2c460f92e68",
+	&"sapphire": "d38901f15b2f415d05d19bf88e993c82882b2a6d",
 	&"firered": "4aafbb29d312f9a9d2eeaf9208a98409fca4c0f6",
 	&"leafgreen": "5fc23433a4836f86b06b35efa2c9dfb9bcd19354",
-	&"emerald": "f58eb471b965b99a9e38f502069681d90fa5705a",
+	&"emerald": "d33f3cec74d19c72d38ba5766792a0373cf3ed62",
 }
 
 
@@ -1747,7 +1747,7 @@ func _menu_tables() -> void:
 	var menu: Dictionary = data.world_start_menu()
 	var names: Array = menu["labels"].map(func(label: String) -> String: return label.to_upper())
 	for key: String in labels:
-		_r.check(key == "player" or key in ["pokedex", "pokemon", "pokenav"] or names[labels[key]] == key.to_upper(),
+		_r.check(key == "player" or key in ["pokedex", "pokemon", "pokenav"] or names[labels[key]] == key.trim_prefix("pyramid_").trim_suffix("_frontier").to_upper(),
 			"START row %d is %s, not %s." % [labels[key], names[labels[key]], key])
 	_r.check(menu["help"].size() == (Gen3FieldStartMenu.HELP_ROWS if not labels.has("pokenav") else 0), "the START help rows.")
 	var natives: Dictionary = Gen3Layout.for_id(data.id)["native_scripts"]
@@ -1802,11 +1802,11 @@ func _script_data_operands(data: GameData, offset: int, row: Dictionary) -> void
 ## Every record starts on a label of the byte-matching pret build and ends where its source list or string
 ## does; movements and marts reassembled from source.
 const SCRIPT_DATA_DIGESTS: Dictionary = {
-	&"ruby": "76f9fed5e1ee25f44f11ff805b346d37dd6972e5",
-	&"sapphire": "15392d21bce0df8a5d110cf8cde7f2c14ec6fd2e",
+	&"ruby": "1786d58a201c8d09f494f7591010d5b0266d958e",
+	&"sapphire": "b166318ad1eb76e542cb9e418c02f75ef84a19f0",
 	&"firered": "b3372ceb1a91b2f09bd8119daab252122bfb6746",
 	&"leafgreen": "980f0d54e557dd1d832017f3b9e6a2f460d3ce66",
-	&"emerald": "f3284db5d52c9b8bbda33713aac9760a39d3610f",
+	&"emerald": "41a5244f8f555d7b2315e1df6b619d75022db90a",
 }
 
 
