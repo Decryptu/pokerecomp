@@ -21,10 +21,24 @@ class Encounters:
 		return {"abilities": [0, 0] if number == 1 else [33, Gen3WildEncounter.KEEN_EYE], "types": [0, 0]}
 
 
+class Swap extends RefCounted:
+	var level: int = 6
+	var asked: Dictionary = {}
+
+
+	func substitute_wild(context: Dictionary) -> Dictionary:
+		asked = context
+		return {"species": 7, "level": level, "personality": 9, "ivs": [0, 0, 0, 0, 0, 0]}
+
+
 const GRASS: int = 2
 const MAP := Vector2i(0, 16)
 const ON_FOOT: int = Gen3PlayerAvatar.Flag.ON_FOOT
 const FRLG_LAND: int = 1 << Gen3WildEncounter.ENCOUNTER_TYPE_SHIFT
+
+
+func after_each() -> void:
+	Gen2ModHost.reset()
 
 
 func _model(id: StringName, engine: StringName, rate: int = 100) -> Gen3WildEncounter:
@@ -85,3 +99,19 @@ func test_a_halls_own_floor_meets_on_any_tile_and_past_a_repel() -> void:
 		wild.check(MAP, 0, 0, ON_FOOT)
 	assert_eq(wild.check(MAP, 0, 0, ON_FOOT), {"species": 40, "level": 46, "area": "land", "moves": [1]})
 	assert_eq(wild.sweet_scent(MAP, 0, 0)["level"], 46)
+
+
+func test_a_mods_substitute_is_met_in_the_wilds_place_unless_a_repel_turns_it_away() -> void:
+	var swap := Swap.new()
+	assert_true(Gen2ModHost.instance().register_wild_substitute(&"swap", swap)["ok"])
+	var wild: Gen3WildEncounter = _model(RomRegistry.EMERALD, &"emerald")
+	wild._events.party.assign([{"species": 1, "hp": 9, "level": 5}])
+	for step: int in Gen3WildEncounter.IMMUNITY_STEPS:
+		wild.check(MAP, GRASS, 0, ON_FOOT)
+	assert_eq(wild.check(MAP, GRASS, 0, ON_FOOT), {"species": 7, "pokemon": 7, "level": 6, "personality": 9, "ivs": [0, 0, 0, 0, 0, 0], "area": "land", "mod_tag": &"swap"})
+	assert_eq([swap.asked["species"], swap.asked["level"], swap.asked["map_group"], swap.asked["map_number"], swap.asked["generation"]], [25, 3, MAP.x, MAP.y, RomRegistry.GEN3])
+	swap.level = 4
+	wild._events.var_set(int(Gen3FieldInput.FLAGS[&"emerald"]["repel"]), 10)
+	for step: int in Gen3WildEncounter.IMMUNITY_STEPS:
+		wild.check(MAP, GRASS, 0, ON_FOOT)
+	assert_eq(wild.check(MAP, GRASS, 0, ON_FOOT), {})

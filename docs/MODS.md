@@ -133,7 +133,7 @@ Generation 3 hands a renderer its own classes for the same methods, and its hard
 | | What a renderer is given |
 |---|---|
 | World | `set_world(Gen3WorldAPI, Gen3WorldArt)` for each map or tileset loaded: `grid()`, `neighbours()`, `outside()` and `player_position_cells()` of the one, the metatile pictures, doors and `take_changed()` of the other, and `Gen3MapGrid.border_grid()` for what lies past every map. `set_draw_list(Gen3WorldDrawList)`, whose `rows()` name an owner, its ground and a `picture()`. `set_tone(gain, lift)` is what a fade and the weather make of every colour |
-| Battle | `set_battle_data(GameData)`, `set_world_context(Gen3WorldAPI)`, `set_view(Gen3BattleScene)`, `set_tone`, then `refresh()` a frame. The engine draws the battlers, boxes and attacks over the view itself, without the shadows the hardware lays on its own ground; `standing()` says whose to cast and where. While an attack brings a background of its own, or a battle has a place that is not the map's, the hardware's picture is shown whole |
+| Battle | `set_battle_data(GameData)`, `set_world_context(Gen3WorldAPI)`, `set_view(Gen3BattleScene)`, `set_tone`, then `refresh()` a frame. The engine draws the battlers, boxes and attacks over the view itself, without the shadows the hardware lays on its own ground; `standing()` says whose to cast and where. While an attack brings a background of its own the hardware's picture is shown whole |
 
 Battle views before Generation 3 carry plain display values, not a live battle
 model. EXP uses pixels out of 64. The current view fields are:
