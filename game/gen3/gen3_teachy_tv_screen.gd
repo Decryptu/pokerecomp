@@ -59,6 +59,7 @@ var _pictures: Dictionary = {}
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
+	help_for = Gen3HelpTopics.Context.BAG
 	_assets = data.gen3_assets(&"teachy_tv")
 	_colors = Gen3Canvas.colors(_assets.bytes("palette"))
 	_colors.resize(BANK + 16)

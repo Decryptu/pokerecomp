@@ -61,6 +61,7 @@ var _child: Gen3Screen
 
 func _init(game_data: GameData, row: Dictionary, species: int, options: Dictionary = {}) -> void: # Options: `can_stop`, `party` and `index` for the summary, `text_speed`, `frame`, `national_dex` (default true) and `random`, a [Gen3Random].
 	super(game_data)
+	help_for = Gen3HelpTopics.OFF
 	mon = row
 	target = species
 	_options = options

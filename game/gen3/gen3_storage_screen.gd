@@ -60,6 +60,7 @@ var _arrival: Array = []
 
 func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void:
 	super(data, events, options)
+	help_for = Gen3HelpTopics.Context.STORAGE
 	storage = Gen3Storage.of(data, events)
 	party = events.party
 	_keys = Gen3KeyRepeat.new(20)

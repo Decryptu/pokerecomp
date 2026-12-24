@@ -113,6 +113,15 @@ func picture() -> Image:
 	return out
 
 
+func help_context() -> int: # A battle's bag, party and summary leave it alone.
+	if input.nested is Gen3NamingScreen:
+		return input.nested.help_context()
+	var flags: int = int(setup.get("flags", 0))
+	if flags & Gen3BattleSetup.TRAINER != 0:
+		return Gen3HelpTopics.Context.DOUBLE_BATTLE if flags & Gen3BattleSetup.DOUBLE != 0 else Gen3HelpTopics.Context.TRAINER_BATTLE
+	return Gen3HelpTopics.Context.SAFARI_BATTLE if flags & Gen3BattleSetup.SAFARI != 0 else Gen3HelpTopics.Context.WILD_BATTLE
+
+
 func take_sounds() -> Array[Dictionary]:
 	var out: Array[Dictionary] = super()
 	if scene != null:

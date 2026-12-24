@@ -68,6 +68,10 @@ func _step() -> void:
 		_step_moving()
 
 
+func help_context() -> int: # `SetTitleScreenScene_Run` turns the HELP system on.
+	return Gen3HelpTopics.Context.TITLE if phase >= Phase.RUN else 0
+
+
 func _settle() -> void: # `LoadMainTitleScreenPalsAndResetBgs`.
 	phase = Phase.RUN
 	_band = -1

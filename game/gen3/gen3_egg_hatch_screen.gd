@@ -44,6 +44,7 @@ var _animated: int = 0
 
 func _init(game_data: GameData, row: Dictionary, options: Dictionary = {}) -> void: # Options: `text_speed`, `frame` and `random`, a [Gen3Random].
 	super(game_data)
+	help_for = Gen3HelpTopics.OFF
 	mon = row
 	_options = options
 	_assets = data.gen3_assets(&"egg_hatch")

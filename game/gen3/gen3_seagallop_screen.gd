@@ -26,6 +26,7 @@ var _wakes: Array[Vector2i] = [] # Where each is, and how many frames it has las
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void:
 	super(game_data)
+	help_for = Gen3HelpTopics.OFF
 	_assets = data.gen3_assets(&"voyage")
 	_music_playing = options.get("music_playing", Callable())
 	var from: int = int(options.get("from", 0))

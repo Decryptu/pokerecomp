@@ -30,6 +30,7 @@ var _window: Image
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `backdrop`, the field's [Image]; `save_info` (`player_name`, `gender`, `location`, `badges`, `dex_count`, `play_time`); `has_save`, `different_file`, `frame` and `text_speed`; `ask` for another first line, `before` to call when the save is about to be made, or `question` alone, which starts on NO and answers with `yes`.
 	super(game_data)
+	help_for = Gen3HelpTopics.Context.SAVE
 	_assets = data.gen3_assets(&"main_menu")
 	_options = options
 	_info = options.get("save_info", {})

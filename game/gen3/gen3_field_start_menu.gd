@@ -61,7 +61,7 @@ func open(events: Gen3EventData, note: Dictionary = {}) -> void: # CreateStartMe
 	_actions = _build_actions(events)
 	_cursor = _cursor if _cursor < _actions.size() else 0
 	_leaving = ""
-	_show_help = not _help.is_empty()
+	_show_help = not _help.is_empty() and int(events.options["button_mode"]) == Gen3EventData.ButtonMode.NORMAL # FireRed's HELP.
 	_building = BUILD_STEPS + ceili(_actions.size() / 2.0)
 	_delay = INPUT_DELAY
 	active = true
@@ -193,7 +193,7 @@ func _move(delta: int, requests: Array) -> void: # Menu_MoveCursor wraps.
 	_draw_help()
 
 
-func _draw_help() -> void: # `optionsButtonMode` starts on HELP and no OPTION screen can change it yet.
+func _draw_help() -> void:
 	if _show_help:
 		var row: int = LABELS[_engine][_actions[_cursor]]
 		_message.draw_help(Gen3Text.encode(String(_help[row])))

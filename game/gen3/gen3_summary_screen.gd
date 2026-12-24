@@ -223,6 +223,10 @@ func _stop_picking() -> void: # `CloseMoveSelectMode`, or back to FireRed's list
 		task(_browse)
 
 
+func help_context() -> int: # `PokeSum_SetHelpContext`.
+	return [Gen3HelpTopics.Context.SUMMARY_INFO, Gen3HelpTopics.Context.SUMMARY_SKILLS, Gen3HelpTopics.Context.SUMMARY_MOVES, Gen3HelpTopics.Context.SUMMARY_MOVES][page]
+
+
 func _pick() -> void: # `Task_HandleInput_MoveSelect` and `Task_HandleReplaceMoveInput`.
 	if PokeButton.UP in pressed or PokeButton.DOWN in pressed:
 		slot = _next_slot(slot, -1 if PokeButton.UP in pressed else 1, Gen3Mon.MOVES)

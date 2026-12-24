@@ -2,25 +2,48 @@ class_name Gen3Boot
 extends Gen3Screen # A cartridge switched on with an empty slot: the opening, the title, the main menu, then the professor. [member result] is the new trainer's `names` and `options`.
 
 var options: Dictionary = {}
+var helper: Gen3HelpSystem
 var _data: GameData
 var _shown: Gen3Screen
 var _then: Callable
+var _events: Gen3EventData # An empty save's.
+var _help_now: int = Gen3HelpTopics.OFF # What the last screen with a context left; the title screen's switches the HELP system on.
 
 
 func _init(data: GameData) -> void:
 	_data = data
-	options = Gen3EventData.new(data.id).options
+	_events = Gen3EventData.new(data.id)
+	options = _events.options
+	helper = Gen3HelpSystem.new(data)
 	_opening()
 
 
 func frame(held: Array[int], pressed: Array[int]) -> void:
 	if finished:
 		return
+	if _shown is not Gen3HelpScreen and helper.asked(options, pressed) and _open_help():
+		return
 	var running: Gen3Screen = _shown
 	running.frame(held, pressed)
 	sounds.append_array(running.take_sounds())
+	if running.help_context() != 0:
+		_help_now = running.help_context()
 	if running.finished:
 		_then.call(running.result)
+
+
+func _open_help() -> bool:
+	var page: Gen3HelpScreen = helper.open(_events, _help_now, picture())
+	if page == null:
+		sound("help_error")
+		return false
+	sounds.append_array(page.take_sounds())
+	_show(page, _close_help.bind(_shown, _then))
+	return true
+
+
+func _close_help(_answer: Dictionary, shown: Gen3Screen, then: Callable) -> void:
+	_show(shown, then)
 
 
 func picture() -> Image:
@@ -44,6 +67,7 @@ func _after_title(answer: Dictionary) -> void:
 	if answer.get("action", "") == "start":
 		_menu(false)
 	else:
+		_help_now = Gen3HelpTopics.OFF
 		_opening()
 
 

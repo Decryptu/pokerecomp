@@ -75,6 +75,10 @@ func frame(held_keys: Array[int], pressed_keys: Array[int]) -> void:
 		_call(_task)
 
 
+func nested() -> Gen3Screen:
+	return _child
+
+
 func picture() -> Image:
 	if _child != null:
 		return _child.picture()

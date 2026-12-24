@@ -17,5 +17,9 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 		finish(_scene.result)
 
 
+func nested() -> Gen3Screen:
+	return _scene
+
+
 func picture() -> Image:
 	return _scene.picture()

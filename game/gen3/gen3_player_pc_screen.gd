@@ -18,6 +18,7 @@ var _storage: Array[String] = []
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
+	events.pc_away = not options.get("bedroom", false)
 	_storage.assign(STORAGE.keys())
 	if engine == &"firered":
 		_storage.erase("toss")
@@ -26,6 +27,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 
 
 func _ask() -> void:
+	help_for = Gen3HelpTopics.Context.NONE
 	windows.clear()
 	tell(words("pc_what"), _open_top)
 
@@ -60,6 +62,7 @@ static func menu_width(pixels: int) -> int: # `ConvertPixelWidthToTileWidth`.
 
 
 func _open_storage(at: int) -> void: # `InitItemStorageMenu`.
+	help_for = Gen3HelpTopics.Context.PC_ITEMS if events.pc_away else Gen3HelpTopics.Context.BEDROOM_ITEMS
 	_menu("storage", _storage.map(func(row: String) -> String: return words(_storage_label(row))), _run_storage,
 		{"cursor": at, "wrap": engine != &"firered", "moved": func(row: int) -> void: show_line(words(STORAGE[_storage[row]][1]))})
 
@@ -119,6 +122,7 @@ func _open_mailbox() -> void: # `PlayerPC_Mailbox`.
 		tell(words("mailbox_empty"), _ask)
 		return
 	list = Gen3ListMenu.new(events.mailbox.size() + 1, MAIL_ROWS, Vector2i.ZERO, engine != &"ruby")
+	help_for = Gen3HelpTopics.Context.PC_MAILBOX if events.pc_away else Gen3HelpTopics.Context.BEDROOM_MAILBOX
 	_show_letters()
 
 
@@ -179,7 +183,7 @@ func _run_letter(row: int) -> void:
 
 
 func _read() -> void: # The host shows a letter; without one the list comes back.
-	var page: Gen3Screen = hosted(&"mail", {"letter": _letter()})
+	var page: Gen3Screen = hosted(&"mail", {"letter": _letter(), "pc_away": events.pc_away})
 	if page == null:
 		effect("failure")
 		_show_letters()

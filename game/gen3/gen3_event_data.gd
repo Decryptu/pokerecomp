@@ -48,6 +48,9 @@ var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
 var battle_results: Dictionary = {} # `gBattleResults` of the last battle, and its `flags`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
+var help_context: int = 0 # FireRed's HELP context as a script sets it, and the one kept while another shows; 0 is the map's own.
+var help_kept: int = 0
+var pc_away: bool = false # `gPlayerPcMenuManager.notInRoom`: the last PC was not the bedroom's.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
 var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.
 var daycare: Dictionary = Gen3Daycare.empty()

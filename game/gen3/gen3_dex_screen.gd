@@ -1,6 +1,9 @@
 class_name Gen3DexScreen
 extends Gen3StepScreen # pokedex.c and pokedex_screen.c: what was seen and caught. Its pages are [Gen3DexPage]s.
 
+const QUIET: int = 0x80
+const LOUD: int = 0x100
+
 var dex: Gen3Dex
 var page: Gen3DexPage
 var list: Gen3DexPage # The page the others go back to.
@@ -10,6 +13,8 @@ var _art: Dictionary = {}
 
 func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> void: # `new_species` shows only the page a first catch registers; `map` [group, number] places the player on the area page.
 	super(data, events, options)
+	help_for = Gen3HelpTopics.Context.POKEDEX
+	_set_music(QUIET)
 	dex = Gen3Dex.new(data, events)
 	var registered: int = int(options.get("new_species", 0))
 	if engine == &"firered":
@@ -37,6 +42,16 @@ func _open_kanto(registered: int) -> void: # `DexScreen_RegisterMonToPokedex` sh
 		return
 	page = habitats
 	habitats.register()
+
+
+func _set_music(volume: int) -> void: # Under the cries; a first catch's page has it lowered on FireRed alone.
+	if engine == &"firered" or int(_options.get("new_species", 0)) == 0:
+		sounds.append({"kind": "music_volume", "volume": volume})
+
+
+func finish(answer: Dictionary = {}) -> void:
+	_set_music(LOUD)
+	super(answer)
 
 
 func compose() -> Image:

@@ -50,10 +50,9 @@ const BRINEY_VISIBLE_FLAGS: Array = [[], [0x2E3, 0x2E6, 0x371], [0x2E4, 0x2E7], 
 const HEAL_PETALBURG: int = 3
 const SPECIAL_WARPS: Dictionary = {"DoFallWarp": "fall", "DoContestHallWarp": "warp"}
 const HEAL_DEWFORD: int = 15
-const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log, help system and link upkeep, none of which is kept here.
+const SILENT_SPECIALS: Array[String] = ["NoOp", "-", "CloseLink", "InitUnionRoom", "QuestLog_StartRecordingInputsAfterDeferredEvent", # Quest log and link upkeep, none of which is kept here.
 	"QuestLog_CutRecording", "SetUsedPkmnCenterQuestLogEvent", "BufferUnionRoomPlayerName",
-	"HelpSystem_Disable", "HelpSystem_Enable", "Script_SetHelpContext", "BackupHelpContext", "RestoreHelpContext",
-	"SetHelpContextForMap", "TryPutTreasureInvestigatorsOnAir"]
+	"HelpSystem_Disable", "HelpSystem_Enable", "TryPutTreasureInvestigatorsOnAir"]
 const SPECIES_COMMANDS: Array[String] = ["playmoncry", "showmonpic"] # Their first operand is the cartridge's internal species.
 const OUTDOOR_MAP_TYPES: Array[int] = [1, 2, 3, 5, 6]
 const HANDLERS: Dictionary = {
@@ -1334,6 +1333,7 @@ func _hold_script() -> void: # Until `resume()`; a following `waitstate` does it
 
 
 func _bind_specials() -> void: # The groups hold the current map's avatar.
+	objects.events.help_context = 0
 	party_specials = Gen3PartySpecials.new(services, avatar)
 	var timed: Gen3MapSpecials = Gen3MapSpecials.new(services, avatar)
 	timed.warps = warps

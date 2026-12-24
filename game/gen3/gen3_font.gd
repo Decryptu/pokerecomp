@@ -95,6 +95,7 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 	var widths: PackedByteArray = _widths[face]
 	var line: int = int(options.get("line", 16))
 	var least: int = int(options.get("least", 0))
+	var space: int = int(options.get("space", _advance(widths, 0)))
 	var pen: Vector2i = at
 	for code: int in _codes(text):
 		if code == Gen3Text.EOS:
@@ -106,7 +107,7 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 			pen.x = at.x + _moved(pen.x - at.x, code)
 			continue
 		var glyph: Image = _glyph(face, code, ink) if code < ADVANCE else _icon(code - KEYPAD)
-		var advance: int = _advance(widths, code)
+		var advance: int = _advance(widths, code) if code != 0 else space
 		if glyph != null:
 			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
 		pen.x += maxi(advance, least)

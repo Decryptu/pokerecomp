@@ -97,6 +97,10 @@ func _flip() -> void:
 	run([_fold, call_once(_turn), _unfold, call_once(_landed)])
 
 
+func help_context() -> int: # The side it turns to, from the first frame of the flip.
+	return Gen3HelpTopics.Context.CARD_BACK if on_back != (_flipping and not _opening) else Gen3HelpTopics.Context.CARD_FRONT
+
+
 func _fold() -> bool: # `Task_AnimateCardFlipDown`.
 	_top = mini(_top + int(_layout["down"]), int(_layout["low"]))
 	return _top == int(_layout["low"])

@@ -28,6 +28,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	super(game_data, event_data, screen_options)
 	bag = events.bag
 	mode = String(options.get("mode", "field"))
+	help_for = Gen3HelpTopics.Context.PC_ITEMS if mode == "deposit" else Gen3HelpTopics.Context.BAG
 	page = StringName(options.get("page", _own_page()))
 	view = Gen3BagView.new(self, page, int(options.get("gender", events.gender)) == 1, mode == "deposit")
 	view.pockets.assign([&"berries"] if mode in ["berry_tree", "blender"] else PAGE_POCKETS[page])

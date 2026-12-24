@@ -20,6 +20,7 @@ var actions: Gen3FieldActions
 var music: Gen3FieldMusic
 var popup: Gen3MapPopup
 var phone: Gen3PhoneCall
+var help: Gen3HelpSystem
 var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
 var has_save: bool = false
 var saved: Dictionary = {} # The row last saved, or the one this game continued from.
@@ -38,6 +39,7 @@ func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
 	actions = Gen3FieldActions.new(screen)
 	popup = Gen3MapPopup.new(data, events)
 	phone = Gen3PhoneCall.new(data)
+	help = Gen3HelpSystem.new(data)
 	if audio is Gen3AudioPlayer:
 		(audio as Gen3AudioPlayer).game_options = events.options
 	apply_options()
@@ -52,6 +54,8 @@ func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	_count_time()
 	events.press_shoulder(held)
 	events.press_shoulder(pressed)
+	if page() is not Gen3HelpScreen and help.asked(events.options, pressed) and _open_help():
+		return
 	if not _pages.is_empty():
 		_run_page(held, pressed)
 		return
@@ -72,6 +76,27 @@ func picture() -> Image:
 	popup.draw(image)
 	phone.draw(image)
 	return image
+
+
+func _open_help() -> bool: # All else stands still until it closes.
+	var shown: Gen3HelpScreen = help.open(events, help_context(), picture(), has_save)
+	if shown == null:
+		music.take({"kind": "sound", "name": "help_error"})
+		return false
+	for row: Dictionary in shown.take_sounds():
+		music.take(row)
+	_pages.append([shown, Callable()])
+	return true
+
+
+func help_context() -> int: # The uppermost page's that has one, then a script's, then the map's.
+	for index: int in range(_pages.size() - 1, -1, -1):
+		var context: int = (_pages[index][0] as Gen3Screen).help_context()
+		if context != 0:
+			return context
+	if events.help_context != 0:
+		return events.help_context
+	return Gen3HelpTopics.of_map(data, map()[0], map()[1], events, field.host.avatar.flags & Gen3PlayerAvatar.Flag.SURFING != 0)
 
 
 func page() -> Gen3Screen: # The page that covers the field, or null.

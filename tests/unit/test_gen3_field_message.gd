@@ -128,10 +128,10 @@ func test_the_glass_workshop_scrolls_through_its_eight_rows() -> void:
 	assert_eq(menu.step([PokeButton.A] as Array[int], []), 7)
 
 
-func _start_menu(engine: StringName, events: Gen3EventData, note: Dictionary = {}) -> Gen3FieldStartMenu:
+func _start_menu(engine: StringName, events: Gen3EventData, note: Dictionary = {}, help: Array = []) -> Gen3FieldStartMenu:
 	var labels: Array = range(13).map(func(_row: int) -> String: return "A")
 	var message := Gen3FieldMessage.new(_config(), engine, Gen3Palette.new())
-	var menu := Gen3FieldStartMenu.new(message, engine, {"labels": labels, "help": []}, func() -> Dictionary: return {})
+	var menu := Gen3FieldStartMenu.new(message, engine, {"labels": labels, "help": help}, func() -> Dictionary: return {})
 	menu.open(events, note)
 	return menu
 
@@ -167,6 +167,14 @@ func test_start_menu_rows_cursor_wrap_and_the_three_ways_out() -> void:
 	events.flag_set(int(Gen3FieldInput.FLAGS[&"emerald"]["safari"]))
 	menu.open(events)
 	assert_eq(menu._actions[0], Gen3FieldStartMenu.RETIRE)
+
+
+func test_the_start_menu_explains_its_rows_while_the_buttons_are_set_to_help() -> void:
+	var events := Gen3EventData.new(RomRegistry.FIRERED)
+	var help: Array = range(13).map(func(_row: int) -> String: return "A")
+	assert_true(_start_menu(&"firered", events, {}, help)._show_help)
+	events.options["button_mode"] = Gen3EventData.ButtonMode.LR
+	assert_false(_start_menu(&"firered", events, {}, help)._show_help)
 
 
 func test_a_window_stands_beside_the_start_menu_until_the_menu_goes() -> void:

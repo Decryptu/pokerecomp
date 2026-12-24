@@ -69,6 +69,7 @@ var _random: Gen3Random
 
 func _init(game_data: GameData, options: Dictionary) -> void:
 	data = game_data
+	help_for = Gen3HelpTopics.OFF
 	engine = Gen3FieldInput.ENGINES.get(data.id, &"emerald")
 	_assets = data.gen3_assets(&"transition")
 	_pace = PACES[engine]

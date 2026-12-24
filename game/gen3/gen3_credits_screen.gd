@@ -5,6 +5,7 @@ var _scene: Gen3Scene
 
 
 func _init(data: GameData, options: Dictionary = {}) -> void:
+	help_for = Gen3HelpTopics.OFF
 	_scene = Gen3KantoCredits.new(data, options) if Gen3FieldInput.ENGINES[data.id] == &"firered" else Gen3HoennCredits.new(data, options)
 
 

@@ -85,6 +85,7 @@ var _asked: int = 0
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void:
 	super(game_data)
+	help_for = Gen3HelpTopics.Context.NAMING
 	_assets = data.gen3_assets(&"naming")
 	_layout = (RUBY if engine == &"ruby" else LATIN).merged(ENGINES[engine])
 	_repeat_start = REPEAT

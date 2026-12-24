@@ -163,6 +163,11 @@ func play_sound(id: int, pan: int = 0) -> void: # `PlaySE`, or `PlaySE12WithPann
 		pan_sounds(pan)
 
 
+func stop_sounds() -> void:
+	engine.stop(Gen3SoundEngine.Player.SE1)
+	engine.stop(Gen3SoundEngine.Player.SE2)
+
+
 func pan_sounds(pan: int) -> void: # `SE12PanpotControl`.
 	engine.set_track_pan(Gen3SoundEngine.Player.SE1, pan)
 	engine.set_track_pan(Gen3SoundEngine.Player.SE2, pan)

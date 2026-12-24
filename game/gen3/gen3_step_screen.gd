@@ -57,6 +57,10 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 		_steps.pop_front()
 
 
+func nested() -> Gen3Screen:
+	return _child
+
+
 func picture() -> Image:
 	if _child != null:
 		return _child.picture()

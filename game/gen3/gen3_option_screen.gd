@@ -36,6 +36,7 @@ var _backdrop: int
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void: # [param options] is the settings edited; `backdrop` (BGR555) is the colour the last screen left behind Ruby's and FireRed's windows.
 	super(game_data)
+	help_for = Gen3HelpTopics.Context.OPTIONS
 	_assets = data.gen3_assets(&"main_menu")
 	_look = ENGINES[engine]
 	_given = options

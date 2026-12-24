@@ -27,6 +27,7 @@ var _counted: Callable
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
+	help_for = Gen3HelpTopics.Context.PC_ITEMS
 	toss = bool(options.get("toss", false))
 	layout = LAYOUTS[engine]
 	list = Gen3ListMenu.new(1, 1, Vector2i.ZERO, engine != &"ruby")

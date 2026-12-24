@@ -21,6 +21,7 @@ var _slide_step: int = 0
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
+	help_for = Gen3HelpTopics.Context.PARTY
 	var labels: Dictionary = {}
 	for name: String in BUTTON_WORDS:
 		if has_words(name):

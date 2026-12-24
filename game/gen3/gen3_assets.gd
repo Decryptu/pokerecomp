@@ -10,7 +10,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"battle_tower": Gen3BattleTowerAssets, &"battle_ui": Gen3BattleUiAssets, &"berry_blender": Gen3BerryBlenderAssets, &"berry_tag": Gen3BerryTagAssets, &"condition": Gen3ConditionAssets, &"contest": Gen3ContestAssets,
 	&"credits": Gen3CreditsAssets, &"dex": Gen3DexAssets, &"diploma": Gen3DiplomaAssets,
 	&"easy_chat": Gen3EasyChatAssets, &"egg_hatch": Gen3EggHatchAssets, &"evolution": Gen3EvolutionAssets, &"field": Gen3FieldAssets,
-	&"hall_of_fame": Gen3HallOfFameAssets, &"intro": Gen3IntroAssets, &"item_icons": Gen3ItemIconAssets, &"mail": Gen3MailAssets,
+	&"hall_of_fame": Gen3HallOfFameAssets, &"help": Gen3HelpAssets, &"intro": Gen3IntroAssets, &"item_icons": Gen3ItemIconAssets, &"mail": Gen3MailAssets,
 	&"main_menu": Gen3MainMenuAssets, &"mart_ui": Gen3MartAssets, &"match_call": Gen3MatchCallAssets, &"menu": Gen3MenuAssets,
 	&"mon": Gen3MonAssets, &"naming": Gen3NamingAssets, &"new_game": Gen3NewGameAssets, &"painting": Gen3PaintingAssets, &"party_ui": Gen3PartyAssets,
 	&"pokeblock": Gen3PokeblockAssets, &"pokenav": Gen3PokenavAssets, &"rayquaza": Gen3RayquazaAssets, &"region_map": Gen3RegionMapAssets, &"rental": Gen3RentalAssets, &"dome": Gen3DomeAssets, &"ribbons": Gen3RibbonAssets, &"ride": Gen3RideAssets, &"roulette": Gen3RouletteAssets, &"scene": Gen3SceneAssets,

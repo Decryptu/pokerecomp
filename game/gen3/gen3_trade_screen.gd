@@ -74,6 +74,7 @@ var _rings: Array[PackedInt32Array] = []
 
 func _init(game_data: GameData, given: Dictionary, got: Dictionary, options: Dictionary = {}) -> void: # Options: `trainer`, the other one's name when it is not the Pokémon's own OT.
 	super(game_data)
+	help_for = Gen3HelpTopics.OFF
 	sent = given
 	received = got
 	_assets = data.gen3_assets(&"trade")

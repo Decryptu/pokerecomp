@@ -29,6 +29,7 @@ var _sheet: Image
 
 func _init(game_data: GameData, screen_options: Dictionary = {}) -> void:
 	super(game_data, Gen3EventData.new(game_data.id), screen_options)
+	help_for = Gen3HelpTopics.Context.PC_MAILBOX if options.get("pc_away", false) else Gen3HelpTopics.Context.BEDROOM_MAILBOX # Any letter takes the last PC's.
 	var mon: Dictionary = options.get("mon", {})
 	letter = options.get("letter", mon.get("mail", {}))
 	written = not letter.is_empty()

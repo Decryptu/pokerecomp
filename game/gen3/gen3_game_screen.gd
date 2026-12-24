@@ -122,7 +122,9 @@ func _step_boot(held: Array[int], pressed: Array[int]) -> void:
 		_boot_music.take(row)
 	if boot.finished:
 		var events: Gen3EventData = Gen3NewGame.events(_data, boot.result["names"], boot.result["options"])
+		var greeted: bool = boot.helper.greeted
 		_play(Gen3NewGame.open(_data, events))
+		game.help.greeted = greeted
 
 
 func _unhandled_input(event: InputEvent) -> void: # A press shorter than a frame is still a press.

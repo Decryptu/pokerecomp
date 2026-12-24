@@ -161,6 +161,10 @@ func stop_sound(id: int) -> void:
 	_do(_sound.engine.stop_song.bind(id))
 
 
+func stop_sounds() -> void: # Both effect players at once.
+	_do(_sound.stop_sounds)
+
+
 func sound_playing() -> bool:
 	return _do(_sound.is_sound_playing)
 

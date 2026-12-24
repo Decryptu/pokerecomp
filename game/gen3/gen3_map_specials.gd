@@ -56,6 +56,7 @@ const ROWS: Dictionary = {
 	"ShouldTryGetTrainerScript": [&"_not_trendy"], "TryContestGModeLinkup": [&"_await_link"], "TryContestEModeLinkup": [&"_await_link"],
 	"ShouldHideFanClubInterviewer": [&"_absent", 1], "TryPutLotteryWinnerReportOnAir": [&"_nothing"], "TryPutTrainerFanClubOnAir": [&"_nothing"],
 	"GetQuestLogState": [&"_absent", 0],
+	"Script_SetHelpContext": [&"_help", &"set"], "BackupHelpContext": [&"_help", &"keep"], "RestoreHelpContext": [&"_help", &"take"], "SetHelpContextForMap": [&"_help", &"map"],
 	"IsEnigmaBerryValid": [&"_absent", 0], "ValidateEReaderTrainer": [&"_absent", 1], "ValidateSavedWonderCard": [&"_absent", 0],
 	"GetPokeblockFeederInFront": [&"_feeder_in_front"], "OpenPokeblockCaseOnFeeder": [&"screen", "OpenPokeblockCaseOnFeeder"], "DoBerryBlending": [&"screen", "DoBerryBlending"],
 	"ShowBerryBlenderRecordWindow": [&"_blender_records"], "TryInitBattleTowerAwardManObjectEvent": [&"_show_person", 6],
@@ -1154,3 +1155,11 @@ func _deep_link() -> void: # `BufferDeepLinkPhrase`: what a man in Dewford's hal
 
 func _say_phrase() -> void:
 	say(Gen3EasyChatPhrases.new(data, events).message(events.var_get(0x8004)))
+
+
+func _help(what: StringName) -> void: # FireRed's `sHelpSystemContextId`, which the PC's scripts change.
+	match what:
+		&"set": events.help_context = events.var_get(0x8004)
+		&"keep": events.help_kept = events.help_context
+		&"take": events.help_context = events.help_kept
+		_: events.help_context = 0

@@ -47,6 +47,7 @@ var _title: Image
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `party`, `player_name`, `gender`, `trainer_id`, `play_time`, `national_dex` (default true), `save` (default true) and `frame`.
 	super(game_data)
+	help_for = Gen3HelpTopics.OFF
 	_options = options
 	_assets = data.gen3_assets(&"hall_of_fame")
 	_look = ENGINES[engine]

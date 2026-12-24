@@ -84,6 +84,10 @@ func _press(pressed: Array[int]) -> Array[int]: # The next button once its time 
 	return keys
 
 
+func nested() -> Gen3Screen:
+	return page
+
+
 func picture() -> Image:
 	return page.picture()
 

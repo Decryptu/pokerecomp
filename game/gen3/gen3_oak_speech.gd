@@ -59,6 +59,7 @@ var _scale := Vector2i(256, 256)
 
 func _init(game_data: GameData, options: Dictionary = {}) -> void:
 	super(game_data)
+	help_for = Gen3HelpTopics.Context.NEW_GAME
 	_assets = data.gen3_assets(&"new_game")
 	_speed = text_speed(options)
 	_words.value = 16
@@ -508,6 +509,10 @@ func _paper() -> int:
 
 func _nidoran_picture() -> Image:
 	return portrait(NIDORAN)
+
+
+func nested() -> Gen3Screen:
+	return _naming
 
 
 func picture() -> Image:
