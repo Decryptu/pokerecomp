@@ -18,6 +18,11 @@ func _haunted(flags: int) -> Gen3Battle: # A battle in the Pokémon Tower.
 	return Gen3Battle.new(data, {"kind": "wild", "flags": flags, "player": [_mon()], "enemy": [_foe({"nickname": "MON1"})], "random": Dice.new()})
 
 
+func test_a_battler_says_whether_it_goes_by_its_own_name() -> void: # A Nidoran's says its gender already.
+	var battle: Gen3Battle = _started([_mon()], [_foe({"nickname": "MON1"})])
+	assert_eq([battle.mon(0)["default_name"], battle.mon(1)["default_name"]], [false, true])
+
+
 func test_a_ghost_nobody_can_name_stays_a_ghost() -> void:
 	var battle: Gen3Battle = _haunted(Gen3Battle.Type.GHOST)
 	battle.advance()

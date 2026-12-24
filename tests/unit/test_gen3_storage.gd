@@ -49,11 +49,14 @@ func test_the_box_survives_json() -> void:
 	storage.current = 4
 	storage.names[4] = "FIRE"
 	storage.wallpapers[4] = 15
+	storage.wallpapers[5] = Gen3Storage.FRIENDS
 	storage.put(4, 29, _mon(6))
 	var loaded := Gen3Storage.new()
 	loaded.from_row(JSON.parse_string(JSON.stringify(storage.to_row())))
 	assert_eq(loaded.to_row(), storage.to_row())
 	assert_typeof(loaded.at(4, 29)["species"], TYPE_INT)
+	loaded.from_row({"wallpapers": [99, -1]})
+	assert_eq(loaded.wallpapers.slice(0, 2), [Gen3Storage.FRIENDS, 0] as Array[int], "none the PC does not have")
 	loaded.from_row({})
 	assert_eq(loaded.at(4, 29), {}, "an empty save clears the boxes")
 

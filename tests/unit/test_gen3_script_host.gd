@@ -939,3 +939,15 @@ func test_dofieldeffect_starts_the_model_for_the_argument_mon() -> void:
 	assert_eq(host.avatar._shown_mon, [25, 7, 9])
 	assert_eq(requests.map(func(row: Dictionary) -> String: return row["kind"]), ["surf_music", "dofieldeffect"])
 	assert_eq(requests[1]["effect"], 65)
+
+
+func test_a_fade_that_swaps_buffers_gives_back_the_colours_it_took() -> void: # The scripts repaint while the screen is dark.
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	var palette: Gen3Palette = screen.vram.palette
+	palette.unfaded.encode_u16(2, 0x1234)
+	for row: Array in [["fadescreenswapbuffers", 0x1234], ["fadescreen", 0x4321]]:
+		palette.unfaded.encode_u16(2, 0x1234)
+		screen._fade({"kind": row[0], "operands": [Gen3FieldWeather.Fade.TO_BLACK]})
+		palette.unfaded.encode_u16(2, 0x4321)
+		screen._fade({"kind": row[0], "operands": [Gen3FieldWeather.Fade.FROM_BLACK]})
+		assert_eq(palette.unfaded_color(1), row[1], row[0])
