@@ -89,11 +89,12 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"tv_contest_profile": [[9, 9, 0, 0, 9], 0x3D1540, 0x3D159C, 0, 0, 0x58D204],
 	"tv_outbreak": [[1, 1, 0, 0, 1], 0x3D14D8, 0x3D1534, 0, 0, 0x58D19C],
 	"tv_tower_profile": [[15, 15, 0, 0, 15], 0x3D1564, 0x3D15C0, 0, 0, 0x58D240],
+	"tv_contest_lady": [[0, 0, 0, 0, 4], 0, 0, 0, 0, 0x58D384],
 	"tv_name_rater": [[19, 19, 0, 0, 19], 0x3D15A0, 0x3D15FC, 0, 0, 0x58D338],
 	"tv_tape": [[9, 9, 0, 0, 9], 0x3D161C, 0x3D1678, 0, 0, 0x58D66C],
 }
 const DECOR_TILES: int = 9 # Metatiles kept of each decoration; none covers more cells.
-const TEXT_LIMIT: int = 0x200
+const TEXT_LIMIT: int = 0x280
 const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
 
 

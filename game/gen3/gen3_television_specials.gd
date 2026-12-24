@@ -12,6 +12,7 @@ const ROWS: Dictionary = {
 	"GabbyAndTyGetBattleNum": [&"_battle_number"], "GabbyAndTyBeforeInterview": [&"_tape_battle"], "GabbyAndTyAfterInterview": [&"_tape_done"],
 	"GabbyAndTyGetLastQuote": [&"_last_quote"], "GabbyAndTyGetLastBattleTrivia": [&"_last_battle"], "GetGabbyAndTyLocalIds": [&"_crew"],
 	"SetContestCategoryStringVarForInterview": [&"_name_contest"], "InterviewBefore": [&"_ask"], "InterviewAfter": [&"_answered"], "TryPutNameRaterShowOnTheAir": [&"_rename"],
+	"PutLilycoveContestLadyShowOnTheAir": [&"_air_lady"],
 	"TurnOffTVScreen": [&"_screen", Gen3Television.TV_OFF], "TurnOnTVScreen": [&"_screen", Gen3Television.TV_ON], "GetMomOrDadStringForTVMessage": [&"_mom_or_dad"],
 }
 const WORDS: Dictionary = {Show.FAN_LETTER: 6, Show.HAPPENINGS: 6, Show.OPINIONS: 2, Show.CONTEST_PROFILE: 2, Show.TOWER_PROFILE: 1} # How many each interview asks for.
@@ -155,6 +156,12 @@ func _any_word(words: Array) -> String: # `GetRandomWordFromShow`.
 	return ""
 
 
+func _air_lady() -> void:
+	result(int(tv.shows().size() >= Gen3Television.SLOTS))
+	if tv.shows().size() < Gen3Television.SLOTS:
+		tv.file(Show.CONTEST_LADY, events.lilycove_lady)
+
+
 func _air_show() -> void:
 	var show: Dictionary = tv.shows()[events.var_get(0x8004)]
 	var strings: Array[String] = services.strings
@@ -167,6 +174,7 @@ func _air_show() -> void:
 		Show.NAME_RATER: line = _name_rater(show, strings)
 		Show.CONTEST_PROFILE: _contest_profile(show, strings)
 		Show.TOWER_PROFILE: _tower_profile(show, strings)
+		Show.CONTEST_LADY: _contest_lady(show, strings)
 		Show.OUTBREAK: _swarm_news(show, strings)
 	if line == PHRASE_ONE or line == PHRASE_TWO:
 		_phrase((show["words"] as Array).slice(0, 4))
@@ -292,6 +300,18 @@ func _contest_profile(show: Dictionary, strings: Array[String]) -> void: # `DoTV
 		8:
 			strings[0] = species
 			state = 2
+
+
+func _contest_lady(show: Dictionary, strings: Array[String]) -> void: # `DoTVShowLilycoveContestLady`.
+	var good: int = int(show["good"])
+	if state == 0:
+		strings[0] = Gen3ScriptServices.CONTEST_NAMES[int(show["category"])]
+		state = 1 if good >= Gen3LilycoveLady.ENOUGH else 3 if good == 0 else 2
+		return
+	strings[1] = Gen3FieldAssets.texts(data, "lady_friends")[int(show["category"])]
+	if state != 3:
+		strings[2] = String(show["player"])
+	_done(show)
 
 
 func _tower_profile(show: Dictionary, strings: Array[String]) -> void:

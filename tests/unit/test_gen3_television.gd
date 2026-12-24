@@ -5,7 +5,7 @@ const News := Gen3Television.News
 const Kind := Gen3EasyChatScreen.Kind
 const ROUTE: int = 17 # Where the only swarm of these cartridges is, a map number.
 const LINES: Dictionary = {"tv_news_soon": 5, "tv_news_now": 5, "tv_news_ending": 5, "tv_fan_letter": 8, "tv_happenings": 6, "tv_opinions": 5, "tv_outbreak": 1,
-	"tv_tower_profile": 15, "tv_name_rater": 19, "tv_tape": 9, "tv_contest_profile": 9}
+	"tv_tower_profile": 15, "tv_name_rater": 19, "tv_tape": 9, "tv_contest_profile": 9, "tv_contest_lady": 4, "lady_friends": 10}
 const WORD: int = 5 << 9 # A group's first word, spelled "WORD 5 0".
 
 var field: Gen3FieldScreen
@@ -103,6 +103,16 @@ func test_a_contest_is_told_of_once_with_its_place_and_last_move() -> void:
 		assert_eq(_watch(), row[1].map(func(line: int) -> String: return "contest profile %d" % line))
 		_interview(Show.CONTEST_PROFILE, Kind.CONTEST, [WORD, WORD])
 		assert_eq(tv.shows(), [], "One contest makes one show.")
+
+
+func test_the_contest_ladys_show_tells_how_her_friend_did() -> void:
+	for row: Array in [[5, 0, 1], [1, 5, 2], [0, 5, 3]]:
+		_open(RomRegistry.EMERALD)
+		events.lilycove_lady = {"id": Gen3LilycoveLady.Lady.CONTEST, "category": 2, "good": row[0], "other": row[1], "given": 1}
+		_run("PutLilycoveContestLadyShowOnTheAir")
+		events.var_set(0x8004, 0)
+		assert_eq(_watch(), ["contest lady 0", "contest lady %d" % row[2]], str(row))
+		assert_eq(scripts.services.strings.slice(0, 2), ["CUTENESS CONTEST", "lady friends 2"])
 
 
 func test_a_new_nickname_makes_the_name_raters_show() -> void:
