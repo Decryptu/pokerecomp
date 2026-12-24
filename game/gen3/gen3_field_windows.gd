@@ -25,7 +25,8 @@ const NO_GOODS: int = 0xFFFF # `ITEM_LIST_END`, whose icon is the way back.
 const TUTOR_AREA := Rect2i(1, 7, 12, 6)
 const RANKINGS := Rect2i(3, 4, 24, 13)
 const BLUE: Array[int] = [8, 9] # `TEXT_COLOR_BLUE` and its shadow.
-const COUNTERS: Dictionary = {"points_window": &"_draw_points", "powder_window": &"_draw_powder", "crush_board": &"_draw_rankings"} # What stands until a request of the same kind closes it.
+const COUNTERS: Dictionary = {"points_window": &"_draw_points", "powder_window": &"_draw_powder", "crush_board": &"_draw_rankings",
+	"jump_board": &"_draw_jumps", "dodrio_board": &"_draw_pickings"} # What stands until a request of the same kind closes it.
 
 var arrows: Array = [] # A scrolling menu's `[centre, points down]` rows.
 var _data: GameData
@@ -115,6 +116,9 @@ func follow(menu: Gen3FieldMenu) -> void: # What stands beside a list with more 
 
 func command(row: Dictionary) -> bool: # The script commands that only change what is shown.
 	var operands: Array = row.get("operands", [])
+	if COUNTERS.has(row["kind"]):
+		_show_counter(row)
+		return true
 	match String(row["kind"]):
 		"showmonpic": show_picture(int(operands[0]), Vector2i(int(operands[1]), int(operands[2])))
 		"hidemonpic": _picture = null
@@ -127,7 +131,6 @@ func command(row: Dictionary) -> bool: # The script commands that only change wh
 		"updatecoinsbox": pass # Drawn from the live count.
 		"hidecoinsbox": _coins = null
 		"floor_window": _floor = row["text"]
-		"points_window", "powder_window", "crush_board": _show_counter(row)
 		"goods_window": _goods_shown = row["shown"]
 		"tutor_window": _tutor = ""
 		"text_window": _notice = row["shown"]
@@ -311,6 +314,35 @@ func _draw_rankings(canvas: Gen3Canvas) -> void: # `Task_ShowBerryCrushRankings`
 		var y: int = 42 + row * 14 if frlg else 41 + row * 16
 		_print(canvas, Gen3Text.expand_placeholders(texts[2], {"STR_VAR_1": str(row + 2)}), corner + Vector2i(4 if frlg else 0, y))
 		_print_right(canvas, speed, corner + Vector2i(RANKINGS.size.x * BLOCK, y))
+
+
+func _draw_jumps(canvas: Gen3Canvas) -> void: # pokemon_jump.c's `PrintRecordsText`.
+	var frlg: bool = _engine == &"firered"
+	_draw_scores(canvas, "jump_records", 9, 38, [[20, 20], [34, 34], [48, 48]] if frlg else [[25, 25], [41, 41], [57, 57]], Vector2i.ZERO, 222)
+
+
+func _draw_pickings(canvas: Gen3Canvas) -> void: # dodrio_berry_picking.c's.
+	var frlg: bool = _engine == &"firered"
+	_draw_scores(canvas, "dodrio_records", 11, 50, [[24, 24], [40, 40], [56, 70]] if frlg else [[25, 25], [41, 41], [57, 73]], Vector2i.ONE, 224)
+
+
+func _draw_scores(canvas: Gen3Canvas, kind: String, height: int, beside: int, rows: Array, margin: Vector2i, right: int) -> void: # Three records nobody sets without a link. [param margin] and [param right] are FireRed's; Emerald's window fits its words.
+	var texts: Array[String] = Gen3FieldAssets.texts(_data, kind)
+	var area := Rect2i(1, 1, 28, height)
+	var title: Vector2i = margin
+	if _engine != &"firered":
+		var widest: int = maxi(_font.width(texts[0]), texts.slice(1).map(_font.width).max() + beside)
+		area.size.x = ((widest + 7) / BLOCK + 1) / 2 * 2
+		area.position.x = (30 - area.size.x) / 2
+		right = area.size.x * BLOCK
+		title = Vector2i((right - _font.width(texts[0])) / 2, 1)
+		margin.x = 0
+	var corner: Vector2i = area.position * BLOCK
+	_frame(canvas, area)
+	_print(canvas, texts[0], corner + title)
+	for index: int in rows.size():
+		_print(canvas, texts[index + 1], corner + Vector2i(margin.x, rows[index][0]))
+		_print_right(canvas, "0", corner + Vector2i(right, rows[index][1]))
 
 
 func _draw_exchange(canvas: Gen3Canvas) -> void: # The Battle Frontier's prices, and what its points buy.

@@ -47,7 +47,8 @@ const ROWS: Dictionary = {
 	"SetMatchCallRegisteredFlag": [&"_register_trainer"], "IsTrainerRegistered": [&"_trainer_registered"],
 	"CableCarWarp": [&"_cable_car_warp"], "DoSSAnneDepartureCutscene": [&"_ship_leaves"],
 	"TryBattleLinkup": [&"_await_link"], "TryTradeLinkup": [&"_await_link"], "TryRecordMixLinkup": [&"_await_link"], "ValidateMixingGameLanguage": [&"_nothing"],
-	"DisplayBerryPowderVendorMenu": [&"_counter", "powder_window", true], "RemoveBerryPowderVendorMenu": [&"_counter", "powder_window", false], "ShowBerryCrushRankings": [&"_rankings"],
+	"DisplayBerryPowderVendorMenu": [&"_counter", "powder_window", true], "RemoveBerryPowderVendorMenu": [&"_counter", "powder_window", false], "ShowBerryCrushRankings": [&"_board", "crush_board"],
+	"ShowPokemonJumpRecords": [&"_board", "jump_board"], "ShowDodrioBerryPickingRecords": [&"_board", "dodrio_board"],
 	"ShowLinkBattleRecords": [&"_link_board", true], "RemoveRecordsWindow": [&"_remove_records"],
 	"TryContestLinkup": [&"_await_link"], "TryBerryBlenderLinkup": [&"_await_link"],
 	"DoBrailleWait": [&"_braille_wait"], "DoesPlayerHaveNoDecorations": [&"_no_decorations"], "TakeBerryPowder": [&"_nothing"], "PrintPlayerBerryPowderAmount": [&"_nothing"],
@@ -1087,14 +1088,14 @@ func _counter(kind: String, shown: bool) -> void:
 	requests.append({"kind": kind, "shown": shown})
 
 
-func _rankings() -> void:
-	_counter("crush_board", true)
-	_start(&"_step_rankings", {})
+func _board(kind: String) -> void:
+	_counter(kind, true)
+	_start(&"_step_board", {"kind": kind})
 
 
-func _step_rankings() -> void:
+func _step_board() -> void:
 	if pressed & (A_BUTTON | B_BUTTON) and int(_task["clock"]) > 0:
-		_counter("crush_board", false)
+		_counter(_task["kind"], false)
 		_end()
 	else:
 		_task["clock"] = 1

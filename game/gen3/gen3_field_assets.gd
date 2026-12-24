@@ -43,6 +43,8 @@ const RUNS: Dictionary = { # Texts that lie one after another: how many, then th
 	"frontier_results": [[0, 0, 0, 0, 28], 0, 0, 0, 0, 0x5EE158], # Eleven titles by facility and mode, both levels, then the words around the numbers.
 	"link_dashes": [[2, 2, 0, 0, 2], 0x42CA50, 0x42CAB0, 0, 0, 0x5B3D84],
 	"crush_rankings": [[0, 0, 3, 3, 3], 0, 0, 0x41D188, 0x41CFC4, 0x5ED8D0], # The board's two titles, and whose speed a row holds.
+	"jump_records": [[0, 0, 4, 4, 4], 0, 0, 0x41CBD3, 0x41CA0F, 0x5EDE8D], # A wireless game's title, then its three records.
+	"dodrio_records": [[0, 0, 4, 4, 4], 0, 0, 0x41CD0F, 0x41CB4B, 0x5EDCE5],
 	"crush_speed": [[0, 0, 1, 1, 1], 0, 0, 0x41D108, 0x41CF44, 0x5ED850],
 	"powder": [[0, 0, 1, 1, 1], 0, 0, 0x4166C5, 0x416501, 0x5EDCDE],
 	"pyramid_asks": [[0, 0, 0, 0, 2], 0, 0, 0, 0, 0x252CA7], # Whether to rest, then whether to leave for good.

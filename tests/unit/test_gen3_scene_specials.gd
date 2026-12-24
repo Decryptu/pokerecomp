@@ -208,6 +208,21 @@ func test_the_powder_and_the_rankings_outlast_the_message_that_closes_under_them
 	assert_eq(screen.windows._counters, [] as Array[String])
 
 
+func test_the_wireless_games_records_are_empty_and_close_on_a_button() -> void:
+	for id: StringName in [RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		for row: Array in [["ShowPokemonJumpRecords", "jump_board"], ["ShowDodrioBerryPickingRecords", "dodrio_board"]]:
+			var screen: Gen3FieldScreen = Gen3FieldFixture.stand(id)
+			var specials: Gen3MapSpecials = screen.host.map_specials
+			specials.run(row[0])
+			assert_true(specials.waits)
+			assert_true(screen.windows.command(specials.requests[0]))
+			assert_eq(screen.windows._counters, [row[1]] as Array[String])
+			specials.pressed = 0
+			specials.step()
+			specials.pressed = 1
+			assert_eq(specials.step()[0], {"kind": row[1], "shown": false})
+
+
 func _aboard(state: int, steps: int) -> Gen3FieldScreen: # Beside a porthole on 0:0, once the picture is lit at sea.
 	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
 	var data: Gen3FieldFixture = screen.data
