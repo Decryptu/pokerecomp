@@ -22,7 +22,7 @@ const ROWS: Dictionary = {
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
-	"PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
+	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 }
 
 var game: Gen3Game
@@ -52,7 +52,8 @@ func _cover(page: StringName, options: Dictionary, then: Callable = Callable()) 
 		game.back_to_script())
 
 
-func _over(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # A page drawn over the lit field, which it leaves as it was; [param then] takes the place of the script's going on.
+func _over(page: StringName, options: Dictionary, then: Callable = Callable()) -> void: # A page drawn over the lit field, whose message box it takes; [param then] takes the place of the script's going on.
+	game.field.message.hide()
 	var shown: Gen3Screen = game.open(page, options.merged({"backdrop": game.field.picture()}))
 	if shown == null:
 		game.problems.append({"kind": "missing_page", "page": page})
@@ -235,6 +236,20 @@ func _storage(_row: Dictionary) -> void:
 
 func _player_pc(_row: Dictionary) -> void:
 	_over(&"player_pc", {"bedroom": _name == "BedroomPC"})
+
+
+func _decorate(_row: Dictionary) -> void: # The base's PC, which asks again afterwards.
+	_over(&"decoration", {}, func(_answer: Dictionary) -> void:
+		game.field.host.start(game.data.world_native_script_offset("secret_base_pc_again")))
+
+
+func _give_decoration(_row: Dictionary) -> void: # One for the trader, 0 for none, or 0xFFFF for one that is out.
+	_over(&"decoration", {"trade": true}, func(answer: Dictionary) -> void:
+		var id: int = int(answer["decoration"])
+		events.var_set(Gen3MauvilleMan.VAR_GIVEN, id)
+		for row: Array in [[1, id], [2, events.var_get(Gen3MauvilleMan.VAR_WANTED)]]:
+			game.field.host.services.strings[row[0]] = String(Gen3FieldAssets.decoration(game.data, row[1]).get("name", ""))
+		game.field.host.resume())
 
 
 func _roulette(_row: Dictionary) -> void: # `PlayRoulette`.

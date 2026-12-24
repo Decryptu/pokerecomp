@@ -121,7 +121,17 @@ static func kept(then: Callable) -> Callable: # A method's Callable does not kee
 
 
 func open(screen: StringName, options: Dictionary = {}) -> Gen3Screen:
-	return Gen3GamePages.make(screen, data, events, look().merged(options, true))
+	var known: Dictionary = look()
+	if screen == &"decoration": # Whose room it is, and what the field looks like as it changes.
+		known.merge({"decor": Gen3Decor.new(field.host.avatar), "look": _live_field, "backdrop": field.picture()})
+	return Gen3GamePages.make(screen, data, events, known.merged(options, true))
+
+
+func _live_field() -> Image: # The field goes on under a page that looks around it.
+	events.controls_locked = true
+	for row: Dictionary in field.frame():
+		take(row)
+	return field.picture()
 
 
 func cover(screen: StringName, options: Dictionary, then: Callable) -> void: # The page once the field has faded out; a page this port lacks leaves it lit.
@@ -163,6 +173,8 @@ func map_name(warp: Dictionary) -> String: # A warp's map, as the party menu's T
 	if warp.is_empty() or int(warp.get("group", -1)) < 0:
 		return ""
 	var header: Dictionary = data.world_map_header(int(warp["group"]), int(warp["number"]))
+	if int(header.get("map_type", 0)) == Gen3Decor.MAP_TYPE:
+		return Gen3SecretBase.title(data, events)
 	var name: PackedByteArray = Gen3RegionMap.new(data).title(int(header.get("region_map_section", 0)))
 	return Gen3Text.decode_fixed(events.game, name, 0, name.size())
 
@@ -213,7 +225,10 @@ func _input_taken(_row: Dictionary) -> void: # DoCB1_Overworld's `HideMapNamePop
 
 
 func _map_loaded(row: Dictionary) -> void:
-	popup.arrived([int(row["group"]), int(row["number"])])
+	var base: bool = Gen3Decor.is_base(field.host.objects.camera)
+	popup.arrived([int(row["group"]), int(row["number"])], Gen3SecretBase.title(data, events) if base else "")
+	if base and events.var_get(Gen3SecretBase.VAR_SETTLED) == 0: # `SecretBaseMapPopupEnabled`.
+		popup.hide()
 
 
 func _map_crossed(row: Dictionary) -> void:

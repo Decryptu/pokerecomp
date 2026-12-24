@@ -100,7 +100,12 @@ func _open_items(toss: bool) -> void: # FireRed's list is a page of its own behi
 func _decorate() -> void: # `DoPlayerRoomDecorationMenu` is the host's; without one the choice is refused.
 	var page: Gen3Screen = hosted(&"decoration", {})
 	if page != null:
-		nest(page, func(_answer: Dictionary) -> void: resume(_ask))
+		close(&"menu")
+		hush()
+		_child = page
+		_child_done = func(_answer: Dictionary) -> void:
+			options["backdrop"] = (page as Gen3MenuScreen).options.get("backdrop")
+			_ask()
 		return
 	effect("failure")
 	if events.decorations.is_empty():

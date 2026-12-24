@@ -20,7 +20,7 @@ const CLEARED_SYSTEM_FLAGS: Dictionary = {
 const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the vars and the models with rows of their own.
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
-	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
+	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"base_decorations", &"room_decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
 	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television", &"lilycove_lady", &"mauville_man",
 ]
 
@@ -61,6 +61,8 @@ var options: Dictionary = {"text_speed": 1, "scene": true, "style": 0, "stereo":
 var dex_seen: Dictionary = {} # By national number.
 var dex_caught: Dictionary = {}
 var decorations: Array[int] = []
+var base_decorations: Array = [] # What [Gen3Decor] placed in the player's secret base, and in their room.
+var room_decorations: Array = []
 var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call knows, by id.
 var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, by [method Gen3TrainerTower.record].
 var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that challenge's timer; no save keeps it.

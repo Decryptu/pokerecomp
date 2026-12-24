@@ -25,6 +25,7 @@ const TABLE: Dictionary = {
 	"lady_wishes": [[0, 0, 0, 0, 0xB0], 0, 0, 0, 0, 0x60B23C],
 	"lady_rewards": [[0, 0, 0, 0, 0xC], 0, 0, 0, 0, 0x60B304],
 	"lady_species": [[0, 0, 0, 0, 0xA], 0, 0, 0, 0, 0x60B34C],
+	"trader_goods": [[4, 4, 0, 0, 4], 0x3F6304, 0x3F6360, 0, 0, 0x5B09F4], # Of [Gen3MauvilleMan].
 	"exchange_goods": [[0, 0, 0, 0, 0x44], 0, 0, 0, 0, 0x5B312C], # What each of the four corners shows by row, its last row none.
 	"frontier_tutors": [[0, 0, 0, 0, 0x28], 0, 0, 0, 0, 0x5B31F8], # Ten moves to each of the two.
 	"finder_arrows": [0x280, 0, 0, 0x464530, 0x463F60, 0], # itemfinder.c's four arrows and star.
@@ -68,6 +69,10 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"story_texts": [[36, 36, 0, 0, 36], 0x3E5408, 0x3E5464, 0, 0, 0x59F054, 16],
 	"lady_requests": [[0, 0, 0, 0, 6], 0, 0, 0, 0, 0x60B224],
 	"lady_friends": [[0, 0, 0, 0, 10], 0, 0, 0, 0, 0x60B310],
+	"decor_kinds": [[8, 8, 0, 0, 8], 0x3EC600, 0x3EC65C, 0, 0, 0x5A6B28],
+	"decor_actions": [[4, 4, 0, 0, 4], 0x3EC620, 0x3EC67C, 0, 0, 0x5A6B48, 8],
+	"decor_action_notes": [[4, 4, 0, 0, 4], 0x3EC640, 0x3EC69C, 0, 0, 0x5A6B68],
+	"trader_names": [[4, 4, 0, 0, 4], 0x3F62F4, 0x3F6350, 0, 0, 0x5B09E4],
 	"tutor_notes": [[0, 0, 0, 0, 22], 0, 0, 0, 0, 0x5B3228],
 	"tv_news_soon": [[4, 4, 0, 0, 5], 0x3D1450, 0x3D14AC, 0, 0, 0x58D108], # By [enum Gen3Television.News], as what follows is by the line a show has come to.
 	"tv_news_now": [[4, 4, 0, 0, 5], 0x3D1460, 0x3D14BC, 0, 0, 0x58D11C],
@@ -80,6 +85,7 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"tv_name_rater": [[19, 19, 0, 0, 19], 0x3D15A0, 0x3D15FC, 0, 0, 0x58D338],
 	"tv_tape": [[9, 9, 0, 0, 9], 0x3D161C, 0x3D1678, 0, 0, 0x58D66C],
 }
+const DECOR_TILES: int = 9 # Metatiles kept of each decoration; none covers more cells.
 const TEXT_LIMIT: int = 0x200
 const MONEY_LABEL: Array[int] = [0x3CF5A0, 0x3CF5FC, 0, 0, 0x58C2A4] # The sheet's and, eight bytes on, the palette's compressed rows; FRLG prints the word.
 
@@ -105,6 +111,10 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 				return "%s row %d leaves the dump." % [name, index]
 			out.append_array(text)
 		put.call(name, out, at)
+	var tiles := PackedByteArray()
+	for id: int in DECOR_COUNT:
+		tiles.append_array(rom.slice(Gen3Layout.rom_offset(rom.u32le(int(TABLE["decorations"][game + 1]) + id * DECOR_BYTES + 28)), DECOR_TILES * 2))
+	put.call("decor_tiles", tiles, 0)
 	if MONEY_LABEL[game] != 0:
 		put.call("money_label", Gen3Assets.pointed(rom, MONEY_LABEL[game], 0, Gen3Assets.LZ), 0)
 		put.call("money_label_palette", Gen3Assets.pointed(rom, MONEY_LABEL[game], 2, Gen3Assets.LZ), 0)
@@ -151,4 +161,8 @@ static func decoration(data: GameData, id: int) -> Dictionary: # A `struct Decor
 	if id < 1 or id >= DECOR_COUNT:
 		return {}
 	var row: PackedByteArray = data.gen3_assets(&"field").bytes("decorations").slice(id * DECOR_BYTES, (id + 1) * DECOR_BYTES)
-	return {"name": Gen3Text.decode_fixed(data.id, row, 1, 16), "category": row[19], "price": row.decode_u16(20)}
+	return {"name": Gen3Text.decode_fixed(data.id, row, 1, 16), "permission": row[17], "shape": row[18], "category": row[19], "price": row.decode_u16(20)}
+
+
+static func decoration_tile(data: GameData, id: int, index: int) -> int: # One of its metatiles, from the top left, or a doll's `OBJ_EVENT_GFX_*`.
+	return data.gen3_assets(&"field").bytes("decor_tiles").decode_u16((id * DECOR_TILES + index) * 2)

@@ -26,7 +26,8 @@ func _meet(man: int, game: StringName = RomRegistry.EMERALD) -> void:
 		stories.resize((story + 1) * Gen3MauvilleMan.STORY_BYTES)
 	(field.data as Gen3FieldFixture).sections[&"field"] = Gen3Assets.from_runs({"stories": stories, "list_end": _texts(["EXIT"]), "giddy_joints": _texts([" is ", "."]),
 		"story_titles": _texts(["T 0", "T 1", "T 2"]), "story_actions": _texts(["D 0", "D 1", "D 2"]), "story_texts": texts,
-		"giddy_adjectives": _texts(range(8).map(func(at: int) -> String: return "ADJ %d" % at)), "giddy_questions": _texts(range(8).map(func(at: int) -> String: return "ASK %d" % at)), "bard": _bank(game)})
+		"giddy_adjectives": _texts(range(8).map(func(at: int) -> String: return "ADJ %d" % at)), "giddy_questions": _texts(range(8).map(func(at: int) -> String: return "ASK %d" % at)), "bard": _bank(game),
+		"decorations": _decorations(), "trader_goods": PackedByteArray([1, 2, 3, 4]), "trader_names": _texts(["ANN", "BOB", "CAT", "DAN"]), "decor_kinds": _texts(range(8).map(func(at: int) -> String: return "KIND %d" % at))})
 	events = field.host.objects.events
 	events.player_name = "MAY"
 	events.trainer_id = man * 2 + 1
@@ -49,6 +50,16 @@ func _bank(game: StringName) -> PackedByteArray: # Every word sounds 3 for four 
 	out.encode_s32(int(tables["lengths"]) + Gen3BardSong.HELD * 4, 5)
 	for table: int in 5:
 		out.encode_u32(int(tables["pitches"]) + (Gen3BardSong.PITCHES + table) * 4, base + 0x5000)
+	return out
+
+
+func _decorations() -> PackedByteArray: # Number n is "DECOR n", of category n % 8.
+	var out := PackedByteArray()
+	for id: int in Gen3FieldAssets.DECOR_COUNT:
+		var row: PackedByteArray = PackedByteArray([id]) + Gen3Text.encode("DECOR %d" % id)
+		row.resize(Gen3FieldAssets.DECOR_BYTES)
+		row[19] = id % 8
+		out.append_array(row)
 	return out
 
 
@@ -146,3 +157,35 @@ func test_a_song_is_heard_word_by_word_and_gives_the_music_back() -> void:
 		var kinds: Array = heard.map(func(row: Dictionary) -> String: return row["kind"])
 		assert_eq([kinds.count("sound"), kinds.count("stop"), kinds.count("song_over"), kinds[0], kinds[-1]], [6, 6, 1, "fadeoutbgm", "song_over"], "a held sound is not struck again")
 		assert_eq(heard.filter(func(row: Dictionary) -> bool: return row["kind"] == "sound")[0]["id"], int(Gen3BardSong.TABLES[Gen3FieldInput.ENGINES[game]]["first"]) + 3)
+
+
+func test_the_trader_swaps_one_decoration_once() -> void:
+	for game: StringName in [RomRegistry.RUBY, RomRegistry.EMERALD]:
+		var prefix: String = "ScrSpecial_" if game == RomRegistry.RUBY else ""
+		_meet(Man.TRADER, game)
+		events.decorations.append(9)
+		scripts.run(prefix + "TraderMenuGetDecoration")
+		var menu: Dictionary = scripts.requests.back()
+		assert_eq(menu["choices"], ["DECOR 1", "DECOR 2", "DECOR 3", "DECOR 4", "EXIT"])
+		(menu["then"] as Callable).call(4)
+		assert_eq(events.var_get(Gen3MauvilleMan.VAR_WANTED), 0, "EXIT")
+		(menu["then"] as Callable).call(1)
+		assert_eq([events.var_get(Gen3MauvilleMan.VAR_WANTED), scripts.services.strings[0]], [2, "BOB"])
+		events.var_set(Gen3MauvilleMan.VAR_GIVEN, 9)
+		assert_eq(_ask(prefix + "GetTraderTradedFlag"), 0)
+		scripts.run(prefix + "TraderDoDecorationTrade")
+		assert_eq([events.decorations, _ask(prefix + "GetTraderTradedFlag")], [[2] as Array[int], 1])
+		scripts.run(prefix + "TraderMenuGetDecoration")
+		menu = scripts.requests.back()
+		(menu["then"] as Callable).call(1)
+		assert_eq([menu["choices"][1], scripts.services.strings[0]], ["DECOR 9", "MAY"], "the next one comes from the player")
+
+
+func test_the_trader_needs_room_for_another_kind() -> void:
+	_meet(Man.TRADER)
+	events.var_set(Gen3MauvilleMan.VAR_WANTED, 2)
+	events.decorations.assign(range(10).map(func(_at: int) -> int: return 10))
+	for row: Array in [[9, 1], [10, 0]]:
+		events.var_set(Gen3MauvilleMan.VAR_GIVEN, row[0])
+		assert_eq(_ask("IsDecorationCategoryFull"), row[1])
+	assert_eq(scripts.services.strings[1], "KIND 2")

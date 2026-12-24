@@ -97,8 +97,11 @@ func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a 
 
 
 func continue_saved() -> void: # `InitMapFromSavedGame`: the saved view covers what was near the player, ON_LOAD opens the rest of the map's doors.
+	var camera: Gen3FieldCamera = host.objects.camera
+	Gen3SecretBase.furnish(camera, host.objects.events, false)
+	Gen3SecretBase.open_entrance(camera, host.objects.events)
 	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_LOAD)))
-	Gen3Television.new(data, host.objects.events).light_screens(host.objects.camera)
+	Gen3Television.new(data, host.objects.events).light_screens(camera)
 	come_back()
 
 

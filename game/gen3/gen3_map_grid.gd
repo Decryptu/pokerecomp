@@ -183,6 +183,14 @@ func behavior_at(x: int, y: int) -> int:
 	return _behaviors[metatile_id_at(x, y)]
 
 
+func behavior_of(id: int) -> int:
+	return _behaviors[id]
+
+
+func layer_type_of(id: int) -> int:
+	return _layer_types[id]
+
+
 func attributes_at(x: int, y: int) -> int:
 	var id: int = metatile_id_at(x, y)
 	return Gen3World.metatile_attributes(secondary if id >= _split else primary, id)

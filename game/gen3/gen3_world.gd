@@ -23,6 +23,7 @@ const MAP_EFFECT_TEMPLATES: Dictionary = {5: [5, 5, 1, 16], 7: [6, 5, 1, 16], 10
 	15: [13, 2, 2, 8], 16: [14, 3, 1, 8], 24: [23, 2, 5, 16], 35: [27, 4, 9, 16], 39: [29, 3, 1, 8], 42: [31, 1, 1, 16],
 	53: [34, 8, 1, 32]}
 const SMALL_SPARKLE_PALETTE_TAG: int = 0x100F
+const SAND_PILLAR_AT: int = 0x8C # Behind the Secret Power templates.
 const GRASS_TEMPLATES: Dictionary = {4: [4, 5, 1, 16], 12: [10, 4, 1, 8], 17: [15, 4, 1, 16], 18: [16, 6, 1, 16],
 	41: [30, 2, 1, 16]}
 
@@ -367,7 +368,19 @@ static func _sparkle_template(rom: RomFile, layout: Dictionary, out: Dictionary,
 		return false
 	row["palette"] = 5
 	out["map_effect_templates"]["23"] = row
-	return _small_sparkle_template(rom, layout, out, graphics)
+	return _small_sparkle_template(rom, layout, out, graphics) and _sand_pillar_template(rom, layout, out, graphics)
+
+
+static func _sand_pillar_template(rom: RomFile, layout: Dictionary, out: Dictionary, graphics: Dictionary) -> bool: # The secret bases' sand ornament as it falls, its palette behind it.
+	var at: int = int(layout["secret_power_templates"]) + SAND_PILLAR_AT
+	var palette: int = Gen3Layout.read_pointer(rom, at + 24, Gen3Layout.PALETTE_BYTES, 2)
+	var row: Dictionary = _sprite_template(rom, at, 1, 3, Vector2i(16, 32), out, graphics)
+	if row.is_empty() or palette < 0 or int(row["palette_tag"]) != rom.u16le(at + 28):
+		return false
+	graphics["object_palettes"][str(palette)] = {"bytes": Array(rom.slice(palette, Gen3Layout.PALETTE_BYTES))}
+	row["palette_offset"] = palette
+	out["map_effect_templates"][str(Gen3SecretBase.FLDEFF_SAND_PILLAR)] = row
+	return true
 
 
 static func _small_sparkle_template(rom: RomFile, layout: Dictionary, out: Dictionary, graphics: Dictionary) -> bool: # `FLDEFFOBJ_SMALL_SPARKLE`, which `FldEff_Sparkle` draws for Hoenn's scripts.

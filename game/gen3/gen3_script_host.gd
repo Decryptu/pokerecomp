@@ -77,6 +77,7 @@ var suspended: bool = false # While the screen is still fading back in, neither 
 var field_tasks := Callable() # The screen's half of `RunTasks`: given the script's requests, it returns those it left.
 var _warp_reset_avatar: bool = false
 var _warp_keeps_people: bool = false # SKIP_OBJECT_EVENT_LOAD
+var _warp_shows_pc: bool = false # Into a secret base just made.
 var context: Gen3ScriptContext
 var avatar: Gen3PlayerAvatar
 var objects: Gen3ObjectEvents
@@ -93,6 +94,7 @@ var trainer_tower: Gen3TrainerTower
 var rematches: Gen3Rematches
 var ringer: Gen3Ringer
 var scene_specials: Gen3SceneSpecials
+var secret_base: Gen3SecretBase
 var step_callback: Gen3StepCallback
 var _tiles: Gen3RotatingTiles
 var selected_slot: int = -1:
@@ -250,6 +252,7 @@ func set_destination(target: Dictionary) -> void: # The next [method complete_wa
 	warp_pending = true
 	_warp_reset_avatar = true
 	_warp_keeps_people = false
+	_warp_shows_pc = false
 
 
 func _run_immediate(immediate: Gen3ScriptContext) -> Array[Dictionary]:
@@ -302,6 +305,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	map_specials.pressed = new_keys
 	requests.append_array(map_specials.step())
 	requests.append_array(scene_specials.step())
+	requests.append_array(secret_base.step())
 	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
@@ -482,6 +486,7 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 		return true
 	if not avatar.frlg and behavior == Gen3FieldInput.CRACKED_FLOOR_HOLE:
 		return _start_native("fall_down_hole")
+	secret_base.walk(behavior, player.current)
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
 	input.walk_friendship(requests)
 	if rematches.step(forced):
@@ -831,11 +836,14 @@ func _try_arrow_warp(direction: int, requests: Array) -> bool: # TryArrowWarp an
 	return true
 
 
-func _try_door_warp(direction: int, requests: Array) -> bool: # TryDoorWarp; secret base doors wait on the bases.
+func _try_door_warp(direction: int, requests: Array) -> bool: # TryDoorWarp.
 	if direction != Gen3ObjectEvents.Direction.NORTH:
 		return false
 	var at: Vector2i = avatar.object().current + Gen3FieldCamera.DIRECTIONS[direction]
 	var behavior: int = objects.camera.grid.behavior_at(at.x, at.y) & 0xFF
+	if not avatar.frlg and behavior in Gen3SecretBase.OPEN_SPOTS:
+		Gen3SecretPower.set_current_base(objects.camera, objects.events, at)
+		return _start_native("secret_base_enter")
 	return behavior == Gen3PlayerAvatar.MB_WARP_DOOR and _try_warp(at, _front_elevation(), "door", behavior, requests)
 
 
@@ -936,8 +944,10 @@ func _background_script(at: Vector2i, direction: int, elevation: int) -> int: # 
 	var kind: int = int(row["kind"])
 	if kind in Gen3FieldInput.HIDDEN_ITEM_KINDS:
 		return _hidden_item_script(row, direction)
-	if kind == 8 and not avatar.frlg or kind >= 1 and kind <= 4 and direction != [0, 2, 1, 4, 3][kind]:
-		return -1 # `BG_EVENT_SECRET_BASE` needs the bases' save records.
+	if kind == Gen3SecretPower.BG_EVENT_SECRET_BASE and not avatar.frlg:
+		return Gen3SecretBase.spot_script(objects.camera, objects.events, int(row["secret_base_id"])) if direction == Gen3ObjectEvents.Direction.NORTH else -1
+	if kind >= 1 and kind <= 4 and direction != [0, 2, 1, 4, 3][kind]:
+		return -1
 	var script: int = int(row.get("script_offset", 0))
 	if avatar.frlg:
 		objects.events.var_set(VAR_FACING, direction)
@@ -1200,7 +1210,7 @@ func _start_field_effect(effect: int) -> void: # FieldEffectStart for what scrip
 			objects.start_sparkle(Vector2i(int(_field_arguments.get(0, 0)), int(_field_arguments.get(1, 0))),
 				int(_field_arguments.get(2, 0)), _output)
 		_:
-			if not (avatar.frlg and _start_frlg_effect(effect)) \
+			if not (_start_frlg_effect(effect) if avatar.frlg else secret_base.start_effect(effect)) \
 					and not avatar.callv("use_field_move", [effect] + _field_mon()):
 				_output.append({"kind": "dofieldeffect", "effect": effect, "arguments": _field_arguments.duplicate()})
 
@@ -1305,6 +1315,8 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	battle_specials.battle = battle
 	rematches.bind(avatar)
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
+	secret_base = Gen3SecretBase.new(services, avatar)
+	secret_base.warps = warps
 	var facility: Gen3Facility = Gen3FrontierTower.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
@@ -1314,7 +1326,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
 	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
-	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, battle_specials.tower, trainer_tower]
+	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0
@@ -1610,6 +1622,7 @@ func _begin_warp(mode: String, reset_avatar: bool, behavior: int = 0) -> void:
 	warp_pending = true
 	_warp_reset_avatar = reset_avatar
 	_warp_keeps_people = mode in Gen3Warp.MOSSDEEP_GYM
+	_warp_shows_pc = mode == Gen3SecretBase.NEW
 	objects.events.controls_locked = true
 	_output.append({"kind": "warp", "mode": mode, "behavior": behavior, "destination": warps.destination.duplicate()})
 
@@ -1639,6 +1652,7 @@ func _enter_connected_map(left: Gen3MapGrid) -> void: # The script half of `Load
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(camera.data, camera.group, camera.number, left, _layout_id)
 		camera.header["layout_id"] = _layout_id
+	Gen3SecretBase.open_entrance(camera, objects.events)
 	_crossing.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
 	Gen3Roamer.arrive(camera.data, objects.events, Vector2i(camera.group, camera.number), false)
 	if weather != null:
@@ -1702,9 +1716,11 @@ func complete_warp() -> Array[Dictionary]:
 	if _layout_id != 0:
 		camera.grid = Gen3MapGrid.open(data, camera.group, camera.number, previous_grid, _layout_id)
 		camera.header["layout_id"] = _layout_id
+	Gen3SecretBase.open_entrance(camera, events)
 	output.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
 	if int(camera.header.get("map_type", 0)) in Gen3BattleSetup.INDOORS:
 		Gen3Television.new(data, events).light_screens(camera)
+		Gen3SecretBase.furnish(camera, events, not _warp_shows_pc)
 	var templates: Array = objects.templates
 	objects = Gen3ObjectEvents.new(camera, events, palettes)
 	objects.templates = templates
@@ -1718,7 +1734,7 @@ func complete_warp() -> Array[Dictionary]:
 	var map := Vector2i(camera.group, camera.number)
 	var initial: int = input.initial_flags(stored_flags, map, camera.header, data.world_surfable(behavior))
 	var direction: int = input.initial_direction(stored_direction, stored_flags, initial, behavior, int(camera.header.get("map_type", 0)))
-	avatar = Gen3PlayerAvatar.open(objects, cell, direction, gender)
+	avatar = Gen3PlayerAvatar.open(objects, cell, Gen3ObjectEvents.Direction.NORTH if _warp_shows_pc else direction, gender)
 	avatar.transition(initial)
 	avatar.track_camera()
 	objects.spawn_in_view()

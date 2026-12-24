@@ -24,6 +24,12 @@ const ICE_TILES: Dictionary = {false: [0x20E, 0x206], true: [0x35A, 0x35B]} # Cr
 const ICE_DELAY: int = 5
 const LOG_DELAY: int = 8
 const FLOOR_DELAY: int = 3
+const BALLOON: int = 0xB8 # A secret base's balloons and mud ball, each by its tile's sound, and its breakable door.
+const BALLOONS: Dictionary = {0x338: "balloon_red", 0x33C: "balloon_blue", 0x340: "balloon_yellow", 0x228: "mud_ball"}
+const BALLOON_FRAMES: int = 7
+const DOOR: int = 0xBE
+const DOOR_FRAMES: int = 8
+const BROKEN_DOOR: Array[int] = [0x276, 0x26E]
 const BOUNCE_FRAMES: int = 16
 const NOWHERE := Vector2i(-1, -1)
 
@@ -35,6 +41,7 @@ var _marked := NOWHERE
 var _delay: int = 0
 var _breaking: bool = false
 var _holes: Dictionary = {}
+var _broken: Array[Dictionary] = [] # Balloons and doors on their way: `at`, `clock`, and a balloon's first `tile`.
 var _requests: Array = []
 
 
@@ -48,6 +55,7 @@ func activate(id: int) -> void: # `ActivatePerStepCallback`.
 	_at = NOWHERE
 	_delay = 0
 	_holes = {}
+	_broken = []
 
 
 func step(requests: Array) -> void: # One frame, with the cell the player is on or walking to.
@@ -61,6 +69,7 @@ func step(requests: Array) -> void: # One frame, with the cell the player is on 
 		Kind.FORTREE_BRIDGE: _bridge(at, from, moved)
 		Kind.PACIFIDLOG_BRIDGE: _logs(at, from, moved)
 		Kind.ICE: _ice(at, moved and from != NOWHERE)
+		Kind.SECRET_BASE: _base(at, moved and from != NOWHERE)
 		Kind.CRACKED_FLOOR: _floor(at, moved)
 
 
@@ -207,3 +216,34 @@ func _floor(at: Vector2i, moved: bool) -> void: # Two cells at most are giving w
 		events.var_set(VAR_ICE_STEPS[_engine], 0)
 	if _holes.size() < 2:
 		_holes[at] = FLOOR_DELAY
+
+
+func _base(at: Vector2i, moved: bool) -> void: # `SecretBasePerStepCallback`.
+	_broken = _broken.filter(_break)
+	var under: int = _behavior(at) if moved else 0
+	if under == BALLOON:
+		_broken.append({"at": at, "clock": 0, "tile": _avatar.objects.camera.grid.metatile_id_at(at.x, at.y)})
+	elif under == DOOR and _avatar.object().facing == Gen3ObjectEvents.Direction.SOUTH:
+		_break_door(at)
+	elif under == DOOR:
+		_broken.append({"at": at, "clock": 0})
+
+
+func _break(row: Dictionary) -> bool: # False once it is broken.
+	row["clock"] += 1
+	if not row.has("tile"):
+		if row["clock"] == DOOR_FRAMES:
+			_break_door(row["at"])
+		return row["clock"] < DOOR_FRAMES
+	var stage: int = row["clock"] / BALLOON_FRAMES
+	if row["clock"] % BALLOON_FRAMES == 0:
+		if stage == 2 and BALLOONS.has(row["tile"]):
+			_sound(BALLOONS[row["tile"]])
+		_put(row["at"], int(row["tile"]) + stage)
+	return stage < 3
+
+
+func _break_door(at: Vector2i) -> void:
+	_sound("breakable_door")
+	_put(at, BROKEN_DOOR[0])
+	_put(at + Vector2i.UP, BROKEN_DOOR[1])

@@ -1069,21 +1069,26 @@ func _start_map_effect(object: ObjectEvent, slot: int, effect: int, requests: Ar
 
 
 func start_sparkle(at: Vector2i, priority: int, requests: Array) -> void: # `FldEff_Sparkle`, at the script's map coordinates with its OAM priority.
-	var info: Dictionary = camera.data.world_map_effect_graphics(FLDEFF_SPARKLE)
+	start_sprite(FLDEFF_SPARKLE, camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 8), priority, 82, requests)
+
+
+func start_sprite(effect: int, position: Vector2i, priority: int, subpriority: int, requests: Array) -> Dictionary: # An effect no one on the map gives off, centred on [param position]; its `lasts`, if set, ends it before its animation.
+	var info: Dictionary = camera.data.world_map_effect_graphics(effect)
 	var sprite_slot: int = sprites.effect_slot()
 	if info.is_empty() or sprite_slot < 0:
-		return
+		return {}
 	var anim := Gen3SpriteAnim.new()
 	anim.anims = info["anims"]
 	anim.images = info["images"]
-	var position: Vector2i = camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 8)
-	var request: Dictionary = {"kind": "field_effect", "effect_id": FLDEFF_SPARKLE, "object_id": -1, "local_id": -1,
+	var request: Dictionary = {"kind": "field_effect", "effect_id": effect, "object_id": -1, "local_id": -1,
 		"map_number": -1, "map_group": -1}
-	requests.append(request)
-	_effect_sprites.append({"request": request, "sprite_slot": sprite_slot, "anim": anim, "passes": 0, "end": -1,
-		"follow": false, "map_effect": true, "info": info, "priority": priority, "subpriority": 82,
+	var sprite: Dictionary = {"request": request, "sprite_slot": sprite_slot, "anim": anim, "passes": 0, "end": -1,
+		"follow": false, "map_effect": true, "info": info, "priority": priority, "subpriority": subpriority,
 		"position": Vector2i(wrapi(position.x, -32768, 32768), wrapi(position.y, -32768, 32768)),
-		"palette": sprites.load_effect_palette(info)})
+		"palette": sprites.load_effect_palette(info)}
+	requests.append(request)
+	_effect_sprites.append(sprite)
+	return sprite
 
 
 func _init_linked_map_effect(object: ObjectEvent, sprite: Dictionary, requests: Array) -> void:
@@ -1252,6 +1257,8 @@ func _ash_shown(sprite: Dictionary, player: ObjectEvent, requests: Array) -> boo
 func _effect_finished(sprite: Dictionary, object: ObjectEvent) -> bool:
 	if sprite.get("unlisted", false):
 		return false
+	if sprite.has("lasts"):
+		return int(sprite["passes"]) >= int(sprite["lasts"])
 	if int(sprite["request"]["effect_id"]) in TRACK_EFFECTS:
 		return _fade_tracks(sprite)
 	if int(sprite["request"]["effect_id"]) == FLDEFF_SPARKLE:

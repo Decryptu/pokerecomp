@@ -65,23 +65,26 @@ func set_up(player: Gen3ObjectEvents.ObjectEvent) -> int:
 		effect = FLDEFF_USE_SHRUB
 	if effect < 0:
 		return -1
-	_set_current_base(at)
+	set_current_base(_objects.camera, events, at)
 	return _objects.camera.data.world_native_script_offset(SCRIPTS[effect])
 
 
-## `SetCurSecretBaseIdFromPosition`, which keeps the last id off a base's event, then `TrySetCurSecretBaseIndex`.
-func _set_current_base(at: Vector2i) -> void:
-	var events: Gen3EventData = _objects.events
-	for row: Dictionary in _objects.camera.data.world_map_events(_objects.camera.group, _objects.camera.number) \
-			.get("backgrounds", []):
+## `SetCurSecretBaseIdFromPosition`, which keeps the last id off a base's event, then its owner.
+static func set_current_base(camera: Gen3FieldCamera, events: Gen3EventData, at: Vector2i) -> void:
+	for row: Dictionary in camera.data.world_map_events(camera.group, camera.number).get("backgrounds", []):
 		if int(row["kind"]) == BG_EVENT_SECRET_BASE \
 				and at == Vector2i(int(row["x"]), int(row["y"])) + Vector2i(MAP_OFFSET, MAP_OFFSET):
 			events.current_secret_base = int(row["secret_base_id"])
 			break
+	find_owner(events)
+
+
+static func find_owner(events: Gen3EventData) -> bool: # `TrySetCurSecretBaseIndex`.
 	var index: int = events.secret_bases.find(events.current_secret_base)
 	events.var_set(VAR_RESULT, int(index >= 0))
 	if index >= 0:
 		events.var_set(VAR_CURRENT_SECRET_BASE, index)
+	return index >= 0
 
 
 func start(use_effect: int, player: Gen3ObjectEvents.ObjectEvent, on_bike: bool) -> void:

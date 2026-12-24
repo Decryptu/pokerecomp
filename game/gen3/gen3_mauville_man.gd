@@ -12,8 +12,13 @@ const ROWS: Dictionary = {
 	"StorytellerDisplayStory": [&"_tell"], "Script_StorytellerDisplayStory": [&"_tell"], "StorytellerUpdateStat": [&"_catch_up"],
 	"HasStorytellerAlreadyRecorded": [&"_asked", "recorded"],
 	"StorytellerInitializeRandomStat": [&"_find_story"], "Script_StorytellerInitializeRandomStat": [&"_find_story"],
+	"TraderMenuGetDecoration": [&"_show_goods"], "ScrSpecial_TraderMenuGetDecoration": [&"_show_goods"],
+	"GetTraderTradedFlag": [&"_answer", "traded"], "ScrSpecial_GetTraderTradedFlag": [&"_answer", "traded"],
+	"TraderShowDecorationMenu": [&"_ask_in_return"], "ScrSpecial_TraderMenuGiveDecoration": [&"_ask_in_return"],
+	"IsDecorationCategoryFull": [&"_no_room"], "ScrSpecial_IsDecorationFull": [&"_no_room"],
+	"TraderDoDecorationTrade": [&"_trade"], "ScrSpecial_TraderDoDecorationTrade": [&"_trade"],
 }
-const EMPTY: Dictionary = {"changed": 0, "lyrics": [], "taught": 0, "told": 0, "tales": [], "questions": [], "asked": 0, "recorded": 0, "stories": []}
+const EMPTY: Dictionary = {"changed": 0, "lyrics": [], "taught": 0, "told": 0, "tales": [], "questions": [], "asked": 0, "recorded": 0, "stories": [], "traded": 0, "goods": []}
 const VAR_LOOK: int = 0x4010 # `VAR_OBJ_GFX_ID_0`.
 const BARD_LOOK: int = 69 # Ruby's others follow; Emerald's five share it.
 const SONG: String = "song"
@@ -25,6 +30,10 @@ const SPECIES_GROUP: int = 0
 const STORIES: int = 4
 const STORY_BYTES: int = 16
 const STORY_LIST := Rect2i(1, 1, 24, 0) # Ruby's, whose rows start a cell below its edge.
+const GOODS_LIST := Rect2i(1, 2, 11, 10) # Ruby's.
+const VAR_WANTED: int = Gen3ScriptHost.VAR_0X8004
+const VAR_ROW: int = Gen3ScriptHost.VAR_0X8005
+const VAR_GIVEN: int = Gen3ScriptHost.VAR_0X8006
 const SAVED_GAME: int = 50 # What stands for the statistic 0, which would read as no story.
 
 
@@ -214,3 +223,49 @@ func _find_story() -> int: # `StorytellerInitializeRandomStat`: the first of the
 			_record(_stories().size() if _stories().size() < STORIES else int(man().get("story", 0)), stat)
 			return 1
 	return 0
+
+
+func _goods() -> Array: # `TraderSetup`: what the trader holds, each with whoever it came from.
+	if (man()["goods"] as Array).is_empty():
+		var names: Array[String] = Gen3FieldAssets.texts(data, "trader_names")
+		var ids: PackedByteArray = data.gen3_assets(&"field").bytes("trader_goods")
+		man()["goods"] = range(ids.size()).map(func(at: int) -> Dictionary: return {"id": ids[at], "name": names[at]})
+	return man()["goods"]
+
+
+func _show_goods() -> void: # `CreateAvailableDecorationsMenu`.
+	var choices: Array = _goods().map(func(row: Dictionary) -> String: return _decoration(int(row["id"]))["name"])
+	choices.append(Gen3FieldAssets.texts(data, "list_end")[0])
+	menu(choices, GOODS_LIST if engine == &"ruby" else Rect2i(1, 1, 0, 0), {"then": _pick_good})
+
+
+func _pick_good(row: int) -> int:
+	events.var_set(VAR_WANTED, 0)
+	if row < _goods().size():
+		events.var_set(VAR_ROW, row)
+		events.var_set(VAR_WANTED, int(_goods()[row]["id"]))
+		services.strings[0] = String(_goods()[row]["name"])
+	return row
+
+
+func _decoration(id: int) -> Dictionary:
+	return Gen3FieldAssets.decoration(data, id)
+
+
+func _ask_in_return() -> void:
+	screen("TraderShowDecorationMenu")
+
+
+func _no_room() -> void: # One of another kind needs a place of its own.
+	var category: int = int(_decoration(events.var_get(VAR_WANTED))["category"])
+	var full: bool = category != int(_decoration(events.var_get(VAR_GIVEN))["category"]) and not services.decor("checkdecorspace", events.var_get(VAR_WANTED))
+	if full:
+		services.strings[1] = Gen3FieldAssets.texts(data, "decor_kinds")[category]
+	result(int(full))
+
+
+func _trade() -> void:
+	services.decor("removedecoration", events.var_get(VAR_GIVEN))
+	services.decor("adddecoration", events.var_get(VAR_WANTED))
+	_goods()[events.var_get(VAR_ROW)] = {"id": events.var_get(VAR_GIVEN), "name": events.player_name}
+	_note("traded")
