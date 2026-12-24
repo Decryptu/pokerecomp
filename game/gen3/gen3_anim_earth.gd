@@ -568,6 +568,7 @@ func anim_flying_sand_crescent(sprite: Gen3BattleSprite) -> void: # `AnimFlyingS
 			sprite.x = 304
 			vm.args[1] = -vm.args[1]
 			sprite.data[5] = 1
+			sprite.mirror = Gen3BattleSprite.FLIP_H
 		else:
 			sprite.x = -64
 		sprite.y = vm.args[0]

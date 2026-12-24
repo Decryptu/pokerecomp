@@ -82,6 +82,7 @@ func _new_sprite(id: int, template: Dictionary, sheet: Gen3TileSheet, bank: int,
 	out.tile = int(template.get("tile", 0))
 	out.h_flip = int(template.get("h_flip", 0)) != 0
 	out.v_flip = int(template.get("v_flip", 0)) != 0
+	out.mirror = int(out.h_flip) * Gen3BattleSprite.FLIP_H | int(out.v_flip) * Gen3BattleSprite.FLIP_V
 	out.anim.anims = template.get("anims", [])
 	out.affine.anims = template.get("affine", [])
 	out.callback = template.get("run", Callable())
@@ -287,7 +288,7 @@ func _draw_sprite(sprite: Gen3BattleSprite) -> void:
 		return
 	for row: Array in sprite.subsprites:
 		var offset: Vector2i = row[0]
-		if sprite.h_flip:
+		if sprite.mirror & Gen3BattleSprite.FLIP_H != 0:
 			offset.x = -offset.x - (row[1] as Vector2i).x
 		_stamp(_cell_image(sprite, sprite.tile + int(row[2]), row[1], look), _on_screen(sprite.position() + offset))
 
@@ -353,7 +354,7 @@ func _cell_image(sprite: Gen3BattleSprite, tile: int, size: Vector2i, look: Vect
 	var colors: Array = palette.colors(16 + sprite.palette, look)
 	var affine: bool = sprite.affine_mode & 1 != 0
 	var blocks: int = mosaic if sprite.mosaic else 0
-	var pose: Variant = [sprite.matrix, sprite.affine_mode] if affine and sprite.matrix != Vector4i(256, 0, 0, 256) else (int(sprite.h_flip) | int(sprite.v_flip) << 1 if not affine else (4 if sprite.affine_mode == Gen3BattleSprite.AFFINE_DOUBLE else 0))
+	var pose: Variant = [sprite.matrix, sprite.affine_mode] if affine and sprite.matrix != Vector4i(256, 0, 0, 256) else (sprite.mirror if not affine else (4 if sprite.affine_mode == Gen3BattleSprite.AFFINE_DOUBLE else 0))
 	var key: Array = [sprite.sheet.id, tile, size, colors[0], pose, blocks]
 	if not _images.has(key):
 		if _images.size() >= IMAGE_LIMIT:
@@ -464,9 +465,10 @@ func _mon_image(layer: Gen3BattleLayer, look: Vector3i) -> Image:
 	var sheet: Gen3TileSheet = layer.mon["sheet"]
 	var colors: Array = palette.colors(int(layer.mon["bank"]), look)
 	var blocks: int = layer_mosaic if layer.mosaic else 0
-	var key: Array = [sheet.id, int(layer.mon["tile"]), size, colors[0], 0, blocks]
+	var pose: int = Gen3BattleSprite.FLIP_H if layer.mon.get("flip", false) else 0
+	var key: Array = [sheet.id, int(layer.mon["tile"]), size, colors[0], pose, blocks]
 	if not _images.has(key):
-		_images[key] = _render(sheet.cell(int(layer.mon["tile"]), size), size, colors[1], 0, blocks)
+		_images[key] = _render(sheet.cell(int(layer.mon["tile"]), size), size, colors[1], pose, blocks)
 	return _images[key]
 
 

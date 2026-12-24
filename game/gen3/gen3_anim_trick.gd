@@ -72,6 +72,7 @@ func anim_smelling_salts_hand(sprite: Gen3BattleSprite) -> void: # `AnimSmelling
 	sprite.data[7] = -1 if vm.args[1] == 0 else 1
 	sprite.y = get_battler_sprite_coord(battler, COORD_Y_PIC_OFFSET)
 	if vm.args[1] == 0:
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 		sprite.x = get_battler_sprite_coord_attr(battler, COORD_ATTR_LEFT) - 8
 	else:
 		sprite.x = get_battler_sprite_coord_attr(battler, COORD_ATTR_RIGHT) + 8
@@ -171,6 +172,7 @@ func anim_smelling_salt_exclamation_step(sprite: Gen3BattleSprite) -> void: # `A
 
 func anim_helping_hand_clap(sprite: Gen3BattleSprite) -> void: # `AnimHelpingHandClap`
 	if vm.args[0] == 0:
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 		sprite.x = 100
 		sprite.data[7] = 1
 	else:
@@ -326,7 +328,7 @@ func anim_foresight_magnifying_glass(sprite: Gen3BattleSprite) -> void: # `AnimF
 	else:
 		sprite.data[7] = vm.target
 	if get_battler_side(sprite.data[7]) == B_SIDE_OPPONENT:
-		pass
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 	sprite.priority = get_battler_sprite_bg_priority(sprite.data[7])
 	sprite.blend = ST_OAM_OBJ_BLEND
 	sprite.callback = anim_foresight_magnifying_glass_step
@@ -427,7 +429,7 @@ func anim_meteor_mash_star_step(sprite: Gen3BattleSprite) -> void: # `AnimMeteor
 func anim_meteor_mash_star(sprite: Gen3BattleSprite) -> void: # `AnimMeteorMashStar`
 	var y: int = get_battler_sprite_coord(vm.target, COORD_X_2)
 	var x: int = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET)
-	if get_battler_side(vm.target) == B_SIDE_PLAYER:
+	if is_contest() or get_battler_side(vm.target) == B_SIDE_PLAYER:
 		sprite.data[0] = sprite.x - vm.args[0]
 		sprite.data[2] = sprite.x - vm.args[2]
 	else:
@@ -555,7 +557,7 @@ func anim_block_x_step(sprite: Gen3BattleSprite) -> void: # `AnimBlockX_Step`
 
 
 func anim_task_odor_sleuth_movement(task_id: int) -> void: # `AnimTask_OdorSleuthMovement`
-	var sprite_id1: int = clone_battler_sprite_with_blend(ANIM_TARGET)
+	var sprite_id1: int = clone_battler_sprite_with_blend(ANIM_TARGET) if not is_contest() else -1
 	if sprite_id1 < 0:
 		destroy_anim_visual_task(task_id)
 		return
@@ -647,7 +649,8 @@ func anim_task_snatch_opposing_mon_move(task_id: int) -> void: # `AnimTask_Snatc
 		0:
 			_dash(task, own, way)
 		1:
-			var id: int = create_additional_mon_sprite_for_move_anim(vm.attacker, way < 0, 272 if way > 0 else -32, get_battler_sprite_coord(vm.target, COORD_Y), sprites[get_anim_battler_sprite_id(ANIM_TARGET)].subpriority + way)
+			var depth: int = get_battler_sprite_subpriority(vm.attacker) if is_contest() else sprites[get_anim_battler_sprite_id(ANIM_TARGET)].subpriority + way
+			var id: int = create_additional_mon_sprite_for_move_anim(vm.attacker, way < 0 and not is_contest(), 272 if way > 0 else -32, get_battler_sprite_coord(vm.target, COORD_Y), depth)
 			if vm.battlers[vm.attacker].transform_species != 0:
 				palette.blend(Gen3Palette.OBJ_OFFSET + sprites[id].palette * 16, 16, 6, 0x7FFF)
 			task.data[15] = id

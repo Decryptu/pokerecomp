@@ -198,7 +198,7 @@ func show_summary(side: int, states: Array, opening: bool) -> void: # `CreatePar
 	bar.subsprites = _bar_cells(BAR_CELLS)
 	bar.x2 = 100 if ours else -100
 	bar.data[0] = -5 if ours else 5
-	bar.h_flip = not ours
+	bar.mirror = 0 if ours else Gen3BattleSprite.FLIP_H
 	bar.callback = _tray_in
 	bar.x += 96 if ours else -96
 	var balls: Array[Gen3BattleSprite] = []

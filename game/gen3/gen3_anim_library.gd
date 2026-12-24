@@ -26,7 +26,8 @@ const PIC: int = 64 # `MON_PIC_WIDTH` and `MON_PIC_HEIGHT`.
 const CASTFORM: int = 385
 const TAG_NONE: int = 0xFFFF
 const BENT_SPOON: int = 10097 # The palette tag every clone of a battler borrows.
-const BACKDROP_BANK: int = 2 # `GetBattleBgPaletteNum`.
+const BACKDROP_BANK: int = 2 # `GetBattleBgPaletteNum`, and in a contest.
+const CONTEST_BANK: int = 1
 const LAYER_SIZES: Array[Vector2i] = [Vector2i(32, 32), Vector2i(64, 32), Vector2i(32, 64), Vector2i(64, 64)]
 static var SINE: PackedInt32Array = Gen3Trig.SINE
 
@@ -331,6 +332,10 @@ func destroy_anim_sound_task(id: int) -> void:
 	vm.sound_tasks -= 1
 
 
+func is_contest() -> bool:
+	return mons.contest
+
+
 func get_battler_side(battler: int) -> int:
 	return battler & 1
 
@@ -395,7 +400,7 @@ func get_battler_sprite_bg_priority_rank(battler: int) -> int:
 
 
 func get_battler_sprite_bg_priority(battler: int) -> int:
-	return layers[mons.bg_rank(battler)].priority
+	return 2 if is_contest() else layers[mons.bg_rank(battler)].priority
 
 
 func get_sprite_pal_idx_by_battler(battler: int) -> int:
@@ -440,8 +445,12 @@ func create_additional_mon_sprite_for_move_anim(battler: int, back: bool, x: int
 	return stage.create_sprite(template, mons.picture_sheet(row, back), bank, x, y + mons.picture_y(battler, back), subpriority & 0xFF)
 
 
+func _x_scale(scale: int) -> int: # `ShouldRotScaleSpeciesBeFlipped`.
+	return s16(-scale if is_contest() and sprites[get_anim_battler_sprite_id(ANIM_ATTACKER)].data[2] != Gen3BattleMons.UNOWN else scale)
+
+
 func set_sprite_rot_scale(id: int, x_scale: int, y_scale: int, rotation: int) -> void:
-	sprites[id].set_scale(s16(x_scale), s16(y_scale), rotation & 0xFFFF)
+	sprites[id].set_scale(_x_scale(x_scale), s16(y_scale), rotation & 0xFFFF)
 
 
 func try_set_sprite_rot_scale(sprite: Gen3BattleSprite, recenter: bool, x_scale: int, y_scale: int, rotation: int) -> void:
@@ -450,7 +459,7 @@ func try_set_sprite_rot_scale(sprite: Gen3BattleSprite, recenter: bool, x_scale:
 	sprite.affine.paused = true
 	if recenter:
 		sprite.center_to_corner()
-	sprite.set_scale(s16(x_scale), s16(y_scale), rotation & 0xFFFF)
+	sprite.set_scale(_x_scale(x_scale), s16(y_scale), rotation & 0xFFFF)
 
 
 func reset_sprite_rot_scale_preserve_affine(sprite: Gen3BattleSprite) -> void:
@@ -461,7 +470,7 @@ func reset_sprite_rot_scale_preserve_affine(sprite: Gen3BattleSprite) -> void:
 
 func prepare_battler_sprite_for_rot_scale(id: int, blend: int) -> void:
 	var sprite: Gen3BattleSprite = sprites[id]
-	if mons.is_visible(sprite.data[0]):
+	if is_contest() or mons.is_visible(sprite.data[0]):
 		sprite.invisible = false
 	sprite.blend = blend
 	sprite.affine.paused = true
@@ -496,6 +505,8 @@ func _y_delta_of(id: int) -> int: # `GetBattlerYDeltaFromSpriteId`: Castform's f
 	var battler: int = vm.battler_sprites.find(id)
 	if battler < 0 or battler >= mons.count():
 		return PIC
+	if is_contest():
+		return mons.picture_y(Gen3BattleMons.STAR, true)
 	if mons.species(battler) == CASTFORM and battler & 1 == 1:
 		return mons.elevation(battler)
 	return mons.y_delta(battler)
@@ -559,11 +570,11 @@ static func _loop_affine(task: Gen3BattleTask, commands: Array, count: int) -> v
 
 
 func get_battle_anim_bg1_data() -> Vector3i: # Background, first tile and palette bank.
-	return Vector3i(1, 0x200, 8)
+	return Vector3i(1, 0, 14) if is_contest() else Vector3i(1, 0x200, 8)
 
 
 func get_battle_anim_bg_data(bg: int) -> Vector3i:
-	return get_battle_anim_bg1_data() if bg == 1 else Vector3i(2, 0x300, 9)
+	return get_battle_anim_bg1_data() if bg == 1 or is_contest() else Vector3i(2, 0x300, 9)
 
 
 func get_bg_data_for_transform(_battler: int) -> Vector3i:
@@ -632,10 +643,11 @@ func move_battler_sprite_to_bg(battler: int, second: bool, hide: bool) -> void:
 	layers[bg].priority = 2
 	layers[bg].size = LAYER_SIZES[1]
 	layers[bg].visible = true
-	layers[bg].x = -(sprite.x + sprite.x2) + 32
+	layers[bg].x = -(sprite.x + sprite.x2) + 32 - int(mons.mirrored())
 	layers[bg].y = -(sprite.y + sprite.y2) + 32
-	copy_palette(Gen3Palette.OBJ_OFFSET + battler * 16, (7 + bg) * 16, 16)
-	layers[bg].mon = {"sheet": sprite.sheet, "tile": sprite.tile, "bank": 7 + bg}
+	var bank: int = get_battle_anim_bg_data(bg).z
+	copy_palette(Gen3Palette.OBJ_OFFSET + battler * 16, bank * 16, 16)
+	layers[bg].mon = {"sheet": sprite.sheet, "tile": sprite.tile, "bank": bank, "flip": mons.mirrored()}
 	if hide:
 		sprite.invisible = true
 
@@ -682,12 +694,14 @@ func update_anim_bg3_screen_size(_large: bool) -> void: # Every imported backgro
 
 
 func get_battle_bg_palette_num() -> int:
-	return BACKDROP_BANK
+	return CONTEST_BANK if is_contest() else BACKDROP_BANK
 
 
 func battle_anim_adjust_panning(pan: int) -> int:
 	var foe: bool = vm.attacker & 1 != 0
-	if mons.views[vm.attacker].status_anim_active:
+	if is_contest():
+		pan = pan if vm.attacker == vm.target and pan == SOUND_PAN_TARGET else -pan
+	elif mons.views[vm.attacker].status_anim_active:
 		pan = SOUND_PAN_TARGET if foe else SOUND_PAN_ATTACKER
 	elif not foe:
 		if vm.target & 1 == 0:

@@ -9,6 +9,9 @@ const BATTLERS: int = 4
 const MON := {"shape": 0, "size": 3, "priority": 2, "affine_mode": 1}
 const SHADOW := {"shape": 1, "size": 1, "priority": 3}
 const SUBPRIORITIES: Array[int] = [30, 40, 20, 50]
+const STAR: int = 3 # A contest's attacker, alone on show from behind, and where its moves aim.
+const RIVAL: int = 2
+const FLIPPED: Array = [[-0x100, 0x100, 0, 0], [Gen3AffineAnim.END, 0]] # `sAffineAnim_Battler_Flipped`.
 const SHADOW_SUBPRIORITY: int = 0xC8
 const FRAME_TILES: int = 64
 const CASTFORM: int = 385
@@ -18,6 +21,7 @@ const TRANSFORM_BLEND: int = 6
 
 var views: Array[Gen3BattlerView] = []
 var double: bool = false
+var contest: bool = false
 var data: GameData
 var stage: Gen3BattleStage
 var assets: Gen3Assets
@@ -40,7 +44,21 @@ func _init(game_data: GameData, battle_stage: Gen3BattleStage, doubles: bool) ->
 
 
 func count() -> int:
-	return 4 if double else 2
+	return 4 if double or contest else 2
+
+
+func from_behind(battler: int) -> bool:
+	return contest or side(battler) == 0
+
+
+func subject(battler: int) -> int: # Whose shape a place has: in a contest the target's, once a move copies it, or the attacker's.
+	if not contest:
+		return battler
+	return STAR if views[RIVAL].mon.is_empty() else RIVAL
+
+
+func mirrored() -> bool: # A contest shows every back but Unown's the other way round.
+	return contest and species(STAR) != UNOWN
 
 
 static func side(battler: int) -> int:
@@ -62,28 +80,35 @@ func personality(battler: int) -> int:
 
 
 func is_present(battler: int) -> bool: # `IsBattlerSpritePresent`.
+	if contest:
+		return battler == STAR or battler == RIVAL
 	return battler >= 0 and battler < count() and views[battler].present and int(views[battler].mon.get("hp", 0)) != 0
 
 
 func is_visible(battler: int) -> bool: # `IsBattlerSpriteVisible`.
+	if contest:
+		return battler == STAR
 	return is_present(battler) and (not views[battler].invisible or not sprite(battler).invisible)
 
 
-static func subpriority(battler: int) -> int:
+func subpriority(battler: int) -> int:
+	if contest:
+		return 30 if battler == STAR else 40
 	return SUBPRIORITIES[battler]
 
 
-static func bg_rank(battler: int) -> int: # `GetBattlerSpriteBGPriorityRank`: the background a battler is copied to.
-	return 2 if battler == 0 or battler == 3 else 1
+func bg_rank(battler: int) -> int: # `GetBattlerSpriteBGPriorityRank`: the background a battler is copied to.
+	return 2 if not contest and (battler == 0 or battler == 3) else 1
 
 
 func _row(battler: int) -> Vector3i: # The picture's width, height and `y_offset`.
-	var number: int = species(battler)
-	var run: String = "back_coords" if side(battler) == 0 else "front_coords"
+	var shown: int = subject(battler)
+	var number: int = species(shown)
+	var run: String = "back_coords" if from_behind(battler) else "front_coords"
 	if number == Gen3Layout.UNOWN_SPECIES:
-		var letter: int = Gen3Mon.unown_letter(personality(battler))
+		var letter: int = Gen3Mon.unown_letter(personality(shown))
 		number = number if letter == 0 else Gen3Layout.UNOWN_B + letter - 1
-	elif number == CASTFORM and side(battler) == 1:
+	elif number == CASTFORM and (contest or side(battler) == 1):
 		run = "castform_coords"
 		number = views[battler].form
 	var bytes: PackedByteArray = assets.bytes(run)
@@ -92,13 +117,13 @@ func _row(battler: int) -> Vector3i: # The picture's width, height and `y_offset
 
 
 func y_delta(battler: int) -> int: # `GetBattlerYDelta`; Castform's back sprites sit where its first four rows of `sCastformBackSpriteYCoords` say.
-	if species(battler) == CASTFORM and side(battler) == 0:
+	if species(subject(battler)) == CASTFORM and from_behind(battler):
 		return assets.bytes("castform_elevations")[4 + views[battler].form]
 	return _row(battler).z
 
 
 func elevation(battler: int) -> int:
-	if side(battler) == 0:
+	if from_behind(battler):
 		return 0
 	var number: int = species(battler)
 	if number == CASTFORM:
@@ -114,6 +139,8 @@ func base(battler: int) -> Vector2i: # `sBattlerCoords`.
 
 
 func coord(battler: int, kind: int) -> int: # `GetBattlerSpriteCoord`.
+	if contest and battler == RIVAL and kind == COORD_Y_PIC_OFFSET:
+		kind = COORD_Y
 	match kind:
 		COORD_X, COORD_X_2: return base(battler).x
 		COORD_Y: return base(battler).y
@@ -148,6 +175,20 @@ func default_y(battler: int) -> int: # `GetBattlerSpriteDefault_Y`, or the doll'
 	return coord(battler, COORD_Y_PIC_OFFSET_DEFAULT)
 
 
+func aim(rival: Dictionary) -> void: # `SetBattleTargetSpritePosition`, over an unseen sprite; [param rival] is whom Transform or Role Play copies.
+	var view: Gen3BattlerView = views[RIVAL]
+	view.mon = rival
+	if view.sprite >= Gen3BattleStage.MAX_SPRITES:
+		view.sprite = stage.create_sprite(MON, sprite(STAR).sheet, RIVAL, 0, 0, subpriority(RIVAL))
+	var out: Gen3BattleSprite = sprite(RIVAL)
+	out.data[0] = RIVAL
+	out.x2 = 0
+	out.y2 = 0
+	out.x = coord(RIVAL, COORD_X)
+	out.y = coord(RIVAL, COORD_Y)
+	out.invisible = true
+
+
 func is_veiled(battler: int) -> bool: # The Pok√©mon Tower's, until the Silph Scope names it.
 	return bool(views[battler].mon.get("veiled", false))
 
@@ -179,10 +220,10 @@ func enter(battler: int, mon: Dictionary) -> Gen3BattleSprite: # A fresh sprite 
 	var out: Gen3BattleSprite = sprite(battler)
 	out.data[0] = battler
 	out.data[2] = species(battler)
-	out.affine.anims = _affine[side(battler)]
+	out.affine.anims = affine_table(side(battler), species(battler))
 	load_sprite(battler)
 	out.invisible = true
-	if side(battler) == 1:
+	if not from_behind(battler):
 		view.shadow_sprite = stage.create_sprite(SHADOW, _shadow_sheet, shadow_bank, out.x, coord(battler, COORD_Y) + 29, SHADOW_SUBPRIORITY)
 		stage.sprites[view.shadow_sprite].invisible = true
 	return out
@@ -202,7 +243,7 @@ func load_sprite(battler: int) -> void: # `LoadBattleMonGfxAndAnimate`: the Pok√
 	var view: Gen3BattlerView = views[battler]
 	var shown: Gen3BattleSprite = sprite(battler)
 	if view.substitute_sprite:
-		shown.sheet = Gen3TileSheet.of_tiles(assets.bytes("substitute_back" if side(battler) == 0 else "substitute_front"))
+		shown.sheet = Gen3TileSheet.of_tiles(assets.bytes("substitute_back" if from_behind(battler) else "substitute_front"))
 		stage.palette.load(assets.bytes("substitute_palette"), Gen3Palette.OBJ_OFFSET + battler * 16)
 		shown.anim.anims = [[0 | 1 << 16, Gen3SpriteAnim.END]]
 	else:
@@ -221,11 +262,13 @@ func frames(battler: int) -> int:
 	if is_veiled(battler):
 		return 1
 	var pictures: Variant = data.species(data.gen3_species_number(species(battler))).get("pic_frames", {})
-	return maxi(int((pictures as Dictionary).get("back" if side(battler) == 0 else "front", 1)), 1) if pictures is Dictionary else 1
+	return maxi(int((pictures as Dictionary).get("back" if from_behind(battler) else "front", 1)), 1) if pictures is Dictionary else 1
 
 
-func affine_table(of_side: int) -> Array:
-	return _affine[of_side]
+func affine_table(of_side: int, number: int = 0) -> Array: # `gAffineAnims_BattleSpriteContest` is the opponents', its first row turned round.
+	if not contest or number == UNOWN:
+		return _affine[1 if contest else of_side]
+	return [FLIPPED] + (_affine[1] as Array).slice(1)
 
 
 func picture_y(battler: int, back: bool) -> int: # The `y_offset` of what is on show, whichever side it is drawn from.
@@ -237,7 +280,7 @@ func picture_y(battler: int, back: bool) -> int: # The `y_offset` of what is on 
 func sheet(battler: int) -> Gen3TileSheet:
 	if is_veiled(battler): # `DecompressGhostFrontPic`.
 		return Gen3TileSheet.of_tiles(assets.bytes("ghost_front"))
-	return picture_sheet(row_of(battler), side(battler) == 0, frames(battler))
+	return picture_sheet(row_of(battler), from_behind(battler), frames(battler))
 
 
 func picture_sheet(row: Dictionary, back: bool, frame_count: int = 1) -> Gen3TileSheet:
@@ -257,7 +300,7 @@ func _anims(battler: int) -> Array:
 
 
 func enters_moving(battler: int) -> bool: # Emerald's front pictures have a second sequence to come in with.
-	return side(battler) == 1 and species(battler) != CASTFORM and assets.has("front_anims")
+	return not from_behind(battler) and species(battler) != CASTFORM and assets.has("front_anims")
 
 
 func _front_anim(number: int) -> Array: # `sAnims_*`'s second sequence, its frames counted in tiles.
@@ -298,6 +341,9 @@ func change_species(attacker: int, target: int, number: int = 0, picture_persona
 	view.transform_personality = picture_personality if number != 0 else personality(target)
 	view.form = views[target].form if number == 0 else 0
 	load_sprite(attacker)
+	if contest:
+		sprite(attacker).affine.anims = affine_table(1, view.transform_species)
+		sprite(attacker).start_affine(0)
 
 
 func change_form(battler: int, form: int) -> void:

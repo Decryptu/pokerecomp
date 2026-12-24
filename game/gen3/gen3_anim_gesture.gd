@@ -291,7 +291,7 @@ func anim_sharpen_sphere_step(sprite: Gen3BattleSprite) -> void: # `AnimSharpenS
 func anim_conversion(sprite: Gen3BattleSprite) -> void: # `AnimConversion`
 	if sprite.data[0] == 0:
 		sprite.x = get_battler_sprite_coord(vm.attacker, COORD_X) + vm.args[0]
-		sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y) + vm.args[1]
+		sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y) + vm.args[1] + (10 if is_contest() else 0)
 		sprite.data[0] += 1
 	if vm.args[7] & 0xFFFF == 0xFFFF:
 		destroy_anim_sprite(sprite)
@@ -343,8 +343,8 @@ func anim_task_conversion2_alpha_blend(task_id: int) -> void: # `AnimTask_Conver
 
 
 func anim_moon(sprite: Gen3BattleSprite) -> void: # `AnimMoon`
-	sprite.x = vm.args[0]
-	sprite.y = vm.args[1]
+	sprite.x = 48 if is_contest() else vm.args[0]
+	sprite.y = 40 if is_contest() else vm.args[1]
 	sprite.shape = 0
 	sprite.size = 3
 	sprite.data[0] = 0
@@ -436,7 +436,15 @@ func anim_horn_hit(sprite: Gen3BattleSprite) -> void: # `AnimHornHit`
 	sprite.y = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) + vm.args[1]
 	sprite.data[6] = sprite.x
 	sprite.data[7] = sprite.y
-	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
+	if is_contest():
+		sprite.mirror = Gen3BattleSprite.FLIP_H
+		sprite.x += 40
+		sprite.y += 20
+		sprite.data[2] = sprite.x << 7
+		sprite.data[3] = -5120 / sprite.data[1]
+		sprite.data[4] = sprite.y << 7
+		sprite.data[5] = -2560 / sprite.data[1]
+	elif get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 		sprite.x -= 40
 		sprite.y += 20
 		sprite.data[2] = sprite.x << 7
@@ -450,6 +458,7 @@ func anim_horn_hit(sprite: Gen3BattleSprite) -> void: # `AnimHornHit`
 		sprite.data[3] = -5120 / sprite.data[1]
 		sprite.data[4] = sprite.y << 7
 		sprite.data[5] = 0xA00 / sprite.data[1]
+		sprite.mirror = Gen3BattleSprite.FLIP_H | Gen3BattleSprite.FLIP_V
 	sprite.callback = anim_horn_hit_step
 
 
@@ -550,7 +559,8 @@ func anim_wavy_music_notes(sprite: Gen3BattleSprite) -> void: # `AnimWavyMusicNo
 	sprite.data[3] = vm.args[2]
 	sprite.data[4] = sprite.x << 4
 	sprite.data[5] = sprite.y << 4
-	var speed: Vector2i = anim_wavy_music_notes_calc_velocity(get_battler_sprite_coord(vm.target, COORD_X_2) - sprite.x, get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) - sprite.y)
+	var aim := Vector2i(48, 40) if is_contest() else Vector2i(get_battler_sprite_coord(vm.target, COORD_X_2), get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET))
+	var speed: Vector2i = anim_wavy_music_notes_calc_velocity(aim.x - sprite.x, aim.y - sprite.y)
 	sprite.data[6] = speed.x
 	sprite.data[7] = speed.y
 	sprite.callback = anim_wavy_music_notes_step
@@ -621,6 +631,7 @@ func anim_flying_music_notes_step(sprite: Gen3BattleSprite) -> void: # `AnimFlyi
 func anim_belly_drum_hand(sprite: Gen3BattleSprite) -> void: # `AnimBellyDrumHand`
 	var a: int = 0
 	if vm.args[0] == 1:
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 		a = 16
 	else:
 		a = -16

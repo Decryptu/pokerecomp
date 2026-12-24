@@ -14,6 +14,9 @@ func anim_slide_hand_or_foot_to_target(sprite: Gen3BattleSprite) -> void: # `Ani
 
 
 func anim_jump_kick(sprite: Gen3BattleSprite) -> void: # `AnimJumpKick`
+	if is_contest():
+		vm.args[1] = -vm.args[1]
+		vm.args[3] = -vm.args[3]
 	anim_slide_hand_or_foot_to_target(sprite)
 
 
@@ -326,8 +329,10 @@ func anim_superpower_fireball(sprite: Gen3BattleSprite) -> void: # `AnimSuperpow
 	else:
 		battler = vm.attacker
 		sprite.priority = get_battler_sprite_bg_priority(vm.target)
-	if get_battler_side(battler) == B_SIDE_PLAYER:
-		pass
+	if is_contest():
+		sprite.mirror = Gen3BattleSprite.FLIP_H
+	elif get_battler_side(battler) == B_SIDE_PLAYER:
+		sprite.mirror = Gen3BattleSprite.FLIP_H | Gen3BattleSprite.FLIP_V
 	sprite.data[0] = 16
 	sprite.data[1] = sprite.x
 	sprite.data[2] = get_battler_sprite_coord(battler, COORD_X_2)
@@ -368,7 +373,9 @@ func anim_revenge_scratch(sprite: Gen3BattleSprite) -> void: # `AnimRevengeScrat
 		init_sprite_pos_to_anim_attacker(sprite, false)
 	else:
 		init_sprite_pos_to_anim_target(sprite, false)
-	if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
+	if is_contest():
+		sprite.start_anim(2)
+	elif get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 		sprite.start_anim(1)
 	sprite.callback = run_stored_callback_when_anim_ends
 	store_sprite_callback_in_data6(sprite, destroy_anim_sprite)
@@ -791,7 +798,7 @@ func anim_hit_splat_persistent(sprite: Gen3BattleSprite) -> void: # `AnimHitSpla
 
 
 func anim_hit_splat_handle_invert(sprite: Gen3BattleSprite) -> void: # `AnimHitSplatHandleInvert`
-	if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
+	if get_battler_side(vm.attacker) != B_SIDE_PLAYER and not is_contest():
 		vm.args[1] = -vm.args[1]
 	anim_hit_splat_basic(sprite)
 

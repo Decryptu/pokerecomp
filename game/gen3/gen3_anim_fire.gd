@@ -463,10 +463,11 @@ func anim_will_o_wisp_fire(sprite: Gen3BattleSprite) -> void: # `AnimWillOWispFi
 	sprite.x2 = sine(sprite.data[1], sprite.data[3] >> 8)
 	sprite.y2 = cosine(sprite.data[1], sprite.data[4] >> 8)
 	sprite.data[1] = sprite.data[1] + 7 & 0xFF
-	if sprite.data[1] < 64 or sprite.data[1] > 195:
-		sprite.priority = get_battler_sprite_bg_priority(vm.target)
+	var before: bool = sprite.data[1] < 64 or sprite.data[1] > 195
+	if is_contest():
+		sprite.subpriority = 0x1D if before else 0x1F
 	else:
-		sprite.priority = get_battler_sprite_bg_priority(vm.target) + 1
+		sprite.priority = get_battler_sprite_bg_priority(vm.target) + int(not before)
 	sprite.data[2] += 1
 	if sprite.data[2] > 0x14:
 		sprite.invisible = not sprite.invisible

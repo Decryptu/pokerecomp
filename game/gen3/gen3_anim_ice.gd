@@ -415,6 +415,9 @@ func init_poison_gas_cloud_anim(sprite: Gen3BattleSprite) -> void: # `InitPoison
 		sprite.data[3] = sprite.y + vm.args[2]
 		sprite.data[4] = get_battler_sprite_coord(vm.target, COORD_Y) + vm.args[4]
 		sprite.data[7] |= get_battler_sprite_bg_priority(vm.target) << 8
+	if is_contest():
+		sprite.data[6] = 1
+		sprite.subpriority = 0x80
 	init_anim_linear_translation(sprite)
 	sprite.callback = move_poison_gas_cloud
 
@@ -439,7 +442,7 @@ func move_poison_gas_cloud(sprite: Gen3BattleSprite) -> void: # `MovePoisonGasCl
 				sprite.data[3] = sprite.y
 				sprite.data[4] = sprite.y + 29
 				sprite.data[7] += 1
-				if vm.target & 1 != B_SIDE_PLAYER:
+				if vm.target & 1 != B_SIDE_PLAYER and not is_contest():
 					sprite.data[5] = 204
 				else:
 					sprite.data[5] = 80
@@ -453,12 +456,12 @@ func move_poison_gas_cloud(sprite: Gen3BattleSprite) -> void: # `MovePoisonGasCl
 			value = SINE[sprite.data[5]]
 			sprite.x2 += value >> 3
 			sprite.y2 += SINE[sprite.data[5] + 0x40] * -3 >> 8
-			var var0: int = sprite.data[5] - 0x40 & 0xFFFF
-			if var0 <= 0x7F:
-				sprite.priority = sprite.data[7] >> 8
+			var behind: bool = sprite.data[5] - 0x40 & 0xFFFF > 0x7F
+			if is_contest():
+				sprite.subpriority = 140 if behind else 128
 			else:
-				sprite.priority = (sprite.data[7] >> 8) + 1
-			sprite.data[5] = sprite.data[5] + 4 & 0xFF
+				sprite.priority = (sprite.data[7] >> 8) + int(behind)
+			sprite.data[5] = sprite.data[5] + (-4 if is_contest() else 4) & 0xFF
 			if sprite.data[0] <= 0:
 				sprite.data[0] = 0x300
 				sprite.x += sprite.x2
@@ -466,7 +469,7 @@ func move_poison_gas_cloud(sprite: Gen3BattleSprite) -> void: # `MovePoisonGasCl
 				sprite.y += sprite.y2
 				sprite.data[3] = sprite.y
 				sprite.data[4] = sprite.y + 4
-				if vm.target & 1 != B_SIDE_PLAYER:
+				if vm.target & 1 != B_SIDE_PLAYER and not is_contest():
 					sprite.data[2] = 0x100
 				else:
 					sprite.data[2] = -16

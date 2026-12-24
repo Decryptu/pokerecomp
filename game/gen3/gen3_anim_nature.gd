@@ -248,7 +248,7 @@ func anim_petal_dance_small_flower_step(sprite: Gen3BattleSprite) -> void: # `An
 	if not anim_translate_linear(sprite):
 		sprite.x2 += sine(sprite.data[5], 8)
 		if sprite.data[5] - 59 & 0xFFFF < 5 or sprite.data[5] - 187 & 0xFFFF < 5:
-			pass
+			sprite.mirror ^= Gen3BattleSprite.FLIP_H
 		sprite.data[5] += 5
 		sprite.data[5] &= 0xFF
 	else:
@@ -628,7 +628,7 @@ func anim_knock_off_item(sprite: Gen3BattleSprite) -> void: # `AnimKnockOffItem`
 		sprite.data[4] = 60
 		sprite.callback = anim_item_steal_step1
 	else:
-		sprite.data[6] = 255
+		sprite.data[6] = 0 if is_contest() else 255
 		sprite.data[7] = target_y + 10
 		init_item_bag_data(sprite, 40)
 		sprite.data[3] = 3
@@ -681,8 +681,8 @@ func anim_item_steal_step3(sprite: Gen3BattleSprite) -> void: # `AnimItemSteal_S
 
 func anim_trick_bag(sprite: Gen3BattleSprite) -> void: # `AnimTrickBag`
 	if sprite.data[0] == 0:
-		sprite.data[1] = vm.args[1]
-		sprite.x = 120
+		sprite.data[1] = vm.args[1] if not is_contest() else (vm.args[1] - 32) % 256
+		sprite.x = 120 if not is_contest() else 70
 		sprite.y = vm.args[0]
 		sprite.data[2] = vm.args[0]
 		sprite.data[4] = 20
@@ -722,10 +722,8 @@ func anim_trick_bag_step2(sprite: Gen3BattleSprite) -> void: # `AnimTrickBag_Ste
 	else:
 		sprite.data[2] += 1
 		sprite.data[1] = vm.table("gTrickBagCoordinates")[sprite.data[0]][0] * vm.table("gTrickBagCoordinates")[sprite.data[0]][2] + sprite.data[1] & 0xFF
-		if sprite.data[1] - 1 & 0xFFFF < 191:
-			sprite.subpriority = 31
-		else:
-			sprite.subpriority = 29
+		if not is_contest():
+			sprite.subpriority = 31 if sprite.data[1] - 1 & 0xFFFF < 191 else 29
 		sprite.x2 = cosine(sprite.data[1], 60)
 		sprite.y2 = sine(sprite.data[1], 20)
 

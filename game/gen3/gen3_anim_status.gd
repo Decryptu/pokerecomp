@@ -8,7 +8,7 @@ const STAT_ANIMS: Dictionary = {55: [0, 0xFF, 0], 56: [0, 0xFF, 1], 57: [1, 0xFF
 
 
 func anim_task_frozen_ice_cube(task_id: int) -> void: # `AnimTask_FrozenIceCube`
-	var x: int = get_battler_sprite_coord(vm.target, COORD_X_2) - 32
+	var x: int = get_battler_sprite_coord(vm.target, COORD_X_2) - (38 if is_contest() else 32)
 	var y: int = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) - 36
 	set_reg(BLDCNT, 0x3F40)
 	set_reg(BLDALPHA, 0x1000)

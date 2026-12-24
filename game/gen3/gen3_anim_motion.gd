@@ -366,7 +366,7 @@ func get_battle_palettes_mask(battle_background: bool, attacker: bool, target: b
 	var selected_palettes: int = 0
 	var shift: int = 0
 	if battle_background:
-		selected_palettes = 0xE
+		selected_palettes = 1 << get_battle_bg_palette_num() if is_contest() else 0xE
 	if attacker:
 		shift = vm.attacker + 16
 		selected_palettes |= 1 << shift
@@ -382,8 +382,8 @@ func get_battle_palettes_mask(battle_background: bool, attacker: bool, target: b
 			shift = (vm.target ^ 2) + 16
 			selected_palettes |= 1 << shift
 	if anim1:
-		selected_palettes |= 0x100
-	if anim2:
+		selected_palettes |= 1 << get_battle_anim_bg1_data().z
+	if anim2 and not is_contest():
 		selected_palettes |= 0x200
 	return selected_palettes
 
@@ -391,6 +391,8 @@ func get_battle_palettes_mask(battle_background: bool, attacker: bool, target: b
 func get_battle_mon_sprite_palettes_mask(player_left: int, player_right: int, opponent_left: int, opponent_right: int) -> int: # `GetBattleMonSpritePalettesMask`
 	var selected_palettes: int = 0
 	var shift: int = 0
+	if is_contest() and player_left != 0:
+		return 1 << 16 + Gen3BattleMons.STAR
 	if player_left != 0:
 		if is_battler_sprite_visible(get_battler_at_position(B_POSITION_PLAYER_LEFT)):
 			selected_palettes |= 1 << get_battler_at_position(B_POSITION_PLAYER_LEFT) + 16

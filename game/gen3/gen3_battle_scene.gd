@@ -262,7 +262,7 @@ func _back_anims(picture: int) -> Array:
 
 func _trainer(key: Vector2i, template: Dictionary, sheet: Gen3TileSheet, bank: int, at: Vector2i, battler: int) -> Gen3BattleSprite:
 	remove_trainer(key)
-	trainers[key] = stage.create_sprite(template, sheet, bank, at.x, at.y, Gen3BattleMons.subpriority(battler))
+	trainers[key] = stage.create_sprite(template, sheet, bank, at.x, at.y, mons.subpriority(battler))
 	return stage.sprites[trainers[key]]
 
 

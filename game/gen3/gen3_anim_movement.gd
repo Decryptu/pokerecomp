@@ -514,7 +514,9 @@ func anim_task_rotate_mon_sprite_to_side(task_id: int) -> void: # `AnimTask_Rota
 		tasks[task_id].data[7] = int(get_battler_side(vm.attacker) == B_SIDE_PLAYER)
 	else:
 		tasks[task_id].data[7] = int(get_battler_side(vm.target) == B_SIDE_PLAYER)
-	if tasks[task_id].data[7] != 0:
+	if is_contest():
+		tasks[task_id].data[7] = 1
+	elif tasks[task_id].data[7] != 0:
 		tasks[task_id].data[3] *= -1
 		tasks[task_id].data[4] *= -1
 	tasks[task_id].run = anim_task_rotate_mon_sprite_to_side_step

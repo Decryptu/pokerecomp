@@ -585,7 +585,7 @@ func anim_task_destiny_bond_white_shadow(task_id: int) -> void: # `AnimTask_Dest
 	var base_x: int = get_battler_sprite_coord(vm.attacker, COORD_X_2)
 	var base_y: int = get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_BOTTOM)
 	for battler: int in 4:
-		if battler != vm.attacker and battler != vm.attacker ^ 2 and is_battler_sprite_visible(battler):
+		if not is_contest() and battler != vm.attacker and battler != vm.attacker ^ 2 and is_battler_sprite_visible(battler):
 			sprite_id = create_sprite(vm.template("gDestinyBondWhiteShadowSpriteTemplate"), base_x, base_y, 55)
 			if sprite_id != 64:
 				x = get_battler_sprite_coord(battler, COORD_X_2)
@@ -731,6 +731,7 @@ func anim_curse_nail(sprite: Gen3BattleSprite) -> void: # `AnimCurseNail`
 	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 		x_delta = 24
 		x_delta2 = -2
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 	else:
 		x_delta = -24
 		x_delta2 = 2

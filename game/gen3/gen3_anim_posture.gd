@@ -224,12 +224,12 @@ func anim_task_pain_split_movement(task_id: int) -> void: # `AnimTask_PainSplitM
 			1:
 				set_sprite_rot_scale(sprite_id, 0xD0, 0x130, 0xF00)
 				set_battler_sprite_y_offset_from_y_scale(sprite_id)
-				if get_battler_side(tasks[task_id].data[11]) == B_SIDE_PLAYER:
+				if is_contest() or get_battler_side(tasks[task_id].data[11]) == B_SIDE_PLAYER:
 					sprites[sprite_id].y2 += 16
 			2:
 				set_sprite_rot_scale(sprite_id, 0xD0, 0x130, 0xF100)
 				set_battler_sprite_y_offset_from_y_scale(sprite_id)
-				if get_battler_side(tasks[task_id].data[11]) == B_SIDE_PLAYER:
+				if is_contest() or get_battler_side(tasks[task_id].data[11]) == B_SIDE_PLAYER:
 					sprites[sprite_id].y2 += 16
 		sprites[sprite_id].x2 = 2
 		tasks[task_id].data[0] += 1
@@ -353,8 +353,8 @@ func anim_reversal_orb_step(sprite: Gen3BattleSprite) -> void: # `AnimReversalOr
 
 
 func anim_task_role_play_silhouette(task_id: int) -> void: # `AnimTask_RolePlaySilhouette`
-	var back: bool = get_battler_side(vm.attacker) == 0
-	var x: int = get_battler_sprite_coord(vm.attacker, COORD_X) + (-20 if back else 20)
+	var back: bool = is_contest() or get_battler_side(vm.attacker) == 0
+	var x: int = get_battler_sprite_coord(vm.attacker, COORD_X) + (-20 if back and not is_contest() else 20)
 	var id: int = create_additional_mon_sprite_for_move_anim(vm.target, back, x, get_battler_sprite_coord(vm.attacker, COORD_Y), 5)
 	sprites[id].priority = get_battler_sprite_bg_priority(vm.attacker)
 	sprites[id].blend = ST_OAM_OBJ_BLEND
@@ -834,9 +834,9 @@ func anim_roar_noise_line_step(sprite: Gen3BattleSprite) -> void: # `AnimRoarNoi
 
 func anim_task_glare_eye_dots(task_id: int) -> void: # `AnimTask_GlareEyeDots`
 	var task: Gen3BattleTask = tasks[task_id]
-	task.data[5] = 12
+	task.data[5] = 8 if is_contest() else 12
 	task.data[6] = 3
-	task.data[7] = 0
+	task.data[7] = int(is_contest())
 	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 		task.data[11] = get_battler_sprite_coord(vm.attacker, COORD_X_2) + get_battler_sprite_coord_attr(vm.attacker, COORD_ATTR_HEIGHT) / 4
 	else:

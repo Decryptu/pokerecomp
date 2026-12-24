@@ -72,6 +72,9 @@ func anim_gust_to_target_step(sprite: Gen3BattleSprite) -> void: # `AnimGustToTa
 
 
 func anim_air_wave_crescent(sprite: Gen3BattleSprite) -> void: # `AnimAirWaveCrescent`
+	if is_contest():
+		vm.args[1] = -vm.args[1]
+		vm.args[3] = -vm.args[3]
 	if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 		vm.args[0] = -vm.args[0]
 		vm.args[1] = -vm.args[1]
@@ -164,7 +167,7 @@ func anim_falling_feather(sprite: Gen3BattleSprite) -> void: # `AnimFallingFeath
 	sprite.data[3] = vm.args[4]
 	sprite.data[5] = vm.args[2] >> 8 & 0xFF
 	var behind: bool = sprite.data[1] >= 64 and sprite.data[1] <= 191
-	sprite.priority = get_battler_sprite_bg_priority(battler) + int(behind)
+	sprite.priority = get_battler_sprite_bg_priority(battler) + int(behind and not is_contest())
 	sprite.links = {"height": sprite.y << 8, "floor": top + vm.args[6], "sway": [vm.args[5] & 0xFF, vm.args[5] >> 8 & 0xFF], "side": 0, "front": not behind, "turn": false, "held": false, "quadrant": sprite.data[1] >> 6}
 	if behind == (vm.args[3] & 0x8000 == 0):
 		_flip_feather(sprite)
@@ -199,8 +202,9 @@ func anim_falling_feather_step(sprite: Gen3BattleSprite) -> void: # `AnimFalling
 			state["side"] = int(state["side"]) ^ 1
 	elif state["turn"]:
 		_flip_feather(sprite)
-		sprite.priority += 1 if state["front"] else -1
-		state["front"] = not state["front"]
+		if not is_contest():
+			sprite.priority += 1 if state["front"] else -1
+			state["front"] = not state["front"]
 		state["turn"] = false
 	state["quadrant"] = quadrant
 	_swing_feather(sprite)
@@ -358,7 +362,7 @@ func anim_spray_water_droplet(sprite: Gen3BattleSprite) -> void: # `AnimSprayWat
 		sprite.data[1] = 896 - v2
 	sprite.data[2] = vm.args[0]
 	if sprite.data[2] != 0:
-		pass
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 	if vm.args[1] == 0:
 		sprite.x = get_battler_sprite_coord(vm.attacker, COORD_X)
 		sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y) + 32

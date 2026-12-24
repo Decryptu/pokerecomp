@@ -61,7 +61,7 @@ func anim_teal_alert(sprite: Gen3BattleSprite) -> void: # `AnimTealAlert`
 	var y: int = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET)
 	init_sprite_pos_to_anim_target(sprite, true)
 	var rotation: int = arc_tan2_neg(sprite.x - x, sprite.y - y)
-	rotation = (rotation + 0x6000) & 0xFFFF
+	rotation = (rotation + (0xA000 if is_contest() else 0x6000)) & 0xFFFF
 	try_set_sprite_rot_scale(sprite, false, 0x100, 0x100, rotation)
 	sprite.data[0] = vm.args[2]
 	sprite.data[2] = x
@@ -235,7 +235,7 @@ func anim_letter_z(sprite: Gen3BattleSprite) -> void: # `AnimLetterZ`
 			sprite.data[2] = vm.args[3]
 		else:
 			sprite.data[1] = -1 * vm.args[2]
-			sprite.data[2] = -1 * vm.args[3]
+			sprite.data[2] = vm.args[3] if is_contest() else -1 * vm.args[3]
 	sprite.data[0] += 1
 	var var0: int = sprite.data[0] * 20 & 0xFF
 	sprite.data[3] += sprite.data[1]
@@ -323,6 +323,7 @@ func anim_clapping_hand(sprite: Gen3BattleSprite) -> void: # `AnimClappingHand`
 	sprite.y += vm.args[1]
 	sprite.tile = (sprite.tile + 16) & 0xFFFF
 	if vm.args[2] == 0:
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 		sprite.x2 = -12
 		sprite.data[1] = 2
 	else:
@@ -358,10 +359,8 @@ func anim_clapping_hand2(sprite: Gen3BattleSprite) -> void: # `AnimClappingHand2
 
 func anim_task_create_spotlight(task_id: int) -> void: # `AnimTask_CreateSpotlight`
 	set_reg(WININ, 0x1F3F)
-	stage.win_h[1] = 240 & 0xFFFF
-	stage.win_v[1] = 0x78A0 & 0xFFFF
-	set_reg(WIN1H, stage.win_h[1])
-	set_reg(WIN1V, stage.win_v[1])
+	stage.win_h[1] = 0x98F0 if is_contest() else 240
+	stage.win_v[1] = 160 if is_contest() else 0x78A0
 	set_reg_bits(DISPCNT, 0x4000)
 	destroy_anim_visual_task(task_id)
 
@@ -370,7 +369,8 @@ func anim_task_remove_spotlight(task_id: int) -> void: # `AnimTask_RemoveSpotlig
 	set_reg(WININ, 0x3F3F)
 	stage.win_h[1] = 0
 	stage.win_v[1] = 0
-	clear_reg_bits(DISPCNT, 0x4000)
+	if not is_contest():
+		clear_reg_bits(DISPCNT, 0x4000)
 	destroy_anim_visual_task(task_id)
 
 
@@ -774,6 +774,7 @@ func anim_task_transform_mon(task_id: int) -> void: # `AnimTask_TransformMon`
 			if not layers[bg].mon.is_empty():
 				layers[bg].mon["sheet"] = shown.sheet
 				layers[bg].mon["tile"] = mons.views[vm.attacker].form * 64
+				layers[bg].mon["flip"] = mons.mirrored()
 			task.data[0] += 1
 		4:
 			set_reg(MOSAIC, 0)
@@ -802,7 +803,9 @@ func anim_task_morning_sun_light_beam(task_id: int) -> void: # `AnimTask_Morning
 			set_anim_bg_attribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1)
 			anim_bg = get_battle_anim_bg1_data()
 			anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
-			if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
+			if is_contest():
+				layers[1].x = -56 & 0xFFFF
+			elif get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 				layers[1].x = -135 & 0xFFFF
 			else:
 				layers[1].x = -10 & 0xFFFF
@@ -973,7 +976,9 @@ func _anim_task_doom_desire_light_beam_1(task_id: int) -> void:
 	anim_bg = get_battle_anim_bg1_data()
 	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimMaskTilemap_LightBeam"), 0)
 	var position: int = get_battler_position(vm.target)
-	if is_double_battle():
+	if is_contest():
+		layers[1].x = -56 & 0xFFFF
+	elif is_double_battle():
 		if position == B_POSITION_OPPONENT_LEFT:
 			layers[1].x = -155 & 0xFFFF
 		if position == B_POSITION_OPPONENT_RIGHT:

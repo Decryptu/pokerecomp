@@ -113,8 +113,11 @@ func _nothing() -> void:
 	at += 1
 
 
-func _skip_contest() -> void:
-	at += 5
+func _skip_contest() -> void: # `jumpifcontest`.
+	if vm.scene.mons.contest:
+		_jump(1)
+	else:
+		at += 5
 
 
 func _library() -> Gen3AnimLibrary:
@@ -380,8 +383,8 @@ func _battler(argument: int) -> int: # Attacker, target and their partners.
 	return vm.attacker if argument & 1 == 0 else vm.target
 
 
-static func on_second(battler: int) -> bool: # Whose picture goes to background 2 and not 1.
-	return battler == 0 or battler == 3
+func on_second(battler: int) -> bool: # Whose picture goes to background 2 and not 1.
+	return vm.scene.mons.bg_rank(battler) == 2
 
 
 func _mon_bg() -> void:
@@ -412,7 +415,7 @@ func _follow_mon(_id: int, battler: int, start: Vector2i) -> void: # `Task_Updat
 	var bg: int = 2 if on_second(battler) else 1
 	vm.scene.stage.layers[bg].x = start.x - sprite.x - sprite.x2
 	vm.scene.stage.layers[bg].y = start.y - sprite.y - sprite.y2
-	_library().show_faded_bank(Gen3Palette.OBJ_OFFSET + battler * 16, (7 + bg) * 16)
+	_library().show_faded_bank(Gen3Palette.OBJ_OFFSET + battler * 16, _library().get_battle_anim_bg_data(bg).z * 16)
 
 
 func _clear_mon_bg() -> void:
@@ -468,8 +471,8 @@ func _fade_to_bg() -> void:
 	at += 2
 
 
-func _fade_to_bg_by_side() -> void: # Contests have the third.
-	_fade_to(_u8(2) if vm.target & 1 == 0 else _u8(1))
+func _fade_to_bg_by_side() -> void:
+	_fade_to(_u8(3) if vm.scene.mons.contest else (_u8(2) if vm.target & 1 == 0 else _u8(1)))
 	at += 4
 
 
@@ -507,8 +510,13 @@ func _load_bg(index: int) -> void: # `LoadMoveBg`, or `LoadDefaultBg` for -1.
 		return
 	var map: PackedByteArray = vm.background(index, "map")
 	var layer: Gen3BattleLayer = vm.scene.stage.layers[3]
+	var bank: int = _library().get_battle_bg_palette_num()
+	if vm.scene.mons.contest: # `RelocateBattleBgPal`, over a single screen.
+		map = map.slice(0, 0x800)
+		for word: int in range(0, map.size(), 2):
+			map.encode_u16(word, map.decode_u16(word) & 0xFFF | bank << 12)
 	layer.fill(vm.background(index, "tiles"), map, Vector2i(64, 32) if map.size() > 0x800 else Vector2i(32, 32))
-	vm.scene.stage.palette.load(vm.background(index, "palette").slice(0, 32), Gen3BattleScene.TERRAIN_BANK * 16)
+	vm.scene.stage.palette.load(vm.background(index, "palette").slice(0, 32), bank * 16)
 
 
 func _change_bg() -> void:
@@ -550,6 +558,8 @@ func _split_priority_all() -> void:
 
 
 func _split() -> void:
+	if vm.scene.mons.contest:
+		return
 	vm.scene.stage.layers[1].priority = 1
 	vm.scene.stage.layers[2].priority = 2
 

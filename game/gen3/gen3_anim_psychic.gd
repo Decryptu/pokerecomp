@@ -6,11 +6,10 @@ const SE_M_TELEPORT: int = 203
 
 
 func anim_defensive_wall(sprite: Gen3BattleSprite) -> void: # `AnimDefensiveWall`
-	var is_contest: int = 0
-	if get_battler_side(vm.attacker) == B_SIDE_PLAYER or is_contest != 0:
+	if get_battler_side(vm.attacker) == B_SIDE_PLAYER or is_contest():
 		sprite.priority = 2
 		sprite.subpriority = 200
-	if is_contest == 0:
+	if not is_contest():
 		var battler_copy: int = get_battler_at_position(B_POSITION_OPPONENT_LEFT)
 		var battler: int = battler_copy
 		var rank: int = get_battler_sprite_bg_priority_rank(battler)
@@ -21,7 +20,7 @@ func anim_defensive_wall(sprite: Gen3BattleSprite) -> void: # `AnimDefensiveWall
 		battler = battler_copy ^ 2
 		if is_battler_sprite_visible(battler):
 			move_battler_sprite_to_bg(battler, to_bg_2 ^ var0 != 0, false)
-	if is_contest == 0 and is_double_battle():
+	if is_double_battle():
 		if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
 			sprite.x = 72
 			sprite.y = 80
@@ -34,7 +33,7 @@ func anim_defensive_wall(sprite: Gen3BattleSprite) -> void: # `AnimDefensiveWall
 		sprite.x = get_battler_sprite_coord(vm.attacker, COORD_X) + vm.args[0]
 		sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y) + vm.args[1]
 	sprite.data[0] = 0x100 + palette_of_tag(vm.args[2]) * 16
-	if is_contest != 0:
+	if is_contest():
 		sprite.y += 9
 		sprite.callback = anim_defensive_wall_step2
 		sprite.callback.call(sprite)
@@ -303,7 +302,16 @@ func anim_red_x(sprite: Gen3BattleSprite) -> void: # `AnimRedX`
 
 func anim_task_skill_swap(task_id: int) -> void: # `AnimTask_SkillSwap`
 	var task: Gen3BattleTask = tasks[task_id]
-	if vm.args[0] == 1:
+	if is_contest():
+		var home: bool = vm.args[0] == ANIM_TARGET
+		var side: Vector2i = Vector2i(COORD_ATTR_RIGHT, COORD_ATTR_TOP) if home else Vector2i(COORD_ATTR_LEFT, COORD_ATTR_BOTTOM)
+		var inward := Vector2i(-8, 8) if home else Vector2i(8, -8)
+		task.data[10] = -10 if home else 10
+		for end: int in 2:
+			var battler: int = vm.target if home == (end == 0) else vm.attacker
+			task.data[11 + end * 2] = get_battler_sprite_coord_attr(battler, side.x) + inward.x
+			task.data[12 + end * 2] = get_battler_sprite_coord_attr(battler, side.y) + inward.y
+	elif vm.args[0] == 1:
 		task.data[10] = -10
 		task.data[11] = get_battler_sprite_coord_attr(vm.target, COORD_ATTR_LEFT) + 8
 		task.data[12] = get_battler_sprite_coord_attr(vm.target, COORD_ATTR_TOP) + 8
@@ -458,7 +466,7 @@ func anim_psycho_boost(sprite: Gen3BattleSprite) -> void: # `AnimPsychoBoost`
 	match sprite.data[0]:
 		0:
 			sprite.x = get_battler_sprite_coord(vm.attacker, COORD_X)
-			sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y)
+			sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y) + (12 if is_contest() else 0)
 			sprite.data[1] = 8
 			set_reg(BLDCNT, 0x3F40)
 			set_reg(BLDALPHA, (16 - sprite.data[1] << 8 | sprite.data[1]) & 0xFFFF)

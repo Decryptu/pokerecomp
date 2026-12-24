@@ -109,6 +109,8 @@ func sound_task_play_attacker_cry(task_id: int) -> void: # Ruby's `sub_812B2B8`.
 
 
 func _cry_battler() -> int: # The battler a sound task's first argument names, or -1 for one that is not to be heard.
+	if is_contest() and vm.args[0] != ANIM_ATTACKER:
+		return -1
 	var battler: int = (vm.attacker if vm.args[0] & 1 == 0 else vm.target) ^ (0 if vm.args[0] < 2 else 2)
 	return -1 if vm.args[0] & 1 == 1 and not is_battler_sprite_visible(battler) else battler
 

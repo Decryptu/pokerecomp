@@ -186,7 +186,7 @@ func anim_hydro_cannon_charge(sprite: Gen3BattleSprite) -> void: # `AnimHydroCan
 	sprite.y = get_battler_sprite_coord(vm.attacker, COORD_Y)
 	sprite.y2 = -10
 	var priority: int = get_battler_sprite_subpriority(vm.attacker)
-	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
+	if get_battler_side(vm.attacker) == B_SIDE_PLAYER and not is_contest():
 		sprite.x2 = 10
 		sprite.subpriority = priority + 2
 	else:
@@ -255,13 +255,13 @@ func anim_small_bubble_pair_step(sprite: Gen3BattleSprite) -> void: # `AnimSmall
 
 func anim_task_create_surf_wave(task_id: int) -> void: # `AnimTask_CreateSurfWave`
 	var task: Gen3BattleTask = tasks[task_id]
-	var foe: bool = get_battler_side(vm.attacker) == 1
+	var foe: bool = get_battler_side(vm.attacker) == 1 and not is_contest()
 	set_reg(BLDCNT, 0x3F42)
 	stage.set_alpha(0, 16)
 	set_anim_bg_attribute(1, BG_ANIM_PRIORITY, 1)
 	set_anim_bg_attribute(1, BG_ANIM_SCREEN_SIZE, 1)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
-	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_SurfOpponent" if foe else "gBattleAnimBgTilemap_SurfPlayer"))
+	anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_SurfContest" if is_contest() else ("gBattleAnimBgTilemap_SurfOpponent" if foe else "gBattleAnimBgTilemap_SurfPlayer")))
 	anim_load_compressed_bg_gfx(anim_bg.x, vm.table("gBattleAnimBgImage_Surf"))
 	load_palette(vm.table("gBattleAnimBgPalette_Surf" if vm.args[0] == 0 else "gBattleAnimBackgroundImageMuddyWater_Pal"), anim_bg.z * 16, 32)
 	var lines: int = stage.create_task(anim_task_surf_wave_scanline_effect, task.priority + 1)
@@ -271,9 +271,9 @@ func anim_task_create_surf_wave(task_id: int) -> void: # `AnimTask_CreateSurfWav
 	tasks[lines].data[3] = int(foe)
 	tasks[lines].data[4] = 0 if foe else 48
 	tasks[lines].data[5] = 0 if foe else 112
-	layers[1].x = -224 if foe else 0
+	layers[1].x = -80 if is_contest() else (-224 if foe else 0)
 	layers[1].y = 256 if foe else -48
-	task.data[0] = 2 if foe else -2
+	task.data[0] = 2 if foe or is_contest() else -2
 	task.data[1] = -1 if foe else 1
 	task.data[6] = 1
 	task.run = anim_task_create_surf_wave_step1
@@ -626,7 +626,7 @@ func anim_task_water_sport(task_id: int) -> void: # `AnimTask_WaterSport`
 	var task: Gen3BattleTask = tasks[task_id]
 	task.data[3] = get_battler_sprite_coord(vm.attacker, COORD_X_2)
 	task.data[4] = get_battler_sprite_coord(vm.attacker, COORD_Y_PIC_OFFSET)
-	task.data[7] = 1 if get_battler_side(vm.attacker) == B_SIDE_PLAYER else -1
+	task.data[7] = 1 if get_battler_side(vm.attacker) == B_SIDE_PLAYER or is_contest() else -1
 	task.data[5] = task.data[3] + task.data[7] * 8
 	task.data[6] = task.data[4] - task.data[7] * 8
 	task.data[9] = -32

@@ -458,7 +458,7 @@ func _chosen_bank() -> int: # What these tasks' first argument names: the backdr
 
 
 func anim_task_is_contest(task_id: int) -> void: # `AnimTask_IsContest`
-	vm.args[7] = 0
+	vm.args[7] = int(is_contest())
 	destroy_anim_visual_task(task_id)
 
 
@@ -488,6 +488,9 @@ func anim_task_set_anim_attacker_and_target_for_effect_atk(task_id: int) -> void
 
 
 func anim_task_set_attacker_invisible_wait_for_signal(task_id: int) -> void: # `AnimTask_SetAttackerInvisibleWaitForSignal`
+	if is_contest():
+		destroy_anim_visual_task(task_id)
+		return
 	tasks[task_id].data[0] = int(vm.battlers[vm.attacker].invisible)
 	vm.battlers[vm.attacker].invisible = true
 	tasks[task_id].run = anim_task_wait_and_restore_visibility

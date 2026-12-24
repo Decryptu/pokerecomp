@@ -405,7 +405,7 @@ func anim_magenta_heart(sprite: Gen3BattleSprite) -> void: # `AnimMagentaHeart`
 
 
 func anim_task_fake_out(task_id: int) -> void: # `AnimTask_FakeOut`
-	var win0h: int = 240
+	var win0h: int = 152 if is_contest() else 240
 	var win0v: int = 0
 	stage.win_h[0] = win0h
 	stage.win_v[0] = 160
@@ -596,7 +596,9 @@ func anim_task_scary_face(task_id: int) -> void: # `AnimTask_ScaryFace`
 	set_reg(BG1HOFS, layers[1].x)
 	set_reg(BG1VOFS, layers[1].y)
 	var anim_bg: Vector3i = get_battle_anim_bg1_data()
-	if get_battler_side(vm.target) == B_SIDE_OPPONENT:
+	if is_contest():
+		anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFaceContest"), 0)
+	elif get_battler_side(vm.target) == B_SIDE_OPPONENT:
 		anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFacePlayer"), 0)
 	else:
 		anim_load_compressed_bg_tilemap_handle_contest(anim_bg, vm.table("gBattleAnimBgTilemap_ScaryFaceOpponent"), 0)

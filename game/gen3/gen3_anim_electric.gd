@@ -93,7 +93,7 @@ func anim_thunderbolt_orb_step(sprite: Gen3BattleSprite) -> void: # `AnimThunder
 
 
 func anim_thunderbolt_orb(sprite: Gen3BattleSprite) -> void: # `AnimThunderboltOrb`
-	if get_battler_side(vm.target) == B_SIDE_PLAYER:
+	if is_contest() or get_battler_side(vm.target) == B_SIDE_PLAYER:
 		vm.args[1] = -vm.args[1]
 	sprite.x = get_battler_sprite_coord(vm.target, COORD_X_2) + vm.args[1]
 	sprite.y = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) + vm.args[2]
@@ -110,7 +110,7 @@ func anim_spark_electricity_flashing(sprite: Gen3BattleSprite) -> void: # `AnimS
 		battler = vm.target
 	else:
 		battler = vm.attacker
-	if get_battler_side(battler) == B_SIDE_PLAYER:
+	if is_contest() or get_battler_side(battler) == B_SIDE_PLAYER:
 		vm.args[0] = -vm.args[0]
 	sprite.x = get_battler_sprite_coord(battler, COORD_X_2) + vm.args[0]
 	sprite.y = get_battler_sprite_coord(battler, COORD_Y_PIC_OFFSET) + vm.args[1]
@@ -137,9 +137,10 @@ func anim_spark_electricity_flashing_step(sprite: Gen3BattleSprite) -> void: # `
 func anim_electricity(sprite: Gen3BattleSprite) -> void: # `AnimElectricity`
 	init_sprite_pos_to_anim_target(sprite, false)
 	sprite.tile = (sprite.tile + vm.args[3] * 4) & 0xFFFF
-	if vm.args[3] != 1:
-		if vm.args[3] == 2:
-			pass
+	if vm.args[3] == 1:
+		sprite.mirror = Gen3BattleSprite.FLIP_H
+	elif vm.args[3] == 2:
+		sprite.mirror = Gen3BattleSprite.FLIP_V
 	sprite.data[0] = vm.args[2]
 	sprite.callback = wait_anim_for_duration
 	store_sprite_callback_in_data6(sprite, destroy_anim_sprite)

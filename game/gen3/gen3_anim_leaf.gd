@@ -324,7 +324,7 @@ func anim_needle_arm_spike(sprite: Gen3BattleSprite) -> void: # `AnimNeedleArmSp
 		sprite.data[2] = s16(y * 16)
 		sprite.data[3] = (sprite.data[5] - sprite.x) * 16 / vm.args[4]
 		sprite.data[4] = (sprite.data[6] - sprite.y) * 16 / vm.args[4]
-		c = arc_tan2_neg(sprite.data[5] - x, sprite.data[6] - y)
+		c = arc_tan2_neg(sprite.data[5] - x, sprite.data[6] - y) - (0x8000 if is_contest() else 0) & 0xFFFF
 		try_set_sprite_rot_scale(sprite, false, 0x100, 0x100, c)
 		sprite.callback = anim_needle_arm_spike_step
 
@@ -425,8 +425,8 @@ func anim_slice_step(sprite: Gen3BattleSprite) -> void: # `AnimSlice_Step`
 
 func anim_protect(sprite: Gen3BattleSprite) -> void: # `AnimProtect`
 	sprite.x = get_battler_sprite_coord2(vm.attacker, COORD_X) + vm.args[0]
-	sprite.y = get_battler_sprite_coord2(vm.attacker, COORD_Y) + vm.args[1]
-	if get_battler_side(vm.attacker) == B_SIDE_PLAYER:
+	sprite.y = get_battler_sprite_coord2(vm.attacker, COORD_Y) + vm.args[1] + (8 if is_contest() else 0)
+	if get_battler_side(vm.attacker) == B_SIDE_PLAYER or is_contest():
 		sprite.priority = get_battler_sprite_bg_priority(vm.attacker) + 1
 	else:
 		sprite.priority = get_battler_sprite_bg_priority(vm.attacker)
@@ -731,12 +731,15 @@ func anim_lock_on_move_target(sprite: Gen3BattleSprite) -> void: # `AnimLockOnMo
 	elif vm.args[0] == 2:
 		sprite.x -= 0x18
 		sprite.y += 0x18
+		sprite.mirror = Gen3BattleSprite.FLIP_V
 	elif vm.args[0] == 3:
 		sprite.x += 0x18
 		sprite.y -= 0x18
+		sprite.mirror = Gen3BattleSprite.FLIP_H
 	else:
 		sprite.x += 0x18
 		sprite.y += 0x18
+		sprite.mirror = Gen3BattleSprite.FLIP_H | Gen3BattleSprite.FLIP_V
 	sprite.tile = (sprite.tile + 16) & 0xFFFF
 	sprite.callback = anim_lock_on_target
 	sprite.callback.call(sprite)

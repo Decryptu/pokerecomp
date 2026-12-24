@@ -72,7 +72,9 @@ func anim_swords_dance_blade_step(sprite: Gen3BattleSprite) -> void: # `AnimSwor
 
 
 func anim_sonic_boom_projectile(sprite: Gen3BattleSprite) -> void: # `AnimSonicBoomProjectile`
-	if get_battler_side(vm.attacker) != B_SIDE_PLAYER:
+	if is_contest():
+		vm.args[2] = -vm.args[2]
+	elif get_battler_side(vm.attacker) != B_SIDE_PLAYER:
 		vm.args[2] = -vm.args[2]
 		vm.args[1] = -vm.args[1]
 		vm.args[3] = -vm.args[3]
@@ -80,7 +82,7 @@ func anim_sonic_boom_projectile(sprite: Gen3BattleSprite) -> void: # `AnimSonicB
 	var target_x_pos: int = get_battler_sprite_coord(vm.target, COORD_X_2) + vm.args[2]
 	var target_y_pos: int = get_battler_sprite_coord(vm.target, COORD_Y_PIC_OFFSET) + vm.args[3]
 	var rotation: int = arc_tan2_neg(target_x_pos - sprite.x, target_y_pos - sprite.y)
-	rotation = (rotation - 0x1000) & 0xFFFF
+	rotation = (rotation - (0x7000 if is_contest() else 0x1000)) & 0xFFFF
 	try_set_sprite_rot_scale(sprite, false, 0x100, 0x100, rotation)
 	sprite.data[0] = vm.args[4]
 	sprite.data[2] = target_x_pos
@@ -172,10 +174,8 @@ func air_cutter_projectile_step1(task_id: int) -> void: # `AirCutterProjectileSt
 		var sprite_id: int = create_sprite(vm.template("gAirWaveProjectileSpriteTemplate"), tasks[task_id].data[9], tasks[task_id].data[10], tasks[task_id].data[2] - tasks[task_id].data[1] & 0xFF)
 		var sprite: Gen3BattleSprite = sprites[sprite_id]
 		match tasks[task_id].data[4]:
-			1:
-				pass
-			2:
-				pass
+			1: sprite.mirror = Gen3BattleSprite.FLIP_H | Gen3BattleSprite.FLIP_V
+			2: sprite.mirror = Gen3BattleSprite.FLIP_H
 		sprite.data[0] = tasks[task_id].data[5] - tasks[task_id].data[6]
 		sprite.data[7] = task_id
 		tasks[task_id].data[tasks[task_id].data[1] + 13] = sprite_id
@@ -192,14 +192,12 @@ func anim_task_air_cutter_projectile(task_id: int) -> void: # `AnimTask_AirCutte
 	var target_x: int = 0
 	var target_y: int = 0
 	var x_diff: int = 0
-	if vm.target & 1 == B_SIDE_PLAYER:
-		tasks[task_id].data[4] = 1
+	if is_contest() or vm.target & 1 == B_SIDE_PLAYER:
+		tasks[task_id].data[4] = 2 if is_contest() else 1
 		vm.args[0] = -vm.args[0]
-		vm.args[1] = -vm.args[1]
-		if vm.args[2] & 1 != 0:
-			vm.args[2] &= -2
-		else:
-			vm.args[2] |= 1
+		if not is_contest():
+			vm.args[1] = -vm.args[1]
+		vm.args[2] ^= 1
 	tasks[task_id].data[9] = get_battler_sprite_coord(vm.attacker, COORD_X)
 	attacker_x = tasks[task_id].data[9]
 	tasks[task_id].data[10] = get_battler_sprite_coord(vm.attacker, COORD_Y)

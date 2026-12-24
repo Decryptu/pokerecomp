@@ -3,7 +3,11 @@ extends Gen3AnimMotion # Bug, poison, dark and dragon moves, as `battle_anim_*.c
 
 
 func anim_megahorn_horn(sprite: Gen3BattleSprite) -> void: # `AnimMegahornHorn`
-	if get_battler_side(vm.target) == B_SIDE_PLAYER:
+	if is_contest():
+		sprite.start_affine(2)
+		vm.args[2] = -vm.args[2]
+		vm.args[0] = -vm.args[0]
+	elif get_battler_side(vm.target) == B_SIDE_PLAYER:
 		sprite.start_affine(1)
 		vm.args[1] = -vm.args[1]
 		vm.args[2] = -vm.args[2]
@@ -19,9 +23,13 @@ func anim_megahorn_horn(sprite: Gen3BattleSprite) -> void: # `AnimMegahornHorn`
 
 
 func anim_leech_life_needle(sprite: Gen3BattleSprite) -> void: # `AnimLeechLifeNeedle`
-	if get_battler_side(vm.target) == B_SIDE_PLAYER:
+	if is_contest():
+		vm.args[0] = -vm.args[0]
+		sprite.start_affine(2)
+	elif get_battler_side(vm.target) == B_SIDE_PLAYER:
 		vm.args[1] = -vm.args[1]
 		vm.args[0] = -vm.args[0]
+		sprite.start_affine(1)
 	sprite.x = get_battler_sprite_coord2(vm.target, COORD_X_2) + vm.args[0]
 	sprite.y = get_battler_sprite_coord2(vm.target, COORD_Y_PIC_OFFSET) + vm.args[1]
 	sprite.data[0] = vm.args[2]
@@ -32,6 +40,8 @@ func anim_leech_life_needle(sprite: Gen3BattleSprite) -> void: # `AnimLeechLifeN
 
 
 func anim_translate_web_thread(sprite: Gen3BattleSprite) -> void: # `AnimTranslateWebThread`
+	if is_contest():
+		vm.args[2] /= 2
 	init_sprite_pos_to_anim_attacker(sprite, true)
 	sprite.data[0] = vm.args[2]
 	sprite.data[1] = sprite.x
@@ -107,11 +117,13 @@ func anim_spider_web_end(sprite: Gen3BattleSprite) -> void: # `AnimSpiderWeb_End
 
 
 func anim_translate_stinger(sprite: Gen3BattleSprite) -> void: # `AnimTranslateStinger`
-	if get_battler_side(vm.attacker) != 0:
+	if is_contest():
+		vm.args[2] = -vm.args[2]
+	elif get_battler_side(vm.attacker) != 0:
 		vm.args[2] = -vm.args[2]
 		vm.args[1] = -vm.args[1]
 		vm.args[3] = -vm.args[3]
-	if get_battler_side(vm.attacker) == get_battler_side(vm.target):
+	if not is_contest() and get_battler_side(vm.attacker) == get_battler_side(vm.target):
 		if get_battler_position(vm.target) == B_POSITION_PLAYER_LEFT or get_battler_position(vm.target) == B_POSITION_OPPONENT_LEFT:
 			vm.args[2] *= -1
 			vm.args[0] *= -1
@@ -322,7 +334,8 @@ func anim_task_move_attacker_memento_shadow(task_id: int) -> void: # `AnimTask_M
 		fill_palette(0x0000, 0 + anim_bg.z * 16 & 0xFFFF, 32)
 		scanline_params = BG1VOFS
 		var0 = 2
-		layers[2].x += 240
+		if not is_contest():
+			layers[2].x += 240
 	else:
 		task.data[10] = s16(layers[2].y)
 		set_reg(BLDCNT, 0x3F44)
@@ -391,6 +404,12 @@ func anim_task_move_target_memento_shadow(task_id: int) -> void: # `AnimTask_Mov
 	var x: int = 0
 	var task: Gen3BattleTask = tasks[task_id]
 	match task.data[0]:
+		0 when is_contest():
+			stage.win_h[0] = 0
+			stage.win_v[0] = 0
+			set_reg(WININ, 0x3F3F)
+			set_reg(WINOUT, 0x3F3F)
+			destroy_anim_visual_task(task_id)
 		0:
 			task.data[3] = get_battler_sprite_bg_priority_rank(vm.target)
 			if task.data[3] == 1:
@@ -830,8 +849,6 @@ func anim_overheat_flame(sprite: Gen3BattleSprite) -> void: # `AnimOverheatFlame
 	sprite.y += sprite.data[2] * vm.args[0]
 	sprite.data[3] = vm.args[3]
 	sprite.callback = anim_overheat_flame_step
-	for i: int in 7:
-		pass
 
 
 func anim_overheat_flame_step(sprite: Gen3BattleSprite) -> void: # `AnimOverheatFlame_Step`

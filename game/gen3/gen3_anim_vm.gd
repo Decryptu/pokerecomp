@@ -109,7 +109,7 @@ func _decoded(name: String) -> Variant:
 func refresh() -> void:
 	for battler: int in Gen3BattleMons.BATTLERS:
 		battler_sprites[battler] = battlers[battler].sprite
-		battler_species[battler] = own_species(battler)
+		battler_species[battler] = own_species(Gen3BattleMons.STAR if scene.mons.contest else battler)
 	if not battlers[0].present and scene.trainers.has(Vector2i.ZERO):
 		battler_sprites[0] = scene.trainers[Vector2i.ZERO]
 
@@ -157,9 +157,11 @@ func launch(kind: StringName, index: int, event: Dictionary) -> bool: # `LaunchB
 
 
 func settle_priorities() -> void: # `InitPrioritiesForVisibleBattlers`.
+	if scene.mons.contest:
+		return
 	for battler: int in scene.mons.count():
 		if scene.mons.is_visible(battler):
-			scene.stage.sprites[battler_sprites[battler]].subpriority = Gen3BattleMons.subpriority(battler)
+			scene.stage.sprites[battler_sprites[battler]].subpriority = scene.mons.subpriority(battler)
 			scene.stage.sprites[battler_sprites[battler]].priority = 2
 
 

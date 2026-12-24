@@ -27,8 +27,12 @@ var priority: int = 0
 var subpriority: int = 0
 var blend: int = 0
 var mosaic: bool = false
-var h_flip: bool = false
+const FLIP_H: int = 1
+const FLIP_V: int = 2
+
+var h_flip: bool = false # `hFlip`, crossed with the flip of the next animation frame.
 var v_flip: bool = false
+var mirror: int = 0 # The flips in `oam.matrixNum`, which an empty animation leaves alone.
 var affine_mode: int = 0
 var affine_param: int = 0 # `oam.affineParam`, which callbacks borrow to count with.
 var matrix := Vector4i(256, 0, 0, 256)
@@ -93,11 +97,12 @@ func animate() -> void: # `AnimateSprite`, whose image animation waits on nothin
 	if not anim.anims.is_empty():
 		anim.affine = affine_mode & 1 != 0
 		anim.animate()
-		if anim_uses_sheet:
+		if anim_uses_sheet and anim.shown:
 			tile = tile_base + anim.image
-		if affine_mode & 1 == 0:
-			h_flip = anim.h_flip != bool(template.get("h_flip", 0))
-			v_flip = anim.v_flip != bool(template.get("v_flip", 0))
+		if affine_mode & 1 == 0 and anim.turned:
+			mirror = int(anim.h_flip != h_flip) * FLIP_H | int(anim.v_flip != v_flip) * FLIP_V
+		anim.shown = false
+		anim.turned = false
 	if affine_mode & 1 != 0 and not affine.anims.is_empty():
 		affine.animate()
 		if affine.enabled and not affine.paused and not affine.beginning:
