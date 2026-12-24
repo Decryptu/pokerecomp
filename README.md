@@ -131,8 +131,7 @@ changes gameplay timing while audio keeps its original pitch and tempo. Display
 frame rate follows the panel; lower caps can save battery.
 
 Settings > Second screen opens read-only party, bag, map, Pokédex and trainer
-pages on a second display or desktop window. Availability follows the same gates
-as the game's start menu.
+pages on a second display or desktop window. Availability follows the same gates as the game's start menu.
 
 ## Mods
 
@@ -209,8 +208,7 @@ The launcher tells you at the next launch when a session did not shut down
 cleanly. Logs live under `logs/` beside your saves:
 `%APPDATA%\Godot\app_userdata\pokerecomp` on Windows,
 `~/Library/Application Support/Godot/app_userdata/pokerecomp` on macOS,
-`~/.local/share/godot/app_userdata/pokerecomp` on Linux. Old ones are deleted as
-new ones arrive.
+`~/.local/share/godot/app_userdata/pokerecomp` on Linux. Old ones are deleted as new ones arrive.
 
 ## Contributing
 

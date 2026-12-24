@@ -58,8 +58,7 @@ The fetch script clones a missing repository, fetches the locked revision and
 checks it out detached. An existing checkout must have the expected origin and no
 local edits; the script refuses to replace local work or move to another
 revision. The status script reports each checkout as missing, dirty, at the wrong
-revision or ready. `--remote` also reports when the recorded upstream branch has
-moved past the pin.
+revision or ready. `--remote` also reports when the recorded upstream branch has moved past the pin.
 
 The default checkout root is `.references/`, ignored by the project and safe to
 remove and recreate. Set `GEN2_REFERENCE_ROOT`, or pass a first argument to
