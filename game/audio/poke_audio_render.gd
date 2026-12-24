@@ -100,8 +100,29 @@ static func render_gen1(
 	}
 
 
+static func render_gen3(data: GameData, kind: StringName, id: String, frames: int, stereo: bool = false) -> Dictionary: # `music` and `sfx` take a song's number or name, `cry` a national species number and `:` its mode; ends early with the sound.
+	var game: StringName = Gen3FieldInput.ENGINES[data.id]
+	var sound := Gen3Sound.new(Gen3SoundBank.open(data.gen3_assets(&"audio")), game)
+	sound.engine.stereo = stereo
+	if kind == &"cry":
+		sound.play_cry(data.gen3_species_id(int(id)), id.get_slice(":", 1).to_int() if ":" in id else 0)
+	elif not sound.engine.start_song(id.to_int() if id.is_valid_int() else Gen3SoundNames.id(game, id)):
+		return {"ok": false, "reason": &"audio_record_unplayable"}
+	var block := PackedVector2Array()
+	block.resize(Gen3SoundEngine.SAMPLES_PER_FRAME)
+	var pcm := PackedInt32Array()
+	var rendered: int = 0
+	while rendered < maxi(frames, 1) and not (rendered > 0 and sound.engine.silent()):
+		sound.frame(block)
+		rendered += 1
+		for sample: Vector2 in block:
+			pcm.append(roundi(sample.x * 32767.0))
+			pcm.append(roundi(sample.y * 32767.0))
+	return {"ok": true, "pcm": pcm, "frames": rendered}
+
+
 ## Writes interleaved 16-bit stereo as a RIFF/WAVE file.
-static func write_wav(path: String, pcm: PackedInt32Array) -> bool:
+static func write_wav(path: String, pcm: PackedInt32Array, rate: int = PokeApu.SAMPLE_RATE) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -113,8 +134,8 @@ static func write_wav(path: String, pcm: PackedInt32Array) -> bool:
 	file.store_32(16)
 	file.store_16(1)
 	file.store_16(2)
-	file.store_32(PokeApu.SAMPLE_RATE)
-	file.store_32(PokeApu.SAMPLE_RATE * 4)
+	file.store_32(rate)
+	file.store_32(rate * 4)
 	file.store_16(4)
 	file.store_16(16)
 	file.store_buffer("data".to_ascii_buffer())

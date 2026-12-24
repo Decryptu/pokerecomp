@@ -1002,7 +1002,9 @@ func _grass() -> void:
 
 
 func _ash() -> void:
-	_effect_graphics({49: _r.data.world_ash_graphics()}, "gen3_ash", "fc4d7099756e877970810d38ffb485ff25c95cfc")
+	var expected: String = "64446d3003b77d4a4595a3c5f508e015f372730c" \
+		if _r.data.id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else "ef1a50f2ad039f7538d662338c98da2d3318a235"
+	_effect_graphics({7: _r.data.world_map_effect_graphics(7), 49: _r.data.world_ash_graphics()}, "gen3_ash", expected)
 
 
 func _landings() -> void:
@@ -1713,11 +1715,11 @@ func _graphics_hash(record: Dictionary) -> String:
 ## Exact bytecode streams from pret handlers, with operand boundaries checked by executing the matching ARM
 ## builds; all map, standard, trainer and native roots.
 const SCRIPT_DIGESTS: Dictionary = {
-	&"ruby": "ce2e06cadb0177943184e27c9edd1946c8c2b0ea",
-	&"sapphire": "1ddda52376a9490425906038084c69e92e70266c",
-	&"firered": "fd1ff64fbf849b2636a37a9ad159d61d364a93a6",
-	&"leafgreen": "1152293c0dc6969cf7d3fb43b1121dc3927908ee",
-	&"emerald": "9f16ac6d100b0f613746ba0d32d8f3d53db87e1c",
+	&"ruby": "65a42c57bdbdb4e7f5c7e2866d12c2c460f92e68",
+	&"sapphire": "d38901f15b2f415d05d19bf88e993c82882b2a6d",
+	&"firered": "4aafbb29d312f9a9d2eeaf9208a98409fca4c0f6",
+	&"leafgreen": "5fc23433a4836f86b06b35efa2c9dfb9bcd19354",
+	&"emerald": "d33f3cec74d19c72d38ba5766792a0373cf3ed62",
 }
 
 
@@ -1745,7 +1747,7 @@ func _menu_tables() -> void:
 	var menu: Dictionary = data.world_start_menu()
 	var names: Array = menu["labels"].map(func(label: String) -> String: return label.to_upper())
 	for key: String in labels:
-		_r.check(key == "player" or key in ["pokedex", "pokemon", "pokenav"] or names[labels[key]] == key.to_upper(),
+		_r.check(key == "player" or key in ["pokedex", "pokemon", "pokenav"] or names[labels[key]] == key.trim_prefix("pyramid_").trim_suffix("_frontier").to_upper(),
 			"START row %d is %s, not %s." % [labels[key], names[labels[key]], key])
 	_r.check(menu["help"].size() == (Gen3FieldStartMenu.HELP_ROWS if not labels.has("pokenav") else 0), "the START help rows.")
 	var natives: Dictionary = Gen3Layout.for_id(data.id)["native_scripts"]
@@ -1800,11 +1802,11 @@ func _script_data_operands(data: GameData, offset: int, row: Dictionary) -> void
 ## Every record starts on a label of the byte-matching pret build and ends where its source list or string
 ## does; movements and marts reassembled from source.
 const SCRIPT_DATA_DIGESTS: Dictionary = {
-	&"ruby": "fdcaf87bed619f7614aef9ed8cb7392a887ae403",
-	&"sapphire": "6ceadbd8b02f79444cd33a1e6d27790ba0240af7",
-	&"firered": "986381e5697af61a60480fd4df8b270699a8499c",
-	&"leafgreen": "948e420a7e8763af3c68350fa7669d2cac6580b1",
-	&"emerald": "848d0ee90946152a63cda8f4a4cc0e64a62f4ae9",
+	&"ruby": "1786d58a201c8d09f494f7591010d5b0266d958e",
+	&"sapphire": "b166318ad1eb76e542cb9e418c02f75ef84a19f0",
+	&"firered": "b3372ceb1a91b2f09bd8119daab252122bfb6746",
+	&"leafgreen": "980f0d54e557dd1d832017f3b9e6a2f460d3ce66",
+	&"emerald": "41a5244f8f555d7b2315e1df6b619d75022db90a",
 }
 
 

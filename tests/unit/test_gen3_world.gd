@@ -2198,6 +2198,30 @@ func test_sparkle_hides_then_stops() -> void:
 	assert_eq(frames, 49, "14 animating, then 35 hidden")
 
 
+func test_a_virtual_object_is_drawn_until_another_takes_its_number() -> void:
+	var objects: Gen3ObjectEvents = _field_objects(RomRegistry.EMERALD)
+	var data: GameData = objects.camera.data
+	data._sections["gba_graphics"] = true
+	data._world_tilesets = {"sprite_images": {"1": {"bytes": PackedByteArray([1])}, "2": {"bytes": PackedByteArray([2])}}}
+	data._world_scripts["sprite_images"] = {"5": [[1, 32], [2, 32]]}
+	data._world_scripts["sprite_anims"] = {"7": [[0x100000, 0xFFFF], [0x100001, 0xFFFF], [0x100001, 0xFFFF], [0x100001, 0xFFFF]]}
+	data._world_scripts["object_graphics"] = [{"width": 16, "height": 32, "anims": 7, "images": 5, "palette_slot": 3, "oam": {"shape": 2, "size": 2}, "subsprite_tables": 0}]
+	objects.create_virtual(9, 0, Vector2i(2, 2), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	var first: Array = objects.sprites.oam(objects, Vector2i.ZERO)
+	assert_eq(first.map(func(part: Dictionary) -> Array: return [part["palette"], part["size"], part["tiles"][0]]), [[3, Vector2i(16, 32), 1]])
+	objects.turn_virtual(9, Gen3ObjectEvents.Direction.NORTH)
+	objects.step_movements()
+	assert_eq(objects.sprites.oam(objects, Vector2i.ZERO)[0]["tiles"][0], 2)
+	objects.create_virtual(9, 0, Vector2i(3, 2), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	var again: Array = objects.sprites.oam(objects, Vector2i.ZERO)
+	assert_eq([again.size(), again[0]["x"], again[0]["tiles"][0]], [1, first[0]["x"] + 16, 1])
+	objects.create_virtual(10, 0, Vector2i(3, 3), 3, Gen3ObjectEvents.Direction.SOUTH)
+	objects.step_movements()
+	assert_eq(objects.sprites.oam(objects, Vector2i.ZERO).size(), 2)
+
+
 ## `Task_DoFieldMove_*` for Rock Smash: pose, the banner once the pose's anim wait finishes, face again, then the
 ## sound and the script. Underwater the banner starts at once.
 func test_field_move_task_poses_shows_the_mon_then_runs_the_move() -> void:
@@ -2249,7 +2273,7 @@ func test_strength_opens_rubys_sealed_chamber_from_the_braille_spot() -> void:
 		assert_eq(ends, ["bang"] if opened else ["script_enable"], str(id))
 		assert_eq([grid.metatile_id_at(15, 26), grid.collision_at(14, 27), grid.collision_at(15, 27)],
 			[0x22B, 3, 0] if opened else [0x010, 0, 0], str(id))
-		assert_eq([objects.events.flag_get(Gen3PlayerAvatar.FLAG_SYS_BRAILLE_STRENGTH), objects.events.controls_locked],
+		assert_eq([objects.events.flag_get(0x850), objects.events.controls_locked],
 			[opened, not opened], str(id))
 		assert_true(objects.events.stats.is_empty(), "Strength counts no game stat")
 
@@ -2656,6 +2680,22 @@ func _surfing_avatar(id: StringName, shore: bool, flags: int = Gen3PlayerAvatar.
 	avatar.object().previous_elevation = 1
 	avatar.transition(flags)
 	return avatar
+
+
+func test_ash_leaves_the_grass_once_its_puff_shows_and_the_grass_then_covers_the_feet() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.EMERALD]:
+		var objects: Gen3ObjectEvents = _landing_objects(id, 0x24)
+		objects.camera.data._world_scripts["map_effect_templates"]["7"] = {"width": 16, "height": 16, "images": 5,
+			"anims": [[0xC0000, 0xC0001, 0xFFFF]], "palette_tag": 0x1005, "palette_offset": 9}
+		var player: Gen3ObjectEvents.ObjectEvent = objects.objects[0]
+		objects.step_movements()
+		objects.start_ash(player, 2, [])
+		var grass: Array = []
+		for frame: int in 6:
+			objects.step_movements()
+			grass.append([objects.camera.grid.metatile_id_at(player.current.x, player.current.y), objects.sprites.effects.any(
+				func(row: Dictionary) -> bool: return int(row["request"]["effect_id"]) == 4)])
+		assert_eq(grass, [[0x24, false], [0x24, false], [0x24, false], [0x24, false], [2, false], [2, true]], id)
 
 
 func _landing_objects(id: StringName, behavior: int) -> Gen3ObjectEvents:

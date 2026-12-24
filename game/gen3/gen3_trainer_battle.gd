@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Mode { SINGLE, CONTINUE_NO_MUSIC, CONTINUE, NO_INTRO, DOUBLE, REMATCH, CONTINUE_DOUBLE, REMATCH_DOUBLE,
 	CONTINUE_DOUBLE_NO_MUSIC, FACILITY_OR_EARLY_RIVAL, SET_TRAINER_A, SET_TRAINER_B, HILL }
-enum Outcome { NONE, WON, LOST, DREW, RAN, TELEPORTED, MON_FLED, CAUGHT, NO_SAFARI_BALLS, FORFEITED }
+enum Outcome { NONE, WON, LOST, DREW, RAN, TELEPORTED, MON_FLED, CAUGHT, NO_SAFARI_BALLS, FORFEITED, MON_TELEPORTED }
 const TRAINER_FLAGS_START: int = 0x500
 const TRAINER_SECRET_BASE: int = 1024
 const RIVAL_HEAL_AFTER: int = 1
@@ -31,6 +31,7 @@ var _speech: Array[Dictionary] = [{"intro": 0, "defeat": 0, "return": 0}, {"intr
 var _possible_scripts: int = 0
 var _check_b: bool = false
 var face_index: int = 0 # `gWhichTrainerToFaceAfterBattle`.
+var stationed := Callable() # Which of a facility's trainers was spoken to, or a number below 0.
 var _frlg: bool = false
 var _emerald: bool = false
 
@@ -45,7 +46,7 @@ func reset_opponents() -> void:
 	opponent_b = 0
 
 
-func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: # `BattleSetup_ConfigureTrainerBattle`, false for Emerald's facility modes, whose trainers need their world state.
+func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: # `BattleSetup_ConfigureTrainerBattle`, false where Emerald's facilities have nobody.
 	var side: int = 1 if approaching_id != 0 else 0
 	_speech[side] = {"intro": 0, "defeat": 0, "return": 0}
 	local_id = 0
@@ -54,7 +55,9 @@ func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: 
 	end_script = next_offset
 	mode = int(operands[0])
 	if _emerald and mode in [Mode.FACILITY_OR_EARLY_RIVAL, Mode.HILL]:
-		return false
+		var number: int = stationed.call() if stationed.is_valid() else -1
+		set("opponent_b" if side == 1 else "opponent_a", maxi(number, 0))
+		return number >= 0
 	if _frlg and mode == Mode.FACILITY_OR_EARLY_RIVAL:
 		opponent_a = int(operands[1])
 		rival_flags = int(operands[2])
@@ -82,6 +85,10 @@ func sets_map_vars(approaching_id: int) -> bool: # `SetMapVarsToTrainer` runs fo
 	if mode in [Mode.NO_INTRO, Mode.SET_TRAINER_A, Mode.SET_TRAINER_B, Mode.FACILITY_OR_EARLY_RIVAL]:
 		return false
 	return approaching_id == 0 or mode not in [Mode.SINGLE, Mode.CONTINUE]
+
+
+func rematch() -> bool:
+	return mode in [Mode.REMATCH, Mode.REMATCH_DOUBLE]
 
 
 func intro_speech(approaching_id: int) -> int:

@@ -28,6 +28,8 @@ const FONT_NORMAL: int = 0
 const FONT_MALE: int = 1
 const FONT_FEMALE: int = 2
 const TEXT_RED: int = 4
+const BOX_COLOR: int = PALETTE * 16 + 9 # An entry R/S's text palette leaves black, lent to the cursor.
+const BOX_RED: Array[int] = [0x9F, 0x2D] # `sub_8072D18`'s colour.
 const TEXT_BLUE: int = 8
 const ENGINES: Dictionary = { # Cells, line height, colours (text, paper, shadow), first line, speeds, scroll steps, autoscroll delay.
 	&"emerald": {"window": Rect2i(2, 15, 27, 4), "line": 16, "colors": [2, 1, 3], "top": 1, "speeds": [8, 4, 1],
@@ -58,6 +60,7 @@ var _text := PackedByteArray()
 var _at: int = 0
 var _x: int = 0
 var _y: int = 0
+var _left: int = 0 # Where its lines start.
 var _state: int = State.HANDLE_CHAR
 var _delay: int = 0
 var _speed: int = 0
@@ -70,6 +73,7 @@ var _arrow_delay: int = 0
 var _arrow_index: int = 0
 var _font: int = FONT_NORMAL
 var _colors: Array = []
+var _box := Rect2i()
 var _pressed: bool = false
 var _held: bool = false
 var _requests: Array = []
@@ -92,6 +96,7 @@ func show(text: PackedByteArray, mode: String, color: int, sign_frame: bool = fa
 	_can_speed_up = not _auto
 	_text = text
 	_at = 0
+	_left = 0
 	_x = 0
 	_y = int(_engine["top"])
 	_state = State.HANDLE_CHAR
@@ -114,6 +119,35 @@ func show(text: PackedByteArray, mode: String, color: int, sign_frame: bool = fa
 		_load_frame()
 		_draw_frame()
 		_run_all()
+
+
+func hold(text: PackedByteArray, left: int) -> void: # `DrawSongTextWindow`: [method letter] writes the text, a letter at each call.
+	show(text, "message", 3)
+	_left = left
+	_x = left
+	_speed = 0
+	_load_frame()
+	_draw_frame()
+	printing = false
+
+
+func letter() -> void:
+	while _render() == Render.REPEAT:
+		pass
+
+
+func open_box() -> void: # FRLG's `braillemessage` draws the frame alone.
+	_colors = (_engine["colors"] as Array).duplicate()
+	_load_frame()
+	_draw_frame()
+
+
+func describe(text: String) -> void: # `AddTextPrinterParameterized2` at once, in place of what the box says.
+	var lines: PackedStringArray = text.split("\n")
+	_on_surface(WINDOW_TILE, _window.size, func() -> void:
+		_fill()
+		for row: int in lines.size():
+			_print_all(Vector2i(0, int(_engine["top"]) + row * 16), Gen3Text.encode(lines[row])))
 
 
 func hide() -> void: # HideFieldMessageBox, which clears only the box's rows.
@@ -144,16 +178,28 @@ func step(held: bool, pressed: bool, requests: Array) -> bool: # Task_DrawFieldM
 
 
 func overlay() -> Dictionary:
-	return {"bg0_map": _map, "bg0_tiles": _tiles, "bg0_scroll": Vector2i.ZERO} if visible or _map.count(0) != BG_WORDS else {}
+	return {"bg0_map": _map, "bg0_tiles": _tiles, "bg0_scroll": Vector2i.ZERO, "box": _box} if visible or _map.count(0) != BG_WORDS else {}
 
 
 func text_width(text: PackedByteArray) -> int: # The width [method Gen3Text] [param text] prints in, as `GetStringWidth` measures it.
-	var width: int = 0
 	var widths: PackedByteArray = _config["fonts"][FONT_NORMAL]["widths"]
-	for code: int in text:
-		if code != Gen3Text.EOS and code < widths.size():
-			width += widths[code]
-	return width
+	return _walk(text, func(code: int, at: int) -> int: return at + (widths[code] if code < widths.size() else 0))
+
+
+func _walk(text: PackedByteArray, letter: Callable) -> int: # Hands [param letter] each letter and the pixels before it, for the pixels after it; `CLEAR` and `CLEAR_TO` move on and other control codes print nothing.
+	var pixels: int = 0
+	var at: int = 0
+	while at < text.size() and text[at] != Gen3Text.EOS:
+		if text[at] != Gen3Text.EXT_CTRL_CODE or at + 1 >= text.size():
+			pixels = letter.call(text[at], pixels)
+			at += 1
+			continue
+		var argument: int = text[at + 2] if at + 2 < text.size() else 0
+		match text[at + 1]:
+			Gen3Font.CLEAR: pixels += argument
+			Gen3Font.CLEAR_TO: pixels = maxi(pixels, argument)
+		at += 1 + int(Gen3Text.EXT_CTRL_CODES[mini(text[at + 1], Gen3Text.EXT_CTRL_CODES.size() - 1)][1])
+	return pixels
 
 
 func draw_window(area: Rect2i, tile: int) -> void: # `AddTextPrinterParameterized` at once on a window: [param area] is its cells and [param tile] its first.
@@ -184,8 +230,9 @@ func clear_rect_on(tile: int, size: Vector2i, area: Rect2i) -> void:
 	_on_surface(tile, size, _clear_rect.bind(area))
 
 
-func outline_on(tile: int, size: Vector2i, area: Rect2i) -> void: # R/S's box cursor, drawn in the text's colour.
-	_on_surface(tile, size, _outline.bind(area))
+func put_box(area: Rect2i, row: Rect2i) -> void: # R/S's cursor around the pixels [param row] of a window, a sprite whose sides lie over the frame.
+	_palette.load(PackedByteArray(BOX_RED), BOX_COLOR)
+	_box = Rect2i(area.position * 8 + row.position - Vector2i(1, 0), row.size + Vector2i(2, 0))
 
 
 func draw_help(text: PackedByteArray) -> void: # DrawHelpMessageWindowWithText, or PrintTextOnHelpMessageWindow over a bar already up.
@@ -209,6 +256,7 @@ func erase_help() -> void: # DestroyHelpMessageWindow.
 
 
 func erase_window(area: Rect2i) -> void: # ClearToTransparentAndRemoveWindow, frame included.
+	_box = Rect2i()
 	for y: int in range(area.position.y - 1, area.end.y + 1):
 		for x: int in range(area.position.x - 1, area.end.x + 1):
 			_map[y * 32 + x] = 0
@@ -230,15 +278,14 @@ func _on_surface(tile: int, size: Vector2i, body: Callable) -> void:
 
 
 func _print_all(at: Vector2i, text: PackedByteArray) -> void:
-	_x = at.x
 	_y = at.y
-	for code: int in text:
-		if code == Gen3Text.EOS:
-			return
+	_walk(text, func(code: int, pixels: int) -> int:
+		_x = at.x + pixels
 		_draw_glyph(code)
+		return _x - at.x)
 
 
-func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pixel between letters, and the box's line height.
+func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText, whose line spacing makes the box's line height.
 	_colors = HELP_COLORS
 	_x = HELP_TEXT_AT.x
 	_y = HELP_TEXT_AT.y
@@ -250,16 +297,6 @@ func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pix
 			_y += int(_engine["line"])
 		else:
 			_draw_glyph(code)
-			_x += 1
-
-
-func _outline(area: Rect2i) -> void:
-	for x: int in range(area.position.x, area.end.x):
-		_put(x, area.position.y, _colors[0])
-		_put(x, area.end.y - 1, _colors[0])
-	for y: int in range(area.position.y, area.end.y):
-		_put(area.position.x, y, _colors[0])
-		_put(area.end.x - 1, y, _colors[0])
 
 
 func _clear_rect(area: Rect2i) -> void:
@@ -268,7 +305,12 @@ func _clear_rect(area: Rect2i) -> void:
 			_put(x, y, _colors[1])
 
 
-func _load_std_frame() -> void: # LoadUserWindowBorderGfx, frame type 1.
+func use_frame(frame: Dictionary) -> void: # The menu windows' border, `tiles` and `palette`.
+	_config["std_frame"] = frame["tiles"]
+	_config["std_frame_palette"] = frame["palette"]
+
+
+func _load_std_frame() -> void: # LoadUserWindowBorderGfx.
 	var bytes: PackedByteArray = _config.get("std_frame", PackedByteArray())
 	for at: int in mini(bytes.size(), STD_TILES * GbaTiles.TILE_BYTES):
 		_tiles[STD_TILE * GbaTiles.TILE_BYTES + at] = bytes[at]
@@ -364,7 +406,7 @@ func _handle_char() -> int:
 	var code: int = _next()
 	match code:
 		Gen3Text.NEWLINE:
-			_x = 0
+			_x = _left
 			_y += int(_engine["line"])
 			return Render.REPEAT
 		Gen3Text.PLACEHOLDER:
@@ -426,7 +468,7 @@ func _control() -> int:
 			_y = int(_engine["top"]) + _next()
 		15:
 			_fill()
-			_x = 0
+			_x = _left
 			_y = int(_engine["top"])
 		17:
 			_clear_span(_next())
@@ -579,10 +621,13 @@ func _frame_ruby() -> void: # DrawDialogueFrame's GetDialogueFrameTilemapEntry a
 	var width: int = _window.size.x
 	for y: int in _window.size.y + 2:
 		for x: int in width + 6:
-			var row: int = y - 4 + 3 if y >= 4 else mini(y, 2)
-			var column: int = x - (width + 2) + 4 if x >= width + 2 else mini(x, 3)
-			var entry: int = RUBY_FRAME[row][column] if column < 7 and row < 5 else 9
-			_map[(14 + y) * 32 + x] = (PALETTE << 12) | (FRAME_TILE + entry)
+			_map[(14 + y) * 32 + x] = (PALETTE << 12) | (FRAME_TILE + ruby_frame(x, y, width))
+
+
+static func ruby_frame(x: int, y: int, width: int) -> int: # `GetDialogueFrameTilemapEntry` around [param width] cells of text.
+	var row: int = y - 4 + 3 if y >= 4 else mini(y, 2)
+	var column: int = x - (width + 2) + 4 if x >= width + 2 else mini(x, 3)
+	return RUBY_FRAME[row][column] if column < 7 and row < 5 else 9
 
 
 func _frame_tile(x: int, y: int, tile: int, flip: int) -> void:

@@ -48,17 +48,12 @@ static func open(data: GameData, group: int, number: int, previous: Gen3MapGrid 
 	grid._split = Gen3World.primary_tile_count(data.id)
 	grid.primary = data.world_gba_tileset(int(shape["primary_tileset_offset"]))
 	grid.secondary = data.world_gba_tileset(int(shape["secondary_tileset_offset"]))
-	grid.layout_width = int(shape["width"])
-	grid.layout_height = int(shape["height"])
 	grid._border = layout["border"]["bytes"]
 	grid._border_width = int(shape["border_width"])
 	grid._border_height = int(shape["border_height"])
 	var connections: Array = header.get("connections", [])
 	grid._read_attributes()
-	grid.width = grid.layout_width + OFFSET_W
-	grid.height = grid.layout_height + OFFSET_H
-	grid.blocks.resize(grid.width * grid.height)
-	grid.blocks.fill(UNDEFINED)
+	grid.clear(int(shape["width"]), int(shape["height"]))
 	if previous != null and connections.is_empty() and data.id == RomRegistry.EMERALD:
 		grid._flags = previous._flags.duplicate()
 	grid._fill(layout["blocks"]["bytes"], grid.layout_width, 0, 0, MAP_OFFSET, MAP_OFFSET,
@@ -66,6 +61,15 @@ static func open(data: GameData, group: int, number: int, previous: Gen3MapGrid 
 	for connection: Dictionary in connections:
 		grid._connect(data, connection)
 	return grid
+
+
+func clear(cells_wide: int, cells_high: int) -> void: # The bare margins around a layout of this size.
+	layout_width = cells_wide
+	layout_height = cells_high
+	width = layout_width + OFFSET_W
+	height = layout_height + OFFSET_H
+	blocks.resize(width * height)
+	blocks.fill(UNDEFINED)
 
 
 ## `InitBackupMapLayoutConnections`' four `Fill*Connection`s.
@@ -181,6 +185,14 @@ func metatile(id: int) -> Dictionary:
 
 func behavior_at(x: int, y: int) -> int:
 	return _behaviors[metatile_id_at(x, y)]
+
+
+func behavior_of(id: int) -> int:
+	return _behaviors[id]
+
+
+func layer_type_of(id: int) -> int:
+	return _layer_types[id]
 
 
 func attributes_at(x: int, y: int) -> int:

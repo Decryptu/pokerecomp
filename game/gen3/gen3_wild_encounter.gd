@@ -1,5 +1,5 @@
 class_name Gen3WildEncounter
-extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps. Roamers, outbreaks, Feebas and the frontier wait on their own records.
+extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps.
 
 const MAX_RATE: int = 1600
 const IMMUNITY_STEPS: int = 4
@@ -32,8 +32,12 @@ const VITAL_SPIRIT: int = 72
 const WHITE_SMOKE: int = 73
 const SUCTION_CUPS: int = 21
 const STICKY_HOLD: int = 60
+const SYNCHRONIZE: int = 28
+const CUTE_CHARM: int = 56
+const FEEDER_ODDS: int = 80 # Of 100, that a Safari Pokémon comes for the block it likes.
 
 var disabled: bool = false # `sWildEncountersDisabled`.
+var hall: Dictionary = {} # The `rate` and `slots` of a Frontier hall's own floor, and the `tune` that fits whoever comes to the challenge.
 var _data: GameData
 var _events: Gen3EventData
 var _engine: StringName
@@ -63,9 +67,11 @@ func rock_smash(map: Vector2i, avatar_flags: int) -> Dictionary:
 
 
 func sweet_scent(map: Vector2i, behavior: int, attributes: int) -> Dictionary:
+	if not hall.is_empty():
+		return _meet_in_hall(false)
 	var method: StringName = _tile_method(behavior, attributes)
 	var info: Dictionary = _tile_info(method, map)
-	return {} if info.is_empty() else _generate(info, method, false)
+	return {} if info.is_empty() else _meet(info, method, map, false)
 
 
 func fishing_bite(map: Vector2i, rod: StringName) -> bool:
@@ -82,6 +88,39 @@ func fishing(map: Vector2i, rod: StringName) -> Dictionary:
 		return {}
 	var row: Dictionary = slots[_roll_slot(slots)]
 	return {"species": int(row["species"]), "level": _level(row), "area": "fishing"}
+
+
+func nature(map: Vector2i, cell: Vector2i) -> int: # Hoenn's `PickWildMonNature`: a block in a feeder near [param cell] draws one that likes it.
+	if _events.flag_get(int(Gen3FieldInput.FLAGS[_engine]["safari"])) and _events.random.next() % 100 < FEEDER_ODDS:
+		var feeder: int = _events.feeders.within_reach(map.y, cell)
+		var drawn: int = _fed_nature(_events.feeders.block(feeder)) if feeder >= 0 else -1
+		if drawn >= 0:
+			return drawn
+	if _engine == &"emerald" and _ability() == SYNCHRONIZE and _events.random.next() % 2 == 0:
+		return Gen3Mon.nature(_lead())
+	return _events.random.next() % Gen3Mon.NATURES
+
+
+func _fed_nature(block: Array) -> int: # The first that likes [param block] of all natures in a shuffled order, -1 for a block nobody likes.
+	var natures: Array = range(Gen3Mon.NATURES)
+	for index: int in Gen3Mon.NATURES - 1:
+		for other: int in range(index + 1, Gen3Mon.NATURES):
+			if _events.random.next() & 1 == 1:
+				var held: int = natures[index]
+				natures[index] = natures[other]
+				natures[other] = held
+	var blocks := Gen3Pokeblocks.new(_data, _events)
+	for drawn: int in natures:
+		if blocks.gain(drawn, block) > 0:
+			return drawn
+	return -1
+
+
+func gender(species: int) -> int: # Emerald's lead with Cute Charm calls the other gender; -1 leaves it to chance.
+	if _engine != &"emerald" or _ability() != CUTE_CHARM or int(_data.species(species).get("gender_ratio", 255)) in [0, 254, 255] or _events.random.next() % 3 == 0:
+		return -1
+	var lead: Dictionary = _lead()
+	return Gen3Mon.GENDER_MALE if Gen3Mon.gender_of(_data, int(lead["species"]), int(lead["personality"])) == Gen3Mon.GENDER_FEMALE else Gen3Mon.GENDER_FEMALE
 
 
 func check(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # CheckStandardWildEncounter: the `species`, `level` and `area` to fight, empty for none.
@@ -107,12 +146,20 @@ func _standard(map: Vector2i, behavior: int, previous: int, avatar_flags: int) -
 	var method: StringName = _tile_method(behavior, 0)
 	if method == &"" and avatar_flags & Gen3PlayerAvatar.Flag.SURFING and behavior in BRIDGES[_engine]:
 		method = &"surf"
-	var info: Dictionary = _tile_info(method, map)
+	var info: Dictionary = _tile_info(method, map) if hall.is_empty() else hall
 	if info.is_empty() or previous != behavior and _events.random.next() % 100 >= NEW_METATILE_ODDS:
 		return {}
 	if not _rate_test(int(info["rate"]), avatar_flags):
 		return {}
-	return _generate(info, method)
+	return _meet(info, method, map) if hall.is_empty() else _meet_in_hall(true)
+
+
+func _meet_in_hall(watched: bool) -> Dictionary: # On any of its tiles, and past any Repel; [param watched] by a lead with Keen Eye.
+	var mon: Dictionary = _generate(hall, &"land", false)
+	if watched and _keen_eye_refuses(int(mon["level"])):
+		return {}
+	mon.merge(hall["tune"].call(int(mon["species"])), true)
+	return {} if watched and _keen_eye_refuses(int(mon["level"])) else mon
 
 
 func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # TryStandardWildEncounter.
@@ -126,7 +173,7 @@ func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: in
 	if previous != behavior and _events.random.next() % 100 >= NEW_METATILE_ODDS:
 		return {}
 	var rate: int = int(info["rate"])
-	var mon: Dictionary = _generate(info, method) if _rate_test(rate, avatar_flags) else {}
+	var mon: Dictionary = _meet(info, method, map) if _rate_test(rate, avatar_flags) else {}
 	if mon.is_empty():
 		_rate_buff += rate
 	else:
@@ -202,7 +249,8 @@ func _rate_test(base: int, avatar_flags: int, ignore_ability: bool = false) -> b
 func _ability_rate(rate: int) -> int:
 	var ability: int = _ability()
 	if ability == STENCH:
-		return rate / 2
+		var weakened: Vector2i = hall.get("stench", Vector2i(1, 2))
+		return rate * weakened.x / weakened.y
 	if ability == ILLUMINATE:
 		return rate * 2
 	if _engine != &"emerald":
@@ -219,6 +267,19 @@ func _rate_roll() -> int: # FireRed's WildEncounterRandom: ISO_RANDOMIZE2 on a s
 		return _events.random.next()
 	_frlg_rng = (_frlg_rng * 0x41C64E6D + 12345) & 0xFFFFFFFF
 	return _frlg_rng >> 16
+
+
+func _meet(info: Dictionary, method: StringName, map: Vector2i, check_level: bool = true) -> Dictionary: # The roamer comes before the map's own rows.
+	var roaming: Dictionary = Gen3Roamer.encounter(_data, _events, map)
+	if roaming.is_empty():
+		var swarming: Dictionary = Gen3Television.new(_data, _events).swarm(map) if method == &"land" and _engine != &"firered" else {}
+		if swarming.is_empty() or check_level and (not _allowed_by_repel(int(swarming["level"])) or _engine == &"emerald" and _keen_eye_refuses(int(swarming["level"]))):
+			return _generate(info, method, check_level)
+		return swarming.merged({"area": String(method)})
+	var level: int = int(roaming["level"])
+	if check_level and not _allowed_by_repel(level):
+		return {}
+	return {"species": int(roaming["species"]), "level": level, "area": String(method), "roamer": roaming}
 
 
 func _generate(info: Dictionary, method: StringName, check_level: bool = true) -> Dictionary: # TryGenerateWildMon's WILD_CHECK_REPEL and Emerald's WILD_CHECK_KEEN_EYE.
@@ -307,10 +368,4 @@ func _lead() -> Dictionary:
 
 func _ability() -> int: # GetMonAbility of the first slot, none for an egg.
 	var lead: Dictionary = _lead()
-	if lead.is_empty() or lead.get("egg", false):
-		return 0
-	var abilities: Array = _data.species(int(lead["species"])).get("abilities", [])
-	var slot: int = int(lead.get("ability_slot", 0))
-	if abilities.is_empty():
-		return 0
-	return int(abilities[slot]) if slot < abilities.size() and int(abilities[slot]) != 0 else int(abilities[0])
+	return 0 if lead.is_empty() or lead.get("egg", false) else Gen3Mon.ability(_data, lead)

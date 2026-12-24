@@ -810,7 +810,7 @@ func _update_snowflake(flake: WeatherSprite) -> void:
 	flake.data[0] = _s16(flake.data[0] + flake.data[1])
 	flake.y = flake.data[0] >> 7
 	flake.data[3] = (flake.data[3] + flake.data[2]) & 0xFF
-	flake.x2 = Gen3ObjectEvents.SINE[flake.data[3]] / 64
+	flake.x2 = Gen3Trig.SINE[flake.data[3]] / 64
 	var x: int = (flake.x + center.x + coord_offset.x) & 0x1FF
 	if x & 0x100:
 		x -= 0x200
@@ -1059,7 +1059,7 @@ func _sandstorm_init_vars(weather: Gen3FieldWeather) -> void:
 
 ## `UpdateSandstormMovement`, `UpdateSandstormWaveIndex`: the wind pushes left 4x as hard as up, turning every 6 frames.
 func _blow_sandstorm() -> void:
-	var sine: int = Gen3ObjectEvents.SINE[sandstorm_wave_index]
+	var sine: int = Gen3Trig.SINE[sandstorm_wave_index]
 	sandstorm_x_offset = (sandstorm_x_offset - sine * 4) & 0xFFFFFFFF
 	sandstorm_y_offset = (sandstorm_y_offset - sine) & 0xFFFFFFFF
 	sandstorm_base_x = (coord_offset.x + (sandstorm_x_offset >> 8)) & 0xFF
@@ -1137,8 +1137,8 @@ func _update_swirl(swirl: WeatherSprite) -> void:
 	if swirl.y < -48:
 		swirl.y = 160 + 48
 		swirl.data[0] = 4
-	swirl.x2 = _s16(swirl.data[0] * Gen3ObjectEvents.SINE[swirl.data[1]] >> 8)
-	swirl.y2 = _s16(swirl.data[0] * Gen3ObjectEvents.SINE[swirl.data[1] + 0x40] >> 8)
+	swirl.x2 = _s16(swirl.data[0] * Gen3Trig.SINE[swirl.data[1]] >> 8)
+	swirl.y2 = _s16(swirl.data[0] * Gen3Trig.SINE[swirl.data[1] + 0x40] >> 8)
 	swirl.data[1] = (swirl.data[1] + 10) & 0xFF
 	swirl.data[2] = _s16(swirl.data[2] + 1)
 	if swirl.data[2] > 8:

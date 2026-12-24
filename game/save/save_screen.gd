@@ -5,6 +5,8 @@ extends Control
 ## launcher's own shell. Original SRAM bytes enter through [Gen2SramAdapter] and
 ## slots are written through [Gen2SaveStore], so no control knows an offset.
 
+const GEN3_SCENE: String = "res://game/gen3/gen3_game_screen.tscn"
+
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
 var _data_override: GameData = null
@@ -120,7 +122,7 @@ func create_new_game(label: String = "", challenge: StringName = &"") -> bool:
 		else _new_game_challenge
 	GameRuntime.begin_new_game(_data.id, _selected_slot, trimmed, chosen)
 	_new_game_visible = false
-	get_tree().change_scene_to_file.call_deferred("res://game/world/intro_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/intro_screen.tscn")
 	return true
 
 
@@ -228,6 +230,10 @@ func save_screen_snapshot() -> Dictionary:
 		"detail": _status_detail,
 		"slots": _slots.duplicate(true),
 	}
+
+
+func _is_gen3() -> bool: # Whose saves the pages for original SRAM, the editor, Mystery Gift and the challenge modes do not read.
+	return _data != null and _data.generation == RomRegistry.GEN3
 
 
 func _resolve_data() -> GameData:
@@ -429,7 +435,8 @@ func _refresh_details() -> void:
 	var save: Gen2SaveData = _load_selected_save()
 	if save != null:
 		body.add_child(Gen2LauncherUI.muted(_palette, "Player: %s" % save.player_name))
-		body.add_child(Gen2LauncherUI.muted(_palette, "Mode: %s" % _challenge_title(save)))
+		if not _is_gen3():
+			body.add_child(Gen2LauncherUI.muted(_palette, "Mode: %s" % _challenge_title(save)))
 		## What a shiny hunt costs, and a number the cartridge could not keep.
 		body.add_child(Gen2LauncherUI.muted(_palette, "Resets: %d" % save.reset_count))
 		var over: bool = Gen2Nuzlocke.run_over(save.nuzlocke)
@@ -441,6 +448,11 @@ func _refresh_details() -> void:
 			save_actions.add_child(_action(
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
+		if _is_gen3():
+			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
+			_add_gen3_summary(body, save)
+			_add_slot_management(body)
+			return
 		save_actions.add_child(_action("Party", Gen2LauncherButton.Variant.NEUTRAL, &"", _open_party))
 		## `MainMenu_GetWhichMenu`: the row is on the menu once
 		## `sNumDailyMysteryGiftPartnerIDs` is no longer -1, which is the byte a
@@ -462,7 +474,8 @@ func _refresh_details() -> void:
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
 	actions.add_child(_action("New game", Gen2LauncherButton.Variant.PRIMARY, &"plus", _request_new_game))
-	actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
+	if not _is_gen3():
+		actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 	# Renaming, exporting or deleting a slot with no file behind it can only
 	# report failure, so a free slot is offered none of it.
 	if bool(row["exists"]):
@@ -490,7 +503,8 @@ func _add_slot_management(body: VBoxContainer) -> void:
 
 	var file_row: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(file_row)
-	file_row.add_child(_action("Edit save", Gen2LauncherButton.Variant.NEUTRAL, &"settings", _open_editor))
+	if not _is_gen3():
+		file_row.add_child(_action("Edit save", Gen2LauncherButton.Variant.NEUTRAL, &"settings", _open_editor))
 	file_row.add_child(_action("Export", Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
 		# A suggested name, which the system dialogs offer for editing and which
 		# is the whole name on a machine that browses without a keyboard.
@@ -500,7 +514,7 @@ func _add_slot_management(body: VBoxContainer) -> void:
 	file_row.add_child(_action("Import", Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
 		_slot_import_dialog.show_picker(Vector2i(900, 600))
 	))
-	if _data != null and RomRegistry.generation_for(_data.id) != RomRegistry.GEN3:
+	if not _is_gen3():
 		file_row.add_child(_action("Export .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_sav_export))
 	file_row.add_child(_action("Delete", Gen2LauncherButton.Variant.DANGER, &"trash", _request_delete))
 
@@ -623,7 +637,8 @@ func _build_new_game_form(body: VBoxContainer) -> void:
 	_name_input.custom_minimum_size = Vector2(0, 42)
 	body.add_child(Gen2LauncherUI.caption(_palette, "Save name"))
 	body.add_child(_name_input)
-	_build_challenge_field(body)
+	if not _is_gen3():
+		_build_challenge_field(body)
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
 	actions.add_child(_action("Start game", Gen2LauncherButton.Variant.PRIMARY, &"check", _create_from_form))
@@ -694,6 +709,14 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 				int((entry as Dictionary).get("level", 1)),
 			])
 	body.add_child(Gen2LauncherUI.muted(_palette, ", ".join(names)))
+
+
+func _add_gen3_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
+	var time: PokeGameTime = save.game_time
+	body.add_child(Gen2LauncherUI.muted(_palette, "Time: %d:%02d" % [time.hours, time.minutes]))
+	var names: Array = save.gen3["events"].get("party", []).map(func(mon: Dictionary) -> String:
+		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
+	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))
 
 
 func _add_party_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
@@ -795,7 +818,7 @@ func _continue_selected() -> void:
 		return
 	Gen2LauncherAudio.play(&"power")
 	await _shell.flash(false)
-	get_tree().change_scene_to_file.call_deferred("res://game/world/world_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/world_screen.tscn")
 
 
 ## `MainMenu_MysteryGift`: `UpdateTime`, the day countdown, and then the

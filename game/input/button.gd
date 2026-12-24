@@ -1,7 +1,7 @@
 class_name PokeButton
 extends RefCounted
 
-## The eight buttons the hardware had. Every screen speaks this vocabulary and
+## The buttons the hardware had. Every screen speaks this vocabulary and
 ## nothing else; what a device does to produce one is [PokeInputActions]'
 ## business, and which device the player is holding is [PokeInputDevice]'s.
 
@@ -14,10 +14,13 @@ const A: int = 5
 const B: int = 6
 const START: int = 7
 const SELECT: int = 8
+const L: int = 9
+const R: int = 10
 
 ## Source order: the d-pad, then the face buttons, then START and SELECT. Remap
 ## UI and touch layouts both list buttons in this order.
 const ALL: Array[int] = [UP, DOWN, LEFT, RIGHT, A, B, START, SELECT]
+const ADVANCE: Array[int] = [UP, DOWN, LEFT, RIGHT, A, B, START, SELECT, L, R] # The Game Boy Advance's ten; [constant ALL] is what the first two generations answer.
 const DIRECTIONS: Array[int] = [UP, DOWN, LEFT, RIGHT]
 
 const ACTIONS: Dictionary = {
@@ -29,6 +32,8 @@ const ACTIONS: Dictionary = {
 	B: &"gen2_b",
 	START: &"gen2_start",
 	SELECT: &"gen2_select",
+	L: &"gen2_l",
+	R: &"gen2_r",
 }
 
 const LABELS: Dictionary = {
@@ -40,6 +45,8 @@ const LABELS: Dictionary = {
 	B: "B",
 	START: "START",
 	SELECT: "SELECT",
+	L: "L",
+	R: "R",
 }
 
 ## Godot's own navigation actions, one per direction. The engine moves a focus
@@ -65,7 +72,7 @@ static func action(button: int) -> StringName:
 
 
 static func from_action(name: StringName) -> int:
-	for button: int in ALL:
+	for button: int in ADVANCE:
 		if ACTIONS[button] == name:
 			return button
 	return NONE
@@ -93,8 +100,8 @@ static func from_vector(direction: Vector2i) -> int:
 ## The button an event has just pressed, or [constant NONE]. Echo is refused:
 ## a held key repeats at the operating system's rate, which is not the rate the
 ## hardware walked at. Continuous input is read with [method held] instead.
-static func pressed_in(event: InputEvent) -> int:
-	for button: int in ALL:
+static func pressed_in(event: InputEvent, among: Array[int] = ALL) -> int:
+	for button: int in among:
 		if event.is_action_pressed(ACTIONS[button]):
 			return button
 	return NONE

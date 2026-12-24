@@ -125,6 +125,24 @@ func test_host_faults_synchronously_before_later_bytecode_changes_state() -> voi
 	assert_false(host.objects.events.controls_locked)
 
 
+class Speaker extends Gen3Specials:
+	func rows() -> Dictionary:
+		return {"HealPlayerParty": [&"say", "A special's own words."]}
+
+
+func test_a_script_waits_for_what_a_special_says_as_for_its_own_messages() -> void:
+	var host: Gen3ScriptHost = _host(PackedByteArray([0, _op("special"), 0, 0, _op("waitmessage"), _op("setflag"), 1, 0, _op("end")]))
+	host.specials.push_front(Speaker.new(host.services, host.avatar))
+	assert_eq(host.tick()[0]["text"], "A special's own words.")
+	for frame: int in 4:
+		host.tick()
+	assert_false(host.objects.events.flag_get(1))
+	host.finish_message()
+	for frame: int in 2:
+		host.tick()
+	assert_true(host.objects.events.flag_get(1))
+
+
 func test_a_busy_message_refuses_replacement_without_reading_the_second_pointer() -> void:
 	var host: Gen3ScriptHost = _host(PackedByteArray([0,
 		0x67, 0x40, 0, 0, 8, 0x67, 0x41, 0, 0, 8, 0x66, 2]))
@@ -154,6 +172,20 @@ func test_immediate_map_scripts_keep_the_foreground_context_and_frame_tables_use
 	host.tick()
 	assert_eq(host.objects.events.var_get(0x4000), 8)
 	assert_false(host.try_frame_script())
+
+
+func test_a_map_scripts_warp_takes_the_place_of_the_script_a_battle_held() -> void: # The Battle Pyramid's after a loss.
+	var host: Gen3ScriptHost = _host(PackedByteArray([0, _op("waitstate"), _op("setflag"), 1, 0, _op("end"),
+		_op("warpsilent"), 0, 0, 0xFF, 3, 0, 4, 0, _op("waitstate"), _op("end")]))
+	host.objects.camera.data._world_headers["0:0"]["map_scripts"] = [{"type": 5, "script_offset": 6}]
+	host.tick()
+	assert_eq(host.context.state, Gen3ScriptContext.State.WAITING)
+	var asked: Array[Dictionary] = host.run_map_script(5)
+	assert_eq(asked.map(func(row: Dictionary) -> String: return row["kind"]), ["warp"])
+	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED)
+	host.resume()
+	host.tick()
+	assert_false(host.objects.events.flag_get(1))
 
 
 func test_field_steps_preserve_external_control_locks_and_schedule_map_scripts_before_movement() -> void:
@@ -266,6 +298,20 @@ func _walk_onto(host: Gen3ScriptHost, behavior: int) -> Array:
 	return output
 
 
+func test_a_priority_given_back_takes_the_ground_the_player_stands_on() -> void: # Briney's boat puts the player on another pier.
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = _host(PackedByteArray([0, 0xA8, 0xFF, 0, 0, 0, 0, 0xA9, 0xFF, 0, 0, 0, 2]), id)
+		var player: Gen3ObjectEvents.ObjectEvent = host.avatar.object()
+		host.objects.step_movements()
+		assert_eq(player.current_elevation, 3, id)
+		host.objects.camera.grid.blocks[player.current.y * 32 + player.current.x] = 0x4000
+		host.objects.step_movements()
+		assert_eq(player.current_elevation, 3, id)
+		host.tick()
+		host.objects.step_movements()
+		assert_eq([player.fixed_priority, player.current_elevation], [false, 4], id)
+
+
 func test_hidden_items_read_each_engines_packing_and_a_taken_item_is_not_a_script() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD, {"hidden_item": 1})
 	var row: Dictionary = {"x": 3, "y": 4, "elevation": 0, "kind": 7, "item": 13, "hidden_item_id": 2}
@@ -328,6 +374,24 @@ func test_step_warp_tiles_take_each_engines_presentation() -> void:
 		assert_true(output.any(func(event: Dictionary) -> bool: return event["kind"] == "warp" and event["mode"] == row[2]))
 
 
+func test_only_mossdeeps_gym_warp_leaves_people_where_the_floor_carried_them() -> void:
+	for row: Array in [[0x0E, Vector2i(6, 5)], [0x67, Vector2i(4, 5)]]:
+		var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
+		_warp_map(host)
+		var template: Dictionary = Gen3ObjectEvents.EMPTY_TEMPLATE.duplicate()
+		template.merge({"local_id": 1, "x": 4, "y": 5}, true)
+		for map: String in ["0:0", "0:1"]:
+			host.objects.camera.data._world_headers[map]["events"]["objects"] = [template]
+		host.objects.load_templates()
+		host.objects.set_template_coords(1, Vector2i(6, 5))
+		var cell: Vector2i = host.avatar.object().current + Vector2i.DOWN - Vector2i.ONE * 7
+		host.objects.camera.data._world_headers["0:0"]["events"]["warps"] = [
+			{"x": cell.x, "y": cell.y, "elevation": 0, "group": 0, "number": 1, "warp_id": 0}]
+		_walk_onto(host, row[0])
+		host.complete_warp()
+		assert_eq(host.objects.by_identity(1, 1, 0).current - Vector2i.ONE * 7, row[1])
+
+
 func test_a_hole_starts_its_script_after_setup_and_an_ordinary_floor_hole_needs_no_warp_row() -> void:
 	var host: Gen3ScriptHost = _field_host(RomRegistry.FIRERED, {"fall_warp": 1})
 	_warp_map(host)
@@ -382,6 +446,17 @@ func test_step_counters_end_repel_and_poison_each_engines_period() -> void:
 	host._field_poison_white_out()
 	assert_eq(events.var_get(Gen3ScriptServices.VAR_RESULT), 1)
 	assert_eq(int(events.party[0]["status"]), 0)
+
+
+func test_a_poison_faint_pauses_a_script_only_when_it_does_not_pause_itself() -> void:
+	var states: Array = []
+	for rest: Array in [[0x27, 2], [2]]:
+		var host: Gen3ScriptHost = _host(PackedByteArray([0] + rest))
+		host._executing = host.context
+		host.objects.events.party = [{"species": 1, "nickname": "A", "moves": [], "egg": false, "hp": 0, "status": 8}]
+		host._field_poison_white_out()
+		states.append(host.context.state)
+	assert_eq(states, [Gen3ScriptContext.State.RUNNING, Gen3ScriptContext.State.WAITING], "Paused twice, it would wait for a second answer that never comes.")
 
 
 func test_diving_needs_its_badge_and_prefers_a_connection_to_the_map_script() -> void:
@@ -468,7 +543,7 @@ func test_registered_rod_reels_in_a_fishing_battle_without_using_the_rod_or_repe
 	assert_true(events.bag.add(262, 1))
 	events.registered_item = 262
 	events.random.value = 1
-	assert_eq(host.step([], [PokeButton.SELECT]), [])
+	assert_eq(host.step([], [PokeButton.SELECT]), [{"kind": "input_taken"}])
 	assert_true(events.controls_locked)
 	assert_eq(player.graphics_id, host.avatar.graphics_for(Gen3PlayerAvatar.State.FISHING))
 	var reel: Array[int] = []
@@ -616,14 +691,15 @@ func test_item_and_string_commands_fill_the_results_a_message_expands() -> void:
 func test_bag_rules_follow_each_engine_and_refuse_an_overflow_whole() -> void:
 	var data := GameData.new()
 	data.generation = RomRegistry.GEN3
-	data._items = [{"number": 1, "pocket": 1}, {"number": 2, "pocket": 4}, {"number": 3, "pocket": 5}]
-	var split := Gen3Bag.new(data, Gen3EventData.new(RomRegistry.EMERALD))
+	data._items = [{"number": 1, "pocket": 1}, {"number": 2, "pocket": 4}, {"number": 3, "pocket": 5}, {"number": 4, "pocket": 3}]
+	var emerald := Gen3EventData.new(RomRegistry.EMERALD)
+	var split := Gen3Bag.new(data, emerald)
 	assert_true(split.add(1, 90))
 	assert_true(split.add(1, 20))
 	assert_true(split.has(1, 110))
-	assert_true(split.add(2, 99))
-	assert_false(split.add(2, 1))
-	assert_false(split.has_space(2, 1))
+	assert_true(split.add(4, 99))
+	assert_false(split.add(4, 1))
+	assert_false(split.has_space(4, 1))
 	assert_true(split.remove(1, 100))
 	assert_false(split.has(1, 11))
 	var events := Gen3EventData.new(RomRegistry.FIRERED)
@@ -649,10 +725,11 @@ func test_a_menu_stops_the_script_until_the_answer_lands_in_var_result() -> void
 	assert_eq(host.context.comparison, 1)
 
 
-func test_presentation_reads_vars_and_a_host_wait_lasts_until_the_screen_finishes() -> void:
+func test_presentation_reads_vars_names_species_nationally_and_a_host_wait_lasts_until_the_screen_finishes() -> void:
 	var host: Gen3ScriptHost = _services_host(PackedByteArray([0, 0x16, 0, 0x40, 9, 0,
 		_op("playmoncry"), 0, 0x40, 2, 0, _op("waitse"), _op("setflag"), 1, 0, 2]))
-	assert_eq(host.tick(), [{"kind": "playmoncry", "operands": [9, 2]}, {"kind": "waitse", "operands": []}])
+	host.objects.camera.data._species = [{"number": 1, "index": 9}]
+	assert_eq(host.tick(), [{"kind": "playmoncry", "operands": [1, 2]}, {"kind": "waitse", "operands": []}])
 	host.tick()
 	assert_false(host.objects.events.flag_get(1))
 	host.finish_wait()
@@ -830,9 +907,44 @@ func test_frlg_quest_log_specials_are_no_screens_and_its_menu_flag_is_not_ignore
 	host.objects.events.party = [{"pokerus": 0x12}]
 	assert_eq(host._special("IsPokerusInParty"), 1, "The nurse's last question must not stop the script either.")
 	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED, "A quest log special must not stop the script for a screen.")
+	host.objects.events.var_set(Gen3ScriptServices.VAR_RESULT, 2)
+	host._run_special("GetQuestLogState")
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), 0, "Or the nurse takes the last menu's answer for a replay and stays silent.")
 	host.objects.camera.data._world_scripts["multichoice"] = []
 	host._menu_command({"command": "multichoice", "operands": [19, 8, 20, 2]})
 	assert_false(host._output.back()["ignore_b"], "FALSE | TRUE << 1 still lets B cancel.")
+
+
+func test_a_question_the_script_reads_back_is_always_answered() -> void:
+	var host: Gen3ScriptHost = _field_host(RomRegistry.EMERALD)
+	host._executing = host.context
+	host.objects.events.var_set(Gen3ScriptServices.VAR_RESULT, 7)
+	host._run_special("DoesPlayerHaveNoDecorations")
+	assert_eq(host.objects.events.var_get(Gen3ScriptServices.VAR_RESULT), 1)
+
+
+func test_kanto_names_a_found_tm_and_measures_a_record_its_own_way() -> void:
+	var told: Dictionary = {}
+	for id: StringName in [RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = _field_host(id)
+		var data: GameData = host.objects.camera.data
+		var events: Gen3EventData = host.objects.events
+		data._tmhm_moves.assign([1])
+		data._moves.assign([{"name": "POUND"}])
+		data._species.assign([{"id": 1, "name": "A", "dex": {"height": 9}}])
+		host.services.strings.assign(["", "", ""])
+		host.services.buffer_tm_move(Gen3Bag.TM01)
+		var slots: Array = host.services.strings.map(func(text: String) -> bool: return text == "POUND")
+		events.party.assign([{"species": 1, "egg": false, "ivs": [0, 0, 0, 0, 0, 0], "personality": 0x8000}])
+		var answers: Array = []
+		for best: int in [0, 0x80, 0xFFFF]:
+			events.var_set(0x4040, best)
+			events.var_set(Gen3ScriptServices.VAR_RESULT, 0)
+			host.party_specials._compare_size(1, 0x4040)
+			answers.append(events.var_get(Gen3ScriptServices.VAR_RESULT))
+		told[id] = [slots, answers, host.services.strings[2].is_empty()]
+	assert_eq(told[RomRegistry.FIRERED], [[true, false, false], [3, 4, 2], false], "The first string holds the move, a tie is told apart and the old record is named.")
+	assert_eq(told[RomRegistry.EMERALD], [[false, true, false], [3, 2, 2], true])
 
 
 ## `setfieldeffectargument` picks the party slot the model shows, and an effect with no model stays a request.
@@ -845,3 +957,23 @@ func test_dofieldeffect_starts_the_model_for_the_argument_mon() -> void:
 	assert_eq(host.avatar._shown_mon, [25, 7, 9])
 	assert_eq(requests.map(func(row: Dictionary) -> String: return row["kind"]), ["surf_music", "dofieldeffect"])
 	assert_eq(requests[1]["effect"], 65)
+
+
+func test_a_fade_that_swaps_buffers_gives_back_the_colours_it_took() -> void: # The scripts repaint while the screen is dark.
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	var palette: Gen3Palette = screen.vram.palette
+	palette.unfaded.encode_u16(2, 0x1234)
+	for row: Array in [["fadescreenswapbuffers", 0x1234], ["fadescreen", 0x4321]]:
+		palette.unfaded.encode_u16(2, 0x1234)
+		screen._fade({"kind": row[0], "operands": [Gen3FieldWeather.Fade.TO_BLACK]})
+		palette.unfaded.encode_u16(2, 0x4321)
+		screen._fade({"kind": row[0], "operands": [Gen3FieldWeather.Fade.FROM_BLACK]})
+		assert_eq(palette.unfaded_color(1), row[1], row[0])
+
+
+func test_strength_leaves_the_name_its_script_goes_on_to_say() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var host: Gen3ScriptHost = Gen3FieldFixture.stand(id).host
+		host.objects.events.party.assign([Gen3MenuFixture.mon("PAL"), Gen3MenuFixture.mon("BOB")])
+		host.use_field_effect(Gen3PlayerAvatar.FLDEFF_USE_STRENGTH, 1)
+		assert_eq(host.services.strings[0], "BOB", id)

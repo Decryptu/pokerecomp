@@ -94,6 +94,16 @@ const DEFAULTS: Dictionary = {
 		{"kind": KIND_KEY, "code": KEY_TAB},
 		{"kind": KIND_PAD_BUTTON, "code": JOY_BUTTON_BACK},
 	],
+	PokeButton.L: [
+		{"kind": KIND_KEY, "code": KEY_L},
+		{"kind": KIND_KEY, "code": KEY_PAGEUP},
+		{"kind": KIND_PAD_BUTTON, "code": JOY_BUTTON_LEFT_SHOULDER},
+	],
+	PokeButton.R: [
+		{"kind": KIND_KEY, "code": KEY_R},
+		{"kind": KIND_KEY, "code": KEY_PAGEDOWN},
+		{"kind": KIND_PAD_BUTTON, "code": JOY_BUTTON_RIGHT_SHOULDER},
+	],
 }
 
 ## Godot names no joypad button, and the numbers are meaningless to a player.
@@ -187,7 +197,7 @@ const PAD_AXIS_NAMES: Dictionary = {
 ## The stock scheme, as a fresh copy the caller may edit.
 static func defaults() -> Dictionary:
 	var scheme: Dictionary = {}
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		var bindings: Array = []
 		for binding: Dictionary in DEFAULTS[button]:
 			bindings.append(binding.duplicate())
@@ -199,7 +209,7 @@ static func defaults() -> Dictionary:
 ## Rebuilt rather than merged: a rebind that only added would leave the previous
 ## key working, and the player would have two keys where the screen says one.
 static func install(scheme: Dictionary) -> void:
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		var name: StringName = PokeButton.action(button)
 		if not InputMap.has_action(name):
 			InputMap.add_action(name, DEADZONE)
@@ -389,7 +399,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 	if raw is not Dictionary:
 		return scheme
 	var stored: Dictionary = raw
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		# JSON has no integer keys, so a scheme that has been through the
 		# options file is keyed by the action name rather than the button.
 		var entry: Variant = stored.get(String(PokeButton.action(button)))
@@ -443,7 +453,7 @@ static func _sanitize_binding(row: Dictionary) -> Dictionary:
 ## has no integer keys and a round trip would otherwise turn one into a string.
 static func to_dict(scheme: Dictionary) -> Dictionary:
 	var row: Dictionary = {}
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		var bindings: Array = []
 		for binding: Dictionary in scheme.get(button, []):
 			bindings.append(binding.duplicate())
@@ -462,7 +472,7 @@ static func is_default(scheme: Dictionary) -> bool:
 ## since one key doing two things is the player's call to make.
 static func conflicts(scheme: Dictionary, binding: Dictionary, excluding: int) -> Array[int]:
 	var found: Array[int] = []
-	for button: int in PokeButton.ALL:
+	for button: int in PokeButton.ADVANCE:
 		if button == excluding:
 			continue
 		for existing: Dictionary in scheme.get(button, []):
@@ -477,7 +487,7 @@ static func conflicts(scheme: Dictionary, binding: Dictionary, excluding: int) -
 ## a mod cannot see the eight, so a default on W would never fire and nothing
 ## would say why.
 static func button_bound_to(scheme: Dictionary, binding: Dictionary) -> int:
-	var found: Array[int] = conflicts(scheme, binding, PokeButton.NONE)
+	var found: Array = conflicts(scheme, binding, PokeButton.NONE).filter(func(button: int) -> bool: return button in PokeButton.ALL)
 	return found[0] if not found.is_empty() else PokeButton.NONE
 
 

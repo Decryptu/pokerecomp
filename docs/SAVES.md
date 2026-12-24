@@ -33,6 +33,7 @@ The authoritative model, versions and validation live in
 |---|---|
 | Red, Blue, Yellow | Player, party, twelve boxes, Day-Care, bag/PC items, currency, Pokédex, map/position, supported flags and progress, Hall of Fame; Yellow's Pikachu/minigame fields |
 | Gold, Silver, Crystal | Player and party only; no world or PC-box transfer |
+| Ruby, Sapphire, FireRed, LeafGreen, Emerald | None; project slots only |
 
 The save screen's Export .sav patches a chosen valid SRAM image into a new file:
 supported fields change, other bytes stay, and no whole save is built from
@@ -43,11 +44,11 @@ Generation 2 accepts 32 KiB plus optional trailing emulator RTC data, validates
 markers/checksums and selects primary then backup. Export repairs and updates
 both save copies. Crystal gender is outside those copies; only bit 0 changes.
 
-Generation 1 has one main-data checksum and no backup. Before the first CHANGE
-BOX, only the current box is initialized; the import honors that flag. Continue
-faces down, matching the cartridge. Installation options, transient buffers and
-fields the cartridge clears on entry are preserved in the base SRAM, not mapped
-into project state.
+Generation 1 has one main-data checksum and no backup. Before the first CHANGE BOX,
+only the current box is initialized; the import honors that flag. Continue faces
+down, matching the cartridge. Installation options, transient buffers and fields the
+cartridge clears on entry are preserved in the base SRAM, not mapped into project
+state.
 
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported
 records and values the project cannot represent. Generation 1 duplicate item
@@ -58,5 +59,5 @@ names the unsupported field.
 For exact layouts, mapped fields and refusal rules, use
 [sram_adapter.gd](../game/save/sram_adapter.gd),
 [gen1_sram_adapter.gd](../game/save/gen1_sram_adapter.gd) and their adjacent
-`sram_*` helpers. Original layouts are in the pinned sources' `ram/sram.asm`;
-see [reference setup](REFERENCES.md).
+`sram_*` helpers. Original layouts are in the pinned sources' `ram/sram.asm`; see
+[reference setup](REFERENCES.md).

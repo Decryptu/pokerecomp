@@ -246,7 +246,7 @@ func animate() -> Array:
 			continue
 		var angle: int = int(blade["angle"])
 		var radius: int = int(blade["radius"])
-		var offset := Vector2i(radius * Gen3ObjectEvents.SINE[angle] >> 8, radius * Gen3ObjectEvents.SINE[angle + 64] >> 8)
+		var offset := Vector2i(radius * Gen3Trig.SINE[angle] >> 8, radius * Gen3Trig.SINE[angle + 64] >> 8)
 		blade["position"] = blade["origin"] + offset
 		blade["angle"] = (angle + 8) & 0xFF
 		blade["radius"] = radius + 1 + (int(blade["speed"]) >> 2)

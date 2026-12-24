@@ -28,6 +28,8 @@ var image: int = 0
 var tiles: Array = []
 var h_flip: bool = false
 var v_flip: bool = false
+var shown: bool = false # A frame has put its image up, or its flips, since the owner last looked.
+var turned: bool = false
 
 
 func start(number: int) -> void:
@@ -113,6 +115,7 @@ func _frame(word: int) -> void:
 	var duration: int = (word >> 16) & 0x3F
 	delay = maxi(duration - 1, 0)
 	_flip(word)
+	shown = true
 	image = word & 0xFFFF
 	if image >= 0x8000:
 		image -= 0x10000
@@ -121,6 +124,7 @@ func _frame(word: int) -> void:
 
 func _flip(word: int) -> void:
 	if not affine:
+		turned = true
 		h_flip = bool(word >> 22 & 1)
 		v_flip = bool(word >> 23 & 1)
 

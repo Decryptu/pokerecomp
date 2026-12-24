@@ -9,7 +9,6 @@ const TILE_BYTES: Array[int] = [0x80, 0x200]
 const TILEMAP_WORDS: int = 320
 const BANNER_WORD: int = 160
 const PIC_SIZE: Vector2i = Vector2i(64, 64)
-const SHINY_ODDS: int = 8
 const SHINY_TAG_OFFSET: int = 500
 const SPINDA_SPOT_BYTES: int = 36
 ## `InitOverworldGraphicsRegisters`: WIN0 over the whole screen with every layer, WIN1 empty.
@@ -117,7 +116,7 @@ func screen() -> Dictionary:
 ## `CreateMonSprite_FieldMove`: the picture with its shiny or normal palette by tag, kept out of weather fades.
 func _start_sprite(number: int, personality: int, ot_id: int, no_ducking: bool) -> void:
 	var entry: Dictionary = _sprites.data.species(number)
-	var shiny: bool = ((ot_id >> 16) ^ (ot_id & 0xFFFF) ^ (personality >> 16) ^ (personality & 0xFFFF)) < SHINY_ODDS
+	var shiny: bool = Gen3Mon.is_shiny({"ot_id": ot_id, "personality": personality})
 	_tag = int(entry.get("index", number)) + (SHINY_TAG_OFFSET if shiny else 0)
 	var slot: int = _sprites.palette.sprite_index(_tag)
 	if slot == 0xFF:
@@ -139,9 +138,7 @@ func _start_sprite(number: int, personality: int, ot_id: int, no_ducking: bool) 
 static func front_pic_tiles(data: GameData, number: int, personality: int) -> PackedByteArray:
 	var pic: Dictionary = data.species_pic(number)
 	if number == Gen3Layout.UNOWN_SPECIES:
-		var letter: int = ((personality >> 18) & 0xC0) | ((personality >> 12) & 0x30) \
-			| ((personality >> 6) & 0x0C) | (personality & 0x03)
-		pic = data.unown_pic(letter % Gen3Layout.UNOWN_FORMS)
+		pic = data.unown_pic(Gen3Mon.unown_letter(personality))
 	var out := PackedByteArray()
 	out.resize(PIC_SIZE.x * PIC_SIZE.y / 2)
 	var record: Dictionary = data.atlas(str(pic.get("atlas", "")))

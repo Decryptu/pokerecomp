@@ -1,0 +1,56 @@
+class_name Gen3RouletteAssets
+extends RefCounted # Mauville's roulette, by [Gen3Assets]' `roulette` section.
+
+const TABLE: Dictionary = {
+	"palettes": [0x1C0, 0x3F86D8, 0x3F8734, 0, 0, 0x5B5BFC],
+	"grid_tiles": [Gen3Assets.LZ, 0xE8096C, 0xE8096C, 0, 0, 0xDBC2E8],
+	"grid_map": [Gen3Assets.LZ, 0x3F88D8, 0x3F8934, 0, 0, 0x5B5DFC],
+	"wheel_tiles": [Gen3Assets.LZ, 0xE81098, 0xE81098, 0, 0, 0xDBCA14],
+	"wheel_map": [Gen3Assets.LZ, 0x3F8A7C, 0x3F8AD8, 0, 0, 0x5B5FA0],
+	"squares": [0x190, 0x3F8C1C, 0x3F8C78, 0, 0, 0x5B6154],
+	"slots": [0x60, 0x3F8DAC, 0x3F8E08, 0, 0, 0x5B62E4],
+	"wagers": [4, 0x3F8E0C, 0x3F8E68, 0, 0, 0x5B6344],
+	"tables": [0x40, 0x3F8E10, 0x3F8E6C, 0, 0, 0x5B6348],
+	"slot_flashes": [0x68, 0x3F8E50, 0x3F8EAC, 0, 0, 0x5B6388],
+	"icon_flashes": [0x18, 0x3F8EB8, 0x3F8F14, 0, 0, 0x5B63F0],
+	"shadow_palette": [0x20, 0x3F8F18, 0x3F8F74, 0, 0, 0x5B6450],
+	"ball_palette": [0x20, 0x3F8F38, 0x3F8F94, 0, 0, 0x5B6470],
+	"counter_palette": [0x20, 0x3F8F58, 0x3F8FB4, 0, 0, 0x5B6490],
+	"credit_palette": [0x20, 0x3F8F98, 0x3F8FF4, 0, 0, 0x5B64D0],
+	"shroomish_palette": [0x20, 0x3F8FB8, 0x3F9014, 0, 0, 0x5B64F0],
+	"taillow_palette": [0x20, 0x3F8FD8, 0x3F9034, 0, 0, 0x5B6510],
+	"grid_icon_palette": [0x20, 0x3F8FF8, 0x3F9054, 0, 0, 0x5B6530],
+	"wheel_icon_palettes": [0x80, 0x3F9018, 0x3F9074, 0, 0, 0x5B6550],
+	"ball": [Gen3Assets.LZ, 0x3F9118, 0x3F9174, 0, 0, 0x5B6650],
+	"counter": [Gen3Assets.LZ, 0x3F9260, 0x3F92BC, 0, 0, 0x5B6798],
+	"helpers": [Gen3Assets.LZ, 0x3F92C4, 0x3F9320, 0, 0, 0x5B67FC],
+	"grid_icons": [Gen3Assets.LZ, 0x3F96B4, 0x3F9710, 0, 0, 0x5B6BEC],
+	"wheel_icons": [Gen3Assets.LZ, 0x3F9858, 0x3F98B4, 0, 0, 0x5B6D90],
+	"shadow": [Gen3Assets.LZ, 0x3F9D58, 0x3F9DB4, 0, 0, 0x5B7290],
+	"cursor": [Gen3Assets.LZ, 0x3F9DF0, 0x3F9E4C, 0, 0, 0x5B7328],
+	"headers": [Gen3Assets.LZ, 0xE824BC, 0xE824BC, 0, 0, 0xDBDE38],
+	"center": [Gen3Assets.LZ, 0xE82140, 0xE82140, 0, 0, 0xDBDABC],
+	"credit": [Gen3Assets.LZ, 0xE82AE0, 0xE82AE0, 0, 0, 0xDBE45C],
+	"numbers": [Gen3Assets.LZ, 0xE82C30, 0xE82C30, 0, 0, 0xDBE5AC],
+	"multiplier": [Gen3Assets.LZ, 0xE82D14, 0xE82D14, 0, 0, 0xDBE690],
+	"sines": [0x168, 0x2085DC, 0x20856C, 0, 0, 0x32A1C0],
+	"shadow_alphas": [0x14, 0x3FA63A, 0x3FA696, 0, 0, 0x5B7B1A],
+}
+const TEXTS: Dictionary = {
+	"offer": [0x1C40F5, 0x1C4085, 0, 0, 0x2A5B12],
+	"too_poor": [0x1C4132, 0x1C40C2, 0, 0, 0x2A5B4E],
+	"special_rate": [0x1C414F, 0x1C40DF, 0, 0, 0x2A5B6B],
+	"controls": [0x1C416D, 0x1C40FD, 0, 0, 0x2A5B89],
+	"hit": [0x1C41AF, 0x1C413F, 0, 0, 0x2A5BCB],
+	"jackpot": [0x1C41BB, 0x1C414B, 0, 0, 0x2A5BD7],
+	"nothing": [0x1C41C4, 0x1C4154, 0, 0, 0x2A5BE0],
+	"winnings": [0x1C41D3, 0x1C4163, 0, 0, 0x2A5BEF],
+	"no_coins": [0x1C41E8, 0x1C4178, 0, 0, 0x2A5C04],
+	"again": [0x1C41F9, 0x1C4189, 0, 0, 0x2A5C13],
+	"cleared": [0x1C4207, 0x1C4197, 0, 0, 0x2A5C21],
+	"full": [0x1C4247, 0x1C41D7, 0, 0, 0x2A5C61],
+}
+
+
+static func extra(rom: RomFile, game: int, put: Callable) -> String:
+	return Gen3SceneAssets.strings(rom, game, TEXTS, put)

@@ -25,6 +25,7 @@ static var _texels: Dictionary = {}
 var tiles := PackedByteArray()
 var palette: Gen3Palette
 var door_cells: Dictionary = {} # `DrawDoorMetatileAt`'s bottom-layer words by backup cell; [Gen3FieldDoor] owns them.
+var scenery: Array = [] # A picture and its place that BG0 shows at BG2's priority, under the people.
 var _frames: Array = []
 var _animation: Dictionary = {}
 var _layers: Array[Image] = []
@@ -92,6 +93,8 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 				_draw_door(layers[0], cell * 16 - origin, door_cells[cell])
 			elif layer_type < LAYER_TYPES:
 				_draw_metatile(layers, cell * 16 - origin, grid, grid.metatile_id_at(x, y), layer_type)
+	if not scenery.is_empty():
+		layers[1].blit_rect_mask(scenery[0], scenery[0], Rect2i(Vector2i.ZERO, scenery[0].get_size()), scenery[1])
 	if overlay.has("bg0_map"):
 		_draw_bg0(layers[3], overlay)
 	var sprites: Dictionary = _draw_oam(oam, size, palette)
@@ -113,6 +116,12 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 		if color != KEEP:
 			bytes.encode_u32(pixel * 4, color)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
+
+
+func draw_text(screen: Image, overlay: Dictionary) -> void: # BG0 alone over a picture whose other layers a window hid.
+	var layer: Image = Image.create(screen.get_width(), screen.get_height(), false, Image.FORMAT_RGBA8)
+	_draw_bg0(layer, overlay)
+	screen.blit_rect_mask(layer, layer, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i.ZERO)
 
 
 static func _compose(layers: Array[PackedByteArray], sprites: Dictionary, pixel: int, weights: Vector2i) -> int: # One sprite pixel as RGBA bytes, or [constant KEEP] behind a BG; [param layers] is by BG priority, and a semi-transparent sprite blends with the first BG it covers.
@@ -183,6 +192,9 @@ func _draw_bg0(layer: Image, overlay: Dictionary) -> void:
 			var place: Vector2i = at + offset
 			if place.x < size.x and place.y < size.y and place.x > -8 and place.y > -8:
 				layer.blit_rect(image, TILE_RECT, place)
+	var box: Rect2i = overlay.get("box", Rect2i())
+	for side: Rect2i in [Rect2i(1, 0, box.size.x - 2, 1), Rect2i(1, box.size.y - 1, box.size.x - 2, 1), Rect2i(0, 1, 1, box.size.y - 2), Rect2i(box.size.x - 1, 1, 1, box.size.y - 2)] if box.has_area() else []:
+		layer.fill_rect(Rect2i(box.position + side.position, side.size), PokePalette.from_packed(palette.faded_color(Gen3FieldMessage.BOX_COLOR)))
 
 
 func _bg0_tile(word: int, data: PackedByteArray) -> Image: # Null when the word draws nothing; text prints new tile bytes every frame, so those key it.
@@ -296,14 +308,14 @@ func _cell_layers(metatile: Dictionary, layer_type: int) -> Array:
 	for layer: int in 3:
 		var image: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		for slot: int in 4:
-			image.blit_rect(_tile_image(words[slot][layer]), TILE_RECT, Vector2i(slot % 2, slot / 2) * 8)
+			image.blit_rect(tile_image(words[slot][layer]), TILE_RECT, Vector2i(slot % 2, slot / 2) * 8)
 		out.append(null if image.is_invisible() else image)
 	return out
 
 
 func _draw_door(layer: Image, at: Vector2i, words: PackedInt32Array) -> void: # `METATILE_LAYER_TYPE_COVERED`, whose top layer is tile 0.
 	for slot: int in 4:
-		layer.blit_rect(_tile_image(words[slot]), TILE_RECT, at + Vector2i(slot % 2, slot / 2) * 8)
+		layer.blit_rect(tile_image(words[slot]), TILE_RECT, at + Vector2i(slot % 2, slot / 2) * 8)
 
 
 ## A metatile slot as the tilemap word it is on the cartridge.
@@ -312,7 +324,7 @@ static func entry(tile: Dictionary) -> int:
 		| (int(tile["palette"]) << 12)
 
 
-func _tile_image(word: int) -> Image:
+func tile_image(word: int) -> Image: # A tilemap word as pixels, colour 0 clear.
 	if not _tile_images.has(word):
 		_tile_images[word] = _decode_tile(tiles, (word & 0x3FF) * GbaTiles.TILE_BYTES, word)
 	return _tile_images[word]

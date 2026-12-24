@@ -26,7 +26,7 @@ const REVEAL_TRAINER: Array[int] = [0x59, 0x67]
 
 var objects: Gen3ObjectEvents
 var avatar: Gen3PlayerAvatar
-## `gApproachingTrainers`: slot, script offset (-1 for Trainer Hill's shared script) and sight distance.
+## `gApproachingTrainers`: slot, script offset and sight distance.
 var approaching: Array[Dictionary] = []
 ## Emerald's `gApproachingTrainerId` and `gTrainerApproachedPlayer`.
 var approaching_id: int = 0
@@ -124,9 +124,8 @@ func _check_trainer(slot: int, two_usable_mons: bool, facility_flag: Callable) -
 	if facility:
 		if not facility_flag.is_valid() or facility_flag.call(slot):
 			return 0
-		script = -1 if layout in Gen3ObjectEvents.TRAINER_HILL_LAYOUTS else script
 	else:
-		head = _script_head(script)
+		head = script_head(objects.camera.data, script)
 		if head.size() < 4 or objects.events.flag_get(TRAINER_FLAGS_START + head.decode_u16(2)):
 			return 0
 	var distance: int = _approach_distance(object)
@@ -146,10 +145,10 @@ func _check_trainer(slot: int, two_usable_mons: bool, facility_flag: Callable) -
 
 
 ## The trainer script's first bytes: `trainerbattle`, its mode and trainer id.
-func _script_head(offset: int) -> PackedByteArray:
+static func script_head(data: GameData, offset: int) -> PackedByteArray:
 	var head := PackedByteArray()
 	while head.size() < 4:
-		var record: Dictionary = objects.camera.data.world_script_instruction(offset)
+		var record: Dictionary = data.world_script_instruction(offset)
 		if record.is_empty():
 			break
 		head.append_array(PackedByteArray(record["bytes"]))
@@ -348,7 +347,7 @@ func _pop_out_of_ash(task: Dictionary, object: Gen3ObjectEvents.ObjectEvent, req
 ## The jump starts once the puff reaches its third cell (animCmdIndex 2).
 func _jump_out_of_ash(task: Dictionary, object: Gen3ObjectEvents.ObjectEvent, _requests: Array) -> bool:
 	if (task["puff"]["anim"] as Gen3SpriteAnim).cmd_index == 2:
-		object.fixed_priority = false
+		Gen3ObjectEvents.free_priority(object)
 		Gen3ObjectEvents.clear_held_movement_if_finished(object)
 		objects.set_held_movement(object, _action(JUMP_IN_PLACE, object.facing))
 		task["func"] = See.REVEAL_BURIED_WAIT

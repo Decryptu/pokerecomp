@@ -17,8 +17,8 @@ class Encounters:
 	func world_surfable(_behavior: int) -> bool:
 		return false
 
-	func species(_number: int) -> Dictionary:
-		return {"abilities": [0, 0], "types": [0, 0]}
+	func species(number: int) -> Dictionary:
+		return {"abilities": [0, 0] if number == 1 else [33, Gen3WildEncounter.KEEN_EYE], "types": [0, 0]}
 
 
 const GRASS: int = 2
@@ -64,3 +64,24 @@ func test_frlg_counts_cooldown_steps_and_builds_a_rate_buff_on_misses() -> void:
 	assert_true(wild._rate_buff > 0, "Misses add the map's rate to the buff.")
 	wild.restart_immunity()
 	assert_eq([wild._steps, wild._rate_buff], [0, 0])
+
+
+func test_a_lead_meets_with_the_ability_it_has() -> void:
+	var wild: Gen3WildEncounter = _model(RomRegistry.EMERALD, &"emerald")
+	wild._events.party.assign([{"species": 2, "hp": 9, "level": 50, "ability_num": 0}])
+	assert_eq(wild._ability(), 33)
+	wild._events.party[0]["ability_num"] = 1
+	assert_eq(wild._ability(), Gen3WildEncounter.KEEN_EYE)
+	wild._events.party[0]["egg"] = true
+	assert_eq(wild._ability(), 0)
+
+
+func test_a_halls_own_floor_meets_on_any_tile_and_past_a_repel() -> void:
+	var wild: Gen3WildEncounter = _model(RomRegistry.EMERALD, &"emerald")
+	wild._events.var_set(int(Gen3FieldInput.FLAGS[&"emerald"]["repel"]), 10)
+	wild._events.party.assign([{"species": 1, "hp": 9, "level": 50}])
+	wild.hall = {"rate": 100, "slots": [{"species": 40, "min_level": 5, "max_level": 5, "chance": 100}], "tune": func(species: int) -> Dictionary: return {"level": species + 6, "moves": [1]}}
+	for step: int in Gen3WildEncounter.IMMUNITY_STEPS:
+		wild.check(MAP, 0, 0, ON_FOOT)
+	assert_eq(wild.check(MAP, 0, 0, ON_FOOT), {"species": 40, "level": 46, "area": "land", "moves": [1]})
+	assert_eq(wild.sweet_scent(MAP, 0, 0)["level"], 46)

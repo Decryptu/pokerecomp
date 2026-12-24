@@ -10,6 +10,7 @@ const MOVE_SURF: int = 57
 const WATERFALL_BEHAVIOR: int = 0x13
 const FAST_WATER_BEHAVIOR: int = 0x11
 const CRACKED_FLOOR_HOLE: int = 0x66
+const PYRAMID_WARP: int = 0x0D
 const CONNECTION_DIVE: int = 5
 const CONNECTION_EMERGE: int = 6
 const MAP_TYPE_UNDERGROUND: int = 4
@@ -18,10 +19,12 @@ const MAP_TYPE_SECRET_BASE: int = 9
 const OUTDOOR_SURFACE_MAP_TYPES: Array[int] = [1, 2, 3, 6] # Town, city, route, ocean route.
 const GAME_STAT_STEPS: int = 5
 const GAME_STAT_ENTERED_HOF: int = 10
+const GAME_STAT_SAFARI: int = 17
 const STATUS_POISONED: int = 0x88 # STATUS1_POISON | STATUS1_TOXIC_POISON.
 const SIGN_INHIBIT_FRAMES: int = 6 # script.c::SetWalkingIntoSignVars.
 const HIDDEN_ITEM_KINDS: Array[int] = [5, 6, 7]
 const SAFARI_STEPS: Dictionary = {&"ruby": 500, &"firered": 600, &"emerald": 500}
+const SAFARI_BALLS: int = 30
 const SS_TIDAL_MAX_STEPS: int = 205
 const POISON_PERIOD: Dictionary = {&"ruby": 4, &"firered": 5, &"emerald": 4}
 
@@ -81,6 +84,7 @@ const STORY_CALLS: Array = [ # field_specials.c's `ShouldDo*Call`: flag, step co
 var engine: StringName
 var flags: Dictionary
 var safari_steps: int = 0 # `sSafariZoneStepCounter`, which is not saved.
+var safari_balls: int = 0 # `gNumSafariBalls`, nor is this.
 var _events: Gen3EventData
 
 
@@ -182,10 +186,13 @@ func dive_kind(behavior: int, map_type: int) -> int: # TrySetDiveWarp's tests, b
 	return CONNECTION_DIVE if behavior in HOENN_DIVEABLE else 0
 
 
-func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryStartStepCountScript: a script to start, or empty. Ruby ignores [param forced].
+func walk_friendship(requests: Array) -> void: # `UpdateFriendshipStepCounter`.
 	_events.var_set(flags["friendship"], (_events.var_get(flags["friendship"]) + 1) % 128)
-	if _events.var_get(flags["friendship"]) == 0:
+	if _events.var_get(flags["friendship"]) == 0 and not _events.in_challenge(): # `ShouldSkipFriendshipChange`.
 		requests.append({"kind": "party_walk_friendship"})
+
+
+func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryStartStepCountScript: a script to start, or empty. Ruby ignores [param forced].
 	if not forced or engine == &"ruby":
 		if _poison_step(map_type, requests):
 			return "field_poison"
@@ -193,27 +200,33 @@ func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryS
 		if not call.is_empty():
 			return call
 	if _events.flag_get(flags["safari"]):
+		_events.feeders.step()
 		safari_steps -= 1
 		if safari_steps == 0:
 			return "safari_times_up"
-	return _cruise_step()
+	return cruise_step()
 
 
 func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's caller tests forced tiles.
 	var steps: int = _events.var_get(flags["repel"])
-	if steps == 0 or engine == &"firered" and forced:
+	if steps == 0 or engine == &"firered" and forced or _events.in_challenge():
 		return ""
 	_events.var_set(flags["repel"], steps - 1)
 	return "repel_wore_off" if steps == 1 else ""
 
 
-func enter_safari() -> void: # EnterSafariMode's step count; balls belong to battle.
+func enter_safari() -> void: # EnterSafariMode.
+	_events.increment_stat(GAME_STAT_SAFARI)
 	_events.flag_set(flags["safari"])
+	_events.feeders.clear()
 	safari_steps = SAFARI_STEPS[engine]
+	safari_balls = SAFARI_BALLS
 
 
 func exit_safari() -> void:
+	safari_balls = 0
 	_events.flag_clear(flags["safari"])
+	_events.feeders.clear()
 	safari_steps = 0
 
 
@@ -245,7 +258,7 @@ func _story_call(map_type: int) -> String:
 	return ""
 
 
-func _cruise_step() -> String: # CountSSTidalStep; FireRed has no such step.
+func cruise_step() -> String: # CountSSTidalStep; FireRed has no such step.
 	if not flags.has("cruise_steps") or not _events.flag_get(flags["cruise"]):
 		return ""
 	_events.var_set(flags["cruise_steps"], _events.var_get(flags["cruise_steps"]) + 1)

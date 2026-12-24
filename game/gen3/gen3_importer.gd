@@ -51,6 +51,7 @@ static var LAYOUT_CHECKS: Array[Callable] = [
 	Gen3Pics.verify,
 	Gen3Trainers.verify,
 	Gen3World.verify,
+	Gen3Assets.verify,
 ]
 
 
@@ -420,6 +421,10 @@ static func import_rom(rom: RomFile, on_progress: Callable = Callable()) -> Dict
 	var scripts_path: String = RomCache.world_scripts_path(directory)
 	if not RomCache.write_section(scripts_path, RomCache.blob_path(scripts_path), world["scripts"]):
 		result["message"] = "Could not write script bytecode."
+		return result
+	var assets_message: String = Gen3Assets.import_all(rom, directory)
+	if not assets_message.is_empty():
+		result["message"] = assets_message
 		return result
 	var manifest: Dictionary = {
 		"format_version": RomCache.FORMAT_VERSION,

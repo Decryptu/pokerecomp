@@ -1,7 +1,7 @@
 class_name Gen3ObjectEvents
 extends RefCounted
 
-## `event_object_movement.c` in backup coordinates, drawn by [Gen3ObjectSprites]; facility templates remain unmodeled.
+## `event_object_movement.c` in backup coordinates, drawn by [Gen3ObjectSprites]; a [Gen3Facility] may bring its own templates.
 
 const COUNT: int = 16
 const TEMPLATES_COUNT: int = 64
@@ -58,6 +58,7 @@ const FLDEFF_FIELD_MOVE_SHOW_MON: int = 6
 const FLDEFF_SURF_BLOB: int = 8
 const FLDEFF_DUST: int = 10
 const UNDERWATER_BOB: int = -1
+const VIRTUAL: int = -2 # Someone `createvobject` drew.
 enum Bob { NONE, PLAYER_AND_MON, JUST_MON }
 ## `surfBlobDirectionAnims`, by movement direction.
 const SURF_BLOB_ANIMS: Array[int] = [0, 0, 1, 2, 3, 0, 0, 1, 1]
@@ -76,7 +77,7 @@ const TRACK_EFFECTS: Array[int] = [FLDEFF_SAND_FOOTPRINTS, FLDEFF_DEEP_SAND_FOOT
 const BIKE_TRACK_ANIMS: Array[int] = [1, 2, 7, 8, 1, 2, 6, 5, 5, 8, 3, 4, 6, 7, 3, 4]
 enum Tracks { NONE, FOOT, BIKE_TIRE }
 ## Map effect: y below the cell's corner, priority (-1: the object's), subpriority (-1: one ahead of it).
-const MAP_EFFECT_PLACEMENT: Dictionary = {5: [0, 3, 151], 13: [8, 2, 149], 14: [8, -1, 0], 23: [4, -1, -1],
+const MAP_EFFECT_PLACEMENT: Dictionary = {5: [0, 3, 151], 7: [8, 1, 82], 13: [8, 2, 149], 14: [8, -1, 0], 23: [4, -1, -1],
 	24: [8, 2, 149], 35: [8, 2, 149], 49: [8, 2, -1], 53: [0, 1, 82]}
 const DISPLAY_WIDTH: int = 240
 const DISPLAY_HEIGHT: int = 160
@@ -118,7 +119,6 @@ const GRAPHICS_FALLBACK: Dictionary = {&"ruby": 5, &"sapphire": 5, &"firered": 1
 const OBJ_EVENT_GFX_BARD: int = 69
 const VAR_FARAWAY_ISLAND_STEP_COUNTER: int = 0x403A
 ## `trig.c`'s `gSineTable`: sin(i * pi / 128) in Q8.8, truncated; 320 entries, so index + 64 reads the cosine.
-static var SINE: PackedInt32Array = _sine_table()
 ## `MOVEMENT_ACTION_*`: [Hoenn id, FRLG id, motion, parameter].
 const MOTION_FAMILIES: Array = [
 	[0x00, 0x00, Motion.FACE, 0], [0x04, 0x0C, Motion.WALK, Pace.SLOW],
@@ -162,7 +162,7 @@ const PATROL_ROUTES: Array = [
 const RANDOM_DIRECTIONS: Dictionary = {
 	1: [1, 2, 3, 4], 2: [1, 2, 3, 4], 3: [1, 2], 4: [1, 2], 5: [3, 4], 6: [3, 4],
 	0xD: [1, 2], 0xE: [3, 4], 0xF: [2, 3], 0x10: [2, 4], 0x11: [1, 3], 0x12: [1, 4],
-	0x13: [2, 1, 3, 1], 0x14: [1, 2, 4, 1], 0x15: [2, 3, 4, 2], 0x16: [3, 4, 1, 1],
+	0x13: [2, 1, 3, 1], 0x14: [1, 2, 4, 1], 0x15: [2, 3, 4, 2], 0x16: [3, 4, 1, 1], 0x50: [1, 2, 3, 4],
 }
 ## `GetCopyDirection` composes the entry-facing and movement-type tables.
 const COPY_PLAYER_DIRECTIONS: Array = [[2, 1, 4, 3], [1, 2, 3, 4], [3, 4, 2, 1], [4, 3, 1, 2]]
@@ -170,9 +170,20 @@ const COPY_OBJECT_DIRECTIONS: Array = [[2, 1, 4, 3], [1, 2, 3, 4], [4, 3, 1, 2],
 const COPY_ACTIONS: Array[int] = [-1, 0, 0x08, 0x15, 0x2D, 0x31, 0x46, 0x42, 0x0C]
 const ROTATION_DIRECTIONS: Array = [[1, 4, 3, 1, 2], [1, 3, 4, 2, 1]]
 const MOVEMENT_TYPE_BURIED: int = 0x3F
+const MOVEMENT_TYPE_WANDER_SLOWER: int = 0x50 # FireRed's.
+const TYPE_STEPS: Array = [[&"_step_random_facing", 1, 1], [&"_step_wander", 2, 6], [&"_step_stationary", 7, 10], [&"_step_random_facing", 0xD, 0x16],
+	[&"_step_rotation", 0x17, 0x18], [&"_step_patrol", 0x19, 0x34], [&"_step_copy_player", 0x35, 0x38], [&"still", 0x39, 0x3A], [&"_step_copy_player", 0x3B, 0x3E],
+	[&"still", MOVEMENT_TYPE_BURIED, MOVEMENT_TYPE_BURIED], [&"_step_in_place", 0x40, 0x4B], [&"_step_stationary", 0x4C, 0x4C]] # What steps the movement types from one to another.
+const HOENN_TYPE_STEPS: Array = [[&"_step_berry", 0xC, 0xC], [&"_step_in_place", 0x4D, 0x50]]
+const FRLG_TYPE_STEPS: Array = [[&"_step_raise_hand", 0x4D, 0x4F], [&"_step_wander", MOVEMENT_TYPE_WANDER_SLOWER, MOVEMENT_TYPE_WANDER_SLOWER]]
+const RAISE_HAND_TYPES: Array[int] = [0x4D, 0x4E, 0x4F] # FireRed's `MOVEMENT_TYPE_RAISE_HAND_AND_STOP`, `_JUMP` and `_SWIM`,
+const RAISE_HAND_ACTION: int = 0x98 # and the first of their actions.
 ## `gTrainerFacingDirectionMovementTypes`, by `DIR_*`, diagonals included.
 const TRAINER_FACING_TYPES: Array[int] = [8, 8, 7, 9, 10, 8, 8, 7, 7]
 const ASH_PUFF: int = 49
+const ASH_LAUNCH: int = 50
+const FLDEFF_ASH: int = 7
+const ASH_DELAY: int = 4
 const EXCLAMATION_MARK_ICON: int = 0
 const ICON_PASSES: int = 61
 
@@ -346,6 +357,7 @@ class ObjectEvent:
 	var disguise_ready: bool = false
 
 
+var map_entered := Callable() # Given the grid the player walked off.
 var _player_dashing: bool = false
 var _player_tile_center: bool = false
 var camera: Gen3FieldCamera
@@ -367,6 +379,7 @@ var _ranged := PackedByteArray()
 var _facing := PackedByteArray()
 var _blocked: Dictionary = {}
 var _motions: Dictionary = {}
+var _type_steps: Dictionary = {}
 var _effect_requests: Array = []
 ## Reveals queued this frame, by slot; [Gen3TrainerSee] takes them before its next task run.
 var buried_reveals: Array[int] = []
@@ -383,9 +396,11 @@ var _graphics: Dictionary = {}
 ## [param palettes] is the field's palette RAM, shared with the background and the weather.
 func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: Gen3Palette = null) -> void:
 	camera = field_camera
+	camera.entered = enter_map
 	events = event_data
 	if events.berries == null:
 		events.berries = Gen3BerryTrees.new(camera.data, events.random)
+	mauville_man = Gen3MauvilleMan.number(events)
 	var id: StringName = camera.data.id
 	_frlg = id in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN]
 	for type: int in 256:
@@ -397,6 +412,7 @@ func _init(field_camera: Gen3FieldCamera, event_data: Gen3EventData, palettes: G
 	for side: int in BLOCKED_SIDES:
 		_blocked[side] = BLOCKED_SIDES[side] + ([] if _frlg else HOENN_BLOCKED_SIDES[side])
 	_build_motions()
+	_type_steps = _steps_by_type(_frlg)
 	for slot: int in COUNT:
 		objects.append(ObjectEvent.new())
 	sprites = Gen3ObjectSprites.new(camera.data, palettes)
@@ -428,11 +444,16 @@ func _clone_target(clone: Dictionary) -> Dictionary:
 	return rows[int(clone["target_local_id"]) - 1]
 
 
-## `UpdateObjectEventsForCameraUpdate`: a crossing loads templates, clears temp data and shifts objects by `gCamera`.
+func enter_map(left: Gen3MapGrid) -> void: # The data half of `LoadMapFromCameraTransition`; the scripts belong to [member map_entered].
+	load_templates()
+	events.clear_temp()
+	if map_entered.is_valid():
+		map_entered.call(left)
+
+
+## `UpdateObjectEventsForCameraUpdate`: a crossing shifts objects by `gCamera`.
 func follow_camera() -> void:
 	if camera.crossed:
-		load_templates()
-		events.clear_temp()
 		for object: ObjectEvent in objects:
 			if object.active:
 				object.initial -= camera.shift
@@ -591,6 +612,11 @@ static func set_direction(object: ObjectEvent, direction: int) -> void:
 	if not object.facing_locked:
 		object.facing = direction
 	object.movement_direction = direction
+
+
+static func free_priority(object: ObjectEvent) -> void: # `ResetObjectSubpriority`: the ground it stands on gives it its elevation again.
+	object.fixed_priority = false
+	object.trigger_ground_effects = true
 
 
 static func move_to_map_coords(object: ObjectEvent, cell: Vector2i) -> void:
@@ -763,13 +789,6 @@ func _build_more_motions() -> void:
 		var family: bool = options.get("family", false)
 		for direction: int in (range(1, 5) if family else [int(options.get("direction", 0))]):
 			_motions[int(row[column]) + (direction - 1 if family else 0)] = [int(row[3]), direction, int(row[4]), options]
-
-
-static func _sine_table() -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for index: int in 320:
-		out.append(int(sin(index * PI / 128.0) * 256.0))
-	return out
 
 
 ## `dirn_to_anim`: a family's action for one direction; past east, its south one.
@@ -960,6 +979,7 @@ func step_movements(player_dashing: bool = false, player_tile_center: bool = fal
 	requests.append_array(secret_power.animate())
 	requests.append_array(heal_machine.animate())
 	fly.animate()
+	sprites.step_pics()
 	sprites.step_reflections(self)
 	return requests
 
@@ -991,7 +1011,7 @@ func _init_movement_type(object: ObjectEvent, slot: int, requests: Array) -> voi
 
 func start_effect_sprite(object: ObjectEvent, slot: int, effect: int, passes: int, follow: bool,
 		requests: Array) -> Dictionary:
-	if effect in [ASH_PUFF, FLDEFF_FEET_IN_FLOWING_WATER, FLDEFF_BERRY_TREE_GROWTH_SPARKLE] \
+	if effect in [ASH_PUFF, ASH_LAUNCH, FLDEFF_FEET_IN_FLOWING_WATER, FLDEFF_BERRY_TREE_GROWTH_SPARKLE] \
 			or Gen3World.MAP_EFFECT_TEMPLATES.has(effect):
 		return _start_map_effect(object, slot, effect, requests)
 	var request: Dictionary = _effect_request(object, slot, effect)
@@ -1017,7 +1037,7 @@ func start_effect_sprite(object: ObjectEvent, slot: int, effect: int, passes: in
 
 
 func _start_map_effect(object: ObjectEvent, slot: int, effect: int, requests: Array) -> Dictionary:
-	var info: Dictionary = camera.data.world_ash_graphics() if effect == ASH_PUFF else camera.data.world_map_effect_graphics(15 if effect == FLDEFF_FEET_IN_FLOWING_WATER else effect)
+	var info: Dictionary = camera.data.world_ash_graphics(effect) if effect in [ASH_PUFF, ASH_LAUNCH] else camera.data.world_map_effect_graphics(15 if effect == FLDEFF_FEET_IN_FLOWING_WATER else effect)
 	var sprite_slot: int = sprites.effect_slot()
 	if info.is_empty() or sprite_slot < 0:
 		return {}
@@ -1050,21 +1070,57 @@ func _start_map_effect(object: ObjectEvent, slot: int, effect: int, requests: Ar
 
 
 func start_sparkle(at: Vector2i, priority: int, requests: Array) -> void: # `FldEff_Sparkle`, at the script's map coordinates with its OAM priority.
-	var info: Dictionary = camera.data.world_map_effect_graphics(FLDEFF_SPARKLE)
+	start_sprite(FLDEFF_SPARKLE, camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 8), priority, 82, requests)
+
+
+func start_sprite(effect: int, position: Vector2i, priority: int, subpriority: int, requests: Array) -> Dictionary: # An effect no one on the map gives off, centred on [param position]; its `lasts`, if set, ends it before its animation.
+	var info: Dictionary = camera.data.world_map_effect_graphics(effect)
+	info = camera.data.world_grass_graphics(effect) if info.is_empty() else info
 	var sprite_slot: int = sprites.effect_slot()
 	if info.is_empty() or sprite_slot < 0:
-		return
+		return {}
 	var anim := Gen3SpriteAnim.new()
 	anim.anims = info["anims"]
 	anim.images = info["images"]
-	var position: Vector2i = camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 8)
-	var request: Dictionary = {"kind": "field_effect", "effect_id": FLDEFF_SPARKLE, "object_id": -1, "local_id": -1,
+	var request: Dictionary = {"kind": "field_effect", "effect_id": effect, "object_id": -1, "local_id": -1,
 		"map_number": -1, "map_group": -1}
-	requests.append(request)
-	_effect_sprites.append({"request": request, "sprite_slot": sprite_slot, "anim": anim, "passes": 0, "end": -1,
-		"follow": false, "map_effect": true, "info": info, "priority": priority, "subpriority": 82,
+	var sprite: Dictionary = {"request": request, "sprite_slot": sprite_slot, "anim": anim, "passes": 0, "end": -1,
+		"follow": false, "map_effect": true, "info": info, "priority": priority, "subpriority": subpriority,
 		"position": Vector2i(wrapi(position.x, -32768, 32768), wrapi(position.y, -32768, 32768)),
-		"palette": sprites.load_effect_palette(info)})
+		"palette": sprites.load_effect_palette(info)}
+	requests.append(request)
+	_effect_sprites.append(sprite)
+	return sprite
+
+
+func create_virtual(number: int, graphics_id: int, at: Vector2i, elevation: int, direction: int) -> void: # `CreateVirtualObject`: a picture of someone, whom nothing on the map meets.
+	destroy_effect_sprite(_virtual(number))
+	var info: Dictionary = graphics_info(graphics_id)
+	var sprite_slot: int = sprites.effect_slot()
+	if info.is_empty() or sprite_slot < 0:
+		return
+	sprites.load_palette(info, false)
+	var anim := Gen3SpriteAnim.new()
+	anim.anims = info.get("anims", [])
+	anim.images = info.get("images", [])
+	anim.start(DIRECTION_ANIM_OFFSETS[direction])
+	_effect_sprites.append({"request": {"kind": "field_effect", "effect_id": VIRTUAL, "object_id": -1, "local_id": -1, "map_number": -1, "map_group": -1},
+		"virtual": number, "sprite_slot": sprite_slot, "anim": anim, "info": info, "map_effect": true, "unlisted": true, "passes": 0, "end": -1, "follow": false,
+		"position": camera.sprite_position(at + Vector2i.ONE * Gen3MapGrid.MAP_OFFSET) + Vector2i(8, 16 - (int(info["height"]) >> 1)),
+		"priority": Gen3ObjectSprites.ELEVATION_PRIORITY[elevation], "elevation": elevation, "behind": 1, "subpriority": 0, "palette": int(info.get("palette_slot", 0)) & 0xF})
+
+
+func turn_virtual(number: int, direction: int) -> void:
+	var sprite: Dictionary = _virtual(number)
+	if not sprite.is_empty():
+		(sprite["anim"] as Gen3SpriteAnim).start(DIRECTION_ANIM_OFFSETS[direction])
+
+
+func _virtual(number: int) -> Dictionary:
+	for sprite: Dictionary in _effect_sprites:
+		if int(sprite.get("virtual", -1)) == number:
+			return sprite
+	return {}
 
 
 func _init_linked_map_effect(object: ObjectEvent, sprite: Dictionary, requests: Array) -> void:
@@ -1190,28 +1246,51 @@ func _step_effect_sprites(requests: Array) -> void:
 			_effect_sprites.remove_at(_effect_sprites.find(sprite))
 			if sprite.has("anim"):
 				sprites.free_effect_palette(sprite)
-		else:
-			if int(request["effect_id"]) == FLDEFF_SURF_BLOB:
-				_update_surf_blob(sprite)
-			elif int(request["effect_id"]) == UNDERWATER_BOB:
-				_update_underwater_bob(sprite)
-			elif sprite.get("grass", false) or sprite.get("map_effect", false):
-				sprites.update_field_effect(self, sprite)
-			if int(request["effect_id"]) == FLDEFF_FEET_IN_FLOWING_WATER and sprite["last_cell"] != object.current:
-				sprite["last_cell"] = object.current
-				if not sprite.get("invisible", false):
-					requests.append({"kind": "sound", "name": "puddle"})
-			if sprite.has("y_velocity"):
-				sprite["y_offset"] += sprite["y_velocity"]
-				sprite["y_velocity"] = int(sprite["y_velocity"]) + 1 if sprite["y_offset"] != 0 else 0
-			if sprite.has("anim"):
-				(sprite["anim"] as Gen3SpriteAnim).animate()
-			sprite["passes"] = int(sprite["passes"]) + 1
+		elif not sprite.has("ash") or _ash_shown(sprite, object, requests):
+			_run_effect_sprite(sprite, object, requests)
+
+
+func _run_effect_sprite(sprite: Dictionary, object: ObjectEvent, requests: Array) -> void:
+	var effect: int = int(sprite["request"]["effect_id"])
+	if effect == FLDEFF_SURF_BLOB:
+		_update_surf_blob(sprite)
+	elif effect == UNDERWATER_BOB:
+		_update_underwater_bob(sprite)
+	elif sprite.get("grass", false) or sprite.get("map_effect", false):
+		sprites.update_field_effect(self, sprite)
+	if effect == FLDEFF_FEET_IN_FLOWING_WATER and sprite["last_cell"] != object.current:
+		sprite["last_cell"] = object.current
+		if not sprite.get("invisible", false):
+			requests.append({"kind": "sound", "name": "puddle"})
+	if sprite.has("y_velocity"):
+		sprite["y_offset"] += sprite["y_velocity"]
+		sprite["y_velocity"] = int(sprite["y_velocity"]) + 1 if sprite["y_offset"] != 0 else 0
+	if sprite.has("anim"):
+		(sprite["anim"] as Gen3SpriteAnim).animate()
+	sprite["passes"] = int(sprite["passes"]) + 1
+
+
+func start_ash(player: ObjectEvent, metatile: int, requests: Array) -> void: # `StartAshFieldEffect`, at the cell the player walks to.
+	start_effect_sprite(player, objects.find(player), FLDEFF_ASH, 0, false, requests).merge(
+		{"ash": metatile, "ash_delay": ASH_DELAY, "invisible": true})
+
+
+func _ash_shown(sprite: Dictionary, player: ObjectEvent, requests: Array) -> bool: # `UpdateAshFieldEffect`: the grass is clean, and grows over the player's feet, once the puff shows.
+	sprite["ash_delay"] -= 1
+	if int(sprite["ash_delay"]) == -1:
+		var at: Vector2i = sprite["request"]["at"]
+		camera.grid.set_metatile_id(at.x, at.y, int(sprite["ash"]))
+		requests.append({"kind": "redraw_map"})
+		if player != null:
+			player.trigger_ground_effects = true
+	return int(sprite["ash_delay"]) < 0
 
 
 func _effect_finished(sprite: Dictionary, object: ObjectEvent) -> bool:
 	if sprite.get("unlisted", false):
 		return false
+	if sprite.has("lasts"):
+		return int(sprite["passes"]) >= int(sprite["lasts"])
 	if int(sprite["request"]["effect_id"]) in TRACK_EFFECTS:
 		return _fade_tracks(sprite)
 	if int(sprite["request"]["effect_id"]) == FLDEFF_SPARKLE:
@@ -1532,7 +1611,7 @@ func _advance_start_anim(object: ObjectEvent, mode: int) -> bool:
 	var data: PackedInt32Array = object.sprite_data
 	if mode == 2:
 		data[7] = (data[7] + 4) & 0xFF
-		object.x2 = SINE[data[7]] >> 7
+		object.x2 = Gen3Trig.SINE[data[7]] >> 7
 		return data[7] == 0
 	if mode == 0:
 		return object.anim.ended
@@ -1544,7 +1623,7 @@ func _advance_start_anim(object: ObjectEvent, mode: int) -> bool:
 				data[5] += 1
 				data[7] = data[5]
 				_restart_anim(object, 0)
-			object.jump_y = -(3 * SINE[data[6]] >> 7)
+			object.jump_y = -(3 * Gen3Trig.SINE[data[6]] >> 7)
 			object.single_movement_active = object.jump_y != 0
 		1:
 			data[4] += 1
@@ -1797,8 +1876,16 @@ func _advance_jump(object: ObjectEvent, parameter: int, slot: int, requests: Arr
 
 
 func _finish_motion(object: ObjectEvent, slot: int, requests: Array, landing: bool = false) -> void:
-	_shift_coords(object, object.current)
+	shift_still_coords(object)
 	_ground(object, slot, "finish_step", requests, true, landing)
+
+
+func land(object: ObjectEvent, requests: Array) -> void: # `landingJump` and `triggerGroundEffectsOnStop`.
+	_finish_motion(object, objects.find(object), requests, true)
+
+
+static func shift_still_coords(object: ObjectEvent) -> void: # `ShiftStillObjectEventCoords`.
+	_shift_coords(object, object.current)
 
 
 static func _shift_coords(object: ObjectEvent, at: Vector2i) -> void:
@@ -2061,26 +2148,20 @@ static func reflection_type(behavior: int, frlg: bool) -> int:
 
 
 func _step_autonomous(object: ObjectEvent, slot: int, requests: Array) -> void:
-	var type: int = object.movement_type
-	if type == 0xC and not _frlg:
-		_step_berry(object, slot, requests)
-	elif type in [0x39, 0x3A, MOVEMENT_TYPE_BURIED]:
+	var kind: StringName = _type_steps.get(object.movement_type, &"")
+	if kind == &"still":
 		clear_held_movement(object)
 		object.single_movement_active = false
-	elif type in [2, 3, 4, 5, 6]:
-		_step_wander(object, slot, requests)
-	elif type == 1 or (type >= 0xD and type <= 0x16):
-		_step_random_facing(object, slot, requests)
-	elif type in [0x17, 0x18]:
-		_step_rotation(object, slot, requests)
-	elif type >= 0x19 and type <= 0x34:
-		_step_patrol(object, slot, requests)
-	elif type in [0x35, 0x36, 0x37, 0x38, 0x3B, 0x3C, 0x3D, 0x3E]:
-		_step_copy_player(object, slot, requests)
-	elif (type >= 7 and type <= 10) or type == 0x4C:
-		_step_stationary(object, slot, requests)
-	elif (type >= 0x40 and type <= 0x4B) or (not _frlg and type >= 0x4D and type <= 0x50):
-		_step_in_place(object, slot, requests)
+	elif kind != &"":
+		call(kind, object, slot, requests)
+
+
+static func _steps_by_type(frlg: bool) -> Dictionary: # `sMovementTypeCallbacks`.
+	var out: Dictionary = {}
+	for row: Array in TYPE_STEPS + (FRLG_TYPE_STEPS if frlg else HOENN_TYPE_STEPS):
+		for type: int in range(int(row[1]), int(row[2]) + 1):
+			out[type] = row[0]
+	return out
 
 
 func _set_berry_graphics(object: ObjectEvent) -> void:
@@ -2326,6 +2407,21 @@ func _step_in_place(object: ObjectEvent, slot: int, requests: Array) -> void:
 		object.movement_state = 0
 
 
+func _step_raise_hand(object: ObjectEvent, slot: int, requests: Array) -> void: # `MovementType_RaiseHandAnd*`: a hand held up, or jumping and waving over and over.
+	var stays: bool = object.movement_type == RAISE_HAND_TYPES[0]
+	if object.movement_state == 0:
+		clear_held_movement(object)
+		object.single_movement_active = false
+		_set_single_movement(object, RAISE_HAND_ACTION + object.movement_type - RAISE_HAND_TYPES[0])
+		object.movement_state = 1
+		if not stays:
+			return
+	if object.movement_state == 1 and _exec_single_movement(object, slot, requests):
+		object.movement_state = 2 if stays else 0
+	if object.movement_state == 2:
+		object.single_movement_active = false
+
+
 func _step_patrol(object: ObjectEvent, slot: int, requests: Array) -> void:
 	if object.movement_state == 0:
 		clear_held_movement(object)
@@ -2389,7 +2485,7 @@ func _start_facing(object: ObjectEvent) -> void:
 
 func _choose_delay(object: ObjectEvent) -> void:
 	var index: int = events.random.next() & 3
-	object.movement_delay = 32 + index * (16 if object.movement_type >= 0xF else 32)
+	object.movement_delay = 32 + index * (16 if object.movement_type >= 0xF and object.movement_type != MOVEMENT_TYPE_WANDER_SLOWER else 32)
 	object.movement_state = 3
 
 
@@ -2421,7 +2517,8 @@ func _step_wander(object: ObjectEvent, slot: int, requests: Array) -> void:
 			object.movement_state = 1
 			_step_wander(object, slot, requests)
 			return
-		_set_single_movement(object, direction_action(0x08 + (8 if _frlg else 0), direction))
+		var walk: int = 0x10 if _frlg and object.movement_type != MOVEMENT_TYPE_WANDER_SLOWER else 0x08
+		_set_single_movement(object, direction_action(walk, direction))
 		object.single_movement_active = true
 		object.movement_state = 6
 	if _exec_single_movement(object, slot, requests):

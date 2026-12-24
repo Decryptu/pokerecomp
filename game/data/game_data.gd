@@ -46,6 +46,9 @@ var _trainers: Array = []
 var _matchups: Dictionary = {}
 var _foresight_matchups: Dictionary = {}
 var _atlases: Dictionary = {}
+var _gen3_assets: Dictionary = {}
+var _trainer_palettes: Array = []
+var _gen3_species_numbers: Dictionary = {}
 ## `EggPic` and `PokemonPalettes` entry EGG, which no species record owns.
 var _egg_pic: Dictionary = {}
 var _tiles: Dictionary = {}
@@ -236,6 +239,7 @@ const MANIFEST_ARRAYS: Dictionary = {
 	"copyright_palette": "_copyright_palette",
 	"text_bg_palette": "_text_bg_palette",
 	"odd_eggs": "_odd_eggs",
+	"trainer_palettes": "_trainer_palettes",
 }
 
 
@@ -471,8 +475,8 @@ func world_map_effect_graphics(effect: int) -> Dictionary:
 	return _world_effect_graphics("map_effect_templates", effect)
 
 
-func world_ash_graphics() -> Dictionary:
-	return _world_effect_graphics("ash_template", 49)
+func world_ash_graphics(effect: int = 49) -> Dictionary:
+	return _world_effect_graphics("ash_template", effect)
 
 
 func world_surf_blob_graphics() -> Dictionary:
@@ -501,6 +505,23 @@ func world_field_move_streaks(outdoors: bool) -> PackedByteArray:
 	if offsets.size() != 2:
 		return PackedByteArray()
 	return _gba_graphics_record("field_move_streaks", int(offsets[int(outdoors)])).get("bytes", PackedByteArray())
+
+
+func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for one screen or subsystem, read once.
+	if not _gen3_assets.has(section):
+		_gen3_assets[section] = Gen3Assets.open(directory, section)
+	return _gen3_assets[section]
+
+
+func gen3_species_number(internal: int) -> int: # `SpeciesToNationalPokedexNum`, for a species id out of a script or var; [constant Gen3Layout.SPECIES_EGG] stays itself.
+	if _gen3_species_numbers.is_empty():
+		for number: int in range(1, species_count() + 1):
+			_gen3_species_numbers[int(species(number)["index"])] = number
+	return int(_gen3_species_numbers.get(internal, internal if internal == Gen3Layout.SPECIES_EGG else 0))
+
+
+func gen3_species_id(number: int) -> int: # `NationalPokedexNumToSpecies`, for a var a script reads back.
+	return int(species(number).get("index", number if number == Gen3Layout.SPECIES_EGG else 0))
 
 
 func world_text_box() -> Dictionary: # By [Gen3FieldMessage]'s names, bytes where [Gen3Layout] has offsets.
@@ -3663,6 +3684,10 @@ func player_frontpic(slot: int = 0) -> Dictionary:
 	if cell <= 0 or slot < 0 or slot >= int(atlas("player_front").get("decoded", 0)):
 		return {}
 	return {"atlas": "player_front", "slot": slot, "width": cell, "height": cell}
+
+
+func gen3_trainer_palette(picture: int) -> Array: # `gTrainerFrontPicPaletteTable[picture]` as BGR555 numbers, for a GBA picture no individual need use.
+	return _trainer_palettes[picture] if picture >= 0 and picture < _trainer_palettes.size() else []
 
 
 ## GB classes index atlas cells; GBA individuals carry a shared picture ID.

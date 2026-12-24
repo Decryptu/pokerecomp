@@ -394,11 +394,11 @@ func _return_to_ball(data: PackedInt32Array) -> void:
 
 ## trig.c's `Sin` and `Cos`: the table is indexed unmasked, the product truncated to s16.
 static func _sin(index: int, amplitude: int) -> int:
-	return _s16((amplitude * Gen3ObjectEvents.SINE[index]) >> 8)
+	return _s16((amplitude * Gen3Trig.SINE[index]) >> 8)
 
 
 static func _cos(index: int, amplitude: int) -> int:
-	return _s16((amplitude * Gen3ObjectEvents.SINE[index + 64]) >> 8)
+	return _s16((amplitude * Gen3Trig.SINE[index + 64]) >> 8)
 
 
 static func _s16(value: int) -> int:

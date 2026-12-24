@@ -41,7 +41,7 @@ func test_every_group_is_inside_the_area_in_both_orientations() -> void:
 		layout.scale = factor
 		for case: Array in cases:
 			var area: Rect2 = case[0]
-			for group: StringName in PokeTouchLayout.GROUPS:
+			for group: StringName in PokeTouchLayout.GROUPS + PokeTouchLayout.SHOULDERS.keys():
 				var rect: Rect2 = layout.group_rect(group, area, case[1])
 				assert_true(
 					area.encloses(rect),
@@ -54,7 +54,7 @@ func test_every_group_is_inside_the_area_in_both_orientations() -> void:
 func test_landscape_keeps_the_clusters_off_the_centre() -> void:
 	var layout: PokeTouchLayout = _layout()
 	var middle: float = LANDSCAPE.size.x * 0.5
-	for group: StringName in PokeTouchLayout.GROUPS:
+	for group: StringName in PokeTouchLayout.GROUPS + PokeTouchLayout.SHOULDERS.keys():
 		var rect: Rect2 = layout.group_rect(group, LANDSCAPE)
 		assert_false(
 			rect.position.x < middle and rect.end.x > middle,
@@ -311,3 +311,15 @@ func test_a_mod_button_is_placed_and_survives_the_options_file() -> void:
 		Vector2(0.3, 0.7),
 	)
 	assert_false(layout.is_default())
+
+
+func test_the_shoulders_are_pressed_only_where_they_are_shown() -> void:
+	var layout: PokeTouchLayout = _layout()
+	for area: Rect2 in [PORTRAIT, LANDSCAPE]:
+		for group: StringName in PokeTouchLayout.SHOULDERS:
+			var point: Vector2 = layout.group_rect(group, area).get_center()
+			assert_eq(layout.button_at(point, area), PokeButton.NONE)
+			assert_eq(layout.button_at(point, area, &"", true), PokeTouchLayout.SHOULDERS[group])
+	layout.set_anchor(PokeTouchLayout.ORIENTATION_PORTRAIT, PokeTouchLayout.GROUP_L, Vector2(0.4, 0.3), PORTRAIT.size)
+	var kept: PokeTouchLayout = PokeTouchLayout.parse(JSON.parse_string(JSON.stringify(layout.to_dict())))
+	assert_almost_eq(kept.anchor(PokeTouchLayout.ORIENTATION_PORTRAIT, PokeTouchLayout.GROUP_L), Vector2(0.4, 0.3), Vector2(0.001, 0.001))
