@@ -204,3 +204,18 @@ func test_input_the_field_answers_sends_the_place_name_away() -> void:
 		game.popup.set("_timer", 9)
 		game.frame(NONE, keys[0])
 		assert_eq(game.popup.state, keys[1])
+
+
+func test_the_rain_is_as_dark_after_a_page_as_before_it() -> void:
+	for weather: int in [Gen3FieldWeather.Weather.RAIN, Gen3FieldWeather.Weather.SHADE]:
+		var game: Gen3Game = _game()
+		var palette: Gen3Palette = game.field.vram.palette
+		palette.load(PackedByteArray([0x18, 0x63, 0x94, 0x52]), 1)
+		game.field.weather.set_current_and_next(weather)
+		_run(game)
+		var loaded: PackedByteArray = palette.unfaded.duplicate()
+		for visit: int in 3:
+			game.cover(&"missing", {}, func(_answer: Dictionary) -> void: game.back_to_script())
+			_run(game)
+			assert_eq(palette.unfaded, loaded, "the weather darkens the cartridge's colours, never its own")
+			assert_true(game.field.weather.is_not_fading_in(), "a script waits for the weather's light")

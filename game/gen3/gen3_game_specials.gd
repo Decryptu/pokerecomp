@@ -20,7 +20,7 @@ const ROWS: Dictionary = {
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
-	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "PlayRoulette": &"_roulette",
+	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
 	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
 }
@@ -132,10 +132,17 @@ func _name_mon(mon: Dictionary) -> void:
 	var strings: Array = game.field.host.services.strings
 	strings[1] = mon["nickname"]
 	strings[2] = mon["nickname"]
-	_cover(&"naming", {"kind": "pokemon", "mon": mon, "initial": mon["nickname"]}, func(answer: Dictionary) -> void:
+	_cover(&"naming", {"kind": "pokemon", "mon": mon}, func(answer: Dictionary) -> void:
 		if not String(answer.get("name", "")).is_empty():
 			mon["nickname"] = answer["name"]
 		strings[1] = mon["nickname"])
+
+
+func _ask_phrase(_row: Dictionary) -> void:
+	_cover(&"naming", {"kind": "walda", "initial": Gen3Walda.of(events)["phrase"]}, func(answer: Dictionary) -> void:
+		var silence: PackedByteArray = game.data.gen3_assets(&"naming").bytes("walda_silence")
+		events.var_set(Gen3ScriptHost.VAR_0X8004, Gen3Walda.hear(events, answer["name"], Gen3Text.decode_fixed(events.game, silence, 0, silence.size())))
+		game.field.host.services.strings[0] = Gen3Walda.of(events)["phrase"])
 
 
 func _choose_berry(_row: Dictionary) -> void:

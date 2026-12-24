@@ -121,3 +121,25 @@ func test_the_hand_goes_round_the_box() -> void:
 	cursor.input([PokeButton.UP], [], false)
 	assert_eq(_glide(cursor), [Gen3StorageCursor.Area.BOX, 24])
 	assert_false(cursor.flipped)
+
+
+class Answered extends Gen3Screen: # A page that ends at once with what it was given.
+	func _init(answer: Dictionary) -> void:
+		finish(answer)
+
+
+func test_a_box_takes_the_name_typed_for_it_and_keeps_its_own_without_one() -> void:
+	var data: Gen3MenuFixture = Gen3MenuFixture.cartridge(RomRegistry.EMERALD)
+	var blank := PackedByteArray()
+	blank.resize(0x20)
+	data.sections[&"storage"] = Gen3Assets.from_runs({"scroll_palette": blank, "window_palette": blank})
+	var names: Array = ["", "WALDA"]
+	var opened: Array = []
+	var page := Gen3StorageScreen.new(data, Gen3MenuFixture.events_for(data), {"open_screen": func(name: StringName, options: Dictionary) -> Gen3Screen:
+		opened.append([name, options["kind"]])
+		return Answered.new({"name": names[opened.size() - 1]})})
+	for name: String in ["BOX1", "WALDA"]:
+		page._rename()
+		Gen3MenuFixture.settle(page, 80)
+		assert_eq(page.storage.names[0], name)
+	assert_eq(opened, [[&"naming", "box"], [&"naming", "box"]])

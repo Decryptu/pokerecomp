@@ -255,3 +255,42 @@ func test_the_view_ends_where_the_currents_do() -> void:
 	var screen: Gen3FieldScreen = _aboard(Gen3Porthole.HALFWAY_SLATEPORT, Gen3FieldInput.SS_TIDAL_MAX_STEPS - 2)
 	assert_true(_ashore(screen))
 	assert_eq(screen.host.objects.events.var_get(Gen3Porthole.VAR_STATE), 10)
+
+
+func _beside_mew() -> Gen3FieldScreen: # Mew hides in the long grass north of the player.
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(RomRegistry.EMERALD)
+	var data: Gen3FieldFixture = screen.data
+	data._world_tilesets.merge({"sprite_images": {"1": {"bytes": _filled(128, 0x11)}}, "object_palettes": {"9": {"bytes": _filled(32, 0)}}})
+	data._world_scripts["sprite_images"] = {"5": [[1, 128]]}
+	data._world_scripts["grass_templates"] = {str(Gen3SceneSpecials.LONG_GRASS): {"width": 16, "height": 16, "images": 5, "anims": [[0x30000, 0xFFFF]], "palette_tag": 0x1005, "palette_offset": 9}}
+	var mew: Gen3ObjectEvents.ObjectEvent = screen.host.objects.objects[3]
+	mew.active = true
+	mew.local_id = Gen3SceneSpecials.MEW
+	mew.map_group = screen.host.objects.camera.group
+	mew.map_number = screen.host.objects.camera.number
+	mew.current = screen.host.avatar.object().current + Vector2i.UP
+	mew.invisible = true
+	mew.subpriority = 90
+	return screen
+
+
+func test_mew_rises_out_of_the_grass_that_hid_it() -> void:
+	for facing: int in [Gen3MapGrid.Connection.NORTH, Gen3MapGrid.Connection.SOUTH]:
+		var screen: Gen3FieldScreen = _beside_mew()
+		var mew: Gen3ObjectEvents.ObjectEvent = screen.host.objects.objects[3]
+		var scenes: Gen3SceneSpecials = screen.host.scene_specials
+		scenes.events.var_set(Gen3ScriptHost.VAR_FACING, facing)
+		scenes.run("SetMewAboveGrass")
+		assert_eq([mew.invisible, mew.fixed_priority], [false, true])
+		assert_eq(mew.subpriority, 90 if facing == Gen3MapGrid.Connection.NORTH else 1, "only from below does the player stay in front")
+		assert_true(screen.host.objects.field_effect_active(Gen3SceneSpecials.LONG_GRASS))
+		scenes.run("DestroyMewEmergingGrassSprite")
+		assert_false(screen.host.objects.field_effect_active(Gen3SceneSpecials.LONG_GRASS))
+
+
+func test_mew_is_still_there_after_a_battle_it_did_not_lose() -> void:
+	var screen: Gen3FieldScreen = _beside_mew()
+	screen.host.scene_specials.events.var_set(Gen3ScriptHost.VAR_0X8004, 1)
+	screen.host.scene_specials.run("SetMewAboveGrass")
+	assert_eq([screen.host.objects.objects[3].invisible, screen.host.objects.objects[3].subpriority], [false, 1])
+	assert_false(screen.host.objects.field_effect_active(Gen3SceneSpecials.LONG_GRASS))

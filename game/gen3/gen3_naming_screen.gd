@@ -5,7 +5,7 @@ enum State { FADE_IN, WAIT_FADE_IN, INPUT, TO_OK, SWAP, WAIT_SWAP, ACCEPT, MESSA
 enum Event { NONE, A, B, SELECT, START }
 
 const PAGES: Array[String] = ["upper", "lower", "others"] # In the order SELECT runs through them.
-const LIMITS: Dictionary = {"player": 7, "rival": 7, "pokemon": 10, "box": 8}
+const LIMITS: Dictionary = {"player": 7, "rival": 7, "pokemon": 10, "box": 8, "walda": Gen3Walda.LENGTH}
 const ROWS: int = 4
 const OK_ROW: int = 2
 const BUTTONS: Array[String] = ["page_frame", "back_button", "ok_button"]
@@ -22,6 +22,8 @@ const ARROW_SHIFT: Array[int] = [0, -4, -2, -1]
 const UNDERSCORE_SHIFT: Array[int] = [2, 3, 2, 1]
 const TEXT_PALETTE: int = 0xA0
 const GO_SOUTH: int = 4
+const WALDAS_FATHER: int = 19 # `OBJ_EVENT_GFX_MAN_1`, who stands still.
+const WALDA_SHIFT: int = 11
 const RIVAL_FRAMES: Array[int] = [0, 24, 0, 32]
 const LATIN: Dictionary = { # `sPageColumnXPos` and the sprites' places on FireRed and Emerald.
 	"columns": {"upper": [0, 12, 24, 56, 68, 80, 92, 123], "lower": [0, 12, 24, 56, 68, 80, 92, 123], "others": [0, 22, 44, 66, 88, 110]},
@@ -93,10 +95,12 @@ func _init(game_data: GameData, options: Dictionary = {}) -> void:
 	_message = options.get("message", "")
 	text = Gen3Text.encode(String(options.get("initial", ""))).slice(0, -1).slice(0, limit)
 	_palettes = Gen3Canvas.colors(_assets.bytes("palettes"))
-	_entry_x = (14 - limit / 2) * 8 if engine == &"ruby" else (Gen3Canvas.SIZE.x - limit * 8) / 2 + 6
+	_entry_x = (14 - limit / 2) * 8 if engine == &"ruby" else (Gen3Canvas.SIZE.x - limit * 8) / 2 + 6 + (WALDA_SHIFT if kind == "walda" else 0)
 	_cursor_step = int(_layout["cursor_step"])
-	if kind == "player" or kind == "rival" and not _assets.has("rival"):
-		_make_walker()
+	if kind == "walda":
+		_make_walker(WALDAS_FATHER, 0)
+	elif kind == "player" or kind == "rival" and not _assets.has("rival"):
+		_make_walker(int(_layout["walkers"][_gender & 1]), GO_SOUTH)
 
 
 func _step() -> void:
@@ -409,7 +413,7 @@ func _title() -> PackedByteArray: # Ruby's nickname line holds the species as a 
 	if kind == "rival" and _assets.has("rival_title"):
 		return _assets.bytes("rival_title")
 	if kind != "pokemon":
-		return _assets.bytes("box" if kind == "box" else "player")
+		return _assets.bytes(kind if _assets.has(kind) and kind != "rival" else "player")
 	return Gen3Text.encode(String(data.species(int(_mon.get("species", 0))).get("name", ""))).slice(0, -1) + filled(_assets.bytes("pokemon"), {})
 
 
@@ -439,14 +443,14 @@ func _draw_icon(canvas: Gen3Canvas) -> void:
 		canvas.draw(cached(["walker_flipped", _walker.image], Gen3Canvas.flipped.bind(walker)) if _walker.h_flip else walker, _layout["walker"])
 
 
-func _make_walker() -> void: # The player's own avatar, walking toward the screen.
-	var graphics: Dictionary = data.world_object_graphics(int(_layout["walkers"][_gender & 1]))
+func _make_walker(graphics_id: int, anim: int) -> void: # Whoever is asked, seen from the front.
+	var graphics: Dictionary = data.world_object_graphics(graphics_id)
 	if graphics.is_empty():
 		return
 	_walker = Gen3SpriteAnim.new()
 	_walker.anims = graphics["anims"]
 	_walker.images = graphics["images"]
-	_walker.start(GO_SOUTH)
+	_walker.start(anim)
 	_walker_palette = Gen3Canvas.colors(data.world_object_palette(int(graphics["palette_tag"])))
 
 

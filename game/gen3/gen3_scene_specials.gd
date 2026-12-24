@@ -1,5 +1,5 @@
 class_name Gen3SceneSpecials
-extends Gen3Specials # The specials that only put on a show: field_screen_effect.c's orbs, mirage_tower.c, FireRed's teleporter, League lights, fossils and discharged VS Seeker. Several may run at once.
+extends Gen3Specials # The specials that only put on a show: field_screen_effect.c's orbs, mirage_tower.c, Faraway Island's Mew, FireRed's teleporter, League lights, fossils and discharged VS Seeker. Several may run at once.
 
 const ROWS: Dictionary = {
 	"VsSeekerFreezeObjectsAfterChargeComplete": [&"_stop_everyone"],
@@ -8,6 +8,7 @@ const ROWS: Dictionary = {
 	"OpenMuseumFossilPic": [&"_show_fossil"], "CloseMuseumFossilPic": [&"_hide_fossil"],
 	"DoMirageTowerCeilingCrumble": [&"_crumble"], "StartMirageTowerShake": [&"_shake_tower"], "StartPlayerDescendMirageTower": [&"_descend"],
 	"StartMirageTowerDisintegration": [&"_dissolve_tower"], "StartMirageTowerFossilFallAndSink": [&"_drop_fossil"],
+	"SetMewAboveGrass": [&"_raise_mew"], "DestroyMewEmergingGrassSprite": [&"_drop_grass"],
 }
 const SCREEN := Vector2i(240, 160)
 const GLOW_CENTERS: Array[Vector2i] = [Vector2i(104, 80), Vector2i(136, 80), Vector2i(120, 80), Vector2i(120, 80)]
@@ -50,10 +51,14 @@ const FOSSIL_X: int = 128
 const FOSSIL_GROUND: int = 96
 const FOSSIL_COLORS: int = Gen3Palette.OBJ_OFFSET + 3 * 16
 const PLAYER_COLORS: int = Gen3Palette.OBJ_OFFSET
+const MEW: int = 1 # `LOCALID_FARAWAY_ISLAND_MEW`.
+const LONG_GRASS: int = 17 # `FLDEFF_LONG_GRASS`.
+const FOUND: int = 0xFFFF
 
 var _tasks: Dictionary = {} # A task's own values by the method that steps it.
 var _tower: Image # In VRAM as BG0 while it falls apart.
 var _pulse: int = 0
+var _grass: Dictionary = {} # `sGrassSpriteId`.
 
 
 func rows() -> Dictionary:
@@ -115,6 +120,27 @@ func _step_stopping(task: Dictionary) -> bool:
 		return false
 	avatar.stop_for_script()
 	return _resume()
+
+
+func _raise_mew() -> void: # Out of the grass that hid it, or still there after the battle.
+	var mew: Gen3ObjectEvents.ObjectEvent = avatar.objects.by_identity(MEW, _map().y, _map().x)
+	if mew == null:
+		return
+	var stayed: bool = events.var_get(Gen3ScriptHost.VAR_0X8004) == 1
+	mew.invisible = false
+	mew.fixed_priority = true
+	mew.subsprite_mode = Gen3ObjectSprites.Subsprites.IGNORE_PRIORITY
+	if stayed or events.var_get(Gen3ScriptHost.VAR_FACING) != Gen3MapGrid.Connection.NORTH:
+		mew.subpriority = 1
+	if stayed:
+		return
+	events.var_set(Gen3ObjectEvents.VAR_FARAWAY_ISLAND_STEP_COUNTER, FOUND)
+	_grass = avatar.objects.start_sprite(LONG_GRASS, avatar.objects.camera.sprite_position(mew.current) + Vector2i(8, 8), 2, mew.subpriority - 1, requests)
+	_grass["lasts"] = 1 << 30
+
+
+func _drop_grass() -> void:
+	avatar.objects.destroy_effect_sprite(_grass)
 
 
 func _glow() -> void:

@@ -15,6 +15,7 @@ const SHRINK: int = 2
 const GROW: int = 16
 const SMALLEST: int = 16
 const THEMES: Array[StringName] = [&"theme_0", &"theme_1", &"theme_2", &"theme_3"]
+const FRIENDS: Array[StringName] = [&"theme_4"]
 const SELECTED: Array[StringName] = [&"summary", &"", &"mark", &"release", &"cancel"] # After the first entry; the gap is MOVE's own.
 const BOX_MENU: Array[StringName] = [&"jump", &"wallpaper", &"name", &"cancel"]
 
@@ -67,6 +68,7 @@ func _init(data: GameData, events: Gen3EventData, options: Dictionary = {}) -> v
 		&"release": _release, &"cancel": _clear_message, &"jump": _jump, &"wallpaper": _pick_theme, &"name": _rename,
 	}
 	view = Gen3StorageView.new(data, engine, false, box)
+	view.art.friends = Gen3Walda.of(_events)
 
 
 func compose() -> Image:
@@ -144,6 +146,7 @@ func _take_choice(choice: int) -> void:
 
 func _open_boxes() -> void:
 	view = Gen3StorageView.new(_data, engine, mode == Mode.ITEMS, box)
+	view.art.friends = Gen3Walda.of(_events)
 	goods = Gen3StorageItems.new(_data, self) if mode == Mode.ITEMS else null
 	_choosing = false
 	fade = 0
@@ -701,18 +704,21 @@ func _box_choice(entry: StringName) -> void:
 
 
 func _rename() -> void:
-	_visit(&"naming", {"kind": &"box", "text": storage.names[storage.current], "length": Gen3Storage.NAME_LENGTH}, func(answer: Dictionary) -> void:
-		var name: String = String(answer.get("text", ""))
-		if not name.strip_edges().is_empty():
+	_visit(&"naming", {"kind": "box"}, func(answer: Dictionary) -> void:
+		var name: String = String(answer.get("name", ""))
+		if not name.is_empty():
 			storage.names[storage.current] = name)
 
 
 func _pick_theme() -> void:
 	say("pick_a_theme")
-	_open_menu(THEMES, _pick_wallpaper)
+	_open_menu(THEMES + FRIENDS if view.art.friends["liked"] else THEMES, _pick_wallpaper)
 
 
 func _pick_wallpaper(theme: StringName) -> void:
+	if theme in FRIENDS:
+		_hang_wallpaper(StringName("wallpaper_%d" % Gen3Storage.FRIENDS))
+		return
 	play("select")
 	say("pick_a_wallpaper")
 	var first: int = THEMES.find(theme) * 4

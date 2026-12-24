@@ -21,7 +21,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"weather", &"weather_cycle_stage", &"flash_level", &"saved_music", &"stats", &"secret_bases", &"party", &"player_name", &"rival_name",
 	&"registered_item", &"last_heal_location", &"daycare", &"roamer", &"fame_checker", &"gender", &"trainer_id", &"play_time", &"clock_offset",
 	&"berry_minute", &"options", &"dex_seen", &"dex_caught", &"decorations", &"base_decorations", &"room_decorations", &"registered_trainers", &"hall_of_fame", &"continue_warp",
-	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television", &"lilycove_lady", &"mauville_man",
+	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television", &"lilycove_lady", &"mauville_man", &"walda",
 ]
 
 var berries: Gen3BerryTrees
@@ -80,6 +80,7 @@ var pokeblock_place := Vector2i.ZERO # Where the case was left, as scroll and ro
 var easy_chat: Dictionary = {} # The player's phrases and `trendy`, the hipster's words, by [Gen3EasyChat]'s names.
 var mauville_man: Dictionary = {} # `oldMan`, by [Gen3MauvilleMan]; the song is in [member easy_chat].
 var lilycove_lady: Dictionary = {} # `lilycoveLady`, by [Gen3LilycoveLady].
+var walda: Dictionary = {} # `waldaPhrase`, by [Gen3Walda].
 var television: Dictionary = {} # `tvShows`, `pokeNews`, the mass outbreak and `gabbyAndTyData`, by [Gen3Television].
 var _flags: Dictionary = {}
 var _vars: Dictionary = {}

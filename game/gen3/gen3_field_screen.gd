@@ -26,6 +26,7 @@ var _keys_held: bool = false
 var _keys_pressed: bool = false
 var _pressed: Array[int] = []
 var _waiting: Callable = Callable()
+var _kept_colors := PackedByteArray()
 var _requests: Array = []
 
 
@@ -88,12 +89,18 @@ func fade_out(then: Callable) -> void: # Runs [param then] once the picture is b
 	scene = _once_faded.bind(then)
 
 
-func come_back(then: Callable = Callable()) -> void: # CB2_ReturnToField from a screen that covered the field: the map's own scripts, then the script and the buttons once it is lit.
+func come_back(then: Callable = Callable()) -> void: # The script and the buttons go on once the field is lit.
+	_return()
+	host.suspended = true
+	scene = _once_faded.bind(then)
+
+
+func _return() -> void: # `CB2_ReturnToField` from a screen that covered the field: its colours, no window left open, and the map's own scripts.
+	vram.palette.reload()
+	_close_windows()
 	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_RESUME)))
 	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_RETURN)))
-	host.suspended = true
 	fade_in()
-	scene = _once_faded.bind(then)
 
 
 func continue_saved() -> void: # `InitMapFromSavedGame`: the saved view covers what was near the player, ON_LOAD opens the rest of the map's doors.
@@ -105,8 +112,8 @@ func continue_saved() -> void: # `InitMapFromSavedGame`: the saved view covers w
 	come_back()
 
 
-func _once_faded(_requests_out: Array, then: Callable) -> bool:
-	if vram.palette.fade_active:
+func _once_faded(_requests_out: Array, then: Callable) -> bool: # `WaitForWeatherFadeIn`: rain, snow and shade light the map without a palette fade.
+	if vram.palette.fade_active or not weather.is_not_fading_in():
 		return false
 	host.suspended = false
 	if then.is_valid():
@@ -168,7 +175,7 @@ func picture() -> Image:
 func return_to_start_menu(faded: bool = true) -> void: # CB2_ReturnToFieldWithOpenMenu from a `start_menu_action`'s screen; a declined save never left the field.
 	start_menu.open(host.objects.events)
 	if faded:
-		weather.fade_screen(Gen3FieldWeather.Fade.FROM_BLACK, 0)
+		_return()
 
 
 func use_escape_rope() -> bool:
@@ -190,17 +197,22 @@ func request(row: Dictionary) -> void: # A task's request for the next [method f
 func load_warp() -> void: # `WarpIntoMap` and `CB2_LoadMap`'s steps: everything the map load resets, around the host's own.
 	var palette: Gen3Palette = vram.palette
 	palette.reset_fade()
+	palette.reload()
 	weather.task = Gen3FieldWeather.Task.NONE
 	_waiting = Callable()
-	message.hide()
+	_close_windows()
 	var loaded: Array[Dictionary] = host.complete_warp()
 	var camera: Gen3FieldCamera = host.objects.camera
 	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary, palette)
 	doors = Gen3FieldDoor.new(camera, vram, host.input, host.objects.events)
 	weather.sprites.camera = camera
-	windows.clear()
 	windows.set_flash_level(host.objects.events.flash_level)
 	_requests.append_array(_answer(loaded))
+
+
+func _close_windows() -> void: # `InitOverworldBgs`.
+	message.hide()
+	windows.clear()
 
 
 func _run_tasks(requests: Array) -> Array:
@@ -313,6 +325,11 @@ func _after_window(kind: String) -> void:
 
 func _fade(row: Dictionary) -> void: # ScrCmd_fadescreen and its two kin hold on IsPaletteNotActive.
 	var operands: Array = row["operands"]
+	if row["kind"] == "fadescreenswapbuffers": # `gPaletteDecompressionBuffer` keeps the colours the weather writes over.
+		if int(operands[0]) in [Gen3FieldWeather.Fade.FROM_BLACK, Gen3FieldWeather.Fade.FROM_WHITE]:
+			vram.palette.unfaded = _kept_colors.duplicate()
+		else:
+			_kept_colors = vram.palette.unfaded.duplicate()
 	weather.fade_screen(int(operands[0]), int(operands[1]) if operands.size() > 1 else 0)
 	_waiting = _fade_over
 

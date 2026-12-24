@@ -1326,7 +1326,7 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	var television := Gen3TelevisionSpecials.new(services, avatar)
 	television.tower = facility
 	lilycove_lady = Gen3LilycoveLady.new(services, avatar)
-	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower]
+	specials = [television, lilycove_lady, Gen3MauvilleMan.new(services, avatar), Gen3Walda.new(services, avatar), party_specials, map_specials, battle_specials, scene_specials, secret_base, battle_specials.tower, trainer_tower]
 	services.met_section = int(objects.camera.header.get("region_map_section", 0))
 	services.map = Vector2i(objects.camera.group, objects.camera.number)
 	var kind: int = step_callback.kind if step_callback != null else 0

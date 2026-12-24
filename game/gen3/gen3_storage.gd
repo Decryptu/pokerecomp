@@ -6,6 +6,7 @@ const SLOTS: int = 30
 const COLUMNS: int = 6
 const NAME_LENGTH: int = 8
 const WALLPAPERS: int = 16
+const FRIENDS: int = 16 # `WALLPAPER_FRIENDS`, which [Gen3Walda] paints.
 const SEND_VAR: Dictionary = {&"firered": 0x4037, &"emerald": 0x4036} # `VAR_PC_BOX_TO_SEND_MON`, which Ruby lacks.
 const FULL_FLAG: Dictionary = {&"firered": 0x843, &"emerald": 0x8D7} # `FLAG_SHOWN_BOX_WAS_FULL_MESSAGE`.
 
@@ -108,7 +109,7 @@ func from_row(row: Dictionary) -> void: # A missing or short part keeps its defa
 	current = clampi(int(row.get("current", 0)), 0, BOXES - 1)
 	for box: int in BOXES:
 		names[box] = String(_part(row, "names", box, names[box]))
-		wallpapers[box] = clampi(int(_part(row, "wallpapers", box, wallpapers[box])), 0, WALLPAPERS - 1)
+		wallpapers[box] = clampi(int(_part(row, "wallpapers", box, wallpapers[box])), 0, FRIENDS)
 		var saved: Array = _part(row, "boxes", box, [])
 		for slot: int in SLOTS:
 			boxes[box][slot] = Gen3Mon.integers(saved[slot]) if slot < saved.size() else {}

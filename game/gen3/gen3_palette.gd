@@ -29,6 +29,7 @@ var fade_obj_toggle: bool = false
 var fade_finishing: bool = false
 var fade_finishing_counter: int = 0
 var transfer_pending: bool = false
+var _loaded := PackedByteArray() # What [member unfaded] held before [method keep_faded]; empty while it still does.
 
 
 func _init() -> void:
@@ -41,6 +42,20 @@ func load(bytes: PackedByteArray, offset: int) -> void:
 	for index: int in mini(bytes.size(), (COLORS - offset) * 2):
 		unfaded[offset * 2 + index] = bytes[index]
 		faded[offset * 2 + index] = bytes[index]
+		if not _loaded.is_empty():
+			_loaded[offset * 2 + index] = bytes[index]
+
+
+func keep_faded() -> void: # `CpuFastCopy(gPlttBufferFaded, gPlttBufferUnfaded, PLTT_SIZE)`, before a fade that starts from the weather's colours.
+	if _loaded.is_empty():
+		_loaded = unfaded
+	unfaded = faded.duplicate()
+
+
+func reload() -> void: # The colours a map load or `CB2_ReturnToField` loads again.
+	if not _loaded.is_empty():
+		unfaded = _loaded
+		_loaded = PackedByteArray()
 
 
 ## `AllocSpritePalette`; exhaustion returns 0xFF. LoadSpritePalette looks up existing tags before calling it.

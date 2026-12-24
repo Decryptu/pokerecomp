@@ -97,6 +97,7 @@ const TABLE: Dictionary = {
 	"menu_theme_0": [0xA, 0x410AB6, 0x410B16, 0x418542, 0x41837E, 0x5EBAB8],
 	"menu_theme_1": [0xA, 0x410AC0, 0x410B20, 0x41854C, 0x418388, 0x5EBAC2],
 	"menu_theme_2": [0xA, 0x410ACA, 0x410B2A, 0x418556, 0x418392, 0x5EBACC],
+	"menu_theme_4": [[0, 0, 0, 0, 0x8], 0, 0, 0, 0, 0x5EBADF],
 	"menu_theme_3": [0x9, 0x410AD4, 0x410B34, 0x418560, 0x41839C, 0x5EBAD6],
 	"menu_wallpaper_0": [0x7, 0x410ADD, 0x410B3D, 0x418569, 0x4183A5, 0x5EBAE7],
 	"menu_wallpaper_1": [0x5, 0x410AE4, 0x410B44, 0x418570, 0x4183AC, 0x5EBAEE],
@@ -117,6 +118,8 @@ const TABLE: Dictionary = {
 }
 const WALLPAPERS: Array = [[0x3BB104, 16], [0x3BB160, 16], [0x3D2A80, 12], [0x3D28BC, 12], [0x5775B8, 12]] # `sWallpapers`: tiles, map and palettes, with Ruby's tile size between the first two.
 
+const FRIENDS: Array[int] = [0x57AF44, 0x57B004] # `sWaldaWallpapers` and `sWaldaWallpaperIcons`, which only Emerald has.
+
 
 static func extra(rom: RomFile, game: int, put: Callable) -> String:
 	var table: int = WALLPAPERS[game][0]
@@ -131,4 +134,17 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 			if (runs[part] as PackedByteArray).is_empty():
 				return "wallpaper %d's %s leaves the dump." % [index, part]
 			put.call("wallpaper_%s_%d" % [part, index], runs[part], 0)
+	return _friends(rom, put) if game == Gen3Assets.GAMES.find(RomRegistry.EMERALD) else ""
+
+
+static func _friends(rom: RomFile, put: Callable) -> String:
+	for index: int in Gen3Walda.PATTERNS:
+		put.call("friends_tiles_%d" % index, Gen3Assets.pointed(rom, FRIENDS[0], index * 3, Gen3Assets.LZ), 0)
+		put.call("friends_map_%d" % index, Gen3Assets.pointed(rom, FRIENDS[0], index * 3 + 1, Gen3Assets.LZ), 0)
+		put.call("friends_palette_%d" % index, Gen3Assets.pointed(rom, FRIENDS[0], index * 3 + 2, Gen3Layout.PALETTE_BYTES * 2), 0)
+	for index: int in Gen3Walda.ICONS:
+		var icon: PackedByteArray = Gen3Assets.pointed(rom, FRIENDS[1], index, Gen3Assets.LZ)
+		if icon.is_empty():
+			return "friends' wallpaper icon %d leaves the dump." % index
+		put.call("friends_icon_%d" % index, icon, 0)
 	return ""

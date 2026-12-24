@@ -1074,6 +1074,7 @@ func start_sparkle(at: Vector2i, priority: int, requests: Array) -> void: # `Fld
 
 func start_sprite(effect: int, position: Vector2i, priority: int, subpriority: int, requests: Array) -> Dictionary: # An effect no one on the map gives off, centred on [param position]; its `lasts`, if set, ends it before its animation.
 	var info: Dictionary = camera.data.world_map_effect_graphics(effect)
+	info = camera.data.world_grass_graphics(effect) if info.is_empty() else info
 	var sprite_slot: int = sprites.effect_slot()
 	if info.is_empty() or sprite_slot < 0:
 		return {}

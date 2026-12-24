@@ -15,6 +15,7 @@ const RUBY_SOURCES: Dictionary = { # Where Ruby's one 32-wide party map keeps th
 const RUBY_TEXT_ENTRIES: Dictionary = {1: 1, 2: 1, 3: 5, 4: 12, 5: 13, 6: 10, 7: 11, 15: 2} # Palette 15's own entries, copied out of the standard window's.
 const TITLE_INK: Array[int] = [0x7FFF, 0x1CE7] # `sBoxTitleColors`: one pair for every wallpaper.
 const TITLE_SIZE := Vector2i(64, 16)
+const FRIENDS_ICON: int = 0x800 # Where the icon lies in a friends' wallpaper's tiles, in bytes.
 
 var engine: StringName
 var assets: Gen3Assets
@@ -23,6 +24,7 @@ var panel_colors := PackedInt32Array() # BG palettes 0 to 3 as the panel's map n
 var text_colors := PackedInt32Array() # BG palette 15.
 var item_ink := PackedInt32Array()
 var info_ink: Dictionary = {} # Text and shadow by gender.
+var friends: Dictionary = {} # [method Gen3Walda.of]'s wallpaper.
 var _cache: Dictionary = {}
 
 
@@ -67,9 +69,22 @@ func scrolling() -> Image: # BG3, a full 256x256 turn.
 
 
 func wallpaper(index: int) -> Image:
+	if index == Gen3Storage.FRIENDS:
+		return _cached(["friends", friends["pattern"], friends["icon"], friends["colors"]], _paint_friends)
 	return _cached(["wallpaper", index], func() -> Image:
 		return Gen3Canvas.tilemap(assets.bytes("wallpaper_tiles_%d" % index), assets.bytes("wallpaper_map_%d" % index),
 			Gen3Canvas.colors(assets.bytes("wallpaper_palette_%d" % index)), WALLPAPER_CELLS, {"bank": 0 if engine == &"ruby" else 1}))
+
+
+func _paint_friends() -> Image: # The pattern in the phrase's two colours, its icon among the tiles.
+	var tiles: PackedByteArray = assets.bytes("friends_tiles_%d" % int(friends["pattern"])).duplicate()
+	var icon: PackedByteArray = assets.bytes("friends_icon_%d" % int(friends["icon"]))
+	for at: int in mini(icon.size(), tiles.size() - FRIENDS_ICON):
+		tiles[FRIENDS_ICON + at] = icon[at]
+	var palette: PackedByteArray = assets.bytes("friends_palette_%d" % int(friends["pattern"])).duplicate()
+	for index: int in 4:
+		palette.encode_u16((1 + index % 2 + index / 2 * 16) * 2, int(friends["colors"][index % 2]))
+	return Gen3Canvas.tilemap(tiles, assets.bytes("friends_map_%d" % int(friends["pattern"])), Gen3Canvas.colors(palette), WALLPAPER_CELLS, {"bank": 1})
 
 
 func _panel_tiles() -> PackedByteArray: # Every BG1 sheet at its own tile number.
