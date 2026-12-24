@@ -71,6 +71,8 @@ var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that ch
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
 var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
+var hall: StringName = &"" # Which of the Frontier's halls with rules of its own the player walks: `pike`, `pyramid`, `pyramid_top`, or `partners` for the Tower's room of partners.
+var pike_room: Dictionary = {} # What the Battle Pike keeps of its room out of the save: its `kind`, the `status` given there and the Pokémon it came `by`, and the `npc`.
 var rented: Dictionary = {} # What the Battle Factory keeps out of the save: the rows `drawn` for an opponent, the `foes` made of them, and whether anything was `swapped`.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
@@ -91,6 +93,10 @@ var _vars: Dictionary = {}
 
 func _init(game_id: StringName) -> void:
 	game = game_id
+
+
+func in_challenge() -> bool: # `InBattlePike() || CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE`.
+	return hall in [&"pike", &"pyramid", &"pyramid_top"]
 
 
 func set_heal_location(id: int) -> void:

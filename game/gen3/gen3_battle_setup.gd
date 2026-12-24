@@ -122,7 +122,7 @@ func _common(kind: String) -> Dictionary: # What every battle is told.
 		"player_name": events.player_name, "player_gender": events.gender, "rival_name": events.rival_name, "ot_id": events.trainer_id,
 		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
 		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "battle_scene": int(field.host.objects.camera.header.get("battle_scene", 0)), "options": events.options,
-		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events),
+		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events), "hall": events.hall,
 		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}
@@ -149,7 +149,8 @@ func _wild(out: Dictionary, request: Dictionary) -> void:
 		out["flags"] |= ROAMER
 	else:
 		foe = wild_mon(request)
-		if style not in ["legendary", "regi"]:
+		out["flags"] |= int(request.get("flags", 0))
+		if style not in ["legendary", "regi"] and not request.has("flags"):
 			_give_held_item(foe)
 	out["enemy"] = [foe] as Array[Dictionary]
 	out["flags"] |= int(STYLE_FLAGS.get(style, 0))
@@ -187,7 +188,7 @@ func wild_mon(row: Dictionary) -> Dictionary: # `CreateWildMon` and the scripted
 	var species: int = int(row["species"])
 	var options: Dictionary = {"ot_id": events.trainer_id, "ot_name": events.player_name, "ot_gender": events.gender, "item": int(row.get("item", 0)),
 		"met_location": int(field.host.objects.camera.header.get("region_map_section", 0))}
-	for key: String in ["iv", "moves"]:
+	for key: String in ["iv", "moves", "ability_num"]:
 		if row.has(key):
 			options[key] = row[key]
 	if row.has("personality"):

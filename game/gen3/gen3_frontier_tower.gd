@@ -78,12 +78,22 @@ func _tell_tower() -> void:
 func _set_tower() -> void:
 	match events.var_get(0x8005):
 		TOWER_STREAK: of(events)["streaks_won"][_here()] = events.var_get(0x8006)
-		TOWER_LIVE when events.var_get(0x8006) != 0: of(events)["streaks_live"][_here()] = 1
-		TOWER_LIVE: of(events)["streaks_live"].erase(_here())
+		TOWER_LIVE: _set_live()
+
+
+func _set_live() -> void:
+	if events.var_get(0x8006) != 0:
+		of(events)["streaks_live"][_here()] = 1
+	else:
+		of(events)["streaks_live"].erase(_here())
+
+
+func _challenge() -> int:
+	return _streak() / BATTLES
 
 
 func _random_trainer(battle_number: int) -> int: # `GetRandomScaledFrontierTrainerId`: a challenge's last battle draws from later ones.
-	var challenge: int = _streak() / BATTLES
+	var challenge: int = _challenge()
 	var at: int = (mini(challenge, BATTLES) + (BATTLES + 1 if battle_number == BATTLES - 1 and challenge <= BATTLES else 0)) * 4
 	var table: PackedByteArray = _assets.bytes("ranges")
 	return table.decode_u16(at) + events.random.next() % (table.decode_u16(at + 2) - table.decode_u16(at) + 1)
@@ -103,13 +113,16 @@ func _send_opponent() -> void: # `SetNextFacilityOpponent`.
 
 func _next_opponent(number: int) -> void: # Nobody twice in a challenge.
 	var trainers: Array = _trainers()
-	var draw: Callable = _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS
-	var next: int = draw.call()
-	while next in trainers.slice(0, number):
-		next = draw.call()
-	battle.opponent_a = next
+	battle.opponent_a = _unmet(number, _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS)
 	if number + 1 < (BATTLES if _tent() == "" else TENT_BATTLES):
-		trainers[number] = next
+		trainers[number] = battle.opponent_a
+
+
+func _unmet(count: int, draw: Callable) -> int: # Somebody who is not among the first [param count] of `trainerIds`.
+	var next: int = draw.call()
+	while next in _trainers().slice(0, count):
+		next = draw.call()
+	return next
 
 
 func _class_of(number: int) -> int:
@@ -117,8 +130,11 @@ func _class_of(number: int) -> int:
 
 
 func _speech(number: int, name: String) -> String: # `FrontierSpeechToString`: two lines, or three where those are too long.
-	var row: PackedByteArray = _trainer_bytes(number)
-	var words: Array = range(6).map(func(word: int) -> int: return row.decode_u16(int(SPEECHES[name]) + word * 2))
+	return _spoken(_trainer_bytes(number), int(SPEECHES[name]))
+
+
+func _spoken(bytes: PackedByteArray, at: int) -> String:
+	var words: Array = range(6).map(func(word: int) -> int: return bytes.decode_u16(at + word * 2))
 	var chat := Gen3EasyChat.new(data, events)
 	var out: String = "\n".join(chat.lines(words, 3, 2))
 	return out if Gen3Font.new(data.gen3_assets(&"ui"), engine).width(out) <= SPEECH_WIDTH else _scrolled(chat.lines(words, 2, 3))

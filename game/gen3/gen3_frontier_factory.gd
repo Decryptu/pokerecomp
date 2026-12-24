@@ -62,10 +62,6 @@ func _note_swap() -> void:
 	events.rented["swapped"] = true
 
 
-func _challenge() -> int:
-	return _streak() / BATTLES
-
-
 func _in_tent() -> bool:
 	return _tent() != ""
 

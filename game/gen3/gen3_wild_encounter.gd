@@ -1,5 +1,5 @@
 class_name Gen3WildEncounter
-extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps. Outbreaks, Feebas and the frontier wait on their own records.
+extends RefCounted # `wild_encounter.c`'s standard encounters and `field_control_avatar.c`'s immunity steps.
 
 const MAX_RATE: int = 1600
 const IMMUNITY_STEPS: int = 4
@@ -37,6 +37,7 @@ const CUTE_CHARM: int = 56
 const FEEDER_ODDS: int = 80 # Of 100, that a Safari Pokémon comes for the block it likes.
 
 var disabled: bool = false # `sWildEncountersDisabled`.
+var hall: Dictionary = {} # The `rate` and `slots` of a Frontier hall's own floor, and the `tune` that fits whoever comes to the challenge.
 var _data: GameData
 var _events: Gen3EventData
 var _engine: StringName
@@ -66,6 +67,8 @@ func rock_smash(map: Vector2i, avatar_flags: int) -> Dictionary:
 
 
 func sweet_scent(map: Vector2i, behavior: int, attributes: int) -> Dictionary:
+	if not hall.is_empty():
+		return _meet_in_hall(false)
 	var method: StringName = _tile_method(behavior, attributes)
 	var info: Dictionary = _tile_info(method, map)
 	return {} if info.is_empty() else _meet(info, method, map, false)
@@ -143,12 +146,20 @@ func _standard(map: Vector2i, behavior: int, previous: int, avatar_flags: int) -
 	var method: StringName = _tile_method(behavior, 0)
 	if method == &"" and avatar_flags & Gen3PlayerAvatar.Flag.SURFING and behavior in BRIDGES[_engine]:
 		method = &"surf"
-	var info: Dictionary = _tile_info(method, map)
+	var info: Dictionary = _tile_info(method, map) if hall.is_empty() else hall
 	if info.is_empty() or previous != behavior and _events.random.next() % 100 >= NEW_METATILE_ODDS:
 		return {}
 	if not _rate_test(int(info["rate"]), avatar_flags):
 		return {}
-	return _meet(info, method, map)
+	return _meet(info, method, map) if hall.is_empty() else _meet_in_hall(true)
+
+
+func _meet_in_hall(watched: bool) -> Dictionary: # On any of its tiles, and past any Repel; [param watched] by a lead with Keen Eye.
+	var mon: Dictionary = _generate(hall, &"land", false)
+	if watched and _keen_eye_refuses(int(mon["level"])):
+		return {}
+	mon.merge(hall["tune"].call(int(mon["species"])), true)
+	return {} if watched and _keen_eye_refuses(int(mon["level"])) else mon
 
 
 func _check_frlg(map: Vector2i, behavior: int, attributes: int, avatar_flags: int) -> Dictionary: # TryStandardWildEncounter.
@@ -356,10 +367,4 @@ func _lead() -> Dictionary:
 
 func _ability() -> int: # GetMonAbility of the first slot, none for an egg.
 	var lead: Dictionary = _lead()
-	if lead.is_empty() or lead.get("egg", false):
-		return 0
-	var abilities: Array = _data.species(int(lead["species"])).get("abilities", [])
-	var slot: int = int(lead.get("ability_slot", 0))
-	if abilities.is_empty():
-		return 0
-	return int(abilities[slot]) if slot < abilities.size() and int(abilities[slot]) != 0 else int(abilities[0])
+	return 0 if lead.is_empty() or lead.get("egg", false) else Gen3Mon.ability(_data, lead)

@@ -70,13 +70,26 @@ class FrontierCartridge extends Gen3FieldFixture:
 		for row: int in 30:
 			points[row * 28] = row + 1
 			points[row * 28 + 1] = row + 11
-		return {"trainers": trainers, "mons": mons, "mon_sets": sets, "items": items, "ranges": ranges, "brain_mons": brains, "points": points,
+		var floors: PackedByteArray = _blank(4 * Gen3FrontierPike.WILD_BYTES)
+		var tuned: PackedByteArray = _blank(2 * Gen3FrontierPike.WILD_LEVELS)
+		for header: int in 4:
+			floors[header * Gen3FrontierPike.WILD_BYTES + 48] = 10
+			for slot: int in 12:
+				floors[header * Gen3FrontierPike.WILD_BYTES + slot * 4] = 5
+				floors[header * Gen3FrontierPike.WILD_BYTES + slot * 4 + 1] = 5
+				floors.encode_u16(header * Gen3FrontierPike.WILD_BYTES + slot * 4 + 2, 40 + header)
+			for level: int in 2:
+				tuned.encode_u16(level * Gen3FrontierPike.WILD_LEVELS + header * 36, 40 + header)
+				tuned[level * Gen3FrontierPike.WILD_LEVELS + header * 36 + 2] = 4 + level
+				tuned.encode_u16(level * Gen3FrontierPike.WILD_LEVELS + header * 36 + 4, 60 + header)
+		return {"pike_wild_slots": floors, "pike_wild_mons": tuned, "pike_people": PackedByteArray([50, 0, 0, 1, 2, 0, 0, 0]), "pike_speeches": _blank(3 * Gen3FrontierPike.SPEECH_BYTES),
+			"pike_hints": PackedByteArray([3, 1, 1, 2, 1, 4, 3, 2, 0]), "pike_healed": PackedByteArray([0, 1, 2, 0, 2, 1, 1, 0, 2, 1, 2, 0, 2, 0, 1, 2, 1, 0]), "trainers": trainers, "mons": mons, "mon_sets": sets, "items": items, "ranges": ranges, "brain_mons": brains, "points": points,
 			"rental_ranges": rentals, "factory_ivs": PackedByteArray([3, 6, 6, 9, 9, 12, 12, 15, 15, 18, 21, 31, 31, 31, 31, 31, 110, 0]), "style_moves": PackedByteArray([201, 0, 0, 0, 202, 0, 0, 0, 203, 0, 0, 0, 204, 0, 0, 0, 205, 0, 0, 0, 206, 0, 0, 0, 207, 0, 0, 0]),
 			"male_classes": PackedByteArray(range(5)), "male_people": PackedByteArray(range(20, 25)), "female_classes": PackedByteArray(range(5, 10)), "female_people": PackedByteArray(range(30, 35)),
 			"slateport_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "slateport_mons": mons, "slateport_mon_sets": sets, "slateport_prizes": PackedByteArray([23, 0]),
 			"verdanturf_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "verdanturf_mons": mons, "verdanturf_mon_sets": sets, "verdanturf_prizes": PackedByteArray([8, 0]),
 			"early_prizes": PackedByteArray([63, 0, 64, 0]), "late_prizes": PackedByteArray([180, 0, 181, 0]), "banned": PackedByteArray([150, 0]), "class_pictures": PackedByteArray(range(CLASSES)), "class_numbers": PackedByteArray(range(CLASSES)),
-			"class_names": _blank(Gen3Layout.TRAINER_CLASS_NAME_SIZE * CLASSES), "brain_streaks": PackedByteArray([35, 70, 35, 1]) + _blank(24), "brain_people": _blank(14), "brain_trainers": _blank(14),
+			"class_names": _blank(Gen3Layout.TRAINER_CLASS_NAME_SIZE * CLASSES), "brain_streaks": PackedByteArray([35, 70, 35, 1]) + _blank(16) + PackedByteArray([28, 140, 56, 1]) + _blank(4), "brain_people": _blank(14), "brain_trainers": _blank(14),
 			"partner_classes": PackedByteArray(range(CLASSES)), "partner_texts": _texts("PARTNER", CLASSES * 5)}
 
 

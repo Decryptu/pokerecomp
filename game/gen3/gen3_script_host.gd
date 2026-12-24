@@ -140,8 +140,8 @@ func _init(player: Gen3PlayerAvatar) -> void:
 	battle = Gen3TrainerBattle.new(objects.events.game)
 	rematches = (Gen3VsSeeker if avatar.frlg else Gen3Rematches).new(objects.camera.data, objects.events)
 	ringer = Gen3Ringer.new(objects.camera.data, objects.events, rematches)
-	_bind_specials()
 	wild = Gen3WildEncounter.new(objects.camera.data, objects.events, input.engine)
+	_bind_specials()
 	trainers = Gen3TrainerSee.new(objects, avatar)
 	warps.location = Gen3Warp.record(objects.camera.group, objects.camera.number, -1,
 		avatar.object().current.x - Gen3MapGrid.MAP_OFFSET, avatar.object().current.y - Gen3MapGrid.MAP_OFFSET)
@@ -205,7 +205,7 @@ func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle,
 	context.state = Gen3ScriptContext.State.STOPPED
 	_foreground_active = false
 	_movements.clear()
-	if outcome in [Gen3TrainerBattle.Outcome.LOST, Gen3TrainerBattle.Outcome.DREW]:
+	if outcome in [Gen3TrainerBattle.Outcome.LOST, Gen3TrainerBattle.Outcome.DREW] and not objects.events.in_challenge():
 		return [{"kind": "white_out"}]
 	unfreeze_field()
 	return []
@@ -306,6 +306,7 @@ func step(held: Array[int] = [], pressed: Array[int] = []) -> Array: # overworld
 	requests.append_array(map_specials.step())
 	requests.append_array(scene_specials.step())
 	requests.append_array(secret_base.step())
+	requests.append_array(battle_specials.tower.step())
 	step_callback.step(requests)
 	_step_fishing(new_keys, requests)
 	if field_tasks.is_valid():
@@ -382,6 +383,8 @@ func _try_menu_buttons(pressed: int, requests: Array) -> bool:
 
 func _use_registered_item(requests: Array) -> bool: # UseRegisteredKeyItemOnField; [method end_field_menu] returns the controls.
 	var events: Gen3EventData = objects.events
+	if events.hall != &"":
+		return false
 	if events.registered_item != 0:
 		if events.bag.has(events.registered_item, 1):
 			if use_fishing_rod(events.registered_item):
@@ -1317,9 +1320,11 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	secret_base = Gen3SecretBase.new(services, avatar)
 	secret_base.warps = warps
-	var facility: Gen3Facility = Gen3FrontierFactory.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
+	var facility: Gen3Facility = Gen3FrontierPike.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
+	objects.events.hall = facility.hall()
+	wild.hall = facility.wild_floor()
 	battle_specials.tower = facility
 	trainer_tower = Gen3TrainerTower.new(services, avatar, battle_specials)
 	trainer_tower.set_layout = _set_layout
@@ -1515,7 +1520,7 @@ func _field_poison_white_out() -> void: # field_poison.c::Task_TryFieldPoisonWhi
 		if not bool(mon["egg"]) and int(mon["hp"]) == 0 and int(mon.get("status", 0)) & Gen3FieldInput.STATUS_POISONED != 0:
 			mon["status"] = 0
 			names.append(String(mon["nickname"]))
-	events.var_set(Gen3ScriptServices.VAR_RESULT, int(services.usable_mons() == 0))
+	events.var_set(Gen3ScriptServices.VAR_RESULT, 0 if services.usable_mons() != 0 else 2 if events.in_challenge() else 1) # `FLDPSN_*`.
 	_output.append({"kind": "poison_fainted", "names": names})
 	_hold_script()
 

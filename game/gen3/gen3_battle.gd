@@ -19,6 +19,7 @@ func _init(from: GameData, options: Dictionary) -> void:
 	trainer_a = int(options.get("trainer_a", 0))
 	trainer_b = int(options.get("trainer_b", 0))
 	facility_ai = int(options.get("ai_flags", -1))
+	hall = options.get("hall", &"")
 	battler_count = BATTLERS if _is_double() else 2
 	_seat_parties(options)
 	safari_balls = int(options.get("safari_balls", safari_balls))

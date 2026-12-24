@@ -183,8 +183,13 @@ func _action_rows(mon: Dictionary) -> Array: # `SetPartyMonFieldSelectionActions
 		"choose_many":
 			var slot: int = view.chosen
 			return ([] if view.notes.get(slot) == "not_able" else ["no_entry" if slot in entered else "enter"]) + ["summary", "cancel"]
+	var hall: StringName = events.hall
+	if hall == &"partners":
+		return ["summary", "switch", "cancel"]
 	var moves: Array = [] if mon["egg"] else (mon["moves"] as Array).map(func(move: Variant) -> int: return int(move)).filter(func(move: int) -> bool: return move in FIELD_MOVES[engine])
 	var rows: Array = moves + ["summary"] if engine == &"ruby" else ["summary"] + moves
+	if hall == &"pike":
+		return rows + ["cancel"]
 	if not alone:
 		rows.append("switch")
 	if not mon["egg"]:

@@ -187,7 +187,7 @@ func dive_kind(behavior: int, map_type: int) -> int: # TrySetDiveWarp's tests, b
 
 func walk_friendship(requests: Array) -> void: # `UpdateFriendshipStepCounter`.
 	_events.var_set(flags["friendship"], (_events.var_get(flags["friendship"]) + 1) % 128)
-	if _events.var_get(flags["friendship"]) == 0:
+	if _events.var_get(flags["friendship"]) == 0 and not _events.in_challenge(): # `ShouldSkipFriendshipChange`.
 		requests.append({"kind": "party_walk_friendship"})
 
 
@@ -208,7 +208,7 @@ func step_script(map_type: int, forced: bool, requests: Array) -> String: # TryS
 
 func repel_script(forced: bool) -> String: # UpdateRepelCounter; FireRed's caller tests forced tiles.
 	var steps: int = _events.var_get(flags["repel"])
-	if steps == 0 or engine == &"firered" and forced:
+	if steps == 0 or engine == &"firered" and forced or _events.in_challenge():
 		return ""
 	_events.var_set(flags["repel"], steps - 1)
 	return "repel_wore_off" if steps == 1 else ""

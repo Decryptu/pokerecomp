@@ -44,6 +44,12 @@ const TABLE: Dictionary = {
 	"rental_ranges": [2 * 8 * 4, 0, 0, 0, 0, 0x612194], # The first and last Pokémon by challenge, at level 50 and then above.
 	"factory_ivs": [9 * 2, 0, 0, 0, 0, 0x612184], # By challenge, for its last battle too; the ninth row is what lies behind the table.
 	"style_moves": [157 * 2, 0, 0, 0, 0, 0x611FC8], # Seven lists, each to its 0.
+	"pike_wild_slots": [4 * 0x38, 0, 0, 0, 0, 0x553934], # By streak: twelve rows of a map's own kind, a rate and a pointer.
+	"pike_wild_mons": [0xA0 + 4 * 3 * 12, 0, 0, 0, 0, 0x6121D4], # By level mode, whose four pointers follow its rows, streak and species: how far below the challenge, and four moves.
+	"pike_people": [25 * 8, 0, 0, 0, 0, 0x61231C], # Who stands in a room, and what they say early, midway and late.
+	"pike_speeches": [42 * 12, 0, 0, 0, 0, 0x6123E4],
+	"pike_hints": [9, 0, 0, 0, 0, 0x61266C], # By room.
+	"pike_healed": [6 * 3, 0, 0, 0, 0, 0x612675], # How many the Queen's attendant heals, by the room hinted at and the one chosen.
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 

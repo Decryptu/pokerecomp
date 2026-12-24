@@ -50,7 +50,7 @@ static func create(data: GameData, species: int, level: int, random: Gen3Random,
 		"personality": personality, "ot_id": ot_id, "ot_name": String(options.get("ot_name", "")), "ot_gender": int(options.get("ot_gender", 0)),
 		"exp": exp_for_level(data, species, level), "level": level, "friendship": int(row.get("friendship", 0)), "item": int(options.get("item", 0)),
 		"ivs": _roll_ivs(random, int(options.get("iv", 32))), "evs": [0, 0, 0, 0, 0, 0], "contest": [0, 0, 0, 0, 0, 0],
-		"ability_num": personality & 1 if int(_abilities(row)[1]) != 0 else 0, "ball": int(options.get("ball", POKE_BALL)),
+		"ability_num": int(options.get("ability_num", personality & 1)) if int(_abilities(row)[1]) != 0 else 0, "ball": int(options.get("ball", POKE_BALL)),
 		"met_location": int(options.get("met_location", 0)), "met_level": level, "met_game": String(data.id), "pokerus": 0, "markings": 0, "ribbons": {},
 		"status": 0, "hp": 0, "stats": [0, 0, 0, 0, 0, 0], "moves": [], "pp": [], "pp_ups": [],
 	}

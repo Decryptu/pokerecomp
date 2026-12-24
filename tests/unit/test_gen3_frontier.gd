@@ -126,7 +126,7 @@ func test_enough_must_be_able_to_enter_together() -> void:
 
 func test_a_lobby_without_rooms_lets_nobody_choose_or_save() -> void:
 	assert_true(Gen3Frontier.runs(Gen3Frontier.Site.TOWER, 0))
-	events.var_set(Gen3Frontier.VAR_SITE, Gen3Frontier.Site.PIKE)
+	events.var_set(Gen3Frontier.VAR_SITE, Gen3Frontier.Site.PYRAMID)
 	events.var_set(Gen3ScriptServices.VAR_RESULT, 9)
 	assert_eq(_call("ChoosePartyForBattleFrontier", 0), 0)
 	assert_eq([tower.shut, _requested("unsupported_special").size()], [false, 1])

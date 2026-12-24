@@ -110,9 +110,7 @@ func _start(effect: int, slot: int) -> void:
 
 
 func _cut_effect(slot: int) -> int:
-	var species: int = int(events.party[slot]["species"]) if slot < events.party.size() else 0
-	var abilities: Array = field.data.species(species).get("abilities", [0, 0])
-	var ability: int = int(abilities[int(events.party[slot].get("ability", 0)) & 1]) if slot < events.party.size() and abilities.size() > 1 else 0
+	var ability: int = Gen3Mon.ability(field.data, events.party[slot]) if slot < events.party.size() else 0
 	return host.objects.cut_grass.set_up(host.avatar.object(), ability)
 
 

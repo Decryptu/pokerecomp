@@ -26,6 +26,18 @@ func opponent() -> Dictionary: # Whom `DoSpecialTrainerBattle` fights, as [Gen3B
 	return {}
 
 
+func hall() -> StringName: # [member Gen3EventData.hall], by the map's layout.
+	return &""
+
+
+func wild_floor() -> Dictionary: # [member Gen3WildEncounter.hall].
+	return {}
+
+
+func step() -> Array[Dictionary]: # One frame of what a special left running.
+	return []
+
+
 func interview() -> Dictionary: # What the lobby's reporter asks about: how many wins in a row, at which level.
 	return {}
 

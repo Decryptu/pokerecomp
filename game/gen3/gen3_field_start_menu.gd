@@ -1,5 +1,5 @@
 class_name Gen3FieldStartMenu
-extends RefCounted # `start_menu.c`'s action lists, window and input on [Gen3FieldMessage]'s BG0. Link, Union Room and frontier lists wait on those modes.
+extends RefCounted # `start_menu.c`'s action lists, window and input on [Gen3FieldMessage]'s BG0. Link and Union Room lists wait on those modes.
 
 const FADE: String = "fade" # What [method step] returns besides "", an action of [constant LABELS] and these two.
 const CLOSE: String = "close"
@@ -14,6 +14,7 @@ const LABELS: Dictionary = { # `MENU_ACTION_*`: rows of `sStartMenuItems`.
 	&"firered": {"pokedex": 0, "pokemon": 1, "bag": 2, "player": 3, "save": 4, "option": 5, "exit": 6, "retire": 7},
 }
 const SAFARI_ACTIONS: Array[String] = ["retire", "pokedex", "pokemon", "bag", "player", "option", "exit"]
+const HALL_ACTIONS: Dictionary = {&"pike": ["pokedex", "pokemon", "player", "option", "exit"], &"partners": ["pokemon", "player", "option", "exit"]} # By [member Gen3EventData.hall].
 const FIRST_ROW: Dictionary = {&"ruby": 8, &"emerald": 9, &"firered": 0}
 const ROW_HEIGHT: Dictionary = {&"ruby": 16, &"emerald": 16, &"firered": 15}
 const TEXT_LEFT: Dictionary = {&"ruby": 0, &"emerald": 8, &"firered": 8}
@@ -106,6 +107,9 @@ func _build_actions(events: Gen3EventData) -> Array[String]:
 	if events.flag_get(int(flags["safari"])):
 		return SAFARI_ACTIONS.duplicate()
 	var out: Array[String] = []
+	if HALL_ACTIONS.has(events.hall):
+		out.assign(HALL_ACTIONS[events.hall])
+		return out
 	if events.flag_get(int(flags["pokedex"])):
 		out.append("pokedex")
 	if events.flag_get(int(flags["pokemon"])):

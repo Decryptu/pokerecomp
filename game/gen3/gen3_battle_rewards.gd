@@ -282,6 +282,8 @@ func _c_givepaydaymoney(_args: Array[int]) -> bool:
 
 
 func _c_pickup(_args: Array[int]) -> bool:
+	if hall == &"pike":
+		return true
 	for row: Dictionary in parties[PLAYER]:
 		if row.is_empty() or bool(row["egg"]) or int(row["item"]) != 0 or _ability_of(int(row["species"]), int(row["ability_num"])) != ABILITY_PICKUP:
 			continue

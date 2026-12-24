@@ -20,13 +20,15 @@ const ROWS: Dictionary = {
 	"CallBattlePyramidFunction": [&"_pyramid"], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": []}
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": []}
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
 const DATA_UNRECORDED: int = 6
 const DATA_HEARD: int = 7
 const NO_CHALLENGE: int = 0xFF
+const HALLS: Dictionary = {351: &"pike", 352: &"pike", 358: &"pike", 359: &"pike", 361: &"pyramid", 378: &"pyramid_top"} # By layout, but for the corridor and the last room.
+const PARTNER_ROOM: int = 390
 const VAR_TUTOR_ROW: int = 0x400D # `VAR_TEMP_FRONTIER_TUTOR_SELECTION` and `_ID`.
 const VAR_TUTOR: int = 0x400E
 const VAR_MODE: int = 0x40CE
@@ -89,7 +91,7 @@ static func key(site: int, mode: int, level: int) -> String:
 
 
 static func runs(site: int, mode: int) -> bool: # Whether this port has the rooms behind a lobby's door.
-	return site in [Site.TOWER, Site.PALACE, Site.ARENA, Site.FACTORY] and mode != Mode.LINK_MULTIS
+	return site in [Site.TOWER, Site.PALACE, Site.ARENA, Site.FACTORY, Site.PIKE] and mode != Mode.LINK_MULTIS
 
 
 static func beside(game: GameData, list: int) -> Dictionary: # What a list's chosen row shows next to it.
@@ -102,6 +104,14 @@ static func beside(game: GameData, list: int) -> Dictionary: # What a list's cho
 	var table: PackedByteArray = game.gen3_assets(&"field").bytes("exchange_goods")
 	var goods: Array = range(run.x, run.x + run.y).map(func(at: int) -> int: return table.decode_u16(at * 2))
 	return {"notes": Gen3FieldAssets.texts(game, "exchange_notes").slice(run.x, run.x + run.y), "goods": goods, "decor": list <= 4}
+
+
+func hall() -> StringName:
+	return &"partners" if _layout() == PARTNER_ROOM and _mode() == Mode.MULTIS else HALLS.get(_layout(), &"")
+
+
+func _layout() -> int:
+	return int(avatar.objects.camera.header.get("layout_id", 0))
 
 
 func _nothing() -> void:
@@ -203,11 +213,11 @@ func _give_symbol() -> void:
 	events.flag_set(FLAG_SYMBOLS + _site() * 2 + int(_symbols() != 0))
 
 
-func _brain_status() -> int: # `GetFrontierBrainStatus`: 0 not yet, 1 for silver, 2 for gold, 3 and 4 when both are won.
+func _brain_status(ahead: int = 0) -> int: # `GetFrontierBrainStatus` for the battle [param ahead]: 0 not yet, 1 for silver, 2 for gold, 3 and 4 when both are won.
 	if _mode() != Mode.SINGLES:
 		return 0
 	var due: PackedByteArray = _assets.bytes("brain_streaks").slice(_site() * 4, _site() * 4 + 4)
-	var streak: int = _streak() + due[3]
+	var streak: int = _streak() + ahead + due[3]
 	if _symbols() < 2:
 		return _symbols() + 1 if streak == due[_symbols()] else 0
 	if streak == due[0]:
