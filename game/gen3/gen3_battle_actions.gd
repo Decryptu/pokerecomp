@@ -88,6 +88,8 @@ func _before_first_turn() -> void: # `TryDoEventsBeforeFirstTurn`: goes on from 
 	moveend_state = 0
 	faint_state = 0
 	_await_actions()
+	if arena != null:
+		_execute(_script("ArenaTurnBeginning"))
 
 
 func _reset_sent(battler: int) -> void: # `ResetSentPokesToOpponentValue`.
@@ -195,8 +197,14 @@ func _pass_turn() -> void: # `BattleTurnPassed`.
 		action = B_ACTION_FINISHED
 		main = &"_run_turn"
 		return
+	if arena != null and turns < TURN_LIMIT:
+		arena.turn += 1
 	turns = mini(turns + 1, TURN_LIMIT)
 	_await_actions()
+	if _is(Type.PALACE):
+		_execute(_script("PalacePrintFlavorText"))
+	elif arena != null and arena.turn == 0:
+		_execute(_script("ArenaTurnBeginning"))
 
 
 func _begin_action() -> void:
@@ -220,6 +228,10 @@ func _act_move() -> void: # `HandleAction_UseMove`.
 		last_used_moves[_side(attacker)] = current_move
 	_settle_target(mons[attacker].move_target)
 	script_at = _effect_script(current_move)
+	if mons[attacker].protect.incapable:
+		_fails_to_act(mons[attacker])
+	if arena != null:
+		arena.count_try(attacker, _assets.bytes("mind_ratings").decode_s8(current_move))
 
 
 func _settle_move(who: Gen3Battler) -> void:

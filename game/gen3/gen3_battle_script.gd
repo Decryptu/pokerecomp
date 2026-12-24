@@ -140,6 +140,8 @@ func _c_return(_args: Array[int]) -> bool:
 
 
 func _c_end(_args: Array[int]) -> bool:
+	if arena != null and hit_marker & HITMARKER_OBEYS != 0:
+		arena.count_move(attacker, move_result, communication[MISS] == B_MSG_PROTECTED, mons[attacker].protect.protected)
 	move_result = 0
 	return _c_end2([])
 
@@ -416,7 +418,7 @@ func _party_states(battler: int) -> Array[String]:
 	for row: Dictionary in _party(battler):
 		if row.is_empty() or bool(row["egg"]):
 			out.append("empty")
-		elif int(row["hp"]) == 0:
+		elif not _row_alive(row):
 			out.append("fainted")
 		else:
 			out.append("status" if int(row["status"]) != 0 else "ok")

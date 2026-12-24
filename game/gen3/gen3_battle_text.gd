@@ -285,6 +285,8 @@ func _buffer_name(code: int, value: int) -> String:
 
 func _message(id: int, battler: int) -> void: # `PrepareStringBattle`.
 	active = battler
+	if arena != null:
+		arena.count_words(battler, id)
 	_say(_battle_string(id))
 
 

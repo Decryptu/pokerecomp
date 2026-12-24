@@ -27,6 +27,10 @@ const TABLE: Dictionary = {
 	"block_escape": [0xF, 0x1FA724, 0x1FA6B4, 0, 0, 0x31BCE0],
 	"near_catch": [0x4, 0x1FA733, 0x1FA6C3, 0, 0, 0x31BCEF],
 	"near_escape": [0x4, 0x1FA737, 0x1FA6C7, 0, 0, 0x31BCF3],
+	"palace_styles": [100, 0, 0, 0, 0, 0x31C494], # By nature: the odds of an attack and of a defensive move, then again past half its HP.
+	"palace_prey": [25, 0, 0, 0, 0, 0x31C604],
+	"palace_moods": [25, 0, 0, 0, 0, 0x31C4F8],
+	"mind_ratings": [355, 0, 0, 0, 0, 0x611DC0],
 	"ignored_effects": [0x1A, 0x3F62D8, 0x3F6334, 0x3F578C, 0x3F55C8, 0x5B09C8],
 }
 const TEXTS: Dictionary = { # One offset per [constant Gen3Assets.GAMES], packed as `text_<name>`.
@@ -126,12 +130,18 @@ const TEXTS: Dictionary = { # One offset per [constant Gen3Assets.GAMES], packed
 	"burn": [0x400E1D, 0x400E79, 0x3FE8A7, 0x3FE6E3, 0x5CCB57],
 	"ice": [0x400E2C, 0x400E88, 0x3FE8B6, 0x3FE6F2, 0x5CCB66],
 	"confusion": [0x400E30, 0x400E8C, 0x3FE8BA, 0x3FE6F6, 0x5CCB6A],
+	"versus": [0, 0, 0, 0, 0x5CCDB5],
+	"mind": [0, 0, 0, 0, 0x5CCDBB],
+	"skill": [0, 0, 0, 0, 0x5CCDC0],
+	"body": [0, 0, 0, 0, 0x5CCDC6],
+	"judgment": [0, 0, 0, 0, 0x5CCDCB],
 	"love": [0x400E3A, 0x400E96, 0x3FE8C4, 0x3FE700, 0x5CCB74],
 }
 const TEXT_TABLES: Dictionary = { # Pointer tables: `[entries per game, offsets]`, packed as one run of terminated texts.
 	"strings": [[351, 351, 374, 374, 369], [0x400FA8, 0x401004, 0x3FDFAC, 0x3FDDE8, 0x5CC270]],
 	"stat_names": [[8, 8, 8, 8, 8], [0x400F74, 0x400FD0, 0x3FD640, 0x3FD47C, 0x5CBE00]],
 	"flavor_words": [[5, 5, 5, 5, 5], [0x400F94, 0x400FF0, 0x3FD6AC, 0x3FD4E8, 0x5CBE6C]],
+	"referee": [[0, 0, 0, 0, 9], [0, 0, 0, 0, 0x5CD1C8]],
 	"type_moves": [[18, 18, 18, 18, 0], [0x401690, 0x4016EC, 0x3FEA98, 0x3FE8D4, 0]],
 }
 const TYPE_MOVE_ROWS: int = 0x5CCBBC # `sATypeMove_Table` is an array of names in Emerald, not of pointers.
@@ -149,7 +159,9 @@ const SCRIPT_TABLES: Dictionary = {
 	"safari": [0x32DC, 0x345C, 0x36B0],
 }
 const SCRIPTS: Dictionary = { # `BattleScript_*` the C code jumps to, 0 where an engine has none.
-	"AskIfWantsToForfeitMatch": [0, 0, 0x3312], "PrintPlayerForfeited": [0, 0, 0x3319], "AbilityCuredStatus": [0x2D9A, 0x2F29, 0x2FE4], "AbilityNoSpecificStatLoss": [0x2D47, 0x2ED6, 0x2F87], "AbilityNoStatLoss": [0x2CDF, 0x2E6E, 0x2F1F],
+	"AskIfWantsToForfeitMatch": [0, 0, 0x3312], "PrintPlayerForfeited": [0, 0, 0x3319], "ArenaDoJudgment": [0, 0, 0x324B], "ArenaTurnBeginning": [0, 0, 0x3216],
+	"PalacePrintFlavorText": [0, 0, 0x31D9], "SelectingDisabledMoveInPalace": [0, 0, 0x2782], "SelectingImprisonedMoveInPalace": [0, 0, 0x2ADD],
+	"SelectingNotAllowedMoveTauntInPalace": [0, 0, 0x2A07], "SelectingTormentedMoveInPalace": [0, 0, 0x29F0], "AbilityCuredStatus": [0x2D9A, 0x2F29, 0x2FE4], "AbilityNoSpecificStatLoss": [0x2D47, 0x2ED6, 0x2F87], "AbilityNoStatLoss": [0x2CDF, 0x2E6E, 0x2F1F],
 	"ActionSelectionItemsCantBeUsed": [0x2F6D, 0x30FC, 0x31D1], "ActionSwitch": [0x2292, 0x23A5, 0x246D], "AllStatsUp": [0x2668, 0x27AD, 0x287F],
 	"AlreadyAtFullHp": [0x17F9, 0x1829, 0x1853], "ApplySecondaryEffect": [0x2D94, 0x2F23, 0x2FD4], "AtkDefDown": [0x283E, 0x298D, 0x2A6F],
 	"BRNPrevention": [0x2CE9, 0x2E78, 0x2F29], "BerryConfuseHealEnd2": [0x2F18, 0x30A7, 0x317C], "BerryCureBrnEnd2": [0x2E2A, 0x2FB9, 0x308E],

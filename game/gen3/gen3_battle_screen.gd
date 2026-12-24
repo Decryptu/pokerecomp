@@ -7,6 +7,7 @@ const EVENTS: Dictionary = {
 	"wild_appear": "_wild_appear", "move_animation": "_move_animation", "animation": "_animation", "status_animation": "_status_animation", "hit": "_hit", "sound": "_sound", "cry": "_cry",
 	"fanfare": "_fanfare", "music": "_music", "hp": "_hp", "status": "_status", "substitute": "_substitute", "transform": "_transform", "form": "_form", "invisible": "_invisible",
 	"exp": "_exp", "level_up": "_level_up", "healthbox": "_healthbox", "ball_throw": "_ball_throw", "caught": "_caught", "dex_page": "_dex_page", "end": "_end", "pause": "_rest", "demonstrate": "_demonstrate",
+	"referee_box": "_referee_box", "referee": "_referee_line", "judgment": "_judgment", "volume": "_volume",
 }
 const GROUPED: Array[String] = ["send_out", "wild_appear", "party_summary", "trainer_slide"] # Consecutive ones of a kind run side by side.
 const PATIENCE: int = 1800 # Frames a step may take before it is given up.
@@ -38,6 +39,7 @@ var input: Gen3BattleInput
 var opening: Gen3BattleIntro
 var show: Gen3BattleShow
 var tutor: Gen3BattleTutor
+var referee: Gen3BattleReferee
 var _events: Array = []
 var _steps: Array[Callable] = []
 var _age: int = 0
@@ -61,6 +63,7 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 	opening = Gen3BattleIntro.new(scene)
 	show = Gen3BattleShow.new(scene, opening)
 	tutor = Gen3BattleTutor.new(scene)
+	referee = Gen3BattleReferee.new(scene)
 	input = Gen3BattleInput.new(scene, engine)
 	var options: Dictionary = setup.get("options", {})
 	open_screen = setup.get("open_screen", Callable())
@@ -92,7 +95,7 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 			_asking = false
 			engine.call("answer", input.answer())
 	scene.frame()
-	var printer: Object = tutor if tutor.shown else scene.box
+	var printer: Object = tutor if tutor.shown else referee.printer if referee.shown else scene.box
 	if printer.frame(PokeButton.A in held or PokeButton.B in held, PokeButton.A in pressed or PokeButton.B in pressed):
 		scene.sound(Gen3BattleInput.SELECT_SOUND)
 	_low_hp()
@@ -145,7 +148,7 @@ func _advance() -> void:
 
 
 func _prompting() -> bool: # On the player to press a button, however long that takes.
-	return tutor.waiting() if tutor.shown else scene.box.printer.waiting()
+	return tutor.waiting() if tutor.shown else (referee.printer if referee.shown else scene.box.printer).waiting()
 
 
 func _give_up() -> void: # No step may hold the battle for ever.
@@ -300,6 +303,22 @@ func _message(event: Dictionary) -> Array[Callable]:
 	if bool(event.get("tutor", false)):
 		return tutor.say(text, _speed, int(event.get("focus", -1)), _events.is_empty() or not bool(_events[0].get("tutor", false)))
 	return [_once(func() -> void: scene.box.print_message(text, _speed, false, StringName(event.get("font", Gen3Font.NORMAL)))), func() -> bool: return scene.box.printer.done(), _wait(int(event.get("wait", 0)))]
+
+
+func _referee_box(event: Dictionary) -> Array[Callable]:
+	return referee.box(bool(event["shown"]))
+
+
+func _referee_line(event: Dictionary) -> Array[Callable]:
+	return referee.say(Gen3Text.encode(String(event["text"])), _speed)
+
+
+func _judgment(event: Dictionary) -> Array[Callable]:
+	return referee.judge(event)
+
+
+func _volume(event: Dictionary) -> Array[Callable]:
+	return [_once(func() -> void: scene.sounds.append({"kind": "music_volume", "volume": int(event["level"])}))]
 
 
 func _trainer_slide(event: Dictionary) -> Array[Callable]:

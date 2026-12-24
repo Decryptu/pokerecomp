@@ -168,7 +168,7 @@ static func _pp_state(left: int, most: int) -> int: # `GetCurrentPpToMaxPpState`
 
 
 func ask(cursor: int) -> void:
-	var picture: Image = _window(layout["ask"])
+	var picture: Image = window(layout["ask"])
 	var origin: Vector2i = (layout["ask"] as Rect2i).position * 8
 	for answer: int in 2:
 		font.draw(picture, (layout["answers"] as Vector2i) - origin + Vector2i(0, answer * 16), YES_NO[answer], _ink(INK))
@@ -177,7 +177,7 @@ func ask(cursor: int) -> void:
 
 
 func level_up(old: Array, new: Array, gains: bool) -> void: # `DrawLevelUpWindowPg1` and `Pg2`, or Ruby's two columns.
-	var picture: Image = _window(layout["stats"])
+	var picture: Image = window(layout["stats"])
 	var ruby: bool = engine == &"ruby"
 	for row: int in 6:
 		var stat: int = int(STAT_ORDER[engine][row])
@@ -197,7 +197,7 @@ func clear_popups() -> void:
 	popups = []
 
 
-func _window(cells: Rect2i) -> Image: # `HandleBattleWindow`: the player's frame in bank 1.
+func window(cells: Rect2i) -> Image: # `HandleBattleWindow`: the player's frame in bank 1.
 	var map := PackedByteArray()
 	for y: int in cells.size.y:
 		for x: int in cells.size.x:

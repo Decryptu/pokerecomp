@@ -7,6 +7,8 @@ const TABLE: Dictionary = {
 	"window_palette": [Gen3Assets.LZ, 0, 0, 0, 0, 0xD85600],
 	"pp_palette": [0x20, 0, 0, 0xD2FBB4, 0xD2FBB4, 0xD85620],
 	"dark_arrow": [0xC0, 0, 0, 0, 0, 0x2E974C],
+	"judgment_marks": [Gen3Assets.LZ, 0, 0, 0, 0, 0xD854E8],
+	"judgment_palette": [Gen3Assets.LZ, 0, 0, 0, 0, 0xD855E8],
 	"status_palette": [0x20, 0xE903F8, 0xE903F8, 0, 0, 0],
 	"menu_cursor": [0x1C0, 0x42EA30, 0x42EA90, 0, 0, 0],
 	"banner_tiles": [Gen3Assets.LZ, 0, 0, 0x250760, 0x25073C, 0x31C2E8],

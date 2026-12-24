@@ -20,7 +20,7 @@ const ROWS: Dictionary = {
 	"CallBattlePyramidFunction": [&"_pyramid"], "CallBattleFactoryFunction": [&"_shut_door", 0], "CallSlateportTentFunction": [&"_shut_door", 0], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}}
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}}
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
@@ -47,6 +47,9 @@ const BRAIN_MON_BYTES: int = 20
 const BRAIN_BONUS: int = 10
 const TEAM: int = 3
 const LEAST_OPEN: int = 60 # `FRONTIER_MIN_LEVEL_OPEN`.
+const LEAST_TENT: int = 30 # `TENT_MIN_LEVEL`.
+const TENT_LEVEL: int = 2 # `FRONTIER_LVL_TENT`, after 50 and open.
+const TENTS: Dictionary = {Site.PALACE: "verdanturf_", Site.ARENA: "fallarbor_", Site.FACTORY: "slateport_"} # Whose rules each tent fights by.
 const STAT_SINGLES: int = 32
 const SKETCH: int = 166
 const APPRENTICE_CHECK_GONE: int = 10
@@ -86,7 +89,7 @@ static func key(site: int, mode: int, level: int) -> String:
 
 
 static func runs(site: int, mode: int) -> bool: # Whether this port has the rooms behind a lobby's door.
-	return site == Site.TOWER and mode != Mode.LINK_MULTIS
+	return site in [Site.TOWER, Site.PALACE, Site.ARENA] and mode != Mode.LINK_MULTIS
 
 
 static func beside(game: GameData, list: int) -> Dictionary: # What a list's chosen row shows next to it.
@@ -313,8 +316,12 @@ func _buffer_name() -> void:
 	services.strings[clampi(events.var_get(0x8005), 0, 1)] = _name_of(battle.opponent_a)
 
 
+func _tent() -> String: # The prefix of the tables a tent's challenge reads in place of the Frontier's.
+	return TENTS.get(_site(), "") if int(of(events)["level_mode"]) == TENT_LEVEL else ""
+
+
 func _trainer_bytes(number: int) -> PackedByteArray:
-	return _assets.bytes("trainers").slice(number * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES, (number + 1) * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES)
+	return _assets.bytes(_tent() + "trainers").slice(number * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES, (number + 1) * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES)
 
 
 func _brain_row() -> Dictionary:
@@ -328,7 +335,7 @@ func _name_of(number: int) -> String:
 func _level() -> int: # `GetFrontierEnemyMonLevel`.
 	if int(of(events)["level_mode"]) == 0:
 		return LEVEL_LIMIT
-	return events.party.reduce(func(most: int, mon: Dictionary) -> int: return maxi(most, 0 if bool(mon["egg"]) else int(mon["level"])), LEAST_OPEN)
+	return events.party.reduce(func(most: int, mon: Dictionary) -> int: return maxi(most, 0 if bool(mon["egg"]) else int(mon["level"])), LEAST_OPEN if _tent() == "" else LEAST_TENT)
 
 
 func _personality(nature: int, ot_id: int = -1) -> int: # [param ot_id] is one its owner must not be shiny by.

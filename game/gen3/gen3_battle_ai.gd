@@ -36,6 +36,7 @@ const TRAPPERS: Array[int] = [ABILITY_SHADOW_TAG, ABILITY_MAGNET_PULL, ABILITY_A
 var ai_user: int = 0
 var ai_scores: Array[int] = [0, 0, 0, 0]
 var ai_rolls: Array[int] = [100, 100, 100, 100]
+var ai_moves: int = 0xF # The slots it may think of, a bit each.
 var ai_slot: int = 0
 var ai_move: int = 0
 var ai_result: int = 0

@@ -20,6 +20,7 @@ const SILPH_SCOPE: int = 0x167
 const MAROWAK: Dictionary = {"species": 105, "level": 30, "item": 0, "gender": 1, "nature": 12, "iv": 31}
 const STEVEN: String = "steven"
 const STEVEN_BATTLE: int = 8 # `SPECIAL_BATTLE_STEVEN`.
+const HALL_BATTLES: Array[int] = [0, 4, 5] # Those of the Frontier's halls this port has: the Tower, the Palace and the Arena.
 const TOWER: String = "tower"
 const SAFE_STYLES: Array[String] = ["first", "old_man", "wally", STEVEN, TOWER] # Losing these does not black out, or leaves it to the script.
 
@@ -66,8 +67,8 @@ func _tutorial(name: String, species: int) -> void:
 	_begin(name)
 
 
-func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and the Battle Towers' are fought.
-	if engine != &"firered" and events.var_get(0x8004) == 0:
+func _special_trainer() -> void: # `DoSpecialTrainerBattle`, of whose kinds the one beside Steven and the halls' are fought.
+	if engine != &"firered" and events.var_get(0x8004) in (HALL_BATTLES if engine == &"emerald" else HALL_BATTLES.slice(0, 1)):
 		requests.append(begin_tower(tower.opponent()))
 		waits = true
 		return

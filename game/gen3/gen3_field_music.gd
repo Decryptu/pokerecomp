@@ -36,7 +36,7 @@ const HANDLERS: Dictionary = {
 	"fadeoutbgm": &"_fadeoutbgm", "fadeinbgm": &"_fadeinbgm", "playmoncry": &"_playmoncry", "surf_music": &"_surf", "trainer_music": &"_trainer",
 	"fade_music": &"_fade", "music_fade": &"_fade", "map_loaded": &"_map_loaded", "field_music": &"_map_loaded", "map_crossed": &"_map_crossed", "leave_map": &"_leave_map",
 	"play_song": &"_play_song", "stop_music": &"_stop", "battle_song": &"_battle_song", "stop": &"_stop_sound", "tempo": &"_tempo", "pitch": &"_pitch",
-	"restart_music": &"_restart", "pan_sounds": &"_pan_sounds", "sound_volume": &"_volume", "song_over": &"_song_over",
+	"restart_music": &"_restart", "pan_sounds": &"_pan_sounds", "sound_volume": &"_volume", "music_volume": &"_music_volume", "song_over": &"_song_over",
 }
 
 var audio: Object = null
@@ -283,6 +283,10 @@ func _pitch(row: Dictionary) -> void:
 
 func _volume(row: Dictionary) -> void:
 	audio.set_sound_volume(int(row["volume"]))
+
+
+func _music_volume(row: Dictionary) -> void:
+	audio.set_music_volume(int(row["volume"]))
 
 
 func _song_over(row: Dictionary) -> void: # The bard's: Emerald takes the music up where it was, Ruby from the top.

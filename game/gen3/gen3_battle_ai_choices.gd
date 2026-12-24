@@ -58,7 +58,7 @@ func _ai_sets_up() -> int: # `BattleAI_SetupAIData`; the scripts to run.
 	ai_user = active
 	var unusable: int = _unusable_moves(active)
 	for slot: int in 4:
-		ai_scores[slot] = 0 if unusable >> slot & 1 != 0 else AI_NEUTRAL_SCORE
+		ai_scores[slot] = AI_NEUTRAL_SCORE if ai_moves & ~unusable & 1 << slot != 0 else 0
 		ai_rolls[slot] = 100 - _next() % 16
 	target = active ^ 1
 	if _is_double():
@@ -204,7 +204,7 @@ func _should_switch() -> bool:
 	var foes: int = _side(active) ^ 1
 	if _ability_on_side(foes, ABILITY_SHADOW_TAG) >= 0 or _ability_on_side(foes, ABILITY_ARENA_TRAP) >= 0:
 		return false
-	if _any_ability(ABILITY_MAGNET_PULL) and who.has_type(TYPE_STEEL) or _reserves(active).is_empty():
+	if _any_ability(ABILITY_MAGNET_PULL) and who.has_type(TYPE_STEEL) or arena != null or _reserves(active).is_empty():
 		return false
 	if _flees_perish_song() or _flees_wonder_guard() or _brings_absorber() or _sleeps_it_off():
 		return true

@@ -43,29 +43,38 @@ func _is_choiced(battler: int, move: int) -> bool:
 	return _hold(battler) == HOLD_EFFECT_CHOICE_BAND and choice != 0 and choice != 0xFFFF and choice != move
 
 
-func _selection_refusal(battler: int, slot: int) -> String: # `TrySetCantSelectMoveBattleScript`: the script that says why a move cannot be picked, or none.
+func _rouses(who: Gen3Battler) -> bool: # Half its HP gone, a Pokémon that is awake changes its ways.
+	if who.roused or not _is(Type.PALACE) or who.max_hp() / 2 < who.hp or who.hp == 0 or who.status1 & STATUS1_SLEEP != 0:
+		return false
+	who.roused = true
+	return true
+
+
+func _selection_refusals(battler: int, slot: int) -> Array[String]: # `TrySetCantSelectMoveBattleScript`: the scripts that say why a move cannot be picked, of which the last is told.
 	var from: Gen3Battler = mons[battler]
 	var move: int = from.moves[slot]
-	var refusal: String = ""
+	var refusals: Array[String] = []
 	if from.disable.disabled_move == move and move != 0:
 		script_battler = battler
 		current_move = move
-		refusal = "SelectingDisabledMove"
+		refusals.append("SelectingDisabledMove")
 	if move == from.last_move and move != MOVE_STRUGGLE and from.status2 & STATUS2_TORMENT != 0:
 		_cancel_multi_turn(battler)
-		refusal = "SelectingTormentedMove"
+		refusals.append("SelectingTormentedMove")
 	if from.disable.taunt_timer != 0 and _power_of(move) == 0:
 		current_move = move
-		refusal = "SelectingNotAllowedMoveTaunt"
+		refusals.append("SelectingNotAllowedMoveTaunt")
 	if _is_imprisoned(battler, move):
 		current_move = move
-		refusal = "SelectingImprisonedMove"
+		refusals.append("SelectingImprisonedMove")
 	potential_item_battler = battler
 	if _is_choiced(battler, move):
 		current_move = from.choice_move
 		last_item = from.item
-		refusal = "SelectingNotAllowedMoveChoiceItem"
-	return "SelectingMoveWithNoPP" if from.pp[slot] == 0 else refusal
+		refusals.append("SelectingNotAllowedMoveChoiceItem")
+	if from.pp[slot] == 0:
+		refusals.append("SelectingMoveWithNoPP")
+	return refusals
 
 
 func _foe_at(battler: int) -> int: # The first foe across the field, or its partner when it is gone.

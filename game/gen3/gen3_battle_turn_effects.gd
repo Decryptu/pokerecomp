@@ -390,7 +390,13 @@ func _delayed_effects() -> bool: # `HandleWishPerishSongOnTurnEnd`.
 		wish_perish_battler += 1
 		if not _gone(active) and _perish_counts(mons[active]):
 			return true
-	wish_perish_state = 2
+	if wish_perish_state < 3 and arena != null and arena.turn == Gen3ArenaJudge.LAST_TURN and mons[PLAYER].hp != 0 and mons[OPPONENT].hp != 0:
+		for battler: int in 2:
+			_cancel_multi_turn(battler)
+		wish_perish_state = 3
+		_execute(_script("ArenaDoJudgment"))
+		return true
+	wish_perish_state = maxi(wish_perish_state, 2)
 	hit_marker &= ~(HITMARKER_GRUDGE | HITMARKER_IGNORE_BIDE)
 	return false
 

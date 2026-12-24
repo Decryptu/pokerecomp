@@ -20,16 +20,20 @@ static func dialogue(scene: Gen3Scene, options: Dictionary = {}) -> Gen3SceneBox
 	var window: Rect2i = options.get("window", look["window"])
 	var colors: PackedInt32Array = Gen3Canvas.colors(options.get("palette", config.get("frame_palette", PackedByteArray())))
 	colors.resize(16)
-	var words := PackedByteArray()
-	words.resize(STRIDE * 20 * 2)
-	match scene.engine:
-		&"ruby": _ruby_frame(words, window)
-		&"firered": _firered_frame(words, window)
-		_: _emerald_frame(words, window)
-	box._frame = Gen3Canvas.tilemap(options.get("tiles", config.get("frame", PackedByteArray())), words, colors, Vector2i(30, 20), {"stride": STRIDE})
+	box._frame = frame_picture(scene.engine, options.get("tiles", config.get("frame", PackedByteArray())), window, colors)
 	var ink: Array = options.get("colors", [look["colors"][0], look["colors"][2], look["colors"][1]])
 	box._setup(scene, window, colors, ink, {"line": look["line"], "top": Vector2i(0, look["top"]), "font": options.get("font", scene.font), "arrow": Gen3Printer.arrow_frames(scene.data, scene.engine, colors)})
 	return box
+
+
+static func frame_picture(engine: StringName, tiles: PackedByteArray, window: Rect2i, colors: PackedInt32Array) -> Image: # A screen with the dialogue frame around [param window].
+	var words := PackedByteArray()
+	words.resize(STRIDE * 20 * 2)
+	match engine:
+		&"ruby": _ruby_frame(words, window)
+		&"firered": _firered_frame(words, window)
+		_: _emerald_frame(words, window)
+	return Gen3Canvas.tilemap(tiles, words, colors, Vector2i(30, 20), {"stride": STRIDE})
 
 
 static func plain(scene: Gen3Scene, window: Rect2i, colors: PackedInt32Array, ink: Array, options: Dictionary = {}) -> Gen3SceneBox: # A printer with no frame of its own, or `frame`, a whole picture under it.

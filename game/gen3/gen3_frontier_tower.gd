@@ -14,6 +14,11 @@ const FLAG_PARTNER_CHOSEN: int = 0x152
 const VAR_PARTNER: int = 0x401E # `VAR_OBJ_GFX_ID_E`.
 const HIGH_TIER: int = 849 # The last of `mons` a level 50 battle may draw.
 const CLASS_IVS: Array = [[100, 3], [120, 6], [140, 9], [160, 12], [180, 15], [200, 18], [220, 21], [300, 31]] # Trainers up to, their Pokémon's.
+const TENT_BATTLES: int = 3 # `TENT_STAGES_PER_CHALLENGE`.
+const FLAGS: Dictionary = { # By facility; the Pike's battles are the Tower's.
+	Site.DOME: Gen3BattleState.Type.DOME, Site.PALACE: Gen3BattleState.Type.PALACE, Site.ARENA: Gen3BattleState.Type.ARENA, Site.FACTORY: Gen3BattleState.Type.FACTORY,
+	Site.PYRAMID: Gen3BattleState.Type.PYRAMID,
+}
 const FLOORS: Array[int] = [7, 14, 21, 28, 35, 49, 63, 77, 91]
 const GROUND_FLOOR: int = 4
 const PARTNER_FLOOR: int = 5
@@ -32,13 +37,16 @@ func rows() -> Dictionary:
 	return ROWS.merged(TOWER_ROWS)
 
 
-func _begin_challenge() -> void: # `InitTowerChallenge`.
-	var state: Dictionary = of(events)
+func _begin_challenge() -> void: # `InitTowerChallenge` and its like, all of whose scripts then set the status.
+	if not of(events)["streaks_live"].has(_here()):
+		of(events)["streaks_won"][_here()] = 0
+	_begin_visit()
+
+
+func _begin_visit() -> void:
 	var camera: Gen3FieldCamera = avatar.objects.camera
-	state.merge({"status": Status.SAVING, "battle": 0, "paused": 0}, true)
+	of(events).merge({"status": Status.SAVING, "battle": 0, "paused": 0}, true)
 	_forget_trainers()
-	if not state["streaks_live"].has(_here()):
-		state["streaks_won"][_here()] = 0
 	var at: Vector2i = avatar.object().current - Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
 	warps.dynamic = Gen3Warp.record(camera.group, camera.number, -1, at.x, at.y)
 	battle.opponent_a = 0
@@ -89,11 +97,12 @@ func _send_opponent() -> void: # `SetNextFacilityOpponent`.
 		battle.opponent_b = int(trainers[number * 2 + 1])
 		events.var_set(VAR_PERSON + 1, _person(_class_of(battle.opponent_b)))
 	else:
-		var next: int = _random_trainer(number)
+		var draw: Callable = _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS
+		var next: int = draw.call()
 		while next in trainers.slice(0, number):
-			next = _random_trainer(number)
+			next = draw.call()
 		battle.opponent_a = next
-		if number + 1 < BATTLES:
+		if number + 1 < (BATTLES if _tent() == "" else TENT_BATTLES):
 			trainers[number] = next
 	events.var_set(VAR_PERSON, _person(_class_of(battle.opponent_a)))
 
@@ -147,7 +156,7 @@ func _elevator_floors() -> void:
 
 
 func _drawn(number: int) -> int: # One of a trainer's own Pokémon, as a row of `mons`.
-	var own: Array[int] = Gen3BattleTowerAssets.mon_set(_assets, number)
+	var own: Array[int] = Gen3BattleTowerAssets.mon_set(_assets, number, _tent())
 	var row: int = own[events.random.next() % own.size()]
 	while _level() == LEVEL_LIMIT and row > HIGH_TIER:
 		row = own[events.random.next() % own.size()]
@@ -155,21 +164,21 @@ func _drawn(number: int) -> int: # One of a trainer's own Pokémon, as a row of 
 
 
 func _species_of(row: int) -> int:
-	return data.gen3_species_number(_assets.bytes("mons").decode_u16(row * Gen3BattleTowerAssets.MON_BYTES))
+	return data.gen3_species_number(_assets.bytes(_tent() + "mons").decode_u16(row * Gen3BattleTowerAssets.MON_BYTES))
 
 
 func _item_of(row: int) -> int:
-	return _assets.bytes("items").decode_u16(_assets.bytes("mons")[row * Gen3BattleTowerAssets.MON_BYTES + 10] * 2)
+	return _assets.bytes("items").decode_u16(_assets.bytes(_tent() + "mons")[row * Gen3BattleTowerAssets.MON_BYTES + 10] * 2)
 
 
 func _moves_of(row: int) -> Array:
-	return range(4).map(func(slot: int) -> int: return _assets.bytes("mons").decode_u16(row * Gen3BattleTowerAssets.MON_BYTES + 2 + slot * 2))
+	return range(4).map(func(slot: int) -> int: return _assets.bytes(_tent() + "mons").decode_u16(row * Gen3BattleTowerAssets.MON_BYTES + 2 + slot * 2))
 
 
 func _mon(row: int, trainer: int, ot_id: int) -> Dictionary: # `CreateMonWithEVSpreadNatureOTID` and what follows it.
-	var table: PackedByteArray = _assets.bytes("mons")
+	var table: PackedByteArray = _assets.bytes(_tent() + "mons")
 	var at: int = row * Gen3BattleTowerAssets.MON_BYTES
-	var iv: int = CLASS_IVS.filter(func(tier: Array) -> bool: return trainer < int(tier[0]))[0][1]
+	var iv: int = CLASS_IVS.filter(func(tier: Array) -> bool: return trainer < int(tier[0]))[0][1] if _tent() == "" else 0
 	var mon: Dictionary = Gen3Mon.create(data, _species_of(row), _level(), events.random, {"iv": iv, "personality": _personality(table[at + 12]), "ot_id": ot_id,
 		"ot_name": _name_of(trainer), "ot_gender": int(_class_of(trainer) in _assets.bytes("female_classes")), "item": _item_of(row), "moves": _moves_of(row)})
 	return _train(mon, _spread(table[at + 11]), 0 if FRUSTRATION in _moves_of(row) else 255)
@@ -189,11 +198,12 @@ func _foe(number: int, count: int, beside: Array[Dictionary] = []) -> Dictionary
 	return _shown(_name_of(number), _class_of(number), _team(number, count, beside)).merged({"win": _speech(number, "win"), "lose": _speech(number, "lose")})
 
 
-func opponent() -> Dictionary: # `DoSpecialTrainerBattle` for the Battle Tower.
+func opponent() -> Dictionary: # `DoSpecialTrainerBattle` for the Frontier.
+	var rules: Dictionary = {"flags": FLAGS.get(_site(), Gen3BattleState.Type.BATTLE_TOWER), "double": _mode() == Mode.DOUBLES}
 	if battle.opponent_a == BRAIN:
-		return _brain()
+		return _brain().merged(rules)
 	if _mode() != Mode.MULTIS:
-		return _foe(battle.opponent_a, _party_size()).merged({"double": _mode() == Mode.DOUBLES})
+		return _foe(battle.opponent_a, _party_size()).merged(rules)
 	var first: Dictionary = _foe(battle.opponent_a, _party_size())
 	var partner: int = int(_trainers()[PARTNER_PLACE])
 	var ot_id: int = Gen3Mon.random_long(events.random)

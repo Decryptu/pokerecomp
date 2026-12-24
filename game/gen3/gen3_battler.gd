@@ -39,6 +39,8 @@ class Protect: # `struct ProtectStruct`: cleared at the end of every turn.
 	var protected: bool = false
 	var endured: bool = false
 	var no_valid_moves: bool = false
+	var incapable: bool = false # `palaceUnableToUseMove`, and the script that says why.
+	var refusal: String = ""
 	var helping_hand: bool = false
 	var bounce_move: bool = false
 	var steal_move: bool = false
@@ -117,6 +119,7 @@ var last_taken_from: Array[int] = [0, 0, 0, 0]
 var bide_damage: int = 0
 var bide_target: int = 0
 var flash_fire: bool = false
+var roused: bool = false # Its bit of `palaceFlags`: half its HP is gone.
 
 var chosen_action: int = NO_ACTION
 var chosen_move: int = 0

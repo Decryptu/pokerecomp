@@ -6,6 +6,8 @@ const TRAINER_BYTES: int = 24
 const FRONTIER_TRAINER_BYTES: int = 52
 const FRONTIER_TRAINERS: int = 300
 const MON_BYTES: int = 16
+const TENT_TRAINERS: int = 30
+const TENTS: Array[String] = ["slateport", "verdanturf", "fallarbor"] # Each with `trainers`, `mons`, `mon_sets` and `prizes` of its own.
 const SET_END: int = 0xFFFF
 const PARTNER_TEXTS: Array[int] = [0x5DD500, 50, 5] # `sPartnerTrainerTextTables`: a class and a pointer to its five lines each.
 const TABLE: Dictionary = {
@@ -28,6 +30,17 @@ const TABLE: Dictionary = {
 	"brain_streaks": [7 * 4, 0, 0, 0, 0, 0x611550], # Silver, gold, every so many after, and what the battle being fought adds.
 	"brain_trainers": [7 * 2, 0, 0, 0, 0, 0x611D30],
 	"brain_people": [7 * 2, 0, 0, 0, 0, 0x611C8C],
+	"slateport_trainers": [TENT_TRAINERS * FRONTIER_TRAINER_BYTES, 0, 0, 0, 0, 0x5DDA14],
+	"slateport_mons": [70 * MON_BYTES, 0, 0, 0, 0, 0x5DE02C],
+	"slateport_prizes": [2, 0, 0, 0, 0, 0x616120],
+	"verdanturf_trainers": [TENT_TRAINERS * FRONTIER_TRAINER_BYTES, 0, 0, 0, 0, 0x5DE610],
+	"verdanturf_mons": [45 * MON_BYTES, 0, 0, 0, 0, 0x5DEC28],
+	"verdanturf_prizes": [2, 0, 0, 0, 0, 0x6160D4],
+	"fallarbor_trainers": [TENT_TRAINERS * FRONTIER_TRAINER_BYTES, 0, 0, 0, 0, 0x5DF084],
+	"fallarbor_mons": [45 * MON_BYTES, 0, 0, 0, 0, 0x5DF69C],
+	"fallarbor_prizes": [2, 0, 0, 0, 0, 0x6160F4],
+	"early_prizes": [6 * 2, 0, 0, 0, 0, 0x60DE78], # The Palace's; the Arena's own lists hold the same.
+	"late_prizes": [9 * 2, 0, 0, 0, 0, 0x60DE84],
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 
@@ -44,17 +57,28 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 	return _frontier(rom, int(TABLE["trainers"][game + 1]), put) if TABLE["mons"][game + 1] != 0 else ""
 
 
-static func _frontier(rom: RomFile, trainers: int, put: Callable) -> String: # Each trainer's list of Pokémon with its end, and what a partner says.
+static func _sets(rom: RomFile, trainers: int, count: int) -> PackedByteArray: # Each trainer's list of Pokémon with its end, or nothing where one has none.
 	var sets := PackedByteArray()
-	for number: int in FRONTIER_TRAINERS:
+	for number: int in count:
 		var at: int = Gen3Layout.rom_offset(rom.u32le(trainers + number * FRONTIER_TRAINER_BYTES + 48))
 		var length: int = 0
 		while rom.in_bounds(at + length, 2) and rom.u16le(at + length) != SET_END:
 			length += 2
 		if not rom.in_bounds(at + length, 2):
-			return "frontier trainer %d's Pokémon have no end." % number
+			return PackedByteArray()
 		sets.append_array(rom.slice(at, length + 2))
-	put.call("mon_sets", sets, trainers)
+	return sets
+
+
+static func _frontier(rom: RomFile, trainers: int, put: Callable) -> String: # The trainers' Pokémon, and what a partner says.
+	var tables: Dictionary = {"mon_sets": [trainers, FRONTIER_TRAINERS]}
+	for tent: String in TENTS:
+		tables[tent + "_mon_sets"] = [int(TABLE[tent + "_trainers"][5]), TENT_TRAINERS]
+	for name: String in tables:
+		var sets: PackedByteArray = _sets(rom, tables[name][0], tables[name][1])
+		if sets.is_empty():
+			return "%s: a trainer's Pokémon have no end." % name
+		put.call(name, sets, tables[name][0])
 	var classes := PackedByteArray()
 	var words := PackedByteArray()
 	for row: int in PARTNER_TEXTS[1]:
@@ -67,8 +91,8 @@ static func _frontier(rom: RomFile, trainers: int, put: Callable) -> String: # E
 	return ""
 
 
-static func mon_set(assets: Gen3Assets, number: int) -> Array[int]: # A Frontier trainer's rows of `mons`.
-	var sets: PackedByteArray = assets.bytes("mon_sets")
+static func mon_set(assets: Gen3Assets, number: int, tent: String = "") -> Array[int]: # A Frontier trainer's rows of `mons`, or of a [param tent]'s, given as its tables' prefix.
+	var sets: PackedByteArray = assets.bytes(tent + "mon_sets")
 	var at: int = 0
 	for skipped: int in number:
 		while sets.decode_u16(at) != SET_END:

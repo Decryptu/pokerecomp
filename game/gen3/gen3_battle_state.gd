@@ -70,6 +70,7 @@ var side_statuses: Array[int] = [0, 0]
 var knocked_off: Array[int] = [0, 0]
 
 var type_flags: int = 0
+var arena: Gen3ArenaJudge = null # The Battle Arena's referee, where there is one.
 var veiled: bool = false # The foe is still the Pokémon Tower's GHOST.
 var environment: int = 0
 var weather: int = 0
@@ -205,6 +206,7 @@ func _open(from: GameData, options: Dictionary) -> void:
 	map_section = int(options.get("map_section", 0))
 	environment = int(options.get("environment", 0))
 	type_flags = int(options.get("flags", 0))
+	arena = Gen3ArenaJudge.new() if _is(Type.ARENA) else null
 	battle_style = int((options.get("options", {}) as Dictionary).get("style", 0))
 	_assets = from.gen3_assets(&"battle")
 	_script_bytes = _assets.bytes("scripts")
@@ -370,7 +372,7 @@ func _row(battler: int) -> Dictionary: # The party row a battler came from.
 
 
 func _row_alive(row: Dictionary) -> bool: # A row that can still be sent out.
-	return not row.is_empty() and int(row["hp"]) != 0 and not bool(row["egg"])
+	return not row.is_empty() and int(row["hp"]) != 0 and not bool(row["egg"]) and (arena == null or not arena.has_lost(row))
 
 
 func _species_info(species: int) -> Dictionary:

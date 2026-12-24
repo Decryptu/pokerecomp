@@ -82,6 +82,8 @@ func _begin() -> void: # `BattleStartClearSetData` and the intro.
 		_load_battler(who)
 	for side: int in 2:
 		hp_on_switch_out[side] = mons[side].hp
+	if arena != null:
+		arena.open(mons[PLAYER].hp, mons[OPPONENT].hp)
 	veiled = _is(Type.GHOST)
 	if veiled:
 		_rename(OPPONENT, _text("ghost_name"))

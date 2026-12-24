@@ -1,5 +1,5 @@
 class_name Gen3BattleSelection
-extends Gen3BattleItems # `HandleTurnActionSelectionState`: what every battler will do this turn, asked of the player or worked out for the rest.
+extends Gen3BattleHalls # `HandleTurnActionSelectionState`: what every battler will do this turn, asked of the player or worked out for the rest.
 
 const BEFORE: int = 0 # `STATE_*`, without the ones that only wait for a controller.
 const CHOOSING: int = 1
@@ -155,7 +155,7 @@ func _begin_run(who: Gen3Battler) -> bool:
 
 func _find_switch_bar(who: Gen3Battler) -> void:
 	switch_bar = 0
-	if who.status2 & (STATUS2_WRAPPED | STATUS2_ESCAPE_PREVENTION) != 0 or who.status3 & STATUS3_ROOTED != 0:
+	if who.status2 & (STATUS2_WRAPPED | STATUS2_ESCAPE_PREVENTION) != 0 or arena != null or who.status3 & STATUS3_ROOTED != 0:
 		switch_bar = CANNOT_RUN
 		return
 	var holder: int = _ability_on_side(who.side() ^ 1, ABILITY_SHADOW_TAG)
@@ -185,16 +185,19 @@ func _take_details(who: Gen3Battler) -> bool: # `STATE_WAIT_ACTION_CASE_CHOSEN`.
 
 
 func _take_move(who: Gen3Battler) -> bool:
-	var choice: Array[int] = _asked_move(who) if _known(who.index) else _choose_move_alone()
+	var choice: Array[int] = _own_choice(who) if _is(Type.PALACE) else _asked_move(who) if _known(who.index) else _choose_move_alone()
 	if choice.is_empty():
 		return false
 	if choice[0] != B_ACTION_USE_MOVE:
 		who.chosen_action = choice[0]
 		who.action_state = BEFORE if choice[0] == B_ACTION_CANCEL_PARTNER else DETAILS
 		return true
-	var refusal: String = _selection_refusal(who.index, choice[1])
-	if refusal != "":
-		return _speak(who, refusal, DETAILS)
+	if _is(Type.PALACE):
+		_note_refusal(who, choice[1])
+	else:
+		var refusals: Array[String] = _selection_refusals(who.index, choice[1])
+		if not refusals.is_empty():
+			return _speak(who, refusals.back(), DETAILS)
 	who.chosen_slot = choice[1]
 	who.chosen_move = who.moves[choice[1]]
 	who.move_target = choice[2]

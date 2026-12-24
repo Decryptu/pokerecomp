@@ -5,14 +5,17 @@ const PASSED_STATUS2: int = STATUS2_CONFUSION | STATUS2_FOCUS_ENERGY | STATUS2_S
 const PASSED_STATUS3: int = STATUS3_LEECHSEED_BATTLER | STATUS3_LEECHSEED | STATUS3_ALWAYS_HITS | STATUS3_PERISH_SONG | STATUS3_ROOTED | STATUS3_MUDSPORT | STATUS3_WATERSPORT
 const OPTIONAL: int = 0x80 # `PARTY_SCREEN_OPTIONAL` and `SWITCH_IGNORE_ESCAPE_PREVENTION`.
 const NOT_SWITCHED: int = 6
-const VARIOUS: Dictionary = { # `Cmd_various` by number; what is missing only waits or belongs to a facility.
+const VARIOUS: Dictionary = { # `Cmd_various` by number; what is missing only waits.
 	&"emerald": {0: &"_cancel_multi_turn", 1: &"_aim_back", 2: &"_check_running", 3: &"_aim_again", 4: &"_check_fainted", 5: &"_forget_entry", 6: &"_check_choice", 7: &"_forgive_faint",
-		19: &"_recall_left", 20: &"_recall_right", 25: &"_teleport_out", 26: &"_play_trainer_defeated"},
+		8: &"_show_mood", 9: &"_judge", 10: &"_judged_against_foe", 11: &"_judged_against_player", 12: &"_judged_against_both", 14: &"_open_referee_box", 15: &"_close_referee_box",
+		16: &"_referee_says", 19: &"_recall_left", 20: &"_recall_right", 21: &"_turn_music_down", 22: &"_turn_music_up", 23: &"_note_ailing", 24: &"_shake_off_status",
+		25: &"_teleport_out", 26: &"_play_trainer_defeated"},
 	&"firered": {0: &"_cancel_multi_turn", 1: &"_aim_back", 2: &"_check_running", 3: &"_aim_again", 4: &"_check_fainted", 5: &"_forget_entry", 6: &"_check_choice", 7: &"_forgive_faint",
 		8: &"_count_recalled", 9: &"_recall_left", 10: &"_recall_right", 11: &"_play_flute"},
 	&"ruby": {0: &"_cancel_multi_turn", 1: &"_aim_back", 2: &"_check_running", 3: &"_aim_again", 4: &"_check_fainted", 5: &"_forget_entry", 6: &"_check_choice"},
 }
 const ASK_FORFEIT: int = 13
+const REFEREE_SAYS: int = 16 # Its operand is a line of theirs, not a battler.
 const CONFIRMED_ACTION: int = 3 # The last of [Gen3BattleSelection]'s states.
 const RUNS: int = 0 # `IsRunningFromBattleImpossible`.
 const CANNOT_RUN: int = 1
@@ -73,6 +76,7 @@ func _forget_moves(who: Gen3Battler, ruby_alone: bool) -> void: # The records of
 	who.last_taken_from.fill(0)
 	who.choice_move = 0
 	who.flash_fire = false
+	who.roused = false
 	for other: Gen3Battler in mons.slice(0, battler_count):
 		if ruby_alone and engine == &"ruby":
 			break
@@ -126,13 +130,16 @@ func _enter_battler(who: Gen3Battler) -> void: # `SwitchInClearSetData`.
 	move_result = 0
 	who.disable.first_turn = 2
 	who.disable.truant_switch_in = before.truant_switch_in if engine == &"emerald" else 0
+	if arena != null:
+		arena.turn = -1
 	_forget_moves(who, true)
 	current_move = 0
 
 
 func _c_cleareffectsonfaint(args: Array[int]) -> bool:
 	active = _battler_for(args[0])
-	_set_status(active, 0)
+	if arena == null or mons[active].hp == 0:
+		_set_status(active, 0)
 	_clear_fainted(mons[active])
 	return true
 
@@ -140,7 +147,7 @@ func _c_cleareffectsonfaint(args: Array[int]) -> bool:
 func _team_hp(party: Array, slots: int) -> int:
 	var total: int = 0
 	for row: Dictionary in party.slice(0, slots):
-		total += int(row["hp"]) if not row.is_empty() and not bool(row["egg"]) else 0
+		total += int(row["hp"]) if _row_alive(row) else 0
 	return total
 
 
@@ -178,6 +185,7 @@ func _c_switchindataupdate(args: Array[int]) -> bool:
 	if knocked_off[who.side()] & 1 << who.party_index != 0:
 		who.item = 0
 	_enter_battler(who)
+	_rouses(who)
 	script_battler = active
 	_buff_nick(text_buffer_1, active, who.party_index)
 	return true
@@ -190,6 +198,8 @@ func _c_switchinanim(args: Array[int]) -> bool:
 	_emit("send_out", {"battler": active, "mon": mon(active)})
 	if _side(active) == OPPONENT and engine != &"ruby":
 		mons[active].switch_into = Gen3Battler.NO_PARTY_SLOT
+	if arena != null:
+		arena.open(mons[PLAYER].hp, mons[OPPONENT].hp)
 	if args[1] != 0 and mons[active].status2 & STATUS2_SUBSTITUTE != 0:
 		_emit("substitute", {"battler": active, "shown": true, "behind": true})
 	return true
@@ -247,7 +257,9 @@ func _choose_replacement(battler: int, reason: String) -> int: # The party slot 
 	if not _known(battler):
 		if engine == &"emerald":
 			mons[battler].switch_into = Gen3Battler.NO_PARTY_SLOT
-		return _ai_replacement(battler)
+		return _ai_replacement(battler) if arena == null else mons[battler].party_index + 1
+	if arena != null: # In the order they came in.
+		return mons[battler].party_index + 1
 	switch_bar = 0
 	return _ask_switch(battler, reason)
 
@@ -450,9 +462,7 @@ func _c_various(args: Array[int]) -> bool:
 	if engine == &"emerald" and args[1] == ASK_FORFEIT:
 		return _asks_forfeit(mons[active])
 	var handler: StringName = (VARIOUS[engine] as Dictionary).get(args[1], &"")
-	if handler != &"":
-		call(handler, active)
-	return true
+	return handler == &"" or call(handler, args[0] if args[1] == REFEREE_SAYS else active) != false
 
 
 func _asks_forfeit(who: Gen3Battler) -> bool: # `VARIOUS_EMIT_YESNOBOX`, whose yes `STATE_SELECTION_SCRIPT_MAY_RUN` takes for running.
