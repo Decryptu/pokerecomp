@@ -413,21 +413,28 @@ func _runs(battler: int) -> bool: # `TryRunFromBattle`.
 		who.protect.flee_type = 1
 		away = true
 	elif who.ability == ABILITY_RUN_AWAY:
-		last_ability = ABILITY_RUN_AWAY
-		who.protect.flee_type = 2
-		away = true
+		if house.has("run"):
+			run_tries += 1
+		away = not house.has("run") or _outruns(who, foe)
+		if away:
+			last_ability = ABILITY_RUN_AWAY
+			who.protect.flee_type = 2
 	elif _in_frontier() and _is(Type.TRAINER):
 		away = true
 	elif _is(Type.GHOST) and not _is(Type.GHOST_UNVEILED):
 		away = _side(battler) == PLAYER
 	else:
 		if not _is_double():
-			away = who.stats[STAT_SPEED] >= foe.stats[STAT_SPEED] or who.stats[STAT_SPEED] * 128 / foe.stats[STAT_SPEED] + run_tries * TRIES_WEIGHT & 0xFF > _next() & 0xFF
+			away = not house.has("run") and who.stats[STAT_SPEED] >= foe.stats[STAT_SPEED] or _outruns(who, foe)
 		run_tries += 1
 	if away:
 		turn_action = battler_count
 		battle_outcome = B_OUTCOME_RAN
 	return away
+
+
+func _outruns(who: Gen3Battler, foe: Gen3Battler) -> bool: # The Battle Pyramid's floors make it harder and harder, even for the faster one.
+	return who.stats[STAT_SPEED] * int(house.get("run", 128)) / foe.stats[STAT_SPEED] + run_tries * TRIES_WEIGHT & 0xFF > _next() & 0xFF
 
 
 func _running_impossible(battler: int) -> int: # `IsRunningFromBattleImpossible`.

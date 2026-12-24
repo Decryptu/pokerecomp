@@ -282,14 +282,20 @@ func _c_givepaydaymoney(_args: Array[int]) -> bool:
 
 
 func _c_pickup(_args: Array[int]) -> bool:
-	if hall == &"pike":
+	if house.get("finds", [0]).is_empty():
 		return true
 	for row: Dictionary in parties[PLAYER]:
 		if row.is_empty() or bool(row["egg"]) or int(row["item"]) != 0 or _ability_of(int(row["species"]), int(row["ability_num"])) != ABILITY_PICKUP:
 			continue
 		if _next() % 10 == 0:
-			row["item"] = _found_item(int(row["level"]))
+			row["item"] = _house_item() if house.has("finds") else _found_item(int(row["level"]))
 	return true
+
+
+func _house_item() -> int: # `GetBattlePyramidPickupItemId`.
+	var roll: int = _next() % 100
+	var passed: int = (house["finds_odds"] as Array).filter(func(most: int) -> bool: return most <= roll).size()
+	return int(house["finds"][mini(passed, house["finds"].size() - 1)])
 
 
 func _found_item(level: int) -> int: # Emerald's finds follow the level; the others share one list of items and running odds.

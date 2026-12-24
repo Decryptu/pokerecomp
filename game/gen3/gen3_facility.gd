@@ -34,6 +34,78 @@ func wild_floor() -> Dictionary: # [member Gen3WildEncounter.hall].
 	return {}
 
 
+func entrance(_map: Vector2i, at: Vector2i) -> Vector2i: # Where a warp to [param _map] sets the player down, which its event gives as [param at].
+	return at
+
+
+func people(_templates: Array) -> void: # A map of its own making puts who stands there in place of the map's templates.
+	pass
+
+
+func lay(_grid: Gen3MapGrid) -> void: # And its ground.
+	pass
+
+
+func floor_colors() -> PackedByteArray: # The background palette it changes, or nothing.
+	return PackedByteArray()
+
+
+func light() -> int: # How far one sees, or 0 for the map's own darkness.
+	return 0
+
+
+func map_name() -> String: # What the banner says in place of the map's name, or nothing.
+	return ""
+
+
+func floor_note() -> Dictionary: # What stands beside the START menu.
+	return {}
+
+
+func pause() -> void: # Before the START menu's REST saves the game.
+	pass
+
+
+func way_up() -> String: # The native script the way out underfoot starts.
+	return ""
+
+
+func keeps_trainers() -> bool: # Whether the map's trainers are the facility's: the next methods answer for them, by the person's number on the map.
+	return false
+
+
+func trainer_of(_local_id: int) -> int: # -1 for nobody.
+	return -1
+
+
+func trainer_here() -> int: # Whoever was spoken to last.
+	return trainer_of(events.var_get(Gen3ScriptHost.VAR_LAST_TALKED))
+
+
+func has_fought(_local_id: int) -> bool:
+	return false
+
+
+func greeting(_local_id: int) -> String:
+	return ""
+
+
+func song_of(_number: int) -> int: # `TRAINER_ENCOUNTER_MUSIC_*`.
+	return 0
+
+
+func fight(_pair: bool) -> Dictionary: # As [method opponent], for one or two who walked up.
+	return {}
+
+
+func beaten(_number: int, _person: Gen3ObjectEvents.ObjectEvent) -> void:
+	pass
+
+
+func rules() -> Dictionary: # [member Gen3Battle.house].
+	return {}
+
+
 func step() -> Array[Dictionary]: # One frame of what a special left running.
 	return []
 

@@ -10,6 +10,7 @@ const MOVE_SURF: int = 57
 const WATERFALL_BEHAVIOR: int = 0x13
 const FAST_WATER_BEHAVIOR: int = 0x11
 const CRACKED_FLOOR_HOLE: int = 0x66
+const PYRAMID_WARP: int = 0x0D
 const CONNECTION_DIVE: int = 5
 const CONNECTION_EMERGE: int = 6
 const MAP_TYPE_UNDERGROUND: int = 4

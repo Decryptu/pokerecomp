@@ -128,11 +128,11 @@ func test_the_glass_workshop_scrolls_through_its_eight_rows() -> void:
 	assert_eq(menu.step([PokeButton.A] as Array[int], []), 7)
 
 
-func _start_menu(engine: StringName, events: Gen3EventData) -> Gen3FieldStartMenu:
-	var labels: Array = ["A", "A", "A", "A", "A", "A", "A", "A", "A"]
+func _start_menu(engine: StringName, events: Gen3EventData, note: Dictionary = {}) -> Gen3FieldStartMenu:
+	var labels: Array = range(13).map(func(_row: int) -> String: return "A")
 	var message := Gen3FieldMessage.new(_config(), engine, Gen3Palette.new())
 	var menu := Gen3FieldStartMenu.new(message, engine, {"labels": labels, "help": []}, func() -> Dictionary: return {})
-	menu.open(events)
+	menu.open(events, note)
 	return menu
 
 
@@ -167,3 +167,31 @@ func test_start_menu_rows_cursor_wrap_and_the_three_ways_out() -> void:
 	events.flag_set(int(Gen3FieldInput.FLAGS[&"emerald"]["safari"]))
 	menu.open(events)
 	assert_eq(menu._actions[0], Gen3FieldStartMenu.RETIRE)
+
+
+func test_a_window_stands_beside_the_start_menu_until_the_menu_goes() -> void:
+	for engine: StringName in [&"ruby", &"firered", &"emerald"]:
+		var events := Gen3EventData.new({&"ruby": RomRegistry.RUBY, &"firered": RomRegistry.FIRERED, &"emerald": RomRegistry.EMERALD}[engine])
+		var menu: Gen3FieldStartMenu = _start_menu(engine, events)
+		var corner := func() -> bool: return menu._message._map[1 * 32 + 1] != 0
+		_idle(menu, 9)
+		assert_false(corner.call())
+		menu.step([PokeButton.B], [], false)
+		menu.open(events, {"text": "A\nA"})
+		_idle(menu, 9)
+		assert_true(corner.call())
+		menu.step([PokeButton.B], [], false)
+		assert_eq([corner.call(), menu._message._map.count(0)], [false, menu._message._map.size()])
+
+
+func test_the_pyramids_menu_rests_and_retires_without_a_fade() -> void:
+	var events := Gen3EventData.new(RomRegistry.EMERALD)
+	events.hall = &"pyramid"
+	for row: Array in [["rest", 0], [Gen3FieldStartMenu.RETIRE_FRONTIER, 1]]:
+		var menu: Gen3FieldStartMenu = _start_menu(&"emerald", events, {"text": "A", "width": 10})
+		assert_eq(menu._actions, Gen3FieldStartMenu.PYRAMID_ACTIONS)
+		_idle(menu, 12)
+		menu._cursor = menu._actions.find(row[0])
+		assert_eq([menu.step([PokeButton.A], [], false), menu.step([], [], false)], ["", row[0]])
+		assert_eq([menu._message._map[1 * 32 + 1] != 0, menu._message._map[1 * 32 + 22]], [row[1] == 1, 0], "The floor's name stays while the maze is left.")
+

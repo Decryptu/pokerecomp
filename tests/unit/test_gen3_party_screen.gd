@@ -218,3 +218,17 @@ func test_a_letter_nobody_wrote_goes_back_with_the_item_it_replaced() -> void:
 		assert_false(screen.events.party[0].has("mail"))
 		assert_eq([screen.events.bag.has(50, 1), screen.events.bag.has(Gen3MenuFixture.LETTER, 1)], [false, true])
 		assert_eq(screen.result.get("action"), "cancel")
+
+
+func test_what_the_battle_bag_had_no_room_for_is_taken_or_thrown_away() -> void:
+	var party: Array = [Gen3MenuFixture.mon("A", {"item": Gen3MenuFixture.POTION}), Gen3MenuFixture.mon("B"), Gen3MenuFixture.mon("C", {"item": Gen3MenuFixture.REPEL})]
+	var screen: Gen3PartyScreen = _open(RomRegistry.EMERALD, party, {"mode": "held_items"})
+	assert_eq(screen.view.notes, {0: "have", 1: "dont_have", 2: "have"})
+	screen.events.flag_set(Gen3PyramidBag.FLAG_STORING)
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A], 80)
+	assert_eq([screen.events.party[0]["item"], Gen3PyramidBag.contents(screen.events)], [0, [Vector2i(Gen3MenuFixture.POTION, 1)] as Array[Vector2i]])
+	_press(screen, [PokeButton.DOWN, PokeButton.A, PokeButton.A], 80)
+	_press(screen, [PokeButton.DOWN, PokeButton.A, PokeButton.DOWN, PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.A], 80)
+	assert_eq([screen.events.party[2]["item"], screen.view.notes[2], Gen3PyramidBag.contents(screen.events).size()], [0, "dont_have", 1])
+	_press(screen, [PokeButton.B], 80)
+	assert_eq(screen.result, {"action": "cancel"})

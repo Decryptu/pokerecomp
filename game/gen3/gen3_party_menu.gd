@@ -62,7 +62,7 @@ func draw(canvas: Gen3Canvas) -> void:
 func prompt(name: String, values: Dictionary = {}) -> void: # `DisplayPartyMenuStdMessage`.
 	close(&"message")
 	var width: int = layout("widths")[PROMPT_WIDTHS.get(name, "wide")]
-	var window: Gen3MenuWindow = open(&"prompt", Rect2i(layout("prompt"), Vector2i(width, 2)), &"std", &"menu")
+	var window: Gen3MenuWindow = open(&"prompt", layout("holding") if name == "holds_one" else Rect2i(layout("prompt"), Vector2i(width, 2)), &"std", &"menu")
 	window.text(Vector2i(0, metrics["top"]), words(name, values))
 
 

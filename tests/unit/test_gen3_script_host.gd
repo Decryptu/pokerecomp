@@ -156,6 +156,20 @@ func test_immediate_map_scripts_keep_the_foreground_context_and_frame_tables_use
 	assert_false(host.try_frame_script())
 
 
+func test_a_map_scripts_warp_takes_the_place_of_the_script_a_battle_held() -> void: # The Battle Pyramid's after a loss.
+	var host: Gen3ScriptHost = _host(PackedByteArray([0, _op("waitstate"), _op("setflag"), 1, 0, _op("end"),
+		_op("warpsilent"), 0, 0, 0xFF, 3, 0, 4, 0, _op("waitstate"), _op("end")]))
+	host.objects.camera.data._world_headers["0:0"]["map_scripts"] = [{"type": 5, "script_offset": 6}]
+	host.tick()
+	assert_eq(host.context.state, Gen3ScriptContext.State.WAITING)
+	var asked: Array[Dictionary] = host.run_map_script(5)
+	assert_eq(asked.map(func(row: Dictionary) -> String: return row["kind"]), ["warp"])
+	assert_eq(host.context.state, Gen3ScriptContext.State.STOPPED)
+	host.resume()
+	host.tick()
+	assert_false(host.objects.events.flag_get(1))
+
+
 func test_field_steps_preserve_external_control_locks_and_schedule_map_scripts_before_movement() -> void:
 	var host: Gen3ScriptHost = _host(PackedByteArray([0, 2, 0x16, 0, 0x40, 1, 0, 2]))
 	host.tick()

@@ -45,6 +45,9 @@ const RUNS: Dictionary = { # Texts that lie one after another: how many, then th
 	"crush_rankings": [[0, 0, 3, 3, 3], 0, 0, 0x41D188, 0x41CFC4, 0x5ED8D0], # The board's two titles, and whose speed a row holds.
 	"crush_speed": [[0, 0, 1, 1, 1], 0, 0, 0x41D108, 0x41CF44, 0x5ED850],
 	"powder": [[0, 0, 1, 1, 1], 0, 0, 0x4166C5, 0x416501, 0x5EDCDE],
+	"pyramid_asks": [[0, 0, 0, 0, 2], 0, 0, 0, 0, 0x252CA7], # Whether to rest, then whether to leave for good.
+	"safari_window": [[1, 1, 1, 1, 1], 0x42C4BD, 0x42C51D, 0x416319, 0x416155, 0x5EE6FF], # The START menu's count of balls, and FireRed's of steps.
+	"pyramid_window": [[0, 0, 0, 0, 1], 0, 0, 0, 0, 0x5EE716],
 	"white_out": [[0, 0, 2, 2, 0], 0, 0, 0x41B5C4, 0x41B400, 0], # To the Center, then back home.
 	"giddy_joints": [[2, 2, 0, 0, 2], 0x411362, 0x4113C2, 0, 0, 0x2942FD],
 	"list_end": [[1, 1, 0, 0, 1], 0x41087D, 0x4108DD, 0, 0, 0x5EB7EA],
@@ -58,6 +61,9 @@ const POINTERS: Dictionary = { # Tables of text pointers, where a null one reads
 	"glass_workshop": [[8, 8, 0, 0, 0], 0x3F83DC, 0x3F8438, 0, 0, 0],
 	"brain_texts": [[0, 0, 0, 0, 28], 0, 0, 0, 0, 0x611D40], # Seven each: lost and won for silver, lost and won for gold.
 	"ranking_hall": [[0, 0, 0, 0, 32], 0, 0, 0, 0, 0x611CB0], # Ten boards' title and mode, both levels, then each board's record.
+	"pyramid_hints": [[0, 0, 0, 0, 126], 0, 0, 0, 0, 0x613C80], # Six ways of speaking: the exit's four directions, then zero to eight items and zero to seven trainers left.
+	"pyramid_floor_names": [[0, 0, 0, 0, 8], 0, 0, 0, 0, 0x510510], # As the START menu has them, then as the banner does.
+	"pyramid_banners": [[0, 0, 0, 0, 8], 0, 0, 0, 0, 0x57F544],
 	"frontier_maniac": [[0, 0, 0, 0, 30], 0, 0, 0, 0, 0x5B2C50],
 	"frontier_gambler": [[0, 0, 0, 0, 24], 0, 0, 0, 0, 0x5B30A4],
 	"nature_girl": [[0, 0, 0, 0, 25], 0, 0, 0, 0, 0x5B3040],

@@ -285,7 +285,7 @@ func _print_all(at: Vector2i, text: PackedByteArray) -> void:
 		return _x - at.x)
 
 
-func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pixel between letters, and the box's line height.
+func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText, whose line spacing makes the box's line height.
 	_colors = HELP_COLORS
 	_x = HELP_TEXT_AT.x
 	_y = HELP_TEXT_AT.y
@@ -297,7 +297,6 @@ func _print_help(text: PackedByteArray) -> void: # PrintHelpMessageText: one pix
 			_y += int(_engine["line"])
 		else:
 			_draw_glyph(code)
-			_x += 1
 
 
 func _clear_rect(area: Rect2i) -> void:

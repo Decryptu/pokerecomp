@@ -325,6 +325,10 @@ func _tune_pike_mon(species: int) -> Dictionary: # `TryGenerateBattlePikeWildMon
 		"moves": range(4).map(func(slot: int) -> int: return bytes.decode_u16(at + 4 + slot * 2))}
 
 
+func rules() -> Dictionary: # Pickup finds nothing.
+	return {"finds": []} if events.hall == &"pike" else {}
+
+
 func _flash() -> void: # `DoStatusInflictionScreenFlash`.
 	_leave_running(&"_step_flash")
 

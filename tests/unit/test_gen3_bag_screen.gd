@@ -181,3 +181,32 @@ func test_the_shoulders_turn_the_pockets_when_the_options_say_so() -> void:
 		assert_eq(screen.view.pocket != &"items", mode == Gen3EventData.ButtonMode.LR)
 		_press(screen, [PokeButton.L])
 		assert_eq(screen.view.pocket, &"items")
+
+
+func test_the_battle_bag_stands_for_the_players_own_in_the_pyramid() -> void:
+	_open(RomRegistry.EMERALD)
+	events.hall = &"pyramid"
+	Gen3PyramidBag.fill(events)
+	events.bag.add(Gen3MenuFixture.POTION, 3)
+	var screen: Gen3BagScreen = _reopen()
+	assert_eq([screen.view.pocket, screen.view.rows.size()], [Gen3PyramidBag.POCKET, 3])
+	_press(screen, [PokeButton.RIGHT])
+	assert_eq(screen.view.pocket, Gen3PyramidBag.POCKET, "It has no other pocket.")
+	_press(screen, [PokeButton.SELECT, PokeButton.DOWN, PokeButton.DOWN, PokeButton.DOWN, PokeButton.A])
+	assert_eq(Gen3PyramidBag.slots(events).slice(0, 4), [[34, 1], [Gen3MenuFixture.POTION, 3], [21, 1], [0, 0]])
+	_press(screen, [PokeButton.B])
+	events.hall = &""
+	assert_eq(_reopen().view.pocket, &"items")
+	assert_true(events.bag.has(Gen3MenuFixture.POTION, 5), "And the player's own is untouched.")
+
+
+func test_making_room_in_the_battle_bag_only_tosses() -> void:
+	_open(RomRegistry.EMERALD)
+	events.flag_set(Gen3PyramidBag.FLAG_STORING)
+	Gen3PyramidBag.fill(events)
+	var screen: Gen3BagScreen = _reopen({"mode": "toss"})
+	_press(screen, [PokeButton.A, PokeButton.A, PokeButton.A, PokeButton.A])
+	assert_eq(Gen3PyramidBag.contents(events), [Vector2i(34, 1)] as Array[Vector2i])
+	assert_false(screen.finished)
+	_press(screen, [PokeButton.B])
+	assert_true(screen.finished)

@@ -50,6 +50,19 @@ const TABLE: Dictionary = {
 	"pike_speeches": [42 * 12, 0, 0, 0, 0, 0x6123E4],
 	"pike_hints": [9, 0, 0, 0, 0, 0x61266C], # By room.
 	"pike_healed": [6 * 3, 0, 0, 0, 0, 0x612675], # How many the Queen's attendant heals, by the room hinted at and the one chosen.
+	"pyramid_floors": [16 * 16, 0, 0, 0, 0, 0x613650], # Each kind of floor: items, trainers, where each are set, the odds to run and eight squares to lay it with.
+	"pyramid_floor_odds": [34 * 2, 0, 0, 0, 0, 0x613750], # A roll up to, and the kind.
+	"pyramid_floor_starts": [7, 0, 0, 0, 0, 0x613794], # Where each floor's odds begin.
+	"pyramid_borders": [16 * 4, 0, 0, 0, 0, 0x613F46], # The squares beside each one, padded with 0xFF.
+	"pyramid_items": [2 * 20 * 10 * 2, 0, 0, 0, 0, 0x61379C], # By level mode and round.
+	"pyramid_item_odds": [7 * 9 * 2, 0, 0, 0, 0, 0x613ABC], # By floor: a roll up to, and which of the round's.
+	"pyramid_pickup_odds": [10, 0, 0, 0, 0, 0x613F86],
+	"pyramid_songs": [54 * 4, 0, 0, 0, 0, 0x613B44], # A trainer's class and the song they come up with.
+	"pyramid_speakers": [50 * 2, 0, 0, 0, 0, 0x613C1C], # A facility class and which of six ways it speaks.
+	"pyramid_hint_kinds": [8, 0, 0, 0, 0, 0x613ED8], # What each trainer tells once beaten.
+	"pyramid_wild_mons": [2 * 0x7D0, 0, 0, 0, 0, 0x6126B0], # By level mode, whose twenty pointers follow its rows, round and slot.
+	"pyramid_wild_slots": [7 * 0x38, 0, 0, 0, 0, 0x55370C], # By floor, as `pike_wild_slots`.
+	"pyramid_colors": [7 * 0x20, 0, 0, 0, 0, 0xD856C8], # The floor's own palette on each.
 	"dome_moves": [355 * 16, 0, 0, 0, 0, 0x60B358], # Each move's points towards sixteen ways to fight.
 	"dome_styles": [31 * 16, 0, 0, 0, 0, 0x60C988], # The points a style takes.
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.

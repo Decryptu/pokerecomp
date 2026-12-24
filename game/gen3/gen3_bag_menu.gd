@@ -3,7 +3,7 @@ extends Gen3MenuScreen # Moving through the bag's pockets, the TM CASE and the B
 
 const PAGE_POCKETS: Dictionary = { # In the order LEFT and RIGHT go through.
 	&"ruby": [&"items", &"balls", &"machines", &"berries", &"key"], &"emerald": [&"items", &"balls", &"machines", &"berries", &"key"],
-	&"firered": [&"items", &"key", &"balls"], &"tm_case": [&"machines"], &"berry_pouch": [&"berries"],
+	&"firered": [&"items", &"key", &"balls"], &"tm_case": [&"machines"], &"berry_pouch": [&"berries"], &"pyramid": [&"battle"],
 }
 const AREAS: Dictionary = { # The windows over the bag, in cells.
 	&"ruby": {"message": Rect2i(2, 15, 26, 4), "yes_no": Rect2i(8, 7, 5, 4), "sell_yes_no": Rect2i(8, 7, 5, 4), "count": Rect2i(8, 10, 5, 2), "berry_count": Rect2i(7, 10, 6, 2),
@@ -28,7 +28,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	super(game_data, event_data, screen_options)
 	bag = events.bag
 	mode = String(options.get("mode", "field"))
-	page = StringName(options.get("page", &"berry_pouch" if mode == "berry_tree" and engine == &"firered" else engine))
+	page = StringName(options.get("page", _own_page()))
 	view = Gen3BagView.new(self, page, int(options.get("gender", events.gender)) == 1, mode == "deposit")
 	view.pockets.assign([&"berries"] if mode in ["berry_tree", "blender"] else PAGE_POCKETS[page])
 	view.last_words = words("close_bag" if engine != &"firered" else ("cancel" if page == &"firered" else "close"))
@@ -36,6 +36,12 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	open_pocket(StringName(options.get("pocket", _places.get("pocket", view.pockets[0]))), true)
 	view.turn(0, view.pocket)
 	resume(func() -> void: task(browse))
+
+
+func _own_page() -> StringName:
+	if Gen3PyramidBag.in_use(events):
+		return Gen3PyramidBag.PAGE
+	return &"berry_pouch" if mode == "berry_tree" and engine == &"firered" else engine
 
 
 func open_pocket(pocket: StringName, again: bool = false) -> void: # Lists a pocket where it was left.
@@ -104,7 +110,7 @@ func _describe() -> void:
 		return
 	match page:
 		&"ruby": view.words = "%s\n%s" % [words("return_to"), words(RETURNS.get(mode, "return_field"))]
-		&"emerald": view.words = words("return_to", {1: words(RETURNS.get(mode, "return_field"))})
+		&"emerald", &"pyramid": view.words = words("return_to", {1: words(RETURNS.get(mode, "return_field"))})
 		&"firered": view.words = words("close_bag")
 		_: view.words = words("case_put_away" if page == &"tm_case" else "pouch_put_away")
 
@@ -168,7 +174,7 @@ func _step_list() -> void:
 	var step: int = int(PokeButton.DOWN in repeated) - int(PokeButton.UP in repeated)
 	if step == 0 or not view.list.move(step):
 		return
-	effect("bag_cursor" if page != &"tm_case" else "select")
+	effect("select" if page in [&"tm_case", &"pyramid"] else "bag_cursor")
 	view.shake()
 	_remember()
 	if not view.swapping:
@@ -176,7 +182,7 @@ func _step_list() -> void:
 
 
 func _swappable() -> bool: # Berries and machines keep their numbers' order.
-	return view.pocket not in [&"machines", &"berries"] and item() != 0 and mode in ["field", "battle"]
+	return view.pocket not in [&"machines", &"berries"] and item() != 0 and mode in ["field", "battle", "toss"]
 
 
 func _begin_swap() -> void:

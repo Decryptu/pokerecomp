@@ -307,6 +307,6 @@ func _battle_song(row: Dictionary) -> void: # `PlayMapChosenOrBattleBGM`.
 
 
 func _trainer(row: Dictionary) -> void: # `PlayTrainerEncounterMusic`.
-	var kind: int = int(field.data.trainer_party(int(row["trainer"])).get("encounter_music", 0))
+	var kind: int = int(row["song"]) if row.has("song") else int(field.data.trainer_party(int(row["trainer"])).get("encounter_music", 0))
 	var songs: Array[int] = ENCOUNTERS_KANTO if _engine == &"firered" else ENCOUNTERS_HOENN
 	audio.play_music(songs[kind if kind < songs.size() else 3])

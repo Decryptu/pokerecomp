@@ -7,7 +7,7 @@ enum Status { NONE, SAVING, PAUSED, WON, LOST } # `CHALLENGE_STATUS_*`.
 
 const ROWS: Dictionary = {
 	"CallFrontierUtilFunc": [&"_ask", [&"_tell_status", &"_tell_data", &"_set_data", &"_bring_party", &"_quit", &"_nothing", &"_keep_party", &"_show_results", &"_raise_records",
-		&"_tell_brain", &"_tell_whether_brain", &"_give_points", &"_tell_symbols", &"_give_symbol", &"", &"_check_party", &"_absent", &"_raise_streak", &"_restore_items", &"",
+		&"_tell_brain", &"_tell_whether_brain", &"_give_points", &"_tell_symbols", &"_give_symbol", &"_tell_battle_type", &"_check_party", &"_absent", &"_raise_streak", &"_restore_items", &"",
 		&"_buffer_name", &"_forget_sketched", &"_send_brain"]],
 	"ChoosePartyForBattleFrontier": [&"_choose_party"], "GetBattleTowerSinglesStreak": [&"_singles_streak"], "GetFrontierBattlePoints": [&"_points"],
 	"TakeFrontierBattlePoints": [&"_change_points", -1], "GiveFrontierBattlePoints": [&"_change_points", 1], "ShowBattlePointsWindow": [&"_points_window", true],
@@ -17,10 +17,11 @@ const ROWS: Dictionary = {
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
 	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
-	"CallBattlePyramidFunction": [&"_pyramid"], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
+	"CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {}}
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {},
+	"pyramid": {}, "bags": {}}
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
@@ -55,7 +56,6 @@ const TENTS: Dictionary = {Site.PALACE: "verdanturf_", Site.ARENA: "fallarbor_",
 const STAT_SINGLES: int = 32
 const SKETCH: int = 166
 const APPRENTICE_CHECK_GONE: int = 10
-const PYRAMID_RESTORE_PARTY: int = 17
 const TRAINER_HILL_SAVE: int = 14
 const GOODS: Dictionary = {3: Vector2i(0, 11), 4: Vector2i(11, 6), 5: Vector2i(17, 7), 6: Vector2i(24, 10)} # Each corner's run of the tables, by `SCROLL_MULTI_*`; the first two sell decorations.
 const TUTORS: Dictionary = {9: Vector2i(0, 11), 10: Vector2i(11, 11)}
@@ -91,7 +91,7 @@ static func key(site: int, mode: int, level: int) -> String:
 
 
 static func runs(site: int, mode: int) -> bool: # Whether this port has the rooms behind a lobby's door.
-	return site in [Site.TOWER, Site.DOME, Site.PALACE, Site.ARENA, Site.FACTORY, Site.PIKE] and mode != Mode.LINK_MULTIS
+	return site in Site.values() and mode != Mode.LINK_MULTIS
 
 
 static func beside(game: GameData, list: int) -> Dictionary: # What a list's chosen row shows next to it.
@@ -140,6 +140,10 @@ func _ask(methods: Array) -> void:
 		call(methods[asked])
 	else:
 		requests.append({"kind": "unsupported_special", "name": "frontier function %d" % asked})
+
+
+func _tell_battle_type() -> void: # `CheckBattleTypeFlag`, of the last one.
+	result(int(int(events.battle_results.get("flags", 0)) & events.var_get(0x8005) != 0))
 
 
 func _tell_status() -> void:
@@ -437,13 +441,6 @@ func _shut_door(at: int) -> void: # Where no party is chosen, the script turns t
 		shut = true
 		requests.append({"kind": "unsupported_special", "name": "the rooms behind this lobby"})
 	result(0)
-
-
-func _pyramid() -> void: # `BATTLE_PYRAMID_FUNC_RESTORE_PARTY`, the one the Tower's own rooms call.
-	if events.var_get(0x8004) == PYRAMID_RESTORE_PARTY:
-		_forget_sketched()
-	else:
-		requests.append({"kind": "unsupported_special", "name": "CallBattlePyramidFunction"})
 
 
 func _apprentice() -> void: # The lobby's pupil, whose lessons this port does not have, has always left for the day.

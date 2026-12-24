@@ -249,7 +249,8 @@ func _rate_test(base: int, avatar_flags: int, ignore_ability: bool = false) -> b
 func _ability_rate(rate: int) -> int:
 	var ability: int = _ability()
 	if ability == STENCH:
-		return rate / 2
+		var weakened: Vector2i = hall.get("stench", Vector2i(1, 2))
+		return rate * weakened.x / weakened.y
 	if ability == ILLUMINATE:
 		return rate * 2
 	if _engine != &"emerald":

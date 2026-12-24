@@ -20,6 +20,7 @@ const ROWS: Dictionary = {
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
+	"ChooseItemsToTossFromPyramidBag": &"_toss_battle_items", "BattlePyramidChooseMonHeldItems": &"_free_hands",
 	"DoBattleFactorySelectScreen": &"_rent", "DoBattleFactorySwapScreen": &"_swap_rentals", "ShowDomeTourneyTree": &"_tourney", "ShowDomeOpponentInfo": &"_tourney",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
@@ -89,6 +90,19 @@ func _choose_for_frontier(_row: Dictionary) -> void: # As many as the script say
 	_cover(&"party", {"mode": "choose_many", "min": count, "max": count, "filter": Gen3Facility.admits.bind(game.data, events.var_get(Gen3ScriptHost.VAR_0X8004))}, func(answer: Dictionary) -> void:
 		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _toss_battle_items(_row: Dictionary) -> void:
+	_cover(&"bag", {"mode": "toss"}, _drop_line)
+
+
+func _free_hands(_row: Dictionary) -> void:
+	_cover(&"party", {"mode": "held_items"}, _drop_line)
+
+
+func _drop_line(_answer: Dictionary) -> void:
+	game.field.message.hide()
+	game.field.host.finish_message()
 
 
 func _rent(row: Dictionary) -> void:
@@ -322,7 +336,7 @@ func _rayquaza(_row: Dictionary) -> void:
 
 
 func _map_name(_row: Dictionary) -> void:
-	game.popup.show(game.map())
+	game.popup.show(game.map(), game.field.host.battle_specials.tower.map_name())
 	game.field.host.resume()
 
 

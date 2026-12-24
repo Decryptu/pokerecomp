@@ -122,7 +122,7 @@ func _common(kind: String) -> Dictionary: # What every battle is told.
 		"player_name": events.player_name, "player_gender": events.gender, "rival_name": events.rival_name, "ot_id": events.trainer_id,
 		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
 		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "battle_scene": int(field.host.objects.camera.header.get("battle_scene", 0)), "options": events.options,
-		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events), "hall": events.hall,
+		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events), "house": field.host.battle_specials.tower.rules(),
 		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}

@@ -28,15 +28,21 @@ var _speed: int
 var _window: Image
 
 
-func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `backdrop`, the field's [Image]; `save_info` (`player_name`, `gender`, `location`, `badges`, `dex_count`, `play_time`); `has_save`, `different_file`, `frame` and `text_speed`.
+func _init(game_data: GameData, options: Dictionary = {}) -> void: # Options: `backdrop`, the field's [Image]; `save_info` (`player_name`, `gender`, `location`, `badges`, `dex_count`, `play_time`); `has_save`, `different_file`, `frame` and `text_speed`; `ask` for another first line, `before` to call when the save is about to be made, or `question` alone, which starts on NO and answers with `yes`.
 	super(game_data)
 	_assets = data.gen3_assets(&"main_menu")
 	_options = options
 	_info = options.get("save_info", {})
 	_speed = text_speed(options)
 	_box = Gen3SceneBox.dialogue(self)
+	if _options.has("question"):
+		_start(Gen3Text.encode(String(_options["question"])))
+		return
 	_window = _draw_info()
-	_say("save_ask")
+	if _options.has("ask"):
+		_start(Gen3Text.encode(String(_options["ask"])))
+	else:
+		_say("save_ask")
 
 
 func saved(ok: bool) -> void:
@@ -49,7 +55,11 @@ func saved(ok: bool) -> void:
 
 
 func _say(text: String) -> void:
-	_box.start(filled(_assets.bytes(text), {1: String(_info.get("player_name", ""))}), _speed)
+	_start(_assets.bytes(text))
+
+
+func _start(text: PackedByteArray) -> void:
+	_box.start(filled(text, {1: String(_info.get("player_name", ""))}), _speed)
 
 
 func _step() -> void:
@@ -59,11 +69,13 @@ func _step() -> void:
 			if _box.done():
 				var frame_index: int = int(_options.get("frame", 0)) if engine != &"firered" else -1
 				var refuses: bool = _step_now == Step.WARN and engine != &"ruby" and bool(_options.get("different_file", false))
-				_menu = Gen3SceneMenu.yes_no(self, YES_NO, {"cursor": 1 if refuses else 0, "frame": frame_index})
+				_menu = Gen3SceneMenu.yes_no(self, YES_NO, {"cursor": 1 if refuses or _options.has("question") else 0, "frame": frame_index})
 				_step_now = (_step_now + 1) as Step
 		Step.CONFIRM, Step.OVERWRITE: _choose()
 		Step.SAVING:
 			if _box.done():
+				if _options.has("before"):
+					(_options["before"] as Callable).call()
 				wants_save = true
 				_step_now = Step.HOST
 		Step.RESULT:
@@ -83,6 +95,8 @@ func _choose() -> void:
 		if choice == Gen3SceneMenu.CANCEL:
 			sound("select")
 		finish({"saved": false, "cancelled": true})
+	elif _options.has("question"):
+		finish({"yes": true})
 	elif _step_now == Step.CONFIRM and bool(_options.get("has_save", false)):
 		_say("save_different" if bool(_options.get("different_file", false)) else "save_exists")
 		_step_now = Step.WARN
@@ -144,7 +158,8 @@ func picture() -> Image:
 	var canvas := Gen3Canvas.new()
 	if _options.get("backdrop") is Image:
 		canvas.draw(_options["backdrop"], Vector2i.ZERO)
-	canvas.draw(_window, Vector2i.ZERO)
+	if _window != null:
+		canvas.draw(_window, Vector2i.ZERO)
 	_box.draw(canvas)
 	if _menu != null:
 		_menu.draw(canvas)

@@ -1,7 +1,7 @@
 class_name Gen3ObjectEvents
 extends RefCounted
 
-## `event_object_movement.c` in backup coordinates, drawn by [Gen3ObjectSprites]; facility templates remain unmodeled.
+## `event_object_movement.c` in backup coordinates, drawn by [Gen3ObjectSprites]; a [Gen3Facility] may bring its own templates.
 
 const COUNT: int = 16
 const TEMPLATES_COUNT: int = 64

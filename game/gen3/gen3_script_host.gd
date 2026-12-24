@@ -179,6 +179,9 @@ func choose(value: int) -> void: # The player's answer to a `yesnobox` or `multi
 
 func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`, with a [enum Gen3TrainerBattle.Outcome]: a loss emits `white_out` and leaves the script stopped.
 	_take_outcome(outcome)
+	if battle_specials.style.is_empty() and battle_specials.tower.keeps_trainers(): # Whose scripts take a loss too.
+		resume()
+		return []
 	if battle_specials.style.is_empty():
 		rematches.fought(battle.opponent_a, selected_slot)
 	if not (battle.finish(outcome, objects.events) if battle_specials.style.is_empty() else battle_specials.finish(outcome)):
@@ -189,6 +192,12 @@ func finish_battle(outcome: int) -> Array[Dictionary]: # `CB2_EndTrainerBattle`,
 			rematches.finished(battle.opponent_a)
 	resume()
 	return []
+
+
+func _abandon() -> void: # The foreground script, where it stands.
+	context.state = Gen3ScriptContext.State.STOPPED
+	_foreground_active = false
+	_movements.clear()
 
 
 func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle, or CB2_EndScriptedWildBattle for one a script goes on from; a lost or drawn battle emits `white_out`.
@@ -202,9 +211,7 @@ func finish_wild_battle(outcome: int) -> Array[Dictionary]: # CB2_EndWildBattle,
 	_wild_battle_pending = false
 	if _scent == Scent.BATTLE:
 		_restore_scent_palettes()
-	context.state = Gen3ScriptContext.State.STOPPED
-	_foreground_active = false
-	_movements.clear()
+	_abandon()
 	if outcome in [Gen3TrainerBattle.Outcome.LOST, Gen3TrainerBattle.Outcome.DREW] and not objects.events.in_challenge():
 		return [{"kind": "white_out"}]
 	unfreeze_field()
@@ -489,6 +496,8 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 		return true
 	if not avatar.frlg and behavior == Gen3FieldInput.CRACKED_FLOOR_HOLE:
 		return _start_native("fall_down_hole")
+	if input.engine == &"emerald" and behavior == Gen3FieldInput.PYRAMID_WARP and battle_specials.tower.way_up() != "":
+		return _start_native(battle_specials.tower.way_up())
 	secret_base.walk(behavior, player.current)
 	var forced: bool = avatar.flags & Gen3PlayerAvatar.Flag.FORCED_MOVE != 0
 	input.walk_friendship(requests)
@@ -797,7 +806,7 @@ func _escape_warp() -> Array[Dictionary]:
 
 
 func _try_trainers() -> bool: # trainer_see.c::CheckForTrainersWantingBattle and its ConfigureAndSetUp callers.
-	if not trainers.check_trainers(services.usable_mons() >= 2):
+	if not trainers.check_trainers(services.usable_mons() >= 2, func(slot: int) -> bool: return battle_specials.tower.has_fought(objects.objects[slot].local_id)):
 		return false
 	var data: GameData = objects.camera.data
 	battle.reset_opponents()
@@ -1064,8 +1073,10 @@ func _collect(events: Array[Dictionary]) -> void:
 
 func _command(event: Dictionary) -> void:
 	var command: String = event["command"]
-	if _executing != context and (command in Gen3ScriptContext.NATIVE_COMMANDS or command in Gen3ScriptContext.WARP_COMMANDS
-			or command in Gen3ScriptContext.HOST_WAITS or command in Gen3ScriptContext.STOPPING_COMMANDS):
+	if _executing != context and command in Gen3ScriptContext.WARP_COMMANDS: # Its field callback stands in for the one that would go on with a script a battle or a page held. Only `waitstate` and `end` follow it, and no row holds them.
+		_abandon()
+		_executing.state = Gen3ScriptContext.State.STOPPED
+	elif _executing != context and (command in Gen3ScriptContext.NATIVE_COMMANDS or command in Gen3ScriptContext.HOST_WAITS or command in Gen3ScriptContext.STOPPING_COMMANDS):
 		_executing.fail(int(event["offset"]), "immediate_script_wait", event)
 		return
 	if _route(command, event):
@@ -1249,7 +1260,7 @@ func _trainer_command(event: Dictionary) -> void:
 			selected_slot = int(trainers.approaching[trainers.approaching_id]["slot"])
 		"dotrainerbattle", "trainerbattlebegin":
 			_approached_slots.assign(trainers.approaching.map(func(row: Dictionary) -> int: return int(row["slot"])))
-			_output.append(battle.begin(trainers.approaching.size()))
+			_output.append(battle.begin(trainers.approaching.size()).merged(_facility_fight()))
 			trainers.approaching.clear() # gNoOfApproachingTrainers ends here, unlike gTrainerApproachedPlayer.
 		"gotopostbattlescript": _executing.offset = battle.end_script
 		"gotobeatenscript":
@@ -1257,6 +1268,18 @@ func _trainer_command(event: Dictionary) -> void:
 			if script < 0:
 				_release(false)
 			_executing.offset = script
+
+
+func _facility_fight() -> Dictionary: # Its trainers count as beaten from the start, whoever wins.
+	var facility: Gen3Facility = battle_specials.tower
+	if not facility.keeps_trainers():
+		return {}
+	var pair: bool = trainers.approaching.size() == 2
+	var foe: Dictionary = facility.fight(pair)
+	facility.beaten(battle.opponent_a, _selected())
+	if pair:
+		facility.beaten(battle.opponent_b, objects.objects[int(trainers.approaching[1]["slot"])])
+	return {"opponent": foe}
 
 
 func _configure_battle(event: Dictionary) -> void:
@@ -1320,9 +1343,10 @@ func _bind_specials() -> void: # The groups hold the current map's avatar.
 	scene_specials = Gen3SceneSpecials.new(services, avatar)
 	secret_base = Gen3SecretBase.new(services, avatar)
 	secret_base.warps = warps
-	var facility: Gen3Facility = Gen3FrontierDome.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
+	var facility: Gen3Facility = Gen3FrontierPyramid.new(services, avatar) if input.engine == &"emerald" else Gen3BattleTower.new(services, avatar)
 	facility.warps = warps
 	facility.battle = battle
+	battle.stationed = facility.trainer_here
 	objects.events.hall = facility.hall()
 	wild.hall = facility.wild_floor()
 	battle_specials.tower = facility
@@ -1349,14 +1373,14 @@ func _set_layout(id: int) -> void: # `SetCurrentMapLayout`.
 func _special(name: String) -> int:
 	var events: Gen3EventData = objects.events
 	match name:
-		"GetTrainerFlag": return int(battle.flag_set(events))
+		"GetTrainerFlag": return int(battle_specials.tower.has_fought(_selected().local_id) if battle_specials.tower.keeps_trainers() else battle.flag_set(events))
 		"GetTrainerBattleMode": return battle.mode
 		"PlayTrainerEncounterMusic":
 			_trainer_music()
 		"SetTrainerFacingDirection":
 			if _selected() != null:
 				Gen3ObjectEvents.set_trainer_movement_type(_selected(), Gen3ObjectEvents.TRAINER_FACING_TYPES[_selected().facing])
-		"ShowTrainerIntroSpeech": _show_trainer_speech(battle.intro_speech(trainers.approaching_id))
+		"ShowTrainerIntroSpeech": _show_intro()
 		"ShowTrainerCantBattleSpeech": _show_trainer_speech(battle.cannot_speech)
 		"HasEnoughMonsForDoubleBattle": events.var_set(Gen3ScriptServices.VAR_RESULT, services.doubles_state())
 		"TryPrepareSecondApproachingTrainer":
@@ -1528,7 +1552,18 @@ func _field_poison_white_out() -> void: # field_poison.c::Task_TryFieldPoisonWhi
 func _trainer_music() -> void:
 	if battle.mode not in Gen3TrainerBattle.NO_MUSIC_MODES:
 		var id: int = battle.opponent_b if trainers.approaching_id != 0 else battle.opponent_a
-		_output.append({"kind": "trainer_music", "trainer": id})
+		_output.append({"kind": "trainer_music", "trainer": id}.merged({"song": battle_specials.tower.song_of(id)} if battle_specials.tower.keeps_trainers() else {}))
+
+
+func _show_intro() -> void: # `ShowTrainerIntroSpeech`.
+	if not battle_specials.tower.keeps_trainers():
+		_show_trainer_speech(battle.intro_speech(trainers.approaching_id))
+		return
+	var speaker: int = objects.events.var_get(VAR_LAST_TALKED)
+	if trainers.approaching.size() > 1:
+		speaker = objects.objects[int(trainers.approaching[trainers.approaching_id]["slot"])].local_id
+	services.field_text = battle_specials.tower.greeting(speaker)
+	_show_trainer_speech(Gen3Script.RAM_START)
 
 
 func _show_trainer_speech(pointer: int) -> void:
@@ -1680,7 +1715,8 @@ func complete_warp() -> Array[Dictionary]:
 		return []
 	wild.restart_immunity()
 	var data: GameData = objects.camera.data
-	var at: Vector2i = warps.position(data)
+	var facility: Gen3Facility = battle_specials.tower
+	var at: Vector2i = facility.entrance(Vector2i(int(warps.destination["group"]), int(warps.destination["number"])), warps.position(data))
 	var camera: Gen3FieldCamera = Gen3FieldCamera.open(data, int(warps.destination["group"]), int(warps.destination["number"]), at)
 	if camera == null:
 		return [{"kind": "script_error", "reason": "missing_warp_map", "destination": warps.destination.duplicate()}]
@@ -1701,6 +1737,7 @@ func complete_warp() -> Array[Dictionary]:
 	objects.camera = camera
 	if not _warp_keeps_people:
 		objects.load_templates()
+		facility.people(objects.templates)
 	context = Gen3ScriptContext.new(data, events)
 	step_callback.activate(0) # ResetFieldTasksArgs; the scripts below may set another.
 	_foreground_active = false
@@ -1726,6 +1763,7 @@ func complete_warp() -> Array[Dictionary]:
 		camera.grid = Gen3MapGrid.open(data, camera.group, camera.number, previous_grid, _layout_id)
 		camera.header["layout_id"] = _layout_id
 	Gen3SecretBase.open_entrance(camera, events)
+	facility.lay(camera.grid)
 	output.append_array(run_map_script(Gen3FieldScreen.MAP_SCRIPT_ON_LOAD))
 	if int(camera.header.get("map_type", 0)) in Gen3BattleSetup.INDOORS:
 		Gen3Television.new(data, events).light_screens(camera)

@@ -4,17 +4,24 @@ extends RefCounted # `start_menu.c`'s action lists, window and input on [Gen3Fie
 const FADE: String = "fade" # What [method step] returns besides "", an action of [constant LABELS] and these two.
 const CLOSE: String = "close"
 const RETIRE: String = "retire"
+const RETIRE_FRONTIER: String = "retire_frontier"
+const REST: String = "rest"
+const NOTE_TILE: int = 8
+const NOTES: Dictionary = {&"ruby": [9, Vector2i(0, 0)], &"emerald": [9, Vector2i(0, 1)], &"firered": [10, Vector2i(4, 3)]} # The window of the Safari Zone's counts: its cells across, and where its text starts.
+const NOTE_HEIGHT: int = 4
 const SAVE: String = "save"
 const EXIT: String = "exit"
 const HELP_ROWS: int = 9 # `sStartMenuDescPointers`.
-const NO_FADE: Array[String] = [SAVE, EXIT, RETIRE] # The callbacks HandleStartMenuInput sends to at once.
+const NO_FADE: Array[String] = [SAVE, EXIT, RETIRE, REST, RETIRE_FRONTIER] # The callbacks HandleStartMenuInput sends to at once.
 const LABELS: Dictionary = { # `MENU_ACTION_*`: rows of `sStartMenuItems`.
 	&"ruby": {"pokedex": 0, "pokemon": 1, "bag": 2, "pokenav": 3, "player": 4, "save": 5, "option": 6, "exit": 7, "retire": 8},
-	&"emerald": {"pokedex": 0, "pokemon": 1, "bag": 2, "pokenav": 3, "player": 4, "save": 5, "option": 6, "exit": 7, "retire": 8},
+	&"emerald": {"pokedex": 0, "pokemon": 1, "bag": 2, "pokenav": 3, "player": 4, "save": 5, "option": 6, "exit": 7, "retire": 8, "rest": 10, "retire_frontier": 11, "pyramid_bag": 12},
 	&"firered": {"pokedex": 0, "pokemon": 1, "bag": 2, "player": 3, "save": 4, "option": 5, "exit": 6, "retire": 7},
 }
 const SAFARI_ACTIONS: Array[String] = ["retire", "pokedex", "pokemon", "bag", "player", "option", "exit"]
-const HALL_ACTIONS: Dictionary = {&"pike": ["pokedex", "pokemon", "player", "option", "exit"], &"partners": ["pokemon", "player", "option", "exit"]} # By [member Gen3EventData.hall].
+const PYRAMID_ACTIONS: Array[String] = ["pokemon", "pyramid_bag", "player", "rest", "retire_frontier", "option", "exit"]
+const HALL_ACTIONS: Dictionary = {&"pike": ["pokedex", "pokemon", "player", "option", "exit"], &"partners": ["pokemon", "player", "option", "exit"],
+	&"pyramid": PYRAMID_ACTIONS, &"pyramid_top": PYRAMID_ACTIONS} # By [member Gen3EventData.hall].
 const FIRST_ROW: Dictionary = {&"ruby": 8, &"emerald": 9, &"firered": 0}
 const ROW_HEIGHT: Dictionary = {&"ruby": 16, &"emerald": 16, &"firered": 15}
 const TEXT_LEFT: Dictionary = {&"ruby": 0, &"emerald": 8, &"firered": 8}
@@ -34,6 +41,7 @@ var _actions: Array[String] = []
 var _area := Rect2i()
 var _cursor: int = 0 # `sStartMenuCursorPos`, kept between openings.
 var _show_help: bool = false
+var _note: Dictionary = {} # The window beside the list: its `text`, and its `width` where that is not the Safari Zone's.
 var _building: int = 0
 var _delay: int = 0
 var _leaving: String = ""
@@ -47,7 +55,9 @@ func _init(message: Gen3FieldMessage, engine: StringName, table: Dictionary, pla
 	_placeholders = placeholders
 
 
-func open(events: Gen3EventData) -> void: # CreateStartMenuTask; the window appears when its build ends.
+func open(events: Gen3EventData, note: Dictionary = {}) -> void: # CreateStartMenuTask; the window appears when its build ends.
+	_erase_note()
+	_note = note
 	_actions = _build_actions(events)
 	_cursor = _cursor if _cursor < _actions.size() else 0
 	_leaving = ""
@@ -88,8 +98,9 @@ func _leave(fading: bool) -> String: # The chosen callback, which waits out the 
 	if fading:
 		return ""
 	var action: String = _leaving
-	if action == SAVE:
-		active = false # The window stays under the save prompt; [method Gen3FieldScreen.return_to_start_menu] redraws it.
+	if action == RETIRE_FRONTIER: # The floor's name stays while the maze is left.
+		active = false
+		_message.erase_window(_area)
 		return action
 	_erase()
 	return CLOSE if action == EXIT else action
@@ -98,8 +109,28 @@ func _leave(fading: bool) -> String: # The chosen callback, which waits out the 
 func _erase() -> void:
 	active = false
 	_message.erase_window(_area)
+	_erase_note()
 	if _show_help:
 		_message.erase_help()
+
+
+func _note_area() -> Rect2i:
+	return Rect2i(1, 1, int(_note.get("width", NOTES[_engine][0])), NOTE_HEIGHT)
+
+
+func _erase_note() -> void:
+	if not _note.is_empty():
+		_message.erase_window(_note_area())
+
+
+func _draw_note() -> void:
+	if _note.is_empty():
+		return
+	var area: Rect2i = _note_area()
+	_message.draw_window(area, NOTE_TILE)
+	var lines: PackedStringArray = String(_note["text"]).split("\n")
+	for row: int in lines.size():
+		_message.print_on(NOTE_TILE, area.size, (NOTES[_engine][1] as Vector2i) + Vector2i(0, row * (14 if _engine == &"firered" else 16)), Gen3Text.encode(lines[row]))
 
 
 func _build_actions(events: Gen3EventData) -> Array[String]:
@@ -135,6 +166,7 @@ func _draw() -> void:
 			Gen3Text.encode(Gen3Text.expand_placeholders(label, values)))
 	_draw_cursor()
 	_draw_help()
+	_draw_note()
 
 
 func _row(index: int) -> int:

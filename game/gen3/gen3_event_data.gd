@@ -45,7 +45,7 @@ var rival_name: String = "" # FireRed and LeafGreen's `gSaveBlock1Ptr->rivalName
 var registered_item: int = 0 # `gSaveBlock1Ptr->registeredItem`.
 var last_heal_location: Dictionary = {}
 var battle_outcome: int = 0 # `gBattleOutcome`.
-var battle_results: Dictionary = {} # `gBattleResults` of the last battle.
+var battle_results: Dictionary = {} # `gBattleResults` of the last battle, and its `flags`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
 var script_delay: int = 0 # scrcmd.c::sPauseCounter is shared by foreground and immediate contexts.
 var storage: Gen3Storage # `gPokemonStorage`; [method Gen3Storage.of] creates it, since it reads moves' PP.

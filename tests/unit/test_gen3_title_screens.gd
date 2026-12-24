@@ -152,6 +152,23 @@ func test_saving_waits_for_the_host_and_reports_its_answer() -> void:
 	assert_eq(refused.result, {"saved": false, "cancelled": true})
 
 
+func test_a_question_starts_on_no_and_a_rest_is_made_ready_before_it_saves() -> void:
+	for press: Array in [[PokeButton.A, {"saved": false, "cancelled": true}], [PokeButton.UP, {"yes": true}]]:
+		var asked := Gen3SavePrompt.new(_data(RomRegistry.EMERALD), {"question": "SURE?"})
+		_until(asked, func() -> bool: return asked._menu != null, PokeButton.B)
+		_until(asked, func() -> bool: return asked._menu == null or asked._menu.cursor == 0 or press[0] == PokeButton.A, press[0])
+		_until(asked, func() -> bool: return asked.finished, PokeButton.A)
+		assert_eq(asked.result, press[1])
+	var steps: Array = []
+	var rest := Gen3SavePrompt.new(_data(RomRegistry.EMERALD), {"save_info": {"player_name": "MAY"}, "ask": "REST?", "before": func() -> void: steps.append(rest_wants(steps))})
+	_until(rest, func() -> bool: return rest.wants_save, PokeButton.A)
+	assert_eq(steps, ["ready"])
+
+
+static func rest_wants(steps: Array) -> String:
+	return "ready" if steps.is_empty() else "again"
+
+
 func test_an_evolution_teaches_its_level_and_asks_which_move_to_forget() -> void:
 	var data: BlankData = _data(RomRegistry.EMERALD)
 	data.rows[2] = {"learnset": [{"level": 16, "move": 9}]}

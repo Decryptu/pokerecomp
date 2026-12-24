@@ -84,6 +84,8 @@ static func kind_of_pocket(game: StringName, number: int) -> StringName: # The k
 
 
 func contents(kind: StringName) -> Array[Vector2i]: # A pocket's items and counts, tidied as opening the bag leaves them: machines and berries by number, the rest with their gaps closed.
+	if kind == Gen3PyramidBag.POCKET:
+		return Gen3PyramidBag.contents(_events)
 	var at: int = pockets(_events.game).find(kind)
 	var filled: Array[Vector2i] = []
 	filled.assign((_pockets[at] as Array).filter(func(slot: Vector2i) -> bool: return slot.y > 0))
@@ -94,7 +96,7 @@ func contents(kind: StringName) -> Array[Vector2i]: # A pocket's items and count
 
 
 func move_slot(kind: StringName, from: int, to: int, trade: bool = false) -> void: # `MoveItemSlotInList` puts a stack before row [param to]; Ruby's bag trades the two.
-	_keep(pockets(_events.game).find(kind), _moved(contents(kind), from, to, trade))
+	_keep_pocket(kind, _moved(contents(kind), from, to, trade))
 
 
 static func _moved(filled: Array[Vector2i], from: int, to: int, trade: bool) -> Array[Vector2i]:
@@ -111,10 +113,17 @@ func take(kind: StringName, at: int, count: int) -> void: # Items out of the sta
 	var filled: Array[Vector2i] = contents(kind)
 	var item: int = filled[at].x
 	filled[at].y -= count
-	_keep(pockets(_events.game).find(kind), filled)
+	_keep_pocket(kind, filled)
 	contents(kind)
 	if _events.registered_item == item and not has(item, 1):
 		_events.registered_item = 0
+
+
+func _keep_pocket(kind: StringName, filled: Array[Vector2i]) -> void:
+	if kind == Gen3PyramidBag.POCKET:
+		Gen3PyramidBag.keep(_events, filled)
+	else:
+		_keep(pockets(_events.game).find(kind), filled)
 
 
 func _keep(at: int, filled: Array[Vector2i]) -> void:
@@ -136,6 +145,8 @@ func has(item: int, count: int) -> bool:
 	var pocket: int = pocket_of(item)
 	if pocket == 0:
 		return false
+	if Gen3PyramidBag.in_use(_events):
+		return Gen3PyramidBag.has(_events, item, count)
 	for slot: Vector2i in _pockets[pocket - 1]:
 		if slot.x != item:
 			continue
@@ -153,6 +164,8 @@ func has_space(item: int, count: int) -> bool:
 	var pocket: int = pocket_of(item)
 	if pocket == 0:
 		return false
+	if Gen3PyramidBag.in_use(_events):
+		return Gen3PyramidBag.has_space(_events, item, count)
 	return not (_one_stack_plan(pocket - 1, item, count) if _frlg else _split_plan(pocket - 1, item, count)).is_empty()
 
 
@@ -160,6 +173,8 @@ func add(item: int, count: int) -> bool:
 	var pocket: int = pocket_of(item)
 	if pocket == 0:
 		return false
+	if Gen3PyramidBag.in_use(_events):
+		return Gen3PyramidBag.add(_events, item, count)
 	if _frlg and not has(item, 1) and not _take_container(pocket - 1, item):
 		return false
 	var slots: Array = _one_stack_plan(pocket - 1, item, count) if _frlg else _split_plan(pocket - 1, item, count)
@@ -245,6 +260,9 @@ func remove(item: int, count: int) -> bool:
 	var pocket: int = pocket_of(item)
 	if pocket == 0 or item == 0:
 		return false
+	if Gen3PyramidBag.in_use(_events):
+		var place: Vector2i = (places.get(Gen3PyramidBag.PAGE, {}) as Dictionary).get(Gen3PyramidBag.POCKET, Vector2i.ZERO)
+		return Gen3PyramidBag.remove(_events, item, count, place.x + place.y)
 	var slots: Array = _pockets[pocket - 1]
 	var total: int = 0
 	for slot: Vector2i in slots:

@@ -19,7 +19,6 @@ const RIVAL_ICON_ROW: int = 24
 const MATCH := Rect2i(40, 18, 160, 0)
 const OUTCOME := Vector2i(16, 128)
 const ROW: int = 16
-const SPACING: int = 2
 const INK: int = 14
 const SHADOW: int = 13
 const BEATEN: int = 3 # The palette of whoever lost.
@@ -219,7 +218,7 @@ func _panel(matched: bool) -> Image: # The map is made of four screens; a traine
 
 
 func _centered(out: Image, text: String, area: Rect2i) -> void:
-	font.draw(out, area.position + Vector2i(maxi(area.size.x - font.width(text, Gen3Font.SHORT, SPACING), 0) / 2, 0), text, [_inks[INK], _inks[SHADOW]], Gen3Font.SHORT, {"spacing": SPACING})
+	font.draw(out, area.position + Vector2i(maxi(area.size.x - font.width(text, Gen3Font.SHORT), 0) / 2, 0), text, [_inks[INK], _inks[SHADOW]], Gen3Font.SHORT)
 
 
 func _paint_trainer(trainer: Dictionary) -> Image:

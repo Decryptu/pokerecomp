@@ -73,7 +73,7 @@ func height(style: StringName = NORMAL) -> int:
 	return int(CELLS[engine][_style(style)][2])
 
 
-func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: # `GetStringWidth`: the longest line's.
+func width(text: Variant, style: StringName = NORMAL) -> int: # `GetStringWidth`: the longest line's. A printer's `letterSpacing` counts for Japanese alone.
 	var widths: PackedByteArray = _widths[_style(style)]
 	var out: int = 0
 	var line: int = 0
@@ -86,15 +86,14 @@ func width(text: Variant, style: StringName = NORMAL, spacing: int = 0) -> int: 
 		elif code >= ADVANCE and code < KEYPAD:
 			line = _moved(line, code)
 		else:
-			line += _advance(widths, code) + spacing
+			line += _advance(widths, code)
 	return maxi(out, line)
 
 
-func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `spacing` the letters', `least` `MIN_LETTER_SPACING`'s narrowest advance. Returns the x after the text.
+func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL, options: Dictionary = {}) -> int: # [param ink] is the text and shadow colours. `line` is the line height, `least` `MIN_LETTER_SPACING`'s narrowest advance. Returns the x after the text.
 	var face: StringName = _style(style)
 	var widths: PackedByteArray = _widths[face]
 	var line: int = int(options.get("line", 16))
-	var spacing: int = int(options.get("spacing", 0))
 	var least: int = int(options.get("least", 0))
 	var pen: Vector2i = at
 	for code: int in _codes(text):
@@ -110,7 +109,7 @@ func draw(target: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, sty
 		var advance: int = _advance(widths, code)
 		if glyph != null:
 			target.blend_rect(glyph, Rect2i(0, 0, mini(advance, glyph.get_width()), glyph.get_height()), pen) # A cell can hold more than the width it prints.
-		pen.x += maxi(advance, least) + spacing
+		pen.x += maxi(advance, least)
 	return pen.x
 
 

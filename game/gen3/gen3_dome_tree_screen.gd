@@ -14,7 +14,6 @@ const NAMES_TOP: int = 24
 const NAMES_LEFT: int = 61 # Where the left side's end, and the right side's begin.
 const NAMES_RIGHT: int = 179
 const NAME_ROW: int = 16
-const SPACING: int = 2
 const LIT: Array[int] = [14, 13]
 const OUT: Array[int] = [11, 13]
 const OWN: Array[int] = [3, 4]
@@ -139,12 +138,12 @@ func _draw_tree() -> Image:
 	var out: Image = Gen3Canvas.tilemap(_art.bytes("tree_tiles"), map, _colors, TILES)
 	var inks: PackedInt32Array = Gen3Canvas.colors(_art.bytes("text_palette"))
 	var title: String = words("title")
-	font.draw(out, TITLE.position + Vector2i((TITLE.size.x - font.width(title, Gen3Font.SHORT, SPACING)) / 2, 0), title, _pair(inks, LIT), Gen3Font.SHORT, {"spacing": SPACING})
+	font.draw(out, TITLE.position + Vector2i((TITLE.size.x - font.width(title, Gen3Font.SHORT)) / 2, 0), title, _pair(inks, LIT), Gen3Font.SHORT)
 	for place: int in trainers.size():
 		var trainer: Dictionary = trainers[Gen3FrontierDome.ORDER[place]]
 		var gone: bool = trainer["out"] and int(trainer["at"]) <= settled
-		var left: int = NAMES_LEFT - font.width(trainer["name"], Gen3Font.SHORT, SPACING) if place < 8 else NAMES_RIGHT
-		font.draw(out, Vector2i(left, NAMES_TOP + place % 8 * NAME_ROW), trainer["name"], _pair(inks, OWN if trainer["player"] else OUT if gone else LIT), Gen3Font.SHORT, {"spacing": SPACING})
+		var left: int = NAMES_LEFT - font.width(trainer["name"], Gen3Font.SHORT) if place < 8 else NAMES_RIGHT
+		font.draw(out, Vector2i(left, NAMES_TOP + place % 8 * NAME_ROW), trainer["name"], _pair(inks, OWN if trainer["player"] else OUT if gone else LIT), Gen3Font.SHORT)
 	return out
 
 

@@ -19,7 +19,9 @@ func start_menu(action: String) -> void:
 		"retire": game.field.host.use_script("safari_retire", 0)
 		"save": save(func(_saved: bool) -> void: game.field.return_to_start_menu(false), func() -> void: game.field.host.unfreeze_field())
 		"pokemon": party()
-		"bag": bag()
+		"bag", "pyramid_bag": bag()
+		"rest": save(func(_saved: bool) -> void: game.field.return_to_start_menu(false), _reset, {"ask": _pyramid_text(0), "before": game.field.host.battle_specials.tower.pause})
+		"retire_frontier": game.push(game.open(&"save", {"backdrop": game.field.picture(), "question": _pyramid_text(1)}), _retire)
 		"option": game.push(game.open(&"option"), _options_set)
 		"pokedex":
 			game.events.increment_stat(STAT_POKEDEX)
@@ -27,6 +29,22 @@ func start_menu(action: String) -> void:
 		"player": game.push(game.open(&"trainer_card"), _back)
 		"pokenav": game.push(game.open(&"pokenav", game.map_place()), _back)
 		_: _back({})
+
+
+func _pyramid_text(index: int) -> String:
+	return Gen3FieldAssets.texts(game.data, "pyramid_asks")[index]
+
+
+func _reset() -> void: # `SoftResetInBattlePyramid`.
+	game.ended = true
+
+
+func _retire(answer: Dictionary) -> void: # `BattlePyramidRetireCallback`.
+	if answer.get("yes", false):
+		game.field.host.unfreeze_field()
+		game.field.host.use_script("pyramid_retire")
+	else:
+		game.field.return_to_start_menu(false)
 
 
 func _back(_answer: Dictionary) -> void:
@@ -41,7 +59,7 @@ func _options_set(answer: Dictionary) -> void:
 	_back({})
 
 
-func save(declined: Callable, done: Callable) -> void: # The prompt over the field; [param declined] is given whether anything was saved.
+func save(declined: Callable, done: Callable, more: Dictionary = {}) -> void: # The prompt over the field; [param declined] is given whether anything was saved.
 	var events: Gen3EventData = game.events
 	var badges: int = 0
 	for index: int in 8:
@@ -49,7 +67,7 @@ func save(declined: Callable, done: Callable) -> void: # The prompt over the fie
 	var header: Dictionary = {"group": game.map()[0], "number": game.map()[1]}
 	var info: Dictionary = {"player_name": events.player_name, "gender": events.gender, "location": game.map_name(header), "badges": badges,
 		"dex_count": dex_count(), "play_time": events.play_time}
-	game.push(game.open(&"save", {"backdrop": game.field.picture(), "save_info": info, "has_save": game.has_save}), func(answer: Dictionary) -> void:
+	game.push(game.open(&"save", {"backdrop": game.field.picture(), "save_info": info, "has_save": game.has_save}.merged(more)), func(answer: Dictionary) -> void:
 		if bool(answer.get("saved", false)):
 			done.call()
 		else:

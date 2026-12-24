@@ -49,6 +49,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 		"choose_many":
 			view.many = true
 			_mark_entries()
+		"held_items": _mark_holders()
 		"showcase":
 			view.chosen = CANCELLED
 			_slide_partner(SHOWCASE_SLIDE)
@@ -95,6 +96,10 @@ func begin() -> void: # The page's own question, asked again after each answer t
 		"choose_many":
 			prompt("choose_confirm" if has_words("choose_confirm") else "choose_mon")
 			pick(_open_actions, _confirm_entries)
+		"held_items":
+			prompt(_question())
+			_mark_holders()
+			pick(_open_held)
 		"choose":
 			prompt(String(options.get("prompt", _question())))
 			pick(_chosen)
@@ -352,6 +357,32 @@ func _given_from_bag(answer: Dictionary, mon: Dictionary) -> void:
 		_hold(mon, given, begin)
 	else:
 		resume(_reopen if given == 0 else _hold.bind(mon, given, begin))
+
+
+func _mark_holders() -> void: # `DisplayPartyPokemonDataForBattlePyramidHeldItem`.
+	for slot: int in view.party.size():
+		view.notes[slot] = "have" if int(mon_at(slot)["item"]) != 0 else "dont_have"
+
+
+func _open_held(slot: int) -> void: # `ACTIONS_TAKEITEM_TOSS`: what the Battle Pyramid's bag had no room for.
+	if slot == CANCELLED:
+		_cancelled()
+		return
+	sound("select")
+	var mon: Dictionary = mon_at(slot)
+	if int(mon["item"]) == 0:
+		notice("not_holding", named(mon), begin)
+		return
+	prompt("holds_one", named(mon, data.item(int(mon["item"]))["name"]))
+	actions("items", [words("take"), words("toss"), words("cancel")], func(row: int) -> void: [_take_item.bind(mon), _toss_held.bind(mon), begin, begin][row].call(), {"wrap": false})
+
+
+func _toss_held(mon: Dictionary) -> void: # `CursorCb_Toss`.
+	var name: Dictionary = {1: data.item(int(mon["item"]))["name"]}
+	close(&"prompt")
+	ask(words("throw_away", name), func() -> void:
+		mon["item"] = 0
+		notice("thrown_away", name, begin), begin, layout("message"), &"user")
 
 
 func _mail_menu() -> void: # READ, TAKE, CANCEL.

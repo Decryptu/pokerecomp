@@ -55,7 +55,7 @@ func _over(answer: Dictionary) -> void:
 	game.field.vram.palette.faded.fill(0)
 	_settle_roamer(outcome)
 	_register(results)
-	game.events.battle_results = results
+	game.events.battle_results = results.merged({"flags": _setup["flags"]})
 	if int(_setup["flags"]) & OFF_AIR == 0 and not _request.has("opponent"):
 		Gen3Television.new(game.data, game.events).after_battle()
 	if results.has("safari_balls"):

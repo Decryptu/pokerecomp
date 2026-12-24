@@ -31,6 +31,7 @@ var _speech: Array[Dictionary] = [{"intro": 0, "defeat": 0, "return": 0}, {"intr
 var _possible_scripts: int = 0
 var _check_b: bool = false
 var face_index: int = 0 # `gWhichTrainerToFaceAfterBattle`.
+var stationed := Callable() # Which of a facility's trainers was spoken to, or a number below 0.
 var _frlg: bool = false
 var _emerald: bool = false
 
@@ -45,7 +46,7 @@ func reset_opponents() -> void:
 	opponent_b = 0
 
 
-func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: # `BattleSetup_ConfigureTrainerBattle`, false for Emerald's facility modes, whose trainers need their world state.
+func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: # `BattleSetup_ConfigureTrainerBattle`, false where Emerald's facilities have nobody.
 	var side: int = 1 if approaching_id != 0 else 0
 	_speech[side] = {"intro": 0, "defeat": 0, "return": 0}
 	local_id = 0
@@ -54,7 +55,9 @@ func configure(operands: Array, next_offset: int, approaching_id: int) -> bool: 
 	end_script = next_offset
 	mode = int(operands[0])
 	if _emerald and mode in [Mode.FACILITY_OR_EARLY_RIVAL, Mode.HILL]:
-		return false
+		var number: int = stationed.call() if stationed.is_valid() else -1
+		set("opponent_b" if side == 1 else "opponent_a", maxi(number, 0))
+		return number >= 0
 	if _frlg and mode == Mode.FACILITY_OR_EARLY_RIVAL:
 		opponent_a = int(operands[1])
 		rival_flags = int(operands[2])

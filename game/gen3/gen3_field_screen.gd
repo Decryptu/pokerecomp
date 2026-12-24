@@ -8,6 +8,7 @@ const MAP_SCRIPT_ON_LOAD: int = 1
 const MAP_SCRIPT_ON_TRANSITION: int = 3
 const MAP_SCRIPT_ON_RESUME: int = 5
 const MAP_SCRIPT_ON_RETURN: int = 7
+const FLOOR_PALETTE: int = 6
 const DOOR_COMMANDS: Array[String] = ["opendoor", "closedoor", "setdooropen", "setdoorclosed"]
 
 var data: GameData
@@ -107,6 +108,8 @@ func continue_saved() -> void: # `InitMapFromSavedGame`: the saved view covers w
 	var camera: Gen3FieldCamera = host.objects.camera
 	Gen3SecretBase.furnish(camera, host.objects.events, false)
 	Gen3SecretBase.open_entrance(camera, host.objects.events)
+	host.battle_specials.tower.lay(camera.grid)
+	light_up()
 	_requests.append_array(_answer(host.run_map_script(MAP_SCRIPT_ON_LOAD)))
 	Gen3Television.new(data, host.objects.events).light_screens(camera)
 	come_back()
@@ -173,9 +176,21 @@ func picture() -> Image:
 
 
 func return_to_start_menu(faded: bool = true) -> void: # CB2_ReturnToFieldWithOpenMenu from a `start_menu_action`'s screen; a declined save never left the field.
-	start_menu.open(host.objects.events)
+	start_menu.open(host.objects.events, _beside_menu())
 	if faded:
 		_return()
+
+
+func _beside_menu() -> Dictionary: # `ShowSafariBallsWindow` and its kin.
+	var input: Gen3FieldInput = host.input
+	if not host.objects.events.flag_get(int(input.flags["safari"])):
+		return host.battle_specials.tower.floor_note()
+	var spacer: String = "  " if input.engine == &"ruby" else "<UNK_SPACER>"
+	var padded := func(number: int, digits: int) -> String: return spacer.repeat(digits - str(number).length()) + str(number)
+	var values: Dictionary = {"STR_VAR_1": padded.call(input.safari_balls, 2)}
+	if input.engine == &"firered":
+		values = {"STR_VAR_1": padded.call(input.safari_steps, 3), "STR_VAR_2": str(Gen3FieldInput.SAFARI_STEPS[input.engine]), "STR_VAR_3": values["STR_VAR_1"]}
+	return {"text": Gen3Text.expand_placeholders(Gen3FieldAssets.texts(data, "safari_window")[0], values)}
 
 
 func use_escape_rope() -> bool:
@@ -206,8 +221,16 @@ func load_warp() -> void: # `WarpIntoMap` and `CB2_LoadMap`'s steps: everything 
 	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary, palette)
 	doors = Gen3FieldDoor.new(camera, vram, host.input, host.objects.events)
 	weather.sprites.camera = camera
-	windows.set_flash_level(host.objects.events.flash_level)
+	light_up()
 	_requests.append_array(_answer(loaded))
+
+
+func light_up() -> void: # `InitCurrentFlashLevelScanlineEffect`, and the colours the Battle Pyramid gives each of its floors.
+	var facility: Gen3Facility = host.battle_specials.tower
+	windows.set_flash_level(host.objects.events.flash_level)
+	if facility.light() > 0:
+		windows.set_radius(facility.light())
+	vram.palette.load(facility.floor_colors(), FLOOR_PALETTE * 16)
 
 
 func _close_windows() -> void: # `InitOverworldBgs`.
@@ -259,7 +282,7 @@ func _cross_connection() -> void: # New tilesets and the door cells, which are B
 	var palette: Gen3Palette = vram.palette
 	vram = Gen3FieldVram.load(camera.grid.primary, camera.grid.secondary, palette)
 	doors = Gen3FieldDoor.new(camera, vram, host.input, host.objects.events)
-	windows.set_flash_level(host.objects.events.flash_level)
+	light_up()
 	_requests.append_array(_answer(host.take_crossing()))
 
 
@@ -305,7 +328,7 @@ func _answered(row: Dictionary) -> bool:
 		menu.open(row)
 	elif kind == "start_menu":
 		host.freeze_for_menu()
-		start_menu.open(host.objects.events)
+		start_menu.open(host.objects.events, _beside_menu())
 	elif kind == "waitdooranim":
 		_waiting = _doors_still
 	elif kind == "waitfieldeffect":

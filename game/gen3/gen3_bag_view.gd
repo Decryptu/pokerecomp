@@ -7,6 +7,8 @@ const LAYOUTS: Dictionary = { # Each page's list in pixels with its rows, and th
 		"down": Vector2i(172, 148), "words": Vector2i(4, 104), "line": 16},
 	&"emerald": {"list": Rect2i(112, 16, 120, 128), "rows": 8, "bag": Vector2i(68, 66), "ball": Vector2i(16, 16), "up": Vector2i(172, 12), "left": Vector2i(28, 16), "right": Vector2i(100, 16),
 		"down": Vector2i(172, 148), "words": Vector2i(3, 105), "line": 16, "icon": Vector2i(24, 88), "swap": Vector2i(120, 17), "info": Vector2i(8, 104)},
+	&"pyramid": {"list": Rect2i(112, 16, 120, 128), "rows": 8, "bag": Vector2i(68, 56), "up": Vector2i(172, 12), "down": Vector2i(172, 148), "words": Vector2i(3, 104), "line": 17,
+		"icon": Vector2i(24, 88), "swap": Vector2i(120, 17)},
 	&"firered": {"list": Rect2i(88, 8, 144, 96), "rows": 6, "bag": Vector2i(40, 68), "up": Vector2i(160, 8), "left": Vector2i(8, 72), "right": Vector2i(72, 72),
 		"down": Vector2i(160, 104), "words": Vector2i(40, 115), "line": 14, "icon": Vector2i(24, 140), "swap": Vector2i(96, 9)},
 	&"tm_case": {"list": Rect2i(80, 8, 152, 80), "rows": 5, "up": Vector2i(160, 8), "down": Vector2i(160, 88), "words": Vector2i(98, 99), "line": 14, "info": Vector2i(8, 104)},
@@ -14,7 +16,7 @@ const LAYOUTS: Dictionary = { # Each page's list in pixels with its rows, and th
 		"icon": Vector2i(24, 147)},
 }
 const BAG_FRAMES: Dictionary = { # Where a pocket's picture is in the bag's sheet, whose first is the closed bag.
-	&"ruby": {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4, &"berries": 5}, &"emerald": {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4, &"berries": 5},
+	&"ruby": {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4, &"berries": 5}, &"pyramid": {&"battle": 0}, &"emerald": {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4, &"berries": 5},
 	&"firered": {&"balls": 1, &"items": 2, &"key": 3},
 }
 const SHAKE: Array[int] = [-2, -4, -2, 0, 2, 4, 2, 0, -2, -4, -2, 0] # `sBagSpriteAffineAnimSeq`'s angle on each frame, in 256ths of a turn.
@@ -37,6 +39,7 @@ const CASE_COLORS: Array[int] = [0x2108, 0x1A1E] # `sPal3Override`, colours 6 an
 const RED: Array[int] = [2, 8]
 
 var page: StringName
+var look: StringName # The page it lists its rows as.
 var pocket: StringName = &"items"
 var rows: Array[Vector2i] = []
 var list := Gen3ListMenu.new(1, 1)
@@ -60,6 +63,7 @@ var _listed: Image
 var _listed_as: Array = []
 var _shake: int = SHAKE.size()
 var _closed: int = 0
+var level: int = 0 # The Battle Pyramid's level mode, which colours its bag.
 var _drop: int = 0
 var _reveal: int = 0
 var _roll: int = 0
@@ -78,14 +82,17 @@ func _init(screen: Gen3MenuScreen, page_name: StringName, female: bool, deposit:
 	page = page_name
 	_assets = _data.gen3_assets(&"bag_ui")
 	_layout = LAYOUTS[page]
+	look = &"emerald" if page == &"pyramid" else page
 	_images["female"] = female
 	_images["deposit"] = deposit
+	level = int(screen.events.frontier.get("level_mode", 0))
 	_palette = _page_palette(female)
 
 
 func _page_palette(female: bool) -> PackedInt32Array:
 	var bytes: PackedByteArray
 	match page:
+		&"pyramid": bytes = _assets.bytes("battle_palette")
 		&"tm_case":
 			bytes = _assets.bytes("case_female_palette" if female else "case_male_palette")
 		&"berry_pouch":
@@ -107,14 +114,15 @@ func shake() -> void:
 
 
 func turn(delta: int, from: StringName) -> void: # A pocket opening from [param from]'s: 1 to the right, -1 to the left, 0 with no movement.
-	_closed = CLOSED_FRAMES
-	_drop = -5
+	if page != &"pyramid":
+		_closed = CLOSED_FRAMES
+		_drop = -5
 	if delta == 0:
 		return
 	_left = from
 	_roll_step = delta
 	_roll = 0
-	_reveal = REVEAL[page]
+	_reveal = REVEAL[look]
 
 
 func turning() -> bool:
@@ -182,6 +190,7 @@ static func _darkened(ink: PackedInt32Array, by: int) -> PackedInt32Array: # [pa
 func _ink(part: StringName) -> PackedInt32Array: # A text and shadow colour; Emerald prints with the bag's second palette, the others with their windows'.
 	match page:
 		&"ruby": return _screen.pair(_screen.colors(&"text"), RED if part == &"red" else [1, 8])
+		&"pyramid": return _screen.pair(_screen.colors(&"menu"), [3, 1] if part == &"gray" else [2, 3])
 		&"emerald": return PackedInt32Array([_palette[16 + int({&"title": 1, &"gray": 3}.get(part, 1))], _palette[16 + int({&"title": 4, &"gray": 6}.get(part, 3))]])
 	var case: bool = page == &"tm_case"
 	var pair: Array = {&"title": [1, 2], &"words": [1, 2], &"gray": [3, 6] if case else [3, 2], &"blue": [8, 9]}.get(part, [2, 3])
@@ -221,6 +230,7 @@ func _paint_background() -> Image:
 				for x: int in range(14, 29):
 					map.encode_u16((y * 32 + x) * 2, RUBY_ROW_TILE if page == &"ruby" else map.decode_u16((y * 32 + x) * 2))
 			return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), map, _palette, Vector2i(30, 20), WIDE)
+		&"pyramid": return Gen3Canvas.tilemap(_assets.bytes("screen_tiles"), _assets.bytes("battle_map"), _palette, Vector2i(30, 20), WIDE)
 		&"tm_case":
 			return Gen3Canvas.tilemap(_assets.bytes("case_tiles"), _banked(_assets.bytes("case_menu_map"), 12, 8, 2 * darker + 1), _palette, Vector2i(30, 20), WIDE)
 		&"berry_pouch":
@@ -264,6 +274,7 @@ func _draw_title(canvas: Gen3Canvas) -> void:
 				_deposit_title().draw_on(canvas)
 			else:
 				_centered(canvas, Rect2i(8, 9, 72, 16), "pocket_%s" % pocket, Gen3Font.NARROW)
+		&"pyramid": pass
 		_: _centered(canvas, Rect2i(0 if page == &"tm_case" else 8, 9, 72, 16), String(page), Gen3Font.NARROW)
 
 
@@ -336,6 +347,8 @@ func _turned(sprite: StringName, frame: int, angle: int) -> Image: # A frame of 
 			return Gen3Canvas.rotated(_turned(sprite, frame, 0), TAU * angle / 256.0)
 		if sprite == &"ball":
 			return Gen3Canvas.tiles(_assets.bytes("spinner"), Gen3Canvas.colors(_assets.bytes("spinner_palette")), 2)
+		if page == &"pyramid":
+			return Gen3Canvas.tiles(_assets.bytes("battle_bag"), Gen3Canvas.colors(_assets.bytes("battle_bag_palettes").slice(0x20 * level)), 8, 0, 64)
 		var pouch: bool = page == &"berry_pouch"
 		var sheet: String = "pouch" if pouch else ("bag_female" if _images["female"] else "bag_male")
 		return Gen3Canvas.tiles(_assets.bytes(sheet), Gen3Canvas.colors(_assets.bytes("pouch_sprite_palette" if pouch else "bag_palette")), 8, frame * 64, 64))
@@ -452,7 +465,7 @@ func _paint_rows(size: Vector2i) -> Image:
 	var image: Image = Gen3Canvas.new(Gen3Canvas.CLEAR, size).image
 	for row: int in list.shown:
 		var index: int = list.scroll + row
-		var y: int = row * 16 + int({&"ruby": 0, &"emerald": 1}.get(page, 2))
+		var y: int = row * 16 + int({&"ruby": 0, &"emerald": 1}.get(look, 2))
 		if index < rows.size():
 			_paint_row(image, rows[index], y, _ink(&"red") if page == &"ruby" and index == source else _ink(&"list"))
 		elif page == &"ruby":
@@ -467,12 +480,12 @@ func _paint_rows(size: Vector2i) -> Image:
 func _paint_cursor(image: Image) -> void: # A swap leaves the grey cursor on the row that moves and shows its line instead.
 	var row: int = source - list.scroll if swapping else list.row
 	if row >= 0 and row < list.shown:
-		_write(image, Vector2i(1 if page in [&"firered", &"berry_pouch"] else 0, row * 16 + (1 if page == &"emerald" else 2)), PackedByteArray([CURSOR, Gen3Text.EOS]),
+		_write(image, Vector2i(1 if page in [&"firered", &"berry_pouch"] else 0, row * 16 + (1 if look == &"emerald" else 2)), PackedByteArray([CURSOR, Gen3Text.EOS]),
 			_ink(&"gray" if source >= 0 else &"list"))
 
 
 func _list_style() -> StringName:
-	return Gen3Font.NARROW if page == &"emerald" else Gen3Font.NORMAL
+	return Gen3Font.NARROW if look == &"emerald" else Gen3Font.NORMAL
 
 
 func _write(image: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = Gen3Font.NORMAL) -> int:
@@ -480,7 +493,7 @@ func _write(image: Image, at: Vector2i, text: Variant, ink: PackedInt32Array, st
 
 
 func _paint_row(image: Image, slot: Vector2i, y: int, ink: PackedInt32Array) -> void:
-	match page:
+	match look:
 		&"ruby": _paint_ruby_row(image, slot, y, ink)
 		&"emerald": _paint_emerald_row(image, slot, y, ink)
 		_: _paint_kanto_row(image, slot, y, ink)
@@ -521,13 +534,13 @@ func _ruby_tiles(numbers: Array, columns: int, bank: int = 0) -> Image:
 func _paint_emerald_row(image: Image, slot: Vector2i, y: int, ink: PackedInt32Array) -> void:
 	var secret: bool = pocket == &"machines" and slot.x >= Gen3Bag.TM01 + 50
 	var name: String = item_title(slot.x)
-	if pocket in [&"machines", &"berries"]:
+	if pocket in [&"machines", &"berries"] or page == &"pyramid" and slot.x in range(Gen3Bag.FIRST_BERRY, Gen3Bag.LAST_BERRY + 1):
 		var number: int = item_number(slot.x)
 		name = _screen.words("number_hm" if secret else "number_item", {1: number if secret else "%02d" % number, 2: name})
 	_write(image, Vector2i(8, y), name, ink, Gen3Font.NARROW)
 	if secret:
 		image.blend_rect(_hm_icon(), Rect2i(0, 0, 16, 16), Vector2i(8, y - 1))
-	elif pocket != &"key" and not important(slot.x):
+	elif page == &"pyramid" or pocket != &"key" and not important(slot.x):
 		var text: String = _screen.words("times", {1: padded(slot.y, 3 if pocket == &"berries" else 2)})
 		_screen.font.draw_right(image, Vector2i(119, y), text, ink, Gen3Font.NARROW)
 	elif slot.x == registered:

@@ -5,12 +5,14 @@ const MENUS: Dictionary = { # `sItemPopupMenuChoicesTable` and its successors, i
 	&"ruby": {&"items": ["use", "bag_give", "toss", "cancel"], &"balls": ["bag_give", "", "toss", "cancel"], &"machines": ["use", "bag_give", "", "cancel"],
 		&"berries": ["check_tag", "", "use", "bag_give", "toss", "cancel"], &"key": ["use", "register", "", "cancel"]},
 	&"emerald": {&"items": ["use", "bag_give", "toss", "cancel"], &"balls": ["bag_give", "", "toss", "cancel"], &"machines": ["use", "bag_give", "", "cancel"],
-		&"berries": ["check_tag", "", "use", "bag_give", "toss", "cancel"], &"key": ["use", "register", "", "cancel"]},
+		&"berries": ["check_tag", "", "use", "bag_give", "toss", "cancel"], &"key": ["use", "register", "", "cancel"],
+		&"battle": ["use", "bag_give", "toss", "cancel"]},
 	&"firered": {&"items": ["use", "bag_give", "toss", "cancel"], &"balls": ["bag_give", "toss", "cancel"], &"machines": ["use", "bag_give", "exit"],
 		&"berries": ["use", "bag_give", "toss", "exit"], &"key": ["use", "register", "cancel"]},
 }
 const BLENDER_MENU: Dictionary = {&"ruby": ["check_tag", "", "bag_confirm", "cancel"], &"emerald": ["bag_confirm", "check_tag", "", "cancel"]} # Both start on CONFIRM.
 const LADY_MENUS: Dictionary = {"favor": "bag_give", "quiz": "bag_confirm"} # What Lilycove's ladies may be given or have set as a prize, neither of which is ever a key item.
+const BARRED: Array[int] = [2, 3, 5] # The pockets whose items do nothing on the Battle Pyramid's floors: balls, machines and key items.
 const CONTAINERS: Dictionary = {&"tm_case": &"tm_case", &"berry_pouch": &"berry_pouch"} # What FireRed's OPEN shows, by the item's kind.
 const FLUTES: Dictionary = { # The flags of the White Flute, then the Black, and the first one's item.
 	&"ruby": [0x84D, 0x84E], &"firered": [0x803, 0x804], &"emerald": [0x8AD, 0x8AE],
@@ -50,11 +52,13 @@ func _offer_menu(use: StringName) -> void:
 	if mode == "battle":
 		var usable: bool = Gen3ItemUse.battle_kind(data, item()) != &"none"
 		entries = ["use", "cancel"] if usable else ["cancel"]
+	elif mode == "toss":
+		entries = ["toss", "cancel"]
 	else:
 		entries = (MENUS[engine][view.pocket] as Array).duplicate()
 		if events.registered_item == item() and engine != &"ruby" and "register" in entries:
 			entries[entries.find("register")] = "deselect"
-	if entries[0] == "use":
+	if entries[0] == "use" and page != &"pyramid":
 		entries[0] = _use_label(use)
 	if view.pocket == &"machines" and engine == &"emerald":
 		view.words = ""
@@ -132,6 +136,8 @@ func _use() -> void:
 
 
 func _refusal() -> String: # The caller's own check: a `menu` text key, or nothing.
+	if page == &"pyramid" and mode != "battle" and (bag.pocket_of(item()) in BARRED or Gen3PartyView.is_mail(item())):
+		return "dads_advice"
 	var check: Callable = options.get("item_check", Callable())
 	return String(check.call(item())) if check.is_valid() else ""
 
@@ -252,7 +258,9 @@ func _give() -> void:
 	windows.erase(&"note")
 	if engine == &"ruby":
 		view.words = ""
-	if _held_refused():
+	if page == &"pyramid" and Gen3PartyView.is_mail(item()):
+		refuse("cant_write_mail")
+	elif _held_refused():
 		refuse("cant_be_held")
 	elif events.party.is_empty():
 		refuse("no_pokemon")
@@ -261,7 +269,9 @@ func _give() -> void:
 
 
 func _give_from_party() -> void: # Task_ItemContext_GiveToParty.
-	if _held_refused():
+	if page == &"pyramid" and Gen3PartyView.is_mail(item()):
+		refuse("cant_write_mail")
+	elif _held_refused():
 		refuse("cant_be_held")
 	else:
 		leave({"action": "chosen", "item": item(), "quantity": 1})

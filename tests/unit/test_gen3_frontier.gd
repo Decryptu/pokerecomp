@@ -124,9 +124,10 @@ func test_enough_must_be_able_to_enter_together() -> void:
 	assert_eq(ask.call(1), 1)
 
 
-func test_a_lobby_without_rooms_lets_nobody_choose_or_save() -> void:
-	assert_true(Gen3Frontier.runs(Gen3Frontier.Site.TOWER, 0))
-	events.var_set(Gen3Frontier.VAR_SITE, Gen3Frontier.Site.PYRAMID)
+func test_a_hall_without_rooms_lets_nobody_choose_or_save() -> void:
+	for site: int in range(7):
+		assert_true(Gen3Frontier.runs(site, 0))
+	events.var_set(Gen3Frontier.VAR_MODE, Gen3Frontier.Mode.LINK_MULTIS)
 	events.var_set(Gen3ScriptServices.VAR_RESULT, 9)
 	assert_eq(_call("ChoosePartyForBattleFrontier", 0), 0)
 	assert_eq([tower.shut, _requested("unsupported_special").size()], [false, 1])

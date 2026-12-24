@@ -86,7 +86,7 @@ var dynamic_type: int = 0
 var trainer_a: int = 0
 var trainer_b: int = 0
 var facility_ai: int = -1 # The AI's scripts where the Battle Factory chooses them.
-var hall: StringName = &"" # [member Gen3EventData.hall].
+var house: Dictionary = {} # What a facility's own floor changes: the odds to `run` by, and what Pickup `finds` with its `finds_odds`.
 var partner_trainer: int = 0
 var safari_balls: int = 30
 
