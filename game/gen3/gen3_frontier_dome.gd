@@ -40,6 +40,8 @@ const ONE_BAD: int = 36
 const BALANCED: int = 42
 const BOY_CLASS: int = 0x3C # `FACILITY_CLASS_BRENDAN`, for a girl too.
 
+var _chart := PackedInt32Array()
+
 
 func rows() -> Dictionary:
 	return super().merged(DOME_ROWS)
@@ -233,11 +235,12 @@ func _brain_mon(place: int) -> Dictionary:
 
 func _effect(type: int, species: int) -> int: # In twentieths.
 	var types: Array = data.species(species)["types"]
-	var chart: PackedByteArray = data.gen3_assets(&"battle").bytes("type_chart")
+	if _chart.is_empty():
+		_chart = data.gen3_type_chart()
 	var power: int = NEUTRAL
-	for at: int in range(0, chart.size() - 2, 3):
-		if chart[at] == type and (chart[at + 1] == int(types[0]) or chart[at + 1] == int(types[1])): # Once for two types that are the same.
-			power = power * chart[at + 2] / 10
+	for at: int in range(0, _chart.size() - 2, 3):
+		if _chart[at] == type and (_chart[at + 1] == int(types[0]) or _chart[at + 1] == int(types[1])): # Once for two types that are the same.
+			power = power * _chart[at + 2] / 10
 	return power
 
 

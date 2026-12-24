@@ -435,7 +435,7 @@ func _c_settypetorandomresistance(args: Array[int]) -> bool: # `Conversion2`: a 
 	var from: Gen3Battler = _user()
 	if from.last_landed_move == 0 or from.last_landed_move == MOVE_UNAVAILABLE or _still_charging(from):
 		return _jump(args[0])
-	var chart: PackedByteArray = _assets.bytes("type_chart")
+	var chart: PackedInt32Array = _type_rows()
 	var rows: int = chart.size() / 3
 	for _try: int in TYPE_TRIES:
 		var row: int = _next() % 128
@@ -449,7 +449,7 @@ func _c_settypetorandomresistance(args: Array[int]) -> bool: # `Conversion2`: a 
 	return _jump(args[0])
 
 
-func _resists(chart: PackedByteArray, row: int, from: Gen3Battler) -> bool:
+func _resists(chart: PackedInt32Array, row: int, from: Gen3Battler) -> bool:
 	return chart[row * 3] == from.last_hit_type and chart[row * 3 + 2] <= 5 and not from.has_type(chart[row * 3 + 1])
 
 

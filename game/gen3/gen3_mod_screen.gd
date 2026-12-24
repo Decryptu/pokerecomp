@@ -6,6 +6,7 @@ const HEADING: int = 16
 const TALL: int = 32 # A page's row: an icon, a label and its detail.
 const LOCKED: String = "?"
 const VALUE_GAP: int = 8
+const ARROWS: Dictionary = {"up": Vector2i(216, 16), "down": Vector2i(216, 151)}
 
 var list: Gen3ListMenu
 var rows: Array = [] # As `label`, `value`, `detail`, `icon` and what choosing one needs.
@@ -14,6 +15,7 @@ var _title: String = ""
 var _path: Array[String] = [] # The categories above this level.
 var _mod: StringName = &"" # Whose settings are up.
 var _places: Array[Vector2i] = [] # Each level's place, kept for the way back.
+var _clock: int = 0
 
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
@@ -22,6 +24,18 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	open(&"list", AREA)
 	_show_level(Vector2i.ZERO)
 	fade_in(_run)
+
+
+func animate() -> void:
+	_clock += 1
+
+
+func draw_over(canvas: Gen3Canvas) -> void:
+	var sway: int = Gen3BagView.arrow_sway(_clock, engine)
+	for name: String in ARROWS:
+		if list.above() if name == "up" else list.below():
+			var arrow: Image = Gen3BagView.arrow_image(data.gen3_assets(&"bag_ui"), name)
+			canvas.draw(arrow, (ARROWS[name] as Vector2i) - arrow.get_size() / 2 + Vector2i(0, sway if name == "up" else -sway))
 
 
 func _host() -> Gen2ModHost:
@@ -78,7 +92,8 @@ func _draw_list() -> void:
 		return
 	for shown: int in list.shown:
 		_draw_row(window, HEADING + int(metrics["top"]) + shown * step, rows[list.scroll + shown])
-	draw_cursor(window, Vector2i(0, HEADING + int(metrics["top"]) + list.row * step + (step - 16) / 2), AREA.size.x * 8)
+	var lower: int = 0 if engine == &"ruby" else (step - 16) / 2 # Ruby's cursor is a box around one line.
+	draw_cursor(window, Vector2i(0, HEADING + int(metrics["top"]) + list.row * step + lower), AREA.size.x * 8)
 
 
 func _draw_row(window: Gen3MenuWindow, y: int, row: Dictionary) -> void:

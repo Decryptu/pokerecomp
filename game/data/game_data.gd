@@ -524,6 +524,25 @@ func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for on
 	return _gen3_assets[section]
 
 
+func gen3_type_chart() -> PackedInt32Array: # `gTypeEffectiveness` with the pairs mods changed: each in the cartridge's place, a new one at the end of its half, and none that leaves the damage alone.
+	var chart := PackedInt32Array(Array(gen3_assets(&"battle").bytes("type_chart")))
+	if _overlay == null or not _overlay.patches(Gen2ContentOverlay.KIND_MATCHUP):
+		return chart
+	var rows: Dictionary = {}
+	var later: bool = false
+	for at: int in range(0, chart.size() - 2, 3):
+		later = later or chart[at] == Gen3Layout.MATCHUP_FORESIGHT
+		if chart[at] < Gen3Layout.TYPE_COUNT:
+			rows[Gen2ContentOverlay.matchup_number(chart[at], chart[at + 1])] = {"multiplier": chart[at + 2], "negated_by_foresight": later}
+	for key: int in _overlay.patched_numbers(Gen2ContentOverlay.KIND_MATCHUP):
+		rows[key] = _overlay.resolve(Gen2ContentOverlay.KIND_MATCHUP, key, rows.get(key, {"multiplier": Gen2Layout.MATCHUP_EFFECTIVE, "negated_by_foresight": false}))
+	var halves: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array([Gen3Layout.MATCHUP_FORESIGHT, Gen3Layout.MATCHUP_FORESIGHT, 0])]
+	for key: int in rows:
+		if int(rows[key]["multiplier"]) != Gen2Layout.MATCHUP_EFFECTIVE:
+			halves[int(rows[key]["negated_by_foresight"])].append_array([key >> 32, key & 0xFFFFFFFF, int(rows[key]["multiplier"])])
+	return halves[0] + halves[1] + PackedInt32Array([Gen3Layout.MATCHUP_END, Gen3Layout.MATCHUP_END, 0])
+
+
 func gen3_species_number(internal: int) -> int: # `SpeciesToNationalPokedexNum`, for a species id out of a script or var; [constant Gen3Layout.SPECIES_EGG] stays itself.
 	if _gen3_species_numbers.is_empty():
 		for number: int in range(1, species_count() + 1):
@@ -2142,9 +2161,11 @@ func ability_count() -> int:
 
 
 ## Which stat pair a type attacks and defends with. The cartridge's answer is [method
-## Gen2Damage.is_physical]'s number comparison; a mod type carries the choice on its own row, since Generation
-## II has no per-move category.
+## Gen2Damage.is_physical]'s number comparison, or `IS_TYPE_PHYSICAL`'s on Generation 3; a mod type carries the
+## choice on its own row, since neither has a per-move category.
 func type_is_physical(number: int) -> bool:
+	if generation == RomRegistry.GEN3 and number < Gen3Layout.TYPE_COUNT:
+		return number < Gen3Layout.TYPE_MYSTERY
 	return Gen2Damage.is_physical(number)
 
 

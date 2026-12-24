@@ -168,6 +168,7 @@ func _wild(out: Dictionary, request: Dictionary) -> void:
 	elif engine == &"firered" and style == "" and out["flags"] == 0 and _haunted():
 		out["flags"] |= GHOST
 	out["style"] = style
+	out["area"] = String(request.get("area", ""))
 	out["music"] = int(request.get("music", SONGS[engine].get("roamer", SONGS[engine]["wild"]) if request.has("roamer") else SONGS[engine]["wild"]))
 	out["transition"] = _wild_transition(style, foe)
 

@@ -91,7 +91,7 @@ func fishing(map: Vector2i, rod: StringName) -> Dictionary:
 	if slots.is_empty():
 		return {}
 	var row: Dictionary = slots[_roll_slot(slots)]
-	return {"species": int(row["species"]), "level": _level(row), "area": "fishing"}
+	return {"species": int(row["species"]), "level": _level(row), "area": String(rod)}
 
 
 func nature(map: Vector2i, cell: Vector2i) -> int: # Hoenn's `PickWildMonNature`: a block in a feeder near [param cell] draws one that likes it.

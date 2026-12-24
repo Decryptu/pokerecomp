@@ -192,7 +192,7 @@ func _explain_miss() -> void: # `CheckWonderGuardAndLevitate`: a miss that would
 	if 0 in multipliers:
 		move_result |= MOVE_RESULT_DOESNT_AFFECT_FOE
 		mons[attacker].protect.target_not_affected = true
-	if to.ability == ABILITY_WONDER_GUARD and _attacks_this_turn(current_move) and (5 in multipliers or not 20 in multipliers):
+	if to.ability == ABILITY_WONDER_GUARD and _attacks_this_turn(current_move) and (multipliers.any(func(row: int) -> bool: return row > 0 and row < 10) or not multipliers.any(func(row: int) -> bool: return row > 10)):
 		_ward_off(ABILITY_WONDER_GUARD, B_MSG_AVOIDED_DMG)
 
 
@@ -291,7 +291,7 @@ func _c_typecalc2(_args: Array[int]) -> bool: # Only whether the move can touch 
 			if multiplier == 0:
 				move_result |= MOVE_RESULT_DOESNT_AFFECT_FOE
 				break
-			flags |= MOVE_RESULT_SUPER_EFFECTIVE if multiplier == 20 else MOVE_RESULT_NOT_VERY_EFFECTIVE
+			flags |= MOVE_RESULT_SUPER_EFFECTIVE if multiplier > 10 else MOVE_RESULT_NOT_VERY_EFFECTIVE
 	if to.ability == ABILITY_WONDER_GUARD and _attacks_this_turn(current_move) and _wonder_guards(flags, current_move):
 		_wonder_guard_blocks()
 	if move_result & MOVE_RESULT_DOESNT_AFFECT_FOE != 0:

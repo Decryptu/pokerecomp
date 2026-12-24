@@ -297,6 +297,10 @@ func defined_numbers(kind: StringName) -> Array[int]:
 	return out
 
 
+func patched_numbers(kind: StringName) -> Array: # In the order mods named them.
+	return (_patched.get(kind, {}) as Dictionary).keys()
+
+
 func patches(kind: StringName) -> bool:
 	return not (_patched.get(kind, {}) as Dictionary).is_empty()
 
@@ -393,8 +397,8 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
-	if _generation() == RomRegistry.GEN3:
-		out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
+		if _generation() == RomRegistry.GEN3:
+			out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
 	out["number"] = number
 	return out
 
