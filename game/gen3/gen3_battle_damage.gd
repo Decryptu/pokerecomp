@@ -10,11 +10,12 @@ const HIGH_CRITICAL_EFFECTS: Array[int] = [EFFECT_HIGH_CRITICAL, EFFECT_SKY_ATTA
 
 var move_power: int = 0 # `gBattleMovePower`.
 
+var _type_chart := PackedInt32Array()
 var _chart_rows: Dictionary = {}
 
 
 func _physical(type: int) -> bool:
-	return type < TYPE_MYSTERY
+	return data.type_is_physical(type)
 
 
 func _staged(value: int, stage: int) -> int: # `APPLY_STAT_MOD`.
@@ -193,11 +194,11 @@ func _ai_damage(attacking: int, defending: int) -> void: # `AI_CalcDmg`.
 
 
 func _chart(type: int, types: Array[int], foresight: bool, second: bool) -> Array[int]: # The chart's multipliers in tenths for one attack, in the table's order.
-	var key: int = type | types[0] << 6 | types[1] << 12 | int(foresight) << 18 | int(second) << 19
+	var key := Vector4i(type, types[0], types[1], int(foresight) << 1 | int(second))
 	if _chart_rows.has(key):
 		return _chart_rows[key]
 	var out: Array[int] = []
-	var chart: PackedByteArray = _assets.bytes("type_chart")
+	var chart: PackedInt32Array = _type_rows()
 	for at: int in range(0, chart.size() - 2, 3):
 		if chart[at] == CHART_END or chart[at] == CHART_FORESIGHT and foresight:
 			break
@@ -209,6 +210,12 @@ func _chart(type: int, types: Array[int], foresight: bool, second: bool) -> Arra
 	return out
 
 
+func _type_rows() -> PackedInt32Array:
+	if _type_chart.is_empty():
+		_type_chart = data.gen3_type_chart()
+	return _type_chart
+
+
 func _modulate(multiplier: int, power: int, flags: int) -> int: # `ModulateDmgByType`: scales the damage, returns the result flags.
 	move_damage = move_damage * multiplier / 10
 	if move_damage == 0 and multiplier != 0:
@@ -217,8 +224,8 @@ func _modulate(multiplier: int, power: int, flags: int) -> int: # `ModulateDmgBy
 		return (flags | MOVE_RESULT_DOESNT_AFFECT_FOE) & ~(MOVE_RESULT_NOT_VERY_EFFECTIVE | MOVE_RESULT_SUPER_EFFECTIVE)
 	if power == 0 or flags & MOVE_RESULT_NO_EFFECT != 0:
 		return flags
-	var gained: int = MOVE_RESULT_SUPER_EFFECTIVE if multiplier == 20 else MOVE_RESULT_NOT_VERY_EFFECTIVE
-	var cancelled: int = MOVE_RESULT_NOT_VERY_EFFECTIVE if multiplier == 20 else MOVE_RESULT_SUPER_EFFECTIVE
+	var gained: int = MOVE_RESULT_SUPER_EFFECTIVE if multiplier > 10 else MOVE_RESULT_NOT_VERY_EFFECTIVE
+	var cancelled: int = MOVE_RESULT_NOT_VERY_EFFECTIVE if multiplier > 10 else MOVE_RESULT_SUPER_EFFECTIVE
 	return flags & ~cancelled if flags & cancelled != 0 else flags | gained
 
 

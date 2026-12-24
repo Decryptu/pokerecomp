@@ -156,11 +156,28 @@ func after_battle() -> void: # `TryPutPokemonTodayOnAir`'s share of a game that 
 			news().append({"kind": kind, "state": Air.SOON, "days": NEWS_DAYS})
 	if shows().any(func(show: Dictionary) -> bool: return int(show["kind"]) == Show.OUTBREAK) or events.random.next() > OUTBREAK_ODDS:
 		return
-	var table: PackedByteArray = data.gen3_assets(&"field").bytes("outbreaks")
-	if shows().size() < SLOTS and not table.is_empty():
-		var at: int = events.random.next() % (table.size() / OUTBREAK_BYTES) * OUTBREAK_BYTES
-		file(Show.OUTBREAK, {"species": data.gen3_species_number(table.decode_u16(at)), "level": table[at + 10], "map": table[at + 11], "days": 1,
-			"moves": range(at + 2, at + 10, 2).map(func(move: int) -> int: return table.decode_u16(move))})
+	var maps: Array[int] = swarm_maps(data)
+	if shows().size() < SLOTS and not maps.is_empty():
+		var map: int = maps[events.random.next() % maps.size()]
+		var mon: Dictionary = data.world_encounter(&"swarm_grass", 0, map)["slots"][0]
+		file(Show.OUTBREAK, {"species": int(mon["species"]), "level": int(mon["min_level"]), "map": map, "days": 1, "moves": mon["moves"]})
+
+
+static func swarm_maps(source: GameData) -> Array[int]: # Of `sPokeOutbreakSpeciesList`, each once.
+	var table: PackedByteArray = source.gen3_assets(&"field").bytes("outbreaks")
+	var out: Array[int] = []
+	for at: int in range(0, table.size(), OUTBREAK_BYTES):
+		out.append(table[at + 11])
+	return out
+
+
+static func swarm_record(source: GameData, group: int, number: int) -> Dictionary: # That list's row for a map, as [method GameData.world_encounter] tells its own.
+	var index: int = swarm_maps(source).find(number) if group == 0 else -1
+	if index < 0:
+		return {}
+	var row: PackedByteArray = source.gen3_assets(&"field").bytes("outbreaks").slice(index * OUTBREAK_BYTES, (index + 1) * OUTBREAK_BYTES)
+	return {"rate": 0, "slots": [{"slot": 0, "min_level": row[10], "max_level": row[10], "species": source.gen3_species_number(row.decode_u16(0)), "chance": OUTBREAK_SHARE,
+		"moves": range(2, 10, 2).map(func(move: int) -> int: return row.decode_u16(move))}]}
 
 
 func pass_days(days: int) -> void: # `UpdateTVShowsPerDay`.

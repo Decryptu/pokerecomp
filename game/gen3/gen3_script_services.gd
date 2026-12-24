@@ -169,7 +169,7 @@ func enable_national_dex() -> void:
 
 func register(mon: Dictionary) -> void: # `HandleSetPokedexFlag` for a Pokémon the player now owns.
 	if not bool(mon["egg"]):
-		_events.set_caught(int(mon["species"]))
+		_events.set_caught(int(mon["species"]), int(mon["personality"]))
 
 
 func give(mon: Dictionary) -> Given: # `GiveMonToPlayer`.
@@ -282,13 +282,10 @@ func _braille_width(pointer: int) -> int:
 
 
 func _check_party_move(move: int) -> void:
-	_events.var_set(VAR_RESULT, PARTY_SIZE)
-	for index: int in _events.party.size():
-		var mon: Dictionary = _events.party[index]
-		if not bool(mon["egg"]) and move in mon["moves"]:
-			_events.var_set(VAR_RESULT, index)
-			_events.var_set(VAR_0X8004, _data.gen3_species_id(int(mon["species"])))
-			return
+	var slot: int = Gen3FieldMoves.doer(_data, _events, move)
+	_events.var_set(VAR_RESULT, PARTY_SIZE if slot < 0 else slot)
+	if slot >= 0:
+		_events.var_set(VAR_0X8004, _data.gen3_species_id(int(_events.party[slot]["species"])))
 
 
 func usable_mons() -> int: # `GetMonsStateToDoubles_2`: how many unfainted, hatched Pokémon the player can send out.

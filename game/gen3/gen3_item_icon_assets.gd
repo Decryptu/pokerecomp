@@ -16,9 +16,14 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String:
 	return ""
 
 
+static func shown_as(data: GameData, item: int) -> int: # Whose picture [param item] has, which only a mod's own borrows.
+	return int(data.item(item).get("icon", item)) if item > 0 else item
+
+
 static func icon(data: GameData, item: int) -> Image: # 24x24, or null in a game without them. An unknown item shows the question mark of item 0.
 	var assets: Gen3Assets = data.gen3_assets(&"item_icons")
 	if assets == null or not assets.has("icon_0"):
 		return null
-	var index: int = item if assets.has("icon_%d" % item) else 0
+	var shown: int = shown_as(data, item)
+	var index: int = shown if assets.has("icon_%d" % shown) else 0
 	return Gen3Canvas.tiles(assets.bytes("icon_%d" % index), Gen3Canvas.colors(assets.bytes("palette_%d" % index)), CELLS)

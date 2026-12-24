@@ -28,6 +28,10 @@ class Bare extends Gen3Game: # Every page it opens is a [Page].
 		return Page.new()
 
 
+func after_each() -> void:
+	Gen2ModHost.reset()
+
+
 func _game(id: StringName = RomRegistry.EMERALD) -> Gen3Game:
 	return Gen3Game.new(Gen3FieldFixture.stand(id))
 
@@ -229,3 +233,20 @@ func test_the_shoulders_do_what_the_options_say() -> void:
 		assert_eq(PokeButton.A in pressed, mode == MODES.L_IS_A)
 		assert_eq(game.events.shoulder([PokeButton.L]), -1 if mode == MODES.LR else 0)
 		assert_eq(game.events.shoulder([PokeButton.R]), 1 if mode == MODES.LR else 0)
+
+
+func test_a_mods_gift_waits_until_the_field_stands_free_and_says_where_it_went() -> void:
+	var game: Gen3Game = _game()
+	_run(game)
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	var heard: Array = []
+	host.subscribe(Gen2ModHost.CHANNEL_WORLD, &"probe", heard.append)
+	host.request_pokemon_gift(&"probe", 1, 5, &"starter")
+	var page := Page.new()
+	game.push(page)
+	game.frame(NONE, NONE)
+	assert_eq([game.events.party.size(), heard], [0, []])
+	page.finish({})
+	_run(game)
+	assert_eq(game.events.party.map(func(mon: Dictionary) -> Array: return [mon["species"], mon["level"], mon["ot_id"]]), [[1, 5, game.events.trainer_id]])
+	assert_eq(heard.map(func(told: Dictionary) -> Array: return [told["type"], told["ok"], told["destination"], told["tag"]]), [[&"pokemon_gift", true, &"party", &"starter"]])

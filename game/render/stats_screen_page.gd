@@ -669,7 +669,8 @@ func _draw_registered(
 		if at.y < LOWER_FIRST_ROW or at.y >= LOWER_FIRST_ROW + LOWER_ROWS \
 			or at.x < 0 or at.x >= COLUMNS:
 			continue
-		_text(into, width, String(placement.get("text", "")), at)
+		var text: String = String(placement.get("text", ""))
+		_text(into, width, text, at - Vector2i(text.length() - 1, 0) if bool(placement.get("right", false)) else at)
 
 
 ## `EggStatsScreen`, which replaces the whole screen rather than a page of it:

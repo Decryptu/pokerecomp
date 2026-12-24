@@ -15,6 +15,7 @@ class Fight: # Plays its turns: an Array of events, or a Dictionary to ask.
 	var outcome: int = 0
 	var results: Dictionary = {}
 	var silent: bool = false
+	var parties: Array = [[{"species": 1, "nickname": "MON"}], []]
 
 	func advance() -> Array:
 		if silent:
@@ -49,6 +50,10 @@ class Page: # A page of the host's that answers as soon as it is shown.
 		finish(answer)
 
 
+func after_each() -> void:
+	Gen2ModHost.reset()
+
+
 func _screen(turns: Array, game: StringName = RomRegistry.EMERALD, more: Dictionary = {}) -> Gen3BattleScreen:
 	var data: Gen3MenuFixture = Gen3MenuFixture.cartridge(game)
 	var fight := Fight.new()
@@ -56,6 +61,12 @@ func _screen(turns: Array, game: StringName = RomRegistry.EMERALD, more: Diction
 	var setup: Dictionary = {"kind": "wild", "flags": 0, "player": [Gen3MenuFixture.mon("MON")], "enemy": [Gen3MenuFixture.mon("FOE")], "options": {"scene": true, "text_speed": 2, "frame": 0}}
 	setup.merge(more, true)
 	return Gen3BattleScreen.new(data, setup, fight)
+
+
+func _spelled(screen: Gen3BattleScreen, text: String) -> PackedByteArray: # As a printer holds it.
+	var printer := Gen3Printer.new(screen.scene.box.font, Vector2i(64, 16), PackedInt32Array([0, 0, 0]), [1, 2, 0])
+	printer.start(text)
+	return printer._text
 
 
 func _play(screen: Gen3BattleScreen, button: int = PokeButton.A) -> int: # Taps [param button] until the battle is over; the frames it took.
@@ -89,6 +100,28 @@ func test_a_battle_plays_every_event_and_hands_back_the_engines_outcome() -> voi
 		var screen: Gen3BattleScreen = _screen([events.duplicate(true)], game)
 		assert_lt(_play(screen), LIMIT, game)
 		assert_eq(screen.result, {"outcome": 1, "results": {"money": 80}}, game)
+
+
+func test_a_mod_hears_a_battle_in_its_channels_own_events_and_may_answer_with_a_line() -> void:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	var heard: Array = []
+	host.set_battle_messages_open(true)
+	host.subscribe(Gen2ModHost.CHANNEL_BATTLE, &"probe", func(event: Dictionary) -> void:
+		heard.append([event["type"], event["side"], event["species"]])
+		if event["type"] == Gen2Battle.HP_BAR:
+			heard.back().append_array([event["hp"], event["to_hp"]])
+			host.request_battle_message(&"probe", "OUCH"))
+	var screen: Gen3BattleScreen = _screen([[{"kind": "wild_appear", "battler": 1, "mon": Fight.snapshot(1)}, {"kind": "hp", "battler": 1, "from": 20, "to": 5, "max": 20}, {"kind": "faint", "battler": 1},
+		{"kind": "exp", "party_index": 0, "battler": 0, "level": 5, "from": 0, "to": 100, "floor": 0, "next": 100}, {"kind": "end", "outcome": 4}]])
+	var lines: Array = [null]
+	for at: int in LIMIT:
+		screen.frame(NONE, NONE)
+		if lines.back() != screen.scene.box.printer._text:
+			lines.append(screen.scene.box.printer._text)
+		if screen.finished:
+			break
+	assert_eq(heard, [[Gen2Battle.SENT_OUT, 1, 1], [Gen2Battle.HP_BAR, 1, 1, 20, 5], [Gen2Battle.FAINTED, 1, 1], [Gen2Battle.EXP_GAINED, 0, 1], [Gen2Battle.FLED, 0, 1]])
+	assert_has(lines, _spelled(screen, "OUCH"))
 
 
 func test_a_battle_that_is_over_leaves_nothing_in_memory() -> void:

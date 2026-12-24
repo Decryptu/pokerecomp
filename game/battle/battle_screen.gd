@@ -3113,6 +3113,9 @@ func info_snapshot() -> Dictionary:
 		"move_rows_step": Gen2BattleMenu.move_box().item_position(1) \
 			- Gen2BattleMenu.move_box().item_position(0),
 		"move_rows_right": Gen2BattleMenu.MOVE_RIGHT - 1,
+		"move_marks_at": range(rows.size()).map(func(index: int) -> Vector2i:
+			return Vector2i(Gen2BattleMenu.MOVE_RIGHT - 1, Gen2BattleMenu.move_box().item_position(index).y)),
+		"grid": Vector2i(Gen2BattleAnnotations.COLUMNS, Gen2BattleAnnotations.ROWS),
 		## `EFFECTIVE` itself, so a provider compares against the engine's own
 		## neutral rather than repeating the number.
 		"neutral": Gen2Layout.MATCHUP_EFFECTIVE,

@@ -171,7 +171,7 @@ func thinned(key: Variant, source: Image, sixteenths: int) -> Image: # A sprite 
 
 
 func portrait(species: int) -> Image: # A species' front as `CreateMonPicSprite(species, SHINY_ODDS, 0)` shows it, never shiny.
-	return Gen3Pictures.mon(data, {"species": species, "ot_id": 8})
+	return Gen3Pictures.mon(data, {"species": species})
 
 
 func person(graphics_id: int, sequence: int) -> Gen3SpriteAnim: # One of the field's people on a page of their own, for the page to step.

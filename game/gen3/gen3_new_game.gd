@@ -27,6 +27,10 @@ static func events(data: GameData, names: Dictionary, options: Dictionary = {}) 
 	return out
 
 
+static func first_map(data: GameData) -> Vector2i:
+	return Vector2i(PALLET_ROOM[0], PALLET_ROOM[1]) if Gen3FieldInput.ENGINES[data.id] == &"firered" else TRUCK
+
+
 static func open(data: GameData, saved: Gen3EventData) -> Gen3FieldScreen: # `CB2_NewGame`.
 	var kanto: bool = Gen3FieldInput.ENGINES[data.id] == &"firered"
 	var target: Dictionary = Gen3Warp.record(PALLET_ROOM[0], PALLET_ROOM[1], -1, PALLET_ROOM[2], PALLET_ROOM[3]) if kanto else Gen3Warp.record(TRUCK.x, TRUCK.y, -1)

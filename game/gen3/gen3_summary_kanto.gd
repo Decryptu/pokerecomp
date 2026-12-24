@@ -6,12 +6,12 @@ const PAGE_MAPS: Array[String] = ["info_map", "skills_map", "moves_map", "detail
 const TITLES: Array[String] = ["page_info", "page_skills", "page_moves", "page_moves"]
 const HEADER := Rect2i(0, 0, 30, 2) # Rows a page's own map leaves to the ones under it.
 const NAME_BAR := Rect2i(0, 2, 15, 2)
-const PROGRESS_AT := Vector2i(13, 0)
+const PROGRESS_AT := Vector2i(13, 0) # A cell further left for each page a mod adds.
 const PROGRESS_BASE: int = 345 # `PokeSum_DrawPageProgressTiles`' first tile.
 const PROGRESS: Dictionary = { # Six columns of an upper and a lower tile from it.
-	"egg": [17, 33, 48, 64, 2, 2, 2, 2, 2, 2, 2, 2], "page 0": [17, 33, 16, 32, 18, 34, 20, 36, 18, 34, 21, 37], "page 1": [49, 65, 1, 19, 17, 33, 16, 32, 18, 34, 21, 37],
-	"page 2": [49, 65, 1, 19, 49, 65, 1, 19, 17, 33, 48, 64], "page 3": [49, 65, 1, 19, 49, 65, 1, 19, 50, 66, 48, 64], "forget": [1, 19, 1, 19, 1, 19, 1, 19, 50, 66, 48, 64],
+	"egg": [17, 33, 48, 64, 2, 2, 2, 2, 2, 2, 2, 2], "page 3": [49, 65, 1, 19, 49, 65, 1, 19, 50, 66, 48, 64], "forget": [1, 19, 1, 19, 1, 19, 1, 19, 50, 66, 48, 64],
 }
+const PROGRESS_STEPS: Dictionary = {"past": [49, 65, 1, 19], "current": [17, 33, 16, 32], "next": [18, 34, 20, 36], "last_current": [17, 33, 48, 64], "last_next": [18, 34, 21, 37]} # A page's two columns.
 const ROW: int = 28 # From one move to the next.
 const PICTURE := Vector2i(28, 33)
 const PICTURE_TOP: int = 32 # Where the window that clips its bounces starts.
@@ -51,10 +51,12 @@ func draw(canvas: Gen3Canvas, screen: Gen3SummaryScreen) -> void:
 	var detail: bool = screen.page == Gen3SummaryScreen.LAST
 	canvas.draw(_base(screen, detail), Vector2i.ZERO)
 	for layer: Array in screen.layers():
-		canvas.draw(_page(screen, int(layer[0])), Vector2i(int(layer[1]), 0))
+		canvas.draw(_page(screen, mini(int(layer[0]), Gen3SummaryScreen.MOVES if int(layer[0]) >= Gen3SummaryExtra.FIRST else Gen3SummaryScreen.LAST)), Vector2i(int(layer[1]), 0))
+		if int(layer[0]) >= Gen3SummaryExtra.FIRST:
+			canvas.draw(extra(screen, int(layer[0])), Vector2i(int(layer[1]), 0))
 		if int(layer[0]) == Gen3SummaryScreen.SKILLS:
 			_draw_bars(canvas, screen, int(layer[1]))
-	canvas.draw(_progress(screen), PROGRESS_AT * 8)
+	canvas.draw(_progress(screen), _progress_at(screen) * 8)
 	if screen.slide.is_empty() or Gen3SummaryScreen.LAST in [screen.page, int(screen.slide["page"])]:
 		canvas.draw(_layer(&"header", [screen.index, screen.page], _print_header.bind(screen)), Vector2i.ZERO)
 	if screen.slide.is_empty():
@@ -76,8 +78,8 @@ func _shade(screen: Gen3SummaryScreen) -> bool:
 
 
 func _base(screen: Gen3SummaryScreen, detail: bool) -> Image:
-	return _cached([&"base", detail, _shade(screen)], func() -> Image:
-		var map: PackedByteArray = patched(_assets.bytes("base_detail_map" if detail else "base_map"), Rect2i(PROGRESS_AT, Vector2i(6, 2)))
+	return _cached([&"base", detail, _shade(screen), screen.extra_pages], func() -> Image:
+		var map: PackedByteArray = patched(_assets.bytes("base_detail_map" if detail else "base_map"), Rect2i(_progress_at(screen), Vector2i(6 + screen.extra_pages * 2, 2)))
 		return Gen3Canvas.tilemap(_assets.bytes("tiles"), map, _colors(screen), VIEW, {"stride": WIDE}))
 
 
@@ -88,15 +90,26 @@ func _page(screen: Gen3SummaryScreen, page: int) -> Image:
 		return Gen3Canvas.tilemap(_assets.bytes("tiles"), map, _colors(screen), VIEW, {"stride": WIDE}))
 
 
+func _progress_at(screen: Gen3SummaryScreen) -> Vector2i:
+	return PROGRESS_AT - Vector2i(screen.extra_pages, 0)
+
+
+static func _progress_tiles(page: int, pages: int) -> Array:
+	var out: Array = []
+	for step: int in pages:
+		out += PROGRESS_STEPS["past" if step < page else ("last_" if step == pages - 1 else "") + ("current" if step == page else "next")]
+	return out
+
+
 func _progress(screen: Gen3SummaryScreen) -> Image:
 	var kind: String = "egg" if bool(screen.mon["egg"]) else ("forget" if screen.new_move != 0 else "page %d" % screen.page)
 	return _cached([&"progress", kind, _shade(screen)], func() -> Image:
-		var tiles: Array = PROGRESS[kind]
+		var tiles: Array = PROGRESS[kind] if PROGRESS.has(kind) else _progress_tiles(screen.page - int(screen.page >= Gen3SummaryExtra.FIRST), PAGE_MAPS.size() - 1 + screen.extra_pages)
 		var words: Array = []
 		for row: int in 2:
 			for column: int in tiles.size() / 2:
 				words.append(PROGRESS_BASE + int(tiles[column * 2 + row]))
-		return Gen3Canvas.tilemap(_assets.bytes("tiles"), cells(words), _colors(screen), Vector2i(6, 2)))
+		return Gen3Canvas.tilemap(_assets.bytes("tiles"), cells(words), _colors(screen), Vector2i(words.size() / 2, 2)))
 
 
 static func bar(points: int, most: int, cells_across: int, steps: int) -> Array[int]: # `UpdateHpBarObjs` and `UpdateExpBarObjs`: how full each cell of a bar is.
@@ -205,8 +218,9 @@ func _say_right(target: Image, right: Vector2i, text: String, ink: String = "pan
 
 func _print_header(target: Image, screen: Gen3SummaryScreen) -> void: # `PokeSum_PrintPageHeaderText`.
 	var mon: Dictionary = screen.mon
-	_say(target, Vector2i(4, 1), screen.words(TITLES[screen.page]), "title")
-	var controls: String = ["prompt_page_cancel", "prompt_page", "prompt_info", "prompt_switch"][screen.page]
+	var more: bool = screen.page >= Gen3SummaryExtra.FIRST
+	_say(target, Vector2i(4, 1), Gen3SummaryExtra.title(screen.page) if more else screen.words(TITLES[screen.page]), "title")
+	var controls: String = "prompt_page" if more else ["prompt_page_cancel", "prompt_page", "prompt_info", "prompt_switch"][screen.page]
 	if bool(mon["egg"]):
 		controls = "prompt_cancel"
 	elif screen.selecting:
@@ -230,7 +244,7 @@ func _print_page(target: Image, screen: Gen3SummaryScreen) -> void:
 			_print_info(target, screen)
 		Gen3SummaryScreen.SKILLS:
 			_print_skills(target, screen)
-		_:
+		Gen3SummaryScreen.MOVES, Gen3SummaryScreen.LAST:
 			_print_moves(target, screen)
 
 

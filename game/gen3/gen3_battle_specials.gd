@@ -97,7 +97,8 @@ func _choose_starter() -> void:
 
 func starter_chosen(index: int) -> Dictionary: # `CB2_GiveStarter`, then the battle that follows at once.
 	events.var_set(Gen3PartySpecials.VAR_STARTER_MON[engine], index)
-	services.give(Gen3Mon.create(data, Gen3PartySpecials.STARTERS[engine][index], STARTER_LEVEL, events.random, {"ot_id": events.trainer_id,
+	var chosen: Dictionary = Gen3PartySpecials.starter(data, Gen3PartySpecials.STARTERS[engine][index])
+	services.give(Gen3Mon.create(data, chosen["species"], chosen["level"], events.random, {"ot_id": events.trainer_id,
 		"ot_name": events.player_name, "ot_gender": events.gender, "met_location": map_section()}))
 	enemy = {"species": FIRST_FOE[engine], "level": FIRST_FOE_LEVEL, "item": 0}
 	return begin("first")

@@ -34,6 +34,7 @@ const ROUTE123_CYCLE_WEATHERS: Array[int] = [Weather.SUNNY, Weather.SUNNY, Weath
 const DARK_WEATHERS: Array[int] = [Weather.RAIN, Weather.SNOW, Weather.RAIN_THUNDERSTORM, Weather.SHADE,
 	Weather.DOWNPOUR]
 ## `FadeScreen` and the fade-in keep their own palettes under these.
+const TINTED_SLOT: int = 18 # The first of the townspeople's palettes.
 const FADE_WEATHERS: Array[int] = [Weather.RAIN, Weather.RAIN_THUNDERSTORM, Weather.DOWNPOUR, Weather.SNOW,
 	Weather.FOG_HORIZONTAL, Weather.SHADE, Weather.DROUGHT]
 const SPRITE_COLOR_MAPS: Array[int] = [
@@ -64,6 +65,7 @@ var locked: bool = false
 var current: int = Weather.NONE
 var next: int = Weather.NONE
 var color_map_index: int = 0
+var _look := Callable() # What the whole screen last went through, for one palette at a time.
 var target_index: int = 0
 var step_delay: int = 0
 var step_counter: int = 0
@@ -320,7 +322,7 @@ func _fade_in_step(index: int) -> bool:
 		fade_screen_counter = 16
 		return false
 	if index < 0:
-		_apply_drought_with_blend(index, 16 - fade_screen_counter, fade_dest_color)
+		_apply_drought_with_blend(0, 32, index, 16 - fade_screen_counter, fade_dest_color)
 	else:
 		_apply_color_map_with_blend(0, 32, index, 16 - fade_screen_counter, fade_dest_color)
 	return true
@@ -328,6 +330,7 @@ func _fade_in_step(index: int) -> bool:
 
 ## `ApplyColorMap`: positive indices use the contrast maps, negative the drought tables (FRLG writes nothing), zero copies.
 func apply_color_map(first_slot: int, count: int, index: int) -> void:
+	_shown_as(count, apply_color_map.bind(1, index))
 	if index == 0:
 		palette.copy_unfaded(first_slot * 16, count * 16)
 		return
@@ -360,6 +363,7 @@ static func drought_index(color: int) -> int:
 
 ## `ApplyColorMapWithBlend`. Unlike [method apply_color_map] it never gives the weather's sprite slot the contrast map.
 func _apply_color_map_with_blend(first_slot: int, count: int, index: int, coeff: int, color: int) -> void:
+	_shown_as(count, _apply_color_map_with_blend.bind(1, index, coeff, color))
 	for slot: int in range(first_slot, first_slot + count):
 		if types[slot] == ColorMap.NONE:
 			palette.blend(slot * 16, 16, coeff, color)
@@ -382,10 +386,11 @@ static func _blend_channels(from: int, coeff: int, color: int) -> int:
 
 
 ## `ApplyDroughtColorMapWithBlend`. FireRed and LeafGreen blend the unfaded colour with no table.
-func _apply_drought_with_blend(index: int, coeff: int, color: int) -> void:
+func _apply_drought_with_blend(first_slot: int, count: int, index: int, coeff: int, color: int) -> void:
 	if not _frlg and _drought.size() < -index:
 		return
-	for slot: int in 32:
+	_shown_as(count, _apply_drought_with_blend.bind(1, index, coeff, color))
+	for slot: int in range(first_slot, first_slot + count):
 		if types[slot] == ColorMap.NONE:
 			palette.blend(slot * 16, 16, coeff, color)
 			continue
@@ -398,6 +403,7 @@ func _apply_drought_with_blend(index: int, coeff: int, color: int) -> void:
 
 ## `ApplyFogBlend`: everything toward [param color], the marked sprite palettes lightened first.
 func _apply_fog_blend(coeff: int, color: int) -> void:
+	_shown_as(32, _blend_slot.bind(coeff, color))
 	palette.blend(0, 256, coeff, color)
 	for slot: int in range(16, 32):
 		if not slot in lightened_fog:
@@ -410,6 +416,31 @@ func _apply_fog_blend(coeff: int, color: int) -> void:
 				var channel: int = (from >> int(pair[0])) & 31
 				lightened |= ((channel + ((int(pair[1]) - channel) * 3 >> 2)) & 31) << int(pair[0])
 			palette.faded.encode_u16(at * 2, _blend_channels(lightened, coeff, color))
+
+
+func _blend_slot(slot: int, coeff: int, color: int) -> void:
+	palette.blend(slot * 16, 16, coeff, color)
+
+
+func _shown_as(count: int, look: Callable) -> void: # What was done to every palette, given one.
+	if count == 32:
+		_look = look
+
+
+func tinted(colors: PackedByteArray) -> PackedByteArray: # [param colors] as the map's people show them now: through the weather, then the fade.
+	var from: int = TINTED_SLOT * 32
+	var kept: Array[PackedByteArray] = [palette.unfaded.slice(from, from + 32), palette.faded.slice(from, from + 32)]
+	palette.write(colors, from)
+	if _look.is_valid():
+		_look.call(TINTED_SLOT)
+	if palette.sprite_fade != 0:
+		palette.write(palette.faded.slice(from, from + 32), from)
+		_blend_slot(TINTED_SLOT, palette.sprite_fade, palette.fade_color)
+	var out: PackedByteArray = palette.faded.slice(from, from + 32)
+	palette.write(kept[0], from)
+	for index: int in 32:
+		palette.faded[from + index] = kept[1][index]
+	return out
 
 
 ## `ApplyWeatherColorMapIfIdle`.
@@ -454,6 +485,8 @@ func fade_screen(mode: int, delay: int) -> void:
 	fade_dest_color = color
 	if own:
 		fade_screen_counter = 0
+		palette.sprite_fade = 0
+		_look = _blend_slot.bind(16, color)
 	else:
 		palette.begin_fade(Gen3Palette.ALL, delay, 16, 0, color)
 	state = PalState.SCREEN_FADING_IN

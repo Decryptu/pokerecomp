@@ -19,6 +19,7 @@ var mon: Dictionary = {}
 var page: int = INFO
 var first_page: int = INFO
 var last_page: int = LAST
+var extra_pages: int = 0 # Those mods add, from [constant Gen3SummaryExtra.FIRST] on.
 var choosing: bool = false
 var slot: int = 0
 var swapping: int = NONE # The slot the chosen move would go to.
@@ -49,6 +50,7 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	_view = Gen3SummaryKanto.new(data, facts, font) if _kanto() else Gen3SummaryHoenn.new(data, facts, font)
 	if _kanto():
 		last_page = MOVES
+	extra_pages = 0 if selecting else Gen3SummaryExtra.count()
 	if selecting:
 		first_page = LAST if _kanto() else MOVES
 		last_page = LAST
@@ -174,10 +176,12 @@ func _change_mon(step: int) -> void: # `AdvanceMonIndex`: Eggs have no page but 
 
 
 func _turn(step: int) -> void: # `ChangePage`.
-	if bool(mon["egg"]) or page + step < first_page or page + step > last_page:
+	var turned: Array = range(first_page, last_page + 1) + range(Gen3SummaryExtra.FIRST, Gen3SummaryExtra.FIRST + extra_pages)
+	var at: int = turned.find(page) + step
+	if bool(mon["egg"]) or at < 0 or at >= turned.size():
 		return
 	effect("select")
-	_slide_to(page + step)
+	_slide_to(turned[at])
 
 
 func _slide_to(next: int) -> void: # Hoenn's pages lie on top of the ones before them; FireRed's under, but for its last.
@@ -204,7 +208,7 @@ func _confirm() -> void:
 		effect("select")
 		choosing = true
 		_slide_to(LAST)
-	elif page >= MOVES:
+	elif page in [MOVES, LAST]:
 		effect("select")
 		slot = 0
 		blink = 0
@@ -224,7 +228,7 @@ func _stop_picking() -> void: # `CloseMoveSelectMode`, or back to FireRed's list
 
 
 func help_context() -> int: # `PokeSum_SetHelpContext`.
-	return [Gen3HelpTopics.Context.SUMMARY_INFO, Gen3HelpTopics.Context.SUMMARY_SKILLS, Gen3HelpTopics.Context.SUMMARY_MOVES, Gen3HelpTopics.Context.SUMMARY_MOVES][page]
+	return [Gen3HelpTopics.Context.SUMMARY_INFO, Gen3HelpTopics.Context.SUMMARY_SKILLS, Gen3HelpTopics.Context.SUMMARY_MOVES, Gen3HelpTopics.Context.SUMMARY_MOVES][mini(page, LAST)]
 
 
 func _pick() -> void: # `Task_HandleInput_MoveSelect` and `Task_HandleReplaceMoveInput`.

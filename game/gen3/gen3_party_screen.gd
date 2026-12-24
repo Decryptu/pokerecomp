@@ -175,7 +175,7 @@ func _reopen() -> void: # The chosen Pokémon's menu, which every page opened fr
 	var rows: Array = _action_rows(mon_at(slot))
 	prompt("what_mon" if engine == &"ruby" and mode == "field" or engine != &"ruby" else "choose_mon", named(mon_at(slot)))
 	var blue: Array = range(rows.size()).filter(func(row: int) -> bool: return rows[row] is int)
-	var labels: Array = rows.map(func(row: Variant) -> String: return String(data.move(row)["name"]) if row is int else words(row))
+	var labels: Array = rows.map(func(row: Variant) -> String: return String(row["label"]) if row is Dictionary else String(data.move(row)["name"]) if row is int else words(row))
 	actions("battle" if mode != "field" else "actions", labels, func(row: int) -> void: _act(rows[row] if row >= 0 else "cancel"),
 		{"blue": blue, "wrap": rows.size() > 3 or engine == &"ruby", "moved": func(row: int) -> void: _describe(rows[row])})
 
@@ -200,7 +200,7 @@ func _action_rows(mon: Dictionary) -> Array: # `SetPartyMonFieldSelectionActions
 		rows.append("switch")
 	if not mon["egg"]:
 		rows.append("mail" if Gen3PartyView.is_mail(int(mon["item"])) else "item")
-	return rows + ["cancel"]
+	return rows + Gen2ModHost.instance().party_member_entries(order[view.chosen] + 1) + ["cancel"]
 
 
 func _describe(row: Variant) -> void: # FireRed's bar over a field move.
@@ -213,6 +213,10 @@ func _describe(row: Variant) -> void: # FireRed's bar over a field move.
 func _act(row: Variant) -> void:
 	if row is int:
 		_field_move(row)
+		return
+	if row is Dictionary: # A mod's own.
+		(row["handler"] as Callable).call(order[view.chosen] + 1)
+		begin()
 		return
 	match row:
 		"summary": _open_summary()

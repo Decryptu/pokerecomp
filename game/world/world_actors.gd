@@ -55,7 +55,7 @@ var _actors: Array = []
 ## The visible-encounter population, drawn in the same pass. See
 ## [method set_encounters].
 var _encounters: Gen2WorldEncounters = null
-var _world: Gen2WorldAPI = null
+var _world: PokeWorldAPI = null
 ## Held rather than re-read, so a mod's `sprites()` is asked once a frame however
 ## many times the screen redraws and two views agree.
 var _sprites: Array = []
@@ -82,7 +82,7 @@ func has_actors() -> bool:
 
 
 ## The map changed, or the view was created.
-func set_world(world: Gen2WorldAPI) -> void:
+func set_world(world: PokeWorldAPI) -> void:
 	_world = world
 	for key: String in _walks.keys():
 		_end_walk(key, &"map_changed")

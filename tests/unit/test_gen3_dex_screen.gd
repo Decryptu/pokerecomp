@@ -52,6 +52,15 @@ func test_catching_also_sees_and_counts_by_region() -> void:
 	assert_eq([_events.seen_count(Gen3Dex.regional(_data)), _events.caught_count(Gen3Dex.regional(_data))], [1, 0])
 
 
+func test_a_species_of_many_looks_keeps_the_one_it_was_first_met_in() -> void:
+	_events.set_seen(201, 7)
+	_events.set_seen(201, 9)
+	_events.set_seen(1, 9)
+	assert_eq([_events.dex_look(201), _events.dex_look(1)], [7, 0])
+	_events.set_caught(201, 11)
+	assert_eq(_events.dex_look(201), 11, "until one is caught")
+
+
 func test_search_narrows_by_letter_color_and_type() -> void:
 	var dex := Gen3Dex.new(_data, _events)
 	for national: int in [1, 2, 3]:

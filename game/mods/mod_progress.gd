@@ -9,6 +9,8 @@ extends RefCounted
 ## differences are resolved here, `badges` being a Crystal-ordered mask whichever
 ## profile is open. A field this cannot answer is LEFT OUT rather than zeroed.
 
+const FRONTIER_SYMBOLS := Vector2i(0x8C4, 14) # Emerald's `FLAG_SYS_TOWER_SILVER` and the thirteen after it.
+
 ## The live run: [param world] for everything the world owns and [param save] for
 ## the party, the boxes and the play timer, which are the save's.
 ##
@@ -28,6 +30,10 @@ static func of(world: Gen2WorldAPI, save: Gen2SaveData) -> Dictionary:
 ## callback has: the slot has been chosen and the world has not been built yet.
 static func of_save(save: Gen2SaveData, data: GameData = null) -> Dictionary:
 	var out: Dictionary = {}
+	if save != null and not save.gen3.is_empty():
+		var events := Gen3EventData.new(save.game_id)
+		events.from_row(data, save.gen3.get("events", {}))
+		return of_events(events, Gen3Dex.regional(data) if data != null else {})
 	if save != null and save.world != null and save.world.world_state != null:
 		## The save's own cartridge picks the badge table: a Gold or Silver slot
 		## read with no `data` (a `save_activated` mod has none) would go through
@@ -38,6 +44,59 @@ static func of_save(save: Gen2SaveData, data: GameData = null) -> Dictionary:
 		out[&"beat_red"] = _beat_red(save.world.world_state, save.world.spawn_after_champion, game)
 	_read_save(out, save)
 	return out
+
+
+static func of_events(events: Gen3EventData, regional: Dictionary = {}) -> Dictionary: # A Generation 3 run, live or off its save; [param regional] is [method Gen3Dex.regional]'s.
+	var engine: StringName = Gen3FieldInput.ENGINES[events.game]
+	var badges: Array = range(8).filter(func(index: int) -> bool: return events.flag_get(Gen3MapSpecials.FIRST_BADGE[engine] + index))
+	var caught: Array = events.dex_caught.keys()
+	caught.sort()
+	var symbols: int = 0
+	for index: int in FRONTIER_SYMBOLS.y if engine == &"emerald" else 0:
+		symbols += int(events.flag_get(FRONTIER_SYMBOLS.x + index))
+	var out: Dictionary = {
+		&"badges": badges.reduce(func(mask: int, index: int) -> int: return mask | 1 << index, 0), &"badge_count": badges.size(), &"hall_of_fame": events.flag_get(Gen3PartySpecials.GAME_CLEAR_FLAG[engine]),
+		&"seen_count": events.seen_count(), &"caught_count": events.caught_count(), &"caught_species": caught, &"starter_species": _gen3_starter(events, engine),
+		&"national_dex": events.flag_get(Gen3ScriptServices.NATIONAL_DEX[engine][0]), &"frontier_symbols": symbols,
+		&"money": events.bag.money if events.bag != null else 0, &"coins": events.bag.coins if events.bag != null else 0,
+		&"step_count": int(events.stats.get(Gen3FieldInput.GAME_STAT_STEPS, 0)),
+		&"play_hours": int(events.play_time["hours"]), &"play_minutes": int(events.play_time["minutes"]),
+	}
+	if not regional.is_empty():
+		out[&"regional_caught_count"] = events.caught_count(regional)
+	_read_kept(out, events)
+	return out
+
+
+static func _gen3_starter(events: Gen3EventData, engine: StringName) -> int:
+	if not events.flag_get(int(Gen3FieldInput.FLAGS[engine]["pokemon"])):
+		return 0
+	var index: int = events.var_get(Gen3PartySpecials.VAR_STARTER_MON[engine])
+	return int(Gen3PartySpecials.STARTERS[engine][index]) if index < 3 else 0
+
+
+static func _read_kept(out: Dictionary, events: Gen3EventData) -> void:
+	var kept: Array = events.party.duplicate()
+	var free: int = Gen3Storage.BOXES * Gen3Storage.SLOTS
+	for box: Array in events.storage.boxes if events.storage != null else []:
+		for mon: Dictionary in box:
+			if not mon.is_empty():
+				kept.append(mon)
+				free -= 1
+	var highest: int = 0
+	var shiny: int = 0
+	for mon: Dictionary in kept:
+		highest = maxi(highest, int(mon["level"]))
+		shiny += int(Gen3Mon.is_shiny(mon))
+	out.merge({&"party_count": events.party.size(), &"box_free_space": free, &"kept_count": kept.size(), &"highest_level": highest, &"shiny_count": shiny})
+
+
+static func party_of_events(events: Gen3EventData) -> Array: # [method party_of]'s rows.
+	return events.party.map(func(mon: Dictionary) -> Dictionary:
+		var row: Dictionary = {&"species": int(mon["species"]), &"level": int(mon["level"]), &"is_egg": bool(mon["egg"])}
+		if not bool(mon["egg"]):
+			row[&"happiness"] = int(mon["friendship"])
+		return row)
 
 
 ## The party in slot order; no `happiness` on an egg (`DoEggStep`'s counter) or Gen 1.

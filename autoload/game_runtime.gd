@@ -395,8 +395,12 @@ func reload_selected_save() -> void:
 ## at all: a development run is null rather than an invented save, and a mod that
 ## patched for the last run has its contributions dropped either way.
 func _activate_mod_save() -> void:
-	Gen2ModHost.instance().activate_save(selected_save_or_null())
-	_activate_rules(selected_save_or_null())
+	var save: Gen2SaveData = selected_save_or_null()
+	if save == null and is_player_launch(): # The launcher starts no run without a slot.
+		Gen2ModHost.instance().deactivate_save()
+	else:
+		Gen2ModHost.instance().activate_save(save)
+	_activate_rules(save)
 
 
 ## Plays under the slot's own rules, not the installation's. A slot written before

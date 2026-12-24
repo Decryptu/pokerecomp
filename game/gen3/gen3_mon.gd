@@ -49,7 +49,7 @@ static func create(data: GameData, species: int, level: int, random: Gen3Random,
 		"species": species, "nickname": String(options.get("nickname", row.get("name", ""))), "egg": bool(options.get("egg", false)),
 		"personality": personality, "ot_id": ot_id, "ot_name": String(options.get("ot_name", "")), "ot_gender": int(options.get("ot_gender", 0)),
 		"exp": exp_for_level(data, species, level), "level": level, "friendship": int(row.get("friendship", 0)), "item": int(options.get("item", 0)),
-		"ivs": _roll_ivs(random, int(options.get("iv", 32))), "evs": [0, 0, 0, 0, 0, 0], "contest": [0, 0, 0, 0, 0, 0],
+		"ivs": Array(options["ivs"]).duplicate() if options.has("ivs") else _roll_ivs(random, int(options.get("iv", 32))), "evs": [0, 0, 0, 0, 0, 0], "contest": [0, 0, 0, 0, 0, 0],
 		"ability_num": int(options.get("ability_num", personality & 1)) if int(_abilities(row)[1]) != 0 else 0, "ball": int(options.get("ball", POKE_BALL)),
 		"met_location": int(options.get("met_location", 0)), "met_level": level, "met_game": String(data.id), "pokerus": 0, "markings": 0, "ribbons": {},
 		"status": 0, "hp": 0, "stats": [0, 0, 0, 0, 0, 0], "moves": [], "pp": [], "pp_ups": [],
@@ -166,9 +166,11 @@ static func gender(data: GameData, mon: Dictionary) -> int:
 	return gender_of(data, int(mon["species"]), int(mon["personality"]))
 
 
-static func is_shiny(mon: Dictionary) -> bool:
+static func is_shiny(mon: Dictionary) -> bool: # Never a species alone, with no personality to be so by.
+	if not mon.has("personality"):
+		return false
 	var ot_id: int = int(mon.get("ot_id", 0))
-	var personality: int = int(mon.get("personality", 0))
+	var personality: int = int(mon["personality"])
 	return (ot_id >> 16) ^ (ot_id & 0xFFFF) ^ (personality >> 16) ^ (personality & 0xFFFF) < SHINY_ODDS
 
 
@@ -299,11 +301,28 @@ static func _evolves(mon: Dictionary, method: int, parameter: int, day: bool) ->
 	return false
 
 
-static func item_evolution(data: GameData, species: int, item: int) -> int:
-	for row: Dictionary in data.evolutions(species):
-		if int(row["method"]) == Evolve.ITEM and int(row["parameter"]) == item:
+static func item_evolution(data: GameData, mon: Dictionary, item: int) -> int: # What [param item] makes of [param mon], or 0; a mod's item may stand for a stone or for a trade.
+	var own: Dictionary = data.item(item).get("evolution", {})
+	if int(own.get("method", 0)) == Gen2Layout.EVOLVE_TRADE:
+		return trade_evolution(data, mon)
+	for row: Dictionary in data.evolutions(int(mon["species"])):
+		if int(row["method"]) == Evolve.ITEM and int(row["parameter"]) == int(own.get("parameter", item)):
 			return int(row["target"])
 	return 0
+
+
+static func trade_evolution(data: GameData, mon: Dictionary) -> int: # `GetEvolutionTargetSpecies(EVO_MODE_TRADE)`, whose caller takes a held item it asked for with [method spend_trade_item].
+	if hold_effect(data, mon) == HOLD_PREVENT_EVOLVE:
+		return 0
+	for row: Dictionary in data.evolutions(int(mon["species"])):
+		if int(row["method"]) == Evolve.TRADE or int(row["method"]) == Evolve.TRADE_ITEM and int(row["parameter"]) == int(mon["item"]):
+			return int(row["target"])
+	return 0
+
+
+static func spend_trade_item(data: GameData, mon: Dictionary) -> void:
+	if data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool: return int(row["method"]) == Evolve.TRADE_ITEM and int(row["parameter"]) == int(mon["item"])):
+		mon["item"] = 0
 
 
 static func evolve(data: GameData, mon: Dictionary, target: int) -> void: # `Task_EvolutionScene`'s species change; a nickname that was the species' own follows it.

@@ -841,6 +841,18 @@ func test_the_progress_reading_answers_a_save_and_reports_what_moved() -> void:
 ## three Generation 2 cartridges, Crystal's `EVENT_FOUGHT_SUICUNE`, and the dex
 ## that tells a Suicune caught from one knocked out. A flag a cartridge does not
 ## number is absent rather than false.
+func test_a_generation_3_run_is_read_by_its_own_cartridges_flags() -> void:
+	for id: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var engine: StringName = Gen3FieldInput.ENGINES[id]
+		var events: Gen3EventData = Gen3MenuFixture.events_for(Gen3MenuFixture.cartridge(id), [Gen3MenuFixture.mon("LEAD", {"level": 12})])
+		for flag: int in [Gen3MapSpecials.FIRST_BADGE[engine], Gen3MapSpecials.FIRST_BADGE[engine] + 7, Gen3PartySpecials.GAME_CLEAR_FLAG[engine], int(Gen3FieldInput.FLAGS[engine]["pokemon"])]:
+			events.flag_set(flag)
+		events.var_set(Gen3PartySpecials.VAR_STARTER_MON[engine], 1)
+		var read: Dictionary = Gen2ModProgress.of_events(events)
+		assert_eq([read[&"badges"], read[&"badge_count"], read[&"hall_of_fame"], read[&"starter_species"], read[&"party_count"], read[&"highest_level"]],
+			[0b10000001, 2, true, int(Gen3PartySpecials.STARTERS[engine][1]), 1, 12], String(id))
+
+
 func test_the_progress_reading_carries_the_beasts_story() -> void:
 	var save := Gen2SaveData.new()
 	save.game_id = &"crystal"

@@ -58,27 +58,58 @@ static func trainer(data: GameData, picture: int) -> Image: # `gTrainerFrontPicT
 
 
 static func icon(data: GameData, row: Dictionary, frame: int = 0) -> Image: # `CreateMonIcon`'s two frames.
-	var slot: int = _icon_slot(data, row)
+	var slot: int = icon_slot(data, row)
 	var assets: Gen3Assets = data.gen3_assets(&"mon")
 	return _cached([data.id, "icon", slot, frame], func() -> Image: return icon_in(data, row, Gen3Canvas.colors(assets.bytes("icon_palettes")), assets.bytes("icon_palette_indices")[slot], frame))
 
 
 static func icon_in(data: GameData, row: Dictionary, colors: PackedInt32Array, bank: int = 0, frame: int = 0) -> Image: # In other colours than its own.
-	return Gen3Canvas.tiles(data.gen3_assets(&"mon").bytes("icons"), colors, ICON_SIDE / 8, (_icon_slot(data, row) * 2 + frame) * ICON_TILES, ICON_TILES, bank)
+	return Gen3Canvas.tiles(data.gen3_assets(&"mon").bytes("icons"), colors, ICON_SIDE / 8, (icon_slot(data, row) * 2 + frame) * ICON_TILES, ICON_TILES, bank)
 
 
 static func icon_tiles(data: GameData, row: Dictionary, frame: int = 0) -> PackedByteArray: # Of an icon a background shows, whose colours are [method icon_palette].
-	var at: int = (_icon_slot(data, row) * 2 + frame) * ICON_TILES * GbaTiles.TILE_BYTES
+	return icon_slot_tiles(data, icon_slot(data, row), frame)
+
+
+static func icon_slot_tiles(data: GameData, slot: int, frame: int = 0) -> PackedByteArray:
+	var at: int = (slot * 2 + frame) * ICON_TILES * GbaTiles.TILE_BYTES
 	return data.gen3_assets(&"mon").bytes("icons").slice(at, at + ICON_TILES * GbaTiles.TILE_BYTES)
 
 
 static func icon_palette(data: GameData, row: Dictionary) -> PackedByteArray:
+	return icon_slot_palette(data, icon_slot(data, row))
+
+
+static func icon_slot_palette(data: GameData, slot: int) -> PackedByteArray:
 	var assets: Gen3Assets = data.gen3_assets(&"mon")
-	var at: int = assets.bytes("icon_palette_indices")[_icon_slot(data, row)] * 32
+	var at: int = assets.bytes("icon_palette_indices")[slot] * 32
 	return assets.bytes("icon_palettes").slice(at, at + 32)
 
 
-static func _icon_slot(data: GameData, row: Dictionary) -> int:
+static func icon_colors(data: GameData, species: int, shiny: bool) -> PackedColorArray: # The icon's, which the cartridge has no shiny ones of: each moves as the nearest of the species' own does.
+	var own: Array = Array(Gen3Canvas.colors(icon_palette(data, {"species": species}), true)).map(func(word: int) -> Color: return Color8(word & 0xFF, word >> 8 & 0xFF, word >> 16 & 0xFF))
+	var pair: Dictionary = data.species(species).get("palette", {})
+	if not shiny or not pair.has("shiny"):
+		return PackedColorArray(own)
+	var normal: Array = (pair["normal"] as Array).map(func(word: int) -> Color: return PokePalette.from_packed(word))
+	for index: int in range(1, own.size()):
+		var nearest: int = 1
+		for other: int in range(2, normal.size()):
+			if _apart(own[index], normal[other]) < _apart(own[index], normal[nearest]):
+				nearest = other
+		own[index] = (own[index] + PokePalette.from_packed(int(pair["shiny"][nearest])) - normal[nearest]).clamp()
+	return PackedColorArray(own)
+
+
+static func _apart(first: Color, second: Color) -> float:
+	return Vector3(first.r - second.r, first.g - second.g, first.b - second.b).length_squared()
+
+
+static func packed(colors: PackedColorArray) -> PackedByteArray: # BGR555 halfwords.
+	return halfwords(Array(colors).map(func(color: Color) -> int: return roundi(color.r * 31) | roundi(color.g * 31) << 5 | roundi(color.b * 31) << 10))
+
+
+static func icon_slot(data: GameData, row: Dictionary) -> int: # An internal species id, the egg's and the other Unown's among them.
 	var egg: bool = bool(row.get("egg", false))
 	var slot: int = Gen3Layout.SPECIES_EGG if egg else data.gen3_species_id(int(row["species"]))
 	if slot == Gen3Layout.UNOWN_SPECIES:

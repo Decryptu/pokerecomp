@@ -224,6 +224,8 @@ static func mod_wild(data: GameData, answer: Dictionary) -> Dictionary:
 		refused = &"invalid_wild_level"
 	elif answer.has("dvs") and (int(answer["dvs"]) < 0 or int(answer["dvs"]) > 0xFFFF):
 		refused = &"invalid_wild_dvs"
+	elif (answer.has("personality") or answer.has("ivs")) and PokeWildIdentity.read({"trainer_id": 0}, answer).is_empty():
+		refused = &"invalid_wild_personality"
 	elif answer.has("hp") and int(answer["hp"]) < 1:
 		refused = &"invalid_wild_hp"
 	elif answer.has("status") and not Gen2SaveValidator.is_valid_status(int(answer["status"])):
@@ -234,6 +236,8 @@ static func mod_wild(data: GameData, answer: Dictionary) -> Dictionary:
 	for key: String in ["dvs", "hp", "status"]:
 		if answer.has(key):
 			values[key] = int(answer[key])
+	if answer.has("personality") or answer.has("ivs"):
+		values.merge(PokeWildIdentity.read({"trainer_id": 0}, answer))
 	return {"values": values}
 
 

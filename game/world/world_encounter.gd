@@ -8,6 +8,7 @@ extends RefCounted
 
 const METHOD_GRASS: StringName = &"grass"
 const METHOD_SURF: StringName = &"surf"
+const GEN3_SLOTS: Dictionary = {&"land": 12, &"surf": 5, &"rock_smash": 5, &"old_rod": 2, &"good_rod": 3, &"super_rod": 5, &"swarm_grass": 1}
 const METHOD_OLD_ROD: StringName = &"old_rod"
 const METHOD_GOOD_ROD: StringName = &"good_rod"
 const METHOD_SUPER_ROD: StringName = &"super_rod"
@@ -157,6 +158,9 @@ static func patch_error(fields: Dictionary, method: StringName, generation: int)
 
 ## `_read_record`'s 3 lists of 7 on grass and 3 flat on water; 10 flat on Generation 1.
 static func _slot_shapes(method: StringName, generation: int) -> Array[Vector2i]:
+	var gen3 := Vector2i(GEN3_SLOTS.get(method, -1), 0)
+	if generation == RomRegistry.GEN3 or method not in [METHOD_GRASS, METHOD_SURF, &"swarm_grass", &"swarm_water"]:
+		return [gen3]
 	var gen1 := Vector2i(Gen1Layout.WILD_SLOT_COUNT, 0)
 	var gen2 := Vector2i(Gen2Layout.WILD_WATER_SLOT_COUNT, 0)
 	if method in [METHOD_GRASS, &"swarm_grass"]:
@@ -165,7 +169,7 @@ static func _slot_shapes(method: StringName, generation: int) -> Array[Vector2i]
 		return [gen1]
 	if generation == RomRegistry.GEN2:
 		return [gen2]
-	return [gen1, gen2]
+	return [gen1, gen2, gen3]
 
 
 static func _fits(slots: Variant, shape: Vector2i) -> bool:
@@ -181,8 +185,8 @@ static func _fits(slots: Variant, shape: Vector2i) -> bool:
 
 ## Only the floor: a mod species may be defined after its patch lands.
 static func _slot_in_range(entry: Dictionary) -> bool:
-	var level: int = int(entry.get("level", 0))
-	return int(entry.get("species", 0)) >= 1 and level >= 1 and level <= Gen2Layout.MAX_LEVEL
+	var levels: Array = [entry.get("min_level", 0), entry.get("max_level", 0)] if entry.has("min_level") else [entry.get("level", 0)]
+	return int(entry.get("species", 0)) >= 1 and levels.all(func(level: Variant) -> bool: return int(level) >= 1 and int(level) <= Gen2Layout.MAX_LEVEL)
 
 
 static func _fits_bytes(values: Variant, count: int) -> bool:

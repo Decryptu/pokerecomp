@@ -38,5 +38,20 @@ func with_text() -> Gen3FieldFixture: # A text box of blank letters, for a test 
 	return self
 
 
+func world_grass_graphics(_effect: int) -> Dictionary:
+	return {"width": 16, "height": 16, "palette_bytes": _blank(32), "anims": [[0xA0000, 0xA0000, 0xA0000, 0xA0000, 0xA0000, 0xA0000, 0xA0000]], "images": [[0, 128]]}
+
+
 func world_text_box() -> Dictionary:
 	return _text_box if not _text_box.is_empty() else super()
+
+
+func shape(blocks: Dictionary, behaviors: Array) -> void: # Both maps' cells, by cell; metatile N behaves as the Nth of [param behaviors].
+	var layout: PackedByteArray = _world_tilesets["layouts"]["1"]["blocks"]["bytes"]
+	for cell: Vector2i in blocks:
+		layout.encode_u16((cell.x + cell.y * SIDE) * 2, blocks[cell])
+	var words := PackedByteArray()
+	words.resize(behaviors.size() * 2)
+	for number: int in behaviors.size():
+		words.encode_u16(number * 2, behaviors[number])
+	_world_tilesets["tilesets"]["1"] = _world_tilesets["tilesets"]["1"].merged({"metatile_tail": {"bytes": _blank(behaviors.size() * 16)}, "attribute_tail": {"bytes": words}}, true)

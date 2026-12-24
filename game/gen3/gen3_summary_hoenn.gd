@@ -154,19 +154,21 @@ func _strip(words: Array, columns: int) -> Image:
 
 func _dots(screen: Gen3SummaryScreen) -> Image: # `DrawPagination`.
 	var words: Array = []
+	var pages: int = PAGE_MAPS.size() + screen.extra_pages
+	var end: int = screen.last_page + screen.extra_pages
 	for row: int in DOTS_AT.size.y:
-		for page: int in PAGE_MAPS.size():
-			var last: bool = page == screen.last_page
+		for page: int in pages:
+			var last: bool = page == end
 			var kind: String = "current" if page == screen.page else "next"
-			if page < screen.first_page or page > screen.last_page:
+			if page < screen.first_page or page > end:
 				kind = "none"
 			elif page < screen.page:
 				kind = "past"
 			elif last:
 				kind = "last_current" if page == screen.page else "last"
-			var cell: int = int((DOTS[kind] as Vector2i).x) + (0x0A if page > screen.last_page else 0) + row * 0x10 + int(layout["dot_palette"])
+			var cell: int = int((DOTS[kind] as Vector2i).x) + (0x0A if page > end else 0) + row * 0x10 + int(layout["dot_palette"])
 			words.append_array([cell, cell + int((DOTS[kind] as Vector2i).y)])
-	return _strip(words, PAGE_MAPS.size() * 2)
+	return _strip(words, pages * 2)
 
 
 func _status_panel() -> Image:
@@ -188,6 +190,9 @@ func _draw_layer(canvas: Gen3Canvas, screen: Gen3SummaryScreen, page: int, x: in
 	if page == 0:
 		return
 	var from := Vector2i(x, 0)
+	if page >= Gen3SummaryExtra.FIRST:
+		canvas.draw(extra(screen, page), from)
+		return
 	canvas.draw(_page(screen, page), from)
 	if page == Gen3SummaryScreen.SKILLS:
 		canvas.draw(_exp_bar(int(facts.experience(screen.mon)["ticks"])), from + EXP_BAR.position * 8)
@@ -220,7 +225,7 @@ func _draw_icons(canvas: Gen3Canvas, screen: Gen3SummaryScreen) -> void:
 		var own: Array = types(screen.mon)
 		for index: int in own.size():
 			canvas.draw(type_icon(own[index]), Vector2i(120 + 40 * index, 48))
-	if screen.page < Gen3SummaryScreen.MOVES:
+	if screen.page not in [Gen3SummaryScreen.MOVES, Gen3SummaryScreen.LAST]:
 		return
 	for row: int in screen.rows():
 		var move: int = screen.move_at(row)
@@ -298,6 +303,9 @@ func _print_mon(target: Image, screen: Gen3SummaryScreen) -> void: # What stays 
 
 
 func _print_page(target: Image, screen: Gen3SummaryScreen) -> void:
+	if screen.page >= Gen3SummaryExtra.FIRST:
+		_say(target, layout["title"], Gen3SummaryExtra.title(screen.page))
+		return
 	_say(target, layout["title"], screen.words(TITLES[screen.page]))
 	_print_prompt(target, screen)
 	match screen.page:

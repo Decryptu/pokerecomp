@@ -22,9 +22,13 @@ func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dicti
 	var asked: String = options.get("mode", "normal")
 	mode = MODES.get(asked, asked)
 	var goods: Array[int] = []
-	for number: Variant in options.get("items", []):
-		goods.append(int(number))
+	var prices: Dictionary = {}
+	for row: Variant in options.get("items", []):
+		goods.append(int(row["item"] if row is Dictionary else row))
+		if row is Dictionary and row.has("price"): # A mod's shelf row.
+			prices[goods.back()] = int(row["price"])
 	view = Gen3MartView.new(self, goods, mode != "normal", bool(options.get("sale", false)))
+	view.prices = prices
 	_field = options.get("field")
 	_behind = options.get("backdrop")
 	fade = 0

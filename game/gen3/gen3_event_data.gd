@@ -24,6 +24,7 @@ const SAVED: Array[StringName] = [ # What a save keeps beside the flags, the var
 	&"dex_view", &"mailbox", &"easy_chat", &"frontier", &"pokeblocks", &"blender_records", &"trainer_tower", &"television", &"lilycove_lady", &"mauville_man", &"walda",
 	&"contest_winners",
 ]
+const DEX_LOOKS: Dictionary = {201: "unown", 327: "spinda"} # `unownPersonality` and `spindaPersonality`, in [member dex_view].
 
 var berries: Gen3BerryTrees
 ## The field's `gRngValue`, which is not saved.
@@ -81,7 +82,7 @@ var pike_room: Dictionary = {} # What the Battle Pike keeps of its room out of t
 var rented: Dictionary = {} # What the Battle Factory keeps out of the save: the rows `drawn` for an opponent, the `foes` made of them, and whether anything was `swapped`.
 var hall_of_fame: Array = [] # Each clear's party, the first one first.
 var continue_warp: Dictionary = {} # `continueGameWarp`: where the next CONTINUE starts after the credits, once.
-var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`.
+var dex_view: Dictionary = {"national": false, "order": 0} # `pokedex.mode` and `pokedex.order`, beside [constant DEX_LOOKS].
 var mailbox: Array = [] # The PC's letters, [Gen3Mailbox] rows.
 var pokeblocks: Array = [] # The case's slots, [Gen3Pokeblocks] rows.
 var blender_records: Array[int] = [0, 0, 0] # The highest speeds of two, three and four players, in hundredths of a turn a minute.
@@ -187,13 +188,24 @@ func from_row(data: GameData, row: Dictionary) -> void: # A key the save lacks k
 		Gen3Storage.of(data, self).from_row(row["storage"])
 
 
-func set_seen(national: int) -> void: # `GetSetPokedexFlag`.
+func set_seen(national: int, personality: int = -1) -> void: # `GetSetPokedexFlag`, or with a [param personality] `HandleSetPokedexFlag`.
+	_note_look(dex_seen, national, personality)
 	dex_seen[national] = true
 
 
-func set_caught(national: int) -> void:
+func set_caught(national: int, personality: int = -1) -> void:
+	_note_look(dex_caught, national, personality)
 	dex_seen[national] = true
 	dex_caught[national] = true
+
+
+func _note_look(known: Dictionary, national: int, personality: int) -> void:
+	if personality >= 0 and DEX_LOOKS.has(national) and not known.has(national):
+		dex_view[DEX_LOOKS[national]] = personality
+
+
+func dex_look(national: int) -> int: # The personality the Pokédex shows a species by.
+	return int(dex_view.get(DEX_LOOKS.get(national, ""), 0))
 
 
 func seen_count(within: Dictionary = {}) -> int: # [param within] is a regional Pokédex by national number, [method Gen3Dex.regional]; empty counts the national one.

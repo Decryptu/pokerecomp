@@ -366,7 +366,12 @@ func _starter() -> int:
 
 func starter_species() -> int:
 	var index: int = events.var_get(VAR_STARTER_MON[engine])
-	return STARTERS[engine][index if index < 3 else 0]
+	return int(starter(data, STARTERS[engine][index if index < 3 else 0])["species"])
+
+
+static func starter(source: GameData, species: int) -> Dictionary: # `{species, level}`: what a mod puts in the ball of one of [constant STARTERS].
+	var site: Dictionary = source.gen3_sites().site_of(Gen2WorldCatalog.KIND_STARTER, "species", species) if source.gen3_sites() != null else {}
+	return {"species": int(site.get("species", species)), "level": int(site.get("level", Gen3BattleSpecials.STARTER_LEVEL))}
 
 
 func _starter_in_party() -> int:
@@ -551,7 +556,7 @@ func _game_clear() -> void:
 
 
 func _init_roamer() -> void:
-	Gen3Roamer.create(data, events, events.var_get(0x8004) != 0, events.var_get(VAR_STARTER_MON[engine]))
+	Gen3Roamer.create(data, events, events.var_get(VAR_STARTER_MON[engine]) if engine == &"firered" else events.var_get(0x8004))
 
 
 func _card_icons() -> void:

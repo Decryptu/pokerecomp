@@ -246,6 +246,8 @@ const MORE_ACTIONS: Array = [
 	[-1, -1, 0xA0, Motion.WALK, Pace.FAST, {"family": true, "glide": true}],
 ]
 ## `MovementAction_PauseSpriteAnim` runs every frame while the completed hold remains set.
+const GRASS_SETTLES: Dictionary = {4: 4, 17: 6} # The command of its animation that a grass effect ends on.
+const FAR_JUMP_HALF: int = 16 # When its cell moves on to the second.
 const PAUSE_AFTER: Array[int] = [Motion.FACE, Motion.WALK, Motion.IN_PLACE, Motion.JUMP, Motion.ANIM, Motion.FIGURE_8]
 
 ## `MetatileBehavior_Is*Blocked` by side; Hoenn adds the two-sided rows and the secret base's breakable door.
@@ -374,6 +376,8 @@ var task_effects: Array[int] = []
 var objects: Array[ObjectEvent] = []
 ## `gSaveBlock1Ptr->objectEventTemplates` for the camera's map.
 var templates: Array = []
+var _settled: Dictionary = {}
+var actor_cells: Dictionary = {} # What mods' solid sprites stand on.
 var _frlg: bool = false
 var _ranged := PackedByteArray()
 var _facing := PackedByteArray()
@@ -485,6 +489,21 @@ func _template_count() -> int:
 		if index >= templates.size() or int(templates[index]["local_id"]) == 0:
 			return index
 	return COUNT
+
+
+func waiting(group: int, number: int) -> Array: # The templates of a map near enough to be seen, whom only the camera's reach keeps off it.
+	var here: bool = group == camera.group and number == camera.number
+	var rows: Array = templates if here else camera.data.world_map_events(group, number).get("objects", [])
+	return rows.filter(func(row: Dictionary) -> bool: return int(row.get("kind", 0)) != OBJ_KIND_CLONE and not events.flag_get(int(row["flag"])) and by_identity(int(row["local_id"]), number, group) == null)
+
+
+func pose(template: Dictionary) -> Gen3SpriteAnim: # The picture someone spawns with.
+	var info: Dictionary = graphics_info(int(template["graphics_id"]))
+	var out := Gen3SpriteAnim.new()
+	out.anims = info.get("anims", [])
+	out.images = info.get("images", [])
+	out.start(0 if info.get("inanimate", false) else DIRECTION_ANIM_OFFSETS[_facing[int(template["movement_type"])]])
+	return out
 
 
 func _in_view(at: Vector2i) -> bool:
@@ -730,6 +749,8 @@ func _elevation_mismatch(elevation: int, x: int, y: int) -> bool:
 ## `DoesObjectCollideWithObjectAt`: another active object on or leaving the cell, at a compatible elevation.
 func _object_at(object: ObjectEvent, x: int, y: int) -> bool:
 	var at := Vector2i(x, y)
+	if actor_cells.has(at):
+		return true
 	for other: ObjectEvent in objects:
 		if other.active and other != object and (other.current == at or other.previous == at) \
 				and (object.current_elevation == 0 or other.current_elevation == 0
@@ -1893,6 +1914,21 @@ static func _shift_coords(object: ObjectEvent, at: Vector2i) -> void:
 	object.current = Vector2i(wrapi(at.x, -32768, 32768), wrapi(at.y, -32768, 32768))
 
 
+func step_span(object: ObjectEvent) -> Dictionary: # The step [param object] is on, as `{from, to, progress, kind}`: a far jump moves its cell twice, but is one step.
+	if object.current == object.previous:
+		return {}
+	var from: Vector2i = object.previous
+	var to: Vector2i = object.current
+	var row: Array = _motions.get(object.movement_action, [Motion.WALK])
+	var jumps: bool = int(row[0]) == Motion.JUMP
+	if jumps and int(JUMP_SHAPES[int(row[2])]["distance"]) == 2:
+		var landing: bool = object.movement_frame >= FAR_JUMP_HALF
+		from -= (to - object.previous) * int(landing)
+		to += (to - object.previous) * int(not landing)
+	var whole: Vector2 = Vector2(to - from) * 16.0
+	return {"from": from, "to": to, "progress": clampf(Vector2(object.pixel_position - from * 16).length() / maxf(whole.length(), 1.0), 0.0, 1.0), "kind": &"jump_step" if jumps else &"step"}
+
+
 ## `DoGroundEffects_*`; a jump's start and halfway shift set `disableCoveringGroundEffects` ([param covering]).
 func _ground(object: ObjectEvent, slot: int, kind: String, requests: Array, covering: bool = true,
 		landing: bool = false) -> void:
@@ -1931,6 +1967,19 @@ func _grass_effect(behavior: int) -> int:
 	if behavior == 2 or (_frlg and behavior == 0xD1):
 		return 4
 	return 17 if not _frlg and behavior == MB_LONG_GRASS else -1
+
+
+func settled_grass(at: Vector2i) -> Dictionary: # What tall grass at [param at] shows over the feet of someone who stands in it: `tiles`, `size`, `flip` and `colors`.
+	var effect: int = _grass_effect(camera.grid.behavior_at(at.x, at.y))
+	if effect >= 0 and not _settled.has(effect):
+		var info: Dictionary = camera.data.world_grass_graphics(effect)
+		var anim := Gen3SpriteAnim.new()
+		anim.anims = info["anims"]
+		anim.images = info["images"]
+		anim.seek(GRASS_SETTLES[effect])
+		_settled[effect] = {"tiles": camera.data.world_sprite_image(int(anim.tiles[0]), int(anim.tiles[1])), "size": Vector2i(int(info["width"]), int(info["height"])),
+			"flip": Vector2i(int(anim.h_flip), int(anim.v_flip)), "colors": info["palette_bytes"]}
+	return _settled.get(effect, {})
 
 
 func _ground_effects_visible(object: ObjectEvent) -> bool:
@@ -2064,7 +2113,7 @@ func _start_grass(object: ObjectEvent, slot: int, effect: int, settled: bool, re
 	anim.anims = info["anims"]
 	anim.images = info["images"]
 	if settled:
-		anim.seek(4 if effect == 4 else 6)
+		anim.seek(GRASS_SETTLES[effect])
 	var request: Dictionary = _effect_request(object, slot, effect)
 	var position: Vector2i = camera.sprite_position(object.current) + Vector2i(8, 12 if effect == 12 else 8)
 	position = Vector2i(wrapi(position.x, -32768, 32768), wrapi(position.y, -32768, 32768))

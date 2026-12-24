@@ -127,7 +127,7 @@ func _common(kind: String) -> Dictionary: # What every battle is told.
 		"player_name": events.player_name, "player_gender": events.gender, "rival_name": events.rival_name, "ot_id": events.trainer_id,
 		"badges": badges(), "bag": events.bag, "random": events.random, "environment": terrain(), "weather": events.weather,
 		"map_section": int(field.host.objects.camera.header.get("region_map_section", 0)), "battle_scene": int(field.host.objects.camera.header.get("battle_scene", 0)), "options": events.options,
-		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "day": Gen3Clock.is_day(events), "house": field.host.battle_specials.tower.rules(),
+		"caught": func(species: int) -> bool: return events.dex_caught.has(species), "seen": func(species: int) -> bool: return events.dex_seen.has(species), "day": Gen3Clock.is_day(events), "house": field.host.battle_specials.tower.rules(),
 		"store": func(mon: Dictionary) -> Dictionary: return _store(mon), "storage_full": events.party.size() >= Gen3Battle.PARTY_SIZE and Gen3Storage.of(data, events).is_full(), "pc_owner_known": events.flag_get(Gen3MapSpecials.PC_OWNER_FLAG[engine]),
 		"map": Vector2i(field.host.objects.camera.group, field.host.objects.camera.number),
 	}
@@ -168,6 +168,7 @@ func _wild(out: Dictionary, request: Dictionary) -> void:
 	elif engine == &"firered" and style == "" and out["flags"] == 0 and _haunted():
 		out["flags"] |= GHOST
 	out["style"] = style
+	out["area"] = String(request.get("area", ""))
 	out["music"] = int(request.get("music", SONGS[engine].get("roamer", SONGS[engine]["wild"]) if request.has("roamer") else SONGS[engine]["wild"]))
 	out["transition"] = _wild_transition(style, foe)
 
@@ -193,25 +194,42 @@ func wild_mon(row: Dictionary) -> Dictionary: # `CreateWildMon` and the scripted
 	var species: int = int(row["species"])
 	var options: Dictionary = {"ot_id": events.trainer_id, "ot_name": events.player_name, "ot_gender": events.gender, "item": int(row.get("item", 0)),
 		"met_location": int(field.host.objects.camera.header.get("region_map_section", 0))}
-	for key: String in ["iv", "moves", "ability_num"]:
+	for key: String in ["iv", "ivs", "moves", "ability_num", "personality"]:
 		if row.has(key):
 			options[key] = row[key]
-	if row.has("personality"):
-		options["personality"] = int(row["personality"])
-	elif row.has("area") and engine != &"firered":
-		var camera: Gen3FieldCamera = field.host.objects.camera
-		var gender: int = field.host.wild.gender(species)
-		options["personality"] = _personality(species, gender, field.host.wild.nature(Vector2i(camera.group, camera.number), field.host.avatar.object().current))
-	elif row.has("gender") or row.has("nature"):
-		options["personality"] = _personality(species, int(row.get("gender", -1)), int(row.get("nature", -1)))
+	var asked := Vector2i(int(row.get("gender", -1)), int(row.get("nature", -1)))
+	if not row.has("personality"):
+		if row.has("area") and engine != &"firered":
+			var camera: Gen3FieldCamera = field.host.objects.camera
+			asked.x = field.host.wild.gender(species)
+			asked.y = field.host.wild.nature(Vector2i(camera.group, camera.number), field.host.avatar.object().current)
+		if asked != -Vector2i.ONE or row.has("letter"):
+			options["personality"] = _personality(species, asked.x, asked.y, int(row.get("letter", -1)))
 	var mon: Dictionary = Gen3Mon.create(data, species, int(row["level"]), events.random, options)
+	if not row.has("personality"):
+		mon = _roll_again(mon, row, asked, options)
+	for key: String in ["hp", "status"]: # Which only a mod's request has.
+		if row.has(key):
+			mon[key] = mini(int(row[key]), Gen3Mon.max_hp(mon)) if key == "hp" else int(row[key])
 	return mon.merged({"fateful": true}) if row.has("fateful") else mon
 
 
-func _personality(species: int, gender: int, nature: int) -> int:
+func _roll_again(mon: Dictionary, row: Dictionary, asked: Vector2i, options: Dictionary) -> Dictionary: # The rolls a mod gives past the cartridge's one: the first shiny is kept.
+	var place: Array = Gen3Mods.place(field)
+	var rolls: int = Gen2ModHost.shiny_roll_count({"species": int(row["species"]), "level": int(row["level"]), "method": StringName(row.get("area", &"")), "map_group": place[0], "map_number": place[1]})
+	for extra: int in rolls - 1:
+		if Gen3Mon.is_shiny(mon):
+			break
+		options["personality"] = _personality(int(row["species"]), asked.x, asked.y, int(row.get("letter", -1)))
+		mon = Gen3Mon.create(data, int(row["species"]), int(row["level"]), events.random, options)
+	return mon
+
+
+func _personality(species: int, gender: int, nature: int, letter: int = -1) -> int:
 	for attempt: int in 10000:
 		var value: int = Gen3Mon.random_long(events.random)
-		if (gender < 0 or Gen3Mon.gender_of(data, species, value) == gender) and (nature < 0 or value % Gen3Mon.NATURES == nature):
+		if (gender < 0 or Gen3Mon.gender_of(data, species, value) == gender) and (nature < 0 or value % Gen3Mon.NATURES == nature) \
+				and (letter < 0 or Gen3Mon.unown_letter(value) == letter):
 			return value
 	return Gen3Mon.random_long(events.random)
 

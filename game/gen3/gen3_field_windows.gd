@@ -105,6 +105,10 @@ func dark() -> bool:
 	return _radius > 0
 
 
+func darkness() -> Color: # What lies past the light.
+	return PokePalette.from_packed(_palette.faded_color(0))
+
+
 func follow(menu: Gen3FieldMenu) -> void: # What stands beside a list with more rows, or tells of the chosen one.
 	arrows = menu.arrows()
 	_goods = menu.beside if menu.active and menu.beside.has("goods") else {}
@@ -196,7 +200,7 @@ static func circle(radius: int, middle: int) -> PackedInt32Array: # `SetFlashSca
 func shade(image: Image) -> void: # WIN0's circle; outside it only BG0 and the backdrop show.
 	if _radius <= 0:
 		return
-	var color: Color = PokePalette.from_packed(_palette.faded_color(0))
+	var color: Color = darkness()
 	var spans: PackedInt32Array = circle(_radius, CENTER.y)
 	for y: int in 160:
 		if spans[y] < 0:
@@ -363,7 +367,7 @@ func _draw_goods(canvas: Gen3Canvas) -> void: # `FillFrontierExchangeCornerWindo
 	if bool(_goods["decor"]) and number != NO_GOODS:
 		Gen3MartAssets.draw_decoration(canvas, _data, number, DECOR_AT)
 	else:
-		canvas.draw(Gen3BagView.icon_image(_data.gen3_assets(&"bag_ui"), number if number != NO_GOODS else -1), ITEM_AT - Vector2i(16, 16))
+		canvas.draw(Gen3BagView.icon_image(_data.gen3_assets(&"bag_ui"), Gen3ItemIconAssets.shown_as(_data, number) if number != NO_GOODS else -1), ITEM_AT - Vector2i(16, 16))
 
 
 func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow and ShowDeptStoreElevatorFloorSelect.

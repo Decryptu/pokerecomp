@@ -29,6 +29,8 @@ var _border := PackedByteArray()
 var _border_width: int = 2
 var _border_height: int = 2
 var _split: int = 512
+static var _writes: int = 0
+var revision: int = 0 # Unlike any other the grids of this run have had.
 var _flags: Dictionary = {}
 ## Behavior and layer type by metatile id, read once from both tilesets.
 var _behaviors := PackedInt32Array()
@@ -60,6 +62,7 @@ static func open(data: GameData, group: int, number: int, previous: Gen3MapGrid 
 		grid.layout_width, grid.layout_height)
 	for connection: Dictionary in connections:
 		grid._connect(data, connection)
+	grid.written()
 	return grid
 
 
@@ -137,6 +140,21 @@ func border_block_at(x: int, y: int) -> int:
 	return _border.decode_u16(index * 2) | COLLISION_MASK
 
 
+func border_size() -> Vector2i: # In cells; past the map the border repeats by it.
+	return Vector2i(_border_width, _border_height) if _sized_border else Vector2i(2, 2)
+
+
+func border_grid(cells: Vector2i) -> Gen3MapGrid: # The border alone, laid out from the map's own corner as past its edges, for a mod that builds what is there.
+	var out := Gen3MapGrid.new()
+	for field: String in ["primary", "secondary", "_sized_border", "_split", "_border", "_border_width", "_border_height", "_behaviors", "_layer_types"]:
+		out.set(field, get(field))
+	out.clear(cells.x, cells.y)
+	for y: int in cells.y:
+		for x: int in cells.x:
+			out.set_metatile_entry(x + MAP_OFFSET, y + MAP_OFFSET, border_block_at(x + MAP_OFFSET, y + MAP_OFFSET))
+	return out
+
+
 func in_bounds(x: int, y: int) -> bool:
 	return x >= 0 and x < width and y >= 0 and y < height
 
@@ -146,12 +164,14 @@ func set_metatile_id(x: int, y: int, word: int) -> void:
 	if in_bounds(x, y):
 		var at: int = x + width * y
 		blocks[at] = (blocks[at] & ELEVATION_MASK) | (word & ~ELEVATION_MASK & 0xFFFF)
+		written()
 
 
 ## `MapGridSetMetatileEntryAt`: the whole word.
 func set_metatile_entry(x: int, y: int, word: int) -> void:
 	if in_bounds(x, y):
 		blocks[x + width * y] = word & 0xFFFF
+		written()
 
 
 ## `MapGridSetMetatileImpassabilityAt`.
@@ -159,6 +179,12 @@ func set_impassable(x: int, y: int, impassable: bool) -> void:
 	if in_bounds(x, y):
 		var at: int = x + width * y
 		blocks[at] = blocks[at] | COLLISION_MASK if impassable else blocks[at] & ~COLLISION_MASK
+		written()
+
+
+func written() -> void:
+	_writes += 1
+	revision = _writes
 
 
 func metatile_id_at(x: int, y: int) -> int:

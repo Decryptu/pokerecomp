@@ -88,3 +88,16 @@ func test_fog_over_the_whole_screen_is_what_its_sprites_would_draw() -> void:
 			var shown: Array = [false, true].map(func(matrix: bool) -> PackedByteArray:
 				return vram.draw_screen(grid, Vector2i.ZERO, SCREEN, _fog(matrix), bldalpha, overlay).get_data())
 			assert_true(shown[0] == shown[1], "%d %s" % [bldalpha, overlay.keys()])
+
+
+func test_the_fog_alone_says_what_it_adds_and_what_it_takes() -> void:
+	var colors := Gen3Palette.new()
+	colors.load(PackedByteArray(range(Gen3Palette.COLORS * 2).map(func(at: int) -> int: return at * 37 % 251 & (0x7F if at % 2 == 1 else 0xFF))), 0)
+	var full: Image = Gen3FieldVram.sprites_picture(_fog(false).slice(1), SCREEN, colors)
+	for weights: Vector2i in [Vector2i(12, 8), Vector2i(4, 16)]:
+		var shown: Array = [false, true].map(func(matrix: bool) -> Image:
+			return Gen3FieldVram.sprites_picture(_fog(matrix).slice(1), SCREEN, colors, weights.x | weights.y << 8))
+		assert_true(shown[0].get_data() == shown[1].get_data(), "One tile or each pixel, %s." % weights)
+		var pixel: Color = shown[0].get_pixel(20, 20)
+		assert_eq(pixel.a8, 255 * (16 - weights.y) / 16)
+		assert_almost_eq(pixel.r, full.get_pixel(20, 20).r * weights.x / 16.0, 1.0 / 255.0)

@@ -28,8 +28,9 @@ func begin(request: Dictionary) -> void:
 	_stir_leaders()
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
 	var camera: Gen3FieldCamera = game.field.host.objects.camera
-	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
-	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
+	var shown: Image = game.glance()
+	var ground: Image = shown if shown != null else game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
+	game.push(game.open(&"transition", {"picture": shown if shown != null else game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
 
 
 func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.
@@ -46,12 +47,17 @@ func _fight(_answer: Dictionary) -> void:
 	var battle: Gen3Screen = game.open(&"battle", _setup)
 	if battle == null:
 		game.problems.append({"kind": "missing_page", "page": &"battle"})
+	Gen2ModHost.instance().set_battle_messages_open(battle != null)
 	game.push(battle, _over)
 
 
 func _over(answer: Dictionary) -> void:
 	var outcome: int = int(answer.get("outcome", Outcome.WON))
 	var results: Dictionary = answer.get("results", {})
+	Gen2ModHost.instance().set_battle_messages_open(false)
+	var ended: Dictionary = Gen3BattleMods.ended(_setup, outcome, StringName(_request.get("mod_tag", &"")))
+	Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, ended)
+	game.mods.fought(_request, ended)
 	game.field.vram.palette.faded.fill(0)
 	_settle_roamer(outcome)
 	_register(results)
@@ -67,11 +73,12 @@ func _over(answer: Dictionary) -> void:
 func _register(results: Dictionary) -> void: # The Pokédex's news of the battle, and the statistics'.
 	for stat: int in results.get("counted", []):
 		game.events.increment_stat(stat)
-	for species: int in results.get("seen", []):
-		game.events.set_seen(species)
+	var seen: Dictionary = results.get("seen", {})
+	for species: int in seen:
+		game.events.set_seen(species, seen[species])
 	var caught: Dictionary = results.get("caught", {})
 	if not caught.is_empty():
-		game.events.set_caught(int(caught["species"]))
+		game.events.set_caught(int(caught["species"]), int(caught["personality"]))
 
 
 func _settle_roamer(outcome: int) -> void:

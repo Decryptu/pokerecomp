@@ -13,6 +13,8 @@ const KEY_RIGHT: int = 16
 const KEY_LEFT: int = 32
 const MOVEMENT_STEP_END: int = 0xFE
 const MAP_SCRIPT_ON_DIVE_WARP: int = 6
+const VAR_0X8000: int = 0x8000
+const VAR_0X8001: int = 0x8001
 const VAR_0X8004: int = 0x8004
 const VAR_0X8005: int = 0x8005
 const VAR_0X8006: int = 0x8006
@@ -83,6 +85,8 @@ var avatar: Gen3PlayerAvatar
 var objects: Gen3ObjectEvents
 var services: Gen3ScriptServices
 var wild: Gen3WildEncounter
+var wilds_in_sight := Callable() # Where a mod shows the wild Pokémon: given a backup cell, whoever is met there as [method Gen3WildEncounter.check] tells it.
+var bystanders := Callable() # Given the cell ahead and the player's direction, whether a mod's own sprite took the A button.
 var battle: Gen3TrainerBattle
 var trainers: Gen3TrainerSee
 var specials: Array = []
@@ -115,6 +119,7 @@ var _wait_map := Vector2i.ZERO
 var _movements: Dictionary = {}
 var _output: Array[Dictionary] = []
 var _foreground_active: bool = false
+var _releases: bool = false # The script running was called by a mod, so nothing of the cartridge's gives the field back after it.
 var _wild_battle_pending: bool = false
 var _fishing: Gen3Fishing
 var _scent: Scent = Scent.NONE
@@ -289,6 +294,9 @@ func tick(pressed: int = PokeButton.NONE) -> Array[Dictionary]:
 	if _foreground_active and context.state in [Gen3ScriptContext.State.STOPPED, Gen3ScriptContext.State.FAULT]:
 		objects.events.controls_locked = warp_pending or _wild_battle_pending
 		_foreground_active = false
+		if _releases:
+			_releases = false
+			_release(false)
 	_step_movements()
 	_step_lock_task()
 	return _output
@@ -428,6 +436,34 @@ func use_script(key: String, slot: int = 0) -> bool: # A field move's or key ite
 	return _start_native(key)
 
 
+func give_item(item: int, quantity: int) -> void: # `giveitem` with nobody speaking: the cartridge's own `Std_ObtainItem`.
+	freeze_for_menu()
+	objects.events.var_set(VAR_0X8000, item)
+	objects.events.var_set(VAR_0X8001, quantity)
+	start(objects.camera.data.world_standard_script_offset(0))
+	_releases = true
+
+
+func hidden_items() -> Array: # This map's, by their cells, and whether each is `taken`.
+	return _hidden_rows().map(func(row: Dictionary) -> Dictionary:
+		var flag: int = input.hidden_item_flag(row)
+		return {"cell": Vector2i(int(row["x"]), int(row["y"])), "item": int(row["item"]), "quantity": maxi(int(row.get("quantity", 1)), 1), "flag": flag, "taken": objects.events.flag_get(flag)})
+
+
+func _hidden_rows() -> Array:
+	return objects.camera.data.world_map_events(objects.camera.group, objects.camera.number).get("backgrounds", []).filter(func(row: Dictionary) -> bool: return int(row["kind"]) in Gen3FieldInput.HIDDEN_ITEM_KINDS)
+
+
+func take_hidden_item(cell: Vector2i) -> bool: # The item under [param cell], as if the player had pressed A before it.
+	for row: Dictionary in _hidden_rows():
+		if Vector2i(int(row["x"]), int(row["y"])) == cell:
+			var script: int = _hidden_item_script(row.merged({"underfoot": false}, true), avatar.object().facing)
+			if script >= 0:
+				start(script)
+			return script >= 0
+	return false
+
+
 func use_field_effect(effect: int, slot: int) -> Array[Dictionary]: # A field move the party menu starts without a script.
 	_output = []
 	_field_arguments[0] = slot
@@ -514,7 +550,25 @@ func _on_step(requests: Array) -> bool: # The tookStep block and TryStartStepBas
 		return true
 	if key.is_empty():
 		key = input.repel_script(forced)
+		if key != "" and _asks_for_repel(requests):
+			return true
 	return not key.is_empty() and _start_native(key)
+
+
+func _asks_for_repel(requests: Array) -> bool: # [method Gen2ModHost.register_repel_renewal]'s offer, in place of the cartridge's line.
+	var data: GameData = objects.camera.data
+	var held: Dictionary = objects.events.bag.counts() if objects.events.bag != null else {}
+	var repels: Dictionary = {}
+	for item: int in held:
+		if Gen3ItemUse.kind(data, item) == &"repel":
+			repels[item] = int(data.item(item).get("hold_effect_parameter", 0))
+	var offered: int = Gen2ModHost.instance().repel_renewal_item(held, repels)
+	if offered == 0:
+		return false
+	freeze_for_menu()
+	objects.events.controls_locked = true
+	requests.append({"kind": "repel_renewal", "item": offered, "steps": repels[offered]})
+	return true
 
 
 func _is_rung(requests: Array) -> bool: # `StartMatchCall`; [method unfreeze_field] is its end.
@@ -543,7 +597,17 @@ func _check_wild(requests: Array, sweet_scent: bool = false) -> bool:
 	var attributes: int = camera.grid.attributes_at(at.x, at.y)
 	var mon: Dictionary = wild.sweet_scent(map, behavior, attributes) if sweet_scent \
 		else wild.check(map, behavior, attributes, avatar.flags)
+	if wilds_in_sight.is_valid() and not sweet_scent and wild.hall.is_empty():
+		var met: Dictionary = {} if wild.disabled else wilds_in_sight.call(at)
+		if not met.is_empty() or not mon.has("roamer"): # Who still comes unseen.
+			mon = met
 	return _begin_wild_battle(mon, requests)
+
+
+func meet(mon: Dictionary) -> Array: # A wild battle that no step brought on.
+	var out: Array = []
+	_begin_wild_battle(mon, out)
+	return out
 
 
 func _begin_wild_battle(mon: Dictionary, requests: Array) -> bool: # BattleSetup_StartWildBattle.
@@ -553,7 +617,7 @@ func _begin_wild_battle(mon: Dictionary, requests: Array) -> bool: # BattleSetup
 	freeze_for_menu()
 	var events: Gen3EventData = objects.events
 	events.controls_locked = true
-	if not events.flag_get(input.flags["safari"]):
+	if not events.flag_get(input.flags["safari"]) and not mon.has("style"):
 		events.increment_stat(GAME_STAT_TOTAL_BATTLES)
 		events.increment_stat(GAME_STAT_WILD_BATTLES)
 	mon["kind"] = "wild_battle"
@@ -936,7 +1000,7 @@ func interact(requests: Array = []) -> bool: # TryStartInteractionScript, each s
 		key = _water_script(behavior) if key.is_empty() else key
 		at = objects.camera.data.world_native_script_offset(key) if not key.is_empty() else -1
 	if at < 0:
-		return false
+		return bystanders.is_valid() and bystanders.call(front, direction)
 	if not _interaction_is_silent(at, key):
 		requests.append({"kind": "sound", "name": "select"})
 	if avatar.frlg and slot < 0 and (behavior == Gen3FieldInput.FRLG_SIGNPOST or not input.sign_script(behavior, direction).is_empty()):
@@ -985,7 +1049,7 @@ func _hidden_item_script(row: Dictionary, direction: int) -> int:
 
 func _water_script(behavior: int) -> String: # GetInteractedWaterScript.
 	var surfing: bool = avatar.flags & Gen3PlayerAvatar.Flag.SURFING != 0
-	var has_surf: bool = not surfing and objects.events.party.any(func(mon: Dictionary) -> bool: return Gen3FieldInput.MOVE_SURF in mon["moves"])
+	var has_surf: bool = not surfing and Gen3FieldMoves.doer(objects.camera.data, objects.events, Gen3FieldInput.MOVE_SURF) >= 0
 	var events: Gen3EventData = objects.events
 	if avatar.frlg and behavior == Gen3FieldInput.FAST_WATER_BEHAVIOR and has_surf:
 		return "current_too_fast"
@@ -1190,8 +1254,8 @@ func _menu_command(event: Dictionary) -> void:
 
 func _mart_command(event: Dictionary) -> void:
 	var command: String = event["command"]
-	var table: String = "marts" if command == "pokemart" else "decoration_marts"
-	var row: Dictionary = objects.camera.data.world_script_data(table, Gen3Layout.rom_offset(int(event["operands"][0])))
+	var at: int = Gen3Layout.rom_offset(int(event["operands"][0]))
+	var row: Dictionary = objects.camera.data.gen3_mart(at) if command == "pokemart" else objects.camera.data.world_script_data("decoration_marts", at)
 	if row.is_empty():
 		_executing.fail(int(event["offset"]), "missing_mart", event)
 		return

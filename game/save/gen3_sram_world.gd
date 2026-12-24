@@ -141,6 +141,8 @@ func _dex(events: Dictionary) -> void:
 	var view: Dictionary = events.get_or_add("dex_view", {})
 	_first.number(view, "order", DEX)
 	_first.switch(view, "national", DEX + 1, 0)
+	for look: int in 2:
+		_first.number(view, Gen3EventData.DEX_LOOKS.values()[look], DEX + 4 + look * 4, 4)
 	_first.flags(events.get_or_add("dex_caught", {}), DEX_OWNED, 1, DEX_COUNT)
 	_first.flags(events.get_or_add("dex_seen", {}), DEX_SEEN, 1, DEX_COUNT)
 	if not _writing:

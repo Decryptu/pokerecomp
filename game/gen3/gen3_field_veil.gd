@@ -5,6 +5,7 @@ const SIDE: int = 64
 const WRAP := Vector2i(512, 256)
 
 static var _drawn: Array = [] # The last picture's tiles and colours, then its [Image].
+static var _thinned: Array = [] # The last [method thin] picture's source and weights, then its [Image].
 
 var priority: int = 0
 var from: int = 0 # Its first entry in the OAM; the sprites after its last one are all behind it.
@@ -57,9 +58,22 @@ static func _picture(sprite: Dictionary, colors: Gen3Palette) -> Image:
 
 
 func whole(size: Vector2i) -> Image: # Its own colours over the screen, for the windows to cut.
+	return _tiled(_tile, size)
+
+
+func thin(size: Vector2i, weights: Vector2i) -> Image: # [method whole] as [method Gen3FieldVram.sprites_picture] holds it.
+	if _thinned.is_empty() or _thinned[0] != _tile or _thinned[1] != weights:
+		var words: PackedInt32Array = _tile.get_data().to_int32_array()
+		for at: int in words.size():
+			words[at] = Gen3FieldVram.thinned(words[at], weights)
+		_thinned = [_tile, weights, Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RGBA8, words.to_byte_array())]
+	return _tiled(_thinned[2], size)
+
+
+func _tiled(tile: Image, size: Vector2i) -> Image:
 	var out: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for place: Vector2i in _places:
-		out.blit_rect(_tile, Rect2i(0, 0, SIDE, SIDE), place)
+		out.blit_rect(tile, Rect2i(0, 0, SIDE, SIDE), place)
 	return out
 
 

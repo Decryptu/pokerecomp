@@ -37,7 +37,7 @@ var _tested: Dictionary = {}
 
 ## Without [param story] the graph is the bare collision.
 static func build(data: GameData, story: Gen2WorldStory = null) -> Gen2WorldReachability:
-	var out := Gen2WorldReachability.new()
+	var out: Gen2WorldReachability = Gen3WorldReachability.new() if data.generation == RomRegistry.GEN3 else Gen2WorldReachability.new()
 	out._data = data
 	out._story = story
 	return out
@@ -138,15 +138,22 @@ func graph(moves: Dictionary) -> Dictionary:
 		"labels": {}, "edges": [], "gates": [], "into_gate": {}, "map_of": [],
 		"count": 0, "places": {}, "portal_gate": {},
 	}
-	var closed: Dictionary = _gate_cells()
-	for map: Gen2WorldMap in _data.world_maps():
-		_label(built, map, moves, closed.get(map_key(map.group, map.number), {}))
+	_label_all(built, moves, _gate_cells())
 	_add_portals(built)
 	_add_links(built)
-	for map: Gen2WorldMap in _data.world_maps():
-		_link(built, map)
+	_link_all(built)
 	_graphs[key] = built
 	return built
+
+
+func _label_all(built: Dictionary, moves: Dictionary, closed: Dictionary) -> void:
+	for map: Gen2WorldMap in _data.world_maps():
+		_label(built, map, moves, closed.get(map_key(map.group, map.number), {}))
+
+
+func _link_all(built: Dictionary) -> void:
+	for map: Gen2WorldMap in _data.world_maps():
+		_link(built, map)
 
 
 func _gate_cells() -> Dictionary:
@@ -191,12 +198,12 @@ func _label(built: Dictionary, map: Gen2WorldMap, moves: Dictionary, gates: Dict
 	var local_key: int = key << 8 | (_moves_key(moves) & _tested_moves(world, map))
 	if not _locals.has(local_key):
 		_locals[local_key] = _local(world, map, moves, gates)
-	var local: Dictionary = _locals[local_key]
+	_number(built, key, _locals[local_key])
+
+
+static func _number(built: Dictionary, key: int, local: Dictionary) -> void:
 	var base: int = int(built["count"])
-	(built["labels"] as Dictionary)[key] = {
-		"of": local["of"], "count": local["count"], "base": base, "gates": local["gates"],
-		"map": map, "steps": local["steps"],
-	}
+	(built["labels"] as Dictionary)[key] = local.merged({"base": base})
 	for _comp: int in int(local["count"]):
 		(built["edges"] as Array).append(PackedInt32Array())
 		(built["map_of"] as Array).append(key)
@@ -498,7 +505,7 @@ static func _join(built: Dictionary, from: PackedInt32Array, to: PackedInt32Arra
 
 
 ## The regions at [param cell], else its neighbours' (a gate cell's with [param gate_cells]).
-static func _nodes_at(label: Dictionary, cell: Vector2i, gate_cells: bool) -> PackedInt32Array:
+func _nodes_at(label: Dictionary, cell: Vector2i, gate_cells: bool) -> PackedInt32Array:
 	var of: Dictionary = label["of"]
 	var base: int = int(label["base"])
 	var out := PackedInt32Array()
@@ -541,9 +548,14 @@ static func _cell_key(x: int, y: int) -> int:
 	return (x & 0xFF) << 8 | (y & 0xFF)
 
 
-static func _moves_key(moves: Dictionary) -> int:
+func _gate_moves() -> Array[int]:
+	return GATE_MOVES
+
+
+func _moves_key(moves: Dictionary) -> int:
 	var key: int = 0
-	for index: int in GATE_MOVES.size():
-		if moves.has(GATE_MOVES[index]):
+	var tested: Array[int] = _gate_moves()
+	for index: int in tested.size():
+		if moves.has(tested[index]):
 			key |= 1 << index
 	return key

@@ -27,7 +27,7 @@ func test_a_ghost_nobody_can_name_stays_a_ghost() -> void:
 	var battle: Gen3Battle = _haunted(Gen3Battle.Type.GHOST)
 	battle.advance()
 	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"], battle.mon(0)["veiled"]], ["GHOST", true, false])
-	assert_eq(battle.results["seen"], [], "nor does the Pokédex know it")
+	assert_eq(battle.results["seen"], {}, "nor does the Pokédex know it")
 
 
 func test_the_silph_scope_names_the_ghost_before_the_player_sends_one() -> void:
@@ -37,7 +37,18 @@ func test_the_silph_scope_names_the_ghost_before_the_player_sends_one() -> void:
 	var kinds: Array = events.map(func(event: Dictionary) -> String: return event["kind"])
 	assert_between(kinds.find("animation"), kinds.find("wild_appear"), kinds.find("send_out"))
 	assert_eq([battle.mon(1)["nickname"], battle.mon(1)["veiled"]], ["MON1", false])
-	assert_eq(battle.results["seen"], [1])
+	assert_eq(battle.results["seen"].keys(), [1])
+
+
+func test_a_mods_type_matchups_take_the_cartridges_place() -> void:
+	var overlay := Gen2ContentOverlay.new()
+	overlay.game = RomRegistry.EMERALD
+	for pair: Array in [[10, 12, {"multiplier": 5}], [10, 4, {"multiplier": 0, "negated_by_foresight": true}], [0, 12, {"multiplier": 10}]]:
+		overlay.patch(Gen2ContentOverlay.KIND_MATCHUP, &"mod", Gen2ContentOverlay.matchup_number(pair[0], pair[1]), pair[2])
+	var battle: Gen3Battle = _battle([_mon()], [_foe()])
+	battle.data.set_content_overlay(overlay)
+	assert_eq(battle.data.gen3_type_chart(), PackedInt32Array([10, 12, 5, 0xFE, 0xFE, 0, 10, 4, 0, 0xFF, 0xFF, 0]))
+	assert_eq([battle._chart(10, [12, 4], false, true), battle._chart(10, [12, 4], true, true)], [[5, 0], [5]])
 
 
 func test_base_damage_follows_the_formula() -> void:

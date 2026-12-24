@@ -555,13 +555,17 @@ func _move_on_foot(direction: int, held_keys: int, requests: Array) -> void:
 			set_anim(action(&"in_place_slow", direction), Copy.WALK)
 	elif flags & Flag.SURFING:
 		set_anim(action(&"walk_fast", direction), Copy.WALK)
-	elif (frlg or not flags & Flag.UNDERWATER) and held_keys & Gen3Bike.KEY_B \
-			and objects.events.flag_get(FLAG_SYS_B_DASH[objects.events.game]) \
-			and not _running_disallowed(player.current_behavior):
+	elif (frlg or not flags & Flag.UNDERWATER) and held_keys & Gen3Bike.KEY_B and _may_run(player.current_behavior):
 		set_anim(action(&"run_slow" if on_rock_stairs(direction) else &"run", direction), Copy.WALK)
 		flags |= Flag.DASH
 	else:
 		set_anim(action(&"walk_slow" if on_rock_stairs(direction) else &"walk_normal", direction), Copy.WALK)
+
+
+func _may_run(behavior: int) -> bool: # In the shoes, or without them where a mod lets the button do.
+	if Gen2ModHost.runs_while_held() and not running_disallowed_by_behavior(behavior):
+		return true
+	return objects.events.flag_get(FLAG_SYS_B_DASH[objects.events.game]) and not _running_disallowed(behavior)
 
 
 ## `IsRunningDisallowed`; Ruby's reads the indoor map type where the others read the header's running flag.

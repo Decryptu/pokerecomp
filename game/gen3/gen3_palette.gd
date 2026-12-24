@@ -28,6 +28,7 @@ var fade_decreasing: bool = false
 var fade_obj_toggle: bool = false
 var fade_finishing: bool = false
 var fade_finishing_counter: int = 0
+var sprite_fade: int = 0 # The [member fade_y] the sprites were last blended by.
 var transfer_pending: bool = false
 var _loaded := PackedByteArray() # What [member unfaded] held before [method keep_faded]; empty while it still does.
 
@@ -46,6 +47,12 @@ func load(bytes: PackedByteArray, offset: int) -> void:
 			_loaded[offset * 2 + index] = bytes[index]
 
 
+func write(bytes: PackedByteArray, at: int) -> void: # Into both buffers from byte [param at], and not for [method reload] to know.
+	for index: int in bytes.size():
+		unfaded[at + index] = bytes[index]
+		faded[at + index] = bytes[index]
+
+
 func keep_faded() -> void: # `CpuFastCopy(gPlttBufferFaded, gPlttBufferUnfaded, PLTT_SIZE)`, before a fade that starts from the weather's colours.
 	if _loaded.is_empty():
 		_loaded = unfaded
@@ -56,6 +63,10 @@ func reload() -> void: # The colours a map load or `CB2_ReturnToField` loads aga
 	if not _loaded.is_empty():
 		unfaded = _loaded
 		_loaded = PackedByteArray()
+
+
+func loaded() -> PackedByteArray: # Every colour as it was loaded, whatever a fade starts from.
+	return unfaded if _loaded.is_empty() else _loaded
 
 
 ## `AllocSpritePalette`; exhaustion returns 0xFF. LoadSpritePalette looks up existing tags before calling it.
@@ -128,6 +139,8 @@ func begin_fade(selected: int, delay: int, start_y: int, target_y: int, color: i
 	fade_color = color & 0x7FFF
 	fade_active = true
 	fade_decreasing = start_y >= target_y
+	if fade_selected >> 16:
+		sprite_fade = fade_y
 	update_fade()
 	transfer_pending = false
 	return true
@@ -161,6 +174,7 @@ func reset_fade() -> void:
 	fade_obj_toggle = false
 	fade_finishing = false
 	fade_finishing_counter = 0
+	sprite_fade = 0
 
 
 ## `UpdateNormalPaletteFade`: BG and OBJ halves alternate, the delay before BG; it ends four calls past the target.
@@ -182,6 +196,8 @@ func _update_normal_fade() -> int:
 		fade_delay_counter = 0
 	var selected: int = fade_selected >> 16 if fade_obj_toggle else fade_selected & 0xFFFF
 	var offset: int = OBJ_OFFSET if fade_obj_toggle else 0
+	if fade_obj_toggle and selected:
+		sprite_fade = fade_y
 	while selected:
 		if selected & 1:
 			blend(offset, 16, fade_y, fade_color)

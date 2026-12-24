@@ -28,7 +28,40 @@ func start_menu(action: String) -> void:
 			game.push(game.open(&"pokedex"), _back)
 		"player": game.push(game.open(&"trainer_card"), _back)
 		"pokenav": game.push(game.open(&"pokenav", game.map_place()), _back)
-		_: _back({})
+		"mods": game.push(game.open(&"mods"), _back)
+		"moves": game.push(game.open(&"mods", {"mode": &"moves"}), _item_move)
+		_: _mod_row(StringName(action.trim_prefix(Gen3Mods.MOD_ROW)))
+
+
+func _mod_row(kind: StringName) -> void: # `Gen2ModHost.MENU_START`'s entries, by what each opens.
+	for entry: Dictionary in Gen2ModHost.instance().menu_entries(Gen2ModHost.MENU_START):
+		if entry["kind"] != kind:
+			continue
+		match StringName(entry.get("action", &"")):
+			Gen2ModHost.START_ACTION_OPEN_BILLS_PC: game.push(game.open(&"storage"), _back)
+			Gen2ModHost.START_ACTION_OPEN_MOD_PAGE: game.push(game.open(&"mods", {"mode": &"page", "page": entry["page"]}), _back)
+			Gen2ModHost.START_ACTION_OPEN_PC:
+				game.field.host.unfreeze_field()
+				game.field.host.use_script("pc")
+			_:
+				game.field.host.unfreeze_field()
+				(entry["handler"] as Callable).call()
+		return
+	_back({})
+
+
+func _item_move(answer: Dictionary) -> void: # The MOVES row: a field move an item stands for.
+	var move: int = int(answer.get("move", 0))
+	var refusal: String = game.actions.item_move_refusal(move) if move != 0 else ""
+	var slot: int = Gen3FieldMoves.doer(game.data, game.events, move)
+	if move == 0:
+		_back({})
+	elif refusal != "":
+		game.field.come_back(game.actions.say.bind(refusal))
+	elif move == Gen3FieldActions.FLY:
+		_choose_flight(slot, _back.bind({}))
+	else:
+		game.field.come_back(game.actions.use_move.bind(slot, move))
 
 
 func _pyramid_text(index: int) -> String:
@@ -99,10 +132,10 @@ func _after_party(answer: Dictionary) -> void:
 		_: _back({})
 
 
-func _choose_flight(slot: int) -> void:
+func _choose_flight(slot: int, otherwise: Callable = party) -> void:
 	game.push(game.open(&"region_map", {"mode": &"fly"}.merged(game.map_place())), func(answer: Dictionary) -> void:
 		if answer.get("action", "") != "fly":
-			party()
+			otherwise.call()
 			return
 		var target: Dictionary = Gen3Warp.heal_location(game.events.game, int(answer["heal_location"]))
 		if target.is_empty():

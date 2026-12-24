@@ -560,7 +560,7 @@ func test_registered_rod_reels_in_a_fishing_battle_without_using_the_rod_or_repe
 	assert_eq(host.step(), [], "The battle waits for the field message.")
 	host.finish_message()
 	assert_eq(host.step(), [{"kind": "close_message"}])
-	assert_eq(host.step(), [{"kind": "wild_battle", "area": "fishing", "species": 129, "level": 5}])
+	assert_eq(host.step(), [{"kind": "wild_battle", "area": "old_rod", "species": 129, "level": 5}])
 	assert_eq(events.stats, {7: 1, 8: 1, 12: 1})
 	assert_eq(events.var_get(host.input.flags["repel"]), 10)
 	assert_true(events.bag.has(262, 1))

@@ -22,6 +22,9 @@ const POKEDUDE_BACK: int = 4
 const SLIDE_X: int = 115 # `StartHealthboxSlideIn`.
 const SLIDE_SPEED: int = 5
 const SLIDE_DELAY: int = 20
+const PLAIN_GROUND: int = 256
+const CAUGHT_AT := Vector2i(88, 48)
+const CAUGHT_AT_KANTO := Vector2i(88, 32)
 
 var data: GameData
 var engine: StringName
@@ -39,6 +42,7 @@ var sounds: Array[Dictionary] = []
 var vm: Gen3AnimVm
 var _slides: Array = [] # `[healthbox, speed, delay]` rows on their way in.
 var _bounces: Dictionary = {}
+var _caught: Array = [] # The row [method show_caught] stands in front.
 
 
 func _init(game_data: GameData, battle_setup: Dictionary) -> void:
@@ -196,9 +200,57 @@ func _step_slides() -> void: # `SpriteCB_HealthboxSlideIn`, the player's right o
 			_slides.erase(row)
 
 
+func show_caught(mon: Dictionary) -> void: # What `Cmd_displaydexinfo` comes back to: its page cleared every sprite, and the ground is that past the platforms.
+	stage.layers[3].x = PLAIN_GROUND
+	for sprite: Gen3BattleSprite in stage.sprites:
+		sprite.invisible = true
+	_caught = [[Gen3Pictures.mon(data, mon, false, 0), CAUGHT_AT if engine != &"firered" else CAUGHT_AT_KANTO]]
+
+
 func picture() -> Image:
-	stage.foreground = box.rows()
+	stage.foreground = _caught + box.rows()
 	return stage.picture()
+
+
+func overlay_picture() -> Image: # [method picture] without the place and the shadows on it, for a mod that shows it another way: whole again while an attack brings a background of its own.
+	stage.foreground = _caught + box.rows()
+	if not on_own_ground():
+		return stage.picture()
+	var out: Array[int] = [3]
+	if stage.layers[1].tiles == assets.bytes(backdrop["entry"] + "_tiles"):
+		out.append(1)
+	for view: Gen3BattlerView in mons.views:
+		stage.sprites[view.shadow_sprite].invisible = true
+	stage.picture(out)
+	mons.update_shadows()
+	return stage.image
+
+
+func open_rows() -> Vector2i: # The first row of the screen the place shows in and the one past the last: a battle opens like a curtain.
+	var out := Vector2i(Gen3BattleStage.SCREEN.size.y, 0)
+	for area: Rect2i in stage.seen_areas(3):
+		out = Vector2i(mini(out.x, area.position.y), maxi(out.y, area.end.y))
+	return out
+
+
+func standing() -> Array[Dictionary]: # Who is on the battle's ground now, for a mod that casts their shadows: each one's `picture`, its `corner` on the screen, and the point the `feet` are at, or over.
+	var out: Array[Dictionary] = []
+	for battler: int in mons.count():
+		var sprite: Gen3BattleSprite = mons.sprite(battler)
+		if mons.is_present(battler) and (not sprite.invisible or stage.layers.any(func(layer: Gen3BattleLayer) -> bool: return layer.mon.get("sheet") == sprite.sheet)):
+			out.append(_stander(sprite, mons.base(battler).y))
+	for key: Vector2i in trainers:
+		if not stage.sprites[trainers[key]].invisible:
+			out.append(_stander(stage.sprites[trainers[key]], mons.base(key.x).y))
+	return out
+
+
+func _stander(sprite: Gen3BattleSprite, middle: int) -> Dictionary:
+	return {"picture": stage.sprite_image(sprite), "corner": stage.corner_of(sprite), "feet": Vector2i(sprite.position().x, middle + 32)}
+
+
+func on_own_ground() -> bool: # Whether the battle's place is what stands behind it.
+	return stage.layers[3].tiles == assets.bytes(backdrop["tiles"])
 
 
 func _front_y(picture: int) -> int: # `gTrainerFrontPicCoords`, over every trainer who shares the picture.

@@ -38,7 +38,7 @@ func _init(game_data: GameData, options: Dictionary = {}) -> void: # Option: `fr
 	_frame_index = int(options.get("frame", 0))
 	var table: PackedByteArray = _assets.bytes("starters")
 	for index: int in table.size() >> 1:
-		species.append(data.gen3_species_number(table.decode_u16(index * 2)))
+		species.append(int(Gen3PartySpecials.starter(data, data.gen3_species_number(table.decode_u16(index * 2)))["species"]))
 	fade(0, 16, 0)
 
 

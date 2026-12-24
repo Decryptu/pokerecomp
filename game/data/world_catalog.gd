@@ -40,7 +40,7 @@ const MAX_SCRIPT_COMMANDS: int = 4096
 const MAX_ROUTINES: int = 16
 
 ## The sidecar's shape: a bump rebuilds every sidecar, not the cache.
-const FORMAT_VERSION: int = 6
+const FORMAT_VERSION: int = 7
 
 ## A Generation 1 site's id is its node's linear ROM address `at`; table rows
 ## are map events whose group byte names the table.
@@ -85,9 +85,11 @@ const SCAN_CHUNK: int = 64
 
 ## Walks every imported script and map event once; see [method GameData.catalog].
 static func build(data: GameData) -> Gen2WorldCatalog:
-	var out := Gen2WorldCatalog.new()
-	out._data = data
+	var out: Gen2WorldCatalog = _empty(data)
 	if data == null:
+		return out
+	if data.generation == RomRegistry.GEN3:
+		(out as Gen3WorldCatalog).scan()
 		return out
 	if data.generation == RomRegistry.GEN1:
 		out._scan_gen1()
@@ -104,9 +106,11 @@ static func build(data: GameData) -> Gen2WorldCatalog:
 static func build_reporting(
 	data: GameData, on_progress: Callable = Callable(), yield_ms: int = 0
 ) -> Gen2WorldCatalog:
-	var out := Gen2WorldCatalog.new()
-	out._data = data
+	var out: Gen2WorldCatalog = _empty(data)
 	if data == null:
+		return out
+	if data.generation == RomRegistry.GEN3:
+		(out as Gen3WorldCatalog).scan()
 		return out
 	if data.generation == RomRegistry.GEN1:
 		out._scan_gen1()
@@ -126,6 +130,12 @@ static func build_reporting(
 	out._scan_map_events()
 	out._attribute_maps()
 	out._read_flow()
+	return out
+
+
+static func _empty(data: GameData) -> Gen2WorldCatalog:
+	var out: Gen2WorldCatalog = Gen3WorldCatalog.new() if data != null and data.generation == RomRegistry.GEN3 else Gen2WorldCatalog.new()
+	out._data = data
 	return out
 
 
@@ -158,8 +168,7 @@ static func from_dict(data: GameData, source: Variant) -> Gen2WorldCatalog:
 	for key: String in ["rows", "links", "kinds"]:
 		if not raw.get(key, null) is Dictionary:
 			return null
-	var out := Gen2WorldCatalog.new()
-	out._data = data
+	var out: Gen2WorldCatalog = _empty(data)
 	for id: String in raw["rows"] as Dictionary:
 		var row: Variant = (raw["rows"] as Dictionary)[id]
 		if not row is Dictionary:
@@ -383,13 +392,20 @@ func progression_items() -> Array[int]:
 		for list: Array in gate["closing"]:
 			for condition: String in list:
 				_note_item(found, Gen2WorldStory.negate(condition))
-	for number: int in (_data.tmhm_moves().size() if _data != null else 0):
-		var item: int = Gen2WorldTMHM.item_for_number(_data, number + 1)
-		if field_move_for_item(item) > 0:
-			found[item] = true
+	for item: int in _machines():
+		found[item] = true
 	var out: Array[int] = []
 	out.assign(found.keys())
 	out.sort()
+	return out
+
+
+func _machines() -> Array[int]: # What lets a field move be used.
+	var out: Array[int] = []
+	for number: int in (_data.tmhm_moves().size() if _data != null else 0):
+		var item: int = Gen2WorldTMHM.item_for_number(_data, number + 1)
+		if field_move_for_item(item) > 0:
+			out.append(item)
 	return out
 
 

@@ -50,6 +50,10 @@ func test_stats_follow_level_values_and_nature_and_a_lost_hp_stays_lost() -> voi
 	assert_eq(mon["hp"], 0, "A level does not wake a fainted Pokémon.")
 
 
+func test_a_species_with_no_personality_is_never_shiny() -> void:
+	assert_eq([Gen3Mon.is_shiny({"species": 1}), Gen3Mon.is_shiny({"species": 1, "personality": 0, "ot_id": 0})], [false, true])
+
+
 func test_a_form_with_stats_of_its_own_is_worked_out_from_them() -> void:
 	var data: Rows = _data()
 	var mon: Dictionary = _mon({"species": 5, "exp": 5000})
@@ -201,7 +205,7 @@ func test_a_roamer_moves_between_neighbours_and_never_back_to_where_the_player_w
 	var data: Rows = _data()
 	data.sections[&"field"] = Gen3Assets.from_runs({"roamer_locations": PackedByteArray([20, 21, 22, 255, 255, 255, 21, 20, 22, 255, 255, 255, 22, 20, 21, 255, 255, 255, 255, 255, 255, 255, 255, 255])})
 	var events: Gen3EventData = Gen3MenuFixture.events_for(data)
-	Gen3Roamer.create(data, events, true, 0)
+	Gen3Roamer.create(data, events, 1)
 	assert_eq([events.roamer["mon"]["species"], events.roamer["mon"]["level"]], [381, 40])
 	for step: int in 200:
 		var was: int = events.roamer["number"]

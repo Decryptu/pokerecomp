@@ -6,7 +6,8 @@ extends RefCounted
 ## event set (`!e:N` clear), `f:N` an engine flag, `i:N` an item held, `t:N` a
 ## Generation 1 toggle shown, `s:G:N=V` map G:N's scene or map script state,
 ## `c:G:N:X:Y` a block rewritten, `b:N` at least N badges, `o:N` species owned,
-## `x:N` special N answered true.
+## `x:N` special N answered true, `m:N` field move N in use, `v:K` a Generation 3
+## var with `=`, `!`, `<` or `>` and a number, or set to `=*`, whatever it likes.
 
 ## `{sets, requires, at}`, places `[group, number(, x, y)]`; no place is anywhere.
 var setters: Array = []
@@ -21,10 +22,41 @@ var initial: Array = []
 var links: Array = []
 ## Scene facts a gate's own push sets on the way back to its resting scene.
 var transient: Dictionary = {}
+var layouts: Dictionary = {} # Map key to `{ids, always}`: the Generation 3 layouts scripts give it, for good or at times.
+var obstacles: Dictionary = {} # Map key to the `[x, y, move]` of what only a field move takes away.
 
 
 static func negate(condition: String) -> String:
+	if condition.begins_with("v:"):
+		return _negated_var(condition)
 	return condition.substr(1) if condition.begins_with("!") else "!" + condition
+
+
+static func _negated_var(condition: String) -> String: # `v:N` with `=`, `!` for other than, `<` or `>` and a number.
+	var key: String = var_key(condition)
+	var against: int = condition.substr(key.length() + 1).to_int()
+	match condition[key.length()]:
+		"=": return "%s!%d" % [key, against]
+		"!": return "%s=%d" % [key, against]
+		"<": return "%s>%d" % [key, against - 1]
+	return "%s<%d" % [key, against + 1]
+
+
+static func var_key(condition: String) -> String:
+	for at: int in condition.length():
+		if condition[at] in ["=", "!", "<", ">"]:
+			return condition.substr(0, at)
+	return condition
+
+
+static func var_holds(condition: String, value: int) -> bool:
+	var key: String = var_key(condition)
+	var against: int = condition.substr(key.length() + 1).to_int()
+	match condition[key.length()]:
+		"=": return value == against
+		"!": return value != against
+		"<": return value < against
+	return value > against
 
 
 static func scene(group: int, number: int, value: int) -> String:
@@ -36,10 +68,12 @@ static func condition_of(requirement: Dictionary) -> String:
 	if requirement.has("scene"):
 		var at: Array = requirement["scene"]
 		return scene(int(at[0]), int(at[1]), int(at[2]))
+	if requirement.has("var"):
+		return "v:%s%s%d" % [str(requirement["var"]), requirement["is"], int(requirement["value"])]
 	var body: String = ""
 	for key: String in REQUIREMENT_KINDS:
 		if requirement.has(key):
-			body = "%s:%d" % [REQUIREMENT_KINDS[key], int(requirement[key])]
+			body = "%s:%s" % [REQUIREMENT_KINDS[key], str(requirement[key])]
 	if body.is_empty() or not bool(requirement.get("clear", false)):
 		return body
 	return "!" + body
@@ -47,13 +81,16 @@ static func condition_of(requirement: Dictionary) -> String:
 
 const REQUIREMENT_KINDS: Dictionary = {
 	"item": "i", "engine_flag": "f", "event": "e", "toggle": "t", "badges": "b",
-	"owned": "o", "special": "x",
+	"owned": "o", "special": "x", "move": "m",
 }
 
 
 ## A `requires` entry: one of [constant REQUIREMENT_KINDS]' keys, `clear` when
-## negated, or `{scene: [g, n, v]}`.
+## negated, `{scene: [g, n, v]}` or `{var, is, value}`.
 static func requirement_of(condition: String) -> Dictionary:
+	if condition.begins_with("v:"):
+		var key: String = var_key(condition)
+		return {"var": key.substr(2), "is": condition[key.length()], "value": condition.substr(key.length() + 1).to_int()}
 	var clear: bool = condition.begins_with("!")
 	var body: String = condition.substr(1) if clear else condition
 	var kind: String = body.get_slice(":", 0)
@@ -64,7 +101,7 @@ static func requirement_of(condition: String) -> Dictionary:
 	var out: Dictionary = {}
 	for key: String in REQUIREMENT_KINDS:
 		if REQUIREMENT_KINDS[key] == kind:
-			out[key] = value.to_int()
+			out[key] = value if value.contains("@") else value.to_int()
 	if clear:
 		out["clear"] = true
 	return out
@@ -99,6 +136,17 @@ func add_wall(map: Vector2i, cell: Vector2i) -> void:
 	var list: Array = walls.get(key, [])
 	list.append([cell.x, cell.y])
 	walls[key] = list
+
+
+func add_obstacle(map: Vector2i, cell: Vector2i, move: int) -> void:
+	(obstacles.get_or_add("%d:%d" % [map.x, map.y], []) as Array).append([cell.x, cell.y, move])
+
+
+func obstacle_at(map: Vector2i, cell: Vector2i) -> int:
+	for row: Array in obstacles.get("%d:%d" % [map.x, map.y], []):
+		if int(row[0]) == cell.x and int(row[1]) == cell.y:
+			return int(row[2])
+	return 0
 
 
 const STATIONARY: Array[int] = [
@@ -196,7 +244,7 @@ func _keep_guards(by_cell: Dictionary) -> void:
 func to_dict() -> Dictionary:
 	return {
 		"setters": setters, "gates": gates, "walls": walls, "initial": initial, "links": links,
-		"transient": transient,
+		"transient": transient, "obstacles": obstacles, "layouts": layouts,
 	}
 
 
@@ -211,6 +259,8 @@ static func from_dict(source: Variant) -> Gen2WorldStory:
 	out.initial = raw.get("initial", [])
 	out.links = raw.get("links", [])
 	out.transient = raw.get("transient", {})
+	out.obstacles = raw.get("obstacles", {})
+	out.layouts = raw.get("layouts", {})
 	return out
 
 

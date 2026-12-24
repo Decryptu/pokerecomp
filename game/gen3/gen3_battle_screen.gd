@@ -40,6 +40,7 @@ var opening: Gen3BattleIntro
 var show: Gen3BattleShow
 var tutor: Gen3BattleTutor
 var referee: Gen3BattleReferee
+var mods: Gen3BattleMods
 var _events: Array = []
 var _steps: Array[Callable] = []
 var _age: int = 0
@@ -65,6 +66,7 @@ func _init(game_data: GameData, battle_setup: Dictionary, battle: Object = null)
 	tutor = Gen3BattleTutor.new(scene)
 	referee = Gen3BattleReferee.new(scene)
 	input = Gen3BattleInput.new(scene, engine)
+	mods = Gen3BattleMods.new(scene, engine)
 	var options: Dictionary = setup.get("options", {})
 	open_screen = setup.get("open_screen", Callable())
 	show.animations = bool(options.get("scene", true))
@@ -107,7 +109,19 @@ func picture() -> Image:
 		return input.nested.picture()
 	if finished:
 		return Gen3Canvas.solid(Gen3Canvas.SIZE, Gen3FieldVram.rgba(0))
-	var out: Image = scene.picture()
+	return _finish(scene.picture())
+
+
+func covered() -> bool: # By a page of its own, or done.
+	return finished or input.nested != null
+
+
+func overlay_picture() -> Image: # [method picture] over a place someone else draws.
+	return _finish(scene.overlay_picture())
+
+
+func _finish(out: Image) -> Image:
+	mods.draw(out, input)
 	if _dark > 0:
 		out.blend_rect(Gen3Canvas.solid(Gen3Canvas.SIZE, mini(_dark * 16, 255) << 24), Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO)
 	return out
@@ -172,6 +186,8 @@ func _next() -> bool: # Turns the next events into steps, or a request into its 
 		var kind: String = String(batch[0].get("kind", ""))
 		while kind in GROUPED and not _events.is_empty() and String(_events[0].get("kind", "")) == kind:
 			batch.append(_events.pop_front())
+		for index: int in batch.size():
+			_events = mods.hear(batch[index]) + _events
 		if EVENTS.has(kind):
 			_start(batch, kind)
 		return true
@@ -579,7 +595,8 @@ func _caught(_event: Dictionary) -> Array[Callable]:
 
 
 func _dex_page(event: Dictionary) -> Array[Callable]: # `Cmd_displaydexinfo`: a species caught for the first time.
-	return [show.settled, _once(func() -> void: input.show_page(&"pokedex", {"new_species": int(event.get("species", 0))}))]
+	return [show.settled, _once(func() -> void: input.show_page(&"pokedex", {"new_species": int(event["species"]), "mon": event["mon"]},
+		func(_answer: Dictionary) -> void: scene.show_caught(event["mon"])))]
 
 
 func _end(_event: Dictionary) -> Array[Callable]: # `HandleEndTurn_FinishBattle`'s fade.

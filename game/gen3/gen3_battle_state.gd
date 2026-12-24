@@ -61,7 +61,7 @@ var events: Array[Dictionary] = []
 var request: Dictionary = {}
 var reply: Dictionary = {}
 var finished: bool = false
-var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false, "seen": [], "money_lost": 0, "fought": [0, 0], "last_move": 0, "hurt": 0, "lost": 0, "healed": 0, "counted": []}
+var results: Dictionary = {"money": 0, "exp": 0, "evolutions": [], "caught": {}, "to_box": false, "seen": {}, "money_lost": 0, "fought": [0, 0], "last_move": 0, "hurt": 0, "lost": 0, "healed": 0, "counted": []}
 
 var parties: Array = [[], []]
 var mons: Array[Gen3Battler] = []
@@ -146,6 +146,9 @@ var levelled: int = 0
 var wild_victory: bool = false
 var old_stats: Array = []
 var level_reached: bool = false
+var exp_bystander: float = 0.0 # What a mod gives those who neither fought nor hold an Exp. Share, of a fighter's part.
+var exp_aside: bool = false # The Pokémon being paid is one of those.
+var catch_pay: int = 0 # 1 while a mod has a caught Pokémon pay as a beaten one, 2 once it has.
 
 var run_tries: int = 0
 var safari_near: int = 0
@@ -335,7 +338,7 @@ func _power_of(number: int) -> int:
 func _item(number: int) -> Dictionary:
 	if not _item_rows.has(number):
 		var row: Dictionary = data.item(number)
-		_item_rows[number] = {"effect": int(row.get("hold_effect", 0)), "parameter": int(row.get("hold_effect_parameter", 0)), "pocket": int(row.get("pocket", 0)),
+		_item_rows[number] = {"effect": int(row.get("hold_effect", 0)), "parameter": int(row.get("hold_effect_parameter", 0)), "pocket": Gen3Bag.number_of_pocket(data.id, row.get("pocket", 0)),
 			"secondary": int(row.get("secondary_id", 0)), "battle_usage": int(row.get("battle_usage", 0)), "type": int(row.get("type", 0))}
 	return _item_rows[number]
 

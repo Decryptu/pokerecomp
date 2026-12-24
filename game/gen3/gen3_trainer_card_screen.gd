@@ -207,13 +207,23 @@ func _draw_front(canvas: Gen3Canvas) -> void:
 	for badge: int in Gen3TrainerCard.BADGES:
 		if card.badges[badge]:
 			for corner: int in 4:
-				_tile(canvas, _badge_tile(badge, corner), Vector2i(4 + badge * 3 + corner % 2, int(_layout["badges"]) + corner / 2), BADGE_BANK)
+				_tile(canvas, int(BADGE_TILES[engine]) + _badge_tile(_assets, engine, badge, corner), Vector2i(4 + badge * 3 + corner % 2, int(_layout["badges"]) + corner / 2), BADGE_BANK)
 
 
-func _badge_tile(badge: int, corner: int) -> int:
-	if engine == &"ruby":
-		return _assets.bytes("badge_map").decode_u16(badge * 8 + corner * 2)
-	return int(BADGE_TILES[engine]) + badge * 2 + corner % 2 + corner / 2 * 16
+static func _badge_tile(assets: Gen3Assets, engine_name: StringName, badge: int, corner: int) -> int: # Of `badge_tiles`.
+	if engine_name == &"ruby":
+		return assets.bytes("badge_map").decode_u16(badge * 8 + corner * 2) - int(BADGE_TILES[engine_name])
+	return badge * 2 + corner % 2 + corner / 2 * 16
+
+
+static func badge_picture(data: GameData, badge: int) -> Image:
+	var assets: Gen3Assets = data.gen3_assets(&"trainer_card")
+	var colors: PackedInt32Array = Gen3Canvas.colors(assets.bytes("badge_palette"))
+	var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(16, 16))
+	for corner: int in 4:
+		var number: int = _badge_tile(assets, Gen3FieldInput.ENGINES[data.id], badge, corner)
+		canvas.draw(Gen3Canvas.tiles(assets.bytes("badge_tiles"), colors, 1, number, 1), Vector2i(corner % 2, corner / 2) * 8)
+	return canvas.image
 
 
 func _draw_marks(canvas: Gen3Canvas) -> void: # `DrawCardBackStats`, then FireRed's photo and stickers.

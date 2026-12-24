@@ -255,9 +255,10 @@ func _flicker_pc() -> void: # Task_PCTurnOnEffect: lit on the first, third and l
 
 
 func _light_pc(lit: bool) -> void:
-	var tiles: Array = PC_KANTO if engine == &"firered" else PC_HOENN
+	var tiles: Array = (PC_KANTO if engine == &"firered" else PC_HOENN)[clampi(events.var_get(0x8004), 0, 2)]
 	var at: Vector2i = avatar.object().current + PC_CELLS.get(avatar.object().facing, Vector2i.ZERO)
-	_grid().set_metatile_id(at.x, at.y, int(tiles[clampi(events.var_get(0x8004), 0, 2)][int(lit)]) | IMPASSABLE)
+	if _grid().metatile_id_at(at.x, at.y) in tiles: # A mod's own PC stands on no such tile.
+		_grid().set_metatile_id(at.x, at.y, int(tiles[int(lit)]) | IMPASSABLE)
 
 
 func _pc_menu() -> void:

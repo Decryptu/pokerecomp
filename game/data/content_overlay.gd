@@ -59,6 +59,7 @@ const TABLE_KINDS: Array[StringName] = [
 ## the runtime's name for the water table, which is what the reader takes.
 const ENCOUNTER_METHODS: Array[StringName] = [
 	&"grass", &"surf", &"swarm_grass", &"swarm_water",
+	&"land", &"rock_smash", &"old_rod", &"good_rod", &"super_rod", # Generation 3's, beside `surf`.
 ]
 
 ## Every cartridge content number is one byte in all three games, so anything
@@ -67,6 +68,9 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## 67 trainer classes) would not. The cost: [Gen2SramAdapter] exports party
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
+const FIRST_GEN3_MOD_NUMBER: int = 1024 # Generation 3's own numbers are halfwords and end below 512.
+const GEN3_KINDS: Array[StringName] = [KIND_ITEM] # What [method define] adds to a Generation 3 game: the rest is drawn and run from tables no row can stand in for.
+const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
 ## rows (`_import_species`, `_import_moves`, `_import_items`, `_import_trainers`).
@@ -153,7 +157,18 @@ const DEFAULTS: Dictionary = {
 	},
 }
 
+const GEN3_ITEM: Dictionary = { # What an item defined on Generation 3 has besides: `gItems`' columns, and `field_use`, a [constant Gen3BagAssets.FIELD_USES] name.
+	"hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4, "battle_usage": 0, "secondary_id": 0, "field_use": &"none",
+	"icon": 0, # The cartridge item whose picture stands for it.
+}
+const UNKNOWN_GEN3_ITEM: Dictionary = { # `SanitizeItemId`'s item 0, which a mod's item is once its mod is gone.
+	"name": "????????", "description": "????????", "price": 0, "pocket": 0, "hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4,
+	"battle_usage": 0, "secondary_id": 0, "field_use": &"none", "evolution": {}, "field_move": 0, "icon": 0,
+}
+
 static var _shared: Gen2ContentOverlay = null
+
+var game: StringName = &"" # The cartridge content is registered for, by [method Gen2ModHost.set_target_game].
 
 ## kind to number to the whole normalized row.
 var _defined: Dictionary = {}
@@ -181,6 +196,7 @@ static func reset() -> void:
 	_shared._defined = {}
 	_shared._patched = {}
 	_shared._owners = {}
+	_shared.game = &""
 	_shared.revision += 1
 
 
@@ -189,15 +205,23 @@ func is_empty() -> bool:
 	return _defined.is_empty() and _patched.is_empty()
 
 
+static func first_mod_number(generation: int) -> int:
+	return FIRST_GEN3_MOD_NUMBER if generation == RomRegistry.GEN3 else FIRST_MOD_NUMBER
+
+
+func _generation() -> int:
+	return RomRegistry.generation_for(game)
+
+
 ## Adds content at a number the cartridge does not use. [param row] is partial
 ## and the rest comes from [constant DEFAULTS]. Refused for a cartridge number,
 ## a kind outside [constant KINDS], or a number another mod claimed.
 func define(kind: StringName, id: StringName, number: int, row: Dictionary) -> Dictionary:
 	if not KINDS.has(kind):
 		return {"ok": false, "reason": &"unknown_content_kind", "detail": String(kind)}
-	if TABLE_KINDS.has(kind):
+	if TABLE_KINDS.has(kind) or _generation() == RomRegistry.GEN3 and not GEN3_KINDS.has(kind):
 		return {"ok": false, "reason": &"content_kind_is_patch_only", "detail": String(kind)}
-	if number < FIRST_MOD_NUMBER:
+	if number < first_mod_number(_generation()):
 		return {
 			"ok": false, "reason": &"reserved_content_number",
 			"detail": "%s %d" % [kind, number],
@@ -227,12 +251,7 @@ func patch(kind: StringName, id: StringName, number: int, fields: Dictionary) ->
 				"ok": false, "reason": &"not_a_table_row",
 				"detail": "%s %d" % [kind, number],
 			}
-	elif kind == KIND_TYPE and (number < 0 or number >= FIRST_MOD_NUMBER):
-		return {
-			"ok": false, "reason": &"not_a_cartridge_number",
-			"detail": "%s %d" % [kind, number],
-		}
-	elif kind != KIND_TYPE and (number < 1 or number >= FIRST_MOD_NUMBER):
+	elif number < (0 if kind == KIND_TYPE else 1) or number >= first_mod_number(_generation()):
 		return {
 			"ok": false, "reason": &"not_a_cartridge_number",
 			"detail": "%s %d" % [kind, number],
@@ -278,17 +297,30 @@ func defined_numbers(kind: StringName) -> Array[int]:
 	return out
 
 
+func patched_numbers(kind: StringName) -> Array: # In the order mods named them.
+	return (_patched.get(kind, {}) as Dictionary).keys()
+
+
+func patches(kind: StringName) -> bool:
+	return not (_patched.get(kind, {}) as Dictionary).is_empty()
+
+
 func defines(kind: StringName, number: int) -> bool:
 	return (_defined.get(kind, {}) as Dictionary).has(number)
 
 
 ## One map's table under one method, or -1 for a coordinate that cannot exist.
 ## Group and number are a byte each, so the three parts pack without colliding.
-static func encounter_number(method: StringName, group: int, number: int) -> int:
+static func encounter_number(method: StringName, group: int, number: int, variant: int = 0) -> int:
 	var at: int = ENCOUNTER_METHODS.find(method)
-	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > 0xFF:
+	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > 0xFF or variant < 0 or variant > 0xFF:
 		return -1
-	return at * 0x10000 + group * 0x100 + number
+	return variant << 24 | at * 0x10000 + group * 0x100 + number
+
+
+static func encounter_method(encounter: int) -> StringName:
+	var at: int = encounter >> 16 & 0xFF
+	return ENCOUNTER_METHODS[at] if encounter >= 0 and at < ENCOUNTER_METHODS.size() else &""
 
 
 ## One collision-free key for a type matchup. Both ids remain whole rather than
@@ -363,8 +395,19 @@ func _claim(kind: StringName, id: StringName, number: int) -> Dictionary:
 ## written last so a row cannot disagree with the key it is stored under.
 func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
+	if kind == KIND_ITEM:
+		out["pocket"] = _pocket(out["pocket"])
+		if _generation() == RomRegistry.GEN3:
+			out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
 	out["number"] = number
 	return out
+
+
+func _pocket(value: Variant) -> Variant: # Generation 3's pockets have other numbers from game to game, so its rows keep the name.
+	var name: Variant = POCKETS.find_key(int(value)) if value is int or value is float else StringName(value)
+	if _generation() == RomRegistry.GEN3:
+		return name if name != null else &"items"
+	return POCKETS[name] if name != null else int(value)
 
 
 ## Validates the fields readers index directly before a mod claims their number.
@@ -408,8 +451,11 @@ func _validate_species(fields: Dictionary) -> Dictionary:
 
 
 func _validate_item(fields: Dictionary) -> Dictionary:
+	var pocket: Variant = fields.get("pocket", 1)
+	if not (pocket is int or pocket is float) and not POCKETS.has(StringName(pocket)):
+		return _invalid(&"invalid_content_pocket", str(pocket))
 	var move: int = int(fields.get("field_move", 0))
-	if move != 0 and not Gen2WorldFieldMove.is_hm_field_move(move):
+	if move != 0 and not (move in Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.is_hm_field_move(move)):
 		return _invalid(&"invalid_content_field_move", "move %d" % move)
 	if not fields.has("evolution"):
 		return {"ok": true}

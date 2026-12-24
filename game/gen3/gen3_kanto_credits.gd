@@ -309,7 +309,7 @@ func _draw_mon(canvas: Gen3Canvas) -> void:
 
 func _pose(size: int, cells: Vector2i) -> Image:
 	return cached(["pose", _index, size], func() -> Image:
-		var colors: PackedInt32Array = Gen3Canvas.colors(Gen3Pictures.palette(data, {"species": MONS[_index], "ot_id": 8}))
+		var colors: PackedInt32Array = Gen3Canvas.colors(Gen3Pictures.palette(data, {"species": MONS[_index]}))
 		return Gen3Canvas.tiles(_assets.bytes("mon_%d_%d" % [_index, size]), colors, cells.x, 0, cells.x * cells.y))
 
 

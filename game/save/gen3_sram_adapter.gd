@@ -34,6 +34,9 @@ static func export_bytes(save: Gen2SaveData, raw: PackedByteArray, data: GameDat
 	var validation: Dictionary = Gen3SaveState.validate(row, data)
 	if not validation["ok"]:
 		return _failure("save cannot be exported: %s" % validation["message"])
+	var held: String = _mod_item_refusal(row["events"])
+	if held != "":
+		return _failure(held)
 	var image := Gen3SramImage.new(raw, Gen3FieldInput.ENGINES[save.game_id])
 	if not image.refusal.is_empty():
 		return _failure("the cartridge image to patch: %s" % image.refusal)
@@ -43,6 +46,18 @@ static func export_bytes(save: Gen2SaveData, raw: PackedByteArray, data: GameDat
 		return _failure(refusal)
 	image.write(worker.hall)
 	return {"ok": true, "message": "", "raw": image.raw, "copy": "slot %d" % (image.slot + 1)}
+
+
+static func _mod_item_refusal(events: Dictionary) -> String: # A mod's item leaves the bag it is in, but not the Pokémon that holds it.
+	var bag: Dictionary = events.get("bag", {})
+	for slots: Array in (bag.get("pockets", []) as Array) + [bag.get("pc", [])]:
+		for stack: int in range(slots.size() - 1, -1, -1):
+			if int(slots[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+				slots.remove_at(stack)
+	for mon: Variant in (events.get("party", []) as Array) + ((events.get("storage", {}) as Dictionary).get("boxes", []) as Array).reduce(func(all: Array, box: Variant) -> Array: return all + (box if box is Array else []), []):
+		if mon is Dictionary and int((mon as Dictionary).get("item", 0)) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+			return "%s holds a mod's item (%d) no cartridge has" % [mon.get("nickname", "a Pokemon"), int(mon["item"])]
+	return ""
 
 
 static func _gate(game_id: StringName, rom_sha1: String, slot: int, data: GameData) -> Dictionary:

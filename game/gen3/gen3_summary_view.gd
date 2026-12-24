@@ -79,6 +79,10 @@ func stressed(target: Image, at: Vector2i, text: String, plain: PackedInt32Array
 		pen = Vector2i(at.x, pen.y + 16)
 
 
+func extra(screen: Gen3SummaryScreen, page: int) -> Image: # A mod's page, asked for again when the Pokémon changes.
+	return _layer(StringName("extra %d" % page), screen.index, func(image: Image) -> void: image.blit_rect(Gen3SummaryExtra.picture(self, screen, page), Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO))
+
+
 func ball(item: int) -> Image:
 	var number: int = BALLS[item] if item < BALLS.size() else 0
 	return _cached([&"ball", number], func() -> Image:
@@ -94,7 +98,8 @@ func status_icon(status: int) -> Image:
 	return _sheet("status_icons", "status_palette", 4).get_region(Rect2i(0, (status - 1) * 8, 32, 8))
 
 
-func type_icon(type: int) -> Image: # `gMoveTypes_Gfx`, whose contest categories follow the types.
+func type_icon(number: int) -> Image: # `gMoveTypes_Gfx`, whose contest categories follow the types; a mod's own type has no picture and shows as a mystery.
+	var type: int = number if number < TYPE_BANKS.size() else Gen3SummaryFacts.TYPE_MYSTERY
 	return _cached([&"type", type], func() -> Image:
 		return Gen3Canvas.tiles(_assets.bytes("types"), Gen3Canvas.colors(_assets.bytes("types_palette").slice(TYPE_BANKS[type] * 32, TYPE_BANKS[type] * 32 + 32)), 4, type * 8, 8))
 

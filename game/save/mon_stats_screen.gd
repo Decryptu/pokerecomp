@@ -278,6 +278,8 @@ func snapshot() -> Dictionary:
 		## Neither is on a cartridge page. They are here because a registered
 		## page is handed this snapshot and nothing else, and the two hidden
 		## halves of a Pokémon are what such a page exists to say.
+		"generation": _data.generation,
+		"area": Rect2i(0, Gen2StatsScreenPage.LOWER_FIRST_ROW, Gen2StatsScreenPage.COLUMNS, Gen2StatsScreenPage.LOWER_ROWS),
 		"dvs": mon.dvs,
 		"stat_exp": mon.stat_exp.duplicate(),
 		"item_name": _data.item_name(mon.item) if mon.item != 0 \
