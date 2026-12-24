@@ -105,7 +105,7 @@ func draw_screen(grid: Gen3MapGrid, origin: Vector2i, size: Vector2i, oam: Array
 		layers.append(veil.whole(size))
 	_mask_windows(layers, sprites, size, overlay)
 	var shown: Image = layers.pop_back() if veil != null else null
-	var weights := Vector2i(mini(bldalpha & 0x1F, 16), mini((bldalpha >> 8) & 0x1F, 16))
+	var weights: Vector2i = _weights(bldalpha)
 	var screen: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	screen.fill(PokePalette.from_packed(palette.faded_color(0)))
 	var whole := Rect2i(Vector2i.ZERO, size)
@@ -149,20 +149,27 @@ func door_picture(words: PackedInt32Array) -> Image: # One of [member door_cells
 	return out
 
 
-static func sprites_picture(oam: Array, size: Vector2i, colors: Gen3Palette, bldalpha: int = 16) -> Image: # Sprites alone, clear around them and as thin as [param bldalpha] mixes the translucent ones.
+static func _weights(bldalpha: int) -> Vector2i:
+	return Vector2i(mini(bldalpha & 0x1F, 16), mini((bldalpha >> 8) & 0x1F, 16))
+
+
+static func sprites_picture(oam: Array, size: Vector2i, colors: Gen3Palette, bldalpha: int = 16) -> Image: # Sprites alone, clear around them. A translucent one holds what [param bldalpha] adds of it, and its alpha is what that takes from the picture below, so [constant CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA] lays it there as the hardware does.
+	var weights: Vector2i = _weights(bldalpha)
 	var veil: Gen3FieldVeil = Gen3FieldVeil.of(oam, size, colors)
 	var drawn: Dictionary = _draw_oam(oam if veil == null else oam.slice(0, veil.from), size, colors)
-	var thin: int = mini((bldalpha & 0x1F) * 16, 255) << 24 | 0xFFFFFF
-	var bytes := PackedByteArray()
+	var bytes: PackedByteArray = veil.thin(size, weights).get_data() if veil != null else PackedByteArray()
 	bytes.resize(size.x * size.y * 4)
-	if veil != null:
-		var words: PackedInt32Array = veil.whole(size).get_data().to_int32_array()
-		for at: int in words.size():
-			words[at] &= thin
-		bytes = words.to_byte_array()
 	for pixel: int in drawn["pixels"]:
-		bytes.encode_u32(pixel * 4, rgba(drawn["color"][pixel]) & (thin if drawn["blend"][pixel] else -1))
+		var color: int = rgba(drawn["color"][pixel])
+		bytes.encode_u32(pixel * 4, thinned(color, weights) if drawn["blend"][pixel] else color)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
+
+
+static func thinned(color: int, weights: Vector2i) -> int: # `rgba` bytes as [method sprites_picture] holds a translucent sprite's.
+	var out: int = (255 * (16 - weights.y) / 16) << 24
+	for shift: int in [0, 8, 16]:
+		out |= ((color >> shift & 0xFF) * weights.x / 16) << shift
+	return out
 
 
 func draw_text(screen: Image, overlay: Dictionary) -> void: # BG0 alone over a picture whose other layers a window hid.

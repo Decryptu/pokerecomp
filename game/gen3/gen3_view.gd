@@ -32,6 +32,9 @@ func _init(display: Gen3Display, game: Gen3Game) -> void:
 	_sky.stretch_mode = TextureRect.STRETCH_TILE
 	_sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var over := CanvasItemMaterial.new()
+	over.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_sky.material = over
 	_display.add_child(_sky)
 	_dark.show_behind_parent = true
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
