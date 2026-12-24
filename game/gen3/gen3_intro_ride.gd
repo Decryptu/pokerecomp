@@ -15,6 +15,7 @@ const FLYER_AT: int = 1394
 const FREEZE_AT: int = 1856
 const FADES: Dictionary = {&"ruby": [1824, 16], &"emerald": [1947, 8]}
 const END: int = 2069
+const SWAY_FROM: int = -140 # What the pond's scroll left in the task's `data[3]`, which nothing clears.
 const SWAY_TIME: int = 512
 const POSES: Array = [
 	[[0, 4], [1, 4], [2, 4], [3, 4], [Gen3SpriteAnim.JUMP, 0]], [[0, 8], [1, 8], [2, 8], [3, 8], [Gen3SpriteAnim.JUMP, 0]],
@@ -63,8 +64,7 @@ func _step() -> void:
 		fade(FADES[engine][1], 0, 16, WHITE)
 	if counter == END:
 		finish()
-	if clock < SWAY_TIME:
-		_sway = sine(clock >> 2 & 0x7F, 48)
+	_sway = sine(mini(SWAY_FROM + clock, SWAY_TIME) >> 2 & 0x7F, 48)
 	if engine == &"ruby":
 		_ride.rise = _sway
 	_ride.step(counter, fading())

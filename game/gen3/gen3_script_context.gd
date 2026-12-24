@@ -29,7 +29,7 @@ const PRESENTATION: Dictionary = { # Emitted as `{kind: command, operands}`; the
 	"playse": [], "playfanfare": [], "playbgm": [], "savebgm": [], "fadedefaultbgm": [], "fadenewbgm": [],
 	"fadeinbgm": [], "playmoncry": [0, 1], "showmonpic": [0], "opendoor": [0, 1], "closedoor": [0, 1],
 	"setdooropen": [0, 1], "setdoorclosed": [0, 1], "setweather": [0], "resetweather": [], "doweather": [],
-	"setflashlevel": [0], "setflashradius": [0], "setmaplayoutindex": [0],
+	"setflashlevel": [0], "setmaplayoutindex": [0],
 	"showmoneybox": [], "hidemoneybox": [], "updatemoneybox": [], "showcoinsbox": [], "hidecoinsbox": [],
 	"updatecoinsbox": [], "drawbox": [], "erasebox": [], "drawboxtext": [], "closebraillemessage": [],
 	"textcolor": [], "signmsg": [], "normalmsg": [], "unloadhelp": [],

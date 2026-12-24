@@ -114,6 +114,7 @@ func _take_ball(item: int) -> bool:
 func _boost(user: int, item: int, effect: PackedByteArray) -> bool: # `ItemUseInBattle_StatIncrease`; of several effects only the last is told.
 	if effect.is_empty() or not _use_battle_bytes(effect, user, user):
 		return _refuse_item("no_item_effect")
+	Gen3ItemEffect.use(data, _row(user), item, 0, map_section, 0, true)
 	_spend(item)
 	potential_item_battler = user
 	target = user
@@ -147,8 +148,7 @@ func _give_medicine(user: int, item: int, effect: PackedByteArray, slot: int, mo
 	var helped: int = _battler_of(_side(user), slot)
 	var before: int = int(row["hp"])
 	var worked: bool = _use_battle_bytes(effect, user, helped)
-	worked = Gen3ItemEffect.use(data, row, item, move_slot, map_section) or worked
-	if not worked:
+	if not Gen3ItemEffect.use(data, row, item, move_slot, map_section, 0, worked):
 		return _refuse_item("no_item_effect")
 	if not item in [ITEM_BLUE_FLUTE, ITEM_YELLOW_FLUTE, ITEM_RED_FLUTE]:
 		_spend(item)
@@ -172,7 +172,7 @@ func _refresh(user: int, helped: int, row: Dictionary, before: int) -> void: # A
 	var status: int = who.status1
 	if before == 0:
 		_load_battler(who)
-		_emit("send_out", {"battler": helped, "mon": mon(helped), "revived": true})
+		_throw_out(helped, {"revived": true})
 		return
 	who.hp = int(row["hp"])
 	who.status1 = int(row["status"])

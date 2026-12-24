@@ -1480,7 +1480,7 @@ func _player_special(name: String) -> int:
 	match name:
 		"PlayerNotAtFacilityLobby": return int(Vector2i(objects.camera.group, objects.camera.number) != (TRAINER_TOWER_LOBBY if avatar.frlg else TRAINER_HILL_ENTRANCE))
 		"DrawWholeMapView": _output.append({"kind": "redraw_map"})
-		"GetPlayerBigGuyGirlString": services.strings[0] = "BIG GIRL" if avatar.gender else "BIG GUY"
+		"GetPlayerBigGuyGirlString": services.strings[0] = "Big girl" if avatar.gender else "Big guy"
 		"Script_FacePlayer": _face_player()
 		"Script_ClearHeldMovement":
 			if _selected() != null and _selected().held_movement_active:
@@ -1554,6 +1554,7 @@ func _field_poison_white_out() -> void: # field_poison.c::Task_TryFieldPoisonWhi
 	var names: Array[String] = []
 	for mon: Dictionary in events.party:
 		if not bool(mon["egg"]) and int(mon["hp"]) == 0 and int(mon.get("status", 0)) & Gen3FieldInput.STATUS_POISONED != 0:
+			Gen3Mon.adjust_friendship(objects.camera.data, mon, Gen3Mon.Friendship.FAINT_FIELD_POISON, int(objects.camera.header.get("region_map_section", 0)), events.random)
 			mon["status"] = 0
 			names.append(String(mon["nickname"]))
 	events.var_set(Gen3ScriptServices.VAR_RESULT, 0 if services.usable_mons() != 0 else 2 if events.in_challenge() else 1) # `FLDPSN_*`.

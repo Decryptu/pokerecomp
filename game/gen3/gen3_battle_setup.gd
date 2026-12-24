@@ -204,7 +204,8 @@ func wild_mon(row: Dictionary) -> Dictionary: # `CreateWildMon` and the scripted
 		options["personality"] = _personality(species, gender, field.host.wild.nature(Vector2i(camera.group, camera.number), field.host.avatar.object().current))
 	elif row.has("gender") or row.has("nature"):
 		options["personality"] = _personality(species, int(row.get("gender", -1)), int(row.get("nature", -1)))
-	return Gen3Mon.create(data, species, int(row["level"]), events.random, options)
+	var mon: Dictionary = Gen3Mon.create(data, species, int(row["level"]), events.random, options)
+	return mon.merged({"fateful": true}) if row.has("fateful") else mon
 
 
 func _personality(species: int, gender: int, nature: int) -> int:

@@ -19,7 +19,7 @@ const ROWS: Dictionary = {
 	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {},
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rents_best": {}, "rentals": [], "hinted": [0, 0], "no_healing": 0, "held": [], "dome": {}, "dome_two": [], "dome_record": {},
 	"pyramid": {}, "bags": {}, "apprentice": {}, "apprentices": [{}, {}, {}, {}]} # The last two are [Gen3Apprentice]'s: who is being taught, and who has left.
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
@@ -197,7 +197,10 @@ func _ranking_hall(level: int) -> void:
 
 func _raise_records() -> void: # `CheckPutFrontierTVShowOnAir`, whose show only a record mix puts on the air.
 	var best: Dictionary = of(events)["streaks_best"]
-	best[_here()] = maxi(int(best.get(_here(), 0)), _streak())
+	if _streak() > int(best.get(_here(), 0)):
+		best[_here()] = _streak()
+		if _site() == Site.FACTORY:
+			of(events)["rents_best"][_here()] = int(of(events)["rents"].get(_here(), 0))
 
 
 func _symbols() -> int:

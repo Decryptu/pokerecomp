@@ -7,7 +7,7 @@ class PaperCartridge extends Gen3MenuFixture:
 
 
 func test_paper_falls_and_is_gone() -> void:
-	var confetti := Gen3Confetti.new(20)
+	var confetti := Gen3Confetti.new(Gen3Random.new(), 20)
 	var piece: Dictionary = confetti.throw()
 	var last: int = Gen3Confetti.place(piece).y
 	var frames: int = 0
@@ -25,7 +25,7 @@ func test_the_field_is_showered_for_three_seconds_and_cleared() -> void:
 	data.id = RomRegistry.EMERALD
 	data.generation = RomRegistry.GEN3
 	var sprites := Gen3ObjectSprites.new(data)
-	Gen3Confetti.over_field(sprites)
+	Gen3Confetti.over_field(sprites, Gen3Random.new())
 	var most: int = 0
 	var frames: int = 0
 	while not sprites.pics.is_empty() and frames < 600:

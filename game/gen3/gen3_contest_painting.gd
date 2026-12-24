@@ -123,7 +123,7 @@ func _print_caption(canvas: Gen3Canvas, light: int) -> void:
 	if engine == &"ruby":
 		font.draw(canvas.image, RUBY_CAPTION[place], text, ink)
 		return
-	var at: Vector2i = CAPTION.position + Vector2i((CAPTION.size.x - font.width(text)) / 2, 1)
+	var at: Vector2i = CAPTION.position + Vector2i(font.centered(CAPTION.size.x, text), 1)
 	for line: String in text.split("\n"): # Each letter brings its own paper to the bare wall.
 		canvas.fill(Rect2i(at, Vector2i(font.width(line), GLYPH_HEIGHT)), shades[2])
 		font.draw(canvas.image, at, line, ink)

@@ -193,3 +193,124 @@ func test_a_scripts_own_waits_are_told_and_only_after_something_was_said() -> vo
 	for step: int in 5:
 		battle._run_script()
 	assert_eq(battle.events.map(func(event: Dictionary) -> Array: return [event["kind"], event.get("frames", 0)]), [["pause", 48], ["pause", 32]])
+
+
+func test_badges_strengthen_by_each_engines_own_rule() -> void: # Wild, trainer, Frontier and secret base.
+	var kinds: Array = [[0, 5], [Gen3Battle.Type.TRAINER, 5], [Gen3Battle.Type.TRAINER | Gen3Battle.Type.BATTLE_TOWER, 5], [Gen3Battle.Type.TRAINER, Gen3TrainerBattle.TRAINER_SECRET_BASE]]
+	for row: Array in [[&"ruby", [false, true, false, false]], [&"firered", [true, true, true, true]], [&"emerald", [true, true, false, false]]]:
+		var battle: Gen3Battle = _battle([_mon()], [_foe()], [], {"badges": 1})
+		battle.engine = row[0]
+		assert_eq(kinds.map(func(kind: Array) -> bool:
+			battle.type_flags = kind[0]
+			battle.trainer_a = kind[1]
+			return battle._badge_boosts(1, 0)), row[1], row[0])
+
+
+func test_ruby_and_firered_list_a_new_best_move_twice() -> void:
+	for row: Array in [[&"ruby", 1], [&"firered", 1], [&"emerald", 2]]: # The dice's 1 takes the list's second.
+		var battle: Gen3Battle = _started([_mon()], [_foe()])
+		battle.engine = row[0]
+		battle.ai_user = 1
+		battle.ai_scores.assign([90, 100, 100, 80])
+		assert_eq(battle._ai_best_slot(), row[1], row[0])
+
+
+func test_a_mew_nobody_was_given_never_obeys_past_ruby() -> void:
+	for row: Array in [[&"ruby", {}, -1], [&"firered", {}, 0], [&"emerald", {}, 0], [&"emerald", {"fateful": true}, -1]]:
+		var battle: Gen3Battle = _battle([_mon({"species": 151}.merged(row[1]))], [_foe()], [], {"badges": 0xFF})
+		battle.engine = row[0]
+		battle.attacker = 0
+		assert_eq(battle._obedience_limit(battle.mons[0]), row[2], str(row))
+
+
+func test_thrash_runs_its_command_again_before_the_script_goes_on() -> void:
+	var battle: Gen3Battle = _started([_mon()], [_foe()])
+	var before: int = battle.script_at
+	battle._start_thrash(battle.mons[0], false)
+	assert_eq(battle.script_at, before)
+
+
+class League extends Cartridge:
+	func trainer_party(_number: int, _index: int = 0) -> Dictionary:
+		return {"name": "ROXANNE", "class": 32, "class_name": "LEADER", "picture": 0, "party": []}
+
+
+func test_facing_a_leader_draws_the_party_closer() -> void:
+	var gym := League.new()
+	gym.id = &"emerald"
+	gym.generation = RomRegistry.GEN3
+	gym.runs = _cartridge().runs
+	var party: Array = [_mon({"friendship": 70}), _mon({"friendship": 70, "egg": true})]
+	for flags: int in [0, Gen3Battle.Type.TRAINER]:
+		Gen3Battle.new(gym, {"kind": "trainer", "flags": flags, "trainer_a": 9, "player": party, "enemy": [_foe()], "random": Dice.new(), "player_name": "ASH", "ot_id": 0, "badges": 0, "map_section": 90})
+		assert_eq(party.map(func(mon: Dictionary) -> int: return mon["friendship"]), [70 + (3 if flags != 0 else 0), 70])
+
+
+func test_pursuit_keeps_the_slot_last_in_use_in_ruby() -> void:
+	for row: Array in [[&"ruby", 3], [&"firered", 2], [&"emerald", 2]]:
+		var battle: Gen3Battle = _started([_mon()], [_foe()])
+		battle.engine = row[0]
+		battle.attacker = 0
+		battle.multihit_counter = 1
+		battle.chosen_slot = 3
+		battle.action_order.assign([0, 0, 0, 0])
+		var foe: Gen3Battler = battle.mons[1]
+		foe.chosen_action = Gen3BattleIds.B_ACTION_USE_MOVE
+		foe.chosen_move = Gen3BattleIds.MOVE_PURSUIT
+		foe.chosen_slot = 2
+		foe.move_target = 0
+		battle._c_jumpifnopursuitswitchdmg([0])
+		assert_eq([battle.current_move, battle.chosen_slot], [Gen3BattleIds.MOVE_PURSUIT, row[1]], row[0])
+
+
+func test_the_party_never_hears_of_the_toxic_counter() -> void:
+	var battle: Gen3Battle = _started([_mon({"status": 0x80})], [_foe()])
+	battle.active = 0
+	battle._bad_poison(battle.mons[0])
+	assert_eq([battle.mons[0].status1, battle._row(0)["status"]], [0x180, 0x80])
+
+
+func test_a_faint_past_the_last_battler_clears_the_experience_in_ruby() -> void:
+	for row: Array in [[&"ruby", 0], [&"emerald", 40]]:
+		var battle: Gen3Battle = _started([_mon()], [_foe()])
+		battle.engine = row[0]
+		battle.active = 1
+		battle.given_exp = 40
+		battle._note_faint(4)
+		assert_eq(battle.given_exp, row[1], row[0])
+
+
+func test_whoever_comes_out_is_left_as_the_target() -> void: # Which Ruby's type checks then compare a second type with.
+	var battle: Gen3Battle = _started([_mon()], [_foe({"species": 2})])
+	assert_eq(battle.target, 0)
+	for row: Array in [[&"ruby", 1, false], [&"ruby", 0, true], [&"emerald", 0, false]]:
+		battle.engine = row[0]
+		battle.target = row[1]
+		assert_eq(battle._second_counts([12, 12] as Array[int]), row[2], str(row))
+
+
+func test_the_move_after_every_move_is_read_from_where_it_would_lie() -> void:
+	var cartridge: Cartridge = _cartridge()
+	cartridge.runs["no_move"] = PackedByteArray([7, 5, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	var battle := Gen3Battle.new(cartridge, {"kind": "wild", "flags": 0, "player": [_mon()], "enemy": [_foe()], "random": Dice.new(), "player_name": "ASH", "ot_id": 0, "badges": 0})
+	var row: Dictionary = battle._move(Gen3BattleIds.MOVE_UNAVAILABLE)
+	assert_eq([row["effect"], row["power"], row["type"]], [7, 5, 9])
+
+
+func test_only_emerald_rolls_for_the_quick_claw_before_the_first_turn() -> void:
+	for row: Array in [[&"ruby", 0], [&"firered", 0], [&"emerald", 1]]:
+		var cartridge: Cartridge = _cartridge()
+		cartridge.id = row[0]
+		var battle := Gen3Battle.new(cartridge, {"kind": "wild", "flags": 0, "player": [_mon()], "enemy": [_foe()], "random": Dice.new(), "player_name": "ASH", "ot_id": 0, "badges": 0})
+		battle._begin()
+		assert_eq(battle.random_turn, row[1], row[0])
+
+
+func test_an_encore_names_the_move_and_leaves_the_slot() -> void:
+	var battle: Gen3Battle = _started([_mon()], [_foe()])
+	var who: Gen3Battler = battle.mons[0]
+	who.chosen_slot = 3
+	who.disable.encored_move = QUICK_ATTACK
+	who.disable.encored_slot = 1
+	battle._begin_fight(who)
+	assert_eq([who.chosen_move, who.chosen_slot], [QUICK_ATTACK, 3])

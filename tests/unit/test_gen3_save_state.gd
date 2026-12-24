@@ -34,10 +34,12 @@ func test_a_game_comes_back_from_its_file_as_it_was_left() -> void:
 	var events: Gen3EventData = back.host.objects.events
 	assert_eq([events.bag.money, events.bag.has(Gen3MenuFixture.POTION, 3), events.player_name, events.trainer_id], [1234, true, "MAY", 0x12345678])
 	assert_eq([events.party[0]["nickname"], events.party[0]["personality"], typeof(events.party[0]["hp"])], ["PAL", 0xFFFFFFFF, TYPE_INT])
+	assert_eq(events.saved_party, events.party, "A Frontier room reads the party the save kept.")
 	assert_eq([events.flag_get(0x820), events.var_get(0x4050), events.dex_caught.has(25), events.options["text_speed"]], [true, 7, true, 2])
 	assert_eq(back.host.avatar.object().current, screen.host.avatar.object().current)
 	assert_eq(back.host.objects.camera.grid.block_at(10, 9) & 0x3FF, 0x123, "The view is saved as the player left it.")
 	assert_eq(int(back.host.warps.escape["number"]), 1)
+	assert_ne(events.random.value, Gen3SaveState.restore(screen.data, row).host.objects.events.random.value, "A reload does not play the same game again.")
 
 
 func test_a_continue_opens_again_the_doors_the_map_opens_as_it_loads() -> void:

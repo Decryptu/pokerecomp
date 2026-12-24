@@ -84,6 +84,7 @@ static func extra(rom: RomFile, game: int, put: Callable) -> String: # `names`: 
 
 
 static func _dungeons(rom: RomFile, game: int, put: Callable) -> String:
+	put.call("previews", rom.slice(PREVIEWS[game], PREVIEW_ROWS * 16), PREVIEWS[game])
 	for row: int in PREVIEW_ROWS:
 		var at: int = PREVIEWS[game] + row * 16
 		var section: int = rom.u8(at)

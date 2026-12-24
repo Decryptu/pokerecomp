@@ -152,3 +152,12 @@ class TypedCartridge extends FrontierCartridge:
 
 	func species(number: int) -> Dictionary:
 		return super(number).merged({"types": kinds.get(number, [0, 0])}, true)
+
+
+func test_a_record_streak_keeps_the_swaps_it_took() -> void:
+	_open()
+	for row: Array in [[3, 5, 5], [2, 9, 5], [4, 1, 1]]:
+		state["streaks_won"]["4_0_0"] = row[0]
+		state["rents"]["4_0_0"] = row[1]
+		_factory()._raise_records()
+		assert_eq(state["rents_best"]["4_0_0"], row[2], str(row))

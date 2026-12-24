@@ -7,16 +7,15 @@ const GENGAR_Y: int = 0x1F000
 const GENGAR_IN: int = 0xEF00
 const HALF: int = 120 # Gengar only shows right of here until it has come far enough.
 const BOUNCE: int = 30
-const PIECES: Array = [[0, 8, 64, Vector2i(0, 0)], [64, 4, 32, Vector2i(64, 0)], [96, 8, 64, Vector2i(0, 64)], [160, 4, 32, Vector2i(64, 64)]] # `gengar_back`'s four sprites: the first tile, columns, tiles and place.
+const PIECES: Array = [[0, 8, 64, Vector2i(0, 0), Vector2i(63, 63)], [64, 4, 32, Vector2i(64, 0), Vector2i(0, 63)], [96, 8, 64, Vector2i(0, 64), Vector2i(63, 0)], [160, 4, 32, Vector2i(64, 64), Vector2i(0, 0)]] # `gengar_back`'s four sprites: the first tile, columns, tiles, place and the point it grows from.
 const BACK_AT := Vector2i(17, 40)
-const BACK_JOINT := Vector2i(64, 64) # The points the two grow from.
 const NIDORINO_JOINT := Vector2i(0, 42)
 const SWIPE_TIME: int = 12
 
 var _nidorino := Gen3IntroNidorino.new()
 var _field_x: int = 0
 var _slow: bool = false
-var _gengar := {"x": 0x1800, "speed": 0x400, "moves": 0, "cel": 0, "timer": 0, "still": false, "lift": Vector2i.ZERO}
+var _gengar := {"x": 0x1800, "speed": 0x400, "moves": 0, "cel": 0, "low": 0, "timer": 0, "still": false, "lift": Vector2i.ZERO}
 var _here: bool = false
 var _swing: Dictionary = {}
 var _landed: bool = false
@@ -90,7 +89,7 @@ func _hop_again() -> bool:
 
 
 func _turn_back() -> bool: # Gengar's own layer gives way to sprites, which can grow.
-	if _gengar["cel"] != 0:
+	if _gengar["low"] != 0:
 		return false
 	_gengar["still"] = true
 	_back = true
@@ -109,7 +108,9 @@ func _charge() -> bool:
 func _move() -> void:
 	if not _here:
 		return
-	_field_x -= 0x20 if _slow else 0x400
+	if not _tuft.is_empty():
+		_step_tuft()
+	_field_x -= 0x20 if _slow else 0x400 # The scroll reaches the screen a frame before the sprites do, so it slows as the tuft arrives.
 	_nidorino.step()
 	if _nidorino.cried:
 		sounds.append({"kind": "cry", "species": NIDORINO, "mode": 1})
@@ -119,13 +120,12 @@ func _move() -> void:
 		_gengar["timer"] += 1
 		if _gengar["timer"] >= BOUNCE:
 			_gengar["timer"] = 0
-			_gengar["cel"] = int(_gengar["cel"]) ^ 1
+			_gengar["low"] = int(_gengar["low"]) ^ 1
+			_gengar["cel"] = _gengar["low"]
 	if not _swing.is_empty():
 		_step_swing()
 	if _swipe >= 0:
 		_swipe += 1
-	if not _tuft.is_empty():
-		_step_tuft()
 	if _zoom >= 0:
 		_zoom = mini(_zoom + 1, 8)
 
@@ -196,7 +196,8 @@ func _draw(canvas: Gen3Canvas) -> void:
 	var corner: Vector2i = _nidorino.at + _nidorino.offset - Vector2i(32, 32)
 	_draw_from(canvas, cel("nidorino", "nidorino_palette", 8, _nidorino.cel * 64, 64), corner, NIDORINO_JOINT, size)
 	if _back:
-		_draw_from(canvas, _back_picture(), BACK_AT, BACK_JOINT, size)
+		for piece: Array in PIECES:
+			_draw_from(canvas, cel("gengar_back", "gengar_palette", piece[1], piece[0], piece[2]), BACK_AT + piece[3], piece[4], size)
 	if _swipe >= 0 and _swipe < SWIPE_TIME and _swipe & 1 == 0:
 		var late: int = int(_swipe >= 8)
 		centered(canvas, cel("swipe", "swipe_palette", 4, late * 32, 32), Vector2i(132, 78))
@@ -212,13 +213,14 @@ func _draw(canvas: Gen3Canvas) -> void:
 		centered(canvas, cel("tuft", "tuft_palette", 8, 0, 32), Vector2i(int(_tuft["x"]) >> 5, 112))
 
 
-func _back_picture() -> Image:
-	return cached("back", func() -> Image:
-		var out := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i(96, 128))
-		for piece: Array in PIECES:
-			out.draw(cel("gengar_back", "gengar_palette", piece[1], piece[0], piece[2]), piece[3])
-		return out.image)
+static func _draw_from(canvas: Gen3Canvas, sprite: Image, corner: Vector2i, joint: Vector2i, size: int) -> void: # `UpdateSpriteMatrixAnchorPos`: [param joint] stays where it is as the sprite grows.
+	if size == 256:
+		canvas.draw(sprite, corner)
+		return
+	var room: Vector2i = sprite.get_size()
+	centered(canvas, Gen3Trig.sized(sprite, Vector2i(size, size)), corner + room / 2 + Vector2i(_kept(room.x, joint.x, size), _kept(room.y, joint.y, size)))
 
 
-static func _draw_from(canvas: Gen3Canvas, sprite: Image, corner: Vector2i, joint: Vector2i, size: int) -> void: # `SetSpriteMatrixAnchor`: [param joint] stays where it is as the sprite grows.
-	canvas.draw(sprite if size == 256 else Gen3Canvas.scaled(sprite, sprite.get_size() * size / 256), corner + joint - joint * size / 256)
+static func _kept(room: int, joint: int, size: int) -> int: # `GetAnchorCoord`.
+	var grown: int = (room << 16) / (0x10000 / size)
+	return joint - joint * grown / (room << 8) + (grown - (room << 8) >> 9)

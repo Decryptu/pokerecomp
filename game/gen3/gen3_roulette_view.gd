@@ -162,7 +162,7 @@ func _draw_shadow(canvas: Gen3Canvas, helper: Gen3RouletteHelper) -> void:
 	if helper.bird:
 		var scale: Vector2i = helper.shadow.affine.scale
 		if scale != Vector2i(256, 256):
-			image = Gen3Canvas.scaled(image, SHADOW_SIZE * scale / 256)
+			image = Gen3Trig.sized(image, scale)
 	else:
 		image = _scene.thinned("shadow", image, _assets.bytes("shadow_alphas").decode_u16(helper.fade * 2) & 31)
 	Gen3Scene.centered(canvas, image, helper.shadow.at)

@@ -372,6 +372,7 @@ const FIRERED: Dictionary = {
 	"species_to_hoenn": 0x251D28,  # sSpeciesToHoennPokedexNum
 	"species_to_national": 0x25205E,  # sSpeciesToNationalPokedexNum
 	"species_info": 0x2547F4,  # gSpeciesInfo
+	"form_stats": 0x25E096,  # sDeoxysBaseStats
 	"evolutions": 0x2597C4,
 	"learnsets": 0x25D824,
 	"ability_descriptions": 0x24FB78,  # gAbilityDescriptionPointers
@@ -450,6 +451,7 @@ const LEAFGREEN: Dictionary = {
 	"species_to_hoenn": 0x251D04,
 	"species_to_national": 0x25203A,
 	"species_info": 0x2547D0,
+	"form_stats": 0x25E076,
 	"evolutions": 0x2597A4,
 	"learnsets": 0x25D804,
 	"ability_descriptions": 0x24FB54,
@@ -533,6 +535,7 @@ const EMERALD: Dictionary = {
 	"species_to_hoenn": 0x31D94C,
 	"species_to_national": 0x31DC82,
 	"species_info": 0x3203CC,
+	"form_stats": 0x329D48,
 	"evolutions": 0x32531C,
 	"learnsets": 0x32937C,
 	"ability_descriptions": 0x31BAD4,

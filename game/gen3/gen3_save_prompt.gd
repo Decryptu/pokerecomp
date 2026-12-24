@@ -151,7 +151,7 @@ func _draw_place(target: Image, colors: PackedInt32Array) -> void:
 	var place: String = String(_info.get("location", ""))
 	match engine:
 		&"ruby": write(target, Vector2i(8, 8), place, colors, [1, 8])
-		&"firered": write(target, Vector2i(8 + (112 - font.width(place)) / 2, 8), place, colors, [8, 9])
+		&"firered": write(target, Vector2i(8 + font.centered(112, place), 8), place, colors, [8, 9])
 		_: write(target, Vector2i(8, 9), place, colors, [6, 7])
 
 

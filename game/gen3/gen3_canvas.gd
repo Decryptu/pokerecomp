@@ -175,8 +175,7 @@ func frame(sheet: Image, area: Rect2i, paper: int) -> void: # `DrawStdFrame`: [p
 func fade(coefficient: int, color: int = 0) -> void: # `BeginNormalPaletteFade`'s sixteenths toward a BGR555 [param color].
 	if coefficient <= 0:
 		return
-	var tint: int = Gen3FieldVram.rgba(color) & 0xFFFFFF
-	fill(Rect2i(Vector2i.ZERO, image.get_size()), tint | (mini(coefficient * 16, 255) << 24))
+	image.blit_rect(Gen3Light.toward(image, mini(coefficient, 16), color), Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
 
 
 static func scaled(source: Image, size: Vector2i) -> Image: # An affine sprite's nearest-pixel scale.

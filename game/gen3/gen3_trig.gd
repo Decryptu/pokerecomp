@@ -39,6 +39,15 @@ static func sampled(pixels: PackedInt32Array, size: Vector2i, matrix: Vector4i, 
 	return Image.create_from_data(box.size.x, box.size.y, false, Image.FORMAT_RGBA8, out.to_byte_array())
 
 
+static func grown(source: Image, step: Vector2i) -> Image: # A double-sized affine sprite, whose texels lie 256 / [param step] dots apart; what its box has no room for is cut.
+	var size: Vector2i = source.get_size()
+	return sampled(source.get_data().to_int32_array(), size, Vector4i(step.x, 0, 0, step.y), Rect2i(Vector2i.ZERO, size * 2))
+
+
+static func sized(source: Image, scale: Vector2i) -> Image: # The same by an affine animation's scales, through `ConvertScaleParam`.
+	return grown(source, Vector2i(0x10000 / maxi(scale.x, 1), 0x10000 / maxi(scale.y, 1)))
+
+
 static func _span(within: Vector2i, start: int, step: int, limit: int) -> Vector2i: # The columns of [param within] whose coordinate stays in 0 to [param limit].
 	if step == 0:
 		return within if start >= 0 and start < limit else Vector2i.ZERO

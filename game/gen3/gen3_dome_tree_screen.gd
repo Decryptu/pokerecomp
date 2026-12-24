@@ -138,7 +138,7 @@ func _draw_tree() -> Image:
 	var out: Image = Gen3Canvas.tilemap(_art.bytes("tree_tiles"), map, _colors, TILES)
 	var inks: PackedInt32Array = Gen3Canvas.colors(_art.bytes("text_palette"))
 	var title: String = words("title")
-	font.draw(out, TITLE.position + Vector2i((TITLE.size.x - font.width(title, Gen3Font.SHORT)) / 2, 0), title, _pair(inks, LIT), Gen3Font.SHORT)
+	font.draw(out, TITLE.position + Vector2i(font.centered(TITLE.size.x, title, Gen3Font.SHORT), 0), title, _pair(inks, LIT), Gen3Font.SHORT)
 	for place: int in trainers.size():
 		var trainer: Dictionary = trainers[Gen3FrontierDome.ORDER[place]]
 		var gone: bool = trainer["out"] and int(trainer["at"]) <= settled

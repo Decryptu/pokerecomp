@@ -4,7 +4,7 @@ extends RefCounted # intro_credits_graphics.c: the roadside three layers deep th
 const SIGHTS: Dictionary = { # The layers' run, then the palettes of the two back layers, of the small things between them and of the grass; whether the middle layer rises with the road; which colours take turns.
 	&"sea": ["cloud", "cloud_day", "puff_day", "grass_day", false, 9],
 	&"sea_dusk": ["cloud", "cloud_dusk", "puff_dusk", "grass_dusk", false, 9],
-	&"forest": ["tree", "tree_day", "bush_day", "grass_day", true, 9],
+	&"forest": ["tree", "tree_day", "bush_day", "grass_day", true, 0],
 	&"forest_dusk": ["tree", "tree_dusk", "tree_dusk", "grass_dusk", true, 0],
 	&"town_night": ["house", "house_night", "roof_night", "grass_night", true, 12],
 }

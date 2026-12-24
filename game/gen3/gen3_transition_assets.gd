@@ -1,5 +1,5 @@
 class_name Gen3TransitionAssets
-extends RefCounted # battle_transition.c's art and tables, by [Gen3Assets]' `transition` section. `banner_palettes` are the five opponents' and then the player's two.
+extends RefCounted # battle_transition.c's art and tables and the cave's rings, by [Gen3Assets]' `transition` section. `banner_palettes` are the five opponents' and then the player's two.
 
 const TABLE: Dictionary = {
 	"ball_tiles": [0x580, 0x3FBBA4, 0x3FBC00, 0x3F8810, 0x3F864C, 0x5B9330],
@@ -57,4 +57,7 @@ const TABLE: Dictionary = {
 	"center_map": [Gen3Assets.LZ, 0, 0, 0, 0, 0x62AF30],
 	"circles_tiles": [Gen3Assets.LZ, 0, 0, 0, 0, 0x62B0DC],
 	"circles_palette": [0x20, 0, 0, 0, 0, 0x62B53C],
+	"cave_palette": [0x20, 0x3F80A8, 0x3F8104, 0x3F58B4, 0x3F56F0, 0x5B2890],
+	"cave_map": [Gen3Assets.LZ, 0x3F80C8, 0x3F8124, 0x3F58D4, 0x3F5710, 0x5B28B0],
+	"cave_tiles": [Gen3Assets.LZ, 0x3F82A8, 0x3F8304, 0x3F5AB4, 0x3F58F0, 0x5B2A90],
 }

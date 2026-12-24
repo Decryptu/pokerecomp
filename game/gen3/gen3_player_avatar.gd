@@ -149,6 +149,7 @@ var _field_move: int = 0
 var _mat_count: int = 0
 var _gate_map: String = ""
 var _gates: Array = []
+var _gate_pictures: Gen3RotatingGates
 
 
 ## `InitPlayerAvatar`, reserved before map objects; null on a full pool or a duplicate, which the cartridge overruns.
@@ -231,9 +232,13 @@ func _clear_movement_flags() -> void:
 
 
 func graphics_for(state: int) -> int:
-	if frlg:
-		return int(FRLG_GRAPHICS[state][gender]) if FRLG_GRAPHICS.has(state) else -1
-	return int(HOENN_GRAPHICS[state][gender]) if state >= 0 and state < HOENN_GRAPHICS.size() else -1
+	return _graphics_of(frlg, gender, state)
+
+
+static func _graphics_of(kanto: bool, of_gender: int, state: int) -> int:
+	if kanto:
+		return int(FRLG_GRAPHICS[state][of_gender]) if FRLG_GRAPHICS.has(state) else -1
+	return int(HOENN_GRAPHICS[state][of_gender]) if state >= 0 and state < HOENN_GRAPHICS.size() else -1
 
 
 func set_state_mask(mask: int) -> void:
@@ -287,9 +292,9 @@ func graphics_by_current_state() -> int:
 	return 0
 
 
-func state_flag_by_graphics(graphics: int) -> int:
+static func flag_of_graphics(game: StringName, of_gender: int, graphics: int) -> int: # `GetPlayerAvatarStateTransitionByGraphicsId`.
 	for state: int in State.UNDERWATER + 1:
-		if graphics_for(state) >= 0 and graphics_for(state) == graphics:
+		if _graphics_of(Gen3FieldInput.ENGINES[game] == &"firered", of_gender, state) == graphics:
 			return STATE_FLAGS[state]
 	return Flag.ON_FOOT
 
@@ -1033,6 +1038,12 @@ func load_rotating_gates(reset: bool = false) -> void:
 			_set_gate_orientation(gate, int(_gates[gate][3]))
 
 
+func show_rotating_gates() -> void: # `RotatingGate_InitPuzzleAndGraphics`.
+	load_rotating_gates()
+	_gate_pictures = Gen3RotatingGates.new(self)
+	_gate_pictures.place(_gates)
+
+
 func gate_orientation(gate: int) -> int:
 	var word: int = objects.events.var_get(Gen3EventData.VARS_START + gate / 2)
 	return (word >> ((gate % 2) * 8)) & 0xFF
@@ -1065,8 +1076,9 @@ func rotating_gate_collision(direction: int, at: Vector2i, static_only: bool = f
 			if rotation == 1:
 				next = orientation - 1 if orientation != 0 else 3
 			_set_gate_orientation(gate, next)
-			return _result(Collision.NONE, [{"kind": "rotate_gate", "gate": gate,
-				"orientation": orientation, "rotation": rotation}])
+			if _gate_pictures != null:
+				_gate_pictures.turn(gate, orientation, rotation == 2, bike.player_speed() != Gen3Bike.Speed.NORMAL)
+			return _result(Collision.NONE, [{"kind": "sound", "name": "rotating_gate"}])
 	return _result(Collision.NONE)
 
 

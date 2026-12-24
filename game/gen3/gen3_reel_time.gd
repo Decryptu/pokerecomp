@@ -378,8 +378,8 @@ func _draw_smoke(canvas: Gen3Canvas) -> void: # `SpriteCB_ReelTimeSmoke`: it gro
 	var blinks: int = _smoke - SMOKE_FRAMES
 	if blinks > SMOKE_BLINKS or (blinks > 0 and blinks & 1 != 0):
 		return
-	var side: int = maxi(16 * mini(15 + _smoke, 272) / 256, 1)
-	var puff: Image = _screen.cached(["smoke", side], func() -> Image: return Gen3Canvas.scaled(_sprite("smoke"), Vector2i(side, side)))
+	var size: int = mini(15 + _smoke, 272)
+	var puff: Image = _screen.cached(["smoke", size], func() -> Image: return Gen3Trig.sized(_sprite("smoke"), Vector2i(size, size)))
 	Gen3Scene.centered(canvas, puff, Vector2i(MACHINE_X - ENTERED, 60 - (_smoke * 16 >> 8)))
 
 

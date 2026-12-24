@@ -25,9 +25,5 @@ func backdrop(palette: String) -> int: # The colour behind every layer, a palett
 	return colors_of(palette, assets, true)[0]
 
 
-static func grown(canvas: Gen3Canvas, sprite: Image, at: Vector2i, size: int) -> void: # An affine sprite [param size] 256ths as large, cut where its double-sized box ends.
-	var full: Vector2i = sprite.get_size() * size / 256
-	if full.x < 1 or full.y < 1:
-		return
-	var box := Vector2i(mini(full.x, sprite.get_width() * 2), mini(full.y, sprite.get_height() * 2))
-	canvas.draw(Gen3Canvas.scaled(sprite, full), at - box / 2, Rect2i((full - box) / 2, box))
+static func grown(canvas: Gen3Canvas, sprite: Image, at: Vector2i, step: int) -> void: # An affine sprite whose texels lie 256 / [param step] dots apart.
+	canvas.draw(Gen3Trig.grown(sprite, Vector2i(step, step)), at - sprite.get_size())

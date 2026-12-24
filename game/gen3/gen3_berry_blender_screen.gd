@@ -299,6 +299,6 @@ func _draw_names() -> Image: # The player's own in red.
 		var name: String = player_name(player)
 		var at: Vector2i = _layout["names"][rules.corner(player)]
 		if engine == &"emerald":
-			at.x += (NAME_WIDTH - font.width(name)) / 2
+			at.x += font.centered(NAME_WIDTH, name)
 		font.draw(image, at, name, pair(colors(&"menu" if engine == &"emerald" else &"text"), _layout["name_inks"][int(player == 0)]))
 	return image

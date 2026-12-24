@@ -141,19 +141,19 @@ func _label_text(number: int) -> Image:
 		write(canvas.image, Vector2i(5, 0), kind, colors, [15, 8])
 		write(canvas.image, Vector2i(107 - font.width(title), 16), title, colors, [15, 8])
 	else:
-		write(canvas.image, Vector2i((104 - font.width(kind, Gen3Font.NARROW)) / 2, 1), kind, colors, [1, 3], {"style": Gen3Font.NARROW})
-		write(canvas.image, Vector2i((104 - font.width(title)) / 2, 17), title, colors, [1, 3])
+		write(canvas.image, Vector2i(font.centered(104, kind, Gen3Font.NARROW), 1), kind, colors, [1, 3], {"style": Gen3Font.NARROW})
+		write(canvas.image, Vector2i(font.centered(104, title), 17), title, colors, [1, 3])
 	return canvas.image
 
 
 func _draw_grown(canvas: Gen3Canvas) -> void:
 	var circle: Image = cached("circle", func() -> Image:
 		return Gen3Canvas.tiles(_assets.bytes("circle"), colors_of("circle_palette", _assets), 8, 0, 64))
-	var ring: int = 64 * 20 * (_grown + 1) >> 8
-	var body: int = 64 * 16 * (_grown + 1) >> 8
-	centered(canvas, cached(["circle", ring], func() -> Image: return Gen3Canvas.scaled(circle, Vector2i(ring, ring))), _at)
+	var ring: int = 20 * (_grown + 1)
+	var body: int = 16 * (_grown + 1)
+	centered(canvas, cached(["circle", ring], func() -> Image: return Gen3Trig.sized(circle, Vector2i(ring, ring))), _at)
 	var mon: Image = portrait(species[selection])
-	centered(canvas, cached(["mon", selection, body], func() -> Image: return Gen3Canvas.scaled(mon, Vector2i(body, body))), _at)
+	centered(canvas, cached(["mon", selection, body], func() -> Image: return Gen3Trig.sized(mon, Vector2i(body, body))), _at)
 
 
 func picture() -> Image:

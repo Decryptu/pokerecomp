@@ -619,10 +619,10 @@ func _spark(cel: int, clock_at: int) -> Image: # `SpriteCB_LinkMonShadow` keeps 
 func _draw_light(canvas: Gen3Canvas) -> void: # Ruby's is half clear over the cable.
 	var at := Vector2i(_look["column"], _light_y)
 	var beat: int = _light % 10
-	var side: int = 32 * (256 - 10 * (beat + 1 if beat < 5 else 9 - beat)) / 256
-	var glow: Image = cached(["glow", side], func() -> Image:
-		return Gen3Canvas.scaled(Gen3Canvas.tiles(_assets.bytes("glow"), colors_of("light_palette", _assets), 4), Vector2i(side, side)))
-	centered(canvas, thinned(["glow", side], glow, 12) if _look["cable"] else glow, at)
+	var size: int = 256 - 10 * (beat + 1 if beat < 5 else 9 - beat)
+	var glow: Image = cached(["glow", size], func() -> Image:
+		return Gen3Trig.sized(Gen3Canvas.tiles(_assets.bytes("glow"), colors_of("light_palette", _assets), 4), Vector2i(size, size)))
+	centered(canvas, thinned(["glow", size], glow, 12) if _look["cable"] else glow, at)
 	centered(canvas, _spark(1, _light), at)
 
 
@@ -632,5 +632,5 @@ func _draw_ball(canvas: Gen3Canvas) -> void:
 	var picture: Image = cached(["trade_ball", cel], func() -> Image: return Gen3Canvas.tiles(_assets.bytes("ball"), colors_of("ball_palette", _assets), 2, cel * 4, 4))
 	picture = tinted(["trade_ball", cel], picture, _ball["white"], WHITE)
 	if int(_ball["wide"]) < 256:
-		picture = Gen3Canvas.scaled(picture, Vector2i(16 * int(_ball["wide"]) / 256, 16))
+		picture = Gen3Trig.sized(picture, Vector2i(_ball["wide"], 256))
 	centered(canvas, picture, _ball["at"])

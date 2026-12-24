@@ -182,7 +182,7 @@ func _message(name: String) -> Image:
 	if _engine == &"emerald":
 		canvas.fill(MESSAGE, palette[6])
 	var text: PackedByteArray = _assets.bytes("text_%s" % name)
-	_font.draw(canvas.image, Vector2i(MESSAGE.position.x + (MESSAGE.size.x - _font.width(text)) / 2, look["text"]), text, ink)
+	_font.draw(canvas.image, Vector2i(MESSAGE.position.x + _font.centered(MESSAGE.size.x, text), look["text"]), text, ink)
 	return canvas.image
 
 

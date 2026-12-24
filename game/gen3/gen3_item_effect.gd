@@ -37,12 +37,13 @@ static func row(data: GameData, item: int) -> PackedByteArray: # The item's ten 
 	return out if out.count(0) != out.size() else PackedByteArray()
 
 
-static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, map_section: int = -1, level_up_hp: int = 0) -> bool: # False where nothing would change. [param slot] is the move a PP item was aimed at. A stone answers through [method Gen3Mon.item_evolution].
+static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, map_section: int = -1, level_up_hp: int = 0, worked: bool = false) -> bool: # False where nothing would change. [param slot] is the move a PP item was aimed at, and [param worked] whether a battler already gained by it. A stone answers through [method Gen3Mon.item_evolution].
 	var effect := Gen3ItemEffect.new()
 	effect._data = data
 	effect._mon = mon
 	effect._row = row(data, item)
 	effect._slot = slot
+	effect._worked = worked
 	return not effect._row.is_empty() and effect._apply(map_section, level_up_hp)
 
 

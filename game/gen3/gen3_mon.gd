@@ -192,19 +192,24 @@ static func max_hp(mon: Dictionary) -> int:
 	return int(mon["stats"][0])
 
 
-static func calculate_stats(data: GameData, mon: Dictionary) -> void: # `CalculateMonStats`: the level follows the experience, and HP moves with its maximum.
-	var species: int = int(mon["species"])
-	var level: int = level_for_exp(data, species, int(mon["exp"]))
-	var base: Dictionary = data.species(species).get("stats", {})
-	var old_max: int = int(mon["stats"][0])
+static func stats_of(mon: Dictionary, base: Dictionary, level: int) -> Array:
 	var stats: Array = []
 	for stat: int in 6:
 		var value: int = (2 * int(base.get(STAT_KEYS[stat], 0)) + int(mon["ivs"][stat]) + int(mon["evs"][stat]) / 4) * level / 100
 		if stat == 0:
-			value = 1 if species == SHEDINJA else value + level + 10
+			value = 1 if int(mon["species"]) == SHEDINJA else value + level + 10
 		else:
 			value = (value + 5) * (100 + 10 * nature_effect(nature(mon), stat)) / 100
 		stats.append(value)
+	return stats
+
+
+static func calculate_stats(data: GameData, mon: Dictionary) -> void: # `CalculateMonStats`, with `GetDeoxysStat`: the level follows the experience, and HP moves with its maximum.
+	var species: int = int(mon["species"])
+	var level: int = level_for_exp(data, species, int(mon["exp"]))
+	var row: Dictionary = data.species(species)
+	var old_max: int = int(mon["stats"][0])
+	var stats: Array = stats_of(mon, row.get("form_stats", row.get("stats", {})), level)
 	mon["level"] = level
 	mon["stats"] = stats
 	var hp: int = int(mon["hp"])

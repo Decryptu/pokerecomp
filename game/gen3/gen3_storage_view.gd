@@ -77,7 +77,7 @@ func draw(page: Gen3StorageScreen) -> Image:
 func icon(canvas: Gen3Canvas, mon: Dictionary, center: Vector2i, scale: int = 256) -> void:
 	var image: Image = Gen3Pictures.icon(_data, mon)
 	if scale < 256:
-		image = Gen3Canvas.scaled(image, Vector2i.ONE * maxi(32 * scale / 256, 1))
+		image = Gen3Trig.sized(image, Vector2i(scale, scale))
 	canvas.draw(image, center - image.get_size() / 2)
 
 
@@ -134,7 +134,7 @@ func _draw_mon(canvas: Gen3Canvas, page: Gen3StorageScreen, mon: Dictionary, cen
 		center += Vector2i(roundi(sin(page.shift_step * PI / 16) * 16), -(page.shift_step + 1) / 2)
 	var image: Image = Gen3Pictures.icon(_data, mon)
 	if under and page.held.is_empty() and page.release_scale < 256:
-		image = Gen3Canvas.scaled(image, Vector2i.ONE * maxi(32 * page.release_scale / 256, 1))
+		image = Gen3Trig.sized(image, Vector2i.ONE * page.release_scale)
 	elif page.goods != null and int(mon["item"]) == 0:
 		image = _faint(mon)
 	canvas.draw(image, center - image.get_size() / 2)

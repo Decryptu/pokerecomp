@@ -172,6 +172,8 @@ func picture() -> Image:
 	windows.follow(menu)
 	windows.draw(image)
 	host.scene_specials.draw(image)
+	if warp.preview != null:
+		warp.preview.draw(image)
 	return image
 
 

@@ -2,6 +2,7 @@ class_name Gen3Battle
 extends Gen3BattleTutorials # One battle of a Generation 3 cartridge, from the slide-in to the way out: `advance()` runs to the next question, `answer()` replies to it.
 
 const STEP_LIMIT: int = 100000 # Far more commands than a turn has; reaching it means a script that never ends.
+const LEAGUE: Array[String] = ["leader", "elite_four", "champion"] # Of [constant Gen3BattleSetup.CLASSES].
 const VICTORY_CLASSES: Dictionary = { # Trainer classes by the song that greets their defeat.
 	&"ruby": {24: "league", 32: "league", 3: "villain", 2: "villain", 4: "villain", 49: "villain", 50: "villain", 51: "villain", 25: "leader"},
 	&"firered": {84: "leader", 90: "leader"},
@@ -26,6 +27,14 @@ func _init(from: GameData, options: Dictionary) -> void:
 	if not bool((options.get("options", {}) as Dictionary).get("scene", true)) and not _is(Type.POKEDUDE):
 		hit_marker |= HITMARKER_NO_ANIMATIONS
 	_load_trainer_items()
+	_rouse_party()
+
+
+func _rouse_party() -> void: # `FRIENDSHIP_EVENT_LEAGUE_BATTLE`: facing a leader, the Elite Four or a champion draws the party closer.
+	if _is(Type.TRAINER) and Gen3BattleSetup.CLASSES[engine].get(int(data.trainer_party(trainer_a).get("class", -1)), "") in LEAGUE:
+		for row: Dictionary in parties[PLAYER]:
+			if not row.is_empty():
+				Gen3Mon.adjust_friendship(data, row, Gen3Mon.Friendship.LEAGUE_BATTLE, map_section, random)
 
 
 func _seat_parties(options: Dictionary) -> void:
@@ -72,6 +81,7 @@ func answer(given: Dictionary) -> void:
 
 
 func _begin() -> void: # `BattleStartClearSetData` and the intro.
+	random_turn = _next() if engine == &"emerald" else 0 # A Quick Claw may already decide whose ability speaks first.
 	safari_catch = _safari_catch_rate()
 	safari_escape = 3
 	if engine == &"firered":
@@ -135,7 +145,7 @@ func _send_out_side(side: int) -> void:
 	_emit("party_summary", {"side": side, "states": _party_states(side), "shown": false})
 	for battler: int in _knows_battlers(side):
 		if not _gone(battler):
-			_emit("send_out", {"battler": battler, "mon": mon(battler)})
+			_throw_out(battler)
 
 
 func _end_battle() -> void: # `sEndTurnFuncsTable` past its first row.

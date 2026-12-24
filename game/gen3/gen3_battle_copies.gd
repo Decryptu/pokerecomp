@@ -209,8 +209,9 @@ func _c_jumpifnopursuitswitchdmg(args: Array[int]) -> bool: # A foe that meant t
 		return _jump(args[0])
 	action_order[_by_turn_order(target)] = B_ACTION_TRY_FINISH
 	current_move = MOVE_PURSUIT
-	move_slot = from.chosen_slot
-	chosen_slot = from.chosen_slot
+	if engine != &"ruby": # Which spends the PP of whatever slot was last in use.
+		move_slot = from.chosen_slot
+		chosen_slot = from.chosen_slot
 	anim_turn = 1
 	hit_marker &= ~HITMARKER_ATTACKSTRING_PRINTED
 	return true

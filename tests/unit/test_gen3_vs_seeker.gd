@@ -52,6 +52,7 @@ func _charge() -> void:
 
 func _ask_until(reply: Gen3VsSeeker.Reply) -> void:
 	for attempt: int in 200:
+		seeker.entered([])
 		if seeker.ask_around() == reply:
 			return
 	fail_test("Nobody ever gave that answer.")

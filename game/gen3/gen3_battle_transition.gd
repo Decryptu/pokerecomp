@@ -662,8 +662,8 @@ func _portrait(row: int) -> void: # `Mugshots_CreateTrainerPics`: the upper halv
 	var theirs: Image = Gen3Pictures.trainer(data, _assets.bytes("mugshot_pictures")[row]).get_region(Rect2i(0, 0, 64, 32))
 	var own: Image = Gen3Pictures.trainer(data, int(Gen3TrainerCardScreen.PICTURES[engine]) + _gender).get_region(Rect2i(0, 0, 64, 32))
 	_portraits = [
-		[Gen3Canvas.scaled(theirs, Vector2i(64, 32) * scale / 256), middle, 0, 12, 1],
-		[Gen3Canvas.flipped(Gen3Canvas.scaled(own, Vector2i(128, 64))), Vector2i(WIDTH + 32, 106), 0, -12, -1],
+		[Gen3Trig.sized(theirs, Vector2i(scale, scale)), middle, 0, 12, 1],
+		[Gen3Canvas.flipped(Gen3Trig.sized(own, Vector2i(512, 512))), Vector2i(WIDTH + 32, 106), 0, -12, -1],
 	]
 
 

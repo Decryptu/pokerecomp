@@ -317,6 +317,9 @@ func _move(number: int) -> Dictionary: # `gBattleMoves[number]`, its numbers as 
 		var out: Dictionary = {}
 		for key: String in ["effect", "power", "type", "accuracy", "pp", "effect_chance", "target", "priority", "flags"]:
 			out[key] = int(row.get(key, 0))
+		var past: PackedByteArray = _assets.bytes("no_move")
+		if number == MOVE_UNAVAILABLE and not past.is_empty():
+			out.merge({"effect": past[0], "power": past[1], "type": past[2]}, true)
 		_move_rows[number] = out
 	return _move_rows[number]
 
@@ -397,6 +400,11 @@ func _gender(battler: int) -> int:
 func _emit(kind: String, fields: Dictionary = {}) -> void:
 	fields["kind"] = kind
 	events.append(fields)
+
+
+func _throw_out(battler: int, fields: Dictionary = {}) -> void: # `SendOutMonAnimation`, which leaves the target on whoever came out.
+	target = battler
+	_emit("send_out", fields.merged({"battler": battler, "mon": mon(battler)}))
 
 
 func _ask(fields: Dictionary) -> void:

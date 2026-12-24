@@ -50,6 +50,14 @@ func test_stats_follow_level_values_and_nature_and_a_lost_hp_stays_lost() -> voi
 	assert_eq(mon["hp"], 0, "A level does not wake a fainted Pokémon.")
 
 
+func test_a_form_with_stats_of_its_own_is_worked_out_from_them() -> void:
+	var data: Rows = _data()
+	var mon: Dictionary = _mon({"species": 5, "exp": 5000})
+	data.rows[5] = {"form_stats": {"hp": 50, "attack": 95, "defense": 90, "speed": 180, "sp_attack": 95, "sp_defense": 90}}
+	Gen3Mon.calculate_stats(data, mon)
+	assert_eq(mon["stats"], [110, 100, 95, 185, 100, 95])
+
+
 func test_a_new_pokemon_knows_the_last_four_moves_its_level_offers() -> void:
 	var data: Rows = _data()
 	data.rows[4] = {"learnset": [[1, 10], [1, 11], [4, 12], [7, 10], [9, 13], [12, 14], [30, 15]].map(func(row: Array) -> Dictionary: return {"level": row[0], "move": row[1]})}
@@ -98,6 +106,20 @@ func test_an_items_effect_is_refused_where_it_would_change_nothing() -> void:
 	assert_eq(mon["hp"], 15)
 
 
+class Snack extends Rows:
+	func gen3_assets(_section: StringName) -> Gen3Assets: # An X item: nothing for the party but five friendship below 100.
+		return Gen3Assets.from_runs({"item_effects": PackedByteArray([0x01, 0, 0, 0, 0, 0x20, 5, 0, 0, 0])})
+
+
+func test_what_helped_a_battler_draws_it_closer() -> void:
+	var data := Snack.new()
+	data.id = RomRegistry.EMERALD
+	for worked: bool in [false, true]:
+		var mon: Dictionary = _mon({"friendship": 70})
+		assert_eq(Gen3ItemEffect.use(data, mon, Gen3ItemEffect.FIRST_ITEM, 0, -1, 0, worked), worked)
+		assert_eq(mon["friendship"], 75 if worked else 70)
+
+
 func _couple(data: Rows, first: Dictionary, second: Dictionary) -> Gen3Daycare:
 	var events: Gen3EventData = Gen3MenuFixture.events_for(data, [_mon(), _mon(first), _mon(second)])
 	var out := Gen3Daycare.new(data, events)
@@ -127,6 +149,25 @@ func test_a_boarder_is_charged_a_level_at_a_time_and_an_egg_is_its_mothers_first
 	assert_eq([egg["species"], egg["egg"], egg["friendship"], daycare.state()], [1, true, 20, 3])
 	assert_eq(daycare._events.party.back(), egg)
 	assert_eq(daycare.take(0)["level"], 12)
+
+
+func test_a_stat_struck_off_an_eggs_list_leaves_its_last_row_behind() -> void:
+	var stats: Array = range(6)
+	Gen3Daycare._strike(stats, 4)
+	assert_eq(stats, [0, 1, 2, 3, 5, 5], "What stood past the shortened list stays there.")
+	Gen3Daycare._strike(stats, 0)
+	assert_eq(stats, [1, 2, 3, 5, 5, 5])
+
+
+func test_only_emerald_settles_an_eggs_whole_personality_when_it_is_laid() -> void:
+	for game: StringName in [RomRegistry.RUBY, RomRegistry.FIRERED, RomRegistry.EMERALD]:
+		var daycare: Gen3Daycare = _couple(_data(game), {"species": 1, "personality": 0xFF}, {"species": 1})
+		daycare._events.random.next()
+		daycare._lay_egg()
+		var laid: int = daycare._events.daycare["personality"]
+		assert_eq(laid >> 16 != 0, game == RomRegistry.EMERALD, game)
+		var egg: Dictionary = daycare.give_egg()
+		assert_eq([egg["personality"] & 0xFFFF, egg["personality"] >> 16 != 0], [laid & 0xFFFF, true], game)
 
 
 func test_an_egg_hatches_on_the_cycle_after_its_last() -> void:

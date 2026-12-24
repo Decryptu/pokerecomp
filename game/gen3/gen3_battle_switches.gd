@@ -195,7 +195,7 @@ func _c_switchinanim(args: Array[int]) -> bool:
 	active = _battler_for(args[0])
 	_see(active)
 	absent &= ~_bit(active)
-	_emit("send_out", {"battler": active, "mon": mon(active)})
+	_throw_out(active)
 	if _side(active) == OPPONENT and engine != &"ruby":
 		mons[active].switch_into = Gen3Battler.NO_PARTY_SLOT
 	if arena != null:

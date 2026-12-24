@@ -335,7 +335,7 @@ func _draw_scores(canvas: Gen3Canvas, kind: String, height: int, beside: int, ro
 		area.size.x = ((widest + 7) / BLOCK + 1) / 2 * 2
 		area.position.x = (30 - area.size.x) / 2
 		right = area.size.x * BLOCK
-		title = Vector2i((right - _font.width(texts[0])) / 2, 1)
+		title = Vector2i(_font.centered(right, texts[0]), 1)
 		margin.x = 0
 	var corner: Vector2i = area.position * BLOCK
 	_frame(canvas, area)
@@ -376,8 +376,8 @@ func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow a
 		_print_right(canvas, _floor, at + Vector2i(56, 16))
 		return
 	var top: int = int(_engine == &"emerald")
-	_print(canvas, "Now on:", at + Vector2i((64 - _font.width("Now on:")) / 2, top))
-	_print(canvas, _floor, at + Vector2i((64 - _font.width(_floor)) / 2, 16 + top))
+	_print(canvas, "Now on:", at + Vector2i(_font.centered(64, "Now on:"), top))
+	_print(canvas, _floor, at + Vector2i(_font.centered(64, _floor), 16 + top))
 
 
 func _draw_notice(canvas: Gen3Canvas) -> void:
@@ -400,8 +400,8 @@ func _draw_board(canvas: Gen3Canvas) -> void: # `ShowLinkBattleRecords`, whose f
 	var title: String = Gen3Text.expand_placeholders(texts[0], values)
 	var total: String = Gen3Text.expand_placeholders(texts[1], values)
 	_frame(canvas, BOARD)
-	_print(canvas, title, corner + Vector2i((width - _font.width(title)) / 2, 8 if ruby else 1))
-	_print(canvas, total, corner + (Vector2i(24, 24) if ruby else Vector2i((width - _font.width(total)) / 2, 17)))
+	_print(canvas, title, corner + Vector2i(_font.centered(width, title), 8 if ruby else 1))
+	_print(canvas, total, corner + (Vector2i(24, 24) if ruby else Vector2i(_font.centered(width, total), 17)))
 	_print(canvas, texts[2], corner + (Vector2i(96, 48) if ruby else Vector2i(0, 41)))
 	for row: int in 5:
 		for column: int in 4:
@@ -417,7 +417,7 @@ func _draw_tower_board(canvas: Gen3Canvas) -> void: # `ShowBattleTowerRecords`: 
 	var texts: Array[String] = Gen3FieldAssets.texts(_data, "tower_records")
 	var title: String = Gen3Text.expand_placeholders(texts[0], {"PLAYER": _events.player_name})
 	_frame(canvas, TOWER_BOARD)
-	_print(canvas, title, Vector2i(24 + (200 - _font.width(title)) / 2, 16))
+	_print(canvas, title, Vector2i(24 + _font.centered(200, title), 16))
 	for x: int in range(5, 26):
 		_print(canvas, "-", Vector2i(x, 10) * BLOCK)
 	for level: int in 2:

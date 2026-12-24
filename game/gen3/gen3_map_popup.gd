@@ -18,6 +18,7 @@ const STORE_MAPS: int = 7
 const THEME_BYTES: int = 960
 const THEME_LIMITS := Vector2i(88, 197) # Kanto's sections, which the theme table leaves out.
 const UNDERWATER: int = 14 # `WEATHER_UNDERWATER_BUBBLES`.
+const PALETTE: int = 3 # Of `gTextWindowPalettes`.
 const THEME_CELLS := Vector2i(10, 3)
 
 var state: State = State.GONE
@@ -142,10 +143,10 @@ func _render() -> Image:
 func _render_firered() -> Image: # The window's text starts at the screen's top; its upper border stays above it.
 	var number: int = int(_data.world_map_header(int(_map[0]), int(_map[1])).get("floor_number", 0))
 	var width: int = 14 if number == 0 else 22 if number == ROOFTOP else 19
-	var config: Dictionary = _data.world_text_box()
-	var colors: PackedInt32Array = Gen3Canvas.colors(config["std_frame_palette"], true)
+	var palette: PackedByteArray = _data.gen3_assets(&"ui").bytes("text_palette").slice(PALETTE * 0x20, (PALETTE + 1) * 0x20)
+	var colors: PackedInt32Array = Gen3Canvas.colors(palette, true)
 	var canvas := Gen3Canvas.new(Gen3Canvas.CLEAR, Vector2i((width + 2) * 8, 32))
-	canvas.frame(Gen3Canvas.tiles(config["std_frame"], Gen3Canvas.colors(config["std_frame_palette"]), 9), Rect2i(1, 1, width, 2), colors[1])
+	canvas.frame(Gen3Canvas.tiles(_data.gen3_assets(&"menu").bytes("std_frame"), Gen3Canvas.colors(palette), 9), Rect2i(1, 1, width, 2), colors[1])
 	var font := Gen3Font.new(_data.gen3_assets(&"ui"), _engine)
 	var suffix: String = floor_text(number)
 	var ink := PackedInt32Array([colors[2], colors[3]])
@@ -170,7 +171,7 @@ func _render_emerald() -> Image: # `LoadMapNamePopUpWindowBg`.
 		var cell := Vector2i(index, 0) if side < 0 else Vector2i(side % 2 * (width - 1), 1 + side / 2) if side < THEME_CELLS.y * 2 else Vector2i(side - THEME_CELLS.y * 2, THEME_CELLS.y + 1)
 		canvas.draw(edges, cell * 8, Rect2i(0, index * 8, 8, 8))
 	var font := Gen3Font.new(_data.gen3_assets(&"ui"), _engine)
-	var x: int = 8 + maxi((THEME_CELLS.x * 8 - font.width(_name(), Gen3Font.NARROW)) / 2, 0)
+	var x: int = 8 + maxi(font.centered(THEME_CELLS.x * 8, _name(), Gen3Font.NARROW), 0)
 	font.draw(canvas.image, Vector2i(x, 11), _name(), PackedInt32Array([colors[2], colors[3]]), Gen3Font.NARROW)
 	return canvas.image
 

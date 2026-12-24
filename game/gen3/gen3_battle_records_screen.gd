@@ -56,7 +56,7 @@ func _write(at: Vector2i, text: String) -> void:
 
 func _write_races() -> void: # `PrintOnTrainerHillRecordsWindow`.
 	var title: String = words("board_title")
-	_write(Vector2i((WINDOW_WIDTH - font.width(title)) / 2, 2), title)
+	_write(Vector2i(font.centered(WINDOW_WIDTH, title), 2), title)
 	for race: int in RACES.size():
 		var at: int = RACES_Y + (RACE_ROWS[0] + RACE_ROWS[1]) * race
 		var time: Array[String] = Gen3TimeAttack.time_words(int(Gen3TimeAttack.record(events, race)["best"]))
@@ -76,7 +76,7 @@ func _write_times() -> void: # `PrintTrainerTowerRecords`.
 
 func _write_results() -> void: # `PrintBattleRecords`.
 	var title: String = words("link_title")
-	_write(Vector2i((WINDOW_WIDTH - font.width(title)) / 2, 4), title)
+	_write(Vector2i(font.centered(WINDOW_WIDTH, title), 4), title)
 	var totals: Dictionary = {}
 	for index: int in 3:
 		totals[index + 1] = str(mini(int(events.stats.get(STAT_WON + index, 0)), 9999)).rpad(4)

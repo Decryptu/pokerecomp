@@ -8,11 +8,12 @@ const DOME_FALL: int = 110
 const PALETTE_TAG: int = 1001
 
 var pieces: Array[Dictionary] = []
-var random := Gen3Random.new()
+var random: Gen3Random
 var fall: int # How far one comes down before it is gone.
 
 
-func _init(distance: int = 120) -> void:
+func _init(stream: Gen3Random, distance: int = 120) -> void:
+	random = stream
 	fall = distance
 
 
@@ -36,9 +37,9 @@ static func place(piece: Dictionary) -> Vector2i:
 	return piece["at"] + Vector2i(piece["sway"], piece["drop"])
 
 
-static func over_field(sprites: Gen3ObjectSprites) -> void: # Written past the sprites' own OAM, and nothing waits for it.
+static func over_field(sprites: Gen3ObjectSprites, stream: Gen3Random) -> void: # Written past the sprites' own OAM, and nothing waits for it.
 	var assets: Gen3Assets = sprites.data.gen3_assets(&"hall_of_fame")
-	var confetti := Gen3Confetti.new(DOME_FALL)
+	var confetti := Gen3Confetti.new(stream, DOME_FALL)
 	var slot: int = sprites.load_effect_palette({"palette_tag": PALETTE_TAG, "palette_bytes": assets.bytes("confetti_palette")})
 	var left: Array[int] = [TIME]
 	sprites.pics.append({"palette": slot, "step": func(shower: Dictionary) -> bool:

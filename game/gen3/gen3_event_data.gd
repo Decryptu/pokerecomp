@@ -45,6 +45,7 @@ var player_name: String = ""
 var rival_name: String = "" # FireRed and LeafGreen's `gSaveBlock1Ptr->rivalName`.
 var registered_item: int = 0 # `gSaveBlock1Ptr->registeredItem`.
 var last_heal_location: Dictionary = {}
+var first_visit: bool = false # `sHasVisitedMapBefore`, true the first time despite its name.
 var battle_outcome: int = 0 # `gBattleOutcome`.
 var battle_results: Dictionary = {} # `gBattleResults` of the last battle, and its `flags`.
 var controls_locked: bool = false # script.c's `sLockFieldControls`.
@@ -73,7 +74,7 @@ var registered_trainers: Dictionary = {} # The trainers Emerald's Match Call kno
 var trainer_tower: Dictionary = {} # `gSaveBlock1Ptr->trainerTower` and `towerChallengeId`, or Emerald's `trainerHill` and `trainerHillTimes`, by [method Gen3TimeAttack.record].
 var tower_clock: bool = false # Whether `gMain.vblankCounter1` counts on that challenge's timer; no save keeps it.
 var frontier: Dictionary = {} # `gSaveBlock2Ptr->frontier`, what the lobbies' scripts read back.
-var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty` between `SavePlayerParty` and `LoadPlayerParty`.
+var saved_party: Array = [] # `gSaveBlock1Ptr->playerParty`: the save's own, until `SavePlayerParty` writes over it.
 var chosen_party: Array[int] = [] # `gSelectedOrderFromParty`, as party indexes.
 var hall: StringName = &"" # Which of the Frontier's halls with rules of its own the player walks: `pike`, `pyramid`, `pyramid_top`, or `partners` for the Tower's room of partners.
 var pike_room: Dictionary = {} # What the Battle Pike keeps of its room out of the save: its `kind`, the `status` given there and the Pokémon it came `by`, and the `npc`.
@@ -177,6 +178,7 @@ func from_row(data: GameData, row: Dictionary) -> void: # A key the save lacks k
 			(kept as Dictionary).merge(value, true)
 		elif typeof(kept) == typeof(value):
 			set(key, value)
+	saved_party = party.duplicate(true) # `LoadPlayerParty` copies it out of there.
 	bag = Gen3Bag.new(data, self)
 	bag.from_row(row.get("bag", {}))
 	berries = Gen3BerryTrees.new(data, random)

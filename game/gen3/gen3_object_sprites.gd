@@ -51,7 +51,7 @@ var effects: Array[Dictionary] = []
 var reflection_type: int = 0
 var special_tag: int = PALETTE_TAG_NONE
 var reflections: Array[Dictionary] = []
-## Screen-fixed `CreateSprite` sprites: centre `position`, `size`, `priority`, `subpriority`, `palette` and `tiles`.
+## `CreateSprite` sprites: centre `position` on the screen or `map_position` on the map, `size`, `priority`, `subpriority`, `palette` and `tiles`.
 var pics: Array[Dictionary] = []
 var _reflection_anim := Gen3AffineAnim.new()
 var _ruby: bool = false
@@ -147,7 +147,7 @@ func oam(objects: Gen3ObjectEvents, origin: Vector2i) -> Array:
 	for pic: Dictionary in pics:
 		loose.append_array(pic.get("loose", []))
 		if pic.has("sprite_slot"):
-			entries[int(pic["sprite_slot"])] = _pic_entry(pic)
+			entries[int(pic["sprite_slot"])] = _pic_entry(pic, origin)
 	if weather != null:
 		entries.merge(weather.sprites.oam_entries(weather.contrast_slot, weather.picture_slot))
 	_sort(entries)
@@ -292,16 +292,17 @@ func step_pics() -> void: # The `step` of each that carries one, which answers t
 			pics.erase(pic)
 
 
-func _pic_entry(pic: Dictionary) -> Dictionary:
+func _pic_entry(pic: Dictionary, origin: Vector2i) -> Dictionary:
 	var double: bool = pic.get("double_size", false)
-	var at: Vector2i = pic["position"] - pic["size"] / (1 if double else 2)
+	var at: Vector2i = (pic["map_position"] - origin if pic.has("map_position") else pic["position"]) - pic["size"] / (1 if double else 2)
+	var away: bool = pic.has("map_position") and not Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE).intersects(Rect2i(at, pic["size"]))
 	var priority: int = int(pic["priority"])
 	var part: Dictionary = {"x": at.x & 0x1FF, "y": at.y & 0xFF, "flip": pic.get("flip", Vector2i.ZERO),
 		"priority": priority, "palette": int(pic["palette"]), "size": pic["size"], "tiles": pic["tiles"]}
 	if pic.has("matrix"):
 		part.merge({"matrix": pic["matrix"], "double_size": double})
 	return {"y": at.y & 0xFF, "key": (priority << 8) | int(pic["subpriority"]), "part": part,
-		"invisible": pic.get("invisible", false)}
+		"invisible": away or pic.get("invisible", false)}
 
 
 func load_effect_palette(info: Dictionary) -> int:

@@ -1,7 +1,7 @@
 class_name Gen3FieldWarp
 extends RefCounted # Ruby's `field_fadetransition.c`, FRLG's and Emerald's `field_screen_effect.c`: the tasks leaving and entering a map.
 
-enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN, SCENE_OUT, SCENE_IN }
+enum Task { NONE, ENTER_DOOR, LEAVE, EXIT_DOOR, EXIT_NON_ANIM_DOOR, EXIT_NON_DOOR, ESCAPE_OUT, ESCAPE_IN, TELEPORT_OUT, TELEPORT_IN, SCENE_OUT, SCENE_IN, CROSSING }
 
 const SPIN_TURNS: Array[int] = [1, 3, 4, 2, 1]
 const TELEPORT_HEIGHT: int = Gen3ObjectEvents.DISPLAY_HEIGHT + 8
@@ -18,6 +18,7 @@ const WHITE_MODES: Array[String] = ["warpwhitefade"]
 const UNFADED_MODES: Array[String] = ["warpspinenter"]
 
 var task: int = Task.NONE
+var preview: Gen3MapPreview # What covers the map just entered, or null.
 var _state: int = 0
 var _timer: int = 0
 var _timer_b: int = 0
@@ -72,7 +73,10 @@ func begin(request: Dictionary, requests: Array) -> void: # The host's `warp` re
 
 
 func step(requests: Array) -> void:
+	if preview != null and preview.step():
+		preview = null
 	match task:
+		Task.CROSSING: land()
 		Task.ENTER_DOOR: _enter_door(requests)
 		Task.LEAVE: _leave()
 		Task.EXIT_DOOR: _exit_door()
@@ -134,8 +138,9 @@ func _fade_out() -> void: # WarpFadeOutScreen: into a cave is to white.
 	var data: GameData = _screen.data
 	var camera: Gen3FieldCamera = _screen.host.objects.camera
 	var target: Dictionary = _screen.host.warps.destination
-	var to_type: int = int(data.world_map_header(int(target["group"]), int(target["number"])).get("map_type", 0))
-	var entering: bool = _enters_cave(int(camera.header.get("map_type", 0)), to_type)
+	var to: Dictionary = data.world_map_header(int(target["group"]), int(target["number"]))
+	var to_type: int = int(to.get("map_type", 0))
+	var entering: bool = Gen3MapTransition.crosses(int(camera.header.get("map_type", 0)), to_type) and Gen3MapTransition.pictured(data, camera.header, to) != Gen3MapTransition.CAVE
 	_screen.weather.fade_screen(Gen3FieldWeather.Fade.TO_WHITE if entering else Gen3FieldWeather.Fade.TO_BLACK, 0)
 
 
@@ -155,11 +160,7 @@ func _leaves_cave() -> bool:
 	if last.is_empty():
 		return false
 	var from_type: int = int(_screen.data.world_map_header(int(last["group"]), int(last["number"])).get("map_type", 0))
-	return from_type == Gen3FieldInput.MAP_TYPE_UNDERGROUND and int(camera.header.get("map_type", 0)) in Gen3FieldInput.MAP_TYPES_ABOVE_CAVES
-
-
-static func _enters_cave(from_type: int, to_type: int) -> bool: # fldeff_flash.c's sTransitionTypes.
-	return to_type == Gen3FieldInput.MAP_TYPE_UNDERGROUND and from_type in Gen3FieldInput.MAP_TYPES_ABOVE_CAVES
+	return Gen3MapTransition.crosses(int(camera.header.get("map_type", 0)), from_type)
 
 
 func _leave() -> void: # Task_WarpAndLoadMap, or FRLG's Task_Teleport2Warp.
@@ -174,9 +175,21 @@ func _leave() -> void: # Task_WarpAndLoadMap, or FRLG's Task_Teleport2Warp.
 			_load()
 
 
-func _load() -> void:
+func _load() -> void: # `CB2_LoadMap`: what [Gen3MapTransition] shows comes before the map; a host without pages lands a frame later.
+	var crossing: Dictionary = Gen3MapTransition.between(_screen)
+	if crossing.is_empty():
+		land()
+		return
+	task = Task.CROSSING
+	_screen.request({"kind": "map_transition", "look": crossing})
+
+
+func land() -> void: # `CB2_LoadMap2`.
 	task = Task.NONE
+	var from: Dictionary = _screen.host.objects.camera.header
 	_screen.load_warp()
+	var to: Dictionary = _screen.host.objects.camera.header
+	preview = Gen3MapPreview.new(_screen, int(to["region_map_section"])) if Gen3MapTransition.pictured(_screen.data, from, to) == Gen3MapTransition.FOREST else null
 	arrive(_mode)
 
 
@@ -501,8 +514,8 @@ func _walk_out(player: Gen3ObjectEvents.ObjectEvent, direction: int) -> void:
 	host.objects.set_held_movement(player, host.avatar.action(&"walk_normal", direction))
 
 
-func _faded_in() -> bool: # WaitForWeatherFadeIn.
-	return _screen.weather.is_not_fading_in()
+func _faded_in() -> bool: # WaitForWeatherFadeIn, FRLG's `FieldFadeTransitionBackgroundEffectIsFinished`.
+	return _screen.weather.is_not_fading_in() and preview == null
 
 
 func _finish() -> void:

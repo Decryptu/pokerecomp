@@ -157,15 +157,7 @@ func tinted(key: Variant, source: Image, coefficient: int, color: int) -> Image:
 	if coefficient <= 0:
 		return source
 	return cached(["tinted", key, coefficient, color], func() -> Image:
-		var paint := Color.hex(0)
-		for channel: int in 3:
-			paint[channel] = ((color >> (channel * 5)) & 31) / 31.0
-		paint.a = coefficient / 16.0
-		var over: Image = Image.create_empty(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8)
-		over.fill(paint)
-		var out: Image = source.duplicate()
-		out.blend_rect_mask(over, source, Rect2i(Vector2i.ZERO, source.get_size()), Vector2i.ZERO)
-		return out)
+		return Gen3Light.toward(source, coefficient, color))
 
 
 func thinned(key: Variant, source: Image, sixteenths: int) -> Image: # A sprite under `BLDALPHA_BLEND(sixteenths, 16 - sixteenths)`.

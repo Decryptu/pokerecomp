@@ -38,7 +38,7 @@ static func results(data: GameData, events: Gen3EventData, site: int, mode: int)
 		if int(shape[4]) >= 0:
 			_count(lines, texts, [Text.TOTAL, shape[4]], state["cleared"].get(key, 0), [shape[1], CHAMPIONSHIPS_X if site == Gen3Frontier.Site.DOME else shape[2], top + 32])
 		for row: int in 2 if swaps else 0:
-			lines.append(_line(_filled(texts[Text.TIMES], 0), SWAPS_X, top + row * 16))
+			lines.append(_line(_filled(texts[Text.TIMES], int(state["rents_best" if row == 1 else "rents"].get(key, 0))), SWAPS_X, top + row * 16))
 	return _window(RESULTS, lines)
 
 

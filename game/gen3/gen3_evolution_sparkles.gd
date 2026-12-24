@@ -116,5 +116,4 @@ func draw(canvas: Gen3Canvas, behind: bool, white: int) -> void:
 
 func _sized(size: int, white: int) -> Image:
 	return _scene.cached(["sparkle", size, white], func() -> Image:
-		var side: int = 8 * 256 / (SMALLEST - size * 0x40)
-		return Gen3Canvas.scaled(_scene.tinted("sparkle", _picture, white, Gen3Scene.WHITE), Vector2i(side, side)))
+		return Gen3Trig.grown(_scene.tinted("sparkle", _picture, white, Gen3Scene.WHITE), Vector2i.ONE * (SMALLEST - size * 0x40)))

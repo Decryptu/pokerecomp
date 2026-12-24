@@ -409,5 +409,5 @@ func _draw_people(canvas: Gen3Canvas) -> void:
 	else:
 		player = thinned(["player", _player], player, _alpha.value)
 	if _shrunk > 0:
-		player = Gen3Canvas.scaled(player, Vector2i.ONE * ((256 - 2 * _shrunk) * 64 >> 8))
+		player = Gen3Trig.sized(player, Vector2i.ONE * (256 - 2 * _shrunk))
 	centered(canvas, player, _player_at + Vector2i(0, _fall >> 16))

@@ -248,6 +248,6 @@ func _draw_mon(canvas: Gen3Canvas) -> void:
 	var second: int = 1 if engine == &"emerald" and _animated > 0 else 0
 	var sprite: Image = cached(["mon", second], func() -> Image: return Gen3Pictures.mon(data, mon, false, second))
 	if _scale < 256:
-		sprite = Gen3Canvas.scaled(sprite, Vector2i(64, 64) * _scale / 256)
+		sprite = Gen3Trig.sized(sprite, Vector2i(_scale, _scale))
 	var sunk: int = 0 if engine == &"emerald" else _assets.bytes("front_places")[data.gen3_species_id(species) * 4 + 1]
 	centered(canvas, sprite, Vector2i(EGG_AT.x, int(_look["mon_y"]) - _rise + sunk))

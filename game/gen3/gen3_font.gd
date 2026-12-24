@@ -127,7 +127,11 @@ func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32A
 
 
 func draw_centered(target: Image, area: Rect2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
-	draw(target, area.position + Vector2i((area.size.x - width(text, style)) / 2, 0), text, ink, style)
+	draw(target, area.position + Vector2i(centered(area.size.x, text, style), 0), text, ink, style)
+
+
+func centered(room: int, text: Variant, style: StringName = NORMAL) -> int: # `GetStringCenterAlignXOffset`; Ruby's `Text_InitWindow_Centered` halves the two apart, which moves an odd text one to the right.
+	return room / 2 - width(text, style) / 2 if engine == &"ruby" else (room - width(text, style)) / 2
 
 
 static func _moved(x: int, code: int) -> int:
