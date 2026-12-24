@@ -201,7 +201,7 @@ func test_a_roamer_moves_between_neighbours_and_never_back_to_where_the_player_w
 	var data: Rows = _data()
 	data.sections[&"field"] = Gen3Assets.from_runs({"roamer_locations": PackedByteArray([20, 21, 22, 255, 255, 255, 21, 20, 22, 255, 255, 255, 22, 20, 21, 255, 255, 255, 255, 255, 255, 255, 255, 255])})
 	var events: Gen3EventData = Gen3MenuFixture.events_for(data)
-	Gen3Roamer.create(data, events, true, 0)
+	Gen3Roamer.create(data, events, 1)
 	assert_eq([events.roamer["mon"]["species"], events.roamer["mon"]["level"]], [381, 40])
 	for step: int in 200:
 		var was: int = events.roamer["number"]

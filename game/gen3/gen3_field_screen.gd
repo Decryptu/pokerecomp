@@ -177,10 +177,39 @@ func picture() -> Image:
 	return image
 
 
+func overlay_picture() -> Image: # What lies over the field without the field: its text, windows and the sprites placed on the screen, clear around them, for a view that draws the map itself.
+	var objects: Gen3ObjectEvents = host.objects
+	var image: Image = Gen3FieldVram.sprites_picture(objects.sprites.loose_oam(), SIZE, vram.palette)
+	var overlay: Dictionary = objects.field_move_mon.screen()
+	if overlay.is_empty():
+		overlay = message.overlay()
+	windows.shade(image)
+	if overlay.has("bg0_map"):
+		vram.draw_text(image, overlay)
+	windows.follow(menu)
+	windows.draw(image)
+	host.scene_specials.draw(image)
+	if warp.preview != null:
+		warp.preview.draw(image)
+	return image
+
+
+func weather_picture() -> Image: # The weather's own sprites, null in fair weather.
+	var oam: Array = []
+	for entry: Dictionary in weather.sprites.oam_entries(weather.contrast_slot, weather.picture_slot).values():
+		if not entry["invisible"]:
+			oam.append(entry["part"])
+	return null if oam.is_empty() else Gen3FieldVram.sprites_picture(oam, SIZE, vram.palette, weather.bldalpha)
+
+
 func return_to_start_menu(faded: bool = true) -> void: # CB2_ReturnToFieldWithOpenMenu from a `start_menu_action`'s screen; a declined save never left the field.
-	start_menu.open(host.objects.events, _beside_menu())
+	_open_start_menu()
 	if faded:
 		_return()
+
+
+func _open_start_menu() -> void:
+	start_menu.open(host.objects.events, _beside_menu(), Gen3Mods.start_rows(data, host.objects.events))
 
 
 func _beside_menu() -> Dictionary: # `ShowSafariBallsWindow` and its kin.
@@ -201,6 +230,11 @@ func use_escape_rope() -> bool:
 		return false
 	_answer(requests)
 	return true
+
+
+func stands_free() -> bool: # Whether the player could press START: no script, scene, window or warp has the field.
+	return not host.objects.events.controls_locked and not host.suspended and not host.warp_pending and not scene.is_valid() and not start_menu.active \
+		and not menu.active and not vram.palette.fade_active and host.avatar.tile_state != Gen3PlayerAvatar.Tile.TRANSITION
 
 
 func pressed_any(buttons: Array[int]) -> bool: # This frame's new buttons, for a [member scene].
@@ -330,7 +364,7 @@ func _answered(row: Dictionary) -> bool:
 		menu.open(row)
 	elif kind == "start_menu":
 		host.freeze_for_menu()
-		start_menu.open(host.objects.events, _beside_menu())
+		_open_start_menu()
 	elif kind == "waitdooranim":
 		_waiting = _doors_still
 	elif kind == "waitfieldeffect":

@@ -19,6 +19,7 @@ const GRAY: Array[int] = [3, 2]
 var items: Array[int] = []
 var decor: bool = false
 var sale: bool = false
+var prices: Dictionary = {} # What a mod asks for an item here, in place of its own price.
 var list: Gen3ListMenu
 var choosing: bool = false # A row was picked: its cursor greys, or it reddens in Ruby, and the text makes room.
 var _page: WeakRef # The screen, which holds this view.
@@ -73,7 +74,7 @@ func title(number: int = item()) -> String:
 func price(number: int = item()) -> int:
 	if decor:
 		return int(Gen3FieldAssets.decoration(_data, number).get("price", 0))
-	return int(_data.item(number).get("price", 0)) >> int(sale)
+	return int(prices.get(number, _data.item(number).get("price", 0))) >> int(sale)
 
 
 func description() -> String:

@@ -18,6 +18,7 @@ const BLINK: int = 8
 const SELECT_SOUND: int = 5
 const LESSON_MOVE: int = 32 # When the Poké Dude's cursor moves, and when he picks.
 const LESSON_PICK: int = 64
+const MARK_ROOM: int = 50 # Pixels of a move's name that [method mark_cells] never goes under.
 
 var scene: Gen3BattleScene
 var engine: Object
@@ -113,6 +114,32 @@ func frame(held: Array[int], pressed: Array[int]) -> void:
 	_clock += 1
 	if _answer == null and _page.is_valid():
 		_page.call(pressed)
+
+
+func battler() -> int:
+	return _battler()
+
+
+func stage() -> String: # Which of the battle's own menus is open: `main`, `move` or none.
+	if _answer != null or nested != null:
+		return ""
+	return "main" if _page == _action else "move" if _page in [_move, _swap] else ""
+
+
+func cursor() -> int:
+	return (_move_cursor if stage() == "move" else _action_cursor)[_battler()]
+
+
+func shown_moves() -> Array: # The move menu's rows in the order they stand in.
+	return range(_moves().size()).map(_row) if stage() == "move" else []
+
+
+func mark_cells() -> Array: # The cell beside each name of [method shown_moves], in eights of a pixel.
+	var out: Array = []
+	for index: int in shown_moves().size():
+		var at: Vector2i = _box.layout["moves"] + Gen3BattleBox.ACTION_CELLS[index] * (_box.layout["move_step"] as Vector2i)
+		out.append(Vector2i((at.x + maxi(MARK_ROOM, _box.font.width(String(scene.data.move(int(_row(index)["move"]))["name"]), _box.layout["move_font"])) + 7) / 8, at.y / 8))
+	return out
 
 
 func _battler() -> int:

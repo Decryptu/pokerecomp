@@ -24,6 +24,10 @@ func _ready() -> void:
 		_take_selected()
 
 
+func _exit_tree() -> void:
+	Gen3Mods.close()
+
+
 func _take_selected() -> void: # The launcher's choice, for the scene entered through a scene change.
 	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
 	var data: GameData = runtime.selected_data()
@@ -121,6 +125,7 @@ func _step_boot(held: Array[int], pressed: Array[int]) -> void:
 	for row: Dictionary in boot.take_sounds():
 		_boot_music.take(row)
 	if boot.finished:
+		Gen2GameRuntime.instance().announce_new_save(_slot)
 		var events: Gen3EventData = Gen3NewGame.events(_data, boot.result["names"], boot.result["options"])
 		var greeted: bool = boot.helper.greeted
 		_play(Gen3NewGame.open(_data, events))

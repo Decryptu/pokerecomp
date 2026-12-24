@@ -57,12 +57,14 @@ static func validate(placement: Dictionary) -> Dictionary:
 ## provider told nothing about a refusal keeps sending it, and a column that
 ## grows with the number of active stat stages runs off the bottom of the screen
 ## only when several are up at once, so the news has to reach the mod.
-static func validated(placement: Dictionary) -> Dictionary:
+##
+## [param grid] and [param measure], a text's width in cells, are Generation 3's: its screen and its font are its own.
+static func validated(placement: Dictionary, grid := Vector2i(COLUMNS, ROWS), measure := Callable()) -> Dictionary:
 	var at_value: Variant = placement.get("at", null)
 	if at_value is not Vector2i:
 		return _refused(&"no_cell")
 	var at: Vector2i = at_value
-	if at.x < 0 or at.y < 0 or at.x >= COLUMNS or at.y >= ROWS:
+	if at.x < 0 or at.y < 0 or at.x >= grid.x or at.y >= grid.y:
 		return _refused(&"off_grid")
 	var field: bool = bool(placement.get("field", false))
 	var out: Dictionary = {"at": at}
@@ -75,13 +77,13 @@ static func validated(placement: Dictionary) -> Dictionary:
 		var text: String = String(placement.get("text", ""))
 		if text.is_empty():
 			return _refused(&"empty_text")
-		var codes: PackedByteArray = Gen2Font.fit(text, COLUMNS - at.x, FONT)
-		if codes.is_empty():
-			## `Gen2Font.fit` answers nothing for a string that will not fit the
-			## columns left of the border, which is the running-through case.
+		## `Gen2Font.fit` answers nothing for a string that will not fit the
+		## columns left of the border, which is the running-through case.
+		var width: int = int(measure.call(text)) if measure.is_valid() else Gen2Font.fit(text, COLUMNS - at.x, FONT).size()
+		if width == 0 or width > grid.x - at.x:
 			return _refused(&"text_does_not_fit")
 		out["text"] = text
-		out["width"] = codes.size()
+		out["width"] = width
 	if field:
 		out["field"] = true
 	return {"ok": true, "reason": &"", "placement": out}
@@ -144,16 +146,18 @@ static func any_field(placements: Array) -> bool:
 
 
 func _draw_tile(tile: PackedByteArray, indices: PackedByteArray, width: int, at: Vector2i) -> void:
-	var one_bit: bool = tile.size() == BYTES_1BPP
 	for row: int in TILE:
 		var start: int = (at.y * TILE + row) * width + at.x * TILE
 		if start < 0 or start + TILE > indices.size():
 			continue
 		for column: int in TILE:
-			var value: int = (
-				INK_INDEX if (tile[row] & (0x80 >> column)) != 0 else 0
-			) if one_bit else tile[row * TILE + column]
-			indices[start + column] = value
+			indices[start + column] = pixel(tile, row * TILE + column)
+
+
+static func pixel(tile: PackedByteArray, index: int) -> int:
+	if tile.size() != BYTES_1BPP:
+		return tile[index]
+	return INK_INDEX if tile[index / TILE] & (0x80 >> index % TILE) != 0 else 0
 
 
 ## The bytes of a tile a mod supplied, or an empty array when it is neither

@@ -29,7 +29,7 @@ func begin(request: Dictionary) -> void:
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
 	var camera: Gen3FieldCamera = game.field.host.objects.camera
 	var ground: Image = game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)
-	game.push(game.open(&"transition", {"picture": game.field.picture(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
+	game.push(game.open(&"transition", {"picture": game.glance(), "ground": ground, "transition": _setup["transition"]}), _meet_partner if _setup.has("partner") else _fight)
 
 
 func _stir_leaders() -> void: # `TryUpdateGymLeaderRematchFromWild` and its trainer twin.
@@ -46,12 +46,17 @@ func _fight(_answer: Dictionary) -> void:
 	var battle: Gen3Screen = game.open(&"battle", _setup)
 	if battle == null:
 		game.problems.append({"kind": "missing_page", "page": &"battle"})
+	Gen2ModHost.instance().set_battle_messages_open(battle != null)
 	game.push(battle, _over)
 
 
 func _over(answer: Dictionary) -> void:
 	var outcome: int = int(answer.get("outcome", Outcome.WON))
 	var results: Dictionary = answer.get("results", {})
+	Gen2ModHost.instance().set_battle_messages_open(false)
+	var ended: Dictionary = Gen3BattleMods.ended(_setup, outcome, StringName(_request.get("mod_tag", &"")))
+	Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, ended)
+	game.mods.fought(_request, ended)
 	game.field.vram.palette.faded.fill(0)
 	_settle_roamer(outcome)
 	_register(results)

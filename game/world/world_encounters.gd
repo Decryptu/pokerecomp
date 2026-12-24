@@ -48,7 +48,7 @@ const GLOW_RUNGS: int = 8
 const GLOW_CUTOUT_COLOR: int = 0
 
 var _providers: Array = []
-var _world: Gen2WorldAPI = null
+var _world: PokeWorldAPI = null
 var _anim_data: Gen2BattleAnimData = null
 ## Bumped on every map change, and carried in the context so a provider can tell
 ## a stale snapshot from a fresh one.
@@ -84,6 +84,7 @@ var _repelled: Array = []
 ## What the running pulse's commands asked for this frame: the screen owns the
 ## audio device, as the battle screen does.
 var _frame_commands: Array = []
+var _sparkles: Array[StringName] = []
 
 
 ## [param providers] is [method Gen2ModHost.visible_encounter_providers], in
@@ -104,7 +105,7 @@ func set_repel_lead_source(source: Callable) -> void:
 ## The map changed, or the view was created. Every entry, every sprite and any
 ## running pulse is discarded before the new map is drawn, and each provider is
 ## handed the new context.
-func set_world(world: Gen2WorldAPI, anim_data: Gen2BattleAnimData = null) -> void:
+func set_world(world: PokeWorldAPI, anim_data: Gen2BattleAnimData = null) -> void:
 	if anim_data != null:
 		_anim_data = anim_data
 	## Called again whenever a view is rebuilt, which a keybind swapping
@@ -161,7 +162,7 @@ func actor_entries() -> Array:
 		return out
 	_refresh_step_spans()
 	for entry: Dictionary in _entries:
-		var icon: int = _world.data.mon_menu_icon(int(entry["species"]))
+		var icon: int = _world.wild_icon(entry)
 		if icon <= 0:
 			continue
 		out.append({
@@ -174,7 +175,7 @@ func actor_entries() -> Array:
 			# which is what makes a shiny one visible before the battle starts,
 			# walked toward an entry's own light when it asked for one.
 			"colors": glow_palette(
-				_world.data.palette(int(entry["species"]), bool(entry["shiny"])),
+				_world.wild_colors(int(entry["species"]), bool(entry["shiny"])),
 				entry.get("glow", {})
 			),
 		})
@@ -220,6 +221,12 @@ func pulse_battler_pair() -> Array:
 	return []
 
 
+func take_sparkles() -> Array[StringName]: # Those that began to pulse, where the view has stars of its own for it.
+	var out: Array[StringName] = _sparkles
+	_sparkles = []
+	return out
+
+
 ## `anim_sound` and `anim_cry` from the pulse's last frame, for the caller that
 ## owns the audio device.
 func frame_commands() -> Array:
@@ -240,8 +247,7 @@ func battle_request_at(cell: Vector2i) -> Dictionary:
 				"kind": &"wild",
 				"pokemon": int(entry["species"]),
 				"level": int(entry["level"]),
-				"dvs": int(entry["dvs"]),
-			},
+			}.merged(PokeWildIdentity.read(_context, entry)),
 		}
 	return {}
 
@@ -288,7 +294,7 @@ func _build_context() -> Dictionary:
 		"player": {"cell": _world.player_cell, "facing": _world.player_facing},
 		"run_seed": _world.random_seed,
 		"generation": _generation,
-	}
+	}.merged({"trainer_id": _world.trainer_id()} if _world.data.generation == RomRegistry.GEN3 else {})
 
 
 func _eligible_key() -> Array:
@@ -303,24 +309,8 @@ func _occupied_cells() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if _world == null:
 		return out
-	var seen: Dictionary = {}
-	for object: Gen2WorldObject in _world.visible_objects():
-		var drawn: Vector2 = Vector2(object.cell) + object.step_offset_cells()
-		for corner: Vector2i in [
-			object.cell, Vector2i(drawn.floor()), Vector2i(drawn.ceil()),
-		]:
-			var span: int = Gen2WorldObject.BIG_OBJECT_SIZE if object.is_big_object() else 1
-			for x: int in span:
-				for y: int in span:
-					var cell := Vector2(corner + Vector2i(x, y))
-					if seen.has(cell):
-						continue
-					seen[cell] = true
-					out.append(cell)
-	## Yellow's own Pikachu is slot fifteen rather than a map object.
-	for cell: Vector2i in _world.gen1_pikachu_cells() + _world.player_walk_cells():
-		if not seen.has(Vector2(cell)):
-			seen[Vector2(cell)] = true
+	for cell: Vector2i in _world.object_cells() + _world.player_walk_cells():
+		if not out.has(Vector2(cell)):
 			out.append(Vector2(cell))
 	return out
 
@@ -423,7 +413,7 @@ func _held(raw: Variant) -> Variant:
 		var step: Dictionary = _steps[id]
 		row = row.duplicate()
 		row["cell"] = step["from"]
-		row["facing"] = _world.facing_for_direction(step["direction"])
+		row["facing"] = PokeWorldAPI.facing_of(step["direction"])
 		return row
 	if not _landed.has(id):
 		return raw
@@ -445,7 +435,7 @@ func _step_entry(entry: Dictionary, raw: Dictionary) -> void:
 			"direction": direction,
 			"remaining": STEP_PASSES,
 		}
-		entry["facing"] = _world.facing_for_direction(direction)
+		entry["facing"] = PokeWorldAPI.facing_of(direction)
 	if not _steps.has(id):
 		return
 	entry["step_span"] = _span_for(_steps[id])
@@ -530,9 +520,7 @@ func _validate(raw: Variant) -> Dictionary:
 		return {}
 	var species: int = int(row.get("species", 0))
 	var level: int = int(row.get("level", 0))
-	if not Gen2WorldEncounter.species_available(species, _world.state.unlocked_unowns(
-		Gen2WorldState.is_crystal_profile(_world.data)
-	)):
+	if not _world.wild_species_available(species):
 		return {}
 	## A wild admitted legally stays admitted while it keeps standing where it
 	## was. The tables move under a standing population at six o'clock and on a
@@ -542,8 +530,8 @@ func _validate(raw: Variant) -> Dictionary:
 	if _admitted.get(id, null) != admission \
 		and not _table_offers(method, species, level):
 		return {}
-	var dvs: int = int(row.get("dvs", 0))
-	if dvs < 0 or dvs > 0xFFFF:
+	var identity: Dictionary = PokeWildIdentity.read(_context, row)
+	if identity.is_empty():
 		return {}
 	var entry: Dictionary = {
 		"id": id,
@@ -551,12 +539,11 @@ func _validate(raw: Variant) -> Dictionary:
 		"facing": clampi(int(row.get("facing", Gen2WorldSprite.FACING_DOWN)), 0, MAX_FACING),
 		"species": species,
 		"level": level,
-		"dvs": dvs,
-		"shiny": Gen2Stats.is_shiny(dvs),
+		"shiny": PokeWildIdentity.is_shiny(_context, identity),
 		"pulse": bool(row.get("pulse", false)),
 		## Read and dropped by [method _collect]; never reaches a caller.
 		"admission": admission,
-	}
+	}.merged(identity)
 	var glow: Dictionary = _glow(row.get("glow", null))
 	if not glow.is_empty():
 		entry["glow"] = glow
@@ -634,9 +621,13 @@ func _start_pulse(entry: Dictionary) -> void:
 		return
 	if _pulsed.has(id) and _frame - int(_pulsed[id]) < PULSE_FRAMES:
 		return
-	if _world != null and _world.is_gen1():
+	if _world != null and _world.data.generation == RomRegistry.GEN1:
 		_pulsed[id] = _frame
 		_frame_commands = GEN1_PULSE_COMMANDS.duplicate(true)
+		return
+	if _world != null and _world.data.generation == RomRegistry.GEN3:
+		_pulsed[id] = _frame
+		_sparkles.append(id)
 		return
 	if _anim_data == null:
 		return

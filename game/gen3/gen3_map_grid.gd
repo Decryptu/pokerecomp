@@ -29,6 +29,8 @@ var _border := PackedByteArray()
 var _border_width: int = 2
 var _border_height: int = 2
 var _split: int = 512
+static var _writes: int = 0
+var revision: int = 0 # Unlike any other the grids of this run have had.
 var _flags: Dictionary = {}
 ## Behavior and layer type by metatile id, read once from both tilesets.
 var _behaviors := PackedInt32Array()
@@ -60,6 +62,7 @@ static func open(data: GameData, group: int, number: int, previous: Gen3MapGrid 
 		grid.layout_width, grid.layout_height)
 	for connection: Dictionary in connections:
 		grid._connect(data, connection)
+	grid.written()
 	return grid
 
 
@@ -146,12 +149,14 @@ func set_metatile_id(x: int, y: int, word: int) -> void:
 	if in_bounds(x, y):
 		var at: int = x + width * y
 		blocks[at] = (blocks[at] & ELEVATION_MASK) | (word & ~ELEVATION_MASK & 0xFFFF)
+		written()
 
 
 ## `MapGridSetMetatileEntryAt`: the whole word.
 func set_metatile_entry(x: int, y: int, word: int) -> void:
 	if in_bounds(x, y):
 		blocks[x + width * y] = word & 0xFFFF
+		written()
 
 
 ## `MapGridSetMetatileImpassabilityAt`.
@@ -159,6 +164,12 @@ func set_impassable(x: int, y: int, impassable: bool) -> void:
 	if in_bounds(x, y):
 		var at: int = x + width * y
 		blocks[at] = blocks[at] | COLLISION_MASK if impassable else blocks[at] & ~COLLISION_MASK
+		written()
+
+
+func written() -> void:
+	_writes += 1
+	revision = _writes
 
 
 func metatile_id_at(x: int, y: int) -> int:

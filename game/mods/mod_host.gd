@@ -965,12 +965,11 @@ func run_button_ids() -> Array:
 ## A provider says so and B is down. Static and null-safe for the same reason
 ## [method allows_item_field_move] is.
 static func run_button_held() -> bool:
-	if _instance == null or not PokeButton.held(PokeButton.B):
-		return false
-	for provider: Object in _instance._run_buttons.values():
-		if bool(provider.call("runs_while_held")):
-			return true
-	return false
+	return runs_while_held() and PokeButton.held(PokeButton.B)
+
+
+static func runs_while_held() -> bool:
+	return _instance != null and _instance._run_buttons.values().any(func(provider: Object) -> bool: return bool(provider.call("runs_while_held")))
 
 
 ## Registers an EXPERIENCE SCALE policy for [param manifest]'s own run, save
@@ -1051,7 +1050,9 @@ func battle_info_ids() -> Array:
 ## later provider claims after an earlier one is dropped and reported, so which
 ## mod loaded first cannot decide what a player sees. This runs once a frame, so
 ## each distinct refusal is recorded once rather than sixty times a second.
-func battle_info_placements(snapshot: Dictionary) -> Array:
+func battle_info_placements(
+	snapshot: Dictionary, grid := Vector2i(Gen2BattleAnnotations.COLUMNS, Gen2BattleAnnotations.ROWS), measure := Callable()
+) -> Array:
 	var out: Array = []
 	var claimed: Dictionary = {}
 	for id: StringName in _battle_info:
@@ -1063,7 +1064,7 @@ func battle_info_placements(snapshot: Dictionary) -> Array:
 		for raw: Variant in answered as Array:
 			if raw is not Dictionary:
 				continue
-			var checked: Dictionary = Gen2BattleAnnotations.validated(raw as Dictionary)
+			var checked: Dictionary = Gen2BattleAnnotations.validated(raw as Dictionary, grid, measure)
 			if not bool(checked["ok"]):
 				_report_battle_info_refusal(
 					id, &"battle_info_placement_refused",
@@ -1311,8 +1312,9 @@ func party_member_entries(slot: int, in_battle: bool = false) -> Array:
 ## Adds one page to the stats screen, after the cartridge's pink, green and blue.
 ## [param entry] carries a `build(page)` Callable taking
 ## [method Gen2MonStatsScreen.snapshot] and answering placements on the screen's
-## own tile grid, `{"text", "at"}` for a string and `{"divider"}` for a vertical
-## rule, written with the screen's own font. The ceiling is
+## own tile grid, `{"text", "at"}` for a string, `right` true where it ends at that
+## cell, and `{"divider"}` for a vertical rule. `area` is the cells a page has, and
+## an optional `title` is what Generation 3 heads it with. The ceiling is
 ## [constant Gen2StatsScreenPage.MAX_PAGES], past which they reach the front pic.
 func register_stats_page(id: StringName, entry: Dictionary) -> Dictionary:
 	if String(id).is_empty():
@@ -1327,7 +1329,7 @@ func register_stats_page(id: StringName, entry: Dictionary) -> Dictionary:
 			return {"ok": false, "reason": &"duplicate_stats_page", "detail": String(id)}
 	if Gen2StatsScreenPage.NUM_PAGES + _stats_pages.size() + 1 > Gen2StatsScreenPage.MAX_PAGES:
 		return {"ok": false, "reason": &"stats_pages_full", "detail": String(id)}
-	_stats_pages.append({"kind": id, "build": build})
+	_stats_pages.append({"kind": id, "build": build, "title": String(entry.get("title", ""))})
 	return {"ok": true, "id": id}
 
 
@@ -1440,6 +1442,8 @@ func start_menu_entries(context: Dictionary) -> Array:
 ## present and dead.
 func _start_action_allowed(entry: Dictionary, context: Dictionary) -> bool:
 	var action: StringName = StringName(entry.get("action", &""))
+	if action in [START_ACTION_OPEN_BILLS_PC, START_ACTION_OPEN_PC] and bool(context.get("challenge", false)):
+		return false # Generation 3's battle halls, whose party is a loan.
 	if action == START_ACTION_OPEN_BILLS_PC:
 		return int(context.get("party_count", 0)) > 0
 	## `PC_CheckPartyForPokemon`; Generation 1's machine refuses nothing.
@@ -1916,8 +1920,7 @@ static func _option_name(id: StringName, key: StringName) -> String:
 
 
 ## Adds a species, move, item or trainer class the cartridge does not have.
-## [param number] has to be at or above
-## [constant Gen2ContentOverlay.FIRST_MOD_NUMBER], and [param row] is a partial
+## [param number] has to be at or above [method first_content_number], and [param row] is a partial
 ## row: whatever it leaves out comes from the kind's defaults. Everything a
 ## species carries is on that row, so a defined Pokémon's learnset, evolutions
 ## and TM compatibility are fields rather than separate registrations.
@@ -1934,9 +1937,7 @@ func patch_content(
 	kind: StringName, id: StringName, number: int, fields: Dictionary
 ) -> Dictionary:
 	if kind == Gen2ContentOverlay.KIND_ENCOUNTER and number >= 0:
-		var method: StringName = Gen2ContentOverlay.ENCOUNTER_METHODS[
-			mini(number >> 16, Gen2ContentOverlay.ENCOUNTER_METHODS.size() - 1)
-		]
+		var method: StringName = Gen2ContentOverlay.encounter_method(number)
 		var field: String = Gen2WorldEncounter.patch_error(fields, method, generation())
 		if not field.is_empty():
 			return {
@@ -1984,9 +1985,9 @@ func patch_type_matchup(
 ## [constant Gen2ContentOverlay.ENCOUNTER_METHODS]. `slots` and `rates` replace
 ## whole at the cartridge's own count; a map this cartridge lacks changes nothing.
 func patch_encounter(
-	id: StringName, method: StringName, group: int, number: int, fields: Dictionary
+	id: StringName, method: StringName, group: int, number: int, fields: Dictionary, variant: int = 0
 ) -> Dictionary:
-	var at: int = Gen2ContentOverlay.encounter_number(method, group, number)
+	var at: int = Gen2ContentOverlay.encounter_number(method, group, number, variant)
 	if at < 0:
 		return {
 			"ok": false, "reason": &"unknown_encounter_method",
@@ -2362,6 +2363,11 @@ func failures() -> Array:
 ## every mod, which is what the launcher wants while nothing is selected.
 func set_target_game(game_id: StringName) -> void:
 	_target_game = game_id
+	Gen2ContentOverlay.shared().game = game_id
+
+
+func first_content_number() -> int: # The lowest number [method register_content] takes on the target game's generation.
+	return Gen2ContentOverlay.first_mod_number(generation())
 
 
 func target_game() -> StringName:
@@ -2400,7 +2406,7 @@ func retarget_if_same_mod_set(game_id: StringName) -> bool:
 			return false
 		if reads & READ_GENERATION and generation_changes:
 			return false
-	_target_game = game_id
+	set_target_game(game_id)
 	return true
 
 

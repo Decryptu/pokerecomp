@@ -11,6 +11,7 @@ const NONE: int = 0
 const RAIN: int = 1
 const SUN: int = 2
 const SANDSTORM: int = 3
+const HAIL: int = 4 # Generation 3's, which only [method Gen3BattleMods.snapshot] answers.
 
 ## What `BattleCommand_StartRain`, `StartSun` and `StartSandstorm` all write.
 ## `HandleWeather` decrements before it looks, so this is four turns of weather

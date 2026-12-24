@@ -1,5 +1,5 @@
 class_name Gen2WorldAPI
-extends RefCounted
+extends PokeWorldAPI
 
 ## Scene-free runtime access to one imported Generation 2 map.
 ## The API works in walk cells: every cell is a 2x2 group of 8x8 graphics
@@ -8,7 +8,6 @@ extends RefCounted
 
 const VIEW_CELLS: Vector2i = Vector2i(10, 9)
 const VIEW_TILES: Vector2i = VIEW_CELLS * Gen2Layout.MAP_BLOCK_CELL_WIDTH
-const CELL_PIXELS: int = PokeTiles.TILE_WIDTH * Gen2Layout.MAP_BLOCK_CELL_WIDTH
 ## The screen the cartridge draws, in pixels: 160x144.
 const VIEW_PIXELS: Vector2i = VIEW_CELLS * CELL_PIXELS
 ## `ChangeMap` copies a map into the middle of `wOverworldMapBlocks`, which is
@@ -26,9 +25,6 @@ const PLACEMENT_LIMIT: int = 24
 ## is not symmetrically centred around a 16x16 object: the source loads four
 ## walk cells before the player on each axis (`_LoadOverworldTilemap`).
 const PLAYER_VIEW_CELL: Vector2i = Vector2i(4, 4)
-const MOVEMENT_WALK: StringName = &"walk"
-const MOVEMENT_SURF: StringName = &"surf"
-const MOVEMENT_BIKE: StringName = &"bike"
 ## constants/sprite_constants.asm's first real id, and what GetMonSprite answers
 ## for a variable sprite no script has assigned yet.
 const SPRITE_CHRIS: int = 1
@@ -80,17 +76,11 @@ const SCRIPTED_STEP_PASSES: Dictionary = {
 	&"turn_in": STEP_PASSES_WALK,
 	&"turn_waterfall": STEP_PASSES_FAST,
 }
-const STEP_KIND_WALK: StringName = &"step"
 const OBJECT_FACING_EVENTS: Array[StringName] = [
 	&"object_facing", &"object_face_player", &"object_face_object",
 ]
-const STEP_KIND_HOP: StringName = &"jump_step"
 const STEP_KIND_TURN: StringName = &"turn"
 
-## SCRIPTED_STEP_PASSES' three hops: two cells and `UpdateJumpPosition`'s arc.
-const JUMP_STEP_KINDS: Array[StringName] = [
-	&"slow_jump_step", &"jump_step", &"fast_jump_step",
-]
 ## The two commands that only change a facing: `TurnHead` writes the direction
 ## and stands, `TurnStep` writes it two frames in and stands for two more.
 const SCRIPTED_TURN_KINDS: Array[StringName] = [&"turn_head", &"turn_step"]
@@ -131,12 +121,6 @@ const BGEVENT_COPY: int = 8
 ## eight passes of two pixels. Every `PASSES` count below is in that unit.
 const FRAMES_PER_OVERWORLD_PASS: int = 2
 
-## How far into the pass above the drawn frame stands: 0.0 on the pass, 0.5 on
-## the frame after it. A Game Boy's panel smeared its two-pixel jolt and a modern
-## one does not, so SMOOTH SCROLL halves the step rather than changing it.
-## Presentation only, and zero is what the cartridge drew.
-var pass_fraction: float = 0.0
-
 
 ## Hardware frames for a count of overworld passes. Anything spending frames
 ## against a duration read off the source, a driver or a preview, goes through
@@ -165,7 +149,6 @@ const MAP_NAME_SIGN_SILENT_LANDMARKS: Array[int] = [
 	0x44,  # LANDMARK_POWER_PLANT
 ]
 
-var data: GameData = null
 ## What this run diverges from the cartridge on, and which challenge it is played
 ## under. Read-only to a mod: a rule that changed mid-run would make the save it
 ## produced unreproducible, which is the whole reason it belongs to the run.
@@ -177,8 +160,6 @@ var state: Gen2WorldState = null
 var inventory: Gen2WorldInventory = null
 var current_map: Gen2WorldMap = null
 var current_tileset: Gen2WorldTileset = null
-var player_cell: Vector2i = Vector2i.ZERO
-var player_facing: int = Gen2WorldSprite.FACING_DOWN
 var objects: Array = []
 ## Object zero: `showemote`'s bubble and `disappear`'s deletion, the two things
 ## the object commands write onto the player beyond the fields above.
@@ -196,7 +177,6 @@ var world_cur_day: int = 0
 var _pokerus_days: int = 0
 var _talk_click: bool = false
 var dst_enabled: bool = false
-var movement_mode: StringName = MOVEMENT_WALK
 ## Whether the next committed walk takes bike speed. No cartridge state: the
 ## screen polls [method Gen2ModHost.run_button_held] and pushes it in, so a
 ## replay reproduces a run rather than reading a live keyboard.
@@ -274,9 +254,6 @@ var _block_overrides: Dictionary = {}
 var _map_placements: Dictionary = {}
 ## [method connected_map_objects], built and dropped beside the placements.
 var _connected_objects: Array = []
-## Bumped whenever a `changeblock` or a map load moves a block byte, so a view
-## that caches the block buffer knows when to read it again.
-var block_revision: int = 0
 var _encounter_reach: Dictionary = {}
 var _encounter_reach_key: Array = []
 var _encounter_reach_origin := Vector2i(-1, -1)
@@ -346,17 +323,12 @@ var _radio_show: Gen2RadioShow = null
 ## kept here rather than persisted.
 var _buenas_password: int = -1
 var _buenas_password_today: bool = false
-## The seed the three generators above were built from, mirrored here so a
-## snapshot records what a run can be reproduced with. Zero means nothing seeded
-## them and the run is not reproducible.
-var random_seed: int = 0
 ## Hardware frames this world has been advanced by, monotonic from the frame the
 ## snapshot it was opened from recorded. Every overworld timer is a countdown
 ## spent by the same pump, so a seed, an input log and this number are what make
 ## a run replayable. Advanced only by [method advance_frame_counter].
 var frame_number: int = 0
 var _last_schedule: Dictionary = {}
-var _actor_cells: Dictionary = {}
 var _phone_ring: Gen2WorldPhoneRing = null
 var _phone_ring_request: Dictionary = {}
 ## Transient presentation offset for the player's own walk step. player_cell
@@ -930,11 +902,6 @@ func player_step_in_progress() -> bool:
 	return _player_step_passes_remaining > 0
 
 
-## `UpdateJumpPosition`'s `.y_offsets`: the pixel a jumping sprite is drawn above
-## its own cell, one entry per frame of the hop.
-const JUMP_OFFSETS: Array[int] = [
-	-4, -6, -8, -10, -11, -12, -12, -12, -11, -10, -9, -8, -6, -4, 0, 0,
-]
 
 
 ## `StepFunction_Skyfall`: 16 hidden passes, then 16 at `$60 * sin(n * pi / 32) - $60`.
@@ -962,15 +929,6 @@ func player_jump_offset() -> int:
 		return 0
 	var spent: int = _player_step_passes_total - _player_step_passes_remaining
 	return jump_offset_at(spent, _player_step_passes_total)
-
-
-## The table entry a hop is on [param progress] of the way through its flight.
-## `UpdateJumpPosition` indexes it with an accumulator stepped by the step vector
-## and halved, so every duration covers the same table at its own rate: the
-## proportion is the accumulator.
-static func jump_offset_for(progress: float) -> int:
-	var index: int = floori(clampf(progress, 0.0, 1.0) * float(JUMP_OFFSETS.size()))
-	return JUMP_OFFSETS[clampi(index, 0, JUMP_OFFSETS.size() - 1)]
 
 
 ## The same for a caller holding the passes rather than the proportion.
@@ -6858,13 +6816,6 @@ func can_walk_to(cell: Vector2i, direction: Vector2i = Vector2i.ZERO) -> bool:
 	return object_at(cell) == null and (_gen1 or not _object_vacating(cell))
 
 
-## Pushed by [Gen2WorldActors]: cells that block walking and nothing else.
-func set_actor_cells(cells: Array[Vector2i]) -> void:
-	_actor_cells.clear()
-	for cell: Vector2i in cells:
-		_actor_cells[cell] = true
-
-
 ## `IsNPCAtCoord`'s `.check_current_coords`: a cell an object is walking out of
 ## blocks until its step ends. Generation 1's sprite collision is by pixel distance.
 func _object_vacating(cell: Vector2i) -> bool:
@@ -7955,16 +7906,30 @@ func _direction_for_facing(facing: int) -> Vector2i:
 
 
 func facing_for_direction(direction: Vector2i) -> int:
-	match direction:
-		Vector2i.UP:
-			return Gen2WorldSprite.FACING_UP
-		Vector2i.DOWN:
-			return Gen2WorldSprite.FACING_DOWN
-		Vector2i.LEFT:
-			return Gen2WorldSprite.FACING_LEFT
-		Vector2i.RIGHT:
-			return Gen2WorldSprite.FACING_RIGHT
-	return player_facing
+	return facing_of(direction, player_facing)
+
+
+func map_shift(from: Vector2i) -> Vector2i:
+	var placement: Dictionary = map_placements().get("%d:%d" % [from.x, from.y], {})
+	return NO_SHIFT if placement.is_empty() else (placement["origin"] as Vector2i) * Gen2Layout.MAP_BLOCK_CELL_WIDTH
+
+
+func object_cells() -> Array[Vector2i]:
+	var seen: Dictionary = {}
+	for object: Gen2WorldObject in visible_objects():
+		var drawn: Vector2 = Vector2(object.cell) + object.step_offset_cells()
+		var span: int = Gen2WorldObject.BIG_OBJECT_SIZE if object.is_big_object() else 1
+		for corner: Vector2i in [object.cell, Vector2i(drawn.floor()), Vector2i(drawn.ceil())]:
+			for x: int in span:
+				for y: int in span:
+					seen[corner + Vector2i(x, y)] = true
+	for cell: Vector2i in gen1_pikachu_cells(): # Yellow's own is slot fifteen rather than a map object.
+		seen[cell] = true
+	return Array(seen.keys(), TYPE_VECTOR2I, &"", null)
+
+
+func wild_species_available(species: int) -> bool:
+	return Gen2WorldEncounter.species_available(species, state.unlocked_unowns(Gen2WorldState.is_crystal_profile(data)))
 
 
 func _fishing_failure(reason: StringName) -> Dictionary:

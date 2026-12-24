@@ -331,7 +331,7 @@ func _draw_sprites(canvas: Gen3Canvas) -> void:
 
 
 func item_icon(item: int) -> Image:
-	return _cached([&"icon", item], icon_image.bind(_assets, item))
+	return _cached([&"icon", item], icon_image.bind(_assets, Gen3ItemIconAssets.shown_as(_data, item)))
 
 
 static func icon_image(assets: Gen3Assets, item: int) -> Image: # `gItemIconTable`; -1 is the arrow of a list's last row.

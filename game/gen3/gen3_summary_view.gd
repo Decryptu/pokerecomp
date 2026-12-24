@@ -79,6 +79,10 @@ func stressed(target: Image, at: Vector2i, text: String, plain: PackedInt32Array
 		pen = Vector2i(at.x, pen.y + 16)
 
 
+func extra(screen: Gen3SummaryScreen, page: int) -> Image: # A mod's page, asked for again when the Pokémon changes.
+	return _layer(StringName("extra %d" % page), screen.index, func(image: Image) -> void: image.blit_rect(Gen3SummaryExtra.picture(self, screen, page), Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO))
+
+
 func ball(item: int) -> Image:
 	var number: int = BALLS[item] if item < BALLS.size() else 0
 	return _cached([&"ball", number], func() -> Image:

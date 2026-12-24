@@ -105,6 +105,14 @@ static func from_cache(value: Dictionary) -> Gen2WorldSprite:
 	return out
 
 
+static func from_object_graphics(graphics: int) -> Gen2WorldSprite: # A Generation 3 `OBJ_EVENT_GFX_*`.
+	var out := Gen2WorldSprite.new()
+	out.number = graphics
+	out.sprite_type = TYPE_WALKING
+	out.icon_generation = RomRegistry.GEN3
+	return out
+
+
 static func from_mon_icon(icon: int, generation: int = RomRegistry.GEN2) -> Gen2WorldSprite:
 	var out := Gen2WorldSprite.new()
 	out.number = icon

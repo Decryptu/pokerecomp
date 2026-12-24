@@ -24,10 +24,12 @@ const HALL_ACTIONS: Dictionary = {&"pike": ["pokedex", "pokemon", "player", "opt
 	&"pyramid": PYRAMID_ACTIONS, &"pyramid_top": PYRAMID_ACTIONS} # By [member Gen3EventData.hall].
 const FIRST_ROW: Dictionary = {&"ruby": 8, &"emerald": 9, &"firered": 0}
 const ROW_HEIGHT: Dictionary = {&"ruby": 16, &"emerald": 16, &"firered": 15}
+const SHOWN_ROWS: int = 8 # Rows the screen has cells for; FireRed's HELP bar leaves one fewer.
+const WIDEST: int = 12 # Cells, by the tiles between [constant Gen3FieldMessage.MENU_TILE] and `HELP_TILE`.
+const MORE: Array[int] = [0x79, 0x7A] # {UP_ARROW} and {DOWN_ARROW}, beside a list that goes on.
 const TEXT_LEFT: Dictionary = {&"ruby": 0, &"emerald": 8, &"firered": 8}
 const CURSOR: int = 0xEF # gText_SelectorArrow3.
 const CURSOR_SIZE := Vector2i(8, 14)
-const RUBY_CURSOR_SIZE := Vector2i(48, 16) # `InitMenu`'s width is six cells.
 const BUILD_STEPS: int = 4 # InitStartMenuStep's cases before it prints two rows a frame, each a frame of StartMenuTask.
 const INPUT_DELAY: int = 2 # SwitchTaskToFollowupFunc, then Task_ShowStartMenu's first case.
 
@@ -38,6 +40,8 @@ var _labels: Array = []
 var _help: Array = []
 var _placeholders: Callable
 var _actions: Array[String] = []
+var _more: Dictionary = {} # The rows mods and the host put above EXIT, by action: [method Gen3Mods.start_rows].
+var _scroll: int = 0
 var _area := Rect2i()
 var _cursor: int = 0 # `sStartMenuCursorPos`, kept between openings.
 var _show_help: bool = false
@@ -55,10 +59,14 @@ func _init(message: Gen3FieldMessage, engine: StringName, table: Dictionary, pla
 	_placeholders = placeholders
 
 
-func open(events: Gen3EventData, note: Dictionary = {}) -> void: # CreateStartMenuTask; the window appears when its build ends.
+func open(events: Gen3EventData, note: Dictionary = {}, more: Array = []) -> void: # CreateStartMenuTask; the window appears when its build ends.
 	_erase_note()
 	_note = note
 	_actions = _build_actions(events)
+	_more = {}
+	for row: Dictionary in more:
+		_more[row["action"]] = row
+		_actions.insert(_actions.size() - 1, row["action"])
 	_cursor = _cursor if _cursor < _actions.size() else 0
 	_leaving = ""
 	_show_help = not _help.is_empty() and int(events.options["button_mode"]) == Gen3EventData.ButtonMode.NORMAL # FireRed's HELP.
@@ -87,7 +95,7 @@ func step(pressed: Array[int], requests: Array, fading: bool) -> String:
 	if PokeButton.A in pressed:
 		requests.append({"kind": "sound", "name": "select"})
 		_leaving = _actions[_cursor]
-		return "" if _leaving in NO_FADE else FADE
+		return "" if _leaving in NO_FADE or bool(_more.get(_leaving, {}).get("stays", false)) else FADE
 	if PokeButton.START in pressed or PokeButton.B in pressed:
 		_erase()
 		return CLOSE
@@ -153,31 +161,44 @@ func _build_actions(events: Gen3EventData) -> Array[String]:
 
 
 func _draw() -> void:
-	var count: int = _actions.size()
-	match _engine:
-		&"ruby": _area = Rect2i(23, 1, 6, count * 2 + 2) # Menu_DrawStdWindowFrame(22, 0, 29, count * 2 + 3), frame included.
-		&"emerald": _area = Rect2i(22, 1, 7, count * 2 + 2) # AddStartMenuWindow.
-		&"firered": _area = Rect2i(22, 1, 7, count * 2 - 1) # CreateStartMenuWindow.
+	var count: int = _shown()
+	var labels: Array = _actions.map(_label)
+	var wide: int = clampi(ceili((labels.map(_message.text_width).max() + int(TEXT_LEFT[_engine])) / 8.0), 6 if _engine == &"ruby" else 7, WIDEST) if not _more.is_empty() else (6 if _engine == &"ruby" else 7)
+	_area = Rect2i(29 - wide, 1, wide, count * 2 + (-1 if _engine == &"firered" else 2)) # `Menu_DrawStdWindowFrame`, `AddStartMenuWindow` and `CreateStartMenuWindow`.
+	_scroll = clampi(_scroll, maxi(_cursor - count + 1, 0), mini(_cursor, _actions.size() - count))
 	_message.draw_window(_area, Gen3FieldMessage.MENU_TILE)
-	var values: Dictionary = _placeholders.call()
 	for index: int in count:
-		var label: String = _labels[LABELS[_engine][_actions[index]]]
-		_message.print_on(Gen3FieldMessage.MENU_TILE, _area.size, Vector2i(TEXT_LEFT[_engine], _row(index)),
-			Gen3Text.encode(Gen3Text.expand_placeholders(label, values)))
+		_print(Vector2i(TEXT_LEFT[_engine], _row(_scroll + index)), labels[_scroll + index])
+	if _scroll > 0:
+		_print(Vector2i(wide * 8 - 8, _row(_scroll)), PackedByteArray([MORE[0]]))
+	if _scroll + count < _actions.size():
+		_print(Vector2i(wide * 8 - 8, _row(_scroll + count - 1)), PackedByteArray([MORE[1]]))
 	_draw_cursor()
 	_draw_help()
 	_draw_note()
 
 
+func _shown() -> int:
+	return mini(_actions.size(), SHOWN_ROWS - 1 if _show_help else SHOWN_ROWS)
+
+
+func _label(action: String) -> PackedByteArray:
+	return Gen3Text.encode(_more[action]["label"] if _more.has(action) else Gen3Text.expand_placeholders(_labels[LABELS[_engine][action]], _placeholders.call()))
+
+
+func _print(at: Vector2i, text: PackedByteArray) -> void:
+	_message.print_on(Gen3FieldMessage.MENU_TILE, _area.size, at, text)
+
+
 func _row(index: int) -> int:
-	return int(FIRST_ROW[_engine]) + index * int(ROW_HEIGHT[_engine])
+	return int(FIRST_ROW[_engine]) + (index - _scroll) * int(ROW_HEIGHT[_engine])
 
 
 func _draw_cursor() -> void:
 	if _engine == &"ruby":
-		_message.put_box(_area, Rect2i(Vector2i(0, _row(_cursor)), RUBY_CURSOR_SIZE))
+		_message.put_box(_area, Rect2i(0, _row(_cursor), _area.size.x * 8, 16))
 	else:
-		_message.print_on(Gen3FieldMessage.MENU_TILE, _area.size, Vector2i(0, _row(_cursor)), PackedByteArray([CURSOR]))
+		_print(Vector2i(0, _row(_cursor)), PackedByteArray([CURSOR]))
 
 
 func _clear_cursor() -> void:
@@ -189,11 +210,14 @@ func _move(delta: int, requests: Array) -> void: # Menu_MoveCursor wraps.
 	requests.append({"kind": "sound", "name": "select"})
 	_clear_cursor()
 	_cursor = posmod(_cursor + delta, _actions.size())
+	if _cursor < _scroll or _cursor >= _scroll + _shown():
+		_draw()
+		return
 	_draw_cursor()
 	_draw_help()
 
 
 func _draw_help() -> void:
 	if _show_help:
-		var row: int = LABELS[_engine][_actions[_cursor]]
-		_message.draw_help(Gen3Text.encode(String(_help[row])))
+		var action: String = _actions[_cursor]
+		_message.draw_help(Gen3Text.encode("" if _more.has(action) else String(_help[LABELS[_engine][action]])))

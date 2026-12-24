@@ -1,6 +1,7 @@
 class_name Gen3PartyMenu
 extends Gen3MenuScreen # `party_menu.c`'s cursor, prompts and action windows, under what [Gen3PartyScreen] does with them.
 
+const MOST_ACTIONS: int = 9 # Rows of [method actions] the screen has room for; the rest scroll.
 const LAYOUTS: Dictionary = { # Windows in cells: the one-line prompt's corner and its widths, messages, and the menus over the party.
 	&"ruby": {"prompt": Vector2i(1, 17), "widths": {"wide": 22, "mon": 17, "item": 21, "mail": 21, "which": 22}, "message": Rect2i(4, 15, 22, 4), "actions": Vector2i(20, 9), "battle": Vector2i(21, 8),
 		"items": Vector2i(24, 5), "mail": Vector2i(21, 8), "moves": Rect2i(20, 11, 9, 8), "stats": Rect2i(12, 1, 17, 6), "holding": Rect2i(4, 15, 22, 4)},
@@ -74,10 +75,11 @@ func notice(name: String, values: Dictionary, then: Callable) -> void: # `Displa
 
 func actions(corner: String, labels: Array, then: Callable, settings: Dictionary = {}) -> void: # A menu whose last row ends above the screen's bottom edge.
 	var place: Vector2i = layout(corner)
-	choose(&"menu", Rect2i(place.x, 19 - labels.size() * 2, place.y, labels.size() * 2), labels, func(row: int) -> void:
+	var shown: int = mini(labels.size(), MOST_ACTIONS)
+	choose(&"menu", Rect2i(place.x, 19 - shown * 2, place.y, shown * 2), labels, func(row: int) -> void:
 		close(&"menu")
 		close(&"help")
-		then.call(row), settings)
+		then.call(row), settings.merged({"shown": shown}))
 
 
 func pick(then: Callable, on_confirm: Callable = Callable()) -> void: # `Task_HandleChooseMonInput`: [param then] gets the slot, or -1 for CANCEL and B.

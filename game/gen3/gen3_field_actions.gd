@@ -175,7 +175,12 @@ func item_refusal(item: int) -> String: # What the bag says instead of closing; 
 		&"vs_seeker":
 			var seeker: Gen3VsSeeker = host.rematches as Gen3VsSeeker
 			return "" if seeker != null and seeker.usable() else "dads_advice"
+		&"field_move": return item_move_refusal(int(field.data.item(item)["field_move"]))
 	return ""
+
+
+func item_move_refusal(move: int) -> String: # [method move_refusal] for a move an item stands for.
+	return move_refusal(Gen3FieldMoves.doer(field.data, events, move), move) if Gen3FieldMoves.has_badge(events, move) else "cant_use_here"
 
 
 func _bike_refusal() -> String:
@@ -197,6 +202,7 @@ func use_item(item: int) -> bool: # Whether the field itself does what [param it
 		&"wailmer_pail": host.show_watering()
 		&"itemfinder": Gen3Itemfinder.new(self).start()
 		&"vs_seeker": Gen3VsSeekerUse.new(self).start()
+		&"field_move": use_move(Gen3FieldMoves.doer(field.data, events, int(field.data.item(item)["field_move"])), int(field.data.item(item)["field_move"]))
 		_: return false
 	return true
 
@@ -223,9 +229,49 @@ func say(key: String, then: Callable = Callable()) -> void: # `DisplayItemMessag
 			then.call())
 
 
+func ask(text: String, then: Callable) -> void: # YES or NO under [param text]; [param then] is given which once the field is its own again.
+	host.freeze_for_menu()
+	events.controls_locked = true
+	field.message.show(Gen3Text.encode(text), "message", Gen3ScriptHost.TEXT_COLOR_DEFAULT)
+	field.scene = func(_requests: Array) -> bool:
+		if field.message.printing:
+			return false
+		field.menu.open({"choices": ["YES", "NO"], "yes_no": true, "left": 20, "top": 8})
+		field.scene = _answered.bind(then)
+		return false
+
+
+func _answered(_requests: Array, then: Callable) -> bool:
+	if field.menu.active:
+		return false
+	field.message.hide()
+	host.unfreeze_field()
+	then.call(events.var_get(Gen3ScriptServices.VAR_RESULT) == 1)
+	return true
+
+
+func renew_repel(row: Dictionary) -> void: # The bag's own use of one, once the player has said YES.
+	var item: int = int(row["item"])
+	ask("REPEL's effect wore off.\nUse another %s?" % field.data.item_name(item), func(yes: bool) -> void:
+		if yes and events.bag.remove(item, 1):
+			events.var_set(int(host.input.flags["repel"]), int(row["steps"]))
+			field.request({"kind": "sound", "id": int(Gen3MenuScreen.SOUND_EFFECTS[host.input.engine]["repel"])}))
+
+
+func tell(text: String, then: Callable) -> void: # A mod's words, as [method say] has the cartridge's.
+	host.freeze_for_menu()
+	events.controls_locked = true
+	_show(text.replace(Gen2TextStream.PAGE_BREAK, "<PROMPT_CLEAR>"), func() -> void:
+		host.unfreeze_field()
+		then.call())
+
+
 func _print(key: String, then: Callable) -> void: # A `menu` text in the message box, closed with A or B.
 	var bytes: PackedByteArray = field.data.gen3_assets(&"menu").bytes("text_%s" % key)
-	var text: String = host.services.filled(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size()))
+	_show(host.services.filled(Gen3Text.decode_fixed(events.game, bytes, 0, bytes.size())), then)
+
+
+func _show(text: String, then: Callable) -> void:
 	field.message.show(Gen3Text.encode(text), "message", Gen3ScriptHost.TEXT_COLOR_DEFAULT)
 	field.scene = func(_requests: Array) -> bool:
 		if field.message.printing or not field.pressed_any([PokeButton.A, PokeButton.B]):

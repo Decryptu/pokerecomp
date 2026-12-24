@@ -31,11 +31,13 @@ func item_notes() -> void: # What each slot shows in its HP's place for a machin
 		var mon: Dictionary = mon_at(slot)
 		if is_machine():
 			view.notes[slot] = "learned" if machine_move() in mon["moves"] and not mon["egg"] else ("able" if _learns(mon) else "not_able")
-		elif is_stone() and (mon["egg"] or Gen3Mon.item_evolution(data, int(mon["species"]), item) == 0):
+		elif is_stone() and (mon["egg"] or Gen3Mon.item_evolution(data, mon, item) == 0):
 			view.notes[slot] = "no_use"
 
 
 func is_stone() -> bool:
+	if not (data.item(item).get("evolution", {}) as Dictionary).is_empty():
+		return true
 	var effect: PackedByteArray = Gen3ItemEffect.row(data, item)
 	return not effect.is_empty() and effect[4] & Gen3ItemEffect.EVOLUTION_STONE != 0
 
@@ -107,23 +109,25 @@ func _used(evolve: int = 0) -> void:
 
 func _apply(mon: Dictionary, move_slot: int) -> void: # `ItemUseCB_Medicine`, `ItemUseCB_TryRestorePP`, `ItemUseCB_RareCandy` and `ItemUseCB_EvolutionStone`.
 	var row: PackedByteArray = Gen3ItemEffect.row(data, item)
-	if row.is_empty():
+	if is_stone():
+		_evolve(mon)
+	elif row.is_empty():
 		_refuse()
 	elif row[3] & Gen3ItemEffect.LEVEL_UP != 0:
 		_raise_level(mon)
-	elif is_stone():
-		_evolve(mon)
 	else:
 		_treat(mon, move_slot, row)
 
 
 func _evolve(mon: Dictionary) -> void:
-	var target: int = Gen3Mon.item_evolution(data, int(mon["species"]), item)
+	var target: int = Gen3Mon.item_evolution(data, mon, item)
 	if target == 0 or Gen3Mon.hold_effect(data, mon) == Gen3Mon.HOLD_PREVENT_EVOLVE and engine != &"ruby":
 		_refuse()
 		return
 	effect("use_item")
 	_spend()
+	if int((data.item(item).get("evolution", {}) as Dictionary).get("method", 0)) == Gen2Layout.EVOLVE_TRADE:
+		Gen3Mon.spend_trade_item(data, mon)
 	_used(target)
 
 

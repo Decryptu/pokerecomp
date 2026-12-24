@@ -334,20 +334,22 @@ func yes_no(yes: Callable, no: Callable, area: Rect2i = metrics["yes_no"]) -> vo
 func choose(name: StringName, area: Rect2i, labels: Array, then: Callable, settings: Dictionary = {}) -> void: # A cursor over [param labels]; [param then] gets the row, or [constant CANCELLED]. Settings: `wrap`, `cursor`, `blue` (rows), `line`, `moved` (Callable), `width` (Ruby's box), `sheet` (an open window).
 	var window: Gen3MenuWindow = settings["sheet"] if settings.has("sheet") else open(name, area)
 	_choice = {"window": window, "labels": labels, "then": then, "at": int(settings.get("cursor", 0)), "wrap": settings.get("wrap", labels.size() > 3), "line": int(settings.get("line", metrics["row"])),
-		"moved": settings.get("moved", Callable()), "width": int(settings.get("width", area.size.x)) * 8, "blue": settings.get("blue", [])}
+		"moved": settings.get("moved", Callable()), "width": int(settings.get("width", area.size.x)) * 8, "blue": settings.get("blue", []), "shown": int(settings.get("shown", labels.size())), "scroll": 0}
 	_draw_choice()
 	_task = _run_choice
 
 
 func choice_row(row: int) -> int:
-	return int(metrics["top"]) + row * int(_choice["line"])
+	return int(metrics["top"]) + (row - int(_choice["scroll"])) * int(_choice["line"])
 
 
 func _draw_choice() -> void:
 	var window: Gen3MenuWindow = _choice["window"]
 	window.clear()
 	var labels: Array = _choice["labels"]
-	for row: int in labels.size():
+	var shown: int = _choice["shown"]
+	_choice["scroll"] = clampi(_choice["scroll"], maxi(int(_choice["at"]) - shown + 1, 0), _choice["at"])
+	for row: int in range(_choice["scroll"], int(_choice["scroll"]) + shown):
 		var blue: bool = row in _choice["blue"]
 		window.text(Vector2i(metrics["left"], choice_row(row)), labels[row], pair(window.palette, metrics["blue" if blue else "ink"]))
 	draw_cursor(window, Vector2i(0, choice_row(_choice["at"])), _choice["width"])

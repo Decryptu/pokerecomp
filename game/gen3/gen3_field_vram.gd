@@ -24,6 +24,7 @@ static var _texels: Dictionary = {}
 
 var tiles := PackedByteArray()
 var palette: Gen3Palette
+var rewritten: Dictionary = {} # How many tiles were last written at each first one, for [Gen3WorldArt] to take.
 var door_cells: Dictionary = {} # `DrawDoorMetatileAt`'s bottom-layer words by backup cell; [Gen3FieldDoor] owns them.
 var scenery: Array = [] # A picture and its place that BG0 shows at BG2's priority, under the people.
 var _frames: Array = []
@@ -64,11 +65,12 @@ func step() -> void:
 			_copy(palette.unfaded, at * 2, bytes)
 			palette.blend(at, 16, palette.fade_y, palette.fade_color & 0x7FFF)
 		else:
-			_copy(tiles, int(copy["tile"]) * GbaTiles.TILE_BYTES, bytes)
+			write_tiles(int(copy["tile"]), bytes)
 
 
 func write_tiles(tile: int, bytes: PackedByteArray) -> void:
 	_copy(tiles, tile * GbaTiles.TILE_BYTES, bytes)
+	rewritten[tile] = bytes.size() / GbaTiles.TILE_BYTES
 
 
 ## Every cell of [param cells] (backup-map coordinates) as pixels, 16 per cell.
@@ -131,6 +133,36 @@ static func _cover(screen: Image, layers: Array[Image], veil: Gen3FieldVeil, sho
 	for layer: Image in layers:
 		under.blit_rect_mask(layer, layer, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i.ZERO)
 	veil.cover(screen, under, shown, weights)
+
+
+func metatile_layers(grid: Gen3MapGrid, id: int) -> Array: # BG3's, BG2's and BG1's pictures of a metatile, each null where it is clear.
+	_sync_caches()
+	var metatile: Dictionary = grid.metatile(id)
+	var layer_type: int = grid.layer_type_of(id)
+	return _cell_layers(metatile, layer_type) if layer_type < LAYER_TYPES and not metatile.is_empty() else [null, null, null]
+
+
+func door_picture(words: PackedInt32Array) -> Image: # One of [member door_cells].
+	_sync_caches()
+	var out: Image = Image.create_empty(CELL_RECT.size.x, CELL_RECT.size.y, false, Image.FORMAT_RGBA8)
+	_draw_door(out, Vector2i.ZERO, words)
+	return out
+
+
+static func sprites_picture(oam: Array, size: Vector2i, colors: Gen3Palette, bldalpha: int = 16) -> Image: # Sprites alone, clear around them and as thin as [param bldalpha] mixes the translucent ones.
+	var veil: Gen3FieldVeil = Gen3FieldVeil.of(oam, size, colors)
+	var drawn: Dictionary = _draw_oam(oam if veil == null else oam.slice(0, veil.from), size, colors)
+	var thin: int = mini((bldalpha & 0x1F) * 16, 255) << 24 | 0xFFFFFF
+	var bytes := PackedByteArray()
+	bytes.resize(size.x * size.y * 4)
+	if veil != null:
+		var words: PackedInt32Array = veil.whole(size).get_data().to_int32_array()
+		for at: int in words.size():
+			words[at] &= thin
+		bytes = words.to_byte_array()
+	for pixel: int in drawn["pixels"]:
+		bytes.encode_u32(pixel * 4, rgba(drawn["color"][pixel]) & (thin if drawn["blend"][pixel] else -1))
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, bytes)
 
 
 func draw_text(screen: Image, overlay: Dictionary) -> void: # BG0 alone over a picture whose other layers a window hid.
@@ -356,11 +388,11 @@ static func _draw_oam(oam: Array, size: Vector2i, colors: Gen3Palette) -> Dictio
 	var pixels := PackedInt32Array()
 	pixels.resize(size.x * size.y)
 	var touched: int = 0
-	var faded: PackedByteArray = colors.faded
 	for sprite: Dictionary in oam:
+		var faded: PackedByteArray = sprite.get("colors", colors.faded)
 		var left: int = sprite["x"]
 		var top: int = sprite["y"]
-		var bank: int = (Gen3Palette.OBJ_OFFSET + int(sprite["palette"]) * 16) * 2
+		var bank: int = 0 if sprite.has("colors") else (Gen3Palette.OBJ_OFFSET + int(sprite["palette"]) * 16) * 2
 		var priority: int = sprite["priority"]
 		var blended: int = int(sprite.get("blend", false))
 		for texel: int in opaque_texels(sprite):

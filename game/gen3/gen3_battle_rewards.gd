@@ -22,8 +22,17 @@ func _is_traded(row: Dictionary) -> bool: # `IsTradedMon`.
 	return int(row["ot_id"]) != int(setup.get("ot_id", row["ot_id"])) or String(row["ot_name"]) != String(setup.get("player_name", row["ot_name"]))
 
 
-func _c_getexp(args: Array[int]) -> bool: # A step a call: 0 who may be paid, 1 the shares, 2 to 5 each of the party in turn, 6 the end.
-	fainted_battler = _battler_for(args[0])
+func _c_getexp(args: Array[int]) -> bool:
+	if exp_state != 6:
+		_step_exp(_battler_for(args[0]))
+		return false
+	mons[fainted_battler].item = 0
+	mons[fainted_battler].ability = 0
+	return true
+
+
+func _step_exp(fallen: int) -> void: # A step a call: 0 who may be paid, 1 the shares, 2 to 5 each of the party in turn, 6 the end.
+	fainted_battler = fallen
 	match exp_state:
 		0:
 			var unpaid: int = Type.LINK | Type.SAFARI | FRONTIER | Type.EREADER_TRAINER | Type.TRAINER_TOWER
@@ -48,27 +57,20 @@ func _c_getexp(args: Array[int]) -> bool: # A step a call: 0 who may be paid, 1 
 		5:
 			exp_getter += 0 if move_damage != 0 else 1
 			exp_state = 3 if move_damage != 0 else (2 if exp_getter < PARTY_SIZE else 6)
-		_:
-			mons[fainted_battler].item = 0
-			mons[fainted_battler].ability = 0
-			return true
-	return false
 
 
 func _share_exp() -> void:
 	var fallen: Gen3Battler = mons[fainted_battler]
 	exp_sent_in = sent_in[fainted_battler >> 1]
-	var sent: int = 0
-	var sharing: int = 0
-	for slot: int in PARTY_SIZE:
-		var row: Dictionary = parties[PLAYER][slot]
-		if row.is_empty() or int(row["hp"]) == 0:
-			continue
-		sent += 1 if exp_sent_in & 1 << slot != 0 else 0
-		sharing += 1 if int(_item(int(row["item"]))["effect"]) == HOLD_EFFECT_EXP_SHARE else 0
+	var living: Array = range(PARTY_SIZE).filter(func(slot: int) -> bool: return not (parties[PLAYER][slot] as Dictionary).is_empty() and int(parties[PLAYER][slot]["hp"]) != 0)
+	var sent: Array = living.filter(func(slot: int) -> bool: return exp_sent_in & 1 << slot != 0)
+	var sharing: Array = living.filter(func(slot: int) -> bool: return int(_item(int(parties[PLAYER][slot]["item"]))["effect"]) == HOLD_EFFECT_EXP_SHARE)
+	exp_bystander = Gen2ModHost.experience_bystander_share({"participants": sent, "exp_share_holders": sharing, "living": living, "is_trainer_battle": _is(Type.TRAINER)})
 	var total: int = int(_species_info(fallen.species)["base_exp"]) * fallen.level / 7
-	exp_share_value = maxi(1, total / 2 / sharing) if sharing != 0 else 0
-	exp_value = maxi(1, (total / 2 if sharing != 0 else total) / maxi(1, sent))
+	if not sharing.is_empty() and exp_bystander <= 0.0:
+		total /= 2
+	exp_share_value = maxi(1, total / sharing.size()) if not sharing.is_empty() else 0
+	exp_value = maxi(1, total / maxi(1, sent.size()))
 
 
 func _pay_exp() -> void:
@@ -76,18 +78,20 @@ func _pay_exp() -> void:
 	var held: int = int(_item(int(row.get("item", 0)))["effect"])
 	var fought: bool = exp_sent_in & 1 != 0
 	exp_sent_in >>= 1
-	if row.is_empty() or held != HOLD_EFFECT_EXP_SHARE and not fought or int(row["level"]) == Gen3Mon.MAX_LEVEL:
+	var paid: bool = fought or held == HOLD_EFFECT_EXP_SHARE
+	var partners: bool = _is(Type.INGAME_PARTNER) and exp_getter >= PARTNER_START
+	if row.is_empty() or not paid and (exp_bystander <= 0.0 or partners) or int(row["level"]) == Gen3Mon.MAX_LEVEL:
 		exp_state = 5
 		move_damage = 0
 		return
 	exp_state = 3
-	if not _is(Type.TRAINER) and not _is(Type.POKEDUDE) and mons[0].hp != 0 and not wild_victory:
-		_play_music("wild")
-		wild_victory = true
+	exp_aside = not paid
+	_sing_of_victory()
 	if int(row["hp"]) == 0:
 		return
-	var boosted: bool = _is_traded(row) and not _is(Type.POKEDUDE) and not (_is(Type.INGAME_PARTNER) and exp_getter >= PARTNER_START)
-	_earn((exp_value if fought else 0) + (exp_share_value if held == HOLD_EFFECT_EXP_SHARE else 0), [held == HOLD_EFFECT_LUCKY_EGG, _is(Type.TRAINER), boosted])
+	var boosted: bool = _is_traded(row) and not _is(Type.POKEDUDE) and not partners
+	var part: int = (exp_value if fought else 0) + (exp_share_value if held == HOLD_EFFECT_EXP_SHARE else 0) if paid else maxi(1, int(exp_value * exp_bystander))
+	_earn(part, [held == HOLD_EFFECT_LUCKY_EGG, _is(Type.TRAINER), boosted])
 	exp_battler = 0
 	if _is_double() and (mons[2].party_index == exp_getter and not _gone(2) or _gone(0)):
 		exp_battler = 2
@@ -99,10 +103,18 @@ func _pay_exp() -> void:
 	Gen3Mon.gain_evs(data, row, mons[fainted_battler].species)
 
 
+func _sing_of_victory() -> void: # Over a wild Pokémon, before anyone's share of it.
+	if _is(Type.TRAINER) or _is(Type.POKEDUDE) or mons[0].hp == 0 or wild_victory or catch_pay != 0:
+		return
+	_play_music("wild")
+	wild_victory = true
+
+
 func _earn(amount: int, halves: Array[bool]) -> void: # Half as much again for each reason, rounded down every time.
 	move_damage = amount
 	for raised: bool in halves:
 		move_damage = move_damage * 150 / 100 if raised else move_damage
+	move_damage = maxi(1, int(move_damage * Gen2ModHost.experience_scale()))
 
 
 func _raise_exp() -> void: # `Task_GiveExpToMon` and its kin: the bar goes no further than one level at a time.
@@ -118,7 +130,7 @@ func _raise_exp() -> void: # `Task_GiveExpToMon` and its kin: the bar goes no fu
 	var next: int = Gen3Mon.exp_for_level(data, species, level + 1)
 	level_reached = before + move_damage >= next
 	row["exp"] = next if level_reached else before + move_damage
-	_emit("exp", {"party_index": exp_getter, "battler": _shown_at(exp_getter) if not _is_double() else -1, "level": level, "from": before, "to": int(row["exp"]),
+	_emit("exp", {"party_index": exp_getter, "battler": _shown_at(exp_getter) if not _is_double() else -1, "level": level, "from": before, "to": int(row["exp"]), "bystander": exp_aside,
 		"floor": Gen3Mon.exp_for_level(data, species, level), "next": next})
 	if level_reached:
 		Gen3Mon.calculate_stats(data, row)
@@ -376,7 +388,19 @@ func _caught_row() -> Dictionary:
 	return parties[OPPONENT][mons[attacker ^ 1].party_index]
 
 
+func _catch_pays() -> bool: # [method Gen2ModHost.awards_catch_experience]: what beating it would have, a step a call; true once all is paid.
+	if catch_pay == 0:
+		catch_pay = 1 if Gen2ModHost.awards_catch_experience() and type_flags & (Type.WALLY_TUTORIAL | Type.POKEDUDE) == 0 else 2
+		exp_state = 0
+	if catch_pay == 1:
+		_step_exp(attacker ^ 1)
+		catch_pay = 2 if exp_state == 6 else 1
+	return catch_pay == 2
+
+
 func _c_trysetcaughtmondexflags(args: Array[int]) -> bool:
+	if not _catch_pays():
+		return false
 	_new_species = not _is_caught(int(_caught_row()["species"]))
 	return _jump_if(not _new_species, args[0])
 

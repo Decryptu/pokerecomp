@@ -177,6 +177,10 @@ func step(held: bool, pressed: bool, requests: Array) -> bool: # Task_DrawFieldM
 	return false
 
 
+func box() -> Rect2i: # What it covers of the screen, nothing while it is shut.
+	return Rect2i((_window.position - Vector2i.ONE) * GbaTiles.TILE_SIDE, (_window.size + Vector2i.ONE * 2) * GbaTiles.TILE_SIDE) if visible else Rect2i()
+
+
 func overlay() -> Dictionary:
 	return {"bg0_map": _map, "bg0_tiles": _tiles, "bg0_scroll": Vector2i.ZERO, "box": _box} if visible or _map.count(0) != BG_WORDS else {}
 

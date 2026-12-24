@@ -15,6 +15,7 @@ class Fight: # Plays its turns: an Array of events, or a Dictionary to ask.
 	var outcome: int = 0
 	var results: Dictionary = {}
 	var silent: bool = false
+	var parties: Array = [[{"species": 1, "nickname": "MON"}], []]
 
 	func advance() -> Array:
 		if silent:

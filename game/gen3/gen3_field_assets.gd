@@ -169,7 +169,15 @@ static func texts(data: GameData, name: String) -> Array[String]:
 	return out
 
 
-static func trade(data: GameData, index: int) -> Dictionary: # `struct InGameTrade`, its species national.
+static func trade(data: GameData, index: int) -> Dictionary: # [method trade_row] as mods leave it.
+	var out: Dictionary = trade_row(data, index)
+	var site: Dictionary = data.gen3_sites().site_of(Gen2WorldCatalog.KIND_TRADE, "trade", index) if data.gen3_sites() != null else {}
+	if not site.is_empty():
+		out.merge({"species": int(site["species"]), "requested": int(site["requested_species"]), "item": int(site["item"])}, true)
+	return out
+
+
+static func trade_row(data: GameData, index: int) -> Dictionary: # `struct InGameTrade`, its species national.
 	var bytes: PackedByteArray = data.gen3_assets(&"field").bytes("trades").slice(index * TRADE_BYTES, (index + 1) * TRADE_BYTES)
 	if bytes.size() < TRADE_BYTES:
 		return {}

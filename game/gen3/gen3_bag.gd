@@ -137,8 +137,21 @@ static func _padded(filled: Array[Vector2i], size: int) -> Array:
 	return slots
 
 
+static func number_of_pocket(game: StringName, pocket: Variant) -> int: # An item row's `pocket`, which a mod's own item has by name.
+	return pockets(game).find(pocket) + 1 if pocket is StringName else int(pocket)
+
+
 func pocket_of(item: int) -> int: # `GetPocketByItemId`: 0 for an item outside every pocket, else `POCKET_*`.
-	return int(_data.item(item).get("pocket", 0))
+	return number_of_pocket(_events.game, _data.item(item).get("pocket", 0))
+
+
+func counts() -> Dictionary: # Every item in the bag and how many of it.
+	var out: Dictionary = {}
+	for slots: Array in _pockets:
+		for stack: Vector2i in slots:
+			if stack.x != 0:
+				out[stack.x] = int(out.get(stack.x, 0)) + stack.y
+	return out
 
 
 func has(item: int, count: int) -> bool:

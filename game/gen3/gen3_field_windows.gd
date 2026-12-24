@@ -363,7 +363,7 @@ func _draw_goods(canvas: Gen3Canvas) -> void: # `FillFrontierExchangeCornerWindo
 	if bool(_goods["decor"]) and number != NO_GOODS:
 		Gen3MartAssets.draw_decoration(canvas, _data, number, DECOR_AT)
 	else:
-		canvas.draw(Gen3BagView.icon_image(_data.gen3_assets(&"bag_ui"), number if number != NO_GOODS else -1), ITEM_AT - Vector2i(16, 16))
+		canvas.draw(Gen3BagView.icon_image(_data.gen3_assets(&"bag_ui"), Gen3ItemIconAssets.shown_as(_data, number) if number != NO_GOODS else -1), ITEM_AT - Vector2i(16, 16))
 
 
 func _draw_floor(canvas: Gen3Canvas) -> void: # DrawElevatorCurrentFloorWindow and ShowDeptStoreElevatorFloorSelect.

@@ -5,8 +5,11 @@ const PARTY: Array[StringName] = [&"medicine", &"reduce_ev", &"sacred_ash", &"pp
 
 
 static func kind(data: GameData, item: int) -> StringName: # A row of [constant Gen3BagAssets.FIELD_USES]; `none` for what the field refuses.
+	var row: Dictionary = data.item(item)
+	if row.has("field_use"): # A mod's own.
+		return &"stone" if not (row["evolution"] as Dictionary).is_empty() else &"field_move" if int(row["field_move"]) != 0 else StringName(row["field_use"])
 	var named: StringName = _named(data, "field_uses", item, Gen3BagAssets.FIELD_USES)
-	if named == &"none" and Gen3Bag.kind_of_pocket(data.id, int(data.item(item).get("pocket", 0))) == &"machines":
+	if named == &"none" and Gen3Bag.kind_of_pocket(data.id, int(row.get("pocket", 0))) == &"machines":
 		return &"machine" # FireRed's TM CASE teaches without asking the item.
 	return named
 

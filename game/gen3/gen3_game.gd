@@ -4,7 +4,7 @@ extends RefCounted # One Generation 3 game in progress: the field, the pages tha
 const ROUTES: Dictionary = { # A request's kind to the method that answers it; [Gen3FieldMusic] hears each one first.
 	"start_menu_action": &"_start_menu_action", "use_registered_item": &"_use_registered_item", "wild_battle": &"_battle", "trainer_battle": &"_battle",
 	"white_out": &"_white_out", "mart": &"_mart", "field_special": &"_field_special", "map_loaded": &"_map_loaded", "map_transition": &"_map_transition", "map_crossed": &"_map_crossed", "input_taken": &"_input_taken",
-	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_slot_machine",
+	"poison_flash": &"_poison_flash", "poison_fainted": &"_poison_fainted", "party_walk_friendship": &"_walk", "phone_call": &"_phone_call", "save_progress": &"_save_progress", "playslotmachine": &"_slot_machine", "repel_renewal": &"_repel_renewal",
 	"choosecontestmon": &"_contest", "startcontest": &"_contest", "showcontestresults": &"_contest", "showcontestwinner": &"_contest", "showcontestpainting": &"_contest", "contestlinktransfer": &"_skip",
 	"unsupported_special": &"_report", "script_error": &"_report",
 }
@@ -21,7 +21,9 @@ var music: Gen3FieldMusic
 var popup: Gen3MapPopup
 var phone: Gen3PhoneCall
 var help: Gen3HelpSystem
+var mods: Gen3Mods
 var save := Callable() # `func(row: Dictionary) -> bool`, given [method Gen3SaveState.capture]'s row; without one nothing can be saved.
+var seen := Callable() # `func() -> Image`, a mod's view of the field at the GBA's size, or null.
 var has_save: bool = false
 var saved: Dictionary = {} # The row last saved, or the one this game continued from.
 var ended: bool = false # The credits have run: the title screen follows.
@@ -40,6 +42,7 @@ func _init(screen: Gen3FieldScreen, audio: Object = null) -> void:
 	popup = Gen3MapPopup.new(data, events)
 	phone = Gen3PhoneCall.new(data)
 	help = Gen3HelpSystem.new(data)
+	mods = Gen3Mods.new(self)
 	if audio is Gen3AudioPlayer:
 		(audio as Gen3AudioPlayer).game_options = events.options
 	apply_options()
@@ -64,6 +67,7 @@ func frame(held: Array[int] = [], pressed: Array[int] = []) -> void:
 	for row: Dictionary in field.frame(held, pressed):
 		take(row)
 	popup.frame()
+	mods.frame()
 	for sound: Dictionary in phone.frame(held, pressed, field.hears(&"effect")):
 		music.take(sound)
 
@@ -74,9 +78,23 @@ func picture() -> Image:
 	var image: Image = field.picture()
 	if _mosaic < MOSAIC.size():
 		image = Gen3Canvas.mosaic(image, MOSAIC[_mosaic] + 1)
+	return _draw_notes(image)
+
+
+func overlay_picture() -> Image: # [method picture] while no page is up, less the field itself.
+	return _draw_notes(field.overlay_picture())
+
+
+func _draw_notes(image: Image) -> Image:
 	popup.draw(image)
+	mods.notice.draw(image)
 	phone.draw(image)
 	return image
+
+
+func glance() -> Image: # The field as the player sees it now, whoever draws it, for what starts from that picture.
+	var shown: Image = seen.call() if seen.is_valid() else null
+	return shown if shown != null else field.picture()
 
 
 func _open_help() -> bool: # All else stands still until it closes.
@@ -258,6 +276,7 @@ func back_to_script() -> void: # `CB2_ReturnToFieldContinueScriptPlayMapMusic`.
 
 func take(row: Dictionary) -> void:
 	music.take(row)
+	mods.take(row)
 	var method: StringName = ROUTES.get(String(row["kind"]), &"")
 	if method != &"":
 		call(method, row)
@@ -297,6 +316,10 @@ func _walk(_row: Dictionary) -> void:
 		Gen3Mon.adjust_friendship(data, mon, Gen3Mon.Friendship.WALKING, section(), events.random)
 
 
+func _repel_renewal(row: Dictionary) -> void:
+	actions.renew_repel(row)
+
+
 func _phone_call(row: Dictionary) -> void: # A trainer rings, or a script has someone's text read out.
 	popup.hide()
 	var host: Gen3ScriptHost = field.host
@@ -322,6 +345,8 @@ func _white_out(_row: Dictionary) -> void:
 
 
 func _mart(row: Dictionary) -> void:
+	if String(Gen3MartScreen.MODES[row["mode"]]) == "normal":
+		row["items"] = (row["items"] as Array) + Gen2ModHost.instance().mart_entries({"items": row["items"], "map_group": map()[0], "map_number": map()[1], "mart_id": -1})
 	push(open(&"mart", {"mode": row["mode"], "items": row["items"], "field": field, "sale": Gen3Television.new(data, events).news_active(Gen3Television.News.SLATEPORT, field.host.services.map)}), func(_answer: Dictionary) -> void: field.host.resume())
 
 

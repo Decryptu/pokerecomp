@@ -336,7 +336,8 @@ func world_map_headers() -> Array:
 
 
 func world_map_events(group: int, number: int) -> Dictionary:
-	return world_map_header(group, number).get("events", {})
+	var events: Dictionary = world_map_header(group, number).get("events", {})
+	return gen3_sites().buried(group, number, events) if gen3_sites() != null and not events.is_empty() else events
 
 
 func world_map_script_entries(group: int, number: int) -> Array:
@@ -355,7 +356,17 @@ func world_script_offsets(table: String = "instructions") -> Array[int]:
 
 
 func world_script_instruction(offset: int) -> Dictionary:
-	return world_script_data("instructions", offset)
+	var row: Dictionary = world_script_data("instructions", offset)
+	return gen3_sites().rewritten(offset, row) if gen3_sites() != null else row
+
+
+func gen3_mart(offset: int) -> Dictionary:
+	var row: Dictionary = world_script_data("marts", offset)
+	return gen3_sites().stocked(offset, row) if gen3_sites() != null else row
+
+
+func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generation 3 site gives, so that nothing asks for the catalog.
+	return catalog() as Gen3WorldCatalog if generation == RomRegistry.GEN3 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
 ## A text, braille, movement or mart record a script operand names.
@@ -1123,16 +1134,29 @@ func world_encounter(method: StringName, group: int, number: int, variant: int =
 	if not table is Dictionary:
 		return {}
 	var value: Variant = (table as Dictionary).get("%d:%d" % [group, number], {})
-	if generation == RomRegistry.GEN3:
-		return _service_row(value, variant)
-	if variant != 0:
+	if variant != 0 and generation != RomRegistry.GEN3:
 		return {}
 	var row: Dictionary = value.duplicate(true) if value is Dictionary else {}
+	if generation == RomRegistry.GEN3:
+		row = _service_row(value, variant) if method != &"swarm_grass" else Gen3Television.swarm_record(self, group, number)
 	return _overlaid(
 		Gen2ContentOverlay.KIND_ENCOUNTER,
-		Gen2ContentOverlay.encounter_number(method, group, number),
+		Gen2ContentOverlay.encounter_number(method, group, number, variant),
 		row
 	)
+
+
+func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounter] answers for, as `{method, group, number, variant}`.
+	var out: Array[Dictionary] = []
+	for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
+		var keys: Array = (_encounters().get("water" if method == &"surf" else String(method), {}) as Dictionary).keys()
+		if generation == RomRegistry.GEN3 and method == &"swarm_grass":
+			keys = Gen3Television.swarm_maps(self).map(func(number: int) -> String: return "0:%d" % number)
+		for key: String in keys:
+			var at: PackedStringArray = key.split(":")
+			for variant: int in maxi(world_encounter_variant_count(method, int(at[0]), int(at[1])), 1):
+				out.append({"method": method, "group": int(at[0]), "number": int(at[1]), "variant": variant})
+	return out
 
 
 ## GBA's Altering Cave holds nine sets under one map identity.
@@ -1239,6 +1263,8 @@ func world_roaming_maps() -> Array:
 
 
 func world_roaming_mons() -> Array:
+	if generation == RomRegistry.GEN3:
+		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen3Roamer.MONS[id])
 	var roaming: Variant = _encounters().get("roaming", {})
 	if not roaming is Dictionary:
 		return []
@@ -1488,6 +1514,8 @@ func battle_anim_gfx_indices(index: int) -> PackedByteArray:
 ## Metadata for one cartridge overworld sprite, indexed by the source sprite number. Sprite number zero is
 ## reserved for no sprite by the cartridge.
 func overworld_sprite(number: int) -> Gen2WorldSprite:
+	if generation == RomRegistry.GEN3:
+		return null if world_object_graphics(number).is_empty() else Gen2WorldSprite.from_object_graphics(number)
 	var row: Dictionary = _entry(_sprites(), number - 1)
 	return Gen2WorldSprite.from_cache(row) if not row.is_empty() else null
 
@@ -1533,7 +1561,7 @@ func overworld_effect(name: String) -> Dictionary:
 
 
 func overworld_icon(icon_number: int) -> Gen2WorldSprite:
-	if icon_number <= 0 or icon_number > Gen2Layout.MON_ICON_COUNT:
+	if icon_number <= 0 or icon_number > (gen3_assets(&"mon").bytes("icon_palette_indices").size() - 1 if generation == RomRegistry.GEN3 else Gen2Layout.MON_ICON_COUNT):
 		return null
 	return Gen2WorldSprite.from_mon_icon(icon_number, generation)
 
@@ -1555,6 +1583,8 @@ func overworld_icon_indices(icon_number: int) -> PackedByteArray:
 ## own row names one of the cartridge's icons instead; a mod that supplied indices of its own answers zero
 ## here and is drawn through [method species_icon_indices].
 func mon_menu_icon(species_number: int, egg: bool = false) -> int:
+	if generation == RomRegistry.GEN3: # Icons go by internal species id there.
+		return Gen3Layout.SPECIES_EGG if egg else gen3_species_id(species_number)
 	if egg:
 		return Gen2Layout.ICON_EGG
 	var icon: Variant = species(species_number).get("icon", null)
@@ -2051,6 +2081,8 @@ func item(number: int) -> Dictionary:
 			"permissions": Gen2WorldPack.CANT_TOSS, "effect": 0, "parameter": 0,
 			"field_menu": Gen2WorldPack.ITEMMENU_CLOSE, "battle_menu": Gen2WorldPack.ITEMMENU_NOUSE,
 		}, true)
+	if row.is_empty() and generation == RomRegistry.GEN3 and number > 0:
+		return Gen2ContentOverlay.UNKNOWN_GEN3_ITEM
 	return row
 
 

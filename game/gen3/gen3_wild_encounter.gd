@@ -34,6 +34,10 @@ const SUCTION_CUPS: int = 21
 const STICKY_HOLD: int = 60
 const SYNCHRONIZE: int = 28
 const CUTE_CHARM: int = 56
+const TANOBY := Vector2i(2, 27) # The first of the ruins' chambers.
+const TANOBY_LETTERS: Array[String] = ["AAAAAAAAAAA?", "CCCDDDHHHUUO", "NNNNSSSSIIEE", "PPLLJJRRRQQQ", "YYTTGGGFFFKK", "VVVWWWXXMMBB", "ZZZZZZZZZZZ!"] # `sUnownLetterSlots`.
+const LETTERS: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?" # By `GET_UNOWN_LETTER`.
+const SWARM_CHANCE: int = 100 # Beside the map's own hundred, for `OUTBREAK_SHARE`.
 const FEEDER_ODDS: int = 80 # Of 100, that a Safari Pokémon comes for the block it likes.
 
 var disabled: bool = false # `sWildEncountersDisabled`.
@@ -192,6 +196,23 @@ func _tile_method(behavior: int, attributes: int) -> StringName:
 	return &""
 
 
+func method_at(grid: Gen3MapGrid, at: Vector2i) -> StringName: # Whose Pokémon a cell of [param grid] has, by its ground alone.
+	return _tile_method(grid.behavior_at(at.x, at.y) & 0xFF, grid.attributes_at(at.x, at.y))
+
+
+func slots(method: StringName, map: Vector2i) -> Array: # Those a step on [param map] draws from, a swarm's among them at its own share.
+	var out: Array = _tile_info(method, map).get("slots", [])
+	var swarming: Dictionary = Gen3Television.new(_data, _events).outbreak() if method == &"land" and _engine != &"firered" and not out.is_empty() else {}
+	if swarming.is_empty() or map != Vector2i(0, int(swarming["map"])):
+		return out
+	return out + [{"species": int(swarming["species"]), "min_level": int(swarming["level"]), "max_level": int(swarming["level"]), "chance": SWARM_CHANCE}]
+
+
+func variant_key() -> Array: # Moves whenever [method slots] would for one map.
+	return [_events.var_get(int(ALTERING_CAVE_VAR[_engine])) if ALTERING_CAVE_VAR.has(_engine) else 0, _engine == &"emerald" and _events.flag_get(LEGENDARIES_IN_SOOTOPOLIS),
+		int(Gen3Television.new(_data, _events).outbreak().get("species", 0)) if _engine != &"firered" else 0]
+
+
 func _tile_info(method: StringName, map: Vector2i) -> Dictionary:
 	if method == &"" or (method == &"surf" and _engine == &"emerald" and map == SOOTOPOLIS
 			and _events.flag_get(LEGENDARIES_IN_SOOTOPOLIS)):
@@ -274,12 +295,30 @@ func _meet(info: Dictionary, method: StringName, map: Vector2i, check_level: boo
 	if roaming.is_empty():
 		var swarming: Dictionary = Gen3Television.new(_data, _events).swarm(map) if method == &"land" and _engine != &"firered" else {}
 		if swarming.is_empty() or check_level and (not _allowed_by_repel(int(swarming["level"])) or _engine == &"emerald" and _keen_eye_refuses(int(swarming["level"]))):
-			return _generate(info, method, check_level)
-		return swarming.merged({"area": String(method)})
+			return _replaced(_generate(info, method, check_level), map, Gen2WorldEncounter.SOURCE_NORMAL, check_level)
+		return _replaced(swarming.merged({"area": String(method)}), map, Gen2WorldEncounter.SOURCE_SWARM, check_level)
 	var level: int = int(roaming["level"])
 	if check_level and not _allowed_by_repel(level):
 		return {}
 	return {"species": int(roaming["species"]), "level": level, "area": String(method), "roamer": roaming}
+
+
+func _replaced(mon: Dictionary, map: Vector2i, source: StringName, check_level: bool) -> Dictionary: # [method Gen2ModHost.substitute_wild], once the roamer had its chance; its roll is drawn for a provider alone.
+	if mon.is_empty() or not Gen2ModHost.has_wild_substitutes():
+		return mon
+	var answer: Dictionary = Gen2ModHost.substitute_wild({"method": StringName(mon["area"]), "source": source, "map_group": map.x, "map_number": map.y,
+		"species": int(mon["species"]), "level": int(mon["level"]), "generation": RomRegistry.GEN3, "roll": _events.random.next() & 0xFF})
+	if answer.is_empty():
+		return mon
+	var named: Dictionary = Gen2WorldBattleAdapter.mod_wild(_data, answer)
+	if named.has("refused"):
+		Gen2ModHost.instance().refuse(answer["id"], named["refused"], str(answer))
+		return mon
+	var values: Dictionary = named["values"]
+	if check_level and not _allowed_by_repel(int(values["level"])):
+		return {}
+	values.merge({"species": int(answer["species"]), "area": mon["area"], "mod_tag": StringName(answer.get("tag", answer["id"]))})
+	return values
 
 
 func _generate(info: Dictionary, method: StringName, check_level: bool = true) -> Dictionary: # TryGenerateWildMon's WILD_CHECK_REPEL and Emerald's WILD_CHECK_KEEN_EYE.
@@ -291,7 +330,8 @@ func _generate(info: Dictionary, method: StringName, check_level: bool = true) -
 	var level: int = _level(row)
 	if check_level and (not _allowed_by_repel(level) or _engine == &"emerald" and _keen_eye_refuses(level)):
 		return {}
-	return {"species": int(row["species"]), "level": level, "area": String(method)}
+	var out: Dictionary = {"species": int(row["species"]), "level": level, "area": String(method)}
+	return out.merged({"letter": row["letter"]}) if row.has("letter") else out
 
 
 func _influenced_slot(slots: Array, method: StringName) -> int: # TryGetAbilityInfluencedWildMonIndex; pret's non-BUGFIX build scans 12 water rows, past the table's five.
@@ -359,7 +399,12 @@ func _info(method: StringName, map: Vector2i) -> Dictionary: # GetCurrentMapWild
 	if count > 1 and ALTERING_CAVE_VAR.has(_engine):
 		variant = _events.var_get(int(ALTERING_CAVE_VAR[_engine]))
 		variant = variant if variant < count else 0
-	return _data.world_encounter(method, map.x, map.y, variant)
+	var out: Dictionary = _data.world_encounter(method, map.x, map.y, variant)
+	var chamber: int = map.y - TANOBY.y if _engine == &"firered" and method == &"land" and map.x == TANOBY.x else -1
+	if out.is_empty() or chamber < 0 or chamber >= TANOBY_LETTERS.size():
+		return out
+	var slots: Array = out["slots"]
+	return out.merged({"slots": range(slots.size()).map(func(index: int) -> Dictionary: return (slots[index] as Dictionary).merged({"letter": LETTERS.find(TANOBY_LETTERS[chamber][index])}))}, true)
 
 
 func _lead() -> Dictionary:

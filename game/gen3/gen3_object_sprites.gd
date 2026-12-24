@@ -53,6 +53,7 @@ var special_tag: int = PALETTE_TAG_NONE
 var reflections: Array[Dictionary] = []
 ## `CreateSprite` sprites: centre `position` on the screen or `map_position` on the map, `size`, `priority`, `subpriority`, `palette` and `tiles`.
 var pics: Array[Dictionary] = []
+var actors: Array[Dictionary] = [] # The same for what mods put on the map, with no slot and with its own faded `colors`.
 var _reflection_anim := Gen3AffineAnim.new()
 var _ruby: bool = false
 var _order: Array[int] = []
@@ -148,9 +149,26 @@ func oam(objects: Gen3ObjectEvents, origin: Vector2i) -> Array:
 		loose.append_array(pic.get("loose", []))
 		if pic.has("sprite_slot"):
 			entries[int(pic["sprite_slot"])] = _pic_entry(pic, origin)
+	for index: int in actors.size():
+		entries[SPRITE_COUNT + index] = _pic_entry(actors[index], origin)
+	while _order.size() < SPRITE_COUNT + actors.size():
+		_order.append(_order.size())
 	if weather != null:
 		entries.merge(weather.sprites.oam_entries(weather.contrast_slot, weather.picture_slot))
 	_sort(entries)
+	return _drawn(objects, entries) + loose
+
+
+func loose_oam() -> Array: # The sprites that have their place on the screen and not on the map.
+	var out: Array = []
+	for pic: Dictionary in pics:
+		out.append_array(pic.get("loose", []))
+		if pic.has("sprite_slot") and not pic.has("map_position") and not pic.get("invisible", false):
+			out.append(_pic_entry(pic, Vector2i.ZERO)["part"])
+	return out
+
+
+func _drawn(objects: Gen3ObjectEvents, entries: Dictionary) -> Array:
 	var out: Array = []
 	for slot: int in _order:
 		if not entries.has(slot):
@@ -160,7 +178,7 @@ func oam(objects: Gen3ObjectEvents, origin: Vector2i) -> Array:
 				out.append(entries[slot]["part"])
 		elif not objects.objects[slot].sprite_invisible:
 			out.append_array(_parts(objects.objects[slot], entries[slot]))
-	return out + loose
+	return out
 
 
 func effect_slot(reverse: bool = true) -> int:
@@ -298,7 +316,9 @@ func _pic_entry(pic: Dictionary, origin: Vector2i) -> Dictionary:
 	var away: bool = pic.has("map_position") and not Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE).intersects(Rect2i(at, pic["size"]))
 	var priority: int = int(pic["priority"])
 	var part: Dictionary = {"x": at.x & 0x1FF, "y": at.y & 0xFF, "flip": pic.get("flip", Vector2i.ZERO),
-		"priority": priority, "palette": int(pic["palette"]), "size": pic["size"], "tiles": pic["tiles"]}
+		"priority": priority, "palette": int(pic.get("palette", 0)), "size": pic["size"], "tiles": pic["tiles"]}
+	if pic.has("colors"):
+		part["colors"] = pic["colors"]
 	if pic.has("matrix"):
 		part.merge({"matrix": pic["matrix"], "double_size": double})
 	return {"y": at.y & 0xFF, "key": (priority << 8) | int(pic["subpriority"]), "part": part,

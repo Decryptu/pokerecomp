@@ -23,6 +23,8 @@ const START_MAP := Vector2i(Gen2WorldSpawn.NEW_BARK_GROUP, Gen2WorldSpawn.PLAYER
 static func start_map(data: GameData) -> Vector2i:
 	if data.generation == RomRegistry.GEN1:
 		return Vector2i(0, int(data.gen1_new_game_warp().get("map", 0)))
+	if data.generation == RomRegistry.GEN3:
+		return Gen3NewGame.first_map(data)
 	return START_MAP
 
 
@@ -31,6 +33,8 @@ static func start_place(data: GameData) -> Array:
 	if data.generation == RomRegistry.GEN1:
 		var warp: Dictionary = data.gen1_new_game_warp()
 		return [0, int(warp.get("map", 0)), int(warp.get("x", 0)), int(warp.get("y", 0))]
+	if data.generation == RomRegistry.GEN3:
+		return Gen2WorldStory.place(start_map(data))
 	return Gen2WorldStory.place(START_MAP, Gen2WorldSpawn.HOME_CELL)
 
 
@@ -105,29 +109,34 @@ static func _plan(catalog: Gen2WorldCatalog) -> Dictionary:
 			var condition: String = Gen2WorldStory.condition_of(requirement)
 			if not condition.is_empty():
 				conds.append(condition)
-				read[condition] = true
+				read[_read_key(condition)] = true
 		var place: Array = _place_of(row)
-		rows[int(row["id"])] = {"conds": conds, "place": place, "key": str(place)}
+		rows[int(row["id"])] = {"conds": conds, "places": [] if place.is_empty() else [place]}
 	var gate_index: Dictionary = {}
 	for index: int in story.gates.size():
 		for list: Array in story.gates[index]["closing"]:
 			for condition: String in list:
-				read[_flip_key(condition)] = true
-				_index(gate_index, _flip_key(condition), index)
-				_index(gate_index, BADGE_KEY, index)
+				var flip: String = _flip_key(condition)
+				read[flip] = true
+				_index(gate_index, flip, index)
+				if flip.begins_with("b:") or flip.begins_with("f:"):
+					_index(gate_index, BADGE_KEY, index)
 	for link: Dictionary in story.links:
 		for condition: String in link["requires"]:
-			read[condition] = true
+			read[_read_key(condition)] = true
 	var initial: Dictionary = {}
+	var first: Dictionary = {}
 	for fact: String in story.initial:
 		initial[fact] = true
+		if fact.begins_with("v:"):
+			first[Gen2WorldStory.var_key(fact)] = fact.get_slice("=", 1).to_int()
 	var setters: Array = _setters_read(story, read)
 	var settable: Dictionary = {}
 	for setter: Dictionary in setters:
 		for fact: String in setter["sets"]:
-			settable[fact] = true
+			settable[_read_key(fact)] = true
 	return {
-		"rows": rows, "setters": setters, "settable": settable, "initial": initial,
+		"rows": rows, "setters": setters, "settable": settable, "initial": initial, "first": first, "tests": {}, "negated": {},
 		"gates": story.gates, "items": catalog.item_sources(), "links": story.links,
 		"gate_index": gate_index, "badge_of": {}, "moves_of": {}, "transient": story.transient,
 	}
@@ -136,6 +145,13 @@ static func _plan(catalog: Gen2WorldCatalog) -> Dictionary:
 ## Each map's grass and cave species, catchable with nothing in hand.
 static func _wild_places(data: GameData) -> Array:
 	var out: Array = []
+	if data.generation == RomRegistry.GEN3:
+		for header: Dictionary in data.world_map_headers():
+			var found: Dictionary = {}
+			_note_species(data.world_encounter(&"land", int(header["group"]), int(header["number"])).get("slots", []), found)
+			if not found.is_empty():
+				out.append([[int(header["group"]), int(header["number"])], found.keys()])
+		return out
 	for map: Gen2WorldMap in data.world_maps():
 		var species: Dictionary = {}
 		_note_species(data.world_encounter(&"grass", map.group, map.number).get("slots", []), species)
@@ -154,11 +170,11 @@ static func _note_species(slots: Variant, species: Dictionary) -> void:
 
 static func _owned_count(state: Dictionary) -> int:
 	var left: Array = []
-	for task: Dictionary in state["wild"]:
-		if not _placed(state, task):
-			left.append(task)
+	for ground: Array in state["wild"]:
+		if not _stands(state, [ground[0]]):
+			left.append(ground)
 			continue
-		for species: int in task["species"]:
+		for species: int in ground[1]:
 			state["owned"][species] = true
 	state["wild"] = left
 	return (state["owned"] as Dictionary).size()
@@ -166,8 +182,14 @@ static func _owned_count(state: Dictionary) -> int:
 
 ## The change that can flip [param condition]: its negation, or any scene.
 static func _flip_key(condition: String) -> String:
+	if condition.begins_with("v:"):
+		return Gen2WorldStory.var_key(condition)
 	return condition.get_slice("=", 0) if condition.begins_with("s:") \
 		else Gen2WorldStory.negate(condition)
+
+
+static func _read_key(condition: String) -> String: # What a setter writes for it: a var is asked for in more ways than it is set.
+	return Gen2WorldStory.var_key(condition) if condition.begins_with("v:") else condition
 
 
 static func _index(index: Dictionary, key: String, value: int) -> void:
@@ -195,12 +217,23 @@ static func _setters_read(story: Gen2WorldStory, read: Dictionary) -> Array:
 			kept[index] = true
 			grew = true
 			for condition: String in story.setters[index]["requires"]:
-				read[condition] = true
-	var out: Array = []
+				read[_read_key(condition)] = true
+	var out: Dictionary = {}
 	for index: int in story.setters.size():
 		if kept.has(index):
-			out.append(story.setters[index])
-	return out
+			_merge_setter(out, story.setters[index], read)
+	return out.values()
+
+
+static func _merge_setter(out: Dictionary, setter: Dictionary, read: Dictionary) -> void: # One for all that set the same on the same conditions, with its places together and no fact nobody reads.
+	var sets: Array = setter["sets"].filter(func(fact: String) -> bool: return _read_any([fact], read))
+	var key: Array = [setter["requires"], sets]
+	if not out.has(key):
+		out[key] = {"conds": setter["requires"], "sets": sets, "places": (setter["at"] as Array).duplicate()}
+	elif (setter["at"] as Array).is_empty() or (out[key]["places"] as Array).is_empty():
+		out[key]["places"] = []
+	else:
+		(out[key]["places"] as Array).append_array(setter["at"])
 
 
 static func _read_any(sets: Array, read: Dictionary) -> bool:
@@ -219,14 +252,16 @@ static func _run(scratch: Dictionary, held: Dictionary = {}) -> Dictionary:
 	rows.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
 		return int(first["id"]) < int(second["id"])
 	)
+	var tasks: Array = _tasks(plan, rows)
+	var placed := PackedByteArray()
+	placed.resize(tasks.size())
 	var state: Dictionary = {
 		"catalog": catalog, "plan": plan, "items": {}, "badges": {},
 		"facts": (plan["initial"] as Dictionary).duplicate(), "scenes": {},
-		"walk": scratch["walk"], "start": scratch["start"], "moves": {}, "open": {}, "graph_id": 0,
-		"changed": {}, "blocked": {}, "waiting": _tasks(plan, rows), "reached_rows": {},
-		"rows": rows, "fresh": [], "by_node": {}, "new_items": [], "teaching": [], "usable": {},
-		"owned": {}, "wild": (plan["wild"] as Array).map(func(pair: Array) -> Dictionary:
-			return {"place": pair[0], "key": str(pair[0]), "species": pair[1]}),
+		"walk": scratch["walk"], "start": scratch["start"], "moves": {}, "open": {},
+		"changed": {}, "blocked": {}, "tasks": tasks, "placed": placed, "reached_rows": {},
+		"rows": rows, "fresh": [], "new_items": [], "teaching": [], "usable": {},
+		"owned": {}, "wild": plan["wild"],
 	}
 	for item: Variant in held.get("items", []):
 		state["items"][int(item)] = true
@@ -235,13 +270,18 @@ static func _run(scratch: Dictionary, held: Dictionary = {}) -> Dictionary:
 		state["badges"][int(badge)] = true
 	_refresh_moves(state)
 	state["moves"] = state["usable"]
+	if not plan.has("closed"):
+		plan["closed"] = _closed_at_start(state)
+	var closed: Dictionary = (plan["closed"] as Dictionary).duplicate()
+	for gate: int in (plan["gates"] as Array).size():
+		if not closed.has(gate):
+			state["open"][gate] = true
 	_reflood(state)
-	var closed: Dictionary = _closed_at_start(state)
-	var links: Array = range((plan["links"] as Array).size())
+	var links: Dictionary = {"": range((plan["links"] as Array).size())}
 	var changed: Variant = null
 	for _round: int in MAX_ROUNDS:
 		_open_gates(state, closed, changed)
-		_open_links(state, links)
+		_open_links(state, links, changed)
 		if changed == null or (changed as Dictionary).has(BADGE_KEY) or not (state["new_items"] as Array).is_empty():
 			_refresh_moves(state)
 		if changed != null:
@@ -262,19 +302,12 @@ static func _run(scratch: Dictionary, held: Dictionary = {}) -> Dictionary:
 	return state
 
 
-## One task per row, and one per place a setter stands at.
+## One task per row, then the setters, in the order `tasks_at` numbers them by.
 static func _tasks(plan: Dictionary, rows: Array) -> Array:
-	var out: Array = []
-	for row: Dictionary in rows:
+	var out: Array = rows.map(func(row: Dictionary) -> Dictionary:
 		var fixed: Dictionary = (plan["rows"] as Dictionary).get(int(row["id"]), {})
-		out.append({
-			"conds": fixed.get("conds", []), "place": fixed.get("place", []),
-			"key": fixed.get("key", ""), "row": row,
-		})
-	for setter: Dictionary in plan["setters"]:
-		var at: Array = setter["at"] if not (setter["at"] as Array).is_empty() else [[]]
-		for place: Array in at:
-			out.append({"conds": setter["requires"], "setter": setter, "place": place, "key": str(place)})
+		return {"conds": fixed.get("conds", []), "places": fixed.get("places", []), "row": row})
+	out.append_array(plan["setters"])
 	return out
 
 
@@ -307,8 +340,6 @@ static func _reflood(state: Dictionary) -> void:
 	)
 	state["graph"] = built
 	state["reached"] = reached
-	state["graph_id"] = int(state["graph_id"]) + 1
-	state["replace"] = true
 
 
 static func _closed_at_start(state: Dictionary) -> Dictionary:
@@ -321,8 +352,6 @@ static func _closed_at_start(state: Dictionary) -> Dictionary:
 				lists.append(list)
 		if not lists.is_empty():
 			closed[index] = lists
-		else:
-			Gen2WorldReachability.open_gate(state["graph"], state["reached"], index, state["open"], state["fresh"])
 	return closed
 
 
@@ -337,11 +366,35 @@ static func _holds_at_start(state: Dictionary, condition: String) -> bool:
 	var initial: Dictionary = state["plan"]["initial"]
 	if condition.begins_with("s:"):
 		return initial.has(condition) or condition.ends_with("=0")
+	if condition.begins_with("v:"):
+		return Gen2WorldStory.var_holds(condition, _first_value(state, Gen2WorldStory.var_key(condition)))
 	if condition.begins_with("!"):
 		return not initial.has(condition.substr(1))
 	if condition.begins_with("b:") or (condition.begins_with("f:") and _badge_of_flag(state, condition) >= 0):
 		return false
 	return initial.has(condition)
+
+
+static func _first_value(state: Dictionary, key: String) -> int: # What a new game writes to a var last, or zero.
+	return int((state["plan"]["first"] as Dictionary).get(key, 0))
+
+
+static func _var_holds(state: Dictionary, condition: String) -> bool: # Any value the story has given it so far, or that something outside the scripts could.
+	var tests: Dictionary = state["plan"]["tests"]
+	if not tests.has(condition):
+		var asked: String = Gen2WorldStory.var_key(condition)
+		tests[condition] = {"key": asked, "known": {"*": true}, "free": not (state["plan"]["settable"] as Dictionary).has(asked) \
+			or Gen2WorldStory.var_holds(condition, _first_value(state, asked))}
+	var test: Dictionary = tests[condition]
+	if test["free"]:
+		return true
+	var known: Dictionary = test["known"]
+	for value: String in (state["scenes"] as Dictionary).get(test["key"], {}):
+		if not known.has(value):
+			known[value] = Gen2WorldStory.var_holds(condition, value.to_int())
+		if known[value]:
+			return true
+	return false
 
 
 ## Opens each closed gate [param changed] reaches (all at first) whose lists all flipped.
@@ -372,17 +425,19 @@ static func _any_flipped(state: Dictionary, list: Array) -> bool:
 	return false
 
 
-static func _open_links(state: Dictionary, pending: Array) -> void:
+static func _open_links(state: Dictionary, pending: Dictionary, changed: Variant) -> void: # [param pending] by the change each waits on.
 	var base: int = (state["plan"]["gates"] as Array).size()
-	var left: Array = []
-	for index: int in pending:
-		if _first_unmet(state, state["plan"]["links"][index]["requires"]).is_empty():
+	for key: String in [""] if changed == null else (changed as Dictionary).keys():
+		var asked: Array = pending.get(key, [])
+		pending.erase(key)
+		for index: int in asked:
+			var unmet: String = _first_unmet(state, state["plan"]["links"][index]["requires"])
+			if not unmet.is_empty():
+				pending.get_or_add(unmet, []).append(index)
+				continue
 			Gen2WorldReachability.open_gate(
 				state["graph"], state["reached"], base + index, state["open"], state["fresh"]
 			)
-		else:
-			left.append(index)
-	pending.assign(left)
 
 
 ## Whether a closing condition no longer holds: its negation holds, or the
@@ -398,13 +453,18 @@ static func _flipped(state: Dictionary, condition: String) -> bool:
 		return false
 	if condition.begins_with("i:"):
 		return false
-	return _holds(state, Gen2WorldStory.negate(condition))
+	var negated: Dictionary = state["plan"]["negated"]
+	if not negated.has(condition):
+		negated[condition] = Gen2WorldStory.negate(condition)
+	return _holds(state, negated[condition])
 
 
 ## Whether [param condition] can hold: a fact set or one no script sets (the
 ## engine's own), an item in hand or on no check, a badge for its flag.
 static func _holds(state: Dictionary, condition: String) -> bool:
 	var plan: Dictionary = state["plan"]
+	if condition.begins_with("v:"):
+		return _var_holds(state, condition)
 	if condition.begins_with("i:"):
 		var item: int = condition.substr(2).to_int()
 		return (state["items"] as Dictionary).has(item) or not (plan["items"] as Dictionary).has(item)
@@ -414,6 +474,8 @@ static func _holds(state: Dictionary, condition: String) -> bool:
 		return (state["badges"] as Dictionary).size() >= condition.substr(2).to_int()
 	if condition.begins_with("o:"):
 		return _owned_count(state) >= condition.substr(2).to_int()
+	if condition.begins_with("m:"):
+		return (state["usable"] as Dictionary).has(condition.substr(2).to_int())
 	if condition.begins_with("x:"):
 		return false
 	if condition.begins_with("f:") and _badge_of_flag(state, condition) >= 0:
@@ -442,7 +504,7 @@ static func _first_unmet(state: Dictionary, conds: Array) -> String:
 				return OWNED_KEY
 			var counted: bool = condition.begins_with("b:") \
 				or (condition.begins_with("f:") and _badge_of_flag(state, condition) >= 0)
-			return BADGE_KEY if counted else condition
+			return BADGE_KEY if counted else _read_key(condition)
 		if condition.begins_with("i:"):
 			var badge: int = catalog.badge_for_hm_item(condition.substr(2).to_int())
 			if badge >= 0 and not (state["badges"] as Dictionary).has(badge):
@@ -450,55 +512,44 @@ static func _first_unmet(state: Dictionary, conds: Array) -> String:
 	return ""
 
 
-static func _placed(state: Dictionary, task: Dictionary) -> bool:
-	var place: Array = task.get("place", [])
-	if place.is_empty():
-		return true
-	if int(task.get("graph", -1)) != int(state["graph_id"]):
-		task["nodes"] = (state["walk"] as Gen2WorldReachability).place_nodes(
-			state["graph"], place, task["key"]
-		)
-		task["graph"] = state["graph_id"]
+static func _tasks_at(state: Dictionary) -> Array: # By node, and those with no place last; kept with the graph, which outlives the run.
+	var graph: Dictionary = state["graph"]
+	if not graph.has("tasks_at"):
+		var out: Array = range(int(graph["count"]) + 1).map(func(_node: int) -> Array: return [])
+		for number: int in (state["tasks"] as Array).size():
+			var places: Array = state["tasks"][number]["places"]
+			for node: int in _nodes_of(state, places) if not places.is_empty() else PackedInt32Array([-1]):
+				(out[node] as Array).append(number)
+		graph["tasks_at"] = out
+	return graph["tasks_at"]
+
+
+static func _nodes_of(state: Dictionary, places: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for place: Array in places:
+		out.append_array((state["walk"] as Gen2WorldReachability).place_nodes(state["graph"], place))
+	return out
+
+
+static func _stands(state: Dictionary, places: Array) -> bool:
 	var reached: PackedByteArray = state["reached"]
-	for node: int in task["nodes"]:
+	for node: int in _nodes_of(state, places):
 		if reached[node] != 0:
 			return true
 	return false
 
 
-## Asks the tasks waiting on nodes newly reached; after a new graph, all.
+## Asks the tasks at nodes newly reached.
 static func _place_fresh(state: Dictionary) -> void:
 	var fresh: Array = state["fresh"]
 	state["fresh"] = []
-	if bool(state.get("replace", false)):
-		state["replace"] = false
-		state["by_node"] = {}
-		var waiting: Array = state["waiting"]
-		state["waiting"] = []
-		for task: Dictionary in waiting:
-			if not bool(task.get("placed", false)):
-				_place(state, task)
-		return
-	var by_node: Dictionary = state["by_node"]
-	for node: int in fresh:
-		if by_node.has(node):
-			var tasks: Array = by_node[node]
-			by_node.erase(node)
-			for task: Dictionary in tasks:
-				if not bool(task.get("placed", false)):
-					_place(state, task)
-
-
-static func _place(state: Dictionary, task: Dictionary) -> void:
-	if _placed(state, task):
-		task["placed"] = true
-		_try(state, task)
-		return
-	(state["waiting"] as Array).append(task)
-	for node: int in task["nodes"]:
-		var list: Array = (state["by_node"] as Dictionary).get(node, [])
-		list.append(task)
-		state["by_node"][node] = list
+	var tasks_at: Array = _tasks_at(state)
+	var placed: PackedByteArray = state["placed"]
+	for node: int in fresh + [-1]:
+		for number: int in tasks_at[node]:
+			if placed[number] == 0:
+				placed[number] = 1
+				_try(state, state["tasks"][number])
 
 
 static func _unblock(state: Dictionary, changed: Dictionary) -> void:
@@ -521,7 +572,7 @@ static func _try(state: Dictionary, task: Dictionary) -> void:
 	if task.has("row"):
 		_take_row(state, task["row"])
 	else:
-		_apply_setter(state, task["setter"])
+		_apply_setter(state, task)
 
 
 static func _take_row(state: Dictionary, row: Dictionary) -> void:
@@ -548,6 +599,10 @@ static func _apply_setter(state: Dictionary, setter: Dictionary) -> void:
 			scenes[fact.get_slice("=", 1).to_int()] = true
 			state["scenes"][map] = scenes
 			state["changed"][map] = true
+		elif fact.begins_with("v:"):
+			var key: String = Gen2WorldStory.var_key(fact)
+			state["scenes"].get_or_add(key, {})[fact.substr(key.length() + 1)] = true
+			state["changed"][key] = true
 
 
 ## The first unmet condition as a requirement, an HM bringing its badge.
@@ -568,8 +623,8 @@ static func _met(state: Dictionary, conds: Array) -> Dictionary:
 
 static func _blocker(state: Dictionary, row: Dictionary) -> Dictionary:
 	var fixed: Dictionary = (state["plan"]["rows"] as Dictionary).get(int(row["id"]), {})
-	var task: Dictionary = {"place": fixed.get("place", []), "key": fixed.get("key", "")}
-	if not _placed(state, task):
+	var places: Array = fixed.get("places", [])
+	if not places.is_empty() and not _stands(state, places):
 		return {"map": row["map"]}
 	return _met(state, fixed.get("conds", []))
 
@@ -590,4 +645,5 @@ static func _refresh_moves(state: Dictionary) -> void:
 	for pair: Array in teaching:
 		if int(pair[1]) < 0 or (state["badges"] as Dictionary).has(int(pair[1])):
 			usable[int(pair[0])] = true
+			state["changed"]["m:%d" % int(pair[0])] = not (state["usable"] as Dictionary).has(int(pair[0]))
 	state["usable"] = usable
