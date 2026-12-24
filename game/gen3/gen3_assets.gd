@@ -13,7 +13,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 	&"hall_of_fame": Gen3HallOfFameAssets, &"intro": Gen3IntroAssets, &"item_icons": Gen3ItemIconAssets, &"mail": Gen3MailAssets,
 	&"main_menu": Gen3MainMenuAssets, &"mart_ui": Gen3MartAssets, &"match_call": Gen3MatchCallAssets, &"menu": Gen3MenuAssets,
 	&"mon": Gen3MonAssets, &"naming": Gen3NamingAssets, &"new_game": Gen3NewGameAssets, &"party_ui": Gen3PartyAssets,
-	&"pokeblock": Gen3PokeblockAssets, &"pokenav": Gen3PokenavAssets, &"rayquaza": Gen3RayquazaAssets, &"region_map": Gen3RegionMapAssets, &"ribbons": Gen3RibbonAssets, &"ride": Gen3RideAssets, &"roulette": Gen3RouletteAssets, &"scene": Gen3SceneAssets,
+	&"pokeblock": Gen3PokeblockAssets, &"pokenav": Gen3PokenavAssets, &"rayquaza": Gen3RayquazaAssets, &"region_map": Gen3RegionMapAssets, &"rental": Gen3RentalAssets, &"ribbons": Gen3RibbonAssets, &"ride": Gen3RideAssets, &"roulette": Gen3RouletteAssets, &"scene": Gen3SceneAssets,
 	&"slot_machine": Gen3SlotMachineAssets, &"starter": Gen3StarterAssets, &"storage": Gen3StorageAssets, &"summary_ui": Gen3SummaryAssets, &"teachy_tv": Gen3TeachyTvAssets, &"title": Gen3TitleAssets,
 	&"trade": Gen3TradeAssets, &"transition": Gen3TransitionAssets, &"trainer_card": Gen3TrainerCardAssets,
 	&"trainer_tower": Gen3TrainerTowerAssets, &"ui": Gen3UiAssets, &"wall_clock": Gen3WallClockAssets,

@@ -62,11 +62,16 @@ class FrontierCartridge extends Gen3FieldFixture:
 		var brains: PackedByteArray = _blank(7 * 2 * 3 * Gen3Frontier.BRAIN_MON_BYTES)
 		for row: int in 42:
 			brains.encode_u16(row * Gen3Frontier.BRAIN_MON_BYTES, 300 + row)
+		var rentals: PackedByteArray = _blank(64)
+		for row: int in 16:
+			rentals.encode_u16(row * 4, row * 10)
+			rentals.encode_u16(row * 4 + 2, row * 10 + 9)
 		var points: PackedByteArray = _blank(30 * 7 * 4)
 		for row: int in 30:
 			points[row * 28] = row + 1
 			points[row * 28 + 1] = row + 11
 		return {"trainers": trainers, "mons": mons, "mon_sets": sets, "items": items, "ranges": ranges, "brain_mons": brains, "points": points,
+			"rental_ranges": rentals, "factory_ivs": PackedByteArray([3, 6, 6, 9, 9, 12, 12, 15, 15, 18, 21, 31, 31, 31, 31, 31, 110, 0]), "style_moves": PackedByteArray([201, 0, 0, 0, 202, 0, 0, 0, 203, 0, 0, 0, 204, 0, 0, 0, 205, 0, 0, 0, 206, 0, 0, 0, 207, 0, 0, 0]),
 			"male_classes": PackedByteArray(range(5)), "male_people": PackedByteArray(range(20, 25)), "female_classes": PackedByteArray(range(5, 10)), "female_people": PackedByteArray(range(30, 35)),
 			"slateport_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "slateport_mons": mons, "slateport_mon_sets": sets, "slateport_prizes": PackedByteArray([23, 0]),
 			"verdanturf_trainers": trainers.slice(0, 30 * Gen3BattleTowerAssets.FRONTIER_TRAINER_BYTES), "verdanturf_mons": mons, "verdanturf_mon_sets": sets, "verdanturf_prizes": PackedByteArray([8, 0]),

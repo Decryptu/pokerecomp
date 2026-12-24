@@ -260,6 +260,8 @@ func _facility(out: Dictionary, foe: Dictionary) -> void: # Whom no row of `gTra
 	out["enemy"] = foe["party"]
 	out["defeat_text_a"] = foe.get("lose", "")
 	out["victory_text"] = foe.get("win", "")
+	if foe.has("ai_flags"):
+		out["ai_flags"] = foe["ai_flags"]
 	if foe.has("second"):
 		var second: Dictionary = foe["second"]
 		out["flags"] |= DOUBLE | TWO_OPPONENTS

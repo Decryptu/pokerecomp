@@ -85,6 +85,7 @@ var dynamic_power: int = 0
 var dynamic_type: int = 0
 var trainer_a: int = 0
 var trainer_b: int = 0
+var facility_ai: int = -1 # The AI's scripts where the Battle Factory chooses them.
 var partner_trainer: int = 0
 var safari_balls: int = 30
 

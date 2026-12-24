@@ -20,6 +20,7 @@ const ROWS: Dictionary = {
 	"StartWallClock": &"_set_clock", "Special_ViewWallClock": &"_view_clock", "SaveGame": &"_save", "ShowMapNamePopup": &"_map_name",
 	"ChooseHalfPartyForBattle": &"_choose_half", "ShowEasyChatScreen": &"_easy_chat", "OpenPokenavForTutorial": &"_pokenav_lesson",
 	"Script_DoRayquazaScene": &"_rayquaza", "ChooseBattleTowerPlayerParty": &"_choose_three", "ChoosePartyForBattleFrontier": &"_choose_for_frontier", "BattleTower_SoftReset": &"_reset",
+	"DoBattleFactorySelectScreen": &"_rent", "DoBattleFactorySwapScreen": &"_swap_rentals",
 	"OpenPokeblockCaseOnFeeder": &"_fill_feeder", "DoBerryBlending": &"_blend", "DoWaldaNamingScreen": &"_ask_phrase", "PlayRoulette": &"_roulette",
 	"ShowBattleRecords": &"_battle_records", "Script_FavorLadyOpenBagMenu": &"_offer_gift", "Script_QuizLadyOpenBagMenu": &"_set_prize",
 	"ShowSecretBaseDecorationMenu": &"_decorate", "TraderShowDecorationMenu": &"_give_decoration", "PlayBardSong": &"_sing", "QuizLadyShowQuizQuestion": &"_quiz_question", "OpenPokeblockCaseForContestLady": &"_offer_block",
@@ -88,6 +89,19 @@ func _choose_for_frontier(_row: Dictionary) -> void: # As many as the script say
 	_cover(&"party", {"mode": "choose_many", "min": count, "max": count, "filter": Gen3Facility.admits.bind(game.data, events.var_get(Gen3ScriptHost.VAR_0X8004))}, func(answer: Dictionary) -> void:
 		events.chosen_party.assign(answer.get("party", []) if answer.get("action", "") == "chosen_many" else [])
 		events.var_set(Gen3ScriptServices.VAR_RESULT, int(not events.chosen_party.is_empty())))
+
+
+func _rent(row: Dictionary) -> void:
+	var factory: Gen3FrontierFactory = game.field.host.battle_specials.tower
+	_cover(&"rental_select", {"mons": row["mons"]}, func(answer: Dictionary) -> void: factory.rent(row["mons"], answer["chosen"]))
+
+
+func _swap_rentals(row: Dictionary) -> void: # The result is whether the player kept their own three.
+	var factory: Gen3FrontierFactory = game.field.host.battle_specials.tower
+	_cover(&"rental_swap", {"party": row["party"], "foes": row["foes"]}, func(answer: Dictionary) -> void:
+		if not answer.is_empty():
+			factory.swap(int(answer["given"]), int(answer["taken"]))
+		events.var_set(Gen3ScriptServices.VAR_RESULT, int(answer.is_empty())))
 
 
 func _reset(_row: Dictionary) -> void: # `DoSoftReset`: the title screen, from where CONTINUE takes up what was saved.

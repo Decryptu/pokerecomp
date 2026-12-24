@@ -97,14 +97,19 @@ func _send_opponent() -> void: # `SetNextFacilityOpponent`.
 		battle.opponent_b = int(trainers[number * 2 + 1])
 		events.var_set(VAR_PERSON + 1, _person(_class_of(battle.opponent_b)))
 	else:
-		var draw: Callable = _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS
-		var next: int = draw.call()
-		while next in trainers.slice(0, number):
-			next = draw.call()
-		battle.opponent_a = next
-		if number + 1 < (BATTLES if _tent() == "" else TENT_BATTLES):
-			trainers[number] = next
+		_next_opponent(number)
 	events.var_set(VAR_PERSON, _person(_class_of(battle.opponent_a)))
+
+
+func _next_opponent(number: int) -> void: # Nobody twice in a challenge.
+	var trainers: Array = _trainers()
+	var draw: Callable = _random_trainer.bind(number) if _tent() == "" else func() -> int: return events.random.next() % Gen3BattleTowerAssets.TENT_TRAINERS
+	var next: int = draw.call()
+	while next in trainers.slice(0, number):
+		next = draw.call()
+	battle.opponent_a = next
+	if number + 1 < (BATTLES if _tent() == "" else TENT_BATTLES):
+		trainers[number] = next
 
 
 func _class_of(number: int) -> int:

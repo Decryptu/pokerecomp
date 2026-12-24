@@ -17,10 +17,10 @@ const ROWS: Dictionary = {
 	"ShowFrontierExchangeCornerItemIconWindow": [&"_goods_window", true], "CloseFrontierExchangeCornerItemIconWindow": [&"_goods_window", false],
 	"BufferBattleFrontierTutorMoveName": [&"_tutor_name"], "GetBattleFrontierTutorMoveIndex": [&"_tutor_number"], "CloseBattleFrontierTutorWindow": [&"_close_tutor"],
 	"BufferVarsForIVRater": [&"_rate_ivs"], "ShowNatureGirlMessage": [&"_tell_nature"],
-	"CallBattlePyramidFunction": [&"_pyramid"], "CallBattleFactoryFunction": [&"_shut_door", 0], "CallSlateportTentFunction": [&"_shut_door", 0], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
+	"CallBattlePyramidFunction": [&"_pyramid"], "CallTrainerHillFunction": [&"_shut_door", TRAINER_HILL_SAVE],
 }
 const EMPTY: Dictionary = {"status": 0, "level_mode": 0, "battle": 0, "paused": 0, "heard": {}, "points": 0, "card_points": 0, "trainers": [], "chosen": [],
-	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}}
+	"streaks_won": {}, "streaks_best": {}, "streaks_live": {}, "cleared": {}, "prizes": {}, "rents": {}, "rentals": []}
 const DATA: Array[String] = ["status", "level_mode", "battle", "paused"] # `FRONTIER_DATA_*`, the numbers a script reads and sets.
 const DATA_CHOSEN: int = 4
 const DATA_OUTCOME: int = 5
@@ -89,7 +89,7 @@ static func key(site: int, mode: int, level: int) -> String:
 
 
 static func runs(site: int, mode: int) -> bool: # Whether this port has the rooms behind a lobby's door.
-	return site in [Site.TOWER, Site.PALACE, Site.ARENA] and mode != Mode.LINK_MULTIS
+	return site in [Site.TOWER, Site.PALACE, Site.ARENA, Site.FACTORY] and mode != Mode.LINK_MULTIS
 
 
 static func beside(game: GameData, list: int) -> Dictionary: # What a list's chosen row shows next to it.
@@ -349,6 +349,13 @@ func _personality(nature: int, ot_id: int = -1) -> int: # [param ot_id] is one i
 func _brain() -> Dictionary: # `CreateFrontierBrainPokemon`, and what they say by the symbol at stake.
 	var row: Dictionary = _brain_row()
 	var symbol: int = _symbols() if _symbols() < 2 else _brain_status() - 3
+	var team: Array[Dictionary] = _brain_team(symbol)
+	var words: Array[String] = Gen3FieldAssets.texts(data, "brain_texts")
+	return {"name": row["name"], "picture": row["picture"], "class": row["class"], "class_name": row["class_name"], "party": team, "brain": true,
+		"win": words[symbol * 14 + _site()], "lose": words[symbol * 14 + 7 + _site()]}
+
+
+func _brain_team(symbol: int) -> Array[Dictionary]:
 	var table: PackedByteArray = _assets.bytes("brain_mons")
 	var team: Array[Dictionary] = []
 	for place: int in TEAM:
@@ -357,9 +364,7 @@ func _brain() -> Dictionary: # `CreateFrontierBrainPokemon`, and what they say b
 		var mon: Dictionary = Gen3Mon.create(data, data.gen3_species_number(table.decode_u16(at)), _level(), events.random, {"iv": table[at + 4], "ot_id": BRAIN_ID,
 			"personality": _personality(table[at + 5], BRAIN_ID), "item": table.decode_u16(at + 2), "moves": moves})
 		team.append(_train(mon, Array(table.slice(at + 6, at + 12)), 0 if FRUSTRATION in moves else 255))
-	var words: Array[String] = Gen3FieldAssets.texts(data, "brain_texts")
-	return {"name": row["name"], "picture": row["picture"], "class": row["class"], "class_name": row["class_name"], "party": team, "brain": true,
-		"win": words[symbol * 14 + _site()], "lose": words[symbol * 14 + 7 + _site()]}
+	return team
 
 
 func _rate_ivs() -> void: # Their sum in 0x8005, and the best of them in 0x8007 with its place in 0x8006; a coin chooses between equals.

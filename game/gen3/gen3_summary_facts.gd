@@ -173,7 +173,7 @@ func _emerald_memo(mon: Dictionary, words: Callable) -> String: # `BufferMonTrai
 	var level: int = int(mon["met_level"])
 	var nowhere: bool = section >= int(HOENN_SECTIONS[engine])
 	var key: String = "memo_trade"
-	if borrowed.any(func(row: Dictionary) -> bool: return is_same(row, mon)):
+	if bool(mon.get("rental", false)) or borrowed.any(func(row: Dictionary) -> bool: return is_same(row, mon)):
 		key = "memo_nature"
 	elif is_own(mon):
 		key = ("memo_hatched" if level == 0 else "memo_met") + ("_somewhere" if nowhere else "")

@@ -327,6 +327,24 @@ func _print_prompt(target: Image, screen: Gen3SummaryScreen) -> void:
 func _print_info(target: Image, screen: Gen3SummaryScreen) -> void:
 	var mon: Dictionary = screen.mon
 	var egg: bool = bool(mon["egg"])
+	if bool(mon.get("rental", false)):
+		_say(target, layout["trainer"], screen.words("rental"))
+	else:
+		_print_owner(target, screen)
+	_say(target, layout["type"], screen.words("type"), "body")
+	if egg:
+		_say(target, layout["ability"], screen.words(facts.egg_state(mon)), "body")
+		_say(target, layout["memo"], screen.words(facts.egg_origin(mon)), "body")
+		return
+	var ability: Dictionary = data.ability(Gen3Mon.ability(data, mon))
+	_say(target, layout["ability"], String(ability["name"]))
+	_say(target, layout["ability_text"], String(ability["description"]), "body")
+	stressed(target, layout["memo"], facts.memo(mon, screen.words), _inks["body"], _inks["stress"])
+
+
+func _print_owner(target: Image, screen: Gen3SummaryScreen) -> void:
+	var mon: Dictionary = screen.mon
+	var egg: bool = bool(mon["egg"])
 	var marks: String = screen.words("five_marks")
 	var pen: int = _say(target, layout["trainer"], screen.words("trainer"))
 	_say(target, Vector2i(pen, (layout["trainer"] as Vector2i).y), marks if egg else String(mon["ot_name"]), "title" if egg else ("his" if int(mon.get("ot_gender", 0)) == 0 else "hers"))
@@ -337,15 +355,6 @@ func _print_info(target: Image, screen: Gen3SummaryScreen) -> void:
 		_say(target, Vector2i(193, 32), number)
 	else:
 		_say_right(target, layout["id_right"], screen.words("id_number") + number)
-	_say(target, layout["type"], screen.words("type"), "body")
-	if egg:
-		_say(target, layout["ability"], screen.words(facts.egg_state(mon)), "body")
-		_say(target, layout["memo"], screen.words(facts.egg_origin(mon)), "body")
-		return
-	var ability: Dictionary = data.ability(Gen3Mon.ability(data, mon))
-	_say(target, layout["ability"], String(ability["name"]))
-	_say(target, layout["ability_text"], String(ability["description"]), "body")
-	stressed(target, layout["memo"], facts.memo(mon, screen.words), _inks["body"], _inks["stress"])
 
 
 func _print_skills(target: Image, screen: Gen3SummaryScreen) -> void:

@@ -130,7 +130,7 @@ func test_a_lobby_without_rooms_lets_nobody_choose_or_save() -> void:
 	events.var_set(Gen3ScriptServices.VAR_RESULT, 9)
 	assert_eq(_call("ChoosePartyForBattleFrontier", 0), 0)
 	assert_eq([tower.shut, _requested("unsupported_special").size()], [false, 1])
-	_call("CallBattleFactoryFunction", 0)
+	_call("CallTrainerHillFunction", 14)
 	assert_eq([tower.shut, _requested("unsupported_special").size()], [true, 1])
 
 

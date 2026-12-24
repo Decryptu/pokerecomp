@@ -39,6 +39,8 @@ func _ai_flags() -> int:
 		out = AI_SCRIPT_ROAMING
 	elif _is(Type.FIRST_BATTLE) and engine != &"firered":
 		out = AI_SCRIPT_FIRST_BATTLE
+	elif facility_ai >= 0:
+		out = facility_ai
 	elif type_flags & (Type.EREADER_TRAINER | FRONTIER | Type.TRAINER_TOWER | Type.SECRET_BASE) != 0 and engine != &"ruby":
 		out = AI_ALL_CHECKS
 	elif _is(Type.WILD_SCRIPTED):

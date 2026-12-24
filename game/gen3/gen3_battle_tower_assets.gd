@@ -41,6 +41,9 @@ const TABLE: Dictionary = {
 	"fallarbor_prizes": [2, 0, 0, 0, 0, 0x6160F4],
 	"early_prizes": [6 * 2, 0, 0, 0, 0, 0x60DE78], # The Palace's; the Arena's own lists hold the same.
 	"late_prizes": [9 * 2, 0, 0, 0, 0, 0x60DE84],
+	"rental_ranges": [2 * 8 * 4, 0, 0, 0, 0, 0x612194], # The first and last Pokémon by challenge, at level 50 and then above.
+	"factory_ivs": [9 * 2, 0, 0, 0, 0, 0x612184], # By challenge, for its last battle too; the ninth row is what lies behind the table.
+	"style_moves": [157 * 2, 0, 0, 0, 0, 0x611FC8], # Seven lists, each to its 0.
 	"points": [30 * 7 * 4, 0, 0, 0, 0, 0x6118B4], # By challenge, facility and mode.
 }
 
