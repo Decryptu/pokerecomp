@@ -16,11 +16,14 @@ const START: int = 7
 const SELECT: int = 8
 const L: int = 9
 const R: int = 10
+const X: int = 11
+const Y: int = 12
 
 ## Source order: the d-pad, then the face buttons, then START and SELECT. Remap
 ## UI and touch layouts both list buttons in this order.
 const ALL: Array[int] = [UP, DOWN, LEFT, RIGHT, A, B, START, SELECT]
 const ADVANCE: Array[int] = [UP, DOWN, LEFT, RIGHT, A, B, START, SELECT, L, R] # The Game Boy Advance's ten; [constant ALL] is what the first two generations answer.
+const DUAL: Array[int] = [UP, DOWN, LEFT, RIGHT, A, B, START, SELECT, L, R, X, Y] # The Nintendo DS' twelve.
 const DIRECTIONS: Array[int] = [UP, DOWN, LEFT, RIGHT]
 
 const ACTIONS: Dictionary = {
@@ -34,6 +37,8 @@ const ACTIONS: Dictionary = {
 	SELECT: &"gen2_select",
 	L: &"gen2_l",
 	R: &"gen2_r",
+	X: &"gen2_x",
+	Y: &"gen2_y",
 }
 
 const LABELS: Dictionary = {
@@ -47,6 +52,8 @@ const LABELS: Dictionary = {
 	SELECT: "SELECT",
 	L: "L",
 	R: "R",
+	X: "X",
+	Y: "Y",
 }
 
 ## Godot's own navigation actions, one per direction. The engine moves a focus
@@ -72,7 +79,7 @@ static func action(button: int) -> StringName:
 
 
 static func from_action(name: StringName) -> int:
-	for button: int in ADVANCE:
+	for button: int in DUAL:
 		if ACTIONS[button] == name:
 			return button
 	return NONE

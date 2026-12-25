@@ -18,8 +18,8 @@ func _key(code: int) -> InputEventKey:
 
 
 func test_every_button_has_an_action_and_maps_back() -> void:
-	assert_eq([PokeButton.ALL.size(), PokeButton.ADVANCE.size()], [8, 10])
-	for button: int in PokeButton.ADVANCE:
+	assert_eq([PokeButton.ALL.size(), PokeButton.ADVANCE.size(), PokeButton.DUAL.size()], [8, 10, 12])
+	for button: int in PokeButton.DUAL:
 		var action: StringName = PokeButton.action(button)
 		assert_false(action.is_empty(), "button %d has an action" % button)
 		assert_eq(PokeButton.from_action(action), button)
@@ -38,7 +38,7 @@ func test_directions_carry_vectors_both_ways() -> void:
 
 func test_defaults_bind_every_button_on_both_devices() -> void:
 	var scheme: Dictionary = PokeInputActions.defaults()
-	for button: int in PokeButton.ADVANCE:
+	for button: int in PokeButton.DUAL:
 		var devices: Array[StringName] = []
 		for binding: Dictionary in scheme[button]:
 			var device: StringName = PokeInputActions.device_of(binding)

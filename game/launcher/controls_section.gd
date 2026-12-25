@@ -34,7 +34,7 @@ func _build() -> void:
 		_theme,
 		"Keyboard, controller and the on-screen buttons all press the same ten. Only Game Boy Advance games answer L and R."
 	))
-	for button: int in PokeButton.ADVANCE:
+	for button: int in PokeButton.DUAL:
 		add_child(_binding_row(button))
 	_build_mod_actions()
 
@@ -215,7 +215,7 @@ func _reset() -> void:
 	# override means: the install falls through to the registered default.
 	_options.mod_controls = {}
 	_options.touch_layout = PokeTouchLayout.new()
-	for button: int in PokeButton.ADVANCE:
+	for button: int in PokeButton.DUAL:
 		_refresh_row(button)
 	for action: Dictionary in Gen2ModHost.instance().actions():
 		_refresh_mod_row(action["name"])
