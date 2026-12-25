@@ -392,7 +392,7 @@ func _choose_action(pad: Gen4Pad) -> void:
 		Entry.MAIL:
 			_open_sub_menu(Entry.DO_WHAT_MAIL, [Entry.READ, Entry.TAKE_MAIL, Entry.CANCEL])
 		Entry.GIVE:
-			leave_to(func() -> Gen4Page: return null, _given)
+			leave_to(Gen4BagPage.for_game.bind(data, state, {"mode": Gen4BagPage.Mode.GIVE}), _given)
 		Entry.TAKE:
 			close_menu()
 			_items.take()
@@ -441,7 +441,7 @@ func leave_to(page: Callable, then: Callable) -> void: ## Another screen over th
 
 
 func open_summary() -> void:
-	leave_to(Gen4SummaryPage.new.bind(data, state, {"list": party, "at": panels.at}), _summary_closed)
+	leave_to(Gen4SummaryPage.open_for.bind(data, state, {"list": party, "at": panels.at}), _summary_closed)
 
 
 func _summary_closed(answer: Dictionary) -> void:

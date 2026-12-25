@@ -23,6 +23,7 @@ var _layers: Array[Gen4Layer] = [null, null, null, null]
 var _shade := Node2D.new() ## Over everything, a 3D scene included.
 var _covered: Array[Rect2i] = []
 var _cover := Color.BLACK
+var _behind := Color.BLACK ## Colour 0 as it was last drawn.
 
 
 func _init() -> void:
@@ -33,8 +34,9 @@ func _init() -> void:
 
 
 func _draw() -> void:
+	_behind = colours.colour(0)
 	if backdrop:
-		draw_rect(Rect2(Vector2.ZERO, SIZE), colours.colour(0))
+		draw_rect(Rect2(Vector2.ZERO, SIZE), _behind)
 
 
 func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides [param parts] of the screen, all that is on it and behind it: a [Gen4Wipe] on its way. None shows it whole again.
@@ -120,6 +122,8 @@ func step_sprites() -> void:
 
 
 func flush() -> void:
+	if backdrop and colours.colour(0) != _behind:
+		queue_redraw()
 	colours.flush()
 	sprite_colours.flush()
 	for child: Node in get_children():
