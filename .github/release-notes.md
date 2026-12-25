@@ -12,7 +12,7 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 - The first use of the reset buttons in a Generation 3 game asks before it resets, as in the Game Boy games.
 - The save editor's badges work for Red, Blue and Yellow, and it shows the twelve PC boxes those cartridges have.
 
-Generation 3 stays experimental, behind Settings > Advanced > Dev cartridges: nobody has played it through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
+Ruby, Sapphire, FireRed, LeafGreen and Emerald are on the shelf for everyone and import like the other six cartridges. Nobody has played them through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
 
 ## Updating this release
 
