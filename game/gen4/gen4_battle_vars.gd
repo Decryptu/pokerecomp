@@ -216,7 +216,7 @@ func _look(battler: int) -> Dictionary:
 		"species": who.species, "form": who.form, "shiny": who.shiny, "gender": who.fx.transformed_gender if transformed else who.gender,
 		"personality": who.fx.transformed_personality if transformed else who.personality, "transformed": transformed,
 		"substitute": who.volatile & VOLATILE_CONDITION_SUBSTITUTE != 0, "vanished": who.effects & MOVE_EFFECT_SEMI_INVULNERABLE != 0, "ball": who.ball, "slot": who.party_slot, "weak": _is_weak(battler),
-		"nickname": who.nickname, "seals": _party_mon(battler, who.party_slot).get("seals", []),
+		"nickname": who.nickname, "seals": Gen4Mon.seals_of(_party_mon(battler, who.party_slot)),
 	}
 
 

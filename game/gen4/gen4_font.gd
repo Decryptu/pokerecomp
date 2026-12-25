@@ -5,6 +5,8 @@ extends RefCounted
 ## bits a pixel for ink, shadow and paper.
 
 enum { SYSTEM, MESSAGE, SUBSCREEN, UNOWN }
+const BUTTONS: int = -1 ## What the battle's touch buttons are written in: [constant SUBSCREEN], or HeartGold's own.
+const BUTTONS_HEARTGOLD: int = 4
 const HEIGHT: int = 16 ## Every font's `maxLetterHeight`, which is what a new line moves by.
 const INK: int = 1 ## The colour numbers `sFontAttributes` prints in unless told otherwise.
 const SHADOW: int = 2
@@ -23,6 +25,8 @@ var _drawn: Dictionary = {}
 
 
 static func of(data: GameData, number: int = SYSTEM) -> Gen4Font:
+	if number == BUTTONS:
+		number = BUTTONS_HEARTGOLD if Gen4Layout.family(data.id) == &"heartgold" else SUBSCREEN
 	var key: String = "%s %d" % [data.directory, number]
 	if not _open.has(key):
 		_open[key] = parse(data.gen4_files().member(&"font", number))
@@ -43,6 +47,10 @@ static func parse(file: PackedByteArray) -> Gen4Font:
 
 static func text_colours(data: GameData) -> PackedByteArray: ## `Font_LoadTextPalette`'s sixteen.
 	return Nds2d.palette(data.gen4_files().unpacked(&"font", TEXT_COLOURS.get(Gen4Layout.family(data.id), TEXT_COLOURS_ELSEWHERE)))
+
+
+static func battle_colours(data: GameData) -> PackedByteArray: ## The next member's, for text on the battlefield: with those of the marks [method Gen4Window.indicator] makes.
+	return Nds2d.palette(data.gen4_files().unpacked(&"font", int(TEXT_COLOURS.get(Gen4Layout.family(data.id), TEXT_COLOURS_ELSEWHERE)) + 1))
 
 
 func glyph_of(character: String) -> int:

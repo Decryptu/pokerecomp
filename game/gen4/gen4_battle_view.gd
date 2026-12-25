@@ -52,6 +52,7 @@ func _init(over: Gen4Page, given: Dictionary, options: Dictionary) -> void:
 	top.set_priority(MESSAGES, 0)
 	talk = Gen4Talk.new(page, options)
 	talk.layer = MESSAGES
+	talk.colours = Gen4Font.battle_colours(data)
 	talk.open_box()
 	top.layer(MESSAGES).position.y = _rise
 
@@ -117,7 +118,7 @@ func show_boxes(shown: bool) -> void: ## All at once, for a move that needs the 
 func make_way(on: bool) -> void: ## Everything one step back, for a window on background [constant EFFECTS].
 	top.set_priority(EFFECTS, int(not on))
 	top.set_priority(MESSAGES, int(on))
-	stage.z_index = Gen4Surface.plane(SCENE_PRIORITY + int(on), 0)
+	stage.z_index = Gen4Surface.plane(SCENE_PRIORITY + int(on), Gen4Surface.LAYERS - 1)
 	for box: Gen4HealthBox in boxes:
 		if box != null:
 			box.set_priority(2 if on else 0)

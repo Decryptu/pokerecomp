@@ -34,7 +34,7 @@ const NUMBERED: Dictionary = {
 	"0/9/5": &"ball_particle", "1/0/0": &"worldtrade", "1/0/2": &"encdata_ex", "1/0/3": &"fldeff", "1/0/4": &"vs_demo_gra", "1/0/5": &"pokezukan",
 	"1/0/6": &"bm_anime", "1/0/7": &"bm_anime_list", "1/0/8": &"room_anime_list", "1/0/9": &"field_encounteffect", "1/1/0": &"waza_oshie_gra", "1/1/1": &"pokeanm", "1/1/3": &"mystery", "1/1/4": &"otherpoke",
 	"1/1/5": &"egg_data", "1/1/6": &"egg_demo_particle", "1/1/7": &"height_o", "1/1/9": &"shinka_demo_particle", "1/2/0": &"intro", "1/2/4": &"ranking",
-	"1/2/5": &"ppark", "1/3/1": &"trtblofs", "1/3/2": &"poke_yofs", "1/3/3": &"zukan_enc", "1/3/4": &"hiden_effect", "1/3/5": &"poke_shadow",
+	"1/2/5": &"ppark", "1/2/6": &"syoujyou", "1/3/1": &"trtblofs", "1/3/2": &"poke_yofs", "1/3/3": &"zukan_enc", "1/3/4": &"hiden_effect", "1/3/5": &"poke_shadow",
 	"1/3/7": &"poke_shadow_ofx", "1/3/8": &"johtozukan", "1/4/0": &"land_anime", "1/4/1": &"tp_param", "1/4/2": &"tmap_gra", "1/4/3": &"pgear_gra", "1/4/4": &"pgmap_gra",
 	"1/4/5": &"pgconf_gra", "1/4/6": &"pgphone_gra", "1/4/7": &"pgradio_gra", "1/4/8": &"room_model", "1/5/2": &"touch_subwindow",
 	"1/6/3": &"area_win_gra", "1/6/5": &"sbox_gra", "1/6/9": &"performance", "1/7/2": &"annon_puzzle_gra", "1/7/4": &"demo_legend", "1/7/5": &"resdat",

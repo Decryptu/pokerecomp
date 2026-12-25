@@ -36,6 +36,7 @@ var shadow_at := Vector2i.ZERO
 var shadow_follows: Array[bool] = [true, true] ## Along X, and along Y.
 var shadow_stretches: bool = true
 var hidden: bool = false
+var shadowless: bool = false ## While a move that needs it so is shown.
 var _colours: PackedByteArray ## Untouched.
 var _fade: Dictionary = {}
 
@@ -52,7 +53,7 @@ func _init(source: GameData, on: Gen4Stage, battler_type: int, look: Dictionary)
 	wear(look)
 	centre.y += picture_y
 	if foe():
-		_read_shadow()
+		read_shadow()
 	settle()
 
 
@@ -66,16 +67,23 @@ func face() -> int:
 
 func wear(look: Dictionary) -> void: ## The picture of [param look], in place of the one it had.
 	mon = look
-	var drawn: Array = Gen4Pics.picture(data, look, face())
+	show_picture(Gen4Pics.picture(data, look, face()), Gen4Pics.height(data, look, face()))
+
+
+func show_picture(drawn: Array, lower: int) -> void: ## Any cells with their colours, drawn so many pixels [param lower].
 	_colours = (drawn[1] as PackedByteArray).slice(0, Gen4Palette.ROW * 4)
-	picture_y = Gen4Pics.height(data, look, face())
+	picture_y = lower
 	var palette := Gen4Palette.new(Gen4Palette.ROW)
 	palette.put(_colours)
 	actor.palette = palette
 	actor.show_cells(drawn[0])
 
 
-func _read_shadow() -> void:
+func colours() -> PackedByteArray: ## Of its picture, untouched by a fade.
+	return _colours
+
+
+func read_shadow() -> void:
 	var row: Vector3i = Gen4Pics.stance(data, int(mon["species"]))
 	lift = row.x
 	shadow_from = Vector2i(row.y, SHADOW_FLOOR - picture_y)
@@ -143,7 +151,7 @@ func settle() -> void: ## What the numbers say, on the stage.
 		actor.rotation = turn.z
 		actor.lean = Vector2(turn.x, turn.y)
 		actor.scale = Vector2(stretch) / WHOLE
-	shadow.shown = shadow_size > 0 and not hidden
+	shadow.shown = shadow_size > 0 and not hidden and not shadowless
 	if not shadow.shown:
 		return
 	if shadow_follows[0]:

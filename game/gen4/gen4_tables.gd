@@ -387,6 +387,10 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [1, 0x02209624, 16, 0x00580027],
 		RomRegistry.SOULSILVER: [1, 0x02209624, 16, 0x00580027],
 	},
+	&"phone_texts": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x0210847C, 150, 0x02CC0298],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x0210847C, 150, 0x02CC0298],
+	},
 	&"follower_forms": {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FE8D4, 986, 0x00000000],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE8D4, 986, 0x00000000],
@@ -438,6 +442,11 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [15, 0x02200790, 288, 0x1420E982],
 		RomRegistry.SOULSILVER: [15, 0x02200790, 288, 0x1420E982],
 	},
+	&"town_map_flights": { ## `sFlyLocations`: for every town on the map its map, its flag, a byte each for shape and colour, a half for the special ones and where it is drawn.
+		RomRegistry.DIAMOND: [66, 0x021D990C, 400, 0x0000019B],
+		RomRegistry.PEARL: [66, 0x021D990C, 400, 0x0000019B],
+		RomRegistry.PLATINUM: [80, 0x021D31D8, 400, 0x0000019B],
+	},
 	&"healthbox_parts": { ## `sHealthBoxPartsBitmap`: tiles of 32 bytes.
 		RomRegistry.DIAMOND: [11, 0x0225ECE8, 2240, 0x4444441F],
 		RomRegistry.PEARL: [11, 0x0225ECE8, 2240, 0x4444441F],
@@ -479,6 +488,13 @@ const ROWS: Dictionary = {
 		RomRegistry.PLATINUM: [12, 0x02238928, 1160, 0x00000041],
 		RomRegistry.HEARTGOLD: [7, 0x02234F48, 1180, 0x0000003B],
 		RomRegistry.SOULSILVER: [7, 0x02234F48, 1180, 0x0000003B],
+	},
+	&"stat_pictures": { ## `sStatChangeNarcMemberTable`: characters, colours and the map, twice, of what rises or falls over a battler: up, down, healed, metal.
+		RomRegistry.DIAMOND: [8, 0x0222C670, 64, 0x00000030],
+		RomRegistry.PEARL: [8, 0x0222C670, 64, 0x00000030],
+		RomRegistry.PLATINUM: [12, 0x0223A1D8, 64, 0x0000003C],
+		RomRegistry.HEARTGOLD: [7, 0x0223680C, 64, 0x00000036],
+		RomRegistry.SOULSILVER: [7, 0x0223680C, 64, 0x00000036],
 	},
 	&"nature_motions": { ## Which of three ways a back picture moves (`sub_02014C3C`); later games keep one a species.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020ED64C, 25, 0x00000200],

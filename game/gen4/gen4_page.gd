@@ -58,6 +58,13 @@ func wipe(out: bool, type: int, steps: int = 6, every: int = 1, white: bool = fa
 	_begin_fade(Vector2i(0, colour) if out else Vector2i(colour, 0), shape, Vector3i(steps, every, Gen4Wipe.last(shape, steps) * every + 1), then, screens)
 
 
+## `FADE_MAIN_THEN_SUB` and its like, each of the two with a type of its own.
+func wipe_in_turn(out: bool, first: Gen4Surface, second: Gen4Surface, types: Vector2i, then: Callable = Callable()) -> void:
+	if not out:
+		second.brightness = DARK
+	wipe(out, types.x, 6, 1, false, wipe.bind(out, types.y, 6, 1, false, then, [second] as Array[Gen4Surface]), [first] as Array[Gen4Surface])
+
+
 func _begin_fade(between: Vector2i, type: int, timing: Vector3i, then: Callable, screens: Array[Gen4Surface]) -> void:
 	_fade = between
 	_fade_type = type

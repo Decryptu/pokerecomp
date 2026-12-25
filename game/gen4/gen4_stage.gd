@@ -63,7 +63,7 @@ func _init() -> void:
 
 static func on(surface: Gen4Surface, priority: int = 0) -> Gen4Stage: ## Made as background 0 of [param surface], at a priority of its own.
 	var out := Gen4Stage.new()
-	out.z_index = Gen4Surface.plane(priority, 0)
+	out.z_index = Gen4Surface.plane(priority, Gen4Surface.LAYERS - 1) # In front of the others of that priority.
 	surface.add_child(out)
 	return out
 

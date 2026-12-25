@@ -13,10 +13,16 @@ render_mode unshaded;
 uniform sampler2D colours : filter_nearest;
 uniform int first = 0;
 
+varying vec3 tint;
+
+void vertex() {
+	tint = COLOR.rgb;
+}
+
 void fragment() {
 	int index = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	int at = index + first;
-	COLOR.rgb = texelFetch(colours, ivec2(at % 256, at / 256), 0).rgb;
+	COLOR.rgb = texelFetch(colours, ivec2(at % 256, at / 256), 0).rgb * tint;
 	COLOR.a = index == 0 ? 0.0 : COLOR.a;
 }
 """

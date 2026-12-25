@@ -18,7 +18,7 @@ static func player(data: GameData, state: Gen4State, more: Dictionary = {}) -> D
 	var out: Dictionary = {
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "ot_id": state.trainer_id, "rival_name": state.rival_name,
 		"badges": state.badges, "money": state.money, "options": state.options, "caught": state.dex_caught, "random": state.random,
-		"storage_full": not state.boxes.is_empty() and state.boxes.all(func(box: Array) -> bool: return not box.has({})), "box": int(state.extra.get("box", 0)),
+		"storage_full": not state.boxes.is_empty() and state.boxes.all(func(box: Array) -> bool: return not box.has({})), "box": int((state.extra.get("storage", {}) as Dictionary).get("current", 0)),
 	}
 	out.merge(more, true)
 	out["game"] = data.id

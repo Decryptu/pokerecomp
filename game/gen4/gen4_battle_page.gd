@@ -12,6 +12,7 @@ const FLICKER_WAIT: int = 3
 const EXP_LEAST: int = 8 ## Steps its sound is heard.
 const FALL: int = 8
 const FADE: int = 16
+const ALERT: int = 40 ## `Task_WaitForAlertMessagePrint`: steps it stays to be read.
 const HIT_SOUNDS: Array[StringName] = [&"SEQ_SE_DP_KOUKA_M", &"SEQ_SE_DP_KOUKA_L", &"SEQ_SE_DP_KOUKA_H"]
 
 var state: Gen4State
@@ -42,7 +43,7 @@ func step(pad: Gen4Pad) -> void:
 		_start(_rows.pop_front())
 	view.step(pad)
 	if not _asked:
-		panel.idle_step()
+		panel.idle_step(pad)
 
 
 func _go_on(pad: Gen4Pad) -> void:
@@ -216,6 +217,8 @@ func _play_message(row: Dictionary) -> void:
 	await view.stepped
 	while view.talk.busy():
 		await view.stepped
+	if bool(row.get("alert", false)):
+		await _wait(ALERT)
 
 
 func _play_clear_message(_row: Dictionary) -> void:
@@ -303,6 +306,10 @@ func _play_hit_sound(row: Dictionary) -> void:
 
 func _play_music(row: Dictionary) -> void:
 	music(row["id"])
+
+
+func _play_bag(row: Dictionary) -> void:
+	Gen4Bag.remove(data, state, row["item"], -int(row["change"]))
 
 
 func _play_victory_music(row: Dictionary) -> void:

@@ -10,6 +10,7 @@ const X_ITEMS: int = 2 ## `battle_pocket`, a bit for each pocket of the battle b
 const FOR_POKEMON: int = 4 | 8 | 16
 const HEAL_SOUND: int = 1516 ## `SEQ_SE_DP_KAIFUKU`, all there is when animations are off.
 const ITEM_PAUSE: int = 30
+const FLUTES: Array[int] = [65, 66, 67] ## Never used up.
 const RAISED: Dictionary[int, int] = {ITEM_X_ATTACK: 1, ITEM_X_DEFENSE: 2, ITEM_X_SPEED: 3, ITEM_X_SPECIAL: 4, ITEM_X_SP_DEF: 5, ITEM_X_ACCURACY: 6}
 const CURED: Dictionary[StringName, int] = {
 	&"heal_sleep": 1210, &"heal_poison": 1207, &"heal_burn": 1209, &"heal_freeze": 1211, &"heal_paralysis": 1208, &"heal_confusion": 1212, &"heal_attract": 1213,
@@ -110,7 +111,9 @@ func _ball_refusal() -> String:
 	return "full" if bool(setup.get("storage_full", false)) and _party(0).size() >= PARTY_SIZE else ""
 
 
-func _spend(item: int) -> void:
+func _spend(item: int) -> void: ## `UseBagItem`
+	if item in FLUTES:
+		return
 	_emit("bag", {"item": item, "change": -1})
 	(results["items_used"] as Array).append(item)
 

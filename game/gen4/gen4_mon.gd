@@ -481,6 +481,16 @@ static func evolve(data: GameData, mon: Dictionary, target: int) -> void: ## A n
 	calculate_stats(data, mon)
 
 
+static func shell_of(data: GameData, mon: Dictionary) -> Dictionary: ## The Shedinja that a Nincada, [param mon] by now, leaves behind.
+	var out: Dictionary = mon.duplicate(true)
+	out.merge({"species": SHEDINJA, "nickname": String(data.species(SHEDINJA).get("name", "")), "ball": POKE_BALL, "ball_hgss": 0, "item": 0, "markings": 0, "ribbons": {},
+		"capsule": 0, "seals": [], "leaves": 0, "mood": 0, "status": 0}, true)
+	out.erase("mail")
+	calculate_ability(data, out)
+	calculate_stats(data, out)
+	return out
+
+
 static func has_nickname(data: GameData, mon: Dictionary) -> bool:
 	return String(mon["nickname"]) != String(data.species(int(mon["species"])).get("name", ""))
 
@@ -621,6 +631,13 @@ static func trainer_party(data: GameData, number: int) -> Array[Dictionary]:
 			mon["friendship"] = 0 if FRUSTRATION in mon["moves"] else MAX_FRIENDSHIP
 		out.append(mon)
 	return out
+
+
+static func seals_of(mon: Dictionary) -> Array: ## As [method _capsule] has them: a saved Pokémon's are the bytes themselves.
+	var seals: Array = mon.get("seals", [])
+	if seals.is_empty() or seals[0] is Array:
+		return seals
+	return range(0, seals.size() - 2, 3).filter(func(at: int) -> bool: return int(seals[at]) != 0).map(func(at: int) -> Array: return seals.slice(at, at + 3))
 
 
 static func _capsule(data: GameData, number: int) -> Array: ## Its seals as `[seal, x, y]`; Diamond and Pearl's trainers have none.

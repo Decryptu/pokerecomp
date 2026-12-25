@@ -267,13 +267,17 @@ func turn_over() -> void: ## `Healthbox_ToggleHPDisplayMode`.
 		return
 	numbers = not numbers
 	if numbers:
-		_put_part(Part.NUMBERS_LEFT, 39)
-		_put_part(Part.NUMBERS_RIGHT, 103)
+		if _diamond:
+			_put_part(_blank(), 38, 2)
+		else:
+			_put_part(Part.NUMBERS_LEFT, 39)
+			_put_part(Part.NUMBERS_RIGHT, 103)
 		_put_part(Part.SLASH, 99)
 	else:
 		_put_part(Part.HP, 38, 2)
 		_put_part(Part.END, 102)
-		_put_part(_blank(), 103)
+		if not _diamond:
+			_put_part(_blank(), 103)
 	show_hp(int(panel["hp"]))
 
 

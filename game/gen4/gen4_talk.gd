@@ -51,6 +51,10 @@ func _init(over: Gen4Page, options: Dictionary) -> void:
 	box_style = int(options.get("frame", 0))
 
 
+func boxed() -> bool: ## A message box is up, a sign included.
+	return _box != null
+
+
 func open_box() -> void: ## The empty message box, ready for a text.
 	if _box == null or _sign:
 		close_box()
@@ -61,6 +65,11 @@ func open_box() -> void: ## The empty message box, ready for a text.
 			_blink = Gen4IndicatorBlink.new(_box.palette)
 	_printer = null
 	_box.fill(Gen4Font.PAPER)
+
+
+func dim(sixteenths: int) -> void: ## The message box with its text and frame, so much of the way to black.
+	if _box != null:
+		_box.modulate = Color.WHITE.lerp(Color.BLACK, sixteenths / 16.0)
 
 
 func say(text: String, how: Dictionary = {}) -> void: ## [param how]: `instant`, `delay` in ticks a letter, `font`, `auto` to go past its own stops and `fixed` where a button cannot hurry it.

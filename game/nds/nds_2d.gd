@@ -45,7 +45,7 @@ static func nibbles(data: PackedByteArray) -> PackedByteArray:
 static func palette(file: PackedByteArray) -> PackedByteArray: ## Four bytes a colour, all opaque: index 0 is left to whoever draws.
 	if file.size() < 0x28:
 		return PackedByteArray()
-	return colours(file, 0x28, mini(file.decode_u32(0x20), file.size() - 0x28) / 2)
+	return colours(file, 0x28, clampi(file.decode_u32(0x14) - 0x18, 0, file.size() - 0x28) / 2) # By the section: the palette's own size is often 0 or what is missing from 512.
 
 
 static func colours(data: PackedByteArray, at: int, count: int) -> PackedByteArray:
