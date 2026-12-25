@@ -153,6 +153,10 @@ const AFFINES: Dictionary = { # `RunAffineAnimFromTaskData`'s command lists.
 }
 
 
+static func shown_as(data: GameData, move: int) -> int: # Whose animation, contest effect and Mind points [param move] has, which only a mod's own borrows.
+	return int(data.move(move).get("animation", move))
+
+
 static func extra(rom: RomFile, game: int, put: Callable) -> String:
 	var first: int = int(SCRIPTS[&"move"][game])
 	put.call("scripts", rom.slice(first, SCRIPTS_END[game] - first), first)

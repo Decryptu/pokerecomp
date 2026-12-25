@@ -420,6 +420,18 @@ func test_the_four_other_wild_sources_are_patched_by_index() -> void:
 		)
 
 
+func test_generation_3_takes_a_new_move_past_its_own_numbers() -> void:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(RomRegistry.EMERALD)
+	var first: int = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
+	assert_eq(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first - 1, {})["reason"], &"reserved_content_number")
+	assert_eq(host.register_content(Gen2ContentOverlay.KIND_SPECIES, MOD, first, {})["reason"], &"content_kind_is_patch_only")
+	assert_eq(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first, {"animation": 355})["reason"], &"invalid_content_animation")
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first, {"name": "STARFALL", "power": 60, "animation": 129})["ok"])
+	var row: Dictionary = Gen2ContentOverlay.shared().resolve(Gen2ContentOverlay.KIND_MOVE, first, {})
+	assert_eq([row["name"], row["power"], row["accuracy"], row["priority"], row["animation"]], ["STARFALL", 60, 100, 0, 129])
+
+
 ## `clear_owner` is what a save switch spends: everything one mod claimed goes,
 ## and the numbers are free for the next run to claim again.
 func test_clearing_one_owner_leaves_the_cartridge_row_and_frees_the_number() -> void:

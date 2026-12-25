@@ -127,6 +127,8 @@ func _one_game() -> void:
 	_menu_tables()
 	_world_script_data()
 	_wild_encounters()
+	if Gen3FieldInput.ENGINES[_r.data.id] != &"firered":
+		_feebas_spots()
 	_undecoded_text()
 
 
@@ -492,6 +494,21 @@ func _wild_encounters() -> void:
 						slot["max_level"], slot["species"], slot["chance"]]
 				lines.append(line)
 	_r.digest_matches("gen3_encounters", lines, WORLD_DIGESTS[data.id][1])
+
+
+func _feebas_spots() -> void: # `NUM_FISHING_SPOTS_1` to `_3`, and the four spots pret names by their cells.
+	var data: GameData = _r.data
+	var at: Vector2i = Gen3DexArea.FEEBAS_MAP
+	var grid: Gen3MapGrid = Gen3MapGrid.open(data, at.x, at.y)
+	var cells: Dictionary = {}
+	for y: int in grid.layout_height:
+		for x: int in grid.layout_width:
+			var behavior: int = grid.behavior_at(x + Gen3MapGrid.MAP_OFFSET, y + Gen3MapGrid.MAP_OFFSET) & 0xFF
+			if data.world_surfable(behavior) and behavior != Gen3FieldInput.WATERFALL_BEHAVIOR:
+				cells[Gen3Feebas.spot_of(data, grid, Vector2i(x, y))] = Vector2i(x, y)
+	_r.check(cells.size() == Gen3Feebas.COUNTED, "Route 119 numbers %d fishing spots." % cells.size())
+	_r.check([cells.get(1), cells.get(2), cells.get(3), cells.get(4)] == [
+		Vector2i(9, 7), Vector2i(7, 13), Vector2i(15, 16), Vector2i(18, 18)], "Route 119's first spots moved.")
 
 
 ## pret map JSON/macros and script tables, with offsets from matching build symbols.

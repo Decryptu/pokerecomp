@@ -115,3 +115,7 @@ func test_a_mods_substitute_is_met_in_the_wilds_place_unless_a_repel_turns_it_aw
 	for step: int in Gen3WildEncounter.IMMUNITY_STEPS:
 		wild.check(MAP, GRASS, 0, ON_FOOT)
 	assert_eq(wild.check(MAP, GRASS, 0, ON_FOOT), {})
+
+
+func test_the_trends_number_draws_the_same_six_feebas_spots_every_time() -> void:
+	assert_eq(Gen3Feebas.spots(24304), [123, 255, 152, 218, 445, 360] as Array[int])

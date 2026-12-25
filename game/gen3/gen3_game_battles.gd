@@ -27,6 +27,10 @@ func begin(request: Dictionary) -> void:
 		game.events.increment_stat(STAT_TRAINER if _setup["kind"] == "trainer" else STAT_WILD)
 	_stir_leaders()
 	game.music.take({"kind": "battle_song", "id": _setup["music"]})
+	var taken: Gen3TakeoverPage = Gen3TakeoverPage.of(game.data, _setup) if String(request.get("style", "")) not in UNCOUNTED else null
+	if taken != null:
+		game.push(taken, _over)
+		return
 	var camera: Gen3FieldCamera = game.field.host.objects.camera
 	var shown: Image = game.glance()
 	var ground: Image = shown if shown != null else game.field.vram.draw_screen(camera.grid, camera.screen_origin(), Gen3FieldScreen.SIZE)

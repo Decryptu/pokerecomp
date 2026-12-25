@@ -34,7 +34,7 @@ static func export_bytes(save: Gen2SaveData, raw: PackedByteArray, data: GameDat
 	var validation: Dictionary = Gen3SaveState.validate(row, data)
 	if not validation["ok"]:
 		return _failure("save cannot be exported: %s" % validation["message"])
-	var held: String = _mod_item_refusal(row["events"])
+	var held: String = _mod_refusal(row["events"])
 	if held != "":
 		return _failure(held)
 	var image := Gen3SramImage.new(raw, Gen3FieldInput.ENGINES[save.game_id])
@@ -48,15 +48,18 @@ static func export_bytes(save: Gen2SaveData, raw: PackedByteArray, data: GameDat
 	return {"ok": true, "message": "", "raw": image.raw, "copy": "slot %d" % (image.slot + 1)}
 
 
-static func _mod_item_refusal(events: Dictionary) -> String: # A mod's item leaves the bag it is in, but not the Pokémon that holds it.
+static func _mod_refusal(events: Dictionary) -> String: # A mod's item leaves the bag it is in, but not the Pokémon that holds it, nor a move the one that knows it.
 	var bag: Dictionary = events.get("bag", {})
 	for slots: Array in (bag.get("pockets", []) as Array) + [bag.get("pc", [])]:
 		for stack: int in range(slots.size() - 1, -1, -1):
 			if int(slots[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 				slots.remove_at(stack)
+	var own: int = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	for mon: Variant in (events.get("party", []) as Array) + ((events.get("storage", {}) as Dictionary).get("boxes", []) as Array).reduce(func(all: Array, box: Variant) -> Array: return all + (box if box is Array else []), []):
-		if mon is Dictionary and int((mon as Dictionary).get("item", 0)) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		if mon is Dictionary and int((mon as Dictionary).get("item", 0)) >= own:
 			return "%s holds a mod's item (%d) no cartridge has" % [mon.get("nickname", "a Pokemon"), int(mon["item"])]
+		if mon is Dictionary and ((mon as Dictionary).get("moves", []) as Array).any(func(move: Variant) -> bool: return int(move) >= own):
+			return "%s knows a mod's move no cartridge has" % mon.get("nickname", "a Pokemon")
 	return ""
 
 

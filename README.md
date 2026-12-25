@@ -12,17 +12,16 @@
   <a href="https://x.com/DecryptTV"><img src="https://img.shields.io/badge/follow-%40DecryptTV-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
 </p>
 
-A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy Pokémon games.
-Gold, Silver, Crystal, Red, Blue and Yellow are playable from the bedroom to the Hall of Fame
-and their own credits; the Game Boy Advance games are [experimental](#getting-started). It is
-written from scratch in GDScript, not an emulator, static recompilation or disassembly. A
-user-supplied cartridge dump is SHA-1 verified, decoded once into a cache, then released. No
-game data ships here: bring your own ROM.
+A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy and Game Boy Advance Pokémon games.
+Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed and LeafGreen are
+playable from the bedroom to the Hall of Fame and their own credits. It is written from
+scratch in GDScript, not an emulator, static recompilation or disassembly. A user-supplied
+cartridge dump is SHA-1 verified, decoded once into a cache, then released. No game data
+ships here: bring your own ROM.
 
 ## Download
 
-**[Latest release](https://github.com/Decryptu/pokerecomp/releases/latest)** ships
-one file per platform. `sha256sums.txt` covers every one of them.
+**[Latest release](https://github.com/Decryptu/pokerecomp/releases/latest)**: one file per platform, and `sha256sums.txt` for all.
 
 | You have | File |
 |---|---|
@@ -80,17 +79,14 @@ godot --path .
 The launcher also imports through its file picker or a dump dropped onto a bay.
 Caches use Godot's `user://`; reimport after format updates. Saves survive; `--verify` checks without writing.
 
-Generation 3 is experimental: Ruby, Sapphire, FireRed, LeafGreen and Emerald start games once Settings > Advanced > Dev cartridges is on (`--dev` for CLI imports).
-They run their own maps, scripts, battles, menus, saves and sound. A script has played all five to their credits; nobody has by hand yet, so keep a second slot.
-Link and wireless play are missing: their scripts answer as a cartridge with no partner, or turn the player away.
+Ruby, Sapphire, FireRed, LeafGreen and Emerald are the newest here: a script has played all five to their credits, nobody has by hand yet, so keep a second slot.
+They have no link or wireless play: their scripts answer as a cartridge with no partner, or turn the player away.
 [`Gen3Game`](game/gen3/gen3_game.gd) is one game in progress: call `frame(held, pressed)` with `PokeButton` lists, then `picture()`. What it could not show is in `problems`.
-[`Gen3FieldScreen`](game/gen3/gen3_field_screen.gd) is the field alone, and [`Gen3ScriptHost`](game/gen3/gen3_script_host.gd) runs its scripts.
-`tools/preview_world.gd -- <game> <group> <map> <output.png> live <x> <y>` walks any map in a window.
 
 ## Playing
 
 Play opens the save-slot screen. New Game runs the original opening; Continue
-restores the last save. Slots support naming, editing, import and export.
+restores the last save. Slots can be named, edited, imported and exported.
 Generation 1 and 3 `.sav` imports carry the whole game; Generation 2 imports carry
 player and party only. See [save compatibility](docs/SAVES.md).
 
@@ -126,23 +122,20 @@ game speed and frame rate. Fill extends the map around the original 160x144
 interface; Framed keeps the hardware rectangle. Connected maps are scenery:
 only the current map runs gameplay. Use +/-, the wheel, or 0 to reset zoom.
 
-Smooth scrolling interpolates movement without changing game timing. Game speed
-changes gameplay timing while audio keeps its original pitch and tempo. Display
-frame rate follows the panel; lower caps can save battery.
+Smooth scrolling does not change game timing. Game speed does, and leaves the
+sound alone. Frame rate follows the panel; lower caps can save battery.
 
 Settings > Second screen opens read-only party, bag, map, Pokédex and trainer
 pages on a second display or desktop window. Availability follows the same gates as the game's start menu.
 
 ## Mods
 
-Install and manage mods from the launcher's Mods tab. Mods are interpreted
-GDScript. [The mod guide](docs/MODS.md) covers authoring and public APIs;
-[examples](mods/examples/) demonstrate content and renderer mods.
+Install and manage mods from the launcher's Mods tab. [The mod guide](docs/MODS.md)
+covers writing one, beside two [examples](mods/examples/).
 
 ## Tools
 
-Use a tool only for the subject being investigated. `tools/validate.gd` lists
-cartridge-check topics when called without arguments; select a topic rather
+`tools/validate.gd` lists its topics when called without arguments; pick one rather
 than `all` for routine work. Arguments and preview options live in each script.
 
 | Tool | Purpose |
@@ -195,14 +188,12 @@ than a stock editor preset. iOS releases are unsigned for sideloading.
 
 Use **Report a bug** on the launcher's About page to [open an issue](https://github.com/Decryptu/pokerecomp/issues/new).
 
-Say which cartridge, where you were and what you did. A screenshot settles most
-of it.
+Say which cartridge, where you were and what you did, with a screenshot.
 
 The same sheet has **Save a report file**, which writes one `.zip` to your
-downloads folder. It holds the build, your machine, your settings, your installed
-mods and the last few session logs, and nothing else: no save data, no other file
-from your computer. **Copy the details** copies the summary without the logs.
-Attach the file if the game crashed or looked wrong.
+downloads folder: the build, your machine, your settings, your installed mods and
+the last few session logs, and no save data. Attach it if the game crashed or
+looked wrong. **Copy the details** copies the summary without the logs.
 
 The launcher tells you at the next launch when a session did not shut down
 cleanly. Logs live under `logs/` beside your saves:
@@ -212,11 +203,10 @@ cleanly. Logs live under `logs/` beside your saves:
 
 ## Contributing
 
-Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). No cartridge-derived data may
-enter the repository: no ROM, `.sav`, extracted sprites, text, maps or audio.
+Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), and [docs/REFERENCES.md](docs/REFERENCES.md)
+for comparisons with the disassemblies. No cartridge-derived data may enter the
+repository: no ROM, `.sav`, extracted sprites, text, maps or audio.
 `.gitignore`, the pre-commit hook and tests enforce this; do not weaken them.
-For reproducible comparisons with the upstream disassemblies, see
-[docs/REFERENCES.md](docs/REFERENCES.md).
 
 ## Licence
 

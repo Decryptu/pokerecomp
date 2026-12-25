@@ -752,7 +752,7 @@ func test_a_cartridge_needing_its_file_again_does_not_look_unimported() -> void:
 	assert_ne(card._bay_icon.glyph, empty_glyph, "and it is not the same invitation")
 	assert_eq(page.hints().size(), 2, "its folder and its delete are reachable")
 
-	page.set_slot_state(RomRegistry.GOLD, RomCache.STATE_USABLE, "Ready. 2 saves")
+	page.set_slot_state(RomRegistry.GOLD, RomCache.STATE_USABLE, "")
 	assert_true(card.imported)
 	assert_false(card._bay_note.visible, "a seated cartridge hides the bay whole")
 

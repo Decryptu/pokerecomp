@@ -144,7 +144,7 @@ func _c_accuracycheck(args: Array[int]) -> bool:
 func _tutorial_hits(move: int) -> bool: # Until Oak has explained damage and stats, the player's first battle in FireRed cannot miss; the Poké Dude never does.
 	if engine != &"firered":
 		return false
-	var lesson: int = 1 if _power_of(move if move < MOVES_COUNT else 0) != 0 else 2
+	var lesson: int = 1 if _power_of(move if move != MOVE_UNAVAILABLE else 0) != 0 else 2
 	return _is(Type.POKEDUDE) or _is(Type.FIRST_BATTLE) and tutorial_flags & lesson == 0 and _side(attacker) == PLAYER
 
 

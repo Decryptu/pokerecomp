@@ -150,6 +150,7 @@ var _battle_tower_section: Dictionary = {}
 ## Which of the sections above have been read. A section that is genuinely empty is indistinguishable from one
 ## that has not been read yet, so the answer is recorded rather than inferred from the value.
 var _sections: Dictionary = {}
+var _listed_behaviors: Dictionary = {} # `{list: {behavior: true}}` of [method _behavior_listed].
 
 
 static func open(game_id: StringName) -> GameData:
@@ -174,6 +175,7 @@ static func open_argument(argument: String) -> GameData:
 const TEXT_RUNS: Array[StringName] = [
 	&"intro", &"menu", &"mart", &"name_rater", &"move_deleter", &"day_care", &"battle",
 ]
+const GEN3_TEXT_RUNS: Array[StringName] = [&"std_string", &"multichoice", &"start_menu", &"fishing"] # Beside [Gen3Assets]' sections.
 
 ## Manifest sections copied into a member as they stand, key to member. A section that is missing or the wrong
 ## type leaves the member's own default, which is what lets a cache written by an older import still open.
@@ -373,7 +375,10 @@ func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generati
 func world_script_data(table: String, offset: int) -> Dictionary:
 	if generation != RomRegistry.GEN3 or offset < 0:
 		return {}
-	return _coerce_service_dictionary(_scripts().get(table, {}).get(str(offset), {}), _blob("scripts"))
+	var row: Dictionary = _coerce_service_dictionary(_scripts().get(table, {}).get(str(offset), {}), _blob("scripts"))
+	if table == "texts" and not row.is_empty() and _text_overlay != null and not _text_overlay.is_empty():
+		row["bytes"] = Gen3Wording.world(id, _text_overlay, offset, PackedByteArray(row["bytes"]))
+	return row
 
 
 func world_standard_script_offset(index: int) -> int:
@@ -386,23 +391,30 @@ func world_standard_script_offset(index: int) -> int:
 func world_std_string(index: int) -> String: # `gStdStrings[index]`, empty past the table.
 	if generation != RomRegistry.GEN3 or index < 0:
 		return ""
-	var rows: Array = _scripts().get("std_strings", [])
-	return String(rows[index]) if index < rows.size() else ""
+	return text(&"std_string", str(index))
 
 
 func world_multichoice(index: int) -> Array: # The row labels of `sMultichoiceLists[index]`, empty past the table.
 	if generation != RomRegistry.GEN3 or index < 0:
 		return []
-	var rows: Array = _scripts().get("multichoice", [])
-	return rows[index] if index < rows.size() else []
+	var lists: Array = _scripts().get("multichoice", [])
+	return _worded_rows(&"multichoice", lists[index], "%d." % index) if index < lists.size() else []
 
 
 func world_start_menu() -> Dictionary: # `sStartMenuItems`' labels under `labels`, and FRLG's `sStartMenuDescPointers` under `help`.
-	return _scripts().get("start_menu", {}) if generation == RomRegistry.GEN3 else {}
+	var menu: Dictionary = _scripts().get("start_menu", {}) if generation == RomRegistry.GEN3 else {}
+	var out: Dictionary = {}
+	for part: String in menu:
+		out[part] = _worded_rows(&"start_menu", menu[part], part + ".")
+	return out
 
 
 func world_fishing_text() -> Array:
-	return _scripts().get("fishing_text", []) if generation == RomRegistry.GEN3 else []
+	return _worded_rows(&"fishing", _scripts().get("fishing_text", []) if generation == RomRegistry.GEN3 else [])
+
+
+func _worded_rows(run: StringName, rows: Array, prefix: String = "") -> Array:
+	return range(rows.size()).map(func(index: int) -> String: return _overlaid_text(run, prefix + str(index), String(rows[index])))
 
 
 func world_trainer_battle_script(index: int) -> int: # One of `trainer_battle_scripts`, as [method Gen3Script.trainer_script_index] numbers them.
@@ -460,13 +472,13 @@ func world_encounter_tile(behavior: int) -> bool: # `MetatileBehavior_IsEncounte
 	return _behavior_listed("encounter_behaviors", behavior)
 
 
-func _behavior_listed(key: String, behavior: int) -> bool: # A loop, since `in` tells JSON's floats from the int.
-	if generation != RomRegistry.GEN3:
-		return false
-	for value: int in _scripts().get(key, []):
-		if value == behavior:
-			return true
-	return false
+func _behavior_listed(key: String, behavior: int) -> bool: # Kept as ints, for JSON's are floats.
+	if not _listed_behaviors.has(key):
+		var listed: Dictionary = {}
+		for value: int in _scripts().get(key, []) if generation == RomRegistry.GEN3 else []:
+			listed[value] = true
+		_listed_behaviors[key] = listed
+	return _listed_behaviors[key].has(behavior)
 
 
 func world_shadow_graphics(size: int) -> Dictionary:
@@ -521,6 +533,7 @@ func world_field_move_streaks(outdoors: bool) -> PackedByteArray:
 func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for one screen or subsystem, read once.
 	if not _gen3_assets.has(section):
 		_gen3_assets[section] = Gen3Assets.open(directory, section)
+		_gen3_assets[section].wording = Gen3Wording.new(id, section, _text_overlay)
 	return _gen3_assets[section]
 
 
@@ -1108,6 +1121,9 @@ func world_text(bank: int, address: int) -> PackedByteArray:
 ## One map dialogue, decoded, with any mod wording folded in. Every runtime reader of a box takes this; the
 ## three reading a NAME stay on the bytes.
 func world_text_string(bank: int, address: int, context: Dictionary = {}) -> Dictionary:
+	if generation == RomRegistry.GEN3: # The ROM offset in bank 0, [param context] by the placeholders' own names.
+		var row: Dictionary = world_script_data("texts", address)
+		return {"ok": not row.is_empty(), "text": Gen3Text.expand_placeholders(Gen3Text.decode_fixed(id, PackedByteArray(row.get("bytes", [])), 0, 0xFFFF), context)}
 	var decoded: Dictionary = Gen2TextStream.decode(world_text(bank, address), 0, context)
 	if not bool(decoded.get("ok", false)) or _text_overlay == null \
 		or _text_overlay.is_empty():
@@ -1993,7 +2009,10 @@ func move_count() -> int:
 
 
 func move(number: int) -> Dictionary:
-	return _content(Gen2ContentOverlay.KIND_MOVE, _moves, number)
+	var row: Dictionary = _content(Gen2ContentOverlay.KIND_MOVE, _moves, number)
+	if row.is_empty() and generation == RomRegistry.GEN3 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE
+	return row
 
 
 ## `ComputeMaxPP` and `AddBonusPP`: each PP Up adds a fifth of the base, at most 7.
@@ -2447,6 +2466,8 @@ func text(run: StringName, name: String) -> String:
 
 func text_runs() -> Array[StringName]:
 	var out: Array[StringName] = TEXT_RUNS.duplicate()
+	if generation == RomRegistry.GEN3:
+		out.assign(GEN3_TEXT_RUNS + Gen3Assets.PROVIDERS.keys().filter(func(section: StringName) -> bool: return not _text_store(section).is_empty()))
 	for run: Variant in _special_text:
 		out.append(StringName(run))
 	out.sort()
@@ -2467,13 +2488,43 @@ func text_names(run: StringName) -> Array[String]:
 ## The same for map dialogue, whose names are pointer keys.
 func world_text_names() -> Array[String]:
 	var out: Array[String] = []
+	if generation == RomRegistry.GEN3:
+		out.assign(_scripts().get("texts", {}).keys().map(func(offset: String) -> String: return Gen2TextOverlay.world_name(0, int(offset))))
 	for name: Variant in _text():
 		out.append(String(name))
 	out.sort()
 	return out
 
 
+func _gen3_text_store(run: StringName) -> Dictionary:
+	if not _text_stores.has(run):
+		_text_stores[run] = gen3_assets(run).texts() if Gen3Assets.PROVIDERS.has(run) else _gen3_script_texts(run)
+	return _text_stores[run]
+
+
+func _gen3_script_texts(run: StringName) -> Dictionary: # The texts [Gen3Script] keeps decoded.
+	var out: Dictionary = {}
+	match run:
+		&"std_string": _name_rows(out, "", _scripts().get("std_strings", []))
+		&"fishing": _name_rows(out, "", _scripts().get("fishing_text", []))
+		&"start_menu":
+			for part: String in _scripts().get("start_menu", {}):
+				_name_rows(out, part + ".", _scripts()["start_menu"][part])
+		&"multichoice":
+			var lists: Array = _scripts().get("multichoice", [])
+			for list: int in lists.size():
+				_name_rows(out, "%d." % list, lists[list])
+	return out
+
+
+func _name_rows(out: Dictionary, prefix: String, rows: Array) -> void:
+	for index: int in rows.size():
+		out[prefix + str(index)] = String(rows[index])
+
+
 func _text_store(run: StringName) -> Dictionary:
+	if generation == RomRegistry.GEN3:
+		return _gen3_text_store(run)
 	if _text_stores.is_empty():
 		_text_stores = {
 			&"intro": _intro_text, &"menu": _menu_text, &"mart": _mart_text,
@@ -4308,6 +4359,7 @@ func overlaid_check(check_id: int, base: Dictionary) -> Dictionary:
 ## overlay anything. Not the SHARED overlay: a tool or a test may hand this cache one of its own.
 func set_text_overlay(overlay: Gen2TextOverlay) -> void:
 	_text_overlay = overlay
+	_gen3_assets = {}
 
 
 func has_content_overlay() -> bool:

@@ -3,18 +3,14 @@ extends SceneTree
 ## Imports a cartridge into the user:// cache, headlessly.
 ##   Godot --headless --path . -s res://tools/import_rom.gd -- [file-or-dir ...]
 ## Defaults to res://roms. Exits 0 only if every candidate imported. --verify
-## stops after the layout check; --dev takes dev cartridges instead of skipping.
+## stops after the layout check.
 
 const DEFAULT_DIR: String = "res://roms"
-
-var _dev: bool = false
-var _skipped: int = 0
 
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var verify_only: bool = args.has("--verify")
-	_dev = args.has("--dev")
 
 	var inputs: PackedStringArray = []
 	for arg: String in args:
@@ -41,12 +37,7 @@ func _initialize() -> void:
 		if not await _handle(path, verify_only):
 			failures += 1
 
-	print("\n%d/%d %s%s." % [
-		paths.size() - failures - _skipped, paths.size() - _skipped,
-		"verified" if verify_only else "imported",
-		", %d dev cartridge%s skipped" % [_skipped, "" if _skipped == 1 else "s"] \
-			if _skipped > 0 else "",
-	])
+	print("\n%d/%d %s." % [paths.size() - failures, paths.size(), "verified" if verify_only else "imported"])
 	quit(1 if failures > 0 else 0)
 
 
@@ -55,12 +46,6 @@ func _handle(path: String, verify_only: bool) -> bool:
 	if identity["status"] != RomVerifier.Status.OK:
 		print("FAIL  %s\n    %s" % [path.get_file(), identity["message"]])
 		return false
-	if RomRegistry.is_dev(StringName(identity["id"])) and not _dev:
-		print("SKIP  %s\n    %s is a dev cartridge; pass --dev." % [
-			path.get_file(), identity["title"],
-		])
-		_skipped += 1
-		return true
 
 	var rom: RomFile = RomFile.open_verified(path)
 	if rom == null:

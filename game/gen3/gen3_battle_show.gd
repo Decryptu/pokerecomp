@@ -62,7 +62,7 @@ func move(event: Dictionary) -> Array[Callable]: # `PlayerDoMoveAnimation`.
 	_hits = int(event.get("hits", 0))
 	if not _can_act(int(event.get("attacker", 0))) or not animations and number not in NEEDED_MOVES:
 		return []
-	var out: Array[Callable] = play(&"move", number, event)
+	var out: Array[Callable] = play(&"move", Gen3BattleAnimAssets.shown_as(scene.data, number), event)
 	out.append(_copy_invisibilities)
 	return out
 

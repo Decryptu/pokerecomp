@@ -589,7 +589,7 @@ func perform(who: Gen3Contestant, turn: int) -> void: # `SetMoveSpecificAnimData
 	var types: Array = data.species(who.species).get("types", [])
 	mons.aim(contest.seats[who.target].row() if who.move in COPYING else {})
 	var target: int = STAR if int(data.move(who.move).get("target", 0)) in AT_ITSELF else RIVAL
-	vm.launch(&"move", who.move, {"attacker": STAR, "target": target, "friendship": 255 if who.move == MOVE_RETURN else 0,
+	vm.launch(&"move", Gen3BattleAnimAssets.shown_as(data, who.move), {"attacker": STAR, "target": target, "friendship": 255 if who.move == MOVE_RETURN else 0,
 		"turn": int(who.move == MOVE_CURSE and not GHOST in types or turn != 0)})
 
 

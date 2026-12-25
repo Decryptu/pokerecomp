@@ -25,6 +25,7 @@ const MIN_HEIGHT: float = 130.0
 ## round is well off the visible group before it crosses.
 const EXILE: float = 2.6
 const VANISH: float = 1.34  ## Where a cartridge has faded out completely, in slots.
+const SLIDE_SECONDS: float = 0.30
 const TAP: float = 6.0  ## How far a pointer may move while pressed and still count as a click.
 
 var selected: int = 0
@@ -260,7 +261,7 @@ func _slide(target: float, animated: bool) -> void:
 		return
 	_tween = create_tween()
 	_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_tween.tween_property(self, "_scroll", target, 0.30)
+	_tween.tween_property(self, "_scroll", target, SLIDE_SECONDS)
 
 
 ## How wide the whole visible row is, in selected-cartridge widths: the hero, a

@@ -126,18 +126,7 @@ func _string(id: int) -> String: # A `gBattleStringsTable` entry, expanded.
 
 
 func _expand(text: PackedByteArray) -> String: # `BattleStringExpandPlaceholders`.
-	var out: String = ""
-	var start: int = 0
-	var at: int = 0
-	while at < text.size() and text[at] != Gen3Text.EOS:
-		if text[at] != Gen3Text.PLACEHOLDER:
-			at += maxi(1, Gen3Text.unit_width(game, text, at))
-			continue
-		out += Gen3Text.decode_fixed(game, text, start, at - start)
-		out += _word(text[at + 1])
-		at += 2
-		start = at
-	return out + Gen3Text.decode_fixed(game, text, start, at - start)
+	return Gen3Text.decode_filled(game, text, _word)
 
 
 func _word(code: int) -> String:
@@ -222,7 +211,7 @@ func _prefixed(battler: int, party_index: int) -> String: # `HANDLE_NICKNAME_STR
 
 
 func _move_name(move: int) -> String: # An `sATypeMove_Table` entry when the number is no move's.
-	if move >= MOVES_COUNT:
+	if move >= MOVES_COUNT and move < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER or move == MOVE_UNAVAILABLE:
 		return Gen3Text.decode_fixed(game, _entry("type_moves", string_move_type), 0, 32)
 	return String(data.move(move).get("name", ""))
 

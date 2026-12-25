@@ -718,7 +718,9 @@ func _step_fishing(pressed: int, requests: Array) -> void:
 	if _fishing.phase != Gen3Fishing.Phase.DONE:
 		return
 	var camera: Gen3FieldCamera = objects.camera
-	var mon: Dictionary = wild.fishing(Vector2i(camera.group, camera.number), _fishing.rod) if _fishing.landed else {}
+	var player: Gen3ObjectEvents.ObjectEvent = avatar.object()
+	var water: Vector2i = player.current + Gen3FieldCamera.DIRECTIONS[player.facing]
+	var mon: Dictionary = wild.fishing(Vector2i(camera.group, camera.number), _fishing.rod, camera.grid, water) if _fishing.landed else {}
 	_fishing = null
 	if _begin_wild_battle(mon, requests):
 		objects.events.increment_stat(GAME_STAT_FISHING_ENCOUNTERS)

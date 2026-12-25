@@ -437,7 +437,7 @@ static func _padded(number: int) -> String: # `STR_CONV_MODE_RIGHT_ALIGN` to two
 
 func _print_detail(target: Image, screen: Gen3SummaryScreen, move: int) -> void: # The chosen move's description and, once its panel is out, its numbers.
 	var battle: bool = screen.page == Gen3SummaryScreen.MOVES
-	_say(target, layout["move_text"], facts.text("move_text", move - 1) if battle else facts.text("contest_text", facts.contest(move).x), "body")
+	_say(target, layout["move_text"], facts.describe(move) if battle else facts.text("contest_text", facts.contest(move).x), "body")
 	if screen.detail_columns < PANEL.size.x:
 		return
 	var row: Dictionary = data.move(move)

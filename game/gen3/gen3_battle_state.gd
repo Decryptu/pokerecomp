@@ -257,7 +257,9 @@ func _script_table(name: String, index: int) -> int:
 
 
 func _effect_script(move: int) -> int:
-	return _long(_script_base + int(_move(move)["effect"]) * 4)
+	var effect: int = int(_move(move)["effect"])
+	var written: int = Gen3MoveScripts.address(effect)
+	return written if written != 0 else _long(_script_base + effect * 4)
 
 
 func _long(address: int) -> int:
@@ -316,7 +318,7 @@ func _next() -> int:
 
 func _move(number: int) -> Dictionary: # `gBattleMoves[number]`, its numbers as ints.
 	if not _move_rows.has(number):
-		var row: Dictionary = data.move(number if number < MOVES_COUNT else 0)
+		var row: Dictionary = data.move(number)
 		var out: Dictionary = {}
 		for key: String in ["effect", "power", "type", "accuracy", "pp", "effect_chance", "target", "priority", "flags"]:
 			out[key] = int(row.get(key, 0))

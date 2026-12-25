@@ -77,7 +77,7 @@ static func identify(path: String) -> Dictionary:
 		result["status"] = Status.UNKNOWN_ROM
 		result["message"] = (
 			"Unrecognised ROM (sha1 %s). pokerecomp supports %s."
-			% [sha1, RomRegistry.titles_of(RomRegistry.offered(false))]
+			% [sha1, RomRegistry.titles_of(RomRegistry.ORDER)]
 		)
 		return result
 

@@ -37,6 +37,7 @@ var _mods: Gen2ModsPage = null
 var _settings: Gen2SettingsPage = null
 var _about: Gen2AboutPage = null
 var _title_backdrop: Gen2LauncherTitleBackdrop = null
+var _backdrop_wait: Timer = null
 
 var _file_dialog: Gen2LauncherFilePicker = null
 var _mod_dialog: Gen2LauncherFilePicker = null
@@ -76,17 +77,21 @@ func _build() -> void:
 	add_child(_shell)
 	_title_backdrop = Gen2LauncherTitleBackdrop.new()
 	add_child(_title_backdrop)
+	_backdrop_wait = Timer.new()
+	_backdrop_wait.one_shot = true
+	_backdrop_wait.wait_time = Gen2CartridgeStage.SLIDE_SECONDS
+	_backdrop_wait.timeout.connect(_refresh_backdrop)
+	add_child(_backdrop_wait)
 
 	_shelf = Gen2ShelfPage.create(
-		_palette, _shell.compact, _offered(), Gen2OptionsStore.current().last_played
+		_palette, _shell.compact, RomRegistry.ORDER, Gen2OptionsStore.current().last_played
 	)
 	_shelf.insert_requested.connect(_open_import_dialog)
 	_shelf.play_requested.connect(_launch_game)
 	_shelf.manage_requested.connect(_open_manage_sheet)
 	_shelf.selection_changed.connect(_on_cartridge_selected)
 	# The backdrop follows the shelf being on screen rather than the tab being
-	# pressed, so a sheet, a restored page or anything else that reveals the
-	# shelf without a page signal brings the picture and its music back too.
+	# pressed, so whatever reveals the shelf brings the picture and music back.
 	_shelf.visibility_changed.connect(_refresh_backdrop)
 	_shell.add_page(&"shelf", "Play", &"shelf", _shelf)
 
@@ -96,7 +101,6 @@ func _build() -> void:
 
 	_settings = Gen2SettingsPage.create(_palette, self)
 	_settings.appearance_changed.connect(_reload_appearance)
-	_settings.cartridges_changed.connect(_reload_appearance)
 	_shell.add_page(&"settings", "Settings", &"settings", _settings)
 
 	_about = Gen2AboutPage.create(_palette, self)
@@ -170,12 +174,9 @@ func _reload_appearance() -> void:
 	select_page(page)
 
 
-func _offered() -> Array[StringName]:
-	return Gen2OptionsStore.current().offered_cartridges()
-
-
+## Opening one takes a few frames, so a cartridge only slid past is never opened.
 func _on_cartridge_selected(_game_id: StringName) -> void:
-	_refresh_backdrop()
+	_backdrop_wait.start()
 
 
 ## Only the shelf is dressed in a cartridge's artwork. Behind a page of cards the
@@ -209,30 +210,15 @@ func _refresh_backdrop() -> void:
 
 
 func _refresh_games() -> void:
-	for game_id: StringName in _offered():
-		var data: GameData = GameData.open(game_id)
-		var state: StringName = cache_state_for(game_id) if data == null \
-			else RomCache.STATE_USABLE
-		_shelf.set_slot_state(game_id, state, _cartridge_detail(game_id, data, state))
+	for game_id: StringName in RomRegistry.ORDER:
+		var state: StringName = cache_state_for(game_id)
+		_shelf.set_slot_state(game_id, state, cache_state_note(state))
 	_shelf.set_busy(_importing)
 	_refresh_backdrop()
 
 
 func cache_state_for(game_id: StringName) -> StringName:
 	return RomCache.state(RomCache.directory_for(game_id, RomRegistry.sha1_for(game_id)))
-
-
-func _cartridge_detail(game_id: StringName, data: GameData, state: StringName) -> String:
-	if data == null:
-		return cache_state_note(state)
-	var slots: Array = Gen2SaveStore.slots_for(game_id, data.sha1, data)
-	var ready_slots: int = 0
-	for row: Dictionary in slots:
-		if row["valid"]:
-			ready_slots += 1
-	if slots.is_empty():
-		return "Ready. No saves yet"
-	return "Ready. %d save%s" % [ready_slots, "" if ready_slots == 1 else "s"]
 
 
 ## Public driver used by tests and by non-interactive tooling. Awaitable because
@@ -552,7 +538,7 @@ func _on_files_dropped(files: PackedStringArray) -> void:
 ## reaching into the controls the launcher creates dynamically.
 func launcher_snapshot() -> Dictionary:
 	var games: Dictionary = {}
-	for game_id: StringName in _offered():
+	for game_id: StringName in RomRegistry.ORDER:
 		var data: GameData = GameData.open(game_id)
 		games[String(game_id)] = {
 			"title": RomRegistry.title_for(game_id),
@@ -591,11 +577,9 @@ func preview_fade_step(step: int) -> void:
 
 ## Preview seam: every bay photographed on one machine. Nothing on disk moves.
 func preview_slot_states(states: Dictionary) -> void:
-	for game_id: StringName in _offered():
+	for game_id: StringName in RomRegistry.ORDER:
 		var state := StringName(states.get(String(game_id), RomCache.STATE_MISSING))
-		var detail: String = "Ready. 2 saves" if state == RomCache.STATE_USABLE \
-			else cache_state_note(state)
-		_shelf.set_slot_state(game_id, state, detail)
+		_shelf.set_slot_state(game_id, state, cache_state_note(state))
 	_refresh_backdrop()
 
 
@@ -761,10 +745,6 @@ func _on_file_selected(path: String) -> void:
 	var identity: Dictionary = RomVerifier.identify(path)
 	if identity["status"] != RomVerifier.Status.OK:
 		_finish_import(false, String(identity["message"]))
-		return
-	if not _offered().has(StringName(identity["id"])):
-		_finish_import(false, "%s is a dev cartridge. Settings > Advanced > Dev cartridges "
-			% identity["title"] + "puts it on the shelf.")
 		return
 
 	# A re-import replaces one cartridge's cache, so it only accepts that

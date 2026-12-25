@@ -40,6 +40,7 @@ var frozen: bool = false
 var freezer: int = 0
 var random: Gen3Random
 
+var _data: GameData
 var _moves: PackedByteArray
 var _effects: PackedByteArray
 var _starters: PackedByteArray
@@ -49,15 +50,19 @@ var _me: Gen3Contestant
 
 
 func effect_of(move: int) -> int:
-	return _moves[move * MOVE_BYTES]
+	return _moves[_row_of(move)]
 
 
 func category_of(move: int) -> int:
-	return _moves[move * MOVE_BYTES + 1]
+	return _moves[_row_of(move) + 1]
 
 
 func starter_of(move: int) -> int:
-	return _moves[move * MOVE_BYTES + 2]
+	return _moves[_row_of(move) + 2]
+
+
+func _row_of(move: int) -> int:
+	return Gen3BattleAnimAssets.shown_as(_data, move) * MOVE_BYTES
 
 
 func kind_of(move: int) -> int: # `effectType`.
@@ -74,7 +79,7 @@ func jam_of(move: int) -> int:
 
 func combo(before: int, after: int) -> bool: # `AreMovesContestCombo`.
 	var starter: int = starter_of(before)
-	var at: int = after * MOVE_BYTES + 3
+	var at: int = _row_of(after) + 3
 	return starter != 0 and _moves.slice(at, at + 4).has(starter) and _starters[starter] != 0
 
 

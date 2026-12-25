@@ -86,8 +86,10 @@ func fishing_bite(map: Vector2i, rod: StringName) -> bool:
 	return _events.random.next() & 1 == 0
 
 
-func fishing(map: Vector2i, rod: StringName) -> Dictionary:
+func fishing(map: Vector2i, rod: StringName, grid: Gen3MapGrid, cell: Vector2i) -> Dictionary: # [param cell] is the water before the player.
 	var slots: Array = _info(rod, map).get("slots", [])
+	if _engine != &"firered" and map == Gen3DexArea.FEEBAS_MAP and Gen3Feebas.bites(_data, _events, grid, cell):
+		return {"species": Gen3DexArea.FEEBAS, "level": _level(Gen3Feebas.SLOT), "area": String(rod)}
 	if slots.is_empty():
 		return {}
 	var row: Dictionary = slots[_roll_slot(slots)]

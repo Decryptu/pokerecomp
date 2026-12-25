@@ -89,7 +89,7 @@ func _strength(field: String, least: int) -> String: # Of the move, or dashes fo
 
 
 func _description() -> String:
-	return _facts.text("contest_text", _facts.contest(move()).x) if contest else _facts.text("move_text", move() - 1)
+	return _facts.text("contest_text", _facts.contest(move()).x) if contest else _facts.describe(move())
 
 
 func _print_ruby() -> void: # `DrawMoveInfoWindow`.

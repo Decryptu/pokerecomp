@@ -211,6 +211,23 @@ func _finish() -> void:
 	_emit("end", {"outcome": outcome})
 
 
+func settle(ended: int, seen: Array, grown: Array) -> void: # A battle fought elsewhere over these parties: its money, the Pokédex's news and who may evolve.
+	for who: Gen3Battler in mons.slice(0, battler_count):
+		who.party_index = _first_able(who)
+		if not _row(who.index).is_empty():
+			_load_battler(who)
+	battle_outcome = ended
+	for slot: int in grown:
+		levelled |= 1 << slot
+	for index: int in seen:
+		var foe: Dictionary = parties[OPPONENT][index] if index >= 0 and index < PARTY_SIZE else {}
+		if not foe.is_empty():
+			results["seen"][int(foe["species"])] = int(foe["personality"]) if engine != &"ruby" else -1
+	if ended == B_OUTCOME_WON and _is(Type.TRAINER) or ended == B_OUTCOME_LOST and engine == &"firered":
+		_c_getmoneyreward([])
+	_finish()
+
+
 func _give_pokerus() -> void: # `RandomlyGivePartyPokerus`.
 	if not _next() in POKERUS_ROLLS:
 		return

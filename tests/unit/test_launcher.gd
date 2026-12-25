@@ -85,45 +85,13 @@ func test_launcher_lists_every_supported_game() -> void:
 	var snapshot: Dictionary = _launcher.launcher_snapshot()
 	var games: Dictionary = snapshot["games"]
 
-	var offered: Array[StringName] = Gen2OptionsStore.current().offered_cartridges()
+	var offered: Array[StringName] = RomRegistry.ORDER
 	assert_eq(games.size(), offered.size())
 	for game_id: StringName in offered:
 		var row: Dictionary = games[String(game_id)]
 		assert_eq(row["title"], RomRegistry.title_for(game_id))
 		assert_true(row["imported"] is bool)
 		assert_false(row["selected"])
-
-
-## The dev cartridges reach the shelf only through Settings > Advanced, and the
-## press rebuilds the launcher without sending the player back to the shelf.
-func test_the_dev_switch_puts_the_dev_cartridges_on_the_shelf() -> void:
-	Gen2OptionsStore.use_test_path()
-	var options: Gen2Options = Gen2OptionsStore.current()
-	options.dev_cartridges = false
-	assert_true(Gen2OptionsStore.save(options))
-	await _open_launcher()
-	var dev: Array[StringName] = RomRegistry.dev_ids()
-	assert_false(dev.is_empty())
-	for game_id: StringName in dev:
-		assert_false(_launcher.launcher_snapshot()["games"].has(String(game_id)), String(game_id))
-
-	_launcher.preview_settings_section(&"advanced")
-	_setting_row(_launcher, "Dev cartridges").pressed.emit()
-	var snapshot: Dictionary = _launcher.launcher_snapshot()
-	assert_eq(snapshot["page"], "settings", "the rebuild keeps the page")
-	assert_eq(snapshot["games"].size(), RomRegistry.ORDER.size())
-	assert_true(Gen2OptionsStore.current().dev_cartridges, "and the choice is kept")
-	DirAccess.remove_absolute(Gen2OptionsStore.path())
-
-
-func _setting_row(root: Node, label: String) -> Gen2LauncherUI.SettingRow:
-	for node: Node in root.find_children("*", "Label", true, false):
-		var parent: Node = node.get_parent()
-		while parent != null and parent is not Gen2LauncherUI.SettingRow:
-			parent = parent.get_parent()
-		if parent != null and (node as Label).text == label and parent.is_visible_in_tree():
-			return parent
-	return null
 
 
 ## The shelf opens on the cartridge last launched rather than on the first bay,
@@ -261,6 +229,25 @@ func test_the_title_backdrop_plays_the_title_music_and_stops_with_the_picture() 
 
 	backdrop.hide_backdrop()
 	assert_false(bool(audio.audio_status()["music_active"]), "and it stops with it")
+
+
+func test_a_generation_3_backdrop_moves_and_takes_its_driver_with_it() -> void:
+	var data: GameData = GameData.open(RomRegistry.EMERALD)
+	if data == null:
+		pass_test("No Emerald cache on this machine.")
+		return
+	var backdrop := Gen2LauncherTitleBackdrop.new()
+	add_child_autofree(backdrop)
+	var texture: Texture2D = backdrop.show_game(data)
+	assert_eq(Vector2i(texture.get_size()), Gen3Canvas.SIZE)
+	var first: int = hash(backdrop._frame().get_data())
+	backdrop._process(4.0 / 60.0)
+	assert_ne(hash(backdrop._frame().get_data()), first, "the light drifts from the first frame")
+	var audio: Gen3AudioPlayer = backdrop.get_child(0)
+	assert_almost_eq(audio.volume_scale, Gen2LauncherTitleBackdrop.VOLUME_SCALE, 0.001)
+	assert_false(audio.music_silent(), "the title piece started")
+	backdrop.hide_backdrop()
+	assert_true(audio.is_queued_for_deletion(), "its thread stops with the picture")
 
 
 ## Leaving the shelf and coming back is the whole cycle: the picture and the

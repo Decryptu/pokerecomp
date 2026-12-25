@@ -69,7 +69,7 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # Generation 3's own numbers are halfwords and end below 512.
-const GEN3_KINDS: Array[StringName] = [KIND_ITEM] # What [method define] adds to a Generation 3 game: the rest is drawn and run from tables no row can stand in for.
+const GEN3_KINDS: Array[StringName] = [KIND_ITEM, KIND_MOVE] # What [method define] adds to a Generation 3 game: the rest is drawn and run from tables no row can stand in for.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
@@ -164,6 +164,15 @@ const GEN3_ITEM: Dictionary = { # What an item defined on Generation 3 has besid
 const UNKNOWN_GEN3_ITEM: Dictionary = { # `SanitizeItemId`'s item 0, which a mod's item is once its mod is gone.
 	"name": "????????", "description": "????????", "price": 0, "pocket": 0, "hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4,
 	"battle_usage": 0, "secondary_id": 0, "field_use": &"none", "evolution": {}, "field_move": 0, "icon": 0,
+}
+
+const GEN3_MOVE: Dictionary = { # The same for a move: `gBattleMoves`' columns, whose accuracy is of 100 and whose flags are `FLAG_*` bits.
+	"accuracy": 100, "target": 0, "priority": 0, "flags": 0x32,
+	"animation": 1, # The cartridge move it looks like, in battle and in a contest.
+}
+const UNKNOWN_GEN3_MOVE: Dictionary = { # What a Pokémon still knows of a mod's move once its mod is gone.
+	"name": "????????", "description": "????????", "effect": 0, "power": 0, "type": 0, "accuracy": 0, "pp": 0, "effect_chance": 0, "target": 0, "priority": 0,
+	"flags": 0, "animation": 1,
 }
 
 static var _shared: Gen2ContentOverlay = null
@@ -395,6 +404,8 @@ func _claim(kind: StringName, id: StringName, number: int) -> Dictionary:
 ## written last so a row cannot disagree with the key it is stored under.
 func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
+	if kind == KIND_MOVE and _generation() == RomRegistry.GEN3:
+		out = _merged(_merged(DEFAULTS[kind], GEN3_MOVE), row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:
@@ -417,6 +428,7 @@ func _validate_fields(kind: StringName, fields: Dictionary) -> Dictionary:
 	var validators: Dictionary = {
 		KIND_SPECIES: _validate_species,
 		KIND_ITEM: _validate_item,
+		KIND_MOVE: _validate_move,
 		KIND_TRAINER: _validate_trainer,
 		KIND_TYPE: _validate_type,
 		KIND_MATCHUP: _validate_matchup,
@@ -447,6 +459,12 @@ func _validate_species(fields: Dictionary) -> Dictionary:
 		return _invalid(&"invalid_content_icon", "species icon")
 	if not _valid_indices((icon as Dictionary).get("indices", null), 8 * PokeTiles.TILE_PIXELS):
 		return _invalid(&"invalid_content_icon", "custom icon")
+	return {"ok": true}
+
+
+func _validate_move(fields: Dictionary) -> Dictionary:
+	if _generation() == RomRegistry.GEN3 and not int(fields.get("animation", 1)) in range(1, Gen3Layout.MOVES_COUNT):
+		return _invalid(&"invalid_content_animation", "move %s" % fields["animation"])
 	return {"ok": true}
 
 
