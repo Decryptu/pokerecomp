@@ -110,6 +110,9 @@ static func _pack(rom: RomFile, directory: String, on_progress: Callable, yield_
 		if yield_ms > 0 and Time.get_ticks_msec() - rested > yield_ms:
 			await (Engine.get_main_loop() as SceneTree).process_frame
 			rested = Time.get_ticks_msec()
+	var sound: Dictionary = NdsSoundArchive.split(cartridge.file(Gen4Layout.SOUND[Gen4Layout.family(rom.id)]))
+	for archive: StringName in sound:
+		writer.add(archive, sound[archive])
 	for table: StringName in Gen4Tables.ROWS:
 		if Gen4Tables.has(rom.id, table):
 			writer.add(StringName(Gen4Tables.PREFIX + String(table)), [Gen4Tables.read(cartridge, table)])
