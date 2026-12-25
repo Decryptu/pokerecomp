@@ -319,10 +319,11 @@ func defines(kind: StringName, number: int) -> bool:
 
 
 ## One map's table under one method, or -1 for a coordinate that cannot exist.
-## Group and number are a byte each, so the three parts pack without colliding.
+## Group and number are a byte each, so the three parts pack without colliding;
+## Generation 4's maps have no group, and a number of both bytes.
 static func encounter_number(method: StringName, group: int, number: int, variant: int = 0) -> int:
 	var at: int = ENCOUNTER_METHODS.find(method)
-	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > 0xFF or variant < 0 or variant > 0xFF:
+	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > (0xFFFF if group == 0 else 0xFF) or variant < 0 or variant > 0xFF:
 		return -1
 	return variant << 24 | at * 0x10000 + group * 0x100 + number
 

@@ -210,6 +210,7 @@ func shake_tree(x: int, z: int) -> bool: ## Headbutt.
 
 
 func meet_at_tree() -> void: ## `CreateWildMon_HoneyTree`
+	wild.method = &"honey"
 	var mon: Dictionary = wild.create(_field.honey.species(), 5 + _field.state.random.next() % 11)
 	_field.honey.empty()
 	await _field.battles.fight(Gen4BattleSetup.wild(_field.battles.own({"terrain": 0, "background": 0, "status": HONEY_STATUS}), mon))
@@ -223,6 +224,7 @@ func _hook(rod: int) -> Dictionary: ## `WildEncounters_TryFishingEncounter`: who
 	var to: Vector3i = _field.player.body.ahead(_field.player.body.facing)
 	if not _field.is_heartgold() and wild.feebas(to.x, to.z):
 		var species: int = _field.files.member(&"encdata_ex", 0).decode_u32(0)
+		wild.method = Gen4FieldWild.METHODS[kind]
 		return wild.made(wild.level_between(Vector3i(species, Gen4FieldWild.FEEBAS_LEVELS.x, Gen4FieldWild.FEEBAS_LEVELS.y)), false)
 	return wild.draw(kind, false)
 

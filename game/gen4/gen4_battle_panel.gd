@@ -98,6 +98,10 @@ func step(pad: Gen4Pad) -> Dictionary: ## The answer, once there is one.
 	return _given
 
 
+func waits() -> bool: ## For a button of the menu that is seen.
+	return not _asked.is_empty() and _given.is_empty() and _open == null
+
+
 func close() -> void:
 	if _open != null:
 		_open.close()

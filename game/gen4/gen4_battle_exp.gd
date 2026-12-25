@@ -50,17 +50,21 @@ func _cmd_calc_exp_gain() -> void:
 	if _side(fainted_mon) == 0 or battle_type & BATTLE_TYPE_NO_EXPERIENCE != 0:
 		_jump(skip)
 		return
-	var fought: int = 0
-	var shares: int = 0
+	_share_exp()
+
+
+func _share_exp() -> void:
 	var party: Array = _party(0)
-	for slot: int in party.size():
-		if _is_mon(party[slot]) and int(party[slot]["hp"]) != 0:
-			fought += exp_masks[fainted_mon >> 1 & 1] >> slot & 1
-			shares += int(_hold_effect_of(int(party[slot]["item"])).x == HOLD_EFFECT_EXP_SHARE)
+	var living: Array = range(party.size()).filter(func(slot: int) -> bool: return _is_mon(party[slot]) and int(party[slot]["hp"]) != 0)
+	var fought: Array = living.filter(func(slot: int) -> bool: return exp_masks[fainted_mon >> 1 & 1] & 1 << slot != 0)
+	var sharing: Array = living.filter(func(slot: int) -> bool: return _hold_effect_of(int(party[slot]["item"])).x == HOLD_EFFECT_EXP_SHARE)
+	exp_bystander = Gen2ModHost.experience_bystander_share({"participants": fought, "exp_share_holders": sharing, "living": living, "is_trainer_battle": battle_type & BATTLE_TYPE_TRAINER != 0})
 	var foe: Gen4Battler = mons[fainted_mon]
 	var total: int = int(Gen4Mon.record(data, foe.species, foe.form)["base_exp"]) * foe.level / 7
-	gained_exp = maxi((total / 2 if shares != 0 else total) / maxi(fought, 1), 1)
-	shared_exp = maxi(total / 2 / shares, 1) if shares != 0 else 0
+	if not sharing.is_empty() and exp_bystander <= 0.0:
+		total /= 2
+	gained_exp = maxi(total / maxi(fought.size(), 1), 1)
+	shared_exp = maxi(total / sharing.size(), 1) if not sharing.is_empty() else 0
 
 
 func _cmd_start_get_exp_task() -> void:
@@ -100,10 +104,13 @@ func _exp_step() -> void:
 		Step.GIVE_UP: _ask_give_up()
 
 
+func _earns() -> bool: ## Fought, or holds the Exp. Share.
+	return exp_masks[fainted_mon >> 1 & 1] & 1 << exp_slot != 0 or _hold_effect_of(int(_exp_mon()["item"])).x == HOLD_EFFECT_EXP_SHARE
+
+
 func _find_exp_slot() -> void:
 	var party: Array = _party(0)
-	var mask: int = exp_masks[fainted_mon >> 1 & 1]
-	while exp_slot < party.size() and mask & 1 << exp_slot == 0 and _hold_effect_of(int(party[exp_slot]["item"])).x != HOLD_EFFECT_EXP_SHARE:
+	while exp_slot < party.size() and not _earns() and (exp_bystander <= 0.0 or not _is_mon(_exp_mon())):
 		exp_slot += 1
 	if exp_slot >= party.size():
 		exp_step = Step.DONE
@@ -129,12 +136,14 @@ func _gain_exp() -> void:
 		var own: bool = _is_own_mon(mon)
 		if not own:
 			amount = amount * (150 if int(mon.get("language", 0)) == int(setup.get("language", 0)) else 170) / 100
+		amount = maxi(int(amount * Gen2ModHost.experience_scale()), mini(amount, 1))
 		exp_from = int(mon["exp"]) - Gen4Mon.exp_for_level(data, int(mon["species"]), int(mon["level"]))
 		mon["exp"] = int(mon["exp"]) + amount
 		if _on_field():
 			mons[exp_battler].exp = int(mon["exp"])
 		Gen4Mon.gain_evs(data, mon, mons[fainted_mon].species, mons[fainted_mon].form)
 		if amount != 0:
+			_emit("exp_gained", {"slot": exp_slot, "amount": amount, "exp": int(mon["exp"]), "bystander": not _earns()})
 			_say(1 if own else 2, TAG_NICKNAME_NUM, [_exp_tag(), amount], MESSAGE_PAUSE)
 	if amount != 0:
 		exp_step = Step.LEVEL
@@ -144,6 +153,8 @@ func _gain_exp() -> void:
 
 func _exp_share_of(mon: Dictionary) -> int:
 	var held: int = _hold_effect_of(int(mon["item"])).x
+	if not _earns():
+		return maxi(int(gained_exp * exp_bystander), 1) * (150 if battle_type & BATTLE_TYPE_TRAINER != 0 else 100) / 100
 	var amount: int = gained_exp if exp_masks[fainted_mon >> 1 & 1] & 1 << exp_slot != 0 else 0
 	if held == HOLD_EFFECT_EXP_SHARE:
 		amount += shared_exp

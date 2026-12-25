@@ -34,6 +34,13 @@ const LETTER_FORMS: Array[Array] = [ ## By the table's number: the letters of th
 	[0, 1, 2, 6, 7, 9, 10, 11, 12, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25], [5], [17], [8], [13], [4], [3], [26, 27],
 ]
 
+const METHODS: Dictionary[int, StringName] = { ## [constant Gen2ContentOverlay.ENCOUNTER_METHODS]' names, and those of what has no table there.
+	Kind.GRASS: &"grass", Kind.WATER: &"surf", Kind.OLD_ROD: &"old_rod", Kind.GOOD_ROD: &"good_rod", Kind.SUPER_ROD: &"super_rod", Kind.ROCK: &"rock_smash",
+	Kind.TREE: &"headbutt", Kind.CONTEST: &"contest",
+}
+
+var method: StringName = &"" ## How the last one was met, by [constant METHODS].
+var tag: StringName = &"" ## Of the mod that put the last one in the table's place.
 var _field: Gen4Field
 
 
@@ -42,8 +49,7 @@ func _init(field: Gen4Field) -> void:
 
 
 func table(map: int = -1) -> PackedByteArray: ## The map's own, empty when nobody lives there.
-	var number: int = int(_field.header.encounters if map < 0 else _field.header_of(map).get("encounters", NO_TABLE))
-	return _field.files.member(&"enc_data", number) if number != NO_TABLE and number >= 0 else PackedByteArray()
+	return Gen4EncounterTables.table(_field.data, _field.map if map < 0 else map)
 
 
 func lead() -> Dictionary:
@@ -65,8 +71,30 @@ func rate(kind: int) -> int:
 func draw(kind: int, held_back: bool = true) -> Dictionary:
 	if table().is_empty():
 		return {}
+	method = METHODS[kind]
 	var row: Vector2i = _on_land(land_rows()) if kind == Kind.GRASS else _in_water(kind)
-	return made(row, held_back)
+	return _replaced(made(row, held_back), held_back)
+
+
+func _replaced(mon: Dictionary, held_back: bool) -> Dictionary: ## [method Gen2ModHost.substitute_wild]; its roll is drawn for a provider alone.
+	if mon.is_empty() or not Gen2ModHost.has_wild_substitutes():
+		return mon
+	var answer: Dictionary = Gen2ModHost.substitute_wild({"method": method, "source": Gen2WorldEncounter.SOURCE_SWARM if swarming() else Gen2WorldEncounter.SOURCE_NORMAL, "map_group": 0,
+		"map_number": _field.map, "species": int(mon.species), "level": int(mon.level), "generation": RomRegistry.GEN4, "roll": _field.state.random.next() & 0xFF})
+	if answer.is_empty():
+		return mon
+	var named: Dictionary = Gen2WorldBattleAdapter.mod_wild(_field.data, answer)
+	if named.has("refused"):
+		Gen2ModHost.instance().refuse(answer["id"], named["refused"], str(answer))
+		return mon
+	var values: Dictionary = named["values"]
+	if held_back and repelled(int(values["level"])):
+		return {}
+	var out: Dictionary = create(int(answer["species"]), int(values["level"]), {"personality": values["personality"], "ivs": values["ivs"]} if values.has("personality") else {})
+	out.hp = mini(int(values.get("hp", out.hp)), int(out.hp))
+	out.status = int(values.get("status", out.status))
+	tag = StringName(answer.get("tag", answer["id"]))
+	return out
 
 
 func made(row: Vector2i, held_back: bool) -> Dictionary: ## From a species and a level.
@@ -227,8 +255,21 @@ func create(species: int, level: int, options: Dictionary = {}) -> Dictionary: #
 	var state: Gen4State = _field.state
 	var more: Dictionary = {"ot_id": state.trainer_id, "personality": personality_of(species), "form": form_of(species)}
 	more.merge(options, true)
+	tag = &""
 	var mon: Dictionary = Gen4Mon.create(_field.data, species, level, state.random, more)
+	if not options.has("personality"):
+		mon = _roll_again(mon, more)
 	Gen4Mon.give_held_item(_field.data, mon, ability() == Ability.COMPOUND_EYES, state.random)
+	return mon
+
+
+func _roll_again(mon: Dictionary, options: Dictionary) -> Dictionary: ## The rolls a mod gives past the cartridge's one: the first shiny is kept.
+	var rolls: int = Gen2ModHost.shiny_roll_count({"species": int(mon.species), "level": int(mon.level), "method": method, "map_group": 0, "map_number": _field.map})
+	for extra: int in rolls - 1:
+		if Gen4Mon.is_shiny(mon):
+			break
+		options.personality = personality_of(int(mon.species))
+		mon = Gen4Mon.create(_field.data, int(mon.species), int(mon.level), _field.state.random, options)
 	return mon
 
 

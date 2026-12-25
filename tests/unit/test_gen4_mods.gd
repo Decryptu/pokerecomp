@@ -1,0 +1,140 @@
+extends Gen4BattleTest
+
+class Rules:
+	extends RefCounted
+
+	func awards_catch_experience() -> bool: return true
+	func experience_scale() -> float: return 2.0
+	func experience_bystander_share(_context: Dictionary) -> float: return 0.5
+
+
+class Repels:
+	extends RefCounted
+
+	func repel_to_use(context: Dictionary) -> int: return int((context["repels"] as Dictionary).keys()[0])
+	func allows_field_move(_move: int) -> bool: return true
+
+
+class Duels:
+	extends RefCounted
+
+	func takes_battle(told: Dictionary) -> bool:
+		return told["battle_kind"] == &"trainer"
+
+	func create_battle() -> Node:
+		return Duel.new()
+
+
+class Duel:
+	extends Node
+	signal finished(answer: Dictionary)
+	var context: Dictionary
+
+	func start(given: Dictionary) -> void:
+		context = given
+
+	func advance_frame() -> void:
+		context["player_party"][0]["hp"] = 7
+		context["player_party"][0]["level"] += 1
+
+	func handle_button(_button: int) -> void:
+		finished.emit({"outcome": &"won", "seen": [1]})
+
+
+func before_each() -> void:
+	Gen2ModHost.reset()
+
+
+func after_all() -> void:
+	Gen2ModHost.reset()
+
+
+func _host(rules: Array[StringName]) -> Gen2ModHost:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	var manifest := PokeModManifest.new()
+	manifest.id = &"rules"
+	host._manifests[manifest.id] = manifest
+	for rule: StringName in rules:
+		assert_true(bool(host.call(rule, manifest, Rules.new())["ok"]), rule)
+	return host
+
+
+func _paid(rows: Array[Dictionary]) -> Array:
+	return rows.filter(func(row: Dictionary) -> bool: return row["kind"] == "exp_gained").map(func(row: Dictionary) -> Array: return [row["slot"], row["amount"], row["bystander"]])
+
+
+func test_experience_is_shared_and_scaled_as_the_mods_say() -> void:
+	var fast: Dictionary = {"stats": [100, 100, 100, 110, 100, 100]}
+	assert_eq(_paid(turn(started([fighter(fast), fighter()], [foe({"hp": 1})]))), [[0, 500, false]])
+	_host([&"register_experience_scale", &"register_experience_bystanders"])
+	assert_eq(_paid(turn(started([fighter(fast), fighter(), fighter({"hp": 0})], [foe({"hp": 1})]))), [[0, 1000, false], [1, 500, true]])
+
+
+func test_a_catch_pays_what_a_victory_would() -> void:
+	var given: Gen4Battle = started([fighter()], [foe({"hp": 1})], {"caught": {1: true}})
+	_host([&"register_catch_experience"])
+	given.answer({"action": "bag"})
+	given.run()
+	var rows: Array[Dictionary] = answered(given, {"item": POKE_BALL})
+	assert_eq(_paid(rows), [[0, 500, false]])
+	assert_lt(kinds(rows).find("exp_gained"), kinds(rows).find("caught"))
+	assert_eq([given.results["outcome"], given.results["caught_slot"]], [Gen4BattleIds.BATTLE_RESULT_CAPTURED_MON, 1])
+
+
+func test_a_mods_battle_stands_in_and_the_engine_settles_its_answer() -> void:
+	Gen2ModHost.instance().register_battle_takeover(&"mod", Duels.new())
+	var own: Dictionary = fighter()
+	var setup: Dictionary = battle([own], [foe(), foe({"species": 2})]).setup
+	assert_null(Gen4TakeoverPage.of(cartridge(), setup), "The mod left this one.")
+	assert_null(Gen4TakeoverPage.of(cartridge(), setup.merged({"type": Gen4BattleSetup.TYPE[&"with_partner"]}, true)))
+	var data: Cartridge = cartridge()
+	data.members[&"table/trainer_prizes"] = [PackedByteArray([0])]
+	var page: Gen4TakeoverPage = Gen4TakeoverPage.of(data, setup.merged({"type": Gen4BattleSetup.TYPE[&"trainer"]}, true))
+	page.mount(self)
+	page.step(Gen4Pad.new())
+	var pressed: Array[int] = [PokeButton.A]
+	page.step(Gen4Pad.new().step(pressed, pressed))
+	assert_true(page.finished)
+	assert_eq([page.result["outcome"], page.result["seen"].size(), page.result["evolutions"].map(func(row: Dictionary) -> int: return row["slot"])], [Gen4BattleIds.BATTLE_RESULT_WIN, 2, [0]])
+	assert_eq([own["hp"], own["level"]], [7, 51])
+	page.close()
+
+
+func test_the_field_asks_the_mods_before_the_cartridge() -> void:
+	var on: Gen4Field = Gen4FieldTest.field(Gen4FieldTest.cartridge(RomRegistry.PLATINUM, [[["end"]]]))
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.register_repel_renewal(&"mod", Repels.new())
+	host.register_field_move_source(&"mod", Repels.new())
+	on.state.bag[Gen4Bag.Pocket.ITEMS] = [[Gen4BagRules.REPELS[0], 2]]
+	on.state.party = [fighter({"moves": [TACKLE]})]
+	assert_eq(on.steps._renewal(), Gen4BagRules.REPELS[0])
+	assert_eq([on.moves.item_for(Gen4FieldMoves.Id.CUT), on.moves.doer(Gen4FieldMoves.Id.CUT)], [0, -1], "no machine in the bag")
+	on.close()
+
+
+func test_a_patched_encounter_reaches_the_table_the_field_draws_from() -> void:
+	var from: Gen4FieldTest.Cartridge = Gen4FieldTest.cartridge(RomRegistry.PLATINUM, [[["end"]]])
+	var member := PackedByteArray()
+	member.resize(0x1A8)
+	member.encode_u32(0, 30)
+	for slot: int in 12:
+		member.encode_u8(4 + slot * 8, 5)
+		member.encode_u32(8 + slot * 8, 10 + slot)
+	member.encode_u32(Gen4FieldWild.NIGHT, 90)
+	from.members[&"enc_data"] = [member]
+	from.homes = 0
+	from._overlay = Gen2ContentOverlay.shared()
+	assert_eq(from.world_encounter_sites().map(func(site: Dictionary) -> Array: return [site["method"], site["number"]]), [[&"grass", 0], [&"grass", 1], [&"grass", 2]])
+	var slots: Array = from.world_encounter(&"grass", 0, 1)["slots"]
+	assert_eq([slots.size(), slots[12]["species"], slots[12]["when"], slots[12]["chance"]], [13, 90, &"night", 10])
+	slots = slots.duplicate(true)
+	slots[1].merge({"species": 151, "min_level": 9, "max_level": 9}, true)
+	slots[12]["species"] = 150
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(from.id)
+	assert_true(bool(host.patch_encounter(&"mod", &"grass", 0, 1, {"slots": slots})["ok"]))
+	var bytes: PackedByteArray = Gen4EncounterTables.table(from, 1)
+	assert_eq([bytes.decode_u32(16), bytes[12], bytes.decode_u32(Gen4FieldWild.NIGHT), bytes[4]], [151, 9, 150, 5])
+	assert_eq(Gen4EncounterTables.table(from, 2), member, "the map beside it keeps its own")
+	host.clear_patches(&"mod")
+	assert_eq(Gen4EncounterTables.table(from, 1), member)

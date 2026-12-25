@@ -19,6 +19,7 @@ var state: Gen4State
 var battle: Gen4Battle
 var view: Gen4BattleView
 var panel: Gen4BattlePanel
+var mods: Gen4BattleMods
 var _rows: Array[Dictionary] = []
 var _running: int = 0
 var _held: bool = false ## By a row of kind `wait`.
@@ -33,6 +34,7 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	battle = Gen4Battle.new(data, setup)
 	view = Gen4BattleView.new(self, setup, state.options)
 	panel = Gen4BattlePanel.new(self, battle, view)
+	mods = Gen4BattleMods.new(self)
 
 
 func step(pad: Gen4Pad) -> void:
@@ -40,10 +42,13 @@ func step(pad: Gen4Pad) -> void:
 	if not _over and _rows.is_empty() and _running == 0:
 		_go_on(pad)
 	while not _rows.is_empty() and not _held and not (_rows[0]["kind"] == "sync" and _running > 0):
-		_start(_rows.pop_front())
+		var row: Dictionary = _rows.pop_front()
+		_start(row)
+		_rows = mods.hear(row) + _rows
 	view.step(pad)
 	if not _asked:
 		panel.idle_step(pad)
+	mods.draw(battle.request)
 
 
 func _go_on(pad: Gen4Pad) -> void:

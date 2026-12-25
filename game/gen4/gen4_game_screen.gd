@@ -145,6 +145,8 @@ func _step() -> void:
 		_tapped = false
 		_pen = Gen4Pad.NO_TOUCH
 	(%Screen as Gen4Display).show_page(game.page())
+	if game.page() is Gen4TakeoverPage:
+		(game.page() as Gen4TakeoverPage).mount(%Screen)
 	if game.ended or game.left:
 		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 		game.close()

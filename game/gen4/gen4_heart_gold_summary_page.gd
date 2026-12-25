@@ -317,6 +317,12 @@ func _touch_buttons(pad: Gen4Pad) -> void: ## `sub_02089E98`
 
 
 func _turn(by: int) -> void:
+	if by > 0 and sheet == sheets.back() and Gen4SummaryExtra.count(mon()) > 0:
+		sound(&"SEQ_SE_DP_SELECT5")
+		fade(0, DARK, 6, 1, open.bind(Gen4SummaryExtra.new(data, mon()), func(_answer: Dictionary) -> void:
+			_show_other(sheets[0] as Sheet)
+			fade(DARK, 0)))
+		return
 	if not bool(mon()["egg"]) and sheets.size() > 1:
 		_show_other(sheets[posmod(sheets.find(sheet) + by, sheets.size())] as Sheet)
 

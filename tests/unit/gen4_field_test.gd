@@ -17,6 +17,7 @@ class Cartridge:
 	extends GameData
 
 	var members: Dictionary = {}
+	var homes: int = -1 # The member of `enc_data` its maps share.
 	var files: Gen4Files
 
 	func gen4_files() -> Gen4Files:
@@ -35,7 +36,7 @@ class Cartridge:
 			return {}
 		return {
 			"area": 0, "models": 0, "matrix": number, "scripts": SCRIPTS + number - 1, "init_scripts": 0, "messages": 40 + number, "day_music": 1000 + number, "night_music": 1000 + number,
-			"encounters": -1, "events": number, "label": number, "label_window": 0, "weather": 0, "camera": 0, "type": 0, "battle_bg": 0, "bike": true, "running": true,
+			"encounters": homes, "events": number, "label": number, "label_window": 0, "weather": 0, "camera": 0, "type": 0, "battle_bg": 0, "bike": true, "running": true,
 			"escape_rope": false, "fly": false, "follow": Gen4FieldFollower.Mode.ANY, "kanto": false, "world_x": 0, "world_y": 0, "mom_call": 0, "calls_out": true, "calls_in": true, "radio": true,
 		}
 

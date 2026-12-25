@@ -220,6 +220,9 @@ func _turn(by: int) -> void:
 		sound(&"SEQ_SE_DP_SELECT5")
 		buttons.reset()
 		_go(to)
+	elif by > 0 and mode in [Mode.NORMAL, Mode.LOCKED] and Gen4SummaryExtra.count(mon()) > 0:
+		sound(&"SEQ_SE_DP_SELECT5")
+		fade(0, DARK, 6, 1, open.bind(Gen4SummaryExtra.new(data, mon()), func(_answer: Dictionary) -> void: fade(DARK, 0)))
 
 
 func _go(to: int) -> void: ## `SetupPageFromSubscreenButton`

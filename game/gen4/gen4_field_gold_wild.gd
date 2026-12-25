@@ -37,11 +37,6 @@ const LETTERS_IN_ALL: int = 28
 const FOLLOWER_HELP: Array[Vector2i] = [Vector2i(250, 50), Vector2i(200, 40), Vector2i(150, 30), Vector2i(100, 20)]
 
 
-func table(map: int = -1) -> PackedByteArray:
-	var number: int = int(_field.header.encounters if map < 0 else _field.header_of(map).get("encounters", GOLD_NO_TABLE))
-	return _field.files.member(&"enc_data", number) if number != GOLD_NO_TABLE and number >= 0 else PackedByteArray()
-
-
 func rate(kind: int) -> int:
 	var bytes: PackedByteArray = table()
 	if bytes.is_empty():
@@ -155,7 +150,8 @@ func from_tree(x: int, z: int) -> Dictionary: ## `Task_TryHeadbuttEncounter`: wh
 	for slot: int in TREE_ODDS.size():
 		var at: int = TREE_LISTS[tree] + slot * 4
 		rows.append(Vector3i(bytes.decode_u16(at), bytes[at + 2], bytes[at + 3]))
-	return made(_of_ranges(rows, TREE_ODDS), false)
+	method = METHODS[Kind.TREE]
+	return _replaced(made(_of_ranges(rows, TREE_ODDS), false), false)
 
 
 func _tree(bytes: PackedByteArray, x: int, z: int) -> String: ## Each tree has six squares; the secret ones follow the others.

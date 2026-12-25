@@ -99,7 +99,8 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 
 
 func meet(mon: Dictionary, kind: StringName = &"wild", more: Dictionary = {}) -> void: ## Somebody out of the grass; whoever loses is carried off.
-	var setup: Dictionary = Gen4BattleSetup.wild(own(more), mon, kind)
+	var wild: Gen4FieldWild = _field.encounters.wild
+	var setup: Dictionary = Gen4BattleSetup.wild(own(more.merged({"method": wild.method, "mod_tag": wild.tag} if kind == &"wild" else {"method": kind})), mon, kind)
 	await fight(setup)
 	await _after_wild(mon)
 

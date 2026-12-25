@@ -160,6 +160,10 @@ func spot_of(button: int) -> Vector2i: ## Its place in the grid.
 	return Vector2i.ZERO
 
 
+func pointed() -> int: ## The button the cursor stands on.
+	return _grid[at.y][at.x] if not _grid.is_empty() else 0
+
+
 func go_to(button: int) -> void: ## The cursor.
 	at = spot_of(button)
 	_show_cursor()

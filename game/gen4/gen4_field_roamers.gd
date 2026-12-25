@@ -12,6 +12,7 @@ const FATES: Dictionary[int, int] = { ## The variable that tells the scripts.
 }
 const JOHTO_ROUTES: int = 16 ## The first are Johto's; Latias and Latios keep to the others.
 const FIRST_KANTO_SLOT: int = 2
+const MEETING: int = 0x80 ## The cartridge's one time in two, as [method Gen2ModHost.roam_encounter_chance] counts.
 
 var record: Dictionary
 var _field: Gen4Field
@@ -108,12 +109,24 @@ func _send_next(slot: int) -> void: ## `RoamingPokemon_MoveToAdjacentMap`
 			return
 
 
+func abroad() -> Array: ## [method Gen2ModHost.roamers]' rows.
+	var out: Array = []
+	for slot: int in record.list.size():
+		var roamer: Dictionary = record.list[slot]
+		if not roamer.is_empty():
+			out.append({"species": int(roamer.species), "level": int(roamer.level), "hp": int(roamer.hp), "map_group": 0, "map_number": map_of(slot)})
+	return out
+
+
 func met() -> int: ## `TryEncounterRoamer`: the slot of one that is here and shows itself, or -1.
 	var here: Array[int] = []
 	for slot: int in record.list.size():
 		if map_of(slot) == _field.map:
 			here.append(slot)
-	if here.is_empty() or _field.below(2) == 0:
+	if here.is_empty():
+		return -1
+	var chance: int = Gen2ModHost.roam_encounter_chance({"map_group": 0, "map_number": _field.map, "roamers": abroad()}, MEETING)
+	if _field.below(2) == 0 if chance == MEETING else _field.below(0x100) >= chance:
 		return -1
 	return here[_field.below(here.size())]
 

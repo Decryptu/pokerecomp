@@ -81,6 +81,7 @@ var side_effect_mon: int = 0
 var last_battler: int = 0
 var gained_exp: int = 0
 var shared_exp: int = 0
+var exp_bystander: float = 0.0 ## What part of it a mod gives those that did not fight.
 var exp_masks: Array[int] = [0, 0] ## `sideGetExpMask`.
 
 var turn_counter: int = 0 ## `turnOrderCounter`.

@@ -30,11 +30,39 @@ const SCENTLESS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14, 15, 16, 17, 2
 const SCENT_LOST: int = 20
 const NO_SCENT: Dictionary[StringName, int] = {&"diamond": 2028, &"platinum": 2028, &"heartgold": 2018} ## The script when nobody comes; the next one, when the scent is lost.
 
+const OFFERED: Array[int] = [Id.CUT, Id.FLY, Id.SURF, Id.STRENGTH, Id.DEFOG, Id.ROCK_SMASH, Id.WATERFALL, Id.ROCK_CLIMB, Id.WHIRLPOOL, Id.FLASH] ## What an item may stand for.
+
 var _field: Gen4Field
 
 
 func _init(field: Gen4Field) -> void:
 	_field = field
+
+
+func item_for(move: int) -> int: ## The bag's item that names [param move] as its `field_move`, or its HM while a mod allows that; or 0.
+	if move not in OFFERED:
+		return 0
+	var by_machine: bool = Gen2ModHost.allows_item_field_move(move)
+	for pocket: Array in _field.state.bag:
+		for row: Array in pocket:
+			var item: int = int(row[0])
+			if by_machine and Gen4BagRules.is_hidden_machine(item) and Gen4BagRules.machine_move(_field.data, item) == move or int(_field.data.item(item).get("field_move", 0)) == move:
+				return item
+	return 0
+
+
+func doer(move: int) -> int: ## Who uses it: [method Gen4Field.knower_of], or whoever leads the party where an item stands for the move.
+	var slot: int = _field.knower_of(move)
+	return slot if slot >= 0 or item_for(move) == 0 else _field.state.party.find_custom(func(mon: Dictionary) -> bool: return not mon.egg)
+
+
+func offers() -> Array: ## What only an item can do here and now, as `{move, item, label, value}`.
+	var out: Array = []
+	for move: int in OFFERED:
+		var item: int = item_for(move) if _field.knower_of(move) < 0 and refusal(move) == Refusal.NONE else 0
+		if item != 0:
+			out.append({"move": move, "item": item, "label": String(_field.data.move(move)["name"]), "value": _field.data.item_name(item)})
+	return out
 
 
 func before_step(way: int) -> bool: ## `sub_021DFDE0`: whether something began instead of the step.
@@ -111,7 +139,7 @@ func _descend(way: int) -> bool: ## Over the edge of a waterfall.
 	var player: Gen4FieldPlayer = _field.player
 	if player.ride != Gen4FieldPlayer.Ride.SURF or way != Gen4Object.Way.SOUTH or player.tile_ahead(way) != Gen4FieldTiles.WATERFALL:
 		return false
-	if _field.knower_of(Id.WATERFALL) < 0:
+	if doer(Id.WATERFALL) < 0:
 		return false
 	_field.run_task(climb_waterfall.bind(way))
 	return true

@@ -134,7 +134,8 @@ func run() -> Array[Dictionary]:
 ## `BATTLE_ANIMATION_*` of `effect`, `flicker {battler}`, `mosaic {battler, size, wait}`, `background {terrain}`;
 ## `exp {battler, from, to, next}`, `level_up_flash {battler}`, `level_up {battler, slot, level, old, new}`, `ball_throw {battler, target, item,
 ## safari, shakes, caught, blocked}`, `ball_vanish {battler}`, `dex_page` and `caught_page {battler, species, mon}`, `money {change}`,
-## `bag {item, change, ball}`, `refused {battler, item, reason}`, `record {battler, record}`, `end {outcome}`.
+## `bag {item, change, ball}`, `refused {battler, item, reason}`, `record {battler, record}`, `end {outcome}`; and, for mods to hear,
+## `exp_gained {slot, amount, exp, bystander}` and `caught {mon, new, destination, tutorial}`.
 func step() -> Array[Dictionary]:
 	events = []
 	if not finished and request.is_empty():
@@ -191,6 +192,18 @@ func _finish() -> void: ## `outcome` is a `BATTLE_RESULT_*`; `evolutions` are fo
 	results["safari_balls"] = safari_balls
 	results["evolutions"] = [] if outcome in [BATTLE_RESULT_LOSE, BATTLE_RESULT_DRAW] else _evolutions()
 	_emit("end", {"outcome": outcome})
+
+
+func settle(outcome: int, seen: Array, grown: Array) -> void: ## A battle fought elsewhere over these parties: its money, the Pokédex's news and who may evolve.
+	result_mask = outcome
+	for slot: int in grown:
+		level_up_mons |= 1 << slot
+	for index: int in seen:
+		if index >= 0 and index < (parties[1] as Array).size() and not parties[1][index] in results["seen"]:
+			(results["seen"] as Array).append(parties[1][index])
+	if outcome == BATTLE_RESULT_WIN and battle_type & BATTLE_TYPE_TRAINER != 0 or outcome == BATTLE_RESULT_LOSE:
+		_cmd_pay_prize_money()
+	_finish()
 
 
 func _cloak_burmy() -> void: ## A Burmy that fought dresses in what lies around.

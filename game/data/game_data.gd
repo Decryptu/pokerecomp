@@ -51,6 +51,7 @@ var _trainer_palettes: Array = []
 var _gen3_species_numbers: Dictionary = {}
 var _gen4_files: Gen4Files = null
 var _gen4_texts: Dictionary = {}
+var _gen4_texts_at: int = 0 # The text overlay's revision they were read under.
 ## `EggPic` and `PokemonPalettes` entry EGG, which no species record owns.
 var _egg_pic: Dictionary = {}
 var _tiles: Dictionary = {}
@@ -546,8 +547,14 @@ func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened 
 
 
 func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number in the cartridge's `msg` archive.
+	if _text_overlay != null and _text_overlay.revision != _gen4_texts_at:
+		_gen4_texts_at = _text_overlay.revision
+		_gen4_texts = {}
 	if not _gen4_texts.has(bank):
-		_gen4_texts[bank] = Gen4Text.bank(gen4_files().member(&"msg", bank))
+		var lines: PackedStringArray = Gen4Text.bank(gen4_files().member(&"msg", bank))
+		for index: int in lines.size() if _text_overlay != null and not _text_overlay.wording(Gen2TextOverlay.RUN_WORLD).is_empty() else 0:
+			lines[index] = _text_overlay.resolve(Gen2TextOverlay.RUN_WORLD, Gen2TextOverlay.world_name(bank, index), lines[index])
+		_gen4_texts[bank] = lines
 	return _gen4_texts[bank]
 
 
@@ -1189,6 +1196,8 @@ func world_tileset_count() -> int:
 ## One normal encounter record by method and map group/number. The runtime names the water method "surf" while
 ## the cache keeps the cartridge table's "water" name.
 func world_encounter(method: StringName, group: int, number: int, variant: int = 0) -> Dictionary:
+	if generation == RomRegistry.GEN4:
+		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number), Gen4EncounterTables.row(self, method, number)) if group == 0 and variant == 0 else {}
 	var table_name: String = "water" if method == &"surf" else String(method)
 	var table: Variant = _encounters().get(table_name, {})
 	if not table is Dictionary:
@@ -1207,6 +1216,8 @@ func world_encounter(method: StringName, group: int, number: int, variant: int =
 
 
 func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounter] answers for, as `{method, group, number, variant}`.
+	if generation == RomRegistry.GEN4:
+		return Gen4EncounterTables.sites(self)
 	var out: Array[Dictionary] = []
 	for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
 		var keys: Array = (_encounters().get("water" if method == &"surf" else String(method), {}) as Dictionary).keys()
@@ -1221,6 +1232,8 @@ func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounte
 
 ## GBA's Altering Cave holds nine sets under one map identity.
 func world_encounter_variant_count(method: StringName, group: int, number: int) -> int:
+	if generation == RomRegistry.GEN4:
+		return int(not world_encounter(method, group, number).is_empty())
 	var table: Dictionary = _encounters().get("water" if method == &"surf" else String(method), {})
 	var value: Variant = table.get("%d:%d" % [group, number], {})
 	return _service_rows_count(value) if generation == RomRegistry.GEN3 else (0 if value.is_empty() else 1)
@@ -2515,6 +2528,8 @@ func world_text_names() -> Array[String]:
 	var out: Array[String] = []
 	if generation == RomRegistry.GEN3:
 		out.assign(_scripts().get("texts", {}).keys().map(func(offset: String) -> String: return Gen2TextOverlay.world_name(0, int(offset))))
+	for bank: int in gen4_files().count(&"msg") if generation == RomRegistry.GEN4 else 0:
+		out.append_array(range(gen4_text(bank).size()).map(func(index: int) -> String: return Gen2TextOverlay.world_name(bank, index)))
 	for name: Variant in _text():
 		out.append(String(name))
 	out.sort()

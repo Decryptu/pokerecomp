@@ -65,6 +65,14 @@ func set_variable(id: int, value: int) -> void:
 		vars[at] = value & 0xFFFF
 
 
+func item_counts() -> Dictionary: ## How many of each item the bag holds, by number.
+	var out: Dictionary = {}
+	for pocket: Array in bag:
+		for row: Array in pocket:
+			out[int(row[0])] = int(out.get(int(row[0]), 0)) + int(row[1])
+	return out
+
+
 func badge_count() -> int:
 	var out: int = 0
 	for bit: int in 16:

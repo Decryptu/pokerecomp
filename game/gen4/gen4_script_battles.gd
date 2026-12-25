@@ -186,6 +186,7 @@ func _meet(species: int, level: int, status: int = 0, options: Dictionary = {}, 
 		options = {"personality": Gen4Mon.shiny_personality(state.trainer_id, state.random)}
 	var own: Dictionary = field.battles.own({"status": status}.merged(more, true))
 	field.encounters.break_chain()
+	field.encounters.wild.method = &""
 	return _started(Gen4BattleSetup.wild(own, field.encounters.wild.create(species, level, options)))
 
 

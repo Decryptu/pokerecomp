@@ -5,6 +5,7 @@ extends RefCounted
 ## [method GameData.text]. See `docs/MODS.md`.
 
 ## The run a map dialogue is addressed under; [method world_name] packs its name.
+## All of Generation 4's texts are there, by message bank and entry.
 const RUN_WORLD: StringName = &"world"
 
 static var _shared: Gen2TextOverlay = null

@@ -1,7 +1,8 @@
 class_name Gen4ModsPage
 extends Gen4Page
 
-## What the START menu's mod rows open, over [PokeModMenu]: the mods' settings, or a mod's own page.
+## What the START menu's mod rows open: the mods' settings or a mod's own page, over [PokeModMenu], or the field moves
+## that an item stands for.
 
 const AREA := Rect2i(1, 3, 30, 20)
 const TITLE := Rect2i(1, 0, 30, 2)
@@ -13,16 +14,18 @@ const TEXT_X: int = 12
 const LOCKED: String = "?"
 const ICON_AT := Vector2i(36, 40)
 
-var menu: PokeModMenu
+var menu: PokeModMenu ## Null for the moves.
+var rows: Array = []
 var _list: Gen4List
 var _window: Gen4Window
 var _title: Gen4Window
 var _icons: Array[Gen4Sprite] = []
 
 
-func _init(game_data: GameData, page: StringName = &"") -> void:
+func _init(game_data: GameData, page: StringName = &"", moves: Array = []) -> void: ## [param moves] as [method Gen4FieldMoves.offers] has them.
 	super(game_data)
-	menu = PokeModMenu.new(page)
+	menu = PokeModMenu.new(page) if moves.is_empty() else null
+	rows = moves
 	for screen: Gen4Surface in [top, bottom]:
 		screen.colours.set_colour(0, BACKDROP)
 	top.sprite_colours.put(Gen4Pics.icon_colours(data))
@@ -34,18 +37,20 @@ func _init(game_data: GameData, page: StringName = &"") -> void:
 
 
 func _tall() -> bool:
-	return menu.page != &""
+	return menu != null and menu.page != &""
 
 
 func _show_level(place: Vector2i) -> void:
+	if menu != null:
+		rows = menu.rows
 	_title.fill(0)
 	_title.colours(Gen4Font.PAPER, Gen4Font.SHADOW, 0)
-	_title.write(Gen4Font.of(data), menu.title, 0, 0)
-	var rows: Array = []
-	for index: int in menu.rows.size():
-		var row: Dictionary = menu.rows[index]
-		rows.append([LOCKED if row.get("locked", false) else String(row["label"]), index] + ([] if _tall() else [String(row.get("value", ""))]))
-	_list = Gen4List.new(_window, Gen4Font.of(data), rows, AREA.size.y * Nds2d.TILE / (TALL if _tall() else LINE), place)
+	_title.write(Gen4Font.of(data), menu.title if menu != null else "MOVES", 0, 0)
+	var shown: Array = []
+	for index: int in rows.size():
+		var row: Dictionary = rows[index]
+		shown.append([LOCKED if row.get("locked", false) else String(row["label"]), index] + ([] if _tall() else [String(row.get("value", ""))]))
+	_list = Gen4List.new(_window, Gen4Font.of(data), shown, AREA.size.y * Nds2d.TILE / (TALL if _tall() else LINE), place)
 	_list.line = TALL if _tall() else LINE
 	_list.text_x = TEXT_X + (TALL if _tall() else 0)
 	_list.drawn = _draw_detail
@@ -60,7 +65,7 @@ func _draw() -> void:
 
 
 func _draw_detail(index: int, y: int) -> void: ## What a page's row has besides its label.
-	var row: Dictionary = menu.rows[index]
+	var row: Dictionary = rows[index]
 	if not _tall() or row.get("locked", false):
 		return
 	_window.colours(BLUE.x, BLUE.y, Gen4Font.PAPER)
@@ -76,15 +81,15 @@ func _draw_detail(index: int, y: int) -> void: ## What a page's row has besides 
 func step(pad: Gen4Pad) -> void:
 	if fading():
 		return
-	if pad.hit(PokeButton.B) or menu.rows.is_empty() and pad.hit(PokeButton.A):
+	if pad.hit(PokeButton.B) or rows.is_empty() and pad.hit(PokeButton.A):
 		sound(&"SEQ_SE_DP_SELECT")
 		_go_back()
 		return
-	if menu.rows.is_empty():
+	if rows.is_empty():
 		return
 	var turn: int = int(pad.again(PokeButton.RIGHT)) - int(pad.again(PokeButton.LEFT))
 	var chosen: int = _list.step(pad)
-	if turn != 0 and menu.turn(menu.rows[_list.index()], turn):
+	if turn != 0 and menu != null and menu.turn(rows[_list.index()], turn):
 		_show_level(Vector2i(_list.top, _list.at))
 		sound(&"SEQ_SE_DP_SELECT")
 	elif _list.moved:
@@ -92,12 +97,15 @@ func step(pad: Gen4Pad) -> void:
 		sound(&"SEQ_SE_DP_SELECT")
 	elif chosen >= 0:
 		sound(&"SEQ_SE_DP_SELECT")
+		if menu == null:
+			leave({"action": &"move", "move": int(rows[chosen]["move"])})
+			return
 		var place := Vector2i(_list.top, _list.at)
-		_show_level(Vector2i.ZERO if menu.pick(menu.rows[chosen], place) else place)
+		_show_level(Vector2i.ZERO if menu.pick(rows[chosen], place) else place)
 
 
 func _go_back() -> void:
-	var place: Variant = menu.back()
+	var place: Variant = menu.back() if menu != null else null
 	if place == null:
 		leave()
 	else:

@@ -79,7 +79,7 @@ maintaining a second copy of every schema here.
 
 | Task | Host API / owner |
 |---|---|
-| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row |
+| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row; Generation 4 takes patches alone |
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
 | Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
@@ -106,6 +106,8 @@ slot count; do not substitute one generation's numbering or formats for another'
 `GameData.text_runs()`, `text_names()` and `world_text_names()` list the names of
 texts. Generation 3's runs are `Gen3Assets` sections, its map texts are bank 0 at
 their ROM offset, and `<PLAYER>` or `<STR_VAR_1>` stands for what the game fills in.
+Generation 4 keeps every text in numbered banks: `patch_world_text(id, bank, entry, text)`.
+Its maps are group 0, and an encounter slot's `when` names the hour, radio or radar it waits for.
 
 A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
 name or a registered one, alone or in an array with its operands. An operand is a

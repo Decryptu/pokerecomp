@@ -3,7 +3,7 @@ extends Gen4BattleExp
 
 ## Throwing a ball (`BattleScript_CatchMonTask`) and whether it holds (`BattleScript_CalcCatchShakes`).
 
-enum Throw { START, NAME, NAMING, STORE, DONE }
+enum Throw { START, PAID, NAME, NAMING, STORE, DONE }
 
 const ALL_SHAKES: int = 4
 const BASIC_BALLS: Array[int] = [20, 15, 10, 15] ## `sBasicBallMod`, from the Ultra Ball: in tenths, like every rate here.
@@ -52,6 +52,7 @@ func _caught_battler() -> int:
 func _catch_step() -> void:
 	match catch_step:
 		Throw.START: _throw_ball()
+		Throw.PAID: _step_catch_exp()
 		Throw.NAME:
 			match _ask_yes_no(868, TAG_NICKNAME, [_nickname_tag(_caught_battler())]):
 				0: catch_step = Throw.STORE
@@ -92,11 +93,28 @@ func _celebrate_catch(target: int) -> void:
 	_emit("ball_vanish", {"battler": 0})
 	_sync()
 	var mon: Dictionary = _party_mon(target, mons[target].party_slot)
-	var species: int = int(mon["species"])
 	if battle_type & (BATTLE_TYPE_PAL_PARK | BATTLE_TYPE_CATCH_TUTORIAL) != 0:
 		_own_caught(mon)
 		_finish_catch(mon)
 		return
+	if battle_type & BATTLE_TYPE_NO_EXPERIENCE == 0 and Gen2ModHost.awards_catch_experience():
+		victory_music = true
+		fainted_mon = target
+		_share_exp()
+		_cmd_start_get_exp_task()
+		catch_step = Throw.PAID
+		return
+	_show_caught(target, mon)
+
+
+func _step_catch_exp() -> void: ## [method Gen2ModHost.awards_catch_experience]: what beating it would have given.
+	_exp_step()
+	if exp_step == Step.DONE:
+		_show_caught(_caught_battler(), _party_mon(_caught_battler(), mons[_caught_battler()].party_slot))
+
+
+func _show_caught(target: int, mon: Dictionary) -> void:
+	var species: int = int(mon["species"])
 	if not _has_caught(species):
 		_say(871, TAG_NICKNAME | TAG_GLOBAL_MESSAGE, [_nickname_tag(target)], BALL_PAUSE)
 		_emit("dex_page", {"battler": target, "species": species, "mon": mon})
@@ -159,6 +177,8 @@ func _say_boxed(target: int) -> void: ## `setup.box` is the one open in the PC, 
 
 func _finish_catch(mon: Dictionary) -> void:
 	results["caught"] = mon
+	_emit("caught", {"mon": mon, "new": not _has_caught(int(mon["species"])), "tutorial": battle_type & BATTLE_TYPE_CATCH_TUTORIAL != 0,
+		"destination": &"box" if results["to_box"] else &"party"})
 	_emit("fade_out")
 	result_mask = BATTLE_RESULT_CAPTURED_MON
 	catch_step = Throw.DONE

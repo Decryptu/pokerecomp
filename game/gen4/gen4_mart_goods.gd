@@ -51,6 +51,8 @@ func _init(game_data: GameData, game_state: Gen4State, what: String, stock: Arra
 			_prices[stock[at]] = stock[at + 1]
 		return
 	items = stock.duplicate()
+	if kind == Kind.ITEMS:
+		_add_mods()
 	if kind == Kind.ITEMS and _family == &"heartgold" and not state.flag(POKE_BALLS_SOLD):
 		items.erase(POKE_BALL)
 	if kind == Kind.POINTS:
@@ -59,12 +61,20 @@ func _init(game_data: GameData, game_state: Gen4State, what: String, stock: Arra
 			_prices[table.decode_u16(at)] = table.decode_u16(at + 2)
 
 
+func _add_mods() -> void: ## [method Gen2ModHost.mart_entries], below the clerk's own.
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	for row: Dictionary in host.mart_entries({"items": items, "map_group": 0, "map_number": -1, "mart_id": -1}) if host != null else []:
+		items.append(int(row["item"]))
+		if row.has("price"):
+			_prices[int(row["item"])] = int(row["price"])
+
+
 # What is written about a thing.
 
 
 func price(item: int) -> int:
 	match kind:
-		Kind.ITEMS: return int(data.item(item).get("price", 0))
+		Kind.ITEMS: return int(_prices.get(item, data.item(item).get("price", 0)))
 		Kind.DECORATIONS: return Gen4Tables.of(data.gen4_files(), &"goods").decode_s32(item * GOOD + 16)
 		Kind.SEALS: return _seals().decode_u16(item * SEAL + 6)
 	return int(_prices.get(item, 0))
