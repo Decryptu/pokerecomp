@@ -1,0 +1,62 @@
+class_name Gen4FieldRecords
+extends RefCounted
+## What the game counts of the player's deeds (`game_records.c`), and how full the Pokédex is (`pokedex.c`). The
+## counts are `state.extra.records`, by the family's own numbers.
+
+const MOST: int = 999999999
+const MOST_SCORE: int = 99999999
+const SCORE: Dictionary[StringName, int] = {&"diamond": 0, &"platinum": 1, &"heartgold": 2}
+const BERRIES_PLANTED: Dictionary[StringName, int] = {&"diamond": 3, &"platinum": 4, &"heartgold": 5}
+const HALL_OF_FAME: int = 0x49 ## `RECORD_TIMES_ENTERED_HALL_OF_FAME`, Platinum's alone.
+const POINTS_WON: Dictionary[StringName, int] = {&"platinum": 0x44, &"heartgold": 0x45}
+const POINTS_SPENT: Dictionary[StringName, int] = {&"platinum": 0x45, &"heartgold": 0x46}
+const FIRST_SCORES: Array[int] = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 7, 7, 7, 10, 10, 11, 11, 11, 11, 20, 30, 35, 40, 500, 10000]
+const SINNOH_SCORES: Array[int] = [30, 30, 2, 5, 1, 1, 5, 3, 1, 1, 7, 7, 7, 7, 1000, 11, 20, 10, 15, 11, 11, 10, 10] ## The Underground's come first.
+const JOHTO_SCORES: Array[int] = [
+	1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 7, 7, 7, 10, 10, 11, 11, 11, 20, 30, 35, 40, 500, 10000, 7, 7, 7, 7, 1000, 11, 20, 10, 15, 11, 11, 10, 10,
+]
+const RARE: Dictionary[StringName, Array] = { ## Not needed for a complete National Pokédex.
+	&"diamond": [151, 249, 250, 251, 385, 386, 489, 490, 491, 492, 493],
+	&"platinum": [151, 249, 250, 251, 385, 386, 489, 490, 491, 492, 493],
+	&"heartgold": [151, 251, 385, 386, 489, 490, 491, 492, 493],
+}
+const RARE_NEARBY: Dictionary[StringName, Array] = {&"diamond": [490], &"platinum": [], &"heartgold": [151, 251]}
+const NEARBY: Dictionary[StringName, int] = {&"diamond": 150, &"platinum": 210, &"heartgold": 254}
+const SPECIES: int = 493
+
+enum Event { BADGE = 23, HALL_OF_FAME = 24 } ## `TRAINER_SCORE_EVENT_*`
+
+
+static func value(state: Gen4State, record: int) -> int:
+	return int(state.extra.get("records", {}).get(record, 0))
+
+
+static func add(state: Gen4State, record: int, amount: int = 1) -> void:
+	var records: Dictionary = state.extra.get_or_add("records", {})
+	records[record] = mini(int(records.get(record, 0)) + amount, MOST)
+
+
+static func score(state: Gen4State, family: StringName, event: int) -> void: ## `GameRecords_IncrementTrainerScore`
+	var points: Array[int] = JOHTO_SCORES if family == &"heartgold" else FIRST_SCORES + SINNOH_SCORES
+	var record: int = SCORE[family]
+	add(state, record, mini(points[event] if event < points.size() else 0, MOST_SCORE - value(state, record)))
+
+
+static func nearby(files: Gen4Files, species: int) -> bool: ## Has a number of the regional Pokédex (`Pokemon_SinnohDexNumber`).
+	var numbers: PackedByteArray = files.member(&"pokezukan", 0)
+	return species * 2 + 1 < numbers.size() and numbers.decode_u16(species * 2) != 0
+
+
+static func count(files: Gen4Files, found: Dictionary, regional: bool, without: Array = []) -> int:
+	var out: int = 0
+	for species: int in found:
+		out += int(species > 0 and species <= SPECIES and species not in without and (not regional or nearby(files, species)))
+	return out
+
+
+static func regional_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool: ## Johto's wants them caught, Sinnoh's seen.
+	return count(files, state.dex_caught if family == &"heartgold" else state.dex_seen, true, RARE_NEARBY[family]) >= NEARBY[family]
+
+
+static func national_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool:
+	return count(files, state.dex_caught, false, RARE[family]) >= SPECIES - RARE[family].size()

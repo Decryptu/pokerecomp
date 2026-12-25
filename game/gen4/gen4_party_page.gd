@@ -50,7 +50,7 @@ const WAITS: Dictionary = {1: &"effect", 2: &"fanfare", 5: &"effect"}
 const PRESSES: Array[int] = [PokeButton.A, PokeButton.B]
 
 var state: Gen4State
-var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `field_move` (an index of [constant FIELD_MOVES] to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
+var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
 var mode: Mode = Mode.FIELD
 var party: Array
 var panels: Gen4PartyPanels
@@ -468,9 +468,9 @@ func _use_field_move(move: int) -> void:
 		else:
 			_pick_place(Entry.USE_ON_WHICH, _choose_healed)
 		return
-	var refusal: int = int((how["field_move"] as Callable).call(move)) if how.has("field_move") else 1
+	var refusal: int = int((how["field_move"] as Callable).call(FIELD_MOVES[move])) if how.has("field_move") else 1
 	if refusal == 0:
-		leave({"action": &"move", "slot": panels.at, "move": move})
+		leave({"action": &"move", "slot": panels.at, "move": FIELD_MOVES[move]})
 	else:
 		close_menu()
 		say(texts[REFUSALS[refusal]], prompt)

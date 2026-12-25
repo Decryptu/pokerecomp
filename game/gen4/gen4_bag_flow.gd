@@ -62,8 +62,7 @@ func _name(count: int = 1) -> String:
 
 
 func _appear(first: Gen4Surface, second: Gen4Surface) -> void: ## `StartScreenFade` of one screen and then the other.
-	second.brightness = DARK
-	wipe(false, DOWNWARD, 6, 1, false, wipe.bind(false, DOWNWARD, 6, 1, false, Callable(), [second] as Array[Gen4Surface]), [first] as Array[Gen4Surface])
+	wipe_in_turn(false, first, second, Vector2i(DOWNWARD, DOWNWARD))
 
 
 func _disappear(then: Callable) -> void: ## `App_StartScreenFade`
@@ -185,7 +184,7 @@ func _give_to_party() -> void:
 
 
 func _open_party(request: Dictionary) -> void:
-	_disappear(func() -> void: open(Gen4PartyPage.new(data, state, (how.get("party", {}) as Dictionary).merged(request, true)), _party_left))
+	_disappear(func() -> void: open(Gen4PartyPage.for_game(data, state, (how.get("party", {}) as Dictionary).merged(request, true)), _party_left))
 
 
 func _party_left(answer: Dictionary) -> void:

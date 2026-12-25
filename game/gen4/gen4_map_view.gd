@@ -4,8 +4,12 @@ extends Node3D
 ## The overworld as the DS games draw it (`overlay005`): land blocks around whoever the camera
 ## follows, their props, the light of the hour and the ground's animations. The scene is in DS
 ## units, sixteen a tile, Y up; what callers give in tiles is multiplied here. [method follow] is
-## the 30 Hz step, and nothing moves without it. Blocks are made on worker threads.
+## the 30 Hz step, and nothing moves without it. Blocks are made on a worker thread, one after the
+## other: an operator on untyped values that two threads run for the first time together crashes
+## Godot, which keeps what it looked up in the script itself, without a lock.
 
+const JOINED: int = -1 ## In the place of the number of a task that was waited for.
+const QUEUED: int = -2 ## Of one not begun.
 const TILE: float = 16.0
 const BLOCK: float = 512.0
 const STOREY: float = 8.0 ## One altitude of a matrix cell.
@@ -35,7 +39,7 @@ var _areas: Dictionary = {} ## Area number to [Gen4MapViewArea].
 var _area: int = 0
 var _lock := Mutex.new()
 var _blocks: Dictionary = {} ## Cell to [Gen4MapViewBlock].
-var _loading: Dictionary = {} ## Cell to `[task, block]`.
+var _loading: Dictionary = {} ## Cell to `[task, block, what makes it]`, in the order they are made.
 var _loose: Array[Gen4MapViewProp] = [] ## Props put there by [method add_prop].
 var _sheets: Dictionary = {} ## Graphics id to a [WeakRef] of its [Gen4MapViewSheet].
 var _shadows: Dictionary = {} ## Kind of shadow to `[sheet, mesh]`.
@@ -78,9 +82,9 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 		_rehearse()
 
 
-func close() -> void:
+func close() -> void: ## For another map, or for good: whoever owns the view calls it.
+	_join()
 	for cell: Vector2i in _loading:
-		WorkerThreadPool.wait_for_task_completion(_loading[cell][0])
 		(_loading[cell][1] as Gen4MapViewBlock).free()
 	_loading.clear()
 	for prop: Gen4MapViewProp in _loose:
@@ -94,8 +98,15 @@ func close() -> void:
 	_shadows.clear()
 
 
-func _exit_tree() -> void:
-	close()
+func _exit_tree() -> void: ## Another page is shown, and the map will be back; or the game ends, and no thread may outlive it.
+	_join()
+
+
+func _join() -> void:
+	for cell: Vector2i in _loading:
+		if int(_loading[cell][0]) >= 0:
+			WorkerThreadPool.wait_for_task_completion(_loading[cell][0])
+			_loading[cell][0] = JOINED
 
 
 func _area_of(which: int) -> Gen4MapViewArea: ## From any thread.
@@ -126,7 +137,7 @@ func _area_for(model: NdsModel, cell: Vector2i) -> Gen4MapViewArea:
 	return first
 
 
-func jump(to: Vector3) -> void: ## The camera is there at once; the blocks come as they are ready, see [method wait].
+func jump(to: Vector3) -> void: ## The camera is there at once; the blocks come one a step at best, or see [method wait].
 	watched = to * TILE
 	camera.jump(watched)
 	_middle = _cell(to)
@@ -141,6 +152,7 @@ func follow(to: Vector3) -> void: ## One 30 Hz step with the camera's target at 
 		_middle = middle
 		_drop()
 	_stream()
+	_make_next()
 	_finish(1)
 	step()
 
@@ -186,7 +198,15 @@ func _stream() -> void:
 				var block := Gen4MapViewBlock.new()
 				block.cell = cell
 				var work: Callable = block.build.bind(files, atlas, land, matrix.altitude(cell.x, cell.y), _area_for)
-				_loading[cell] = [WorkerThreadPool.add_task(work, cell == _middle), block]
+				_loading[cell] = [QUEUED, block, work]
+
+
+func _make_next() -> void:
+	for row: Array in _loading.values():
+		if int(row[0]) == QUEUED:
+			row[0] = WorkerThreadPool.add_task(row[2])
+		if int(row[0]) >= 0 and not WorkerThreadPool.is_task_completed(row[0]):
+			return
 
 
 func _drop() -> void:
@@ -204,13 +224,18 @@ func _drop() -> void:
 
 func _finish(most: int) -> void: ## Puts blocks that are done in the scene, few at a time: each is an upload.
 	for cell: Vector2i in _loading.keys():
-		if most > 0 and WorkerThreadPool.is_task_completed(_loading[cell][0]):
+		var task: int = _loading[cell][0]
+		if most > 0 and (task == JOINED or task >= 0 and WorkerThreadPool.is_task_completed(task)):
 			_attach(cell)
 			most -= 1
 
 
 func _attach(cell: Vector2i) -> void:
-	WorkerThreadPool.wait_for_task_completion(_loading[cell][0])
+	var task: int = _loading[cell][0]
+	if task == QUEUED:
+		(_loading[cell][2] as Callable).call()
+	elif task != JOINED:
+		WorkerThreadPool.wait_for_task_completion(task)
 	var block: Gen4MapViewBlock = _loading[cell][1]
 	_loading.erase(cell)
 	_blocks[cell] = block

@@ -2170,8 +2170,10 @@ static func _same_event_kind(
 ## Adds a move effect, as the list of commands a move carrying [param effect]
 ## runs. See [Gen2MoveEffect] for the lists the cartridge's own effects use and
 ## [Gen2EffectCommands] for the steps one is built from; [Gen3MoveScripts] is
-## Generation 3's.
+## Generation 3's. Generation 4 runs the cartridge's own scripts alone.
 func register_move_effect(id: StringName, effect: int, commands: Array) -> Dictionary:
+	if generation() == RomRegistry.GEN4:
+		return {"ok": false, "reason": &"unsupported_generation"}
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_effect(id, effect, commands, Gen3FieldInput.ENGINES[target_game()])
 	return Gen2MoveEffect.register_effect(id, effect, commands)
@@ -2180,6 +2182,8 @@ func register_move_effect(id: StringName, effect: int, commands: Array) -> Dicti
 ## Adds a step a move effect's list can name, as a Callable taking the [Gen2Turn],
 ## or the [Gen3Battle]. The engine's own names are refused.
 func register_effect_command(id: StringName, command: StringName, handler: Callable) -> Dictionary:
+	if generation() == RomRegistry.GEN4:
+		return {"ok": false, "reason": &"unsupported_generation"}
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_command(id, command, handler)
 	return Gen2MoveEffect.register_command(id, command, handler)

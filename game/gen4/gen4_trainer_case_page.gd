@@ -43,8 +43,9 @@ const MOST_POLISH: int = 199
 const TIDY: int = 3 ## The level from which a badge sparkles.
 const NATIONAL_COUNT: int = 493
 const RARE: Array[int] = [151, 249, 250, 251, 385, 386, 489, 490, 491, 492, 493] ## No complete POKéDEX asks for them.
-const RECORD_SCORE: int = 1
-const LINK_RECORDS: Dictionary = {"trades": [19, 24], "won": [21, 26], "lost": [22, 27], "times": [19, 20, 24, 25, 32, 91]}
+const RECORD_SCORE: Dictionary = {&"diamond": 0, &"platinum": 1}
+const LINK_RECORDS: Dictionary = {"trades": [19, 24], "won": [21, 26], "lost": [22, 27], "times": [19, 20, 24, 25, 32]}
+const LINK_CONTESTS: Dictionary = {&"diamond": 64, &"platinum": 91} ## One more of the times.
 
 var _state: Gen4State
 var _texts: PackedStringArray
@@ -185,7 +186,7 @@ func _write_front() -> void:
 		_right(_windows[DEX_ROW], str(_state.dex_seen.size()))
 	else:
 		_windows[DEX_ROW].fill(0)
-	_right(_windows[4], str(_record(RECORD_SCORE)))
+	_right(_windows[4], str(_record(RECORD_SCORE[Gen4Layout.family(data.id)])))
 	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME))
 	_right(_windows[6], _date(_state.extra.get("started", [])))
 
@@ -205,11 +206,12 @@ func _write_back() -> void:
 
 
 func _record(number: int) -> int:
-	return int((_state.extra.get("records", {}) as Dictionary).get(str(number), 0))
+	return int((_state.extra.get("records", {}) as Dictionary).get(number, 0)) # A loaded save has whole numbers for keys.
 
 
 func _records(kind: String) -> int:
-	return (LINK_RECORDS[kind] as Array).reduce(func(sum: int, number: int) -> int: return sum + _record(number), 0)
+	var numbers: Array = LINK_RECORDS[kind] + ([LINK_CONTESTS[Gen4Layout.family(data.id)]] if kind == "times" else [])
+	return numbers.reduce(func(sum: int, number: int) -> int: return sum + _record(number), 0)
 
 
 func _time(seconds: int, entry: Entry) -> String:

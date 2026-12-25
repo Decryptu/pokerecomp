@@ -68,8 +68,8 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## 67 trainer classes) would not. The cost: [Gen2SramAdapter] exports party
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
-const FIRST_GEN3_MOD_NUMBER: int = 1024 # Generation 3's own numbers are halfwords and end below 512.
-const GEN3_KINDS: Array[StringName] = [KIND_ITEM, KIND_MOVE] # What [method define] adds to a Generation 3 game: the rest is drawn and run from tables no row can stand in for.
+const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: []} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
@@ -215,7 +215,7 @@ func is_empty() -> bool:
 
 
 static func first_mod_number(generation: int) -> int:
-	return FIRST_GEN3_MOD_NUMBER if generation == RomRegistry.GEN3 else FIRST_MOD_NUMBER
+	return FIRST_GEN3_MOD_NUMBER if generation >= RomRegistry.GEN3 else FIRST_MOD_NUMBER
 
 
 func _generation() -> int:
@@ -228,7 +228,7 @@ func _generation() -> int:
 func define(kind: StringName, id: StringName, number: int, row: Dictionary) -> Dictionary:
 	if not KINDS.has(kind):
 		return {"ok": false, "reason": &"unknown_content_kind", "detail": String(kind)}
-	if TABLE_KINDS.has(kind) or _generation() == RomRegistry.GEN3 and not GEN3_KINDS.has(kind):
+	if TABLE_KINDS.has(kind) or not DEFINED_KINDS.get(_generation(), KINDS).has(kind):
 		return {"ok": false, "reason": &"content_kind_is_patch_only", "detail": String(kind)}
 	if number < first_mod_number(_generation()):
 		return {

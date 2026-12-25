@@ -78,7 +78,7 @@ func keep(mon: Dictionary) -> Dictionary: ## In the party or the first free plac
 		return {"destination": &"party"}
 	while boxes.size() < BOXES:
 		boxes.append([])
-	var first: int = clampi(int(extra.get("box", 0)), 0, BOXES - 1)
+	var first: int = clampi(int((extra.get("storage", {}) as Dictionary).get("current", 0)), 0, BOXES - 1)
 	for turn: int in BOXES:
 		var number: int = (first + turn) % BOXES
 		var box: Array = boxes[number]

@@ -17,6 +17,7 @@ var _pad := Gen4Pad.new()
 var _held: Array[int] = []
 var _queued: Array[int] = []
 var _pen := Gen4Pad.NO_TOUCH
+var _stick := Gen4StickPen.new()
 var _tapped: bool = false ## The pen has been down since the last step, however briefly.
 
 
@@ -55,7 +56,11 @@ func begin(data: GameData, slot: int, label: String = "") -> bool: ## A new game
 	_slot.rom_sha1 = data.sha1
 	_slot.slot = slot
 	_slot.label = label
-	play(Gen4Game.new(data, Gen4State.new(data.id)))
+	var session := Gen4Game.new(data, Gen4State.new(data.id))
+	play(session)
+	session.push(Gen4Boot.new(data, session.state), func(_answer: Dictionary) -> void:
+		Gen2GameRuntime.instance().announce_new_save(_slot)
+		session.enter_field())
 	return true
 
 
@@ -68,12 +73,18 @@ func resume(data: GameData, save: Gen2SaveData) -> bool:
 	var session := Gen4Game.new(data, Gen4State.from_dict(save.gen4))
 	session.has_save = true
 	play(session)
+	session.enter_field()
 	return true
 
 
 func play(session: Gen4Game) -> void:
 	game = session
 	_data = session.data
+	if game.audio == null:
+		var audio := Gen4Audio.new()
+		add_child(audio)
+		audio.open(_data)
+		game.audio = audio
 	game.save = _store
 	var options: Gen2Options = Gen2OptionsStore.current()
 	var display := %Screen as Gen4Display
@@ -127,7 +138,9 @@ func _step() -> void:
 			if button not in _held and button not in pressed:
 				pressed.append(button)
 	_held = held
-	game.step(_pad.step(held, pressed, _pen))
+	var aimed: Vector2i = _stick.step()
+	(%Screen as Gen4Display).pen_mark = _stick.mark()
+	game.step(_pad.step(held, pressed, _pen if _pen != Gen4Pad.NO_TOUCH else aimed))
 	if _tapped:
 		_tapped = false
 		_pen = Gen4Pad.NO_TOUCH
@@ -172,11 +185,29 @@ func _store(state: Gen4State) -> bool:
 	return bool(Gen2SaveStore.save(_slot, _data).get("ok", false))
 
 
-func _on_back_requested() -> void:
+func _on_back_requested() -> void: ## B, or the START menu where the field has nothing to close, as in the other generations' overworld.
 	if game == null:
 		_leave()
-	else:
-		_queued.append(PokeButton.B)
+		return
+	var field: Gen4FieldPage = game.page() as Gen4FieldPage
+	_queued.append(PokeButton.X if field != null and field.stands_free() else PokeButton.B)
+
+
+func claim_soft_reset() -> bool: ## The first reset chord ever asks, where the field has room for the question.
+	var options: Gen2Options = Gen2OptionsStore.current()
+	var field: Gen4FieldPage = game.page() as Gen4FieldPage if game != null else null
+	if field == null or options.soft_reset_acknowledged or not field.stands_free():
+		return false
+	field.menus.ask(Gen3GameMenus.RESET_ASK, _acknowledge_reset)
+	return true
+
+
+func _acknowledge_reset(reset: bool) -> void:
+	var options: Gen2Options = Gen2OptionsStore.current()
+	options.soft_reset_acknowledged = true
+	Gen2OptionsStore.save(options)
+	if reset:
+		Gen2GameRuntime.instance().soft_reset()
 
 
 func _leave() -> void:

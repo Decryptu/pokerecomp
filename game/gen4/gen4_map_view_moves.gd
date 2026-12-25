@@ -43,7 +43,9 @@ func take(row: Dictionary) -> bool:
 		_scent = row
 		_scented = 0
 		return true
-	match String(row.get("effect", "")):
+	if row["kind"] != "field_effect":
+		return false
+	match String(row["effect"]):
 		"obstacle":
 			var who: Gen4Object = row["object"]
 			var burst: Gen4MapViewBurst = _made(BURSTS[int(row["what"])], 1)

@@ -1,0 +1,137 @@
+class_name Gen4FieldProps
+extends RefCounted
+## The doors and moving stairs a map's props make (`ov5_021D431C.c`): which prop is one, and playing its animations
+## through whoever draws it, under a tag as `MapPropOneShotAnimationManager` does.
+
+enum Turn { OPEN, CLOSE, OPEN_INSIDE, CLOSE_INSIDE } ## Four animations tell the way in from the way out.
+
+const DOORS: Array[int] = [66, 67, 68, 69, 246, 70, 427, 456, 260, 312, 313, 438, 444, 441, 442, 298, 484, 128, 527, 75] ## Platinum's, by model.
+const SLIDING: Array[int] = [70, 298, 456, 427, 484, 75]
+const CHIME_DOOR: int = 442
+const LIFT_DOOR: int = 75 ## The camera stays where it is.
+const STAIRS: Array[int] = [130, 131, 425, 426]
+const HEARTGOLD_STAIRS: Array[int] = [11, 13, 12, 14]
+const OPENING: Array[StringName] = [&"", &"SEQ_SE_DP_DOOR_OPEN", &"SEQ_SE_DP_DOOR10", &"SEQ_SE_PL_DOOR_OPEN5", &"SEQ_SE_GS_HIKIDO_OPEN"] ## By kind of door.
+const CLOSING: Array[StringName] = [&"", &"SEQ_SE_DP_DOOR_CLOSE2", &"", &"", &"SEQ_SE_GS_HIKIDO_CLOSE"]
+const NO_ANIMATION: int = 0xFFFFFFFF
+const EVERYWHERE := Rect2i(-4096, -4096, 16384, 16384)
+
+var _files: Gen4Files
+var _heartgold: bool = false
+var _put: Callable
+var _tags: Dictionary[int, Dictionary] = {} ## The prop behind each tag.
+var _playing: Dictionary[int, bool] = {}
+
+
+func _init(files: Gen4Files, family: StringName, put: Callable) -> void:
+	_files = files
+	_heartgold = family == &"heartgold"
+	_put = put
+
+
+func forget() -> void: ## Another map is loaded.
+	_tags.clear()
+	_playing.clear()
+
+
+func hold_door(ground: Gen4FieldGround, x: int, z: int, tag: int, outside: bool = false) -> bool: ## `DoorAnimation_FindDoorAndLoad`
+	var area := Rect2i(x - 1, z - 1 if outside else z, 3, 1)
+	var door: Dictionary = _heartgold_door(ground, area) if _heartgold else ground.prop(PackedInt32Array(DOORS), area)
+	if door.is_empty():
+		return false
+	door["door"] = int(door.get("door", 2 if door.model in SLIDING else (3 if door.model == CHIME_DOOR else 1)))
+	_tags[tag] = door
+	return true
+
+
+func hold_stairs(ground: Gen4FieldGround, x: int, z: int, way: int, tag: int) -> bool:
+	var models := PackedInt32Array(HEARTGOLD_STAIRS if _heartgold else STAIRS)
+	var stairs: Dictionary = ground.prop(models, Rect2i(x - 1 if way == Gen4Object.Way.WEST else x, z, 2, 1))
+	if not stairs.is_empty():
+		_tags[tag] = stairs
+	return not stairs.is_empty()
+
+
+## The first of some models anywhere around.
+func hold(ground: Gen4FieldGround, models: Array, tag: int) -> bool: ## `FieldSystem_FindLoadedMapPropByModelIDs`
+	var found: Dictionary = ground.prop(PackedInt32Array(models), EVERYWHERE)
+	if not found.is_empty():
+		_tags[tag] = found
+	return not found.is_empty()
+
+
+func place_of(tag: int) -> Vector3: ## In units, on the whole map.
+	return _tags[tag].at if _tags.has(tag) else Vector3.ZERO
+
+
+## Adds a prop of the script's own at [param at]. Several under one tag move together.
+func add(tag: int, model: int, at: Vector3) -> void:
+	_tags[tag] = {"model": model, "block": -1, "index": -1, "at": at}
+	_put.call({"kind": "prop_add", "tag": tag, "model": model, "at": at})
+
+
+func take_away(tag: int) -> void:
+	let_go(tag)
+	_put.call({"kind": "prop_remove", "tag": tag})
+
+
+func _heartgold_door(ground: Gen4FieldGround, area: Rect2i) -> Dictionary: ## `ov01_021E90E4`: the animation list says what is a door.
+	for prop: Dictionary in ground.props_in(area):
+		var kind: PackedByteArray = _list(ground, prop.model)
+		if kind.size() > 4 and kind[4] != 0:
+			prop["door"] = kind[4]
+			return prop
+	return {}
+
+
+func _list(ground: Gen4FieldGround, model: int) -> PackedByteArray:
+	return _files.member(&"room_anime_list" if _heartgold and ground.indoors else &"bm_anime_list", model)
+
+
+func animations(ground: Gen4FieldGround, model: int) -> int: ## `MapPropAnimationManager_GetPropAnimationCount`
+	var row: PackedByteArray = _list(ground, model)
+	var out: int = 0
+	for at: int in range(8 if _heartgold else 4, row.size() - 3, 4):
+		out += 0 if row.decode_u32(at) == NO_ANIMATION else 1
+	return out
+
+
+func turn_door(ground: Gen4FieldGround, tag: int, opens: bool, from_inside: bool = false) -> void: ## `DoorAnimation_PlayOpenAnimation`
+	if not _tags.has(tag):
+		return
+	var door: Dictionary = _tags[tag]
+	var which: int = (Turn.OPEN if opens else Turn.CLOSE) + (2 if from_inside and animations(ground, door.model) == 4 else 0)
+	play(tag, which, (OPENING if opens else CLOSING)[mini(door.door, OPENING.size() - 1)])
+
+
+func play(tag: int, which: int, sound: StringName = &"") -> void:
+	var prop: Dictionary = _tags.get(tag, {})
+	if prop.is_empty():
+		return
+	_playing[tag] = true
+	_put.call({"kind": "prop_animation", "tag": tag, "model": prop.model, "block": prop.block, "index": prop.index, "animation": which})
+	if sound != &"":
+		_put.call({"kind": "sound", "id": sound})
+
+
+func leave_at_end(tag: int, which: int) -> void: ## As if it had been played before.
+	var prop: Dictionary = _tags[tag]
+	_put.call({"kind": "prop_animation", "tag": tag, "model": prop.model, "block": prop.block, "index": prop.index, "animation": which, "ended": true})
+
+
+func moves_camera(tag: int) -> bool:
+	return _tags.has(tag) and _tags[tag].model != LIFT_DOOR
+
+
+func finished(tag: int) -> bool: ## `MapPropOneShotAnimationManager_IsAnimationLoopFinished`
+	return not _playing.get(tag, false)
+
+
+func done(tag: int) -> void: ## Told by whoever draws the props.
+	_playing.erase(tag)
+
+
+func let_go(tag: int) -> void: ## `MapPropOneShotAnimationManager_UnloadAnimation`
+	_tags.erase(tag)
+	_playing.erase(tag)
+	_put.call({"kind": "prop_rest", "tag": tag})

@@ -1,0 +1,139 @@
+class_name Gen4FieldBattles
+extends RefCounted
+## The way into a battle and out of it again (`encounter.c`, `unk_020528D0.c`). The page plays the battle a row
+## tells of, with the evolutions after it, and answers [member Gen4BattleState.results].
+
+const GROUNDS: Array[int] = [0, 7, 9, 2, 4, 6, 9, 9, 9, 5, 5, 5, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] ## The terrain of each background.
+const CAVE_FLOOR: int = 0x08 ## `TILE_BEHAVIOR_CAVE_FLOOR`
+const MARSH: int = 10
+const WATER_BACKGROUND: int = 1
+const MET_BEBE: int = 0x97E
+const DISTORTED: int = 0x80 ## `BATTLE_STATUS_DISTORTION`
+const FAINTED: Array[int] = [Gen4BattleIds.BATTLE_RESULT_LOSE, Gen4BattleIds.BATTLE_RESULT_DRAW]
+const GIRATINA: int = 487
+const HOME_SCRIPT: int = 2020
+const CENTER_SCRIPT: int = 2021
+const GOLD_SCRIPTS: Array[int] = [2012, 2013]
+const NEWS: Dictionary[StringName, Array] = {&"diamond": [328, 4, 3], &"platinum": [373, 4, 3], &"heartgold": [203, 4, 3]} ## The bank, and the words for home and a Center.
+const LAST_FADE: int = 20
+
+var results: Dictionary = {} ## Of the last battle.
+var _field: Gen4Field
+
+
+func _init(field: Gen4Field) -> void:
+	_field = field
+
+
+func outcome() -> int:
+	return int(results.get("outcome", Gen4BattleIds.BATTLE_RESULT_WIN))
+
+
+func won() -> bool: ## `CheckPlayerWonEncounter`: anything but having to be carried away.
+	return outcome() not in FAINTED
+
+
+func own(more: Dictionary = {}) -> Dictionary: ## `FieldBattleDTO_Init`
+	var state: Gen4State = _field.state
+	var out: Dictionary = {
+		"terrain": terrain(), "background": background(), "weather": _field.weather, "map_header": _field.map, "time": _field.clock.part(), "date": _field.clock.date(),
+		"evolution_place": _field.features.evolution_place(), "met_bebe": state.flag(MET_BEBE), "status": DISTORTED if _field.features.distorted() else 0,
+	}
+	out.merge(more, true)
+	return Gen4BattleSetup.player(_field.data, state, out)
+
+
+func background() -> int:
+	return WATER_BACKGROUND if _field.player.ride == Gen4FieldPlayer.Ride.SURF else int(_field.header.battle_bg)
+
+
+func terrain() -> int: ## `FieldBattleDTO_SetTerrain...`: the square decides before the map does.
+	var tile: int = _field.player.body.under
+	if tile == Gen4FieldTiles.ICE:
+		return 8
+	if tile == Gen4FieldTiles.TALL_GRASS or tile == Gen4FieldTiles.VERY_TALL_GRASS:
+		return 2
+	if Gen4FieldTiles.sand(tile):
+		return 1
+	if Gen4FieldTiles.snow(tile):
+		return 6
+	if Gen4FieldTiles.mud(tile) or Gen4FieldTiles.grassy_mud(tile):
+		return MARSH
+	if tile == CAVE_FLOOR:
+		return Gen4FieldChallenge.CAVE
+	if _field.ground.tiles.surfable(tile):
+		return Gen4FieldChallenge.WATER
+	var behind: int = background()
+	return GROUNDS[behind] if behind < GROUNDS.size() else GROUNDS[0]
+
+
+func fight(setup: Dictionary, always_back: bool = false) -> void: ## The battle itself. The map stays dark after a defeat, unless [param always_back].
+	_field.crowd.set_paused(true)
+	var shown: Vector2i = Gen4FieldChallenge.of(_field, setup)
+	_field.put({"kind": "scene", "scene": Gen4AudioEngine.Scene.BATTLE, "id": shown.y})
+	var heard: Variant = await _field.ask({"kind": "battle", "setup": setup, "effect": shown.x})
+	results = heard if heard is Dictionary else {}
+	_take_in(setup)
+	if won() or always_back:
+		_field.loader.come_back()
+		await _field.warps.fade(false)
+	_field.crowd.set_paused(false)
+
+
+func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the party itself.
+	var state: Gen4State = _field.state
+	state.money = clampi(state.money + int(results.get("money", 0)) - int(results.get("money_lost", 0)), 0, Gen4State.MAX_MONEY)
+	for mon: Dictionary in results.get("seen", []):
+		Gen4PokedexRecords.meet(_field.data, state, mon)
+	var caught: Dictionary = results.get("caught", {})
+	if not caught.is_empty():
+		caught.met_location = int(_field.header.label)
+		_field.own(caught)
+		if results.get("to_box", false):
+			state.keep(caught)
+	if int(setup.type) & Gen4BattleSetup.TYPE[&"safari"] != 0:
+		_field.memory["safari_balls"] = int(results.get("safari_balls", 0))
+	if setup.has("partner"):
+		for mon: Dictionary in state.party:
+			Gen4Mon.heal(_field.data, mon)
+
+
+func meet(mon: Dictionary, kind: StringName = &"wild", more: Dictionary = {}) -> void: ## Somebody out of the grass; whoever loses is carried off.
+	var setup: Dictionary = Gen4BattleSetup.wild(own(more), mon, kind)
+	await fight(setup)
+	await _after_wild(mon)
+
+
+func meet_two(mons: Array, partner: int) -> void:
+	await fight(Gen4BattleSetup.wild_with_partner(_field.data, own(), mons, partner))
+	await _after_wild(mons[0])
+
+
+func _after_wild(mon: Dictionary) -> void:
+	if not won():
+		await black_out()
+		return
+	var caught: bool = not results.get("caught", {}).is_empty()
+	_field.roamers.after_battle(mon, outcome() == Gen4BattleIds.BATTLE_RESULT_WIN, caught)
+
+
+func black_out() -> void: ## `FieldTask_BlackOutFromBattle`
+	var places: Gen4FieldPlaces = _field.places
+	var home: bool = int(places.memory.get("blackout", 1)) == 1
+	for mon: Dictionary in _field.state.party:
+		if int(mon.species) == GIRATINA:
+			Gen4Mon.set_form(_field.data, mon, 0)
+	places.remember("exit", places.blackout_outside())
+	_field.state.set_flag(Gen4FieldFlags.PARTNER, false)
+	_field.put({"kind": "fade_out_music", "frames": LAST_FADE, "volume": 0})
+	await _field.wait(LAST_FADE)
+	var news: Array = NEWS[_field.family]
+	var text: String = Gen4Text.filled(_field.line(news[0], news[1] if home else news[2]), {0: _field.state.player_name})
+	await _field.ask({"kind": "black_out", "text": text})
+	_field.player.change(Gen4FieldPlayer.Ride.WALK)
+	await _field.change_map(places.blackout())
+	_field.crowd.set_paused(false)
+	if _field.is_heartgold():
+		_field.run_script(GOLD_SCRIPTS[0 if home else 1])
+	else:
+		_field.run_script(HOME_SCRIPT if home else CENTER_SCRIPT)

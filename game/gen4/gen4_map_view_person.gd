@@ -353,6 +353,6 @@ func _trot(still: bool) -> void:
 
 
 func _low(at: int) -> bool: ## `ov01_021F8FC0`: a heavy one sinks once a stride, the others at each step.
-	if who.id == Gen4Object.FOLLOWER and who.data[1] & 15 != 0:
+	if who.id == Gen4Object.MATE and who.data[1] & 15 != 0:
 		return at < 5 or at >= 15 if who.facing == Gen4Object.Way.SOUTH else at < 10
 	return at >= 5 and at < 10 or at >= 15

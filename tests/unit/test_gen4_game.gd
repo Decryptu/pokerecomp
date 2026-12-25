@@ -103,3 +103,15 @@ func test_a_state_comes_back_from_json_as_it_was() -> void:
 	assert_eq([slot.game_time.hours, slot.game_time.minutes, slot.game_time.seconds], [1, 2, 5])
 	var read: Gen2SaveData = Gen2SaveData.from_dict(JSON.parse_string(JSON.stringify(slot.to_dict())))
 	assert_eq(Gen4State.from_dict(read.gen4).to_dict(), state.to_dict())
+
+
+func test_the_right_stick_carries_a_pen() -> void:
+	var pen := Gen4StickPen.new()
+	assert_eq(pen.move(Vector2.ZERO, false), Gen4Pad.NO_TOUCH)
+	assert_eq(pen.mark(), Gen4Pad.NO_TOUCH, "nobody uses it")
+	assert_eq(pen.move(Vector2(1, 0), false), Gen4Pad.NO_TOUCH)
+	assert_eq(pen.mark(), Vector2i(128 + int(Gen4StickPen.PACE), 96))
+	assert_eq(pen.move(Vector2.ZERO, true), pen.mark())
+	for step: int in 60:
+		pen.move(Vector2(1, 1), false)
+	assert_eq(pen.mark(), Gen4Surface.SIZE - Vector2i.ONE)

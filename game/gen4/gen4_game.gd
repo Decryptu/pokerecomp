@@ -55,6 +55,11 @@ func push(shown: Gen4Page, then: Callable = Callable()) -> void: ## [param then]
 		then.call({})
 
 
+func enter_field() -> void: ## Where the state stands, or where a new game starts.
+	push(Gen4FieldPage.new(self))
+	count_time()
+
+
 func count_time(on: bool = true) -> void: ## `PlayTime_Start`: nothing is counted before the field first opens.
 	_counts_time = on
 
