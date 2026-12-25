@@ -2,7 +2,8 @@ class_name Gen4PartyPage
 extends Gen4Page
 
 ## Sinnoh's party screen (`applications/party_menu`): the START menu's, and the one that asks for a
-## Pokémon to use, teach or give something to. What an item does here is [Gen4PartyItems]'s.
+## Pokémon to use, teach or give something to. What an item does here is [Gen4PartyItems]'s, and how
+## HeartGold's differs [Gen4HeartGoldPartyPage]'s.
 
 ## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE and EGG ask first, and ENTER
 ## has some put in an order.
@@ -15,8 +16,9 @@ enum Entry {
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
-const MILK_DRINK: int = 13
-const FIRST_FIELD_MOVE: int = 1000 ## Values of a menu's field moves.
+const HEALERS: Array[int] = [208, 135] ## Milk Drink and Softboiled, which are used right here.
+const FIRST_MOD: int = 2000 ## Values of the rows mods add, by [member _mod_rows].
+const FIRST_FIELD_MOVE: int = 1000 ## Values of a menu's field moves, their number added.
 const REFUSALS: Array[int] = [0, Entry.NOT_HERE, Entry.BADGE_NEEDED, Entry.WITH_SOMEONE, Entry.SURFING] ## By what the field answers for a move.
 const CONFIRM: int = 6 ## Places of the cursor after the six Pokémon.
 const CANCEL: int = 7
@@ -53,9 +55,14 @@ var state: Gen4State
 var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
 var mode: Mode = Mode.FIELD
 var party: Array
+var stage: Gen4Surface ## The screen the Pokémon are on.
 var panels: Gen4PartyPanels
-var texts: PackedStringArray
+var texts: PackedStringArray ## By [enum Entry].
+var field_moves: Array[int] = FIELD_MOVES
+var fanfare: StringName = &"SEQ_FANFA1" ## A new level's, or a new move's.
+var most_choices: int = 11 ## Rows its menu has room for.
 var _items: Gen4PartyItems
+var _mod_rows: Array = [] ## [method Gen2ModHost.party_member_entries], of the one asked about.
 var _entered: Array[int] = [] ## Slots, in the order they were put in.
 var _before: int = 0 ## The slot the cursor was on last.
 var _exits: Array[Gen4Sprite] = [null, null] ## The buttons of [constant CONFIRM] and [constant CANCEL].
@@ -69,14 +76,19 @@ var _clock: int = 0
 var _amount: int = 0
 
 
+static func for_game(game_data: GameData, game_state: Gen4State, options: Dictionary = {}) -> Gen4PartyPage:
+	if Gen4Layout.family(game_data.id) == &"heartgold":
+		return Gen4HeartGoldPartyPage.new(game_data, game_state, options)
+	return Gen4PartyPage.new(game_data, game_state, options)
+
+
 func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {}) -> void:
 	super(game_data)
 	state = game_state
 	how = options
 	mode = how.get("mode", Mode.FIELD)
 	party = how.get("list", state.party)
-	texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
-	panels = Gen4PartyPanels.new(self, party, bool(how.get("with_partner", false)))
+	_set_up()
 	_items = Gen4PartyItems.new(self)
 	_open_exits()
 	for slot: int in party.size():
@@ -85,8 +97,26 @@ func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {})
 		panels.hide_buttons()
 	panels.move_to(clampi(int(how.get("at", 0)), 0, maxi(party.size() - 1, 0)))
 	prompt()
+	_appear()
+
+
+func _set_up() -> void: ## What is the region's own.
+	stage = top
+	texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
+	panels = Gen4PartyPanels.new(self, party, bool(how.get("with_partner", false)))
+
+
+func _appear() -> void:
 	bottom.brightness = DARK
 	fade(DARK, 0, 6, 1, fade.bind(DARK, 0, 6, 1, _started, [bottom] as Array[Gen4Surface]), [top] as Array[Gen4Surface])
+
+
+func _come_back() -> void: ## From a page that was over this one.
+	fade(DARK, 0)
+
+
+func _go_dark(then: Callable) -> void:
+	fade(0, DARK, 6, 1, then)
 
 
 func _started() -> void:
@@ -97,9 +127,9 @@ func _started() -> void:
 func _open_exits() -> void:
 	var cells: Gen4Cells = Gen4Cells.open(files, Gen4PartyPanels.ARCHIVE, Gen4PartyPanels.Member.EXIT + 2, Gen4PartyPanels.Member.EXIT + 1, Gen4PartyPanels.Member.EXIT)
 	var order: bool = mode == Mode.ENTER
-	_exits[0] = top.sprite(cells, 2, CONFIRM_SPOT, 2)
+	_exits[0] = stage.sprite(cells, 2, CONFIRM_SPOT, 2)
 	_exits[0].visible = order
-	_exits[1] = top.sprite(cells, 2 if order else 0, EXIT_SPOT - (Vector2i.ZERO if order else EXIT_LIFT), 2)
+	_exits[1] = stage.sprite(cells, 2 if order else 0, EXIT_SPOT - (Vector2i.ZERO if order else EXIT_LIFT), 2)
 	_exits[1].visible = _can_leave()
 	if order:
 		_label(EXIT_WINDOWS[0], Entry.CONFIRM_BUTTON)
@@ -108,7 +138,7 @@ func _open_exits() -> void:
 
 
 func _label(area: Rect2i, entry: int) -> void:
-	var window: Gen4Window = top.window(Gen4PartyPanels.TEXT_LAYER, area, 0)
+	var window: Gen4Window = stage.window(Gen4PartyPanels.TEXT_LAYER, area, 0)
 	window.colours(Gen4PartyPanels.INK.x, Gen4PartyPanels.INK.y, 0)
 	window.write_centred(Gen4Font.of(data), texts[entry])
 
@@ -132,7 +162,7 @@ func step(pad: Gen4Pad) -> void:
 # --- Messages -----------------------------------------------------------------------------------------------
 
 func framed(area: Rect2i, kind: Gen4Window.Frame) -> Gen4Window:
-	var out: Gen4Window = text_window(top, MESSAGE_LAYER, area)
+	var out: Gen4Window = text_window(stage, MESSAGE_LAYER, area)
 	out.fill(Gen4Font.PAPER)
 	out.frame(data, kind, int(state.options.get("frame", 0)))
 	return out
@@ -163,7 +193,7 @@ func _print(pad: Gen4Pad, waits: bool) -> void:
 	if _printer.call == POOF:
 		sound(&"SEQ_SE_DP_KON")
 	elif _printer.call == FANFARE:
-		sounds.append({"kind": "fanfare", "id": &"SEQ_FANFA1"})
+		sounds.append({"kind": "fanfare", "id": fanfare})
 	elif _printer.call > 0:
 		_waits_for = _printer.call
 	if not _printer.done or _waits_for > 0:
@@ -190,7 +220,7 @@ func ask(text: String, yes: Callable, no: Callable) -> void:
 
 
 func _open_answer(yes: Callable, no: Callable) -> void:
-	_menu = Gen4Menu.yes_no(top, data, MESSAGE_LAYER, YES_NO)
+	_menu = Gen4Menu.yes_no(stage, data, MESSAGE_LAYER, YES_NO)
 	_now = _answer.bind(yes, no)
 
 
@@ -347,21 +377,25 @@ func _choices() -> Array:
 			return ([Entry.NO_ENTRY] if panels.at in _entered else [Entry.ENTER] if _allowed(panels.at) else []) + [Entry.SUMMARY, Entry.CANCEL]
 	if egg:
 		return [Entry.SUMMARY, Entry.SWITCH, Entry.CANCEL]
-	var moves: Array = (mon()["moves"] as Array).map(func(move: Variant) -> int: return FIELD_MOVES.find(int(move))).filter(func(found: int) -> bool: return found >= 0)
+	var moves: Array = (mon()["moves"] as Array).filter(func(move: Variant) -> bool: return int(move) in field_moves)
 	var holds_mail: bool = Gen4Bag.pocket_of(data, int(mon()["item"])) == Gen4Bag.Pocket.MAIL and int(mon()["item"]) != 0
-	return [Entry.SUMMARY] + moves.map(func(found: int) -> int: return FIRST_FIELD_MOVE + found) + [Entry.SWITCH, Entry.MAIL if holds_mail else Entry.ITEM, Entry.CANCEL]
+	var rows: Array = [Entry.SUMMARY] + moves.map(func(move: Variant) -> int: return FIRST_FIELD_MOVE + int(move)) + [Entry.SWITCH, Entry.MAIL if holds_mail else Entry.ITEM]
+	_mod_rows = Gen2ModHost.instance().party_member_entries(panels.at + 1).slice(0, most_choices - rows.size() - 1) if mode == Mode.FIELD and Gen2ModHost.instance() != null else []
+	return rows + range(FIRST_MOD, FIRST_MOD + _mod_rows.size()) + [Entry.CANCEL]
 
 
 func _choice_text(entry: int) -> String:
 	if entry < FIRST_FIELD_MOVE:
 		return texts[entry]
-	return text(Entry.FIELD_MOVE, {0: data.move(FIELD_MOVES[entry - FIRST_FIELD_MOVE])["name"]})
+	if entry >= FIRST_MOD:
+		return String(_mod_rows[entry - FIRST_MOD]["label"])
+	return text(Entry.FIELD_MOVE, {0: data.move(entry - FIRST_FIELD_MOVE)["name"]})
 
 
-func _open_choices(rows: Array, from: int) -> void:
+func _open_choices(rows: Array, from: int, _second: bool = false) -> void: ## [param _second] for a menu that follows another.
 	close_menu()
 	panels.cursor.row = 1
-	_menu = Gen4Menu.open(top, data, MESSAGE_LAYER, rows, Vector2i(MENU.position.x, from), MENU.size.x)
+	_menu = Gen4Menu.open(stage, data, MESSAGE_LAYER, rows, Vector2i(MENU.position.x, from), MENU.size.x)
 	_menu.text_x = 8
 	_menu.loop = rows.size() >= LOOPS_FROM
 	_menu.draw()
@@ -378,6 +412,10 @@ func _step_menu(pad: Gen4Pad) -> int:
 func _choose_action(pad: Gen4Pad) -> void:
 	var chosen: int = _step_menu(pad)
 	if chosen == Gen4Menu.NOTHING:
+		return
+	if chosen >= FIRST_MOD:
+		(_mod_rows[chosen - FIRST_MOD]["handler"] as Callable).call(panels.at + 1)
+		prompt()
 		return
 	if chosen >= FIRST_FIELD_MOVE:
 		_use_field_move(chosen - FIRST_FIELD_MOVE)
@@ -415,7 +453,7 @@ func _choose_action(pad: Gen4Pad) -> void:
 
 func _open_sub_menu(question: int, entries: Array) -> void:
 	note(texts[question], MEDIUM)
-	_open_choices(entries.map(func(entry: int) -> Array: return [texts[entry], entry]), SUB_MENU_TOP)
+	_open_choices(entries.map(func(entry: int) -> Array: return [texts[entry], entry]), SUB_MENU_TOP, true)
 
 
 func choose_move(question: int, then: Callable) -> void: ## One of the Pokémon's, whose slot [param then] is given, or -1.
@@ -423,7 +461,7 @@ func choose_move(question: int, then: Callable) -> void: ## One of the Pokémon'
 	var rows: Array = []
 	for slot: int in (mon()["moves"] as Array).size():
 		rows.append([data.move(int(mon()["moves"][slot]))["name"], slot])
-	_open_choices(rows, MOVES_TOP)
+	_open_choices(rows, MOVES_TOP, true)
 	_now = _pick_move.bind(then)
 
 
@@ -435,8 +473,8 @@ func _pick_move(pad: Gen4Pad, then: Callable) -> void:
 
 
 func leave_to(page: Callable, then: Callable) -> void: ## Another screen over this one, dark in between; [param then] has its result.
-	fade(0, DARK, 6, 1, func() -> void: open(page.call(), func(answer: Dictionary) -> void:
-		fade(DARK, 0)
+	_go_dark(func() -> void: open(page.call(), func(answer: Dictionary) -> void:
+		_come_back()
 		then.call(answer)))
 
 
@@ -460,7 +498,7 @@ func _given(answer: Dictionary) -> void:
 
 
 func _use_field_move(move: int) -> void:
-	if move >= MILK_DRINK:
+	if move in HEALERS:
 		_amount = Gen4Mon.max_hp(mon()) / 5
 		if int(mon()["hp"]) <= _amount:
 			close_menu()
@@ -468,9 +506,9 @@ func _use_field_move(move: int) -> void:
 		else:
 			_pick_place(Entry.USE_ON_WHICH, _choose_healed)
 		return
-	var refusal: int = int((how["field_move"] as Callable).call(FIELD_MOVES[move])) if how.has("field_move") else 1
+	var refusal: int = int((how["field_move"] as Callable).call(move)) if how.has("field_move") else 1
 	if refusal == 0:
-		leave({"action": &"move", "slot": panels.at, "move": FIELD_MOVES[move]})
+		leave({"action": &"move", "slot": panels.at, "move": move})
 	else:
 		close_menu()
 		say(texts[REFUSALS[refusal]], prompt)

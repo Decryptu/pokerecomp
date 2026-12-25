@@ -16,6 +16,7 @@ var _from: StringName = &"" ## Where the cursor stood.
 var _asking := Callable() ## Given whether YES was chosen.
 var _asked: bool = false ## The question is said, and YES and NO are up.
 var _saving: int = -1
+var _dex: Dictionary = {} ## Where the Pokédex was left.
 
 
 static func for_game(page: Gen4FieldPage) -> Gen4FieldMenus:
@@ -60,7 +61,7 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 
 
 func _more() -> Array:
-	return Gen4Mods.start_rows(_page().state) + [{"action": Gen4StartMenu.LAUNCHER, "label": Gen4StartMenu.LAUNCHER_LABEL}]
+	return Gen4Mods.start_rows(_page().field) + [{"action": Gen4StartMenu.LAUNCHER, "label": Gen4StartMenu.LAUNCHER_LABEL}]
 
 
 func step(pad: Gen4Pad) -> void:
@@ -107,7 +108,7 @@ func _mod_acts(wish: StringName) -> bool: ## A mod's own row that opens no page.
 
 
 func _mod_entry(action: StringName) -> Dictionary:
-	for row: Dictionary in Gen4Mods.start_rows(_page().state):
+	for row: Dictionary in Gen4Mods.start_rows(_page().field):
 		if row["action"] == action:
 			return row.get("entry", {})
 	return {}
@@ -179,11 +180,16 @@ func _open(action: StringName) -> void: ## Behind the dark.
 	var page: Gen4FieldPage = _page()
 	_drop()
 	match action:
+		&"pokedex": page.open(page.screens.pokedex(_dex), func(left: Dictionary) -> void:
+			_dex = left
+			_back({}))
 		&"pokemon": _party({})
 		&"bag": _bag({})
-		&"trainer": page.open(Gen4TrainerCasePage.new(page.data, page.state), _back)
-		&"options": page.open(Gen4OptionsPage.new(page.data, page.state.options), _options)
+		&"trainer": page.open(Gen4TrainerCasePage.for_game(page.data, page.state), _back)
+		&"pokegear": page.open(page.screens.pokegear(), _back)
+		&"options": page.open(Gen4OptionsPage.for_game(page.data, page.state.options), _options)
 		&"mods": page.open(Gen4ModsPage.new(page.data), _back)
+		&"moves": page.open(Gen4ModsPage.new(page.data, &"", page.field.moves.offers()), _after_moves)
 		_:
 			var entry: Dictionary = _mod_entry(action)
 			page.open(Gen4ModsPage.new(page.data, StringName(entry["page"])) if entry.has("page") else null, _back)
@@ -220,9 +226,13 @@ func _party(more: Dictionary) -> void:
 
 func _after_party(answer: Dictionary) -> void:
 	match StringName(answer.get("action", &"none")):
-		&"move" when answer["move"] == Gen4FieldMoves.Id.FLY and not _page().field.is_heartgold(): _fly(answer["slot"])
+		&"move" when answer["move"] == Gen4FieldMoves.Id.FLY: _fly(answer["slot"])
 		&"move": _to_field({"move": answer["move"], "slot": answer["slot"]})
 		_: _back({})
+
+
+func _after_moves(answer: Dictionary) -> void:
+	_after_party(answer.merged({"slot": _page().field.moves.doer(answer["move"])}) if answer.has("move") else {})
 
 
 func _fly(slot: int) -> void: ## `StartMenu_FlyDestinationSelected`

@@ -2,7 +2,8 @@ class_name Gen4TrainerCasePage
 extends Gen4Page
 
 ## The Sinnoh TRAINER CARD (`applications/trainer_case`): the card on the top screen, which A turns
-## over, and the badge case on the lower one, which the pen opens and polishes badges in.
+## over, and the badge case on the lower one, which the pen opens and polishes badges in. How
+## HeartGold's differs is [Gen4HeartGoldTrainerCardPage]'s.
 
 enum State { SHOWN, TURNING, LID }
 const ARCHIVE: StringName = &"trainer_case"
@@ -14,7 +15,7 @@ const MEMBERS: Dictionary = { ## Platinum added three cases and the older player
 }
 const ANIMATIONS: int = 2 ## The animations follow both files of cells.
 const BANKS: Dictionary = {&"diamond": 557, &"platinum": 616}
-const MONTHS: Dictionary = {&"diamond": 364, &"platinum": 414}
+const MONTHS: Dictionary = {&"diamond": 364, &"platinum": 414, &"heartgold": 239}
 const FRONT: Array[Rect2i] = [ ## In tiles; the text of each is the entry of its number.
 	Rect2i(2, 4, 17, 2), Rect2i(2, 6, 17, 2), Rect2i(2, 9, 17, 2), Rect2i(2, 12, 17, 2), Rect2i(2, 15, 17, 2), Rect2i(2, 18, 28, 2), Rect2i(2, 20, 28, 2),
 ]
@@ -43,12 +44,16 @@ const MOST_POLISH: int = 199
 const TIDY: int = 3 ## The level from which a badge sparkles.
 const NATIONAL_COUNT: int = 493
 const RARE: Array[int] = [151, 249, 250, 251, 385, 386, 489, 490, 491, 492, 493] ## No complete POKéDEX asks for them.
-const RECORD_SCORE: Dictionary = {&"diamond": 0, &"platinum": 1}
+const RECORD_SCORE: Dictionary = {&"diamond": 0, &"platinum": 1, &"heartgold": 2}
 const LINK_RECORDS: Dictionary = {"trades": [19, 24], "won": [21, 26], "lost": [22, 27], "times": [19, 20, 24, 25, 32]}
-const LINK_CONTESTS: Dictionary = {&"diamond": 64, &"platinum": 91} ## One more of the times.
+const LINK_CONTESTS: Dictionary = {&"diamond": 64, &"platinum": 91, &"heartgold": 92} ## One more of the times.
 
 var _state: Gen4State
-var _texts: PackedStringArray
+var _stage: Gen4Surface ## The card's screen.
+var _front_areas: Array[Rect2i] = FRONT
+var _back_areas: Array[Rect2i] = BACK
+var _signature_area: Rect2i = SIGNATURE
+var _texts: PackedStringArray ## By [enum Entry].
 var _doing: State = State.SHOWN
 var _member: Dictionary
 var _windows: Array[Gen4Window] = []
@@ -71,17 +76,30 @@ var _rub: int = 0
 var _clock: int = 0
 
 
+static func for_game(game_data: GameData, state: Gen4State) -> Gen4TrainerCasePage:
+	return Gen4HeartGoldTrainerCardPage.new(game_data, state) if Gen4Layout.family(game_data.id) == &"heartgold" else Gen4TrainerCasePage.new(game_data, state)
+
+
 func _init(game_data: GameData, state: Gen4State) -> void:
 	super(game_data)
 	_state = state
+	_set_up()
+	_write_front()
+	sound(&"SEQ_SE_DP_CARD3")
+	_appear()
+
+
+func _set_up() -> void:
+	_stage = top
 	_member = MEMBERS[Gen4Layout.family(data.id)]
 	_texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
 	_polish.assign(_case().get("polish", []))
 	_polish.resize(CHIMES.size())
 	_open_card()
 	_open_badges()
-	_write_front()
-	sound(&"SEQ_SE_DP_CARD3")
+
+
+func _appear() -> void:
 	fade(DARK, 0)
 
 
@@ -97,7 +115,7 @@ func _open_card() -> void:
 	top.colours.load(files, ARCHIVE, (_member["cases"] as Dictionary)[data.id], 0, 1)
 	_show(top, 1, "case", "case_map", 3)
 	_show(top, 2, "card", "front", 2)
-	_show(top, 3, "player", "player_map", 0, _state.gender)
+	_show_player()
 	for number: int in [2, 3]:
 		top.layer(number).step = 0
 	_show(bottom, 2, "badge_case", "badge_case_map", 3)
@@ -157,7 +175,7 @@ func _show_polish(badge: int) -> void: ## The badge's own file holds its four st
 
 
 func _add_window(area: Rect2i, text: int) -> Gen4Window:
-	var out: Gen4Window = top.window(3, area, TEXT_ROW)
+	var out: Gen4Window = _stage.window(3, area, TEXT_ROW)
 	out.colours(INK.x, INK.y, 0)
 	out.fill(0)
 	out.write(Gen4Font.of(data), _texts[text])
@@ -177,23 +195,27 @@ func _right(window: Gen4Window, text: String, y: int = 0, before: int = 0) -> vo
 
 
 func _write_front() -> void:
-	for row: int in FRONT.size():
-		_add_window(FRONT[row], row)
+	for row: int in _front_areas.size():
+		_add_window(_front_areas[row], row)
 	_right(_windows[0], "%05d" % (_state.trainer_id & 0xFFFF))
 	_right(_windows[1], _state.player_name)
 	_right(_windows[2], Gen4Text.filled(_texts[Entry.MONEY], {5: str(_state.money)}))
 	if _has_dex():
-		_right(_windows[DEX_ROW], str(_state.dex_seen.size()))
+		_right(_windows[DEX_ROW], str(_dex_count()))
 	else:
 		_windows[DEX_ROW].fill(0)
 	_right(_windows[4], str(_record(RECORD_SCORE[Gen4Layout.family(data.id)])))
-	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME))
+	_write_time()
 	_right(_windows[6], _date(_state.extra.get("started", [])))
 
 
+func _dex_count() -> int:
+	return _state.dex_seen.size()
+
+
 func _write_back() -> void:
-	for row: int in BACK.size():
-		_add_window(BACK[row], FRONT.size() + row)
+	for row: int in _back_areas.size():
+		_add_window(_back_areas[row], _front_areas.size() + row)
 	var done: Array = _state.extra.get("completed", [])
 	_right(_windows[0], _date(done))
 	var dashes: String = _texts[Entry.NO_DATE]
@@ -251,21 +273,29 @@ func _listen(pad: Gen4Pad) -> void:
 	_stroke = Vector2i.ZERO
 	_rub = 0
 	if pad.hit(PokeButton.A):
-		sound(&"SEQ_SE_DP_CARD5")
-		_doing = State.TURNING
-		_pace = 8
-		_width = 1.0 + 2.0 / 64.0
+		_begin_turn()
 	elif pad.hit(PokeButton.B):
 		sound(&"SEQ_SE_DP_SELECT")
 		_keep_polish()
 		leave()
 
 
+func _begin_turn() -> void:
+	sound(&"SEQ_SE_DP_CARD5")
+	_doing = State.TURNING
+	_pace = 8
+	_width = 1.0 + 2.0 / 64.0
+
+
+func _write_time() -> void:
+	_windows[TIME_ROW].fill_rect(Rect2i(184, 0, 40, 16), 0)
+	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME))
+
+
 func _tick() -> void: ## The colon goes out for half of every second.
 	if not _back:
 		if _clock == 15:
-			_windows[TIME_ROW].fill_rect(Rect2i(184, 0, 40, 16), 0)
-			_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME))
+			_write_time()
 		elif _clock == 0:
 			_windows[TIME_ROW].fill_rect(COLON, 0)
 	_clock = (_clock + 1) % STEPS_PER_SECOND
@@ -285,32 +315,36 @@ func _turn() -> void: ## `TrainerCase_FlipTrainerCard`: narrower, over, and wide
 		if _width == 1.0:
 			_doing = State.SHOWN
 	for number: int in [2, 3]:
-		top.stretch(number, Vector2(_width, 1.0))
+		_stage.stretch(number, Vector2(_width, 1.0))
 
 
 func _turn_over() -> void:
 	_back = not _back
 	_clear_windows()
-	top.layer(2).load_map(files, ARCHIVE, _member["back" if _back else "front"])
-	top.layer(3).clear()
+	_stage.layer(2).load_map(files, ARCHIVE, _member["back" if _back else "front"])
+	_stage.layer(3).clear()
 	if _back:
 		_write_back()
 		_show_signature()
 	else:
-		_show(top, 3, "player", "player_map", 0, _state.gender)
+		_show_player()
 		_write_front()
+
+
+func _show_player() -> void:
+	_show(top, 3, "player", "player_map", 0, _state.gender)
 
 
 func _show_signature() -> void:
 	var bits: PackedByteArray = Marshalls.base64_to_raw(_case().get("signature", ""))
-	if bits.size() < SIGNATURE.get_area() * Nds2d.TILE:
+	if bits.size() < _signature_area.get_area() * Nds2d.TILE:
 		return
 	var pixels := PackedByteArray()
 	for row: int in bits:
 		for bit: int in Nds2d.TILE:
 			pixels.append(row >> bit & 1)
-	top.layer(3).put_tiles(pixels, 1)
-	top.layer(3).fill(SIGNATURE, 1, SIGNATURE.size.x)
+	_stage.layer(3).put_tiles(pixels, 1)
+	_stage.layer(3).fill(_signature_area, 1, _signature_area.size.x)
 
 
 func _press(pad: Gen4Pad) -> void:

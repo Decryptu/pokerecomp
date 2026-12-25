@@ -31,6 +31,10 @@ var _printer: Gen4Printer
 var _question: Gen4Menu
 
 
+static func for_game(game_data: GameData, options: Dictionary) -> Gen4Page:
+	return Gen4HeartGoldOptionsPage.new(game_data, options) if Gen4Layout.family(game_data.id) == &"heartgold" else Gen4OptionsPage.new(game_data, options)
+
+
 func _init(game_data: GameData, options: Dictionary) -> void:
 	super(game_data)
 	_options = options
