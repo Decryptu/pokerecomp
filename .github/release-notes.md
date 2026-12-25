@@ -3,27 +3,20 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Mods reach the experimental Generation 3 games. Ruby, Sapphire, Emerald, FireRed and LeafGreen run mods through the same calls as the Game Boy games, 3D world and battle views included, as mod API version 61. Mods written for earlier versions load as before. All ten of Decrypt's mods have an update for these five games, and those updates need this release.
-- Ruby, Sapphire, FireRed, LeafGreen and Emerald cartridge saves import into a slot, and export back into a copy of your cartridge's own `.sav`. A save from another game is refused by name.
-- The new-slot form offers Import .sav for every generation.
-
-## Changed
-
-- Foggy and underwater maps in Generation 3 draw about twenty times faster, and maps with rotating gates are faster too.
-- Generation 3 colour blends, fades and the opening scenes follow the cartridges much more closely.
+- Ruby, Sapphire, FireRed, LeafGreen and Emerald have a HOME row in the START menu, which returns to the launcher as in the Game Boy games. It asks first and does not save. The Safari Zone and Battle Frontier challenges, whose menus have no SAVE, leave it out.
+- The save editor opens Generation 3 slots: party, boxes, items, money, badges, event flags, position, clock and Pokédex, and each Pokémon's nature, ability, shininess, IVs and EVs.
 
 ## Fixed
 
-- Many Generation 3 battle details now match the real games: the opponent's choice between equally good moves, Ruby's badge boosts, Thrash, Encore, Quick Claw, friendship gains, the toxic counter after a switch, Pursuit's PP, and Mew's and Deoxys' obedience.
-- Generation 3 maps show their cave transitions, FireRed's area pictures and the rotating gates, and Dewford Gym has the right light.
-- Ruby lets Latios roam, as on the cartridge, instead of Latias. Pokédex pictures no longer come out shiny, and a caught Pokémon is shown alone.
-- Several wrong Generation 3 texts, wild encounters repeating on FireRed and LeafGreen, and Battle Frontier rooms entered right after loading a save.
+- Android's back button no longer drops a Generation 3 game along with its unsaved progress. In the field it closes what is open, or opens the START menu.
+- The first use of the reset buttons in a Generation 3 game asks before it resets, as in the Game Boy games.
+- The save editor's badges work for Red, Blue and Yellow, and it shows the twelve PC boxes those cartridges have.
 
 Generation 3 stays experimental, behind Settings > Advanced > Dev cartridges: nobody has played it through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
 
 ## Updating this release
 
-- Reimport every cartridge, Game Boy and Game Boy Color ones included: the cache format changed. Saves are preserved.
+- Coming from 0.1.90, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge, Game Boy and Game Boy Color ones included. Saves are preserved.
 
 ## Which file
 
