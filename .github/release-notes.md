@@ -3,20 +3,24 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Ruby, Sapphire, FireRed, LeafGreen and Emerald have a HOME row in the START menu, which returns to the launcher as in the Game Boy games. It asks first and does not save. The Safari Zone and Battle Frontier challenges, whose menus have no SAVE, leave it out.
-- The save editor opens Generation 3 slots: party, boxes, items, money, badges, event flags, position, clock and Pokédex, and each Pokémon's nature, ability, shininess, IVs and EVs.
+- Ruby, Sapphire, FireRed, LeafGreen and Emerald are on the shelf for everyone and import like the other six cartridges. The Dev cartridges switch is gone.
+- Choosing one of those five on the shelf plays its own title screen and theme behind the launcher.
+- Mods can change texts, add moves and move effects, and take over battles on Generation 3 (mod API 62). Mods that ran on 0.1.91 load as before.
+
+## Changed
+
+- The launcher opens faster when there are Generation 3 saves, and moving along the shelf no longer opens every cartridge it passes.
 
 ## Fixed
 
-- Android's back button no longer drops a Generation 3 game along with its unsaved progress. In the field it closes what is open, or opens the START menu.
-- The first use of the reset buttons in a Generation 3 game asks before it resets, as in the Game Boy games.
-- The save editor's badges work for Red, Blue and Yellow, and it shows the twelve PC boxes those cartridges have.
+- The save editor no longer slows to a few frames a second while a long list, such as the Generation 3 items, is open. Every launcher page and list gets the same fix.
+- Feebas can be found on Route 119 in Ruby, Sapphire and Emerald.
 
-Generation 3 stays experimental, behind Settings > Advanced > Dev cartridges: nobody has played it through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
+Nobody has played the five Generation 3 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
 
 ## Updating this release
 
-- Coming from 0.1.90, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge, Game Boy and Game Boy Color ones included. Saves are preserved.
+- Coming from 0.1.90 or 0.1.91, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge, Game Boy and Game Boy Color ones included. Saves are preserved.
 
 ## Which file
 

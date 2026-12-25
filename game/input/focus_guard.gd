@@ -37,7 +37,11 @@ func _process(_delta: float) -> void:
 	# Lists and detail panes are rebuilt after button presses. If the focused
 	# button was part of that rebuild, restore a visible target on the next frame.
 	refresh()
-	_refresh_focus_neighbors()
+
+
+func _input(event: InputEvent) -> void:
+	if PokeButton.direction_in(event) != PokeButton.NONE:
+		_join_neighbors()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -139,17 +143,17 @@ func move_focus(direction: Vector2) -> bool:
 
 
 ## Godot's automatic search is unreliable across nested cards and scroll panes.
-## Explicit neighbours give arrows, WASD and a d-pad the one visible route.
-func _refresh_focus_neighbors() -> void:
+## Neighbours joined on a press, on the one control it leaves, give one route.
+func _join_neighbors() -> void:
 	if _root == null or not _root.is_inside_tree():
 		return
+	var current: Control = _root.get_viewport().gui_get_focus_owner()
 	var top: Control = _effective_root()
 	var controls: Array[Control] = focusable_controls(top)
-	var edges: bool = top == _root
-	for control: Control in controls:
-		for side: StringName in SIDES:
-			var direction: Vector2 = SIDES[side]
-			_set_neighbor(control, side, _toward(control, direction, controls, edges))
+	if current not in controls:
+		return
+	for side: StringName in SIDES:
+		_set_neighbor(current, side, _toward(current, SIDES[side], controls, top == _root))
 
 
 ## The neighbour that way, or the screen's edge target. [param edges] is false
