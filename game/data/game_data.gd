@@ -150,6 +150,7 @@ var _battle_tower_section: Dictionary = {}
 ## Which of the sections above have been read. A section that is genuinely empty is indistinguishable from one
 ## that has not been read yet, so the answer is recorded rather than inferred from the value.
 var _sections: Dictionary = {}
+var _listed_behaviors: Dictionary = {} # `{list: {behavior: true}}` of [method _behavior_listed].
 
 
 static func open(game_id: StringName) -> GameData:
@@ -471,13 +472,13 @@ func world_encounter_tile(behavior: int) -> bool: # `MetatileBehavior_IsEncounte
 	return _behavior_listed("encounter_behaviors", behavior)
 
 
-func _behavior_listed(key: String, behavior: int) -> bool: # A loop, since `in` tells JSON's floats from the int.
-	if generation != RomRegistry.GEN3:
-		return false
-	for value: int in _scripts().get(key, []):
-		if value == behavior:
-			return true
-	return false
+func _behavior_listed(key: String, behavior: int) -> bool: # Kept as ints, for JSON's are floats.
+	if not _listed_behaviors.has(key):
+		var listed: Dictionary = {}
+		for value: int in _scripts().get(key, []) if generation == RomRegistry.GEN3 else []:
+			listed[value] = true
+		_listed_behaviors[key] = listed
+	return _listed_behaviors[key].has(behavior)
 
 
 func world_shadow_graphics(size: int) -> Dictionary:
