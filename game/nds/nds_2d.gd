@@ -125,6 +125,21 @@ static func frames(file: PackedByteArray) -> Array[Dictionary]: ## Sequences: `{
 	return out
 
 
+static func marks(file: PackedByteArray) -> Array[PackedInt32Array]: ## What an animation's `UAAT` block says of each frame of each sequence, for the games' own use.
+	var out: Array[PackedInt32Array] = []
+	var at: int = file.decode_u32(0x2C) if file.size() >= 0x30 else 0
+	if at == 0:
+		return out
+	var base: int = BLOCK + 16 + at
+	for index: int in file.decode_u16(base):
+		var sequence: int = base + file.decode_u32(base + 4) + index * 12
+		var row := PackedInt32Array()
+		for frame: int in file.decode_u16(sequence):
+			row.append(file.decode_u32(base + file.decode_u32(base + file.decode_u32(sequence + 8) + frame * 4)))
+		out.append(row)
+	return out
+
+
 static func _frame(file: PackedByteArray, at: int, kind: int, time: int) -> Dictionary:
 	var out: Dictionary = {"cell": file.decode_u16(at), "time": time, "x": 0, "y": 0, "turn": 0, "scale_x": 1.0, "scale_y": 1.0}
 	if kind == 1:
@@ -154,3 +169,15 @@ static func tiles_to_image(pixels: PackedByteArray, across: int, first: int = 0,
 			from += TILE
 			to += stride
 	return Image.create_from_data(stride, down * TILE, false, Image.FORMAT_R8, out)
+
+
+static func image_to_tiles(image: Image) -> PackedByteArray: ## An image of indices as [method Gen4Layer.put_tiles] takes them.
+	var pixels: PackedByteArray = image.get_data()
+	var stride: int = image.get_width()
+	var out := PackedByteArray()
+	for top: int in range(0, image.get_height(), TILE):
+		for left: int in range(0, stride, TILE):
+			for row: int in TILE:
+				var from: int = (top + row) * stride + left
+				out.append_array(pixels.slice(from, from + TILE))
+	return out

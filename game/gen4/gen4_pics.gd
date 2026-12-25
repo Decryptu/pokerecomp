@@ -24,6 +24,13 @@ const SHINY_STEPS: Dictionary = {351: 4, 421: 2}
 const PICHU: int = 172 ## Its third ear shape is HeartGold's only.
 const PICHU_FORM: Array = [154, 0.5, 2, 252, 2]
 const PALETTE_SHIFT: Dictionary = {&"diamond": -20, &"heartgold": 4}
+const HEIGHTS: Dictionary = { ## Species: first `height_o` member, what a face counts, what a form counts (`LoadPokemonSpriteYOffset`).
+	412: [72, 0.5, 2], 413: [78, 0.5, 2], 422: [84, 1, 1], 423: [88, 1, 1], 421: [92, 1, 1], 493: [96, 0.5, 2], 351: [64, 2, 1], 386: [0, 0.5, 2],
+	201: [8, 0.5, 2], EGG: [132, 0, 1], BAD_EGG: [132, 0, 0], 492: [136, 0.5, 2], 479: [140, 0.5, 2], 487: [152, 0.5, 2],
+}
+const STANCES: Dictionary = {&"platinum": &"poke_data", &"heartgold": &"a/1/8/0"} ## Rows of [constant STANCE_ROW] bytes, the last three being these.
+const STANCE_ROW: int = 89
+const STANCES_ELSEWHERE: Array[StringName] = [&"poke_yofs", &"poke_shadow_ofx", &"poke_shadow"]
 const ICON_FIRST: int = 7
 const ICONS: Dictionary = {386: 496, 201: 500, 412: 527, 413: 529, 422: 531, 423: 532, 487: 533, 492: 534, 479: 535}
 const ICON_CELLS: Array[int] = [2, 1] ## The 128 KB mapping's cells and their animations.
@@ -50,6 +57,28 @@ static func pixels(data: GameData, archive: StringName, member: int) -> PackedBy
 	if file.size() < 0x30:
 		return PackedByteArray()
 	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), Gen4Layout.family(data.id) == &"diamond"))
+
+
+static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> int: ## Pixels its picture is drawn lower by.
+	var species: int = int(mon["species"])
+	var row: Array = HEIGHTS.get(species, [])
+	if row.is_empty() or Gen4Layout.family(data.id) == &"diamond" and species in PLATINUM_ONLY:
+		return _byte(data.gen4_files().member(&"height", species * 4 + face + int(int(mon.get("gender", 0)) != FEMALE)), 0)
+	return _byte(data.gen4_files().member(&"height_o", int(row[0]) + int(face * float(row[1])) + int(mon.get("form", 0)) * int(row[2])), 0)
+
+
+static func stance(data: GameData, species: int) -> Vector3i: ## How high it hovers, how far aside its shadow lies and the shadow's size, 0 to 3.
+	var family: StringName = Gen4Layout.family(data.id)
+	if STANCES.has(family):
+		var row: PackedByteArray = data.gen4_files().member(STANCES[family], 0)
+		var at: int = species * STANCE_ROW + STANCE_ROW - 3
+		return Vector3i(_byte(row, at), _byte(row, at + 1), _byte(row, at + 2)) if species < EGG else Vector3i.ZERO
+	var each: Array = STANCES_ELSEWHERE.map(func(archive: StringName) -> int: return _byte(data.gen4_files().member(archive, 0), species))
+	return Vector3i(each[0], each[1], each[2])
+
+
+static func _byte(bytes: PackedByteArray, at: int) -> int:
+	return bytes.decode_s8(at) if at < bytes.size() else 0
 
 
 static func decrypted(bytes: PackedByteArray, backwards: bool) -> PackedByteArray: ## `PokemonSprite_DecryptPt`, or `DecryptDP` from the end.

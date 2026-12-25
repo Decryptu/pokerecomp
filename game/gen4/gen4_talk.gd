@@ -23,6 +23,7 @@ const SAVE_INFO: Dictionary = {&"diamond": 483, &"platinum": 534}
 const SAVE_INFO_AREA := Rect2i(1, 1, 13, 10)
 
 var page: Gen4Page
+var layer: int = LAYER
 var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
@@ -48,7 +49,7 @@ func _init(over: Gen4Page, options: Dictionary) -> void:
 func open_box() -> void: ## The empty message box, ready for a text.
 	if _box == null or _sign:
 		close_box()
-		_box = page.text_window(page.top, LAYER, BOX)
+		_box = page.text_window(page.top, layer, BOX)
 		_box.fill(Gen4Font.PAPER)
 		_box.frame(page.data, Gen4Window.Frame.MESSAGE, box_style)
 
@@ -74,7 +75,7 @@ func called() -> int: ## The `{WAIT n}` the text stopped at on this step, for wh
 func sign(kind: int, picture: int) -> void: ## A signpost, still under the screen: [method slide] brings it up.
 	close_box()
 	_sign = true
-	_box = page.text_window(page.top, LAYER, SIGN if kind < 2 else BOX)
+	_box = page.text_window(page.top, layer, SIGN if kind < 2 else BOX)
 	_box.fill(Gen4Font.PAPER)
 	_box.sign_frame(page.data, kind, picture)
 	_box.position.y += SIGN_HIDDEN
@@ -101,7 +102,7 @@ func wait_mark(on: bool) -> void: ## `Window_AddWaitDial`.
 
 func yes_no() -> void:
 	_ask()
-	_menu = Gen4Menu.yes_no(page.top, page.data, LAYER)
+	_menu = Gen4Menu.yes_no(page.top, page.data, layer)
 
 
 func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`, `at`, `cancel`, `wide`, `across`; `right` and `bottom` anchor the window by those sides. With `list`, more rows than fit scroll and `helps` are read in the message box.
@@ -119,11 +120,11 @@ func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`
 	var down: int = mini(rows.size(), LIST_ROWS) if listed else ceili(float(rows.size()) / across)
 	var corner := Vector2i(int(how.get("x", 1)) - (wide if how.get("right", false) else 0), int(how.get("y", 1)) - (down * 2 if how.get("bottom", false) else 0))
 	if not listed:
-		_menu = Gen4Menu.open(page.top, page.data, LAYER, rows, corner, wide, across)
+		_menu = Gen4Menu.open(page.top, page.data, layer, rows, corner, wide, across)
 		_menu.at = clampi(int(how.get("at", 0)), 0, rows.size() - 1)
 		_menu.draw()
 		return
-	var window: Gen4Window = page.text_window(page.top, LAYER, Rect2i(corner, Vector2i(wide, down * 2)))
+	var window: Gen4Window = page.text_window(page.top, layer, Rect2i(corner, Vector2i(wide, down * 2)))
 	window.frame(page.data, Gen4Window.Frame.SYSTEM)
 	var top: int = int(how.get("top", 0))
 	_list = Gen4List.new(window, font, rows, LIST_ROWS, Vector2i(top, int(how.get("at", 0))))
@@ -162,7 +163,7 @@ func purse(kind: StringName, corner: Vector2i, amount: int) -> void: ## `&"money
 	var font: Gen4Font = Gen4Font.of(page.data)
 	var window: Gen4Window = _purses.get(kind)
 	if window == null:
-		window = page.text_window(page.top, LAYER, Rect2i(corner, MONEY_SIZE if kind == &"money" else COINS_SIZE))
+		window = page.text_window(page.top, layer, Rect2i(corner, MONEY_SIZE if kind == &"money" else COINS_SIZE))
 		window.frame(page.data, Gen4Window.Frame.SYSTEM)
 		_purses[kind] = window
 	window.fill(Gen4Font.PAPER)
@@ -183,7 +184,7 @@ func save_info(state: Gen4State, place_text: String) -> void: ## `SaveInfoWindow
 	if seen > 0:
 		rows.append([texts[3], str(seen)])
 	rows.append([texts[4], "%d:%02d" % [state.play_seconds / 3600, state.play_seconds / 60 % 60]])
-	var window: Gen4Window = page.text_window(page.top, LAYER, Rect2i(SAVE_INFO_AREA.position, Vector2i(SAVE_INFO_AREA.size.x, rows.size() * 2 + 2)))
+	var window: Gen4Window = page.text_window(page.top, layer, Rect2i(SAVE_INFO_AREA.position, Vector2i(SAVE_INFO_AREA.size.x, rows.size() * 2 + 2)))
 	window.fill(Gen4Font.PAPER)
 	window.frame(page.data, Gen4Window.Frame.SYSTEM)
 	window.write(font, Gen4Text.filled(texts[0], {0: place_text}))

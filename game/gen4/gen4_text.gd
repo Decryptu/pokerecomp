@@ -9,12 +9,12 @@ const CONTROL: int = 0xFFFE
 const TRAINER_NAME: int = 0xF100 ## Nine-bit characters packed fifteen bits a word follow.
 const PACKED_END: int = 0x1FF
 const NEWLINE: int = 0xE000
-const SCROLL: int = 0x25BC ## Waits for a button, then scrolls one line: `\r` in the String.
-const CLEAR: int = 0x25BD ## Waits for a button, then empties the window: `\f`.
+const CLEAR: int = 0x25BC ## Waits for a button, then empties the window: `\r` in the String.
+const SCROLL: int = 0x25BD ## Waits for a button, then scrolls one line: `\f`.
 const KEY_START: int = 0x91BD3
 const KEY_STEP: int = 0x493D
 const ROW_KEY: int = 0x2FD
-const BREAKS: Dictionary = {NEWLINE: "\n", SCROLL: "\r", CLEAR: "\f"}
+const BREAKS: Dictionary = {NEWLINE: "\n", CLEAR: "\r", SCROLL: "\f"}
 const CONTROLS: Dictionary = {
 	0x0200: "YESNO", 0x0201: "PAUSE", 0x0202: "WAIT", 0x0203: "CURSOR_X", 0x0204: "CURSOR_Y", 0x0205: "ALN_CENTER", 0x0206: "ALN_RIGHT",
 	0x0207: "UNK_207", 0x0208: "UNK_208", 0x0602: "UNK_602", 0x0603: "UNK_603", 0xFF00: "COLOR", 0xFF01: "SIZE", 0xFF02: "UNK_FF02",

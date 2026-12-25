@@ -125,6 +125,11 @@ func _draw() -> void:
 	draw_texture(_textures[cell], Vector2(cells.offset(cell)))
 
 
+func flush() -> void: ## For one with colours of its own.
+	if palette != null:
+		palette.flush()
+
+
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void: ## Without turning or scaling.
 	if cells == null or palette == null:
 		return

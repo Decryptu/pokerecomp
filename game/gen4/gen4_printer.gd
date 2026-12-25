@@ -17,6 +17,7 @@ var pressed: bool = false ## A button took it past a stop on this step, which is
 var call: int = -1 ## The number of a `{WAIT n}` the text just passed.
 var speed: int = 1
 var hurry: bool = true ## `canABSpeedUpPrint`.
+var by_touch: bool = true ## `canTouchSpeedUpPrint`: a touch counts as a button.
 var auto: bool = false ## `autoScroll`: stops go by on their own.
 var _parts: Array = [] ## Characters, and controls as `[name, arguments]`.
 var _at: int = 0
@@ -87,7 +88,7 @@ func _tick(pad: Gen4Pad) -> void:
 			if _passed(pad):
 				window.arrow(-1)
 				if _state == State.WAIT_CLEAR:
-					window.fill(window.paper)
+					window.empty()
 					_pen = _home
 					_state = State.PRINT
 				else:
@@ -107,21 +108,22 @@ func _tick(pad: Gen4Pad) -> void:
 				_state = State.PRINT
 
 
-func _print(pad: Gen4Pad) -> void:
-	var held: bool = pad.down(PokeButton.A) or pad.down(PokeButton.B) or pad.touch != Gen4Pad.NO_TOUCH
-	if held and _hurried:
-		_delay = 0
-	if _delay > 0 and speed > 1:
-		_delay -= 1
-		if hurry and (pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or pad.touched):
-			_hurried = true
+func _print(pad: Gen4Pad) -> void: ## `RenderText`'s first state, which goes round again for a control: a slow text waits after a new line too.
+	while true:
+		if _hurried and (pad.down(PokeButton.A) or pad.down(PokeButton.B) or by_touch and pad.touch != Gen4Pad.NO_TOUCH):
 			_delay = 0
-		return
-	_delay = speed - 1
-	while _at < _parts.size():
+		if _delay > 0:
+			_delay -= 1
+			if hurry and (pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or by_touch and pad.touched):
+				_hurried = true
+				_delay = 0
+			return
+		_delay = speed - 1
+		if _at >= _parts.size():
+			done = true
+			return
 		if not _next():
 			return
-	done = true
 
 
 func _next() -> bool: ## One part of the text. False once something was drawn or has to be waited for.
@@ -134,9 +136,9 @@ func _next() -> bool: ## One part of the text. False once something was drawn or
 			_pen = Vector2i(_home.x, _pen.y + Gen4Font.HEIGHT)
 			return true
 		"\r":
-			return _stop(State.WAIT_SCROLL)
-		"\f":
 			return _stop(State.WAIT_CLEAR)
+		"\f":
+			return _stop(State.WAIT_SCROLL)
 	_pen.x += window.put_glyph(font, part, _pen, _double) + _spacing
 	return false
 
@@ -164,9 +166,26 @@ func _control(name: String, values: Array) -> bool:
 			_pen.x = value
 		"CURSOR_Y":
 			_pen.y = value
+		"ALN_CENTER", "ALN_RIGHT":
+			var room: int = maxi(window.tiles.x * Nds2d.TILE - _line_width(), 0)
+			_pen.x = _home.x if room == 0 else _home.x + room / 2 if name == "ALN_CENTER" else room
+		"YESNO":
+			window.indicator(value)
 		"SIZE":
 			_double = value == 200
 	return true
+
+
+func _line_width() -> int: ## `FontID_FlatArray_GetWidthFirstLine`, from the pen on.
+	var out: int = 0
+	for index: int in range(_at, _parts.size()):
+		var part: Variant = _parts[index]
+		if part is Array:
+			continue
+		if part as String in Gen4Text.BREAKS.values():
+			break
+		out += font.width(part) + _spacing
+	return maxi(out - _spacing, 0)
 
 
 func _colour(value: int) -> void: ## A colour is a pair, ink then shadow; 255 swaps with the one put aside.
@@ -193,5 +212,5 @@ func _passed(pad: Gen4Pad) -> bool:
 		window.arrow(_arrow)
 		_arrow += 1
 		_arrow_delay = ARROW_DELAY
-	pressed = pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or pad.touched
+	pressed = pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or by_touch and pad.touched
 	return pressed

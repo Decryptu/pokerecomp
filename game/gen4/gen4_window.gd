@@ -22,6 +22,7 @@ var paper: int = Gen4Font.PAPER
 var _frame: Gen4Picture
 var _arrow: Gen4Picture
 var _arrow_files: Array = []
+var _emptied: int = -1 ## The paper of a window emptied since it was last shown.
 var _indicators: int = -1 ## The `font` member with the marks of the two screens.
 
 
@@ -31,11 +32,22 @@ func _init(size: Vector2i = Vector2i.ONE) -> void:
 
 
 func fill(colour: int) -> void: ## `Window_FillTilemap`.
+	_emptied = -1
 	pixels.fill(Color8(colour, 0, 0))
 	touch()
 
 
+func empty() -> void: ## A fill that is not copied to the screen: what was written stays seen until something else is.
+	_emptied = paper
+
+
+func _settle() -> void:
+	if _emptied >= 0:
+		fill(_emptied)
+
+
 func fill_rect(area: Rect2i, colour: int) -> void:
+	_settle()
 	pixels.fill_rect(area, Color8(colour, 0, 0))
 	touch()
 
@@ -57,6 +69,7 @@ func put_glyph(font: Gen4Font, character: String, at: Vector2i, double: bool = f
 		cover = mask(image)
 		across *= 2
 	var area := Rect2i(Vector2i.ZERO, Vector2i(mini(across, image.get_width()), image.get_height()))
+	_settle()
 	pixels.blit_rect_mask(image, cover, area, at)
 	touch()
 	return across
@@ -85,6 +98,7 @@ func write_centred(font: Gen4Font, text: String, y: int = 0) -> void:
 
 
 func put_image(image: Image, at: Vector2i) -> void: ## Indexed pixels, over what is there.
+	_settle()
 	pixels.blit_rect_mask(image, mask(image), Rect2i(Vector2i.ZERO, image.get_size()), at)
 	touch()
 
@@ -97,6 +111,7 @@ func indicator(number: int) -> void: ## `Text_RenderScreenIndicator`: the mark, 
 
 func scroll(rows: int) -> void: ## `Window_Scroll`: up by [param rows], paper coming in under it.
 	var size: Vector2i = pixels.get_size()
+	_settle()
 	pixels.blit_rect(pixels.get_region(Rect2i(0, rows, size.x, size.y - rows)), Rect2i(0, 0, size.x, size.y - rows), Vector2i.ZERO)
 	fill_rect(Rect2i(0, size.y - rows, size.x, rows), paper)
 

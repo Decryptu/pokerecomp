@@ -12,6 +12,8 @@ const BANKS: Dictionary = {
 	&"move_descriptions": {&"diamond": 587, &"platinum": 646, &"heartgold": 749},
 	&"item_names": {&"diamond": 344, &"platinum": 392, &"heartgold": 222},
 	&"item_names_with_articles": {&"diamond": 345, &"platinum": 393, &"heartgold": 223},
+	&"item_names_plural": {&"diamond": 344, &"platinum": 394, &"heartgold": 224}, ## Diamond and Pearl have none, and write "(s)" after the name.
+	&"pocket_names": {&"diamond": 348, &"platinum": 395, &"heartgold": 226},
 	&"item_descriptions": {&"diamond": 343, &"platinum": 391, &"heartgold": 221},
 	&"ability_names": {&"diamond": 552, &"platinum": 610, &"heartgold": 720},
 	&"ability_descriptions": {&"diamond": 554, &"platinum": 612, &"heartgold": 722},
@@ -30,6 +32,16 @@ const BANKS: Dictionary = {
 	&"dex_categories": {&"diamond": 621, &"platinum": 711, &"heartgold": 816},
 	&"dex_weights": {&"diamond": 619, &"platinum": 707, &"heartgold": 812},
 	&"dex_heights": {&"diamond": 620, &"platinum": 709, &"heartgold": 814},
+	&"summary": {&"diamond": 404, &"platinum": 455, &"heartgold": 302},
+	&"ribbon_names": {&"diamond": 484, &"platinum": 535, &"heartgold": 424}, ## Then what each was given for.
+	&"contest_effects": {&"diamond": 197, &"platinum": 210},
+	&"special_places": {&"diamond": 384, &"platinum": 435, &"heartgold": 281}, ## Met places from 2000.
+	&"gift_places": {&"diamond": 383, &"platinum": 434, &"heartgold": 280}, ## And from 3000.
+	&"month_names": {&"diamond": 364, &"platinum": 414, &"heartgold": 239},
+	&"seals": {&"diamond": 10, &"platinum": 12, &"heartgold": 15},
+	&"seals_plural": {&"diamond": 11, &"platinum": 13, &"heartgold": 16},
+	&"seal_descriptions": {&"diamond": 487, &"platinum": 542},
+	&"goods": {&"diamond": 567, &"platinum": 626}, ## The Underground's decorations, then what each is.
 }
 const PAIRED_BANKS: Dictionary = { ## Where the second game of a pair reads its own bank.
 	RomRegistry.PEARL: {&"dex_entries": 616}, RomRegistry.SOULSILVER: {&"dex_entries": 804},
@@ -132,6 +144,7 @@ static func items(id: StringName, files: Gen4Files) -> Array:
 	var names: PackedStringArray = texts(id, files, &"item_names")
 	var descriptions: PackedStringArray = texts(id, files, &"item_descriptions")
 	var archive: PackedByteArray = files.member(&"table/item_archives")
+	var added: int = int(Gen4Layout.family(id) == &"diamond") # Platinum put `HOLD_EFFECT_GIRATINA_BOOST` second and moved the rest up: its numbers serve all five.
 	var out: Array = []
 	for number: int in range(1, mini(names.size(), archive.size() / 8)):
 		var data: int = archive.decode_u16(number * 8)
@@ -141,7 +154,7 @@ static func items(id: StringName, files: Gen4Files) -> Array:
 		var word: int = row.decode_u16(8)
 		out.append({
 			"number": number, "name": names[number], "description": descriptions[number], "unused": data == 0, "price": row.decode_u16(0),
-			"hold_effect": row[2], "hold_effect_parameter": row[3], "pluck_effect": row[4], "fling_effect": row[5], "fling_power": row[6],
+			"hold_effect": row[2] + (added if row[2] > 1 else 0), "hold_effect_parameter": row[3], "pluck_effect": row[4], "fling_effect": row[5], "fling_power": row[6],
 			"natural_gift_power": row[7], "natural_gift_type": word & 0x1F, "importance": word >> 5 & 1, "registrability": word >> 6 & 1,
 			"pocket": word >> 7 & 0xF, "battle_pocket": word >> 11 & 0x1F, "type": row[10], "battle_usage": row[11], "party_use": row[12],
 			"use": row.slice(14, 34).hex_encode(), "icon": archive.decode_u16(number * 8 + 2), "icon_palette": archive.decode_u16(number * 8 + 4),

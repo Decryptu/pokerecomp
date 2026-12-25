@@ -15,6 +15,9 @@ uniform sampler2D colours : filter_nearest;
 uniform ivec2 scroll = ivec2(0);
 uniform ivec2 area = ivec2(32);
 uniform int step = 16;
+#ifdef SUMMED
+uniform vec2 parts; // Of its own colours, and of what is under it.
+#endif
 varying vec2 at;
 
 void vertex() {
@@ -36,10 +39,17 @@ void fragment() {
 	int colour = index + (high >> 4) * step;
 	COLOR.rgb = texelFetch(colours, ivec2(colour % 256, colour / 256), 0).rgb;
 	COLOR.a = index == 0 ? 0.0 : COLOR.a;
+#ifdef SUMMED
+	COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * parts.x, 1.0 - parts.y);
+#endif
 }
 """
+const MODE: String = "render_mode unshaded"
+const SUMMED: String = "#define SUMMED\nrender_mode unshaded, blend_premul_alpha"
+const WHOLE: int = 16
 
 static var _shader: Shader
+static var _summed: Shader
 
 var palette: Gen4Palette:
 	set(value):
@@ -74,6 +84,14 @@ func _init() -> void:
 	material = ShaderMaterial.new()
 	(material as ShaderMaterial).shader = _shader
 	entries.resize(size.x * size.y)
+
+
+func add_up(own: int, under: int) -> void: ## `G2_SetBlendAlpha`, this background the first of the two: so many sixteenths of it and of what it is seen over, which need not make a whole.
+	if _summed == null:
+		_summed = Shader.new()
+		_summed.code = SHADER.replace(MODE, SUMMED)
+	(material as ShaderMaterial).shader = _summed
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)) / WHOLE)
 
 
 func resize(across: int, down: int) -> void: ## Empties the map.

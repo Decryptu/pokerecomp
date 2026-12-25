@@ -58,6 +58,10 @@ func set_colour(index: int, colour: Color) -> void:
 	_dirty = true
 
 
+static func colour_of(bits: int) -> Color: ## A hardware colour of three times five bits.
+	return Color(float(bits & 31) / 31.0, float(bits >> 5 & 31) / 31.0, float(bits >> 10 & 31) / 31.0)
+
+
 func colour(index: int) -> Color:
 	return Color8(bytes[index * 4], bytes[index * 4 + 1], bytes[index * 4 + 2])
 

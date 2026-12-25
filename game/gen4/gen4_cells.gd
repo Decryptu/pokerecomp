@@ -48,6 +48,14 @@ static func pictures(sources: Array[PackedByteArray], wide: int, tall: int) -> G
 	return out
 
 
+func one_row() -> Gen4Cells: ## For sprites whose own palette number takes the place of their cells' (`Sprite_SetPaletteOverride`), not added to them.
+	for objects: Array in cells:
+		for object: Dictionary in objects:
+			object["palette"] = 0
+	_drawn.clear()
+	return self
+
+
 func use_characters(file: PackedByteArray) -> void:
 	var source: Dictionary = Nds2d.characters(file)
 	pixels = source["pixels"]
@@ -62,6 +70,16 @@ func image(cell: int) -> Image: ## Null for a cell with nothing in it.
 
 func offset(cell: int) -> Vector2i: ## Of that picture's corner from the sprite's position.
 	return _cell(cell)[1]
+
+
+func places(cell: int) -> Dictionary: ## Each tile number's corner in [method image], for pictures drawn over tile by tile.
+	var out: Dictionary = {}
+	for row: Dictionary in cells[cell]:
+		var extent: Vector2i = row["size"]
+		var corner: Vector2i = _corner(row) - offset(cell)
+		for index: int in extent.x * extent.y / Nds2d.TILE_PIXELS:
+			out[(int(row["tile"]) << shift) + index] = corner + Vector2i(index % (extent.x / Nds2d.TILE), index / (extent.x / Nds2d.TILE)) * Nds2d.TILE
+	return out
 
 
 func _cell(cell: int) -> Array:
