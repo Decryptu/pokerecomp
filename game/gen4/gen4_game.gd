@@ -33,6 +33,9 @@ func step(pad: Gen4Pad) -> void: ## One 30 Hz step, for the page on top alone.
 	var shown: Gen4Page = row[0]
 	shown.advance(pad)
 	_hear(shown)
+	for over: Array in shown.opened:
+		push(over[0], over[1])
+	shown.opened = []
 	if shown.finished:
 		_pages.erase(row)
 		if (row[1] as Callable).is_valid():
@@ -46,6 +49,7 @@ func page() -> Gen4Page: ## The one shown, or null.
 
 func push(shown: Gen4Page, then: Callable = Callable()) -> void: ## [param then] is given the page's result, or `{}` at once for a page this port lacks.
 	if shown != null:
+		shown.speaker = audio
 		_pages.append([shown, Gen3Game.kept(then)])
 	elif then.is_valid():
 		then.call({})

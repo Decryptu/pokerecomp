@@ -16,6 +16,8 @@ var scenes: Array[Node3D] = [null, null] ## What is rendered behind each of them
 var finished: bool = false
 var result: Dictionary = {} ## What the page answers its caller once [member finished].
 var sounds: Array[Dictionary] = []
+var speaker: Object ## The session's [Gen4Audio], for pages that wait on a sound; null where nothing is heard.
+var opened: Array = [] ## `[Gen4Page, Callable]` rows for [Gen4Game] to show over this page, which stands still meanwhile.
 var _fade := Vector2i.ZERO ## Brightness from and to.
 var _fade_steps: int = 0
 var _fade_step: int = 0
@@ -82,6 +84,10 @@ func text_window(screen: Gen4Surface, layer: int, area: Rect2i) -> Gen4Window: #
 	return out
 
 
+func open(page: Gen4Page, then: Callable = Callable()) -> void: ## [method Gen4Game.push] from within a page.
+	opened.append([page, then])
+
+
 func finish(answer: Dictionary = {}) -> void:
 	finished = true
 	result = answer
@@ -93,6 +99,10 @@ func sound(id: Variant) -> void: ## `Sound_PlayEffect`, by the cartridge's own `
 
 func music(id: Variant) -> void:
 	sounds.append({"kind": "music", "id": id})
+
+
+func playing(channel: StringName) -> bool: ## Whether an `&"effect"`, a `&"fanfare"` or a `&"cry"` is heard, one asked for on this step included.
+	return speaker != null and (sounds.any(func(row: Dictionary) -> bool: return row["kind"] == {&"effect": "sound"}.get(channel, String(channel))) or bool(speaker.call(&"playing", channel)))
 
 
 func take_sounds() -> Array[Dictionary]:
