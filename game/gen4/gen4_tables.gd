@@ -65,6 +65,13 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [12, 0x0226C4C4, 516, 0x00000000],
 		RomRegistry.SOULSILVER: [12, 0x0226C4C4, 516, 0x00000000],
 	},
+	&"ball_effects": { ## By ball: `[particle file, emitters]`, then `[file, the emitter it leaves out, emitters]` for a capture, then the ball's four `batt_obj` members.
+		RomRegistry.DIAMOND: [8, 0x0222D208, 720, 0x00000001],
+		RomRegistry.PEARL: [8, 0x0222D208, 720, 0x00000001],
+		RomRegistry.PLATINUM: [12, 0x0223AD70, 720, 0x00000001],
+		RomRegistry.HEARTGOLD: [7, 0x0223738C, 1008, 0x00000001],
+		RomRegistry.SOULSILVER: [7, 0x0223738C, 1008, 0x00000001],
+	},
 	&"trainer_ai": { ## `gTrainerAITable`, a file of its own on the other three.
 		RomRegistry.HEARTGOLD: [10, 0x02220AAC, 42428, 0x00000020],
 		RomRegistry.SOULSILVER: [10, 0x02220AAC, 42428, 0x00000020],
@@ -143,6 +150,16 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [1, 0x022072CC, 76, 0x01180000],
 		RomRegistry.SOULSILVER: [1, 0x022072CC, 76, 0x01180000],
 	},
+	&"berry_pictures": {
+		RomRegistry.DIAMOND: [5, 0x021F9194, 768, 0x00001001],
+		RomRegistry.PEARL: [5, 0x021F9194, 768, 0x00001001],
+		RomRegistry.PLATINUM: [5, 0x021FB67C, 768, 0x00001001],
+	},
+	&"object_renderers": {
+		RomRegistry.DIAMOND: [5, 0x021F9494, 1544, 0x00000000],
+		RomRegistry.PEARL: [5, 0x021F9494, 1544, 0x00000000],
+		RomRegistry.PLATINUM: [5, 0x021FB97C, 2072, 0x00000000],
+	},
 	&"object_places": {
 		RomRegistry.PLATINUM: [5, 0x021FB51C, 160, 0x0000005B],
 		RomRegistry.HEARTGOLD: [1, 0x022073D8, 208, 0x000000B7],
@@ -217,11 +234,263 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FE454, 78, 0x09930060],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE454, 78, 0x09930060],
 	},
+	&"roamer_neighbours": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F74D4, 348, 0x00010002],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F74D4, 348, 0x00010002],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EFBB8, 348, 0x00010002],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FE55C, 574, 0x00010002],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE55C, 574, 0x00010002],
+	},
+	&"roamer_routes": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F7460, 116, 0x00000156],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F7460, 116, 0x00000156],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EFB44, 116, 0x00000156],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FE4B8, 164, 0x00000021],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE4B8, 164, 0x00000021],
+	},
+	&"swarm_maps": {
+		RomRegistry.DIAMOND: [6, 0x02251340, 88, 0x00000156],
+		RomRegistry.PEARL: [6, 0x0225134C, 88, 0x00000156],
+		RomRegistry.PLATINUM: [6, 0x02249090, 88, 0x00000156],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02108F4C, 80, 0x00000009],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02108F4C, 80, 0x00000009],
+	},
+	&"egg_moves": {
+		RomRegistry.DIAMOND: [5, 0x021F7B48, 3820, 0x00714E21],
+		RomRegistry.PEARL: [5, 0x021F7B48, 3820, 0x00714E21],
+		RomRegistry.PLATINUM: [5, 0x021F9FA2, 3820, 0x00714E21],
+	},
+	&"boulder_holes": {
+		RomRegistry.HEARTGOLD: [1, 0x02206A14, 40, 0x000B00ED],
+		RomRegistry.SOULSILVER: [1, 0x02206A14, 40, 0x000B00ED],
+	},
+	&"mart_common": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F4218, 76, 0x00010004],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F4218, 76, 0x00010004],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBAFC, 76, 0x00010004],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBF22, 76, 0x00010004],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBF22, 76, 0x00010004],
+	},
+	&"mart_lists": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F40A0, 376, 0x000B008E],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F40A0, 376, 0x000B008E],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EB978, 388, 0x000E0092],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBA54, 1230, 0x000E0092],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBA54, 1230, 0x000E0092],
+	},
+	&"mart_specialties": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x02105E10, 76, 0x020F40A6],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x02105E18, 76, 0x020F40A6],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x02100B1C, 80, 0x020EB978],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x0210FA3C, 120, 0x020FBA54],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x0210FA3C, 120, 0x020FBA54],
+	},
+	&"mart_decor": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x02105DEC, 8, 0x020F410C],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x02105DF4, 8, 0x020F410C],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x02100AF8, 8, 0x020EB9F0],
+	},
+	&"mart_seals": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x02105DF4, 28, 0x020F4192],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x02105DFC, 28, 0x020F4192],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x02100B00, 28, 0x020EBA76],
+	},
+	&"mart_corner_right": { ## The Battle Frontier's Exchange Service Corner, each clerk's list.
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EABB8, 32, 0x0190014D],
+	},
+	&"mart_corner_left": {
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EAC20, 54, 0x0031002E],
+	},
+	&"mart_battle_points": { ## Item and price, 41 times.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F433E, 164, 0x0001002E],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F433E, 164, 0x0001002E],
+		RomRegistry.PLATINUM: [7, 0x0224F3F8, 164, 0x0001002E],
+	},
+	&"mart_athlete": { ## Pointers into `mart_lists`, by weekday, then again with the National Pokédex.
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x0210FA04, 56, 0x020FBC82],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x0210FA04, 56, 0x020FBC82],
+	},
+	&"mart_data_cards": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x0210F9D4, 20, 0x020FBCBA],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x0210F9D4, 20, 0x020FBCBA],
+	},
+	&"seal_types": { ## `sealTypeValues`: ten bytes a seal, its price at 6 and its description's number at 8.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FCAE8, 810, 0x250000B8],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FCAE8, 810, 0x250000B8],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F64D0, 810, 0x250000B8],
+	},
+	&"goods": { ## `sGoodData`: 28 bytes a decoration of the Underground, its price at 16.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EC598, 3892, 0x00000000],
+	},
+	&"fossils": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F450C, 28, 0x008E0067],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F450C, 28, 0x008E0067],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBFFC, 28, 0x008E0067],
+		RomRegistry.HEARTGOLD: [21, 0x022599F0, 28, 0x008E0067],
+		RomRegistry.SOULSILVER: [21, 0x022599F0, 28, 0x008E0067],
+	},
+	&"corner_prizes": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F4528, 76, 0x03E800FB],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F4528, 76, 0x03E800FB],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EC018, 76, 0x03E800FB],
+	},
+	&"tutor_moves": {
+		RomRegistry.PLATINUM: [5, 0x02200CE4, 456, 0x04020123],
+		RomRegistry.HEARTGOLD: [1, 0x022093E0, 208, 0x00280123],
+		RomRegistry.SOULSILVER: [1, 0x022093E0, 208, 0x00280123],
+	},
+	&"tutor_learnsets": {
+		RomRegistry.PLATINUM: [5, 0x02200EAC, 2525, 0x08102006],
+	},
+	&"amity_gifts": {
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBF64, 32, 0x00AF00B0],
+	},
+	&"amity_finds": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F4494, 120, 0x00050000],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F4494, 120, 0x00050000],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBF84, 120, 0x00050000],
+	},
+	&"honey_trees": {
+		RomRegistry.DIAMOND: [5, 0x021FC650, 84, 0x0000015B],
+		RomRegistry.PEARL: [5, 0x021FC650, 84, 0x0000015B],
+		RomRegistry.PLATINUM: [5, 0x021FF5B4, 84, 0x0000015B],
+	},
+	&"rematches": {
+		RomRegistry.DIAMOND: [5, 0x021F691C, 2880, 0x000E000E],
+		RomRegistry.PEARL: [5, 0x021F691C, 2880, 0x000E000E],
+		RomRegistry.PLATINUM: [5, 0x021F8E48, 2880, 0x000E000E],
+	},
+	&"footprints": {
+		RomRegistry.DIAMOND: [5, 0x021FCA00, 1976, 0x00000000],
+		RomRegistry.PEARL: [5, 0x021FCA00, 1976, 0x00000000],
+		RomRegistry.PLATINUM: [5, 0x021FFA54, 1976, 0x00000000],
+	},
+	&"safari_areas": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020F6888, 60, 0x05010700],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020F6888, 60, 0x05010700],
+	},
+	&"tree_apricorns": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020F6784, 31, 0x04020507],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020F6784, 31, 0x04020507],
+	},
+	&"smash_items_alph": {
+		RomRegistry.HEARTGOLD: [1, 0x02209604, 16, 0x004A0048],
+		RomRegistry.SOULSILVER: [1, 0x02209604, 16, 0x004B0049],
+	},
+	&"smash_items": {
+		RomRegistry.HEARTGOLD: [1, 0x02209614, 16, 0x001C0027],
+		RomRegistry.SOULSILVER: [1, 0x02209614, 16, 0x001C0027],
+	},
+	&"smash_items_cliff": {
+		RomRegistry.HEARTGOLD: [1, 0x02209624, 16, 0x00580027],
+		RomRegistry.SOULSILVER: [1, 0x02209624, 16, 0x00580027],
+	},
+	&"follower_forms": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FE8D4, 986, 0x00000000],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE8D4, 986, 0x00000000],
+	},
+	&"follower_females": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FECAE, 986, 0x00000000],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FECAE, 986, 0x00000000],
+	},
+	&"follower_models": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FF088, 988, 0x00000000],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FF088, 988, 0x00000000],
+	},
+	&"battle_songs": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F457C, 124, 0x045D000C],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F457C, 124, 0x045D000C],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EC208, 140, 0x045D000C],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FC40A, 180, 0x045E000C],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FC40A, 180, 0x045E000C],
+	},
+	&"battle_classes": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FC3CA, 64, 0x04430042],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FC3CA, 64, 0x04430042],
+	},
+	&"battle_species": {
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FC3B4, 22, 0x5CF458F3],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FC3B4, 22, 0x5CF458F3],
+	},
+	&"performance_members": { ## `sPokeathlonPerformanceArcIdxs`: by species, the member of `performance` with how its first form does in the Pokéathlon.
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FF7B4, 988, 0x00000000],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FF7B4, 988, 0x00000000],
+	},
+	&"performance_natures": { ## `sPokeathlonPerformanceNatureMods`: five signed bytes a nature.
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FF6B6, 125, 0x0000000A],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FF6B6, 125, 0x0000000A],
+	},
+	&"ribbons": { ## `sRibbonDataTable`: 12 bytes each, the Pokémon data asked for, picture, palette, name and description.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FB788, 960, 0x00000062],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FB788, 960, 0x00000062],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F51AC, 960, 0x00000062],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02105028, 960, 0x00000062],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02105028, 960, 0x00000062],
+	},
+	&"contest_effects": { ## `sContestEffects`: 26 bytes each, the third half word being the appeal.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FBC68, 624, 0x00000000],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FBC68, 624, 0x00000000],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F568C, 624, 0x00000000],
+	},
+	&"bag_cameras": { ## `sCameraAnchors`: for either player the bag's first view and one for each pocket, 16 bytes each: three angles, distance and height.
+		RomRegistry.HEARTGOLD: [15, 0x02200790, 288, 0x1420E982],
+		RomRegistry.SOULSILVER: [15, 0x02200790, 288, 0x1420E982],
+	},
+	&"healthbox_parts": { ## `sHealthBoxPartsBitmap`: tiles of 32 bytes.
+		RomRegistry.DIAMOND: [11, 0x0225ECE8, 2240, 0x4444441F],
+		RomRegistry.PEARL: [11, 0x0225ECE8, 2240, 0x4444441F],
+		RomRegistry.PLATINUM: [16, 0x0226F6AC, 2496, 0xFFFFFFFF],
+		RomRegistry.HEARTGOLD: [12, 0x0226D6E0, 2496, 0xEEEEEEE3],
+		RomRegistry.SOULSILVER: [12, 0x0226D6E0, 2496, 0xEEEEEEE3],
+	},
+	&"battle_backdrops": { ## `sBackgroundColors`: for each background a colour by day, evening and night, a word each.
+		RomRegistry.DIAMOND: [11, 0x0225DB88, 276, 0x00007B51],
+		RomRegistry.PEARL: [11, 0x0225DB88, 276, 0x00007B51],
+		RomRegistry.PLATINUM: [16, 0x0226E44C, 276, 0x00007B51],
+		RomRegistry.HEARTGOLD: [12, 0x0226C1C8, 276, 0x00007B51],
+		RomRegistry.SOULSILVER: [12, 0x0226C1C8, 276, 0x00007B51],
+	},
+	&"battler_points": { ## Where each `BATTLER_TYPE_*` stands for particles: 12 kinds of place, in perspective and flat, a VecFx32 each.
+		RomRegistry.DIAMOND: [8, 0x0222C6F8, 2304, 0xFFFFDA70],
+		RomRegistry.PEARL: [8, 0x0222C6F8, 2304, 0xFFFFDA70],
+		RomRegistry.PLATINUM: [12, 0x0223A260, 2304, 0xFFFFDA70],
+		RomRegistry.HEARTGOLD: [7, 0x0223687C, 2304, 0xFFFFDA70],
+		RomRegistry.SOULSILVER: [7, 0x0223687C, 2304, 0xFFFFDA70],
+	},
+	&"emitter_axes": { ## `EmitterAxisConfigs` 2, 3, 6, 4, 1, 5, 7 and 8: a VecFx32 for each start and end `BATTLER_TYPE_*`.
+		RomRegistry.DIAMOND: [8, 0x0222B484, 3456, 0x00000000],
+		RomRegistry.PEARL: [8, 0x0222B484, 3456, 0x00000000],
+		RomRegistry.PLATINUM: [12, 0x02238FEC, 3456, 0x00000000],
+		RomRegistry.HEARTGOLD: [7, 0x02235620, 3456, 0x00000000],
+		RomRegistry.SOULSILVER: [7, 0x02235620, 3456, 0x00000000],
+	},
+	&"move_backdrops": { ## `sBgNarcIndices`: characters, colours, and the map for the player's, the foe's and a contest's move.
+		RomRegistry.DIAMOND: [8, 0x0222ADC0, 1160, 0x00000035],
+		RomRegistry.PEARL: [8, 0x0222ADC0, 1160, 0x00000035],
+		RomRegistry.PLATINUM: [12, 0x02238928, 1160, 0x00000041],
+		RomRegistry.HEARTGOLD: [7, 0x02234F48, 1180, 0x0000003B],
+		RomRegistry.SOULSILVER: [7, 0x02234F48, 1180, 0x0000003B],
+	},
+	&"nature_motions": { ## Which of three ways a back picture moves (`sub_02014C3C`); later games keep one a species.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020ED64C, 25, 0x00000200],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020ED64C, 25, 0x00000200],
+	},
+	&"berry_patches": {
+		RomRegistry.DIAMOND: [52, 0x021D76F8, 472, 0x0001009B],
+		RomRegistry.PEARL: [52, 0x021D76F8, 472, 0x0001009B],
+		RomRegistry.PLATINUM: [57, 0x021D0FA0, 472, 0x0001009B],
+	},
 }
 
 
 static func has(id: StringName, name: StringName) -> bool:
 	return ROWS.has(name) and (ROWS[name] as Dictionary).has(id)
+
+
+static func of(files: Gen4Files, name: StringName) -> PackedByteArray: ## An imported table.
+	return files.member(StringName(PREFIX + String(name)))
 
 
 static func read(rom: NdsRom, name: StringName) -> PackedByteArray:

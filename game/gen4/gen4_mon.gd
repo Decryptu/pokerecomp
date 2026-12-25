@@ -34,6 +34,7 @@ const FORM_MEMBERS: Dictionary = {DEOXYS: [496, 3], WORMADAM: [499, 2], GIRATINA
 const ROTOM_MOVES: Array[int] = [0, 315, 56, 59, 403, 437] ## Overheat, Hydro Pump, Blizzard, Air Slash, Leaf Storm.
 const THUNDER_SHOCK: int = 84
 const FRUSTRATION: int = 218
+const CAPSULE_BYTES: int = 24 ## Eight seals.
 
 const SLEEP_MASK: int = 7 ## `MON_CONDITION_*`.
 const POISON: int = 0x08
@@ -49,8 +50,11 @@ const HOLD_NO_EVOLVE: int = 64
 const HOLD_POWER_ITEMS: Array[int] = [122, 117, 118, 121, 119, 120] ## The Power items, by the stat they train.
 const PLATE_TYPES: Dictionary = {126: 10, 127: 11, 128: 13, 129: 12, 130: 15, 131: 1, 132: 3, 133: 4, 134: 2, 135: 14, 136: 6, 137: 5, 138: 7, 139: 16, 140: 17, 141: 8}
 
-enum Friendship { LEVEL_UP, UNUSED_1, UNUSED_2, BEAT_LEADER, LEARN_TMHM, WALK_CYCLE, BATTLE_FAINT, POISON_SURVIVE, BATTLE_FAINT_STRONG, CONTEST_WIN }
+enum Friendship { LEVEL_UP, UNUSED_1, UNUSED_2, BEAT_LEADER, LEARN_TMHM, WALK_CYCLE, BATTLE_FAINT, SURVIVED_POISON, BATTLE_FAINT_STRONG, CONTEST_WIN }
 const FRIENDSHIP_CHANGES: Array = [[5, 3, 2], [5, 3, 2], [1, 1, 0], [3, 2, 1], [1, 1, 0], [1, 1, 1], [-1, -1, -1], [-5, -5, -10], [-5, -5, -10], [3, 2, 1]]
+const MOOD_CHANGES: Dictionary = {Friendship.LEVEL_UP: 40, Friendship.LEARN_TMHM: 40, Friendship.BATTLE_FAINT: -80, Friendship.SURVIVED_POISON: -50,
+	Friendship.BATTLE_FAINT_STRONG: -100} ## `sMoodModifiers`: how the partner that follows feels, in HeartGold and SoulSilver.
+const MAX_MOOD: int = 127
 
 enum Evolve { NONE, FRIENDSHIP, FRIENDSHIP_DAY, FRIENDSHIP_NIGHT, LEVEL, TRADE, TRADE_ITEM, ITEM, ATTACK_ABOVE, EQUAL, ATTACK_BELOW, PERSONALITY_LOW, PERSONALITY_HIGH,
 	NINJASK, SHEDINJA, BEAUTY, ITEM_MALE, ITEM_FEMALE, HELD_ITEM_DAY, HELD_ITEM_NIGHT, KNOWS_MOVE, SPECIES_IN_PARTY, LEVEL_MALE, LEVEL_FEMALE, MAGNETIC_FIELD,
@@ -61,7 +65,7 @@ const BY_LEVEL: Array[int] = [Evolve.LEVEL, Evolve.ATTACK_ABOVE, Evolve.EQUAL, E
 const FLAVOR_STATS: Array[int] = [1, 4, 3, 5, 2] ## The stat each flavor goes with: spicy, dry, sweet, bitter, sour.
 const HELD_ITEM_ODDS: Array = [[45, 95], [20, 80]] ## Below the first nothing, below the second the common one; the second row under Compound Eyes.
 
-static var _forms: Dictionary = {} ## Forms' own personal files and the experience tables, by game.
+static var _forms: Dictionary = {} ## Forms' own records and the experience tables, by the [Gen4Files] they come from.
 static var _growth: Dictionary = {}
 
 
@@ -124,13 +128,14 @@ static func record(data: GameData, species: int, form: int = 0) -> Dictionary: #
 	var file: int = form_member(species, form)
 	if file == species:
 		return row
-	var name := "%s/%d" % [data.id, file]
+	var files: Gen4Files = data.gen4_files()
+	var name := "%d/%d" % [files.get_instance_id(), file]
 	if not _forms.has(name):
-		var own: PackedByteArray = data.gen4_files().member(&"personal", file)
+		var own: PackedByteArray = files.member(&"personal", file)
 		var merged: Dictionary = row.duplicate()
 		if not own.is_empty():
 			merged.merge(Gen4Records.personal(own), true)
-			merged["learnset"] = Gen4Records.learnset(data.gen4_files().member(&"wotbl", file))
+			merged["learnset"] = Gen4Records.learnset(files.member(&"wotbl", file))
 		_forms[name] = merged
 	return _forms[name]
 
@@ -194,9 +199,11 @@ static func slot_max_pp(data: GameData, mon: Dictionary, slot: int) -> int:
 
 
 static func _growth_table(data: GameData, species: int) -> PackedInt32Array:
-	var name := "%s/%d" % [data.id, int(data.species(species).get("growth_rate", 0))]
+	var rate: int = int(data.species(species).get("growth_rate", 0))
+	var files: Gen4Files = data.gen4_files()
+	var name := "%d/%d" % [files.get_instance_id(), rate]
 	if not _growth.has(name):
-		_growth[name] = data.gen4_files().member(&"growtbl", int(data.species(species).get("growth_rate", 0))).to_int32_array()
+		_growth[name] = files.member(&"growtbl", rate).to_int32_array()
 	return _growth[name]
 
 
@@ -377,6 +384,8 @@ static func adjust_friendship(data: GameData, mon: Dictionary, event: Friendship
 		if hold_effect(data, mon) == HOLD_FRIENDSHIP_UP:
 			change = change * 150 / 100
 	mon["friendship"] = clampi(now + change, 0, MAX_FRIENDSHIP)
+	if Gen4Layout.family(data.id) == &"heartgold":
+		mon["mood"] = clampi(int(mon.get("mood", 0)) + MOOD_CHANGES.get(event, 0), -MAX_MOOD, MAX_MOOD)
 
 
 static func change_friendship(data: GameData, mon: Dictionary, change: int, location: int) -> bool: ## `UpdatePokemonFriendship`, an item's; false when it cannot move.
@@ -607,9 +616,22 @@ static func trainer_party(data: GameData, number: int) -> Array[Dictionary]:
 		var mon: Dictionary = create(data, species, int(row["level"]), own, options)
 		mon["form"] = int(row.get("form", 0))
 		mon["capsule"] = int(row.get("seal", 0))
+		mon["seals"] = _capsule(data, mon["capsule"])
 		if johto:
 			mon["friendship"] = 0 if FRUSTRATION in mon["moves"] else MAX_FRIENDSHIP
 		out.append(mon)
+	return out
+
+
+static func _capsule(data: GameData, number: int) -> Array: ## Its seals as `[seal, x, y]`; Diamond and Pearl's trainers have none.
+	var files: Gen4Files = data.gen4_files()
+	var out: Array = []
+	if number == 0 or files.count(&"capsules") == 0:
+		return out
+	var bytes: PackedByteArray = files.member(&"capsules", 0)
+	for at: int in range((number - 1) * CAPSULE_BYTES, mini(number * CAPSULE_BYTES, bytes.size() - 2), 3):
+		if bytes[at] != 0:
+			out.append([bytes[at], bytes[at + 1], bytes[at + 2]])
 	return out
 
 
