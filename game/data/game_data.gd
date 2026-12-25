@@ -49,6 +49,8 @@ var _atlases: Dictionary = {}
 var _gen3_assets: Dictionary = {}
 var _trainer_palettes: Array = []
 var _gen3_species_numbers: Dictionary = {}
+var _gen4_files: Gen4Files = null
+var _gen4_texts: Dictionary = {}
 ## `EggPic` and `PokemonPalettes` entry EGG, which no species record owns.
 var _egg_pic: Dictionary = {}
 var _tiles: Dictionary = {}
@@ -535,6 +537,22 @@ func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for on
 		_gen3_assets[section] = Gen3Assets.open(directory, section)
 		_gen3_assets[section].wording = Gen3Wording.new(id, section, _text_overlay)
 	return _gen3_assets[section]
+
+
+func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened once.
+	if _gen4_files == null:
+		_gen4_files = Gen4Files.open(directory)
+	return _gen4_files
+
+
+func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number in the cartridge's `msg` archive.
+	if not _gen4_texts.has(bank):
+		_gen4_texts[bank] = Gen4Text.bank(gen4_files().member(&"msg", bank))
+	return _gen4_texts[bank]
+
+
+func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4Records.BANKS].
+	return gen4_text(Gen4Records.bank_number(id, bank))
 
 
 func gen3_type_chart() -> PackedInt32Array: # `gTypeEffectiveness` with the pairs mods changed: each in the cartridge's place, a new one at the end of its half, and none that leaves the damage alone.
@@ -4360,6 +4378,7 @@ func overlaid_check(check_id: int, base: Dictionary) -> Dictionary:
 func set_text_overlay(overlay: Gen2TextOverlay) -> void:
 	_text_overlay = overlay
 	_gen3_assets = {}
+	_gen4_texts = {}
 
 
 func has_content_overlay() -> bool:

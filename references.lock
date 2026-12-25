@@ -1,7 +1,7 @@
 # Authoritative source repositories used for source comparison.
 # Keep exact commits here so local checkouts are reproducible.
 # `sources` drives tools/fetch_reference_sources.sh and tools/reference_status.sh.
-sources=pokered pokeyellow pokecrystal pokegold suicune pokeruby pokefirered pokeemerald
+sources=pokered pokeyellow pokecrystal pokegold suicune pokeruby pokefirered pokeemerald pokediamond pokeplatinum pokeheartgold
 pokered_repo=https://github.com/pret/pokered.git
 pokered_branch=master
 pokered_ref=a1a22aaf84d1675bcdbaeb194592379d586d838e
@@ -26,3 +26,12 @@ pokefirered_ref=037335f4c725d7c9aecdac87066f2002b4bd7e14
 pokeemerald_repo=https://github.com/pret/pokeemerald.git
 pokeemerald_branch=master
 pokeemerald_ref=731ad5bfd6e6f265508d0efcca0ba42f9dcf5881
+pokediamond_repo=https://github.com/pret/pokediamond.git
+pokediamond_branch=master
+pokediamond_ref=b623abef1b4dfe204ca50aab42447ac00c134290
+pokeplatinum_repo=https://github.com/pret/pokeplatinum.git
+pokeplatinum_branch=main
+pokeplatinum_ref=fe02bc64bbfbb05a09bc08f19827ef176240696c
+pokeheartgold_repo=https://github.com/pret/pokeheartgold.git
+pokeheartgold_branch=master
+pokeheartgold_ref=da82c9d3c31ead534cc587721d8ab383fc608006
