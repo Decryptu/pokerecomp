@@ -29,6 +29,14 @@ func _focus_owner() -> Control:
 	return _launcher.get_viewport().gui_get_focus_owner()
 
 
+func _press(button: int) -> void:
+	var runtime: Gen2InputRuntime = Gen2InputRuntime.instance()
+	runtime.send_action(PokeButton.action(button), true)
+	await get_tree().process_frame
+	runtime.send_action(PokeButton.action(button), false)
+	await get_tree().process_frame
+
+
 func test_a_pad_lands_on_something_it_can_press() -> void:
 	_use(InputEventJoypadButton.new())
 	await get_tree().process_frame
@@ -96,10 +104,12 @@ func test_mod_page_builds_a_visible_logical_focus_route() -> void:
 	var install: Control = _focus_owner()
 	assert_not_null(install)
 	assert_eq(install.tooltip_text, "Install a mod .zip")
-	var right: NodePath = install.focus_neighbor_right
-	assert_false(right.is_empty(), "the page explicitly names the next control")
-	var next: Control = install.get_node(right) as Control
+	await _press(PokeButton.RIGHT)
+	var next: Control = _focus_owner()
+	assert_same(install.get_node(install.focus_neighbor_right), next, "the page names the next control")
 	assert_eq(next.text, "Sources", "right follows the visible action row")
+	await _press(PokeButton.LEFT)
+	assert_same(_focus_owner(), install)
 
 	var guard: Gen2FocusGuard = _launcher.find_child("FocusGuard", true, false)
 	assert_true(guard.move_focus(Vector2.UP), "up leaves the page for the strip")
@@ -160,14 +170,31 @@ func test_one_repeat_of_a_held_direction_moves_the_ring_one_control() -> void:
 	await get_tree().process_frame
 	var from: Control = _focus_owner()
 	assert_not_null(from)
+	await _press(PokeButton.DOWN)
 	var next: Control = from.get_node_or_null(from.focus_neighbor_bottom) as Control
 	assert_not_null(next, "the guard names what is below")
-
-	var runtime: Gen2InputRuntime = Gen2InputRuntime.instance()
-	runtime.send_action(PokeButton.action(PokeButton.DOWN), true)
-	await get_tree().process_frame
+	assert_ne(next, from)
 	assert_same(_focus_owner(), next, "one repeat is one control, not two")
-	runtime.send_action(PokeButton.action(PokeButton.DOWN), false)
+
+
+## Every control joined to every other on every frame left the save editor's item
+## list, 376 rows long, at four frames a second.
+func test_only_the_control_being_left_is_joined() -> void:
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(Gen2LauncherTheme.active(), "Item")
+	var rows: Array[Button] = []
+	for index: int in 6:
+		rows.append(Gen2LauncherButton.create(Gen2LauncherTheme.active(), str(index)))
+		sheet.body().add_child(rows[index])
+	await sheet.open(_launcher)
+	rows[2].grab_focus()
+	await get_tree().process_frame
+	assert_true(rows[2].focus_neighbor_bottom.is_empty(), "nothing is joined until a press")
+
+	await _press(PokeButton.DOWN)
+	assert_same(_focus_owner(), rows[3])
+	for index: int in [0, 1, 3, 4, 5]:
+		assert_true(rows[index].focus_neighbor_bottom.is_empty(), str(index))
+	sheet.close()
 	await get_tree().process_frame
 
 
