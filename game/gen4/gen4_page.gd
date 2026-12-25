@@ -5,6 +5,8 @@ extends RefCounted
 ## time and keeps two [Gen4Surface]s up to date. Rows in [member sounds] go to the speaker.
 
 const STEPS_PER_SECOND: int = 30
+const DARK: int = -16
+const WHITE: int = 16
 
 var data: GameData
 var files: Gen4Files
@@ -14,6 +16,12 @@ var scenes: Array[Node3D] = [null, null] ## What is rendered behind each of them
 var finished: bool = false
 var result: Dictionary = {} ## What the page answers its caller once [member finished].
 var sounds: Array[Dictionary] = []
+var _fade := Vector2i.ZERO ## Brightness from and to.
+var _fade_steps: int = 0
+var _fade_step: int = 0
+var _fade_wait: int = 1
+var _fade_screens: Array[Gen4Surface] = []
+var _faded := Callable()
 
 
 func _init(game_data: GameData) -> void:
@@ -21,8 +29,57 @@ func _init(game_data: GameData) -> void:
 	files = data.gen4_files()
 
 
+func advance(pad: Gen4Pad) -> void: ## What the session calls: a page under a fade goes on, and hears no button.
+	if fading():
+		pad.hush()
+	step(pad)
+	_step_fade()
+
+
 func step(_pad: Gen4Pad) -> void:
 	pass
+
+
+## `StartScreenFade` between two brightnesses, a colour's end being [constant DARK] or [constant WHITE].
+## [param then] is called as the last of the [param steps] shows, [param every] steps apart.
+func fade(from: int, to: int, steps: int = 6, every: int = 1, then: Callable = Callable(), screens: Array[Gen4Surface] = [top, bottom]) -> void:
+	_fade = Vector2i(from, to)
+	_fade_steps = steps
+	_fade_step = 0
+	_fade_wait = every
+	_fade_screens = screens
+	_faded = then
+	_show_fade()
+
+
+func fading() -> bool:
+	return _fade_steps > 0
+
+
+func leave(answer: Dictionary = {}, to: int = DARK, steps: int = 6, every: int = 1) -> void: ## [method finish], once the screens are dark.
+	fade(0, to, steps, every, finish.bind(answer))
+
+
+func _step_fade() -> void:
+	if not fading():
+		return
+	_fade_step += 1
+	_show_fade()
+	if _fade_step == _fade_steps * _fade_wait:
+		_fade_steps = 0
+		if _faded.is_valid():
+			_faded.call()
+
+
+func _show_fade() -> void:
+	for screen: Gen4Surface in _fade_screens:
+		screen.brightness = _fade.x + (_fade.y - _fade.x) * (_fade_step / _fade_wait) / _fade_steps
+
+
+func text_window(screen: Gen4Surface, layer: int, area: Rect2i) -> Gen4Window: ## In the text's own colours, [param area] in tiles.
+	var out: Gen4Window = screen.window(layer, area)
+	out.palette.put(Gen4Font.text_colours(data))
+	return out
 
 
 func finish(answer: Dictionary = {}) -> void:
@@ -30,11 +87,11 @@ func finish(answer: Dictionary = {}) -> void:
 	result = answer
 
 
-func sound(id: int) -> void: ## `Sound_PlayEffect`, by the cartridge's `SEQ_SE_*` number.
+func sound(id: Variant) -> void: ## `Sound_PlayEffect`, by the cartridge's own `SEQ_SE_*` name or number.
 	sounds.append({"kind": "sound", "id": id})
 
 
-func music(id: int) -> void:
+func music(id: Variant) -> void:
 	sounds.append({"kind": "music", "id": id})
 
 

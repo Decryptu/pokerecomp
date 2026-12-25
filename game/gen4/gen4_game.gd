@@ -31,7 +31,7 @@ func step(pad: Gen4Pad) -> void: ## One 30 Hz step, for the page on top alone.
 		return
 	var row: Array = _pages.back()
 	var shown: Gen4Page = row[0]
-	shown.step(pad)
+	shown.advance(pad)
 	_hear(shown)
 	if shown.finished:
 		_pages.erase(row)
