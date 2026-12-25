@@ -7,6 +7,7 @@ extends Control
 enum Layout { AUTO, STACKED, SIDE_BY_SIDE, LARGE_TOP }
 const NATIVE := Vector2i(256, 192)
 const FINEST: int = 4 ## Times the hardware's pixels 3D is ever rendered at.
+const MARK_RADIUS: float = 5.0
 
 var layout: Layout = Layout.AUTO:
 	set(value):
@@ -23,6 +24,7 @@ var alone: bool = false: ## The bottom screen is shown on a panel of its own.
 		if alone != value:
 			alone = value
 			_size_screens()
+var pen_mark := Vector2i(-1, -1) ## Where a pen without a hand is shown on the bottom screen.
 var _screens: Array[SubViewport] = []
 var _page: Gen4Page
 
@@ -125,3 +127,8 @@ func _draw() -> void:
 	for index: int in 2:
 		if areas[index].has_area():
 			draw_texture_rect(_screens[index].get_texture(), areas[index], false)
+	if pen_mark.x >= 0 and areas[1].has_area():
+		var scale_of: float = areas[1].size.x / NATIVE.x
+		var middle: Vector2 = areas[1].position + (Vector2(pen_mark) + Vector2(0.5, 0.5)) * scale_of
+		draw_arc(middle, MARK_RADIUS * scale_of, 0.0, TAU, 24, Color.BLACK, 3.0 * scale_of)
+		draw_arc(middle, MARK_RADIUS * scale_of, 0.0, TAU, 24, Color.WHITE, scale_of)

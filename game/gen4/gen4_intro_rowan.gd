@@ -180,10 +180,16 @@ func _ask_by_pen() -> bool:
 	bottom.layer(3).load_map(files, ARCHIVE, _member(BOTTOM_MAPS[3]))
 	await stepped
 	var begun: bool = false
+	var told: bool = false ## Whoever goes on pressing has no pen: A is yes, and B no.
 	while true:
+		if told and not begun and _hit_either():
+			var agreed: bool = _pad.hit(PokeButton.A)
+			await stepped
+			return agreed
 		if not begun and not _pad.pressed.is_empty():
 			await stepped
 			await _say(Text.USE_PEN)
+			told = true
 			continue
 		var answer: int = buttons.step(_pad)
 		if buttons.pressed:
@@ -218,11 +224,13 @@ func _show_ball() -> void:
 	bottom.layer(3).load_map(files, ARCHIVE, _member(BOTTOM_MAPS[4]))
 	await _shade(DARK, 0, lower)
 	await _say(Text.HAVE_BALL)
-	while not (_pad.touched and Vector2i(_pad.touch - BALL_AT).length_squared() <= BALL_RADIUS * BALL_RADIUS):
+	var told: bool = false ## The next A opens it, for whoever has no pen.
+	while not (told and _pad.hit(PokeButton.A) or _pad.touched and Vector2i(_pad.touch - BALL_AT).length_squared() <= BALL_RADIUS * BALL_RADIUS):
 		var pressed: bool = not _pad.pressed.is_empty()
 		await stepped
 		if pressed:
 			await _say(Text.USE_PEN_ON_BALL)
+			told = true
 	_clear()
 	await stepped
 	for index: int in range(1, BALL_TILES.size()):
