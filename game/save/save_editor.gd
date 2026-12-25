@@ -26,7 +26,11 @@ static func open(source: Gen2SaveData, game_data: GameData) -> Gen2SaveEditor:
 	var copy: Gen2SaveData = Gen2SaveData.from_dict(source.to_dict())
 	if copy == null:
 		return null
-	var editor: Gen2SaveEditor = Gen3SaveEditor.new() if game_data.generation == RomRegistry.GEN3 else Gen2SaveEditor.new()
+	var editor: Gen2SaveEditor
+	match game_data.generation:
+		RomRegistry.GEN3: editor = Gen3SaveEditor.new()
+		RomRegistry.GEN4: editor = Gen4SaveEditor.new()
+		_: editor = Gen2SaveEditor.new()
 	editor.data = game_data
 	editor.save = copy
 	return editor if editor._read() else null
@@ -384,6 +388,10 @@ func coins() -> int:
 	return save.world.world_state.coins() if has_world() else 0
 
 
+func most_coins() -> int:
+	return Gen2WorldInventory.MAX_COINS
+
+
 func set_item_quantity(item: int, quantity: int) -> Dictionary:
 	var bag: Gen2WorldInventory = inventory()
 	if bag == null:
@@ -465,6 +473,10 @@ func badge_flags() -> Array[int]:
 	return out
 
 
+func badge_name(index: int) -> String:
+	return "Badge %d" % (index + 1)
+
+
 func has_badge(index: int) -> bool:
 	return save.world.world_state.is_engine_flag_active(badge_flags()[index])
 
@@ -519,6 +531,16 @@ func register_owned() -> Dictionary:
 
 func position() -> Dictionary:
 	return {"map": save.world.map_id, "cell": save.world.player_cell}
+
+
+## Whether a map is a group and a number, and not one number alone.
+func has_map_groups() -> bool:
+	return true
+
+
+## What the cartridge calls where the player stands, or nothing.
+func place_name() -> String:
+	return ""
 
 
 func has_clock() -> bool:

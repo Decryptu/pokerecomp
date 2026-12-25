@@ -7,6 +7,7 @@ extends Control
 ## In drawing order, so a snapshot names a tab rather than an index.
 const TABS: Array[StringName] = [&"party", &"boxes", &"items", &"events", &"map", &"dex"]
 const BADGE_BOXES: int = 16
+const LAST_CELL: int = 9999
 
 var _editor: Gen2SaveEditor = null
 var _tabs: TabContainer = null
@@ -28,6 +29,7 @@ var _coins_field: SpinBox = null
 var _flag_field: SpinBox = null
 var _badge_boxes: Array[CheckBox] = []
 var _map_fields: Dictionary = {}
+var _place_label: Label = null
 var _clock_section: VBoxContainer = null
 ## The clock the Map tab last showed: one that runs moves on under the fields.
 var _shown_clock := Vector3i.ZERO
@@ -328,7 +330,6 @@ func _build_items_tab() -> Control:
 	money_row.add_child(_money_field)
 	money_row.add_child(_label("Coins"))
 	_coins_field = SpinBox.new()
-	_coins_field.max_value = Gen2WorldInventory.MAX_COINS
 	_coins_field.value_changed.connect(func(value: float) -> void:
 		_apply(_editor.set_coins(int(value)), false)
 	)
@@ -396,7 +397,6 @@ func _build_events_tab() -> Control:
 	_badge_boxes = []
 	for index: int in BADGE_BOXES:
 		var box := CheckBox.new()
-		box.text = "Badge %d" % (index + 1)
 		box.toggled.connect(func(pressed: bool) -> void: _set_badge(index, pressed))
 		badges.add_child(box)
 		_badge_boxes.append(box)
@@ -419,12 +419,14 @@ func _build_events_tab() -> Control:
 func _build_map_tab() -> Control:
 	var page: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	page.name = "Map"
+	_place_label = _label("")
+	page.add_child(_place_label)
 	for field: String in ["group", "number", "x", "y"]:
 		var row: HFlowContainer = Gen2LauncherUI.actions()
 		page.add_child(row)
 		row.add_child(_label(field.capitalize()))
 		var spin := SpinBox.new()
-		spin.max_value = 999
+		spin.max_value = LAST_CELL
 		row.add_child(spin)
 		_map_fields[field] = spin
 	page.add_child(_action("Move player", _apply_position))
@@ -634,6 +636,7 @@ func _refresh_items() -> void:
 		_coins_field.editable = false
 		return
 	_money_field.set_value_no_signal(_editor.money())
+	_coins_field.max_value = _editor.most_coins()
 	_coins_field.set_value_no_signal(_editor.coins())
 	_item_button.text = _named(&"item", _picked_item)
 	_item_set.text = "Set" if _held_quantity(_picked_item) > 0 else "Add"
@@ -649,6 +652,8 @@ func _refresh_events() -> void:
 	for index: int in _badge_boxes.size():
 		var box: CheckBox = _badge_boxes[index]
 		box.visible = index < flags.size()
+		if box.visible:
+			box.text = _editor.badge_name(index)
 		box.set_pressed_no_signal(box.visible and _editor.has_badge(index))
 
 
@@ -656,6 +661,9 @@ func _refresh_map() -> void:
 	if not _editor.has_world():
 		return
 	var place: Dictionary = _editor.position()
+	_place_label.text = _editor.place_name()
+	_place_label.visible = not _place_label.text.is_empty()
+	(_map_fields["group"].get_parent() as Control).visible = _editor.has_map_groups()
 	_map_fields["group"].set_value_no_signal(place["map"].x)
 	_map_fields["number"].set_value_no_signal(place["map"].y)
 	_map_fields["x"].set_value_no_signal(place["cell"].x)

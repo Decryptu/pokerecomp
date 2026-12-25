@@ -1,5 +1,5 @@
 class_name Gen3SaveEditor
-extends Gen2SaveEditor # A Generation 3 slot for the same screen: its Pokémon are [Gen3Mon] rows, and [Gen3EventData] keeps the rest.
+extends Gen2SaveEditor # A Generation 3 slot for the same screen: its Pokémon are [Gen3Mon] rows, and [Gen3EventData] keeps the rest. [Gen4SaveEditor] shares the rows.
 
 const STAT_NAMES: String = "HP / Atk / Def / Spe / SpA / SpD"
 const LAST_DAY: int = 9999
@@ -36,8 +36,12 @@ func set_player_name(name: String) -> Dictionary:
 	var trimmed: String = name.strip_edges()
 	if trimmed.is_empty() or trimmed.length() > Gen3SramMons.OWNER:
 		return _refuse("the player name is 1 to %d characters" % Gen3SramMons.OWNER)
-	events.player_name = trimmed
+	_name_player(trimmed)
 	return _changed()
+
+
+func _name_player(name: String) -> void:
+	events.player_name = name
 
 
 func party() -> Array:
@@ -55,31 +59,31 @@ func mon_row(mon: Variant) -> Dictionary:
 
 
 func add_party_member(species: int, level: int) -> Dictionary:
-	if events.party.size() >= Gen3Mon.PARTY_SIZE:
+	if party().size() >= Gen3Mon.PARTY_SIZE:
 		return _refuse("the party is full")
 	var mon: Dictionary = _new_mon(species, level)
 	if mon.is_empty():
 		return _refuse("species %d is not in this cartridge cache" % species)
-	events.party.append(mon)
+	party().append(mon)
 	return _changed()
 
 
 func remove_party_member(index: int) -> Dictionary:
 	if not _party_index_valid(index):
 		return _refuse("there is no party member %d" % (index + 1))
-	events.party.remove_at(index)
+	party().remove_at(index)
 	return _changed()
 
 
 func move_party_member(from_index: int, to_index: int) -> Dictionary:
 	if not _party_index_valid(from_index) or not _party_index_valid(to_index):
 		return _refuse("that party position does not exist")
-	events.party.insert(to_index, events.party.pop_at(from_index))
+	party().insert(to_index, party().pop_at(from_index))
 	return _changed()
 
 
 func _party_index_valid(index: int) -> bool:
-	return index >= 0 and index < events.party.size()
+	return index >= 0 and index < party().size()
 
 
 func box_count() -> int:
@@ -90,30 +94,35 @@ func box_name(index: int) -> String:
 	return events.storage.names[index]
 
 
+func _box(index: int) -> Array: # The box itself, `{}` where a slot is empty.
+	return events.storage.boxes[index]
+
+
 func box_slots(index: int) -> Array:
-	if index < 0 or index >= Gen3Storage.BOXES:
+	if index < 0 or index >= box_count():
 		return []
-	return (events.storage.boxes[index] as Array).map(func(mon: Dictionary) -> Variant: return null if mon.is_empty() else mon)
+	return _box(index).map(func(mon: Dictionary) -> Variant: return null if mon.is_empty() else mon)
 
 
 func add_box_member(box_index: int, species: int, level: int) -> Dictionary:
-	if box_index < 0 or box_index >= Gen3Storage.BOXES:
+	if box_index < 0 or box_index >= box_count():
 		return _refuse("there is no box %d" % (box_index + 1))
-	var slot: int = events.storage.first_free(box_index)
+	var slot: int = _box(box_index).find({})
 	if slot < 0:
 		return _refuse("box %d is full" % (box_index + 1))
 	var mon: Dictionary = _new_mon(species, level)
 	if mon.is_empty():
 		return _refuse("species %d is not in this cartridge cache" % species)
-	events.storage.put(box_index, slot, mon)
+	_box(box_index)[slot] = mon
 	return _changed()
 
 
 func remove_box_member(box_index: int, slot: int) -> Dictionary:
-	if box_index < 0 or box_index >= Gen3Storage.BOXES:
+	if box_index < 0 or box_index >= box_count():
 		return _refuse("there is no box %d" % (box_index + 1))
-	if slot < 0 or slot >= Gen3Storage.SLOTS or events.storage.take(box_index, slot).is_empty():
+	if slot < 0 or slot >= Gen3Storage.SLOTS or (_box(box_index)[slot] as Dictionary).is_empty():
 		return _refuse("that box slot is empty")
+	_box(box_index)[slot] = {}
 	return _changed()
 
 
@@ -133,8 +142,12 @@ func set_species(mon: Variant, species: int) -> Dictionary: # A nickname that wa
 func set_level(mon: Variant, level: int) -> Dictionary:
 	if level < 1 or level > Gen3Mon.MAX_LEVEL:
 		return _refuse("level is 1 to %d" % Gen3Mon.MAX_LEVEL)
-	mon["exp"] = Gen3Mon.exp_for_level(data, int(mon["species"]), level)
+	mon["exp"] = _experience(int(mon["species"]), level)
 	return _recalculated(mon)
+
+
+func _experience(species: int, level: int) -> int:
+	return Gen3Mon.exp_for_level(data, species, level)
 
 
 func set_hp(mon: Variant, hp: int) -> Dictionary:
@@ -214,7 +227,7 @@ func has_world() -> bool:
 func item_numbers(held: bool) -> Array[int]:
 	var out: Array[int] = []
 	for item: int in range(1, data.item_count() + 1):
-		if _holdable(item) if held else _pocket(item) != 0:
+		if _holdable(item) if held else _bagged(item):
 			out.append(item)
 	return out
 
@@ -231,18 +244,25 @@ func max_quantity() -> int:
 	return Gen3Bag.LARGE_STACK
 
 
-func set_item_quantity(item: int, quantity: int) -> Dictionary: # [Gen3Bag]'s own rules for stacks and slots decide what fits.
-	if _pocket(item) == 0:
+func set_item_quantity(item: int, quantity: int) -> Dictionary: # The bag's own rules for stacks and slots decide what fits.
+	if not _bagged(item):
 		return _refuse("item %d does not go in the bag" % item)
 	if quantity <= 0:
 		return remove_item(item)
-	var held: int = int(events.bag.counts().get(item, 0))
-	var wanted: int = mini(quantity, 1 if _is_key(item) else Gen3Bag.LARGE_STACK)
-	if wanted < held:
-		events.bag.remove(item, held - wanted)
-	elif wanted > held and not events.bag.add(item, wanted - held):
+	if not _hold(item, mini(quantity, 1 if _is_key(item) else _stack(item))):
 		return _refuse("the bag has no room for that many")
 	return _changed()
+
+
+func _hold(item: int, wanted: int) -> bool: # False when that many do not fit.
+	var held: int = int(events.bag.counts().get(item, 0))
+	if wanted < held:
+		events.bag.remove(item, held - wanted)
+	return wanted <= held or events.bag.add(item, wanted - held)
+
+
+func _stack(_item: int) -> int:
+	return Gen3Bag.LARGE_STACK
 
 
 func remove_item(item: int) -> Dictionary:
@@ -300,12 +320,23 @@ func set_engine_flag(flag: int, active: bool) -> Dictionary: # A badge is a flag
 	return set_event_flag(flag, active)
 
 
+func _dex(caught: bool) -> Dictionary: # Species to true.
+	return events.dex_caught if caught else events.dex_seen
+
+
+func _enter(species: int, caught: bool, personality: int = -1) -> void:
+	if caught:
+		events.set_caught(species, personality)
+	else:
+		events.set_seen(species, personality)
+
+
 func dex_rows() -> Array[Dictionary]:
-	var numbers: Array = events.dex_seen.keys()
+	var numbers: Array = _dex(false).keys()
 	numbers.sort()
 	var out: Array[Dictionary] = []
 	for species: int in numbers:
-		out.append({"species": species, "caught": events.dex_caught.has(species)})
+		out.append({"species": species, "caught": _dex(true).has(species)})
 	return out
 
 
@@ -313,25 +344,25 @@ func set_seen_species(species: int, seen: bool) -> Dictionary:
 	if data.species(species).is_empty():
 		return _refuse("species %d is not in this cartridge cache" % species)
 	if seen:
-		events.set_seen(species)
+		_enter(species, false)
 	else:
-		events.dex_seen.erase(species)
-		events.dex_caught.erase(species)
+		_dex(false).erase(species)
+		_dex(true).erase(species)
 	return _changed()
 
 
 func set_caught_species(species: int) -> Dictionary:
 	if data.species(species).is_empty():
 		return _refuse("species %d is not in this cartridge cache" % species)
-	events.set_caught(species)
+	_enter(species, true)
 	return _changed()
 
 
 func register_owned() -> Dictionary:
-	for mon: Dictionary in events.party:
+	for mon: Dictionary in party():
 		_register_row(mon)
-	for index: int in Gen3Storage.BOXES:
-		for mon: Dictionary in events.storage.boxes[index]:
+	for index: int in box_count():
+		for mon: Dictionary in _box(index):
 			_register_row(mon)
 	return _changed()
 
@@ -386,7 +417,7 @@ func _engine() -> StringName:
 
 
 func _in_party(mon: Dictionary) -> bool: # Two rows with the same content are equal to `has`.
-	return events.party.any(func(member: Dictionary) -> bool: return is_same(member, mon))
+	return party().any(func(member: Dictionary) -> bool: return is_same(member, mon))
 
 
 func _new_mon(species: int, level: int) -> Dictionary:
@@ -403,14 +434,18 @@ func _new_mon(species: int, level: int) -> Dictionary:
 
 func _register_row(mon: Dictionary) -> void:
 	if not mon.is_empty() and not bool(mon["egg"]):
-		events.set_caught(int(mon["species"]), int(mon["personality"]))
+		_enter(int(mon["species"]), true, int(mon["personality"]))
 
 
 func _recalculated(mon: Dictionary) -> Dictionary:
-	Gen3Mon.calculate_stats(data, mon)
+	_calculate(mon)
 	if not _in_party(mon):
 		mon["hp"] = Gen3Mon.max_hp(mon)
 	return _changed()
+
+
+func _calculate(mon: Dictionary) -> void:
+	Gen3Mon.calculate_stats(data, mon)
 
 
 func _set_ivs(mon: Dictionary, values: Array) -> Dictionary:
@@ -469,9 +504,13 @@ func _pocket(item: int) -> int:
 	return events.bag.pocket_of(item) if item > 0 else 0
 
 
+func _bagged(item: int) -> bool: # Whether it goes in the bag at all.
+	return _pocket(item) != 0
+
+
 func _is_key(item: int) -> bool: # Key items and HMs.
 	return int(data.item(item).get("importance", 0)) != 0 or Gen3Bag.kind_of_pocket(data.id, _pocket(item)) == &"key"
 
 
 func _holdable(item: int) -> bool:
-	return _pocket(item) != 0 and not _is_key(item)
+	return _bagged(item) and not _is_key(item)

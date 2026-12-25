@@ -1,0 +1,203 @@
+class_name Gen4SramWorld
+extends RefCounted
+## A cartridge save's entries as [method Gen4State.to_dict]'s row, read out of the image or written over it. The
+## entries' places are those of `SaveData.pageInfo` in the running games; what the row has no name for stays.
+
+const ENTRIES: Dictionary = {
+	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "records": 0x5F08},
+	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "records": 0x61B0},
+	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "records": 0x4B3C},
+}
+const NAME_LENGTH: int = 8
+const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
+const OPTIONS: Dictionary = {"text_speed": [0, 4], "sound": [4, 2], "battle_style": [6, 1], "battle_scene": [7, 1], "button_mode": [8, 2], "frame": [10, 5]}
+const BADGES_AT: int = 0x1E
+const KANTO_BADGES_AT: int = 0x23
+const TIME_AT: int = 0x26
+const MOST_HOURS: int = 999
+const RIVAL_AT: Dictionary = {&"diamond": 0x724, &"platinum": 0x724, &"heartgold": 0x270}
+const VARS: Dictionary = {&"diamond": 0x120, &"platinum": 0x120, &"heartgold": 0x170}
+const FLAG_BYTES: int = 0x16C
+const BAG_ORDER: Array[int] = [
+	Gen4Bag.Pocket.ITEMS, Gen4Bag.Pocket.KEY_ITEMS, Gen4Bag.Pocket.MACHINES, Gen4Bag.Pocket.MAIL,
+	Gen4Bag.Pocket.MEDICINE, Gen4Bag.Pocket.BERRIES, Gen4Bag.Pocket.BALLS, Gen4Bag.Pocket.BATTLE,
+]
+
+const LOCATION: int = 20
+const HERE: int = 0
+const PLACES: Dictionary = { ## `FieldOverworldState`; HeartGold's `dynamicWarp` is the others' `special`, and its `specialSpawn` their `exit`.
+	"entrance": 0x14, "previous": 0x28, "special": 0x3C, "exit": 0x50,
+}
+const BLACKOUT_AT: int = 0x68
+const FEET: Dictionary = { ## `PlayerData`, as [method Gen4FieldPlayer.to_dict] names it; HeartGold has a lock for the shoes and no gears.
+	&"diamond": {"gear": [0x8C, 2], "shoes": [0x8E, 2], "ride": [0x90, 4]}, &"platinum": {"gear": [0x8C, 2], "shoes": [0x8E, 2], "ride": [0x90, 4]},
+	&"heartgold": {"shoes": [0x6C, 2], "shoes_lock": [0x6E, 2], "ride": [0x70, 4]},
+}
+const OBJECT: int = 0x50 ## `MapObjectSave`
+const OBJECTS: int = 64
+const PLAYER_ID: int = 0xFF
+
+var block: Gen4SramBlock
+var data: GameData
+var family: StringName
+var entries: Dictionary
+var _stirred: bool = false ## The flags or variables written are not the ones the saved people were left with.
+
+
+func _init(game: GameData, bytes: PackedByteArray, write: bool) -> void:
+	data = game
+	family = Gen4Layout.family(game.id)
+	entries = ENTRIES[family]
+	block = Gen4SramBlock.new(game, bytes, write)
+
+
+func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
+	_player(row)
+	var refusal: String = _bag(row)
+	if refusal != "":
+		return refusal
+	var extra: Dictionary = row.get_or_add("extra", {})
+	_flags(row)
+	_place(row, extra.get_or_add("field", {}))
+	Gen4SramDex.new(block, entries["dex"], family).run(row, extra)
+	Gen4SramRecords.new(block, entries, family).run(extra)
+	return ""
+
+
+func _player(row: Dictionary) -> void:
+	var at: int = entries["player"]
+	block.packed(row.get_or_add("options", {}), OPTIONS, at)
+	block.text(row, "player_name", at + 4, NAME_LENGTH)
+	block.text(row, "rival_name", int(entries["misc"]) + int(RIVAL_AT[family]), NAME_LENGTH)
+	block.fields(row, PLAYER, at)
+	var kanto: int = KANTO_BADGES_AT if family == &"heartgold" else 0
+	if block.writing:
+		var badges: int = int(row["badges"])
+		block.put(at + BADGES_AT, 1, badges)
+		if kanto > 0:
+			block.put(at + kanto, 1, badges >> 8)
+		var seconds: int = mini(int(row["play_seconds"]), (MOST_HOURS + 1) * 3600 - 1)
+		block.put(at + TIME_AT, 2, seconds / 3600)
+		block.put(at + TIME_AT + 2, 1, seconds / 60 % 60)
+		block.put(at + TIME_AT + 3, 1, seconds % 60)
+		return
+	row["badges"] = block.peek(at + BADGES_AT, 1) | (block.peek(at + kanto, 1) << 8 if kanto > 0 else 0)
+	row["play_seconds"] = block.peek(at + TIME_AT, 2) * 3600 + block.peek(at + TIME_AT + 2, 1) * 60 + block.peek(at + TIME_AT + 3, 1)
+
+
+func _bag(row: Dictionary) -> String:
+	var at: int = entries["bag"]
+	var pockets: Array = row.get("bag", [])
+	if not block.writing:
+		pockets = range(Gen4State.POCKETS).map(func(_pocket: int) -> Array: return [])
+	for pocket: int in BAG_ORDER:
+		var size: int = Gen4Bag.size_of(data, pocket)
+		var slots: Array = pockets[pocket] if pocket < pockets.size() else []
+		if slots.size() > size:
+			return "pocket %d of the bag holds more than a cartridge's" % (pocket + 1)
+		for slot: int in size:
+			var here: int = at + slot * 4
+			if block.writing:
+				block.put(here, 2, int(slots[slot][0]) if slot < slots.size() else 0)
+				block.put(here + 2, 2, int(slots[slot][1]) if slot < slots.size() else 0)
+			elif block.peek(here, 2) != 0 and block.peek(here + 2, 2) != 0:
+				slots.append([block.peek(here, 2), block.peek(here + 2, 2)])
+		at += size * 4
+	row["bag"] = pockets
+	block.numbers(row, "registered", at, 2, 2)
+	return ""
+
+
+func _flags(row: Dictionary) -> void:
+	var at: int = entries["vars"]
+	var flags_at: int = at + int(VARS[family]) * 2
+	var before: PackedByteArray = block.bytes.slice(at, flags_at + FLAG_BYTES)
+	block.numbers(row, "vars", at, VARS[family], 2)
+	if not block.writing:
+		row["flags"] = Marshalls.raw_to_base64(block.bytes.slice(flags_at, flags_at + FLAG_BYTES))
+		return
+	var bits: PackedByteArray = Marshalls.base64_to_raw(String(row["flags"]))
+	for index: int in mini(FLAG_BYTES, bits.size()):
+		block.bytes[flags_at + index] = bits[index]
+	_stirred = before != block.bytes.slice(at, flags_at + FLAG_BYTES)
+
+
+func _place(row: Dictionary, field: Dictionary) -> void:
+	var at: int = entries["place"]
+	block.fields(field.get_or_add("player", {}), FEET[family], at)
+	var places: Dictionary = field.get_or_add("places", {})
+	block.fields(places, {"blackout": [BLACKOUT_AT, 2]}, at)
+	for name: String in PLACES:
+		if not block.writing:
+			places[name] = _location(at + int(PLACES[name]))
+		elif places.has(name):
+			_put_location(at + int(PLACES[name]), places[name])
+	if block.writing:
+		_stand(row["place"], places)
+		return
+	var here: Dictionary = _location(at + HERE)
+	if _club(): # What CONTINUE does with it.
+		here = places["special"]
+		_clear_club(row)
+		var warps: Array[Dictionary] = _warps(here["map"])
+		if int(here["warp"]) in range(warps.size()):
+			here.merge({"x": warps[here["warp"]]["x"], "z": warps[here["warp"]]["z"]}, true)
+	row["place"] = {"map": here["map"], "x": here["x"], "z": here["z"], "y": _height(here), "facing": here["way"]}
+
+
+func _location(at: int) -> Dictionary:
+	return {"map": block.bytes.decode_s32(at), "warp": block.bytes.decode_s32(at + 4), "x": block.bytes.decode_s32(at + 8), "z": block.bytes.decode_s32(at + 12), "way": block.bytes.decode_s32(at + 16)}
+
+
+func _put_location(at: int, place: Dictionary) -> void:
+	var values: Array = ["map", "warp", "x", "z", "way"].map(func(key: String) -> int: return int(place.get(key, 0)))
+	for index: int in values.size():
+		block.bytes.encode_s32(at + index * 4, values[index])
+
+
+func _height(here: Dictionary) -> int: ## The player's own object keeps it, in half squares.
+	for index: int in OBJECTS:
+		var at: int = int(entries["objects"]) + index * OBJECT
+		if block.peek(at, 4) & 1 and block.peek(at + 8, 1) == PLAYER_ID and block.peek(at + 0x26, 2) == here["x"] and block.peek(at + 0x2A, 2) == here["z"]:
+			return block.bytes.decode_s16(at + 0x28)
+	return 0
+
+
+func _club(on: bool = false) -> bool: ## Whether `FLAG_COMMUNICATION_CLUB_ACCESSIBLE` was set, which it is afterwards when [param on].
+	var at: int = int(entries["vars"]) + int(VARS[family]) * 2 + (Gen4FieldFlags.CLUB >> 3)
+	var was: bool = block.bytes[at] >> (Gen4FieldFlags.CLUB & 7) & 1 != 0
+	if on:
+		block.bytes[at] |= 1 << (Gen4FieldFlags.CLUB & 7)
+	return was
+
+
+func _clear_club(row: Dictionary) -> void:
+	var bits: PackedByteArray = Marshalls.base64_to_raw(row["flags"])
+	bits[Gen4FieldFlags.CLUB >> 3] &= ~(1 << (Gen4FieldFlags.CLUB & 7))
+	row["flags"] = Marshalls.raw_to_base64(bits)
+
+
+func _warps(map: int) -> Array[Dictionary]:
+	var header: Dictionary = data.world_map_header(0, map)
+	return Gen4Events.parse(data.gen4_files().member(&"zone_event", int(header.get("events", 0)))).warps
+
+
+## CONTINUE brings back the people saved with the map, so they are kept only for the very game they were saved
+## with. Any other enters its map afresh, as `FieldTask_LoadSavedGameMap` does at the `special` place under the
+## flag of the Communication Club. On a map that is left for that place, the player stands in the way out instead
+## and `entrance` holds it, for `FieldMapChange_SetNewLocation` to put back.
+func _stand(place: Dictionary, places: Dictionary) -> void:
+	var at: int = entries["place"]
+	var here: Dictionary = {"map": int(place["map"]), "warp": Gen4FieldPlaces.NO_WARP, "x": int(place.get("x", 0)), "z": int(place.get("z", 0)), "way": int(place.get("facing", 0))}
+	var was: Dictionary = _location(at + HERE)
+	if not _stirred and [was["map"], was["x"], was["z"]] == [here["map"], here["x"], here["z"]]:
+		return
+	_club(true)
+	_put_location(at + HERE, here)
+	var warps: Array[Dictionary] = _warps(here["map"])
+	for index: int in warps.size():
+		if int(warps[index]["warp"]) == Gen4FieldPlaces.DYNAMIC:
+			here["warp"] = index
+			_put_location(at + int(PLACES["entrance"]), places.get("special", was))
+			break
+	_put_location(at + int(PLACES["special"]), here)

@@ -54,8 +54,12 @@ static func _mod_refusal(events: Dictionary) -> String: # A mod's item leaves th
 		for stack: int in range(slots.size() - 1, -1, -1):
 			if int(slots[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 				slots.remove_at(stack)
+	return mod_in(events.get("party", []), (events.get("storage", {}) as Dictionary).get("boxes", []))
+
+
+static func mod_in(party: Array, boxes: Array) -> String: # What of a mod's a Pokémon carries, or nothing.
 	var own: int = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
-	for mon: Variant in (events.get("party", []) as Array) + ((events.get("storage", {}) as Dictionary).get("boxes", []) as Array).reduce(func(all: Array, box: Variant) -> Array: return all + (box if box is Array else []), []):
+	for mon: Variant in party + boxes.reduce(func(all: Array, box: Variant) -> Array: return all + (box if box is Array else []), []):
 		if mon is Dictionary and int((mon as Dictionary).get("item", 0)) >= own:
 			return "%s holds a mod's item (%d) no cartridge has" % [mon.get("nickname", "a Pokemon"), int(mon["item"])]
 		if mon is Dictionary and ((mon as Dictionary).get("moves", []) as Array).any(func(move: Variant) -> bool: return int(move) >= own):
@@ -66,6 +70,10 @@ static func _mod_refusal(events: Dictionary) -> String: # A mod's item leaves th
 static func _gate(game_id: StringName, rom_sha1: String, slot: int, data: GameData) -> Dictionary:
 	if RomRegistry.generation_for(game_id) != RomRegistry.GEN3:
 		return _failure("unsupported cartridge game %s" % game_id)
+	return gate_slot(game_id, rom_sha1, slot, data)
+
+
+static func gate_slot(game_id: StringName, rom_sha1: String, slot: int, data: GameData) -> Dictionary:
 	if RomRegistry.sha1_for(game_id) != rom_sha1:
 		return _failure("the save belongs to an unsupported cartridge revision")
 	if slot < 0 or slot >= Gen2SaveStore.MAX_SLOTS:

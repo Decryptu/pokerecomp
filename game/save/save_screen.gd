@@ -712,7 +712,10 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 
 func _add_state_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	var time: PokeGameTime = save.game_time
-	body.add_child(Gen2LauncherUI.muted(_palette, "Time: %d:%02d" % [time.hours, time.minutes]))
+	var heading: String = "Time: %d:%02d" % [time.hours, time.minutes]
+	if _data.generation == RomRegistry.GEN4:
+		heading += "   Badges: %d   %s" % [Gen4State.from_dict(save.gen4).badge_count(), String(_data.world_map_header(0, int(save.gen4["place"]["map"])).get("name", ""))]
+	body.add_child(Gen2LauncherUI.muted(_palette, heading))
 	var names: Array = (save.gen4 if _data.generation == RomRegistry.GEN4 else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
 		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
 	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))

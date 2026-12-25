@@ -1,0 +1,242 @@
+extends GutTest
+## A flash image spelled from `savedata.c` rather than read out of [Gen4SramImage], and data no cartridge gave.
+
+const COPY: int = 0x40000
+const SHAPES: Dictionary = { ## The two blocks' first byte and size, and the size of the footer that ends them.
+	RomRegistry.DIAMOND: [[0, 0xC100], [0xC100, 0x121E0], 20], RomRegistry.PLATINUM: [[0, 0xCF2C], [0xCF2C, 0x121E4], 20],
+	RomRegistry.HEARTGOLD: [[0, 0xF628], [0xF700, 0x12310], 16],
+}
+const TRAINER_AT: Dictionary = {RomRegistry.DIAMOND: 0x64, RomRegistry.PLATINUM: 0x68, RomRegistry.HEARTGOLD: 0x64} ## `TrainerInfo`, a name first.
+const PLACE_AT: Dictionary = {RomRegistry.DIAMOND: 0x1238, RomRegistry.PLATINUM: 0x1280, RomRegistry.HEARTGOLD: 0x1234}
+const LIFT: int = 2
+const TOWN: int = 1
+const POTION: int = 17
+const BALL: int = 4
+const MACHINE: int = 328
+const KEY: int = 428
+
+
+func before_each() -> void:
+	Gen4Mon._growth.clear()
+
+
+func after_all() -> void:
+	Gen4Mon._growth.clear()
+
+
+func _data(game: StringName) -> GameData:
+	var data := GameData.new()
+	data.id = game
+	data.generation = RomRegistry.GEN4
+	data.sha1 = RomRegistry.sha1_for(game)
+	for number: int in range(1, 494):
+		data._species.append({"name": "MON%d" % number, "growth_rate": 0, "gender_ratio": 127, "friendship": 70, "abilities": [65, 66], "learnset": [{"level": 1, "move": 33}],
+			"stats": {"hp": 50, "attack": 60, "defense": 70, "speed": 80, "sp_attack": 90, "sp_defense": 100}})
+	for number: int in range(1, 60):
+		data._moves.append({"name": "MOVE%d" % number, "pp": 35})
+	for number: int in range(1, 468):
+		var pocket: int = {BALL: Gen4Bag.Pocket.BALLS, MACHINE: Gen4Bag.Pocket.MACHINES, KEY: Gen4Bag.Pocket.KEY_ITEMS, POTION: Gen4Bag.Pocket.MEDICINE}.get(number, Gen4Bag.Pocket.ITEMS)
+		data._items.append({"name": "ITEM%d" % number, "pocket": pocket, "importance": int(number == KEY), "unused": number == 467})
+	data._claim_section("headers")
+	for map: int in 3:
+		data._world_headers["0:%d" % map] = {"matrix": int(map == LIFT), "events": int(map == LIFT), "label": map + 5, "name": "Place %d" % map}
+	var growth := PackedInt32Array(range(101).map(func(level: int) -> int: return level ** 3 if level > 1 else 0))
+	data._gen4_files = Gen4Files.from_members({
+		&"growtbl": [growth.to_byte_array()], &"zone_event": [_events([]), _events([[3, 6, 0xFFF, 0x100]])],
+		&"map_matrix": [PackedByteArray([2, 1, 1, 0, 0, 0, 0, TOWN, 0, 1, 0, 1, 0]), PackedByteArray([1, 1, 0, 0, 0, 2, 0])],
+	})
+	data._gen4_texts = {Gen4Records.bank_number(game, &"nature_names"): PackedStringArray(range(25).map(func(nature: int) -> String: return "Nature %d" % nature))}
+	return data
+
+
+func _events(warps: Array) -> PackedByteArray: ## A map with [param warps] alone, `[x, z, map, warp]`.
+	var out := PackedByteArray()
+	out.resize(16 + warps.size() * 12)
+	out.encode_u32(8, warps.size())
+	for index: int in warps.size():
+		for part: int in 4:
+			out.encode_u16(12 + index * 12 + part * 2, warps[index][part])
+	return out
+
+
+func _crc(bytes: PackedByteArray) -> int:
+	var out: int = 0xFFFF
+	for byte: int in bytes:
+		out ^= byte << 8
+		for bit: int in 8:
+			out = (out << 1 ^ (0x1021 if out & 0x8000 else 0)) & 0xFFFF
+	return out
+
+
+func _image(game: StringName, copies: Array) -> PackedByteArray: ## For each copy its two blocks' `[save, block]` counters; an empty one is not there.
+	var raw := PackedByteArray()
+	raw.resize(COPY * 2)
+	var footer: int = SHAPES[game][2]
+	for copy: int in copies.size():
+		for block: int in 2:
+			if (copies[copy][block] as Array).is_empty():
+				continue
+			var at: int = copy * COPY + int(SHAPES[game][block][0])
+			var size: int = SHAPES[game][block][1]
+			var end: int = at + size - footer
+			raw.encode_u32(end, copies[copy][block][0])
+			raw.encode_u32(at + size - 12, size)
+			raw.encode_u32(at + size - 8, 0x20060623)
+			raw[at + size - 4] = block
+			if footer == 20:
+				raw.encode_u32(end + 4, copies[copy][block][1])
+			raw.encode_u16(at + size - 2, _crc(raw.slice(at, end)))
+	return raw
+
+
+func _whole(count: int) -> Array: ## A copy both of whose blocks one save wrote.
+	return [[count, count], [count, count]]
+
+
+func _state(game: StringName, data: GameData) -> Gen4State:
+	var state := Gen4State.new(game)
+	state.player_name = "Zoé"
+	state.rival_name = "Rémi"
+	state.gender = 1
+	state.trainer_id = 0xCAFE1234
+	state.money = 54321
+	state.coins = 50000
+	state.badges = 0x8105 if game == RomRegistry.HEARTGOLD else 0x05
+	state.play_seconds = 999 * 3600 + 59
+	state.options = {"text_speed": 2, "battle_scene": 1, "battle_style": 1, "sound": 1, "button_mode": 2, "frame": 19}
+	state.set_flag(2400)
+	state.set_variable(0x4030, 393)
+	var owner: Dictionary = {"ot_id": 0xCAFE1234, "ot_name": "Zoé", "ot_gender": 1}
+	state.party.assign([Gen4Mon.create(data, 25, 42, state.random, owner.merged({"nickname": "Éclair", "item": POTION})), Gen4Mon.create(data, 386, 7, state.random, owner)])
+	for box: int in 18:
+		state.boxes.append(range(30).map(func(_slot: int) -> Dictionary: return {}))
+	state.boxes[17][29] = Gen4Mon.create(data, 201, 9, state.random, owner)
+	state.bag[Gen4Bag.Pocket.MEDICINE] = [[POTION, 999]]
+	state.bag[Gen4Bag.Pocket.BALLS] = [[BALL, 3]]
+	state.registered = [KEY, 0]
+	state.dex_seen = {25: true, 386: true, 201: true}
+	state.dex_caught = {25: true}
+	state.place = {"map": TOWN, "x": 40, "z": 9, "y": 0, "facing": 2}
+	state.extra = {
+		"dex": {"obtained": true, "national": false}, "records": {0: 77, 5: 4321, 90: 12}, "started": [26, 12, 25], "completed": [27, 1, 2, 3, 4],
+		"trainer_case": {"polish": [0, 199, 1, 2, 3, 4, 5, 6]}, "storage": {"current": 17, "names": ["Été"] + range(2, 19).map(func(box: int) -> String: return "BOX %d" % box)},
+	}
+	return state
+
+
+func _slot(state: Gen4State, data: GameData) -> Gen2SaveData: ## As the slot's file gives it back.
+	var save := Gen2SaveData.new()
+	save.game_id = data.id
+	save.rom_sha1 = data.sha1
+	save.slot = 0
+	state.store_in(save)
+	save.gen4 = JSON.parse_string(JSON.stringify(save.gen4))
+	return save
+
+
+func test_the_footers_say_which_copy_of_each_block_is_the_game() -> void:
+	var torn: Array = [[8, 8], []]
+	for game: StringName in SHAPES:
+		var family: StringName = Gen4Layout.family(game)
+		var rows: Array = [[[_whole(6), _whole(7)], [1, 1]], [[_whole(8), _whole(7)], [0, 0]], [[_whole(0), _whole(0xFFFFFFFF)], [0, 0]], [[[[], []], _whole(7)], [1, 1]], [[_whole(7), torn], [0, 0]]]
+		if game != RomRegistry.HEARTGOLD:
+			rows.append([[_whole(7), [[7, 8], [6, 6]]], [1, 0]]) # A save that found the boxes unchanged.
+		for row: Array in rows:
+			var image := Gen4SramImage.new(_image(game, row[0]), family)
+			assert_eq([image.refusal, image.copies], ["", row[1]], "%s %s" % [game, row[0]])
+		assert_ne(Gen4SramImage.new(_image(game, [torn, [[], [7, 7]]]), family).refusal if game == RomRegistry.HEARTGOLD else "none", "")
+		assert_ne(Gen4SramImage.new(_image(game, []), family).refusal, "")
+		assert_ne(Gen4SramImage.new(_image(game, [_whole(1)]).slice(0, COPY), family).refusal, "")
+
+
+func test_another_games_save_is_named() -> void:
+	for of: StringName in SHAPES:
+		for on: StringName in SHAPES:
+			var refusal: String = Gen4SramImage.new(_image(of, [_whole(6), _whole(7)]), Gen4Layout.family(on)).refusal
+			assert_eq(refusal, "" if of == on else "it is a save from %s" % Gen4SramImage.OWNERS[Gen4Layout.family(of)], "%s on %s" % [of, on])
+
+
+func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stays() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		state.bag[Gen4Bag.Pocket.ITEMS] = [[Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER, 1]]
+		var base: PackedByteArray = _image(game, [_whole(7), _whole(6)])
+		var out: Dictionary = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)
+		assert_true(out["ok"], out["message"])
+		var raw: PackedByteArray = out.get("raw", base)
+		assert_eq(raw.slice(0, COPY), base.slice(0, COPY), "The save it followed is untouched.")
+		var trainer: int = COPY + int(TRAINER_AT[game])
+		assert_eq([Gen4Text.decode(raw.slice(trainer, trainer + 16)), raw.decode_u32(trainer + 20)], ["Zoé", 54321], game)
+		if game == RomRegistry.HEARTGOLD:
+			assert_eq(raw.decode_u32(COPY + 0xF700 + 0x12004), 0x3FFFF, "Its next save writes every box, the other copy having none of these.")
+		var back: Dictionary = Gen2SramAdapter.import_bytes(game, data.sha1, 0, raw, data)
+		assert_true(back["ok"], back["message"])
+		if not back["ok"]:
+			continue
+		var played := Gen4State.from_dict(back["save"].gen4)
+		state.bag[Gen4Bag.Pocket.ITEMS] = []
+		for key: String in ["player_name", "rival_name", "gender", "trainer_id", "money", "coins", "badges", "play_seconds", "options", "bag", "registered", "dex_seen", "dex_caught", "place", "flags", "vars"]:
+			assert_eq_deep(played.get(key), state.get(key))
+		for key: String in ["dex", "records", "started", "completed"]:
+			assert_eq_deep(played.extra[key], state.extra[key])
+		assert_eq([played.extra.trainer_case.polish, played.extra.storage.current, played.extra.storage.names], [[0, 199, 1, 2, 3, 4, 5, 6], 17, state.extra.storage.names])
+		for pair: Array in [[played.party[0], state.party[0]], [played.party[1], state.party[1]], [played.boxes[17][29], state.boxes[17][29]]]:
+			for field: String in ["species", "nickname", "personality", "ot_id", "ot_name", "item", "ivs", "moves", "pp", "exp", "level", "ability", "stats", "hp"]:
+				assert_eq(pair[0][field], pair[1][field], "%s's %s" % [game, field])
+
+
+func test_people_saved_with_a_map_stay_only_for_the_very_game_they_were_saved_with() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state := Gen4State.new(game)
+		var base: PackedByteArray = _image(game, [_whole(7)])
+		var vars: int = 0xD9C + 0x120 * 2 if game == RomRegistry.DIAMOND else 0xDAC + 0x120 * 2 if game == RomRegistry.PLATINUM else 0xDE4 + 0x170 * 2
+		var club: int = COPY + vars + (2406 >> 3)
+		var special: int = COPY + int(PLACE_AT[game]) + 0x3C
+		state.place = {"map": 0, "x": 0, "z": 0, "y": 0, "facing": 0}
+		var same: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
+		assert_eq(same[club] >> 6 & 1, 0, game)
+		state.set_flag(30)
+		var stirred: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
+		assert_eq(stirred[club] >> 6 & 1, 1, game)
+		state.place = {"map": LIFT, "x": 3, "z": 4, "y": 0, "facing": 1}
+		state.extra["field"] = {"places": {"special": Gen4FieldPlaces.place(TOWN, 5, 40, 9)}}
+		var lift: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
+		assert_eq([lift.decode_s32(special), lift.decode_s32(special + 4)], [LIFT, 0], "In the way out of the lift,")
+		assert_eq([lift.decode_s32(special - 0x28), lift.decode_s32(special - 0x24)], [TOWN, 5], "which leads where it did.")
+
+
+func test_what_only_a_mod_has_cannot_go_to_a_cartridge() -> void:
+	var data: GameData = _data(RomRegistry.PLATINUM)
+	var state: Gen4State = _state(data.id, data)
+	state.party[0]["item"] = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
+	assert_false(Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["ok"])
+
+
+func test_the_editor_edits_a_slot_the_cartridge_takes() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var editor: Gen4SaveEditor = Gen2SaveEditor.open(_slot(_state(game, data), data), data) as Gen4SaveEditor
+		assert_eq([editor.box_count(), editor.box_name(0), editor.badge_flags().size(), editor.place_name()], [18, "Été", 16 if game == RomRegistry.HEARTGOLD else 8, "Place 1"])
+		var results: Array = [
+			editor.add_party_member(133, 12), editor.add_box_member(0, 133, 5), editor.remove_box_member(17, 29), editor.set_item_quantity(KEY, 9), editor.set_item_quantity(MACHINE, 500),
+			editor.set_item_quantity(POTION, 2), editor.set_coins(60000), editor.set_engine_flag(7, true), editor.set_engine_flag(0, false), editor.set_player_position(Vector2i(0, 0), Vector2i(3, 30)),
+		]
+		assert_eq(results.filter(func(result: Dictionary) -> bool: return not result["ok"]), [], game)
+		var mon: Dictionary = editor.party()[-1]
+		for wanted: Array in [[&"male", 3, 1], [&"female", 20, 0]]:
+			assert_true(editor.set_gender(mon, wanted[0])["ok"])
+			for row: Dictionary in editor.choice_rows(mon):
+				if row["title"] in ["Nature", "Shiny"]:
+					assert_true(row["apply"].call(wanted[1] if row["title"] == "Nature" else wanted[2])["ok"])
+			assert_eq([editor.gender_of(mon), Gen4Mon.nature(mon), Gen4Mon.is_shiny(mon), mon["ability"]], [wanted[0], wanted[1], wanted[2] == 1, 65 + (int(mon["personality"]) & 1)])
+		assert_false(editor.set_item_quantity(467, 1)["ok"], "No cartridge has a name for it.")
+		assert_false(editor.set_player_position(Vector2i(0, 0), Vector2i(40, 3))["ok"], "The next town's part of the same land.")
+		assert_false(editor.set_player_position(Vector2i(0, 9), Vector2i.ZERO)["ok"])
+		assert_true(editor.validate()["ok"])
+		var out: Dictionary = Gen2SramAdapter.export_bytes(editor.save, _image(game, [_whole(7)]), data)
+		var played := Gen4State.from_dict(Gen2SramAdapter.import_bytes(game, data.sha1, 0, out["raw"], data)["save"].gen4)
+		assert_eq([played.party.size(), int(played.boxes[0][0]["species"]), played.boxes[17][29], played.coins, played.badges & 0x81, played.place["map"]], [3, 133, {}, 50000, 0x80, 0], game)
+		assert_eq([played.bag[Gen4Bag.Pocket.KEY_ITEMS], played.bag[Gen4Bag.Pocket.MACHINES], played.bag[Gen4Bag.Pocket.MEDICINE]], [[[KEY, 1]], [[MACHINE, 99]], [[POTION, 2]]], game)
+		assert_true(played.dex_caught.has(133))
