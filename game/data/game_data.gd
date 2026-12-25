@@ -556,7 +556,14 @@ func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4R
 
 
 func gen3_type_chart() -> PackedInt32Array: # `gTypeEffectiveness` with the pairs mods changed: each in the cartridge's place, a new one at the end of its half, and none that leaves the damage alone.
-	var chart := PackedInt32Array(Array(gen3_assets(&"battle").bytes("type_chart")))
+	return _with_matchups(PackedInt32Array(Array(gen3_assets(&"battle").bytes("type_chart"))))
+
+
+func gen4_type_chart() -> PackedInt32Array: # `sTypeMatchupMultipliers`, laid out the same.
+	return _with_matchups(PackedInt32Array(Array(gen4_files().member(&"table/type_chart"))))
+
+
+func _with_matchups(chart: PackedInt32Array) -> PackedInt32Array:
 	if _overlay == null or not _overlay.patches(Gen2ContentOverlay.KIND_MATCHUP):
 		return chart
 	var rows: Dictionary = {}
