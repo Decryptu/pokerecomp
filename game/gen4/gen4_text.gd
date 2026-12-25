@@ -56,7 +56,7 @@ static func character(code: int) -> String:
 static func code(shown: String) -> int: ## -1 for a character the games have no glyph for.
 	if _codes.is_empty():
 		_read_characters()
-	return _codes.get(shown, -1)
+	return _codes.get({"'": "’", "\"": "”"}.get(shown, shown), -1)
 
 
 ## Little-endian codes up to the first end marker.

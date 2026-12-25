@@ -19,6 +19,8 @@ const COUNTS: Dictionary = { ## The menu entries bank's rows, by family.
 	&"coins": {&"diamond": 197, &"platinum": 197, &"heartgold": 193}, &"points": {&"diamond": 230, &"platinum": 230, &"heartgold": 220},
 }
 const MONEY: Dictionary = {&"diamond": [488, 18], &"platinum": [543, 18], &"heartgold": [435, 30]} ## The bank, and the entry before the amount's.
+const SAVE_INFO: Dictionary = {&"diamond": 483, &"platinum": 534}
+const SAVE_INFO_AREA := Rect2i(1, 1, 13, 10)
 
 var page: Gen4Page
 var speed: int = 1 ## `Options_TextSpeed`.
@@ -170,6 +172,25 @@ func purse(kind: StringName, corner: Vector2i, amount: int) -> void: ## `&"money
 	else:
 		var entries: PackedStringArray = page.data.gen4_text(Gen4Records.YES_NO[Gen4Layout.family(page.data.id)][0])
 		window.write_right(font, Gen4Text.filled(entries[COUNTS[kind][Gen4Layout.family(page.data.id)]], {0: str(amount)}), window.tiles.x * Nds2d.TILE)
+
+
+func save_info(state: Gen4State, place_text: String) -> void: ## `SaveInfoWindow_Draw`: what the slot holds, beside the question. [method close_purse] with `&"save"` takes it away.
+	close_purse(&"save")
+	var texts: PackedStringArray = page.data.gen4_text(SAVE_INFO[Gen4Layout.family(page.data.id)])
+	var font: Gen4Font = Gen4Font.of(page.data)
+	var seen: int = state.dex_seen.size()
+	var rows: Array = [[texts[1], state.player_name], [texts[2], str(state.badge_count())]]
+	if seen > 0:
+		rows.append([texts[3], str(seen)])
+	rows.append([texts[4], "%d:%02d" % [state.play_seconds / 3600, state.play_seconds / 60 % 60]])
+	var window: Gen4Window = page.text_window(page.top, LAYER, Rect2i(SAVE_INFO_AREA.position, Vector2i(SAVE_INFO_AREA.size.x, rows.size() * 2 + 2)))
+	window.fill(Gen4Font.PAPER)
+	window.frame(page.data, Gen4Window.Frame.SYSTEM)
+	window.write(font, Gen4Text.filled(texts[0], {0: place_text}))
+	for index: int in rows.size():
+		window.write(font, rows[index][0], 0, (index + 1) * Gen4Font.HEIGHT)
+		window.write_right(font, rows[index][1], window.tiles.x * Nds2d.TILE, (index + 1) * Gen4Font.HEIGHT)
+	_purses[&"save"] = window
 
 
 func close_purse(kind: StringName) -> void:

@@ -63,6 +63,13 @@ func set_variable(id: int, value: int) -> void:
 		vars[at] = value & 0xFFFF
 
 
+func badge_count() -> int:
+	var out: int = 0
+	for bit: int in 16:
+		out += badges >> bit & 1
+	return out
+
+
 func to_dict() -> Dictionary:
 	return {
 		"game": String(game), "player_name": player_name, "rival_name": rival_name, "gender": gender, "trainer_id": trainer_id, "money": money, "coins": coins,
