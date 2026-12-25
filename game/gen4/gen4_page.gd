@@ -134,7 +134,9 @@ func take_sounds() -> Array[Dictionary]:
 	return out
 
 
-func close() -> void: ## Its surfaces and scenes are nodes, which nothing else frees.
+func close() -> void: ## Its surfaces and scenes are nodes, which nothing else frees; so are those of a page it opened that was never shown.
 	for node: Variant in [top, bottom, scenes[0], scenes[1]]:
 		if is_instance_valid(node):
 			(node as Node).queue_free()
+	for row: Array in opened:
+		(row[0] as Gen4Page).close()

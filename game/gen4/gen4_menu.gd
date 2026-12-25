@@ -40,10 +40,10 @@ static func open(surface: Gen4Surface, data: GameData, layer: int, choices: Arra
 	return out
 
 
-static func yes_no(surface: Gen4Surface, data: GameData, layer: int, corner_tile: Vector2i = Vector2i(25, 13)) -> Gen4Menu: ## `Menu_MakeYesNoChoice`: 1 for yes and 0 for no.
+static func yes_no(surface: Gen4Surface, data: GameData, layer: int, corner_tile: Vector2i = Vector2i(25, 13), wide: int = 6) -> Gen4Menu: ## `Menu_MakeYesNoChoice`: 1 for yes and 0 for no.
 	var texts: Array = Gen4Records.YES_NO[Gen4Layout.family(data.id)]
 	var bank: PackedStringArray = data.gen4_text(texts[0])
-	var out: Gen4Menu = open(surface, data, layer, [[bank[texts[1]], 1], [bank[texts[1] + 1], 0]], corner_tile, 6)
+	var out: Gen4Menu = open(surface, data, layer, [[bank[texts[1]], 1], [bank[texts[1] + 1], 0]], corner_tile, wide)
 	out.text_x = 8
 	out.draw()
 	return out
