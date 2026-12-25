@@ -231,7 +231,7 @@ func _act_move() -> void: # `HandleAction_UseMove`.
 	if mons[attacker].protect.incapable:
 		_fails_to_act(mons[attacker])
 	if arena != null:
-		arena.count_try(attacker, _assets.bytes("mind_ratings").decode_s8(current_move))
+		arena.count_try(attacker, _assets.bytes("mind_ratings").decode_s8(Gen3BattleAnimAssets.shown_as(data, current_move)))
 
 
 func _settle_move(who: Gen3Battler) -> void:

@@ -38,6 +38,8 @@ func _run_popping() -> void: # `RunBattleScriptCommands_PopCallbacksStack`.
 
 
 func _decode(address: int) -> Array:
+	if Gen3MoveScripts.has(address):
+		return Gen3MoveScripts.decode(address, self, _commands)
 	var opcode: int = _rom_byte(address)
 	if opcode >= _commands.size():
 		push_error("%s: battle script command %02X at 0x%08X does not exist." % [game, opcode, address])
@@ -83,6 +85,20 @@ func _interrupt(name: String) -> bool: # Runs a script and comes back to this co
 
 func _go(name: String) -> bool:
 	return _jump(_script(name))
+
+
+func script_named(name: String) -> int: # A `BattleScript_*`, or `effect:n` for the cartridge's own script of a move effect.
+	return _script(name) if not name.begins_with(Gen3MoveScripts.OTHER_EFFECT) else _long(_script_base + int(name.trim_prefix(Gen3MoveScripts.OTHER_EFFECT)) * 4)
+
+
+func say(text: String) -> void: # A mod's own line, which a `waitmessage` holds like the cartridge's.
+	_say(text)
+	communication[DISPLAY] = 1
+
+
+func _c_registered(args: Array[int]) -> bool: # A step only a mod's list has.
+	Gen3MoveScripts.run(args[0], self)
+	return true
 
 
 func _battler_for(code: int) -> int: # `GetBattlerForBattleScript`.

@@ -13,6 +13,8 @@ static var _shared: Gen2TextOverlay = null
 var _texts: Dictionary = {}
 ## run to name to the mod id that claimed it, so a conflict can name both.
 var _owners: Dictionary = {}
+## Moves on with every change, for a reader that keeps what it made of the texts.
+var revision: int = 0
 
 
 static func shared() -> Gen2TextOverlay:
@@ -25,6 +27,7 @@ static func reset() -> void:
 	if _shared != null:
 		_shared._texts = {}
 		_shared._owners = {}
+		_shared.revision += 1
 
 
 func is_empty() -> bool:
@@ -43,6 +46,7 @@ func patch(run: StringName, name: String, id: StringName, text: String) -> Dicti
 	var run_texts: Dictionary = _texts.get(run, {})
 	run_texts[name] = text
 	_texts[run] = run_texts
+	revision += 1
 	return {"ok": true, "run": run, "name": name}
 
 
@@ -56,7 +60,12 @@ func resolve(run: StringName, name: String, base: String) -> String:
 	return String((run_texts as Dictionary).get(name, base))
 
 
+func wording(run: StringName) -> Dictionary: # Every replacement of one run by its name.
+	return _texts.get(run, {})
+
+
 func clear_owner(id: StringName) -> void:
+	revision += 1
 	for run: StringName in _owners.keys():
 		for name: String in (_owners[run] as Dictionary).keys():
 			if (_owners[run] as Dictionary)[name] != id:

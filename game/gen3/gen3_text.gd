@@ -129,12 +129,26 @@ static func decode_fixed(id: StringName, data: PackedByteArray, offset: int, len
 	return out
 
 
-static func encode(text: String) -> PackedByteArray: # [method decode_fixed]'s text back into cartridge bytes, with EOS; an unknown token is dropped.
+static func decode_filled(id: StringName, data: PackedByteArray, word: Callable) -> String: # A whole text, [param word] answering what each `$FD xx` stands for.
+	var out: String = ""
+	var start: int = 0
+	var at: int = 0
+	while at < data.size() and data[at] != EOS:
+		if data[at] != PLACEHOLDER:
+			at += maxi(1, unit_width(id, data, at))
+			continue
+		out += decode_fixed(id, data, start, at - start) + String(word.call(data[at + 1]))
+		at += 2
+		start = at
+	return out + decode_fixed(id, data, start, at - start)
+
+
+static func encode(text: String, slots: Array = []) -> PackedByteArray: # [method decode_fixed]'s text back into cartridge bytes, with EOS; [param slots] names the placeholders, and an unknown token is dropped.
 	var out := PackedByteArray()
 	var at: int = 0
 	while at < text.length():
 		var close: int = text.find(">", at) if text[at] == "<" else -1
-		var token: PackedByteArray = _token(text.substr(at, close - at + 1)) if close > at else PackedByteArray()
+		var token: PackedByteArray = _token(text.substr(at, close - at + 1), slots) if close > at else PackedByteArray()
 		if not token.is_empty() or close > at and not _is_character(text[at]):
 			out.append_array(token)
 			at = close + 1
@@ -163,15 +177,17 @@ static func _code(text: String) -> int:
 	return 0
 
 
-static func _token(token: String) -> PackedByteArray:
+static func _token(token: String, slots: Array) -> PackedByteArray:
 	if WORD_TILES.has(token):
 		return PackedByteArray(WORD_TILES[token])
 	var code: int = _code(token)
 	if code != 0:
 		return PackedByteArray([code])
 	var parts: PackedStringArray = token.trim_prefix("<").trim_suffix(">").split(" ")
+	if slots.has(parts[0]):
+		return PackedByteArray([PLACEHOLDER, slots.find(parts[0])])
 	if parts[0].begins_with("$") and parts[0].length() == 3:
-		return PackedByteArray([parts[0].substr(1).hex_to_int()])
+		return PackedByteArray(Array(parts).map(func(part: String) -> int: return part.trim_prefix("$").hex_to_int()))
 	for character_code: int in ARGUMENT_CHARACTERS:
 		if ARGUMENT_CHARACTERS[character_code] == parts[0] and parts.size() == 2:
 			return PackedByteArray([character_code, int(parts[1])])
@@ -208,13 +224,13 @@ static func _control(id: StringName, data: PackedByteArray, at: int, width: int)
 	return "<%s>" % token
 
 
+static func placeholders(id: StringName) -> Array[String]:
+	return PLACEHOLDERS + (SWAPPED_PLACEHOLDERS if id in [RomRegistry.SAPPHIRE, RomRegistry.EMERALD] else HOENN_PLACEHOLDERS)
+
+
 static func _placeholder(id: StringName, placeholder: int) -> String:
-	if placeholder < PLACEHOLDERS.size():
-		return "<%s>" % PLACEHOLDERS[placeholder]
-	var names: Array[String] = SWAPPED_PLACEHOLDERS \
-		if id in [RomRegistry.SAPPHIRE, RomRegistry.EMERALD] else HOENN_PLACEHOLDERS
-	var index: int = placeholder - PLACEHOLDERS.size()
-	return "<%s>" % names[index] if index < names.size() else "<$FD %02X>" % placeholder
+	var names: Array[String] = placeholders(id)
+	return "<%s>" % names[placeholder] if placeholder < names.size() else "<$FD %02X>" % placeholder
 
 
 static func _word_at(data: PackedByteArray, at: int, end: int) -> String:

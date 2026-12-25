@@ -319,4 +319,4 @@ func _print_detail(target: Image, screen: Gen3SummaryScreen) -> void: # `PokeSum
 	var row: Dictionary = data.move(move)
 	_say(target, Vector2i(57, 57), str(int(row["power"])) if int(row["power"]) >= 2 else "---")
 	_say(target, Vector2i(57, 71), str(int(row["accuracy"])) if int(row["accuracy"]) != 0 else "---")
-	_say(target, Vector2i(7, 98), facts.text("move_text", move - 1))
+	_say(target, Vector2i(7, 98), facts.describe(move))

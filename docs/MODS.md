@@ -12,7 +12,7 @@ Copy an [example](../mods/examples/) into `user://mods/`. Each mod needs:
 ```json
 {
   "id": "example", "name": "Example", "version": "1.0.0",
-  "api_version": 61, "entry": "mod.gd"
+  "api_version": 62, "entry": "mod.gd"
 }
 ```
 
@@ -79,17 +79,17 @@ maintaining a second copy of every schema here.
 
 | Task | Host API / owner |
 |---|---|
-| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new items only, and patches of any row |
+| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row |
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
-| Replace text, Generations 1 and 2 | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd) |
+| Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
-| Add move effects, Generations 1 and 2 | `register_move_effect`, `register_effect_command` |
+| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd) |
 | Observe/annotate events | `subscribe`, `register_event_mutator`, `register_battle_info` |
 | Replace rendering | `register_world_renderer`, `register_battle_renderer`, `select_view` |
 | Add world sprites | `register_world_actor`; [actors](../game/world/world_actors.gd) |
 | Visible wild encounters | `register_visible_encounters`; [encounters](../game/world/world_encounters.gd) |
 | Wild replacements and roamers | `register_wild_substitute`, `register_roam_encounter_chance`, `request_roamer`, `roamers` |
-| Battle replacement, Generations 1 and 2 | `register_battle_takeover` |
+| Battle replacement | `register_battle_takeover` |
 | Experience rules | `register_catch_experience`, `register_experience_scale`, `register_experience_bystanders` |
 | Shiny rolls, running, field moves, Repel | `register_shiny_rolls`, `register_run_button`, `register_field_move_source`, `register_repel_renewal` |
 | Read the run | `inventory`, `party`, `progress`, `progress_changed`; [world API](../game/world/poke_world_api.gd) |
@@ -102,6 +102,15 @@ maintaining a second copy of every schema here.
 Content IDs start at `first_content_number()`: 256, or 1024 on Generation 3.
 Cartridge numbers remain unchanged. Patch encounter tables with their original
 slot count; do not substitute one generation's numbering or formats for another's.
+
+`GameData.text_runs()`, `text_names()` and `world_text_names()` list the names of
+texts. Generation 3's runs are `Gen3Assets` sections, its map texts are bank 0 at
+their ROM offset, and `<PLAYER>` or `<STR_VAR_1>` stands for what the game fills in.
+
+A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
+name or a registered one, alone or in an array with its operands. An operand is a
+number, a label (`"again:"` in the list), a name of `Gen3BattleAssets.SCRIPTS`, or
+`"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`.
 
 Placement validation models reachable gates, not a complete playthrough. It is
 conservative toward accepting a seed; verify a generated route's actual critical
@@ -185,6 +194,7 @@ is defined by `PokeModManifest.MIN_API_VERSION` and `API_VERSION`; versions belo
 
 | Version | Added |
 |---|---|
+| 62 | `patch_text()`, `patch_world_text()`, `register_move_effect()`, `register_effect_command()`, `register_battle_takeover()` and new moves on Generation 3; `animation` and `description` on its move rows |
 | 61 | Ruby, Sapphire, Emerald, FireRed and LeafGreen behind the seams above, bar those named for Generations 1 and 2. `PokeWorldAPI`, what a mod reads the live world through on every cartridge: `Gen2WorldAPI` and `Gen3WorldAPI` extend it, and `map_shift()`, `has_emote()`, `party_icon()`, `object_cells()` and `visible_encounter_cells()` are on both. `PokeWildIdentity`, what a wild is born with: a visible-encounter row and a substitute's answer carry `dvs`, or `personality` and `ivs` with `trainer_id` in the context, and a slot of Unown its `letter`. `first_content_number()`; a `pocket` by name; `icon`, the cartridge item whose picture a new one wears. `GameData.world_encounter_sites()`, the methods `land`, `rock_smash`, `old_rod`, `good_rod` and `super_rod` beside `surf` and `swarm_grass`, and `variant` on `patch_encounter()` for a map of several tables; `world_map_headers()` where `world_maps()` is the first two generations'; `GameData.gen3_type_chart()`. The catalog, `validate_placement()` and `reachable_checks()` over the five games, with `{move}` and `{var}` in `requires`. `national_dex`, `regional_caught_count` and `frontier_symbols` in `progress()`. `title` on a stats page and `area`, the cells it has; `right` on its text. `grid` and `move_marks_at` in the battle snapshot |
 | 60 | `field_move` on an item row: USE runs that HM field move, and the bag holding the item supplies the move wherever an HM would |
 | 59 | Actor `yes_no` requests answering `accepted`; `Gen2ModHost.party()`; `destination`, `box` and `newly_caught` on a `pokemon_gift` answer |

@@ -115,9 +115,15 @@ func hearts(move: int, jam: bool) -> int: # A contest move's appeal or jam in te
 	return 0 if value == NO_HEARTS else value / HEART
 
 
+func describe(move: int) -> String:
+	var own: String = String(data.move(move).get("description", ""))
+	return own if own != "" else text("move_text", move - 1)
+
+
 func contest(move: int) -> Vector2i: # A move's contest effect and category.
 	var moves: PackedByteArray = _assets.bytes("contest_moves")
-	return Vector2i(moves[move * 8], moves[move * 8 + 1] & 7)
+	var at: int = Gen3BattleAnimAssets.shown_as(data, move) * 8
+	return Vector2i(moves[at], moves[at + 1] & 7)
 
 
 static func emerald_pp(pp: int, most: int) -> int: # `GetCurrentPPToMaxPPState`: 3 for plenty, 0 for half, 1 for a quarter and 2 for none.

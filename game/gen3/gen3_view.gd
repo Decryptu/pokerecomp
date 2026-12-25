@@ -98,6 +98,8 @@ static func _shows(node: Node) -> bool:
 
 func picture() -> Image: # The slot's, for this frame.
 	var page: Gen3Screen = _game.page()
+	if page is Gen3TakeoverPage:
+		(page as Gen3TakeoverPage).mount(_display)
 	var fighting: bool = _battle != null and page is Gen3BattleScreen and not (page as Gen3BattleScreen).covered() and (page as Gen3BattleScreen).scene.on_own_ground()
 	var walking: bool = _world != null and page == null
 	_show(_battle, fighting)

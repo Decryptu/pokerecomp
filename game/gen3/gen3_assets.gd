@@ -22,6 +22,7 @@ static var PROVIDERS: Dictionary = { # `TABLE` rows are `name: [bytes, one offse
 var _index: Dictionary = {}
 var _blob := PackedByteArray()
 var _runs: Dictionary = {}
+var wording: Gen3Wording = null # What mods wrote over the section's texts.
 
 
 static func path(directory: String, section: StringName) -> String:
@@ -54,6 +55,14 @@ func names() -> Array:
 
 
 func bytes(name: String) -> PackedByteArray:
+	return own(name) if wording == null else wording.over(name, own(name))
+
+
+func texts() -> Dictionary:
+	return wording.texts(self) if wording != null else {}
+
+
+func own(name: String) -> PackedByteArray: # The run as the cartridge has it.
 	if not _runs.has(name):
 		var row: Array = _index.get(name, [0, 0, 0])
 		_runs[name] = _blob.slice(int(row[0]), int(row[0]) + int(row[1]))

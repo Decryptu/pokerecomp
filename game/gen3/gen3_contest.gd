@@ -30,6 +30,7 @@ func _init(data: GameData, stream: Gen3Random, type: int, level: int) -> void:
 	var assets: Gen3Assets = data.gen3_assets(&"contest")
 	var moves: Gen3Assets = data.gen3_assets(&"summary_ui")
 	engine = Gen3FieldInput.ENGINES[data.id]
+	_data = data
 	random = stream
 	category = type
 	rank = level

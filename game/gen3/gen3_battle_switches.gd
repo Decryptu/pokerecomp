@@ -104,7 +104,7 @@ func _clear_fainted(who: Gen3Battler) -> void: # `FaintClearSetData`.
 
 
 func _enter_battler(who: Gen3Battler) -> void: # `SwitchInClearSetData`.
-	var passed: bool = current_move < MOVES_COUNT and _effect_of(current_move) == EFFECT_BATON_PASS
+	var passed: bool = current_move != MOVE_UNAVAILABLE and _effect_of(current_move) == EFFECT_BATON_PASS
 	var before: Gen3Battler.Disable = who.disable
 	who.disable = Gen3Battler.Disable.new()
 	for other: Gen3Battler in mons.slice(0, battler_count):

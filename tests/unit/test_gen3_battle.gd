@@ -195,6 +195,65 @@ func test_scripts_branch_call_and_write_memory() -> void:
 	assert_eq(battle.action, Gen3Battle.B_ACTION_TRY_FINISH)
 
 
+func test_a_mods_move_effect_runs_its_steps_and_the_cartridges() -> void:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(RomRegistry.EMERALD)
+	assert_true(host.register_effect_command(&"mod", &"boast", func(battle: Gen3Battle) -> void: battle.say("MOVE%d!" % battle.current_move))["ok"])
+	assert_eq(host.register_effect_command(&"mod", &"attackstring", func(_battle: Gen3Battle) -> void: pass)["reason"], &"reserved_effect_command")
+	assert_eq(host.register_move_effect(&"mod", 0, [["goto", "NoSuchScript"], "ppreduce"])["detail"], "0: goto NoSuchScript")
+	assert_true(host.register_move_effect(&"mod", 0, ["attackcanceler", "boast", ["goto", "hit"], "boast", "hit:", ["goto", "effect:0"]])["ok"])
+	assert_eq(host.register_move_effect(&"other", 0, ["ppreduce"])["reason"], &"duplicate_move_effect")
+	var events: Array[Dictionary] = _fight(_started([_mon()], [_foe()]), 0)
+	Gen2ModHost.reset()
+	assert_eq(events.filter(func(event: Dictionary) -> bool: return event["kind"] == "message").map(func(event: Dictionary) -> String: return event["text"]).filter(func(text: String) -> bool: return text.begins_with("MOVE")), ["MOVE1!", "MOVE1!"])
+	assert_eq(_losses(events).size(), 2)
+
+
+class Duels:
+	extends RefCounted
+
+	func takes_battle(told: Dictionary) -> bool:
+		return told["battle_kind"] == &"trainer"
+
+	func create_battle() -> Node:
+		return Duel.new()
+
+
+class Duel:
+	extends Node
+	signal finished(answer: Dictionary)
+	var context: Dictionary
+
+	func start(given: Dictionary) -> void:
+		context = given
+
+	func advance_frame() -> void:
+		context["player_party"][0]["hp"] = 7
+		context["player_party"][0]["level"] += 1
+
+	func handle_button(_button: int) -> void:
+		finished.emit({"outcome": &"won", "seen": [1]})
+
+
+func test_a_mods_battle_stands_in_and_the_engine_settles_its_answer() -> void:
+	Gen2ModHost.instance().register_battle_takeover(&"mod", Duels.new())
+	var own: Dictionary = _mon()
+	var setup: Dictionary = {"kind": "wild", "flags": 0, "player": [own], "enemy": [_foe({"species": 1}), _foe({"species": 2})], "random": Dice.new(), "map": Vector2i.ZERO, "trainer_a": 0, "badges": 0}
+	assert_null(Gen3TakeoverPage.of(_cartridge(), setup), "The mod left this one.")
+	setup["kind"] = "trainer"
+	assert_null(Gen3TakeoverPage.of(_cartridge(), setup.merged({"flags": Gen3Battle.Type.TRAINER | Gen3Battle.Type.ARENA}, true)))
+	setup["flags"] = Gen3Battle.Type.TRAINER
+	var page: Gen3TakeoverPage = Gen3TakeoverPage.of(_cartridge(), setup)
+	var none: Array[int] = []
+	page.mount(self)
+	page.frame(none, none)
+	page.frame(none, [PokeButton.A] as Array[int])
+	Gen2ModHost.reset()
+	assert_true(page.finished)
+	assert_eq([page.result["outcome"], page.result["results"]["evolutions"], page.result["results"]["seen"].keys()], [Gen3TrainerBattle.Outcome.WON, [0], [1, 2]])
+	assert_eq([own["hp"], own["level"]], [7, 51])
+
+
 func test_a_scripts_own_waits_are_told_and_only_after_something_was_said() -> void:
 	var said: int = int(Gen3BattleAssets.RAM["communication"][4]) + Gen3BattleState.DISPLAY
 	var battle: Gen3Battle = _started([_mon()], [_foe()], [["waitmessage", 64], ["setbyte", said, 1], ["waitmessage", 48], ["pause", 32], ["end"]])
