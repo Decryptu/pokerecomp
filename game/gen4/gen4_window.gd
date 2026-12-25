@@ -10,6 +10,10 @@ const PALETTES_ELSEWHERE: int = 24
 const FIRST_MESSAGE: int = 2
 const ARROW_MEMBER: int = 22
 const ARROW_FRAMES: Array[int] = [0, 1, 2, 1]
+const DIAL_MEMBER: int = 23
+const DIAL_FRAMES: int = 8
+const SIGN_PICTURE := Vector2i(6, 4) ## Tiles of what a map or an arrow signpost shows, left of its text.
+const SIGN_FIRST: Array[int] = [33, 2] ## `field_board`'s first picture for either.
 
 var tiles := Vector2i.ZERO
 var ink: int = Gen4Font.INK
@@ -18,6 +22,7 @@ var paper: int = Gen4Font.PAPER
 var _frame: Gen4Picture
 var _arrow: Gen4Picture
 var _arrow_files: Array = []
+var _indicators: int = -1 ## The `font` member with the marks of the two screens.
 
 
 func _init(size: Vector2i = Vector2i.ONE) -> void:
@@ -84,6 +89,12 @@ func put_image(image: Image, at: Vector2i) -> void: ## Indexed pixels, over what
 	touch()
 
 
+func indicator(number: int) -> void: ## `Text_RenderScreenIndicator`: the mark, at a framed window's right end, of the screen an answer is given on.
+	if _indicators >= 0:
+		var marks: PackedByteArray = Nds2d.characters((_arrow_files[0] as Gen4Files).unpacked(&"font", _indicators))["pixels"]
+		put_image(Nds2d.tiles_to_image(marks, 3, number * 12, 12), Vector2i((tiles.x - 3) * Nds2d.TILE, 0))
+
+
 func scroll(rows: int) -> void: ## `Window_Scroll`: up by [param rows], paper coming in under it.
 	var size: Vector2i = pixels.get_size()
 	pixels.blit_rect(pixels.get_region(Rect2i(0, rows, size.x, size.y - rows)), Rect2i(0, 0, size.x, size.y - rows), Vector2i.ZERO)
@@ -102,6 +113,40 @@ func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_Dra
 	_frame.show_pixels(_frame_pixels(characters, kind == Frame.MESSAGE), Vector2i(-16 if kind == Frame.MESSAGE else -8, -8))
 	add_child(_frame)
 	_arrow_files = [files, characters, own]
+	_indicators = int(Gen4Font.TEXT_COLOURS.get(Gen4Layout.family(data.id), Gen4Font.TEXT_COLOURS_ELSEWHERE)) - 1
+
+
+func sign_frame(data: GameData, kind: int, picture: int) -> void: ## `Window_DrawSignpost`: [param kind] 0 shows a town's map and 1 a route's arrow; the others are a message box in wood or stone.
+	var files: Gen4Files = data.gen4_files()
+	var characters: PackedByteArray = Nds2d.characters(files.unpacked(&"field_board", 0))["pixels"]
+	var own := Gen4Palette.new(Gen4Palette.ROW)
+	own.load(files, &"field_board", 1, 0, 1, kind)
+	unframe()
+	_frame = Gen4Picture.new()
+	_frame.palette = own
+	if kind < SIGN_FIRST.size():
+		var shown: PackedByteArray = Nds2d.characters(files.unpacked(&"field_board", SIGN_FIRST[kind] + picture))["pixels"]
+		_frame.show_pixels(_sign_pixels(characters, shown), Vector2i(-72, -8))
+	else:
+		_frame.show_pixels(_frame_pixels(characters, true), Vector2i(-16, -8))
+	add_child(_frame)
+	_arrow_files = [files, characters, own]
+
+
+func _sign_pixels(characters: PackedByteArray, shown: PackedByteArray) -> Image: ## Nine columns before the text: two of frame, the picture, and one more of frame.
+	var size := Vector2i(tiles.x + 12, tiles.y + 2)
+	var out := PackedByteArray()
+	out.resize(size.x * size.y * 64)
+	for y: int in size.y:
+		var row: int = 0 if y == 0 else 2 if y == size.y - 1 else 1
+		for x: int in size.x:
+			var column: int = x if x < 2 else 2 if x < tiles.x + 9 else x - tiles.x - 6
+			var corner: int = (y * size.x * 8 + x) * 8
+			if row != 1 or column != 2 or x == 8:
+				_blit_tile(characters, (row * 6 + column) * 64, out, corner, size.x * 8)
+			elif x < 2 + SIGN_PICTURE.x:
+				_blit_tile(shown, ((y - 1) * SIGN_PICTURE.x + x - 2) * 64, out, corner, size.x * 8)
+	return Image.create_from_data(size.x * 8, size.y * 8, false, Image.FORMAT_R8, out)
 
 
 func unframe() -> void:
@@ -147,27 +192,29 @@ func arrow(step: int) -> void: ## The bouncing mark at a message box's right edg
 		_arrow = Gen4Picture.new()
 		_arrow.palette = _arrow_files[2]
 		add_child(_arrow)
-	_arrow.show_pixels(_arrow_pixels(ARROW_FRAMES[step % ARROW_FRAMES.size()]), Vector2i((tiles.x + 1) * 8, 16))
+	_arrow.show_pixels(_mark_pixels(ARROW_MEMBER, ARROW_FRAMES[step % ARROW_FRAMES.size()], Rect2i(4, 0, 12, 16), Vector2i(1, 0)), Vector2i((tiles.x + 1) * 8, 16))
 
 
-func _arrow_pixels(number: int) -> Image: ## `DrawMessageBoxScrollCursor`: the frame's own right edge with the mark over it.
+func dial(step: int) -> void: ## `Window_AddWaitDial`: the turning mark of something that takes time, in the arrow's place; [method arrow] with -1 takes it away.
+	if _arrow == null:
+		arrow(0)
+	if _arrow != null:
+		_arrow.show_pixels(_mark_pixels(DIAL_MEMBER, step % DIAL_FRAMES, Rect2i(0, 0, 16, 16)), Vector2i((tiles.x + 1) * 8, 16))
+
+
+func _mark_pixels(member: int, number: int, from: Rect2i, to: Vector2i = Vector2i.ZERO) -> Image: ## `DrawMessageBoxScrollCursor`: the frame's own right edge with a mark over it.
 	var out := PackedByteArray()
 	out.resize(256)
 	for tile: int in 4:
 		_blit_tile(_arrow_files[1], (10 + tile % 2) * 64, out, tile / 2 * 128 + tile % 2 * 8, 16)
 	var files: Gen4Files = _arrow_files[0]
-	var source: Dictionary = Nds2d.characters(files.unpacked(&"winframe", ARROW_MEMBER))
-	var marks: Image = _arrow_sheet(source)
-	for y: int in 16:
-		for x: int in 12:
-			var value: int = marks.get_pixel(4 + x, number * 16 + y).r8 if number * 16 + y < marks.get_height() else 0
+	var marks: Image = Nds2d.tiles_to_image(Nds2d.characters(files.unpacked(&"winframe", member))["pixels"], 2) ## Two tiles across, whichever way the file counts them.
+	for y: int in from.size.y:
+		for x: int in from.size.x:
+			var value: int = marks.get_pixel(from.position.x + x, number * 16 + y).r8 if number * 16 + y < marks.get_height() else 0
 			if value != 0:
-				out[y * 16 + 1 + x] = value
+				out[(to.y + y) * 16 + to.x + x] = value
 	return Image.create_from_data(16, 16, false, Image.FORMAT_R8, out)
-
-
-static func _arrow_sheet(source: Dictionary) -> Image: ## Two tiles across and six down, whichever way the file counts them.
-	return Nds2d.tiles_to_image(source["pixels"], 2)
 
 
 func flush() -> void:

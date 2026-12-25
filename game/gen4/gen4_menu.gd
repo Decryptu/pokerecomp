@@ -5,14 +5,15 @@ extends RefCounted
 
 const NOTHING: int = Gen4List.NOTHING
 const CANCEL: int = Gen4List.CANCEL
-const TEXT_X: int = 12 ## A choice's text from the cursor's column.
+const LETTER: int = 11 ## `FONTATTR_MAX_LETTER_WIDTH`, which columns are spaced by.
 
 var window: Gen4Window
 var font: Gen4Font
 var rows: Array = [] ## `[text, value]`, column after column.
 var columns: int = 1
 var at: int = 0
-var corner := Vector2i(8, 0) ## Where the first cursor is drawn.
+var text_x: int = LETTER ## A choice's text from the cursor before it.
+var first_y: int = 0
 var column_width: int = 0
 var loop: bool = false
 var cancel: Array[int] = [PokeButton.B] ## Buttons that leave; empty where a choice has to be made.
@@ -24,7 +25,9 @@ func _init(target: Gen4Window, with_font: Gen4Font, choices: Array, across: int 
 	font = with_font
 	rows = choices
 	columns = across
-	column_width = target.tiles.x * Nds2d.TILE / across
+	for row: Array in choices:
+		column_width = maxi(column_width, with_font.text_width(row[0]))
+	column_width += LETTER * 2
 
 
 static func open(surface: Gen4Surface, data: GameData, layer: int, choices: Array, corner_tile: Vector2i, wide: int, across: int = 1) -> Gen4Menu: ## In the system frame, as scripts and most pages show one.
@@ -40,16 +43,19 @@ static func open(surface: Gen4Surface, data: GameData, layer: int, choices: Arra
 static func yes_no(surface: Gen4Surface, data: GameData, layer: int, corner_tile: Vector2i = Vector2i(25, 13)) -> Gen4Menu: ## `Menu_MakeYesNoChoice`: 1 for yes and 0 for no.
 	var texts: Array = Gen4Records.YES_NO[Gen4Layout.family(data.id)]
 	var bank: PackedStringArray = data.gen4_text(texts[0])
-	return open(surface, data, layer, [[bank[texts[1]], 1], [bank[texts[1] + 1], 0]], corner_tile, 6)
+	var out: Gen4Menu = open(surface, data, layer, [[bank[texts[1]], 1], [bank[texts[1] + 1], 0]], corner_tile, 6)
+	out.text_x = 8
+	out.draw()
+	return out
 
 
 func draw() -> void:
 	window.fill(window.paper)
 	var down: int = ceili(float(rows.size()) / columns)
 	for index: int in rows.size():
-		window.write(font, rows[index][0], corner.x + TEXT_X + index / down * column_width, corner.y + index % down * Gen4Font.HEIGHT)
+		window.write(font, rows[index][0], text_x + index / down * column_width, first_y + index % down * Gen4Font.HEIGHT)
 	if not rows.is_empty():
-		window.write(font, Gen4List.CURSOR, corner.x + at / down * column_width, corner.y + at % down * Gen4Font.HEIGHT)
+		window.write(font, Gen4List.CURSOR, at / down * column_width, first_y + at % down * Gen4Font.HEIGHT)
 
 
 func value() -> int:
