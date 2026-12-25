@@ -1,0 +1,112 @@
+class_name Gen4MapViewProp
+extends RefCounted
+
+## One prop standing on a map. Most are part of their block's mesh. One that a script plays an
+## animation on, moves or hides gets an instance, material rows and a player of its own first,
+## which [method Gen4MapViewBlock.free_prop] asks for.
+
+const AROUND := AABB(Vector3.ONE * -Gen4MapView.BLOCK / 2.0, Vector3.ONE * Gen4MapView.BLOCK) ## For a jointed mesh, whose own box means nothing.
+
+static var _next: int = 0
+
+var number: int = 0 ## The model the map names, even where the placeholder stands in for it.
+var position := Vector3.ZERO ## In DS units.
+var turn := Basis.IDENTITY
+var stretch := Vector3.ONE
+var shown: bool = true
+var model: Gen4MapViewModel
+var node: MeshInstance3D ## Null while it is part of the block.
+var owner: StringName = &"" ## Its rows', once it has its own.
+var _player: NdsModelPlayer
+var _playing: int = -1
+var _atlas: NdsModelAtlas
+
+
+func setup(atlas: NdsModelAtlas, which: int, made: Gen4MapViewModel) -> void:
+	_atlas = atlas
+	number = which
+	model = made
+
+
+func place() -> Transform3D:
+	return Transform3D(turn * Basis.from_scale(stretch), position)
+
+
+func stand(parent: Node3D) -> void: ## An instance of its own, still drawn with the model's rows.
+	if node != null:
+		return
+	node = MeshInstance3D.new()
+	node.mesh = model.mesh()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model.moving:
+		node.custom_aabb = AROUND
+	parent.add_child(node)
+	update()
+
+
+func update() -> void: ## After [member position], [member turn], [member stretch] or [member shown] changed.
+	if node != null:
+		node.global_transform = place()
+		node.visible = shown
+
+
+## `MapPropOneShotAnimationManager_PlayAnimation`: [param index] is one of the model's own up to
+## four. The last frame stays, a door keeps open, until another is played or [method rest].
+func play(index: int, loops: int = 1, reversed: bool = false) -> bool:
+	if node == null or index < 0 or index >= model.animations.size():
+		return false
+	rest()
+	owner = StringName("prop:%d" % _next)
+	_next += 1
+	var mesh := NdsModelMesh.new()
+	var jointed: bool = NdsModelJoints.parse(model.animations[index]) != null
+	model.bake(mesh, owner, jointed)
+	_player = NdsModelPlayer.new(_atlas, model.model, owner, model.texture_set, mesh)
+	var materials: Array[ShaderMaterial] = _atlas.more_materials() if jointed else _atlas.materials
+	if jointed:
+		_player.materials = materials
+		node.custom_aabb = AROUND
+	_player.add(model.animations[index], loops, reversed)
+	node.mesh = mesh.mesh(materials)
+	_playing = index
+	return true
+
+
+func rest() -> void: ## Back to how the model stands with nothing playing.
+	if owner == &"":
+		return
+	node.mesh = model.mesh()
+	_atlas.forget_model(owner)
+	owner = &""
+	_player = null
+	_playing = -1
+
+
+func seek(frame: int) -> void:
+	if _player != null:
+		_player.seek(0, frame)
+
+
+func pause(paused: bool) -> void:
+	if _player != null:
+		_player.tracks[0].running = not paused
+
+
+func is_playing() -> bool:
+	return _player != null and not _player.is_done(0)
+
+
+func playing() -> int: ## Which animation it shows, -1 for none; still so once that is over.
+	return _playing
+
+
+func step() -> void:
+	if _player != null:
+		_player.step()
+
+
+func leave() -> void: ## Its block goes.
+	if node != null:
+		rest()
+		node.queue_free()
+		node = null

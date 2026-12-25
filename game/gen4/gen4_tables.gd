@@ -445,6 +445,13 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [12, 0x0226D6E0, 2496, 0xEEEEEEE3],
 		RomRegistry.SOULSILVER: [12, 0x0226D6E0, 2496, 0xEEEEEEE3],
 	},
+	&"move_type_colours": { ## `sMovePaletteTable`: sixteen colours for Normal, for no type, then for the others from the last back to the second.
+		RomRegistry.DIAMOND: [8, 0x0222A760, 608, 0x7FFF75CD],
+		RomRegistry.PEARL: [8, 0x0222A760, 608, 0x7FFF75CD],
+		RomRegistry.PLATINUM: [11, 0x0221F94C, 608, 0x7FFF75CD],
+		RomRegistry.HEARTGOLD: [6, 0x0221BB4C, 608, 0x7FFF75CD],
+		RomRegistry.SOULSILVER: [6, 0x0221BB4C, 608, 0x7FFF75CD],
+	},
 	&"battle_backdrops": { ## `sBackgroundColors`: for each background a colour by day, evening and night, a word each.
 		RomRegistry.DIAMOND: [11, 0x0225DB88, 276, 0x00007B51],
 		RomRegistry.PEARL: [11, 0x0225DB88, 276, 0x00007B51],

@@ -28,7 +28,7 @@ const NUMBERED: Dictionary = {
 	"0/4/4": &"map_tex_set", "0/4/6": &"titledemo", "0/4/9": &"trainer_case", "0/5/1": &"ntag_gra", "0/5/2": &"tradelist", "0/5/4": &"opening",
 	"0/5/5": &"trdata", "0/5/6": &"trpoke", "0/5/7": &"trtbl", "0/5/8": &"trfgra", "0/5/9": &"particledata", "0/6/0": &"shop_gra", "0/6/1": &"we_sub",
 	"0/6/3": &"weather_sys", "0/6/4": &"menu_gra", "0/6/5": &"land_data", "0/6/6": &"nuts_data", "0/6/7": &"zukan", "0/6/8": &"zukan_gra",
-	"0/6/9": &"pokefoot", "0/7/0": &"areabm_texset", "0/7/1": &"b_plist_gra", "0/7/3": &"unionroom", "0/7/4": &"zukan_data", "0/7/8": &"oekaki",
+	"0/6/9": &"pokefoot", "0/7/0": &"areabm_texset", "0/7/1": &"b_plist_gra", "0/7/3": &"unionroom", "0/7/4": &"zukan_data", "0/7/7": &"b_bag_gra", "0/7/8": &"oekaki",
 	"0/7/9": &"mail_gra", "0/8/1": &"mmodel", "0/8/2": &"ev_pokeselect", "0/8/3": &"fld_comact", "0/8/4": &"record", "0/8/6": &"contest_data",
 	"0/8/7": &"cb_data", "0/8/9": &"demo_trade", "0/9/0": &"poke_anm", "0/9/1": &"mysign", "0/9/2": &"mm_list", "0/9/4": &"demo_climax",
 	"0/9/5": &"ball_particle", "1/0/0": &"worldtrade", "1/0/2": &"encdata_ex", "1/0/3": &"fldeff", "1/0/4": &"vs_demo_gra", "1/0/5": &"pokezukan",

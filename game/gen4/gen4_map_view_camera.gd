@@ -1,0 +1,119 @@
+class_name Gen4MapViewCamera
+extends Camera3D
+
+## `camera.c` and `field_camera.c`: a camera a fixed way off from what it follows, from the row of
+## the cartridge's own table a map header names. The DS shows 192 lines; when the window holds
+## more, [member lines] says how many, and the picture grows around the same middle.
+
+const LINES: float = 192.0
+const ASPECT: float = 4.0 / 3.0
+const UNITS: float = 4096.0
+const TURN: float = TAU / 65536.0
+const TABLE: float = TAU / 4096.0 ## A step of `FX_SinCosTable_`, which every angle is cut down to.
+const CORNER := Vector2(-0.5, 0.5)
+const HISTORY: int = 7
+const DELAY: int = 6 ## Steps the camera's height stays behind what it follows.
+const ORTHOGRAPHIC: int = 1
+
+var lines: float = LINES: set = set_lines
+var target := Vector3.ZERO ## What it looks at, in DS units.
+var distance: float = 0.0
+var angles := Vector3.ZERO
+var half_view: float = 0.0 ## Of the vertical field of view, in radians.
+var shift := Vector3.ZERO ## HeartGold: added to both ends.
+var clip := Vector2.ZERO ## The cartridge's own near and far, which its fog is measured with.
+var delayed: bool = true
+var _last := Vector3.ZERO
+var _heights := PackedFloat32Array()
+var _at: int = 0
+var _flat: bool = false
+
+
+func _init() -> void:
+	keep_aspect = Camera3D.KEEP_HEIGHT
+	process_physics_priority = 1
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color.BLACK
+
+
+## [param type] is the map header's `camera`; HeartGold's rows are longer.
+func open(table: PackedByteArray, type: int, long_rows: bool) -> void:
+	var size: int = 36 if long_rows else 24
+	var row: PackedByteArray = table.slice(clampi(type, 0, table.size() / size - 1) * size)
+	distance = row.decode_s32(0) / UNITS
+	angles = Vector3(row.decode_u16(4), row.decode_u16(6), row.decode_u16(8)) * TURN
+	_flat = row[12] == ORTHOGRAPHIC
+	half_view = row.decode_u16(14) * TURN
+	clip = Vector2(row.decode_s32(16), row.decode_s32(20)) / UNITS
+	shift = Vector3(row.decode_s32(24), row.decode_s32(28), row.decode_s32(32)) / UNITS if long_rows else Vector3.ZERO
+	near = clip.x
+	far = clip.y
+	_frame()
+
+
+func set_lines(value: float) -> void:
+	lines = value
+	_frame()
+
+
+func set_distance(value: float) -> void:
+	distance = value
+	_frame()
+	_place()
+
+
+func set_angles(value: Vector3) -> void:
+	angles = value
+	_place()
+
+
+func set_half_view(value: float) -> void:
+	half_view = value
+	_frame()
+
+
+static func _sine(angle: float) -> float: ## `FX_SinIdx`, as coarse as the cartridge's.
+	return roundf(sin(floorf(angle / TABLE + 0.001) * TABLE) * UNITS) / UNITS
+
+
+static func _cosine(angle: float) -> float:
+	return roundf(cos(floorf(angle / TABLE + 0.001) * TABLE) * UNITS) / UNITS
+
+
+## The DS looks through the corner of a pixel, not its middle, hence [constant CORNER].
+func _frame() -> void:
+	var slope: float = _sine(half_view) / maxf(_cosine(half_view), 1.0 / UNITS)
+	projection = Camera3D.PROJECTION_ORTHOGONAL if _flat else Camera3D.PROJECTION_FRUSTUM
+	size = maxf(slope * (distance if _flat else near) * 2.0 * lines / LINES, 0.001)
+	var corner: Vector2 = CORNER * size / lines
+	h_offset = corner.x if _flat else 0.0
+	v_offset = corner.y if _flat else 0.0
+	frustum_offset = Vector2.ZERO if _flat else corner
+
+
+func jump(to: Vector3) -> void: ## Straight there, with no height still to catch up on.
+	target = to
+	_last = to
+	_heights.resize(HISTORY)
+	_heights.fill(0.0)
+	_at = 0
+	_place()
+
+
+func track(to: Vector3) -> void: ## One 30 Hz step: `Camera_AdjustDeltaPos` keeps the height a few steps late.
+	var move: Vector3 = to - _last
+	_last = to
+	if delayed:
+		_heights[_at] = move.y
+		_at = (_at + 1) % HISTORY
+		move.y = _heights[_at]
+	target += move
+	_place()
+
+
+func _place() -> void:
+	var across: float = distance * _cosine(angles.x)
+	var away := Vector3(_sine(angles.y) * across, _sine(-angles.x) * distance, _cosine(angles.y) * across)
+	if not away.is_zero_approx():
+		look_at_from_position(target + shift + away, target + shift, Vector3.UP)

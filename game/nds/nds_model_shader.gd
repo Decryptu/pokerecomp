@@ -1,0 +1,178 @@
+class_name NdsModelShader
+extends RefCounted
+
+## The DS geometry and rendering engines as one small program. A vertex brings a material row, its
+## texel and either a normal, lit here by up to four lights the way `NORMAL` does, or a colour. A
+## pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a
+## five bit channel to twice itself plus one, and leaves zero alone. It winds a front face the
+## other way round, hence `cull_front`.
+
+const CODE: String = """
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled, ambient_light_disabled, fog_disabled%s;
+
+uniform highp sampler2D atlas : filter_nearest, repeat_disable;
+uniform highp sampler2D palettes : filter_nearest, repeat_disable;
+uniform highp sampler2D rows : filter_nearest, repeat_disable;
+uniform highp vec3 light_ways[4];
+uniform highp vec3 light_colours[4];
+uniform highp vec4 fog_colour = vec4(0.0);
+uniform highp vec2 fog_range = vec2(0.0);
+uniform highp vec3 fog_depth = vec3(0.0);
+uniform highp float fog_table[33];
+#ifdef JOINTED
+uniform highp vec4 bones[192];
+#endif
+#ifdef NEARER
+uniform highp float nearer = 4.0;
+uniform bool faces = false;
+#endif
+
+varying flat highp ivec4 area;
+varying flat highp ivec3 style;
+varying flat highp float solid;
+varying highp vec2 texel;
+varying highp float depth;
+varying highp vec3 shade;
+
+highp vec3 lit(highp vec3 normal, highp vec3 sight, int row, int mask) {
+	highp vec3 diffuse = texelFetch(rows, ivec2(4, row), 0).rgb;
+	highp vec3 ambient = texelFetch(rows, ivec2(5, row), 0).rgb;
+	highp vec3 specular = texelFetch(rows, ivec2(6, row), 0).rgb;
+	highp vec3 sum = texelFetch(rows, ivec2(7, row), 0).rgb;
+	for (int index = 0; index < 4; index++) {
+		if ((mask >> index & 1) != 0) {
+			highp float level = clamp(-dot(light_ways[index], normal), 0.0, 1.0);
+			highp float shine = max(-dot(normalize(light_ways[index] + sight + vec3(1e-6)), normal), 0.0);
+			shine = clamp(2.0 * shine * shine - 1.0, 0.0, 1.0);
+			sum += light_colours[index] * (diffuse * level + specular * shine + ambient) / 32.0;
+		}
+	}
+	return min(floor(sum + 0.01), vec3(31.0));
+}
+
+highp vec3 widened(highp vec3 five) {
+	return five * 2.0 + min(five, vec3(1.0));
+}
+
+void vertex() {
+	int code = int(CUSTOM0.w + 0.5);
+	int row = code >> 1;
+	highp vec4 first = texelFetch(rows, ivec2(0, row), 0);
+	highp vec4 second = texelFetch(rows, ivec2(1, row), 0);
+	highp vec4 turn = texelFetch(rows, ivec2(2, row), 0);
+	highp vec2 shift = texelFetch(rows, ivec2(3, row), 0).xy;
+	area = ivec4(first + 0.5);
+	style = ivec3(second.xyw + 0.5);
+	solid = second.z;
+	texel = (turn.xy * UV.x + turn.zw * UV.y) / 16.0 + shift;
+	highp vec3 normal = CUSTOM0.xyz;
+#ifdef JOINTED
+	int bone = int(UV2.x + 0.5) * 3;
+	highp vec4 point = vec4(VERTEX, 1.0);
+	VERTEX = vec3(dot(bones[bone], point), dot(bones[bone + 1], point), dot(bones[bone + 2], point));
+	highp vec3 across = vec3(bones[bone].x, bones[bone + 1].x, bones[bone + 2].x);
+	highp vec3 up = vec3(bones[bone].y, bones[bone + 1].y, bones[bone + 2].y);
+	highp vec3 toward = vec3(bones[bone].z, bones[bone + 1].z, bones[bone + 2].z);
+	if ((code & 1) != 0) {
+		normal = normalize(across + vec3(1e-9)) * normal.x + normalize(up + vec3(1e-9)) * normal.y + normalize(toward + vec3(1e-9)) * normal.z;
+	}
+#endif
+	highp vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+#ifdef NEARER
+	if (faces) {
+		seen = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0) + vec4(mat3(MODEL_MATRIX) * VERTEX, 0.0);
+		normal = mat3(INV_VIEW_MATRIX) * normal;
+	}
+	POSITION = PROJECTION_MATRIX * seen;
+	POSITION.z = (PROJECTION_MATRIX * (seen + vec4(0.0, 0.0, nearer, 0.0))).z;
+#endif
+	if ((code & 1) != 0) {
+		normal = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * normal;
+		shade = widened(lit(normal, -INV_VIEW_MATRIX[2].xyz, row, style.z & 15));
+	} else {
+		shade = widened(CUSTOM0.xyz);
+	}
+	depth = -seen.z;
+}
+
+highp vec3 linear(highp vec3 colour) {
+	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
+}
+
+void fragment() {
+	highp ivec2 at = ivec2(floor(texel));
+	highp ivec2 last = area.zw - 1;
+	highp ivec2 inside = at & last;
+	if ((style.y & 4) != 0 && (at.x & area.z) != 0) {
+		inside.x = last.x - inside.x;
+	}
+	if ((style.y & 8) != 0 && (at.y & area.w) != 0) {
+		inside.y = last.y - inside.y;
+	}
+	if ((style.y & 1) == 0) {
+		inside.x = clamp(at.x, 0, last.x);
+	}
+	if ((style.y & 2) == 0) {
+		inside.y = clamp(at.y, 0, last.y);
+	}
+	int value = int(texelFetch(atlas, area.xy + inside, 0).r * 255.0 + 0.5);
+	highp vec4 colour = texelFetch(palettes, ivec2(value, style.x), 0);
+#ifdef CUTOUT
+	if (colour.a < 0.99) {
+		discard;
+	}
+#endif
+#ifdef BLENDED
+	highp float cover = colour.a * solid;
+	if (cover < 0.002 || cover > 0.99) {
+		discard;
+	}
+	ALPHA = cover;
+#endif
+	highp vec3 mixed = floor(((widened(floor(colour.rgb * 31.0 + 0.5)) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
+	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
+		highp float step = clamp((fog_depth.x + fog_depth.y / depth + fog_depth.z * depth - fog_range.x) / fog_range.y, 0.0, 32.0);
+		int entry = int(step);
+		highp float amount = mix(fog_table[entry], fog_table[min(entry + 1, 32)], fract(step)) * fog_colour.a;
+		mixed = mix(mixed, fog_colour.rgb, amount);
+	}
+	ALBEDO = OUTPUT_IS_SRGB ? mixed : linear(mixed);
+}
+"""
+## The DS never blends a polygon over another translucent one of the same number, so shadows that
+## meet stay even. Scenery has number 0 throughout, and what is drawn [code]nearer[/code] another one.
+const ONCE: String = "stencil_mode read, write, compare_not_equal, %d"
+const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n"]
+
+static var _made: Dictionary = {}
+
+
+static func program(kind: int, jointed: bool = false, nearer: bool = false) -> Shader:
+	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0)
+	if not _made.has(key):
+		var out := Shader.new()
+		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ""
+		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "")
+		out.code = (CODE % modes).replace("render_mode", ways + "render_mode")
+		_made[key] = out
+	return _made[key]
+
+
+## Something invisible to put in front of the camera for a frame while the screen is dark: it draws
+## with every program once, so that none has to be compiled in the middle of a walk.
+static func rehearsal() -> MeshInstance3D:
+	var points := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	var mesh := ArrayMesh.new()
+	for key: int in WAYS.size() * 3:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var material := ShaderMaterial.new()
+		material.shader = program(key % WAYS.size(), key / WAYS.size() == 1, key / WAYS.size() == 2)
+		mesh.surface_set_material(key, material)
+	var out := MeshInstance3D.new()
+	out.mesh = mesh
+	out.custom_aabb = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
+	return out
