@@ -9,7 +9,6 @@ const SCREEN: int = 24 ## Rows of one screen.
 const OVER: int = Gen4Surface.PLANE * 5 - 1
 const ENEMY_FLED: int = 6 ## `BATTLE_RESULT_ENEMY_FLED`
 const LINE_WAIT: int = 30 ## Steps a mod's line stays up.
-const MARK := Vector2i(104, 62) ## From a move's button: where its mark goes.
 const WEATHERS: Dictionary[int, int] = {
 	Gen4BattleIds.FIELD_CONDITION_RAINING: Gen2Weather.RAIN, Gen4BattleIds.FIELD_CONDITION_SUNNY: Gen2Weather.SUN,
 	Gen4BattleIds.FIELD_CONDITION_SANDSTORM: Gen2Weather.SANDSTORM, Gen4BattleIds.FIELD_CONDITION_HAILING: Gen2Weather.HAIL,
@@ -118,9 +117,9 @@ func snapshot(asked: Dictionary) -> Dictionary: ## [method Gen2ModHost.register_
 	}
 
 
-static func _mark_of(marks: Array) -> Vector2i: ## Beside the type's plate, on the panel.
+static func _mark_of(marks: Array) -> Vector2i: ## Beside the move's name, above the type's plate on the panel.
 	var plate: Vector2i = marks[0]
-	return Vector2i(plate.x + 80, plate.y - 4) / Nds2d.TILE + Vector2i(0, SCREEN)
+	return Vector2i(plate.x + 72, plate.y - 20) / Nds2d.TILE + Vector2i(0, SCREEN)
 
 
 func _box_shown(battler: int) -> bool:

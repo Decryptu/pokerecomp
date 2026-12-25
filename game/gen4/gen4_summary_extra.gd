@@ -2,7 +2,7 @@ class_name Gen4SummaryExtra
 extends Gen4Page
 
 ## The pages mods add behind the summary's own: [method Gen2ModHost.register_stats_page]'s placements, in a window over
-## the summary that opened it. Left of the first is the summary again.
+## the summary that opened it. It answers `by`, the way they were turned past, or 0.
 
 const TITLE := Rect2i(1, 0, 30, 2)
 const AREA := Rect2i(1, 3, 30, 20)
@@ -19,9 +19,23 @@ static func count(of: Dictionary) -> int: ## An egg keeps its secrets.
 	return Gen2ModHost.instance().stats_pages().size() if Gen2ModHost.instance() != null and not bool(of["egg"]) else 0
 
 
-func _init(game_data: GameData, of: Dictionary) -> void:
+## Whether they stand between [param over]'s last page and its first, where [param by] turns to: [param turn] is called
+## once they were turned through.
+static func between(over: Gen4Page, of: Dictionary, by: int, turn: Callable) -> bool:
+	var pages: int = count(of)
+	if pages > 0:
+		over.sound(&"SEQ_SE_DP_SELECT5")
+		over.fade(0, DARK, 6, 1, over.open.bind(Gen4SummaryExtra.new(over.data, of, 0 if by > 0 else pages - 1), func(answer: Dictionary) -> void:
+			if int(answer["by"]) == by:
+				turn.call()
+			over.fade(DARK, 0)))
+	return pages > 0
+
+
+func _init(game_data: GameData, of: Dictionary, first: int = 0) -> void:
 	super(game_data)
 	mon = of
+	number = first
 	for screen: Gen4Surface in [top, bottom]:
 		screen.colours.set_colour(0, Gen4ModsPage.BACKDROP)
 	_title = text_window(top, 1, TITLE)
@@ -38,13 +52,16 @@ func _init(game_data: GameData, of: Dictionary) -> void:
 func step(pad: Gen4Pad) -> void:
 	if fading():
 		return
-	var to: int = number + int(pad.hit(PokeButton.RIGHT)) - int(pad.hit(PokeButton.LEFT))
-	if pad.hit(PokeButton.B) or pad.touched or to < 0:
+	var by: int = int(pad.hit(PokeButton.RIGHT)) - int(pad.hit(PokeButton.LEFT))
+	if pad.hit(PokeButton.B) or pad.touched:
 		sound(&"SEQ_SE_DP_DECIDE")
-		leave()
-	elif to != number and to < count(mon):
+		leave({"by": 0})
+	elif by != 0:
 		sound(&"SEQ_SE_DP_SELECT5")
-		number = to
+		if number + by < 0 or number + by >= count(mon):
+			leave({"by": by})
+			return
+		number += by
 		_show()
 
 

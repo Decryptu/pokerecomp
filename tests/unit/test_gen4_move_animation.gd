@@ -26,13 +26,7 @@ class Cartridge:
 
 	func _init() -> void:
 		id = &"platinum"
-		var tiles := PackedByteArray() # Eighteen of them, for the frame of the messages.
-		tiles.resize(0x30 + 32 * 18)
-		tiles.encode_u32(0x28, 32 * 18)
-		var frames: Array[PackedByteArray] = []
-		frames.resize(50)
-		frames.fill(tiles)
-		files = Gen4Files.from_members({&"winframe": frames})
+		files = Gen4Files.from_members({&"winframe": Gen4BattleTest.frames()})
 
 	func gen4_files() -> Gen4Files:
 		return files

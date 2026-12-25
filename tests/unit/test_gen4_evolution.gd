@@ -18,12 +18,8 @@ class Stage: # A cartridge whose first species becomes the second, which knows a
 		letters.fill(1)
 		for word: Array in [[0, 16], [4, 16], [8, 0]]:
 			letters.encode_u32(word[0], word[1])
-		var tiles := PackedByteArray() # Eighteen of them, for the windows' frames and the icons.
-		tiles.resize(0x30 + 32 * 18)
-		tiles.encode_u32(0x28, 32 * 18)
-		var frames: Array[PackedByteArray] = []
-		frames.resize(50)
-		frames.fill(tiles)
+		var frames: Array[PackedByteArray] = Gen4BattleTest.frames()
+		var tiles: PackedByteArray = frames[0] # The icons' as well.
 		var picture := PackedByteArray() # Of any Pokémon, or its colours.
 		picture.resize(0x30 + Gen4Pics.PIXELS / 2)
 		picture.encode_u32(0x14, 0x18 + 32)

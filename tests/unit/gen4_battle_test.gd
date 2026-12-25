@@ -80,6 +80,16 @@ static func _scripts(id: StringName, count: int, own: Dictionary, others: Array)
 	return out
 
 
+static func frames() -> Array[PackedByteArray]: # Of any window: eighteen empty tiles each.
+	var tiles := PackedByteArray()
+	tiles.resize(0x30 + 32 * 18)
+	tiles.encode_u32(0x28, 32 * 18)
+	var out: Array[PackedByteArray] = []
+	out.resize(50)
+	out.fill(tiles)
+	return out
+
+
 static func _growth() -> PackedByteArray: # A cube of the level.
 	var out := PackedInt32Array()
 	for level: int in 101:

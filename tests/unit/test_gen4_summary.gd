@@ -24,7 +24,7 @@ class Deck: # One hidden machine, fonts of thin letters, and how one species doe
 		var fonts: Array[PackedByteArray] = [letters, letters, letters, letters]
 		fonts.append_array([letters, marks] if name == &"heartgold" else [marks, marks])
 		members = {
-			&"font": fonts, &"table/performance_members": [PackedByteArray([0, 0, 0, 0])], &"table/performance_natures": [PackedByteArray([10, 0, 0, 0, 0])],
+			&"font": fonts, &"winframe": Gen4BattleTest.frames(), &"table/performance_members": [PackedByteArray([0, 0, 0, 0])], &"table/performance_natures": [PackedByteArray([10, 0, 0, 0, 0])],
 			&"performance": [PackedByteArray([2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 4, 0, 2, 0, 4, 1, 4, 2, 2])],
 		}
 
@@ -74,6 +74,30 @@ func test_each_region_has_a_summary_of_its_own() -> void:
 		assert_true(page.finished)
 		assert_eq(page.result, {"at": 0})
 		page.close()
+
+
+func test_the_mods_pages_stand_between_the_last_and_the_first() -> void:
+	Gen2ModHost.reset()
+	for title: String in ["One", "Two"]:
+		Gen2ModHost.instance().register_stats_page(StringName(title), {"title": title, "build": func(_mon: Dictionary) -> Array: return []})
+	for id: StringName in PATHS:
+		var page: Gen4Page = _open(id, [_mon()])
+		_press(page, [PokeButton.LEFT])
+		var extra: Gen4SummaryExtra = page.opened[0][0]
+		_wait(extra)
+		assert_eq(extra.number, 1, "from the first, the last of them")
+		_press(extra, [PokeButton.LEFT, PokeButton.LEFT])
+		assert_eq([extra.finished, extra.result], [true, {"by": -1}])
+		var before: int = page.get("sheet" if id == &"heartgold" else "page")
+		page.opened.pop_back()[1].call(extra.result)
+		assert_ne(page.get("sheet" if id == &"heartgold" else "page"), before)
+		_wait(page)
+		_press(page, [PokeButton.RIGHT])
+		assert_eq((page.opened[0][0] as Gen4SummaryExtra).number, 0)
+		page.opened[0][0].close()
+		extra.close()
+		page.close()
+	Gen2ModHost.reset()
 
 
 func test_the_pages_shown_depend_on_contests_and_on_what_is_asked() -> void:
