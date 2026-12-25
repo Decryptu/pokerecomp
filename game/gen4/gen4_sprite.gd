@@ -7,6 +7,7 @@ const FORWARD: int = 1 ## `NNSG2dAnimationPlayMode`.
 const FORWARD_LOOP: int = 2
 const REVERSE: int = 3
 const REVERSE_LOOP: int = 4
+const SPEED: float = 2.0 ## Of every sprite `Sprite_SetAnimateFlag` sets going, a 30 Hz step being two frames.
 
 var cells: Gen4Cells
 var palette: Gen4Palette:

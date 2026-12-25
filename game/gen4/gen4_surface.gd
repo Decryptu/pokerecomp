@@ -71,8 +71,8 @@ func window(number: int, area: Rect2i, row: int = -1) -> Gen4Window: ## [param a
 	out.position = area.position * Nds2d.TILE
 	out.row = maxi(row, 0)
 	out.palette = colours if row >= 0 else Gen4Palette.new(Gen4Palette.ROW)
-	out.z_index = layer(number).z_index + 1
-	add_child(out)
+	out.z_index = 1
+	layer(number).add_child(out)
 	return out
 
 
@@ -84,6 +84,10 @@ func sprite(cells: Gen4Cells, sequence: int, at: Vector2i, priority: int = 0, or
 	add_child(out)
 	out.show_cells(cells, sequence)
 	return out
+
+
+func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `Bg_SetAffineParams` without turning: background [param number] and its windows, [param about] staying in place.
+	layer(number).transform = Transform2D(0.0, by, 0.0, about - about * by)
 
 
 func step_sprites() -> void:
@@ -98,6 +102,9 @@ func flush() -> void:
 	for child: Node in get_children():
 		if child.has_method(&"flush"):
 			child.call(&"flush")
+		if child is Gen4Layer:
+			for window: Node in child.get_children():
+				window.call(&"flush")
 
 
 func picture() -> Image: ## The screen composed in software, for tests and captures without a renderer.
@@ -112,7 +119,10 @@ func picture() -> Image: ## The screen composed in software, for tests and captu
 		order[shown[index]] = Vector2i((shown[index] as Node2D).z_index, index)
 	shown.sort_custom(func(a: Node, b: Node) -> bool: return order[a] < order[b])
 	for child: Node in shown:
-		child.call(&"paint", canvas, SIZE, Vector2i.ZERO)
+		if child is Gen4Layer:
+			_paint_layer(child, canvas)
+		else:
+			child.call(&"paint", canvas, SIZE, Vector2i.ZERO)
 	if brightness != 0:
 		var goal: int = 255 if brightness > 0 else 0
 		for at: int in canvas.size():
@@ -120,3 +130,22 @@ func picture() -> Image: ## The screen composed in software, for tests and captu
 				canvas[at] += (goal - canvas[at]) * absi(brightness) / 16
 	return Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, canvas)
 
+
+func _paint_layer(drawn: Gen4Layer, canvas: PackedByteArray) -> void:
+	var flat: bool = drawn.scale == Vector2.ONE
+	var onto: PackedByteArray = canvas
+	if not flat:
+		onto = PackedByteArray()
+		onto.resize(canvas.size())
+	drawn.paint(onto, SIZE, -Vector2i(drawn.position))
+	for child: Node in drawn.get_children():
+		if (child as Node2D).visible:
+			child.call(&"paint", onto, SIZE, Vector2i.ZERO)
+	if flat:
+		return
+	var back: Transform2D = drawn.transform.affine_inverse()
+	for y: int in SIZE.y:
+		for x: int in SIZE.x:
+			var from := Vector2i((back * Vector2(x + 0.5, y + 0.5)).floor())
+			if Rect2i(Vector2i.ZERO, SIZE).has_point(from) and onto[(from.y * SIZE.x + from.x) * 4 + 3] != 0:
+				canvas.encode_u32((y * SIZE.x + x) * 4, onto.decode_u32((from.y * SIZE.x + from.x) * 4))

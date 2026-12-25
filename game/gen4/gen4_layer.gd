@@ -54,6 +54,10 @@ var scroll := Vector2i.ZERO: ## As the hardware's: what is at the screen's top l
 		if scroll != value:
 			scroll = value
 			(material as ShaderMaterial).set_shader_parameter(&"scroll", value)
+var shown := Rect2i(Vector2i.ZERO, Gen4Surface.SIZE): ## The part of the screen it is let into (`G2_SetWnd0Position`).
+	set(value):
+		shown = value
+		queue_redraw()
 var size := Vector2i(32, 32) ## Of the map, in tiles.
 var entries := PackedInt32Array()
 var tiles := PackedByteArray() ## One index a pixel, tile after tile.
@@ -171,14 +175,22 @@ func flush() -> void:
 
 func _draw() -> void:
 	if _tile_texture != null:
-		draw_rect(Rect2(Vector2.ZERO, Gen4Surface.SIZE), Color.WHITE)
+		draw_rect(Rect2(shown), Color.WHITE)
+
+
+func pixel(spot: Vector2i) -> int: ## The index drawn at [param spot] of the screen, 0 for a clear one.
+	var x: int = posmod(spot.x + scroll.x, size.x * Nds2d.TILE)
+	var y: int = posmod(spot.y + scroll.y, size.y * Nds2d.TILE)
+	var entry: int = entries[(y >> 3) * size.x + (x >> 3)]
+	var at: int = (entry & 0x3FF) * 64 + (7 - (y & 7) if entry & Nds2d.FLIP_Y else y & 7) * 8 + (7 - (x & 7) if entry & Nds2d.FLIP_X else x & 7)
+	return tiles[at] if at < tiles.size() else 0
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
 	var at: Vector2i = offset + Vector2i(position)
-	for y: int in extent.y:
+	for y: int in range(shown.position.y, mini(extent.y, shown.end.y)):
 		var spot_y: int = posmod(y - at.y + scroll.y, size.y * 8)
-		for x: int in extent.x:
+		for x: int in range(shown.position.x, mini(extent.x, shown.end.x)):
 			var spot_x: int = posmod(x - at.x + scroll.x, size.x * 8)
 			var entry: int = entries[(spot_y >> 3) * size.x + (spot_x >> 3)]
 			var inside: int = (7 - (spot_y & 7) if entry & Nds2d.FLIP_Y else spot_y & 7) * 8 + (7 - (spot_x & 7) if entry & Nds2d.FLIP_X else spot_x & 7)
