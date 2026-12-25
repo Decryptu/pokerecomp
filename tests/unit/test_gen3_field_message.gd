@@ -145,7 +145,7 @@ func _idle(menu: Gen3FieldStartMenu, frames: int) -> void:
 func test_start_menu_rows_cursor_wrap_and_the_three_ways_out() -> void:
 	var events := Gen3EventData.new(RomRegistry.EMERALD)
 	var menu: Gen3FieldStartMenu = _start_menu(&"emerald", events)
-	assert_eq(menu._actions, ["bag", "player", "save", "option", "exit"] as Array[String])
+	assert_eq(menu._actions, ["bag", "player", "save", "option", "exit", "launcher"] as Array[String])
 	var early: Array = []
 	menu.step([PokeButton.DOWN], early, false)
 	assert_eq(early, [], "The window builds over frames before the task reads input.")
@@ -153,14 +153,16 @@ func test_start_menu_rows_cursor_wrap_and_the_three_ways_out() -> void:
 	var requests: Array = []
 	menu.step([PokeButton.UP], requests, false)
 	assert_eq(requests, [{"kind": "sound", "name": "select"}])
-	assert_eq(menu._actions[menu._cursor], "exit", "Menu_MoveCursor wraps.")
+	assert_eq(menu._actions[menu._cursor], Gen3FieldStartMenu.LAUNCHER, "Menu_MoveCursor wraps.")
+	menu.step([PokeButton.UP], [], false)
 	assert_eq(menu.step([PokeButton.A], [], false), "", "EXIT does not fade.")
 	assert_eq(menu.step([], [], false), Gen3FieldStartMenu.CLOSE)
 	assert_false(menu.active)
 	menu.open(events)
 	_idle(menu, 9)
 	assert_eq(menu.step([PokeButton.DOWN], [], false), "")
-	assert_eq(menu._cursor, 0, "The closed menu remembers EXIT, and DOWN from it wraps to the top.")
+	assert_eq(menu.step([PokeButton.DOWN], [], false), "")
+	assert_eq(menu._cursor, 0, "The closed menu remembers EXIT, and DOWN past HOME wraps to the top.")
 	assert_eq(menu.step([PokeButton.A], [], false), Gen3FieldStartMenu.FADE)
 	assert_eq(menu.step([], [], true), "", "The callback waits out the fade.")
 	assert_eq(menu.step([], [], false), "bag")

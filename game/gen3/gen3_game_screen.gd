@@ -20,7 +20,7 @@ var _queued: Array[int] = []
 func _ready() -> void:
 	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
 	if input != null:
-		input.back_requested.connect(_leave)
+		input.back_requested.connect(_on_back_requested)
 	if _data == null:
 		_take_selected()
 
@@ -122,8 +122,8 @@ func _step() -> void:
 	_held = held
 	if game != null:
 		game.frame(held, pressed)
-		if game.ended:
-			get_tree().change_scene_to_file.call_deferred(SAVE_SCENE)
+		if game.ended or game.left:
+			get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 			_drop_view()
 			game = null
 	elif boot != null:
@@ -155,6 +155,29 @@ func _unhandled_input(event: InputEvent) -> void: # A press shorter than a frame
 func _store(row: Dictionary) -> bool:
 	Gen3SaveState.store_in(_slot, row)
 	return bool(Gen2SaveStore.save(_slot, _data).get("ok", false))
+
+
+func _on_back_requested() -> void: # B, or START where the field has nothing to close, as in the other generations' overworld.
+	if game == null:
+		_leave()
+	else:
+		_queued.append(PokeButton.START if game.page() == null and game.field.stands_free() else PokeButton.B)
+
+
+func claim_soft_reset() -> bool: # The first reset chord ever asks, where the field has room for the question.
+	var options: Gen2Options = Gen2OptionsStore.current()
+	if game == null or options.soft_reset_acknowledged or game.page() != null or not game.field.stands_free():
+		return false
+	Gen3GameMenus.new(game).ask(Gen3GameMenus.RESET_ASK, _acknowledge_reset.bind(true), _acknowledge_reset.bind(false))
+	return true
+
+
+func _acknowledge_reset(reset: bool) -> void:
+	var options: Gen2Options = Gen2OptionsStore.current()
+	options.soft_reset_acknowledged = true
+	Gen2OptionsStore.save(options)
+	if reset:
+		Gen2GameRuntime.instance().soft_reset()
 
 
 func _leave() -> void:
