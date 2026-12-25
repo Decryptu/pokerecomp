@@ -83,7 +83,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 2",
 		"generation": GEN3,
 		"playable": true,
-		"dev": true,
 	},
 	"89b45fb172e6b55d51fc0e61989775187f6fe63c": {
 		"id": SAPPHIRE,
@@ -91,7 +90,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 2",
 		"generation": GEN3,
 		"playable": true,
-		"dev": true,
 	},
 	"dd5945db9b930750cb39d00c84da8571feebf417": {
 		"id": FIRERED,
@@ -99,7 +97,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 1",
 		"generation": GEN3,
 		"playable": true,
-		"dev": true,
 	},
 	"7862c67bdecbe21d1d69ce082ce34327e1c6ed5e": {
 		"id": LEAFGREEN,
@@ -107,7 +104,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 1",
 		"generation": GEN3,
 		"playable": true,
-		"dev": true,
 	},
 	"f3ae088181bf583e55daf962a92bb46f4f1d07b7": {
 		"id": EMERALD,
@@ -115,7 +111,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA",
 		"generation": GEN3,
 		"playable": true,
-		"dev": true,
 	},
 }
 
@@ -164,27 +159,6 @@ static func is_generation(id: StringName, generation: int) -> bool:
 ## Whether selecting this cartridge in the launcher can start a game.
 static func is_playable(id: StringName) -> bool:
 	return bool(row_for(id).get("playable", false))
-
-
-static func is_dev(id: StringName) -> bool:
-	return bool(row_for(id).get("dev", false))
-
-
-## What the shelf, the About list and the import gate offer, in [constant ORDER].
-static func offered(dev: bool) -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id: StringName in ORDER:
-		if dev or not is_dev(id):
-			out.append(id)
-	return out
-
-
-static func dev_ids() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id: StringName in ORDER:
-		if is_dev(id):
-			out.append(id)
-	return out
 
 
 static func titles_of(ids: Array[StringName]) -> String:
