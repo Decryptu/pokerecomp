@@ -11,8 +11,11 @@ const NOTES: Dictionary = {&"ruby": [9, Vector2i(0, 0)], &"emerald": [9, Vector2
 const NOTE_HEIGHT: int = 4
 const SAVE: String = "save"
 const EXIT: String = "exit"
+const LAUNCHER: String = "launcher" # Not the cartridge's: [constant Gen2WorldStartMenu.ITEM_LAUNCHER]'s row, last and where SAVE is.
+const LAUNCHER_LABEL: String = "HOME"
+const LAUNCHER_HELP: String = "Return to the main menu."
 const HELP_ROWS: int = 9 # `sStartMenuDescPointers`.
-const NO_FADE: Array[String] = [SAVE, EXIT, RETIRE, REST, RETIRE_FRONTIER] # The callbacks HandleStartMenuInput sends to at once.
+const NO_FADE: Array[String] = [SAVE, EXIT, LAUNCHER, RETIRE, REST, RETIRE_FRONTIER] # The callbacks HandleStartMenuInput sends to at once.
 const LABELS: Dictionary = { # `MENU_ACTION_*`: rows of `sStartMenuItems`.
 	&"ruby": {"pokedex": 0, "pokemon": 1, "bag": 2, "pokenav": 3, "player": 4, "save": 5, "option": 6, "exit": 7, "retire": 8},
 	&"emerald": {"pokedex": 0, "pokemon": 1, "bag": 2, "pokenav": 3, "player": 4, "save": 5, "option": 6, "exit": 7, "retire": 8, "rest": 10, "retire_frontier": 11, "pyramid_bag": 12},
@@ -66,7 +69,7 @@ func open(events: Gen3EventData, note: Dictionary = {}, more: Array = []) -> voi
 	_more = {}
 	for row: Dictionary in more:
 		_more[row["action"]] = row
-		_actions.insert(_actions.size() - 1, row["action"])
+		_actions.insert(_actions.find(EXIT), row["action"])
 	_cursor = _cursor if _cursor < _actions.size() else 0
 	_leaving = ""
 	_show_help = not _help.is_empty() and int(events.options["button_mode"]) == Gen3EventData.ButtonMode.NORMAL # FireRed's HELP.
@@ -156,14 +159,17 @@ func _build_actions(events: Gen3EventData) -> Array[String]:
 	out.append("bag")
 	if flags.has("pokenav") and events.flag_get(int(flags["pokenav"])):
 		out.append("pokenav")
-	out.append_array(["player", "save", "option", "exit"])
+	out.append_array(["player", SAVE, "option", EXIT, LAUNCHER])
 	return out
 
 
 func _draw() -> void:
 	var count: int = _shown()
 	var labels: Array = _actions.map(_label)
-	var wide: int = clampi(ceili((labels.map(_message.text_width).max() + int(TEXT_LEFT[_engine])) / 8.0), 6 if _engine == &"ruby" else 7, WIDEST) if not _more.is_empty() else (6 if _engine == &"ruby" else 7)
+	var wide: int = 6 if _engine == &"ruby" else 7
+	var arrow: int = 8 if _actions.size() > count else 0
+	if arrow > 0 or not _more.is_empty():
+		wide = clampi(ceili((labels.map(_message.text_width).max() + int(TEXT_LEFT[_engine]) + arrow) / 8.0), wide, WIDEST)
 	_area = Rect2i(29 - wide, 1, wide, count * 2 + (-1 if _engine == &"firered" else 2)) # `Menu_DrawStdWindowFrame`, `AddStartMenuWindow` and `CreateStartMenuWindow`.
 	_scroll = clampi(_scroll, maxi(_cursor - count + 1, 0), mini(_cursor, _actions.size() - count))
 	_message.draw_window(_area, Gen3FieldMessage.MENU_TILE)
@@ -183,6 +189,8 @@ func _shown() -> int:
 
 
 func _label(action: String) -> PackedByteArray:
+	if action == LAUNCHER:
+		return Gen3Text.encode(LAUNCHER_LABEL)
 	return Gen3Text.encode(_more[action]["label"] if _more.has(action) else Gen3Text.expand_placeholders(_labels[LABELS[_engine][action]], _placeholders.call()))
 
 
@@ -220,4 +228,5 @@ func _move(delta: int, requests: Array) -> void: # Menu_MoveCursor wraps.
 func _draw_help() -> void:
 	if _show_help:
 		var action: String = _actions[_cursor]
-		_message.draw_help(Gen3Text.encode("" if _more.has(action) else String(_help[LABELS[_engine][action]])))
+		var text: String = LAUNCHER_HELP if action == LAUNCHER else "" if _more.has(action) else String(_help[LABELS[_engine][action]])
+		_message.draw_help(Gen3Text.encode(text))

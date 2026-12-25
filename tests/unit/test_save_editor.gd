@@ -407,3 +407,66 @@ func test_moving_the_player_to_a_map_the_cache_lacks_is_refused() -> void:
 
 	assert_false(editor.set_player_position(Vector2i(24, 4), Vector2i(3, 3))["ok"])
 	assert_eq(editor.save.world.player_cell, before)
+
+
+func test_a_generation_one_badge_is_the_flag_its_gym_sets() -> void:
+	_with_world()
+	_data.generation = RomRegistry.GEN1
+	assert_eq(_editor.badge_flags().size(), Gen1Layout.BADGE_COUNT)
+	_editor.set_engine_flag(_editor.badge_flags()[0], true)
+	assert_true(_editor.save.world.world_state.is_engine_flag_active(Gen2WorldState.gen1_badge_flag(0)))
+
+
+func _gen3_editor(game: StringName) -> Gen3SaveEditor:
+	var screen: Gen3FieldScreen = Gen3FieldFixture.stand(game)
+	screen.data.sha1 = "0123456789abcdef"
+	var events: Gen3EventData = screen.host.objects.events
+	events.bag = Gen3Bag.new(screen.data, events)
+	events.party.assign([Gen3Mon.create(screen.data, 1, 10, events.random, {"ot_id": 0x12345678})])
+	events.player_name = "MAY"
+	var source := Gen2SaveData.new()
+	source.game_id = game
+	source.rom_sha1 = screen.data.sha1
+	source.slot = 0
+	Gen3SaveState.store_in(source, JSON.parse_string(JSON.stringify(Gen3SaveState.capture(screen))))
+	return Gen2SaveEditor.open(source, screen.data) as Gen3SaveEditor
+
+
+## What the editor wrote, as the game continues it.
+func _continued(editor: Gen3SaveEditor) -> Gen3FieldScreen:
+	assert_true(editor.validate()["ok"], editor.validate()["message"])
+	return Gen3SaveState.restore(editor.data, JSON.parse_string(JSON.stringify(editor.save.gen3)))
+
+
+func test_a_generation_three_game_continues_with_what_the_editor_changed() -> void:
+	for game: StringName in [RomRegistry.EMERALD, RomRegistry.FIRERED]:
+		var editor: Gen3SaveEditor = _gen3_editor(game)
+		assert_false(editor.is_dirty())
+		assert_eq(editor.position(), {"map": Vector2i(0, 0), "cell": Vector2i(3, 3)})
+		for result: Dictionary in [
+			editor.add_party_member(2, 20), editor.set_level(editor.party()[0], 50), editor.add_box_member(3, 4, 7),
+			editor.set_move(editor.party()[0], 0, 5), editor.set_item_quantity(Gen3MenuFixture.POTION, 12), editor.set_item_quantity(Gen3MenuFixture.KEY, 9),
+			editor.set_money(0, 4321), editor.set_engine_flag(editor.badge_flags()[7], true), editor.set_player_position(Vector2i(0, 1), Vector2i(4, 5)),
+		]:
+			assert_true(result["ok"], result["message"])
+		assert_false(editor.set_player_position(Vector2i(0, 1), Vector2i(8, 0))["ok"])
+		var back: Gen3FieldScreen = _continued(editor)
+		var events: Gen3EventData = back.host.objects.events
+		assert_eq([events.party.size(), events.party[0]["level"], events.party[0]["moves"][0], events.storage.at(3, 0)["species"]], [2, 50, 5, 4])
+		assert_eq([events.bag.counts()[Gen3MenuFixture.POTION], events.bag.counts()[Gen3MenuFixture.KEY], events.bag.money], [12, 1, 4321])
+		assert_true(events.flag_get(editor.badge_flags()[7]) and events.dex_caught.has(4))
+		assert_eq([back.host.objects.camera.number, back.host.objects.camera.pos], [1, Vector2i(4, 5)])
+
+
+func test_a_generation_three_personality_changes_in_one_respect_at_a_time() -> void:
+	var editor: Gen3SaveEditor = _gen3_editor(RomRegistry.EMERALD)
+	var mon: Dictionary = editor.party()[0]
+	var nature: int = Gen3Mon.nature(mon)
+	var gender: StringName = editor.gender_of(mon)
+	var other: StringName = Gen2BattleMon.GENDER_FEMALE if gender == Gen2BattleMon.GENDER_MALE else Gen2BattleMon.GENDER_MALE
+	assert_true(editor.choice_rows(mon).back()["apply"].call(1)["ok"])
+	assert_eq([Gen3Mon.is_shiny(mon), Gen3Mon.nature(mon), editor.gender_of(mon)], [true, nature, gender])
+	assert_true(editor.set_gender(mon, other)["ok"])
+	assert_true(editor.choice_rows(mon)[0]["apply"].call(7)["ok"])
+	assert_eq([Gen3Mon.is_shiny(mon), Gen3Mon.nature(mon), editor.gender_of(mon)], [true, 7, other])
+	assert_false(editor.stat_rows(mon)[1]["apply"].call([255, 255, 1, 0, 0, 0])["ok"], "EVs past 510 are refused.")

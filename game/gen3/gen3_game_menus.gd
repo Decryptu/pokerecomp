@@ -4,6 +4,8 @@ extends RefCounted # start_menu.c's callbacks: the page each choice opens and wh
 const STAT_POKEDEX: int = 41
 const STAT_EVOLVED: int = 14
 const SHEDINJA: int = 292
+const LAUNCHER_ASK: String = "Would you like to\nquit this game?"
+const RESET_ASK: String = "You pressed the RESET buttons.\nReset the game?"
 const ITEM_PAGES: Dictionary = {&"town_map": &"region_map", &"mail": &"mail", &"pokeblock_case": &"pokeblock_case"} # Of the items that do nothing else.
 
 var game: Gen3Game
@@ -22,6 +24,7 @@ func start_menu(action: String) -> void:
 		"bag", "pyramid_bag": bag()
 		"rest": save(func(_saved: bool) -> void: game.field.return_to_start_menu(false), _reset, {"ask": _pyramid_text(0), "before": game.field.host.battle_specials.tower.pause})
 		"retire_frontier": game.push(game.open(&"save", {"backdrop": game.field.picture(), "question": _pyramid_text(1)}), _retire)
+		Gen3FieldStartMenu.LAUNCHER: ask(LAUNCHER_ASK, func() -> void: game.left = true, game.field.return_to_start_menu.bind(false))
 		"option": game.push(game.open(&"option"), _options_set)
 		"pokedex":
 			game.events.increment_stat(STAT_POKEDEX)
@@ -31,6 +34,14 @@ func start_menu(action: String) -> void:
 		"mods": game.push(game.open(&"mods"), _back)
 		"moves": game.push(game.open(&"mods", {"mode": &"moves"}), _item_move)
 		_: _mod_row(StringName(action.trim_prefix(Gen3Mods.MOD_ROW)))
+
+
+func ask(question: String, yes: Callable, no: Callable = Callable()) -> void: # YES or NO over the field as it stands.
+	game.push(game.open(&"save", {"backdrop": game.field.picture(), "question": question}), func(answer: Dictionary) -> void:
+		if answer.get("yes", false):
+			yes.call()
+		elif no.is_valid():
+			no.call())
 
 
 func _mod_row(kind: StringName) -> void: # `Gen2ModHost.MENU_START`'s entries, by what each opens.

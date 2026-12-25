@@ -27,6 +27,7 @@ var seen := Callable() # `func() -> Image`, a mod's view of the field at the GBA
 var has_save: bool = false
 var saved: Dictionary = {} # The row last saved, or the one this game continued from.
 var ended: bool = false # The credits have run: the title screen follows.
+var left: bool = false # The player chose HOME: the launcher follows, and nothing is saved.
 var problems: Array[Dictionary] = [] # What a script asked for and this port has no answer to.
 var _pages: Array = [] # `[Gen3Screen, Callable]`, the one shown last.
 var _mosaic: int = MOSAIC.size()

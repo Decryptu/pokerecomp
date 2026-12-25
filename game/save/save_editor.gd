@@ -9,6 +9,8 @@ extends RefCounted
 ## An empty move slot. The validator refuses any move after one of these, so
 ## removing a move compacts the list rather than leaving a hole.
 const NO_MOVE: int = 0
+## `ItemNames`' filler for the item numbers no constant names.
+const UNUSED_ITEM_NAME: String = "TERU-SAMA"
 
 var data: GameData = null
 var save: Gen2SaveData = null
@@ -24,10 +26,15 @@ static func open(source: Gen2SaveData, game_data: GameData) -> Gen2SaveEditor:
 	var copy: Gen2SaveData = Gen2SaveData.from_dict(source.to_dict())
 	if copy == null:
 		return null
-	var editor := Gen2SaveEditor.new()
+	var editor: Gen2SaveEditor = Gen3SaveEditor.new() if game_data.generation == RomRegistry.GEN3 else Gen2SaveEditor.new()
 	editor.data = game_data
 	editor.save = copy
-	return editor
+	return editor if editor._read() else null
+
+
+## What a generation unpacks from the slot before the first edit.
+func _read() -> bool:
+	return true
 
 
 func is_dirty() -> bool:
@@ -63,6 +70,40 @@ func set_label(label: String) -> Dictionary:
 		return _refuse("the slot name is at most %d characters" % Gen2SaveData.MAX_LABEL)
 	save.label = trimmed
 	return _changed()
+
+
+func party() -> Array:
+	return save.party
+
+
+## What the screen shows of a Pokemon, whichever generation's record [param mon]
+## is. A Generation II box row stores no HP.
+func mon_row(mon: Variant) -> Dictionary:
+	var stored: Gen2SaveMon = mon
+	return {
+		"species": stored.species, "level": stored.level, "hp": stored.hp, "max_hp": max_hp_for(stored),
+		"shows_hp": save.party.has(stored) or data.generation == RomRegistry.GEN1,
+		"happiness": stored.happiness, "item": stored.item, "moves": stored.moves,
+	}
+
+
+## Rows of numbers applied together: `title`, `values`, `maximum` and `apply`.
+func stat_rows(mon: Variant) -> Array[Dictionary]:
+	var stored: Gen2SaveMon = mon
+	return [{
+		"title": "DVs", "maximum": Gen2Stats.MAX_DV,
+		"values": [
+			Gen2Stats.attack_dv(stored.dvs), Gen2Stats.defense_dv(stored.dvs),
+			Gen2Stats.speed_dv(stored.dvs), Gen2Stats.special_dv(stored.dvs),
+		],
+		"apply": func(values: Array) -> Dictionary:
+			return set_dvs(stored, values[0], values[1], values[2], values[3]),
+	}]
+
+
+## Rows picked from a list: `title`, `names`, `value` as an index and `apply`.
+func choice_rows(_mon: Variant) -> Array[Dictionary]:
+	return []
 
 
 ## Creates a member at [param level] of [param species], with the moves that
@@ -262,6 +303,20 @@ func box(index: int) -> Gen2SaveBox:
 	return save.boxes[index]
 
 
+func box_count() -> int:
+	return Gen1Layout.BOX_COUNT if data.generation == RomRegistry.GEN1 else Gen2SaveData.BOX_COUNT
+
+
+func box_name(index: int) -> String:
+	return "Box %d" % (index + 1)
+
+
+## A box's Pokemon in slot order, null where a slot is empty.
+func box_slots(index: int) -> Array:
+	var stored: Gen2SaveBox = box(index)
+	return stored.slots if stored != null else []
+
+
 func add_box_member(box_index: int, species: int, level: int) -> Dictionary:
 	var target: Gen2SaveBox = box(box_index)
 	if target == null:
@@ -296,6 +351,37 @@ func inventory() -> Gen2WorldInventory:
 	if not has_world():
 		return null
 	return Gen2WorldInventory.new(data, save.world.world_state)
+
+
+## Every item the bag can take, or with [param held] a Pokemon can.
+func item_numbers(_held: bool) -> Array[int]:
+	var out: Array[int] = []
+	for item: int in range(1, data.item_count() + 1):
+		var item_name: String = data.item_name(item)
+		if not item_name.is_empty() and item_name != UNUSED_ITEM_NAME:
+			out.append(item)
+	return out
+
+
+## The bag as item and quantity.
+func bag_rows() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if has_world():
+		for item: Variant in save.world.world_state.items():
+			out.append(Vector2i(int(item), save.world.world_state.item_quantity(int(item))))
+	return out
+
+
+func max_quantity() -> int:
+	return Gen2WorldPack.MAX_ITEM_STACK
+
+
+func money() -> int:
+	return save.world.world_state.money(0) if has_world() else 0
+
+
+func coins() -> int:
+	return save.world.world_state.coins() if has_world() else 0
 
 
 func set_item_quantity(item: int, quantity: int) -> Dictionary:
@@ -367,12 +453,34 @@ func badge_flags() -> Array[int]:
 	var out: Array[int] = []
 	if not has_world():
 		return out
+	if data.generation == RomRegistry.GEN1:
+		out.assign(range(Gen1Layout.BADGE_COUNT).map(Gen2WorldState.gen1_badge_flag))
+		return out
 	var gold_silver: bool = save.game_id != RomRegistry.CRYSTAL
 	var flags: Array[int] = (
 		Gen2WorldState.BADGE_ENGINE_FLAGS_GOLD_SILVER if gold_silver
 		else Gen2WorldState.BADGE_ENGINE_FLAGS
 	)
 	out.assign(flags)
+	return out
+
+
+func has_badge(index: int) -> bool:
+	return save.world.world_state.is_engine_flag_active(badge_flags()[index])
+
+
+## The seen species in order, as `species` and whether it is `caught`.
+func dex_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not has_world():
+		return out
+	var numbers: Array = save.world.world_state.seen_species().keys()
+	numbers.sort()
+	for species: Variant in numbers:
+		out.append({
+			"species": int(species),
+			"caught": save.world.world_state.has_caught_species(int(species)),
+		})
 	return out
 
 
@@ -407,6 +515,23 @@ func register_owned() -> Dictionary:
 		for mon: Gen2SaveMon in stored.slots:
 			_register(mon)
 	return _changed()
+
+
+func position() -> Dictionary:
+	return {"map": save.world.map_id, "cell": save.world.player_cell}
+
+
+func has_clock() -> bool:
+	return has_world()
+
+
+func last_day() -> int:
+	return Gen2WorldClock.DAYS_PER_WEEK - 1
+
+
+## Day, hour and minute.
+func clock() -> Vector3i:
+	return Vector3i(save.world.world_day, save.world.world_hour, save.world.world_minute)
 
 
 ## Moving the player is checked against the destination map's own collision

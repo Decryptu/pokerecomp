@@ -6,8 +6,7 @@ extends Control
 
 ## In drawing order, so a snapshot names a tab rather than an index.
 const TABS: Array[StringName] = [&"party", &"boxes", &"items", &"events", &"map", &"dex"]
-## `ItemNames`' filler for the item numbers no constant names.
-const UNUSED_ITEM_NAME: String = "TERU-SAMA"
+const BADGE_BOXES: int = 16
 
 var _editor: Gen2SaveEditor = null
 var _tabs: TabContainer = null
@@ -29,6 +28,9 @@ var _coins_field: SpinBox = null
 var _flag_field: SpinBox = null
 var _badge_boxes: Array[CheckBox] = []
 var _map_fields: Dictionary = {}
+var _clock_section: VBoxContainer = null
+## The clock the Map tab last showed: one that runs moves on under the fields.
+var _shown_clock := Vector3i.ZERO
 var _dex_species: int = 1
 ## Pickers built before the save opened, named once it has.
 var _relabel: Array[Callable] = []
@@ -73,8 +75,9 @@ func editor_snapshot() -> Dictionary:
 		return {"open": false, "tab": &"", "valid": false}
 	var validation: Dictionary = _editor.validate()
 	var party: Array = []
-	for mon: Gen2SaveMon in _editor.save.party:
-		party.append({"species": mon.species, "level": mon.level, "hp": mon.hp})
+	for mon: Variant in _editor.party():
+		var row: Dictionary = _editor.mon_row(mon)
+		party.append({"species": row["species"], "level": row["level"], "hp": row["hp"]})
 	return {
 		"open": true,
 		"tab": TABS[_tabs.current_tab] if _tabs != null else &"",
@@ -92,7 +95,7 @@ func editor_snapshot() -> Dictionary:
 
 
 func select_party_member(index: int) -> bool:
-	if _editor == null or index < 0 or index >= _editor.save.party.size():
+	if _editor == null or index < 0 or index >= _editor.party().size():
 		return false
 	_selected_party = index
 	_refresh_party_form()
@@ -100,8 +103,8 @@ func select_party_member(index: int) -> bool:
 
 
 func select_box_member(slot: int) -> bool:
-	var box: Gen2SaveBox = _editor.box(_selected_box) if _editor != null else null
-	if box == null or slot < 0 or slot >= box.slots.size() or box.slots[slot] == null:
+	var slots: Array = _editor.box_slots(_selected_box) if _editor != null else []
+	if slot < 0 or slot >= slots.size() or slots[slot] == null:
 		return false
 	_selected_box_slot = slot
 	_refresh_box_form()
@@ -280,8 +283,6 @@ func _build_boxes_tab() -> Control:
 	var page: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	page.name = "Boxes"
 	_box_picker = OptionButton.new()
-	for index: int in Gen2SaveData.BOX_COUNT:
-		_box_picker.add_item("Box %d" % (index + 1), index)
 	_box_picker.item_selected.connect(func(index: int) -> void:
 		_selected_box = index
 		_selected_box_slot = -1
@@ -340,7 +341,6 @@ func _build_items_tab() -> Control:
 	)
 	item_row.add_child(_item_button)
 	_quantity_field = SpinBox.new()
-	_quantity_field.max_value = Gen2WorldPack.MAX_ITEM_STACK
 	_quantity_field.value = 1
 	item_row.add_child(_quantity_field)
 	_item_set = _action("Add", func() -> void:
@@ -375,9 +375,16 @@ func _pick_bag_row(index: int) -> void:
 func _pick_item(item: int) -> void:
 	_picked_item = item
 	_item_button.text = _named(&"item", item)
-	var held: int = _editor.save.world.world_state.item_quantity(item) if _editor.has_world() else 0
+	var held: int = _held_quantity(item)
 	_quantity_field.set_value_no_signal(held if held > 0 else 1)
 	_item_set.text = "Set" if held > 0 else "Add"
+
+
+func _held_quantity(item: int) -> int:
+	for row: Vector2i in _editor.bag_rows():
+		if row.x == item:
+			return row.y
+	return 0
 
 
 func _build_events_tab() -> Control:
@@ -387,7 +394,7 @@ func _build_events_tab() -> Control:
 	var badges: HFlowContainer = Gen2LauncherUI.actions()
 	page.add_child(badges)
 	_badge_boxes = []
-	for index: int in Gen2WorldState.BADGE_ENGINE_FLAGS.size():
+	for index: int in BADGE_BOXES:
 		var box := CheckBox.new()
 		box.text = "Badge %d" % (index + 1)
 		box.toggled.connect(func(pressed: bool) -> void: _set_badge(index, pressed))
@@ -422,15 +429,17 @@ func _build_map_tab() -> Control:
 		_map_fields[field] = spin
 	page.add_child(_action("Move player", _apply_position))
 
+	_clock_section = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
+	page.add_child(_clock_section)
 	for field: String in ["day", "hour", "minute"]:
 		var row: HFlowContainer = Gen2LauncherUI.actions()
-		page.add_child(row)
+		_clock_section.add_child(row)
 		row.add_child(_label(field.capitalize()))
 		var spin := SpinBox.new()
-		spin.max_value = 59
+		spin.max_value = {"day": 0, "hour": 23, "minute": 59}[field]
 		row.add_child(spin)
 		_map_fields[field] = spin
-	page.add_child(_action("Set clock", func() -> void:
+	_clock_section.add_child(_action("Set clock", func() -> void:
 		_apply(_editor.set_clock(
 			int(_map_fields["day"].value),
 			int(_map_fields["hour"].value),
@@ -494,9 +503,10 @@ func _refresh_validity() -> void:
 
 func _refresh_party() -> void:
 	_party_list.clear()
-	for mon: Gen2SaveMon in _editor.save.party:
+	for mon: Variant in _editor.party():
+		var row: Dictionary = _editor.mon_row(mon)
 		_party_list.add_item("%s  Lv%d  %d/%d HP" % [
-			_species_name(mon.species), mon.level, mon.hp, _editor.max_hp_for(mon),
+			_species_name(row["species"]), row["level"], row["hp"], row["max_hp"],
 		])
 	if _selected_party >= 0 and _selected_party < _party_list.item_count:
 		_party_list.select(_selected_party)
@@ -505,24 +515,26 @@ func _refresh_party() -> void:
 func _refresh_party_form() -> void:
 	if _party_form == null:
 		return
-	var in_range: bool = _selected_party >= 0 and _selected_party < _editor.save.party.size()
-	_fill_mon_form(_party_form, _editor.save.party[_selected_party] if in_range else null)
+	var party: Array = _editor.party()
+	var in_range: bool = _selected_party >= 0 and _selected_party < party.size()
+	_fill_mon_form(_party_form, party[_selected_party] if in_range else null)
 
 
-## Rebuilt per selection. A Generation II box row stores no HP, so a boxed
-## Pokemon's form has none.
-func _fill_mon_form(form: VBoxContainer, mon: Gen2SaveMon) -> void:
+## Rebuilt per selection, from what [method Gen2SaveEditor.mon_row] and its
+## siblings say this generation's Pokemon has.
+func _fill_mon_form(form: VBoxContainer, mon: Variant) -> void:
 	Gen2LauncherUI.clear(form)
 	if mon == null:
 		return
-	form.add_child(_named_field("Species", &"species", mon.species, func(value: int) -> void:
+	var shown: Dictionary = _editor.mon_row(mon)
+	form.add_child(_named_field("Species", &"species", shown["species"], func(value: int) -> void:
 		_apply(_editor.set_species(mon, value))
 	))
-	form.add_child(_field("Level", mon.level, 1, Gen2Experience.MAX_LEVEL,
+	form.add_child(_field("Level", shown["level"], 1, Gen2Experience.MAX_LEVEL,
 		func(value: int) -> void: _apply(_editor.set_level(mon, value))
 	))
-	if _editor.save.party.has(mon) or _editor.data.generation == RomRegistry.GEN1:
-		form.add_child(_field("HP", mon.hp, 0, _editor.max_hp_for(mon),
+	if shown["shows_hp"]:
+		form.add_child(_field("HP", shown["hp"], 0, shown["max_hp"],
 			func(value: int) -> void: _apply(_editor.set_hp(mon, value))
 		))
 	var gender: StringName = _editor.gender_of(mon)
@@ -535,55 +547,70 @@ func _fill_mon_form(form: VBoxContainer, mon: Gen2SaveMon) -> void:
 			_apply(_editor.set_gender(mon, other))
 		))
 		form.add_child(gender_row)
-	form.add_child(_field("Happiness", mon.happiness, 0, 255,
+	for choice: Dictionary in _editor.choice_rows(mon):
+		form.add_child(_choice_field(choice))
+	form.add_child(_field("Happiness", shown["happiness"], 0, 255,
 		func(value: int) -> void: _apply(_editor.set_happiness(mon, value))
 	))
-	form.add_child(_named_field("Held item", &"held", mon.item, func(value: int) -> void:
+	form.add_child(_named_field("Held item", &"held", shown["item"], func(value: int) -> void:
 		_apply(_editor.set_held_item(mon, value))
 	))
 	for slot: int in Gen2SaveMon.MAX_MOVES:
 		form.add_child(_named_field(
-			"Move %d" % (slot + 1), &"move", int(mon.moves[slot]),
+			"Move %d" % (slot + 1), &"move", int(shown["moves"][slot]),
 			func(value: int) -> void: _apply(_editor.set_move(mon, slot, value))
 		))
-	form.add_child(_dv_row(mon))
+	for stats: Dictionary in _editor.stat_rows(mon):
+		form.add_child(_stat_row(stats))
 
 
-func _dv_row(mon: Gen2SaveMon) -> HFlowContainer:
-	var dv_row: HFlowContainer = Gen2LauncherUI.actions()
-	dv_row.add_child(_label("DVs"))
-	var dv_fields: Array[SpinBox] = []
-	for dv: int in [
-		Gen2Stats.attack_dv(mon.dvs), Gen2Stats.defense_dv(mon.dvs),
-		Gen2Stats.speed_dv(mon.dvs), Gen2Stats.special_dv(mon.dvs),
-	]:
+func _stat_row(stats: Dictionary) -> HFlowContainer:
+	var row: HFlowContainer = Gen2LauncherUI.actions()
+	row.add_child(_label(stats["title"]))
+	var fields: Array[SpinBox] = []
+	for value: int in stats["values"]:
 		var spin := SpinBox.new()
-		spin.max_value = Gen2Stats.MAX_DV
-		spin.value = dv
-		dv_row.add_child(spin)
-		dv_fields.append(spin)
-	dv_row.add_child(_action("Apply", func() -> void:
-		_apply(_editor.set_dvs(
-			mon, int(dv_fields[0].value), int(dv_fields[1].value),
-			int(dv_fields[2].value), int(dv_fields[3].value),
-		))
+		spin.max_value = stats["maximum"]
+		spin.value = value
+		row.add_child(spin)
+		fields.append(spin)
+	row.add_child(_action("Apply", func() -> void:
+		var typed: Array = fields.map(func(spin: SpinBox) -> int: return int(spin.value))
+		_apply((stats["apply"] as Callable).call(typed))
 	))
-	return dv_row
+	return row
+
+
+func _choice_field(choice: Dictionary) -> HFlowContainer:
+	var row: HFlowContainer = Gen2LauncherUI.actions()
+	row.add_child(_label(choice["title"]))
+	var names: Array = choice["names"]
+	row.add_child(_action(names[choice["value"]], func() -> void:
+		var options: Dictionary = {}
+		for index: int in names.size():
+			options[index] = names[index]
+		_pick_from(choice["title"], options, choice["value"], func(picked: int) -> void:
+			_apply((choice["apply"] as Callable).call(picked))
+		)
+	))
+	return row
 
 
 func _refresh_boxes() -> void:
 	if _box_list == null:
 		return
 	_box_list.clear()
-	var box: Gen2SaveBox = _editor.box(_selected_box)
-	if box == null:
-		return
-	for slot: int in box.slots.size():
-		var mon: Gen2SaveMon = box.slots[slot]
-		_box_list.add_item("%d. %s" % [
-			slot + 1,
-			"empty" if mon == null else "%s Lv%d" % [_species_name(mon.species), mon.level],
-		])
+	_box_picker.clear()
+	for index: int in _editor.box_count():
+		_box_picker.add_item(_editor.box_name(index), index)
+	_box_picker.select(_selected_box)
+	var slots: Array = _editor.box_slots(_selected_box)
+	for slot: int in slots.size():
+		var text: String = "empty"
+		if slots[slot] != null:
+			var row: Dictionary = _editor.mon_row(slots[slot])
+			text = "%s Lv%d" % [_species_name(row["species"]), row["level"]]
+		_box_list.add_item("%d. %s" % [slot + 1, text])
 	if _selected_box_slot >= 0 and _selected_box_slot < _box_list.item_count:
 		_box_list.select(_selected_box_slot)
 	_refresh_box_form()
@@ -592,56 +619,53 @@ func _refresh_boxes() -> void:
 func _refresh_box_form() -> void:
 	if _box_form == null:
 		return
-	var box: Gen2SaveBox = _editor.box(_selected_box)
-	var in_range: bool = box != null and _selected_box_slot >= 0 \
-		and _selected_box_slot < box.slots.size()
-	_fill_mon_form(_box_form, box.slots[_selected_box_slot] if in_range else null)
+	var slots: Array = _editor.box_slots(_selected_box)
+	var in_range: bool = _selected_box_slot >= 0 and _selected_box_slot < slots.size()
+	_fill_mon_form(_box_form, slots[_selected_box_slot] if in_range else null)
 
 
 func _refresh_items() -> void:
 	if _item_list == null:
 		return
 	_item_list.clear()
-	var state: Gen2WorldState = _editor.save.world.world_state if _editor.has_world() else null
-	if state == null:
+	if not _editor.has_world():
 		_item_list.add_item("This save has no world state.")
 		_money_field.editable = false
 		_coins_field.editable = false
 		return
-	_money_field.set_value_no_signal(state.money(0))
-	_coins_field.set_value_no_signal(state.coins())
+	_money_field.set_value_no_signal(_editor.money())
+	_coins_field.set_value_no_signal(_editor.coins())
 	_item_button.text = _named(&"item", _picked_item)
-	_item_set.text = "Set" if state.item_quantity(_picked_item) > 0 else "Add"
+	_item_set.text = "Set" if _held_quantity(_picked_item) > 0 else "Add"
+	_quantity_field.max_value = _editor.max_quantity()
 	_item_rows = []
-	for item: Variant in state.items():
-		_item_rows.append(int(item))
-		_item_list.add_item("%s x%d" % [
-			_item_name(int(item)), state.item_quantity(int(item)),
-		])
+	for row: Vector2i in _editor.bag_rows():
+		_item_rows.append(row.x)
+		_item_list.add_item("%s x%d" % [_item_name(row.x), row.y])
 
 
 func _refresh_events() -> void:
 	var flags: Array[int] = _editor.badge_flags()
-	var state: Gen2WorldState = _editor.save.world.world_state if _editor.has_world() else null
 	for index: int in _badge_boxes.size():
 		var box: CheckBox = _badge_boxes[index]
-		box.disabled = state == null or index >= flags.size()
-		box.set_pressed_no_signal(
-			state != null and index < flags.size() and state.is_engine_flag_active(flags[index])
-		)
+		box.visible = index < flags.size()
+		box.set_pressed_no_signal(box.visible and _editor.has_badge(index))
 
 
 func _refresh_map() -> void:
 	if not _editor.has_world():
 		return
-	var world: Gen2WorldSnapshot = _editor.save.world
-	_map_fields["group"].set_value_no_signal(world.map_id.x)
-	_map_fields["number"].set_value_no_signal(world.map_id.y)
-	_map_fields["x"].set_value_no_signal(world.player_cell.x)
-	_map_fields["y"].set_value_no_signal(world.player_cell.y)
-	_map_fields["day"].set_value_no_signal(world.world_day)
-	_map_fields["hour"].set_value_no_signal(world.world_hour)
-	_map_fields["minute"].set_value_no_signal(world.world_minute)
+	var place: Dictionary = _editor.position()
+	_map_fields["group"].set_value_no_signal(place["map"].x)
+	_map_fields["number"].set_value_no_signal(place["map"].y)
+	_map_fields["x"].set_value_no_signal(place["cell"].x)
+	_map_fields["y"].set_value_no_signal(place["cell"].y)
+	_shown_clock = _editor.clock()
+	_map_fields["day"].max_value = _editor.last_day()
+	_map_fields["day"].set_value_no_signal(_shown_clock.x)
+	_map_fields["hour"].set_value_no_signal(_shown_clock.y)
+	_map_fields["minute"].set_value_no_signal(_shown_clock.z)
+	_clock_section.visible = _editor.has_clock()
 
 
 func _refresh_dex() -> void:
@@ -651,13 +675,9 @@ func _refresh_dex() -> void:
 	if not _editor.has_world():
 		_dex_list.add_item("This save has no world state.")
 		return
-	var state: Gen2WorldState = _editor.save.world.world_state
-	var numbers: Array = state.seen_species().keys()
-	numbers.sort()
-	for species: Variant in numbers:
+	for row: Dictionary in _editor.dex_rows():
 		_dex_list.add_item("%d %s  %s" % [
-			int(species), _species_name(int(species)),
-			"caught" if state.has_caught_species(int(species)) else "seen",
+			row["species"], _species_name(row["species"]), "caught" if row["caught"] else "seen",
 		])
 
 
@@ -684,15 +704,15 @@ func _typed_cell() -> Vector2i:
 func _apply_pending_map() -> bool:
 	if not _editor.has_world() or _map_fields.is_empty():
 		return true
-	var world: Gen2WorldSnapshot = _editor.save.world
+	var place: Dictionary = _editor.position()
 	var results: Array[Dictionary] = []
-	if _typed_map() != world.map_id or _typed_cell() != world.player_cell:
+	if _typed_map() != place["map"] or _typed_cell() != place["cell"]:
 		results.append(_editor.set_player_position(_typed_map(), _typed_cell()))
 	var clock := Vector3i(
 		int(_map_fields["day"].value), int(_map_fields["hour"].value),
 		int(_map_fields["minute"].value),
 	)
-	if clock != Vector3i(world.world_day, world.world_hour, world.world_minute):
+	if clock != _shown_clock:
 		results.append(_editor.set_clock(clock.x, clock.y, clock.z))
 	for result: Dictionary in results:
 		if not bool(result["ok"]):
@@ -728,11 +748,19 @@ func _close() -> void:
 func _pick(title: String, kind: StringName, current: int, handler: Callable) -> void:
 	if _editor == null:
 		return
+	var options: Dictionary = {}
+	for number: int in _named_numbers(kind):
+		options[number] = _named(kind, number)
+	_pick_from(title, options, current, handler)
+
+
+## [method _pick] over any number to its name.
+func _pick_from(title: String, options: Dictionary, current: int, handler: Callable) -> void:
 	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, title)
 	var here: Button = null
-	for number: int in _named_numbers(kind):
+	for number: int in options:
 		var row: Gen2LauncherButton = Gen2LauncherButton.create(
-			_palette, _named(kind, number), Gen2LauncherButton.Variant.QUIET
+			_palette, options[number], Gen2LauncherButton.Variant.QUIET
 		)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -762,10 +790,7 @@ func _named_numbers(kind: StringName) -> Array[int]:
 		&"item", &"held":
 			if kind == &"held":
 				out.append(0)
-			for item: int in range(1, data.item_count() + 1):
-				var item_name: String = data.item_name(item)
-				if not item_name.is_empty() and item_name != UNUSED_ITEM_NAME:
-					out.append(item)
+			out.append_array(_editor.item_numbers(kind == &"held"))
 	return out
 
 
