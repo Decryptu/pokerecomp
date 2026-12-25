@@ -232,7 +232,7 @@ func save_screen_snapshot() -> Dictionary:
 	}
 
 
-func _is_gen3() -> bool: # Whose saves the editor, Mystery Gift and the challenge modes do not read.
+func _is_gen3() -> bool: # Whose saves the party screen, Mystery Gift and the challenge modes do not read.
 	return _data != null and _data.generation == RomRegistry.GEN3
 
 
@@ -503,8 +503,7 @@ func _add_slot_management(body: VBoxContainer) -> void:
 
 	var file_row: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(file_row)
-	if not _is_gen3():
-		file_row.add_child(_action("Edit save", Gen2LauncherButton.Variant.NEUTRAL, &"settings", _open_editor))
+	file_row.add_child(_action("Edit save", Gen2LauncherButton.Variant.NEUTRAL, &"settings", _open_editor))
 	file_row.add_child(_action("Export", Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
 		# A suggested name, which the system dialogs offer for editing and which
 		# is the whole name on a machine that browses without a keyboard.
