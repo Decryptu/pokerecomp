@@ -86,7 +86,7 @@ const SCAN_CHUNK: int = 64
 ## Walks every imported script and map event once; see [method GameData.catalog].
 static func build(data: GameData) -> Gen2WorldCatalog:
 	var out: Gen2WorldCatalog = _empty(data)
-	if data == null:
+	if data == null or data.generation == RomRegistry.GEN4: # Its scripts are not scanned.
 		return out
 	if data.generation == RomRegistry.GEN3:
 		(out as Gen3WorldCatalog).scan()
@@ -107,7 +107,7 @@ static func build_reporting(
 	data: GameData, on_progress: Callable = Callable(), yield_ms: int = 0
 ) -> Gen2WorldCatalog:
 	var out: Gen2WorldCatalog = _empty(data)
-	if data == null:
+	if data == null or data.generation == RomRegistry.GEN4: # Its scripts are not scanned.
 		return out
 	if data.generation == RomRegistry.GEN3:
 		(out as Gen3WorldCatalog).scan()

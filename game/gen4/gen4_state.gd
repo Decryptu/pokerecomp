@@ -9,6 +9,8 @@ const VARS: int = 0x200
 const FIRST_VAR: int = 0x4000 ## `VARS_START`; script operands from here up name a variable.
 const POCKETS: int = 8
 const MOST_PARTY: int = 6
+const BOXES: int = 18
+const BOX_SLOTS: int = 30
 const MAX_MONEY: int = 999999
 const MAX_COINS: int = 50000
 
@@ -68,6 +70,25 @@ func badge_count() -> int:
 	for bit: int in 16:
 		out += badges >> bit & 1
 	return out
+
+
+func keep(mon: Dictionary) -> Dictionary: ## In the party or the first free place of a box; `{destination, box}`, or `{}` when there is none.
+	if party.size() < MOST_PARTY:
+		party.append(mon)
+		return {"destination": &"party"}
+	while boxes.size() < BOXES:
+		boxes.append([])
+	var first: int = clampi(int(extra.get("box", 0)), 0, BOXES - 1)
+	for turn: int in BOXES:
+		var number: int = (first + turn) % BOXES
+		var box: Array = boxes[number]
+		while box.size() < BOX_SLOTS:
+			box.append({})
+		var slot: int = box.find({})
+		if slot >= 0:
+			box[slot] = mon
+			return {"destination": &"box", "box": number}
+	return {}
 
 
 func to_dict() -> Dictionary:
