@@ -2159,6 +2159,10 @@ func item(number: int) -> Dictionary:
 		}, true)
 	if row.is_empty() and generation == RomRegistry.GEN3 and number > 0:
 		return Gen2ContentOverlay.UNKNOWN_GEN3_ITEM
+	if generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		row = row if not row.is_empty() else Gen2ContentOverlay.UNKNOWN_GEN3_ITEM.merged(Gen2ContentOverlay.GEN4_ITEM)
+		var shown: Dictionary = _entry(_items, maxi(int(row["icon"]), 1) - 1)
+		return row.merged({"icon": int(shown.get("icon", 0)), "icon_palette": int(shown.get("icon_palette", 0))}, true)
 	return row
 
 

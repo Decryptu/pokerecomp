@@ -63,7 +63,7 @@ func _init(game_data: GameData, game_state: Gen4State, what: String, stock: Arra
 
 func _add_mods() -> void: ## [method Gen2ModHost.mart_entries], below the clerk's own.
 	var host: Gen2ModHost = Gen2ModHost.instance()
-	for row: Dictionary in host.mart_entries({"items": items, "map_group": 0, "map_number": -1, "mart_id": -1}) if host != null else []:
+	for row: Dictionary in host.mart_entries({"items": items, "map_group": 0, "map_number": int(state.place.get("map", -1)), "mart_id": -1}) if host != null else []:
 		items.append(int(row["item"]))
 		if row.has("price"):
 			_prices[int(row["item"])] = int(row["price"])

@@ -195,4 +195,4 @@ static func sell(data: GameData, state: Gen4State, item: int, count: int) -> voi
 
 
 static func name_of(data: GameData, item: int, count: int = 1) -> String:
-	return data.gen4_names(&"item_names" if count == 1 else &"item_names_plural")[item]
+	return Gen4Records.item_text(data, item, &"item_names" if count == 1 else &"item_names_plural")

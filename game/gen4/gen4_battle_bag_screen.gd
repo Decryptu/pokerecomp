@@ -253,7 +253,7 @@ func _draw_pocket() -> void:
 		if row.is_empty():
 			continue
 		var corner: Vector2i = SCREENS[&"pocket"]["buttons"][place][Part.CORNER]
-		_caption(place, data.gen4_names(&"item_names")[row[0]], Rect2i(corner + Vector2i(1, 0), Vector2i(14, 3)), 8)
+		_caption(place, Gen4Records.item_text(data, row[0]), Rect2i(corner + Vector2i(1, 0), Vector2i(14, 3)), 8)
 		line(place, "x%d" % row[1], Rect2i(corner + Vector2i(8, 3), Vector2i(4, 3)), PLAIN_INKS, -1, Vector2i(0, 4), Gen4Font.SYSTEM, NOTE_ROW)
 		_put_item(place, row[0], ICONS[place], place)
 	var name: Gen4Window = box(loose(), Rect2i(11, 19, 10, 5), NOTE_ROW)
@@ -266,8 +266,8 @@ func _draw_use() -> void:
 	var row: Array = _row(_place().y)
 	for plate: Rect2i in PLATES:
 		surface.layer(Layer.BUTTONS).repaint(plate, POCKET_ROW + pocket)
-	line(loose(), data.gen4_names(&"item_names")[row[0]], Rect2i(7, 4, 12, 2), PLAIN_INKS, -1, Vector2i.ZERO, Gen4Font.SYSTEM, NOTE_ROW)
+	line(loose(), Gen4Records.item_text(data, row[0]), Rect2i(7, 4, 12, 2), PLAIN_INKS, -1, Vector2i.ZERO, Gen4Font.SYSTEM, NOTE_ROW)
 	line(loose(), "x%d" % row[1], Rect2i(20, 4, 4, 2), PLAIN_INKS, -1, Vector2i.ZERO, Gen4Font.SYSTEM, NOTE_ROW)
-	line(loose(), data.gen4_names(&"item_descriptions")[row[0]], Rect2i(2, 9, 28, 6), PLAIN_INKS, -1, Vector2i(4, 0), Gen4Font.SYSTEM, NOTE_ROW)
+	line(loose(), Gen4Records.item_text(data, row[0], &"item_descriptions"), Rect2i(2, 9, 28, 6), PLAIN_INKS, -1, Vector2i(4, 0), Gen4Font.SYSTEM, NOTE_ROW)
 	_caption(0, _texts[Text.USE], USE_LABEL.get(Gen4Layout.family(data.id), USE_LABEL_ELSEWHERE), 6)
 	_put_item(loose(), row[0], Vector2i(40, 44), 0)

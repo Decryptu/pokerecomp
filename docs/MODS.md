@@ -79,7 +79,7 @@ maintaining a second copy of every schema here.
 
 | Task | Host API / owner |
 |---|---|
-| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row; Generation 4 takes patches alone |
+| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row; Generation 4 takes new items, and patches of any row |
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
 | Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
@@ -99,7 +99,7 @@ maintaining a second copy of every schema here.
 | Settings and controls | `register_option`, `option`, `set_option`, `register_action`, `action_held`, `action_strength`, `action_axis`, `action_vector` |
 | Per-save state | `register_save_lifecycle`, `read_save_data`, `write_save_data` |
 
-Content IDs start at `first_content_number()`: 256, or 1024 on Generation 3.
+Content IDs start at `first_content_number()`: 256, or 1024 from Generation 3 on.
 Cartridge numbers remain unchanged. Patch encounter tables with their original
 slot count; do not substitute one generation's numbering or formats for another's.
 

@@ -41,6 +41,8 @@ func write(slot: int, text: String) -> bool:
 
 
 func of(names: StringName, index: int) -> String: ## A name of one of the banks, "" outside of it.
+	if names.begins_with("item_names") and index > 0:
+		return Gen4Records.item_text(field.data, index, names)
 	if BANKS.has(names):
 		return field.line(BANKS[names].get(field.family, -1), index)
 	var rows: PackedStringArray = field.data.gen4_names(names)

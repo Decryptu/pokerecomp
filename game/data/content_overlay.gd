@@ -69,7 +69,7 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
-const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: []} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: [KIND_ITEM]} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
@@ -161,6 +161,12 @@ const GEN3_ITEM: Dictionary = { # What an item defined on Generation 3 has besid
 	"hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4, "battle_usage": 0, "secondary_id": 0, "field_use": &"none",
 	"icon": 0, # The cartridge item whose picture stands for it.
 }
+const GEN4_ITEM: Dictionary = { # The same for Generation 4: `ItemData`'s columns, but that a mod's price and pocket are its own.
+	"unused": false, "hold_effect": 0, "hold_effect_parameter": 0, "pluck_effect": 0, "fling_effect": 0, "fling_power": 0, "natural_gift_power": 0, "natural_gift_type": 31,
+	"importance": 0, "registrability": 0, "battle_pocket": 0, "type": 0, "battle_usage": 0, "party_use": 0, "use": "", "icon": 0,
+}
+const GEN4_STONE: Dictionary = {"type": 20, "party_use": 1, "use": "0008000000000000000000000000000000000000"} # What an `evolution` makes of it: `ITEM_USE_FUNC_EVO_STONE`, and the bit that evolves.
+const GEN4_POCKETS: Dictionary = {&"items": 0, &"key": 7, &"balls": 2, &"machines": 3}
 const UNKNOWN_GEN3_ITEM: Dictionary = { # `SanitizeItemId`'s item 0, which a mod's item is once its mod is gone.
 	"name": "????????", "description": "????????", "price": 0, "pocket": 0, "hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4,
 	"battle_usage": 0, "secondary_id": 0, "field_use": &"none", "evolution": {}, "field_move": 0, "icon": 0,
@@ -411,6 +417,9 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:
 			out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
+		elif _generation() == RomRegistry.GEN4:
+			var stone: Dictionary = GEN4_STONE if not (out["evolution"] as Dictionary).is_empty() else {}
+			out = _merged(_merged(_merged(GEN4_ITEM, stone), {"importance": int(int(out["pocket"]) == GEN4_POCKETS[&"key"])}), out)
 	out["number"] = number
 	return out
 
@@ -419,6 +428,8 @@ func _pocket(value: Variant) -> Variant: # Generation 3's pockets have other num
 	var name: Variant = POCKETS.find_key(int(value)) if value is int or value is float else StringName(value)
 	if _generation() == RomRegistry.GEN3:
 		return name if name != null else &"items"
+	if _generation() == RomRegistry.GEN4:
+		return GEN4_POCKETS.get(name, 0)
 	return POCKETS[name] if name != null else int(value)
 
 
@@ -474,7 +485,8 @@ func _validate_item(fields: Dictionary) -> Dictionary:
 	if not (pocket is int or pocket is float) and not POCKETS.has(StringName(pocket)):
 		return _invalid(&"invalid_content_pocket", str(pocket))
 	var move: int = int(fields.get("field_move", 0))
-	if move != 0 and not (move in Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.is_hm_field_move(move)):
+	var known: Array = {RomRegistry.GEN3: Gen3FieldMoves.HMS, RomRegistry.GEN4: Gen4FieldMoves.OFFERED}.get(_generation(), Gen2WorldFieldMove.HM_FIELD_MOVES)
+	if move != 0 and move not in known:
 		return _invalid(&"invalid_content_field_move", "move %d" % move)
 	if not fields.has("evolution"):
 		return {"ok": true}

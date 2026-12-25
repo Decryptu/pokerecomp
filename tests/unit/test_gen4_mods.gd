@@ -138,3 +138,36 @@ func test_a_patched_encounter_reaches_the_table_the_field_draws_from() -> void:
 	assert_eq(Gen4EncounterTables.table(from, 2), member, "the map beside it keeps its own")
 	host.clear_patches(&"mod")
 	assert_eq(Gen4EncounterTables.table(from, 1), member)
+
+
+class Shelf:
+	extends GameData
+
+	func evolutions(number: int) -> Array:
+		return [{"method": Gen4Mon.Evolve.TRADE, "parameter": 0, "target": 65}] if number == 64 else []
+
+	func gen4_names(_bank: StringName) -> PackedStringArray:
+		return ["None", "Ball"]
+
+
+func test_a_mods_item_is_named_pictured_sold_and_stands_for_a_trade() -> void:
+	var data := Shelf.new()
+	data.id = RomRegistry.PLATINUM
+	data.generation = RomRegistry.GEN4
+	data._items = [{"name": "Ball", "price": 200, "icon": 7, "icon_palette": 9, "pocket": Gen4Bag.Pocket.BALLS}]
+	data._overlay = Gen2ContentOverlay.shared()
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
+	var cord: int = host.first_content_number()
+	var row: Dictionary = {"name": "Cord", "description": "Trades.", "price": 2100, "pocket": &"items", "evolution": {"method": Gen2Layout.EVOLVE_TRADE}, "icon": 1}
+	assert_true(bool(host.register_content(Gen2ContentOverlay.KIND_ITEM, &"mod", cord, row)["ok"]))
+	host.register_menu_entry(Gen2ModHost.MENU_MART, &"mod", {"label": "Cord", "item": cord, "available": func(mart: Dictionary) -> bool: return int(mart["map_number"]) == 139})
+	var state := Gen4State.new(data.id)
+	assert_eq(Gen4MartGoods.new(data, state, "items", [1] as Array[int]).items, [1], "another map's counter")
+	state.place = {"map": 139}
+	assert_eq(Gen4MartGoods.new(data, state, "items", [1] as Array[int]).items, [1, cord])
+	assert_eq([data.item(cord)["icon"], data.item(cord)["icon_palette"], Gen4Records.item_text(data, cord), Gen4Records.item_text(data, 1)], [7, 9, "Cord", "Ball"])
+	assert_eq(Gen4Mon.item_evolution(data, {"species": 64, "item": 0}, cord), 65)
+	assert_eq(Gen4Mon.item_evolution(data, {"species": 1, "item": 0}, cord), 0)
+	Gen2ModHost.reset()
+	assert_eq(Gen4Records.item_text(data, cord), "????????", "its mod is gone")

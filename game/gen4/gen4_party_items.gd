@@ -52,7 +52,7 @@ func _filled(entry: int, thing: String = "", other: String = "") -> String:
 
 
 func _item_name(item: int, article: bool = false) -> String:
-	return _page.data.gen4_names(&"item_names_with_articles" if article else &"item_names")[item]
+	return Gen4Records.item_text(_page.data, item, &"item_names_with_articles" if article else &"item_names")
 
 
 func _move_name(move: int) -> String:

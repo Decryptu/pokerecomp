@@ -447,9 +447,12 @@ static func _other_condition(mon: Dictionary, method: int, parameter: int, day: 
 	return false
 
 
-static func item_evolution(data: GameData, mon: Dictionary, item: int) -> int: ## What [param item] makes of [param mon], or 0.
+static func item_evolution(data: GameData, mon: Dictionary, item: int) -> int: ## What [param item] makes of [param mon], or 0; a mod's item may stand for a stone or for a trade.
+	var own: Dictionary = data.item(item).get("evolution", {})
+	if int(own.get("method", 0)) == Gen2Layout.EVOLVE_TRADE:
+		return trade_evolution(data, mon)
 	for row: Dictionary in data.evolutions(int(mon["species"])):
-		if int(row["parameter"]) != item:
+		if int(row["parameter"]) != int(own.get("parameter", item)):
 			continue
 		var method: int = int(row["method"])
 		if method == Evolve.ITEM or method == Evolve.ITEM_MALE and gender(data, mon) == GENDER_MALE or method == Evolve.ITEM_FEMALE and gender(data, mon) == GENDER_FEMALE:

@@ -10,6 +10,7 @@ extends RefCounted
 ## profile is open. A field this cannot answer is LEFT OUT rather than zeroed.
 
 const FRONTIER_SYMBOLS := Vector2i(0x8C4, 14) # Emerald's `FLAG_SYS_TOWER_SILVER` and the thirteen after it.
+const GEN4_RED: int = 260 # HeartGold's `TRAINER_PKMN_TRAINER_RED_RED`.
 
 ## The live run: [param world] for everything the world owns and [param save] for
 ## the party, the boxes and the play timer, which are the save's.
@@ -35,7 +36,7 @@ static func of_save(save: Gen2SaveData, data: GameData = null) -> Dictionary:
 		events.from_row(data, save.gen3.get("events", {}))
 		return of_events(events, Gen3Dex.regional(data) if data != null else {})
 	if save != null and not save.gen4.is_empty():
-		return of_gen4(Gen4State.from_dict(save.gen4))
+		return of_gen4(Gen4State.from_dict(save.gen4), data)
 	if save != null and save.world != null and save.world.world_state != null:
 		## The save's own cartridge picks the badge table: a Gold or Silver slot
 		## read with no `data` (a `save_activated` mod has none) would go through
@@ -77,7 +78,7 @@ static func _gen3_starter(events: Gen3EventData, engine: StringName) -> int:
 	return int(Gen3PartySpecials.STARTERS[engine][index]) if index < 3 else 0
 
 
-static func of_gen4(state: Gen4State) -> Dictionary: # A Generation 4 run, live or off its save.
+static func of_gen4(state: Gen4State, data: GameData = null) -> Dictionary: # A Generation 4 run, live or off its save.
 	var caught: Array = state.dex_caught.keys()
 	caught.sort()
 	var out: Dictionary = {
@@ -86,6 +87,10 @@ static func of_gen4(state: Gen4State) -> Dictionary: # A Generation 4 run, live 
 		&"national_dex": bool(state.extra.get("dex", {}).get("national", false)), &"money": state.money, &"coins": state.coins,
 		&"play_hours": state.play_seconds / 3600, &"play_minutes": state.play_seconds / 60 % 60,
 	}
+	if Gen4Layout.family(state.game) == &"heartgold":
+		out[&"beat_red"] = Gen4FieldSight.beaten(state, GEN4_RED)
+	if data != null:
+		out[&"regional_caught_count"] = Gen4FieldRecords.count(data.gen4_files(), state.dex_caught, true)
 	_read_mons(out, state.party, state.boxes, Gen4State.BOXES * Gen4State.BOX_SLOTS, Gen4Mon.is_shiny)
 	return out
 

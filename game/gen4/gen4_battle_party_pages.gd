@@ -212,7 +212,7 @@ func _draw_summary() -> void:
 	screen.line(loose, data.gen4_names(&"ability_names")[ability], Rect2i(1, 9, 11, 2), WHITE)
 	screen.line(loose, data.gen4_names(&"ability_descriptions")[ability], Rect2i(1, 11, 18, 4), PLAIN)
 	var item: int = int(mon["item"])
-	screen.line(loose, screen.text(Text.NO_ITEM) if item == 0 else data.gen4_names(&"item_names")[item], Rect2i(4, 16, 12, 2), WHITE)
+	screen.line(loose, screen.text(Text.NO_ITEM) if item == 0 else Gen4Records.item_text(data, item), Rect2i(4, 16, 12, 2), WHITE)
 	if item != 0:
 		_put_mark(loose, item, Vector2i(20, 132))
 	_caption(2, screen.text(Text.CHECK_MOVES), PAGE_LABEL)

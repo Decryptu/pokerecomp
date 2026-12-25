@@ -221,7 +221,7 @@ func _ask_for(place: int) -> void:
 				_say(Text.HOW_MANY, {0: goods.name_of(_item)}, func() -> void: _doing = _count, Gen4HeartGoldMartView.QUESTION)
 			elif goods.fits(_item):
 				_view.ask(place, 0)
-				_confirm(Text.CONFIRM_ONE, {0: page.data.gen4_names(&"item_names_with_articles")[_item]})
+				_confirm(Text.CONFIRM_ONE, {0: Gen4Records.item_text(page.data, _item, &"item_names_with_articles")})
 			else:
 				_tell(Text.NO_ROOM, _back_to_list)
 

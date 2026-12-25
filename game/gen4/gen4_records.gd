@@ -68,6 +68,11 @@ static func bank_number(id: StringName, name: StringName) -> int:
 	return int((PAIRED_BANKS.get(id, {}) as Dictionary).get(name, (BANKS[name] as Dictionary)[Gen4Layout.family(id)]))
 
 
+static func item_text(data: GameData, item: int, bank: StringName = &"item_names") -> String: ## One of the item banks' lines, or what a mod calls its own item.
+	var lines: PackedStringArray = data.gen4_names(bank)
+	return lines[item] if item < lines.size() else String(data.item(item)["description" if bank == &"item_descriptions" else "name"])
+
+
 static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedStringArray:
 	return Gen4Text.bank(files.member(&"msg", bank_number(id, name)))
 
