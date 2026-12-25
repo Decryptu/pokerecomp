@@ -22,7 +22,7 @@ const FORMS: Dictionary = { ## Species: first picture, what a face counts, what 
 }
 const SHINY_STEPS: Dictionary = {351: 4, 421: 2}
 const PICHU: int = 172 ## Its third ear shape is HeartGold's only.
-const PICHU_FORM: Array = [154, 0.5, 2, 252, 2]
+const PICHU_FORM: Array = [154, 0.5, 2, 248, 2]
 const PALETTE_SHIFT: Dictionary = {&"diamond": -20, &"heartgold": 4}
 const HEIGHTS: Dictionary = { ## Species: first `height_o` member, what a face counts, what a form counts (`LoadPokemonSpriteYOffset`).
 	412: [72, 0.5, 2], 413: [78, 0.5, 2], 422: [84, 1, 1], 423: [88, 1, 1], 421: [92, 1, 1], 493: [96, 0.5, 2], 351: [64, 2, 1], 386: [0, 0.5, 2],

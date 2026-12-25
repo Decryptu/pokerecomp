@@ -132,6 +132,17 @@ func test_forms_are_kept_in_the_order_they_were_met() -> void:
 		assert_eq(Gen4PokedexRecords.has_forms(id, 172), id == &"heartgold")
 
 
+func test_johto_counts_three_kinds_of_pichu() -> void:
+	var data := Shelf.new(&"heartgold")
+	var state: Gen4State = _state(data, [])
+	for how: Dictionary in [{"form": 1}, {"personality": 0xFF}, {"personality": 0}]:
+		Gen4PokedexRecords.meet(data, state, _mon(Gen4PokedexRecords.PICHU, how))
+	assert_eq(Gen4PokedexRecords.forms(data.id, state, Gen4PokedexRecords.PICHU), [2, 0, 1] as Array[int])
+	assert_eq(Gen4PokedexRecords.first_form(data.id, state, Gen4PokedexRecords.PICHU), 1, "The Spiky-eared one's picture.")
+	var looks: Array = Gen4HeartGoldPokedexForms.known(data, state, Gen4PokedexRecords.PICHU).map(func(look: Dictionary) -> Array: return [look["form"], look["gender"], look["line"]])
+	assert_eq(looks, [[1, Gen4Mon.GENDER_FEMALE, 166], [0, Gen4Mon.GENDER_MALE, 114], [0, Gen4Mon.GENDER_FEMALE, 115]])
+
+
 func test_johto_keeps_the_letters_that_were_caught() -> void:
 	var data := Shelf.new(&"heartgold")
 	var state: Gen4State = _state(data, [])

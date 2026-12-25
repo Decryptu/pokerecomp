@@ -8,6 +8,7 @@ const SHAPES: Dictionary = { ## The two blocks' first byte and size, and the siz
 }
 const TRAINER_AT: Dictionary = {RomRegistry.DIAMOND: 0x64, RomRegistry.PLATINUM: 0x68, RomRegistry.HEARTGOLD: 0x64} ## `TrainerInfo`, a name first.
 const PLACE_AT: Dictionary = {RomRegistry.DIAMOND: 0x1238, RomRegistry.PLATINUM: 0x1280, RomRegistry.HEARTGOLD: 0x1234}
+const DEX_AT: Dictionary = {RomRegistry.DIAMOND: 0x12DC, RomRegistry.PLATINUM: 0x1328, RomRegistry.HEARTGOLD: 0x12B8} ## `Pokedex`, its magic first.
 const LIFT: int = 2
 const TOWN: int = 1
 const POTION: int = 17
@@ -114,14 +115,31 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 	state.bag[Gen4Bag.Pocket.MEDICINE] = [[POTION, 999]]
 	state.bag[Gen4Bag.Pocket.BALLS] = [[BALL, 3]]
 	state.registered = [KEY, 0]
-	state.dex_seen = {25: true, 386: true, 201: true}
+	var dex: Dictionary = _dex(game)
+	for species: int in dex["genders"]:
+		state.dex_seen[species] = true
 	state.dex_caught = {25: true}
 	state.place = {"map": TOWN, "x": 40, "z": 9, "y": 0, "facing": 2}
 	state.extra = {
-		"dex": {"obtained": true, "national": false}, "records": {0: 77, 5: 4321, 90: 12}, "started": [26, 12, 25], "completed": [27, 1, 2, 3, 4],
+		"dex": dex, "records": {0: 77, 5: 4321, 90: 12}, "started": [26, 12, 25], "completed": [27, 1, 2, 3, 4],
 		"trainer_case": {"polish": [0, 199, 1, 2, 3, 4, 5, 6]}, "storage": {"current": 17, "names": ["Été"] + range(2, 19).map(func(box: int) -> String: return "BOX %d" % box)},
 	}
 	return state
+
+
+func _dex(game: StringName) -> Dictionary: ## How each species was met, as [Gen4PokedexRecords] keeps it.
+	var forms: Dictionary = {201: [3, 27, 0], 386: [2, 0, 3], 422: [1, 0], 423: [1], 412: [2, 0, 1]}
+	if game != RomRegistry.DIAMOND:
+		forms.merge({479: [5, 0, 2, 1, 4, 3], 492: [0, 1], 487: [1]})
+	if game == RomRegistry.HEARTGOLD:
+		forms[172] = [2, 0]
+	var genders: Dictionary = {25: 1, 327: 2}
+	for species: int in forms:
+		genders[species] = species & 3
+	return {
+		"obtained": true, "national": false, "forms": true, "languages": false, "genders": genders, "met_forms": forms, "spinda": 0xCAFE1234, "met_languages": {25: 0x22},
+		"letters": [27] if game == RomRegistry.HEARTGOLD else [3, 27, 0],
+	}
 
 
 func _slot(state: Gen4State, data: GameData) -> Gen2SaveData: ## As the slot's file gives it back.
@@ -184,6 +202,43 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 		for pair: Array in [[played.party[0], state.party[0]], [played.party[1], state.party[1]], [played.boxes[17][29], state.boxes[17][29]]]:
 			for field: String in ["species", "nickname", "personality", "ot_id", "ot_name", "item", "ivs", "moves", "pp", "exp", "level", "ability", "stats", "hp"]:
 				assert_eq(pair[0][field], pair[1][field], "%s's %s" % [game, field])
+
+
+func test_how_each_species_was_met_lies_where_the_cartridge_looks_for_it() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(_state(game, data), data), _image(game, [_whole(7)]), data)["raw"]
+		var at: int = COPY + int(DEX_AT[game])
+		assert_eq(raw.slice(at + 0x10C, at + 0x110), PackedByteArray([3, 27, 0, 0xFF]), "%s's Unown" % game)
+		assert_eq([raw[at + 0x43], raw[at + 0x83]], [0x02, 0xF3], "Deoxys, behind the last species caught and seen.")
+		assert_eq([raw[at + 0x108] & 3, raw[at + 0x109] & 3, raw[at + 0x10A] & 0x3F], [1, 3, 0x12], "Shellos, Gastrodon and Burmy")
+		assert_eq(raw.decode_u32(at + 0x104), 0xCAFE1234)
+		assert_eq([raw[at + 0x84 + 3] & 1, raw[at + 0xC4 + 3] & 1], [1, 0], "Pikachu's females came first.")
+		assert_eq(raw[at + int({RomRegistry.DIAMOND: 0x12A, RomRegistry.PLATINUM: 0x141, RomRegistry.HEARTGOLD: 0x15D}[game])], 0x22)
+		assert_eq(raw[at + int({RomRegistry.DIAMOND: 0x128, RomRegistry.PLATINUM: 0x318, RomRegistry.HEARTGOLD: 0x334}[game])], 1)
+		if game != RomRegistry.DIAMOND:
+			assert_eq(raw.decode_u32(at + (0x31C if game == RomRegistry.PLATINUM else 0x338)) & 0x3FFFF, 5 | 2 << 6 | 1 << 9 | 4 << 12 | 3 << 15, "Rotom")
+		if game == RomRegistry.HEARTGOLD:
+			assert_eq([raw[at + 0x128], raw[at + 0x129], raw[at + 0x33E] & 0x3F], [27, 0xFF, 0x32], "The letters caught, and Pichu")
+
+
+func test_a_species_without_records_was_met_as_the_one_the_player_has() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		state.extra["dex"] = {"obtained": true}
+		state.party[1].merge({"form": 2, "personality": 0}, true)
+		var met: Callable = func(from: PackedByteArray) -> Array:
+			var dex: Dictionary = Gen2SramAdapter.import_bytes(game, data.sha1, 0, from, data)["save"].gen4["extra"]["dex"]
+			return [386, 423].map(func(species: int) -> Array: return [dex["met_forms"].get(species), dex["genders"].get(species)])
+		var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), _image(game, [_whole(7)]), data)["raw"]
+		assert_eq(met.call(raw), [[[2], 3], [[0], 0]], game)
+		state.party.remove_at(1)
+		raw = Gen2SramAdapter.export_bytes(_slot(state, data), raw, data)["raw"]
+		assert_eq(met.call(raw), [[[2], 3], [[0], 0]], "What the save has of it stays once that one is gone.")
+		state.dex_seen.erase(386)
+		raw = Gen2SramAdapter.export_bytes(_slot(state, data), raw, data)["raw"]
+		assert_eq([met.call(raw)[0], raw[COPY + int(DEX_AT[game]) + 0x43]], [[null, null], 0xFF], "One that was never seen has no forms.")
 
 
 func test_people_saved_with_a_map_stay_only_for_the_very_game_they_were_saved_with() -> void:
