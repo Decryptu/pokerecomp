@@ -29,6 +29,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_share_panel(false)
 	if game != null:
 		game.close()
 		game = null
@@ -74,6 +75,33 @@ func play(session: Gen4Game) -> void:
 	game = session
 	_data = session.data
 	game.save = _store
+	var options: Gen2Options = Gen2OptionsStore.current()
+	var display := %Screen as Gen4Display
+	display.layout = maxi(Gen2Options.DUAL_LAYOUTS.find(options.dual_layout), 0) as Gen4Display.Layout
+	display.sharp = options.dual_detail == &"sharp"
+	_share_panel(true)
+
+
+func _share_panel(on: bool) -> void: ## The handheld's own lower panel, where there is one.
+	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
+	var panel: Gen2SecondScreen = runtime.second_screen() if runtime != null else null
+	if panel == null or on == (panel.guest != null):
+		return
+	var display := %Screen as Gen4Display
+	display.alone = on
+	panel.guest = display.screen(1) if on else null
+	if on:
+		panel.pen_moved.connect(_on_panel_pen)
+	else:
+		panel.pen_moved.disconnect(_on_panel_pen)
+
+
+func _on_panel_pen(at: Vector2i) -> void:
+	if at == Gen2SecondScreen.NO_PEN:
+		_lift_pen()
+	else:
+		_tapped = false
+		_pen = at
 
 
 func _process(delta: float) -> void:
@@ -124,15 +152,19 @@ func _unhandled_input(event: InputEvent) -> void: ## A press shorter than a step
 
 func _move_pen(point: Vector2, down: bool) -> void:
 	if not down:
-		_tapped = _pen != Gen4Pad.NO_TOUCH and _pad.touch == Gen4Pad.NO_TOUCH
-		if not _tapped:
-			_pen = Gen4Pad.NO_TOUCH
+		_lift_pen()
 		return
 	var at: Vector2i = (%Screen as Gen4Display).pen_at(point)
 	if at != Gen4Pad.NO_TOUCH:
 		_tapped = false
 		_pen = at
 		get_viewport().set_input_as_handled()
+
+
+func _lift_pen() -> void: ## A tap shorter than a step is still a tap.
+	_tapped = _pen != Gen4Pad.NO_TOUCH and _pad.touch == Gen4Pad.NO_TOUCH
+	if not _tapped:
+		_pen = Gen4Pad.NO_TOUCH
 
 
 func _store(state: Gen4State) -> bool:

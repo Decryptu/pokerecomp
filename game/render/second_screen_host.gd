@@ -11,8 +11,8 @@ extends Node
 ## The Android plugin singleton. Its contract is four calls and three signals:
 ## `open() -> bool`, `close()`, `panel_size() -> PackedInt32Array` of two,
 ## `present(pixels, width, height)`, and `panel_connected(width, height)`,
-## `panel_disconnected()` and `panel_touched(x, y)` in the presented picture's
-## own pixels. Not the screen's class name: a plugin singleton is a global
+## `panel_disconnected()`, `panel_released()`, and `panel_touched(x, y)` and
+## `panel_moved(x, y)` in the presented picture's own pixels. Not the screen's class name: a plugin singleton is a global
 ## identifier and one that collided would shadow it on Android alone.
 const PLUGIN: String = "Gen2SecondScreenPanel"
 
@@ -134,6 +134,9 @@ func _attach_panel() -> bool:
 		return false
 	if _plugin.has_signal("panel_touched"):
 		_plugin.connect("panel_touched", _on_panel_touched)
+	if _plugin.has_signal("panel_moved"):
+		_plugin.connect("panel_moved", _on_panel_moved)
+		_plugin.connect("panel_released", _on_panel_released)
 	if _plugin.has_signal("panel_disconnected"):
 		_plugin.connect("panel_disconnected", _on_panel_disconnected)
 	if not bool(_plugin.call("open")):
@@ -227,6 +230,16 @@ func _present() -> void:
 func _on_panel_touched(x: float, y: float) -> void:
 	if _view != null:
 		_view.touch(Vector2(x, y))
+
+
+func _on_panel_moved(x: float, y: float) -> void:
+	if _view != null:
+		_view.drag(Vector2(x, y))
+
+
+func _on_panel_released() -> void:
+	if _view != null:
+		_view.lift()
 
 
 func _on_panel_disconnected() -> void:

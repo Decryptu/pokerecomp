@@ -6,22 +6,23 @@ extends Control
 
 enum Layout { AUTO, STACKED, SIDE_BY_SIDE, LARGE_TOP }
 const NATIVE := Vector2i(256, 192)
+const FINEST: int = 4 ## Times the hardware's pixels 3D is ever rendered at.
 
 var layout: Layout = Layout.AUTO:
 	set(value):
 		if layout != value:
 			layout = value
-			queue_redraw()
-var detail: int = 1: ## How many times finer than the hardware 3D is rendered.
+			_size_screens()
+var sharp: bool = false: ## 3D is rendered as finely as the window shows it, not at the hardware's size.
 	set(value):
-		if detail != value:
-			detail = value
+		if sharp != value:
+			sharp = value
 			_size_screens()
 var alone: bool = false: ## The bottom screen is shown on a panel of its own.
 	set(value):
 		if alone != value:
 			alone = value
-			queue_redraw()
+			_size_screens()
 var _screens: Array[SubViewport] = []
 var _page: Gen4Page
 
@@ -42,15 +43,19 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	resized.connect(queue_redraw)
+	resized.connect(_size_screens)
 	_size_screens()
 
 
 func _size_screens() -> void: ## A viewport has no canvas to scale before it is in the tree.
-	if is_node_ready():
-		for screen: SubViewport in _screens:
-			screen.size = NATIVE * detail
-			screen.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * detail)
+	if not is_node_ready():
+		return
+	var areas: Array[Rect2] = fit(size, layout, alone)
+	for index: int in 2:
+		var detail: int = clampi(int(areas[index].size.x) / NATIVE.x, 1, FINEST) if sharp else 1
+		_screens[index].size = NATIVE * detail
+		_screens[index].canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * detail)
+	queue_redraw()
 
 
 func show_page(page: Gen4Page) -> void: ## Null for blank screens.

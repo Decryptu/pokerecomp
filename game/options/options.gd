@@ -61,6 +61,10 @@ const FPS_CHOICES: Array[int] = [0, 30, 60, 120, 144]
 ## window as well, which is how the panel is looked at on a machine that has no
 ## such hardware; `off` never builds one.
 const SECOND_SCREENS: Array[StringName] = [&"auto", &"window", &"off"]
+## How a game with two screens of its own shows them in one window, and whether its 3D is drawn at
+## the hardware's 256 by 192 or as finely as the window shows it.
+const DUAL_LAYOUTS: Array[StringName] = [&"auto", &"stacked", &"side_by_side", &"large_top"]
+const DUAL_DETAILS: Array[StringName] = [&"hardware", &"sharp"]
 const UI_THEMES: Array[StringName] = [&"light", &"dark"]
 ## `auto` shows the on-screen controller while the player is using the
 ## touchscreen and hides it the moment they press a key or a pad. `never` is for
@@ -100,6 +104,8 @@ var zoom_step: int = 0
 var max_fps: int = 0
 ## See [constant SECOND_SCREENS] and [Gen2SecondScreenHost].
 var second_screen: StringName = &"auto"
+var dual_layout: StringName = &"auto"
+var dual_detail: StringName = &"hardware"
 var game_speed: StringName = &"normal"
 var ui_theme: StringName = &"light"
 var dev_cartridges: bool = false
@@ -230,6 +236,8 @@ func to_dict() -> Dictionary:
 		"zoom_step": zoom_step,
 		"max_fps": max_fps,
 		"second_screen": String(second_screen),
+		"dual_layout": String(dual_layout),
+		"dual_detail": String(dual_detail),
 		"game_speed": String(game_speed),
 		"ui_theme": String(ui_theme),
 		"dev_cartridges": dev_cartridges,
@@ -279,6 +287,8 @@ static func parse(raw: Variant) -> Gen2Options:
 		fps = 0
 	options.max_fps = fps if FPS_CHOICES.has(fps) else 0
 	options.second_screen = _one_of(row.get("second_screen", ""), SECOND_SCREENS)
+	options.dual_layout = _one_of(row.get("dual_layout", ""), DUAL_LAYOUTS)
+	options.dual_detail = _one_of(row.get("dual_detail", ""), DUAL_DETAILS)
 	options.rules = Gen2Rules.parse(row.get("rules"))
 	options.controls = PokeInputActions.sanitize(row.get("controls"))
 	options.mod_controls = PokeInputActions.sanitize_mod_controls(row.get("mod_controls"))

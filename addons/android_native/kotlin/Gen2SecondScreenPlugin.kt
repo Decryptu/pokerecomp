@@ -52,7 +52,13 @@ class Gen2SecondScreenPlugin(godot: Godot) : GodotPlugin(godot) {
             "panel_touched",
             java.lang.Float::class.java,
             java.lang.Float::class.java
-        )
+        ),
+        SignalInfo(
+            "panel_moved",
+            java.lang.Float::class.java,
+            java.lang.Float::class.java
+        ),
+        SignalInfo("panel_released")
     )
 
     /**
@@ -253,21 +259,25 @@ class Gen2SecondScreenPlugin(godot: Godot) : GodotPlugin(godot) {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked != MotionEvent.ACTION_DOWN &&
-                event.actionMasked != MotionEvent.ACTION_POINTER_DOWN
-            ) {
-                return true
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
+                    report("panel_touched", event, event.actionIndex)
+                MotionEvent.ACTION_MOVE -> report("panel_moved", event, 0)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> emitSignal("panel_released")
             }
-            val image = synchronized(this) { bitmap } ?: return true
+            return true
+        }
+
+        private fun report(signal: String, event: MotionEvent, pointer: Int) {
+            val image = synchronized(this) { bitmap } ?: return
             layoutTarget(image.width, image.height)
             val scale = maxOf(1, target.width() / image.width)
             // Reported in the presented picture's own pixels: the game laid its
             // tab row out in those and knows nothing about this panel's size.
-            val x = (event.getX(event.actionIndex) - target.left) / scale
-            val y = (event.getY(event.actionIndex) - target.top) / scale
-            if (x < 0f || y < 0f || x >= image.width || y >= image.height) return true
-            emitSignal("panel_touched", x, y)
-            return true
+            val x = (event.getX(pointer) - target.left) / scale
+            val y = (event.getY(pointer) - target.top) / scale
+            if (x < 0f || y < 0f || x >= image.width || y >= image.height) return
+            emitSignal(signal, x, y)
         }
     }
 

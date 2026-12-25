@@ -251,6 +251,8 @@ func _build_app(pane: VBoxContainer) -> void:
 		+ "only once the START menu would have offered it. Window opens the same "
 		+ "panel in a desktop window instead."
 	))
+	if _options.dev_cartridges:
+		_add_dual_rows(pane)
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"speed", "Game speed", _titles(Gen2Options.GAME_SPEEDS),
 		maxi(Gen2Options.GAME_SPEEDS.find(_options.game_speed), 0),
@@ -483,6 +485,31 @@ func _open_touch_layout() -> void:
 	var sheet: Gen2TouchLayoutSheet = Gen2TouchLayoutSheet.create(_theme, _options)
 	sheet.closed.connect(_persist)
 	sheet.open(_host if _host != null else self)
+
+
+func _add_dual_rows(pane: Control) -> void:
+	pane.add_child(Gen2LauncherUI.choice(
+		_theme, &"display", "DS screens", _titles(Gen2Options.DUAL_LAYOUTS),
+		maxi(Gen2Options.DUAL_LAYOUTS.find(_options.dual_layout), 0),
+		func(index: int) -> void:
+			_options.dual_layout = Gen2Options.DUAL_LAYOUTS[index]
+			_persist(),
+		_host
+	))
+	pane.add_child(Gen2LauncherUI.choice(
+		_theme, &"display", "DS 3D", _titles(Gen2Options.DUAL_DETAILS),
+		maxi(Gen2Options.DUAL_DETAILS.find(_options.dual_detail), 0),
+		func(index: int) -> void:
+			_options.dual_detail = Gen2Options.DUAL_DETAILS[index]
+			_persist(),
+		_host
+	))
+	pane.add_child(Gen2LauncherUI.muted(
+		_theme,
+		"How a game with two screens shows them in one window, and whether its "
+		+ "3D is drawn at the hardware's 256 by 192 or as finely as the window. "
+		+ "A second panel always takes the lower screen, pen included."
+	))
 
 
 func _titles(values: Array) -> Array[String]:
