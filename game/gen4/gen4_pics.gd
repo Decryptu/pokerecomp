@@ -1,0 +1,134 @@
+class_name Gen4Pics
+extends RefCounted
+
+## Pokémon and trainer pictures: which members a form uses (`BuildPokemonSpriteTemplate`,
+## `PokeIconSpriteIndex`), and their pixels undone from the stream they are stored under.
+
+enum Face { BACK = 0, FRONT = 2 } ## Added to a species' first member, as the source has it.
+const FEMALE: int = 1
+const WIDTH: int = 80 ## One frame; a front picture has two side by side.
+const HEIGHT: int = 80
+const PIXELS: int = 160 * 80
+const SPOTS: Array[int] = [0xD2, 0x68, 0, 0x1BC] ## Where each of Spinda's runs of coordinates starts in the table.
+const SPOT_SHIFT: int = 14 ## How much further left they lie on the second frame.
+const EGG: int = 494
+const BAD_EGG: int = 495
+const MANAPHY: int = 490
+const SPINDA: int = 327
+const FORMS: Dictionary = { ## Species: first picture, what a face counts, what a form counts, first Platinum palette, palettes a form.
+	386: [0, 0.5, 2, 154, 0], 201: [8, 0.5, 2, 156, 0], 351: [64, 2, 1, 158, 1], 412: [72, 0.5, 2, 166, 2], 413: [78, 0.5, 2, 172, 2],
+	422: [84, 1, 1, 178, 2], 423: [88, 1, 1, 182, 2], 421: [92, 1, 1, 186, 1], 493: [96, 0.5, 2, 190, 2], 494: [132, 0, 1, 226, 1], 495: [132, 0, 0, 226, 0],
+	492: [134, 0.5, 2, 228, 2], 479: [138, 0.5, 2, 232, 2], 487: [150, 0.5, 2, 244, 2],
+}
+const SHINY_STEPS: Dictionary = {351: 4, 421: 2}
+const PICHU: int = 172 ## Its third ear shape is HeartGold's only.
+const PICHU_FORM: Array = [154, 0.5, 2, 252, 2]
+const PALETTE_SHIFT: Dictionary = {&"diamond": -20, &"heartgold": 4}
+const ICON_FIRST: int = 7
+const ICONS: Dictionary = {386: 496, 201: 500, 412: 527, 413: 529, 422: 531, 423: 532, 487: 533, 492: 534, 479: 535}
+const ICON_CELLS: Array[int] = [2, 1] ## The 128 KB mapping's cells and their animations.
+const PLATINUM_ONLY: Array[int] = [479, 487, 492] ## Diamond and Pearl know one form of these.
+
+static var _icon_palettes: Dictionary = {}
+
+
+static func members(data: GameData, species: int, gender: int, face: int, shiny: bool, form: int = 0) -> Array: ## `[archive, picture, palette]`.
+	var family: StringName = Gen4Layout.family(data.id)
+	var row: Array = FORMS.get(species, [])
+	if family == &"diamond" and species in PLATINUM_ONLY or species == 492 and form == 0 and family == &"diamond":
+		row = []
+	elif species == PICHU and form > 0 and family == &"heartgold":
+		row = PICHU_FORM
+	if row.is_empty():
+		return [&"pokegra", species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
+	var palette: int = int(row[3]) + int(PALETTE_SHIFT.get(family, 0)) + int(shiny) * int(SHINY_STEPS.get(species, 1 if species < EGG else 0)) + form * int(row[4])
+	return [&"otherpoke", int(row[0]) + int(face * float(row[1])) + form * int(row[2]), palette]
+
+
+static func pixels(data: GameData, archive: StringName, member: int) -> PackedByteArray: ## 160 by 80 indices, row by row.
+	var file: PackedByteArray = data.gen4_files().unpacked(archive, member)
+	if file.size() < 0x30:
+		return PackedByteArray()
+	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), Gen4Layout.family(data.id) == &"diamond"))
+
+
+static func decrypted(bytes: PackedByteArray, backwards: bool) -> PackedByteArray: ## `PokemonSprite_DecryptPt`, or `DecryptDP` from the end.
+	var out: PackedByteArray = bytes.duplicate()
+	var words: int = bytes.size() / 2
+	var key: int = bytes.decode_u16((words - 1) * 2 if backwards else 0)
+	for index: int in words:
+		var at: int = (words - 1 - index if backwards else index) * 2
+		out.encode_u16(at, bytes.decode_u16(at) ^ (key & 0xFFFF))
+		key = key * 0x41C64E6D + 0x6073 & 0xFFFFFFFF
+	return out
+
+
+static func picture(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> Array: ## `[cells with a picture for each frame, colours]` for a Pokémon record.
+	var species: int = int(mon["species"])
+	var form: int = int(mon.get("form", 0))
+	if bool(mon.get("egg", false)):
+		form = 1 if species == MANAPHY else 0
+		species = EGG
+	return of(data, species, int(mon.get("gender", 0)), face, bool(mon.get("shiny", false)), form, int(mon.get("personality", 0)))
+
+
+static func of(data: GameData, species: int, gender: int = 0, face: int = Face.FRONT, shiny: bool = false, form: int = 0, personality: int = 0) -> Array:
+	var where: Array = members(data, species, gender, face, shiny, form)
+	var whole: PackedByteArray = pixels(data, where[0], where[1])
+	if species == SPINDA and face == Face.FRONT:
+		whole = _spotted(data, whole, personality)
+	return [frames(whole), Nds2d.palette(data.gen4_files().unpacked(where[0], where[2]))]
+
+
+static func frames(whole: PackedByteArray) -> Gen4Cells: ## A 160 by 80 sheet as two pictures about their middles.
+	var out: Gen4Cells = Gen4Cells.picture(PackedByteArray([0]), 1, 1)
+	if whole.size() < PIXELS:
+		return out
+	var sheet: Image = Image.create_from_data(WIDTH * 2, HEIGHT, false, Image.FORMAT_R8, whole)
+	var both: Array[PackedByteArray] = []
+	for index: int in 2:
+		both.append(sheet.get_region(Rect2i(index * WIDTH, 0, WIDTH, HEIGHT)).get_data())
+	return Gen4Cells.pictures(both, WIDTH, HEIGHT)
+
+
+static func _spotted(data: GameData, whole: PackedByteArray, personality: int) -> PackedByteArray: ## Spinda's four spots, each moved by a byte of the personality, on both frames.
+	var table: PackedByteArray = data.gen4_files().member(&"table/spinda_spots")
+	var out: PackedByteArray = whole.duplicate()
+	for spot: int in SPOTS.size():
+		var nudge: int = personality >> (spot * 8) & 0xFF
+		var at: int = SPOTS[spot]
+		while at + 1 < table.size() and table[at] != 0xFF:
+			var x: int = table[at] + (nudge & 15) - 8
+			var row: int = (table[at + 1] + (nudge >> 4) - 8) * WIDTH * 2
+			for corner: int in [row + x, row + x + WIDTH - SPOT_SHIFT]:
+				if corner >= 0 and corner < out.size() and out[corner] >= 1 and out[corner] <= 3:
+					out[corner] += 5
+			at += 2
+	return out
+
+
+static func icon(data: GameData, species: int, form: int = 0, egg: bool = false) -> Gen4Cells: ## 32 by 32, sequences 0 to 5 for a Pokémon's bounce by its health.
+	var number: int = icon_number(species, form, egg)
+	var files: Gen4Files = data.gen4_files()
+	var member: int = ICON_FIRST + number
+	return Gen4Cells.open(files, &"poke_icon", member if member < files.count(&"poke_icon") else ICON_FIRST, 6, 5)
+
+
+static func icon_number(species: int, form: int = 0, egg: bool = false) -> int:
+	if egg:
+		return BAD_EGG if species == MANAPHY else EGG
+	if form > 0 and ICONS.has(species):
+		return int(ICONS[species]) + form - 1
+	return species if species < EGG else 0
+
+
+static func icon_row(data: GameData, species: int, form: int = 0, egg: bool = false) -> int: ## Which of the icons' three palettes.
+	if not _icon_palettes.has(data.id):
+		_icon_palettes[data.id] = data.gen4_files().member(&"table/icon_palettes")
+	var table: PackedByteArray = _icon_palettes[data.id]
+	var number: int = icon_number(species, form, egg)
+	return table[number] if number < table.size() else 0
+
+
+static func icon_colours(data: GameData) -> PackedByteArray:
+	return Nds2d.palette(data.gen4_files().unpacked(&"poke_icon", 0))

@@ -29,6 +29,7 @@ const PAIRED_BANKS: Dictionary = { ## Where the second game of a pair reads its 
 	RomRegistry.PEARL: {&"dex_entries": 616}, RomRegistry.SOULSILVER: {&"dex_entries": 804},
 }
 
+const YES_NO: Dictionary = {&"diamond": [321, 41], &"platinum": [361, 41], &"heartgold": [191, 42]} ## The bank and entry of YES; NO is the next.
 const LAST_SPECIES: int = 493
 const EV_STATS: Array[String] = ["hp", "attack", "defense", "speed", "sp_attack", "sp_defense"] ## `SpeciesEVYields`' two bits each.
 const LEARNSET_END: int = 0xFFFF

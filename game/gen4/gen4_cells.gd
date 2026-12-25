@@ -37,9 +37,14 @@ static func _one_dimensional(characters: PackedByteArray) -> bool:
 
 
 static func picture(source: PackedByteArray, wide: int, tall: int) -> Gen4Cells: ## One cell of [param source] pixels, row by row, about its own middle.
+	return pictures([source], wide, tall)
+
+
+static func pictures(sources: Array[PackedByteArray], wide: int, tall: int) -> Gen4Cells:
 	var out := Gen4Cells.new()
-	out.cells = [[]]
-	out._drawn[0] = [Image.create_from_data(wide, tall, false, Image.FORMAT_R8, source), Vector2i(-wide / 2, -tall / 2)]
+	for index: int in sources.size():
+		out.cells.append([])
+		out._drawn[index] = [Image.create_from_data(wide, tall, false, Image.FORMAT_R8, sources[index]), Vector2i(-wide / 2, -tall / 2)]
 	return out
 
 

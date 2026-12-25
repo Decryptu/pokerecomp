@@ -37,6 +37,20 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [12, 0x0226CC7C, 336, 0x00050500],
 		RomRegistry.SOULSILVER: [12, 0x0226CC7C, 336, 0x00050500],
 	},
+	&"spinda_spots": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020ECC10, 594, 0x211F211E],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020ECC10, 594, 0x211F211E],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020E4D90, 594, 0x211F211E],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020F59C8, 594, 0x211F211E],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020F59C8, 594, 0x211F211E],
+	},
+	&"icon_palettes": {
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F8074, 533, 0x01010100],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F8074, 533, 0x01010100],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F0780, 540, 0x01010100],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FFC10, 544, 0x01010100],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FFC10, 544, 0x01010100],
+	},
 	&"trainer_class_genders": {
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F8010, 105, 0x01000100],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F8010, 105, 0x01000100],
