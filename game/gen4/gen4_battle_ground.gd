@@ -32,6 +32,7 @@ const PATCH_HOME: Array[int] = [64, 192]
 const PATCH_ORDER: int = 1000
 const PACE: int = 8
 const WAITS: int = 28 ## Steps before the slide.
+const DRIFT := Vector2i(4, 33) ## The picture's own pace, half the patches', and for how many steps; it sets off one after them.
 
 var data: GameData
 var surface: Gen4Surface
@@ -42,6 +43,7 @@ var row: int ## Of the sprites' colours.
 var patches: Array[Gen4Sprite] = []
 var _wait: int = 0
 var _slides: bool = false
+var _drifts: int = 0 ## Steps left to it.
 
 
 func _init(source: GameData, on: Gen4Surface, back: int, ground: int, part_of_day: int, palette_row: int = 0) -> void:
@@ -93,10 +95,14 @@ func change(ground: int) -> void: ## `BattleDisplay_SetBackground`.
 func slide_in(wait: int = WAITS) -> void:
 	_wait = wait
 	_slides = true
+	_drifts = DRIFT.y
+	surface.layer(LAYER).scroll.x = -DRIFT.x * DRIFT.y
 
 
 func arrive() -> void: ## At once.
 	_slides = false
+	_drifts = 0
+	surface.layer(LAYER).scroll.x = 0
 	for side: int in patches.size():
 		patches[side].position.x = PATCH_HOME[side]
 
@@ -112,6 +118,9 @@ func step() -> void:
 		_wait -= 1
 		return
 	_slides = false
+	if patches[0].position.x != PATCH_AWAY[0].x and _drifts > 0:
+		_drifts -= 1
+		surface.layer(LAYER).scroll.x += DRIFT.x
 	for side: int in patches.size():
 		patches[side].position.x = move_toward(patches[side].position.x, PATCH_HOME[side], PACE)
 		_slides = _slides or patches[side].position.x != PATCH_HOME[side]
