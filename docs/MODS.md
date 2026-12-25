@@ -12,7 +12,7 @@ Copy an [example](../mods/examples/) into `user://mods/`. Each mod needs:
 ```json
 {
   "id": "example", "name": "Example", "version": "1.0.0",
-  "api_version": 62, "entry": "mod.gd"
+  "api_version": 63, "entry": "mod.gd"
 }
 ```
 
@@ -196,6 +196,7 @@ is defined by `PokeModManifest.MIN_API_VERSION` and `API_VERSION`; versions belo
 
 | Version | Added |
 |---|---|
+| 63 | Diamond, Pearl, Platinum, HeartGold and SoulSilver behind the seams above, bar the renderers, actors, move effects and world catalog; `RomRegistry.GEN4` |
 | 62 | `patch_text()`, `patch_world_text()`, `register_move_effect()`, `register_effect_command()`, `register_battle_takeover()` and new moves on Generation 3; `animation` and `description` on its move rows |
 | 61 | Ruby, Sapphire, Emerald, FireRed and LeafGreen behind the seams above, bar those named for Generations 1 and 2. `PokeWorldAPI`, what a mod reads the live world through on every cartridge: `Gen2WorldAPI` and `Gen3WorldAPI` extend it, and `map_shift()`, `has_emote()`, `party_icon()`, `object_cells()` and `visible_encounter_cells()` are on both. `PokeWildIdentity`, what a wild is born with: a visible-encounter row and a substitute's answer carry `dvs`, or `personality` and `ivs` with `trainer_id` in the context, and a slot of Unown its `letter`. `first_content_number()`; a `pocket` by name; `icon`, the cartridge item whose picture a new one wears. `GameData.world_encounter_sites()`, the methods `land`, `rock_smash`, `old_rod`, `good_rod` and `super_rod` beside `surf` and `swarm_grass`, and `variant` on `patch_encounter()` for a map of several tables; `world_map_headers()` where `world_maps()` is the first two generations'; `GameData.gen3_type_chart()`. The catalog, `validate_placement()` and `reachable_checks()` over the five games, with `{move}` and `{var}` in `requires`. `national_dex`, `regional_caught_count` and `frontier_symbols` in `progress()`. `title` on a stats page and `area`, the cells it has; `right` on its text. `grid` and `move_marks_at` in the battle snapshot |
 | 60 | `field_move` on an item row: USE runs that HM field move, and the bag holding the item supplies the move wherever an HM would |
