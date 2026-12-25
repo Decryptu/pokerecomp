@@ -359,10 +359,9 @@ func ripple(slot: int) -> void: ## `PartyMenu_InitTouchButtonEffect`.
 	_ripple.speed = 1.0
 
 
-func hide_buttons() -> void: ## `ShouldShowSubscreen`: what comes from the bag has no lower screen.
+func hide_buttons() -> void: ## `ShouldShowSubscreen`: what comes from the bag keeps the lower backdrop alone.
 	_buttons = false
 	page.bottom.layer(0).clear()
-	page.bottom.layer(1).clear()
 
 
 func touched(pad: Gen4Pad) -> int: ## The slot whose button the pen came down on, or -1.
