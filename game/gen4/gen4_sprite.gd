@@ -1,0 +1,136 @@
+class_name Gen4Sprite
+extends Node2D
+
+## A sprite that plays one of its [Gen4Cells]' sequences.
+
+const FORWARD: int = 1 ## `NNSG2dAnimationPlayMode`.
+const FORWARD_LOOP: int = 2
+const REVERSE: int = 3
+const REVERSE_LOOP: int = 4
+
+var cells: Gen4Cells
+var palette: Gen4Palette:
+	set(value):
+		palette = value
+		material = value.material(row) if value != null else null
+var row: int = 0: ## Added to the palette number of every object in the cell.
+	set(value):
+		if row != value:
+			row = value
+			palette = palette
+var sequence: int = 0
+var frame: int = 0
+var playing: bool = true
+var speed: float = 0.0 ## What [method step] advances by, `Sprite_SetAnimSpeed`; a sequence's times are counted in it.
+var flip_x: bool = false:
+	set(value):
+		if flip_x != value:
+			flip_x = value
+			queue_redraw()
+var flip_y: bool = false:
+	set(value):
+		if flip_y != value:
+			flip_y = value
+			queue_redraw()
+var _time: float = 0.0
+var _backwards: bool = false
+var _textures: Dictionary = {}
+
+
+func show_cells(resource: Gen4Cells, number: int = 0) -> void:
+	cells = resource
+	_textures.clear()
+	sequence = -1
+	play(number)
+
+
+func play(number: int, again: bool = false) -> void: ## `Sprite_SetAnim`; the one already playing goes on unless [param again].
+	if number == sequence and not again:
+		return
+	sequence = number
+	playing = true
+	_time = 0.0
+	_backwards = _mode() >= REVERSE
+	frame = _frames().size() - 1 if _backwards else 0
+	queue_redraw()
+
+
+func set_frame(number: int) -> void:
+	frame = number
+	_time = 0.0
+	queue_redraw()
+
+
+func _mode() -> int:
+	return int(cells.sequences[sequence]["mode"]) if cells != null and sequence >= 0 and sequence < cells.sequences.size() else FORWARD
+
+
+func _frames() -> Array:
+	return cells.sequences[sequence]["frames"] if cells != null and sequence >= 0 and sequence < cells.sequences.size() else []
+
+
+func step() -> void:
+	if speed != 0.0:
+		advance(speed)
+
+
+func advance(time: float) -> void: ## `Sprite_UpdateAnim`.
+	var list: Array = _frames()
+	if not playing or list.is_empty():
+		return
+	_time += time
+	while playing and _time >= int(list[frame]["time"]) and int(list[frame]["time"]) > 0:
+		_time -= int(list[frame]["time"])
+		_next(list.size())
+
+
+func _next(count: int) -> void:
+	var mode: int = _mode()
+	var loop: int = int(cells.sequences[sequence]["loop"])
+	var after: int = frame + (-1 if _backwards else 1)
+	if after >= loop and after < count and after >= 0:
+		frame = after
+	elif mode == FORWARD_LOOP:
+		frame = loop
+	elif mode == REVERSE and _backwards or mode == REVERSE_LOOP:
+		_backwards = not _backwards
+		frame = clampi(frame + (-1 if _backwards else 1), loop, count - 1)
+	else:
+		playing = false
+	queue_redraw()
+
+
+func finished() -> bool:
+	return not playing
+
+
+func _current() -> Dictionary:
+	var list: Array = _frames()
+	return list[clampi(frame, 0, list.size() - 1)] if not list.is_empty() else {"cell": maxi(sequence, 0), "x": 0, "y": 0, "turn": 0, "scale_x": 1.0, "scale_y": 1.0}
+
+
+func _draw() -> void:
+	if cells == null:
+		return
+	var now: Dictionary = _current()
+	var cell: int = now["cell"]
+	if not _textures.has(cell):
+		var image: Image = cells.image(cell)
+		_textures[cell] = ImageTexture.create_from_image(image) if image != null else null
+	if _textures[cell] == null:
+		return
+	var size := Vector2(float(now["scale_x"]) * (-1.0 if flip_x else 1.0), float(now["scale_y"]) * (-1.0 if flip_y else 1.0))
+	draw_set_transform(Vector2(now["x"], now["y"]), int(now["turn"]) * TAU / 65536.0, size)
+	draw_texture(_textures[cell], Vector2(cells.offset(cell)))
+
+
+func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void: ## Without turning or scaling.
+	if cells == null or palette == null:
+		return
+	var now: Dictionary = _current()
+	var image: Image = cells.image(now["cell"])
+	if image == null:
+		return
+	var corner: Vector2i = cells.offset(now["cell"])
+	corner = Vector2i(-corner.x - image.get_width() if flip_x else corner.x, -corner.y - image.get_height() if flip_y else corner.y)
+	Gen4Picture.paint_indices(canvas, extent, image, palette, row * Gen4Palette.ROW, offset + Vector2i(position) + Vector2i(now["x"], now["y"]) + corner, flip_x, flip_y)

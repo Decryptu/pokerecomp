@@ -1,6 +1,122 @@
 class_name Gen4Surface
 extends Node2D
 
-## One of the two 256 by 192 screens.
+## One of the two 256 by 192 screens: four backgrounds, sprites, and windows of text laid over the
+## background they belong to. Nothing is composed by hand while it is shown: [method flush] sends
+## what a step changed, and the renderer draws the rest.
 
 const SIZE := Vector2i(256, 192)
+const LAYERS: int = 4
+const PLANE: int = 100 ## `z_index` a priority is worth; within one, sprites are over backgrounds and background 0 over 3.
+const SPRITES: int = 50
+
+var colours := Gen4Palette.new() ## The backgrounds'.
+var sprite_colours := Gen4Palette.new()
+var backdrop: bool = true ## Whether colour 0 fills what nothing covers; off over a 3D scene.
+var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
+	set(value):
+		if brightness != value:
+			brightness = value
+			_shade.color = Color(1.0, 1.0, 1.0, value / 16.0) if value > 0 else Color(0.0, 0.0, 0.0, -value / 16.0)
+			_shade.visible = value != 0
+var _layers: Array[Gen4Layer] = [null, null, null, null]
+var _shade := ColorRect.new()
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_shade.size = SIZE
+	_shade.visible = false
+	_shade.z_index = PLANE * 5
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade)
+
+
+func _draw() -> void:
+	if backdrop:
+		draw_rect(Rect2(Vector2.ZERO, SIZE), colours.colour(0))
+
+
+func clear() -> void: ## Everything a page put here, for the next one.
+	for child: Node in get_children():
+		if child != _shade:
+			remove_child(child)
+			child.queue_free()
+	_layers = [null, null, null, null]
+	colours = Gen4Palette.new()
+	sprite_colours = Gen4Palette.new()
+	queue_redraw()
+
+
+func layer(number: int) -> Gen4Layer: ## A background, made the first time with its number as its priority.
+	if _layers[number] == null:
+		var out := Gen4Layer.new()
+		out.palette = colours
+		out.z_index = _plane(number, LAYERS - 1 - number)
+		_layers[number] = out
+		add_child(out)
+	return _layers[number]
+
+
+static func _plane(priority: int, within: int) -> int:
+	return (LAYERS - 1 - priority) * PLANE + within * 10
+
+
+func set_priority(number: int, priority: int) -> void:
+	layer(number).z_index = _plane(priority, LAYERS - 1 - number)
+
+
+func window(number: int, area: Rect2i, row: int = -1) -> Gen4Window: ## [param area] in tiles, over background [param number]. A window without a [param row] of the screen's colours has the text palette of its own.
+	var out := Gen4Window.new(area.size)
+	out.position = area.position * Nds2d.TILE
+	out.row = maxi(row, 0)
+	out.palette = colours if row >= 0 else Gen4Palette.new(Gen4Palette.ROW)
+	out.z_index = layer(number).z_index + 1
+	add_child(out)
+	return out
+
+
+func sprite(cells: Gen4Cells, sequence: int, at: Vector2i, priority: int = 0, order: int = 0) -> Gen4Sprite: ## A lower [param order] is nearer.
+	var out := Gen4Sprite.new()
+	out.palette = sprite_colours
+	out.position = at
+	out.z_index = _plane(priority, 0) + SPRITES + 40 - order
+	add_child(out)
+	out.show_cells(cells, sequence)
+	return out
+
+
+func step_sprites() -> void:
+	for child: Node in get_children():
+		if child is Gen4Sprite:
+			(child as Gen4Sprite).step()
+
+
+func flush() -> void:
+	colours.flush()
+	sprite_colours.flush()
+	for child: Node in get_children():
+		if child.has_method(&"flush"):
+			child.call(&"flush")
+
+
+func picture() -> Image: ## The screen composed in software, for tests and captures without a renderer.
+	var canvas := PackedByteArray()
+	canvas.resize(SIZE.x * SIZE.y * 4)
+	if backdrop:
+		for at: int in range(0, canvas.size(), 4):
+			canvas.encode_u32(at, colours.bytes.decode_u32(0))
+	var shown: Array = get_children().filter(func(child: Node) -> bool: return child.has_method(&"paint") and (child as Node2D).visible)
+	var order: Dictionary = {}
+	for index: int in shown.size():
+		order[shown[index]] = Vector2i((shown[index] as Node2D).z_index, index)
+	shown.sort_custom(func(a: Node, b: Node) -> bool: return order[a] < order[b])
+	for child: Node in shown:
+		child.call(&"paint", canvas, SIZE, Vector2i.ZERO)
+	if brightness != 0:
+		var goal: int = 255 if brightness > 0 else 0
+		for at: int in canvas.size():
+			if at & 3 != 3:
+				canvas[at] += (goal - canvas[at]) * absi(brightness) / 16
+	return Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, canvas)
+

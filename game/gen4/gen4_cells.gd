@@ -1,0 +1,103 @@
+class_name Gen4Cells
+extends RefCounted
+
+## A sprite's characters, cells and animations, each cell drawn once to an indexed picture that
+## every sprite showing it shares.
+
+var pixels := PackedByteArray()
+var deep: bool = false
+var across: int = 0 ## Tiles to a row when the characters are laid out as a picture.
+var shift: int = 0 ## Tile numbers count 1, 2, 4 or 8 tiles.
+var cells: Array = []
+var sequences: Array[Dictionary] = []
+var _drawn: Dictionary = {}
+
+
+static func open(files: Gen4Files, archive: StringName, characters: int, cell: int, animation: int = -1) -> Gen4Cells:
+	return from_bytes(files.unpacked(archive, characters), files.unpacked(archive, cell), files.unpacked(archive, animation) if animation >= 0 else PackedByteArray())
+
+
+static func from_bytes(characters: PackedByteArray, cell: PackedByteArray, animation: PackedByteArray) -> Gen4Cells:
+	var out := Gen4Cells.new()
+	out.use_characters(characters)
+	var bank: Dictionary = Nds2d.cells(cell)
+	out.cells = bank["cells"]
+	var mapping: int = bank["mapping"]
+	out.shift = mapping if mapping < 4 else 0
+	if mapping == 4 or out.across > 0 and not _one_dimensional(characters):
+		out.shift = 0
+	else:
+		out.across = 0
+	out.sequences = Nds2d.frames(animation)
+	return out
+
+
+static func _one_dimensional(characters: PackedByteArray) -> bool:
+	return characters.size() >= 0x24 and characters.decode_u32(0x20) & 0x10 != 0
+
+
+static func picture(source: PackedByteArray, wide: int, tall: int) -> Gen4Cells: ## One cell of [param source] pixels, row by row, about its own middle.
+	var out := Gen4Cells.new()
+	out.cells = [[]]
+	out._drawn[0] = [Image.create_from_data(wide, tall, false, Image.FORMAT_R8, source), Vector2i(-wide / 2, -tall / 2)]
+	return out
+
+
+func use_characters(file: PackedByteArray) -> void:
+	var source: Dictionary = Nds2d.characters(file)
+	pixels = source["pixels"]
+	deep = source["deep"]
+	across = source["width"]
+	_drawn.clear()
+
+
+func image(cell: int) -> Image: ## Null for a cell with nothing in it.
+	return _cell(cell)[0]
+
+
+func offset(cell: int) -> Vector2i: ## Of that picture's corner from the sprite's position.
+	return _cell(cell)[1]
+
+
+func _cell(cell: int) -> Array:
+	if not _drawn.has(cell):
+		_drawn[cell] = _draw(cells[cell] if cell < cells.size() else [])
+	return _drawn[cell]
+
+
+func _draw(objects: Array) -> Array:
+	var bounds := Rect2i()
+	var shown: Array = objects.filter(func(row: Dictionary) -> bool: return not row["hidden"])
+	for row: Dictionary in shown:
+		var part := Rect2i(_corner(row), row["size"])
+		bounds = part if bounds.size == Vector2i.ZERO else bounds.merge(part)
+	if bounds.size == Vector2i.ZERO:
+		return [null, Vector2i.ZERO]
+	var out := PackedByteArray()
+	out.resize(bounds.size.x * bounds.size.y)
+	for index: int in range(shown.size() - 1, -1, -1):
+		_draw_object(shown[index], out, bounds)
+	return [Image.create_from_data(bounds.size.x, bounds.size.y, false, Image.FORMAT_R8, out), bounds.position]
+
+
+static func _corner(row: Dictionary) -> Vector2i: ## A double size sprite is drawn in the middle of its doubled box.
+	return Vector2i(row["x"], row["y"]) + ((row["size"] as Vector2i) / 2 if row["double"] else Vector2i.ZERO)
+
+
+func _draw_object(row: Dictionary, out: PackedByteArray, bounds: Rect2i) -> void:
+	var extent: Vector2i = row["size"]
+	var corner: Vector2i = _corner(row) - bounds.position
+	var first: int = int(row["tile"]) << shift
+	var stride: int = across if across > 0 else extent.x / 8
+	if row["deep"]:
+		first >>= 1
+	var base: int = 0 if row["deep"] else int(row["palette"]) * Gen4Palette.ROW
+	for y: int in extent.y:
+		var from_y: int = extent.y - 1 - y if row["flip_y"] else y
+		var to: int = (corner.y + y) * bounds.size.x + corner.x
+		for x: int in extent.x:
+			var from_x: int = extent.x - 1 - x if row["flip_x"] else x
+			var at: int = (first + (from_y >> 3) * stride + (from_x >> 3)) * 64 + (from_y & 7) * 8 + (from_x & 7)
+			var value: int = pixels[at] if at < pixels.size() else 0
+			if value != 0:
+				out[to + x] = value + base

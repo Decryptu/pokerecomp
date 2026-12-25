@@ -18,6 +18,11 @@ const ART: Dictionary = {
 	&"firered": preload("res://assets/cartridges/firered.webp"),
 	&"leafgreen": preload("res://assets/cartridges/leafgreen.webp"),
 	&"emerald": preload("res://assets/cartridges/emerald.webp"),
+	&"diamond": preload("res://assets/cartridges/diamond.webp"),
+	&"pearl": preload("res://assets/cartridges/pearl.webp"),
+	&"platinum": preload("res://assets/cartridges/platinum.webp"),
+	&"heartgold": preload("res://assets/cartridges/heartgold.webp"),
+	&"soulsilver": preload("res://assets/cartridges/soulsilver.webp"),
 }
 
 ## Every card is a Game Boy shell's box; a wider shell is centred across it.
@@ -33,6 +38,12 @@ const GBA_SHELL: Dictionary = {
 	"grip": Rect2(0.30, 0.07, 0.40, 0.13),
 	"label": Rect2(0.13, 0.22, 0.74, 0.66),
 }
+const DS_SHELL: Dictionary = {
+	"aspect": 1058.0 / 1000.0,
+	"grip": Rect2(0.18, 0.034, 0.64, 0.116),
+	"label": Rect2(0.087, 0.19, 0.826, 0.65),
+}
+const SHELLS: Dictionary = {RomRegistry.GEN3: GBA_SHELL, RomRegistry.GEN4: DS_SHELL}
 
 const BAY_ICON_SIDE: float = 44.0
 const FAR_BAY_ICON_SIDE: float = 26.0
@@ -252,7 +263,7 @@ func _draw() -> void:
 
 
 func _shell() -> Dictionary:
-	return GBA_SHELL if RomRegistry.is_generation(game_id, RomRegistry.GEN3) else GB_SHELL
+	return SHELLS.get(RomRegistry.generation_for(game_id), GB_SHELL)
 
 
 ## [param part], in shell fractions, placed in [param box].
@@ -292,15 +303,15 @@ func _draw_bay() -> void:
 	)
 
 
-## A Game Boy shell's notch keys its top right corner; a Game Boy Advance shell
-## steps in under both shoulders.
+## A Game Boy shell's notch keys its top right corner; the wider shells step in
+## under both shoulders.
 func _silhouette(rect: Rect2) -> PackedVector2Array:
 	var box: Vector2 = rect.size
 	var radius: float = box.x * 0.07
 	var points := PackedVector2Array()
 	points.append_array(_corner(Vector2(radius, radius), radius, PI, PI * 1.5))
-	if _shell() == GBA_SHELL:
-		var step := Vector2(box.x * 0.025, box.y * 0.19)
+	if _shell() != GB_SHELL:
+		var step := Vector2(box.x * 0.025, box.y * (0.19 if _shell() == GBA_SHELL else 0.75))
 		points.append_array(_corner(Vector2(box.x - radius, radius), radius, PI * 1.5, TAU))
 		points.append(Vector2(box.x, step.y))
 		points.append(Vector2(box.x - step.x, step.y))
