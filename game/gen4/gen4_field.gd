@@ -48,6 +48,7 @@ var input: Gen4FieldInput
 var scripts: Gen4ScriptHost
 var approaching: Array[Gen4FieldApproach] = [] ## Trainers walking up to the player.
 var pad := Gen4Pad.new()
+var saved: bool = true ## Whether a save of this game exists.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
 var watched: bool = false ## The pen is on the Pokétch, and the player looks at it.
 var weather: int = 0
@@ -119,6 +120,8 @@ func begin() -> void: ## A new game when nothing was saved, and home again once 
 		map = _room().map
 		header = header_of(map)
 		scripts.run_at_once(NEW_GAME)
+		state.extra["started"] = clock.date()
+		saved = false
 		loader.enter(_room())
 	elif memory.get("home", false):
 		memory["home"] = false
