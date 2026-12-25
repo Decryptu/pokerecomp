@@ -115,6 +115,11 @@ static func hearts(files: Gen4Files, effect: int) -> int: ## `Contest_GetMoveEff
 	return clampi(table.decode_s16(effect * EFFECT_ROW + 4) / HEART, 0, MOST_HEARTS) if (effect + 1) * EFFECT_ROW <= table.size() else 0
 
 
+static func contest_text(data: GameData, effect: int) -> String: ## `Contest_GetMoveEffectDescriptionMessageID`
+	var texts: PackedStringArray = data.gen4_names(&"contest_effects")
+	return texts[mini(FIRST_EFFECT_TEXT + effect, texts.size() - 1)]
+
+
 static func sheen_stars(sheen: int) -> int:
 	return SHEEN_STARS if sheen == MOST else (SHEEN_STARS << 8) / MOST * sheen >> 8
 

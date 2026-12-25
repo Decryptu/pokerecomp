@@ -16,6 +16,7 @@ var rows: Array = [] ## `[text, value]`; a third entry is text set against the w
 var shown: int = 0
 var top: int = 0
 var at: int = 0 ## The cursor's row on the screen.
+var cursor: String = CURSOR ## None where the page marks the choice itself.
 var text_x: int = 12
 var header_x: int = 0
 var cursor_x: int = 0
@@ -46,7 +47,7 @@ func draw() -> void:
 		if row.size() > 2:
 			window.write_right(font, String(row[2]), window.tiles.x * Nds2d.TILE - 4, y)
 	if shown > 0:
-		window.write(font, CURSOR, cursor_x, first_y + at * line)
+		window.write(font, cursor, cursor_x, first_y + at * line)
 
 
 func index() -> int:

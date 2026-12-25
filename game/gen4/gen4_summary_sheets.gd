@@ -144,9 +144,8 @@ func show_details(page: int, move: int) -> void:
 		return
 	var row: Dictionary = data.move(move)
 	if page == Page.CONTEST:
-		var effects: PackedStringArray = data.gen4_names(&"contest_effects")
 		text.label(APPEAL, Entry.APPEAL, &"black", Gen4SummaryText.Align.CENTRE)
-		text.line(CONTEST_TEXT, effects[mini(Gen4SummaryRules.FIRST_EFFECT_TEXT + int(row["contest_effect"]), effects.size() - 1)])
+		text.line(CONTEST_TEXT, Gen4SummaryRules.contest_text(data, int(row["contest_effect"])))
 		return
 	text.labels(BATTLE_LABELS)
 	text.number(POWER, int(row["power"]), 2, Gen4SummaryText.Align.CENTRE)

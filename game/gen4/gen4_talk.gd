@@ -14,6 +14,7 @@ const CHOICE_MARGIN: int = 12
 const CHOICE_WAIT: int = 3
 const DIAL_PACE: int = 8 ## Steps; sixteen VBlanks.
 const MONEY_SIZE := Vector2i(10, 4)
+const CALL_WAITS: Dictionary = {1: &"effect", 2: &"fanfare", 5: &"effect"} ## What a text stops for at its `{WAIT n}`.
 const COINS_SIZE := Vector2i(10, 2)
 const COUNTS: Dictionary = { ## The menu entries bank's rows, by family.
 	&"coins": {&"diamond": 197, &"platinum": 197, &"heartgold": 193}, &"points": {&"diamond": 230, &"platinum": 230, &"heartgold": 220},
@@ -27,7 +28,11 @@ var layer: int = LAYER
 var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
+var left_at := Vector2i.ZERO ## Of the last list: its first row and the cursor's, for the next time it opens.
+var colours := PackedByteArray() ## The message box's, for other than the text's own; the mark of the touch screen then flashes.
+var call_sounds: Dictionary = {} ## The row for [member Gen4Page.sounds] that a `{WAIT n}` plays, by its number.
 var _box: Gen4Window
+var _blink: Gen4IndicatorBlink
 var _printer: Gen4Printer
 var _sign: bool = false
 var _sliding: int = 0 ## 1 as a signpost comes up, -1 as it goes.
@@ -50,8 +55,12 @@ func open_box() -> void: ## The empty message box, ready for a text.
 	if _box == null or _sign:
 		close_box()
 		_box = page.text_window(page.top, layer, BOX)
-		_box.fill(Gen4Font.PAPER)
 		_box.frame(page.data, Gen4Window.Frame.MESSAGE, box_style)
+		if not colours.is_empty():
+			_box.palette.put(colours)
+			_blink = Gen4IndicatorBlink.new(_box.palette)
+	_printer = null
+	_box.fill(Gen4Font.PAPER)
 
 
 func say(text: String, how: Dictionary = {}) -> void: ## [param how]: `instant`, `delay` in ticks a letter, `font`, `auto` to go past its own stops and `fixed` where a button cannot hurry it.
@@ -66,6 +75,14 @@ func say(text: String, how: Dictionary = {}) -> void: ## [param how]: `instant`,
 	_printer.hurry = not bool(how.get("fixed", false))
 	if bool(how.get("instant", false)):
 		_printer.finish()
+
+
+func printing() -> bool:
+	return _printer != null and not _printer.done
+
+
+func hush() -> void: ## The text stops where it is.
+	_printer = null
 
 
 func called() -> int: ## The `{WAIT n}` the text stopped at on this step, for what it is timed with; or -1.
@@ -89,6 +106,7 @@ func close_box() -> void:
 	_drop(_box)
 	_box = null
 	_printer = null
+	_blink = null
 	_sign = false
 	_sliding = 0
 	_dial = -1
@@ -100,9 +118,9 @@ func wait_mark(on: bool) -> void: ## `Window_AddWaitDial`.
 		_box.arrow(-1)
 
 
-func yes_no() -> void:
+func yes_no(corner := Vector2i(25, 13), wide: int = 6) -> void:
 	_ask()
-	_menu = Gen4Menu.yes_no(page.top, page.data, layer)
+	_menu = Gen4Menu.yes_no(page.top, page.data, layer, corner, wide)
 
 
 func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`, `at`, `cancel`, `wide`, `across`; `right` and `bottom` anchor the window by those sides. With `list`, more rows than fit scroll and `helps` are read in the message box.
@@ -136,10 +154,6 @@ func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`
 	_help()
 
 
-func place() -> Vector2i: ## Of a list: its first row and the cursor's, for the next time it opens.
-	return Vector2i(_list.top, _list.at) if _list != null else Vector2i.ZERO
-
-
 func _ask() -> void:
 	close_choice()
 	answer = Gen4List.NOTHING
@@ -157,17 +171,17 @@ func close_choice() -> void:
 	_helps = []
 
 
-func purse(kind: StringName, corner: Vector2i, amount: int) -> void: ## `&"money"`, `&"coins"` or `&"points"`; the same call again changes the amount.
+func purse(kind: StringName, corner: Vector2i, amount: int) -> void: ## `&"coins"`, `&"points"`, or a sum of money: `&"money"`, `&"savings"`, `&"athlete_points"`; the same call again changes the amount.
 	var texts: Array = MONEY[Gen4Layout.family(page.data.id)]
 	var bank: PackedStringArray = page.data.gen4_text(texts[0])
 	var font: Gen4Font = Gen4Font.of(page.data)
 	var window: Gen4Window = _purses.get(kind)
 	if window == null:
-		window = page.text_window(page.top, layer, Rect2i(corner, MONEY_SIZE if kind == &"money" else COINS_SIZE))
+		window = page.text_window(page.top, layer, Rect2i(corner, COINS_SIZE if COUNTS.has(kind) else MONEY_SIZE))
 		window.frame(page.data, Gen4Window.Frame.SYSTEM)
 		_purses[kind] = window
 	window.fill(Gen4Font.PAPER)
-	if kind == &"money":
+	if not COUNTS.has(kind):
 		window.write(font, bank[texts[1]])
 		window.write_right(font, Gen4Text.filled(bank[texts[1] + 1], {0: str(amount)}), window.tiles.x * Nds2d.TILE, Gen4Font.HEIGHT)
 	else:
@@ -194,6 +208,16 @@ func save_info(state: Gen4State, place_text: String) -> void: ## `SaveInfoWindow
 	_purses[&"save"] = window
 
 
+func note(kind: StringName, area: Rect2i, lines: Array) -> void: ## A small window of its own, [param lines] being `[text, Vector2i]`. [method close_purse] takes it away.
+	close_purse(kind)
+	var window: Gen4Window = page.text_window(page.top, layer, area)
+	window.frame(page.data, Gen4Window.Frame.SYSTEM)
+	window.fill(Gen4Font.PAPER)
+	for line: Array in lines:
+		window.write(Gen4Font.of(page.data), line[0], line[1].x, line[1].y)
+	_purses[kind] = window
+
+
 func close_purse(kind: StringName) -> void:
 	_drop(_purses.get(kind))
 	_purses.erase(kind)
@@ -206,10 +230,16 @@ func busy() -> bool: ## A text is being printed, a signpost moves or a choice is
 func step(pad: Gen4Pad) -> void:
 	if _sliding != 0:
 		_slide()
+	if _blink != null:
+		_blink.step()
 	if _printer != null and not _printer.done:
+		if CALL_WAITS.has(_printer.call) and not call_sounds.is_empty() and page.playing(CALL_WAITS[_printer.call]):
+			return
 		_printer.step(pad)
 		if _printer.pressed:
 			page.sound(&"SEQ_SE_DP_SELECT")
+		if call_sounds.has(_printer.call):
+			page.sounds.append(call_sounds[_printer.call])
 	elif _dial >= 0 and _box != null:
 		if _dial % DIAL_PACE == 0:
 			_box.dial(_dial / DIAL_PACE)
@@ -239,6 +269,8 @@ func _decide(value: int, moved: bool) -> void:
 		return
 	page.sound(&"SEQ_SE_DP_SELECT")
 	answer = value
+	if _list != null:
+		left_at = Vector2i(_list.top, _list.at)
 	close_choice()
 
 
