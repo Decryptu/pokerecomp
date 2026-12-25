@@ -1,0 +1,152 @@
+class_name Gen4GameScreen
+extends Control
+
+## A Generation 4 slot in the window: [Gen4Game] on the pad, the pen, the speaker and the save store.
+
+const LAUNCHER_SCENE: String = "res://game/main/main.tscn"
+const SAVE_SCENE: String = "res://game/save/save_screen.tscn"
+const MAX_CATCH_UP: int = 4 ## Hardware frames; past this the host stalled and the game does not run after it.
+const FRAMES_PER_STEP: int = 2 ## `NitroMain` waits for two of them a loop.
+
+var game: Gen4Game
+var _data: GameData
+var _slot: Gen2SaveData
+var _clock := Gen2WorldAnimation.FrameClock.new()
+var _owed: int = 0
+var _pad := Gen4Pad.new()
+var _held: Array[int] = []
+var _queued: Array[int] = []
+var _pen := Gen4Pad.NO_TOUCH
+var _tapped: bool = false ## The pen has been down since the last step, however briefly.
+
+
+func _ready() -> void:
+	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
+	if input != null:
+		input.back_requested.connect(_on_back_requested)
+	if _data == null:
+		_take_selected()
+
+
+func _exit_tree() -> void:
+	if game != null:
+		game.close()
+		game = null
+
+
+func _take_selected() -> void: ## The launcher's choice, for the scene entered through a scene change.
+	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
+	var data: GameData = runtime.selected_data()
+	var pending: Dictionary = runtime.take_pending_new_game()
+	if int(pending["slot"]) >= 0:
+		begin(data, int(pending["slot"]), String(pending["label"]))
+	else:
+		resume(data, runtime.selected_save())
+
+
+func begin(data: GameData, slot: int, label: String = "") -> bool: ## A new game, whose slot is written the first time the player saves.
+	if data == null:
+		_leave()
+		return false
+	_data = data
+	_slot = Gen2SaveData.new()
+	_slot.game_id = data.id
+	_slot.rom_sha1 = data.sha1
+	_slot.slot = slot
+	_slot.label = label
+	play(Gen4Game.new(data, Gen4State.new(data.id)))
+	return true
+
+
+func resume(data: GameData, save: Gen2SaveData) -> bool:
+	if data == null or save == null or not bool(Gen4State.validate(save.gen4, data)["ok"]):
+		_leave()
+		return false
+	_data = data
+	_slot = save
+	var session := Gen4Game.new(data, Gen4State.from_dict(save.gen4))
+	session.has_save = true
+	play(session)
+	return true
+
+
+func play(session: Gen4Game) -> void:
+	game = session
+	_data = session.data
+	game.save = _store
+
+
+func _process(delta: float) -> void:
+	if game == null:
+		return
+	_owed += mini(_clock.tick(delta), MAX_CATCH_UP)
+	if _owed < FRAMES_PER_STEP:
+		return
+	while _owed >= FRAMES_PER_STEP and game != null:
+		_owed -= FRAMES_PER_STEP
+		_step()
+	if game != null:
+		(%Screen as Gen4Display).refresh()
+
+
+func _step() -> void:
+	var held: Array[int] = []
+	var pressed: Array[int] = _queued
+	_queued = []
+	for button: int in PokeButton.DUAL:
+		if PokeButton.held(button) or button in pressed:
+			held.append(button)
+			if button not in _held and button not in pressed:
+				pressed.append(button)
+	_held = held
+	game.step(_pad.step(held, pressed, _pen))
+	if _tapped:
+		_tapped = false
+		_pen = Gen4Pad.NO_TOUCH
+	(%Screen as Gen4Display).show_page(game.page())
+	if game.ended or game.left:
+		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE if game.left else SAVE_SCENE)
+		game.close()
+		game = null
+
+
+func _unhandled_input(event: InputEvent) -> void: ## A press shorter than a step is still a press.
+	var button: int = PokeButton.pressed_in(event, PokeButton.DUAL)
+	if button != 0:
+		if button not in _held and button not in _queued:
+			_queued.append(button)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_move_pen((event as InputEventMouseButton).position, (event as InputEventMouseButton).pressed)
+	elif event is InputEventMouseMotion and _pen != Gen4Pad.NO_TOUCH:
+		_move_pen((event as InputEventMouseMotion).position, true)
+
+
+func _move_pen(point: Vector2, down: bool) -> void:
+	if not down:
+		_tapped = _pen != Gen4Pad.NO_TOUCH and _pad.touch == Gen4Pad.NO_TOUCH
+		if not _tapped:
+			_pen = Gen4Pad.NO_TOUCH
+		return
+	var at: Vector2i = (%Screen as Gen4Display).pen_at(point)
+	if at != Gen4Pad.NO_TOUCH:
+		_tapped = false
+		_pen = at
+		get_viewport().set_input_as_handled()
+
+
+func _store(state: Gen4State) -> bool:
+	state.store_in(_slot)
+	return bool(Gen2SaveStore.save(_slot, _data).get("ok", false))
+
+
+func _on_back_requested() -> void:
+	if game == null:
+		_leave()
+	else:
+		_queued.append(PokeButton.B)
+
+
+func _leave() -> void:
+	if is_inside_tree():
+		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE)

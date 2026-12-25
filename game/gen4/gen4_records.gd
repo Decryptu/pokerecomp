@@ -228,12 +228,12 @@ static func tmhm_moves(files: Gen4Files) -> Array:
 
 
 ## `MapHeader`, 24 bytes a map; the record keeps the archive numbers the other tables go by.
-static func map_headers(id: StringName, files: Gen4Files) -> Array:
+static func map_headers(id: StringName, files: Gen4Files) -> Dictionary:
 	var bytes: PackedByteArray = files.member(&"table/map_headers")
 	var names: PackedStringArray = texts(id, files, &"locations")
-	var out: Array = []
-	for number: int in bytes.size() / 24:
+	var out: Dictionary = {}
+	for number: int in bytes.size() / Gen4MapHeader.SIZE:
 		var header: Dictionary = Gen4MapHeader.parse(id, bytes, number)
 		header["name"] = names[int(header["label"])] if int(header["label"]) < names.size() else ""
-		out.append(header)
+		out["0:%d" % number] = header
 	return out

@@ -206,6 +206,10 @@ static func is_generation(id: StringName, generation: int) -> bool:
 	return generation_for(id) == generation
 
 
+static func keeps_own_state(generation: int) -> bool: # A save slot holds the generation's own record whole, where the Game Boy games fill [Gen2SaveData]'s fields.
+	return generation >= GEN3
+
+
 ## Whether selecting this cartridge in the launcher can start a game.
 static func is_playable(id: StringName) -> bool:
 	return bool(row_for(id).get("playable", false))

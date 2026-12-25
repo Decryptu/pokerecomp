@@ -11,7 +11,7 @@ extends Control
 ## 10:9, so even a tall phone has this much left over once the map has its share.
 const PORTRAIT_CONTROL_SHARE: float = 0.44
 
-var _screen: Control = null # A [Gen2Screen] or a [Gen3Display].
+var _screen: Control = null # A [Gen2Screen], a [Gen3Display] or a [Gen4Display].
 var _pad: Gen2TouchPad = null
 var _gesture := PokeTapGesture.new()
 
@@ -20,7 +20,7 @@ func _ready() -> void:
 	# Found by type rather than by name: no scene using a frame should have to
 	# agree on a node path as well.
 	for child: Node in get_children():
-		if child is Gen2Screen or child is Gen3Display:
+		if child is Gen2Screen or child is Gen3Display or child is Gen4Display:
 			_screen = child
 		elif child is Gen2TouchPad:
 			_pad = child
@@ -66,7 +66,7 @@ func _relayout() -> void:
 		size,
 		Gen2InputRuntime.instance().touch_controls_shown(),
 		_screen is Gen2Screen and (_screen as Gen2Screen).expanded,
-		Vector2(Gen3Canvas.SIZE) if _screen is Gen3Display else Vector2(Gen2Screen.WIDTH, Gen2Screen.HEIGHT),
+		_native(),
 	)
 	if _screen != null:
 		var screen_rect: Rect2 = rects["screen"]
@@ -76,6 +76,12 @@ func _relayout() -> void:
 		var control_rect: Rect2 = rects["controls"]
 		_pad.position = control_rect.position
 		_pad.size = control_rect.size
+
+
+func _native() -> Vector2:
+	if _screen is Gen4Display:
+		return Vector2(Gen4Display.NATIVE) * Vector2(1, 1 if (_screen as Gen4Display).alone else 2)
+	return Vector2(Gen3Canvas.SIZE) if _screen is Gen3Display else Vector2(Gen2Screen.WIDTH, Gen2Screen.HEIGHT)
 
 
 func _on_touch_controls_changed(_shown: bool) -> void:

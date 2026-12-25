@@ -77,7 +77,7 @@ static func import_rom(rom: RomFile, on_progress: Callable = Callable(), yield_m
 			return _fail("Could not write %s." % path.get_file())
 	var counts: Dictionary = {}
 	for path: String in records:
-		counts[path.get_file().get_basename()] = (records[path] as Array).size()
+		counts[path.get_file().get_basename()] = records[path].size()
 	var manifest: Dictionary = {
 		"format_version": RomCache.FORMAT_VERSION, "gen4_version": RomCache.GEN4_VERSION, "game_id": String(rom.id), "sha1": rom.sha1,
 		"generation": RomRegistry.GEN4, "species_count": counts["species"], "move_count": counts["moves"], "type_count": counts["types"],

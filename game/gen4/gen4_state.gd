@@ -8,6 +8,7 @@ const FLAGS: int = 0x1000
 const VARS: int = 0x200
 const FIRST_VAR: int = 0x4000 ## `VARS_START`; script operands from here up name a variable.
 const POCKETS: int = 8
+const MOST_PARTY: int = 6
 const MAX_MONEY: int = 999999
 const MAX_COINS: int = 50000
 
@@ -71,7 +72,27 @@ func to_dict() -> Dictionary:
 	}
 
 
-static func from_dict(row: Dictionary) -> Gen4State:
+func store_in(slot: Gen2SaveData) -> void: ## The save slot's own heading beside the state, for the launcher's list.
+	slot.gen4 = to_dict()
+	slot.player_name = player_name
+	slot.player_id = trainer_id & 0xFFFF
+	slot.gender = gender
+	slot.game_time = PokeGameTime.create(play_seconds / 3600, play_seconds / 60 % 60, play_seconds % 60, 0)
+
+
+static func validate(row: Dictionary, data: GameData) -> Dictionary: ## Whether [method from_dict] can be trusted with [param row].
+	if StringName(row.get("game", "")) != data.id:
+		return {"ok": false, "message": "the save holds no %s game" % data.title()}
+	var mons: Variant = row.get("party")
+	if not mons is Array or (mons as Array).size() > MOST_PARTY:
+		return {"ok": false, "message": "the party cannot contain more than six Pokémon"}
+	if not row.get("place") is Dictionary or data.world_map_header(0, int((row["place"] as Dictionary).get("map", -1))).is_empty():
+		return {"ok": false, "message": "the save stands on a map this cartridge does not have"}
+	return {"ok": true, "message": ""}
+
+
+static func from_dict(saved: Dictionary) -> Gen4State:
+	var row: Dictionary = Gen3Mon.integers(saved)
 	var out := Gen4State.new(StringName(row.get("game", "")))
 	for key: String in ["player_name", "rival_name"]:
 		out.set(key, String(row.get(key, "")))

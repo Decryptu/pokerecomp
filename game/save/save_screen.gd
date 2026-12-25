@@ -5,7 +5,7 @@ extends Control
 ## launcher's own shell. Original SRAM bytes enter through [Gen2SramAdapter] and
 ## slots are written through [Gen2SaveStore], so no control knows an offset.
 
-const GEN3_SCENE: String = "res://game/gen3/gen3_game_screen.tscn"
+const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
 
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
@@ -122,7 +122,7 @@ func create_new_game(label: String = "", challenge: StringName = &"") -> bool:
 		else _new_game_challenge
 	GameRuntime.begin_new_game(_data.id, _selected_slot, trimmed, chosen)
 	_new_game_visible = false
-	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/intro_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/intro_screen.tscn"))
 	return true
 
 
@@ -232,8 +232,8 @@ func save_screen_snapshot() -> Dictionary:
 	}
 
 
-func _is_gen3() -> bool: # Whose saves the party screen, Mystery Gift and the challenge modes do not read.
-	return _data != null and _data.generation == RomRegistry.GEN3
+func _keeps_own_state() -> bool: # Whose saves the party screen, Mystery Gift and the challenge modes do not read.
+	return _data != null and RomRegistry.keeps_own_state(_data.generation)
 
 
 func _resolve_data() -> GameData:
@@ -435,7 +435,7 @@ func _refresh_details() -> void:
 	var save: Gen2SaveData = _load_selected_save()
 	if save != null:
 		body.add_child(Gen2LauncherUI.muted(_palette, "Player: %s" % save.player_name))
-		if not _is_gen3():
+		if not _keeps_own_state():
 			body.add_child(Gen2LauncherUI.muted(_palette, "Mode: %s" % _challenge_title(save)))
 		## What a shiny hunt costs, and a number the cartridge could not keep.
 		body.add_child(Gen2LauncherUI.muted(_palette, "Resets: %d" % save.reset_count))
@@ -448,10 +448,10 @@ func _refresh_details() -> void:
 			save_actions.add_child(_action(
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
-		if _is_gen3():
+		if _keeps_own_state():
 			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
-			_add_gen3_summary(body, save)
+			_add_state_summary(body, save)
 			_add_slot_management(body)
 			return
 		save_actions.add_child(_action("Party", Gen2LauncherButton.Variant.NEUTRAL, &"", _open_party))
@@ -635,7 +635,7 @@ func _build_new_game_form(body: VBoxContainer) -> void:
 	_name_input.custom_minimum_size = Vector2(0, 42)
 	body.add_child(Gen2LauncherUI.caption(_palette, "Save name"))
 	body.add_child(_name_input)
-	if not _is_gen3():
+	if not _keeps_own_state():
 		_build_challenge_field(body)
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
@@ -710,10 +710,10 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	body.add_child(Gen2LauncherUI.muted(_palette, ", ".join(names)))
 
 
-func _add_gen3_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
+func _add_state_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	var time: PokeGameTime = save.game_time
 	body.add_child(Gen2LauncherUI.muted(_palette, "Time: %d:%02d" % [time.hours, time.minutes]))
-	var names: Array = save.gen3["events"].get("party", []).map(func(mon: Dictionary) -> String:
+	var names: Array = (save.gen4 if _data.generation == RomRegistry.GEN4 else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
 		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
 	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))
 
@@ -817,7 +817,7 @@ func _continue_selected() -> void:
 		return
 	Gen2LauncherAudio.play(&"power")
 	await _shell.flash(false)
-	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/world_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/world_screen.tscn"))
 
 
 ## `MainMenu_MysteryGift`: `UpdateTime`, the day countdown, and then the

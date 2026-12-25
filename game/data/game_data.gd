@@ -328,7 +328,7 @@ func species_count() -> int:
 
 
 func map_count() -> int:
-	return _headers().size() if generation == RomRegistry.GEN3 else _maps().size()
+	return _headers().size() if RomRegistry.keeps_own_state(generation) else _maps().size()
 
 
 func world_map_header(group: int, number: int) -> Dictionary:
@@ -4135,8 +4135,8 @@ func _section_json_path(section: String) -> String:
 	return ""
 
 
-func _headers() -> Dictionary:
-	if generation != RomRegistry.GEN3:
+func _headers() -> Dictionary: # Generation 4 numbers its maps in one run: group 0.
+	if not RomRegistry.keeps_own_state(generation):
 		return {}
 	if _claim_section("headers"):
 		_world_headers = _read_section(RomCache.world_maps_path(directory), false)
@@ -4144,7 +4144,7 @@ func _headers() -> Dictionary:
 
 
 func _maps() -> Array:
-	if generation == RomRegistry.GEN3:
+	if RomRegistry.keeps_own_state(generation):
 		return []
 	if _claim_section("maps"):
 		for value: Dictionary in _read_section(RomCache.world_maps_path(directory), true):

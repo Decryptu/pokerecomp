@@ -10,6 +10,7 @@ var data: GameData
 var files: Gen4Files
 var top := Gen4Surface.new()
 var bottom := Gen4Surface.new()
+var scenes: Array[Node3D] = [null, null] ## What is rendered behind each of them, if anything; the page frees it.
 var finished: bool = false
 var result: Dictionary = {} ## What the page answers its caller once [member finished].
 var sounds: Array[Dictionary] = []
@@ -43,7 +44,7 @@ func take_sounds() -> Array[Dictionary]:
 	return out
 
 
-func close() -> void: ## Its surfaces are nodes, which nothing else frees.
-	for surface: Gen4Surface in [top, bottom]:
-		if is_instance_valid(surface):
-			surface.queue_free() if surface.is_inside_tree() else surface.free()
+func close() -> void: ## Its surfaces and scenes are nodes, which nothing else frees.
+	for node: Variant in [top, bottom, scenes[0], scenes[1]]:
+		if is_instance_valid(node):
+			(node as Node).queue_free()
