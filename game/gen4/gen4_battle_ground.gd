@@ -107,6 +107,11 @@ func arrive() -> void: ## At once.
 		patches[side].position.x = PATCH_HOME[side]
 
 
+func hide_patches() -> void:
+	for patch: Gen4Sprite in patches:
+		patch.visible = false
+
+
 func moving() -> bool:
 	return _slides
 

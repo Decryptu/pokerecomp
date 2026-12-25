@@ -301,6 +301,28 @@ func _play_ball_vanish(row: Dictionary) -> void:
 		view.drop_ball(row["battler"])
 
 
+func _play_caught_page(row: Dictionary) -> void: ## `SEQ_CATCH_MON_SKIP_POKEDEX`.
+	await _fade_top(0, DARK)
+	view.show_caught(row["battler"], row["mon"])
+	await _fade_top(DARK, 0)
+
+
+func _play_dex_page(row: Dictionary) -> void: ## `SEQ_CATCH_MON_FADE_FOR_POKEDEX`: the first of its species, in the Pokédex.
+	await _fade_top(0, DARK)
+	view.show_caught(row["battler"], row["mon"])
+	var read: Array[bool] = []
+	open(Gen4PokedexCaughtPage.for_game(data, state, row, bottom), func(_answer: Dictionary) -> void: read.append(true))
+	while read.is_empty():
+		await view.stepped
+	await _fade_top(DARK, 0)
+
+
+func _fade_top(from: int, to: int) -> void:
+	fade(from, to, FADE, 1, Callable(), [top])
+	while fading():
+		await view.stepped
+
+
 func _play_sound(row: Dictionary) -> void:
 	sounds.append({"kind": "sound", "id": row["id"], "pan": Gen4BattleView.pan_of(row["battler"])})
 

@@ -19,6 +19,7 @@ const DANGER: StringName = &"SEQ_SE_DP_HINSI"
 const DANGER_WAIT: int = 4
 const BATTLERS: int = 4
 const WHOLE: int = 16
+const CAUGHT := Vector2i(128, 72)
 
 var page: Gen4Page
 var data: GameData
@@ -113,6 +114,20 @@ func show_boxes(shown: bool) -> void: ## All at once, for a move that needs the 
 	for box: Gen4HealthBox in boxes:
 		if box != null and (shown or not box.away()):
 			box.visible = shown
+
+
+func show_caught(battler: int, mon: Dictionary) -> void: ## `BattleSystem_HideBattleScreen` and what follows it: its picture alone before the backdrop.
+	for other: int in BATTLERS:
+		drop_ball(other)
+		drop_mon(other)
+	show_boxes(false)
+	ground.hide_patches()
+	talk.say("", {"instant": true})
+	var shown: Gen4BattleMon = put_mon(battler, mon)
+	shown.centre = CAUGHT
+	shown.lift = 0
+	shown.shadowless = true
+	shown.settle()
 
 
 func make_way(on: bool) -> void: ## Everything one step back, for a window on background [constant EFFECTS].
