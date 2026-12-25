@@ -9,6 +9,7 @@ const SIZE := Vector2i(256, 192)
 const LAYERS: int = 4
 const PLANE: int = 100 ## `z_index` a priority is worth; within one, sprites are over backgrounds and background 0 over 3.
 const SPRITES: int = 50
+const NEAREST: int = 40
 
 var colours := Gen4Palette.new() ## The backgrounds'.
 var sprite_colours := Gen4Palette.new()
@@ -17,24 +18,37 @@ var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 	set(value):
 		if brightness != value:
 			brightness = value
-			_shade.color = Color(1.0, 1.0, 1.0, value / 16.0) if value > 0 else Color(0.0, 0.0, 0.0, -value / 16.0)
-			_shade.visible = value != 0
+			_shade.queue_redraw()
 var _layers: Array[Gen4Layer] = [null, null, null, null]
-var _shade := ColorRect.new()
+var _shade := Node2D.new() ## Over everything, a 3D scene included.
+var _covered: Array[Rect2i] = []
+var _cover := Color.BLACK
 
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_shade.size = SIZE
-	_shade.visible = false
 	_shade.z_index = PLANE * 5
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.draw.connect(_draw_shade)
 	add_child(_shade)
 
 
 func _draw() -> void:
 	if backdrop:
 		draw_rect(Rect2(Vector2.ZERO, SIZE), colours.colour(0))
+
+
+func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides [param parts] of the screen, all that is on it and behind it: a [Gen4Wipe] on its way. None shows it whole again.
+	if parts != _covered or colour != _cover:
+		_covered = parts
+		_cover = colour
+		_shade.queue_redraw()
+
+
+func _draw_shade() -> void:
+	if brightness != 0:
+		_shade.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(Color.WHITE if brightness > 0 else Color.BLACK, absi(brightness) / 16.0))
+	for part: Rect2i in _covered:
+		_shade.draw_rect(Rect2(part), _cover)
 
 
 func clear() -> void: ## Everything a page put here, for the next one.
@@ -52,18 +66,22 @@ func layer(number: int) -> Gen4Layer: ## A background, made the first time with 
 	if _layers[number] == null:
 		var out := Gen4Layer.new()
 		out.palette = colours
-		out.z_index = _plane(number, LAYERS - 1 - number)
+		out.z_index = plane(number, LAYERS - 1 - number)
 		_layers[number] = out
 		add_child(out)
 	return _layers[number]
 
 
-static func _plane(priority: int, within: int) -> int:
+static func plane(priority: int, within: int) -> int:
 	return (LAYERS - 1 - priority) * PLANE + within * 10
 
 
+static func depth(priority: int, order: int) -> int: ## A sprite's `z_index`; a lower [param order] is nearer.
+	return plane(priority, 0) + SPRITES + maxi(NEAREST - order, NEAREST - SPRITES)
+
+
 func set_priority(number: int, priority: int) -> void:
-	layer(number).z_index = _plane(priority, LAYERS - 1 - number)
+	layer(number).z_index = plane(priority, LAYERS - 1 - number)
 
 
 func window(number: int, area: Rect2i, row: int = -1) -> Gen4Window: ## [param area] in tiles, over background [param number]. A window without a [param row] of the screen's colours has the text palette of its own.
@@ -80,7 +98,7 @@ func sprite(cells: Gen4Cells, sequence: int, at: Vector2i, priority: int = 0, or
 	var out := Gen4Sprite.new()
 	out.palette = sprite_colours
 	out.position = at
-	out.z_index = _plane(priority, 0) + SPRITES + 40 - order
+	out.z_index = depth(priority, order)
 	add_child(out)
 	out.show_cells(cells, sequence)
 	return out
@@ -88,6 +106,11 @@ func sprite(cells: Gen4Cells, sequence: int, at: Vector2i, priority: int = 0, or
 
 func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `Bg_SetAffineParams` without turning: background [param number] and its windows, [param about] staying in place.
 	layer(number).transform = Transform2D(0.0, by, 0.0, about - about * by)
+
+
+func turn(number: int, degrees: float, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
+	var turned := Transform2D(deg_to_rad(degrees), Vector2.ZERO)
+	layer(number).transform = Transform2D(turned.x, turned.y, about - turned * about)
 
 
 func step_sprites() -> void:
@@ -128,11 +151,14 @@ func picture() -> Image: ## The screen composed in software, for tests and captu
 		for at: int in canvas.size():
 			if at & 3 != 3:
 				canvas[at] += (goal - canvas[at]) * absi(brightness) / 16
-	return Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, canvas)
+	var out: Image = Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8, canvas)
+	for part: Rect2i in _covered:
+		out.fill_rect(part, _cover)
+	return out
 
 
 func _paint_layer(drawn: Gen4Layer, canvas: PackedByteArray) -> void:
-	var flat: bool = drawn.scale == Vector2.ONE
+	var flat: bool = drawn.transform.x == Vector2.RIGHT and drawn.transform.y == Vector2.DOWN
 	var onto: PackedByteArray = canvas
 	if not flat:
 		onto = PackedByteArray()

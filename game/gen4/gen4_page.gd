@@ -19,8 +19,10 @@ var sounds: Array[Dictionary] = []
 var speaker: Object ## The session's [Gen4Audio], for pages that wait on a sound; null where nothing is heard.
 var opened: Array = [] ## `[Gen4Page, Callable]` rows for [Gen4Game] to show over this page, which stands still meanwhile.
 var _fade := Vector2i.ZERO ## Brightness from and to.
+var _fade_type: int = 0 ## One of [constant Gen4Wipe.ROWS].
 var _fade_steps: int = 0
 var _fade_step: int = 0
+var _fade_end: int = 0
 var _fade_wait: int = 1
 var _fade_screens: Array[Gen4Surface] = []
 var _faded := Callable()
@@ -45,10 +47,24 @@ func step(_pad: Gen4Pad) -> void:
 ## `StartScreenFade` between two brightnesses, a colour's end being [constant DARK] or [constant WHITE].
 ## [param then] is called as the last of the [param steps] shows, [param every] steps apart.
 func fade(from: int, to: int, steps: int = 6, every: int = 1, then: Callable = Callable(), screens: Array[Gen4Surface] = [top, bottom]) -> void:
-	_fade = Vector2i(from, to)
-	_fade_steps = steps
+	_begin_fade(Vector2i(from, to), 0, Vector3i(steps, every, steps * every), then, screens)
+
+
+## `StartScreenFade` with a `FADE_TYPE_*`: the screens go [param out] to a colour, or come back from it, in the shape of
+## that type or of the other of its pair. [param then] is called on the step the games' `IsScreenFadeDone` first answers yes.
+func wipe(out: bool, type: int, steps: int = 6, every: int = 1, white: bool = false, then: Callable = Callable(), screens: Array[Gen4Surface] = [top, bottom]) -> void:
+	var shape: int = type - type % 2 + int(not out)
+	var colour: int = WHITE if white else DARK
+	_begin_fade(Vector2i(0, colour) if out else Vector2i(colour, 0), shape, Vector3i(steps, every, Gen4Wipe.last(shape, steps) * every + 1), then, screens)
+
+
+func _begin_fade(between: Vector2i, type: int, timing: Vector3i, then: Callable, screens: Array[Gen4Surface]) -> void:
+	_fade = between
+	_fade_type = type
+	_fade_steps = timing.x
 	_fade_step = 0
-	_fade_wait = every
+	_fade_wait = timing.y
+	_fade_end = timing.z
 	_fade_screens = screens
 	_faded = then
 	_show_fade()
@@ -67,15 +83,22 @@ func _step_fade() -> void:
 		return
 	_fade_step += 1
 	_show_fade()
-	if _fade_step == _fade_steps * _fade_wait:
+	if _fade_step == _fade_end:
 		_fade_steps = 0
 		if _faded.is_valid():
 			_faded.call()
 
 
 func _show_fade() -> void:
+	var at: int = _fade_step / _fade_wait
+	var parts: Array[Rect2i] = []
+	var bright: int = _fade.y
+	if at < Gen4Wipe.last(_fade_type, _fade_steps):
+		parts = Gen4Wipe.covered(_fade_type, at, _fade_steps)
+		bright = Gen4Wipe.brightness(_fade.x, _fade.y, at, _fade_steps) if _fade_type < 2 else 0
 	for screen: Gen4Surface in _fade_screens:
-		screen.brightness = _fade.x + (_fade.y - _fade.x) * (_fade_step / _fade_wait) / _fade_steps
+		screen.brightness = bright
+		screen.cover(parts, Color.WHITE if _fade.x + _fade.y > 0 else Color.BLACK)
 
 
 func text_window(screen: Gen4Surface, layer: int, area: Rect2i) -> Gen4Window: ## In the text's own colours, [param area] in tiles.
