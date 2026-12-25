@@ -35,7 +35,10 @@ const WHOLE: int = 0x100 ## A scale of one.
 
 var cry_delay: int = 0 ## Steps before the cry, for whoever plays it.
 var sprite: Gen4Sprite
-var finished: bool = false
+var finished: bool: ## Both the script and the change of frames, either of which may last longer.
+	get:
+		return _ended and _frames.is_empty()
+var _ended: bool = false ## The script.
 var _home := Vector2.ZERO
 var _frames: Array[Vector3i] = [] ## Frame, steps, pixels to the side; a frame below -1 goes back to one before it.
 var _frame: int = 0
@@ -73,7 +76,7 @@ func _init(data: GameData, species: int, shown: Gen4Sprite, back: bool = false, 
 	var size: int = DIAMOND_ROW if family == &"diamond" else SPECIES_ROW
 	var row: PackedByteArray = files.member(SPECIES_DATA[family], 0).slice(species * size, species * size + size)
 	if row.size() < size:
-		finished = true
+		_ended = true
 		return
 	_loops.resize(MOST_FRAMES)
 	var used: int = 0
@@ -94,7 +97,7 @@ func _init(data: GameData, species: int, shown: Gen4Sprite, back: bool = false, 
 
 func step() -> void:
 	_step_frames()
-	if not finished:
+	if not _ended:
 		if _delay > 0:
 			_delay -= 1
 		else:
@@ -156,10 +159,10 @@ func _run() -> void: ## `RunPokemonAnimScript`.
 	_holds_tint = false
 	_yields = false
 	var count: int = 0
-	while not finished and not _yields:
+	while not _ended and not _yields:
 		count += 1
 		if _at >= _script.size() or count > MOST_COMMANDS:
-			finished = true
+			_ended = true
 			return
 		var command: int = _script[_at]
 		_at += 1
@@ -181,7 +184,7 @@ func _operand(kind: int) -> int:
 
 func _end() -> void:
 	_restore()
-	finished = true
+	_ended = true
 
 
 func _wait_frame() -> void:

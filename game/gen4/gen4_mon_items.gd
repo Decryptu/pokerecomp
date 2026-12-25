@@ -83,11 +83,13 @@ static func can_use(data: GameData, mon: Dictionary, item: int, slot: int = 0) -
 		return true
 	if does[&"level_up"] and int(mon["level"]) < Gen4Mon.MAX_LEVEL or does[&"evolve"] and Gen4Mon.item_evolution(data, mon, item) != 0:
 		return true
+	return _would_fill(data, mon, does, slot) or _would_train(mon, does)
+
+
+static func _would_fill(data: GameData, mon: Dictionary, does: Dictionary, slot: int) -> bool: ## Its PP.
 	if (does[&"pp_up"] or does[&"pp_max"]) and _takes_pp_up(data, mon, slot) or does[&"pp_restore"] and _lacks_pp(data, mon, slot):
 		return true
-	if does[&"pp_restore_all"] and range((mon["moves"] as Array).size()).any(func(place: int) -> bool: return _lacks_pp(data, mon, place)):
-		return true
-	return _would_train(mon, does)
+	return does[&"pp_restore_all"] and range((mon["moves"] as Array).size()).any(func(place: int) -> bool: return _lacks_pp(data, mon, place))
 
 
 static func _would_train(mon: Dictionary, does: Dictionary) -> bool:

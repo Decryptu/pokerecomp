@@ -23,6 +23,8 @@ const BANKS: Dictionary = {
 	&"trainer_messages": {&"diamond": 558, &"platinum": 617, &"heartgold": 728},
 	&"trainer_classes": {&"diamond": 560, &"platinum": 619, &"heartgold": 730},
 	&"battle_strings": {&"diamond": 324, &"platinum": 368, &"heartgold": 197},
+	&"battle_party": {&"diamond": 3, &"platinum": 3, &"heartgold": 6}, ## The texts of the two screens the battle's bottom screen opens.
+	&"battle_bag": {&"diamond": 2, &"platinum": 2, &"heartgold": 5},
 	&"attack_messages": {&"diamond": 0, &"platinum": 0, &"heartgold": 3},
 	&"stat_names": {&"diamond": 495, &"platinum": 551, &"heartgold": 443},
 	&"condition_names": {&"diamond": 205, &"platinum": 219, &"heartgold": 44},
