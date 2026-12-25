@@ -117,8 +117,30 @@ func _repel() -> bool: ## `Field_UpdateRepel`
 	_field.memory["repel"] = left - 1
 	if left > 1:
 		return false
-	_field.run_script(2022 if _field.is_heartgold() else 2032)
+	var next: int = _renewal()
+	if next != 0:
+		_field.run_task(_renew.bind(next))
+	else:
+		_field.run_script(2022 if _field.is_heartgold() else 2032)
 	return true
+
+
+func _renewal() -> int: ## [method Gen2ModHost.register_repel_renewal]'s offer, in place of the cartridge's line.
+	var held: Dictionary = _field.state.item_counts()
+	var repels: Dictionary = {}
+	for item: int in Gen4BagRules.REPELS:
+		if held.has(item):
+			repels[item] = int(_field.data.item(item).get("hold_effect_parameter", 0))
+	return Gen2ModHost.instance().repel_renewal_item(held, repels) if not repels.is_empty() and Gen2ModHost.instance() != null else 0
+
+
+func _renew(item: int) -> void:
+	await _field.ask({"kind": "say", "text": "REPEL's effect wore off.\nUse another %s?" % _field.data.item_name(item)})
+	var yes: bool = int(await _field.ask({"kind": "yes_no"})) == 1
+	_field.put({"kind": "close_box"})
+	if yes:
+		_field.sound(Gen4BagRules.use_here(_field.data, _field.state, item)["sound"])
+		Gen4Bag.remove(_field.data, _field.state, item)
 
 
 func _befriend() -> void: ## `Field_UpdateFriendship`, and the park where Pokémon are let out.

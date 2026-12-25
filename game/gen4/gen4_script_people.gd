@@ -2,7 +2,6 @@ class_name Gen4ScriptPeople
 extends Gen4ScriptCommands
 ## The script commands about whoever stands on the map, the player too (`scrcmd.c`, `unk_0205DFC4.c`).
 
-const INVISIBLE: int = 0x2000 ## `OBJ_EVENT_GFX_INVISIBLE`
 const STILL: int = 0 ## `MOVEMENT_TYPE_NONE`
 const NAMELESS: Array[int] = [2, 32] ## Whom [method cmd_cmd_331] lifts.
 const LIFTED: int = 9
@@ -89,29 +88,13 @@ func cmd_remove_object(_context: Gen4ScriptContext, values: PackedInt32Array) ->
 	return false
 
 
-func _set_camera(x: int, z: int) -> void: ## An unseen body the view follows.
-	var body := Gen4Object.new()
-	body.id = Gen4Object.CAMERA
-	body.gfx = INVISIBLE
-	body.map = field.map
-	body.put(Vector3i(x, field.player.body.tile.y, z), Gen4Object.Way.NORTH)
-	body.position.y = field.player.body.position.y
-	body.hidden = true
-	body.solid = false
-	body.no_shadow = true
-	field.crowd.adopt(body)
-	field.settle(body)
-
-
 func cmd_add_free_camera(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	_set_camera(values[0], values[1])
+	field.crowd.add_marker(values[0], values[1], field.map)
 	return false
 
 
 func cmd_restore_camera(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	var body: Gen4Object = field.crowd.find(Gen4Object.CAMERA)
-	if body != null:
-		field.crowd.remove(body)
+	field.crowd.drop_marker()
 	return false
 
 
@@ -298,7 +281,7 @@ func cmd_set_player_height_calculation_enabled(_context: Gen4ScriptContext, valu
 
 
 func cmd_set_move_code_for_facing_direction(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## A beaten trainer goes on looking the way it was left.
-	if host.target != null:
+	if host.target != null and not field.features.fought(host.target):
 		field.seeker.calm(host.target)
 	return false
 

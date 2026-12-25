@@ -66,6 +66,8 @@ func _look(who: Gen4Object) -> int: ## `BerryPatchGraphics_GetGraphicsResourceID
 	var gold: bool = _view.family == &"heartgold"
 	if who.gfx == Gen4MapViewPerson.SNOWBALL and not gold:
 		return Gen4MapViewEffect.look(Gen4MapViewEffect.Kind.SNOWBALL)
+	if gold and who.gfx == Gen4FieldBerries.TREE and _berries != null: ## `sub_02063E70`
+		return who.gfx + 1 + _berries.apricorn(who)
 	if who.gfx != Gen4MapViewPerson.PATCH or gold:
 		return crowd.graphics(who.gfx)
 	var found: Dictionary = patch(who)

@@ -50,7 +50,7 @@ func close() -> void:
 
 
 func release_bird() -> void: ## `Fly_InitBirdSpritePos`
-	_make_bird(Gen4FieldCutIn.BIRD_ORDER)
+	_make_bird()
 	_begin(HAND, 0.0, 2.0, 180.0)
 	_pose(0.25, 60.0)
 	bird.position = HAND
@@ -60,6 +60,8 @@ func release_bird() -> void: ## `Fly_InitBirdSpritePos`
 
 func fetch(rider: Gen4Sprite) -> void: ## `Fly_PrepareBirdForDescent`
 	player = rider
+	if bird == null:
+		_make_bird()
 	_begin(SHOULDERS, 192.0, 32.0, 225.0)
 	_pose(1.25, 315.0)
 	_fly(315.0)
@@ -114,7 +116,7 @@ func land() -> void: ## `SysTask_FlyLanding`
 	player.queue_free()
 
 
-func _make_bird(order: int) -> void:
+func _make_bird(order: int = Gen4FieldCutIn.BIRD_ORDER) -> void:
 	var own: Dictionary = Gen4FieldCutIn.members(_page.data)
 	bird = Gen4FieldCutIn.sprite(_page, own["bird"], own["colours"][0], order)
 
@@ -184,6 +186,8 @@ func _push(by: Array[int]) -> void:
 
 func _take() -> void: ## `FlyPickUpPlayer_PrepareForTakeoff`
 	player.play(Gen4FieldCutIn.Pose.CARRIED)
+	player.show()
+	_shows.body().hidden = true
 	_pushes.clear()
 	_hang = player.position.y - bird.position.y
 	_shows.roll_back(ROLL)
@@ -202,7 +206,7 @@ func _carry() -> void: ## `FlyPickUpPlayer_AscendToBottomLeft`
 	_hang -= 1.0
 	player.position = bird.position + Vector2(0.0, _hang)
 	_grow(player, 0.0625, 2.0)
-	if bird.position.y >= 240.0:
+	if bird.position.y >= (230.0 if _page.field.is_heartgold() else 240.0): # `ov02_0224B158`
 		_leave()
 
 

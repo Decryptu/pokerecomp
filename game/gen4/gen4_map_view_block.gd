@@ -30,9 +30,10 @@ func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, a
 	position.y = altitude * Gen4MapView.STOREY
 	if model != null:
 		area.bake_land(model, _ground)
-	for record: Dictionary in land.props:
-		var prop: Gen4MapViewProp = _prop(record)
+	for index: int in land.props.size():
+		var prop: Gen4MapViewProp = _prop(land.props[index])
 		if prop != null:
+			prop.index = index
 			props.append(prop)
 	_mesh = _gather()
 	_under = _ground.opaque().mesh(_atlas.materials)

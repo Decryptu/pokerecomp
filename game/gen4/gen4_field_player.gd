@@ -50,6 +50,7 @@ var braking: bool = false
 var skips_tile: bool = true ## The square does not carry the player off, until they have stepped.
 var out_of_mud: bool = true
 var cycling_road: bool = false
+var looks: Dictionary[int, int] = {} ## The sprites that one map has instead of [constant DRESSES], by [enum Dress].
 var _family: StringName
 var _girl: bool = false
 var _keys := Vector2i(-1, -1) ## The ways last held, up or down and left or right.
@@ -64,6 +65,7 @@ func _init(who: Gen4Object, others: Gen4Objects, family: StringName, gender: int
 	body.id = Gen4Object.PLAYER
 	body.movement = Gen4ObjectMind.PLAYER
 	body.persistent = true
+	body.on_plates = true
 	put_on(ride)
 
 
@@ -72,6 +74,9 @@ func is_heartgold() -> bool:
 
 
 func put_on(dress: int) -> void: ## `Player_GetSpriteFromStateAndGender`
+	if looks.has(dress):
+		body.gfx = looks[dress] + int(_girl)
+		return
 	if dress < FEET.size():
 		body.gfx = FEET[dress][1 if _girl else 0]
 		return
@@ -220,7 +225,8 @@ func act(action: int) -> void: ## `PlayerAvatar_SetMovement`
 
 
 func bump(way: int, stopped: int) -> void: ## Walks on the spot against whatever is in the way.
-	if stopped & WARP == 0:
+	var to: Vector3i = body.ahead(way)
+	if stopped & WARP == 0 and (crowd.ground.puzzle == null or not crowd.ground.puzzle.bumps(to.x, to.z)):
 		sound(&"SEQ_SE_DP_WALL_HIT")
 	body.moving = way
 	act(Gen4ObjectAction.SPOT_SLOW + way)
@@ -264,7 +270,7 @@ func _walk_on(way: int, wants_to_run: bool) -> void: ## `PlayerAvatar_SetMovemen
 		bump(way, stopped)
 	else:
 		on_foot_step = true
-		var gait: int = Gen4ObjectAction.RUN if shoes and wants_to_run else Gen4ObjectAction.WALK
+		var gait: int = Gen4ObjectAction.RUN if wants_to_run and (shoes or Gen2ModHost.runs_while_held()) else Gen4ObjectAction.WALK
 		if not is_heartgold():
 			gait = DEEP_SNOW_WALKS.get(body.under, gait)
 		act(gait + way)
@@ -280,7 +286,7 @@ func collision(way: int) -> int: ## `PlayerAvatar_CheckCollision`
 			bits |= WARP
 	if stopped & Gen4Object.SOMEONE != 0:
 		bits |= SOMEONE
-	if next == Gen4FieldTiles.JUMPS[way]:
+	if next == Gen4FieldTiles.JUMPS[way] or _leaps(way):
 		bits |= JUMP
 	if body.on_water(crowd.ground, next):
 		bits |= WATER
@@ -289,6 +295,11 @@ func collision(way: int) -> int: ## `PlayerAvatar_CheckCollision`
 	if ride == Ride.BIKE and _stops_bikes(next):
 		bits |= BLOCKED
 	return bits
+
+
+func _leaps(way: int) -> bool:
+	var to: Vector3i = body.ahead(way)
+	return crowd.ground.puzzle != null and crowd.ground.puzzle.jumps(to.x, to.z, way)
 
 
 func _rougher_ground(way: int, next: int) -> int:
@@ -322,14 +333,14 @@ func _tile_moves(way: int) -> bool: ## `PlayerAvatar_TryMoveFromCurTileBehavior`
 	if way < 0 and ride == Ride.BIKE and cycling_road and body.on_bridge and Gen4FieldTiles.bridge(tile):
 		return Gen4FieldBike.roll_down(self)
 	if skips_tile or not _carries(tile):
-		_let_go()
+		let_go()
 		return false
 	if tile == Gen4FieldTiles.ICE:
 		return _slide()
 	return Gen4FieldBike.ramp(self, tile) if _is_ramp(tile) else Gen4FieldBike.slope(self, way)
 
 
-func _let_go() -> void: ## `PlayerAvatar_ClearTileForcedMovement`
+func let_go() -> void: ## `PlayerAvatar_ClearTileForcedMovement`
 	if not forced:
 		return
 	body.way_locked = false
@@ -358,7 +369,7 @@ func _slide() -> bool: ## `PlayerAvatar_TileMove_Ice`
 		move_state = Move.MOVING
 		return true
 	forced = true
-	_let_go()
+	let_go()
 	if stopped and (rise <= 0 or is_heartgold()):
 		skips_tile = true
 		move_state = Move.NONE

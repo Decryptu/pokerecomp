@@ -216,12 +216,13 @@ func forget_model(owner: StringName) -> void: ## Its rows go to whoever asks nex
 	_lock.unlock()
 
 
-func set_picture(rows: Array, set_number: int, texture: int, palette: int) -> void: ## Left alone when the set has no such texture.
+## Left alone when the set has no such texture. [param white], of sixteen, is how far the colours are blended to white.
+func set_picture(rows: Array, set_number: int, texture: int, palette: int, white: int = 0) -> void:
 	if texture < 0 or set_number < 0:
 		return
 	_lock.lock()
 	for row: int in rows:
-		_write_texture(row, set_number, texture, palette)
+		_write_texture(row, set_number, texture, palette, white)
 	_dirty_rows = true
 	_lock.unlock()
 
@@ -310,12 +311,12 @@ func _write_colours(row: int, colours: PackedInt32Array) -> void:
 		_rows[at + 2] = colours[index] >> 10 & 31
 
 
-func _write_texture(row: int, set_number: int, texture: int, palette: int) -> void:
+func _write_texture(row: int, set_number: int, texture: int, palette: int, white: int = 0) -> void:
 	var area := Rect2i(0, 0, 1, 1)
 	var line: int = 0
 	if texture >= 0:
 		area = _area(set_number, texture)
-		line = _palette(set_number, texture, palette)
+		line = _palette(set_number, texture, palette, white)
 		(_drawn.get_or_add(Vector2i(set_number, texture), {}) as Dictionary)[row] = true
 	_write_area(row, area)
 	_rows[row * FLOATS + 4] = line
@@ -329,15 +330,23 @@ func _write_area(row: int, area: Rect2i) -> void:
 	_rows[at + 3] = area.size.y
 
 
-func _palette(set_number: int, texture: int, palette: int) -> int:
+func _palette(set_number: int, texture: int, palette: int, white: int) -> int:
 	var textures: NdsTexture = _sets[set_number]
 	var kind: int = textures.format(texture)
-	var key := Vector4i(set_number, palette, kind, 1 if textures.clear_zero(texture) else 0)
+	var key := Vector4i(set_number, palette, kind, white << 1 | int(textures.clear_zero(texture)))
 	if not _palettes.has(key):
 		_palettes[key] = _colours.size() / 1024
-		_colours.append_array(textures.colours(palette, kind, textures.clear_zero(texture)))
+		_colours.append_array(_whitened(textures.colours(palette, kind, textures.clear_zero(texture)), white))
 		_dirty_colours = true
 	return _palettes[key]
+
+
+static func _whitened(colours: PackedByteArray, by: int) -> PackedByteArray: ## `BlendPalette`
+	if by > 0:
+		for at: int in colours.size():
+			if at & 3 != 3:
+				colours[at] += (0xFF - colours[at]) * by / 16
+	return colours
 
 
 func _area(set_number: int, texture: int, ready: PackedByteArray = []) -> Rect2i:

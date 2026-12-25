@@ -41,7 +41,7 @@ func cmd_check_party_mon_has_move(_context: Gen4ScriptContext, values: PackedInt
 
 
 func cmd_find_party_slot_with_move(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var slot: int = field.knower_of(values[1])
+	var slot: int = field.moves.doer(values[1])
 	set_result(values[0], slot if slot >= 0 else Gen4ScriptParty.NO_KNOWER)
 	return false
 

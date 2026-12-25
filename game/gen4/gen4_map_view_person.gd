@@ -107,7 +107,7 @@ func step(look: int, unseen: bool) -> void: ## [param unseen]: the ground it nee
 		way = who.facing
 		_pace = who.pace
 	sprite.visible = not who.hidden and not unseen
-	sprite.casts = not who.no_shadow
+	sprite.casts = sprite.visible and not who.no_shadow
 	sprite.place(stand() / Gen4MapView.TILE)
 	sprite.lift = head() - stand() + _offset
 
@@ -120,7 +120,7 @@ func _animate(still: bool) -> void:
 			_cycle(still)
 		Style.PERSON, Style.NURSE:
 			_walk(still)
-		Style.STILL, Style.MODEL, Style.TREE:
+		Style.STILL, Style.MODEL:
 			pass
 		Style.SURF:
 			_start(who.facing)
@@ -255,7 +255,7 @@ func _act() -> void: ## The ones that choose an animation and let it run, paused
 			_loop(who.facing, who.facing != way)
 		Style.HEAL:
 			_loop(mini(now, 1), now != _pace)
-		Style.SLEEPER:
+		Style.SLEEPER, Style.TREE:
 			_loop(now, now != _pace)
 		Style.SWAY, Style.REEL:
 			_loop(who.facing, changed)

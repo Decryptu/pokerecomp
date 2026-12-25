@@ -13,7 +13,12 @@ const COMPUTERS: Dictionary[StringName, Array] = {&"diamond": [119, 112, 115, 24
 const LIFT: Dictionary[StringName, int] = {&"diamond": 498, &"platinum": 498, &"heartgold": 0xD0}
 const BALL_AT := Vector3(4.5, 12.0, 4.5)
 const OBSTACLE_FRAMES: int = 45
-const OBSTACLE_SOUNDS: Array[StringName] = [&"SEQ_SE_DP_FW015", &"SEQ_SE_DP_FW088", &"SEQ_SE_DP_FW088"]
+const OBSTACLE_SOUNDS: Array[StringName] = [
+	&"SEQ_SE_DP_FW015", &"SEQ_SE_DP_FW088", &"SEQ_SE_DP_FW088", &"SEQ_SE_DP_FW015", &"SEQ_SE_GS_ZUTUKI", &"SEQ_SE_GS_ZUTUKI",
+]
+const BY_FOLLOWER: Array[int] = [2, 3, 5] ## Of HeartGold's obstacles.
+const HEADBUTT: int = 4 ## And 5.
+const KNOCK: int = 8 * Gen4Object.UNIT ## Half a square.
 const BOAT_WAY_EAST: int = 2
 const BOAT_WAY_SOUTH: int = 3 ## `BOAT_TRAVEL_DIR_NORTH_TO_SOUTH`
 
@@ -90,12 +95,23 @@ func cmd_get_overworld_weather(_context: Gen4ScriptContext, values: PackedInt32A
 
 
 func cmd_start_destroy_obstacle_animation(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Tells the variable once it is over.
-	var tile: Vector3i = field.player.body.ahead(field.player.body.facing)
-	put({"kind": "field_effect", "effect": "obstacle", "what": values[0], "object": field.player.body, "x": tile.x, "z": tile.z})
-	field.sound(OBSTACLE_SOUNDS[mini(values[0], OBSTACLE_SOUNDS.size() - 1)])
+	var who: Gen4Object = field.player.body
+	if field.is_heartgold() and values[0] in BY_FOLLOWER and field.follower.body() != null:
+		who = field.follower.body()
+	var tile: Vector3i = who.ahead(who.facing)
+	put({"kind": "field_effect", "effect": "obstacle", "what": values[0], "object": who, "x": tile.x, "z": tile.z})
+	field.sound(OBSTACLE_SOUNDS[values[0]])
+	if values[0] >= HEADBUTT:
+		_knock()
 	host.set_variable(values[1], 0)
 	host.later(OBSTACLE_FRAMES, host.set_variable.bind(values[1], 1))
 	return true
+
+
+func _knock() -> void: ## `ov02_0224DB9C`: the camera goes half a square at the tree, twice.
+	var step: Vector2i = Gen4Object.STEPS[field.player.body.facing]
+	for turn: int in 4:
+		host.later(turn * 2, put.bind({"kind": "camera_shift", "by": Vector3i(step.x, 0, step.y) * KNOCK if turn % 2 == 0 else Vector3i.ZERO}))
 
 
 func cmd_load_door_animation(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

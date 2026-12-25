@@ -43,15 +43,20 @@ const KEYS: Dictionary[String, String] = {
 	"camera_shake": "across down frames times",
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
-	"cut_in": "slot fly?", ## The Pokémon that uses a move on the map.
+	"cut_in": "slot fly? mate?", ## The Pokémon that uses a move on the map; the one behind the player, if it flies off itself.
 	"warp_effect": "out",
-	"travel": "how out", ## Fly, Teleport, Dig, an Escape Rope or a Warp Panel.
-	"field_effect": "effect object? x? z? from_x? from_z? tall? still? mud? at? ground? shake? what?",
-	"emote": "object emote",
-	"prop_add": "tag model at",
-	"prop_animation": "tag model block index animation ended?", ## [method Gen4FieldProps.done] when it is over.
-	"prop_rest": "tag",
+	"travel": "how out mate?", ## Fly, Teleport, Dig, an Escape Rope or a Warp Panel; the Pokémon that goes along.
+	"field_effect": "effect object? x? z? from_x? from_z? tall? still? mud? at? ground? shake? what? white? by?",
+	"emote": "object emote", ## 0 seen, 1 seen again, then a following Pokémon's fourteen feelings.
+	"prop_add": "tag model at turn? moves? bright?", ## With `moves` the model and those animations are members of `fldeff`, out of the fog when `bright`.
+	"prop_place": "tag block index at? turn? stretch? shown? pace?", ## What changes of it, in units, 65536ths of a turn and pictures a frame.
+	"prop_animation": "tag model block index animations of? loops? reversed? ended?", ## None: it stands as it was made. [method Gen4FieldProps.done] when all are over, never with `loops` 0.
+	"prop_rest": "tag block? index? bare?", ## Its last picture stays unless `bare`.
 	"prop_remove": "tag",
+	"model_add": "tag archive model animations at", ## Outside the land, until all its animations have played once.
+	"model_remove": "tag",
+	"lamps": "models", ## Props that lift the fog behind them.
+	"fog": "colour slope offset table people lead? clip? spares?", ## Over the land alone without `people`, who are drawn `lead` nearer; `spares` are the sprites it leaves alone.
 	"sweet_scent": "",
 	"honey_tree": "shakes",
 	"fishing": "state rod",
@@ -60,7 +65,7 @@ const KEYS: Dictionary[String, String] = {
 	"binoculars": "",
 	"cinematic": "what part",
 	"phone_rings": "on caller",
-	"poketch": "on",
+	"poketch": "", ## The watch takes the place of the closed cover.
 	"journal": "event about",
 
 	"battle": "setup effect",
@@ -71,13 +76,12 @@ const KEYS: Dictionary[String, String] = {
 	"mart": "what stock",
 	"save": "",
 	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item?",
-	"follower_talk": "species slot",
 
 	"sound": "id",
 	"stop_sound": "id",
 	"adjust_sound": "id volume",
 	"player_volume": "player volume",
-	"cry": "species",
+	"cry": "species form? variation?",
 	"fanfare": "id",
 	"music": "id",
 	"scene": "scene id",
@@ -107,7 +111,6 @@ const ANSWERS: Dictionary[String, String] = {
 	"lookout": NOTHING,
 	"binoculars": NOTHING,
 	"cinematic": NOTHING,
-	"follower_talk": NOTHING,
 	"battle": "the results of the battle, its evolutions already shown",
 	"black_out": NOTHING,
 	"party": "the slot, {slot, summary}, or -1",
@@ -115,5 +118,6 @@ const ANSWERS: Dictionary[String, String] = {
 	"naming": "the text, empty for none",
 	"mart": "how many purchases were made",
 	"save": "whether it was saved",
+	"poketch": NOTHING,
 	"screen": "what it chose: a species for `starter`, a move's place for `choose_move`, a slot, or null",
 }

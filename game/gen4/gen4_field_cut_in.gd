@@ -11,6 +11,8 @@ const MEMBERS: Dictionary = { ## Ground: tiles, map, colours. Then the first mem
 	RomRegistry.SOULSILVER: {"ground": [3, 4, 5], "bird": 11, "streaks": 14, "players": 17, "colours": [6, 7, 8]},
 }
 const PLAYER_AT := Vector2(128.0, 96.0)
+const AFOOT := Vector2(128.0, 84.0) ## Where the map shows the player.
+const CALLS: int = 20 ## Frames until the bird comes back.
 const RIGHT: float = 255.0 ## The window's own edge, which leaves the last column out.
 const SHUT := Vector2(95.0, 97.0)
 const OPEN := Vector2(56.0, 136.0)
@@ -105,6 +107,29 @@ func fly(mon: Dictionary) -> void: ## `SysTask_CutInFly`: ends on a white screen
 	flight.close()
 	await _shows.wait_fade()
 	_close()
+
+
+func fly_with(mate: Gen4Object) -> void: ## `ov02_022499B8`: the Pokémon behind the player is the bird, and no banner comes.
+	player = player_sprite(_page, _page.state.gender)
+	player.play(Pose.HIDDEN_BALL)
+	player.position = AFOOT
+	player.hide()
+	mate.hidden = true
+	await _shows.ball.take_off(mate)
+	await _shows.wait(CALLS)
+	var flight := Gen4FieldTravelFly.new(_shows)
+	flight.fetch(player)
+	while flight.stage != Gen4FieldTravelFly.Stage.TAKEN:
+		await _shows.ticked
+		flight.step()
+	_page.sound(&"SEQ_SE_DP_FW019")
+	while flight.stage != Gen4FieldTravelFly.Stage.GONE:
+		await _shows.ticked
+		flight.step()
+	_page.fade(0, Gen4Page.WHITE, Gen4FieldShows.FADE_STEPS)
+	flight.close()
+	await _shows.wait_fade()
+	player.queue_free()
 
 
 func _open(mon: Dictionary) -> void:

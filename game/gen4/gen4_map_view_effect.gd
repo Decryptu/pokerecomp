@@ -8,7 +8,7 @@ extends RefCounted
 enum Kind {
 	GRASS, TALL_GRASS, MUD_GRASS, SPLASH, DUST, SMOKE, EMOTE, EMOTE_AGAIN, SPARKLE, PATCH_SHAKES, PATCH_SHIVERS, PATCH_SHINES, RIPPLE, MUD_RIPPLE,
 	SNOWBALL, EXIT, SURF, CLIMB, COVER_SNOW, COVER_SAND, COVER_ROCK, COVER_GRASS, SOIL_VERY_DRY, SOIL_DRY, SOIL_MOIST,
-	SAND_TRACKS, SNOW_TRACKS = SAND_TRACKS + 10,
+	BALL, BURST, SAND_TRACKS, SNOW_TRACKS = SAND_TRACKS + 10, FEELING = SNOW_TRACKS + 10,
 }
 ## Until its pictures are over; until the square is left; a while and then fading; while its owner
 ## stands in shallow water; an emote's leap and rest.
@@ -28,7 +28,7 @@ const MODELS: Dictionary[int, Array] = {
 	Kind.RIPPLE: [15, 160, 29, 134], Kind.MUD_RIPPLE: [16, 161, 30, 135], Kind.SNOWBALL: [78, 165, 133, 139], Kind.EXIT: [80, -1, 85, -1],
 	Kind.SURF: [81, -1, 86, -1], Kind.CLIMB: [82, -1, 87, -1], Kind.COVER_SNOW: [103, -1, 100, -1], Kind.COVER_SAND: [104, -1, 101, -1],
 	Kind.COVER_ROCK: [105, -1, 102, -1], Kind.COVER_GRASS: [106, -1, 103, -1], Kind.SOIL_VERY_DRY: [77, -1, -1, -1], Kind.SOIL_DRY: [76, -1, -1, -1],
-	Kind.SOIL_MOIST: [75, -1, -1, -1], Kind.SAND_TRACKS: [59, -1, 74, -1], Kind.SNOW_TRACKS: [93, -1, 90, -1],
+	Kind.SOIL_MOIST: [75, -1, -1, -1], Kind.BALL: [-1, -1, 129, -1], Kind.BURST: [-1, -1, 104, 164], Kind.SAND_TRACKS: [59, -1, 74, -1], Kind.SNOW_TRACKS: [93, -1, 90, -1],
 }
 const DIAMOND_SEQUENCES: int = -53 ## Its `fldeff` ends sooner: where the sequences are, and the animations.
 const DIAMOND_ANIMATIONS: int = -49
@@ -42,6 +42,8 @@ const SPARKLES: Array[float] = [1.0, 1.0, 2.0, 2.0, 1.0] ## A berry patch's five
 const EMOTE_AT := Vector3(0.0, 32.0, 1.0)
 const EMOTE_LEAP: float = 6.0
 const EMOTE_REST: int = 30
+const FELT: Array[int] = [4, 12, 26] ## `ov01_02203DF8`: until when a feeling's second, third and last pictures show, once it has landed.
+const FEELINGS_FROM: Array[int] = [130, 2, 150] ## The card, the first NSBTX and the first sequence, in HeartGold alone.
 const SPLASH_AT := Vector3(0.0, 0.0, 8.0)
 
 var kind: Kind
@@ -58,13 +60,21 @@ var _height: float = 0.0
 var _shy: bool = false ## Unseen while its owner is, in HeartGold.
 
 
+static func card(of: int) -> Array: ## As in [constant CARDS]; empty for a model.
+	if of < Kind.FEELING:
+		return CARDS.get(of, [])
+	return [-1, -1, -1, FEELINGS_FROM[0], FEELINGS_FROM[1] + of - Kind.FEELING, FEELINGS_FROM[2] + of - Kind.FEELING, 0]
+
+
 static func look(of: int) -> int: ## As a graphics id for [method Gen4MapView.sheet].
 	return -2 - of
 
 
 func _init(view: Gen4MapView, which: Kind, at: Vector3, owner: Gen4MapViewPerson = null) -> void: ## [param at] in DS units.
 	kind = which
-	life = Life.FADE if which >= Kind.SAND_TRACKS else LIVES.get(which, Life.ONCE)
+	life = LIVES.get(which, Life.ONCE)
+	if which >= Kind.SAND_TRACKS:
+		life = Life.FADE if which < Kind.FEELING else Life.SPRING
 	_person = owner
 	if owner != null:
 		who = owner.who
@@ -122,9 +132,11 @@ func _spring() -> bool: ## `ov5_021F5E58`: it leaps over the head, then waits a 
 		_speed -= 2.0
 		_step = 1 if _height <= 0.0 else 0
 	else:
+		if kind >= Kind.FEELING:
+			sprite.seek((FELT.bsearch(_step) + 1) * 4.0)
 		_step += 1
 	sprite.position = _person.head() + EMOTE_AT + Vector3(0.0, _height, 0.0)
-	return _step <= EMOTE_REST and not _person.gone
+	return _step <= (EMOTE_REST if kind < Kind.FEELING else FELT[-1]) and not _person.gone
 
 
 func _sparkle() -> bool:

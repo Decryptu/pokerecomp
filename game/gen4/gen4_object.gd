@@ -224,7 +224,7 @@ func collision(ground: Gen4FieldGround, others: Array[Gen4Object], way: int) -> 
 
 func collision_at(ground: Gen4FieldGround, others: Array[Gen4Object], to: Vector3i, way: int) -> int:
 	var bits: int = OUT_OF_RANGE if outside_range(to.x, to.z) else 0
-	var terrain: int = ground.collision(position.y, to.x, to.z)
+	var terrain: int = ground.collision(position.y, to.x, to.z, id == PLAYER)
 	if terrain != 0:
 		bits |= WALL
 	if terrain & Gen4FieldGround.TOO_STEEP != 0:

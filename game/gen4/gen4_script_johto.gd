@@ -4,9 +4,14 @@ extends Gen4ScriptCommands
 ## the phone, gifts with a letter or a past, and the Safari Zone's counter.
 
 const LINES: Array[int] = [752, 211, 30, 435] ## The clerks' texts (`ov01_022067C8`).
-const TREES: Array[int] = [0x107, 0x108, 0x109, 0x10A, 0x10B, 0x10C, 0x10D] ## `SPRITE_BONGURI_*`, while they bear fruit.
+enum Boughs { STANDS, SHAKES, LETS_GO } ## What an apricorn tree does, as its pace.
+const REACH_FRAMES: int = 25
 const SHAKE_FRAMES: int = 32
-const FALL_FRAMES: int = 24
+const LET_GO_FRAMES: int = 8
+const FALLING: int = 270 ## `SPRITE_BONMI_R`, the first colour.
+const FALLS_FROM: int = 12
+const FALL: Array[int] = [4, 3, 3, 2, 2, 1, 1, 0, 0, -1, -2, -3, -4, -5, -6, -7] ## `sApricornJumpDy`
+const UNIT: int = 4096
 const APRICORNS: int = 7
 const APRICORNS_TEXT: Array[int] = [21, 7]
 const MOST_APRICORNS: int = 99
@@ -67,18 +72,39 @@ func cmd_anim_apricorn_tree(_context: Gen4ScriptContext, values: PackedInt32Arra
 	return true
 
 
-func _shake(tree: Gen4Object, into: int) -> void: ## `Task_AnimApricornTree`: a tree that was picked today only moves.
-	var picked: Array = state.extra.get_or_add("picked_trees", [])
-	var bears: bool = tree != null and tree.gfx in TREES and tree.data[0] not in picked
-	set_result(into, bears)
-	if not bears:
+func _shake(tree: Gen4Object, into: int) -> void: ## `Task_AnimApricornTree`
+	var fruit: int = field.berries.apricorn(tree)
+	set_result(into, fruit >= 0)
+	if fruit < 0:
 		return
-	put({"kind": "field_effect", "effect": "shake_tree", "object": tree, "x": tree.tile.x, "z": tree.tile.z})
+	field.player.put_on(Gen4FieldPlayer.Dress.SHAKE)
+	await field.wait(REACH_FRAMES)
+	field.player.dress()
+	tree.set_pace(Boughs.SHAKES)
 	field.sound(&"SEQ_SE_GS_KI_YURERU")
 	await field.wait(SHAKE_FRAMES)
-	picked.append(tree.data[0])
-	put({"kind": "field_effect", "effect": "drop_apricorn", "object": tree, "x": tree.tile.x, "z": tree.tile.z, "what": _fruit_of(tree)})
-	await field.wait(FALL_FRAMES)
+	field.berries.picked().append(tree.data[0])
+	tree.set_pace(Boughs.LETS_GO)
+	await field.wait(LET_GO_FRAMES)
+	await _fall(fruit)
+	tree.set_pace(Boughs.STANDS)
+
+
+func _fall(fruit: int) -> void: ## `DoApricornJump`: off the tree, towards the player.
+	var player: Gen4Object = field.player.body
+	var back: Vector2i = -Gen4Object.STEPS[player.facing]
+	var apricorn := Gen4Object.new()
+	apricorn.map = field.map
+	apricorn.gfx = FALLING + fruit
+	apricorn.put(player.ahead(player.facing), Gen4Object.Way.SOUTH)
+	field.crowd.adopt(apricorn)
+	field.settle(apricorn)
+	apricorn.position.y += FALLS_FROM * UNIT
+	field.sound(&"SEQ_SE_GS_FW255E")
+	for up: int in FALL:
+		apricorn.position += Vector3i(back.x, up, back.y) * UNIT
+		await field.ticked
+	field.crowd.remove(apricorn)
 
 
 func _fruit_of(tree: Gen4Object) -> int:

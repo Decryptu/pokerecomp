@@ -45,8 +45,12 @@ func open(table: PackedByteArray, type: int, long_rows: bool) -> void:
 	angles = Vector3(row.decode_u16(4), row.decode_u16(6), row.decode_u16(8)) * TURN
 	_flat = row[12] == ORTHOGRAPHIC
 	half_view = row.decode_u16(14) * TURN
-	clip = Vector2(row.decode_s32(16), row.decode_s32(20)) / UNITS
 	shift = Vector3(row.decode_s32(24), row.decode_s32(28), row.decode_s32(32)) / UNITS if long_rows else Vector3.ZERO
+	set_clip(Vector2(row.decode_s32(16), row.decode_s32(20)) / UNITS)
+
+
+func set_clip(value: Vector2) -> void: ## `Camera_SetClipping`
+	clip = value
 	near = clip.x
 	far = clip.y
 	_frame()

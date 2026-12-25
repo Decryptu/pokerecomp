@@ -18,9 +18,12 @@ const SPOT_SLOW: int = 28
 const SPOT: int = 32
 const SPOT_FASTER: int = 40
 const JUMP_ON_SPOT_FAST: int = 48
+const JUMP: int = 52
 const JUMP_FAR: int = 56
 const HIDE: int = 69
 const SHOW: int = 70
+const PAUSE: int = 73 ## Its animation.
+const RESUME: int = 74
 const EXCLAIM: int = 75
 const GEAR_THREE: int = 76
 const GEAR_FOUR: int = 80
@@ -233,9 +236,9 @@ func _set_status(who: Gen4Object) -> void:
 			who.way_locked = true
 		72:
 			who.way_locked = false
-		73:
+		PAUSE:
 			who.frozen = true
-		74:
+		RESUME:
 			who.frozen = false
 
 

@@ -10,6 +10,7 @@ const NEW_GAME: int = 9600 ## `SCRIPT_ID(INIT_NEW_GAME, 0)`
 const STARTS: Dictionary[StringName, Array] = { ## Where a game starts, and what lies outside: `[map, x, z, way]`.
 	&"platinum": [[415, 4, 6, 1], [411, 116, 886, 1]], &"heartgold": [[64, 6, 6, 1], [60, 695, 397, 1]],
 }
+const SEEN_LEVEL: int = 50
 const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
 	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "battles", "seeker", "features", "follower", "items", "input", "clock", "music", "props",
@@ -48,6 +49,7 @@ var scripts: Gen4ScriptHost
 var approaching: Array[Gen4FieldApproach] = [] ## Trainers walking up to the player.
 var pad := Gen4Pad.new()
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
+var watched: bool = false ## The pen is on the Pokétch, and the player looks at it.
 var weather: int = 0
 var camera: int = 0
 var frame: int = 0
@@ -95,6 +97,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 
 func close() -> void: ## Lets go of the parts, which all hold the field.
 	scripts.close()
+	features.close()
 	for part: String in PARTS:
 		set(part, null)
 
@@ -147,14 +150,16 @@ func step(given: Gen4Pad) -> void: ## `FieldSystem_Main`, a thirtieth of a secon
 			put({"kind": "hide_place_name"})
 			player.forget_move()
 		else:
-			player.move(-1, pad, false)
+			player.move(-1, pad, watched)
 	if _tasks > 0:
 		ticked.emit()
 	if _tasks == 0 and scripts.running():
 		scripts.step()
 	for one: Gen4FieldApproach in approaching:
-		if one.started:
+		if one.started and not one.done():
 			one.step(crowd)
+			if one.done():
+				features.fought(one.who)
 	loader.follow_player()
 	if header.matrix == 0 and not is_heartgold():
 		places.pass_by(player.body.tile, player.body.facing)
@@ -345,8 +350,8 @@ func knows_letter(letter: int) -> bool:
 	return dex().get("letters", []).any(func(own: Variant) -> bool: return int(own) == letter)
 
 
-func see(species: int) -> void:
-	state.dex_seen[species] = true
+func see(species: int) -> void: ## `FieldSystem_WriteSpeciesSeen`: any one of them.
+	Gen4PokedexRecords.meet(data, state, Gen4Mon.create(data, species, SEEN_LEVEL, state.random))
 
 
 func own(mon: Dictionary) -> void:

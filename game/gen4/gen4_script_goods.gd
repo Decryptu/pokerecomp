@@ -423,7 +423,7 @@ func _owned(what: String) -> Dictionary: ## `state.extra.accessories`, `backdrop
 	return state.extra.get_or_add(what, {})
 
 
-func _fits(accessory: int, amount: int) -> bool: ## `FashionCase_CanFitAccessoryCount`
+func fits(accessory: int, amount: int) -> bool: ## `FashionCase_CanFitAccessoryCount`
 	return int(_owned("accessories").get(accessory, 0)) + amount <= (9 if accessory < COMMON_ACCESSORIES else 1)
 
 
@@ -434,12 +434,12 @@ func cmd_add_accessory(_context: Gen4ScriptContext, values: PackedInt32Array) ->
 
 
 func cmd_can_fit_accessory(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[2], _fits(values[0], values[1]))
+	set_result(values[2], fits(values[0], values[1]))
 	return false
 
 
 func cmd_try_get_random_massage_girl_accessory(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var wanted: Array = range(MASSAGE_GIFTS[0], MASSAGE_GIFTS[1]).filter(func(accessory: int) -> bool: return _fits(accessory, 1))
+	var wanted: Array = range(MASSAGE_GIFTS[0], MASSAGE_GIFTS[1]).filter(func(accessory: int) -> bool: return fits(accessory, 1))
 	set_result(values[0], NONE_LEFT if wanted.is_empty() else wanted[state.random.next() % wanted.size()])
 	return false
 

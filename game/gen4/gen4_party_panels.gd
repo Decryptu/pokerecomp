@@ -35,7 +35,6 @@ const CURSOR := Vector2i(64, 25)
 const BAR := Rect2i(8, 3, 6, 1)
 const BAR_WIDTH: int = 48
 const NO_BAR := Rect2i(6, 3, 9, 1)
-const NO_BAR_TILE: int = 0x17
 const FIRST_ROW: int = 3 ## The palette row of the first panel, and of the menu's colours for them.
 const ROW_COLOURS: int = 8
 const BAR_COLOUR: int = 9
@@ -53,6 +52,7 @@ const BUTTON_TILES: int = 5
 const BUTTON_FIRST: int = 5
 
 var page: Gen4Page
+var stage: Gen4Surface ## The page's screen they are on.
 var party: Array
 var multi: bool = false ## A partner's Pokémon are in the right column.
 var at: int = 0 ## The slot the cursor is on, or past them all.
@@ -61,6 +61,8 @@ var frozen: Array[int] = [] ## Slots on their way across the screen.
 var comments: Array = ["", "", "", "", "", ""] ## In place of a panel's HP.
 var hp: Array[int] = [0, 0, 0, 0, 0, 0] ## The HP shown, on its way to the Pokémon's.
 var cursor: Gen4Sprite
+var bare_tile: int = 0x17 ## Drawn over a panel's place for the HP bar.
+var hp_spot := HP
 var _colours: PackedByteArray
 var _map: PackedInt32Array
 var _texts: Array[Gen4Window] = []
@@ -76,19 +78,19 @@ var _buttons: bool = true
 var _slides: Array[int] = [0, 0, 0, 0, 0, 0] ## Pixels a panel is off its place.
 
 
-func _init(on: Gen4Page, shown: Array, with_partner: bool = false) -> void:
+func _init(on: Gen4PartyPage, shown: Array, with_partner: bool = false) -> void:
 	page = on
+	stage = on.stage
 	party = shown
 	multi = with_partner
-	var top: Gen4Surface = page.top
-	top.colours.load(page.files, ARCHIVE, Member.MENU_COLOURS)
-	_colours = top.colours.bytes.duplicate()
-	top.layer(3).load_tiles(page.files, ARCHIVE, Member.MENU)
-	top.layer(3).load_map(page.files, ARCHIVE, Member.MENU_MAP)
-	top.layer(PANEL_LAYER).load_tiles(page.files, ARCHIVE, Member.MENU)
+	stage.colours.load(page.files, ARCHIVE, Member.MENU_COLOURS)
+	_colours = stage.colours.bytes.duplicate()
+	stage.layer(3).load_tiles(page.files, ARCHIVE, Member.MENU)
+	stage.layer(3).load_map(page.files, ARCHIVE, Member.MENU_MAP)
+	stage.layer(PANEL_LAYER).load_tiles(page.files, ARCHIVE, Member.MENU)
 	_map = Nds2d.screen(page.files.unpacked(ARCHIVE, Member.PANELS))["entries"]
 	_open_sprites()
-	_open_bottom()
+	_open_other_screen()
 	for slot: int in Gen4State.MOST_PARTY:
 		draw(slot)
 
@@ -98,32 +100,31 @@ func _cells(member: int, archive: StringName = ARCHIVE) -> Gen4Cells:
 
 
 func _open_sprites() -> void:
-	var top: Gen4Surface = page.top
-	top.sprite_colours.load(page.files, ARCHIVE, Member.SPRITE_COLOURS, Row.PANEL, 2)
-	top.sprite_colours.load(page.files, STATUS_ARCHIVE, STATUS_COLOURS, Row.STATUS, 1)
-	top.sprite_colours.put(Gen4Pics.icon_colours(page.data), Row.ICONS * Gen4Palette.ROW)
-	top.sprite_colours.load(page.files, ARCHIVE, Member.HELD_COLOURS, Row.HELD, 1)
+	stage.sprite_colours.load(page.files, ARCHIVE, Member.SPRITE_COLOURS, Row.PANEL, 2)
+	stage.sprite_colours.load(page.files, STATUS_ARCHIVE, STATUS_COLOURS, Row.STATUS, 1)
+	stage.sprite_colours.put(Gen4Pics.icon_colours(page.data), Row.ICONS * Gen4Palette.ROW)
+	stage.sprite_colours.load(page.files, ARCHIVE, Member.HELD_COLOURS, Row.HELD, 1)
 	var ball: Gen4Cells = _cells(Member.BALL)
 	var held: Gen4Cells = _cells(Member.HELD)
 	var status: Gen4Cells = _cells(STATUS_MEMBER, STATUS_ARCHIVE)
 	for slot: int in Gen4State.MOST_PARTY:
-		_balls.append(top.sprite(ball, 0, Vector2i.ZERO, 1, 3))
-		_status.append(top.sprite(status, Status.FAINTED, Vector2i.ZERO, 1, 2))
+		_balls.append(stage.sprite(ball, 0, Vector2i.ZERO, 1, 3))
+		_status.append(stage.sprite(status, Status.FAINTED, Vector2i.ZERO, 1, 2))
 		_status[slot].row = Row.STATUS
-		_held.append(top.sprite(held, Held.ITEM, Vector2i.ZERO, 1, 0))
-		_seals.append(top.sprite(held, Held.SEAL, Vector2i.ZERO, 1, 0))
+		_held.append(stage.sprite(held, Held.ITEM, Vector2i.ZERO, 1, 0))
+		_seals.append(stage.sprite(held, Held.SEAL, Vector2i.ZERO, 1, 0))
 		_held[slot].row = Row.HELD
 		_seals[slot].row = Row.HELD
 		_icons.append(null)
 	var frame: Gen4Cells = _cells(Member.CURSOR)
-	cursor = top.sprite(frame, 1, CURSOR, 2, 3)
-	_source = top.sprite(frame, 2, CURSOR, 2, 2)
+	cursor = stage.sprite(frame, 1, CURSOR, 2, 3)
+	_source = stage.sprite(frame, 2, CURSOR, 2, 2)
 	_source.visible = false
 	for moving: Gen4Sprite in _balls + [cursor, _source]:
 		moving.speed = Gen4Sprite.SPEED
 
 
-func _open_bottom() -> void:
+func _open_other_screen() -> void:
 	var bottom: Gen4Surface = page.bottom
 	bottom.layer(1).load_tiles(page.files, ARCHIVE, Member.BOTTOM)
 	bottom.layer(1).load_map(page.files, ARCHIVE, Member.BOTTOM_MAP)
@@ -180,8 +181,8 @@ func draw(slot: int) -> void: ## All of a panel, from its Pokémon.
 		_open_icon(slot)
 	_draw_panel(slot)
 	if slot >= _texts.size():
-		_texts.append(page.top.window(TEXT_LAYER, Rect2i(place(slot), PANEL), 0))
-		_bars.append(page.top.window(TEXT_LAYER, Rect2i(place(slot) + BAR.position, BAR.size), FIRST_ROW + slot))
+		_texts.append(stage.window(TEXT_LAYER, Rect2i(place(slot), PANEL), 0))
+		_bars.append(stage.window(TEXT_LAYER, Rect2i(place(slot) + BAR.position, BAR.size), FIRST_ROW + slot))
 	for shown: CanvasItem in [_balls[slot], _status[slot], _held[slot], _seals[slot], _texts[slot], _bars[slot]]:
 		shown.visible = has(slot)
 	button(slot)
@@ -195,20 +196,20 @@ func _open_icon(slot: int) -> void:
 	var mon: Dictionary = party[slot]
 	if is_instance_valid(_icons[slot]):
 		_icons[slot].queue_free()
-	_icons[slot] = page.top.sprite(Gen4Pics.icon(page.data, int(mon["species"]), int(mon["form"]), bool(mon["egg"])), 0, Vector2i.ZERO, 1, 1)
+	_icons[slot] = stage.sprite(Gen4Pics.icon(page.data, int(mon["species"]), int(mon["form"]), bool(mon["egg"])), 0, Vector2i.ZERO, 1, 1)
 	_icons[slot].row = Row.ICONS + Gen4Pics.icon_row(page.data, int(mon["species"]), int(mon["form"]), bool(mon["egg"]))
 	_icons[slot].speed = 1.0
 
 
 func _draw_panel(slot: int) -> void:
-	var layer: Gen4Layer = page.top.layer(PANEL_LAYER)
+	var layer: Gen4Layer = stage.layer(PANEL_LAYER)
 	var from: int = 0 if _leads(slot) else ROWS.x
 	var corner: Vector2i = place(slot) + Vector2i(_slides[slot] / Nds2d.TILE, 0)
 	if not has(slot):
 		from = ROWS.y
 	layer.copy_map(_map, 32, Rect2i(Vector2i(0, from), PANEL), corner)
 	if has(slot) and (bool(party[slot]["egg"]) or comments[slot] != ""):
-		layer.fill(Rect2i(corner + NO_BAR.position, NO_BAR.size), NO_BAR_TILE)
+		layer.fill(Rect2i(corner + NO_BAR.position, NO_BAR.size), bare_tile)
 	layer.repaint(Rect2i(corner, PANEL), FIRST_ROW + slot if has(slot) else 1)
 
 
@@ -228,7 +229,7 @@ func write(slot: int) -> void: ## Name, level, HP and marks.
 		if status == Status.NONE:
 			Gen4Digits.level(text, page.data, int(mon["level"]), LEVEL)
 		if comments[slot] == "":
-			Gen4Digits.number(text, page.data, hp[slot], HP, 3)
+			Gen4Digits.number(text, page.data, hp[slot], hp_spot, 3)
 			Gen4Digits.mark(text, page.data, Gen4Digits.Mark.SLASH, HP + Vector2i(24, 0))
 			Gen4Digits.number(text, page.data, Gen4Mon.max_hp(mon), HP + Vector2i(32, 0))
 	_draw_bar(slot, egg)
@@ -256,7 +257,7 @@ func _draw_bar(slot: int, egg: bool) -> void:
 		return
 	var most: int = Gen4Mon.max_hp(party[slot])
 	var from: int = (FIRST_ROW + maxi(health(hp[slot], most) - Icon.GREEN, 0)) * Gen4Palette.ROW + BAR_COLOUR
-	page.top.colours.put(_colours, (FIRST_ROW + slot) * Gen4Palette.ROW + BAR_COLOUR, 2, from)
+	stage.colours.put(_colours, (FIRST_ROW + slot) * Gen4Palette.ROW + BAR_COLOUR, 2, from)
 	var width: int = filled(hp[slot], most)
 	bar.fill_rect(Rect2i(0, 2, width, 4), BAR_COLOUR + 1)
 	bar.fill_rect(Rect2i(0, 3, width, 2), BAR_COLOUR)
@@ -269,7 +270,7 @@ func recolour(slot: int) -> void: ## `PartyMenu_UpdateSlotPalette`.
 	look += Look.SELECTED if slot == at else 0
 	if switching >= 0 and slot in [at, switching]:
 		look = Look.SWITCHED
-	page.top.colours.put(_colours, (FIRST_ROW + slot) * Gen4Palette.ROW, ROW_COLOURS, (FIRST_ROW + look) * Gen4Palette.ROW)
+	stage.colours.put(_colours, (FIRST_ROW + slot) * Gen4Palette.ROW, ROW_COLOURS, (FIRST_ROW + look) * Gen4Palette.ROW)
 
 
 func move_to(slot: int) -> void: ## The cursor, to one of the six or off them all.
@@ -310,7 +311,7 @@ func start_switch(slot: int) -> void: ## Its panel is marked while the cursor go
 
 
 func slide(slot: int, pixels: int) -> void: ## Off its place to its own side by [param pixels].
-	page.top.layer(PANEL_LAYER).fill(Rect2i(Vector2i(0 if place(slot).x == 0 else PANEL.x, place(slot).y), PANEL), 0)
+	stage.layer(PANEL_LAYER).fill(Rect2i(Vector2i(0 if place(slot).x == 0 else PANEL.x, place(slot).y), PANEL), 0)
 	_slides[slot] = pixels if place(slot).x > 0 else -pixels
 	_draw_panel(slot)
 	_place(slot)

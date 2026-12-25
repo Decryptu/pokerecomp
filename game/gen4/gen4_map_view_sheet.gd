@@ -152,8 +152,8 @@ func _paper(card: NdsModel) -> void: ## With the set's own names, which the card
 func _find_kind(files: Gen4Files, family: StringName, kind: int) -> bool: ## One of [enum Gen4MapViewEffect.Kind].
 	var gold: bool = family == &"heartgold"
 	var diamond: bool = family == &"diamond"
-	if Gen4MapViewEffect.CARDS.has(kind):
-		var from: Array = Gen4MapViewEffect.CARDS[kind]
+	var from: Array = Gen4MapViewEffect.card(kind)
+	if not from.is_empty():
 		var first: int = 3 if gold else 0
 		var sequence: int = from[first + 2] + (Gen4MapViewEffect.DIAMOND_SEQUENCES if diamond else 0)
 		motions = [Vector3i(0, from[6], 1)]

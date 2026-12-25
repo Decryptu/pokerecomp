@@ -82,6 +82,7 @@ func apply(atlases: Array[NdsModelAtlas], seconds: int, again: bool = false) -> 
 	_active = now
 	for atlas: NdsModelAtlas in atlases:
 		light(atlas)
+		atlas.commit()
 
 
 func light(atlas: NdsModelAtlas) -> void:

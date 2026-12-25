@@ -1,11 +1,12 @@
 class_name Gen4FieldBerries
 extends RefCounted
 ## Sinnoh's berry patches (`berry_patches.c`, `berry_patch_manager.c`): 118 of them, each `{berry, stage, stage_left,
-## dry_left, turns, yield, moisture, rating, mulch, grows}`, a berry being its number from 1.
+## dry_left, turns, yield, moisture, rating, mulch, grows}`, a berry being its number from 1. And Johto's apricorn trees.
 
 enum Stage { NONE, PLANTED, SPROUTED, GROWING, BLOOMING, FRUIT }
 enum Mulch { NONE, GROWTH, DAMP, STABLE, GOOEY }
 
+const TREE: int = 0x106 ## `SPRITE_BONGURI`, bare; one with fruit looks like one of the seven next.
 const PATCH: int = 100 ## `OBJ_EVENT_GFX_BERRY_PATCH`; the object's first number says which one.
 const FIRST_BERRY: int = 149
 const FIRST_MULCH: int = 95
@@ -43,6 +44,16 @@ func _first_patches() -> Array:
 
 static func _bare() -> Dictionary:
 	return {"berry": 0, "stage": Stage.NONE, "stage_left": 0, "dry_left": 0, "turns": 0, "yield": 0, "moisture": 0, "rating": 0, "mulch": Mulch.NONE, "grows": false}
+
+
+func apricorn(tree: Gen4Object) -> int: ## `sub_02055708`: the colour that still hangs on a tree of Johto's today, -1 for none.
+	if tree == null or tree.gfx != TREE or picked().any(func(number: Variant) -> bool: return int(number) == tree.data[0]):
+		return -1
+	return _field.files.member(&"table/tree_apricorns")[tree.data[0]] - 1
+
+
+func picked() -> Array: ## The numbers of today's bare trees.
+	return _field.state.extra.get_or_add("picked_trees", [])
 
 
 func patch(who: Gen4Object) -> Dictionary: ## The record of the patch somebody stands for.

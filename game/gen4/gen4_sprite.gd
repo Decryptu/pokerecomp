@@ -8,6 +8,8 @@ const FORWARD_LOOP: int = 2
 const REVERSE: int = 3
 const REVERSE_LOOP: int = 4
 const SPEED: float = 2.0 ## Of every sprite `Sprite_SetAnimateFlag` sets going, a 30 Hz step being two frames.
+const CORNER := Vector2(0.5, 0.5) ## The hardware turns and scales the corners of the pixels, not their middles,
+const WITHIN := Vector2(0.015625, 0.015625) ## and shows the texel that begins there.
 
 var cells: Gen4Cells
 var palette: Gen4Palette:
@@ -121,8 +123,9 @@ func _draw() -> void:
 	if _textures[cell] == null:
 		return
 	var size := Vector2(float(now["scale_x"]) * (-1.0 if flip_x else 1.0), float(now["scale_y"]) * (-1.0 if flip_y else 1.0))
-	draw_set_transform(Vector2(now["x"], now["y"]), int(now["turn"]) * TAU / 65536.0, size)
-	draw_texture(_textures[cell], Vector2(cells.offset(cell)))
+	var turned: bool = int(now["turn"]) != 0 or float(now["scale_x"]) != 1.0 or float(now["scale_y"]) != 1.0
+	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), int(now["turn"]) * TAU / 65536.0, size)
+	draw_texture(_textures[cell], Vector2(cells.offset(cell)) - (WITHIN if turned else Vector2.ZERO))
 
 
 func flush() -> void: ## For one with colours of its own.

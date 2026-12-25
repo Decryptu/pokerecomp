@@ -60,14 +60,66 @@ func hold(ground: Gen4FieldGround, models: Array, tag: int) -> bool: ## `FieldSy
 	return not found.is_empty()
 
 
+func hold_all(ground: Gen4FieldGround, model: int, first: int) -> int: ## Every copy, under [param first] and the tags after it: how many there are.
+	var count: int = 0
+	for prop: Dictionary in ground.props_in(EVERYWHERE):
+		if int(prop.model) == model:
+			_tags[first + count] = prop
+			count += 1
+	return count
+
+
 func place_of(tag: int) -> Vector3: ## In units, on the whole map.
 	return _tags[tag].at if _tags.has(tag) else Vector3.ZERO
 
 
-## Adds a prop of the script's own at [param at]. Several under one tag move together.
-func add(tag: int, model: int, at: Vector3) -> void:
-	_tags[tag] = {"model": model, "block": -1, "index": -1, "at": at}
-	_put.call({"kind": "prop_add", "tag": tag, "model": model, "at": at})
+## Adds a prop of the script's own at [param at], [param angles] being 65536ths of a turn about x, then y, then z.
+## Several under one tag play their animations together.
+func add(tag: int, model: int, at: Vector3, angles: Vector3 = Vector3.ZERO) -> void:
+	_tags[tag] = {"model": model, "block": -1, "index": -1, "at": at, "turn": angles}
+	_put.call({"kind": "prop_add", "tag": tag, "model": model, "at": at, "turn": angles})
+
+
+## The same with a model of `fldeff` and the animations it is given there (`FieldEffectManager_LoadModel`): [method play] counts in [param moves].
+func add_effect(tag: int, member: int, moves: PackedInt32Array, at: Vector3, angles: Vector3 = Vector3.ZERO, bright: bool = false) -> void:
+	_tags[tag] = {"model": member, "block": -1, "index": -1, "at": at, "turn": angles}
+	_put.call({"kind": "prop_add", "tag": tag, "model": member, "at": at, "turn": angles, "moves": moves, "bright": bright})
+
+
+func has(tag: int) -> bool:
+	return _tags.has(tag)
+
+
+func move(tag: int, to: Vector3) -> void: ## `MapProp_SetPosition`, in units on the whole map.
+	_place(tag, "at", to)
+
+
+func turn(tag: int, angles: Vector3) -> void: ## `MapProp_GetRotation`, as for [method add].
+	_place(tag, "turn", angles)
+
+
+func turn_of(tag: int) -> Vector3:
+	return _tags[tag].get("turn", Vector3.ZERO) if _tags.has(tag) else Vector3.ZERO
+
+
+func stretch(tag: int, by: Vector3) -> void:
+	_place(tag, "stretch", by)
+
+
+func show(tag: int, shown: bool) -> void: ## `MapProp_SetHidden`
+	_place(tag, "shown", shown)
+
+
+func pace(tag: int, by: float) -> void: ## How many pictures of what it plays go by in a frame.
+	_place(tag, "pace", by)
+
+
+func _place(tag: int, what: String, value: Variant) -> void:
+	if not _tags.has(tag) or _tags[tag].get(what) == value:
+		return
+	var prop: Dictionary = _tags[tag]
+	prop[what] = value
+	_put.call({"kind": "prop_place", "tag": tag, "block": prop.block, "index": prop.index, what: value})
 
 
 func take_away(tag: int) -> void:
@@ -104,19 +156,45 @@ func turn_door(ground: Gen4FieldGround, tag: int, opens: bool, from_inside: bool
 	play(tag, which, (OPENING if opens else CLOSING)[mini(door.door, OPENING.size() - 1)])
 
 
-func play(tag: int, which: int, sound: StringName = &"") -> void:
-	var prop: Dictionary = _tags.get(tag, {})
-	if prop.is_empty():
+func play(tag: int, which: int, sound: StringName = &"", loops: int = 1, reversed: bool = false) -> void: ## For ever with no [param loops].
+	if not _tags.has(tag):
 		return
-	_playing[tag] = true
-	_put.call({"kind": "prop_animation", "tag": tag, "model": prop.model, "block": prop.block, "index": prop.index, "animation": which})
+	_playing[tag] = loops > 0
+	_put.call(_animation(tag, PackedInt32Array([which]), {"loops": loops, "reversed": reversed}))
 	if sound != &"":
 		_put.call({"kind": "sound", "id": sound})
 
 
-func leave_at_end(tag: int, which: int) -> void: ## As if it had been played before.
+func play_all(tag: int, which: PackedInt32Array, of: int = -1, ended: bool = false) -> void: ## Several at once, its own or the model [param of]'s, over with the longest.
+	if not _tags.has(tag):
+		return
+	_playing[tag] = not ended
+	_put.call(_animation(tag, which, {"of": of, "ended": ended} if of >= 0 else {"ended": ended}))
+
+
+func leave_at_end(tag: int, which: int, reversed: bool = false) -> void: ## As if it had been played before.
+	if not _tags.has(tag):
+		return
+	_playing.erase(tag)
+	_put.call(_animation(tag, PackedInt32Array([which]), {"ended": true, "reversed": reversed}))
+
+
+func still(tag: int) -> void: ## As its model was made, even one whose copies all move.
+	if _tags.has(tag):
+		_playing.erase(tag)
+		_put.call(_animation(tag, PackedInt32Array(), {"ended": true}))
+
+
+func rest(tag: int) -> void: ## What its model does by itself again.
+	if _tags.has(tag):
+		_playing.erase(tag)
+		_put.call({"kind": "prop_rest", "tag": tag, "block": _tags[tag].block, "index": _tags[tag].index, "bare": true})
+
+
+func _animation(tag: int, which: PackedInt32Array, how: Dictionary) -> Dictionary:
 	var prop: Dictionary = _tags[tag]
-	_put.call({"kind": "prop_animation", "tag": tag, "model": prop.model, "block": prop.block, "index": prop.index, "animation": which, "ended": true})
+	how.merge({"kind": "prop_animation", "tag": tag, "model": prop.model, "block": prop.block, "index": prop.index, "animations": which})
+	return how
 
 
 func moves_camera(tag: int) -> bool:

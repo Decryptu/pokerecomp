@@ -447,6 +447,14 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [66, 0x021D990C, 400, 0x0000019B],
 		RomRegistry.PLATINUM: [80, 0x021D31D8, 400, 0x0000019B],
 	},
+	&"gear_places": { ## `sLocationSpecs`: for each place of the Pokégear's map its map, where it is and how large, what is said of it, its picture and its blocks lit up.
+		RomRegistry.HEARTGOLD: [101, 0x021F7372, 1600, 0x02130209],
+		RomRegistry.SOULSILVER: [101, 0x021F7372, 1600, 0x02130209],
+	},
+	&"gear_flights": { ## `gMapFlypointParams`: for each place to fly to the maps that name it and are flown to, its flag, where it is, and its blocks before it was seen.
+		RomRegistry.HEARTGOLD: [101, 0x021F79B4, 378, 0x00310031],
+		RomRegistry.SOULSILVER: [101, 0x021F79B4, 378, 0x00310031],
+	},
 	&"healthbox_parts": { ## `sHealthBoxPartsBitmap`: tiles of 32 bytes.
 		RomRegistry.DIAMOND: [11, 0x0225ECE8, 2240, 0x4444441F],
 		RomRegistry.PEARL: [11, 0x0225ECE8, 2240, 0x4444441F],
@@ -500,10 +508,154 @@ const ROWS: Dictionary = {
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020ED64C, 25, 0x00000200],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020ED64C, 25, 0x00000200],
 	},
+	&"storage_grids": { ## Of the touch screen's eleven arrangements in the PC's boxes: where the pen presses and where the hand goes, and `ov14_021F8B10`, which pairs them by address.
+		RomRegistry.HEARTGOLD: [14, 0x021F8614, 3404, 0x351E4F38],
+		RomRegistry.SOULSILVER: [14, 0x021F8614, 3404, 0x351E4F38],
+	},
+	&"dex_fields": { ## The maps the Pokédex's lists of areas are about, by their numbers in `zukan_enc`: under the open sky, then in caves, then all of them by the alphabet.
+		RomRegistry.HEARTGOLD: [18, 0x021F9954, 140, 0x003CFFFF],
+		RomRegistry.SOULSILVER: [18, 0x021F9950, 140, 0x003CFFFF],
+	},
+	&"dex_caves": {
+		RomRegistry.HEARTGOLD: [18, 0x021F98D8, 52, 0x009BFFFF],
+		RomRegistry.SOULSILVER: [18, 0x021F98D4, 52, 0x009BFFFF],
+	},
+	&"dex_alphabet": {
+		RomRegistry.HEARTGOLD: [18, 0x021F99E0, 568, 0x00000009],
+		RomRegistry.SOULSILVER: [18, 0x021F99DC, 568, 0x00000009],
+	},
+	&"eterna_clock_walls": { ## Of Platinum's flower clock, 13 by 13 squares for each of its five states.
+		RomRegistry.PLATINUM: [8, 0x0224CCE8, 845, 0x01010101],
+	},
+	&"eterna_fountain_walls": { ## The row of its fountains, 21 squares for each.
+		RomRegistry.PLATINUM: [8, 0x0224CA5C, 105, 0x01010101],
+	},
+	&"canalave_walls": { ## Its four floors, 32 by 32 squares each.
+		RomRegistry.DIAMOND: [6, 0x0224FC00, 4096, 0x01010101],
+		RomRegistry.PEARL: [6, 0x0224FC0C, 4096, 0x01010101],
+		RomRegistry.PLATINUM: [8, 0x0224D035, 4096, 0x01010101],
+	},
+	&"canalave_paths": { ## Its 24 platforms, 16 bytes each: the model, where each end is, the two floors.
+		RomRegistry.DIAMOND: [6, 0x0224FA80, 384, 0x00000129],
+		RomRegistry.PEARL: [6, 0x0224FA8C, 384, 0x00000129],
+		RomRegistry.PLATINUM: [8, 0x0224CB68, 384, 0x00000129],
+	},
+	&"sunyshore_gears_1": { ## Eight bytes a gear.
+		RomRegistry.DIAMOND: [6, 0x0224F7BC, 24, 0x000001CB],
+		RomRegistry.PEARL: [6, 0x0224F7C8, 24, 0x000001CB],
+		RomRegistry.PLATINUM: [8, 0x0224C788, 24, 0x000001CB],
+	},
+	&"sunyshore_gears_2": {
+		RomRegistry.DIAMOND: [6, 0x0224F7D4, 48, 0x000001CB],
+		RomRegistry.PEARL: [6, 0x0224F7E0, 48, 0x000001CB],
+		RomRegistry.PLATINUM: [8, 0x0224C874, 48, 0x000001CB],
+	},
+	&"sunyshore_gears_3": {
+		RomRegistry.DIAMOND: [6, 0x0224F978, 104, 0x000001CD],
+		RomRegistry.PEARL: [6, 0x0224F984, 104, 0x000001CD],
+		RomRegistry.PLATINUM: [8, 0x0224C9F4, 104, 0x000001CD],
+	},
+	&"sunyshore_walls_1": { ## Rectangles of four bytes that some turn of the gears shuts.
+		RomRegistry.DIAMOND: [6, 0x0224F804, 48, 0x01020801],
+		RomRegistry.PEARL: [6, 0x0224F810, 48, 0x01020801],
+		RomRegistry.PLATINUM: [8, 0x0224C8A4, 48, 0x01020801],
+	},
+	&"sunyshore_walls_2": {
+		RomRegistry.DIAMOND: [6, 0x0224F870, 72, 0x01020804],
+		RomRegistry.PEARL: [6, 0x0224F87C, 72, 0x01020804],
+		RomRegistry.PLATINUM: [8, 0x0224C954, 72, 0x01020804],
+	},
+	&"sunyshore_walls_3": {
+		RomRegistry.DIAMOND: [6, 0x0224F9E0, 160, 0x01020804],
+		RomRegistry.PEARL: [6, 0x0224F9EC, 160, 0x01020804],
+		RomRegistry.PLATINUM: [8, 0x0224CAC5, 160, 0x01020804],
+	},
+	&"veilstone_tiles": { ## How a punching bag moves over each square.
+		RomRegistry.PLATINUM: [8, 0x0224E33C, 1024, 0x01010101],
+	},
+	&"veilstone_bags": {
+		RomRegistry.PLATINUM: [8, 0x0224C90C, 72, 0x00000003],
+	},
+	&"veilstone_stacks": {
+		RomRegistry.PLATINUM: [8, 0x0224C99C, 88, 0x00000003],
+	},
+	&"veilstone_blocks": { ## Diamond's twelve that slide, eight bytes each: the model, the row, the two columns.
+		RomRegistry.DIAMOND: [6, 0x0224F8B8, 96, 0x00000124],
+		RomRegistry.PEARL: [6, 0x0224F8C4, 96, 0x00000124],
+	},
+	&"veilstone_block_walls": { ## For each column two stretches of its row, a square and a length.
+		RomRegistry.DIAMOND: [6, 0x0224F918, 96, 0x010C0209],
+		RomRegistry.PEARL: [6, 0x0224F924, 96, 0x010C0209],
+	},
+	&"veilstone_pushes": { ## Where one stands to push: the square, whether to the west, the block.
+		RomRegistry.DIAMOND: [6, 0x0224F834, 56, 0x0B01140C],
+		RomRegistry.PEARL: [6, 0x0224F840, 56, 0x0B01140C],
+	},
+	&"hearthome_beams": { ## Of the lights carried there: six sizes, then six places from the bearer, for each way.
+		RomRegistry.PLATINUM: [5, 0x022007C0, 576, 0x00000C00],
+	},
+	&"hearthome_clues_1": { ## 0 where the clue may lie.
+		RomRegistry.PLATINUM: [8, 0x0224E0A8, 120, 0x01010101],
+	},
+	&"hearthome_clues_2": {
+		RomRegistry.PLATINUM: [8, 0x0224E120, 540, 0x01010100],
+	},
+	&"platform_lifts": { ## `sPerMapPlatformLiftConfiguration`, 24 bytes a lift.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F7D70, 216, 0x00010000],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F7D70, 216, 0x00010000],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F03F4, 216, 0x00010000],
+	},
+	&"sunyshore_shut_1": { ## Four lists of walls, a word apart or more, by how far the gears have turned.
+		RomRegistry.DIAMOND: [6, 0x0224F724, 30, 0x07060300],
+		RomRegistry.PEARL: [6, 0x0224F730, 30, 0x07060300],
+		RomRegistry.PLATINUM: [8, 0x0224C6D8, 30, 0x07040302],
+	},
+	&"sunyshore_shut_2": {
+		RomRegistry.DIAMOND: [6, 0x0224F744, 47, 0x06050300],
+		RomRegistry.PEARL: [6, 0x0224F750, 47, 0x06050300],
+		RomRegistry.PLATINUM: [8, 0x0224E038, 47, 0x05040100],
+	},
+	&"sunyshore_shut_3": {
+		RomRegistry.DIAMOND: [6, 0x02250C00, 62, 0x09050400],
+		RomRegistry.PEARL: [6, 0x02250C0C, 62, 0x09050400],
+		RomRegistry.PLATINUM: [8, 0x0224E068, 62, 0x0B070602],
+	},
 	&"berry_patches": {
 		RomRegistry.DIAMOND: [52, 0x021D76F8, 472, 0x0001009B],
 		RomRegistry.PEARL: [52, 0x021D76F8, 472, 0x0001009B],
 		RomRegistry.PLATINUM: [57, 0x021D0FA0, 472, 0x0001009B],
+	},
+	&"poketch_dot_art": { ## What the dot artist shows before anything is drawn: 20 rows of 24 dots, 1 to 4.
+		RomRegistry.DIAMOND: [26, 0x02254DF0, 480, 0x01010101],
+		RomRegistry.PEARL: [26, 0x02254DF0, 480, 0x01010101],
+		RomRegistry.PLATINUM: [31, 0x02256770, 480, 0x01010101],
+	},
+	&"poketch_map_places": { ## Where the watch's maps show a roamer: a map, then x and y on the screen.
+		RomRegistry.DIAMOND: [20, 0x022547C2, 116, 0x962F0156],
+		RomRegistry.PEARL: [20, 0x022547C2, 116, 0x962F0156],
+		RomRegistry.PLATINUM: [25, 0x0225612E, 116, 0x962F0156],
+	},
+	&"poketch_berry_places": { ## A square of the watch's map for each berry patch.
+		RomRegistry.DIAMOND: [43, 0x022550B4, 236, 0x14051405],
+		RomRegistry.PEARL: [43, 0x022550B4, 236, 0x14051405],
+		RomRegistry.PLATINUM: [48, 0x02256A38, 236, 0x14051405],
+	},
+	&"spinarak_rails": { ## Azalea Gym: rails of the carts, then a list of them for each station and the stations' squares; its pointers are addresses in the overlay.
+		RomRegistry.HEARTGOLD: [4, 0x0225735C, 680, 0x00100009],
+		RomRegistry.SOULSILVER: [4, 0x0225735C, 680, 0x00100009],
+	},
+	&"platform_turns": { ## Blackthorn Gym: how far a platform turns before it hits what stands on each square around it.
+		RomRegistry.HEARTGOLD: [4, 0x02257614, 76, 0x2E1E1440],
+		RomRegistry.SOULSILVER: [4, 0x02257614, 76, 0x2E1E1440],
+	},
+	&"invisible_walls": { ## Fuchsia Gym: squares, the piece of wall seen there, and which others it hides.
+		RomRegistry.HEARTGOLD: [4, 0x0225766C, 1200, 0x00000004],
+		RomRegistry.SOULSILVER: [4, 0x0225766C, 1200, 0x00000004],
+	},
+	&"ending_strings": { ## `sEndCreditStringProps`: the lines of the credits.
+		RomRegistry.DIAMOND: [84, 0x021DA764, 1290, 0x00000000],
+		RomRegistry.PEARL: [84, 0x021DA764, 1290, 0x00000001],
+		RomRegistry.PLATINUM: [99, 0x021D4CE4, 1422, 0x00000000],
 	},
 }
 

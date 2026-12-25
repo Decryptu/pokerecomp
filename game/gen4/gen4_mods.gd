@@ -38,11 +38,14 @@ static func close() -> void: ## The session is over, so nothing answers for a ru
 		host.call(source, Callable())
 
 
-static func start_rows(state: Gen4State) -> Array: ## What stands above EXIT besides HOME, as `{action, label, entry}`.
+static func start_rows(field: Gen4Field) -> Array: ## What stands above EXIT besides HOME, as `{action, label, entry}`.
+	var state: Gen4State = field.state
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	var out: Array = []
 	if host == null:
 		return out
+	if not field.moves.offers().is_empty():
+		out.append({"action": &"moves", "label": "MOVES"})
 	if not host.option_mod_ids().is_empty() or host.view_ids().size() > 1:
 		out.append({"action": &"mods", "label": "MODS"})
 	for entry: Dictionary in host.start_menu_entries({"party_count": state.party.size(), "pokedex": state.extra.get("dex", {}).get("obtained", false), "pokegear": false, "challenge": false}):
@@ -123,11 +126,22 @@ func give(request: Dictionary) -> Dictionary: ## A Pokémon given with no script
 
 
 func take(row: Dictionary) -> void: ## The field's own requests, before anything answers them.
-	var kind: String = row["kind"]
+	var kind: String = row["screen"] if row["kind"] == "screen" else row["kind"]
 	if REQUESTS.has(kind):
 		publish({"event": {"type": &"runtime_request", "request": row.merged({"kind": REQUESTS[kind]}, true)}})
 	elif kind in ["map", "zone"]:
 		publish({"events": [{"type": &"map_entered", "map": Vector2i(0, int(row["map"])), "connected": kind == "zone"}]})
+
+
+func battle_begins() -> void:
+	if Gen2ModHost.instance() != null:
+		Gen2ModHost.instance().set_battle_messages_open(true)
+
+
+func battle_ended(setup: Dictionary, results: Dictionary) -> void:
+	if Gen2ModHost.instance() != null:
+		Gen2ModHost.instance().set_battle_messages_open(false)
+	Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, Gen4BattleMods.ended(setup, results))
 
 
 static func publish(event: Dictionary) -> void:
@@ -135,11 +149,7 @@ static func publish(event: Dictionary) -> void:
 
 
 func _inventory() -> Dictionary:
-	var out: Dictionary = {}
-	for pocket: Array in _page().state.bag if _page() != null else []:
-		for row: Array in pocket:
-			out[int(row[0])] = int(out.get(int(row[0]), 0)) + int(row[1])
-	return out
+	return {} if _page() == null else _page().state.item_counts()
 
 
 func _hidden_items() -> Array: ## This map's, by their squares, and whether each is `taken`.
@@ -153,18 +163,11 @@ func _hidden_items() -> Array: ## This map's, by their squares, and whether each
 
 
 func _roamers() -> Array: ## [method Gen2ModHost.roamers]' rows.
-	var out: Array = []
-	if _page() != null:
-		var roamers: Gen4FieldRoamers = _page().field.roamers
-		for slot: int in roamers.record.list.size():
-			var roamer: Dictionary = roamers.record.list[slot]
-			if not roamer.is_empty():
-				out.append({"species": int(roamer.species), "level": int(roamer.level), "hp": int(roamer.hp), "map_group": 0, "map_number": roamers.map_of(slot)})
-	return out
+	return [] if _page() == null else _page().field.roamers.abroad()
 
 
 func _progress() -> Dictionary:
-	return {} if _page() == null else Gen2ModProgress.of_gen4(_page().state)
+	return {} if _page() == null else Gen2ModProgress.of_gen4(_page().state, _page().data)
 
 
 func _party() -> Array:

@@ -46,6 +46,7 @@ func enter(to: Dictionary) -> void: ## `FieldMapChange_SetNewLocation`, and all 
 		square = Vector3i(gate.x, 0, gate.z)
 		if gate.warp == Gen4FieldPlaces.DYNAMIC:
 			_field.places.remember("special", _field.places.recall("entrance"))
+	_field.features.entrance = Vector2i(square.x, square.z)
 	_update(true)
 	_lay_ground(square)
 	_people(square, to.way)
@@ -61,8 +62,8 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 	_field.camera = int(_field.memory.get("camera", _field.header.camera))
 	_field.player.restore(_field.memory.get("player", {}))
 	_field.clock.catch_up()
-	_field.features.enter()
 	_lay_ground(square)
+	_field.features.wake()
 	_place_player(square, int(place.get("facing", Gen4Object.Way.SOUTH)))
 	if _field.memory.has("people"):
 		for row: Dictionary in _field.memory.people:
@@ -184,13 +185,11 @@ func _lay_ground(square: Vector3i) -> void:
 	_field.props.forget()
 	_field.crowd.list.clear()
 	_field.crowd.move_to_ground(_field.ground, _field.family)
-	_field.features.lay()
 
 
 func _people(square: Vector3i, way: int) -> void:
 	_place_player(square, way)
 	_field.crowd.enter(_field.map, _field.events)
-	_field.features.populate()
 
 
 func _place_player(square: Vector3i, way: int) -> void:
@@ -210,6 +209,7 @@ func _place_player(square: Vector3i, way: int) -> void:
 
 func _open() -> void: ## `FieldMap_Init`
 	_field.put({"kind": "map", "map": _field.map, "matrix": _field.header.matrix, "weather": _field.weather, "camera": _field.camera})
+	_field.features.populate()
 	_run_init(Gen4Events.Init.LOAD)
 	_field.play_music()
 	_run_init(Gen4Events.Init.RESUME)

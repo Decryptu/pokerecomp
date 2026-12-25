@@ -40,6 +40,7 @@ var _area: int = 0
 var _lock := Mutex.new()
 var _blocks: Dictionary = {} ## Cell to [Gen4MapViewBlock].
 var _loading: Dictionary = {} ## Cell to `[task, block, what makes it]`, in the order they are made.
+var _effect_models: Dictionary[int, Gen4MapViewModel] = {} ## By member of `fldeff`.
 var _loose: Array[Gen4MapViewProp] = [] ## Props put there by [method add_prop].
 var _sheets: Dictionary = {} ## Graphics id to a [WeakRef] of its [Gen4MapViewSheet].
 var _shadows: Dictionary = {} ## Kind of shadow to `[sheet, mesh]`.
@@ -94,6 +95,7 @@ func close() -> void: ## For another map, or for good: whoever owns the view cal
 		block.leave()
 	_blocks.clear()
 	_areas.clear()
+	_effect_models.clear()
 	_sheets.clear()
 	_shadows.clear()
 
@@ -268,15 +270,18 @@ func set_fog(to: Dictionary) -> void:
 	_fog = to
 	for each: NdsModelAtlas in atlases():
 		fog_to(each)
+	for graphics: int in to.get("spares", []):
+		if _sheets.has(graphics) and (_sheets[graphics] as WeakRef).get_ref() != null:
+			_adopt((_sheets[graphics] as WeakRef).get_ref(), graphics)
 
 
 func fog() -> Dictionary: ## The last [method set_fog].
 	return _fog
 
 
-func fog_to(to: NdsModelAtlas) -> void:
+func fog_to(to: NdsModelAtlas, spared: bool = false) -> void:
 	var range := Vector2.ZERO
-	if not _fog.is_empty():
+	if not _fog.is_empty() and not spared and (to == atlas or _fog.get("people", true)):
 		var table: PackedByteArray = _fog["table"]
 		var levels := PackedFloat32Array()
 		for index: int in 33:
@@ -319,13 +324,13 @@ func sheet(graphics: int) -> Gen4MapViewSheet: ## What an `object_event_gfx` id 
 		if out == null:
 			return null
 		_sheets[graphics] = weakref(out)
-		_adopt(out)
+		_adopt(out, graphics)
 	return out
 
 
-func _adopt(sheet_in: Gen4MapViewSheet) -> void: ## Gives a new sheet the light and the fog of now.
+func _adopt(sheet_in: Gen4MapViewSheet, graphics: int = -1) -> void: ## Gives a new sheet the light and the fog of now.
 	light.light(sheet_in.atlas)
-	fog_to(sheet_in.atlas)
+	fog_to(sheet_in.atlas, graphics in _fog.get("spares", []))
 	sheet_in.atlas.set_parameter(&"nearer", _lead)
 
 
@@ -386,6 +391,19 @@ func find_prop(models: PackedInt32Array) -> Gen4MapViewProp: ## `FieldSystem_Fin
 	return null
 
 
+func prop_of(block: Vector2i, index: int) -> Gen4MapViewProp: ## The one a block's own list calls [param index], null while it is not there.
+	if _blocks.has(block):
+		for prop: Gen4MapViewProp in (_blocks[block] as Gen4MapViewBlock).props:
+			if prop.index == index:
+				return prop
+	return null
+
+
+func animations_of(model: int) -> Array[PackedByteArray]:
+	var made: Gen4MapViewModel = _area_of(_area).model(model)
+	return made.animations if made != null else ([] as Array[PackedByteArray])
+
+
 func free_prop(prop: Gen4MapViewProp) -> void: ## Before changing its position, size or visibility; then [method Gen4MapViewProp.update].
 	for block: Gen4MapViewBlock in _blocks.values():
 		if block.props.has(prop):
@@ -405,11 +423,28 @@ func show_prop(prop: Gen4MapViewProp, shown: bool) -> void:
 
 
 func add_prop(model: int, at: Vector3, turn: Basis = Basis.IDENTITY) -> Gen4MapViewProp: ## `MapPropManager_LoadOne`; [param at] in tiles. Null for no such model.
-	var made: Gen4MapViewModel = _area_of(_area).model(model)
+	return _add_loose(model, _area_of(_area).model(model), at, turn)
+
+
+func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Basis = Basis.IDENTITY, bright: bool = false) -> Gen4MapViewProp: ## A model of `fldeff`, which [param moves] of the same archive animate.
+	if not _effect_models.has(member):
+		var made: Gen4MapViewModel = Gen4MapViewModel.open(atlas, -1 - member, files.member(&"fldeff", member), -1, false)
+		if made != null:
+			for move: int in moves:
+				made.animations.append(files.member(&"fldeff", move))
+			if bright:
+				for material: Dictionary in made.model.materials: # `NNS_G3dMdlSetMdlFogEnableFlagAll`
+					material["attributes"] = int(material["attributes"]) & ~NdsModelAtlas.FOG
+			made.finish()
+		_effect_models[member] = made
+	return _add_loose(member, _effect_models[member], at, turn)
+
+
+func _add_loose(number: int, made: Gen4MapViewModel, at: Vector3, turn: Basis) -> Gen4MapViewProp:
 	if made == null:
 		return null
 	var prop := Gen4MapViewProp.new()
-	prop.setup(atlas, model, made)
+	prop.setup(atlas, number, made)
 	prop.position = at * TILE
 	prop.turn = turn
 	atlas.commit()

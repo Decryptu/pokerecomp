@@ -22,6 +22,8 @@ const CENTERS: Array[int] = [ ## `sPokemonCenterMaps`
 	0x45, 0x51, 0x9E, 0xA6, 0xA9, 0xB9, 0xE2, 0xEC, 0xF6, 0x125, 0x166, 0x189, 0x197, 0x1AC, 0x1B2, 0x1D2, 0x1DB, 0x1E2, 0x1F5, 0x1FC, 0x1FF, 0x202, 0x210, 0x216,
 ]
 
+var _talk: Gen4FieldShowsTalk ## Held while it lasts.
+
 
 func follower() -> Gen4Object:
 	return field.crowd.find(Gen4Object.MATE)
@@ -86,14 +88,13 @@ func cmd_set_follow_mon_inhibit_state(_context: Gen4ScriptContext, values: Packe
 
 
 func cmd_add_follower_mood(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var mon: Dictionary = state.party[first_able()]
-	mon["mood"] = clampi(int(mon.get("mood", 0)) + (values[0] ^ 0x80) - 0x80, -127, 127)
+	field.follower.please((values[0] ^ 0x80) - 0x80)
 	return false
 
 
 func cmd_follow_mon_interact(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `FieldSystem_FollowMonInteract`
-	var mon: Dictionary = state.party[first_able()]
-	field.run_task(field.ask.bind({"kind": "follower_talk", "species": int(mon.species), "slot": first_able()}))
+	_talk = Gen4FieldShowsTalk.new(field)
+	field.run_task(_talk.talk)
 	return true
 
 
@@ -102,13 +103,48 @@ func cmd_hg_254(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: 
 	return false
 
 
+func cmd_hg_255(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.run_task(field.follower.feel.bind(0))
+	return true
+
+
+func cmd_hg_256(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## Every script gives 1.
+	field.run_task(field.follower.swap)
+	return true
+
+
+func cmd_hg_257(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.run_task(field.follower.hop_in)
+	return true
+
+
+func cmd_hg_2d8(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	field.run_task(field.follower.glow.bind(values[0], values[1]))
+	return true
+
+
+func cmd_hg_2db(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.run_task(field.follower.swell)
+	return true
+
+
+func cmd_hg_2dd(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov02_02250780`
+	set_result(values[1], int(values[0] in Gen4Mon.types(field.data, state.party[first_able()])))
+	return false
+
+
+func cmd_hg_33d(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ScrCmd_829`
+	set_result(values[0], int(follower() != null and not follower().hidden and field.follower.beside()))
+	return false
+
+
+func cmd_hg_2de(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	field.run_task(field.follower.hop.bind(values[0]))
+	return true
+
+
 func cmd_hg_258(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _put_away(false)
-
-
-func _put_away(until_a_step: bool) -> bool:
-	if follower() != null:
-		field.follower.call_back(until_a_step)
+	field.run_task(field.follower.go_in.bind(false))
 	return true
 
 
@@ -120,7 +156,10 @@ func cmd_hg_25d(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: 
 
 
 func cmd_hg_25e(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return not _put_away(true)
+	if follower() != null:
+		field.follower.call_back(true)
+		field.follower.pops = true
+	return false
 
 
 func cmd_hg_25f(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
@@ -132,7 +171,6 @@ func cmd_hg_25f(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 func cmd_hg_260(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	if follower() != null:
 		field.follower.let_out()
-		put({"kind": "field_effect", "effect": "let_out", "object": follower(), "x": follower().tile.x, "z": follower().tile.z})
 	return false
 
 

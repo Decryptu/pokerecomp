@@ -18,6 +18,7 @@ var frame: float = 0.0 ## Along the whole sequence, not within the animation.
 var lift := Vector3.ZERO: set = set_lift ## A jump's height and the like, in DS units; the shadow stays on the ground.
 var casts: bool = true: set = set_casts ## False hides the shadow: in tall grass or on water.
 var shiny: bool = false: set = set_shiny ## A following Pokémon in its other colours.
+var white: int = 0: set = set_white ## Of sixteen: how far its colours are blended to white.
 var _clip: NdsModelPlayer ## For the models that have an animation file.
 var _view: Gen4MapView
 var _body := MeshInstance3D.new()
@@ -94,6 +95,16 @@ func set_shiny(value: bool) -> void:
 	_show()
 
 
+func set_white(value: int) -> void:
+	white = value
+	_shown = Vector2i(-1, -1)
+	_show()
+
+
+func stretch(by: Vector2) -> void: ## Its card about its feet, and not the shadow.
+	_body.scale = Vector3(by.x, by.y, 1.0)
+
+
 func set_alpha(alpha: int) -> void: ## 0 to 31.
 	if sheet == null:
 		return
@@ -152,5 +163,5 @@ func _show() -> void:
 	var now: Vector2i = sheet.picture_at(frame, shiny)
 	if now != _shown:
 		_shown = now
-		sheet.atlas.set_picture(_rows, sheet.texture_set, now.x, now.y)
+		sheet.atlas.set_picture(_rows, sheet.texture_set, now.x, now.y, white)
 		sheet.atlas.commit()

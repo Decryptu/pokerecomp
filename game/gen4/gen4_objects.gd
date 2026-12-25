@@ -5,6 +5,7 @@ extends RefCounted
 const FIRST_VAR_GFX: int = 101 ## `OBJ_EVENT_GFX_VAR_0`: sixteen sprites that variables choose.
 const LAST_VAR_GFX: int = 116
 const GFX_VARS: int = 0x4020
+const UNSEEN: int = 0x2000 ## `OBJ_EVENT_GFX_INVISIBLE`
 const FOLLOWS: Array[int] = [Gen4ObjectMind.FOLLOW_PLAYER, Gen4ObjectMind.FOLLOW_SCRIPTED, Gen4ObjectMind.FOLLOW_PARTNER] ## Moved after everybody else.
 const SINKS: Dictionary[int, int] = { ## `MapObject_SinkIntoTerrain`, in units.
 	0xA5: -14, 0xA7: -14, 0xA4: -12, 0xA6: -12, 0xA3: -16, 0xA2: -14, 0xA1: -12,
@@ -101,6 +102,32 @@ func add(row: Dictionary, header: int) -> Gen4Object: ## `MapObjectMan_AddMapObj
 	out.gfx = graphics(out.gfx)
 	adopt(out)
 	return out
+
+
+func add_marker(x: int, z: int, header: int) -> Gen4Object: ## An unseen body the camera follows while it is there.
+	var body: Gen4Object = add_unseen(Gen4Object.CAMERA, x, z, header)
+	body.hidden = true
+	body.solid = false
+	return body
+
+
+func add_unseen(id: int, x: int, z: int, header: int) -> Gen4Object: ## `MapObjectMan_AddMapObject` with `OBJ_EVENT_GFX_INVISIBLE`: in the way for whatever is drawn there.
+	var body := Gen4Object.new()
+	body.id = id
+	body.gfx = UNSEEN
+	body.map = header
+	body.put(Vector3i(x, player.tile.y, z), Gen4Object.Way.NORTH)
+	body.position.y = player.position.y
+	body.no_shadow = true
+	adopt(body)
+	body.find_ground(ground)
+	return body
+
+
+func drop_marker() -> void:
+	var body: Gen4Object = find(Gen4Object.CAMERA)
+	if body != null:
+		remove(body)
 
 
 func adopt(who: Gen4Object) -> void:

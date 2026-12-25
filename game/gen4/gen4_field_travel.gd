@@ -16,29 +16,56 @@ const ROLL_BACK: int = 60
 const LIFT_FRAMES: int = 20
 const LIFT_TURN: Array[int] = [2, 3, 1, 0] ## The way after each on a warp panel.
 
+const FIRST_TURN: int = 4 ## Of FASTER, and what a Pokémon that teleports does ahead of the player.
+const BEFORE_SAND: int = 8
+const SAND: int = 5 ## Frames from one spray of HeartGold's Dig to the next.
+
 var _shows: Gen4FieldShows
 var _page: Gen4FieldPage
+var _spun: Array[Gen4Object] = []
+var _digs: bool = false
 
 
 func _init(shows: Gen4FieldShows) -> void:
 	_shows = shows
 	_page = shows.page
+	_spun = [shows.body()]
 
 
 static func _colour(how: int) -> int:
 	return Gen4Page.DARK if how == Gen4FieldWarps.Travel.TELEPORT else Gen4Page.WHITE
 
 
-func leave(how: int) -> void:
+func leave(how: int, mate: Gen4Object = null) -> void: ## [param mate] is the Pokémon behind the player, when it goes along (`Task_FieldTeleport`).
 	_shows.hold_camera()
 	_shows.roll(NEARER, 15)
 	_page.sound(&"SEQ_SE_DP_TELE" if how == Gen4FieldWarps.Travel.TELEPORT else &"SEQ_SE_DP_KAIDAN2")
-	await _spin(FASTER)
+	if mate != null and how == Gen4FieldWarps.Travel.TELEPORT:
+		_spun = [mate]
+		await _spin(FASTER.slice(0, FIRST_TURN))
+	if mate != null:
+		_spun = [_shows.body(), mate]
+	if how == Gen4FieldWarps.Travel.DIG and _page.field.is_heartgold():
+		await _spin(FASTER.slice(0, BEFORE_SAND))
+		_shows.start(_dig)
+		await _spin(FASTER.slice(BEFORE_SAND))
+	else:
+		await _spin(FASTER)
 	for turn: int in TURNS_BEFORE:
 		await _spin(FAST, 2)
 	_page.fade(0, _colour(how), Gen4FieldShows.FADE_STEPS)
 	while _page.fading():
 		await _spin(FAST, 2)
+	_digs = false
+
+
+func _dig() -> void: ## `ov02_0224DD8C`
+	_digs = true
+	while _digs:
+		for who: Gen4Object in _spun:
+			_page.effects.take({"kind": "field_effect", "effect": "sand", "object": who})
+			_page.sound(&"SEQ_SE_DP_UG_023")
+		await _shows.wait(SAND)
 
 
 func arrive(how: int) -> void:
@@ -60,12 +87,13 @@ func _spin(kept: Array[int], first: int = 0) -> void:
 		list.append_array([Gen4ObjectAction.FACE + ROUND[(first + index) % ROUND.size()], 1])
 		if kept[index] > 0:
 			list.append_array([DELAY, kept[index]])
-	var movement: Gen4ScriptMovement = Gen4ScriptMovement.of(_shows.body(), list)
-	movement.step()
-	while not movement.ended:
+	var turning: Array = _spun.map(func(who: Gen4Object) -> Gen4ScriptMovement: return Gen4ScriptMovement.of(who, list))
+	turning.map(func(movement: Gen4ScriptMovement) -> void: movement.step())
+	while not turning[0].ended:
 		await _shows.ticked
-		movement.step()
-	_shows.body().release()
+		turning.map(func(movement: Gen4ScriptMovement) -> void: movement.step())
+	for who: Gen4Object in _spun:
+		who.release()
 
 
 func rise() -> void:

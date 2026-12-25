@@ -7,7 +7,7 @@ const COMMON: int = 2000
 const NOTICES: int = 2500 ## `SCRIPT_ID_OFFSET_BG_EVENTS`
 const MOVES: int = 10000
 const TELEVISION: int = 10100
-const APPROACH: int = 3000 + 928 ## `MAX_TRAINERS`: the script of trainers who walk up.
+const APPROACH: Dictionary[StringName, int] = {&"platinum": 3000 + 928, &"diamond": 3000 + 850, &"heartgold": 3000 + 739} ## After the last trainer's: the script of those who walk up.
 const SHELVES: Dictionary[int, int] = {0xE0: 0, 0xEA: 1, 0xE1: 2, 0xE2: 3, 0xE4: 4, 0xE5: 5, 0xEB: 6, 0xEC: 7} ## By tile, from [constant NOTICES].
 const SIGN_SPRITES: Array[int] = [0x5B, 0x60]
 const TABLE: int = 0x80
@@ -27,7 +27,7 @@ func process(pad: Gen4Pad) -> bool: ## Whether something began, so the player do
 	var player: Gen4FieldPlayer = _field.player
 	var still: bool = player.arrival == Gen4FieldPlayer.Arrival.NONE or player.arrival == Gen4FieldPlayer.Arrival.END
 	var over: bool = player.arrival == Gen4FieldPlayer.Arrival.END
-	if _frame_script() or _trainers():
+	if _frame_script() or _trainers() or _field.features.on_idle():
 		return true
 	if over and player.move_state == Gen4FieldPlayer.Move.MOVING:
 		_field.state.set_flag(Gen4FieldFlags.STEP, false)
@@ -98,7 +98,9 @@ func _trainers() -> bool: ## `FieldSystem_CheckForTrainersWantingBattle`
 			_field.approaching.append(Gen4FieldApproach.from_sight(second, 1, true))
 	_field.player.forget_move()
 	_field.crowd.set_paused(true)
-	_field.run_script(APPROACH)
+	if _field.follower.body() != null: ## The script waits for it to come up.
+		_field.follower.body().paused = false
+	_field.run_script(APPROACH[_field.family])
 	return true
 
 
@@ -173,7 +175,7 @@ func _leave(way: int) -> bool: ## `Field_CheckMapTransition`: walking against a 
 	if _field.ground.behaviour(ahead.x, ahead.z) == Gen4FieldTiles.DOOR:
 		var door: Dictionary = _field.connection(ahead.x, ahead.z)
 		if not door.is_empty():
-			door.way = way
+			door.way = _field.features.way_through(Vector2i(ahead.x, ahead.z), way)
 			return _go(door, Gen4FieldWarps.Kind.DOOR)
 	return _leave_square(way, here)
 
@@ -288,6 +290,6 @@ func _move_script(tile: int, way: int, gold: bool) -> int:
 	if tile == Gen4FieldTiles.WHIRLPOOL and gold and surfing:
 		return MOVES + 16
 	var badge: bool = _field.state.badges >> FOG_BADGE & 1 != 0
-	if not surfing and badge and _field.player.body.on_water(_field.ground, tile) and _field.knower_of(SURF) >= 0:
+	if not surfing and badge and _field.player.body.on_water(_field.ground, tile) and _field.moves.doer(SURF) >= 0:
 		return MOVES + 4
 	return NO_SCRIPT

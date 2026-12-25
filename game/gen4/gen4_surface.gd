@@ -74,6 +74,13 @@ func layer(number: int) -> Gen4Layer: ## A background, made the first time with 
 	return _layers[number]
 
 
+func drop(number: int) -> void: ## Background [param number] with its windows; the next [method layer] starts afresh.
+	if _layers[number] != null:
+		remove_child(_layers[number])
+		_layers[number].queue_free()
+		_layers[number] = null
+
+
 static func plane(priority: int, within: int) -> int:
 	return (LAYERS - 1 - priority) * PLANE + within * 10
 
