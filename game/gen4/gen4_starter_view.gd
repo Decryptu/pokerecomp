@@ -99,8 +99,8 @@ func over(surface: Gen4Surface, priority: int) -> Gen4StarterView:
 	return self
 
 
-func put(files: Gen4Files, member: int, movements: Array[int] = [], at: Vector3 = Vector3.ZERO) -> Body: ## Members of [constant ARCHIVE]: a model and what moves it.
-	var out: Body = add(files, ARCHIVE, member, movements, at)
+func put(files: Gen4Files, member: int, movements: Array[int] = [], at: Vector3 = Vector3.ZERO, archive: StringName = ARCHIVE) -> Body: ## Members of [param archive]: a model and what moves it.
+	var out: Body = add(files, archive, member, movements, at)
 	out.place.position = at
 	out.frame = 0
 	for part: Part in out.parts:

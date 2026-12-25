@@ -73,6 +73,11 @@ func set_half_view(value: float) -> void:
 	_frame()
 
 
+func set_flat(on: bool) -> void: ## `Camera_ComputeProjectionMatrix` with the other type.
+	_flat = on
+	_frame()
+
+
 static func _sine(angle: float) -> float: ## `FX_SinIdx`, as coarse as the cartridge's.
 	return roundf(sin(floorf(angle / TABLE + 0.001) * TABLE) * UNITS) / UNITS
 
