@@ -231,6 +231,25 @@ func test_the_title_backdrop_plays_the_title_music_and_stops_with_the_picture() 
 	assert_false(bool(audio.audio_status()["music_active"]), "and it stops with it")
 
 
+func test_a_generation_3_backdrop_moves_and_takes_its_driver_with_it() -> void:
+	var data: GameData = GameData.open(RomRegistry.EMERALD)
+	if data == null:
+		pass_test("No Emerald cache on this machine.")
+		return
+	var backdrop := Gen2LauncherTitleBackdrop.new()
+	add_child_autofree(backdrop)
+	var texture: Texture2D = backdrop.show_game(data)
+	assert_eq(Vector2i(texture.get_size()), Gen3Canvas.SIZE)
+	var first: int = hash(backdrop._frame().get_data())
+	backdrop._process(4.0 / 60.0)
+	assert_ne(hash(backdrop._frame().get_data()), first, "the light drifts from the first frame")
+	var audio: Gen3AudioPlayer = backdrop.get_child(0)
+	assert_almost_eq(audio.volume_scale, Gen2LauncherTitleBackdrop.VOLUME_SCALE, 0.001)
+	assert_false(audio.music_silent(), "the title piece started")
+	backdrop.hide_backdrop()
+	assert_true(audio.is_queued_for_deletion(), "its thread stops with the picture")
+
+
 ## Leaving the shelf and coming back is the whole cycle: the picture and the
 ## music both come back with the page, without the player touching the list.
 func test_the_backdrop_music_comes_back_with_the_shelf() -> void:

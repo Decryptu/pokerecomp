@@ -33,6 +33,7 @@ var _wave: Array[int] = []
 var _legend: Image
 var _legend_glow: int = -1
 var _answer: String = "start"
+var _lettered: bool = true
 
 
 func _init(game_data: GameData) -> void:
@@ -44,6 +45,13 @@ func _init(game_data: GameData) -> void:
 		_wave.append(int(Gen3Trig.SINE[line * 4 & 255]) * 4 / 256)
 	music(MUSIC)
 	fade(1, 16, 0, WHITE)
+
+
+func strip_lettering() -> void:
+	_lettered = false
+	phase = Phase.RUN
+	shade = 0
+	_fader.reset_fade()
 
 
 func _step() -> void:
@@ -121,7 +129,7 @@ func _step_run() -> void:
 		fade(0, 0, 16, WHITE)
 	elif CLEAR_SAVE.all(func(button: int) -> bool: return button in held):
 		_leave("clear_save")
-	elif clock >= MUSIC_LENGTH:
+	elif clock >= MUSIC_LENGTH and _lettered:
 		_leave("restart")
 		fade(0, 0, 16, WHITE)
 	else:
@@ -139,6 +147,8 @@ func picture() -> Image:
 	var canvas := Gen3Canvas.new(Gen3FieldVram.rgba(_backdrop))
 	if behind:
 		canvas.image.blit_rect(_light_layer(), Rect2i(Vector2i.ZERO, Gen3Canvas.SIZE), Vector2i.ZERO)
+	if not _lettered:
+		return canvas.image
 	var at := Vector2i(LOGO_LEFT, _drop)
 	canvas.draw(_logo(), at)
 	if _backdrop != BLACK and OUTLINES.has(data.id):

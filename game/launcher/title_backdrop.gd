@@ -4,8 +4,8 @@ extends Node
 ## A non-interactive title-screen loop for the launcher backdrop: never the boot
 ## cinema, plus the cartridge sound driver playing its title music at
 ## [constant VOLUME_SCALE] of the player's settings. [Gen2TitleScene] over
-## [Gen2TitlePage], or a `DisplayTitleScreen`-only [Gen1Opening] over
-## [Gen1OpeningPage].
+## [Gen2TitlePage], a `DisplayTitleScreen`-only [Gen1Opening] over
+## [Gen1OpeningPage], or [method Gen3TitleScreen.backdrop].
 
 const FRAME_TIME: float = 1.0 / 60.0
 const MAX_STEPS_PER_TICK: int = 4
@@ -29,6 +29,8 @@ var _sine: Gen2BattleAnimData = null
 var _texture: ImageTexture = null
 var _elapsed: float = 0.0
 var _audio: Gen2AudioPlayer = null
+var _gen3: Gen3TitleScreen = null
+var _gen3_audio: Gen3AudioPlayer = null
 
 
 func _ready() -> void:
@@ -43,9 +45,11 @@ func show_game(data: GameData) -> Texture2D:
 		return null
 	if _data != data:
 		_data = data
-		_page = Gen2TitlePage.from_data(data)
-		_gen1_page = Gen1OpeningPage.from_data(data)
-		_sine = Gen2BattleAnimData.from_game_data(data)
+		_stop_music()
+		var advance: bool = data.generation == RomRegistry.GEN3
+		_page = null if advance else Gen2TitlePage.from_data(data)
+		_gen1_page = null if advance else Gen1OpeningPage.from_data(data)
+		_sine = null if advance else Gen2BattleAnimData.from_game_data(data)
 		# A game change gets a new resource so the shell can crossfade to it. A
 		# loop restart keeps the existing resource because the shell holds it.
 		_texture = null
@@ -82,10 +86,13 @@ func _process(delta: float) -> void:
 
 
 func _playing() -> bool:
-	return (_page != null and _scene != null) or (_gen1_page != null and _gen1 != null)
+	return _gen3 != null or (_page != null and _scene != null) or (_gen1_page != null and _gen1 != null)
 
 
 func _advance() -> void:
+	if _gen3 != null:
+		_gen3.frame([] as Array[int], [] as Array[int])
+		return
 	if _gen1 != null:
 		# The events are dropped: the piece playing is this node's own.
 		_gen1.advance_frame()
@@ -98,6 +105,8 @@ func _advance() -> void:
 
 
 func _frame() -> Image:
+	if _gen3 != null:
+		return _gen3.picture()
 	if _gen1 != null:
 		return _clean_frame(_gen1_page.draw(_gen1))
 	return _clean_frame(_page.draw(_scene)) if _scene != null else null
@@ -107,7 +116,10 @@ func _restart() -> void:
 	_elapsed = 0.0
 	_scene = null
 	_gen1 = null
-	if _data != null and _gen1_page != null:
+	_gen3 = null
+	if _data != null and _data.generation == RomRegistry.GEN3:
+		_gen3 = Gen3TitleScreen.backdrop(_data)
+	elif _data != null and _gen1_page != null:
 		_gen1 = Gen1Opening.create(_data, null, true)
 		_settle_gen1()
 	elif _data != null and _page != null:
@@ -135,6 +147,9 @@ func _settle_gen1() -> void:
 func _start_music() -> void:
 	if _data == null:
 		return
+	if _gen3 != null:
+		_start_gen3_music()
+		return
 	var record: Dictionary = _title_music()
 	if record.is_empty():
 		return
@@ -147,6 +162,17 @@ func _start_music() -> void:
 	_audio.play_record(record, &"music", _audio_assets())
 
 
+## This driver renders on a thread of its own, so it lives as long as the picture.
+func _start_gen3_music() -> void:
+	if _gen3_audio == null:
+		_gen3_audio = Gen3AudioPlayer.new()
+		_gen3_audio.volume_scale = VOLUME_SCALE
+		_gen3_audio.open(_data)
+		add_child(_gen3_audio)
+	if _gen3_audio.music_silent():
+		_gen3_audio.restart_music(_gen3.song)
+
+
 ## `MUSIC_TITLE` on Crystal, `MUSIC_TITLE_SCREEN` in `Init`'s own bank below.
 func _title_music() -> Dictionary:
 	if _data.generation == RomRegistry.GEN1:
@@ -155,6 +181,9 @@ func _title_music() -> Dictionary:
 
 
 func _stop_music() -> void:
+	if _gen3_audio != null:
+		_gen3_audio.queue_free()
+		_gen3_audio = null
 	if _audio == null:
 		return
 	_audio.stop_all()

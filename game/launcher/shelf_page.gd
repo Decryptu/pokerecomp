@@ -17,7 +17,6 @@ signal hints_changed
 var _theme: Gen2LauncherTheme = null
 var _stage: Gen2CartridgeStage = null
 var _gap: Control = null
-var _details: Dictionary = {}
 var _compact: bool = false
 var _busy: bool = false
 var _opening: StringName = &""
@@ -106,9 +105,8 @@ func selected_id() -> StringName:
 	return _stage.selected_id()
 
 
-func set_slot_state(game_id: StringName, state: StringName, detail: String) -> void:
-	_details[game_id] = detail
-	_stage.set_cache_state(game_id, state, detail)
+func set_slot_state(game_id: StringName, state: StringName, note: String) -> void:
+	_stage.set_cache_state(game_id, state, note)
 	hints_changed.emit()
 
 

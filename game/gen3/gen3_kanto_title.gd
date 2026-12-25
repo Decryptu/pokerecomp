@@ -38,6 +38,7 @@ var _seed: int = SEED
 var _sparks: Array[Dictionary] = []
 var _streaks: Array[Dictionary] = []
 var _ended: bool = false
+var _lettered: bool = true
 
 
 func _init(game_data: GameData) -> void:
@@ -84,6 +85,12 @@ func _settle() -> void: # `LoadMainTitleScreenPalsAndResetBgs`.
 	_words_black = false
 	_fader.reset_fade()
 	tints.clear()
+
+
+func strip_lettering() -> void:
+	_settle()
+	_lettered = false
+	_logo_shown = false
 
 
 func _advance(ready: bool) -> bool:
@@ -165,7 +172,7 @@ func _step_run() -> void:
 		phase = Phase.CRY
 		_count = 0
 		cry(SPECIES[data.id])
-	elif clock >= RUN_TIME:
+	elif clock >= RUN_TIME and _lettered:
 		phase = Phase.RESTART
 		fade_music(10)
 		fade(3, 0, 16)
@@ -280,7 +287,7 @@ func picture() -> Image:
 	if _words_black:
 		canvas.draw(tinted("words", _map("text", 15, false), 16, BLACK), Vector2i.ZERO)
 	else:
-		canvas.draw(_map("text", 15, _blinked), Vector2i(_words, 0))
+		canvas.draw(_map("text", 15, _blinked) if _lettered else cached("strips", _strips), Vector2i(_words, 0))
 	var mon: Image = _mon()
 	var faded: Array = tints.get(&"mon", [0, PALE])
 	canvas.draw(tinted(["mon", _gray], mon, faded[0], faded[1]), Vector2i.ZERO)
@@ -299,6 +306,13 @@ func _map(name: String, bank: int, blinked: bool) -> Image:
 		for index: int in 16:
 			colors[bank * 16 + index] = own[6 if blinked and index in range(1, 6) else index]
 		return Gen3Canvas.tilemap(_assets.bytes(name + "_tiles"), _assets.bytes(name + "_map"), colors, Vector2i(32, 20)))
+
+
+func _strips() -> Image: # The words' strip in the colours its rows open with.
+	var out: Image = _map("text", 15, false).duplicate()
+	for y: int in out.get_height():
+		out.fill_rect(Rect2i(0, y, out.get_width(), 1), out.get_pixel(0, y))
+	return out
 
 
 func _mon() -> Image:
