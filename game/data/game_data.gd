@@ -374,8 +374,8 @@ func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generati
 	return catalog() as Gen3WorldCatalog if generation == RomRegistry.GEN3 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
-func gen4_sites() -> Gen4WorldCatalog: # The same for Generation 4.
-	return catalog() as Gen4WorldCatalog if generation == RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
+func gen4_sites() -> Gen2WorldCatalog: # The same for Generation 4: a `Gen4WorldCatalog`.
+	return catalog() if generation == RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
 func gen4_site(kind: StringName, index: int) -> Dictionary: # The site of a table's row as mods leave it; empty while none moves any.
@@ -1205,7 +1205,7 @@ func world_tileset_count() -> int:
 ## the cache keeps the cartridge table's "water" name.
 func world_encounter(method: StringName, group: int, number: int, variant: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN4:
-		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, 0, true), Gen4EncounterTables.row(self, method, number)) if group == 0 and variant == 0 else {}
+		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, 0, true), Gen4Code.of(&"gen4/gen4_encounter_tables").row(self, method, number)) if group == 0 and variant == 0 else {}
 	var table_name: String = "water" if method == &"surf" else String(method)
 	var table: Variant = _encounters().get(table_name, {})
 	if not table is Dictionary:
@@ -1225,7 +1225,7 @@ func world_encounter(method: StringName, group: int, number: int, variant: int =
 
 func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounter] answers for, as `{method, group, number, variant}`.
 	if generation == RomRegistry.GEN4:
-		return Gen4EncounterTables.sites(self)
+		return Gen4Code.of(&"gen4/gen4_encounter_tables").sites(self)
 	var out: Array[Dictionary] = []
 	for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
 		var keys: Array = (_encounters().get("water" if method == &"surf" else String(method), {}) as Dictionary).keys()
@@ -1347,7 +1347,7 @@ func world_roaming_mons() -> Array:
 	if generation == RomRegistry.GEN3:
 		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen3Roamer.MONS[id])
 	if generation == RomRegistry.GEN4:
-		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4FieldRoamers.own(self))
+		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4Code.of(&"gen4/gen4_field_roamers").own(self))
 	var roaming: Variant = _encounters().get("roaming", {})
 	if not roaming is Dictionary:
 		return []
@@ -1362,7 +1362,7 @@ func world_roaming_mons() -> Array:
 ## alike.
 func treemon_set_for_map(group: int, number: int, rock: bool = false) -> int:
 	if generation == RomRegistry.GEN4:
-		return number if not rock and not Gen4EncounterTables.trees(self, number).is_empty() else 0
+		return number if not rock and not Gen4Code.of(&"gen4/gen4_encounter_tables").trees(self, number).is_empty() else 0
 	var treemons: Variant = _encounters().get("treemons", {})
 	if not treemons is Dictionary:
 		return 0
@@ -1392,7 +1392,7 @@ func treemon_set_count() -> int:
 ## first; this answers the raw table.
 func treemon_set(index: int) -> Dictionary:
 	if generation == RomRegistry.GEN4: # A map's, `secret` trees beside the other two.
-		return _overlaid(Gen2ContentOverlay.KIND_TREEMON, index, Gen4EncounterTables.trees(self, index))
+		return _overlaid(Gen2ContentOverlay.KIND_TREEMON, index, Gen4Code.of(&"gen4/gen4_encounter_tables").trees(self, index))
 	var treemons: Variant = _encounters().get("treemons", {})
 	if not treemons is Dictionary:
 		return {}
@@ -1410,7 +1410,7 @@ func treemon_set(index: int) -> Dictionary:
 ## cartridges ship the same table.
 func bug_contest_mons() -> Array:
 	if generation == RomRegistry.GEN4:
-		return _overlaid_rows(Gen2ContentOverlay.KIND_BUG_CONTEST, Gen4EncounterTables.contest(self))
+		return _overlaid_rows(Gen2ContentOverlay.KIND_BUG_CONTEST, Gen4Code.of(&"gen4/gen4_encounter_tables").contest(self))
 	return _bug_contest_table("mons")
 
 

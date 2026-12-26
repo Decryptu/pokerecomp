@@ -219,6 +219,8 @@ func _refresh_games() -> void:
 		var state: StringName = cache_state_for(game_id)
 		_shelf.set_slot_state(game_id, state, cache_state_note(state))
 	_shelf.set_busy(_importing)
+	if _offered().any(func(id: StringName) -> bool: return RomRegistry.is_generation(id, RomRegistry.GEN4) and _shelf.cartridge(id).imported):
+		Gen4Code.of(&"gen4/gen4_title_page") # Here, so that the shelf does not stand still when it comes to one.
 	_refresh_backdrop()
 
 

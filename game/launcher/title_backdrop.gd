@@ -32,7 +32,7 @@ var _elapsed: float = 0.0
 var _audio: Gen2AudioPlayer = null
 var _gen3: Gen3TitleScreen = null
 var _gen3_audio: Gen3AudioPlayer = null
-var _gen4: Gen4TitlePage = null
+var _gen4: Gen4Page = null # A `Gen4TitlePage`.
 var _gen4_screen: Gen4Display = null
 var _gen4_audio: Gen4Audio = null
 var _idle_frame: bool = false ## A DS page steps on every other hardware frame.
@@ -154,7 +154,7 @@ func _restart() -> void:
 ## Its picture is the renderer's own texture, so nothing is copied from one frame
 ## to the next.
 func _open_gen4() -> void:
-	_gen4 = Gen4TitlePage.backdrop(_data)
+	_gen4 = Gen4Code.of(&"gen4/gen4_title_page").backdrop(_data)
 	_gen4_screen = Gen4Display.new()
 	_gen4_screen.visible = false
 	add_child(_gen4_screen)
@@ -223,7 +223,7 @@ func _start_gen4_music() -> void: ## These songs loop on their own.
 	_gen4_audio.volume_scale = VOLUME_SCALE
 	add_child(_gen4_audio)
 	_gen4_audio.open(_data)
-	_gen4_audio.enter_scene(Gen4AudioEngine.Scene.TITLE, _gen4.song)
+	_gen4_audio.enter_scene(Gen4AudioEngine.Scene.TITLE, _gen4.get(&"song"))
 
 
 ## `MUSIC_TITLE` on Crystal, `MUSIC_TITLE_SCREEN` in `Init`'s own bank below.

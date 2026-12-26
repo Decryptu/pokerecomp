@@ -7,10 +7,6 @@ extends Control
 
 const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
 
-const CARD_REFUSALS: Dictionary = { ## By [enum Gen4Gifts.Refusal].
-	Gen4Gifts.Refusal.NOT_A_CARD: "The file is no Generation 4 Wonder Card.", Gen4Gifts.Refusal.OTHER_GAME: "It is not for this game.",
-	Gen4Gifts.Refusal.HAD_BEFORE: "This save had it before.", Gen4Gifts.Refusal.NO_ROOM: "Too many gifts or cards are waiting.",
-}
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
 var _data_override: GameData = null
@@ -456,7 +452,7 @@ func _refresh_details() -> void:
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
 		if _keeps_own_state():
-			if _data.generation == RomRegistry.GEN4 and Gen4PokedexRecords.is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
+			if _data.generation == RomRegistry.GEN4 and Gen4Code.of(&"gen4/gen4_pokedex_records").is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
 				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
 				if Gen4Layout.family(_data.id) != &"heartgold":
 					save_actions.add_child(_action("GBA slot", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_lower_slot))
@@ -859,10 +855,10 @@ func receive_card(path: String) -> void: # The file stands for what a cartridge 
 	var save: Gen2SaveData = _load_selected_save()
 	if save == null:
 		return
-	var gifts := Gen4Gifts.new(_data, save.gen4["extra"])
-	var refusal: Gen4Gifts.Refusal = gifts.receive(FileAccess.get_file_as_bytes(path), floori(Time.get_unix_time_from_system() - Gen4Migration.EPOCH) / Gen4Migration.DAY)
-	if refusal != Gen4Gifts.Refusal.NONE:
-		_set_status(&"error", "No gift was received.", CARD_REFUSALS[refusal])
+	var gifts: RefCounted = Gen4Code.of(&"gen4/gen4_gifts").new(_data, save.gen4["extra"])
+	var refusal: int = gifts.receive(FileAccess.get_file_as_bytes(path), floori(Time.get_unix_time_from_system() - Gen4Migration.EPOCH) / Gen4Migration.DAY)
+	if gifts.REFUSALS.has(refusal):
+		_set_status(&"error", "No gift was received.", gifts.REFUSALS[refusal])
 		return
 	gifts.keep(save.gen4["extra"])
 	Gen2SaveStore.save(save, _data)

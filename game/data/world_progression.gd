@@ -26,7 +26,8 @@ static func start_map(data: GameData) -> Vector2i:
 	if data.generation == RomRegistry.GEN3:
 		return Gen3NewGame.first_map(data)
 	if data.generation == RomRegistry.GEN4:
-		return Vector2i(0, int(Gen4Field.STARTS.get(Gen4Layout.family(data.id), Gen4Field.STARTS[&"platinum"])[0][0]))
+		var starts: Dictionary = Gen4Code.of(&"gen4/gen4_field").STARTS
+		return Vector2i(0, int(starts.get(Gen4Layout.family(data.id), starts[&"platinum"])[0][0]))
 	return START_MAP
 
 

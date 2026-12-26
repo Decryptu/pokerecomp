@@ -79,18 +79,19 @@ static func _gen3_starter(events: Gen3EventData, engine: StringName) -> int:
 
 
 static func of_gen4(state: Gen4State, data: GameData = null) -> Dictionary: # A Generation 4 run, live or off its save.
+	var flags: GDScript = Gen4Code.of(&"gen4/gen4_field_flags")
 	var caught: Array = state.dex_caught.keys()
 	caught.sort()
 	var out: Dictionary = {
-		&"badges": state.badges, &"badge_count": state.badge_count(), &"hall_of_fame": state.flag(Gen4FieldFlags.CLEARED),
-		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught, &"starter_species": state.variable(Gen4FieldFlags.VAR_STARTER),
+		&"badges": state.badges, &"badge_count": state.badge_count(), &"hall_of_fame": state.flag(flags.CLEARED),
+		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught, &"starter_species": state.variable(flags.VAR_STARTER),
 		&"national_dex": bool(state.extra.get("dex", {}).get("national", false)), &"money": state.money, &"coins": state.coins,
 		&"play_hours": state.play_seconds / 3600, &"play_minutes": state.play_seconds / 60 % 60,
 	}
 	if Gen4Layout.family(state.game) == &"heartgold":
-		out[&"beat_red"] = Gen4FieldSight.beaten(state, GEN4_RED)
+		out[&"beat_red"] = Gen4Code.of(&"gen4/gen4_field_sight").beaten(state, GEN4_RED)
 	if data != null:
-		out[&"regional_caught_count"] = Gen4FieldRecords.count(data.gen4_files(), state.dex_caught, true)
+		out[&"regional_caught_count"] = Gen4Code.of(&"gen4/gen4_field_records").count(data.gen4_files(), state.dex_caught, true)
 	_read_mons(out, state.party, state.boxes, Gen4State.BOXES * Gen4State.BOX_SLOTS, Gen4Mon.is_shiny)
 	return out
 

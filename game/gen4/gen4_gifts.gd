@@ -5,6 +5,10 @@ extends RefCounted
 
 enum Kind { NONE, POKEMON, EGG, ITEM, RULES, GOOD, COSMETIC, MANAPHY, MEMBER_CARD, OAKS_LETTER, AZURE_FLUTE, POKETCH_APP, SECRET_KEY, MOVIE, ROUTE, PHOTO }
 enum Refusal { NONE, NOT_A_CARD, OTHER_GAME, HAD_BEFORE, NO_ROOM }
+const REFUSALS: Dictionary = { ## What the save screen says of each.
+	Refusal.NOT_A_CARD: "The file is no Generation 4 Wonder Card.", Refusal.OTHER_GAME: "It is not for this game.",
+	Refusal.HAD_BEFORE: "This save had it before.", Refusal.NO_ROOM: "Too many gifts or cards are waiting.",
+}
 const KEY: String = "gifts"
 const SIZES: Dictionary[StringName, int] = {&"diamond": 0x1354, &"platinum": 0x1328, &"heartgold": 0x1680}
 const UNLOCKED: int = 2047 ## The last of the flags that say which cards were had says that the title's menu has them.

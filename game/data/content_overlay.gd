@@ -491,7 +491,9 @@ func _validate_item(fields: Dictionary) -> Dictionary:
 	if not (pocket is int or pocket is float) and not POCKETS.has(StringName(pocket)):
 		return _invalid(&"invalid_content_pocket", str(pocket))
 	var move: int = int(fields.get("field_move", 0))
-	var known: Array = {RomRegistry.GEN3: Gen3FieldMoves.HMS, RomRegistry.GEN4: Gen4FieldMoves.OFFERED}.get(_generation(), Gen2WorldFieldMove.HM_FIELD_MOVES)
+	var known: Array = Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.HM_FIELD_MOVES
+	if _generation() == RomRegistry.GEN4:
+		known = Gen4Code.of(&"gen4/gen4_field_moves").OFFERED
 	if move != 0 and move not in known:
 		return _invalid(&"invalid_content_field_move", "move %d" % move)
 	if not fields.has("evolution"):

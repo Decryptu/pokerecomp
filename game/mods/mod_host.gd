@@ -2174,7 +2174,7 @@ static func _same_event_kind(
 ## Generation 3's and [Gen4MoveScripts] Generation 4's.
 func register_move_effect(id: StringName, effect: int, commands: Array) -> Dictionary:
 	if generation() == RomRegistry.GEN4:
-		return Gen4MoveScripts.register_effect(id, effect, commands, Gen4Layout.family(target_game()))
+		return Gen4Code.of(&"gen4/gen4_move_scripts").register_effect(id, effect, commands, Gen4Layout.family(target_game()))
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_effect(id, effect, commands, Gen3FieldInput.ENGINES[target_game()])
 	return Gen2MoveEffect.register_effect(id, effect, commands)
@@ -2184,7 +2184,7 @@ func register_move_effect(id: StringName, effect: int, commands: Array) -> Dicti
 ## the [Gen3Battle] or the [Gen4Battle]. The engine's own names are refused.
 func register_effect_command(id: StringName, command: StringName, handler: Callable) -> Dictionary:
 	if generation() == RomRegistry.GEN4:
-		return Gen4MoveScripts.register_command(id, command, handler)
+		return Gen4Code.of(&"gen4/gen4_move_scripts").register_command(id, command, handler)
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_command(id, command, handler)
 	return Gen2MoveEffect.register_command(id, command, handler)
