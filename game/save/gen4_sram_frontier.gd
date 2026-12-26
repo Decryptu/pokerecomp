@@ -23,12 +23,15 @@ const MULTI: int = Gen4FrontierTower.Mode.MULTI
 var _block: Gen4SramBlock
 var _at: int
 var _places: Array
+var _halls: Gen4SramHalls ## Null in Diamond and Pearl.
 
 
-func _init(block: Gen4SramBlock, entries: Dictionary, family: StringName) -> void:
+func _init(block: Gen4SramBlock, entries: Dictionary, family: StringName, map: int) -> void:
 	_block = block
 	_at = entries["frontier"]
 	_places = PLACES[family]
+	if Gen4SramHalls.HALLS.has(family):
+		_halls = Gen4SramHalls.new(block, _at, int(_places[1]), family, map)
 
 
 func run(extra: Dictionary) -> String:
@@ -39,7 +42,10 @@ func run(extra: Dictionary) -> String:
 		_list(memory, "stats", _at, _places[0])
 	_record(memory, _at + int(_places[2]))
 	_block.fields(extra, {"battle_points": [_places[2], 2]}, _at)
-	_tower(memory, _at + int(_places[1]))
+	if _halls == null or not _halls.inside():
+		_tower(memory, _at + int(_places[1]))
+	if _halls != null:
+		_halls.run(memory)
 	return ""
 
 
@@ -75,7 +81,7 @@ func _tower(memory: Dictionary, at: int) -> void:
 		if head["rests"] == 1:
 			_put(round_now, head, at)
 		else:
-			_block.put(at, 1, _block.peek(at, 1) & ~2)
+			_block.put(at, 1, _block.peek(at, 1) & ~Gen4SramHalls.EVERY_REST)
 		return
 	_block.packed(head, HEAD, at)
 	if head["rests"] == 0:

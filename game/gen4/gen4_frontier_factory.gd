@@ -69,15 +69,23 @@ func forget(of: int, open: int) -> void: ## `ScrCmd_DeleteActiveBattleFactoryStr
 func start(of: Mode, open: bool) -> void: ## `BattleFactory_Init`
 	run = {"mode": of, "open": int(open), "battle": 0, "trainers": [], "party": [], "foes": [], "streak": 0, "trades": 0, "kept": false}
 	if int(memory.get("factory_flags", 0)) & _flag() != 0:
-		run["streak"] = stat(_at(Stat.LATEST))
-		run["trades"] = stat(_at(Stat.TRADES))
+		_count()
 	run["round"] = int(run["streak"]) / ROUND
 	memory["factory"] = run
+
+
+func _count() -> void:
+	run["streak"] = stat(_at(Stat.LATEST))
+	run["trades"] = stat(_at(Stat.TRADES))
+	run["round"] = int(run["streak"]) / ROUND
 
 
 func load_round(resuming: bool) -> void: ## `BattleFactory_LoadTrainersAndRentalsForRound`
 	if resuming:
 		run["kept"] = false
+		for team: String in ["party", "foes"]: # A cartridge's save tells only what to make them from.
+			_entered(run[team].filter(func(row: Dictionary) -> bool: return not row.has("mon")))
+		_count()
 		return
 	run["trainers"] = []
 	while run["trainers"].size() < ROUND * 2:
@@ -132,7 +140,7 @@ func _entered(drawn: Array) -> Array: ## `BattleFrontier_LoadFrontierPokemon`; t
 		var row: PackedByteArray = _files.member(&"btdpm", int(taken["set"]))
 		var trainer_id: int = _draw()
 		trainer_id |= _draw() << 16
-		taken["mon"] = _mon(row, trainer_id, _personality(trainer_id, row[11]), int(taken["ivs"]), row.decode_u16(12), level())
+		taken["mon"] = _mon(row, trainer_id, int(taken["personality"]) if taken.has("personality") else _personality(trainer_id, row[11]), int(taken["ivs"]), row.decode_u16(12), level())
 		taken["mon"]["ot_name"] = _data.gen4_text(UNKNOWN[family])[0]
 	return drawn
 

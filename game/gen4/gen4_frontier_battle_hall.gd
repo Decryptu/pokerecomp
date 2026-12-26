@@ -79,19 +79,22 @@ func forget(of: int) -> void: ## `BattleHall_ClearActiveStreak`
 
 func start(of: Mode, slots: Array) -> void: ## `BattleHall_Init`
 	run = {"mode": of, "battle": 0, "slots": slots.slice(0, 2 if of == Mode.DOUBLE else 1), "trainers": [], "sets": [], "streak": 0, "ranks": [], "kept": false}
-	for type: int in TYPES:
-		run["ranks"].append(stat(place(of, Stat.RANKS + type / 2)) >> type % 2 * 4 & 0xF if active(of) else 0)
 	for list: String in ["trainers", "sets"]:
 		run[list].resize(ROUND * 2)
 		run[list].fill(0)
-	if active(of):
-		run["streak"] = stat(place(of, Stat.LATEST))
-	run["round"] = int(run["streak"]) / ROUND
+	_count(active(of))
 	memory["hall"] = run
+
+
+func _count(goes_on: bool) -> void:
+	run["streak"] = stat(place(mode(), Stat.LATEST)) if goes_on else 0
+	run["round"] = int(run["streak"]) / ROUND
+	run["ranks"] = range(TYPES).map(func(type: int) -> int: return stat(place(mode(), Stat.RANKS + type / 2)) >> type % 2 * 4 & 0xF if goes_on else 0)
 
 
 func resume() -> void:
 	run["kept"] = false
+	_count(true)
 
 
 func fighters() -> Array: ## The challengers.

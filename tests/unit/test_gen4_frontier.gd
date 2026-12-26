@@ -103,3 +103,24 @@ func test_a_type_rises_as_it_is_beaten_and_a_round_in_the_hall_pays() -> void:
 	hall.finish(false)
 	hall.start(Gen4FrontierBattleHall.Mode.SINGLE, [0])
 	assert_eq(hall.run["ranks"].slice(0, 4), [0, 0, 0, 0], "and lost with a battle")
+
+
+func test_a_round_that_rests_in_a_hall_goes_through_a_cartridge_save() -> void:
+	var flags: Dictionary = {"factory_flags": 0x21, "hall_flags": 2, "castle_flags": 1, "arcade_flags": 0, "castle_heard": true}
+	var factory: Dictionary = {"mode": 1, "open": 1, "battle": 3, "kept": true, "trainers": range(300, 314)}
+	var row := func(number: int) -> Dictionary: return {"set": number, "ivs": 31 - number % 7, "personality": 0xFFFFFFF0 + number % 7}
+	factory["party"] = [700, 701, 704].map(row)
+	factory["foes"] = [702, 703, 705].map(row)
+	var hall: Dictionary = {"mode": 1, "battle": 6, "kept": true, "slots": [4, 2], "trainers": range(14), "sets": range(400, 414)}
+	for one: Array in [[&"platinum", 562, "factory", factory], [&"heartgold", 276, "hall", hall]]:
+		var bytes := PackedByteArray()
+		bytes.resize(0x1700)
+		var memory: Dictionary = flags.merged({one[2]: one[3], "flags": 0, "seed": 0})
+		var pack := Gen4SramBlock.new(null, bytes, true)
+		assert_eq(Gen4SramFrontier.new(pack, {"frontier": 0}, one[0], one[1]).run({"frontier": memory}), "")
+		var back: Dictionary = {}
+		Gen4SramFrontier.new(Gen4SramBlock.new(null, pack.bytes, false), {"frontier": 0}, one[0], one[1]).run(back)
+		for name: String in flags:
+			assert_eq(back["frontier"][name], flags[name], name)
+		assert_eq_deep(back["frontier"][one[2]], one[3])
+		assert_false(back["frontier"].has("tower"), "The halls and the Tower keep their rounds in one place.")
