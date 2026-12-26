@@ -168,7 +168,7 @@ func close() -> void:
 	for mon: Gen4BattleMon in _stand_ins.values():
 		mon.close()
 	settle()
-	Gen4Page.release(self)
+	Parts.release(self)
 
 
 func numbers(count: int) -> PackedInt32Array:

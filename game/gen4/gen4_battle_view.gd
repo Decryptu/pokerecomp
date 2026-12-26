@@ -229,4 +229,4 @@ func close() -> void:
 		drop_ball(battler)
 	if _warned:
 		page.sounds.append({"kind": "stop_sound", "id": DANGER})
-	Gen4Page.release(self)
+	Parts.release(self)

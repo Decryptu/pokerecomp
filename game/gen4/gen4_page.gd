@@ -8,7 +8,6 @@ const STEPS_PER_SECOND: int = 30
 const DARK: int = -16
 const WHITE: int = 16
 const UNAVAILABLE: StringName = &"poketch" ## Sinnoh's bottom screen, whenever the Pokétch cannot be there.
-const OUTLIVE: Array[String] = ["data", "files", "state", "result"] ## Of a closed page: they do not hold it.
 enum Unavailable { TILES = 10, MAP = 11, COLOURS = 12 }
 
 var data: GameData
@@ -157,23 +156,4 @@ func close() -> void: ## Its surfaces and scenes are nodes, which nothing else f
 			(node as Node).queue_free()
 	for row: Array in opened:
 		(row[0] as Gen4Page).close()
-	release(self)
-
-
-## What an object and its parts need to be freed, as they hold each other, and as a flow that still awaits one of its
-## signals holds all that it uses.
-static func release(holder: Object) -> void:
-	for emitted: Dictionary in holder.get_signal_list():
-		for connection: Dictionary in holder.get_signal_connection_list(emitted["name"]):
-			holder.disconnect(emitted["name"], connection["callable"])
-	for property: Dictionary in holder.get_property_list():
-		var name: String = property["name"]
-		if not int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE or name in OUTLIVE:
-			continue
-		var held: Variant = holder.get(name)
-		if held is RefCounted:
-			holder.set(name, null)
-		elif held is Callable:
-			holder.set(name, Callable())
-		elif held is Array:
-			holder.set(name, (held as Array).slice(0, 0))
+	Parts.release(self)

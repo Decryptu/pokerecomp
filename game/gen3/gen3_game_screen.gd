@@ -90,6 +90,7 @@ func _step() -> void:
 		if game.ended or game.left:
 			_leave(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 			_drop_view()
+			game.close()
 			game = null
 	elif boot != null:
 		_step_boot(_held, pressed)
