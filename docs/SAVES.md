@@ -32,6 +32,7 @@ The authoritative model, versions and validation live in
 | Red, Blue, Yellow | Player, party, twelve boxes, Day-Care, bag/PC items, currency, Pokédex, map/position, supported flags and progress, Hall of Fame; Yellow's Pikachu/minigame fields |
 | Gold, Silver, Crystal | Player and party only; no world or PC-box transfer |
 | Ruby, Sapphire, FireRed, LeafGreen, Emerald | The whole game, but for what the paragraph below lists |
+| Diamond, Pearl, Platinum, HeartGold, SoulSilver | The whole game, but for what the paragraph below lists |
 
 The save screen's Export .sav patches a chosen valid SRAM image into a new file:
 supported fields change, other bytes stay, and no whole save is built from
@@ -53,11 +54,16 @@ Mauville men, apprentices, other players' records and the Enigma Berry. An impor
 starts them afresh; an export keeps the base image's. Another game's save is refused
 by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
 
+Generation 4 accepts 512 KiB, takes the newer sound copy of the game's block and of
+the boxes' and exports as the save that would follow. What the running game has no
+name for (the Battle Frontier, wireless records, the Underground) stays in the base
+image. A save of another of the three families is refused by name.
+
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
 and values the project cannot represent, such as Generation 1's duplicate item stacks.
 Export also refuses unsupported world state, naming the field.
 
 For exact layouts, mapped fields and refusal rules, use
 [sram_adapter.gd](../game/save/sram_adapter.gd), `gen1_sram_adapter.gd`,
-`gen3_sram_adapter.gd` and the `sram_*` helpers beside them. Original layouts are in the
+`gen3_sram_adapter.gd`, `gen4_sram_adapter.gd` and the `sram_*` helpers beside them. Original layouts are in the
 pinned sources' `ram/sram.asm` and `include/save.h`; see [reference setup](REFERENCES.md).

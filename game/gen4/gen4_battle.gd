@@ -134,8 +134,7 @@ func run() -> Array[Dictionary]:
 ## `BATTLE_ANIMATION_*` of `effect`, `flicker {battler}`, `mosaic {battler, size, wait}`, `background {terrain}`;
 ## `exp {battler, from, to, next}`, `level_up_flash {battler}`, `level_up {battler, slot, level, old, new}`, `ball_throw {battler, target, item,
 ## safari, shakes, caught, blocked}`, `ball_vanish {battler}`, `dex_page` and `caught_page {battler, species, mon}`, `money {change}`,
-## `bag {item, change, ball}`, `refused {battler, item, reason}`, `record {battler, record}`, `end {outcome}`; and, for mods to hear,
-## `exp_gained {slot, amount, exp, bystander}` and `caught {mon, new, destination, tutorial}`.
+## `bag {item, change, ball}`, `refused {battler, item, reason}`, `record {battler, record}`, `end {outcome}`; for mods, `exp_gained {slot, amount, exp, bystander}` and `caught {mon, new, destination, tutorial}`.
 func step() -> Array[Dictionary]:
 	events = []
 	if not finished and request.is_empty():

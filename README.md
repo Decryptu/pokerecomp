@@ -19,6 +19,9 @@ scratch in GDScript, not an emulator, static recompilation or disassembly. A use
 cartridge dump is SHA-1 verified, decoded once into a cache, then released. No game data
 ships here: bring your own ROM.
 
+Diamond, Pearl, Platinum, HeartGold and SoulSilver are in development and hidden:
+*Settings*, *Advanced*, *Dev cartridges* offers them.
+
 ## Download
 
 **[Latest release](https://github.com/Decryptu/pokerecomp/releases/latest)**: one file per platform, and `sha256sums.txt` for all.
@@ -90,7 +93,7 @@ restores the last save. Slots can be named, edited, imported and exported.
 Generation 1 and 3 `.sav` imports carry the whole game; Generation 2 imports carry
 player and party only. See [save compatibility](docs/SAVES.md).
 
-Choose a mode when creating a slot; it is fixed for that run (Generation 3 is always Vanilla):
+Choose a mode when creating a slot; it is fixed for that run (Generations 3 and 4 are always Vanilla):
 
 | Mode | Rules |
 |---|---|
