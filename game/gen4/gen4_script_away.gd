@@ -22,11 +22,11 @@ const ANSWERS: Dictionary[String, Array] = {
 	"check_battle_arcade_partner_uses_different_species": [0], "save_extra_data": [],
 	"check_is_misc_save_init": [1], "battle_tower_set_up_multi_battle": [],
 	"try_set_unused_collected_orb_flag": [],
-	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "loto_id_set": [], "hg_32f": [],
+	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "hg_32f": [],
 	"hg_33e": [0], "hg_33f": [0], "hg_340": [0], "hg_341": [0], "set_bgm_fixed": [],
 	"reset_party_mon_move_slot_unused": [], "hg_1e6": [], "hg_1eb": [], "hg_100": [],
 	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_31f": [], "hg_320": [], "hg_323": [0],
-	"hg_325": [], "hg_326": [], "hg_336": [], "buffer_ruleset_name": [],
+	"hg_325": [], "hg_336": [], "buffer_ruleset_name": [],
 	"check_safari_linked": [0], "buffer_safari_leader_name": [],
 	"get_party_mon_gender_unused": [0],
 }

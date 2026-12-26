@@ -2,7 +2,7 @@ class_name Gen4FieldMoves
 extends RefCounted
 ## Moves used on the map, and what happens before a step because of them (`ov5_021DFB54.c`, `field_move_tasks.c`).
 
-enum Refusal { NONE, PLACE, BADGE, PARTNER, STATE } ## `FIELD_MOVE_ERROR_*`: why a move cannot be used.
+enum Refusal { NONE, PLACE, BADGE, PARTNER, STATE, COSTUME } ## `FIELD_MOVE_ERROR_*`: why a move cannot be used.
 enum Id { CUT = 15, FLY = 19, SURF = 57, STRENGTH = 70, DIG = 91, TELEPORT = 100, WATERFALL = 127, FLASH = 148, SWEET_SCENT = 230, HEADBUTT = 29, ROCK_SMASH = 249,
 	WHIRLPOOL = 250, DEFOG = 432, ROCK_CLIMB = 431, CHATTER = 448 }
 
@@ -13,6 +13,7 @@ const SNOWBALL: int = 0x76
 const MUD_TURNS: int = 5
 const HOLES_ROW: int = 10
 const BOULDER_FELL: int = 10015 ## HeartGold's Ice Path.
+const BOULDERS_LIE: int = 238 ## The floor they fall to, where Strength is no use.
 ## The script a move runs, by family, given the slot of who knows it; and the badge it wants, -1 for none.
 const SCRIPTS: Dictionary[int, Array] = {
 	Id.CUT: [10008, 10007], Id.ROCK_SMASH: [10009, 10008], Id.STRENGTH: [10010, 10009], Id.ROCK_CLIMB: [10011, 10010], Id.SURF: [10012, 10011],
@@ -310,12 +311,13 @@ func has_badge(move: int) -> bool: ## Or needs none.
 
 
 func refusal(move: int) -> int: ## `FieldMoves_CheckError` of the move here and now.
-	var state: Gen4State = _field.state
 	if not has_badge(move):
 		return Refusal.BADGE
-	var partner: bool = state.flag(Gen4FieldFlags.PARTNER)
+	var company: int = _company()
 	var surfing: bool = _field.player.ride == Gen4FieldPlayer.Ride.SURF
 	match move:
+		Id.STRENGTH when _field.is_heartgold() and _field.map == BOULDERS_LIE:
+			return Refusal.PLACE
 		Id.CUT, Id.ROCK_SMASH, Id.STRENGTH:
 			var sprite: int = {Id.CUT: TREE, Id.ROCK_SMASH: ROCK, Id.STRENGTH: BOULDER}[move]
 			var who: Gen4Object = _field.input.facing_object()
@@ -323,25 +325,31 @@ func refusal(move: int) -> int: ## `FieldMoves_CheckError` of the move here and 
 		Id.SURF:
 			if surfing:
 				return Refusal.STATE
-			return _on_tile(_field.player.body.on_water(_field.ground, _field.input.tile_looked_at()), partner)
+			return _on_tile(_field.player.body.on_water(_field.ground, _field.input.tile_looked_at()), company)
 		Id.ROCK_CLIMB:
 			var sideways: bool = _field.player.body.facing >= Gen4Object.Way.WEST
 			var wall: int = Gen4FieldTiles.ROCK_CLIMB_EAST_WEST if sideways else Gen4FieldTiles.ROCK_CLIMB_NORTH_SOUTH
-			return _on_tile(_field.input.tile_looked_at() == wall, partner)
+			return _on_tile(_field.input.tile_looked_at() == wall, company)
 		Id.WATERFALL:
-			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.WATERFALL and surfing, false)
+			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.WATERFALL and surfing)
 		Id.WHIRLPOOL:
-			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.WHIRLPOOL and surfing, false)
+			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.WHIRLPOOL and surfing)
 		Id.HEADBUTT:
-			return _on_tile(_field.input.at_tree(), false)
-	return _travel_refusal(move, partner)
+			return _on_tile(_field.input.at_tree())
+	return _travel_refusal(move)
 
 
-static func _on_tile(right: bool, partner: bool) -> int:
-	return Refusal.PLACE if not right else (Refusal.PARTNER if partner else Refusal.NONE)
+func _company() -> int: ## What keeps the player from going far: somebody with them, or the Rocket uniform.
+	if _field.state.flag(Gen4FieldFlags.PARTNER):
+		return Refusal.PARTNER
+	return Refusal.COSTUME if _field.is_heartgold() and _field.state.flag(Gen4FieldFlags.COSTUME) else Refusal.NONE
 
 
-func _travel_refusal(move: int, partner: bool) -> int:
+static func _on_tile(right: bool, company: int = Refusal.NONE) -> int:
+	return company if right else Refusal.PLACE
+
+
+func _travel_refusal(move: int) -> int:
 	var state: Gen4State = _field.state
 	var kept: bool = state.flag(Gen4FieldFlags.SAFARI) or state.flag(Gen4FieldFlags.PARKS[_field.family])
 	match move:
@@ -361,7 +369,7 @@ func _travel_refusal(move: int, partner: bool) -> int:
 			return Refusal.NONE
 		_:
 			return Refusal.PLACE
-	return Refusal.PARTNER if partner else Refusal.NONE
+	return _company()
 
 
 func use(move: int, slot: int) -> void: ## From the party's menu, once [method refusal] agreed.

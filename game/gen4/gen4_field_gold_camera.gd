@@ -61,6 +61,8 @@ func on_camera_go(row: Dictionary) -> void: ## `LegendCutscene_MoveCamera`
 
 func on_camera_path(row: Dictionary) -> void: ## `SetCameraTranslationPath`
 	var camera: Gen4MapViewCamera = _camera()
+	if row.has("clip"):
+		camera.set_clip(row["clip"])
 	_shows.start(_travel.bind(_asked(row, camera.followed() - camera.shift), row["frames"]))
 
 

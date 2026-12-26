@@ -67,6 +67,7 @@ func _init(session: Gen4Game) -> void:
 	if field.is_heartgold():
 		_hands.append(Gen4FieldGoldShows.new(shows))
 		_hands.append(Gen4FieldGoldCamera.new(shows))
+		_hands.append(Gen4PlacePicture.new(self))
 	else:
 		_hands.append(Gen4FieldPillarShows.new(shows))
 		below = Gen4UndergroundShows.new(shows)
@@ -232,6 +233,10 @@ func on_fade(row: Dictionary) -> void:
 	wipe(row["out"], row["type"], row["steps"], row["frames"], row["white"])
 
 
+func add_task(task: Callable) -> void: ## Asked every step until it answers true.
+	_tasks.append(task)
+
+
 func on_flash(row: Dictionary) -> void:
 	sound(row["sound"])
 	var left: Array[int] = [row["frames"]]
@@ -249,6 +254,10 @@ func on_poison(_row: Dictionary) -> void:
 
 func on_camera_zoom(row: Dictionary) -> void:
 	camera.zoom(row["nearer"])
+
+
+func on_camera_late(row: Dictionary) -> void:
+	view.camera.keep_late(row["on"])
 
 
 func on_camera_shift(row: Dictionary) -> void:

@@ -10,6 +10,8 @@ const KEYS: Dictionary[String, String] = {
 	"weather": "weather at_once?",
 	"place_name": "map",
 	"hide_place_name": "",
+	"place_picture": "map part", ## What is seen before one of Johto's caves, by [enum Gen4FieldClock.Part].
+	"place_picture_goes": "", ## It fades over the map.
 	"step": "", ## The player reached another square.
 	"poison": "",
 	"start_menu": "",
@@ -46,6 +48,7 @@ const KEYS: Dictionary[String, String] = {
 	"camera_shake": "across down frames times",
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
+	"camera_late": "on", ## Whether it follows the player's height some steps late, as it does unless told.
 	"camera_lean": "angles distance? half_view? clip?", ## The Distortion World's, in 65536ths of a turn.
 	"edges": "colours", ## What edges are drawn in there, as [method NdsEdgeLines.paint] takes them.
 	"abyss": "dark? turning?", ## What is behind that world, `dark` sixteenths of it, its clouds [enum Gen4FieldPuzzleDistortionSky.Turning]; none without them.
@@ -54,7 +57,7 @@ const KEYS: Dictionary[String, String] = {
 	"floor_hide": "map",
 	"camera_keep": "", ## Where the ones below count from, and what `camera_back` gives back.
 	"camera_go": "offset angle half_view distance clip", ## Turned by nothing but `angle`, down or up.
-	"camera_path": "offset angle half_view distance frames",
+	"camera_path": "offset angle half_view distance frames clip?",
 	"camera_back": "frames",
 	"camera_roll": "turns frames",
 	"leaves": "on",

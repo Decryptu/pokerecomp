@@ -132,7 +132,7 @@ func _weather() -> int: ## `TVSegment_LoadMessage_OnTheSpotWeather`
 	var maps: PackedByteArray = field.files.member(SKY_MAPS)
 	var map: int = maps.decode_u16(field.below(maps.size() / 2) * 2)
 	names.write(0, _place(map))
-	var sky: int = field.clock.weather_of(int(field.header_of(map)["weather"]))
+	var sky: int = field.clock.weather_of(int(field.header_of(map)["weather"]), map)
 	return FAIR + field.below(4) if sky == 0 else int(SKIES.get(sky, FAIR))
 
 

@@ -41,6 +41,8 @@ const CHIMES: Array[int] = [0, 128, 256, 320, 448, 576, 704, 768] ## Pitch of ea
 const POLISH_LEVELS: Array[int] = [100, 140, 170, 190] ## Dirty, plain, two sparkles, four sparkles.
 const POLISH_STROKES: Array[int] = [1, 3, 4, 15, 15] ## Strokes a point takes at each level.
 const MOST_POLISH: int = 199
+const FIRST_POLISH: int = 140
+const DIRT: int = 10 ## A day.
 const TIDY: int = 3 ## The level from which a badge sparkles.
 const RECORD_SCORE: Dictionary = {&"diamond": 0, &"platinum": 1, &"heartgold": 2}
 const LINK_RECORDS: Dictionary = {"trades": [19, 24], "won": [21, 26], "lost": [22, 27], "times": [19, 20, 24, 25, 32]}
@@ -91,8 +93,7 @@ func _set_up() -> void:
 	_stage = top
 	_member = MEMBERS[Gen4Layout.family(data.id)]
 	_texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
-	_polish.assign(_case().get("polish", []))
-	_polish.resize(CHIMES.size())
+	_polish.assign(shine(_state))
 	_open_card()
 	_open_badges()
 
@@ -148,6 +149,18 @@ func _open_badges() -> void:
 
 func _has_dex() -> bool:
 	return Gen4PokedexRecords.is_obtained(_state)
+
+
+static func shine(state: Gen4State) -> Array: ## Of the eight badges, before anybody polished them too.
+	var kept: Dictionary = state.extra.get("trainer_case", {})
+	return kept["polish"] if kept.has("polish") else range(8).map(func(_badge: int) -> int: return FIRST_POLISH)
+
+
+static func gather_dirt(state: Gen4State, days: int) -> void: ## `TrainerCase_AccumulateBadgeDirt`
+	var kept: Dictionary = state.extra.get("trainer_case", {}).duplicate()
+	kept["polish"] = range(8).map(func(badge: int) -> int:
+			return int(shine(state)[badge]) if state.badges >> badge & 1 == 0 else maxi(int(shine(state)[badge]) - DIRT * days, 0))
+	state.extra["trainer_case"] = kept
 
 
 func _has_badge(badge: int) -> bool:

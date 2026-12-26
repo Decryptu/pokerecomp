@@ -32,7 +32,7 @@ const TREES: Dictionary[int, Array] = {
 	5: ["-CCRR", "R-CCR", "RR-CC", "CRR-C", "CCRR-", "-CRCR", "R-CRC", "CR-CR", "RCR-C", "CRCR-"],
 }
 const PUZZLES: Array[Array] = [[0x977, 0, 9], [0x978, 17, 21], [0x979, 10, 16], [0x97A, 22, 25]] ## A flag of the Ruins, and the letters it lets out.
-const HALLS: Array[int] = [490, 491]
+const SINJOH_HALL: int = 491
 const MARKS: Array[int] = [26, 27]
 const LETTERS_IN_ALL: int = 28
 const FOLLOWER_HELP: Array[Vector2i] = [Vector2i(250, 50), Vector2i(200, 40), Vector2i(150, 30), Vector2i(100, 20)]
@@ -129,7 +129,7 @@ func made(row: Vector2i, held_back: bool) -> Dictionary: ## Unown stay away unti
 
 
 func letters() -> Array[int]:
-	if _field.map == HALLS[0] or _field.map == HALLS[1]:
+	if _field.map == SINJOH_HALL:
 		return MARKS
 	var out: Array[int] = []
 	for puzzle: Array in PUZZLES:

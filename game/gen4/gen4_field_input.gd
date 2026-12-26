@@ -5,6 +5,7 @@ extends RefCounted
 const NO_SCRIPT: int = 0xFFFF
 const TREE_LAND: int = 208
 const COMMON: int = 2000
+const BACK_IN_FORM: int = 2064 ## `std_revert_shaymin`
 const NOTICES: int = 2500 ## `SCRIPT_ID_OFFSET_BG_EVENTS`
 const MOVES: int = 10000
 const TELEVISION: int = 10100
@@ -60,6 +61,9 @@ func _start_by_button(pad: Gen4Pad) -> bool: ## What the player does standing st
 		_field.sound(&"SEQ_SE_DP_WIN_OPEN")
 		_field.rings.spare()
 		_field.open_menu()
+		return true
+	if _field.follower.out_of_form():
+		_field.run_script(BACK_IN_FORM)
 		return true
 	return _field.is_heartgold() and _field.rings.asks()
 

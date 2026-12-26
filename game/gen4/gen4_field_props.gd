@@ -8,7 +8,9 @@ enum Turn { OPEN, CLOSE, OPEN_INSIDE, CLOSE_INSIDE } ## Four animations tell the
 const DOORS: Array[int] = [66, 67, 68, 69, 246, 70, 427, 456, 260, 312, 313, 438, 444, 441, 442, 298, 484, 128, 527, 75] ## Platinum's, by model.
 const SLIDING: Array[int] = [70, 298, 456, 427, 484, 75]
 const CHIME_DOOR: int = 442
-const LIFT_DOOR: int = 75 ## The camera stays where it is.
+const LIFT_DOOR: int = 75 ## The camera goes on as before, and so it does for these of Johto.
+const PLAIN_ROOM_DOORS: Array[int] = [63, 162, 197] ## `ov01_021EA1F4`, in a building.
+const PLAIN_DOOR: int = 124 ## Anywhere else.
 const STAIRS: Array[int] = [130, 131, 425, 426]
 const HEARTGOLD_STAIRS: Array[int] = [11, 13, 12, 14]
 const OPENING: Array[StringName] = [&"", &"SEQ_SE_DP_DOOR_OPEN", &"SEQ_SE_DP_DOOR10", &"SEQ_SE_PL_DOOR_OPEN5", &"SEQ_SE_GS_HIKIDO_OPEN"] ## By kind of door.
@@ -201,8 +203,17 @@ func _animation(tag: int, which: PackedInt32Array, how: Dictionary) -> Dictionar
 	return how
 
 
-func moves_camera(tag: int) -> bool:
-	return _tags.has(tag) and _tags[tag].model != LIFT_DOOR
+func moves_camera(ground: Gen4FieldGround, tag: int) -> bool:
+	if not _tags.has(tag):
+		return false
+	var model: int = _tags[tag].model
+	if _heartgold:
+		return model not in PLAIN_ROOM_DOORS if ground.indoors else model != PLAIN_DOOR
+	return model != LIFT_DOOR
+
+
+func model_of(tag: int) -> int:
+	return _tags[tag].model if _tags.has(tag) else -1
 
 
 func finished(tag: int) -> bool: ## `MapPropOneShotAnimationManager_IsAnimationLoopFinished`

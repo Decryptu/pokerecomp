@@ -18,6 +18,9 @@ const SHRINKS: int = 3 ## Frames until the ball is seen instead.
 const LEFT: int = 4 ## That it stays.
 const PUT_AWAY: int = 20 ## All of it when a script waits.
 const WHITE: int = 16
+const SHAYMIN: int = 492
+const CHANGES_AFTER: int = 4 ## Frames of the whirl,
+const CHANGES: int = 45 ## which lasts so many.
 const UNIT: int = 4096
 const HOP: Array[Vector2i] = [Vector2i(1, 4), Vector2i(2, 4), Vector2i(2, 4), Vector2i(3, 2), Vector2i(3, 2), Vector2i(2, 2), Vector2i(2, 0), Vector2i(0, 0)] ## Up and to the north, a frame.
 const HOP_ASIDE: int = 2
@@ -91,6 +94,27 @@ func refresh() -> void: ## `FollowMon_InitMapObject`, `FollowMon_ChangeMon`: aft
 		call_back(true)
 	here.on_plates = true
 	_dress(here, mon)
+
+
+func out_of_form() -> bool: ## `ov02_02252334`: a Shaymin still in the air whose flowers closed for the night.
+	var here: Gen4Object = body()
+	if here == null or not _field.is_heartgold() or here.data[0] != SHAYMIN:
+		return false
+	var mon: Dictionary = who_leads()
+	return int(mon.species) == SHAYMIN and int(mon.form) == 0 and here.gfx != FIRST_PICTURE + picture(_field.data, mon)
+
+
+func change_form() -> void: ## `ov02_022523D0`
+	var here: Gen4Object = body()
+	if here == null:
+		return
+	if not here.hidden:
+		_field.sound(&"SEQ_SE_GS_TUREARUKI")
+		_field.put({"kind": "field_effect", "effect": "change", "object": here})
+		await _field.wait(CHANGES_AFTER)
+	_dress(here, who_leads())
+	if not here.hidden:
+		await _field.wait(CHANGES - CHANGES_AFTER)
 
 
 func _dress(here: Gen4Object, mon: Dictionary) -> void:

@@ -37,6 +37,11 @@ func _init(field: Gen4Field) -> void:
 	radar = Gen4FieldRadar.new(field)
 
 
+func settle() -> void: ## On another map nobody has been met, nor drawn out.
+	attempts = 0
+	_turns = 0
+
+
 func break_chain() -> void:
 	radar.clear()
 

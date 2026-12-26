@@ -8,6 +8,7 @@ const SAME: Dictionary[String, String] = {
 	"hold_msg": "close_message_without_erasing", "direction_signpost": "draw_signpost_instant_message", "set_signpost_map": "draw_signpost_text_box",
 	"trainer_tips": "draw_signpost_scrolling_message", "unused_02a": "set_var_from_value", "menu_init_std_gmm": "init_global_text_menu", "menu_init": "init_local_text_menu",
 	"menu_item_add": "add_list_menu_entry", "loto_id_get": "get_jubilife_lottery_trainer_id", "loto_id_search": "check_for_jubilife_lottery_winner",
+	"loto_id_set": "randomize_jubilife_lottery",
 	"get_party_mon_form3": "get_party_mon_form",
 }
 const FRIENDS: Array[int] = [97, 0] ## `SPRITE_HEROINE` beside a boy, `SPRITE_HERO` beside a girl.
@@ -90,6 +91,11 @@ func cmd_set_follow_mon_inhibit_state(_context: Gen4ScriptContext, values: Packe
 func cmd_add_follower_mood(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	field.follower.please((values[0] ^ 0x80) - 0x80)
 	return false
+
+
+func cmd_revert_shaymin(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `ov02_022523B4`
+	field.run_task(field.follower.change_form)
+	return true
 
 
 func cmd_follow_mon_interact(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `FieldSystem_FollowMonInteract`

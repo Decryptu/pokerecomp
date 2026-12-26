@@ -196,6 +196,28 @@ func test_an_animation_that_starts_again_takes_its_material_back() -> void:
 	assert_eq(atlas._rows.slice(row * NdsModelAtlas.FLOATS, row * NdsModelAtlas.FLOATS + 4), first)
 
 
+func test_a_lamp_of_johto_has_a_picture_for_each_part_of_the_day() -> void:
+	var texels := PackedByteArray()
+	texels.resize(64)
+	var kind: int = NdsTexture.COLOURS_256 << 26
+	var atlas := NdsModelAtlas.new(256)
+	var lamp := Gen4MapViewModel.new()
+	lamp.model = _model(DRAW, [_list(0, TRIANGLE)])
+	lamp.texture_set = atlas.add_set(NdsTexture.open(Fixture.file({"TEX0": Fixture.textures({"open": [kind, texels], "shut": [kind, texels]}, {"skin": [0]})})))
+	lamp._atlas = atlas
+	lamp.looping = true
+	lamp.by_hour = true
+	lamp.animations.assign([_pictures("paint", "open", "open"), _pictures("paint", "shut", "shut"), _pictures("paint", "open", "open"), _pictures("paint", "shut", "shut")])
+	lamp.finish()
+	var row: int = atlas.rows_of(lamp.owner, "paint")[0] * NdsModelAtlas.FLOATS
+	var seen: Array[PackedFloat32Array] = []
+	for part: int in [0, 1, 2, 3, 4, 0]:
+		lamp.step(part)
+		seen.append(atlas._rows.slice(row, row + 4))
+	assert_ne(seen[0], seen[1])
+	assert_eq(seen, [seen[0], seen[1], seen[0], seen[1], seen[1], seen[0]] as Array[PackedFloat32Array])
+
+
 func test_a_model_can_be_put_under_other_lights_than_its_file_says() -> void:
 	var atlas := NdsModelAtlas.new(256)
 	var model: NdsModel = _model(DRAW, [_list(0, TRIANGLE)])

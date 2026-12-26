@@ -7,6 +7,7 @@ extends RefCounted
 const AT := Vector3(0.0, 0.0, 6.0)
 const ARCHIVE: StringName = &"fldeff"
 const RISE: Array[int] = [131, 167, 165] ## The model and its two animations, HeartGold's.
+const CHANGE: Array[int] = [132, 168, 166]
 const CLOSED: int = 2 ## Frames.
 const SHRINKS: int = 4 ## The last of these frames shows the ball.
 const LEFT: int = 4 ## The ball stays, once the Pokémon is in it.
@@ -40,10 +41,19 @@ func _burst(at: Vector3) -> void:
 
 
 func take_off(who: Gen4Object) -> void: ## `ov02_0224B784`: it is off before anyone sees it rise.
+	await _whirl(who, RISE)
+
+
+func change(who: Gen4Object) -> void: ## `ov01_022052C4`: over a Pokémon that takes another form.
+	await _whirl(who, CHANGE)
+
+
+func _whirl(who: Gen4Object, members: Array[int]) -> void:
 	var view: Gen4MapView = _shows.page.view
-	var file: PackedByteArray = view.files.member(ARCHIVE, RISE[0])
-	var animations: Array[PackedByteArray] = [view.files.member(ARCHIVE, RISE[1]), view.files.member(ARCHIVE, RISE[2])]
-	var gust := Gen4MapViewBurst.new(view, NdsModel.parse(file), view.atlas.add_set(NdsTexture.open(file)), animations, 1)
+	var file: PackedByteArray = view.files.member(ARCHIVE, members[0])
+	var animations: Array[PackedByteArray] = [view.files.member(ARCHIVE, members[1]), view.files.member(ARCHIVE, members[2])]
+	var atlas: NdsModelAtlas = view.effects_atlas()
+	var gust := Gen4MapViewBurst.new(view, NdsModel.parse(file), atlas.add_set(NdsTexture.open(file)), animations, 1, atlas)
 	gust.position = Vector3(who.position) / Gen4MapViewPerson.UNITS
 	while gust.step():
 		await _shows.ticked

@@ -89,7 +89,7 @@ func move_on() -> void: ## `RoamingPokemon_MoveAllLocations`: a neighbouring rou
 			_send_next(slot)
 
 
-func scatter() -> void: ## `RoamingPokemon_RandomizeAllLocations`, whenever the player flies.
+func scatter() -> void: ## `RoamingPokemon_RandomizeAllLocations`, whenever the player flies or goes on with a saved game.
 	for slot: int in record.list.size():
 		if not record.list[slot].is_empty():
 			_send_away(slot)

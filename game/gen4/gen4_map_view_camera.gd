@@ -143,6 +143,11 @@ func track(to: Vector3) -> void: ## One 30 Hz step: `Camera_AdjustDeltaPos` keep
 	_place()
 
 
+func keep_late(on: bool) -> void: ## `Camera_SetHistoryUnk24`
+	delayed = on
+	_heights.fill(0.0)
+
+
 func followed() -> Vector3:
 	return _last
 

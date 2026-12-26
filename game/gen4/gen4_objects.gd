@@ -124,6 +124,13 @@ func watched_place() -> Vector3i:
 	return (watched if watched != null else player).position + aside
 
 
+func rest_camera() -> void: ## `Camera_ReleaseTarget`: it stays where it is, whoever goes on, until another map.
+	var spot := Gen4Object.new()
+	spot.position = watched_place()
+	aside = Vector3i.ZERO
+	watched = spot
+
+
 func _watch(who: Gen4Object) -> void: ## `Camera_TrackTarget`: from now on another one's steps count, and nothing jumps to where it stands.
 	var was: Vector3i = watched_place()
 	watched = who

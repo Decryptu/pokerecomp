@@ -19,6 +19,7 @@ const BONUS_STREAK: int = 10
 const TOUGH_WORDS: int = 32
 const NO_WORD: int = 0xFFFF
 const EVENTS: Array[int] = [0x1209, 0x1112, 0x1123, 0x1103] ## `GetDistributionEventMagicNumber`: Darkrai, Shaymin, Arceus, Rotom.
+const JOHTO_EVENTS: Array[int] = [0x06F2, 0xAD7C] ## `sub_02066BC0`: the first is the Enigma Stone's.
 const VAR_EVENTS: int = 0x4043
 const CAVE_PILLARS: int = 3
 const CAVE_ROOMS: int = 30
@@ -46,12 +47,13 @@ func cmd_get_floors_above(_context: Gen4ScriptContext, values: PackedInt32Array)
 
 
 func cmd_set_hidden_location(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	state.set_variable(Gen4FieldFlags.VAR_HIDDEN_PLACES + values[0], Gen4FieldFlags.HIDDEN_PLACE_MARKS[values[0]] if values[1] != 0 else 0)
+	Gen4FieldFlags.reveal_place(state, values[0], values[1] != 0)
 	return false
 
 
 func cmd_check_distribution_event(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], values[0] < EVENTS.size() and state.variable(VAR_EVENTS + values[0]) == EVENTS[values[0]])
+	var marks: Array[int] = JOHTO_EVENTS if field.is_heartgold() else EVENTS
+	set_result(values[1], values[0] < marks.size() and state.variable(VAR_EVENTS + values[0]) == marks[values[0]])
 	return false
 
 

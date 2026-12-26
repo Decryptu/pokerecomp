@@ -8,8 +8,6 @@ const LIT: Dictionary[StringName, int] = {&"diamond": 0, &"platinum": 0, &"heart
 const BORDER_FADE: int = 60
 const NO_WAY: int = -1 ## Came by a warp, facing nowhere.
 const HISTORY: int = 6 ## Squares of the great map that a marking map draws.
-const SPRING_LAND: int = 176 ## The land of blocks that a gift or the story uncovers.
-const SEABREAK_LANDS: Dictionary[Vector2i, int] = {Vector2i(28, 15): 119, Vector2i(27, 16): 120, Vector2i(28, 16): 121, Vector2i(27, 17): 122}
 
 var passing: bool = false ## `FieldSystem_SetTemporaryMapChange`: a look at another map, which changes nothing.
 var _field: Gen4Field
@@ -22,21 +20,11 @@ func _init(field: Gen4Field) -> void:
 
 func ground_of(matrix: int) -> Gen4FieldGround:
 	var layout: Gen4Matrix = Gen4Matrix.parse(_field.files.member(&"map_matrix", matrix))
-	if matrix == 0 and not _field.is_heartgold():
-		_uncover(layout)
+	if matrix == 0:
+		Gen4FieldLands.lay(_field.state, _field.is_heartgold(), layout)
 	if matrix == Gen4FieldSafari.MATRIX and _field.is_heartgold():
 		Gen4FieldSafari.lay(_field, layout)
 	return Gen4FieldGround.new(_field.files, layout, Gen4FieldTiles.new(_field.family, _field.files.member(&"table/tile_flags")))
-
-
-func _uncover(layout: Gen4Matrix) -> void:
-	if Gen4FieldFlags.place_revealed(_field.state, Gen4FieldFlags.SEABREAK_PATH):
-		for block: Vector2i in SEABREAK_LANDS:
-			layout.lands[layout.cell(block.x, block.y)] = SEABREAK_LANDS[block]
-	if not Gen4FieldFlags.place_revealed(_field.state, Gen4FieldFlags.SPRING_PATH):
-		for block: Vector2i in [Vector2i(23, 21), Vector2i(24, 21), Vector2i(23, 22), Vector2i(24, 22)]:
-			layout.lands[layout.cell(block.x, block.y)] = SPRING_LAND
-			layout.altitudes[layout.cell(block.x, block.y)] = 2
 
 
 func enter(to: Dictionary) -> void: ## `FieldMapChange_SetNewLocation`, and all that follows.
@@ -50,6 +38,7 @@ func enter(to: Dictionary) -> void: ## `FieldMapChange_SetNewLocation`, and all 
 		if gate.warp == Gen4FieldPlaces.DYNAMIC:
 			_field.places.remember("special", _field.places.recall("entrance"))
 	_field.features.entrance = Vector2i(square.x, square.z)
+	_field.crowd.watched = null
 	_update(true)
 	_lay_ground(square)
 	_people(square, to.way)
@@ -65,6 +54,7 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 	_field.camera = int(_field.memory.get("camera", _field.header.camera))
 	_field.player.restore(_field.memory.get("player", {}))
 	_field.clock.catch_up()
+	_field.roamers.scatter()
 	if not _field.memory.has("people"): # A cartridge's save or an edited one, whose map is entered afresh.
 		var moved: Dictionary = _field.features.record.duplicate(true)
 		Gen4FieldFlags.clear_local(_field.state)
@@ -162,6 +152,8 @@ func _update(warped: bool) -> void: ## `FieldMapChange_UpdateGameData`
 	if warped:
 		_field.clock.catch_up()
 		_field.features.enter()
+		if _field.is_heartgold():
+			Gen4FieldLands.fill_lake(state, _field.map, _field.clock.weekday())
 	_field.weather = _weather()
 	if warped:
 		_field.camera = _field.header.camera
@@ -169,12 +161,14 @@ func _update(warped: bool) -> void: ## `FieldMapChange_UpdateGameData`
 		if home != 0:
 			_field.places.memory["blackout"] = home
 	_run_init(Gen4Events.Init.TRANSITION)
-	_field.encounters.attempts = 0
+	_field.encounters.settle()
 	_field.memory["follower_kept_in"] = false
+	if _field.is_heartgold():
+		state.set_flag(Gen4FieldFlags.NO_SURF_SONG, false)
 
 
 func _weather() -> int:
-	return cleared(_field.state, _field.family, _field.clock.weather_of(_field.header.weather))
+	return cleared(_field.state, _field.family, _field.clock.weather_of(_field.header.weather, _field.map))
 
 
 static func cleared(state: Gen4State, family: StringName, weather: int) -> int: ## What Defog and Flash leave of it.

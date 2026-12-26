@@ -141,6 +141,8 @@ func on_field_effect(row: Dictionary) -> void: ## What a following Pokémon does
 			start(ball.call_back.bind(who, int(row["white"])))
 		"burst":
 			start(ball.burst.bind(who))
+		"change":
+			start(ball.change.bind(who))
 		"whiten", "swell":
 			var person: Gen4MapViewPerson = page.people.person_of(who)
 			if person != null and row["effect"] == "swell":

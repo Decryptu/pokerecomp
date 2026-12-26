@@ -21,6 +21,7 @@ const FLY_POINTS: int = 0x9B0 ## `FLAG_FIRST_ARRIVAL_*`
 const COSTUME: int = 0x969 ## HeartGold's Rocket uniform.
 const LIGHTHOUSE: int = 0x96A ## HeartGold's: the Pokémon of Olivine's shines again.
 const NO_SURF_SONG: int = 0x99A ## HeartGold's.
+const HIDEOUT_CLEARED: int = 0xCA ## HeartGold's `FLAG_ROCKET_HIDEOUT_CLEARED`.
 const DAILY: Array[int] = [0xAA0, 0xB60]
 const LOCAL_FLAGS: int = 0x40 ## Cleared by every change of map, with the variables below.
 const LOCAL_VARS: Array[int] = [0x4000, 0x4020]
@@ -42,6 +43,9 @@ const VAR_VILLA_VISITOR_SAYS: int = 0x405A
 const HIDDEN_PLACE_MARKS: Array[int] = [0x0208, 0x0229, 0x0312, 0x1028]
 const SPRING_PATH: int = 2
 const SEABREAK_PATH: int = 3
+const JOHTO_MARKS: Array[int] = [0x6208, 0xF229, 0x0382, 0x1228] ## HeartGold's for the same variables, of which it uses two.
+const NO_TREE: int = 0 ## The antenna that looked like one is gone from Mahogany.
+const LOW_LAKE: int = 1
 
 const PARKS: Dictionary[StringName, int] = {&"diamond": PAL_PARK, &"platinum": PAL_PARK, &"heartgold": 0x971}
 const FLASH: Dictionary[StringName, int] = {&"diamond": 0x97A, &"platinum": 0x97A, &"heartgold": 0x973}
@@ -70,4 +74,12 @@ static func clear_daily(state: Gen4State) -> void:
 
 
 static func place_revealed(state: Gen4State, which: int) -> bool: ## `SystemVars_CheckHiddenLocation`
-	return state.variable(VAR_HIDDEN_PLACES + which) == HIDDEN_PLACE_MARKS[which]
+	return state.variable(VAR_HIDDEN_PLACES + which) == _marks(state)[which]
+
+
+static func reveal_place(state: Gen4State, which: int, shown: bool) -> void:
+	state.set_variable(VAR_HIDDEN_PLACES + which, _marks(state)[which] if shown else 0)
+
+
+static func _marks(state: Gen4State) -> Array[int]:
+	return JOHTO_MARKS if Gen4Layout.family(state.game) == &"heartgold" else HIDDEN_PLACE_MARKS

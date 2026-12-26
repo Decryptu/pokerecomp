@@ -16,6 +16,10 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBFA4, 72, 0x009D00D5],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBFA4, 72, 0x009D00D5],
 	},
+	&"place_pictures": { ## `sMapPreviewGraphicData`, as [Gen4PlacePicture] reads it.
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x0210FAE8, 1500, 0x0000007B],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x0210FAE8, 1500, 0x0000007B],
+	},
 	&"trainer_house": { ## The Trainer House's host: three sentences and his `TrainerHouseSet`.
 		RomRegistry.HEARTGOLD: [25, 0x02259D84, 408, 0xFF040300],
 		RomRegistry.SOULSILVER: [25, 0x02259D84, 408, 0xFF040300],

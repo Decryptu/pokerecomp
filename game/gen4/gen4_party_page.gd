@@ -12,14 +12,14 @@ enum Entry {
 	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL, SET_BALL = 42,
 	BADGE_NEEDED = 76, NO_MORE_THAN_TWO = 100, SURFING = 102, NOT_HERE = 104, NO_EFFECT, TWO_NEEDED = 107, THREE_NEEDED = 119, NO_MORE_THAN_ONE = 123, NO_MORE_THAN_THREE,
 	CAPSULE_SET = 129, TWO_CAPSULES, NOT_ON_THAT, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE, SET = 166,
-	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, DETACHES = 195, WITH_SOMEONE, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND,
+	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, DETACHES = 195, WITH_SOMEONE, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND, IN_COSTUME = 204, ## The last is HeartGold's alone.
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
 const HEALERS: Array[int] = [208, 135] ## Milk Drink and Softboiled, which are used right here.
 const FIRST_MOD: int = 2000 ## Values of the rows mods add, by [member _mod_rows].
 const FIRST_FIELD_MOVE: int = 1000 ## Values of a menu's field moves, their number added.
-const REFUSALS: Array[int] = [0, Entry.NOT_HERE, Entry.BADGE_NEEDED, Entry.WITH_SOMEONE, Entry.SURFING] ## By what the field answers for a move.
+const REFUSALS: Array[int] = [0, Entry.NOT_HERE, Entry.BADGE_NEEDED, Entry.WITH_SOMEONE, Entry.SURFING, Entry.IN_COSTUME] ## By what the field answers for a move.
 const CONFIRM: int = 6 ## Places of the cursor after the six Pokémon.
 const CANCEL: int = 7
 const NEIGHBOURS: Array = [[7, 2, 7, 1], [7, 3, 0, 2], [0, 4, 1, 3], [1, 5, 2, 4], [2, 7, 3, 5], [3, 7, 4, 7], [], [5, 1, 5, 0]] ## Up, down, left and right of each.

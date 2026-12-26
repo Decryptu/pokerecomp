@@ -144,11 +144,13 @@ static func _numbered(model: NdsModel, draws: Array[Dictionary], number: int) ->
 
 
 static func _program(plain: Shader, number: int) -> Shader:
-	if number != 0 and not _programs.has(number):
+	var key: Array = [plain, number]
+	if number != 0 and not _programs.has(key):
 		var out := Shader.new()
-		out.code = plain.code.replace(NdsModelShader.ONCE % 1, NdsModelShader.ONCE % (number + 1))
-		_programs[number] = out
-	return _programs[number] if number != 0 else plain
+		var own: int = 2 if plain.code.contains(NdsModelShader.ONCE % 2) else 1
+		out.code = plain.code.replace(NdsModelShader.ONCE % own, NdsModelShader.ONCE % (own + number))
+		_programs[key] = out
+	return _programs[key] if number != 0 else plain
 
 
 static func _program_that_changes(plain: Shader, kind: int) -> Shader:

@@ -16,6 +16,7 @@ var texture_set: int = -1
 var shared: bool = false ## Lit with the scene's material colours, as props outdoors are.
 var looping: bool = false
 var by_hour: bool = false
+var _hour: int = -1 ## Whose animation runs then.
 var moving: bool = false ## A looping one has moving joints, so it cannot be part of a block's mesh.
 var player: NdsModelPlayer
 var baked := NdsModelMesh.new()
@@ -80,6 +81,9 @@ func finish() -> void: ## Once the setters are done: the triangles, and the anim
 ## The model's draws into [param into], with material rows of [param whose]'s own; [param thin] when they are to be faded.
 func bake(into: NdsModelMesh, whose: StringName, jointed: bool, thin: bool = false) -> void:
 	var rows: Array[Dictionary] = _atlas.add_model(model, texture_set, whose, shared)
+	for index: int in rows.size():
+		if _will_glow(model.materials[index]["name"]):
+			rows[index] = rows[index].merged({"kinds": PackedInt32Array([NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED])}, true)
 	if thin:
 		for index: int in rows.size():
 			rows[index] = rows[index].merged({"kinds": PackedInt32Array([NdsModelMesh.BLENDED])}, true)
@@ -93,6 +97,19 @@ func bake(into: NdsModelMesh, whose: StringName, jointed: bool, thin: bool = fal
 			if pair.x < model.materials.size() and pair.y < model.shapes.size():
 				draws.append(model.single(pair.x, pair.y))
 	into.add(model, draws, rows, jointed)
+
+
+func _will_glow(material: String) -> bool: ## Whether an animation gives it a half see-through picture, as a lamp's at night.
+	var textures: NdsTexture = _atlas.texture_set(texture_set)
+	var pictures: Dictionary[String, bool] = {}
+	for file: PackedByteArray in animations if textures != null else []:
+		var animation: NdsModelAnimation = NdsModelAnimation.parse(file)
+		var track: int = animation.materials.find(material) if animation != null and animation.kind == NdsModelAnimation.PICTURES else -1
+		for frame: int in animation.frames if track >= 0 else 0:
+			pictures[animation.picture(track, frame)[0]] = true
+	return pictures.keys().any(func(picture: String) -> bool:
+		var texture: int = textures.textures.find(picture)
+		return texture >= 0 and textures.has_part_alpha(texture))
 
 
 func is_alone() -> bool: ## No part of a block's mesh.
@@ -113,9 +130,12 @@ func mesh() -> ArrayMesh: ## For the copies that stand on their own; main thread
 func step(hour: int) -> void: ## [param hour] is the part of the day, see [method Gen4MapViewLight.part_of_day].
 	if player == null:
 		return
-	if by_hour:
+	if by_hour and mini(hour, 3) != _hour:
+		_hour = mini(hour, 3)
 		for index: int in player.tracks.size():
-			player.tracks[index].running = index == mini(hour, 3)
+			player.tracks[index].running = false
+		if _hour < player.tracks.size():
+			player.restart(_hour) ## Its pictures, over those of the last.
 	player.step()
 
 

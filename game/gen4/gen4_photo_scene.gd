@@ -17,6 +17,7 @@ const ASPECT: float = 4.0 / 3.0
 
 var view := Gen4MapView.new()
 var inset: bool = false ## Seen in [constant INSET] alone.
+var now: Callable = Time.get_datetime_dict_from_system
 var _data: GameData
 var _crowd: Gen4Objects
 var _people: Gen4MapViewPeople
@@ -33,7 +34,9 @@ func open(state: Gen4State, photo: Dictionary) -> void:
 	close()
 	var files: Gen4Files = _data.gen4_files()
 	var header: Dictionary = _data.world_map_header(0, int(photo["map"]))
-	var ground := Gen4FieldGround.new(files, Gen4Matrix.parse(files.member(&"map_matrix", header["matrix"])), Gen4FieldTiles.new(&"heartgold", files.member(&"table/tile_flags")))
+	var layout: Gen4Matrix = Gen4Matrix.parse(files.member(&"map_matrix", header["matrix"]))
+	var sky: int = _lay(state, int(photo["map"]), header, layout)
+	var ground := Gen4FieldGround.new(files, layout, Gen4FieldTiles.new(&"heartgold", files.member(&"table/tile_flags")))
 	var spot := Vector2i(int(photo["x"]), int(photo["z"]))
 	ground.indoors = Gen4FieldWarps.is_building(header)
 	ground.track(spot.x, spot.y)
@@ -47,7 +50,7 @@ func open(state: Gen4State, photo: Dictionary) -> void:
 	_at = Vector3(player.body.position) / Gen4FieldPage.UNITS
 	view.set_time(int(photo["hour"]) * 60 + int(photo["minute"]))
 	view.open(_data, int(photo["map"]), _at, ground.drawn())
-	_weather.set_weather(Gen4FieldLoader.cleared(state, &"heartgold", int(header["weather"])), true)
+	_weather.set_weather(Gen4FieldLoader.cleared(state, &"heartgold", sky), true)
 	_frame()
 	view.wait()
 	var unseen: Array = (photo["unseen"] as Array).map(func(number: Variant) -> int: return int(number))
@@ -59,6 +62,17 @@ func open(state: Gen4State, photo: Dictionary) -> void:
 		prop.model.rewind()
 	view.atlas.commit()
 	_people.step()
+
+
+func _lay(state: Gen4State, map: int, header: Dictionary, layout: Gen4Matrix) -> int: ## As a warp there would find it today, and the weather it would have.
+	var today: Dictionary = now.call()
+	var lake: int = state.variable(Gen4FieldFlags.VAR_HIDDEN_PLACES + Gen4FieldFlags.LOW_LAKE)
+	Gen4FieldLands.fill_lake(state, map, int(today["weekday"]))
+	if int(header["matrix"]) == 0:
+		Gen4FieldLands.lay(state, true, layout)
+	var out: int = Gen4FieldLands.weather(state, map, int(header["weather"]), int(today["month"]), int(today["day"]))
+	state.set_variable(Gen4FieldFlags.VAR_HIDDEN_PLACES + Gen4FieldFlags.LOW_LAKE, lake)
+	return out
 
 
 func step() -> void:

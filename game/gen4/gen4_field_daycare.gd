@@ -9,6 +9,7 @@ const SCORES: Array[int] = [70, 50, 20, 0]
 const CYCLE: int = 255
 const SHORT_CYCLE: int = 230
 const SPECIAL_DATES: Array[int] = [112, 214, 303, 401, 501, 611, 707, 821, 907, 928, 1121, 1214]
+const JOHTO_DATES: Array[int] = [1031, 1224, 1225] ## HeartGold's, besides those.
 const HOT_ABILITIES: Array[int] = [40, 49] ## Magma Armor and Flame Body.
 const DITTO: int = 132
 const DITTO_GROUP: int = 13
@@ -51,7 +52,7 @@ func step() -> bool: ## `Daycare_Update`: whether an egg of the party hatches.
 		if SCORES[bond(mons[0].mon, mons[1].mon)] > _field.state.random.next() * 100 / 0xFFFF:
 			record.egg = _personality()
 			_field.rings.egg_laid()
-	record.steps = int(record.steps) + 1
+	record.steps = int(record.steps) + 1 & 0xFF ## A byte: a cycle that got shorter meanwhile is not missed for good.
 	if int(record.steps) != _cycle():
 		return false
 	record.steps = 0
@@ -60,7 +61,8 @@ func step() -> bool: ## `Daycare_Update`: whether an egg of the party hatches.
 
 func _cycle() -> int:
 	var date: Dictionary = _field.clock.now.call()
-	return SHORT_CYCLE if int(date.month) * 100 + int(date.day) in SPECIAL_DATES else CYCLE
+	var today: int = int(date.month) * 100 + int(date.day)
+	return SHORT_CYCLE if today in SPECIAL_DATES or _field.is_heartgold() and today in JOHTO_DATES else CYCLE
 
 
 func _warm_eggs() -> bool:
