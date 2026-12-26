@@ -21,6 +21,8 @@ const FORMS: Dictionary = { ## Species: first picture, what a face counts, what 
 	492: [134, 0.5, 2, 228, 2], 479: [138, 0.5, 2, 232, 2], 487: [150, 0.5, 2, 244, 2],
 }
 const SHINY_STEPS: Dictionary = {351: 4, 421: 2}
+const TRAINERS: StringName = &"trfgra"
+const TRAINER_FILES: int = 5 ## Of a class, in the later games.
 const PICHU: int = 172 ## Its third ear shape is HeartGold's only.
 const PICHU_FORM: Array = [154, 0.5, 2, 248, 2]
 const PALETTE_SHIFT: Dictionary = {&"diamond": -20, &"heartgold": 4}
@@ -127,6 +129,14 @@ static func of(data: GameData, species: int, gender: int = 0, face: int = Face.F
 	if species == SPINDA and face == Face.FRONT:
 		whole = _spotted(data, whole, personality)
 	return [frames(whole), Nds2d.palette(data.gen4_files().unpacked(where[0], where[2]))]
+
+
+static func trainer(data: GameData, trainer_class: int) -> Array: ## As [method of], of a class of trainers.
+	var files: Gen4Files = data.gen4_files()
+	if Gen4Layout.family(data.id) == &"diamond":
+		return [frames(pixels(data, TRAINERS, trainer_class * 2)), Nds2d.palette(files.unpacked(TRAINERS, trainer_class * 2 + 1))]
+	var first: int = trainer_class * TRAINER_FILES
+	return [Gen4Cells.open(files, TRAINERS, first, first + 2, first + 3), Nds2d.palette(files.unpacked(TRAINERS, first + 1))]
 
 
 static func frames(whole: PackedByteArray) -> Gen4Cells: ## A 160 by 80 sheet as two pictures about their middles.

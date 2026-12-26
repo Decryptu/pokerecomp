@@ -82,16 +82,22 @@ const MATCHUP_SYMBOLS: Dictionary = {
 }
 
 
-const GEN3_GROWTH_NAMES: PackedStringArray = [
+const LATER_GROWTH_NAMES: PackedStringArray = [
 	"medium fast", "erratic", "fluctuating", "medium slow", "fast", "slow",
 ]
-const GEN3_EVOLVE_NAMES: Dictionary = {
+const LATER_EVOLVE_NAMES: Dictionary = { ## From Generation 3 on; the fourth adds those from 16.
 	1: "friendship", 2: "friendship by day", 3: "friendship by night", 4: "level",
 	5: "trade", 6: "trade holding", 7: "item", 8: "level, attack over defense",
 	9: "level, attack equals defense", 10: "level, attack under defense",
 	11: "level, low personality", 12: "level, high personality", 13: "level, Ninjask",
-	14: "level, Shedinja", 15: "beauty",
+	14: "level, Shedinja", 15: "beauty", 16: "item, male", 17: "item, female",
+	18: "level by day holding", 19: "level by night holding", 20: "level knowing",
+	21: "level beside", 22: "level, male", 23: "level, female", 24: "level in the magnetic field at",
+	25: "level by the moss rock at", 26: "level by the ice rock at",
 }
+const EVOLVES_BY_ITEM: Array[int] = [6, 7, 16, 17, 18, 19]
+const EVOLVES_BY_MOVE: int = 20
+const EVOLVES_BY_FRIEND: int = 21
 
 var _generation: int = RomRegistry.GEN2
 
@@ -198,7 +204,7 @@ func _dump_growth(rows: Array) -> void:
 	print("\ngrowth (%d species)" % rows.size())
 	for row: Dictionary in rows:
 		var rate: int = int(row.get("growth_rate", -1))
-		var names: PackedStringArray = GEN3_GROWTH_NAMES if _generation == RomRegistry.GEN3 else GROWTH_NAMES
+		var names: PackedStringArray = LATER_GROWTH_NAMES if _generation >= RomRegistry.GEN3 else GROWTH_NAMES
 		var rate_name: String = names[rate] if rate >= 0 and rate < names.size() else "?"
 		print("  %3d  %-11s %-13s base exp %3d" % [
 			int(row["number"]), String(row["name"]), rate_name, int(row.get("base_exp", 0)),
@@ -211,6 +217,7 @@ func _dump_growth(rows: Array) -> void:
 func _dump_evolutions(directory: String, rows: Array) -> void:
 	var items: Array = _names_in(RomCache.items_path(directory))
 	var species: Array = _names_in(RomCache.species_path(directory))
+	var moves: Array = _names_in(RomCache.moves_path(directory))
 	var total: int = 0
 
 	print("\nevolutions")
@@ -221,15 +228,15 @@ func _dump_evolutions(directory: String, rows: Array) -> void:
 		total += evolutions.size()
 		var parts: PackedStringArray = []
 		for evolution: Dictionary in evolutions:
-			parts.append(_describe_evolution(evolution, items, species))
+			parts.append(_describe_evolution(evolution, items, species, moves))
 		print("  %3d  %-11s %s" % [int(row["number"]), String(row["name"]), "; ".join(parts)])
 	print("  %d evolutions" % total)
 
 
-## Class parties on Generations 1 and 2; individual IDs on Generation 3.
+## Class parties on Generations 1 and 2; individual IDs from Generation 3 on.
 func _dump_trainers(directory: String, rows: Array) -> void:
-	if _generation == RomRegistry.GEN3:
-		_dump_gen3_trainers(directory, rows)
+	if _generation >= RomRegistry.GEN3:
+		_dump_later_trainers(directory, rows)
 		return
 	var species: Array = _names_in(RomCache.species_path(directory))
 	var moves: Array = _names_in(RomCache.moves_path(directory))
@@ -252,7 +259,7 @@ func _dump_trainers(directory: String, rows: Array) -> void:
 	print("  %d trainers" % total)
 
 
-func _dump_gen3_trainers(directory: String, rows: Array) -> void:
+func _dump_later_trainers(directory: String, rows: Array) -> void:
 	var species: Array = _names_in(RomCache.species_path(directory))
 	var moves: Array = _names_in(RomCache.moves_path(directory))
 	var items: Array = _names_in(RomCache.items_path(directory))
@@ -331,13 +338,19 @@ func _describe_trainer_mon(mon: Dictionary, species: Array, moves: Array, items:
 	return out
 
 
-func _describe_evolution(evolution: Dictionary, items: Array, species: Array) -> String:
+func _describe_evolution(evolution: Dictionary, items: Array, species: Array, moves: Array) -> String:
 	var method: int = int(evolution["method"])
 	var parameter: int = int(evolution["parameter"])
 	var target: String = _name_at(species, int(evolution["target"]))
-	if _generation == RomRegistry.GEN3:
-		var label: String = String(GEN3_EVOLVE_NAMES.get(method, "method %d" % method))
-		var argument: String = _name_at(items, parameter) if method in [6, 7] else str(parameter)
+	if _generation >= RomRegistry.GEN3:
+		var label: String = String(LATER_EVOLVE_NAMES.get(method, "method %d" % method))
+		var argument: String = str(parameter)
+		if method in EVOLVES_BY_ITEM:
+			argument = _name_at(items, parameter)
+		elif method == EVOLVES_BY_MOVE:
+			argument = _name_at(moves, parameter)
+		elif method == EVOLVES_BY_FRIEND:
+			argument = _name_at(species, parameter)
 		return "%s %s -> %s" % [label, argument, target]
 	var how: String = String(EVOLVE_NAMES.get(method, "method %d" % method))
 
@@ -399,7 +412,7 @@ func _dump_matchups(directory: String, rows: Array) -> void:
 
 	var types: Array = []
 	for number: int in names.size():
-		var real_type: bool = number != Gen3Layout.TYPE_MYSTERY if _generation == RomRegistry.GEN3 else Gen2Layout.is_matchup_type(number)
+		var real_type: bool = number != Gen3Layout.TYPE_MYSTERY if _generation >= RomRegistry.GEN3 else Gen2Layout.is_matchup_type(number)
 		if real_type and not String(names[number]).is_empty():
 			types.append(number)
 

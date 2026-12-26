@@ -10,7 +10,6 @@ const BACKS: Dictionary = { ## Pictures from behind that are not one of the play
 }
 const POINTING: int = 15 ## Ethan's back, then Lyra's, for a Pokémon that needs no ball.
 const DIAMOND_BACKS: Array[int] = [47, 195, 203, 211] ## `batt_obj`: the first colours, characters, cells and animation.
-const FILES: int = 5 ## Of a class, in the later games.
 const HAND: Array[Vector2i] = [Vector2i(0, 128), Vector2i(-34, 4), Vector2i(-28, -11), Vector2i(50, -12)] ## Where the ball is, by frame of the throw.
 const HANDS: Dictionary = {
 	90: [Vector2i(0, 128), Vector2i(-33, -6), Vector2i(-28, -18), Vector2i(50, -36)],
@@ -58,13 +57,11 @@ func _init(on: Gen4BattleView, row: Dictionary) -> void:
 	var colours: PackedByteArray
 	var cells: Gen4Cells
 	if Gen4BattleView.theirs(battler):
-		if family == &"diamond":
-			cells = Gen4Pics.frames(Gen4Pics.pixels(view.data, &"trfgra", trainer_class * 2))
-			colours = Nds2d.palette(files.unpacked(&"trfgra", trainer_class * 2 + 1))
-		else:
-			cells = Gen4Cells.open(files, &"trfgra", trainer_class * FILES, trainer_class * FILES + 2, trainer_class * FILES + 3)
-			colours = Nds2d.palette(files.unpacked(&"trfgra", trainer_class * FILES + 1))
-			_marks = Nds2d.marks(files.unpacked(&"trfgra", trainer_class * FILES + 3))
+		var picture: Array = Gen4Pics.trainer(view.data, trainer_class)
+		cells = picture[0]
+		colours = picture[1]
+		if family != &"diamond":
+			_marks = Nds2d.marks(files.unpacked(Gen4Pics.TRAINERS, trainer_class * Gen4Pics.TRAINER_FILES + 3))
 	else:
 		var back: int = BACKS[family].get(trainer_class, int(bool(row.get("female", false))))
 		if trainer_class < 2 and Gen4BattleTrainer._has_one_afoot(view, battler) and (view.type_of(battler) == 0 or int(view.setup["type"]) & Gen4BattleIds.BATTLE_TYPE_2VS2 != 0):
@@ -73,8 +70,8 @@ func _init(on: Gen4BattleView, row: Dictionary) -> void:
 			cells = Gen4Cells.open(files, &"batt_obj", DIAMOND_BACKS[1] + back, DIAMOND_BACKS[2] + back, DIAMOND_BACKS[3] + back)
 			colours = Nds2d.palette(files.unpacked(&"batt_obj", DIAMOND_BACKS[0] + back))
 		else:
-			cells = Gen4Cells.open(files, &"trbgra", back * FILES, back * FILES + 2, back * FILES + 3)
-			colours = Nds2d.palette(files.unpacked(&"trbgra", back * FILES + 1))
+			cells = Gen4Cells.open(files, &"trbgra", back * Gen4Pics.TRAINER_FILES, back * Gen4Pics.TRAINER_FILES + 2, back * Gen4Pics.TRAINER_FILES + 3)
+			colours = Nds2d.palette(files.unpacked(&"trbgra", back * Gen4Pics.TRAINER_FILES + 1))
 	sprite = view.top.sprite(cells, STAND, Gen4BattleTrainer._place(type), PRIORITY, int(type > 3))
 	sprite.row = 0
 	sprite.palette = Gen4Palette.new()

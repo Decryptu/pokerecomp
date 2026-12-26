@@ -121,6 +121,24 @@ static func render_gen3(data: GameData, kind: StringName, id: String, frames: in
 	return {"ok": true, "pcm": pcm, "frames": rendered}
 
 
+static func render_gen4(data: GameData, kind: StringName, id: String, frames: int) -> Dictionary: # `music` and `sfx` take a sequence's number or name, `cry` a national species number and `:` its [enum Gen4AudioCries.Way].
+	var archive := NdsSoundArchive.new(data.gen4_files().member)
+	var engine := Gen4AudioEngine.new(archive, Gen4Layout.family(data.id), Gen4Tables.of(data.gen4_files(), &"gb_songs"))
+	if kind == &"cry":
+		engine.cries.play(id.to_int(), 0, id.get_slice(":", 1).to_int() if ":" in id else Gen4AudioCries.Way.NORMAL, Gen4AudioCries.ARCHIVE_VOLUME, 0, 0)
+	else:
+		var number: int = id.to_int() if id.is_valid_int() else archive.id_of(id)
+		if not (engine.play_music(number) if kind == &"music" else engine.play_effect(number)):
+			return {"ok": false, "reason": &"audio_record_unplayable"}
+	var pcm := PackedInt32Array()
+	var steps: int = ceili(maxi(frames, 1) * Gen4AudioEngine.DRIVER_STEPS / 2.0) # Whose frame is two screens.
+	for step: int in steps:
+		for sample: Vector2 in engine.render():
+			pcm.append(roundi(clampf(sample.x, -1.0, 1.0) * 32767.0))
+			pcm.append(roundi(clampf(sample.y, -1.0, 1.0) * 32767.0))
+	return {"ok": true, "pcm": pcm, "frames": frames, "rate": roundi(engine.sound.driver.mixer.rate)}
+
+
 ## Writes interleaved 16-bit stereo as a RIFF/WAVE file.
 static func write_wav(path: String, pcm: PackedInt32Array, rate: int = PokeApu.SAMPLE_RATE) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
