@@ -151,6 +151,7 @@ func _sprites() -> void:
 func _sprite(members: Array, sequence: int, at: Vector2i, priority: int, row: int, order: int = 0, archive: StringName = ARCHIVE) -> Gen4Sprite:
 	var out: Gen4Sprite = surface.sprite(Gen4Cells.open(data.gen4_files(), archive, members[0], members[1], members[2]), sequence, at, priority, order)
 	out.row = row
+	out.speed = 1.0 # `BagUI_TickSpriteAnimations`
 	return out
 
 
