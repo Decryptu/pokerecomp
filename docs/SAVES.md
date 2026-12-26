@@ -52,8 +52,8 @@ the Enigma Berry. An import starts them afresh; an export keeps the base image's
 refused by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
 
 Generation 4 accepts 512 KiB, takes the newer sound copy of the game's block and of the boxes', and exports
-the save that would follow. What the game here has no name for (the Battle Frontier, wireless records, the
-Underground) stays in the base image. A save of another of the three families is refused by name.
+the save that would follow. What the game here has no name for (wireless records, where a gym's lifts and
+water stand) stays in the base image. A save of another of the three families is refused by name.
 
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
 and values the project cannot represent, such as Generation 1's duplicate item stacks.

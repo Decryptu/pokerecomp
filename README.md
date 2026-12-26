@@ -90,7 +90,7 @@ They have no link or wireless play: their scripts answer as a cartridge with no 
 
 Play opens the save-slot screen. New Game runs the original opening; Continue
 restores the last save. Slots can be named, edited, imported and exported.
-Generation 1 and 3 `.sav` imports carry the whole game; Generation 2 imports carry
+Generation 1, 3 and 4 `.sav` imports carry the whole game; Generation 2 imports carry
 player and party only. See [save compatibility](docs/SAVES.md).
 
 Choose a mode when creating a slot; it is fixed for that run (Generations 3 and 4 are always Vanilla):
