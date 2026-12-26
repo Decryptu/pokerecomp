@@ -30,6 +30,7 @@ const PATCH_CELLS_DIAMOND: Array[int] = [88, 91]
 const PATCH_AWAY: Array[Vector2i] = [Vector2i(336, 136), Vector2i(-80, 88)]
 const PATCH_HOME: Array[int] = [64, 192]
 const PATCH_ORDER: int = 1000
+const BAKED_ROW: int = 7 ## The picture's colours that are the patches'.
 const PACE: int = 8
 const WAITS: int = 28 ## Steps before the slide.
 const DRIFT := Vector2i(4, 33) ## The picture's own pace, half the patches', and for how many steps; it sets off one after them.
@@ -44,6 +45,7 @@ var patches: Array[Gen4Sprite] = []
 var _wait: int = 0
 var _slides: bool = false
 var _drifts: int = 0 ## Steps left to it.
+var _plain: PackedByteArray ## The picture's tiles without the patches.
 
 
 func _init(source: GameData, on: Gen4Surface, back: int, ground: int, part_of_day: int, palette_row: int = 0) -> void:
@@ -60,6 +62,7 @@ func _init(source: GameData, on: Gen4Surface, back: int, ground: int, part_of_da
 	behind.resize(MAP_TILES.x, MAP_TILES.y)
 	behind.load_tiles(files, BACKDROPS, FIRST_PICTURE + background)
 	behind.load_map(files, BACKDROPS, MAP)
+	_plain = behind.tiles.duplicate()
 	surface.colours.load(files, BACKDROPS, int(FIRST_COLOURS[Gen4Layout.family(data.id)]) + background * DAYTIMES + (daytime if background in OUTDOORS else 0), 0)
 	_lay()
 
@@ -69,6 +72,7 @@ func _lay() -> void:
 	var diamond: bool = Gen4Layout.family(data.id) == &"diamond"
 	var colours: Array[int] = PATCH_COLOURS_DIAMOND if diamond else PATCH_COLOURS
 	surface.sprite_colours.load(files, PATCHES, colours[terrain] + daytime, row, 1)
+	surface.colours.load(files, PATCHES, colours[terrain] + daytime, BAKED_ROW, 1)
 	for side: int in 2:
 		var cell: int = (PATCH_CELLS_DIAMOND if diamond else PATCH_CELLS)[side]
 		var sheet: Gen4Cells = Gen4Cells.open(files, PATCHES, (PATCH_DIAMOND if diamond else PATCH)[side][terrain], cell, cell + 1)
@@ -90,6 +94,20 @@ func change(ground: int) -> void: ## `BattleDisplay_SetBackground`.
 	_lay()
 	for side: int in patches.size():
 		patches[side].position = places[side]
+	if not _slides:
+		_bake()
+
+
+## `BattleSystem_BakeSpritesToBackground`: once they are home the patches are part of the picture, and are coloured, shaken and replaced with it.
+func _bake() -> void:
+	clear()
+	for patch: Gen4Sprite in patches:
+		surface.layer(LAYER).stamp(patch, BAKED_ROW * Gen4Palette.ROW)
+		patch.visible = false
+
+
+func clear() -> void: ## The picture alone.
+	surface.layer(LAYER).put_tiles(_plain.duplicate())
 
 
 func slide_in(wait: int = WAITS) -> void:
@@ -105,11 +123,7 @@ func arrive() -> void: ## At once.
 	surface.layer(LAYER).scroll.x = 0
 	for side: int in patches.size():
 		patches[side].position.x = PATCH_HOME[side]
-
-
-func hide_patches() -> void:
-	for patch: Gen4Sprite in patches:
-		patch.visible = false
+	_bake()
 
 
 func moving() -> bool:
@@ -129,3 +143,5 @@ func step() -> void:
 	for side: int in patches.size():
 		patches[side].position.x = move_toward(patches[side].position.x, PATCH_HOME[side], PACE)
 		_slides = _slides or patches[side].position.x != PATCH_HOME[side]
+	if not _slides:
+		_bake()

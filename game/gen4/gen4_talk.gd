@@ -28,6 +28,7 @@ var page: Gen4Page
 var layer: int = LAYER
 var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
+var corners: int = 0 ## [member Gen4Window.corners] of the message box.
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
 var left_at := Vector2i.ZERO ## Of the last list: its first row and the cursor's, for the next time it opens.
 var call_sounds: Dictionary = {} ## The row for [member Gen4Page.sounds] that a `{WAIT n}` plays, by its number.
@@ -60,6 +61,7 @@ func open_box() -> void: ## The empty message box, ready for a text.
 		close_box()
 		_box = page.text_window(page.top, layer, BOX)
 		_box.palette.put(Gen4Font.battle_colours(page.data)) # `FieldMessage_LoadTextPalettes`
+		_box.corners = corners
 		_box.frame(page.data, Gen4Window.Frame.MESSAGE, box_style)
 		_blink = Gen4IndicatorBlink.new(_box.palette)
 	_printer = null

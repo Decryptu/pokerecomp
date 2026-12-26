@@ -12,8 +12,8 @@ const SPRITES: StringName = &"batt_obj"
 const TEXT_COLOURS: Dictionary = {&"diamond": 36}
 const TEXT_COLOURS_ELSEWHERE: int = 72
 const TEXT_ROWS: int = 7
-const SHADES: int = 1 ## The background seen through, and how much of it and of the rest.
-const SHADES_MIX := Vector2i(8, 12)
+const SHADES: int = 1 ## The background seen through, and how much of it and of the rest, by sixteenths.
+const SHADES_MIX: Dictionary = {&"diamond": Vector2i(16, 4), &"platinum": Vector2i(8, 12), &"heartgold": Vector2i(8, 12)}
 const NO_SHADE: int = 0x2FF
 const LOGO: int = 2
 const TEXTS: int = 3 ## The background no screen uses. While the buttons slide in it holds those of the lower rows.
@@ -68,7 +68,8 @@ func enter(keys: bool) -> void: ## The whole screen, as for the first time or af
 	surface.clear()
 	for number: int in LOGO + 1:
 		surface.layer(number).load_tiles(page.files, Gen4BattlePanelScreens.ARCHIVE, screens.tiles)
-	surface.layer(SHADES).add_up(SHADES_MIX.x, SHADES_MIX.y)
+	var mix: Vector2i = SHADES_MIX[Gen4Layout.family(page.data.id)]
+	surface.layer(SHADES).add_up(mix.x, mix.y)
 	surface.set_priority(TEXTS, 0)
 	surface.sprite_colours.load(page.files, SPRITES, TEXT_COLOURS.get(Gen4Layout.family(page.data.id), TEXT_COLOURS_ELSEWHERE), Row.TEXT, TEXT_ROWS)
 	surface.sprite_colours.put(Gen4Pics.icon_colours(page.data), Row.ICONS * Gen4Palette.ROW, Gen4Palette.ROW * 3)

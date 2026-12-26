@@ -14,6 +14,7 @@ const DIAL_MEMBER: int = 23
 const DIAL_FRAMES: int = 8
 const SIGN_PICTURE := Vector2i(6, 4) ## Tiles of what a map or an arrow signpost shows, left of its text.
 const SIGN_FIRST: Array[int] = [33, 2] ## `field_board`'s first picture for either.
+const MESSAGE_TILES: int = 18
 const ONCE: int = 2 ## Rows of a letter of twice the height that are not there twice (`glyphTable` 0xFFFC).
 
 var tiles := Vector2i.ZERO
@@ -21,6 +22,7 @@ var ink: int = Gen4Font.INK
 var shadow: int = Gen4Font.SHADOW
 var paper: int = Gen4Font.PAPER
 var dress: Array[PackedByteArray] = [] ## The colours that a place has for its own, with the first message box: of the text, of that box, and of the standard frame.
+var corners: int = 0 ## The colour of its own that a message box shows where it is clear (`ReplaceTransparentTiles`).
 var _frame: Gen4Picture
 var _arrow: Gen4Picture
 var _arrow_files: Array = []
@@ -125,6 +127,9 @@ func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_Dra
 		number = 0
 		kind = kind if kind == Frame.MESSAGE else Frame.FIELD
 	var characters: PackedByteArray = Nds2d.characters(files.unpacked(&"winframe", kind if kind != Frame.MESSAGE else FIRST_MESSAGE + number))["pixels"]
+	if corners > 0 and kind == Frame.MESSAGE:
+		for index: int in MESSAGE_TILES * Nds2d.TILE_PIXELS:
+			characters[index] = characters[index] if characters[index] != 0 else corners
 	var base: int = PALETTES.get(Gen4Layout.family(data.id), PALETTES_ELSEWHERE)
 	var own := Gen4Palette.new(Gen4Palette.ROW)
 	own.load(files, &"winframe", base if kind != Frame.MESSAGE else base + 1 + number)

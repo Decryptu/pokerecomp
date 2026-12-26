@@ -182,7 +182,7 @@ func _play_exp(row: Dictionary) -> void: ## `Task_UpdateExpGauge`.
 	var next: int = row["next"]
 	var goal: int = mini(int(row["to"]), next)
 	var now: int = row["from"]
-	var pace: int = maxi(absi(goal - now) / maxi(absi(Gen4HealthBox.exp_pixels(goal, next) - Gen4HealthBox.exp_pixels(now, next)), 1), 1)
+	var pace: int = maxi(absi(goal - now) / maxi(absi(box.exp_pixels(goal, next) - box.exp_pixels(now, next)), 1), 1)
 	sound(&"SEQ_SE_DP_EXP")
 	var steps: int = 0
 	while now != goal or steps < EXP_LEAST:

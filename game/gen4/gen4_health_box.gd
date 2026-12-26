@@ -11,14 +11,11 @@ enum Shown { NONE, SCROLL_IN, SCROLL_OUT }
 const ARCHIVE: StringName = &"batt_obj"
 const SHEETS: Array[int] = [191, 188, 200, 194, 203, 197, 253, 253] ## Characters by [enum Kind].
 const SHEETS_DIAMOND: Array[int] = [127, 124, 136, 130, 139, 133, 189, 189]
-const ARROW: Array[int] = [185, 121] ## Cells and animation are the two members before; Diamond's second.
 const PALETTES: Array[int] = [71, 35]
 const SAFARI_PALETTES: Array[int] = [81, 45]
 const PLACES: Array[Vector2i] = [Vector2i(192, 116), Vector2i(58, 36), Vector2i(192, 103), Vector2i(64, 16), Vector2i(198, 132), Vector2i(58, 45), Vector2i(192, 116), Vector2i(192, 116)]
 const DIAMOND_PLAYER_X: int = 198
 const ORDERS: Array[int] = [23, 24, 28, 26, 25, 27, 23, 23]
-const ARROW_ORDER: int = 17
-const ARROW_X: int = -72
 const LEAD: Array[int] = [5, 7, 6, 7, 6, 7, 6, 6] ## Tiles of the name before the sheet's second half.
 const LEVEL_BOTTOMS: Dictionary = {Part.FEMALE: 72, Part.MALE: 74, Part.GENDERLESS: 76}
 const LEVEL_DIAMOND: Dictionary = {Part.FEMALE: 60, Part.MALE: 62, Part.GENDERLESS: 64} ## One tile high, drawn between two rows.
@@ -27,9 +24,10 @@ const BLANK_DIAMOND: int = 56
 const NAME: int = 8 ## Tiles.
 const WIDE: int = 13 ## Tiles of the Safari Zone's lines.
 const HP_CELLS: int = 6
-const EXP_CELLS: int = 12
 const FULL: int = 8
-const EXP_FIRST: int = 5
+const EXP_CELLS := Vector2i(5, 12) ## How many the sheet's first half has, and all.
+const EXP_CELLS_DIAMOND := Vector2i(4, 11)
+const EXP_TILES := Vector2i(56, 112) ## Past the first half's last, and the second half's first.
 const REACH: int = 160 ## Pixels a box scrolls by.
 const PACE: int = 24
 const SAFARI_TEXTS: Array[int] = [950, 951] ## `battle_strings`: what they are, and how many are left.
@@ -45,7 +43,6 @@ var data: GameData
 var kind: Kind
 var panel: Dictionary = {}
 var numbers: bool = false ## HP as figures in place of the bar, in double battles.
-var arrow: Gen4Sprite
 var _diamond: bool
 var _home: Vector2i
 var _slide: int = 0
@@ -87,12 +84,6 @@ func _open(surface: Gen4Surface, source: GameData, which: Kind) -> void:
 	if _diamond and kind == Kind.PLAYER:
 		_home.x = DIAMOND_PLAYER_X
 	set_priority(0)
-	if not foe():
-		var member: int = ARROW[int(_diamond)]
-		arrow = surface.sprite(Gen4Cells.open(files, ARCHIVE, member, member - 1, member - 2), 0, _home, 0, ARROW_ORDER)
-		arrow.palette = palette
-		arrow.speed = Gen4Sprite.SPEED
-		arrow.visible = false
 	_slide = _away()
 	_settle()
 
@@ -188,7 +179,7 @@ func _draw_level() -> void:
 
 func _figures(value: int, places: int) -> Gen4Window: ## Three tiles; free it.
 	var out := Gen4Window.new(Vector2i(3, 1))
-	out.colours(14, 2, 15)
+	out.colours(14, 1 if _diamond else 2, 15)
 	out.fill(15)
 	Gen4Digits.number(out, data, value, Vector2i.ZERO, places)
 	return out
@@ -246,12 +237,18 @@ func show_exp(value: int, next: int) -> void:
 	if kind != Kind.PLAYER:
 		return
 	var filled: int = 0 if int(panel["level"]) >= LAST_LEVEL else exp_pixels(value, next)
-	for index: int in EXP_CELLS:
-		_put_part(Part.EXP + clampi(filled - index * FULL, 0, FULL), 51 + index if index < EXP_FIRST else 112 + index - EXP_FIRST)
+	var cells: Vector2i = _exp_cells()
+	for index: int in cells.y:
+		var tile: int = index - cells.x + (EXP_TILES.x if index < cells.x else EXP_TILES.y)
+		_put_part(Part.EXP + clampi(filled - index * FULL, 0, FULL), tile)
 
 
-static func exp_pixels(value: int, next: int) -> int:
-	return value * EXP_CELLS * FULL / maxi(next, 1)
+func exp_pixels(value: int, next: int) -> int:
+	return value * _exp_cells().y * FULL / maxi(next, 1)
+
+
+func _exp_cells() -> Vector2i:
+	return EXP_CELLS_DIAMOND if _diamond else EXP_CELLS
 
 
 func show_balls(left: int) -> void: ## The Safari Zone's.
@@ -300,11 +297,9 @@ func away() -> bool:
 	return not visible or _slide == _away() and _goes == Shown.NONE
 
 
-func point(chosen: bool) -> void: ## `HealthBox_EnableArrow` with `Healthbox_StartBobAnimation`.
+func point(chosen: bool) -> void: ## `Healthbox_StartBobAnimation`; no game makes the arrow that goes with it.
 	_bobs = chosen
 	_degrees = 0
-	if arrow != null:
-		arrow.visible = chosen
 	_settle()
 
 
@@ -336,19 +331,13 @@ func step() -> void:
 			_flash.y = 0
 	if _bobs:
 		_degrees = (_degrees + BOB_DEGREES) % 360
-	if arrow != null and arrow.visible:
-		arrow.step()
 	_settle()
 
 
 func _settle() -> void:
 	var lower: int = int(sin(deg_to_rad(_degrees)) * BOB_REACH) if _bobs else 0
 	position = _home + Vector2i(_slide, lower)
-	if arrow != null:
-		arrow.position = Vector2i(position) + Vector2i(ARROW_X, 0)
 
 
 func close() -> void:
-	if arrow != null:
-		arrow.queue_free()
 	queue_free()

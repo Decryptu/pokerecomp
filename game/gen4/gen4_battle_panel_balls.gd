@@ -33,7 +33,6 @@ func _init(page: Gen4Page) -> void:
 		var cells: Gen4Cells = Gen4Cells.open(page.files, ARCHIVE, first + 1, first, first + 2)
 		for slot: int in SLOTS:
 			var ball: Gen4Sprite = page.bottom.sprite(cells, 0, [OURS_AT, THEIRS_AT][side] + Vector2i(APART[side] * slot, 0), 1, ORDERS[side])
-			ball.row = side
 			ball.visible = false
 			_balls.append(ball)
 

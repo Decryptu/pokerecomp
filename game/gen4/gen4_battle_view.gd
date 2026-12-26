@@ -11,6 +11,7 @@ signal stepped
 enum Row { GROUND = 0, OUR_GAUGE = 1, THEIR_GAUGE = 2, TRAINERS = 3, EFFECTS = 7 } ## Of the sprites' sixteen palettes; the trainers have one each, effects and balls the rest.
 const MESSAGES: int = 1 ## Backgrounds.
 const EFFECTS: int = 2
+const BLACK: int = 10 ## Of a message box's frame.
 const SCENE_PRIORITY: int = 1
 const PAN: int = 117 ## `BATTLE_SOUND_PAN_RIGHT`; the player's side is heard on the left.
 const RISE: int = 51 ## How far the message box flies in.
@@ -58,6 +59,7 @@ func _furnish(options: Dictionary) -> void:
 	top.set_priority(MESSAGES, 0)
 	talk = Gen4Talk.new(page, options)
 	talk.layer = MESSAGES
+	talk.corners = BLACK
 	talk.open_box()
 	top.layer(MESSAGES).position.y = _rise
 
@@ -125,7 +127,7 @@ func show_caught(battler: int, mon: Dictionary) -> void: ## `BattleSystem_HideBa
 		drop_ball(other)
 		drop_mon(other)
 	show_boxes(false)
-	ground.hide_patches()
+	ground.clear()
 	talk.say("", {"instant": true})
 	var shown: Gen4BattleMon = put_mon(battler, mon)
 	shown.centre = CAUGHT

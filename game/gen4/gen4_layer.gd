@@ -197,11 +197,28 @@ func _draw() -> void:
 
 
 func pixel(spot: Vector2i) -> int: ## The index drawn at [param spot] of the screen, 0 for a clear one.
+	var at: int = _place(spot)
+	return tiles[at] if at < tiles.size() else 0
+
+
+func _place(spot: Vector2i) -> int: ## In [member tiles].
 	var x: int = posmod(spot.x + scroll.x, size.x * Nds2d.TILE)
 	var y: int = posmod(spot.y + scroll.y, size.y * Nds2d.TILE)
 	var entry: int = entries[(y >> 3) * size.x + (x >> 3)]
-	var at: int = (entry & 0x3FF) * 64 + (7 - (y & 7) if entry & Nds2d.FLIP_Y else y & 7) * 8 + (7 - (x & 7) if entry & Nds2d.FLIP_X else x & 7)
-	return tiles[at] if at < tiles.size() else 0
+	return (entry & 0x3FF) * 64 + (7 - (y & 7) if entry & Nds2d.FLIP_Y else y & 7) * 8 + (7 - (x & 7) if entry & Nds2d.FLIP_X else x & 7)
+
+
+func stamp(sprite: Gen4Sprite, first: int) -> void: ## The sprite's picture drawn into the tiles seen under it, its colours from [param first] on; each of them must be shown once only.
+	var image: Image = sprite.cells.image(0)
+	var corner: Vector2i = Vector2i(sprite.position) + sprite.cells.offset(0)
+	var source: PackedByteArray = image.get_data()
+	var area: Rect2i = Rect2i(corner, image.get_size()).intersection(shown)
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var index: int = source[(y - corner.y) * image.get_width() + x - corner.x]
+			if index != 0:
+				tiles[_place(Vector2i(x, y))] = index + first
+	_tiles_dirty = true
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
