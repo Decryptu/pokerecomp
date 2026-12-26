@@ -85,6 +85,10 @@ func player_walk_cells() -> Array[Vector2i]:
 	return [] if span.is_empty() else [span["from"], span["to"]]
 
 
+func party_with_player() -> bool: ## Not while their balls lie in a healing machine.
+	return not field.props.has(Gen4ScriptWorld.TAG_BALLS)
+
+
 func party_summary() -> Dictionary:
 	var party: Array = field.state.party
 	var of: Callable = func(read: Callable) -> Array: return party.map(read)
