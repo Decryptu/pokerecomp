@@ -1,12 +1,14 @@
 class_name Gen4MailTalk
 extends RefCounted
-## The player's message box over the screens of letters, and the YES or NO asked for beside it.
+## The player's message box over a screen of its own, such as those of letters, and the YES or NO asked for beside it.
 
 const BOX := Rect2i(2, 19, 27, 4)
 const PROMPT_TILE: int = 0x200 ## Of HeartGold's buttons, and the first of their two palettes.
 const PROMPT_ROW: int = 13
 const MOVED: StringName = &"SEQ_SE_DP_SELECT"
 
+var wide: int = 6 ## The menu of answers, in tiles.
+var home := Vector2i.ZERO ## Where the text begins in its box.
 var heard: StringName ## Of the last [method step].
 var _data: GameData
 var _surface: Gen4Surface
@@ -45,7 +47,7 @@ func say(text: String, instant: bool = false) -> void: ## Stays until [method cl
 		_box.palette.put(Gen4Font.battle_colours(_data))
 		_box.frame(_data, Gen4Window.Frame.MESSAGE, int(_options.get("frame", 0)))
 	_box.fill(Gen4Font.PAPER)
-	_printer = Gen4Printer.new(_box, Gen4Font.of(_data, Gen4Font.MESSAGE), text)
+	_printer = Gen4Printer.new(_box, Gen4Font.of(_data, Gen4Font.MESSAGE), text, home)
 	_printer.speed = Gen4Printer.SPEEDS[clampi(int(_options.get("text_speed", 1)), 0, 2)]
 	if instant:
 		_printer.finish()
@@ -57,8 +59,8 @@ func tell(text: String, then: Callable, instant: bool = false) -> void: ## [para
 	_then = then
 
 
-func ask(text: String, told: Callable) -> void: ## [param told] is given whether it was YES.
-	say(text)
+func ask(text: String, told: Callable, instant: bool = false) -> void: ## [param told] is given whether it was YES.
+	say(text, instant)
 	_asks = true
 	_then = told
 
@@ -81,7 +83,7 @@ func _hear(pad: Gen4Pad) -> void:
 		if _pen:
 			_prompt = Gen4YesNoPrompt.new(_surface, _data, _layer, _question, PROMPT_TILE, PROMPT_ROW)
 		else:
-			_menu = Gen4Menu.yes_no(_surface, _data, _layer, _question)
+			_menu = Gen4Menu.yes_no(_surface, _data, _layer, _question, wide)
 	elif _pen:
 		answer = _prompt.step(pad)
 		heard = _prompt.heard

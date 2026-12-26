@@ -24,6 +24,7 @@ const TABLE_END: int = 0xFD13
 const DOOR_ORDER: int = 50
 const BELT_ROOM: int = 3 ## The Battle Factory's corridor, whose second picture is the floor under the first.
 
+const CARD := Vector2i(133, 192) ## Its tiles and colours.
 const DIM: int = 8 ## Of sixteen, a picture on a screen.
 const HALL_ROOM: int = 10 ## The Battle Hall's stage, whose screen flickers and whose beams a script lights.
 const BEAMS := Vector2i(8, 9) ## Sixteenths of them, and of what they fall on.
@@ -70,6 +71,17 @@ func _init(page: Gen4Page, room: int) -> void:
 	page.bottom.colours.load(page.files, PICTURES, lower.z, 0, 1)
 	under.load_tiles(page.files, PICTURES, lower.x)
 	under.load_map(page.files, PICTURES, lower.y)
+
+
+static func lay_card(surface: Gen4Surface, files: Gen4Files, number: int, area: Rect2i) -> void: ## HeartGold's, behind the text of a choosing screen: a corner or an edge for each of nine tiles.
+	var layer: Gen4Layer = surface.layer(number)
+	surface.colours.load(files, PICTURES, CARD.y, 1, 1)
+	layer.load_tiles(files, PICTURES, CARD.x, 1)
+	var around: Rect2i = area.grow(1)
+	for y: int in around.size.y:
+		for x: int in around.size.x:
+			var part: int = (0 if y == 0 else 6 if y == around.size.y - 1 else 3) + (0 if x == 0 else 2 if x == around.size.x - 1 else 1)
+			layer.put_entry(around.position.x + x, around.position.y + y, 1 << 12 | part + 1)
 
 
 func value(at: Row) -> int:

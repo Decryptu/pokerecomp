@@ -1,7 +1,7 @@
 class_name Gen4BattleHallPage
 extends Gen4Page
 ## `applications/frontier/battle_hall/main.c`: the type to battle next, from a grid of four by five with each one's
-## rank. Answers `square`.
+## rank. Answers `square`. HeartGold has it on the touch screen (`overlay_82.s`), where the pen chooses as well.
 
 signal stepped
 
@@ -28,16 +28,25 @@ const ICON_ROW: int = 2
 const RANKS := Rect2i(1, 0, 31, 22)
 const NAME := Rect2i(10, 20, 9, 2)
 const ANSWERS := Vector2i(24, 13)
+const ANSWERS_WIDE: int = 7
+const TOUCH_ANSWERS := Vector2i(24, 10)
+const ORDER: int = 37 ## HeartGold's text over the grid, on the other screen.
+const OVER := Vector3i(129, 130, 190) ## Tiles, map and colours of what stands behind it.
+const ORDER_AREA := Rect2i(2, 19, 27, 4)
 const ROWS: Array[int] = [0, 5, 9, 14, 18, 23] ## Where each row of squares begins, in tiles.
 const STRIPES: Array[int] = [2, 6, 11, 15, 20] ## The coloured edge of each row's.
 const WAIT: int = 8
+const DARKER: int = 2 ## Sixteenths, by step.
 const MATRON: int = 19
 
 var state: Gen4State
 var rules: Gen4FrontierBattleHall
 var at: int
+var board: Gen4Surface ## The grid's screen.
+var _touch: bool = false
 var _pad: Gen4Pad
-var _talk: Gen4Talk
+var _talk: Gen4MailTalk
+var _veil := ColorRect.new()
 var _name: Gen4Window
 var _cursor: Gen4Sprite
 var _icon: Gen4Sprite
@@ -52,23 +61,33 @@ func _init(game_data: GameData, game_state: Gen4State, of: Gen4FrontierBattleHal
 	rules = of
 	at = rules.type_index()
 	var family: StringName = Gen4Layout.family(data.id)
-	top.colours.load(files, PICTURES, COLOURS[family].x, 0, 6)
-	top.sprite_colours.load(files, &"frontier_obj", COLOURS[family].y, 0, ICON_ROW)
-	top.sprite_colours.put(Gen4Pics.icon_colours(data), ICON_ROW * Gen4Palette.ROW)
-	top.layer(BACK_LAYER).load_tiles(files, PICTURES, TILES)
-	top.layer(BACK_LAYER).load_map(files, PICTURES, MAP)
-	var lower: Vector3i = Gen4FrontierRoom.LOWER[family]
-	bottom.colours.load(files, PICTURES, lower.z, 0, 1)
-	bottom.layer(0).load_tiles(files, PICTURES, lower.x)
-	bottom.layer(0).load_map(files, PICTURES, lower.y)
-	_talk = Gen4Talk.new(self, state.options)
-	_talk.layer = TALK_LAYER
+	_touch = family == &"heartgold"
+	board = bottom if _touch else top
+	var behind: Gen4Surface = top if _touch else bottom
+	board.colours.load(files, PICTURES, COLOURS[family].x, 0, 6)
+	board.sprite_colours.load(files, &"frontier_obj", COLOURS[family].y, 0, ICON_ROW)
+	board.sprite_colours.put(Gen4Pics.icon_colours(data), ICON_ROW * Gen4Palette.ROW)
+	board.layer(BACK_LAYER).load_tiles(files, PICTURES, TILES)
+	board.layer(BACK_LAYER).load_map(files, PICTURES, MAP)
+	var lower: Vector3i = OVER if _touch else Gen4FrontierRoom.LOWER[family]
+	behind.colours.load(files, PICTURES, lower.z, 0, 1)
+	behind.layer(BACK_LAYER).load_tiles(files, PICTURES, lower.x)
+	behind.layer(BACK_LAYER).load_map(files, PICTURES, lower.y)
+	_talk = Gen4MailTalk.new(data, board, TALK_LAYER, state.options, TOUCH_ANSWERS if _touch else ANSWERS)
+	_talk.wide = ANSWERS_WIDE
+	_talk.home = Vector2i.ONE
+	_veil.size = Gen4Surface.SIZE
+	_veil.color = Color(0.0, 0.0, 0.0, 0.0)
+	_veil.z_index = Gen4Surface.plane(TALK_LAYER, 0) - 1
+	board.add_child(_veil)
+	if _touch:
+		_write_order()
 	_write()
 	_gray()
-	_cursor = top.sprite(Gen4Cells.open(files, &"frontier_obj", CURSOR.x, CURSOR.y, CURSOR.z), Anim.SQUARE, _middle())
+	_cursor = board.sprite(Gen4Cells.open(files, &"frontier_obj", CURSOR.x, CURSOR.y, CURSOR.z), Anim.SQUARE, _middle(), TEXT_LAYER)
 	_cursor.speed = 1.0
 	var mon: Dictionary = rules.fighters()[0]
-	_icon = top.sprite(Gen4Pics.icon(data, int(mon["species"]), int(mon.get("form", 0))), Gen4PartyPanels.Icon.FULL, ICON)
+	_icon = board.sprite(Gen4Pics.icon(data, int(mon["species"]), int(mon.get("form", 0))), Gen4PartyPanels.Icon.FULL, ICON, TEXT_LAYER)
 	_icon.row = ICON_ROW + Gen4Pics.icon_row(data, int(mon["species"]), int(mon.get("form", 0)))
 	_icon.speed = 1.0
 	_place()
@@ -79,13 +98,26 @@ func _init(game_data: GameData, game_state: Gen4State, of: Gen4FrontierBattleHal
 func step(pad: Gen4Pad) -> void:
 	_pad = pad
 	_talk.step(pad)
-	top.step_sprites()
+	if _talk.heard != &"":
+		sound(_talk.heard)
+	board.step_sprites()
 	stepped.emit()
+
+
+func _texts() -> PackedStringArray:
+	return data.gen4_text(Gen4Tables.of(files, &"frontier_scenes").decode_u16(ROOM * Gen4FrontierRoom.ROW_SIZE + Gen4FrontierRoom.Row.TEXTS))
+
+
+func _write_order() -> void:
+	Gen4FrontierRoom.lay_card(top, files, TEXT_LAYER, ORDER_AREA)
+	var window: Gen4Window = text_window(top, TALK_LAYER, ORDER_AREA)
+	window.colours(1, 2, 0)
+	window.write(Gen4Font.of(data, Gen4Font.MESSAGE), _texts()[ORDER])
 
 
 func _write() -> void:
 	var font: Gen4Font = Gen4Font.of(data, Gen4Font.SYSTEM)
-	var window: Gen4Window = text_window(top, TEXT_LAYER, RANKS)
+	var window: Gen4Window = text_window(board, TEXT_LAYER, RANKS)
 	window.colours(1, 2, 0)
 	for square: int in WIDE * TALL:
 		var type: int = Gen4FrontierBattleHall.GRID[square]
@@ -97,7 +129,7 @@ func _write() -> void:
 			window.colours(15, 14, 0)
 			Gen4Digits.number(window, data, _shown_rank(square), corner + Vector2i(18, 4))
 			window.colours(1, 2, 0)
-	_name = text_window(top, TALK_LAYER, NAME)
+	_name = text_window(board, TALK_LAYER, NAME)
 	_name.colours(1, 2, 0)
 	_name.write(font, data.gen4_names(&"species_names")[int(rules.fighters()[0]["species"])])
 
@@ -126,7 +158,7 @@ func _refused(square: int) -> bool:
 
 func _paint(square: int, look: Look) -> void: ## `ChangeCellBackground`
 	var row: int = square / WIDE
-	var layer: Gen4Layer = top.layer(BACK_LAYER)
+	var layer: Gen4Layer = board.layer(BACK_LAYER)
 	layer.repaint(Rect2i(square % WIDE * 8, ROWS[row], 8, ROWS[row + 1] - ROWS[row]), look)
 	if look == Look.PLAIN:
 		layer.repaint(Rect2i(square % WIDE * 8, STRIPES[row], 1, 2 if square % (2 * WIDE) < 4 else 3), 1 if square < 9 else 2)
@@ -153,7 +185,7 @@ func _run() -> void:
 		if _move():
 			sound(&"SEQ_SE_DP_SELECT")
 			_place()
-		if _pad.hit(PokeButton.A):
+		if _touched() or _pad.hit(PokeButton.A):
 			if _on_summary():
 				sound(&"SEQ_SE_DP_DECIDE")
 				await _summary()
@@ -163,6 +195,17 @@ func _run() -> void:
 				break
 		await stepped
 	leave({"square": _chosen if _matron else at})
+
+
+func _touched() -> bool:
+	if not _touch or not _pad.touched:
+		return false
+	for square: int in WIDE * TALL:
+		if Rect2i(FIRST + Vector2i(square % WIDE, square / WIDE) * STEP - STEP / 2, STEP).has_point(_pad.touch):
+			at = square
+			_place()
+			return true
+	return false
 
 
 func _move() -> bool: ## `UpdateCursorPosition`
@@ -185,18 +228,17 @@ func _agree() -> bool:
 	var chosen: int = at
 	sound(&"SEQ_SE_DP_DECIDE")
 	_paint(at, Look.CHOSEN)
-	for wait: int in WAIT:
-		await stepped
-	var texts: PackedStringArray = data.gen4_text(Gen4Tables.of(files, &"frontier_scenes").decode_u16(ROOM * Gen4FrontierRoom.ROW_SIZE + Gen4FrontierRoom.Row.TEXTS))
+	await _darken(1)
+	var texts: PackedStringArray = _texts()
 	_name.visible = false
 	_icon.visible = false
-	_talk.say(Gen4Text.filled(texts[Entry.MATRON if _matron else Entry.SURE], {0: data.gen4_names(&"type_names")[Gen4FrontierBattleHall.GRID[at]], 1: str(_shown_rank(at))}), {"instant": true})
 	_cursor.play(Anim.ASKED)
-	_talk.yes_no(ANSWERS, 7)
-	while _talk.answer == Gen4List.NOTHING:
+	var told: Array[bool] = []
+	_talk.ask(Gen4Text.filled(texts[Entry.MATRON if _matron else Entry.SURE], {0: data.gen4_names(&"type_names")[Gen4FrontierBattleHall.GRID[at]], 1: str(_shown_rank(at))}), told.append, true)
+	while told.is_empty():
 		await stepped
-	if _talk.answer != 1:
-		_close_talk()
+	if not told[0]:
+		await _close_talk()
 		_paint(at, Look.PLAIN)
 		return false
 	if rules.head() == Gen4FrontierBattleHall.Kind.NORMAL or _matron:
@@ -208,6 +250,16 @@ func _agree() -> bool:
 	return false
 
 
+func _darken(way: int) -> void: ## HeartGold turns all but the question half as bright.
+	if not _touch:
+		for wait: int in WAIT if way > 0 else 0:
+			await stepped
+		return
+	for dark: int in range(DARKER, WAIT + 1, DARKER):
+		_veil.color.a = float(dark if way > 0 else WAIT - dark) / Gen4Palette.ROW
+		await stepped
+
+
 func _matron_comes(texts: PackedStringArray) -> void: ## Whatever was chosen, she is the next to battle.
 	_talk.say(texts[Entry.MATRON_COMES])
 	while _talk.printing():
@@ -215,11 +267,12 @@ func _matron_comes(texts: PackedStringArray) -> void: ## Whatever was chosen, sh
 	_matron = true
 	_gray()
 	at = MATRON
-	_close_talk()
+	await _close_talk()
 
 
 func _close_talk() -> void:
-	_talk.close_box()
+	await _darken(-1)
+	_talk.close()
 	_name.visible = true
 	_icon.visible = true
 	_place()
