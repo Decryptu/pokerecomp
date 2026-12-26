@@ -54,10 +54,20 @@ void fragment() {
 	if (colour.a < 0.002) {
 		discard;
 	}
+#ifdef FIRST
+	colour.a = 1.0;
+#endif
+#ifdef MASK
+	DEPTH = colour.a;
+	ALBEDO = OUTPUT_IS_SRGB ? vec3(colour.a) : linear(vec3(colour.a));
+#else
 	ALPHA = colour.a;
 	ALBEDO = OUTPUT_IS_SRGB ? colour.rgb : linear(colour.rgb);
+#endif
 }
 """
+enum Pass { SCENE, LENS, FIRST, MASK } ## In a scene, or for a [Gen4Stage] by a lens of its own: over what is there, under it all, and how solid.
+const DEFINES: Array[String] = ["", "#define LENS\n", "#define LENS\n#define FIRST\n", "#define LENS\n#define MASK\n"]
 const MOST_TEXTURES: int = 32
 const FLOATS: int = 20 ## A place, a colour and what the shader needs, for one particle.
 const DIM: float = 1.0 / (32.0 * 31.0)
@@ -75,6 +85,7 @@ var sight := Transform3D(Basis(), Vector3(0.0, 0.0, DISTANCE)) ## The camera of 
 var lens: Projection ## Its projection, for a system on a [Gen4Stage]; in a scene the scene's camera counts.
 var _numbers := PackedFloat32Array()
 var _count: int = 0
+var _passes: Array[MultiMeshInstance3D] = [] ## Besides its own.
 var _sight: Transform3D ## The camera's.
 var _view: Transform3D ## Its inverse, which is what the DS holds.
 
@@ -82,7 +93,7 @@ var _view: Transform3D ## Its inverse, which is what the DS holds.
 func _init(of: NdsParticles) -> void:
 	particles = of
 	var paint := ShaderMaterial.new()
-	paint.shader = _program(false)
+	paint.shader = _program(Pass.SCENE)
 	paint.set_shader_parameter(&"picture", ImageTexture.create_from_image(of.file.picture))
 	var areas: PackedVector4Array = of.file.areas.duplicate()
 	areas.resize(MOST_TEXTURES)
@@ -93,24 +104,48 @@ func _init(of: NdsParticles) -> void:
 	material_override = paint
 	var square := QuadMesh.new()
 	square.size = Vector2.ONE * 2.0
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.use_custom_data = true
-	multimesh.mesh = square
-	multimesh.instance_count = NdsParticles.MOST_PARTICLES
-	multimesh.visible_instance_count = 0
+	multimesh = _squares(square)
 	_numbers.resize(NdsParticles.MOST_PARTICLES * FLOATS)
 	top_level = true
 	custom_aabb = EVERYWHERE
 
 
-static func _program(own_lens: bool) -> Shader:
-	if not _programs.has(own_lens):
+static func _squares(square: QuadMesh) -> MultiMesh:
+	var out := MultiMesh.new()
+	out.transform_format = MultiMesh.TRANSFORM_3D
+	out.use_colors = true
+	out.use_custom_data = true
+	out.mesh = square
+	out.instance_count = NdsParticles.MOST_PARTICLES
+	out.visible_instance_count = 0
+	return out
+
+
+func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a [Gen4Stage], which says what the passes are for.
+	lens = own
+	material_override.shader = _program(Pass.LENS)
+	material_override.render_priority = priority
+	for which: Pass in [Pass.FIRST, Pass.MASK]:
+		var other := MultiMeshInstance3D.new()
+		other.multimesh = _squares(multimesh.mesh) if which == Pass.FIRST else multimesh
+		other.material_override = material_override.duplicate()
+		other.material_override.shader = _program(which)
+		other.material_override.render_priority = -priority
+		other.layers = 1 if which == Pass.FIRST else mask_layer
+		other.top_level = true
+		other.custom_aabb = EVERYWHERE
+		add_child(other)
+		_passes.append(other)
+
+
+static func _program(which: Pass) -> Shader:
+	if not _programs.has(which):
 		var out := Shader.new()
-		out.code = CODE.replace("render_mode", "#define LENS\nrender_mode") if own_lens else CODE
-		_programs[own_lens] = out
-	return _programs[own_lens]
+		out.code = CODE.replace("render_mode", DEFINES[which] + "render_mode")
+		if which == Pass.MASK:
+			out.code = out.code.replace("depth_draw_never", "depth_draw_always")
+		_programs[which] = out
+	return _programs[which]
 
 
 static func flat(half: float = DISTANCE) -> Projection: ## `CAMERA_PROJECTION_ORTHOGRAPHIC`.
@@ -124,9 +159,11 @@ static func deep(degrees: float = 45.0) -> Projection: ## `CAMERA_PROJECTION_PER
 func draw(from: Transform3D) -> void: ## As seen by a camera there, after each step.
 	_sight = from
 	_view = from.affine_inverse()
-	if lens != Projection():
-		material_override.shader = _program(true)
-		material_override.set_shader_parameter(&"lens", lens * Projection(_view))
+	if not _passes.is_empty():
+		var seen: Projection = lens * Projection(_view)
+		material_override.set_shader_parameter(&"lens", seen)
+		for other: MultiMeshInstance3D in _passes:
+			other.material_override.set_shader_parameter(&"lens", seen)
 	_count = 0
 	for index: int in range(particles.emitters.size() - 1, -1, -1):
 		var emitter: NdsParticles.Emitter = particles.emitters[index]
@@ -141,6 +178,23 @@ func draw(from: Transform3D) -> void: ## As seen by a camera there, after each s
 	multimesh.visible_instance_count = _count
 	if _count > 0:
 		multimesh.buffer = _numbers
+	if not _passes.is_empty():
+		_draw_backwards(_passes[0].multimesh)
+
+
+func _draw_backwards(squares: MultiMesh) -> void:
+	squares.visible_instance_count = _count
+	if _count == 0:
+		return
+	var turned := PackedFloat32Array()
+	for index: int in range(_count - 1, -1, -1):
+		turned.append_array(_numbers.slice(index * FLOATS, (index + 1) * FLOATS))
+	turned.resize(_numbers.size())
+	squares.buffer = turned
+
+
+func shows() -> bool:
+	return _count > 0
 
 
 func _draw_children(emitter: NdsParticles.Emitter) -> void:

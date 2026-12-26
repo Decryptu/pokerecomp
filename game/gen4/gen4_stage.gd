@@ -4,6 +4,11 @@ extends Node2D
 ## The 3D layer of a flat screen (`GX_BG0_AS_3D`): [Gen4Actor]s and particles between its
 ## backgrounds. Both bring their own projection, so there is no camera to place; only the way up
 ## of a viewport is the renderer's to say.
+##
+## The DS puts the first see-through polygon of a dot down as if it were solid, mixes the next ones into
+## its colour, and keeps the strongest of their alphas to mix the dot with the backgrounds. So particles
+## are drawn three times: backwards and solid, then in order, and their alphas alone into a second picture
+## whose depth is the alpha.
 
 const ACTOR: String = """
 shader_type spatial;
@@ -34,31 +39,71 @@ void fragment() {
 		discard;
 	}
 	highp vec3 colour = texelFetch(colours, ivec2(index, 0), 0).rgb;
-	ALPHA = solid;
+	bool mask = CAMERA_VISIBLE_LAYERS == 2u;
+	colour = mask ? vec3(solid) : colour;
+	DEPTH = mask ? solid : FRAGCOORD.z;
+	ALPHA = mask ? 1.0 : solid;
 	ALBEDO = OUTPUT_IS_SRGB ? colour : linear(colour);
 }
 """
+const MIXED: String = """
+shader_type canvas_item;
+
+uniform sampler2D mask : filter_nearest, repeat_disable;
+
+void fragment() {
+	highp vec4 dot = texture(TEXTURE, UV);
+	if (dot.a == 0.0) {
+		discard;
+	}
+	COLOR = vec4(dot.rgb / dot.a, texture(mask, UV).r);
+}
+"""
+const COLOURS_LAYER: int = 1
+const MASK_LAYER: int = 2
 const DEEPEST: float = 1024.0 ## The software sprite camera sees this far either way.
 const FIRST_LAYER: int = 10 ## Particles are drawn over what stands on the stage, a system after another.
 
 static var _program: Shader
+static var _mixer: Shader
 
-var _room := SubViewport.new()
+var _room: SubViewport = _picture(COLOURS_LAYER)
+var _mask: SubViewport ## Made for the first particles.
+var _plain := CanvasItemMaterial.new()
+var _mixed: ShaderMaterial
 var _actors: Array[Gen4Actor] = []
 var _views: Array[NdsParticleView] = []
 
 
 func _init() -> void:
-	_room.own_world_3d = true
-	_room.transparent_bg = true
-	_room.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_room.size = Gen4Surface.SIZE
-	_room.handle_input_locally = false
-	_room.add_child(Camera3D.new())
+	_room.world_3d = World3D.new()
 	add_child(_room)
-	var paint := CanvasItemMaterial.new()
-	paint.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	material = paint
+	_plain.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	material = _plain
+
+
+static func _picture(layer: int) -> SubViewport:
+	var out := SubViewport.new()
+	out.transparent_bg = true
+	out.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	out.size = Gen4Surface.SIZE
+	out.handle_input_locally = false
+	var camera := Camera3D.new()
+	camera.cull_mask = layer
+	out.add_child(camera)
+	return out
+
+
+func _add_mask() -> void:
+	_mask = _picture(MASK_LAYER)
+	_mask.world_3d = _room.world_3d
+	add_child(_mask)
+	if _mixer == null:
+		_mixer = Shader.new()
+		_mixer.code = MIXED
+	_mixed = ShaderMaterial.new()
+	_mixed.shader = _mixer
+	_mixed.set_shader_parameter(&"mask", _mask.get_texture())
 
 
 static func on(surface: Gen4Surface, priority: int = 0) -> Gen4Stage: ## Made as background 0 of [param surface], at a priority of its own.
@@ -80,6 +125,7 @@ func add(actor: Gen4Actor) -> Gen4Actor:
 	actor.body.custom_aabb = NdsParticleView.EVERYWHERE
 	actor.body.material_override = ShaderMaterial.new()
 	actor.body.material_override.shader = _program
+	actor.body.layers = COLOURS_LAYER | MASK_LAYER
 	_room.add_child(actor.body)
 	return actor
 
@@ -93,8 +139,9 @@ func remove(actor: Gen4Actor) -> void:
 
 func add_particles(particles: NdsParticles, lens: Projection = NdsParticleView.flat()) -> NdsParticleView:
 	var out := NdsParticleView.new(particles)
-	out.lens = lens
-	out.material_override.render_priority = mini(FIRST_LAYER + _views.size(), Material.RENDER_PRIORITY_MAX)
+	out.stand_on(lens, mini(FIRST_LAYER + _views.size(), Material.RENDER_PRIORITY_MAX), MASK_LAYER)
+	if _mask == null:
+		_add_mask()
 	_views.append(out)
 	_room.add_child(out)
 	return out
@@ -116,9 +163,15 @@ func flush() -> void:
 	_room.size = Gen4Surface.SIZE * detail
 	for actor: Gen4Actor in _actors:
 		actor.show_body()
+	var see_through: bool = false
 	for view: NdsParticleView in _views:
 		view.draw(view.sight)
+		see_through = see_through or view.shows()
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
+	material = _mixed if see_through else _plain
+	if see_through:
+		_mask.size = _room.size
+		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()
 
 
