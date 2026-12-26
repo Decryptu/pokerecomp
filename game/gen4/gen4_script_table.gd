@@ -242,7 +242,7 @@ give_or_take_seal:vv give_random_seal:ddd get_party_mon_form:vd give_mon:vvvvvd 
 reset_party_mon_move_slot_unused:vvv check_party_mon_has_move:dvv find_party_slot_with_move:dv
 get_phone_book_rematch:vd name_rival:d get_friend_sprite:d register_pokegear_card:b register_gear_number:v
 check_registered_phone_number:vd set_phone_call_trigger:bb unset_phone_call_trigger:b return_to_field cmd_0a2
-cmd_0a3 unused_0a4:d open_dress_up:vdv open_contest_photo:hd open_seal_capsule_editor open_region_map
+cmd_0a3 unused_0a4:d open_dress_up:vdv show_dress_up_photo:hd open_seal_capsule_editor open_region_map
 open_pokemon_storage:b open_union_room_trainer_case hg_0a0 start_wireless_trade cmd_0af hall_of_fame_credits:h
 open_pc_hall_of_fame_screen try_start_gts_app:vd cmd_0b3:d start_choose_starter_scene
 start_approaching_trainer_task:v check_is_approaching_trainer_task_done:vd get_approaching_trainer_type:d
@@ -263,7 +263,7 @@ hg_0e4:h hg_0e5:h hg_0e6 hg_0e7 hg_0e8:v hg_0e9:v hg_0ea:vvvv hg_0eb:v hg_0ec:d 
 check_party_pokerus:d get_party_mon_gender_unused:vd set_special_location:vvvvv get_floors_above:d
 show_current_floor:bbdv get_local_dex_seen_count:d get_local_dex_caught_count_unused:d get_national_dex_seen_count:d
 get_national_dex_caught_count:d unused_122 get_dex_eval_result:bdd rocket_trap_battle:vv start_first_battle:vv
-start_catching_tutorial start_signature_app check_save_type:d try_save_game:d contest_photo_has_data:hd hg_100:v
+start_catching_tutorial start_signature_app check_save_type:d try_save_game:d dress_up_photo_has_data:hd set_dress_up_photo_title:v
 cmd_135:v clear_received_temp_data_all_players unused_137:d get_union_room_teala_message:d cmd_139:h cmd_13a cmd_13b
 do_union_room_greeting:h init_comm_field_cmd cmd_13e get_union_room_message:hd cmd_140:d cmd_141:h cmd_142
 cmd_143:vv cmd_144:h cmd_145:h cmd_146:vd poke_mart_common:v poke_mart_specialties:v poke_mart_decor:v
@@ -393,7 +393,7 @@ set_trainer_house_sprite:vd hg_328:v show_trainer_house_intro_message:v start_ce
 take_mom_gift mom_gift_check:d set_hall_of_fame_seen_flag hg_32f:h unown_circle start_sinjoh_egg_cutscene:b
 mystri_stage_gymmick_init sinjoh_freeze_all_models sinjoh_set_chosen_legend:b get_buenas_password:dd hg_336
 buffer_safari_leader_name:d check_safari_linked:d get_shiny_leaf_count:vd try_give_shiny_leaf_crown:v
-get_party_mon_form3:vd mon_add_contest_value:vbv hg_33d:d hg_33e:d hg_33f:d hg_340:d hg_341:d
+get_party_mon_form3:vd mon_add_contest_value:vbv hg_33d:d has_all_stall_accessories:d get_random_stall_accessory:d has_all_stall_backdrops:d get_random_stall_backdrop:d
 check_pokeathlon_prizes_sold_out:d count_data_cards:d check_kyogre_groudon_in_party:d check_has_link_ruleset:d
 bank_or_wallet_is_full:hd sys_set_sleep_flag:v get_map_kind:vd set_menu_x_origin_side:b set_menu_y_origin_side:b
 buffer_item_name_with_article:bv buffer_item_name_plural:bv buffer_party_mon_species_name_indef:bv

@@ -8,7 +8,9 @@ const STEPS_PER_SECOND: int = 30
 const DARK: int = -16
 const WHITE: int = 16
 const UNAVAILABLE: StringName = &"poketch" ## Sinnoh's bottom screen, whenever the Pokétch cannot be there.
+const JOHTO_UNAVAILABLE: StringName = &"a/2/3/7"
 enum Unavailable { TILES = 10, MAP = 11, COLOURS = 12 }
+enum JohtoUnavailable { COLOURS = 0, TILES = 1, MAP = 9 }
 
 var data: GameData
 var files: Gen4Files
@@ -117,6 +119,11 @@ func _show_fade() -> void:
 
 
 func paint_unavailable() -> void:
+	if Gen4Layout.family(data.id) == &"heartgold":
+		bottom.colours.load(files, JOHTO_UNAVAILABLE, JohtoUnavailable.COLOURS)
+		bottom.layer(0).load_tiles(files, JOHTO_UNAVAILABLE, JohtoUnavailable.TILES)
+		bottom.layer(0).load_map(files, JOHTO_UNAVAILABLE, JohtoUnavailable.MAP)
+		return
 	bottom.colours.load(files, UNAVAILABLE, Unavailable.COLOURS)
 	bottom.layer(0).load_tiles(files, UNAVAILABLE, Unavailable.TILES)
 	bottom.layer(0).load_map(files, UNAVAILABLE, Unavailable.MAP)

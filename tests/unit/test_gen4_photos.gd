@@ -113,6 +113,38 @@ func test_the_frames_of_sinnoh_ask_for_what_hangs_in_them() -> void:
 	on.close()
 
 
+func test_goldenrods_studio_gives_the_first_frame_its_title() -> void:
+	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["dress_up_photo_has_data", 0, 0x4001], ["dress_up_photo_has_data", 1, 0x4002], ["set_dress_up_photo_title", 7], ["show_dress_up_photo", 0, 0x4003], ["end"]]])
+	var on: Gen4Field = field(from)
+	on.state.extra["dress_up_photos"] = [{"rank": 0}]
+	on.run_script(1)
+	var rows: Array[Dictionary] = run(on).filter(func(row: Dictionary) -> bool: return row["kind"] == "screen")
+	assert_eq([1, 2].map(func(index: int) -> int: return on.state.variable(0x4000 + index)), [1, 0])
+	assert_eq(rows.map(func(row: Dictionary) -> Array: return [row["screen"], row["photo"]]), [["photo", {"rank": 0, "title": 7}]])
+	on.close()
+
+
+func test_goldenrods_stall_sells_what_still_fits() -> void:
+	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[
+		["has_all_stall_accessories", 0x4001], ["get_random_stall_accessory", 0x4002], ["has_all_stall_backdrops", 0x4003], ["get_random_stall_backdrop", 0x4004], ["end"],
+	]])
+	from.members[&"table/stall_accessories"] = [PackedByteArray([3, 70])] as Array[PackedByteArray]
+	var on: Gen4Field = field(from)
+	on.state.extra.merge({"accessories": {3: 8, 70: 1}, "backdrops": {}})
+	for backdrop: int in range(14).filter(func(number: int) -> bool: return number != 5):
+		on.state.extra["backdrops"][backdrop] = backdrop
+	on.run_script(1)
+	run(on)
+	assert_eq([1, 3, 4].map(func(index: int) -> int: return on.state.variable(0x4000 + index)), [0, 0, 5], "nine of a common one fit")
+	assert_has([3, 70], on.state.variable(0x4002))
+	on.state.extra["accessories"][3] = 9
+	on.state.extra["backdrops"][5] = 14
+	on.run_script(1)
+	run(on)
+	assert_eq([1, 3].map(func(index: int) -> int: return on.state.variable(0x4000 + index)), [1, 1])
+	on.close()
+
+
 func test_flash_and_defog_clear_the_weather_of_their_own_family() -> void:
 	for row: Array in [[&"platinum", 14, 16, 0], [&"heartgold", 9, 11, 12]]:
 		var state := Gen4State.new(row[0])

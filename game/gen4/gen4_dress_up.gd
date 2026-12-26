@@ -116,10 +116,10 @@ func held_fast() -> Array[Gen4DressUpPiece]: ## `ov22_0225768C`: only those that
 	return pieces.filter(func(piece: Gen4DressUpPiece) -> bool: return piece in fast)
 
 
-func photograph(photo: Gen4ContestPhoto, pieces: Array[Gen4DressUpPiece]) -> void:
-	photo.at = mon.at + mon.size / 2 + PHOTO_SHIFT
+func photograph(photo: Gen4ContestPhoto, pieces: Array[Gen4DressUpPiece], shift: Vector2i = PHOTO_SHIFT) -> void:
+	photo.at = mon.at + mon.size / 2 + shift
 	photo.depth = mon.depth
 	photo.worn.clear()
 	for piece: Gen4DressUpPiece in pieces:
-		photo.worn.append({"id": piece.id, "x": piece.at.x + PHOTO_SHIFT.x, "y": piece.at.y + PHOTO_SHIFT.y, "depth": piece.depth})
+		photo.worn.append({"id": piece.id, "x": piece.at.x + shift.x, "y": piece.at.y + shift.y, "depth": piece.depth})
 	photo.backdrop = backdrop

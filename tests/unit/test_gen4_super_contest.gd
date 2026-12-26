@@ -468,6 +468,8 @@ func test_a_photo_keeps_places_and_depths() -> void:
 	assert_eq(photo.worn.map(func(row: Dictionary) -> int: return row["id"]), [1, 0])
 	assert_gt(int(photo.worn[0]["depth"]), int(photo.worn[1]["depth"]))
 	assert_eq(photo.worn[1]["x"], 205 + Gen4DressUp.PHOTO_SHIFT.x)
+	up.photograph(photo, up.held_fast(), Vector2i.ZERO)
+	assert_eq([photo.at, photo.worn[1]["x"]], [up.mon.at + MON / 2, 205], "where the room has slid to the photo's place")
 
 
 func test_the_fashion_case_turns_to_pages_that_hold_something() -> void:

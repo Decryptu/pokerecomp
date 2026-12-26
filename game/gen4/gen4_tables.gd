@@ -892,6 +892,10 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [106, 0x021E70E0, 5460, 0x0000000C],
 		RomRegistry.SOULSILVER: [106, 0x021E70E0, 5460, 0x0000000C],
 	},
+	&"stall_accessories": { ## `ov02_02253D54`: what the man in Goldenrod's tunnel sells for the Fashion Case.
+		RomRegistry.HEARTGOLD: [2, 0x02253D54, 39, 0x3A39382F],
+		RomRegistry.SOULSILVER: [2, 0x02253D54, 39, 0x3A39382F],
+	},
 	&"easy_chat_words": { ## The words to choose from, by group and by letter, as [Gen4Words] reads them; its pointers count from where the block starts.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],

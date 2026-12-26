@@ -39,7 +39,7 @@ const NUMBERED: Dictionary = {
 	"1/4/5": &"pgconf_gra", "1/4/6": &"pgphone_gra", "1/4/7": &"pgradio_gra", "1/4/8": &"room_model", "1/5/2": &"touch_subwindow",
 	"1/6/3": &"area_win_gra", "1/6/5": &"sbox_gra", "1/6/9": &"performance", "1/7/2": &"annon_puzzle_gra", "1/7/4": &"demo_legend", "1/7/5": &"resdat",
 	"1/7/9": &"wifi2dchar", "1/8/2": &"fr_script", "1/8/3": &"frontier_bg", "1/8/4": &"frontier_obj", "1/8/5": &"capsules", "1/8/6": &"wifi_unionobj", "1/8/7": &"guru2",
-	"1/8/8": &"frontier_particle", "1/8/9": &"bucket", "1/9/0": &"codein_gra", "1/9/1": &"batt_rec_gra", "1/9/3": &"manene", "1/9/7": &"email_gra",
+	"1/8/8": &"frontier_particle", "1/8/9": &"bucket", "1/9/0": &"codein_gra", "1/9/1": &"batt_rec_gra", "1/9/3": &"manene", "1/9/4": &"dp_height", "1/9/5": &"dp_height_o", "1/9/7": &"email_gra",
 	"1/9/9": &"balloon_gra", "2/0/2": &"btdtr", "2/0/3": &"btdpm", "2/0/4": &"bsdpm", "2/0/5": &"scratch", "2/0/6": &"pokelist_particle",
 	"2/0/8": &"footprint_board", "2/1/1": &"pl_etc_particle", "2/1/2": &"pms_aikotoba", "2/1/3": &"unionobj2d_onlyfront", "2/1/4": &"zukan_data_gira",
 	"2/2/9": &"egg_move_list", "2/5/2": &"headbutt", "2/5/4": &"photo_data", "2/6/0": &"guinness", "2/6/1": &"viewfinder", "2/6/2": &"gs_opening", "2/6/3": &"ending",
@@ -50,7 +50,7 @@ const ENCOUNTERS: Dictionary = { ## The one of a pair's two wild tables the game
 	RomRegistry.HEARTGOLD: "a/0/3/7", RomRegistry.SOULSILVER: "a/1/3/6",
 }
 const CAPSULES: String = "custom_ball/edit/pl_cb_data.narc" ## The trainers' ball capsules; `custom_ball/data/cb_data.narc` is the pictures of the seals.
-const OLDER_PICTURES: Dictionary = {"poketool/pokegra/pokegra.narc": &"dp_pokegra", "poketool/pokegra/otherpoke.narc": &"dp_otherpoke"} ## Diamond's, which Platinum still shows of whoever dresses up.
+const OLDER_PICTURES: Dictionary = {&"platinum": ["poketool/pokegra/pokegra.narc", "poketool/pokegra/otherpoke.narc"], &"heartgold": ["pbr/pokegra.narc", "pbr/otherpoke.narc"]} ## Diamond's, which the later games still show of whoever dresses up.
 const PERSONAL_PEARL: String = "poketool/personal_pearl/personal.narc"
 ## Download play, Wi-Fi and Battle Revolution payloads, and development leftovers.
 const LEFT_OUT: Array[String] = [
@@ -76,14 +76,14 @@ static func is_left_out(path: String) -> bool:
 ## Empty for a file the pack leaves out. Platinum still carries the Diamond and Pearl version
 ## of what it changed, which [param paths], the whole file list, tells apart by its `pl_`.
 static func archive_name(id: StringName, path: String, paths: Dictionary) -> StringName:
+	if path in OLDER_PICTURES.get(family(id), []):
+		return StringName("dp_" + path.get_file().get_basename())
 	if is_left_out(path):
 		return &""
 	if path.begins_with("a/"):
 		return &"enc_data" if path == ENCOUNTERS.get(id) else NUMBERED.get(path.substr(2), StringName(path))
 	if path == PERSONAL_PEARL:
 		return &"personal" if id == RomRegistry.PEARL else &""
-	if id == RomRegistry.PLATINUM and OLDER_PICTURES.has(path):
-		return OLDER_PICTURES[path]
 	if path.ends_with(CAPSULES):
 		return &"capsules"
 	var file: String = path.get_file()

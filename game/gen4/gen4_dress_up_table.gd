@@ -8,9 +8,9 @@ signal told(line: String) ## The name of what the pen took, or why it may not be
 const Kind := Gen4DressUpPiece.Kind
 const Key := Gen4DressUpButtons.Key
 const PICTURES: StringName = Gen4DressUpFigure.PICTURES
-const TEXTS: Dictionary[StringName, int] = {&"diamond": 337, &"platinum": 385}
-const NAMES: Dictionary[StringName, int] = {&"diamond": 338, &"platinum": 386}
-const BACKDROP_NAMES: Dictionary[StringName, int] = {&"diamond": 340, &"platinum": 388}
+const TEXTS: Dictionary[StringName, int] = {&"diamond": 337, &"platinum": 385, &"heartgold": 215}
+const NAMES: Dictionary[StringName, int] = {&"diamond": 338, &"platinum": 386, &"heartgold": 216}
+const BACKDROP_NAMES: Dictionary[StringName, int] = {&"diamond": 340, &"platinum": 388, &"heartgold": 218}
 const DONE_TEXT: int = 0
 const FULL_TEXT: int = 3
 
@@ -59,7 +59,7 @@ var _taken_from: int = -1 ## The page of the case, or -1 from beside the Pokemon
 var _flights: Array[Array] = [] ## Piece, way a step, end, steps left and page.
 var _lining: int = 0
 var _asks: bool = false
-var _platinum: bool = false
+var _first: bool = false ## Diamond and Pearl.
 var _stirs: Vector2i = Vector2i.ZERO ## Steps, and which map.
 
 
@@ -70,7 +70,7 @@ func _init(page: Gen4Page, state: Gen4State, mon: Dictionary, rank: int) -> void
 	_surface = page.bottom
 	_contest = rank >= 0
 	var family: StringName = Gen4Layout.family(page.data.id)
-	_platinum = family == &"platinum"
+	_first = family == &"diamond"
 	_texts = page.data.gen4_text(TEXTS[family])
 	_names = page.data.gen4_text(NAMES[family])
 	_backdrop_names = page.data.gen4_text(BACKDROP_NAMES[family])
@@ -98,7 +98,7 @@ func _add_mon(mon: Dictionary, rank: int) -> void: ## `ov22_022590D4`, `ov22_022
 	for row: PackedByteArray in rows:
 		_colours.append(Gen4Palette.new(Gen4Palette.ROW))
 		_colours[-1].put(row)
-	body.measure(lower if _contest or not _platinum else -1)
+	body.measure(lower if _contest or _first else -1)
 	body.at = (CONTEST_AT + Vector2i(0, lower) if _contest else FREE_AT) - body.size / 2
 	up = Gen4DressUp.new(body, Gen4DressUp.CONTEST_MOST[rank] if _contest else Gen4DressUp.FREE_MOST)
 	_pieces.append(body)
@@ -227,12 +227,14 @@ func ask_no_more() -> void:
 	lay_lining()
 
 
-func slide_room(by: Vector2i, scrolls: bool) -> void: ## `ov22_02257098`: the Pokemon and all that is around it.
+func slide_room(by: Vector2i) -> void: ## `ov22_02257098`: the Pokemon and all that is around it, from the next step on,
 	for piece: Gen4DressUpPiece in up.on_mon + up.beside:
 		piece.at += by
-	if scrolls:
-		for layer: Layer in [Layer.FRAME, Layer.BACKDROP]:
-			_surface.layer(layer).scroll -= by
+
+
+func scroll_room(by: Vector2i) -> void: ## and what is behind it, at once.
+	for layer: Layer in [Layer.FRAME, Layer.BACKDROP]:
+		_surface.layer(layer).scroll -= by
 
 
 # --- The pen ---------------------------------------------------------------------------------------------------
@@ -259,6 +261,7 @@ func move() -> void: ## What goes on by itself.
 			_slide_lining(before == 0)
 	_fly()
 	show()
+	buttons.show()
 
 
 func _press(button: int) -> bool:
@@ -360,7 +363,7 @@ func _fly() -> void: ## `ov22_02258FC0`
 	for flight: Array in _flights.duplicate():
 		var piece: Gen4DressUpPiece = flight[0]
 		flight[3] -= 1
-		if flight[3] >= 0 and (flight[1] != Vector2i.ZERO or not _platinum):
+		if flight[3] >= 0 and (flight[1] != Vector2i.ZERO or _first):
 			piece.at += flight[1]
 			continue
 		piece.at = flight[2]

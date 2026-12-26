@@ -1,6 +1,6 @@
 class_name Gen4SramClips
 extends RefCounted
-## The photos and the Fashion Case a cartridge of Sinnoh keeps (`ImageClips`, `src/image_clips.c`).
+## The photos and the Fashion Case a cartridge keeps (`ImageClips`, `src/image_clips.c`); in HeartGold a contest's stay empty.
 
 enum Kind { DRESS_UP, CONTEST }
 

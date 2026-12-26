@@ -1,7 +1,7 @@
 class_name Gen4PortraitPage
 extends Gen4Page
-## A photo of a Pokemon dressed up, at the television station or after a contest (`ov22_0225B660.c`): in its frame on the
-## upper screen, with whose it is and its title or its victory below. A or B leaves.
+## A photo of a Pokemon dressed up, at the television station, in Goldenrod's studio or after a contest
+## (`ov22_0225B660.c`): in its frame on the upper screen, with whose it is and its title or its victory below. A or B leaves.
 
 enum Kind { DRESS_UP, CONTEST } ## Of [constant Gen4SramClips.KEYS].
 

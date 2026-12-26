@@ -36,7 +36,7 @@ const STANCES_ELSEWHERE: Array[StringName] = [&"poke_yofs", &"poke_shadow_ofx", 
 const ICON_FIRST: int = 7
 const ICONS: Dictionary = {386: 496, 201: 500, 412: 527, 413: 529, 422: 531, 423: 532, 487: 533, 492: 534, 479: 535}
 const ICON_CELLS: Array[int] = [2, 1] ## The 128 KB mapping's cells and their animations.
-const OLDER: String = "dp_" ## Before the names of the files Platinum has from Diamond.
+const OLDER: String = "dp_" ## Before the names of the files the later games have from Diamond.
 const PLATINUM_ONLY: Array[int] = [479, 487, 492] ## Diamond and Pearl know one form of these.
 
 static var _icon_palettes: Dictionary = {}
@@ -55,14 +55,14 @@ static func members(data: GameData, species: int, gender: int, face: int, shiny:
 	return [&"otherpoke", int(row[0]) + int(face * float(row[1])) + form * int(row[2]), palette]
 
 
-## `BuildPokemonSpriteTemplateDP`: Platinum's contests and photos show Diamond's pictures, the forms Diamond has none of aside.
+## `BuildPokemonSpriteTemplateDP`: the later games' contests and photos show Diamond's pictures, the forms Diamond has none of aside.
 static func older_members(data: GameData, species: int, gender: int, face: int, shiny: bool, form: int = 0) -> Array:
 	var now: Array = members(data, species, gender, face, shiny, form)
-	if not _has_older(data, species, form):
+	if not _has_older(data, species, form) or species == PICHU and form > 0:
 		return now
 	if species in PLATINUM_ONLY:
 		return [StringName(OLDER + "pokegra"), species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
-	return [StringName(OLDER + String(now[0])), now[1], int(now[2]) + (int(PALETTE_SHIFT[&"diamond"]) if now[0] == &"otherpoke" else 0)]
+	return [StringName(OLDER + String(now[0])), now[1], int(now[2]) + (int(PALETTE_SHIFT[&"diamond"]) - int(PALETTE_SHIFT.get(Gen4Layout.family(data.id), 0)) if now[0] == &"otherpoke" else 0)]
 
 
 static func _has_older(data: GameData, species: int, form: int) -> bool:

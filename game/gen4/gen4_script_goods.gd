@@ -11,6 +11,7 @@ const BADGE_TIERS: Array[int] = [1, 2, 2, 3, 3, 4, 4, 5, 6]
 const PLATES: Array[int] = [298, 313]
 const MASSAGE_GIFTS: Array[int] = [0x22, 0x32] ## `ACCESSORY_PRETTY_DEWDROP` and the fifteen after.
 const COMMON_ACCESSORIES: int = 61 ## `NON_UNIQUE_ACCESSORY_COUNT`: nine of each fit, one of the others.
+const STALL_BACKDROPS: int = 14 ## The man in Goldenrod's tunnel has the first ones.
 const SEALS: int = 0x4D ## Those HeartGold gives at random.
 const NONE_LEFT: int = 0xFFFF
 const MOST_ATHLETE_POINTS: int = 99999
@@ -456,6 +457,32 @@ func cmd_add_contest_backdrop(_context: Gen4ScriptContext, values: PackedInt32Ar
 
 func cmd_check_backdrop(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	set_result(values[1], _owned("backdrops").has(values[0]))
+	return false
+
+
+func cmd_has_all_stall_accessories(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov02_02253134`
+	set_result(values[0], not Array(field.files.member(&"table/stall_accessories")).any(func(accessory: int) -> bool: return fits(accessory, 1)))
+	return false
+
+
+func cmd_get_random_stall_accessory(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov02_0225316C`: even one that no longer fits.
+	var sold: PackedByteArray = field.files.member(&"table/stall_accessories")
+	set_result(values[0], sold[state.random.next() % sold.size()])
+	return false
+
+
+func _missing_backdrops() -> Array:
+	return range(STALL_BACKDROPS).filter(func(backdrop: int) -> bool: return not _owned("backdrops").has(backdrop))
+
+
+func cmd_has_all_stall_backdrops(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov02_02253188`
+	set_result(values[0], _missing_backdrops().is_empty())
+	return false
+
+
+func cmd_get_random_stall_backdrop(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov02_022531B4`
+	var missing: Array = _missing_backdrops()
+	set_result(values[0], 0 if missing.is_empty() else missing[state.random.next() % missing.size()])
 	return false
 
 
