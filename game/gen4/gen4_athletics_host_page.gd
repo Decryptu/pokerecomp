@@ -22,6 +22,7 @@ func _init(game_state: Gen4State, of: Gen4AthleticsRun) -> void:
 	super(of.data, game_state)
 	run = of
 	texts = data.gen4_text(TEXTS)
+	talk.colours = Gen4Font.text_colours(data)
 
 
 func person(who: int, pose: Pose, at: Vector2i, screen: Gen4Surface, priority: int = 1, order: int = 1) -> Gen4Sprite: ## [param who]: `mmodel` member.

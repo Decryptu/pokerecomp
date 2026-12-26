@@ -108,6 +108,7 @@ func _next(count: int) -> void:
 		frame = after
 	elif mode == FORWARD_LOOP:
 		frame = loop
+		_time = 0.0 # `NNS_G2dResetAnimCtrlState`: what was left of the step is lost.
 	elif mode == REVERSE and _backwards or mode == REVERSE_LOOP:
 		_backwards = not _backwards
 		frame = clampi(frame + (-1 if _backwards else 1), loop, count - 1)
@@ -118,6 +119,12 @@ func _next(count: int) -> void:
 
 func finished() -> bool:
 	return not playing
+
+
+func middle() -> Vector2: ## Of its picture, from its place.
+	var now: Dictionary = _current()
+	var image: Image = cells.image(now["cell"])
+	return Vector2(now["x"], now["y"]) + (Vector2(cells.offset(now["cell"])) + image.get_size() / 2.0 if image != null else Vector2.ZERO)
 
 
 func _current() -> Dictionary:

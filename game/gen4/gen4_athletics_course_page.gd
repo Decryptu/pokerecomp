@@ -5,7 +5,7 @@ extends Gen4ScenePage
 ## event, told before and counted after. Answers what the script asks, or `{}` if nobody was chosen.
 
 ## The pages of the events there are; a course is run without its others, and not at all without any.
-static var pages: Dictionary[int, GDScript] = {5: Gen4LampJumpPage, 4: Gen4DiscCatchPage}
+static var pages: Dictionary[int, GDScript] = {0: Gen4HurdleDashPage, 1: Gen4PennantCapturePage, 6: Gen4RelayRunPage, 4: Gen4DiscCatchPage, 5: Gen4LampJumpPage}
 
 enum Music { EVENT = 0x471, LAST_EVENT }
 const MINUTE: int = 60000

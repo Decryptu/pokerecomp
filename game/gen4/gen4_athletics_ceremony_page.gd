@@ -16,6 +16,7 @@ const ANNOUNCER_AT := Vector2i(128, 112)
 const BOARD_Y: int = 72
 const RISE: int = 20 ## Points a board goes up a pixel for.
 const MON_DOWN: int = 48
+const OUT_OF_STEP: int = 3 ## How much farther each is in its motion than the one before.
 const MEDAL_AT := Vector2i(128, 56)
 const FACES_AT := Vector2i(48, 112)
 const FACES_ACROSS: int = 80
@@ -71,10 +72,10 @@ func _init(game_state: Gen4State, of: Gen4AthleticsRun, at_end: bool) -> void:
 		_boards.append(parts)
 		for which: int in Gen4Athletics.TEAM:
 			var athlete := Gen4Athlete.new(data, [bottom] as Array[Gen4Surface], run, team, which, 1, 0)
-			athlete.add_ring(run, [bottom] as Array[Gen4Surface], 1, 0)
+			athlete.add_ring([bottom] as Array[Gen4Surface], 1, 0)
 			athlete.stand(Vector2i(FIRST_X + team * ACROSS, (which + 1) * MON_DOWN))
 			_athletes.append(athlete)
-		_rest(team)
+		_rest(team, team * Gen4Athletics.TEAM)
 
 
 func _play() -> void:
@@ -165,12 +166,12 @@ func _pose(whom: Array, team: int = -1) -> void: ## They turn round to be seen; 
 	_posing = false
 
 
-func _rest(team: int) -> void:
+func _rest(team: int, after: int = 0) -> void:
 	for which: int in Gen4Athletics.TEAM:
 		var athlete: Gen4Athlete = _athletes[team * Gen4Athletics.TEAM + which]
 		if athlete.pace == Gen4Athlete.Pace.CHEER or athlete.way != Gen4Athlete.Way.UP:
 			athlete.look(Gen4Athlete.Way.UP, Gen4Athlete.Pace.WALK)
-			athlete.picture.parts[0].set_frame(which)
+			athlete.picture.parts[0].advance((after + which) * OUT_OF_STEP)
 
 
 # --- The closing -----------------------------------------------------------------------------------------------------------

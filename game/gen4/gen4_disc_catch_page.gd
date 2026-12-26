@@ -3,7 +3,6 @@ extends Gen4AthleticsEvent
 
 ## Disc Catch as it is seen. The rules are [Gen4DiscCatch]'s.
 
-const GRAPHICS: StringName = &"a/2/3/5"
 const DISC: Array[int] = [18, 17, 16, 15] ## Characters, cells, sequences, colours: the discs,
 const BOARD: Array[int] = [26, 25, 24, 23] ## what the top screen tells,
 const EFFECTS: Array[int] = [22, 21, 20, 19] ## and points and clouds.
@@ -49,15 +48,12 @@ var _wave: int = 0
 
 
 func dress() -> void:
-	for row: Array in [[top, 0, 4, 5, 3], [top, 1, 11, 12, 2], [top, 2, 11, 13, 1], [bottom, 0, 4, 5, 3], [bottom, 1, 2, 1, 1]]:
-		var layer: Gen4Layer = row[0].layer(row[1])
-		layer.load_tiles(files, GRAPHICS, row[2])
-		layer.load_map(files, GRAPHICS, row[3])
-		row[0].set_priority(row[1], row[4])
+	graphics = &"a/2/3/5"
+	lay([[top, 0, 3, 4, 5], [top, 1, 2, 11, 12], [top, 2, 1, 11, 13], [bottom, 0, 3, 4, 5], [bottom, 1, 1, 2, 1]])
 	top.set_priority(3, 0)
-	top.colours.load(files, GRAPHICS, 3)
-	bottom.colours.load(files, GRAPHICS, 0)
-	keep_digits(GRAPHICS, SCORE_MAP)
+	top.colours.load(files, graphics, 3)
+	bottom.colours.load(files, graphics, 0)
+	keep_digits(graphics, SCORE_MAP)
 	game = Gen4DiscCatch.new(run.random)
 	_add_athletes()
 	_add_board()
@@ -70,54 +66,38 @@ func _add_athletes() -> void:
 	var homes: PackedByteArray = files.member(&"table/athletic_discs")
 	for index: int in Gen4AthleticsRun.TEAMS * Gen4Athletics.TEAM:
 		var team: int = index / Gen4Athletics.TEAM
-		var one := Gen4Athlete.new(data, [bottom] as Array[Gen4Surface], run, team, index % Gen4Athletics.TEAM, 1, 7)
-		one.add_ring(run, [bottom] as Array[Gen4Surface], 1, 7)
-		one.take_girth(run, GIRTHS)
+		var one: Gen4Athlete = add_athlete(index, [bottom] as Array[Gen4Surface], 1, 7, GIRTHS)
 		one.stand(Vector2i(homes.decode_s16(index * 4), homes.decode_s16(index * 4 + 2)))
-		athletes.append(one)
 		game.add(one.ground, Vector2i(one.ground.y - one.middle().y, one.ground.y - one.circle().y), one.girth, one.half * 2 <= Gen4Athlete.SMALL, numbers,
-			Vector3i(_star(index, Gen4Performance.Stat.JUMP), _star(index, Gen4Performance.Stat.POWER), _star(index, Gen4Performance.Stat.SPEED)))
+			Vector3i(star(index, Gen4Performance.Stat.JUMP), star(index, Gen4Performance.Stat.POWER), star(index, Gen4Performance.Stat.SPEED)))
 		_falls.append(0)
 		_stuck.append(-1)
-		_clouds.append(_part(bottom, EFFECTS, Effect.CLOUD, 5))
+		_clouds.append(part(bottom, EFFECTS, Effect.CLOUD, 5))
 		if team == 0:
 			_marks.append(shared(Shared.MARK, Vector2i.ZERO, 4))
 			_marks[index].z_index = Gen4Surface.depth(1, 4)
 
 
-func _star(index: int, stat: Gen4Performance.Stat) -> int:
-	return run.stars(index / Gen4Athletics.TEAM, index % Gen4Athletics.TEAM, stat)
-
-
-func _part(screen: Gen4Surface, sheet: Array[int], sequence: int, order: int, at: Vector2i = Vector2i.ZERO, priority: int = 1) -> Gen4Sprite: ## Hidden still.
-	var out: Gen4Sprite = screen.sprite(Gen4Cells.open(files, GRAPHICS, sheet[0], sheet[1], sheet[2]), sequence, at, priority, order)
-	out.palette = Gen4Palette.new()
-	out.palette.load(files, GRAPHICS, sheet[3])
-	out.speed = Gen4Sprite.SPEED
-	out.visible = false
-	return out
-
-
 func _add_board() -> void:
 	for team: int in Gen4AthleticsRun.TEAMS:
-		_flags.append(_part(top, BOARD, Look.FLAG + team, 1, FLAGS[team]))
+		_flags.append(part(top, BOARD, Look.FLAG + team, 1, FLAGS[team]))
 		write_name(top, 3, NAMES[team], team)
-	var shown: Array[Gen4Sprite] = [_part(top, BOARD, Look.CLOCK, 1, CLOCK)]
+	var shown: Array[Gen4Sprite] = [part(top, BOARD, Look.CLOCK, 1, CLOCK)]
 	for x: int in DIGITS:
-		_figures.append(_part(top, BOARD, Look.DIGIT, 1, Vector2i(x, CLOCK.y)))
-		_figures[-1].change_cells(Gen4Cells.open(files, GRAPHICS, BOARD[0], BOARD[1], BOARD[2]).one_row())
+		_figures.append(part(top, BOARD, Look.DIGIT, 1, Vector2i(x, CLOCK.y)))
+		_figures[-1].change_cells(cells(BOARD).one_row())
 	for index: int in BUOYS:
 		for side: int in [1, -1]:
-			shown.append(_part(top, BOARD, Look.BUOY, 1, Vector2i(128 + side * (index + 4) * 8, 8 + index * 16), 3))
-	for part: Gen4Sprite in shown + _flags + _figures:
-		part.visible = true
+			shown.append(part(top, BOARD, Look.BUOY, 1, Vector2i(128 + side * (index + 4) * 8, 8 + index * 16), 3))
+	for each: Gen4Sprite in shown + _flags + _figures:
+		each.visible = true
 
 
 func _add_discs() -> void:
 	for index: int in Gen4DiscCatch.DISCS:
-		_flying.append([_part(top, DISC, Flying.DISC, 3), _part(top, DISC, Flying.FAR_SHADOW, 20), _part(bottom, DISC, Flying.DISC, 3), _part(bottom, DISC, Flying.SHADOW, 20)])
-		_points.append(_part(bottom, EFFECTS, Effect.POINTS, 1))
-		_bursts.append(_part(bottom, EFFECTS, Effect.BURST, 2))
+		_flying.append([part(top, DISC, Flying.DISC, 3), part(top, DISC, Flying.FAR_SHADOW, 20), part(bottom, DISC, Flying.DISC, 3), part(bottom, DISC, Flying.SHADOW, 20)])
+		_points.append(part(bottom, EFFECTS, Effect.POINTS, 1))
+		_bursts.append(part(bottom, EFFECTS, Effect.BURST, 2))
 
 
 func pens() -> Array[Vector2i]:
@@ -218,7 +198,7 @@ func _show_board() -> void:
 	_wave = (_wave + int(_phase < Phase.FINISHED)) % (WAVES * WAVE_FOR)
 	if _wave % WAVE_FOR == 0:
 		for screen: Gen4Surface in [top, bottom]:
-			screen.layer(0).load_map(files, GRAPHICS, SEA_MAP + _wave / WAVE_FOR)
+			screen.layer(0).load_map(files, graphics, SEA_MAP + _wave / WAVE_FOR)
 
 
 func _show_disc(index: int, down: int) -> void:
@@ -227,11 +207,11 @@ func _show_disc(index: int, down: int) -> void:
 	var over_stage: bool = disc["at"].y >= Gen4DiscCatch.SEA
 	var at := Vector2i(disc["at"].x, disc["at"].y / PLACED * PLACED - (Gen4DiscCatch.SEA if over_stage else 0))
 	var flies: bool = state in [Gen4DiscCatch.Disc.COMING, Gen4DiscCatch.Disc.PASSING]
-	for part: int in _flying[index].size():
-		var sprite: Gen4Sprite = _flying[index][part]
-		sprite.visible = flies and over_stage == (part >= 2)
-		sprite.position = at - Vector2i(0, OVER_SHADOW * int(part % 2 == 0) + down * int(over_stage))
-		sprite.scale = Vector2.ONE * (LARGER + floori(sin(deg_to_rad(_turned[index])) * 4096) / 18 / 4096.0) if part % 2 == 0 else Vector2.ONE
+	for kind: int in _flying[index].size():
+		var sprite: Gen4Sprite = _flying[index][kind]
+		sprite.visible = flies and over_stage == (kind >= 2)
+		sprite.position = at - Vector2i(0, OVER_SHADOW * int(kind % 2 == 0) + down * int(over_stage))
+		sprite.scale = Vector2.ONE * (LARGER + floori(sin(deg_to_rad(_turned[index])) * 4096) / 18 / 4096.0) if kind % 2 == 0 else Vector2.ONE
 	_turned[index] = (_turned[index] + TURNING) % 360
 	if state < Gen4DiscCatch.Disc.CAUGHT:
 		_points[index].visible = false
@@ -254,7 +234,7 @@ func _show_athlete(index: int, down: int) -> void:
 	var lift: Dictionary = game.lift(index)
 	if _falls[index] > 0:
 		var gone: int = FALLING + 1 - _falls[index]
-		one.stretch(Vector2.ONE * (1.0 - gone / 10.0), true)
+		one.stretch(Vector2.ONE * (1.0 - gone / 10.0), one.half - one.blank / 2)
 		one.stand(ground + Vector2i(0, gone * 4) if ground.y >= FALLS_AT else one.ground, one.high)
 	else:
 		one.stretch(Vector2(1.0, STUCK[_stuck[index]]) if _stuck[index] >= 0 else Vector2.ONE * float(lift["scale"]))

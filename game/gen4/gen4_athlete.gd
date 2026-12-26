@@ -18,7 +18,7 @@ const UNSHADED: Array[int] = [50, 51] ## Diglett and Dugtrio.
 const REACH: int = 80 ## Pixels the pen can be from its middle.
 enum Way { UP, DOWN, LEFT, RIGHT }
 enum Pace { WALK = 0, RUN = 4, DASH = 8, REST = 12, CHEER = 16, TURN = 20, SPIN = 21, SHIVER = 22, LAND = 26 } ## The first sequence of each; those up to CHEER and the last two have one for every [enum Way].
-enum Size { HIGH = 5, BODY, RING } ## Bytes of its performance member.
+enum Size { HIGH = 5, BODY, RING = 8 } ## Bytes of its performance member.
 
 var mon: Dictionary
 var team: int
@@ -36,8 +36,6 @@ var pace: Pace = Pace.WALK
 var body: int = 0 ## Its middle's height over its feet,
 var girth: int = 0 ## and its radius: the circle others touch.
 var high: int = 0 ## Pixels over the ground, which leave its shadow behind.
-var _drawn := Vector2.ONE ## How large its picture is,
-var _about := Vector2.ZERO ## and what stays in place then.
 var _files: Gen4Files
 
 
@@ -48,6 +46,7 @@ func _init(data: GameData, screens: Array[Gen4Surface], run: Gen4AthleticsRun, o
 	mon = run.teams[team]["mons"][number]
 	var row: PackedByteArray = run.member(mon)
 	is_high = row[Size.HIGH] != 0
+	sunk = 2 + row[Size.RING]
 	var textures: NdsTexture = NdsTexture.open(_files.member(&"mmodel", FIRST + Gen4FieldFollower.picture(data, mon)))
 	var size: Vector2i = textures.size(0)
 	var shape: Array[int] = SMALL_CELLS if size.x <= SMALL else BIG_CELLS
@@ -64,8 +63,7 @@ func _init(data: GameData, screens: Array[Gen4Surface], run: Gen4AthleticsRun, o
 	stand(Vector2i.ZERO)
 
 
-func add_ring(run: Gen4AthleticsRun, screens: Array[Gen4Surface], priority: int, order: int) -> void:
-	sunk = 2 + run.member(mon)[Size.RING]
+func add_ring(screens: Array[Gen4Surface], priority: int, order: int) -> void:
 	ring = _shared(screens, RINGS, team, priority, order + BELOW)
 	shadow = _shared(screens, SHADOWS, int(half * 2 > SMALL), priority, order + BELOW * 2)
 	shadow.visible = not UNSHADED.has(int(mon["species"]))
@@ -97,15 +95,14 @@ func take_girth(run: Gen4AthleticsRun, member: int) -> void: ## From the numbers
 func stand(at: Vector2i, up: int = 0) -> void: ## `ov96_021EAF94`, [param up] over the ground.
 	ground = at
 	high = up
-	picture.at = Vector2i(at.x - half, at.y - up + sunk - half * 2) + Vector2i(_about * (Vector2.ONE - _drawn))
+	picture.at = Vector2i(at.x - half, at.y - up + sunk - half * 2)
 	if ring != null:
 		ring.at = at - Vector2i(0, up)
 		shadow.at = at
 
 
-func stretch(by: Vector2, whole: bool = false) -> void: ## `ov96_021EB10C`: from its feet up, or the [param whole] of it about its middle. Seen with the next [method stand].
-	_drawn = by
-	_about = Vector2(half, (half + blank / 2) if whole else half * 2 - 1)
+func stretch(by: Vector2, over: int = 1) -> void: ## `ov96_021EB10C`: what is [param over] pixels over its picture's end stays there.
+	picture.about = Vector2(half, half * 2 - over)
 	picture.scale = by
 
 

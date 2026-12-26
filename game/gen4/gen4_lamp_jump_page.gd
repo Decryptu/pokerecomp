@@ -3,7 +3,6 @@ extends Gen4AthleticsEvent
 
 ## Lamp Jump as it is seen. The rules are [Gen4LampJump]'s.
 
-const GRAPHICS: StringName = &"a/1/6/8"
 const SPRITES: Array[int] = [3, 2, 1, 0] ## Characters, cells, sequences, colours.
 const FIRST_X: int = 64
 const GIRTHS: int = 16 ## Of [constant Gen4Athlete.NUMBERS].
@@ -68,14 +67,12 @@ class Band: ## `ov96_021F61C8`: a strip of quadrilaterals whose colours run roun
 
 
 func dress() -> void:
-	for row: Array in [[top, 0, 1, 10, 11], [top, 1, 2, 12, 13], [bottom, 1, 1, 5, 6], [bottom, 2, 3, 7, 8]]:
-		var layer: Gen4Layer = row[0].layer(row[1])
-		row[0].set_priority(row[1], row[2])
-		layer.load_tiles(files, GRAPHICS, row[3])
-		layer.load_map(files, GRAPHICS, row[4])
-	bottom.colours.load(files, GRAPHICS, 4, 0, 1)
-	top.colours.load(files, GRAPHICS, 9, 0, 2)
-	keep_digits(GRAPHICS, SCORE_MAP)
+	digits = 3
+	graphics = &"a/1/6/8"
+	lay([[top, 0, 1, 10, 11], [top, 1, 2, 12, 13], [bottom, 1, 1, 5, 6], [bottom, 2, 3, 7, 8]])
+	bottom.colours.load(files, graphics, 4, 0, 1)
+	top.colours.load(files, graphics, 9, 0, 2)
+	keep_digits(graphics, SCORE_MAP)
 	top.set_priority(2, 0)
 	game = Gen4LampJump.new(run.random, files.member(&"table/athletic_lamps"))
 	_band = Band.new()
@@ -89,42 +86,30 @@ func dress() -> void:
 func _add_athletes() -> void:
 	var numbers: PackedByteArray = files.member(Gen4Athlete.NUMBERS, Gen4LampJump.NUMBERS)
 	for index: int in Gen4Athletics.TEAM:
-		var one := Gen4Athlete.new(data, [top, bottom], run, 0, index, 1, 10 + index)
-		one.take_girth(run, GIRTHS)
-		athletes.append(one)
-		game.add(FIRST_X * (index + 1), numbers, Vector3i(_star(0, index, Gen4Performance.Stat.JUMP), _star(0, index, Gen4Performance.Stat.STAMINA), _star(0, index, Gen4Performance.Stat.SKILL)), one.body, one.girth)
-
-
-func _star(team: int, index: int, stat: Gen4Performance.Stat) -> int:
-	return run.stars(team, index, stat)
+		var one: Gen4Athlete = add_athlete(index, [top, bottom] as Array[Gen4Surface], 1, 10 + index, GIRTHS, false)
+		game.add(FIRST_X * (index + 1), numbers, Vector3i(star(index, Gen4Performance.Stat.JUMP), star(index, Gen4Performance.Stat.STAMINA), star(index, Gen4Performance.Stat.SKILL)), one.body - one.sunk, one.girth)
 
 
 func _add_sprites() -> void:
-	var cells: Gen4Cells = Gen4Cells.open(files, GRAPHICS, SPRITES[0], SPRITES[1], SPRITES[2])
-	var colours := Gen4Palette.new()
-	colours.load(files, GRAPHICS, SPRITES[3])
 	for at: Vector2i in game.lamps:
-		_lamps.append(tall(cells, Look.DARK, at, 2, 20, colours))
-		_bursts.append(_hidden(cells, at, 2, 8, colours))
-		_chains.append(_hidden(cells, at, 2, 7, colours))
+		_lamps.append(tall(SPRITES, Look.DARK, at, 2, 20))
+		_bursts.append(_hidden(at, 2, 8))
+		_chains.append(_hidden(at, 2, 7))
 	for index: int in Gen4Athletics.TEAM:
-		_dazes.append(_hidden(cells, Vector2i.ZERO, 1, 9, colours))
+		_dazes.append(_hidden(Vector2i.ZERO, 1, 9))
 		_dazes[index].play(Look.DAZED)
-		_hits.append(_hidden(cells, Vector2i.ZERO, 1, 6, colours))
-	var clock_face: Gen4Sprite = top.sprite(cells, Look.CLOCK, CLOCK, 1)
-	clock_face.palette = colours
+		_hits.append(_hidden(Vector2i.ZERO, 1, 6))
+	part(top, SPRITES, Look.CLOCK, 1, CLOCK, 1, true)
 	for team: int in Gen4AthleticsRun.TEAMS:
-		_flags.append(top.sprite(cells, Look.FLAG + team, OWN_FLAG if team == 0 else FLAGS + Vector2i(0, (team - 1) * 16), 1))
-		_flags[team].palette = colours
-		_flags[team].speed = Gen4Sprite.SPEED
+		_flags.append(part(top, SPRITES, Look.FLAG + team, 1, OWN_FLAG if team == 0 else FLAGS + Vector2i(0, (team - 1) * 16), 1, true))
 		write_name(top, 2, OWN_NAME if team == 0 else Rect2i(NAMES.position + Vector2i(0, (team - 1) * 2), NAMES.size), team)
 	for x: int in DIGITS:
 		_figures.append(shared(Shared.DIGITS, Vector2i(x, 8), 1, top))
 		_figures[-1].visible = true
 
 
-func _hidden(cells: Gen4Cells, at: Vector2i, priority: int, order: int, colours: Gen4Palette) -> Gen4TallSprite:
-	var out: Gen4TallSprite = tall(cells, Look.CHAIN, at, priority, order, colours)
+func _hidden(at: Vector2i, priority: int, order: int) -> Gen4TallSprite:
+	var out: Gen4TallSprite = tall(SPRITES, Look.CHAIN, at, priority, order)
 	out.visible = false
 	return out
 
@@ -203,9 +188,9 @@ func _wave(team: int) -> void:
 
 func _step_rivals() -> void: ## `ov96_021F7740`: one of them each step, in rounds of three.
 	_rival = _rival % (Gen4AthleticsRun.TEAMS - 1) + 1
-	var jumps: Array = range(Gen4Athletics.TEAM).map(func(index: int) -> int: return _star(_rival, index, Gen4Performance.Stat.JUMP))
+	var jumps: Array = range(Gen4Athletics.TEAM).map(func(index: int) -> int: return star(_rival * Gen4Athletics.TEAM + index, Gen4Performance.Stat.JUMP))
 	var all: int = jumps.reduce(func(sum: int, one: int) -> int: return sum + one, 0)
-	var skill: int = range(Gen4Athletics.TEAM).reduce(func(sum: int, index: int) -> int: return sum + _star(_rival, index, Gen4Performance.Stat.SKILL), 0)
+	var skill: int = range(Gen4Athletics.TEAM).reduce(func(sum: int, index: int) -> int: return sum + star(_rival * Gen4Athletics.TEAM + index, Gen4Performance.Stat.SKILL), 0)
 	if all == 0 or skill + all * 2 + run.random.next() % (RIVAL_SCORES + 1) < RIVAL_SCORES:
 		return
 	_wave(_rival)
@@ -217,20 +202,19 @@ func _step_rivals() -> void: ## `ov96_021F7740`: one of them each step, in round
 			return
 
 
-func settle() -> void: ## `ov96_021F5730`
+func settle() -> void:
 	scores[0] = game.points()
+
+
+func settle_rivals() -> void: ## `ov96_021F5730`
 	for team: int in range(1, Gen4AthleticsRun.TEAMS):
 		for index: int in Gen4Athletics.TEAM:
-			var jump: int = _star(team, index, Gen4Performance.Stat.JUMP)
+			var jump: int = star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.JUMP)
 			if jump > 0:
-				scores[team] += RIVAL_LEAST + jump * 6 + (_star(team, index, Gen4Performance.Stat.SKILL) + _star(team, index, Gen4Performance.Stat.STAMINA)) * 2 + run.random.next() % RIVAL_LUCK
+				scores[team] += RIVAL_LEAST + jump * 6 + (star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.SKILL) + star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.STAMINA)) * 2 + run.random.next() % RIVAL_LUCK
 			var failed: int = run.random.next() % RIVAL_LUCK
 			run.did(team, index, Gen4AthleticsRun.Did.TACKLED, failed)
 			run.did(team, index, Gen4AthleticsRun.Did.FAILED, failed)
-
-
-func total() -> String:
-	return Gen4SummaryText.padded(scores[0], 3)
 
 
 func refresh() -> void:
