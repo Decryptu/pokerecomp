@@ -35,20 +35,11 @@ func _do_free_battle_castle(_values: Array[int]) -> void:
 
 
 func _do_open_battle_castle_self_app(_values: Array[int]) -> void:
-	_open(Gen4CastleSelfPage.new(page.data, page.state, castle))
+	open(Gen4CastleSelfPage.new(page.data, page.state, castle))
 
 
 func _do_open_battle_castle_opponent_app(_values: Array[int]) -> void:
-	_open(Gen4CastleOpponentPage.new(page.data, page.state, castle))
-
-
-func _open(screen: Gen4Page) -> void:
-	var done: Array[bool] = [false]
-	page.program.wait(func() -> bool: return done[0])
-	page.open(screen, func(_result: Dictionary) -> void:
-		page.top.brightness = Gen4Page.DARK
-		page.bottom.brightness = Gen4Page.DARK
-		done[0] = true)
+	open(Gen4CastleOpponentPage.new(page.data, page.state, castle))
 
 
 func _do_battle_castle_setup_first_opponent(_values: Array[int]) -> void: ## Drawn with the round's trainers.

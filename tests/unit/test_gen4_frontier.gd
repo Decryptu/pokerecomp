@@ -106,7 +106,7 @@ func test_a_type_rises_as_it_is_beaten_and_a_round_in_the_hall_pays() -> void:
 
 
 func test_a_round_that_rests_in_a_hall_goes_through_a_cartridge_save() -> void:
-	var flags: Dictionary = {"factory_flags": 0x21, "hall_flags": 2, "castle_flags": 1, "arcade_flags": 0, "castle_heard": true}
+	var flags: Dictionary = {"factory_flags": 0x21, "hall_flags": 2, "castle_flags": 1, "arcade_flags": 2, "castle_heard": true}
 	var factory: Dictionary = {"mode": 1, "open": 1, "battle": 3, "kept": true, "trainers": range(300, 314)}
 	var row := func(number: int) -> Dictionary: return {"set": number, "ivs": 31 - number % 7, "personality": 0xFFFFFFF0 + number % 7}
 	factory["party"] = [700, 701, 704].map(row)
@@ -114,7 +114,9 @@ func test_a_round_that_rests_in_a_hall_goes_through_a_cartridge_save() -> void:
 	var hall: Dictionary = {"mode": 1, "battle": 6, "kept": true, "slots": [4, 2], "trainers": range(14), "sets": range(400, 414)}
 	var castle: Dictionary = {"mode": 1, "battle": 2, "kept": true, "slots": [5, 0, 3], "trainers": range(20, 34), "sets": [900, 901, 902]}
 	castle["party"] = range(3).map(func(slot: int) -> Dictionary: return {"hp": 300 + slot, "status": 0x80 << slot * 8, "item": 400 + slot, "pp": [slot, 5, 0, 61]})
-	for one: Array in [[&"platinum", 562, "factory", factory], [&"heartgold", 276, "hall", hall], [&"heartgold", 277, "castle", castle]]:
+	var arcade: Dictionary = {"mode": 1, "battle": 4, "kept": true, "slots": [2, 5, 1], "trainers": range(40, 54), "sets": [7, 8, 9], "speed": 6, "random": 1}
+	arcade["party"] = [{"item": 153}, {"item": 0}, {"item": 230}]
+	for one: Array in [[&"platinum", 562, "factory", factory], [&"heartgold", 276, "hall", hall], [&"heartgold", 277, "castle", castle], [&"platinum", 565, "arcade", arcade]]:
 		var bytes := PackedByteArray()
 		bytes.resize(0x1700)
 		var memory: Dictionary = flags.merged({one[2]: one[3], "flags": 0, "seed": 0})

@@ -8,7 +8,8 @@ const SHUT: Vector2i = Vector2i(32, 12) ## The [Gen4Wipe] into the battle, and i
 
 var page: Gen4FrontierPage
 var hall: Gen4FrontierHall
-var won: bool = false ## The last battle.
+var ended: Dictionary = {} ## What the last battle answered,
+var won: bool = false ## and whether it was won.
 
 
 func _init(over: Gen4FrontierPage) -> void:
@@ -127,7 +128,19 @@ func fight(setup: Dictionary) -> void:
 	var done: Array[bool] = [false]
 	page.program.wait(func() -> bool: return done[0])
 	page.fight(setup, func(result: Dictionary) -> void:
+		ended = result
 		won = int(result.get("outcome", 0)) not in Gen4FieldBattles.FAINTED
+		done[0] = true)
+
+
+func open(screen: Gen4Page, then: Callable = Callable()) -> void: ## [param then] hears what it answers; the room's script goes on in the dark.
+	var done: Array[bool] = [false]
+	page.program.wait(func() -> bool: return done[0])
+	page.open(screen, func(result: Dictionary) -> void:
+		if then.is_valid():
+			then.call(result)
+		page.top.brightness = Gen4Page.DARK
+		page.bottom.brightness = Gen4Page.DARK
 		done[0] = true)
 
 

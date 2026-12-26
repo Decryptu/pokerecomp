@@ -421,7 +421,7 @@ func _do_drop_objects(_values: Array[int]) -> void:
 
 func _do_add_objects(values: Array[int]) -> void:
 	for row: Array in table(values[0], "vvvbb"):
-		page.room.add_object(row[5], Vector2i(row[1], row[2]), row[3] != 0, row[4] != 0)
+		page.room.add_object(row[0], row[5], Vector2i(row[1], row[2]), row[3] != 0, row[4] != 0)
 
 
 func _do_remove_object(values: Array[int]) -> void:
@@ -447,6 +447,10 @@ func _do_wait_object(values: Array[int]) -> void:
 
 func _do_play_sound_effect(values: Array[int]) -> void:
 	page.sound(values[0])
+
+
+func _do_stop_sound_effect(values: Array[int]) -> void:
+	page.sounds.append({"kind": "stop_sound", "id": values[0]})
 
 
 func _do_wait_sound_effect(_values: Array[int]) -> void:

@@ -9,8 +9,8 @@ const NONE: int = 0xFFFF
 enum Row { SCRIPT = 12, TEXTS = 14, MUSIC = 16, MAP = 22, TILES = 24, COLOURS = 26, FRONT_MAP = 28, FRONT_TILES = 30, FRONT_COLOURS = 32, FRONT_MOVES = 35 }
 const PICTURES: StringName = &"frontier_bg"
 const OBJECTS: StringName = &"frontier_obj"
-const DOOR := Vector3i(33, 35, 34) ## The lift's: tiles, cells and animations, the only object the rooms have (`Unk_ov104_022417D8`).
-const DOOR_COLOURS: Dictionary[StringName, int] = {&"platinum": 44, &"heartgold": 60}
+const KINDS: Array[Vector4i] = [Vector4i(33, 35, 34, 44), Vector4i(33, 35, 34, 44), Vector4i(24, 26, 25, 42), Vector4i(27, 29, 28, 43)] ## Of objects, tiles, cells, animations and colours (`Unk_ov104_022417D8`): the lift's door, and what flanks the Battle Arcade's screen.
+const LATER_COLOURS: Dictionary[StringName, int] = {&"platinum": 0, &"heartgold": 16} ## So many members further.
 const LOWER: Dictionary[StringName, Vector3i] = {&"platinum": Vector3i(125, 126, 171), &"heartgold": Vector3i(129, 130, 190)} ## Tiles, map and colours.
 const TEXT_LAYER: int = 1
 const FRONT_LAYER: int = 2
@@ -23,12 +23,13 @@ const SHADOW_COLOURS: int = 13 ## A boy's, who lends them to everybody's shadow;
 const EYE := Vector2i(112, 96) ## Where the screen keeps whoever carries it.
 const LEADER: int = 0xEEEE ## The player's own looks.
 const TABLE_END: int = 0xFD13
-const DOOR_ORDER: int = 50
+const OBJECT_ORDER: int = 50
 const BELT_ROOM: int = 3 ## The Battle Factory's corridor, whose second picture is the floor under the first.
 
 const CARD := Vector2i(133, 192) ## Its tiles and colours.
 const DIM: int = 8 ## Of sixteen, a picture on a screen.
 const HALL_ROOM: int = 10 ## The Battle Hall's stage, whose screen flickers and whose beams a script lights.
+const ARCADE_ROOM: int = 16 ## Whose front picture is the event on the screen.
 const BEAMS := Vector2i(8, 9) ## Sixteenths of them, and of what they fall on.
 const FLICKER: int = 13 ## Steps between its two pictures, the second right behind the first in the cartridge.
 const TURN: int = 9 ## Steps between three rows of colours that take turns in the middle one's place.
@@ -49,6 +50,7 @@ var _row: PackedByteArray
 var _eye: Gen4FrontierPerson
 var _shadow: Gen4Cells
 var _shadow_colours := Gen4Palette.new()
+var _shadow_source: PackedByteArray
 var _playing: Dictionary[int, bool] = {}
 var _screens: Array = [] ## `[tiles, map]` of the stage's two pictures.
 var _turning := PackedByteArray()
@@ -59,19 +61,23 @@ func _init(page: Gen4Page, room: int, gender: int) -> void:
 	_page = page
 	number = room
 	_shadow = Gen4Cells.open(page.files, SHADOWS, 2, 0, 1)
-	_shadow_colours.load(page.files, SHADOWS, SHADOW_COLOURS + gender * 2)
+	_shadow_source = Nds2d.palette(page.files.unpacked(SHADOWS, SHADOW_COLOURS + gender * 2))
+	_shadow_colours.put(_shadow_source)
 	_row = Gen4Tables.of(page.files, &"frontier_scenes").slice(room * ROW_SIZE, (room + 1) * ROW_SIZE)
 	page.top.clear()
 	page.bottom.clear()
-	_paint(BACK_LAYER, Row.MAP)
+	_paint(BACK_LAYER, value(Row.TILES), value(Row.MAP), value(Row.COLOURS))
 	if value(Row.FRONT_MAP) != NONE:
-		_paint(FRONT_LAYER, Row.FRONT_MAP)
+		paint_front(value(Row.FRONT_TILES), value(Row.FRONT_MAP), value(Row.FRONT_COLOURS))
 		page.top.set_priority(FRONT_LAYER, BACK_LAYER if room == BELT_ROOM else 1)
 	if room == BELT_ROOM:
 		page.top.set_priority(BACK_LAYER, PEOPLE)
 	page.top.set_priority(TEXT_LAYER, 0)
 	if room == HALL_ROOM:
 		_set_stage()
+	elif room == ARCADE_ROOM:
+		page.top.set_priority(FRONT_LAYER, PEOPLE)
+		lit = false
 	var lower: Vector3i = LOWER[Gen4Layout.family(page.data.id)]
 	var under: Gen4Layer = page.bottom.layer(0)
 	page.bottom.colours.load(page.files, PICTURES, lower.z, 0, 1)
@@ -94,23 +100,39 @@ func value(at: Row) -> int:
 	return _row[at] if at == Row.FRONT_MOVES else _row.decode_u16(at)
 
 
-func _paint(number_of: int, from: Row) -> void:
+func paint_front(tiles: int, map: int, colours: int) -> void:
+	_paint(FRONT_LAYER, tiles, map, colours)
+
+
+func _paint(number_of: int, tiles: int, map: int, own_colours: int) -> void:
 	var layer: Gen4Layer = _page.top.layer(number_of)
 	var deep: bool = _row[0] != 0
-	var source: Dictionary = Nds2d.screen(_page.files.unpacked(PICTURES, value(from)))
+	var source: Dictionary = Nds2d.screen(_page.files.unpacked(PICTURES, map))
 	var area := Vector2i(int(source["width"]), int(source["height"]))
 	layer.resize(area.x, area.y)
 	layer.palette = _page.top.colours
 	if deep:
-		var colours: PackedByteArray = Nds2d.palette(_page.files.unpacked(PICTURES, value(from + 4 as Row)))
+		var colours: PackedByteArray = Nds2d.palette(_page.files.unpacked(PICTURES, own_colours))
 		layer.palette = Gen4Palette.new(colours.size() / 4)
 		layer.palette.put(colours)
 		layer.palette.flush()
 		layer.step = Gen4Palette.WIDTH
 	else:
-		layer.palette.load(_page.files, PICTURES, value(from + 4 as Row), 0, 11)
-	layer.load_tiles(_page.files, PICTURES, value(from + 2 as Row))
+		layer.palette.load(_page.files, PICTURES, own_colours, 0, 11)
+	layer.load_tiles(_page.files, PICTURES, tiles)
 	layer.copy_map(source["entries"], area.x, Rect2i(Vector2i.ZERO, area), Vector2i.ZERO) # Row by row, however wide, as extended backgrounds are.
+
+
+func dim(sixteenths: int, count: int) -> void: ## The first [param count] colours of the room itself.
+	var colours: Gen4Palette = _page.top.layer(BACK_LAYER).palette
+	colours.blend(0, count, Color.BLACK, sixteenths, Nds2d.palette(_page.files.unpacked(PICTURES, value(Row.COLOURS))))
+	colours.flush()
+
+
+func dim_person(id: int, sixteenths: int) -> void:
+	people[id].dim(sixteenths)
+	if _eye != null and people[id].looks == _eye.looks: # The player's, whose palette is everybody's shadow's too.
+		_shadow_colours.blend(0, Gen4Palette.ROW, Color.BLACK, sixteenths, _shadow_source)
 
 
 func _set_stage() -> void: ## `BattleHallBattleRoomSceneSetup`
@@ -154,28 +176,30 @@ func remove_person(id: int) -> void:
 	people.erase(id)
 
 
-func add_object(id: int, at: Vector2i, shown: bool, playing: bool) -> void:
-	remove_object(id)
-	var sprite: Gen4Sprite = _page.top.sprite(Gen4Cells.open(_page.files, OBJECTS, DOOR.x, DOOR.y, DOOR.z), 0, at, 1, DOOR_ORDER)
+func add_object(kind: int, id: int, at: Vector2i, shown: bool, playing: bool) -> void:
+	var from: Vector4i = KINDS[kind]
+	var sprite: Gen4Sprite = _page.top.sprite(Gen4Cells.open(_page.files, OBJECTS, from.x, from.y, from.z), 0, at, 1, OBJECT_ORDER)
 	sprite.palette = Gen4Palette.new()
-	sprite.palette.load(_page.files, OBJECTS, DOOR_COLOURS[Gen4Layout.family(_page.data.id)], 0, 1)
+	sprite.palette.load(_page.files, OBJECTS, from.w + LATER_COLOURS[Gen4Layout.family(_page.data.id)], 0, 1)
 	sprite.palette.flush()
 	sprite.visible = shown
 	sprite.speed = 1.0
-	sprite.set_meta(&"at", at)
-	objects[id] = sprite
-	_playing[id] = playing
+	place(id, sprite, at, playing)
 
 
 func add_picture(id: int, drawn: Array, at: Vector2i) -> void: ## `ov104_02232CE0`, halfway to black.
-	remove_object(id)
-	var sprite: Gen4Sprite = _page.top.sprite(drawn[0], 0, at, 0, DOOR_ORDER)
+	var sprite: Gen4Sprite = _page.top.sprite(drawn[0], 0, at, 0, OBJECT_ORDER)
 	sprite.palette = Gen4Palette.new()
 	sprite.palette.blend(0, Gen4Palette.ROW, Color.BLACK, DIM, drawn[1])
 	sprite.palette.flush()
+	place(id, sprite, at)
+
+
+func place(id: int, sprite: Gen4Sprite, at: Vector2i, playing: bool = false) -> void: ## From now on the room carries it along.
+	remove_object(id)
 	sprite.set_meta(&"at", at)
 	objects[id] = sprite
-	_playing[id] = false
+	_playing[id] = playing
 
 
 func remove_object(id: int) -> void:

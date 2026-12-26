@@ -18,10 +18,12 @@ const SHADOW := Vector2i(8, 14)
 
 var at: Vector2i ## In pixels of the room.
 var facing: int
+var looks: int
 var shown: bool = true
 var shadow: Gen4Sprite
 var _sprite: Gen4Sprite
 var _sheet: Gen4MapViewSheet
+var _colours: PackedByteArray
 var _commands: Array[Vector2i] = [] ## A movement and how many times.
 var _from: Vector2i
 var _steps: int = 0 ## Left of the tile it walks, out of [member _pace].
@@ -30,7 +32,8 @@ var _walks: bool = false
 var _frame: float = 0.0
 
 
-func _init(page: Gen4Page, looks: int, way: int, place: Vector2i) -> void:
+func _init(page: Gen4Page, of_looks: int, way: int, place: Vector2i) -> void:
+	looks = of_looks
 	at = place
 	facing = way
 	_sheet = Gen4MapViewSheet.open(page.files, page.data.id, looks)
@@ -43,7 +46,8 @@ func _init(page: Gen4Page, looks: int, way: int, place: Vector2i) -> void:
 	var area: Vector2i = textures.size(0)
 	_sprite = page.top.sprite(Gen4Cells.pictures(pictures, area.x, area.y), 0, at, Gen4FrontierRoom.PEOPLE)
 	_sprite.palette = Gen4Palette.new()
-	_sprite.palette.put(textures.colours(0, textures.format(0), true), 0, Gen4Palette.ROW)
+	_colours = textures.colours(0, textures.format(0), true)
+	_sprite.palette.put(_colours, 0, Gen4Palette.ROW)
 	_sprite.playing = false
 	_draw()
 
@@ -52,6 +56,11 @@ func drop() -> void:
 	for own: Gen4Sprite in [_sprite, shadow]:
 		if own != null:
 			own.queue_free()
+
+
+func dim(sixteenths: int) -> void:
+	if _sprite != null:
+		_sprite.palette.blend(0, Gen4Palette.ROW, Color.BLACK, sixteenths, _colours)
 
 
 func order(commands: Array[Vector2i]) -> void:

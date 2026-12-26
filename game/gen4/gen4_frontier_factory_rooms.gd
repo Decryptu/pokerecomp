@@ -40,13 +40,7 @@ func _do_open_battle_factory_app_for_trade(_values: Array[int]) -> void:
 
 func _choose(trading: bool) -> void: ## `BattleFactoryApp_Init`
 	_picked = []
-	var done: Array[bool] = [false]
-	page.program.wait(func() -> bool: return done[0])
-	page.open(Gen4FactoryPage.open_for(page.data, page.state, factory, trading), func(result: Dictionary) -> void:
-		_picked = result.get("slots", [])
-		page.top.brightness = Gen4Page.DARK
-		page.bottom.brightness = Gen4Page.DARK
-		done[0] = true)
+	open(Gen4FactoryPage.open_for(page.data, page.state, factory, trading), func(result: Dictionary) -> void: _picked = result.get("slots", []))
 
 
 func _do_add_selected_rentals_to_party(_values: Array[int]) -> void:

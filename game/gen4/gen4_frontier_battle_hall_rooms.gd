@@ -30,13 +30,7 @@ func _do_battle_hall_setup_next_opponent(_values: Array[int]) -> void:
 
 
 func _do_open_battle_hall_app(_values: Array[int]) -> void:
-	var done: Array[bool] = [false]
-	page.program.wait(func() -> bool: return done[0])
-	page.open(Gen4BattleHallPage.new(page.data, page.state, rules), func(result: Dictionary) -> void:
-		rules.square = int(result.get("square", 0))
-		page.top.brightness = Gen4Page.DARK
-		page.bottom.brightness = Gen4Page.DARK
-		done[0] = true)
+	open(Gen4BattleHallPage.new(page.data, page.state, rules), func(result: Dictionary) -> void: rules.square = int(result.get("square", 0)))
 
 
 func _do_battle_hall_start_battle(_values: Array[int]) -> void:

@@ -43,6 +43,16 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [83, 0x02247F88, 128, 0x00960095],
 		RomRegistry.SOULSILVER: [83, 0x02247F88, 128, 0x00960095],
 	},
+	&"arcade_prizes": { ## What the Battle Arcade hands out by the round's height, where its battle room shows each side's Pokémon, and the tiles, map and colours of each event's screen, see [Gen4FrontierArcade].
+		RomRegistry.PLATINUM: [104, 0x0223FB08, 370, 0x00960095],
+		RomRegistry.HEARTGOLD: [80, 0x0223BEA8, 370, 0x00960095],
+		RomRegistry.SOULSILVER: [80, 0x0223BEA8, 370, 0x00960095],
+	},
+	&"arcade_board": { ## How its roulette is filled.
+		RomRegistry.PLATINUM: [108, 0x0224367C, 188, 0x050A1015],
+		RomRegistry.HEARTGOLD: [84, 0x0223F900, 188, 0x050A1015],
+		RomRegistry.SOULSILVER: [84, 0x0223F900, 188, 0x050A1015],
+	},
 	&"factory_pools": { ## The Battle Factory's and the Castle's trainers of eight rounds, then ten rows each of the rentals at level 100, both sides' at 50, and the trainers' at 100: `{trainers below, first set, last set, ivs, may be bettered}`.
 		RomRegistry.PLATINUM: [104, 0x022401FC, 304, 0x00630000],
 		RomRegistry.HEARTGOLD: [80, 0x0223C478, 304, 0x00630000],
@@ -484,6 +494,7 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [96, 0x0221C21C, 116, 0x00080010],
 		RomRegistry.SOULSILVER: [96, 0x0221C21C, 116, 0x00080010],
 	},
+
 	&"athletic_discs": { ## Where Disc Catch's twelve Pokémon stand, team by team.
 		RomRegistry.HEARTGOLD: [96, 0x0221CFBC, 48, 0x00280028],
 		RomRegistry.SOULSILVER: [96, 0x0221CFBC, 48, 0x00280028],

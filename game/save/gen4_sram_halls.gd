@@ -22,6 +22,10 @@ const CASTLE_TRAINERS: int = 6
 const CASTLE_SETS: int = 84
 const CASTLE_MON: Dictionary[String, Array] = {"hp": [34, 2], "status": [60, 4], "item": [76, 2]} ## The first of the party's, and the size of each.
 const CASTLE_PP: int = 42
+const ARCADE_HEAD: Dictionary = {"mode": [0, 3], "random": [4, 1]}
+const ARCADE_LISTS: Dictionary[String, Array] = {"slots": [3, 1], "trainers": [14, 2], "sets": [42, 2]} ## The place, and the size of each.
+const ARCADE_SPEED: int = 2
+const ARCADE_ITEMS: int = 6
 
 var _block: Gen4SramBlock
 var _at: int
@@ -102,3 +106,14 @@ func _castle(round_now: Dictionary) -> void:
 		if _block.writing:
 			_block.put(pp, 4, 0)
 		_block.numbers(mon, "pp", pp, 4)
+
+
+func _arcade(round_now: Dictionary) -> void:
+	_block.packed(round_now, ARCADE_HEAD, _at)
+	_block.number(round_now, "speed", _at + ARCADE_SPEED, 1)
+	for name: String in ARCADE_LISTS:
+		_block.numbers(round_now, name, _at + int(ARCADE_LISTS[name][0]), TRAINERS if name == "trainers" else Gen4FrontierArcade.TEAM, int(ARCADE_LISTS[name][1]))
+	if not _block.writing:
+		round_now["party"] = range(Gen4FrontierArcade.TEAM).map(func(_index: int) -> Dictionary: return {})
+	for index: int in round_now["party"].size():
+		_block.number(round_now["party"][index], "item", _at + ARCADE_ITEMS + index * 2, 2)
