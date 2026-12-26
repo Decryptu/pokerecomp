@@ -118,8 +118,8 @@ static func outside(of_family: StringName) -> Dictionary: ## The first place in 
 	return Gen4FieldPlaces.place(start[0], Gen4FieldPlaces.NO_WARP, start[1], start[2], start[3])
 
 
-func _room() -> Dictionary: ## The player's own.
-	var start: Array = STARTS.get(family, STARTS[&"platinum"])[0]
+static func room(of_family: StringName) -> Dictionary: ## The player's own.
+	var start: Array = STARTS.get(of_family, STARTS[&"platinum"])[0]
 	return Gen4FieldPlaces.place(start[0], Gen4FieldPlaces.NO_WARP, start[1], start[2], start[3])
 
 
@@ -127,18 +127,18 @@ func begin() -> void: ## A new game when nothing was saved, and home again once 
 	if state.place.is_empty():
 		state.random.value = int(Time.get_ticks_usec()) & 0xFFFFFFFF if state.random.value == 0 else state.random.value
 		places.remember("exit", outside(family))
-		map = _room().map
+		map = room(family).map
 		header = header_of(map)
 		Gen4FieldFlags.start(state, is_heartgold())
 		scripts.run_at_once(NEW_GAME)
 		state.extra["started"] = clock.date()
 		saved = false
-		loader.enter(_room())
+		loader.enter(room(family))
 	elif memory.get("home", false):
 		memory["home"] = false
-		journal.open_day(_room().map)
+		journal.open_day(room(family).map)
 		state.set_flag(Gen4FieldFlags.CLUB, false)
-		loader.enter(_room())
+		loader.enter(room(family))
 	elif state.flag(Gen4FieldFlags.CLUB) and not places.recall("special").is_empty(): # The console was switched off in a challenge.
 		state.set_flag(Gen4FieldFlags.CLUB, false)
 		journal.open_day(places.recall("special").map)

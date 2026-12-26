@@ -121,6 +121,21 @@ func test_a_platform_carries_whoever_steps_on_it_to_its_other_end() -> void:
 	on.close()
 
 
+func test_who_saves_on_a_raised_lift_goes_on_up_there() -> void:
+	var lift: PackedByteArray = _rows(9, 24, [])
+	for at: int in 4: # Two heights and a square.
+		lift.encode_s32(at * 4, [0, 10 * SQUARE * Gen4Object.UNIT, HERE.x - 1, HERE.y - 1][at])
+	var on: Gen4Field = _open(_with(RomRegistry.PLATINUM, {&"platform_lifts": lift}))
+	on.features.begin(&"lift")
+	on.features.record["kept"].merge({"lift": 0, "floor": 1}, true)
+	on.features.populate()
+	on.player.body.put(Vector3i(HERE.x, 20, HERE.y), Gen4Object.Way.NORTH)
+	on = _saved_and_read(on)
+	assert_eq(on.player.body.position.y, 10 * SQUARE * Gen4Object.UNIT)
+	assert_eq(on.player.body.tile, Vector3i(HERE.x, 20, HERE.y))
+	on.close()
+
+
 func test_a_button_turns_the_gears_a_quarter_and_other_squares_are_shut() -> void:
 	var lists := PackedByteArray()
 	lists.resize(30)

@@ -211,7 +211,10 @@ func _enter_hall(after_red: bool) -> void:
 	if not after_red:
 		_crown(before)
 		await field.ask({"kind": "screen", "screen": "hall_of_fame", "again": before})
-	field.memory["home"] = true ## The next session starts there.
+	field.memory["home"] = true ## The next session starts there; on a cartridge, which has no such note, the flag leads to the `special` place.
+	field.places.remember("special", Gen4Field.room(field.family))
+	field.places.remember("exit", Gen4Field.outside(field.family))
+	state.set_flag(Gen4FieldFlags.CLUB, true)
 	for mon: Dictionary in state.party:
 		Gen4Mon.heal(field.data, mon)
 	await field.ask({"kind": "screen", "screen": "ending_save"})
@@ -227,8 +230,6 @@ func _crown(before: bool) -> void:
 		for slot: int in state.party.size():
 			if not state.party[slot].egg:
 				(host.helper(Gen4ScriptParty) as Gen4ScriptParty).award(slot, CHAMPION)
-	field.places.remember("exit", Gen4Field.outside(field.family))
-	state.set_flag(Gen4FieldFlags.CLUB, true)
 	state.set_flag(Gen4FieldFlags.CLEARED, true)
 	if not field.is_heartgold():
 		Gen4FieldRecords.add(state, Gen4FieldRecords.HALL_OF_FAME)

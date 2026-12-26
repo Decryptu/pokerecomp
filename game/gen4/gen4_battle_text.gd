@@ -12,6 +12,8 @@ const TAG_FORMATS: Array[String] = ["", "", "n", "m", "s", "i", "#", "#", "t", "
 const TRMSG_WIN: int = 100
 const TRAINER_ROW: int = 4 ## `trtbl`: a trainer and a kind of message, in the order of the text bank.
 
+var _gaps: Dictionary = {} ## `strFormatter`, which nothing empties: "blacked out!" names nobody and shows the name of the line before.
+
 
 func _side_shift(tags: int, params: Array, battler: int) -> int: ## `BattleMessage_CheckSide`: the player's Pokémon, a wild one and a trainer's have an entry each.
 	if tags & TAG_GLOBAL_MESSAGE != 0:
@@ -43,11 +45,10 @@ func _message(id: int, tags: int, params: Array = [], battler: int = 0, digits: 
 
 func _battle_text(entry: int, tags: int, params: Array = [], digits: int = 0) -> String:
 	var texts: PackedStringArray = data.gen4_names(&"battle_strings")
-	var slots: Dictionary = {}
 	var format: String = TAG_FORMATS[tags & BATTLE_MESSAGE_TAGS]
 	for slot: int in mini(format.length(), params.size()):
-		slots[slot] = _gap(format[slot], int(params[slot]), 0 if tags & BATTLE_MESSAGE_TAGS != TAG_NUMBERS else (digits if digits != 0 else 5))
-	return Gen4Text.filled(texts[entry], slots) if entry < texts.size() else ""
+		_gaps[slot] = _gap(format[slot], int(params[slot]), 0 if tags & BATTLE_MESSAGE_TAGS != TAG_NUMBERS else (digits if digits != 0 else 5))
+	return Gen4Text.filled(texts[entry], _gaps) if entry < texts.size() else ""
 
 
 func _gap(kind: String, value: int, digits: int = 0) -> String:

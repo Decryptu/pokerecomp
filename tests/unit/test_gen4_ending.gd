@@ -79,6 +79,13 @@ func test_reds_defeat_has_the_credits_alone() -> void:
 	assert_false(told[0].extra.has("hall_of_fame"))
 
 
+func test_the_save_of_the_ending_leads_home_on_a_cartridge_too() -> void:
+	for row: Array in [[RomRegistry.PLATINUM, ["clear_game"], 415], [RomRegistry.HEARTGOLD, ["hall_of_fame_credits", 0], 64], [RomRegistry.HEARTGOLD, ["hall_of_fame_credits", 1], 64]]:
+		var state: Gen4State = _end(row[0], row[1])[0]
+		assert_true(state.flag(Gen4FieldFlags.CLUB), "CONTINUE goes to the special place")
+		assert_eq(state.extra["field"]["places"].get("special", {}).get("map"), row[2])
+
+
 func test_mods_hear_of_the_hall_of_fame() -> void:
 	assert_eq(Gen4Mods.REQUESTS.get("hall_of_fame"), &"hall_of_fame_requested")
 	assert_false(Gen4Mods.REQUESTS.has("credits"))

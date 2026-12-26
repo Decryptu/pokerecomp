@@ -50,6 +50,12 @@ func test_a_move_brings_the_script_of_its_side_effect() -> void:
 	assert_eq(other["status"], Gen4BattleIds.MON_CONDITION_BURN)
 
 
+func test_a_line_that_names_nobody_shows_who_the_line_before_named() -> void:
+	var given: Gen4Battle = battle([fighter()], [foe({"nickname": "WET"})])
+	assert_eq(given._battle_text(BURN_NOTE, Gen4BattleIds.TAG_NICKNAME, [1]), "%d WET " % BURN_NOTE)
+	assert_eq(given._battle_text(BURN_NOTE, Gen4BattleIds.TAG_NONE), "%d WET " % BURN_NOTE, "as when the player blacks out")
+
+
 func test_a_victory_gives_experience_a_level_a_move_and_an_evolution() -> void:
 	var own: Dictionary = fighter({"exp": 132500, "moves": [TACKLE], "pp": [10], "pp_ups": [0], "stats": [100, 100, 100, 110, 100, 100]})
 	var given: Gen4Battle = started([own], [foe({"hp": 1})])

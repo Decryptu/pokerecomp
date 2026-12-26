@@ -73,6 +73,8 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 	_lay_ground(square)
 	_field.features.wake()
 	_place_player(square, int(place.get("facing", Gen4Object.Way.SOUTH)))
+	if _field.features.puzzle != null: # The lift that the player may stand on comes with [method _open]: the land is below it.
+		_field.player.body.put(square, _field.player.body.facing)
 	if _field.memory.has("people"):
 		for row: Dictionary in _field.memory.people:
 			_field.crowd.take_back(row)
