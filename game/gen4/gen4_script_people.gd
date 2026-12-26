@@ -293,6 +293,7 @@ func cmd_check_player_on_bike(_context: Gen4ScriptContext, values: PackedInt32Ar
 
 func cmd_set_player_bike(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	field.player.change(Gen4FieldPlayer.Ride.BIKE if values[0] == 1 else Gen4FieldPlayer.Ride.WALK)
+	field.music.ride_bicycle(values[0] == 1)
 	field.turn_music(1)
 	return false
 

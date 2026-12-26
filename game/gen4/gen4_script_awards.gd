@@ -77,9 +77,8 @@ func cmd_increment_trainer_score2(context: Gen4ScriptContext, values: PackedInt3
 	return cmd_increment_trainer_score(context, values)
 
 
-func cmd_get_trainer_card_level(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `TrainerCase_CalculateTrainerCardLevel`
-	var stars: int = int(state.extra.has("completed")) + int(Gen4FieldRecords.national_done(field.files, state, field.family))
-	set_result(values[0], stars + mini(int(state.extra.get("card_feats", 0)), 3))
+func cmd_get_trainer_card_level(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[0], Gen4FieldRecords.card_level(field.files, state, field.family))
 	return false
 
 

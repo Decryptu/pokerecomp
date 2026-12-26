@@ -23,6 +23,7 @@ const RARE: Dictionary[StringName, Array] = { ## Not needed for a complete Natio
 const RARE_NEARBY: Dictionary[StringName, Array] = {&"diamond": [490], &"platinum": [], &"heartgold": [151, 251]}
 const NEARBY: Dictionary[StringName, int] = {&"diamond": 150, &"platinum": 210, &"heartgold": 254}
 const SPECIES: int = 493
+const JOHTO_FEATS: Array[int] = [0xF1, 0x184] ## Flags.
 
 enum Event { BADGE = 23, HALL_OF_FAME = 24 } ## `TRAINER_SCORE_EVENT_*`
 
@@ -56,6 +57,13 @@ static func count(files: Gen4Files, found: Dictionary, regional: bool, without: 
 
 static func regional_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool: ## Johto's wants them caught, Sinnoh's seen.
 	return count(files, state.dex_caught if family == &"heartgold" else state.dex_seen, true, RARE_NEARBY[family]) >= NEARBY[family]
+
+
+## `TrainerCase_CalculateTrainerCardLevel`, HeartGold's `sub_020691E8`: a colour of the trainer card for each feat. Those that are
+## neither the game's end nor its POKéDEX are counted by whoever sees them done, or are flags in Johto.
+static func card_level(files: Gen4Files, state: Gen4State, family: StringName) -> int:
+	var flags: Array = JOHTO_FEATS.filter(state.flag) if family == &"heartgold" else []
+	return int(state.extra.has("completed")) + int(national_done(files, state, family)) + mini(int(state.extra.get("card_feats", 0)), 1 if family == &"heartgold" else 3) + flags.size()
 
 
 static func national_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool:

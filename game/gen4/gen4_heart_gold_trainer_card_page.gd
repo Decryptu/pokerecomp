@@ -38,7 +38,6 @@ const CARD_TOUCH := Rect2i(0, 0, 255, 168)
 const DRIFT: int = 128
 const DOWNWARD: int = 3 ## `FADE_TYPE_DOWNWARD_IN`
 const UPWARD: int = 4 ## `FADE_TYPE_UPWARD_OUT`
-const FEAT_FLAGS: Array[int] = [0xF1, 0x184]
 
 var _cancel: Gen4Sprite
 var _leaders: Array[Gen4Sprite] = []
@@ -63,7 +62,7 @@ func _appear() -> void:
 
 
 func _open_card() -> void:
-	var card: int = _level_here() if _has_dex() else Member.NO_DEX as int
+	var card: int = Gen4FieldRecords.card_level(files, _state, &"heartgold") if _has_dex() else Member.NO_DEX as int
 	bottom.colours.load(files, ARCHIVE, Member.COLOURS)
 	bottom.colours.load(files, ARCHIVE, card, 1, 8, 1)
 	bottom.colours.load(files, ARCHIVE, card, TEXT_ROW, 1, TEXT_ROW)
@@ -118,11 +117,6 @@ func _open_buttons(bank: PackedStringArray) -> void:
 			window.write_centred(font, bank[label[1]], 4)
 		else:
 			window.write(font, bank[label[1]], 0, 4)
-
-
-func _level_here() -> int: ## `sub_020691E8`: a colour for each feat.
-	var flags: Array = FEAT_FLAGS.filter(func(flag: int) -> bool: return _state.flag(flag))
-	return int(_state.extra.has("completed")) + int(Gen4FieldRecords.national_done(files, _state, &"heartgold")) + mini(int(_state.extra.get("card_feats", 0)), 1) + flags.size()
 
 
 func _dex_count() -> int:

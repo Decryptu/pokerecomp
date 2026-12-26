@@ -76,6 +76,10 @@ func _changed(number: int, dark: bool, own: Variant) -> Variant:
 
 
 ## What is really heard there: surfing and the radar have songs of their own, and scripts may set another.
+func ride_bicycle(on: bool) -> void: ## Its song, or the map's again.
+	special = NONE if not on else &"SEQ_GS_BICYCLE" if _family == &"heartgold" else &"SEQ_BICYCLE"
+
+
 func effective(number: int, own: Variant, ride: int) -> Variant: ## `FieldBGM_GetEffective`
 	if ride == Gen4FieldPlayer.Ride.SURF:
 		if _family == &"heartgold" and not _state.flag(Gen4FieldFlags.NO_SURF_SONG):

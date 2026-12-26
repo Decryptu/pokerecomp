@@ -42,8 +42,6 @@ const POLISH_LEVELS: Array[int] = [100, 140, 170, 190] ## Dirty, plain, two spar
 const POLISH_STROKES: Array[int] = [1, 3, 4, 15, 15] ## Strokes a point takes at each level.
 const MOST_POLISH: int = 199
 const TIDY: int = 3 ## The level from which a badge sparkles.
-const NATIONAL_COUNT: int = 493
-const RARE: Array[int] = [151, 249, 250, 251, 385, 386, 489, 490, 491, 492, 493] ## No complete POKéDEX asks for them.
 const RECORD_SCORE: Dictionary = {&"diamond": 0, &"platinum": 1, &"heartgold": 2}
 const LINK_RECORDS: Dictionary = {"trades": [19, 24], "won": [21, 26], "lost": [22, 27], "times": [19, 20, 24, 25, 32]}
 const LINK_CONTESTS: Dictionary = {&"diamond": 64, &"platinum": 91, &"heartgold": 92} ## One more of the times.
@@ -109,7 +107,7 @@ func _case() -> Dictionary:
 
 func _open_card() -> void:
 	top.colours.load(files, ARCHIVE, _member["cards"])
-	var card: int = _member["cards"] + card_level(_state) if _has_dex() else _member["no_dex"]
+	var card: int = _member["cards"] + Gen4FieldRecords.card_level(files, _state, Gen4Layout.family(data.id)) if _has_dex() else _member["no_dex"]
 	top.colours.load(files, ARCHIVE, card, 1, 3, 1)
 	top.colours.load(files, ARCHIVE, card, TEXT_ROW, 1, TEXT_ROW)
 	top.colours.load(files, ARCHIVE, (_member["cases"] as Dictionary)[data.id], 0, 1)
@@ -153,11 +151,6 @@ func _has_dex() -> bool:
 
 func _has_badge(badge: int) -> bool:
 	return _state.badges >> badge & 1 == 1
-
-
-static func card_level(state: Gen4State) -> int: ## `TrainerCase_CalculateTrainerCardLevel`: 0 to 5, a colour for each feat, those that are not the game's end or its POKéDEX counted by whoever sees them done.
-	var caught: int = state.dex_caught.keys().filter(func(number: Variant) -> bool: return int(number) not in RARE).size()
-	return int(state.extra.has("completed")) + int(caught >= NATIONAL_COUNT - RARE.size()) + mini(int(state.extra.get("card_feats", 0)), 3)
 
 
 func _level(badge: int) -> int:

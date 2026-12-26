@@ -89,12 +89,12 @@ func _cycle() -> void: ## `MountOrUnmountBicycle`
 	await _field.ticked
 	if player.ride == Gen4FieldPlayer.Ride.BIKE:
 		player.change(Gen4FieldPlayer.Ride.WALK)
-		_field.music.special = Gen4FieldMusic.NONE
+		_field.music.ride_bicycle(false)
 		_field.follower.pops = true
 	else:
 		await _field.follower.go_in(true)
 		_field.follower.pops = false
-		_field.music.special = &"SEQ_GS_BICYCLE" if _field.is_heartgold() else &"SEQ_BICYCLE"
+		_field.music.ride_bicycle(true)
 		player.change(Gen4FieldPlayer.Ride.BIKE)
 		_field.encounters.break_chain()
 	_field.turn_music(1)
