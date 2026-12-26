@@ -97,4 +97,4 @@ static func flags(art: Gen4HeartGoldPokedexArt, state: Gen4State, species: int, 
 
 
 static func _centre(window: Gen4Window, font: Gen4Font, text: String, about: int) -> void:
-	window.write(font, text, about - font.text_width(text) / 2)
+	window.write(font, text, (2 * about - font.text_width(text)) / 2)

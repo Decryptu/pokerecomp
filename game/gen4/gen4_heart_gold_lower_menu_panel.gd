@@ -32,7 +32,7 @@ const TOUCHED := Rect2i(-8, 0, 60, 32) ## About an icon's own place.
 const TEXT_ROW: int = 4
 const INKS := Vector3i(14, 2, 0)
 const TITLE_INKS := Vector3i(15, 1, 0)
-const GREYED := Color(1, 1, 1, 6.0 / 16.0)
+const GREYED := Vector2i(6, 9) ## Sixteenths of a sprite and of what is behind it.
 const OWN_COLUMNS: Array[int] = [0, 1, 10, 10, 10, 10, 10, 10, 10, 19, 20] ## The columns of the first board the second is made of.
 const OWN_LEFT: int = 21
 const HEIGHT: int = 24
@@ -158,14 +158,14 @@ func choose(at: int, look: Look = Look.CHOSEN) -> void: ## The others are greyed
 	for place: int in _icons:
 		var icon: Gen4Sprite = _icons[place]
 		icon.row = int(place == at)
-		icon.modulate = Color.WHITE if place == at else GREYED
+		icon.parts = Gen4Palette.SOLID if place == at else GREYED
 		icon.play(look if place == at else Look.STILL, place == at)
 
 
 func rest(greyed: bool) -> void: ## Nothing chosen, as the board stands while the menu is closed.
 	for icon: Gen4Sprite in _icons.values():
 		icon.row = 0
-		icon.modulate = GREYED if greyed else Color.WHITE
+		icon.parts = GREYED if greyed else Gen4Palette.SOLID
 
 
 func ring(who: String) -> void: ## `ov27_0225BDFC`: [param who] calls beside a trembling Pokégear, or nobody does.

@@ -72,7 +72,8 @@ func _make_list() -> void: ## `Shop_InitItemsList`
 
 func _draw_row(value: int, y: int) -> void: ## `Shop_MenuPrintCallback`
 	if value == Gen4List.CANCEL:
-		_list_window.fill_rect(Rect2i(0, y, _list_window.tiles.x * Nds2d.TILE, Gen4Font.HEIGHT), Gen4Font.PAPER)
+		if _family == &"platinum":
+			_list_window.fill_rect(Rect2i(0, y, _list_window.tiles.x * Nds2d.TILE, Gen4Font.HEIGHT), Gen4Font.PAPER)
 		_list_window.write(_font, texts[Text.CANCEL], 0, y)
 		return
 	var item: int = goods.items[value]

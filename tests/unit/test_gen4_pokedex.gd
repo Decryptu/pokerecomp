@@ -22,6 +22,9 @@ class Shelf: # Lists of species, fonts of thin letters and pictures of one colou
 		letters.fill(1)
 		for word: Array in [[0, 16], [4, 16], [8, 0]]:
 			letters.encode_u32(word[0], word[1])
+		var digits := PackedByteArray() # Seventeen clear tiles.
+		digits.resize(0x30 + 32 * 17)
+		digits.encode_u32(0x28, 32 * 17)
 		var lists: Array[PackedByteArray] = []
 		lists.resize(102)
 		lists[Gen4PokedexOrder.NATIONAL] = _list(range(1, LAST + 1))
@@ -44,7 +47,7 @@ class Shelf: # Lists of species, fonts of thin letters and pictures of one colou
 		for index: int in MAPS[name]:
 			graphics[index] = map
 		members = {
-			&"font": [letters, letters, letters, letters, letters] as Array[PackedByteArray], &"zukan_data": lists, &"pokezukan": [_list(numbers)],
+			&"font": [letters, letters, letters, letters, letters, digits] as Array[PackedByteArray], &"zukan_data": lists, &"pokezukan": [_list(numbers)],
 			&"zukan": graphics, &"zukan_gra": graphics, &"zukan_enc": _places(),
 			Gen4HeartGoldPokedexOrder.RANGES: [_list(range(153 * 2).map(func(index: int) -> int: return index / 2)), PackedByteArray([0, 0, 0, 1, 0, 2, 0, 5])] as Array[PackedByteArray],
 			&"table/dex_fields": [_list([60, 0, 414])], &"table/dex_caves": [_list([106, 120])],

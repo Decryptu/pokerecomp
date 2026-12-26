@@ -26,8 +26,37 @@ void fragment() {
 	COLOR.a = index == 0 ? 0.0 : COLOR.a;
 }
 """
+const MIX: String = """
+uniform sampler2D under : hint_screen_texture, repeat_disable, filter_nearest;
+uniform vec2 parts; // Sixteenths of a picture's own colours, and of what is under it.
+
+vec3 five(vec3 colour) {
+	return floor(colour * 31.0 + 0.5);
+}
+
+vec3 mixed(vec3 own, vec3 behind) { // In the display's five bits, which drop what is less than one.
+	return min(floor((five(own) * parts.x + five(behind) * parts.y) / 16.0), vec3(31.0)) / 31.0;
+}
+"""
+const MIXED: String = """
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D colours : filter_nearest;
+uniform int first = 0;
+""" + MIX + """
+
+void fragment() {
+	int index = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	int at = index + first;
+	vec3 own = texelFetch(colours, ivec2(at % 256, at / 256), 0).rgb;
+	COLOR = vec4(mixed(own, textureLod(under, SCREEN_UV, 0.0).rgb), index == 0 ? 0.0 : 1.0);
+}
+"""
+const SOLID := Vector2i(16, 0)
 
 static var _shader: Shader
+static var _mixed: Shader
 
 var bytes := PackedByteArray() ## RGBA8.
 var texture: ImageTexture
@@ -87,14 +116,23 @@ func flush() -> void: ## Sends what changed to the picture memory; once a step i
 		texture.update(_image())
 
 
-func material(row: int = 0) -> ShaderMaterial: ## For an R8 texture of indices, 0 being clear.
-	if not _materials.has(row):
-		if _shader == null:
-			_shader = Shader.new()
-			_shader.code = INDEXED
+func material(row: int = 0, parts: Vector2i = SOLID) -> ShaderMaterial: ## For an R8 texture of indices, 0 being clear. [param parts] as [member Gen4Sprite.parts].
+	var key := Vector3i(row, parts.x, parts.y)
+	if not _materials.has(key):
 		var out := ShaderMaterial.new()
-		out.shader = _shader
+		out.shader = _shader_for(parts)
 		out.set_shader_parameter(&"colours", texture)
 		out.set_shader_parameter(&"first", row * ROW)
-		_materials[row] = out
-	return _materials[row]
+		if parts != SOLID:
+			out.set_shader_parameter(&"parts", parts)
+		_materials[key] = out
+	return _materials[key]
+
+
+static func _shader_for(parts: Vector2i) -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = INDEXED
+		_mixed = Shader.new()
+		_mixed.code = MIXED
+	return _shader if parts == SOLID else _mixed

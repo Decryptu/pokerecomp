@@ -34,7 +34,6 @@ const COUNT_AT: Dictionary = {true: Vector2i(14, 19), false: Vector2i(14, 14)} #
 const BALL_AT: Dictionary = {true: Vector2i(100, 144), false: Vector2i(100, 104)}
 const BALL_NAME := Rect2i(11, 21, 9, 2)
 const BALL_LOOK: int = 0
-const GREYED: Color = Gen4HeartGoldLowerMenuPanel.GREYED
 
 var _page_ref: WeakRef
 var _frames: Array[Gen4Sprite] = []
@@ -149,7 +148,7 @@ func _write(area: Rect2i, text: String) -> void:
 func grey(on: bool) -> void:
 	for part: Gen4Sprite in _frames + _things + [_shoes, _pair]:
 		if part != null:
-			part.modulate = GREYED if on else Color.WHITE
+			part.parts = Gen4HeartGoldLowerMenuPanel.GREYED if on else Gen4Palette.SOLID
 
 
 func show(on: bool) -> void: ## All of it goes while the menu is open.

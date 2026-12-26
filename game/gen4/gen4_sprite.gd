@@ -17,11 +17,16 @@ var cells: Gen4Cells
 var palette: Gen4Palette:
 	set(value):
 		palette = value
-		material = value.material(row) if value != null else null
+		material = value.material(row, parts) if value != null else null
 var row: int = 0: ## Added to the palette number of every object in the cell.
 	set(value):
 		if row != value:
 			row = value
+			palette = palette
+var parts: Vector2i = Gen4Palette.SOLID: ## `GX_OAM_MODE_XLU` under `G2_SetBlendAlpha`: sixteenths of it and of the backgrounds behind it, without the sprites there.
+	set(value):
+		if parts != value:
+			parts = value
 			palette = palette
 var sequence: int = 0
 var frame: int = 0

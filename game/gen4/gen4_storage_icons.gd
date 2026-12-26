@@ -13,7 +13,7 @@ const COLOURS: int = 26
 const ROW: int = 2 ## The first of the icons' three.
 const CHOSEN_ROW: int = 6 ## The same, tinted.
 const CHOSEN: int = 0x57F
-const DIM := Color(1, 1, 1, 6.0 / 16.0)
+const DIM := Vector2i(6, 10) ## Sixteenths of a picture and of the wallpaper.
 const THUMB: int = 17
 const THUMB_COLOURS: Array[int] = [27, 27, 20]
 const THUMB_ROW: int = 13
@@ -76,7 +76,7 @@ func refresh(sprite: Gen4Sprite, mon: Dictionary, chosen: bool = false) -> void:
 	if sprite.cells != _cells(mon):
 		sprite.show_cells(_cells(mon))
 	sprite.row = (CHOSEN_ROW if chosen else ROW) + Gen4Pics.icon_row(data, mon["species"], mon["form"], mon["egg"])
-	sprite.modulate = Color.WHITE if _passes(mon) else DIM
+	sprite.parts = Gen4Palette.SOLID if _passes(mon) else DIM
 
 
 func _passes(mon: Dictionary) -> bool:

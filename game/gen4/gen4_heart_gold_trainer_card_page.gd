@@ -102,10 +102,10 @@ func _open_case() -> void:
 	top.layer(3).load_map(files, ARCHIVE, Member.CASE_BACKDROP_MAP)
 	top.layer(2).load_map(files, ARCHIVE, Member.KANTO_MAP if kanto else Member.JOHTO_MAP)
 	var emblems: Dictionary = Nds2d.screen(files.unpacked(ARCHIVE, Member.EMBLEMS_MAP))
-	if _state.badges == (1 << LEADERS) - 1:
-		top.layer(2).copy_map(emblems["entries"], emblems["width"], Rect2i(Vector2i(EMBLEM.x, 0), EMBLEM), Vector2i(0, KANTO_EMBLEM_Y))
-	elif not kanto and _state.badges >= (1 << JOHTO_LEADERS) - 1:
+	if not kanto and _state.badges >= (1 << JOHTO_LEADERS) - 1:
 		top.layer(2).copy_map(emblems["entries"], emblems["width"], Rect2i(Vector2i.ZERO, EMBLEM), Vector2i(0, JOHTO_EMBLEM_Y))
+	elif _state.badges == (1 << LEADERS) - 1:
+		top.layer(2).copy_map(emblems["entries"], emblems["width"], Rect2i(Vector2i(EMBLEM.x, 0), EMBLEM), Vector2i(0, KANTO_EMBLEM_Y))
 	top.sprite_colours.load(files, ARCHIVE, Member.LEADER_COLOURS)
 	var cells: Gen4Cells = Gen4Cells.open(files, ARCHIVE, Member.LEADERS, Member.LEADER_CELLS, Member.LEADER_MOVES)
 	for leader: int in (LEADERS if kanto else JOHTO_LEADERS):
@@ -136,7 +136,7 @@ func _label_flip() -> void: ## `ov51_021E76EC`
 	if _back:
 		_labels[0].write(font, _bank[Words.SIGN], (SIGN_WIDE - font.text_width(_bank[Words.SIGN])) / 2, 4)
 	else:
-		_labels[0].write(font, _bank[Words.FLIP], 0, 4)
+		_labels[0].write(Gen4Font.of(data), _bank[Words.FLIP], 0, 4)
 
 
 func _show_buttons(shown: bool) -> void:

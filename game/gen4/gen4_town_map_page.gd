@@ -150,7 +150,7 @@ func _open_screens() -> void:
 				screen.layer(number).resize(64, 64)
 			screen.layer(number).load_tiles(files, ARCHIVE, 19 if screen == top else 20)
 			screen.layer(number).load_map(files, ARCHIVE, (24 if number == Layer.MAP else 22) if screen == top else (26 if number == Layer.MAP else 25))
-	top.layer(Layer.MAP).add_up(28, 4)
+	top.layer(Layer.MAP).mix(28, 4)
 	if mode != Mode.FLY: ## Without the arrow from the question to the name.
 		var ground: Dictionary = Nds2d.screen(files.unpacked(ARCHIVE, 22))
 		top.layer(Layer.GROUND).copy_map(ground["entries"], ground["width"], Rect2i(0, 21, 2, 3), Vector2i(16, 21))

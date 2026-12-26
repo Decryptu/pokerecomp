@@ -42,8 +42,8 @@ const ITEM_ROW: int = 9
 const ITEM_CELLS: int = 80
 const RING: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const NEAREST: int = 20 ## The order of what is carried.
-const FARTHEST: int = 116
-const DIM := Color(1, 1, 1, 6.0 / 16.0)
+const FARTHEST: int = 49 ## Two apart, so that the red line goes between, thirty just fit into a priority.
+const DIM := Vector2i(6, 10) ## Sixteenths of a picture and of the wallpaper.
 const GLIDE: int = 8
 const WHITE: int = 16
 const BLEACH: int = 8
@@ -108,7 +108,7 @@ func spot(slot: int) -> Vector2i:
 
 
 static func depth(slot: int) -> int:
-	return Gen4Surface.depth(1 if slot >= FIRST_MEMBER else 3, FARTHEST - 2 * slot)
+	return Gen4Surface.depth(1 if slot >= FIRST_MEMBER else 3, FARTHEST - 2 * (slot % FIRST_MEMBER))
 
 
 # The wallpaper.
@@ -198,7 +198,7 @@ func _shade(slot: int) -> void:
 	if pictures[slot] == null:
 		return
 	var plain: bool = slot == clear or not dim[int(slot >= FIRST_MEMBER)] and (not holders or int(mon(slot)["item"]) != 0 and slot != stripped)
-	pictures[slot].modulate = Color.WHITE if plain else DIM
+	pictures[slot].parts = Gen4Palette.SOLID if plain else DIM
 
 
 func shade(box: bool, party: bool, but: int = NOBODY) -> void: ## `ov14_021F3488`

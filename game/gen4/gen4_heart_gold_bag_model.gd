@@ -18,6 +18,25 @@ const FARTHEST: float = 1700.0
 const MOVE: int = 7 ## Steps the camera takes from one pocket to another.
 const AROUND := AABB(Vector3.ONE * -512.0, Vector3.ONE * 1024.0)
 const EDGES: Array[Vector3i] = [Vector3i(10, 10, 10), Vector3i(15, 9, 4), Vector3i(20, 20, 20), Vector3i.ZERO] ## `sEdgeColorTable`
+const MIXED: String = """
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D under : hint_screen_texture, repeat_disable, filter_nearest;
+
+void fragment() { // The 3D layer has six bits a colour, the backgrounds five.
+	highp vec4 dot = texture(TEXTURE, UV);
+	highp float alpha = floor(dot.a * 31.0 + 0.5);
+	if (alpha == 0.0) {
+		discard;
+	}
+	highp vec3 own = floor(dot.rgb / dot.a * 63.0 + 0.5);
+	highp vec3 below = floor(textureLod(under, SCREEN_UV, 0.0).rgb * 31.0 + 0.5) * 2.0;
+	COLOR = vec4(floor((own * (alpha + 1.0) + below * (31.0 - alpha)) / 64.0) / 31.0, 1.0);
+}
+"""
+
+static var _shader: Shader
 
 var _room := SubViewport.new()
 var _camera := Gen4MapViewCamera.new()
@@ -40,8 +59,11 @@ func _init(data: GameData, gender: int, pocket: int) -> void:
 	for number: int in range(PICTURES, SHARED + 1):
 		_player.add(files.unpacked(ARCHIVE, first + number))
 	enter(pocket)
-	var paint := CanvasItemMaterial.new()
-	paint.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = MIXED
+	var paint := ShaderMaterial.new()
+	paint.shader = _shader
 	material = paint
 
 

@@ -19,6 +19,9 @@ uniform float light = 0.0;
 #ifdef SUMMED
 uniform vec2 parts; // Of its own colours, and of what is under it.
 #endif
+#ifdef MIXED
+""" + Gen4Palette.MIX + """
+#endif
 varying vec2 at;
 
 void vertex() {
@@ -44,14 +47,19 @@ void fragment() {
 #ifdef SUMMED
 	COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * parts.x, 1.0 - parts.y);
 #endif
+#ifdef MIXED
+	COLOR.rgb = mixed(COLOR.rgb, textureLod(under, SCREEN_UV, 0.0).rgb);
+#endif
 }
 """
 const MODE: String = "render_mode unshaded"
 const SUMMED: String = "#define SUMMED\nrender_mode unshaded, blend_premul_alpha"
+const MIXED: String = "#define MIXED\nrender_mode unshaded"
 const WHOLE: int = 16
 
 static var _shader: Shader
 static var _summed: Shader
+static var _mixed: Shader
 
 var palette: Gen4Palette:
 	set(value):
@@ -104,6 +112,14 @@ func add_up(own: int, under: int) -> void: ## `G2_SetBlendAlpha`, this backgroun
 		_summed.code = SHADER.replace(MODE, SUMMED)
 	(material as ShaderMaterial).shader = _summed
 	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)) / WHOLE)
+
+
+func mix(own: int, under: int) -> void: ## The same to the last of the display's five bits. It reads the screen, so it is for one background a screen, with no 3D scene behind.
+	if _mixed == null:
+		_mixed = Shader.new()
+		_mixed.code = SHADER.replace(MODE, MIXED)
+	(material as ShaderMaterial).shader = _mixed
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)))
 
 
 func resize(across: int, down: int) -> void: ## Empties the map.

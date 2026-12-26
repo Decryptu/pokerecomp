@@ -10,7 +10,7 @@ const ACROSS: int = 5
 const PAGE: int = 15
 const CELL: int = 40
 const FIRST := Vector2i(48, 24)
-const SEEN_PART: float = 6.0 / 16.0 ## `G2_SetBlendAlpha`, for what was only seen.
+const SEEN_PARTS := Vector2i(6, 10) ## `G2_SetBlendAlpha`, for what was only seen.
 const STRIP_AT: int = 19
 const OFF: int = 24
 const NAME_AT: int = 15
@@ -36,7 +36,7 @@ const COVER_ROW: int = 9
 const NO_SWITCH: int = 0x9016 ## The tile over the switch between the two lists, until there is a second.
 const NAME: Array[int] = [1, 10, 16, 11, 2, 0]
 const COVER_KEYS: Dictionary[int, StringName] = {
-	PokeButton.A: &"open", PokeButton.START: &"open", PokeButton.B: &"quit", PokeButton.Y: &"search", PokeButton.LEFT: &"johto", PokeButton.RIGHT: &"national",
+	PokeButton.A: &"open", PokeButton.START: &"open", PokeButton.B: &"quit", PokeButton.Y: &"search", PokeButton.LEFT: &"national", PokeButton.RIGHT: &"johto",
 }
 const GRID_KEYS: Dictionary[int, StringName] = {PokeButton.A: &"details", PokeButton.B: &"quit", PokeButton.X: &"cry", PokeButton.Y: &"search", PokeButton.START: &"cover", PokeButton.SELECT: &"on"}
 const COVER_BUTTONS: Array[Array] = [[&"national", Rect2i(96, 112, 65, 32)], [&"open", Rect2i(0, 0, 256, 152)], [&"search", Rect2i(0, 152, 64, 36)], [&"open", Rect2i(64, 152, 128, 36)], [&"quit", Rect2i(192, 152, 64, 36)]]
@@ -130,7 +130,8 @@ func _open_cover() -> void:
 	var font: Gen4Font = Gen4Font.of(_data)
 	for index: int in 2:
 		_on_cover[index].write_right(font, _art.say(Line.SEEN + index), 96)
-		_on_cover[2 + index].write(_art.font(), "%03d" % [order.seen, order.caught][index], 0, 0)
+		for place: int in 3:
+			Gen4Digits.number(_on_cover[2 + index], _data, [order.seen, order.caught][index] / [100, 10, 1][place] % 10, Vector2i(place * Nds2d.TILE, 4))
 	_arrow = null
 	if not Gen4PokedexRecords.is_national(_state):
 		cover.fill(Rect2i(3, 15, 26, 2), NO_SWITCH)
@@ -172,7 +173,7 @@ func _add_icon(row: int, cell: int) -> void:
 		return
 	var form: int = Gen4PokedexRecords.first_form(_data.id, _state, species)
 	var icon: Gen4Sprite = _art.icon(species, form, FIRST + Vector2i(cell % ACROSS, floori(float(cell) / ACROSS)) * CELL, 10, 3)
-	icon.modulate.a = 1.0 if _state.dex_caught.has(species) else SEEN_PART
+	icon.parts = Gen4Palette.SOLID if _state.dex_caught.has(species) else SEEN_PARTS
 	icon.playing = false
 	_icons.append(icon)
 
