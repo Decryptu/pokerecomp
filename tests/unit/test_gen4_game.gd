@@ -22,6 +22,7 @@ class Part extends RefCounted:
 
 class PageWithParts extends Page:
 	var part := Part.new(self)
+	var gone := Node.new()
 	var parts: Array[Part] = [Part.new(self)]
 	var then: Callable = func() -> void: finish({})
 
@@ -62,6 +63,7 @@ func test_a_closed_page_is_freed_though_its_parts_hold_it() -> void:
 	game.push(PageWithParts.new())
 	var seen: WeakRef = weakref(game.page())
 	assert_not_null(seen.get_ref())
+	(game.page() as PageWithParts).gone.free()
 	game.close()
 	assert_null(seen.get_ref())
 

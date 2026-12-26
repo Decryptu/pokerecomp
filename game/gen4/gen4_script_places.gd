@@ -336,6 +336,8 @@ func cmd_init_persisted_map_features_for_villa(_context: Gen4ScriptContext, _val
 
 
 func cmd_init_persisted_map_features_for_distortion_world(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	if Gen4FieldPuzzleDistortionFloor.open(field.files, field.map) == null: # Map 578, which nothing leads to.
+		return false
 	return _begin(&"distortion")
 
 

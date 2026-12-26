@@ -15,6 +15,8 @@ static func release(holder: Object) -> void:
 		if not int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE or name in OUTLIVE:
 			continue
 		var held: Variant = holder.get(name)
+		if typeof(held) == TYPE_OBJECT and not is_instance_valid(held): # A node that went before its page did.
+			continue
 		if held is RefCounted:
 			holder.set(name, null)
 		elif held is Callable:
