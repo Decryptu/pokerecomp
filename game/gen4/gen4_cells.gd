@@ -9,6 +9,7 @@ var deep: bool = false
 var across: int = 0 ## Tiles to a row when the characters are laid out as a picture.
 var shift: int = 0 ## Tile numbers count 1, 2, 4 or 8 tiles.
 var cells: Array = []
+var sources := PackedInt32Array() ## Where each cell's characters begin, in bytes, if they do not share them.
 var sequences: Array[Dictionary] = []
 var _drawn: Dictionary = {}
 
@@ -22,6 +23,7 @@ static func from_bytes(characters: PackedByteArray, cell: PackedByteArray, anima
 	out.use_characters(characters)
 	var bank: Dictionary = Nds2d.cells(cell)
 	out.cells = bank["cells"]
+	out.sources = bank["sources"]
 	var mapping: int = bank["mapping"]
 	out.shift = mapping if mapping < 4 else 0
 	if mapping == 4 or out.across > 0 and not _one_dimensional(characters):
@@ -84,11 +86,11 @@ func places(cell: int) -> Dictionary: ## Each tile number's corner in [method im
 
 func _cell(cell: int) -> Array:
 	if not _drawn.has(cell):
-		_drawn[cell] = _draw(cells[cell] if cell < cells.size() else [])
+		_drawn[cell] = _draw(cells[cell] if cell < cells.size() else [], sources[cell] * (1 if deep else 2) if cell < sources.size() else 0)
 	return _drawn[cell]
 
 
-func _draw(objects: Array) -> Array:
+func _draw(objects: Array, start: int) -> Array:
 	var bounds := Rect2i()
 	var shown: Array = objects.filter(func(row: Dictionary) -> bool: return not row["hidden"])
 	for row: Dictionary in shown:
@@ -99,7 +101,7 @@ func _draw(objects: Array) -> Array:
 	var out := PackedByteArray()
 	out.resize(bounds.size.x * bounds.size.y)
 	for index: int in range(shown.size() - 1, -1, -1):
-		_draw_object(shown[index], out, bounds)
+		_draw_object(shown[index], out, bounds, start)
 	return [Image.create_from_data(bounds.size.x, bounds.size.y, false, Image.FORMAT_R8, out), bounds.position]
 
 
@@ -107,7 +109,7 @@ static func _corner(row: Dictionary) -> Vector2i: ## A double size sprite is dra
 	return Vector2i(row["x"], row["y"]) + ((row["size"] as Vector2i) / 2 if row["double"] else Vector2i.ZERO)
 
 
-func _draw_object(row: Dictionary, out: PackedByteArray, bounds: Rect2i) -> void:
+func _draw_object(row: Dictionary, out: PackedByteArray, bounds: Rect2i, start: int) -> void:
 	var extent: Vector2i = row["size"]
 	var corner: Vector2i = _corner(row) - bounds.position
 	var first: int = int(row["tile"]) << shift
@@ -120,7 +122,7 @@ func _draw_object(row: Dictionary, out: PackedByteArray, bounds: Rect2i) -> void
 		var to: int = (corner.y + y) * bounds.size.x + corner.x
 		for x: int in extent.x:
 			var from_x: int = extent.x - 1 - x if row["flip_x"] else x
-			var at: int = (first + (from_y >> 3) * stride + (from_x >> 3)) * 64 + (from_y & 7) * 8 + (from_x & 7)
+			var at: int = start + (first + (from_y >> 3) * stride + (from_x >> 3)) * 64 + (from_y & 7) * 8 + (from_x & 7)
 			var value: int = pixels[at] if at < pixels.size() else 0
 			if value != 0:
 				out[to + x] = value + base

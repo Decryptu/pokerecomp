@@ -75,10 +75,10 @@ static func screen(file: PackedByteArray) -> Dictionary: ## `{width, height, ent
 	return {"width": file.decode_u16(0x18) / TILE, "height": file.decode_u16(0x1A) / TILE, "entries": out}
 
 
-static func cells(file: PackedByteArray) -> Dictionary: ## `{mapping, cells}`; a cell is its objects in drawing order, first on top.
+static func cells(file: PackedByteArray) -> Dictionary: ## `{mapping, cells, sources}`; a cell is its objects in drawing order, first on top.
 	var out: Array[Array] = []
 	if file.size() < 0x30:
-		return {"mapping": 0, "cells": out}
+		return {"mapping": 0, "cells": out, "sources": PackedInt32Array()}
 	var table: int = BLOCK + 8 + file.decode_u32(0x1C)
 	var count: int = file.decode_u16(0x18)
 	var stride: int = 16 if file.decode_u16(0x1A) & 1 != 0 else 8
@@ -89,7 +89,18 @@ static func cells(file: PackedByteArray) -> Dictionary: ## `{mapping, cells}`; a
 		for number: int in file.decode_u16(row):
 			list.append(object(file, objects + file.decode_u32(row + 4) + number * 6))
 		out.append(list)
-	return {"mapping": file.decode_u32(0x20), "cells": out}
+	return {"mapping": file.decode_u32(0x20), "cells": out, "sources": _sources(file, count)}
+
+
+static func _sources(file: PackedByteArray, count: int) -> PackedInt32Array: ## `NNSG2dVramTransferData`: the byte each cell's own characters begin at. Empty when all share them.
+	var out := PackedInt32Array()
+	if file.decode_u32(0x24) == 0:
+		return out
+	var table: int = BLOCK + 8 + file.decode_u32(0x24)
+	var rows: int = table + file.decode_u32(table + 4)
+	for index: int in count:
+		out.append(file.decode_u32(rows + index * 8))
+	return out
 
 
 static func object(data: PackedByteArray, at: int) -> Dictionary: ## The three attribute words of one hardware sprite.

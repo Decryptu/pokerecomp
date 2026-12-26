@@ -6,6 +6,7 @@ extends RefCounted
 
 const FIRST: Array[int] = [27, 32] ## Lucas' and Dawn's five files: eyes, characters, cells, sequences and colours.
 const EYES: Array[int] = [0x1D, 0x45] ## The first of the tiles written over, two on each of two rows of 8.
+const BYTE_PIXELS: int = 2
 const AT := Vector2i(192, 160)
 const PRIORITY: int = 1
 const ORDER: int = 51
@@ -34,13 +35,18 @@ func _init(files: Gen4Files, surface: Gen4Surface, state: Gen4State, tint: Color
 	var open: Gen4Cells = Gen4Cells.open(files, Gen4CreditsPage.ARCHIVE, first + 1, first + 2, first + 3)
 	var shut: Gen4Cells = Gen4Cells.open(files, Gen4CreditsPage.ARCHIVE, first + 1, first + 2, first + 3)
 	var eyes: PackedByteArray = Nds2d.characters(files.unpacked(Gen4CreditsPage.ARCHIVE, first))["pixels"]
-	for tile: int in 4:
-		var to: int = (EYES[gender] + tile % 2 + tile / 2 * 8) * Nds2d.TILE_PIXELS
-		for dot: int in Nds2d.TILE_PIXELS:
-			shut.pixels[to + dot] = eyes[(4 + tile) * Nds2d.TILE_PIXELS + dot]
+	for source: int in shut.sources: # Every pose has a face of its own.
+		_draw_over(shut, source * BYTE_PIXELS + EYES[gender] * Nds2d.TILE_PIXELS, eyes.slice(4 * Nds2d.TILE_PIXELS))
 	_scarf = _sprite(surface, open, SCARF, colours) # The further of the two: it is under what comes after it.
 	_sprites = [_sprite(surface, open, PEDALS, colours), _sprite(surface, shut, PEDALS, colours)]
 	_sprites[1].visible = false
+
+
+static func _draw_over(cells: Gen4Cells, first: int, eyes: PackedByteArray) -> void: ## [param first]: a pixel of the characters.
+	for tile: int in 4:
+		var to: int = first + (tile % 2 + tile / 2 * 8) * Nds2d.TILE_PIXELS
+		for dot: int in (Nds2d.TILE_PIXELS if to < cells.pixels.size() else 0):
+			cells.pixels[to + dot] = eyes[tile * Nds2d.TILE_PIXELS + dot]
 
 
 static func _sprite(surface: Gen4Surface, cells: Gen4Cells, sequence: int, colours: Gen4Palette) -> Gen4Sprite:

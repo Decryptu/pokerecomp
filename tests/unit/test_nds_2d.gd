@@ -27,6 +27,27 @@ func test_a_colour_spreads_its_five_bits_over_eight() -> void:
 	assert_eq(Nds2d.rgba(0x4210), 0xFF848484)
 
 
+func test_cells_that_share_no_characters_begin_at_their_own() -> void:
+	var file := PackedByteArray()
+	file.resize(0x18 + 0x18 + 2 * 8 + 2 * 6 + 8 + 2 * 8)
+	file.encode_u16(0x18, 2)
+	file.encode_u32(0x1C, 0x18)
+	file.encode_u32(0x24, 0x18 + 2 * 8 + 2 * 6)
+	for index: int in 2:
+		file.encode_u16(0x30 + index * 8, 1)
+		file.encode_u32(0x34 + index * 8, index * 6)
+		file.encode_u16(0x40 + index * 6, 0xF8)
+		file.encode_u16(0x42 + index * 6, 0x1F8)
+	var table: int = 0x4C
+	file.encode_u32(table + 4, 8)
+	file.encode_u32(table + 8 + 8, 64)
+	file.encode_u32(table + 8 + 12, 32)
+	assert_eq(Nds2d.cells(file)["sources"], PackedInt32Array([0, 64]))
+	var cells: Gen4Cells = Gen4Cells.from_bytes(_characters(0x100010, _tile(1) + _tile(2) + _tile(3) + _tile(4)), file, PackedByteArray())
+	assert_eq(cells.image(0).get_data()[0], 1, "the first cell's tile 0")
+	assert_eq(cells.image(1).get_data()[0], 3, "the second's tile 0 is 64 bytes on")
+
+
 func test_a_cell_takes_its_tiles_in_the_mapping_the_file_names() -> void:
 	var cell := PackedByteArray()
 	cell.resize(0x38 + 6)

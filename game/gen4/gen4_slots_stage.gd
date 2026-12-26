@@ -12,9 +12,6 @@ const Friend = Gen4SlotsActor.Friend
 const PRIORITY: int = 2
 const FIRST_BALL: int = 24 ## Four members a ball: characters, cells, animations and colours.
 const FRIENDS: Array[Array] = [[48, 49, 50, 51], [52, 53, 54, 51], [48, 49, 50, 55]]
-const FILE_HEAD: int = 0x18
-const PARTS_AT: int = 0x24
-const TILE_BYTES: int = 32
 const BALL_LOADS: int = 3 ## Steps.
 const FRIEND_LOADS: int = 1
 const BURST_AT := Vector2i(128, 144)
@@ -103,17 +100,6 @@ func _cells(characters: int, cell: int, animation: int) -> Gen4Cells:
 	return Gen4Cells.open(_files, ARCHIVE, characters, cell, animation)
 
 
-func _moving(characters: int, cell: int, animation: int) -> Gen4Cells: ## Of those whose cells are sent one at a time, each with its own part of the characters (`NNSG2dVramTransferData`).
-	var out: Gen4Cells = _cells(characters, cell, animation)
-	var file: PackedByteArray = _files.unpacked(ARCHIVE, cell)
-	var table: int = FILE_HEAD + file.decode_u32(PARTS_AT)
-	var rows: int = table + file.decode_u32(table + 4)
-	for index: int in out.cells.size():
-		for object: Dictionary in out.cells[index]:
-			object["tile"] += file.decode_u32(rows + index * 8) / TILE_BYTES >> out.shift
-	return out
-
-
 func bring_ball(kind: int) -> void:
 	_ball_kind = kind
 	play(Scene.BALL)
@@ -167,7 +153,7 @@ func _long_enough(steps: int) -> bool:
 func _make_ball() -> bool:
 	var first: int = FIRST_BALL + _ball_kind * 4
 	_surface.sprite_colours.load(_files, ARCHIVE, first + 3, Row.BALL, 1)
-	_ball = _actor(_moving(first, first + 1, first + 2), Row.BALL, 7, BALL_LOADS)
+	_ball = _actor(_cells(first, first + 1, first + 2), Row.BALL, 7, BALL_LOADS)
 	return true
 
 
@@ -222,7 +208,7 @@ func _make_friend() -> bool:
 		return false
 	var members: Array = FRIENDS[_friend_kind]
 	_surface.sprite_colours.load(_files, ARCHIVE, members[3], Row.FRIEND, 1)
-	_friend = _actor(_moving(members[0], members[1], members[2]), Row.FRIEND, 6, FRIEND_LOADS)
+	_friend = _actor(_cells(members[0], members[1], members[2]), Row.FRIEND, 6, FRIEND_LOADS)
 	_friend.cried.connect(cry)
 	_begin_burst()
 	counting = _counts
@@ -314,7 +300,7 @@ func _wait_and_open() -> bool:
 
 func _begin_burst() -> void:
 	_end_burst()
-	_burst = _surface.sprite(_moving(44, 45, 46), 0, BURST_AT, PRIORITY, 5)
+	_burst = _surface.sprite(_cells(44, 45, 46), 0, BURST_AT, PRIORITY, 5)
 	_burst.row = Row.BURST
 	_burst.visible = false
 	_burst_step = 0
@@ -337,7 +323,7 @@ func _end_burst() -> void:
 
 func _raise_hands() -> bool:
 	_friend.begin(Friend.STAND)
-	var cells: Gen4Cells = _moving(56, 57, 58)
+	var cells: Gen4Cells = _cells(56, 57, 58)
 	for side: int in 2:
 		var hand: Gen4Sprite = _surface.sprite(cells, 0, Vector2i(HAND_X, Gen4SlotsActor.HIDDEN_Y), PRIORITY, 4)
 		hand.row = Row.HAND
