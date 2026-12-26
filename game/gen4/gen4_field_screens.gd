@@ -11,6 +11,7 @@ const NO_MON: int = -1
 var _page_ref: WeakRef
 var _mart: Gen4MartFlow
 var _mailbox: Gen4MailboxFlow
+var _flow: Gen4FieldFlow
 var _transition: Gen4BattleTransition
 
 
@@ -33,12 +34,18 @@ func step(pad: Gen4Pad) -> void:
 			_mailbox.close()
 			_mailbox = null
 			_page().answer()
+	if _flow != null:
+		_flow.step(pad)
+		if _flow.done:
+			_flow.close()
+			_flow = null
+			_page().answer()
 	if _transition != null:
 		_transition.step()
 
 
 func busy() -> bool: ## Something here has the pad.
-	return _mart != null or _mailbox != null
+	return _mart != null or _mailbox != null or _flow != null
 
 
 func close() -> void:
@@ -48,6 +55,30 @@ func close() -> void:
 	if _mailbox != null:
 		_mailbox.close()
 	_mailbox = null
+	if _flow != null:
+		_flow.close()
+	_flow = null
+
+
+func _begin(flow: Gen4FieldFlow) -> void:
+	_page().until(func() -> Variant: return null)
+	_flow = flow
+
+
+func _show_accessories(_row: Dictionary) -> void:
+	_begin(Gen4FlowerShop.new(_page(), _page().state))
+
+
+func _show_sayings(_row: Dictionary) -> void:
+	_begin(Gen4TowerSayings.new(_page(), _page().state))
+
+
+func _show_rankings(row: Dictionary) -> void:
+	var page: Gen4FieldPage = _page()
+	if page.field.is_heartgold():
+		_show(Gen4HeartGoldRankingsPage.new(page.data, page.state, row["page"], row["mode"]))
+	else:
+		_begin(Gen4RankingsMachine.new(page, page.state, row["page"]))
 
 
 func _show_mailbox(_row: Dictionary) -> void:
