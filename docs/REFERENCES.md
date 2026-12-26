@@ -1,10 +1,8 @@
 # External source references
 
-The pret disassemblies are the authoritative reference for original game
-behaviour. Ports and other recompilations are secondary: read them for approach,
-settle behaviour against pret. All are comparison sources, never project
-content. Never copy a ROM, extracted cartridge data or a whole external checkout
-into the project history.
+The pret disassemblies are the authoritative reference for original game behaviour; ports and other
+recompilations are secondary. All are comparison sources, never project content: never copy a ROM,
+extracted cartridge data or a whole external checkout into the project history.
 
 ## Pinned repositories
 
@@ -29,14 +27,11 @@ checkouts the fetch and status scripts manage.
 The lock file is the source of truth. The branch name recorded there is the
 upstream branch the revision was pinned from, never a substitute for the hash.
 
-Each pret checkout builds a ROM that is byte for byte the retail cartridge:
-the hashes in a checkout's `roms.sha1` (Generation 3: one `<build>.sha1` per
-build) are the ones [`RomRegistry`](../game/rom/rom_registry.gd) matches a dump
-against. A `.sym` file from such a build (Generation 3: the `.map` file)
-gives symbol addresses for `Gen1Layout`, `Gen2Layout` and `Gen3Layout`, which
-is stronger evidence than searching a dump for independently known bytes.
-Building one needs `rgbds` (Generation 3: `agbcc` and an ARM binutils) and writes into the
-checkout, so build a copy outside `.references/` and leave the checkout clean.
+Each pret checkout builds a ROM that is byte for byte the retail cartridge: the hashes in its `roms.sha1`
+(Generation 3: one `<build>.sha1` per build) are the ones [`RomRegistry`](../game/rom/rom_registry.gd)
+matches a dump against. The build's `.sym` file (Generation 3: `.map`) gives symbol addresses for the
+layouts, stronger evidence than searching a dump for known bytes. Building needs `rgbds` (Generation 3:
+`agbcc` and an ARM binutils) and writes into the checkout, so build a copy outside `.references/`.
 Generation 4 needs no build: `git show origin/xmap:<file>.xMAP` lists each symbol's module, address and size.
 
 A Generation 3 `.map` omits `static` tables; `arm-none-eabi-nm -S` on the

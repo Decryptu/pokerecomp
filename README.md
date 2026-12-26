@@ -120,13 +120,10 @@ resets to the save screen without saving; the first reset asks for confirmation.
 
 ### Display and sound
 
-Settings > Application controls screen fill, zoom, window mode, scrolling,
-game speed and frame rate. Fill extends the map around the original 160x144
-interface; Framed keeps the hardware rectangle. Connected maps are scenery:
-only the current map runs gameplay. Use +/-, the wheel, or 0 to reset zoom.
-
-Smooth scrolling does not change game timing. Game speed does, and leaves the
-sound alone. Frame rate follows the panel; lower caps can save battery.
+Settings > Application controls screen fill, zoom, window mode, scrolling, game speed and frame rate.
+Fill extends the map around the original interface; Framed keeps the hardware rectangle. Connected maps
+are scenery: only the current one runs gameplay. +/- or the wheel zoom, 0 resets. Game speed changes
+timing and leaves the sound alone; scrolling does not. Lower frame rate caps can save battery.
 
 Settings > Second screen opens read-only party, bag, map, Pokédex and trainer
 pages on a second display or desktop window. Availability follows the same gates as the game's start menu.

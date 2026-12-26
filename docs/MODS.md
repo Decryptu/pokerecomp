@@ -72,10 +72,8 @@ These runs use mod defaults without reading/writing player mod settings.
 
 ## API map
 
-[Gen2ModHost](../game/mods/mod_host.gd) is the authoritative registration and
-request contract: declarations document provider methods, dictionary fields,
-validation and refusals. Use this index to find the owning API instead of
-maintaining a second copy of every schema here.
+[Gen2ModHost](../game/mods/mod_host.gd) is the authoritative registration and request contract: declarations
+document provider methods, dictionary fields, validation and refusals. Use this index to find the owning API.
 
 | Task | Host API / owner |
 |---|---|
@@ -128,16 +126,14 @@ World renderers implement `set_world`, `set_time_of_day`, `refresh` and
 `refresh_animation`. Battle renderers implement `set_battle_data`, `set_view`
 and `refresh`. Optional methods are listed by the host's `RENDERER_*` constants.
 
-A renderer defaults to the hardware viewport. Returning false from
-`uses_hardware_viewport()` selects a native-size surface; handle
-`set_native_size()` and use the supplied interface rectangles. Gameplay buttons
-are consumed before `handle_world_input`/`handle_battle_input`. Register named
-actions for rebindable controls instead of matching raw keys.
+A renderer defaults to the hardware viewport. Returning false from `uses_hardware_viewport()` selects a
+native-size surface; handle `set_native_size()` and use the supplied interface rectangles. Gameplay buttons
+are consumed before `handle_world_input`/`handle_battle_input`. Register named actions for rebindable
+controls instead of matching raw keys.
 
-Use the supplied draw list for resolved sprites and background edits. Connected
-maps use their own tilesets and contain read-only scenery. Actor and encounter
-providers describe poses as `RefCounted` objects, not scene nodes. The world owns
-collision, interactions, requests and cartridge sprite resolution.
+Use the supplied draw list for resolved sprites and background edits. Connected maps use their own tilesets
+and contain read-only scenery. Actor and encounter providers describe poses as `RefCounted` objects, not scene
+nodes. The world owns collision, interactions, requests and cartridge sprite resolution.
 
 Generation 3 hands a renderer its own classes for the same methods, and its hardware viewport is 240x160:
 
@@ -161,10 +157,9 @@ model. EXP uses pixels out of 64. The current view fields are:
 
 ## Settings and saved state
 
-Settings outside a run are installation defaults; an active slot owns its
-`run_options`. Saved values invalidated by a mod update fall back to defaults.
-Per-save dictionaries are deep-copied and limited to 64 KiB of UTF-8 JSON. Use
-the discovered manifest object as the capability; recreating its ID grants no
+Settings outside a run are installation defaults; an active slot owns its `run_options`. Saved values
+invalidated by a mod update fall back to defaults. Per-save dictionaries are deep-copied and limited to
+64 KiB of UTF-8 JSON. Use the discovered manifest object as the capability; recreating its ID grants no
 access. See [save semantics](SAVES.md).
 
 Actions support physical keys, pad buttons and signed pad axes. Defaults that
