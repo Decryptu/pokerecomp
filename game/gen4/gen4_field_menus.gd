@@ -138,6 +138,10 @@ func ask(question: String, told: Callable) -> void:
 	_asking = told
 
 
+func questions() -> bool: ## A question of the menu's own is up, and its window hears the buttons.
+	return _asking.is_valid()
+
+
 func _hear_answer() -> void:
 	var talk: Gen4Talk = _page().talk
 	if talk.printing():

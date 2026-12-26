@@ -57,3 +57,12 @@ func test_a_held_button_repeats_every_fourth_step_after_eight() -> void:
 		if pad.step(now, fresh).again(PokeButton.DOWN):
 			hits.append(step)
 	assert_eq(hits, [0, 8, 12, 16])
+
+
+func test_the_buttons_option_renames_what_is_pressed() -> void:
+	var pad := Gen4Pad.new()
+	pad.mode = Gen4Pad.Mode.L_IS_A
+	pad.step([PokeButton.L, PokeButton.R], [PokeButton.L])
+	assert_eq([pad.held, pad.pressed], [[PokeButton.A], [PokeButton.A]])
+	pad.mode = Gen4Pad.Mode.START_IS_X
+	assert_true(pad.step([PokeButton.START], [PokeButton.START]).hit(PokeButton.X))

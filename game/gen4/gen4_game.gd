@@ -31,6 +31,9 @@ func step(pad: Gen4Pad) -> void: ## One 30 Hz step, for the page on top alone.
 		return
 	var row: Array = _pages.back()
 	var shown: Gen4Page = row[0]
+	pad.mode = int(state.options.get("button_mode", Gen4Pad.Mode.NORMAL))
+	if audio != null:
+		audio.game_options["stereo"] = int(state.options.get("sound", 0)) == 0
 	shown.advance(pad)
 	_hear(shown)
 	for over: Array in shown.opened:

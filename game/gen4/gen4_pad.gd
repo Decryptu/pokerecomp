@@ -6,8 +6,10 @@ extends RefCounted
 const NO_TOUCH := Vector2i(-1, -1)
 const REPEAT_START: int = 8 ## `SetAutorepeat(4, 8)`, in the 30 Hz steps `NitroMain` runs.
 const REPEAT_EVERY: int = 4
+enum Mode { NORMAL, START_IS_X, L_IS_A } ## The option's.
 const ANY: Array[int] = [PokeButton.A, PokeButton.B, PokeButton.X, PokeButton.Y]
 
+var mode: int = Mode.NORMAL
 var held: Array[int] = [] ## [PokeButton] numbers.
 var pressed: Array[int] = []
 var repeated: Array[int] = [] ## [member pressed], and a held button again once it has been held long enough.
@@ -21,6 +23,9 @@ func step(held_now: Array[int], pressed_now: Array[int] = [], pen: Vector2i = NO
 	touched = pen != NO_TOUCH and touch == NO_TOUCH
 	lifted = pen == NO_TOUCH and touch != NO_TOUCH
 	touch = pen
+	if mode != Mode.NORMAL:
+		held_now = _as_mode(held_now)
+		pressed_now = _as_mode(pressed_now)
 	_held_for = _held_for + 1 if held_now == held and not held_now.is_empty() else 0
 	held = held_now
 	pressed = pressed_now
@@ -28,6 +33,17 @@ func step(held_now: Array[int], pressed_now: Array[int] = [], pen: Vector2i = NO
 	if _held_for >= REPEAT_START and (_held_for - REPEAT_START) % REPEAT_EVERY == 0:
 		repeated = held_now
 	return self
+
+
+func _as_mode(buttons: Array[int]) -> Array[int]: ## `ApplyButtonModeToInput`
+	var out: Array[int] = buttons.duplicate()
+	if mode == Mode.START_IS_X and PokeButton.START in out and PokeButton.X not in out:
+		out.append(PokeButton.X)
+	elif mode == Mode.L_IS_A:
+		if PokeButton.L in out and PokeButton.A not in out:
+			out.append(PokeButton.A)
+		out = out.filter(func(button: int) -> bool: return button != PokeButton.L and button != PokeButton.R)
+	return out
 
 
 func hit(button: int) -> bool:
