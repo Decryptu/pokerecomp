@@ -61,12 +61,13 @@ func test_who_may_enter() -> void:
 
 func test_a_trophy_without_room_is_offered_again() -> void:
 	var state := Gen4State.new()
-	Gen4FrontierTower.memory_of(state)["stats"] = [55]
+	var tower: Gen4FrontierTower = _tower(state)
+	tower.set_stat(0, 55)
 	var refuses := func(_item: int) -> bool: return false
 	var takes := func(_item: int) -> bool: return true
-	assert_eq(Gen4FrontierTower.trophy(state, false), 1)
-	assert_eq(Gen4FrontierTower.trophy(state, true, refuses), 4)
-	assert_eq(Gen4FrontierTower.trophy(state, false), 4)
-	assert_eq(Gen4FrontierTower.trophy(state, true, takes), 1)
-	assert_eq(Gen4FrontierTower.trophy(state, true, takes), 2)
-	assert_eq(Gen4FrontierTower.trophy(state, false), 0, "the third asks for a hundred")
+	assert_eq(tower.trophy(false), 1)
+	assert_eq(tower.trophy(true, refuses), 4)
+	assert_eq(tower.trophy(false), 4)
+	assert_eq(tower.trophy(true, takes), 1)
+	assert_eq(tower.trophy(true, takes), 2)
+	assert_eq(tower.trophy(false), 0, "the third asks for a hundred")

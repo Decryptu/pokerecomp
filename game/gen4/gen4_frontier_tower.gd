@@ -18,8 +18,9 @@ const FIRST_PARTNER: Dictionary[StringName, int] = {&"diamond": 300, &"platinum"
 const PARTNERS: int = 5
 const NAMES: Dictionary[StringName, int] = {&"diamond": 16, &"platinum": 21, &"heartgold": 27} ## Text banks: the trainers' names, and three lines each.
 const LINES: Dictionary[StringName, int] = {&"diamond": 555, &"platinum": 614, &"heartgold": 724}
-const CHALLENGES: Dictionary[StringName, int] = {&"diamond": 14, &"platinum": 15, &"heartgold": 16} ## Of [Gen4FieldRecords].
-const VICTORIES: Dictionary[StringName, int] = {&"diamond": 28, &"platinum": 29, &"heartgold": 30}
+const CHALLENGES: Dictionary[StringName, int] = {&"diamond": 15, &"platinum": 15, &"heartgold": 16} ## Of [Gen4FieldRecords].
+const VICTORIES: Dictionary[StringName, int] = {&"diamond": 29, &"platinum": 29, &"heartgold": 30}
+const STREAKS: int = 0x35 ## Of [Gen4FieldRecords], where Diamond keeps the streaks.
 const ROUND_SCORE: int = 14 ## `TRAINER_SCORE_EVENT_UNK_14`
 const RIBBONS: Dictionary[int, int] = {Mode.DOUBLE: 3, Mode.MULTI: 4, Mode.LINK_MULTI: 5, Mode.WIFI: 6} ## Bits of a Pokémon's Sinnoh ribbons; the first and second are for beating Palmer once and twice.
 const TROPHIES: Array[Vector2i] = [Vector2i(20, 85), Vector2i(50, 86), Vector2i(100, 87)] ## The best single streak, and the decoration it earns.
@@ -78,13 +79,23 @@ static func _apart(first: Dictionary, second: Dictionary) -> bool:
 
 func start(mode: Mode) -> void: ## `BattleTower_Init`
 	run = {"mode": mode, "next": 1, "won": 0, "slots": [], "trainers": [], "seed": 0, "partner": 0, "partners": [], "tycoon": 0, "ribbon": false, "kept": false}
-	run["streak"] = latest(mode) if standing(mode) else 0
-	run["room"] = room(mode) if standing(mode) else 0
+	_count_from()
 	memory["tower"] = run
+
+
+func _count_from() -> void: ## Where the streak stood when the round began.
+	run["streak"] = latest(mode()) if standing(mode()) else 0
+	run["room"] = room(mode()) if standing(mode()) else 0
 
 
 func resume() -> void:
 	run["kept"] = false
+	_count_from()
+	if run.has("met"): # A cartridge keeps only which Pokémon the partner brought.
+		var met: Dictionary = run["met"]
+		run["partners"] = range(PARTNERS).map(func(_index: int) -> Dictionary: return {})
+		run["partners"][int(run["partner"])] = _entered(int(FIRST_PARTNER[family]) + int(run["partner"]), met["sets"], int(met["trainer_id"]), met["spares"], met["personalities"])
+		run.erase("met")
 	run["won"] = int(run["next"]) - 1
 
 
@@ -101,8 +112,8 @@ func size() -> int:
 	return PARTY[mode()]
 
 
-static func _cell(memory_now: Dictionary, list: String, index: int) -> int:
-	var row: Array = memory_now.get(list, [])
+func _cell(list: String, index: int) -> int:
+	var row: Array = memory.get(list, [])
 	return int(row[index]) if index < row.size() else 0
 
 
@@ -114,11 +125,14 @@ func _set_cell(list: String, index: int, value: int) -> void:
 
 
 func stat(number: int) -> int:
-	return _cell(memory, "stats", number)
+	return Gen4FieldRecords.value(_state, STREAKS + number) if family == &"diamond" else _cell("stats", number)
 
 
 func set_stat(number: int, value: int) -> void:
-	_set_cell("stats", number, mini(value, MOST_STREAK))
+	if family == &"diamond":
+		_state.extra.get_or_add("records", {})[STREAKS + number] = mini(value, MOST_STREAK)
+	else:
+		_set_cell("stats", number, mini(value, MOST_STREAK))
 
 
 func latest(of: Mode) -> int:
@@ -135,7 +149,7 @@ func _set_standing(of: Mode, on: bool) -> void:
 
 
 func room(of: Mode) -> int:
-	return _cell(memory, "rooms", of)
+	return _cell("rooms", of)
 
 
 func _set_room(of: Mode, value: int) -> void:
@@ -223,9 +237,11 @@ func draw_foes() -> void: ## `BattleTower_CreateOpponentParties`
 func _opponent(number: int, beside: Array) -> Dictionary: ## `BattleTower_CreateRandomTrainerParty`: none of the species of [param beside], nor of its items as far as fifty tries go.
 	var row: PackedByteArray = _files.member(&"btdtr", number)
 	var sets: Array[PackedByteArray] = []
+	var numbers: Array[int] = []
 	var tries: int = 0
 	while sets.size() < size():
-		var drawn: PackedByteArray = _files.member(&"btdpm", row.decode_u16(4 + _draw() % row.decode_u16(2) * 2))
+		var set_number: int = row.decode_u16(4 + _draw() % row.decode_u16(2) * 2)
+		var drawn: PackedByteArray = _files.member(&"btdpm", set_number)
 		if _holds(sets, 0, drawn.decode_u16(0)) or beside.any(func(mon: Dictionary) -> bool: return int(mon["species"]) == drawn.decode_u16(0)):
 			continue
 		var item: int = drawn.decode_u16(12)
@@ -233,24 +249,31 @@ func _opponent(number: int, beside: Array) -> Dictionary: ## `BattleTower_Create
 			tries += 1
 			continue
 		sets.append(drawn)
+		numbers.append(set_number)
 	var trainer_id: int = _draw()
 	trainer_id |= _draw() << 16
+	return _entered(number, numbers, trainer_id, tries >= SPARE_TRIES)
+
+
+func _entered(number: int, sets: Array, trainer_id: int, spares: bool, personalities: Array = []) -> Dictionary:
+	var ivs: int = mini(3 + maxi(0, (number - 80) / 20) * 3, 21) if number < 220 else 31
 	var party: Array = []
-	for drawn: PackedByteArray in sets:
-		party.append(_mon(drawn, trainer_id, mini(3 + maxi(0, (number - 80) / 20) * 3, 21) if number < 220 else 31, _pools.decode_u16(party.size() * 2) if tries >= SPARE_TRIES else -1))
-	return {"number": number, "class": row.decode_u16(0), "name": _data.gen4_text(NAMES[family])[number], "party": party}
+	for index: int in sets.size():
+		var drawn: PackedByteArray = _files.member(&"btdpm", int(sets[index]))
+		var personality: int = int(personalities[index]) if not personalities.is_empty() else _personality(trainer_id, drawn[11])
+		party.append(_mon(drawn, trainer_id, personality, ivs, _pools.decode_u16(index * 2) if spares else drawn.decode_u16(12)))
+	return {"number": number, "class": _files.member(&"btdtr", number).decode_u16(0), "name": _data.gen4_text(NAMES[family])[number], "party": party, "sets": sets, "spares": spares}
 
 
 static func _holds(sets: Array[PackedByteArray], at: int, value: int) -> bool:
 	return sets.any(func(row: PackedByteArray) -> bool: return row.decode_u16(at) == value)
 
 
-func _mon(row: PackedByteArray, trainer_id: int, ivs: int, spare: int) -> Dictionary: ## `BattleTower_InitFrontierPokemon`
-	var personality: int = _personality(trainer_id, row[11])
+func _mon(row: PackedByteArray, trainer_id: int, personality: int, ivs: int, item: int) -> Dictionary: ## `BattleTower_InitFrontierPokemon`
 	var trained: Array = range(6).filter(func(stat_index: int) -> bool: return row[10] >> stat_index & 1 == 1)
 	var moves: Array = range(4).map(func(slot: int) -> int: return row.decode_u16(2 + slot * 2)).filter(func(move: int) -> bool: return move != 0)
 	var mon: Dictionary = Gen4Mon.create(_data, row.decode_u16(0), LEVEL, _state.random, {"iv": ivs, "personality": personality, "ot_id": trainer_id, "form": row.decode_u16(14), "moves": moves,
-		"item": row.decode_u16(12) if spare < 0 else spare, "friendship": 0 if FRUSTRATION in moves else Gen4Mon.MAX_FRIENDSHIP})
+		"item": item, "friendship": 0 if FRUSTRATION in moves else Gen4Mon.MAX_FRIENDSHIP})
 	for stat_index: int in trained:
 		mon["evs"][stat_index] = mini(Gen4Mon.MAX_TOTAL_EVS / trained.size(), Gen4Mon.MAX_STAT_EVS)
 	Gen4Mon.calculate_stats(_data, mon)
@@ -379,11 +402,10 @@ func give_ribbon(tycoon: bool) -> bool: ## `BattleTower_GiveBeatTycoonRibbon` or
 
 ## `sub_0206BDBC`: which trophy the attendant gives, 1 to 3, or 4 when the PC has no place for it. Without
 ## [param giving], `sub_0206BF04`: whether she has one to give, 3 more once she could not.
-static func trophy(state: Gen4State, giving: bool, fits: Callable = Callable()) -> int:
-	var memory_now: Dictionary = memory_of(state)
-	var given: int = int(memory_now.get("trophies", 0))
-	var tried: int = int(memory_now.get("trophies_tried", 0))
-	var best: int = _cell(memory_now, "stats", 0)
+func trophy(giving: bool, fits: Callable = Callable()) -> int:
+	var given: int = int(memory.get("trophies", 0))
+	var tried: int = int(memory.get("trophies_tried", 0))
+	var best: int = stat(0)
 	for index: int in TROPHIES.size():
 		if best < TROPHIES[index].x:
 			return 0
@@ -392,8 +414,8 @@ static func trophy(state: Gen4State, giving: bool, fits: Callable = Callable()) 
 		if not giving:
 			return index + 1 + (3 if tried >> index & 1 == 1 else 0)
 		if fits.call(TROPHIES[index].y):
-			memory_now["trophies"] = given | 1 << index
+			memory["trophies"] = given | 1 << index
 			return index + 1
-		memory_now["trophies_tried"] = tried | 1 << index
+		memory["trophies_tried"] = tried | 1 << index
 		return 4
 	return 0

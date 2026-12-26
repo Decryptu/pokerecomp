@@ -100,7 +100,7 @@ func _of_challenge(what: Gen4FrontierTower.Ask, about: int) -> int:
 		Gen4FrontierTower.Ask.PEOPLE:
 			return _looks(about)
 		Gen4FrontierTower.Ask.MASTER:
-			return int(_tower().latest(_tower().mode()) >= 50 and Gen4FrontierTower.trophy(state, false) in [2, 3])
+			return int(_tower().latest(_tower().mode()) >= 50 and _tower().trophy(false) in [2, 3])
 		Gen4FrontierTower.Ask.TYCOON_RIBBON:
 			return int(_tower().give_ribbon(true))
 		Gen4FrontierTower.Ask.STREAK_RIBBON:
@@ -154,12 +154,12 @@ func cmd_get_battle_tower_partner_species_and_move(_context: Gen4ScriptContext, 
 
 
 func cmd_cmd_1df(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Teala's trophies.
-	set_result(values[0], Gen4FrontierTower.trophy(state, true, func(_goods: int) -> bool: return (state.extra.get_or_add("underground", {}).get_or_add("goods", []) as Array).size() < Gen4ScriptGoods.PC_GOODS))
+	set_result(values[0], _tower().trophy(true, func(_goods: int) -> bool: return (state.extra.get_or_add("underground", {}).get_or_add("goods", []) as Array).size() < Gen4ScriptGoods.PC_GOODS))
 	return false
 
 
 func cmd_cmd_1e0(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], Gen4FrontierTower.trophy(state, false))
+	set_result(values[0], _tower().trophy(false))
 	return false
 
 
