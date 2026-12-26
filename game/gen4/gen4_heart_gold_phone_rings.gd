@@ -130,7 +130,6 @@ static func safari_call(stage: int, level: int, waited: bool) -> Trigger:
 func walked() -> void: ## `PlayerAvatar_IncrementStepsRecord` and `ov01_021E7A98`.
 	if not _field.is_heartgold():
 		return
-	Gen4FieldRecords.add(_field.state, STEPS_WALKED)
 	if _field.player.ride == Gen4FieldPlayer.Ride.BIKE:
 		Gen4FieldRecords.add(_field.state, STEPS_BIKED)
 	Gen4HeartGoldAprijuice.on_step(_field.state)

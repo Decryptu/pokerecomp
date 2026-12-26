@@ -429,8 +429,12 @@ func _owned(what: String) -> Dictionary: ## `state.extra.accessories` or `backdr
 	return state.extra.get_or_add(what, {})
 
 
-func fits(accessory: int, amount: int) -> bool: ## `FashionCase_CanFitAccessoryCount`
-	return int(_owned("accessories").get(accessory, 0)) + amount <= (9 if accessory < COMMON_ACCESSORIES else 1)
+static func has_room(state: Gen4State, accessory: int, amount: int) -> bool: ## `FashionCase_CanFitAccessoryCount`
+	return int(state.extra.get("accessories", {}).get(accessory, 0)) + amount <= (9 if accessory < COMMON_ACCESSORIES else 1)
+
+
+func fits(accessory: int, amount: int) -> bool:
+	return has_room(state, accessory, amount)
 
 
 func cmd_add_accessory(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

@@ -122,7 +122,13 @@ func _unknown_moves() -> Array:
 
 
 func look_of(button: int) -> Look:
-	return Look.LOW if _screen == &"about" and button == move else super(button)
+	return look_on(_screen, button, move, off)
+
+
+static func look_on(which: StringName, button: int, chosen: int, dead: Array) -> Look: ## The places of the page about a move look alike, with a move or without.
+	if which == &"about":
+		return Look.LOW if button == chosen else Look.UP
+	return Look.OFF if button in dead else Look.UP
 
 
 func row_of(button: int) -> int: ## `GetPartyPokemonButtonPalette`.

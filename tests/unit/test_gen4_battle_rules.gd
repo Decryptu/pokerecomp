@@ -111,3 +111,19 @@ func test_a_facilitys_trainer_has_last_words_of_their_own() -> void: ## Those of
 	for kind: int in [Gen4BattleText.TRMSG_WIN, 2]:
 		fight._print_trainer_line(1, kind)
 	assert_eq(fight.events.slice(-2).map(func(row: Dictionary) -> String: return row["text"]), ["WON", "LOST"])
+
+
+func test_deeds_are_counted_for_the_records_by_each_familys_own_numbers() -> void: ## Machines, saves and the villa's furniture go by them.
+	var given: Gen4Battle = started([fighter()], [foe()])
+	given._record(1, 1, 41)
+	given._record(1, Gen4BattleIds.BATTLER_TYPE_SOLO_PLAYER, 96)
+	given._record(0, Gen4BattleIds.BATTLER_TYPE_SOLO_PLAYER, Gen4BattleIds.NOT_COUNTED)
+	assert_eq(given.results["records"], {41: 1}, "a foe fainted, and nobody of the player's")
+	var numbers: Dictionary[StringName, Array] = {&"diamond": [0, 7], &"platinum": [1, 7], &"heartgold": [2, 8]}
+	for family: StringName in numbers:
+		var state: Gen4State = Gen4State.new()
+		Gen4FieldDeeds.begun(state, family, {"type": Gen4BattleSetup.TYPE.wild})
+		Gen4FieldDeeds.begun(state, family, {"type": Gen4BattleSetup.TYPE.tutorial})
+		Gen4FieldDeeds.ended(null, state, family, {"type": Gen4BattleSetup.TYPE.wild}, {"outcome": Gen4BattleIds.BATTLE_RESULT_WIN, "records": {41: 1}})
+		assert_eq([Gen4FieldRecords.value(state, numbers[family][1]), Gen4FieldRecords.value(state, 41)], [1, 1], "%s: the battle, not the lesson" % family)
+		assert_gt(Gen4FieldRecords.value(state, numbers[family][0]), 0, "%s: the score" % family)

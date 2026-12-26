@@ -430,7 +430,7 @@ func _can_escape(battler: int) -> bool: ## `Battler_CanEscape`.
 	var foe: int = mons[battler ^ 1].stats[3]
 	var away: bool = mons[battler].stats[3] >= foe or (mons[battler].stats[3] * 128 / foe + run_attempts * 30 & 0xFF) > _next() % 256
 	if not away:
-		_record(battler, 0, RECORD_FAILED_ESCAPE)
+		_record(battler, BATTLER_TYPE_SOLO_PLAYER, RECORDS[family][Counted.FAILED_ESCAPE])
 	run_attempts = run_attempts + 1 & 0xFF
 	return away
 

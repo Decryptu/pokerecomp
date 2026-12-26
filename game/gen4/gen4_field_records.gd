@@ -79,10 +79,15 @@ static func card_level(files: Gen4Files, state: Gen4State, family: StringName) -
 	return feats.count(true)
 
 
-static func _long_streak(state: Gen4State, family: StringName) -> bool: ## Diamond has the streaks among its records.
+static func _long_streak(state: Gen4State, family: StringName) -> bool:
+	return STREAKS.any(func(number: int) -> bool: return best_streak(state, family, number) >= LONG_STREAK)
+
+
+static func best_streak(state: Gen4State, family: StringName, number: int) -> int: ## [param number] is one of [constant STREAKS]. Diamond has them among its records.
+	if family == &"diamond":
+		return value(state, Gen4FrontierTower.STREAKS + number)
 	var stats: Array = state.extra.get("frontier", {}).get("stats", [])
-	return STREAKS.any(func(number: int) -> bool:
-		return (value(state, Gen4FrontierTower.STREAKS + number) if family == &"diamond" else int(stats[number]) if number < stats.size() else 0) >= LONG_STREAK)
+	return int(stats[number]) if number < stats.size() else 0
 
 
 static func national_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool:

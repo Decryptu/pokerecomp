@@ -28,3 +28,8 @@ func test_slots_fill_a_template_and_a_list_drops_its_codes() -> void:
 	var text: String = Gen4Text.filled("{STRVAR_1 3,1,0} got\nthe {STRVAR_1 8,0,0}!", {0: "Potion", 1: "Dawn"})
 	assert_eq(text, "Dawn got\nthe Potion!")
 	assert_eq(Gen4Text.plain("{COLOR 2}Dawn\ngot{PAUSE 3} it"), "Dawn got it")
+
+
+func test_an_items_name_with_its_article_and_its_plural_are_banks_of_their_own() -> void: # `BufferItemName`, `BufferItemNameWithIndefArticle` and `BufferItemNamePlural`. Diamond has a bank in capitals between the first two.
+	for id: StringName in [RomRegistry.DIAMOND, RomRegistry.PEARL]:
+		assert_eq([&"item_names", &"item_names_with_articles", &"item_names_plural"].map(func(name: StringName) -> int: return Gen4Records.bank_number(id, name)), [344, 346, 347])

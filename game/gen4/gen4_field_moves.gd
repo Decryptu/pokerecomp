@@ -123,6 +123,7 @@ func roll(boulder: Gen4Object, way: int) -> void:
 	boulder.order(Gen4ObjectAction.WALK_SLOW + way)
 	player.act(Gen4ObjectAction.SPOT + way)
 	_field.sound(&"SEQ_SE_DP_UG_023")
+	Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.BOULDER)
 	await _field.ticked
 	while not boulder.finished() or not player.body.finished():
 		await _field.ticked
@@ -194,6 +195,7 @@ func _finished() -> void:
 func _wade(grassy: bool) -> void: ## `ov5_021E00EC`: five changes of direction to get out of deep mud.
 	var player: Gen4FieldPlayer = _field.player
 	var last: int = -1
+	Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.MUD)
 	_field.sound(&"SEQ_SE_DP_ZUPO")
 	var turns: int = 0
 	while turns < MUD_TURNS:

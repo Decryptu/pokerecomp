@@ -146,6 +146,12 @@ func test_the_fog_measures_a_room_seen_flat_evenly_and_any_other_by_the_inverse(
 		assert_almost_eq(float(at.call(612.0)), 16383.0 if flat else 30090.0, 2.0)
 
 
+func test_the_fog_takes_people_for_as_near_as_they_are_drawn_and_shadows_for_the_ground() -> void:
+	for kind: int in [NdsModelMesh.SOLID, NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED]:
+		for nearer: bool in [false, true]:
+			assert_eq(NdsModelShader.program(kind, false, nearer).code.contains("#define OVER"), nearer and kind != NdsModelMesh.BLENDED)
+
+
 func test_what_an_animation_fades_is_drawn_whole_too_and_comes_back_from_nothing() -> void:
 	var clear: Dictionary = {"row": 3, "kinds": PackedInt32Array([NdsModelMesh.BLENDED]), "double": false, "hidden": true, "colour": 0}
 	var leaf: Dictionary = Gen4ModelBody._grouped(clear, Vector2i(0, 31))

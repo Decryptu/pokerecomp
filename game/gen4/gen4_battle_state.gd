@@ -21,7 +21,7 @@ var request: Dictionary = {} ## What the engine waits for; see [Gen4Battle].
 var reply: Variant = null
 var finished: bool = false
 var results: Dictionary = {"outcome": 0, "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "to_box": false, "seen": [], "own_forms": [], "items_used": [],
-	"balls_thrown": 0, "participants": 0, "turns": 0, "pokerus": false}
+	"balls_thrown": 0, "participants": 0, "turns": 0, "pokerus": false, "records": {}}
 
 var battle_type: int = 0 ## `BATTLE_TYPE_*`.
 var battle_status: int = 0 ## `BATTLE_STATUS_*`.
@@ -260,9 +260,9 @@ func _foe_in_slot(battler: int, slot: int) -> int: ## `BattleSystem_GetEnemyInSl
 	return battler_count
 
 
-func _record(_battler: int, _kind: int, record: int) -> void: ## `BattleController_EmitIncrementRecord`: only the player's own acts are counted.
-	if _is_player(_battler):
-		_emit("record", {"battler": _battler, "record": record})
+func _record(battler: int, kind: int, record: int) -> void: ## `BattleController_EmitIncrementRecord`: of the player's own for the first kind, of anybody else's for the other.
+	if record != NOT_COUNTED and _is_player(battler) == (kind == BATTLER_TYPE_SOLO_PLAYER):
+		results["records"][record] = int(results["records"].get(record, 0)) + 1
 
 
 static func _divide(value: int, by: int) -> int: ## `BattleSystem_Divide`: never less than one point either way.

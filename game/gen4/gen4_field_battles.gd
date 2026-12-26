@@ -79,6 +79,7 @@ func fight(setup: Dictionary, always_back: bool = false, between: Callable = Cal
 	_field.put({"kind": "scene", "scene": Gen4AudioEngine.Scene.BATTLE, "id": shown.y})
 	_field.music.playing = Gen4FieldMusic.NONE
 	_field.ambience.forget()
+	Gen4FieldDeeds.begun(_field.state, _field.family, setup)
 	var heard: Variant = await _field.ask({"kind": "battle", "setup": setup, "effect": shown.x})
 	results = heard if heard is Dictionary else {}
 	_take_in(setup)
@@ -112,6 +113,7 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 		for mon: Dictionary in state.party:
 			Gen4Mon.heal(_field.data, mon)
 	_field.journal.fought(setup, results)
+	Gen4FieldDeeds.ended(_field.files, state, _field.family, setup, results)
 	_tell(setup)
 
 

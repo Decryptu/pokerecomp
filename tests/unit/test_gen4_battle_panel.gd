@@ -115,6 +115,15 @@ func test_the_cursor_walks_past_empty_slots() -> void:
 	assert_eq(cursor.at, 6)
 
 
+func test_the_places_of_moves_a_pokemon_lacks_have_a_look_on_every_page() -> void:
+	var lacks: Array = range(1, Gen4Mon.MOVES)
+	for which: StringName in [&"moves", &"about", &"restore"]:
+		for slot: int in Gen4Mon.MOVES:
+			var button: Array = Gen4BattlePartyLayout.SCREENS[which]["buttons"][slot]
+			var looks: Array = Gen4BattlePartyLayout.KINDS[button[Gen4BattleSubScreen.Part.KIND]][Gen4BattleSubScreen.Kind.LOOKS]
+			assert_lt(Gen4BattlePartyScreen.look_on(which, slot, 0, lacks), looks.size(), "%s %d" % [which, slot])
+
+
 func test_the_first_key_only_brings_the_cursor_out() -> void:
 	var cursor := Gen4BattleCursor.new(_page(), 0, 0, 0)
 	assert_false(cursor.wakes(_press(PokeButton.START)))

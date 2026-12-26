@@ -67,7 +67,8 @@ func _draw_picture(text: String, style: int) -> void:
 	var colours: Vector3i = look[2]
 	_window.colours(colours.x, colours.y, colours.z)
 	var font: Gen4Font = Gen4Font.of(_page.data)
-	_window.write(font, text, (TEXT_ROOM - font.text_width(text)) / 2 + 4, int(look[1]))
+	var wide: int = font.text_width(text)
+	_window.write(font, text, left_of(wide) if Gen4Layout.family(_page.data.id) == &"platinum" else (TEXT_ROOM - wide) / 2 + 4, int(look[1]))
 
 
 func _draw_note(text: String) -> void:
@@ -96,16 +97,23 @@ func _draw_frame(text: String) -> void:
 	var tiles: Image = Nds2d.tiles_to_image(Nds2d.characters(_page.files.unpacked(&"dp_areawindow.NCGR", 0))["pixels"], 10)
 	var font: Gen4Font = Gen4Font.of(_page.data)
 	var wide: int = font.text_width(text)
-	var across: int = (wide + 8) / 8
-	var left: int = (across * 8 - wide) / 2 + 4
-	if left < 8:
-		across += ((8 - left) * 2 + 7) / 8
+	var across: int = tiles_across(wide)
 	for row: int in FRAME.size():
 		for column: int in across + 2:
 			var tile: int = FRAME[row][0 if column == 0 else 2 if column == across + 1 else 1]
 			_window.put_image(tiles.get_region(Rect2i(tile * 8, 0, 8, 8)), Vector2i(column, row) * 8)
 	_window.colours(1, 2, 0)
-	_window.write(font, text, (across * 8 + 8 - wide) / 2 + 4, 3)
+	_window.write(font, text, left_of(wide), 3)
+
+
+static func tiles_across(wide: int) -> int: ## `MapNamePopUp_DrawWindowFrame`: of a frame around [param wide] pixels.
+	var across: int = (wide + 8) / 8
+	var left: int = (across * 8 - wide) / 2 + 4
+	return across + ((8 - left) * 2 + 7) / 8 if left < 8 else across
+
+
+static func left_of(wide: int) -> int: ## Platinum's picture holds the name where Diamond's frame does.
+	return (tiles_across(wide) * 8 + 8 - wide) / 2 + 4
 
 
 func step() -> void:

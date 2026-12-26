@@ -45,7 +45,7 @@ func _control_update_hp() -> void:
 	if damage == 0:
 		return
 	if _side(attacker) == _side(defender):
-		_record(attacker, 0, RECORD_ATTACKED_ALLY)
+		_record(attacker, BATTLER_TYPE_SOLO_PLAYER, RECORDS[family][Counted.ATTACKED_ALLY])
 	_target().last_hit_by = attacker
 	if _target().volatile & VOLATILE_CONDITION_SUBSTITUTE != 0 and damage < 0:
 		_hit_substitute()

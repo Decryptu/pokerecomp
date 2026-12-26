@@ -117,6 +117,7 @@ func fight(setup: Dictionary, then: Callable) -> void:
 	open(Gen4BattlePage.new(data, state, setup), func(result: Dictionary) -> void:
 		if mods != null:
 			mods.battle_ended(setup, result)
+		Gen4FieldDeeds.battled(state, result)
 		top.brightness = DARK
 		bottom.brightness = DARK
 		play_song()

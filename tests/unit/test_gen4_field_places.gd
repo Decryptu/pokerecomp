@@ -275,3 +275,26 @@ func test_shaymin_behind_the_player_is_out_of_form_once_its_flowers_close() -> v
 	assert_eq(on.follower.body().gfx, sky - 1)
 	assert_false(on.follower.out_of_form())
 	on.close()
+
+
+func test_platinums_picture_holds_the_name_at_the_left() -> void: ## Its frame would be as wide as the name.
+	assert_eq([54, 80, 87].map(Gen4PlaceName.left_of), [13, 12, 12])
+
+
+func test_pearls_honey_trees_have_lists_of_their_own() -> void:
+	for row: Array in [[RomRegistry.DIAMOND, 2], [RomRegistry.PEARL, 5], [RomRegistry.PLATINUM, 2]]:
+		var from: Cartridge = cartridge(row[0], [[["end"]]])
+		from.members[&"table/honey_trees"] = [PackedInt32Array([ROOM]).to_byte_array()]
+		from.members[&"encdata_ex"] = range(8).map(func(member: int) -> PackedByteArray: return PackedInt32Array([member]).to_byte_array())
+		var on: Gen4Field = field(from)
+		on.honey.tree()["group"] = Gen4FieldHoney.COMMON
+		assert_eq(on.honey.species(), row[1], row[0])
+		on.close()
+
+
+func test_pearls_spear_pillar_stands_on_another_matrix() -> void:
+	var row := PackedByteArray()
+	row.resize(Gen4MapHeader.SIZE)
+	row.encode_u16(2, Gen4MapHeader.SPEAR_PILLAR.x)
+	assert_eq(Gen4MapHeader.parse(RomRegistry.DIAMOND, row, 0).matrix, Gen4MapHeader.SPEAR_PILLAR.x)
+	assert_eq(Gen4MapHeader.parse(RomRegistry.PEARL, row, 0).matrix, Gen4MapHeader.SPEAR_PILLAR.y)

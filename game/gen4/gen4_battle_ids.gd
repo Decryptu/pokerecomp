@@ -332,8 +332,12 @@ enum {
 	AI_WEATHER_HAILING = 4, AI_WEATHER_DEEP_FOG = 5, AI_STATUS_FLAG_BREAK = 8, AI_FLAG_TAG_STRATEGY = 128, AI_FLAG_ROAMING_POKEMON = 536870912,
 }
 
-enum {
-	RECORD_CAUGHT_POKEMON = 9, RECORD_POKEMON_NICKNAMED = 49, RECORD_ATTACKED_ALLY = 97, RECORD_FAILED_ESCAPE = 98,
+enum Counted { CAUGHT, NICKNAMED, ATTACKED_ALLY, FAILED_ESCAPE }
+
+const BATTLER_TYPE_SOLO_PLAYER: int = 0
+const NOT_COUNTED: int = -1
+const RECORDS: Dictionary[StringName, Array] = { ## Of [Gen4FieldRecords]; the battle scripts have the others' numbers.
+	&"diamond": [9, NOT_COUNTED, 70, 71], &"platinum": [9, 49, 97, 98], &"heartgold": [10, 50, 98, 99],
 }
 
 enum {

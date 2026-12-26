@@ -400,13 +400,12 @@ func cmd_start_library_tv(_context: Gen4ScriptContext, _values: PackedInt32Array
 	return _show("library_tv")
 
 
-func cmd_show_intro_message(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _show("adventure")
+func cmd_show_intro_message(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `sub_0209ACF4`, not what its name says.
+	return _show("sayings")
 
 
-func cmd_show_intro_message_again(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], false)
-	return _show("adventure")
+func cmd_show_intro_message_again(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `OpenIntroMessageScreen`
+	return _greet(values[0])
 
 
 func cmd_start_rankings_machine(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -444,11 +443,15 @@ func cmd_prompt_easy_chat(_context: Gen4ScriptContext, values: PackedInt32Array)
 	return _choose_words(0, values[0], values.slice(1))
 
 
-func cmd_hg_2a9(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `sub_020961D8`: what the player says before a battle far away. It lights the map again itself.
+func cmd_hg_2a9(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `sub_020961D8`
+	return _greet(values[0])
+
+
+func _greet(changed: int) -> bool: ## What the player says on meeting others far away. It lights the map again itself.
 	var said: PackedByteArray = String(state.extra.get("battle_greeting", "")).hex_decode()
 	var sentence: Gen4Sentence = Gen4Sentence.read(said, 0) if said.size() == Gen4Sentence.SIZE else Gen4Sentence.create(Gen4Sentence.Kind.UNION, 0, Gen4Words.first_of(field.data, Gen4Words.GREETING_BANK) + REGARDS)
 	return _open({"kind": "screen", "screen": "words", "sentence": sentence}, func(told: Variant) -> void:
-		set_result(values[0], told is Gen4Sentence)
+		set_result(changed, told is Gen4Sentence)
 		if told is Gen4Sentence:
 			said.resize(Gen4Sentence.SIZE)
 			(told as Gen4Sentence).write(said, 0)

@@ -136,6 +136,9 @@ void vertex() {
 		shade = widened(CUSTOM0.x < 0.0 ? texelFetch(rows, ivec2(4, row), 0).rgb : CUSTOM0.xyz);
 	}
 	depth = -seen.z;
+#ifdef OVER
+	depth = PROJECTION_MATRIX[2].w == 0.0 ? depth - nearer : depth / (1.0 + nearer * PROJECTION_MATRIX[2].z / PROJECTION_MATRIX[3].z);
+#endif
 }
 
 bool through_card(highp vec3 from, highp vec3 way) {
@@ -233,12 +236,13 @@ const BENEATH: int = 16 ## Among the numbers of the programs.
 static var _made: Dictionary = {}
 
 
+## The fog looks at the depth a pixel was drawn with. What is blended leaves the one of the ground behind it.
 static func program(kind: int, jointed: bool = false, nearer: bool = false) -> Shader:
 	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0)
 	if not _made.has(key):
 		var out := Shader.new()
 		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ";\n" + NdsEdgeLines.MARKED
-		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "")
+		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "") + ("#define OVER\n" if nearer and kind != NdsModelMesh.BLENDED else "")
 		out.code = (CODE % [modes, EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", ways + "render_mode")
 		_made[key] = out
 	return _made[key]

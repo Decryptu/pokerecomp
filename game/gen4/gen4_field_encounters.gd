@@ -263,6 +263,7 @@ func fish(rod: int) -> void: ## `FieldTask_Fishing`
 	player.dress()
 	_field.crowd.set_paused(false)
 	if said in [1, 3]:
+		Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.FISH if said == 3 else Gen4FieldDeeds.Deed.FISH_LOST)
 		Gen4TelevisionNews.fished(_field.state, _field.data, rod, mon if said == 3 else {})
 	if said != 3:
 		return

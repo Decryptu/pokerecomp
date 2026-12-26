@@ -26,10 +26,13 @@ func count() -> bool: ## Whether a script began.
 	var memory: Dictionary = _field.memory
 	memory["steps"] = int(memory.get("steps", 0)) + 1
 	_field.put({"kind": "step"})
+	Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.STEP)
 	_field.rings.walked()
 	if _poison() or _safari():
 		return true
 	if _field.daycare.step():
+		Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.HATCHED)
+		Gen4FieldDeeds.scored(_field.state, _field.family, Gen4FieldDeeds.Event.HATCHED)
 		_field.run_script(2021 if _field.is_heartgold() else 2031)
 		return true
 	_charge()

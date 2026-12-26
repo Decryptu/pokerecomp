@@ -903,6 +903,11 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [106, 0x021E70E0, 5460, 0x0000000C],
 		RomRegistry.SOULSILVER: [106, 0x021E70E0, 5460, 0x0000000C],
 	},
+	&"flower_shop": { ## `sAccessoryShop_ItemLists`: what Floaroma's Flower Shop gives for Berries.
+		RomRegistry.DIAMOND: [6, 0x02252080, 264, 0x00000032],
+		RomRegistry.PEARL: [6, 0x0225208C, 264, 0x00000032],
+		RomRegistry.PLATINUM: [7, 0x0224F1B4, 264, 0x00000032],
+	},
 	&"stall_accessories": { ## `ov02_02253D54`: what the man in Goldenrod's tunnel sells for the Fashion Case.
 		RomRegistry.HEARTGOLD: [2, 0x02253D54, 39, 0x3A39382F],
 		RomRegistry.SOULSILVER: [2, 0x02253D54, 39, 0x3A39382F],

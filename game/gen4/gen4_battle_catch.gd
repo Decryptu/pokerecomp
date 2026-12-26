@@ -139,7 +139,7 @@ func _name_caught() -> void:
 	if not chosen.is_empty():
 		mon["nickname"] = chosen
 		mons[target].nickname = chosen
-		_record(0, RECORD_POKEMON_NICKNAMED, 0)
+		_record(0, BATTLER_TYPE_SOLO_PLAYER, RECORDS[family][Counted.NICKNAMED])
 	catch_named = true
 	catch_step = Throw.STORE
 
@@ -149,7 +149,7 @@ func _store_caught() -> void:
 	var mon: Dictionary = _party_mon(target, mons[target].party_slot)
 	(results["seen"] as Array).append(mon)
 	_own_caught(mon)
-	_record(0, RECORD_CAUGHT_POKEMON, 0)
+	_record(0, BATTLER_TYPE_SOLO_PLAYER, RECORDS[family][Counted.CAUGHT])
 	if battle_type & BATTLE_TYPE_BUG_CONTEST != 0: ## The field asks which one to keep.
 		_finish_catch(mon)
 		return
