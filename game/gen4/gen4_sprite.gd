@@ -52,6 +52,12 @@ func show_cells(resource: Gen4Cells, number: int = 0) -> void:
 	play(number)
 
 
+func change_cells(resource: Gen4Cells) -> void: ## Another picture that goes on in the motion of the last.
+	cells = resource
+	_textures.clear()
+	queue_redraw()
+
+
 func play(number: int, again: bool = false) -> void: ## `Sprite_SetAnim`; the one already playing goes on unless [param again].
 	if number == sequence and not again:
 		return

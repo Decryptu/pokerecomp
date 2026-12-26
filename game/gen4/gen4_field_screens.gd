@@ -232,6 +232,11 @@ func _show_voltorb_flip(_row: Dictionary) -> void:
 	_show(Gen4VoltorbFlipPage.new(_page().data, _page().state))
 
 
+func _show_athletics(row: Dictionary) -> void:
+	var screens: Array[GDScript] = [Gen4AthleticsCoursesPage, Gen4AthleticsMedalsPage, Gen4AthleticsEventsPage, Gen4AthleticsTrophiesPage]
+	_show(screens[row["room"]].new(_page().data, _page().state))
+
+
 func _show_dowsing_machine(_row: Dictionary) -> void:
 	_page().lower.dowse()
 

@@ -96,6 +96,8 @@ func _dress() -> void:
 	if _heartgold and NEARER_STYLES.has(_style):
 		_offset.z = NEARER
 	sprite.shiny = follows() and who.data[2] & 1 != 0
+	if who.gilt:
+		sprite.white = NdsModelAtlas.GILT
 
 
 func step(look: int, unseen: bool) -> void: ## [param unseen]: the ground it needs is not there.
@@ -103,7 +105,7 @@ func step(look: int, unseen: bool) -> void: ## [param unseen]: the ground it nee
 		sprite.wear(look)
 		_dress()
 	if sprite.sheet != null and sprite.sheet.flat:
-		_animate(who.frozen or who.paused and not who.held)
+		_animate(who.frozen or who.gilt or who.paused and not who.held)
 		way = who.facing
 		_pace = who.pace
 	sprite.visible = not who.hidden and not unseen

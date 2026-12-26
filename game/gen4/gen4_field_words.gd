@@ -177,6 +177,16 @@ func on_carving(row: Dictionary) -> void:
 	_page().until(func() -> Variant: return true if carved.gone(_pad) else null)
 
 
+func on_athlete_data(row: Dictionary) -> void:
+	var cards := Gen4AthleticsCards.new(_page().data, _page().state)
+	talk.note(&"athlete_data", Gen4AthleticsCards.AREA, cards.lines(row["part"]))
+	_page().until(func() -> Variant:
+		if not cards.gone(_page(), _pad):
+			return null
+		talk.close_purse(&"athlete_data")
+		return true)
+
+
 func on_black_out(row: Dictionary) -> void: ## `sub_020529C4`: on black, until a button.
 	var page: Gen4FieldPage = _page()
 	page.view.visible = false

@@ -105,12 +105,14 @@ static func _form(files: Gen4Files, mon: Dictionary) -> int:
 
 
 static func picture(data: GameData, mon: Dictionary) -> int: ## Which of the followers' looks is this Pokémon's.
-	var files: Gen4Files = data.gen4_files()
-	var species: int = int(mon.species)
+	return look(data.gen4_files(), int(mon.species), int(mon.form), Gen4Mon.gender(data, mon))
+
+
+static func look(files: Gen4Files, species: int, form: int, gender: int) -> int: ## `FollowMon_GetSpriteID`
 	var out: int = files.member(&"table/follower_models").decode_u16(species * 2)
 	if files.member(&"table/follower_females").decode_u16((species - 1) * 2) != 0:
-		return out + int(Gen4Mon.gender(data, mon) == 1)
-	return out + _form(files, mon)
+		return out + int(gender == 1)
+	return out + _form(files, {"species": species, "form": form})
 
 
 func show_guests() -> void: ## `CreateDaycareMonSpriteInternal`: whoever is left at the Day Care, in its yard.

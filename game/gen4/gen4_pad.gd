@@ -62,8 +62,8 @@ func down(button: int) -> bool:
 	return button in held
 
 
-func repeat_every(steps: int) -> void: ## `SetAutorepeat(steps, 8)`, for a page with a pace of its own.
-	repeated = held if _held_for >= REPEAT_START and (_held_for - REPEAT_START) % steps == 0 else pressed
+func repeat_every(steps: int, start: int = REPEAT_START) -> void: ## `SetAutorepeat(steps, start)`, for a page with a pace of its own.
+	repeated = held if _held_for >= start and (_held_for - start) % steps == 0 else pressed
 
 
 func touched_in(area: Rect2i) -> bool: ## A press that starts inside [param area].

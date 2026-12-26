@@ -39,6 +39,7 @@ const KEYS: Dictionary[String, String] = {
 	"wait_picture": "",
 	"close_picture": "",
 	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
+	"athlete_data": "part", ## A third of the Pokéathlon's Data Cards, until a press.
 
 	"fade": "out steps frames type white",
 	"flash": "bright frames sound", ## A camera's, down from `bright` sixteenths of white.
@@ -98,7 +99,7 @@ const KEYS: Dictionary[String, String] = {
 	"naming": "what mon?", ## `pokemon`, `rival` or `tablet`.
 	"mart": "what stock",
 	"save": "",
-	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? contest?",
+	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? room? contest?",
 
 	"sound": "id with_song? for_ever?",
 	"stop_sound": "id frames?",
@@ -128,6 +129,7 @@ const ANSWERS: Dictionary[String, String] = {
 	"amount": "the sum, 0 for none",
 	"wait_picture": NOTHING,
 	"carving": NOTHING,
+	"athlete_data": NOTHING,
 	"cut_in": NOTHING,
 	"warp_effect": NOTHING,
 	"travel": NOTHING,

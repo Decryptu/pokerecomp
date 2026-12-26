@@ -62,6 +62,7 @@ var flies: bool = false ## Its height is not taken from the ground.
 var dry_feet: bool = false ## Does not sink into the ground.
 var on_bridge: bool = false
 var no_shadow: bool = false
+var gilt: bool = false ## A statue in gold.
 var disguise: int = -1 ## Under snow, sand, a rock or grass, from 0, until a trainer springs out.
 var lost: bool = false ## Its ground is not loaded, so it waits.
 var no_ground: bool = false
@@ -265,7 +266,7 @@ func to_dict() -> Dictionary: ## `MapObject_Save`
 	return {
 		"id": id, "map": map, "gfx": gfx, "movement": movement, "trainer": trainer, "flag": flag, "script_id": script_id, "data": Array(data),
 		"range_x": range_x, "range_z": range_z, "first_way": first_way, "first": [first.x, first.y, first.z], "tile": [tile.x, tile.y, tile.z],
-		"facing": facing, "hidden": hidden, "solid": solid, "persistent": persistent, "way_locked": way_locked, "on_bridge": on_bridge, "flies": flies,
+		"facing": facing, "hidden": hidden, "solid": solid, "persistent": persistent, "way_locked": way_locked, "on_bridge": on_bridge, "flies": flies, "gilt": gilt,
 	}
 
 
@@ -273,7 +274,7 @@ static func from_dict(row: Dictionary) -> Gen4Object:
 	var out := Gen4Object.new()
 	for key: String in ["id", "map", "gfx", "movement", "trainer", "flag", "script_id", "range_x", "range_z", "first_way"]:
 		out.set(key, int(row.get(key, 0)))
-	for key: String in ["hidden", "solid", "persistent", "way_locked", "on_bridge", "flies"]:
+	for key: String in ["hidden", "solid", "persistent", "way_locked", "on_bridge", "flies", "gilt"]:
 		out.set(key, bool(row.get(key, false)))
 	out.data = PackedInt32Array(Array(row.get("data", [0, 0, 0])))
 	out.first = _square(row.get("first", []))

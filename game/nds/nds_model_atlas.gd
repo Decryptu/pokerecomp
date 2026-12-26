@@ -13,6 +13,8 @@ const FOG: int = 0x8000 ## In the polygon attribute word.
 const BACK: int = 0x40
 const FRONT: int = 0x80
 const FULL: int = 31
+const GILT: int = 17 ## In place of how white a picture is: its shades in gold (`TintPalette_CustomTone`).
+const GOLD: Array[int] = [256, 180, 0] ## Of 256, red first.
 const LIMIT: int = 1024 ## Rows, what a vertex's half float can still name.
 
 var materials: Array[ShaderMaterial] = [] ## One a [NdsModelMesh] kind.
@@ -341,7 +343,18 @@ func _palette(set_number: int, texture: int, palette: int, white: int) -> int:
 	return _palettes[key]
 
 
+static func _gilded(colours: PackedByteArray) -> PackedByteArray:
+	for at: int in range(0, colours.size(), 4):
+		var shade: int = 76 * (colours[at] >> 3) + 151 * (colours[at + 1] >> 3) + 29 * (colours[at + 2] >> 3) >> 8
+		for part: int in GOLD.size():
+			var level: int = GOLD[part] * shade >> 8
+			colours[at + part] = level << 3 | level >> 2
+	return colours
+
+
 static func _whitened(colours: PackedByteArray, by: int) -> PackedByteArray: ## `BlendPalette`
+	if by == GILT:
+		return _gilded(colours)
 	if by != 0:
 		var to: int = 0xFF if by > 0 else 0
 		for at: int in colours.size():
