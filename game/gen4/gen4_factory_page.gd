@@ -12,9 +12,9 @@ enum Anim { ONE_OPENS, ONE_SHUTS, THREE_OPENS = 4, THREE_SHUTS, BALL, BALL_SHAKE
 const PICTURES: StringName = &"frontier_bg"
 const TILES: int = 4
 const CELLS := Vector3i(0, 2, 1)
-const COLOURS: Dictionary[StringName, Vector2i] = {&"platinum": Vector2i(130, 36), &"heartgold": Vector2i(149, 52)} ## Of the backgrounds and the sprites.
-const LOWER: Dictionary[StringName, Vector3i] = {&"platinum": Vector3i(125, 126, 171), &"heartgold": Vector3i(129, 130, 190)}
-const TEXTS: Dictionary[StringName, int] = {&"platinum": 364, &"heartgold": 194}
+const COLOURS := Vector2i(130, 36) ## Of the backgrounds and the sprites.
+const LOWER := Vector3i(125, 126, 171)
+const TEXTS: int = 364
 const WHEEL_LAYER: int = 1
 const BELT_LAYER: int = 2
 const BACK_LAYER: int = 3
@@ -39,10 +39,12 @@ const PANEL := Rect2i(0, 0, 21, 11)
 const WIDE_PANEL := Rect2i(0, 0, 32, 11)
 const WHEEL_ROWS: int = 6
 const FULL: int = 3
+const SWITCHED: int = -3 ## What [method _pick] answers when the pen went to another ball.
 
 var state: Gen4State
 var factory: Gen4FrontierFactory
 var trading: bool
+var board: Gen4Surface ## The screen with the belt.
 var at: int = 0
 var chosen: Array[int] = []
 var _pad: Gen4Pad
@@ -59,16 +61,27 @@ var _wheel: int = 0
 var _begun: bool = false
 
 
+static func open_for(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierFactory, for_trade: bool) -> Gen4FactoryPage:
+	var page: GDScript = Gen4HeartGoldFactoryPage if Gen4Layout.family(game_data.id) == &"heartgold" else Gen4FactoryPage
+	return page.new(game_data, game_state, rules, for_trade)
+
+
 func _init(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierFactory, for_trade: bool) -> void:
 	super(game_data)
 	state = game_state
 	factory = rules
 	trading = for_trade
-	var family: StringName = Gen4Layout.family(data.id)
-	_texts = data.gen4_text(TEXTS[family])
-	top.colours.load(files, PICTURES, COLOURS[family].x, 0, 11)
-	top.sprite_colours.load(files, &"frontier_obj", COLOURS[family].y, 0, 8)
 	_cells = Gen4Cells.open(files, &"frontier_obj", CELLS.x, CELLS.y, CELLS.z)
+	_furnish()
+	fade(DARK, 0, 6, 3, func() -> void: _begun = true)
+	_run()
+
+
+func _furnish() -> void:
+	board = top
+	_texts = data.gen4_text(TEXTS)
+	top.colours.load(files, PICTURES, COLOURS.x, 0, 11)
+	top.sprite_colours.load(files, &"frontier_obj", COLOURS.y, 0, 8)
 	for number: int in [WHEEL_LAYER, BELT_LAYER, BACK_LAYER]:
 		top.layer(number).load_tiles(files, PICTURES, TILES)
 		top.set_priority(number, maxi(number, BELT_LAYER))
@@ -76,12 +89,9 @@ func _init(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierFactor
 	top.layer(BELT_LAYER).load_map(files, PICTURES, Map.BELT)
 	top.layer(BELT_LAYER).scroll.x = FIRST_BELT
 	top.layer(BACK_LAYER).load_map(files, PICTURES, Map.NONE)
-	var lower: Vector3i = LOWER[family]
-	bottom.colours.load(files, PICTURES, lower.z, 0, 1)
-	bottom.layer(0).load_tiles(files, PICTURES, lower.x)
-	bottom.layer(0).load_map(files, PICTURES, lower.y)
-	fade(DARK, 0, 6, 3, func() -> void: _begun = true)
-	_run()
+	bottom.colours.load(files, PICTURES, LOWER.z, 0, 1)
+	bottom.layer(0).load_tiles(files, PICTURES, LOWER.x)
+	bottom.layer(0).load_map(files, PICTURES, LOWER.y)
 
 
 func step(pad: Gen4Pad) -> void:
@@ -129,9 +139,11 @@ func _rent() -> void:
 
 
 func _ask_rental() -> void:
-	var held: bool = at in chosen
 	while true:
+		var held: bool = at in chosen
 		match await _pick([Entry.SUMMARY, Entry.REMOVE if held else Entry.RENT, Entry.CANCEL]):
+			SWITCHED:
+				continue
 			0:
 				await _summary()
 				continue
@@ -142,7 +154,6 @@ func _ask_rental() -> void:
 					chosen.append(at)
 					_colour(at, true)
 		break
-	_cursor.play(Anim.CURSOR)
 
 
 func _let_go(slot: int) -> void: ## `RemoveSelectedMonUnderCursor`
@@ -189,16 +200,20 @@ func _trade() -> void:
 			if await _ask_own():
 				chosen.append(at)
 				await _roll_over()
-		else:
-			_speak(Entry.ACCEPT)
-			if await _pick([Entry.YES, Entry.NO]) == 0:
-				chosen.append(at)
-				return
+		elif await _ask_theirs():
+			chosen.append(at)
+			return
+
+
+func _ask_theirs() -> bool:
+	_speak(Entry.ACCEPT)
+	return await _pick([Entry.YES, Entry.NO]) == 0
 
 
 func _ask_own() -> bool:
 	while true:
 		match await _pick([Entry.SUMMARY, Entry.EXCHANGE, Entry.CANCEL]):
+			SWITCHED: continue
 			0: await _summary()
 			1: return true
 			_: return false
@@ -223,9 +238,7 @@ func _summary() -> void:
 	fade(0, DARK, 6, 1, func() -> void:
 		open(Gen4SummaryPage.open_for(data, state, {"list": _offered().map(func(row: Dictionary) -> Dictionary: return row["mon"]), "at": at, "locked": true}), func(answer: Dictionary) -> void:
 			at = int(answer.get("at", at))
-			_place_cursor()
-			_show(_mon(at), MIDDLE, trading and chosen.is_empty())
-			_show_names()
+			_turn_to()
 			fade(DARK, 0, 6, 3, func() -> void: done[0] = true)))
 	while not done[0]:
 		await stepped
@@ -238,7 +251,7 @@ func _put_balls() -> void:
 		ball.queue_free()
 	_balls = []
 	for x: int in TRADE_X if trading else RENTAL_X:
-		_balls.append(top.sprite(_cells, Anim.BALL, Vector2i(x + AWAY, BALL_Y)))
+		_balls.append(_new_ball(x + AWAY))
 		_colour(_balls.size() - 1, trading and chosen.is_empty(), Anim.BALL)
 
 
@@ -247,7 +260,11 @@ func _colour(slot: int, on: bool, sequence: int = -1) -> void:
 	_balls[slot].play(sequence if sequence >= 0 else Anim.BALL_SHAKES if on else Anim.BALL, true)
 
 
-func _roll_in() -> void:
+func _new_ball(x: int) -> Gen4Sprite:
+	return top.sprite(_cells, Anim.BALL, Vector2i(x, BALL_Y))
+
+
+func _bring_balls() -> void:
 	sound(&"SEQ_SE_DP_ELEBETA2")
 	var stops: Array[int] = TRADE_X if trading else RENTAL_X
 	while _balls[0].position.x > stops[0]:
@@ -256,9 +273,13 @@ func _roll_in() -> void:
 		await _turn_wheels()
 	sounds.append({"kind": "stop_sound", "id": &"SEQ_SE_DP_ELEBETA2"})
 	sound(&"SEQ_SE_DP_KASYA")
+	at = 0
+
+
+func _roll_in() -> void:
+	await _bring_balls()
 	for ball: Gen4Sprite in _balls:
 		ball.play(Anim.BALL_ROCKS, true)
-	at = 0
 	_show(_mon(at), MIDDLE, trading and chosen.is_empty())
 	await _open(Anim.ONE_OPENS, Map.ONE, PANEL)
 	_make_windows()
@@ -268,13 +289,17 @@ func _roll_over() -> void: ## `State_ChangeExchangeToReceiveSelect`
 	_free_windows()
 	await _shut(Anim.ONE_SHUTS, PANEL)
 	top.layer(WHEEL_LAYER).load_map(files, PICTURES, Map.WHEELS)
+	await _send_balls()
+	_put_balls()
+	await _roll_in()
+
+
+func _send_balls() -> void:
 	sound(&"SEQ_SE_DP_ELEBETA2")
 	while _balls.any(func(ball: Gen4Sprite) -> bool: return ball.position.x - PACE >= GONE_X):
 		for ball: Gen4Sprite in _balls:
 			ball.position.x -= PACE
 		await _turn_wheels()
-	_put_balls()
-	await _roll_in()
 
 
 func _turn_wheels() -> void:
@@ -322,13 +347,17 @@ func _panel(sequence: int, area: Rect2i) -> void:
 func _show(mon: Dictionary, spot: Vector2i, turned: bool = false) -> void:
 	if spot == MIDDLE:
 		_hide_mons()
+	_shown.append(_picture(mon, spot, turned, 0))
+
+
+func _picture(mon: Dictionary, spot: Vector2i, turned: bool, priority: int) -> Gen4Sprite:
 	var picture: Array = Gen4Pics.picture(data, mon)
-	var out: Gen4Sprite = top.sprite(picture[0], 0, spot, 0, 1)
+	var out: Gen4Sprite = top.sprite(picture[0], 0, spot, priority, 1)
 	out.palette = Gen4Palette.new(Gen4Palette.ROW)
 	out.palette.put(picture[1])
 	out.palette.flush()
-	out.scale.x = -1.0 if turned else 1.0
-	_shown.append(out)
+	out.flip_x = turned and not bool(Gen4Mon.record(data, int(mon["species"]), int(mon["form"])).get("no_flip", false))
+	return out
 
 
 func _hide_mons() -> void:
@@ -397,10 +426,7 @@ func _point(count: int, beside: bool) -> int: ## `BattleFactoryAppCursor_Process
 		if to != at:
 			at = to
 			sound(&"SEQ_SE_DP_SELECT")
-			_place_cursor()
-			if at < _balls.size():
-				_show(_mon(at), MIDDLE, trading and chosen.is_empty())
-				_show_names()
+			_turn_to()
 		if _pad.hit(PokeButton.A):
 			sound(&"SEQ_SE_DP_SELECT")
 			return at
@@ -420,6 +446,13 @@ func _moved(count: int, beside: bool) -> int:
 	if beside and _pad.hit(PokeButton.UP):
 		return count - 1 if at < _balls.size() else at - 1
 	return at
+
+
+func _turn_to() -> void:
+	_place_cursor()
+	if at < _balls.size():
+		_show(_mon(at), MIDDLE, trading and chosen.is_empty())
+		_show_names()
 
 
 func _place_cursor() -> void:

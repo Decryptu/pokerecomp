@@ -42,7 +42,7 @@ func _choose(trading: bool) -> void: ## `BattleFactoryApp_Init`
 	_picked = []
 	var done: Array[bool] = [false]
 	page.program.wait(func() -> bool: return done[0])
-	page.open(Gen4FactoryPage.new(page.data, page.state, factory, trading), func(result: Dictionary) -> void:
+	page.open(Gen4FactoryPage.open_for(page.data, page.state, factory, trading), func(result: Dictionary) -> void:
 		_picked = result.get("slots", [])
 		page.top.brightness = Gen4Page.DARK
 		page.bottom.brightness = Gen4Page.DARK
