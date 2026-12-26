@@ -7,6 +7,10 @@ extends Control
 
 const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
 
+const CARD_REFUSALS: Dictionary = { ## By [enum Gen4Gifts.Refusal].
+	Gen4Gifts.Refusal.NOT_A_CARD: "The file is no Generation 4 Wonder Card.", Gen4Gifts.Refusal.OTHER_GAME: "It is not for this game.",
+	Gen4Gifts.Refusal.HAD_BEFORE: "This save had it before.", Gen4Gifts.Refusal.NO_ROOM: "Too many gifts or cards are waiting.",
+}
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
 var _data_override: GameData = null
@@ -30,6 +34,7 @@ var _name_input: LineEdit = null
 var _export_dialog: Gen2LauncherFilePicker = null
 var _slot_import_dialog: Gen2LauncherFilePicker = null
 var _file_dialog: Gen2LauncherFilePicker = null
+var _card_dialog: Gen2LauncherFilePicker = null
 var _sav_base_dialog: Gen2LauncherFilePicker = null
 var _sav_export_dialog: Gen2LauncherFilePicker = null
 ## `MysteryGift`'s own screen, a main-menu row on the cartridge: the exchange
@@ -292,6 +297,8 @@ func _build_ui() -> void:
 		PackedStringArray(["*.sav; Cartridge save", "*; All files"]),
 	)
 	_file_dialog.file_selected.connect(_on_file_selected)
+	_card_dialog = _picker("Choose a Wonder Card", FileDialog.FILE_MODE_OPEN_FILE, PackedStringArray(["*.pcd, *.wc4, *.pgt; Wonder Card", "*; All files"]))
+	_card_dialog.file_selected.connect(receive_card)
 	_export_dialog = _picker(
 		"Export this save slot",
 		FileDialog.FILE_MODE_SAVE_FILE,
@@ -453,6 +460,8 @@ func _refresh_details() -> void:
 				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
 				if Gen4Layout.family(_data.id) != &"heartgold":
 					save_actions.add_child(_action("GBA slot", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_lower_slot))
+			if _data.generation == RomRegistry.GEN4:
+				save_actions.add_child(_action("Wonder Card", Gen2LauncherButton.Variant.NEUTRAL, &"", _card_dialog.show_picker.bind(Vector2i(900, 600))))
 			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
 			_add_state_summary(body, save)
@@ -844,6 +853,21 @@ func put_in_lower_slot(game_id: StringName) -> void:
 	Gen2SaveStore.save(save, _data)
 	GameRuntime.reload_selected_save()
 	_set_status(&"success", "Game Boy Advance slot", "%s is in it." % ("Nothing" if game_id == &"" else RomRegistry.title_for(game_id)))
+
+
+func receive_card(path: String) -> void: # The file stands for what a cartridge got over the air; a mart's delivery man has the gift.
+	var save: Gen2SaveData = _load_selected_save()
+	if save == null:
+		return
+	var gifts := Gen4Gifts.new(_data, save.gen4["extra"])
+	var refusal: Gen4Gifts.Refusal = gifts.receive(FileAccess.get_file_as_bytes(path), floori(Time.get_unix_time_from_system() - Gen4Migration.EPOCH) / Gen4Migration.DAY)
+	if refusal != Gen4Gifts.Refusal.NONE:
+		_set_status(&"error", "No gift was received.", CARD_REFUSALS[refusal])
+		return
+	gifts.keep(save.gen4["extra"])
+	Gen2SaveStore.save(save, _data)
+	GameRuntime.reload_selected_save()
+	_set_status(&"success", "A gift was received.", "The delivery man in any Poké Mart has it.")
 
 
 func migrate_from(game_id: StringName, slot: int) -> void:

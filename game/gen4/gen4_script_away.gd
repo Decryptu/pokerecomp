@@ -12,7 +12,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"do_union_room_greeting": [], "init_comm_field_cmd": [], "cmd_13e": [], "get_union_room_message": [0], "cmd_140": [0], "cmd_141": [], "cmd_142": [], "cmd_143": [],
 	"cmd_144": [], "cmd_145": [], "cmd_146": [0], "end_communication": [], "field_comm_enter_battle_room": [], "cmd_153": [],
 	"warp_to_colosseum": [], "leave_colosseum": [], "get_cur_net_id": [0], "open_battle_regulation_menu": [0],
-	"mystery_gift_give": [0], "check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
+	"check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
 	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
 	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "open_frontier_wifi": [], "check_has_link_ruleset": [0],
 	"wait_for_link_contest_setup": [], "stop_h_blank": [], "start_h_blank": [], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],

@@ -106,7 +106,7 @@ static func written(family: StringName, scripts: Array) -> PackedByteArray: # Ea
 				continue
 			var opcode: int = table.names.find(row[0])
 			code.append_array(bytes_of([opcode]))
-			var kinds: String = table.layouts[opcode]
+			var kinds: String = table.kinds(opcode, int(row[1]) if row.size() > 1 and table.layouts[opcode].ends_with("*") else 0)
 			for index: int in kinds.length():
 				if kinds[index] == "o":
 					holes.append([code.size(), row[index + 1]])
