@@ -29,10 +29,6 @@ void vertex() {
 #endif
 }
 
-highp vec3 linear(highp vec3 colour) {
-	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
-}
-
 void fragment() {
 	highp ivec2 at = ivec2(floor(UV));
 	highp ivec2 size = ivec2(area.zw + 0.5);
@@ -59,10 +55,10 @@ void fragment() {
 #endif
 #ifdef MASK
 	DEPTH = colour.a;
-	ALBEDO = OUTPUT_IS_SRGB ? vec3(colour.a) : linear(vec3(colour.a));
+	ALBEDO = OUTPUT_IS_SRGB ? exact(vec3(colour.a)) : linear(vec3(colour.a));
 #else
 	ALPHA = colour.a;
-	ALBEDO = OUTPUT_IS_SRGB ? colour.rgb : linear(colour.rgb);
+	ALBEDO = OUTPUT_IS_SRGB ? exact(colour.rgb) : linear(colour.rgb);
 #endif
 }
 """
@@ -141,7 +137,7 @@ func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a
 static func _program(which: Pass) -> Shader:
 	if not _programs.has(which):
 		var out := Shader.new()
-		out.code = CODE.replace("render_mode", DEFINES[which] + "render_mode")
+		out.code = CODE.replace("render_mode", DEFINES[which] + "render_mode").replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")
 		if which == Pass.MASK:
 			out.code = out.code.replace("depth_draw_never", "depth_draw_always")
 		_programs[which] = out

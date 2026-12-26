@@ -15,6 +15,10 @@ const EXACT: String = """
 highp vec3 exact(highp vec3 colour) {
 	return colour + 0.0269 * exp2(-13.4084 * colour) + colour * (1.0 - colour) * (colour * (colour * 0.0274 - 0.0061) - 0.0092);
 }
+
+highp vec3 linear(highp vec3 colour) {
+	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
+}
 """
 ## How much of the fog there is so far from the camera; none beyond the lamps' reach is known here.
 const FOG: String = """
@@ -121,10 +125,6 @@ void vertex() {
 		shade = widened(CUSTOM0.x < 0.0 ? texelFetch(rows, ivec2(4, row), 0).rgb : CUSTOM0.xyz);
 	}
 	depth = -seen.z;
-}
-
-highp vec3 linear(highp vec3 colour) {
-	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
 }
 
 bool lamplit(highp vec3 eye, highp vec3 here) {

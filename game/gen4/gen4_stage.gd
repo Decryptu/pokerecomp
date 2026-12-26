@@ -22,10 +22,6 @@ uniform highp float depth;
 uniform highp float solid = 1.0;
 uniform highp float grain = 1.0;
 
-highp vec3 linear(highp vec3 colour) {
-	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
-}
-
 void vertex() {
 	highp vec3 at = vec3(UV, 1.0);
 	POSITION = vec4(dot(across.xyz, at) / 128.0 - 1.0, (1.0 - dot(down.xyz, at) / 96.0) * sign(PROJECTION_MATRIX[1][1]), -depth, 1.0);
@@ -43,7 +39,7 @@ void fragment() {
 	colour = mask ? vec3(solid) : colour;
 	DEPTH = mask ? solid : FRAGCOORD.z;
 	ALPHA = mask ? 1.0 : solid;
-	ALBEDO = OUTPUT_IS_SRGB ? colour : linear(colour);
+	ALBEDO = OUTPUT_IS_SRGB ? exact(colour) : linear(colour);
 }
 """
 const MIXED: String = """
@@ -120,7 +116,7 @@ static func on(surface: Gen4Surface, priority: int = 0) -> Gen4Stage: ## Made as
 func add(actor: Gen4Actor) -> Gen4Actor:
 	if _program == null:
 		_program = Shader.new()
-		_program.code = ACTOR
+		_program.code = ACTOR.replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")
 	_actors.append(actor)
 	actor.visible = false
 	add_child(actor)
