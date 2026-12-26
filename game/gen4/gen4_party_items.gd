@@ -32,6 +32,7 @@ var _move: int
 var _stats: Gen4Window
 var _before: Array = []
 var _offered: Array = [] ## Moves the new level has still to teach.
+var _changing: Gen4PartyFormChange
 var _taught := Callable() ## What follows a move learned or given up.
 
 
@@ -81,8 +82,7 @@ func use() -> void: ## `ApplyItemEffectOnPokemon`.
 	_page.panels.cursor.row = 1
 	if _item == GRACIDEA and Gen4Mon.can_take_sky_form(mon, int(_page.how.get("hour", 12))):
 		Gen4Mon.set_form(_page.data, mon, 1)
-		_show()
-		_say(Entry.CHANGED_FORM, _done, _item_name(_item))
+		_change_form(_done)
 	elif bool(_does.get(&"pp_up", false)) or bool(_does.get(&"pp_max", false)):
 		_choose_move(41)
 	elif bool(_does.get(&"pp_restore", false)) and not _does[&"pp_restore_all"]:
@@ -312,11 +312,21 @@ func _after_holding() -> void:
 		_page.prompt()
 
 
-func _hold(item: int) -> void:
-	_page.mon()["item"] = item
-	if not bool(_page.how.get("distortion_world", false)) or int(_page.mon()["species"]) != Gen4Mon.GIRATINA:
-		Gen4Mon.update_held_form(_page.data, _page.mon())
-	_show()
+func _hold(item: int, entry: int, then: Callable, thing: String = "", other: String = "") -> void: ## With what is said of it.
+	var mon: Dictionary = _page.mon()
+	var giratina: bool = int(mon["species"]) == Gen4Mon.GIRATINA
+	var form: int = int(mon.get("form", 0))
+	mon["item"] = item
+	_show() # Still in its old form.
+	if not giratina or not bool(_page.how.get("distortion_world", false)):
+		Gen4Mon.update_held_form(_page.data, mon)
+	_say(entry, _change_form.bind(then) if giratina and int(mon.get("form", 0)) != form else then, thing, other)
+
+
+func _change_form(then: Callable) -> void:
+	_page.close_box()
+	_changing = Gen4PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, then))
+	_page.run(_changing.step)
 
 
 func give(item: int) -> void: ## `ProcessItemApplication`.
@@ -334,8 +344,7 @@ func give(item: int) -> void: ## `ProcessItemApplication`.
 		_done(&"write_mail")
 	else:
 		Gen4Bag.remove(_page.data, _page.state, item)
-		_hold(item)
-		_say(Entry.GIVEN, _after_holding, _item_name(item))
+		_hold(item, Entry.GIVEN, _after_holding, _item_name(item))
 
 
 func _from_mailbox(slot: int) -> void: ## `PartyMenu_GiveMail`
@@ -344,8 +353,7 @@ func _from_mailbox(slot: int) -> void: ## `PartyMenu_GiveMail`
 		_page.panels.cursor.row = 0
 		return
 	Gen4Mail.from_box(_page.state, slot, _page.mon())
-	_hold(int(_page.mon()["item"]))
-	_say(Entry.FROM_MAILBOX, _done.bind(&"given"))
+	_hold(int(_page.mon()["item"]), Entry.FROM_MAILBOX, _done.bind(&"given"))
 	_page.panels.cursor.row = 0
 
 
@@ -355,8 +363,7 @@ func hold_letter() -> void: ## The one just written, `letter` of [member Gen4Par
 	if held != 0:
 		Gen4Bag.add(_page.data, _page.state, held)
 	_page.mon()["mail"] = String(_page.how["letter"])
-	_hold(_item)
-	_say(Entry.REPLACED if held != 0 else Entry.GIVEN, _after_holding, _item_name(held if held != 0 else _item), _item_name(_item))
+	_hold(_item, Entry.REPLACED if held != 0 else Entry.GIVEN, _after_holding, _item_name(held if held != 0 else _item), _item_name(_item))
 
 
 func _swap(held: int) -> void: ## The one given leaves the bag first, which can make the room the other needs.
@@ -369,8 +376,7 @@ func _swap(held: int) -> void: ## The one given leaves the bag first, which can 
 		Gen4Bag.remove(_page.data, _page.state, held)
 		_done(&"write_mail")
 	else:
-		_hold(_item)
-		_say(Entry.REPLACED, _after_holding, _item_name(held), _item_name(_item))
+		_hold(_item, Entry.REPLACED, _after_holding, _item_name(held), _item_name(_item))
 
 
 func take() -> void:
@@ -378,8 +384,7 @@ func take() -> void:
 	if held == 0:
 		_say(Entry.HOLDS_NOTHING, _page.prompt)
 	elif Gen4Bag.add(_page.data, _page.state, held):
-		_hold(0)
-		_say(Entry.RECEIVED, _page.prompt, _item_name(held))
+		_hold(0, Entry.RECEIVED, _page.prompt, _item_name(held))
 	else:
 		_say(Entry.BAG_FULL, _page.prompt)
 
@@ -390,8 +395,7 @@ func take_mail() -> void:
 
 func _send_mail() -> void:
 	if Gen4Mail.to_box(_page.state, _page.mon()):
-		_hold(0)
-		_say(Entry.MAIL_SENT, _page.prompt)
+		_hold(0, Entry.MAIL_SENT, _page.prompt)
 	else:
 		_say(Entry.MAILBOX_FULL, _page.prompt)
 
@@ -399,7 +403,6 @@ func _send_mail() -> void:
 func _lose_mail() -> void:
 	if Gen4Bag.add(_page.data, _page.state, int(_page.mon()["item"])):
 		Gen4Mail.take(_page.mon())
-		_hold(0)
-		_say(Entry.MAIL_TAKEN, _page.prompt)
+		_hold(0, Entry.MAIL_TAKEN, _page.prompt)
 	else:
 		_say(Entry.BAG_FULL, _page.prompt)

@@ -210,6 +210,10 @@ func _print(pad: Gen4Pad, waits: bool) -> void:
 		_then.call()
 
 
+func run(step_by: Callable) -> void: ## [param step_by] is given the pad on each step, until something is said or asked.
+	_now = step_by
+
+
 func wait_press(then: Callable) -> void:
 	_then = then
 	_now = _wait
