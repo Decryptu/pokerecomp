@@ -73,6 +73,7 @@ var _then := Callable()
 var _waits_for: int = 0 ## One of [constant Gen4Talk.CALL_WAITS].
 var _clock: int = 0
 var _amount: int = 0
+var _healer: int = 0 ## The move.
 
 
 static func for_game(game_data: GameData, game_state: Gen4State, options: Dictionary = {}) -> Gen4PartyPage:
@@ -503,6 +504,7 @@ func _given(answer: Dictionary) -> void:
 func _use_field_move(move: int) -> void:
 	if move in HEALERS:
 		_amount = Gen4Mon.max_hp(mon()) / 5
+		_healer = move
 		if int(mon()["hp"]) <= _amount:
 			close_menu()
 			say(texts[Entry.NOT_ENOUGH_HP], prompt)
@@ -610,7 +612,9 @@ func _pick_healed_again() -> void:
 func _receive() -> void:
 	mon()["hp"] = int(mon()["hp"]) + _amount
 	sound(HEALED)
-	move_hp(panels.at, func() -> void: say(text(Gen4PartyItems.Entry.HP_RESTORED, {0: mon()["nickname"], 1: str(_amount)}), _end_switch))
+	move_hp(panels.at, func() -> void:
+		Gen4Journal.note(state, Gen4Journal.Place.MILK_DRINK if _healer == HEALERS[0] else Gen4Journal.Place.SOFTBOILED)
+		say(text(Gen4PartyItems.Entry.HP_RESTORED, {0: mon()["nickname"], 1: str(_amount)}), _end_switch))
 
 
 func move_hp(slot: int, then: Callable) -> void: ## The bar goes to the Pokémon's HP, one a step.

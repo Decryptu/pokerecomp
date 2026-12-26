@@ -45,6 +45,8 @@ const KEYS: Dictionary[String, String] = {
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
 	"camera_lean": "angles distance? half_view? clip?", ## The Distortion World's, in 65536ths of a turn.
+	"abyss": "dark? turning?", ## What is behind that world, `dark` sixteenths of it, its clouds [enum Gen4FieldPuzzleDistortionSky.Turning]; none without them.
+	"mount": "angles? orbit? south? bob?", ## What the player surfs on is held so, on that world's waterfall; as it swims without them.
 	"floor_show": "map lands at at_once?", ## One of its floors: a matrix's lands with their corner, in tiles. [method Gen4MapView.add_floor].
 	"floor_hide": "map",
 	"camera_keep": "", ## Where the ones below count from, and what `camera_back` gives back.
@@ -79,7 +81,6 @@ const KEYS: Dictionary[String, String] = {
 	"cinematic": "what part leaves?", ## `leaves`: the field is taken down for it.
 	"pillar": "part", ## A scene over the Spear Pillar is begun, or asked for: see [Gen4FieldPillarShows].
 	"poketch": "", ## The watch takes the place of the closed cover.
-	"journal": "event about",
 
 	"battle": "setup effect",
 	"voyage": "by way hour", ## By `&"train"` or `&"ship"`, out of Johto or back.

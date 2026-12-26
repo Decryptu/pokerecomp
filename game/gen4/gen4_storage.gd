@@ -31,6 +31,7 @@ const POCKETS: Array = [ ## Of the bag something is given from: all but the lett
 
 var data: GameData
 var state: Gen4State
+var used: bool = false ## Something was done here that the Journal tells of.
 var hand: Dictionary = {}
 var hand_from_party: bool = false
 var hand_item: int = 0
@@ -204,6 +205,7 @@ func lift(place: Vector2i) -> void:
 
 func put_down(place: Vector2i) -> Vector2i: ## Answers where it is: in the party it goes after the others.
 	var row: Dictionary = hand
+	used = true
 	hand = {}
 	if place.x != PARTY:
 		state.boxes[place.x][place.y] = boxed(row)
@@ -214,6 +216,7 @@ func put_down(place: Vector2i) -> Vector2i: ## Answers where it is: in the party
 
 func swap(place: Vector2i) -> void:
 	var row: Dictionary = hand
+	used = true
 	hand = mon(place)
 	if place.x == PARTY:
 		state.party[place.y] = row if hand_from_party else rested(row)
@@ -265,6 +268,7 @@ func _write_at(place: Vector2i, row: Dictionary) -> void:
 func store(place: Vector2i, box: int) -> int: ## The one at [param place] into the first free slot of [param box], which it answers; -1 when there is none.
 	var slot: int = free_slot(box)
 	if slot >= 0:
+		used = true
 		var row: Dictionary = mon(place)
 		_empty(place)
 		state.boxes[box][slot] = boxed(row)
@@ -272,6 +276,7 @@ func store(place: Vector2i, box: int) -> int: ## The one at [param place] into t
 
 
 func release(place: Vector2i) -> void:
+	used = true
 	_empty(place)
 
 
@@ -289,6 +294,7 @@ func group_fits(box: int, corner: Vector2i) -> bool:
 
 
 func put_down_group(box: int, corner: Vector2i) -> void:
+	used = true
 	for row: Dictionary in group:
 		state.boxes[box][slot_at(corner + (row["at"] as Vector2i))] = boxed(row["mon"])
 	group = []
@@ -311,6 +317,7 @@ func refuses_item(place: Vector2i, item: int) -> Says: ## Whether the one at [pa
 func hold(place: Vector2i, item: int) -> int: ## Makes it hold [param item]; answers what it held.
 	var row: Dictionary = mon(place)
 	var before: int = int(row["item"])
+	used = true
 	row["item"] = item
 	Gen4Mon.update_held_form(data, row)
 	return before

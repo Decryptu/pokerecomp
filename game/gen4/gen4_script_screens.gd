@@ -7,7 +7,6 @@ const NOBODY: int = 0xFF
 const NO_MOVE: int = 4
 const LEAVE: int = 7 ## `CANCEL` of the party's screen.
 const NOTHING_CHOSEN: int = 0xFFFF
-const JOURNAL: int = 0x963 ## `FLAG_JOURNAL_ACQUIRED`
 const CHAMPION: int = 32 ## `RIBBON_SINNOH_CHAMP`
 const HALL_ROOMS: int = 30
 
@@ -472,13 +471,14 @@ func cmd_show_poketch(_context: Gen4ScriptContext, _values: PackedInt32Array) ->
 
 
 func cmd_give_journal(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	state.set_flag(JOURNAL, true)
+	state.set_flag(Gen4Journal.FLAG, true)
+	field.journal.open_day(field.map)
 	return false
 
 
 func cmd_create_journal_event(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	if state.flag(JOURNAL):
-		put({"kind": "journal", "event": values[0], "about": values[1]})
+	if values[0] in Gen4FieldJournal.EVENTS:
+		field.journal.note(values[0], values[1])
 	return false
 
 

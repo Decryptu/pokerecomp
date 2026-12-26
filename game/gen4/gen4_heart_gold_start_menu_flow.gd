@@ -13,6 +13,8 @@ var _saves: bool = false ## The save screen is up, under the menu's band.
 
 
 func show() -> void:
+	if _page().lower.turns_back(show):
+		return
 	var wish: StringName = _page().lower.chosen
 	_page().lower.chosen = &""
 	_menu = Gen4HeartGoldStartMenu.new(_page(), _from if wish == &"" else wish, _more())

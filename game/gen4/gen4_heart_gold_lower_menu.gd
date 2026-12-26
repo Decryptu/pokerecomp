@@ -4,11 +4,12 @@ extends RefCounted
 ## What HeartGold's lower screen shows while walking (`overlay_27`): the START menu's board, closed or
 ## open, and the buttons beside it, all of which the pen presses. [Gen4HeartGoldStartMenu] takes the
 ## board over while the menu is open. Scripts turn it into the screen of [Gen4HeartGoldLowerMenuChoice],
-## and SAVE into that of [Gen4HeartGoldLowerMenuSave].
+## and SAVE into that of [Gen4HeartGoldLowerMenuSave]; the Dowsing Machine has one of its own.
 
-enum Screen { BOARD, CHOICES, SAVE }
+enum Screen { BOARD, CHOICES, SAVE, DOWSING }
 
 const SWITCH: int = 2 ## Steps the screen takes to go dark, and to come back as another.
+const RESTING: Array[Gen4FieldPlayer.Arrival] = [Gen4FieldPlayer.Arrival.NONE, Gen4FieldPlayer.Arrival.END]
 
 const BALLS: Dictionary = { ## The item shown in each kind of menu that counts balls, and where the field keeps how many.
 	Gen4HeartGoldStartMenuRules.Kind.SAFARI: [5, "safari_balls"], Gen4HeartGoldStartMenuRules.Kind.CONTEST: [499, "sport_balls"],
@@ -20,6 +21,7 @@ var panel: Gen4HeartGoldLowerMenuPanel
 var buttons: Gen4HeartGoldLowerMenuButtons
 var choice: Gen4HeartGoldLowerMenuChoice
 var saver: Gen4HeartGoldLowerMenuSave
+var dowser: Gen4HeartGoldDowsingMachine
 var chosen: StringName = &"" ## Touched on the closed board: the menu opens on it and chooses it at once.
 var _page_ref: WeakRef
 var _shown: Array[StringName] = [] ## What the board was last filled with.
@@ -29,6 +31,7 @@ var _pressing: bool = false ## The pen came down on the A button.
 var _wanted: Screen = Screen.BOARD
 var _dark: int = 0 ## Up to [constant SWITCH].
 var _question := Callable() ## Asked once the screen for it is there.
+var _once_back := Callable() ## Called once the board is there again.
 var _borrowed: bool = false ## A question the scripts did not turn the screen for: it goes back by itself.
 
 
@@ -53,9 +56,15 @@ func _make() -> void: ## What is on the screen now shown.
 	if screen == Screen.SAVE:
 		saver = Gen4HeartGoldLowerMenuSave.new(page, not page.saved)
 		return
+	if screen == Screen.DOWSING:
+		dowser = Gen4HeartGoldDowsingMachine.new(page)
+		return
 	panel = Gen4HeartGoldLowerMenuPanel.new(page)
 	buttons = Gen4HeartGoldLowerMenuButtons.new(page)
 	_refresh()
+	if _once_back.is_valid():
+		_once_back.call()
+		_once_back = Callable()
 
 
 func step(pad: Gen4Pad) -> void: ## Before the menus and the field, which hear the pen's A as if it were the console's.
@@ -66,6 +75,8 @@ func step(pad: Gen4Pad) -> void: ## Before the menus and the field, which hear t
 		_step_choices(pad)
 	elif screen == Screen.SAVE:
 		_step_saver(pad)
+	elif screen == Screen.DOWSING:
+		_step_dowser(pad)
 	elif not _is_open:
 		_step_board(pad)
 
@@ -112,6 +123,34 @@ func save() -> void: ## The save screen, for as long as [method saving].
 
 func saving() -> bool:
 	return screen == Screen.SAVE or _wanted == Screen.SAVE
+
+
+func _step_dowser(pad: Gen4Pad) -> void:
+	dowser.step(pad)
+	if dowser.leaving and _page().stands_free() and _page().field.player.arrival in RESTING:
+		_wanted = Screen.BOARD
+
+
+func dowse() -> void: ## The Dowsing Machine, until something else takes the screen; the field goes on once it is there.
+	_wanted = Screen.DOWSING
+	_page().until(func() -> Variant: return true if screen == Screen.DOWSING and _dark == 0 else null)
+
+
+func turns_back(then: Callable) -> bool: ## Whether the board has to come back first; [param then] is called once it has.
+	if screen != Screen.DOWSING:
+		return false
+	_wanted = Screen.BOARD
+	_once_back = then
+	return true
+
+
+func leave() -> void: ## The field was taken down: the machine is off when it comes back.
+	if Screen.DOWSING not in [screen, _wanted]:
+		return
+	_wanted = Screen.BOARD
+	_dark = 0
+	screen = Screen.BOARD
+	_make()
 
 
 func _step_board(pad: Gen4Pad) -> void:

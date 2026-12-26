@@ -15,7 +15,7 @@ const SEEN_LEVEL: int = 50
 const CLOCK_EVERY: int = 30 ## Frames between two looks at the clock.
 const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
-	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
+	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "journal", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
 ]
 
 var data: GameData
@@ -44,6 +44,7 @@ var honey: Gen4FieldHoney
 var contest: Gen4FieldBugContest
 var ambience: Gen4FieldAmbience
 var battles: Gen4FieldBattles
+var journal: Gen4FieldJournal
 var rings: Gen4HeartGoldPhoneRings
 var seeker: Gen4FieldSeeker
 var features: Gen4FieldFeatures
@@ -95,6 +96,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	contest = Gen4FieldBugContest.new(self)
 	ambience = Gen4FieldAmbience.new(self)
 	battles = Gen4FieldBattles.new(self)
+	journal = Gen4FieldJournal.new(self)
 	rings = Gen4HeartGoldPhoneRings.new(self)
 	seeker = Gen4FieldSeeker.new(self)
 	features = Gen4FieldFeatures.new(self)
@@ -133,13 +135,16 @@ func begin() -> void: ## A new game when nothing was saved, and home again once 
 		loader.enter(_room())
 	elif memory.get("home", false):
 		memory["home"] = false
+		journal.open_day(_room().map)
 		state.set_flag(Gen4FieldFlags.CLUB, false)
 		loader.enter(_room())
 	elif state.flag(Gen4FieldFlags.CLUB) and not places.recall("special").is_empty(): # The console was switched off in a challenge.
 		state.set_flag(Gen4FieldFlags.CLUB, false)
+		journal.open_day(places.recall("special").map)
 		loader.enter(places.recall("special"))
 	else:
 		loader.wake()
+		journal.open_day(map)
 	run_task(warps.fade.bind(false))
 
 

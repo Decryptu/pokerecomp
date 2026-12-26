@@ -58,7 +58,14 @@ func push(shown: Gen4Page, then: Callable = Callable()) -> void: ## [param then]
 		then.call({})
 
 
-func enter_field() -> void: ## Where the state stands, or where a new game starts.
+func enter_field() -> void: ## Where the state stands, or where a new game starts; after days away the Journal is read first.
+	if Gen4Journal.new(state).overdue(Gen4Journal.today()):
+		push(Gen4JournalPage.new(data, state), func(_result: Dictionary) -> void: _open_field())
+	else:
+		_open_field()
+
+
+func _open_field() -> void:
 	push(Gen4FieldPage.new(self))
 	count_time()
 

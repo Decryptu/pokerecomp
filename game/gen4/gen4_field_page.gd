@@ -31,6 +31,7 @@ var unanswered: Dictionary = {} ## Kinds of rows met that nothing here shows, an
 var saved: bool = false ## The save the scripts were asked for was written.
 var _session: WeakRef
 var _map: int = -1
+var _abyss: Gen4MapViewAbyss ## In the Distortion World alone.
 var _hands: Array[Object] = [] ## Who may have a method for a row.
 var _props: Dictionary[int, Array] = {} ## What scripts added, by its tag.
 var _tasks: Array[Callable] = [] ## Asked every step until they answer true.
@@ -118,6 +119,8 @@ func _show() -> void: ## The map, once the field has moved.
 	view.set_time(field.clock.minute_number() % (24 * MINUTE))
 	view.follow(camera.target(tiles(_watched().position)))
 	weather.step()
+	if _abyss != null:
+		_abyss.step()
 	sounds.append_array(weather.take_sounds())
 
 
@@ -175,6 +178,8 @@ func on_map(row: Dictionary) -> void:
 	_map = row["map"]
 	if watch != null:
 		watch.leave()
+	elif lower != null:
+		lower.leave()
 	for part: Object in [weather, effects, people]:
 		part.call(&"close")
 	shows.trees.forget()
@@ -233,6 +238,17 @@ func on_camera_shift(row: Dictionary) -> void:
 
 func on_camera_lean(row: Dictionary) -> void:
 	camera.lean(row)
+
+
+func on_abyss(row: Dictionary) -> void:
+	if _abyss != null and not row.has("dark"):
+		_abyss.queue_free()
+		_abyss = null
+	elif row.has("dark"):
+		if _abyss == null:
+			_abyss = Gen4MapViewAbyss.new(view, row["turning"])
+			view.add_child(_abyss)
+		_abyss.change(row["dark"], row["turning"])
 
 
 func on_floor_show(row: Dictionary) -> void:
@@ -339,6 +355,8 @@ func on_start_menu(_row: Dictionary) -> void:
 func open(page: Gen4Page, then: Callable = Callable()) -> void:
 	if watch != null:
 		watch.leave()
+	else:
+		lower.leave()
 	super(page, then)
 
 

@@ -346,7 +346,7 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FCAE8, 810, 0x250000B8],
 		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F64D0, 810, 0x250000B8],
 	},
-	&"mining_objects": { ## The shapes of what lies in the Underground's walls, then `sMiningObjects`, as [Gen4MiningTable] reads them.
+	&"mining_objects": { ## The shapes of what lies in the Underground's walls, then `sMiningObjects`, as [Gen4Mining] reads them.
 		RomRegistry.DIAMOND: [18, 0x02250870, 2404, 0x78786F78],
 		RomRegistry.PEARL: [18, 0x02250870, 2404, 0x78786F78],
 		RomRegistry.PLATINUM: [23, 0x02256BF0, 2404, 0x78786F78],

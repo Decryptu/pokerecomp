@@ -376,12 +376,15 @@ func use(move: int, slot: int) -> void: ## From the party's menu, once [method r
 		Id.TELEPORT:
 			_field.run_task(_leave_by.bind(slot, Gen4FieldWarps.Travel.TELEPORT, _field.places.blackout_outside()))
 		Id.DIG:
+			_field.journal.note(Gen4Journal.Place.DIG, _field.map)
 			_field.run_task(_leave_by.bind(slot, Gen4FieldWarps.Travel.DIG, _field.places.recall("exit")))
 		Id.SWEET_SCENT:
+			_field.journal.note(Gen4Journal.Place.SWEET_SCENT, _field.map)
 			_field.run_task(_scent.bind(slot))
 
 
 func fly(slot: int, spawn: int) -> void:
+	_field.journal.note(Gen4Journal.Place.FLY, _field.places.spawn(spawn).fly.map)
 	_field.run_task(_leave_by.bind(slot, Gen4FieldWarps.Travel.FLY, _field.places.spawn(spawn).fly))
 
 
@@ -398,6 +401,8 @@ func _leave_by(slot: int, how: int, to: Dictionary) -> void:
 		await cut_in(slot)
 		await follower.go_in(false)
 	await _field.warps.travel(to, how, together)
+	if how == Gen4FieldWarps.Travel.TELEPORT:
+		_field.journal.note(Gen4Journal.Place.TELEPORT, _field.map)
 
 
 func _scent(slot: int) -> void: ## `sub_020711C8`

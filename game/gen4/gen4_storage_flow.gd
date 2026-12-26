@@ -250,6 +250,7 @@ func _summary() -> void: ## Of the one held alone, or of everyone around the one
 	if not held:
 		slots.assign(range(storage.state.party.size() if place.x == Gen4Storage.PARTY else Gen4State.BOX_SLOTS).filter(func(slot: int) -> bool: return not storage.mon(Vector2i(place.x, slot)).is_empty()))
 		list = slots.map(func(slot: int) -> Dictionary: return storage.mon(Vector2i(place.x, slot)))
+	storage.used = true
 	await page.darken()
 	var told: Dictionary = await page.visit(Gen4SummaryPage.open_for(page.data, page.state, {"list": list, "at": maxi(slots.find(place.y), 0)}))
 	if not held:

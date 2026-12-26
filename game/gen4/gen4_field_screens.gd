@@ -152,6 +152,8 @@ func over_bag(item: int) -> Gen4Page: ## What an item opens without leaving the 
 	match Gen4ItemUse.kind(_page().data, item):
 		&"town_map":
 			return town_map(Gen4TownMapPage.Mode.ITEM)
+		&"journal":
+			return Gen4JournalPage.new(_page().data, _page().state)
 		&"read_mail":
 			return Gen4MailPage.for_game(_page().data, _page().state, {"item": item})
 	return null
@@ -187,7 +189,10 @@ func _show_trade(row: Dictionary) -> void:
 
 
 func _show_storage(row: Dictionary) -> void:
-	_show(Gen4StoragePage.for_game(_page().data, _page().state, {"mode": row["mode"]}))
+	_show(Gen4StoragePage.for_game(_page().data, _page().state, {"mode": row["mode"]}), func(result: Dictionary) -> Variant:
+		if result.get("used", false):
+			_page().field.journal.note(Gen4Journal.Place.USED_PC)
+		return null)
 
 
 func _show_learn_move(row: Dictionary) -> void:
@@ -201,6 +206,10 @@ func _show_alph_puzzle(row: Dictionary) -> void:
 
 func _show_voltorb_flip(_row: Dictionary) -> void:
 	_show(Gen4VoltorbFlipPage.new(_page().data, _page().state))
+
+
+func _show_dowsing_machine(_row: Dictionary) -> void:
+	_page().lower.dowse()
 
 
 func on_cinematic(row: Dictionary) -> void:
@@ -224,6 +233,7 @@ func on_mart(row: Dictionary) -> void:
 
 
 func _leave_mart() -> void:
+	_page().field.journal.shopped(_mart.goods.kind, _mart.goods.bought, _mart.sold)
 	var turns: int = int(_mart.goods.turns) ## What the scripts count a shop's visits with.
 	_mart.close()
 	_mart = null
@@ -285,3 +295,7 @@ func _show_entry(row: Dictionary) -> void:
 
 func _show_slots(row: Dictionary) -> void:
 	_show(Gen4SlotsPage.new(_page().data, _page().state, row["machine"]))
+
+
+func _show_journal(_row: Dictionary) -> void:
+	_show(Gen4JournalPage.new(_page().data, _page().state))

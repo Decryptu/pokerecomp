@@ -226,7 +226,7 @@ func _go_on() -> void: ## `ContinueBoxOperationsAction`
 func _log_off() -> void:
 	_left = true
 	sound("SEQ_SE_DP_PC_LOGOFF")
-	leave()
+	leave({"used": storage.used})
 
 
 func _hear_touch() -> void:

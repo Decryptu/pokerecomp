@@ -107,6 +107,7 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 	if setup.has("partner"):
 		for mon: Dictionary in state.party:
 			Gen4Mon.heal(_field.data, mon)
+	_field.journal.fought(setup, results)
 
 
 func meet(mon: Dictionary, kind: StringName = &"wild", more: Dictionary = {}) -> void: ## Somebody out of the grass; whoever loses is carried off.

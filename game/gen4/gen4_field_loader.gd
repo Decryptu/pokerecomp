@@ -180,6 +180,7 @@ func _set_flags(warped: bool) -> void: ## `FieldSystem_InitFlagsWarp`, `FieldSys
 	state.set_flag(Gen4FieldFlags.STRENGTH, false)
 	if not _field.is_heartgold():
 		state.set_flag(Gen4FieldFlags.GATE_BIKE, false)
+	_field.journal.arrive(warped)
 	_field.places.arrive(_field.map)
 	_field.memory["flute"] = 0
 	if not warped:
