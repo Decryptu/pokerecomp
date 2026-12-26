@@ -23,6 +23,11 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
 	},
+	&"factory_pools": { ## The Battle Factory's trainers of eight rounds, then ten rows each of the rentals at level 100, both sides' at 50, and the trainers' at 100: `{trainers below, first set, last set, ivs, may be bettered}`.
+		RomRegistry.PLATINUM: [104, 0x022401FC, 304, 0x00630000],
+		RomRegistry.HEARTGOLD: [80, 0x0223C478, 304, 0x00630000],
+		RomRegistry.SOULSILVER: [80, 0x0223C478, 304, 0x00630000],
+	},
 	&"frontier_scenes": { ## Seventeen rooms, 40 bytes each, see [Gen4FrontierRoom].
 		RomRegistry.PLATINUM: [104, 0x0223F394, 680, 0x00000000],
 		RomRegistry.HEARTGOLD: [80, 0x0223B724, 680, 0x00000000],
