@@ -208,10 +208,10 @@ func save_info(state: Gen4State, place_text: String) -> void: ## `SaveInfoWindow
 	close_purse(&"save")
 	var texts: PackedStringArray = page.data.gen4_text(SAVE_INFO[Gen4Layout.family(page.data.id)])
 	var font: Gen4Font = Gen4Font.of(page.data)
-	var seen: int = state.dex_seen.size()
+	var told: int = Gen4FieldRecords.told(page.files, state, Gen4Layout.family(page.data.id))
 	var rows: Array = [[texts[1], state.player_name], [texts[2], str(state.badge_count())]]
-	if seen > 0:
-		rows.append([texts[3], str(seen)])
+	if told > 0:
+		rows.append([texts[3], str(told)])
 	rows.append([texts[4], "%d:%02d" % [state.play_seconds / 3600, state.play_seconds / 60 % 60]])
 	var window: Gen4Window = page.text_window(page.top, layer, Rect2i(SAVE_INFO_AREA.position, Vector2i(SAVE_INFO_AREA.size.x, rows.size() * 2 + 2)))
 	window.fill(Gen4Font.PAPER)

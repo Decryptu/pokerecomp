@@ -128,5 +128,9 @@ static func shows_forms(state: Gen4State) -> bool: ## `Pokedex_CanDetectForms`
 	return bool(_asked(state).get("forms", false))
 
 
+static func is_obtained(state: Gen4State) -> bool:
+	return bool(_asked(state).get("obtained", false))
+
+
 static func is_national(state: Gen4State) -> bool:
 	return bool(_asked(state).get("national", false))

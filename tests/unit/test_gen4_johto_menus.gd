@@ -110,9 +110,15 @@ func test_what_is_told_of_a_save_leaves_out_a_pokedex_with_nothing_in_it() -> vo
 	state.player_name = "GOLD"
 	state.play_seconds = 100 * 3600 + 5 * 60 + 59
 	state.badges = 0x105
-	assert_eq(Gen4HeartGoldLowerMenuSave.values(state), PackedStringArray(["GOLD", "3", "", "100:05"]))
-	state.dex_seen[152] = true
-	assert_eq(Gen4HeartGoldLowerMenuSave.values(state)[2], "1")
+	var numbers: PackedByteArray = PackedInt32Array([0, 1 << 16]).to_byte_array() # Of the third species alone.
+	var files := Gen4Files.from_members({&"pokezukan": [numbers]})
+	state.dex_seen = {1: true, 2: true, 3: true}
+	state.dex_caught = {2: true, 3: true}
+	assert_eq(Gen4HeartGoldLowerMenuSave.values(files, state), PackedStringArray(["GOLD", "3", "", "100:05"]))
+	state.extra["dex"] = {"obtained": true}
+	assert_eq(Gen4HeartGoldLowerMenuSave.values(files, state)[2], "1", "Of Johto's alone, and caught.")
+	state.extra["dex"]["national"] = true
+	assert_eq(Gen4HeartGoldLowerMenuSave.values(files, state)[2], "2")
 
 
 func test_the_partys_buttons_fill_the_right_column_first_with_the_way_out_last() -> void:

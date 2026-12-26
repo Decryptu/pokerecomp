@@ -58,10 +58,10 @@ func _page() -> Gen4FieldPage:
 	return _page_ref.get_ref()
 
 
-static func values(state_now: Gen4State) -> PackedStringArray: ## Beside the names; an empty one leaves its line out.
-	var seen: int = state_now.dex_seen.size()
+static func values(files: Gen4Files, state_now: Gen4State) -> PackedStringArray: ## Beside the names; an empty one leaves its line out.
+	var owned: int = Gen4FieldRecords.told(files, state_now, &"heartgold")
 	var minutes: int = state_now.play_seconds / 60
-	return [state_now.player_name, str(state_now.badge_count()), str(seen) if seen > 0 else "", "%d:%02d" % [minutes / 60, minutes % 60]]
+	return [state_now.player_name, str(state_now.badge_count()), str(owned) if owned > 0 else "", "%d:%02d" % [minutes / 60, minutes % 60]]
 
 
 func _tell_state(page: Gen4FieldPage) -> void: ## `ov01_021F426C`
@@ -71,7 +71,7 @@ func _tell_state(page: Gen4FieldPage) -> void: ## `ov01_021F426C`
 	window.fill(0)
 	window.colours(PLACE_INK, 0, 0)
 	window.write_centred(font, Gen4Text.filled(texts[0], {0: page.place_name(page.field.map)}))
-	var told: PackedStringArray = values(page.state)
+	var told: PackedStringArray = values(page.files, page.state)
 	for line: int in told.size():
 		if told[line] == "":
 			continue

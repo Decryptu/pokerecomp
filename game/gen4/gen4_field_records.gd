@@ -58,6 +58,12 @@ static func count(files: Gen4Files, found: Dictionary, regional: bool, without: 
 	return out
 
 
+static func told(files: Gen4Files, state: Gen4State, family: StringName) -> int: ## `Pokedex_CountSeen`, HeartGold's `Pokedex_CountDexOwned`: what the trainer card and the save say of the Pokédex.
+	if not Gen4PokedexRecords.is_obtained(state):
+		return 0
+	return count(files, state.dex_caught if family == &"heartgold" else state.dex_seen, not Gen4PokedexRecords.is_national(state))
+
+
 static func regional_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool: ## Johto's wants them caught, Sinnoh's seen.
 	return count(files, state.dex_caught if family == &"heartgold" else state.dex_seen, true, RARE_NEARBY[family]) >= NEARBY[family]
 

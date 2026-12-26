@@ -120,6 +120,7 @@ func _open_card() -> void:
 	_show(bottom, 3, "lid", "lid_map", 0)
 	bottom.layer(3).step = 0
 	bottom.colours.load(files, ARCHIVE, _member["lid_colours"])
+	bottom.colours.load(files, ARCHIVE, (_member["cases"] as Dictionary)[data.id], 0, 1)
 
 
 func _show(screen: Gen4Surface, number: int, tiles: String, map: String, priority: int, after: int = 0) -> void:
@@ -146,7 +147,7 @@ func _open_badges() -> void:
 
 
 func _has_dex() -> bool:
-	return bool(_state.extra.get("dex", {}).get("obtained", not _state.dex_seen.is_empty()))
+	return Gen4PokedexRecords.is_obtained(_state)
 
 
 func _has_badge(badge: int) -> bool:
@@ -194,16 +195,12 @@ func _write_front() -> void:
 	_right(_windows[1], _state.player_name)
 	_right(_windows[2], Gen4Text.filled(_texts[Entry.MONEY], {5: str(_state.money)}))
 	if _has_dex():
-		_right(_windows[DEX_ROW], str(_dex_count()))
+		_right(_windows[DEX_ROW], str(Gen4FieldRecords.told(files, _state, Gen4Layout.family(data.id))))
 	else:
 		_windows[DEX_ROW].fill(0)
 	_right(_windows[4], str(_record(RECORD_SCORE[Gen4Layout.family(data.id)])))
 	_write_time()
 	_right(_windows[6], _date(_state.extra.get("started", [])))
-
-
-func _dex_count() -> int:
-	return _state.dex_seen.size()
 
 
 func _write_back() -> void:

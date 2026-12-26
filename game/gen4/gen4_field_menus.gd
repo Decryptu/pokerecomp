@@ -50,7 +50,7 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 	var safari: bool = page.state.flag(Gen4FieldFlags.SAFARI)
 	var park: bool = page.state.flag(Gen4FieldFlags.PAL_PARK)
 	var square: bool = page.field.map == AMITY_SQUARE
-	if page.state.extra.get("dex", {}).get("obtained", false):
+	if Gen4PokedexRecords.is_obtained(page.state):
 		out.append(&"pokedex")
 	if not page.state.party.is_empty() and not square:
 		out.append(&"pokemon")

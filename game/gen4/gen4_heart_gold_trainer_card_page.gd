@@ -149,10 +149,6 @@ func _show_side() -> void:
 	_label_flip()
 
 
-func _dex_count() -> int:
-	return _state.dex_caught.size()
-
-
 func _write_time() -> void:
 	_windows[TIME_ROW].fill_rect(Rect2i(184, 0, 40, 16), 0)
 	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME_NO_COLON))
