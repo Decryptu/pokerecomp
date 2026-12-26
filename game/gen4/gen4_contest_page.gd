@@ -5,7 +5,7 @@ extends Gen4Page
 signal ticked ## At the end of each step.
 
 const SCENE: int = 6 ## `SOUND_SCENE_CONTEST`.
-const SONG: String = "SEQ_CONTEST_DRESSING_ROOM"
+const SONG: String = "SEQ_CON_TEST"
 const IRIS := Vector2i(31, 32) ## How a round opens and closes, of [constant Gen4Wipe.ROWS].
 const PRESSED: StringName = &"SEQ_SE_DP_SELECT"
 const TEXT_AT := Vector2i.ZERO
