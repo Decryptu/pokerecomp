@@ -154,6 +154,8 @@ func over_bag(item: int) -> Gen4Page: ## What an item opens without leaving the 
 			return town_map(Gen4TownMapPage.Mode.ITEM)
 		&"journal":
 			return Gen4JournalPage.new(_page().data, _page().state)
+		&"poffin_case":
+			return Gen4PoffinCasePage.new(_page().data, _page().state, _page().menus.party_how())
 		&"read_mail":
 			return Gen4MailPage.for_game(_page().data, _page().state, {"item": item})
 	return null
@@ -336,3 +338,11 @@ func _show_slots(row: Dictionary) -> void:
 
 func _show_journal(_row: Dictionary) -> void:
 	_show(Gen4JournalPage.new(_page().data, _page().state))
+
+
+func _show_poffin_case(_row: Dictionary) -> void:
+	_show(Gen4PoffinCasePage.new(_page().data, _page().state, _page().menus.party_how()))
+
+
+func _show_poffins(_row: Dictionary) -> void: ## Alone: a group needs other games.
+	_show(Gen4PoffinHousePage.new(_page().data, _page().state))

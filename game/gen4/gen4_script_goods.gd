@@ -19,13 +19,9 @@ const MOST_VISITS: int = 10000
 const PC_GOODS: int = 200
 const TRAPS: int = 40
 const SPHERES: int = 40
-const POFFINS: int = 100
-const STRONG_POFFIN: int = 50
 const BERRY_POCKET: int = 4
 const FIRST_MACHINE: int = 328
 const LAST_MACHINE: int = 427
-
-enum Poffin { RICH = 25, OVERRIPE, FOUL, MILD } ## `POFFIN_TYPE_*`
 
 var _purse: String = "money"
 var _purse_at := Vector2i.ZERO
@@ -534,37 +530,22 @@ func cmd_give_sphere(_context: Gen4ScriptContext, values: PackedInt32Array) -> b
 	return _stow("spheres", [values[0], values[1]], SPHERES, values[2])
 
 
-func _poffins() -> Array:
-	return state.extra.get_or_add("poffins", [])
-
-
-func cmd_give_poffin(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `Poffin_MakePoffin`
-	var flavors: Array = Array(values.slice(1, 6))
-	var strong: Array = range(5).filter(func(flavor: int) -> bool: return flavors[flavor] > 0)
-	var type: int = [Poffin.FOUL, 0, 0, Poffin.RICH, Poffin.OVERRIPE, Poffin.OVERRIPE][strong.size()]
-	if strong.size() == 1 or strong.size() == 2:
-		if flavors[strong[0]] < flavors[strong[-1]]:
-			strong.reverse()
-		type = strong[0] * 5 + strong[-1]
-	if flavors.max() >= STRONG_POFFIN:
-		type = Poffin.MILD
-	var fits: bool = _poffins().size() < POFFINS
-	if fits:
-		_poffins().append({"type": type, "flavors": flavors, "smoothness": values[6]})
-	set_result(values[0], type if fits else NONE_LEFT)
+func cmd_give_poffin(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	var poffin: Dictionary = Gen4Poffins.make(Array(values.slice(1, 6)), values[6], state.random)
+	set_result(values[0], poffin["type"] if Gen4Poffins.add(state, poffin) else NONE_LEFT)
 	return false
 
 
 func cmd_check_has_empty_poffin_case_slot(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], _poffins().size() < POFFINS)
+	set_result(values[0], Gen4Poffins.of(state).size() < Gen4Poffins.MOST)
 	return false
 
 
 func cmd_get_empty_poffin_case_slot_count(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], POFFINS - _poffins().size())
+	set_result(values[0], Gen4Poffins.MOST - Gen4Poffins.of(state).size())
 	return false
 
 
 func cmd_check_can_cook_poffin(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], 1 if Gen4Bag.contents(state, BERRY_POCKET).is_empty() else (2 if _poffins().size() >= POFFINS else 0))
+	set_result(values[0], 1 if Gen4Bag.contents(state, BERRY_POCKET).is_empty() else (2 if Gen4Poffins.of(state).size() >= Gen4Poffins.MOST else 0))
 	return false

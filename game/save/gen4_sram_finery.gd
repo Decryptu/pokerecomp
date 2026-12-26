@@ -1,0 +1,35 @@
+class_name Gen4SramFinery
+extends RefCounted
+## What a cartridge of Sinnoh keeps for its contests.
+
+const POFFIN_SIZE: int = 8
+
+var _block: Gen4SramBlock
+var _entries: Dictionary
+
+
+func _init(block: Gen4SramBlock, entries: Dictionary) -> void:
+	_block = block
+	_entries = entries
+
+
+func run(extra: Dictionary) -> void:
+	_poffins(extra, _entries["poffins"])
+
+
+func _poffins(extra: Dictionary, at: int) -> void: ## Each its type, five flavours and smoothness, a byte apiece.
+	if not _block.writing:
+		var kept: Array = []
+		for slot: int in Gen4Poffins.MOST:
+			var row: PackedByteArray = _block.bytes.slice(at + slot * POFFIN_SIZE, at + (slot + 1) * POFFIN_SIZE)
+			if row[0] < Gen4Poffins.Type.NONE:
+				kept.append({"type": row[0], "flavors": Array(row.slice(1, 1 + Gen4Poffins.FLAVORS)), "smoothness": row[1 + Gen4Poffins.FLAVORS]})
+		extra[Gen4Poffins.KEY] = kept
+		return
+	var poffins: Array = extra.get(Gen4Poffins.KEY, [])
+	for slot: int in Gen4Poffins.MOST:
+		var row: Array = [Gen4Poffins.Type.NONE, 0, 0, 0, 0, 0, 0]
+		if slot < poffins.size():
+			row = [poffins[slot]["type"]] + Gen4Poffins.attributes(poffins[slot])
+		for index: int in row.size():
+			_block.put(at + slot * POFFIN_SIZE + index, 1, int(row[index]))

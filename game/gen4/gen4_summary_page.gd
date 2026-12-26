@@ -504,7 +504,8 @@ func _ribbons_out(_pad: Gen4Pad) -> void:
 
 func _say(entry: int) -> void: ## `PokemonSummaryScreen_PrintPoffinFeedMsg`
 	if _box == null:
-		_box = top.window(Gen4SummarySheets.LAYER, Gen4SummarySheets.MESSAGE, Gen4SummarySheets.ROW)
+		_box = top.window(Gen4SummarySheets.LAYER, Gen4SummarySheets.MESSAGE)
+		_box.palette.put(Gen4Font.battle_colours(data))
 		_box.frame(data, Gen4Window.Frame.MESSAGE, int(state.options.get("frame", 0)))
 	_box.fill(Gen4Font.PAPER)
 	_box.write(Gen4Font.of(data, Gen4Font.MESSAGE), sheets.text.entries[entry])
