@@ -7,6 +7,8 @@ const NOBODY: int = 0xFF
 const NO_MOVE: int = 4
 const LEAVE: int = 7 ## `CANCEL` of the party's screen.
 const NOTHING_CHOSEN: int = 0xFFFF
+const NO_GIFT: int = 0xFF ## For four words that are none of the passwords.
+const PRIMO_EGGS: Array[int] = [8, 9, 10]
 const CHAMPION: int = 32 ## `RIBBON_SINNOH_CHAMP`
 const HALL_ROOMS: int = 30
 
@@ -433,6 +435,33 @@ func cmd_choose_two_custom_message_words(_context: Gen4ScriptContext, values: Pa
 
 func cmd_prompt_easy_chat(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return _choose_words(0, values[0], values.slice(1))
+
+
+func _password(words: PackedInt32Array) -> int:
+	return Gen4Passwords.gift(field.data, state.trainer_id, [words[0], words[1], words[2], words[3]])
+
+
+func cmd_get_wallpaper_from_custom_message_words(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Its number from 1, or nought for one the player has.
+	var paper: int = _password(values.slice(1))
+	var boxes: Dictionary = state.extra.get_or_add("storage", {})
+	if paper < 0 or paper >= Gen4Storage.GIFTS:
+		set_result(values[0], NO_GIFT)
+	elif int(boxes.get("unlocked", 0)) >> paper & 1 != 0:
+		set_result(values[0], 0)
+	else:
+		boxes["unlocked"] = int(boxes.get("unlocked", 0)) | 1 << paper
+		set_result(values[0], paper + 1)
+	return false
+
+
+func cmd_primo_password_check1(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_get_wallpaper_from_custom_message_words(context, values)
+
+
+func cmd_primo_password_check2(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	var egg: int = _password(values.slice(1))
+	set_result(values[0], egg if egg in PRIMO_EGGS else NO_GIFT)
+	return false
 
 
 # --- The Pokétch and the journal -------------------------------------------------------------------------------

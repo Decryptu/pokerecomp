@@ -43,22 +43,42 @@ static func first_of(data: GameData, bank: int) -> int: ## `EasyChatWord_FromBan
 	return out
 
 
+static func of_group(data: GameData, group: Group) -> PackedInt32Array: ## Every word, known or not.
+	var table: PackedByteArray = Gen4Tables.of(data.gen4_files(), &"easy_chat_words")
+	var row: int = GROUPS_AT + group * GROUP_ROW
+	var from: int = _offset(table, row + 4)
+	return PackedInt32Array(range(table.decode_u32(row + 8)).map(func(index: int) -> int: return table.decode_u16(from + index * 2)))
+
+
+static func alike(data: GameData, number: int) -> PackedInt32Array: ## The words written as this one is, itself among them (`GetDuplicateWordNum`).
+	var shown: String = word(data, number)
+	var out := PackedInt32Array()
+	var first: int = 0
+	for bank: int in BANKS[Gen4Layout.family(data.id)]:
+		var lines: PackedStringArray = data.gen4_text(bank)
+		for index: int in lines.size():
+			if lines[index] == shown:
+				out.append(first + index)
+		first += lines.size()
+	return out
+
+
+static func _offset(table: PackedByteArray, at: int) -> int:
+	return table.decode_u32(at) - table.decode_u32(LETTERS_AT + (LETTERS - 1) * 4)
+
+
 func _init(data: GameData, state: Gen4State) -> void:
 	_data = data
 	var table: PackedByteArray = Gen4Tables.of(data.gen4_files(), &"easy_chat_words")
-	var base: int = table.decode_u32(LETTERS_AT + (LETTERS - 1) * 4)
 	for group: int in Group.size():
-		var row: int = GROUPS_AT + group * GROUP_ROW
 		var known := PackedInt32Array()
-		var from: int = table.decode_u32(row + 4) - base
-		for index: int in table.decode_u32(row + 8):
-			var number: int = table.decode_u16(from + index * 2)
+		for number: int in of_group(data, group):
 			if _known(state, group, number):
 				known.append(number)
 				_listed[number] = true
 		groups.append(known)
 	for letter: int in LETTERS:
-		letters.append(_letter(table, table.decode_u32(LETTERS_AT + letter * 4) - base))
+		letters.append(_letter(table, _offset(table, LETTERS_AT + letter * 4)))
 
 
 func _known(state: Gen4State, group: Group, number: int) -> bool:

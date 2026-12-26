@@ -114,7 +114,11 @@ func _personality(trainer_id: int, nature: int) -> int:
 
 
 func _named(foe: Dictionary, ai: int = AI) -> Dictionary:
-	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai": ai, "items": [], "frontier": foe["number"]}
+	return _seated(foe, ai, line(foe["number"], 1), line(foe["number"], 2))
+
+
+func _seated(foe: Dictionary, ai: int, won: String, lost: String) -> Dictionary: ## With the last words of whoever won or lost.
+	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai": ai, "items": [], "won": won, "lost": lost}
 
 
 func _leveled(mon: Dictionary) -> Dictionary: ## A copy, whose level nothing earned here raises, down to 50.
@@ -152,7 +156,7 @@ func looks_of(trainer_class: int) -> int:
 	return 2 # `OBJ_EVENT_GFX_SCHOOL_KID_M`
 
 
-func line(number: int, which: int = 0) -> String: ## What a trainer says before the battle, on losing it, on winning it.
+func line(number: int, which: int = 0) -> String: ## What a trainer says before the battle, on winning it, on losing it.
 	return _data.gen4_text(LINES[family])[number * 3 + which]
 
 

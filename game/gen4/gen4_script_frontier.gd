@@ -187,6 +187,22 @@ func cmd_launch_battle_frontier_scene(context: Gen4ScriptContext, values: Packed
 	return ask(context, {"kind": "screen", "screen": "frontier", "room": values[0], "leaves": true})
 
 
+func cmd_set_trainer_house_sprite(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	var guest := Gen4TrainerHouse.new(field.data, state, values[0])
+	set_result(values[1], guest.present())
+	state.set_variable(Gen4Objects.GFX_VARS + 1 + values[0], guest.picture()) ## The room leaves the first to others.
+	return false
+
+
+func cmd_show_trainer_house_intro_message(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return (host.helper(Gen4ScriptTalk) as Gen4ScriptTalk).say(context, Gen4TrainerHouse.new(field.data, state, values[0]).says(Gen4TrainerHouse.Said.BEFORE))
+
+
+func cmd_hg_328(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	field.run_task(field.battles.fight.bind(Gen4TrainerHouse.new(field.data, state, values[0]).setup(field.battles.own()), true))
+	return true
+
+
 func cmd_open_frontier_records_app(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return ask(context, {"kind": "screen", "screen": "frontier_records", "mode": values[0], "hall": values[1], "species": values[2]})
 

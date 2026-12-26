@@ -73,7 +73,7 @@ func _init(over: Gen4BattlePage, engine: Gen4Battle, shown: Gen4BattleView) -> v
 	for row: Array in [[Gen4BattleIds.BATTLE_TYPE_PAL_PARK, &"park"], [Gen4BattleIds.BATTLE_TYPE_SAFARI, &"safari"], [Gen4BattleIds.BATTLE_TYPE_BUG_CONTEST if _heart_gold else 0, &"contest"]]:
 		if battle.battle_type & int(row[0]) != 0:
 			_kind = row[1]
-	menu = Gen4BattlePanelMenu.new(page, battle.battle_type & Gen4BattleIds.BATTLE_TYPE_FRONTIER != 0, int(battle.setup.get("background", 0)))
+	menu = Gen4BattlePanelMenu.new(page, battle.battle_type & (Gen4BattleIds.BATTLE_TYPE_FRONTIER | Gen4BattleIds.BATTLE_TYPE_TRAINER_HOUSE) == Gen4BattleIds.BATTLE_TYPE_FRONTIER, int(battle.setup.get("background", 0)))
 	balls = Gen4BattlePanelBalls.new(page)
 
 

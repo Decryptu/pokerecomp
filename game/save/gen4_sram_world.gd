@@ -6,7 +6,7 @@ extends RefCounted
 const ENTRIES: Dictionary = {
 	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "groups": 0x5374, "television": 0x74E0, "poffins": 0x5050, "seals": 0x6058, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "underground": 0x39D8, "wild": 0x72D0, "ribbons": 0x72C0, "frontier": 0x65BC},
 	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "groups": 0x5610, "television": 0x8180, "poffins": 0x52E8, "seals": 0x6374, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "underground": 0x3C60, "wild": 0x7F24, "ribbons": 0x7F10, "frontier": 0x68E0},
-	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "groups": 0x440C, "seals": 0x4D00, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C},
+	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "groups": 0x440C, "seals": 0x4D00, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C, "guests": 0xE714},
 }
 const NAME_LENGTH: int = 8
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
@@ -74,6 +74,8 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 		_raw(extra, Gen4Journal.KEY, "journal", Gen4Journal.SIZE)
 		_television(extra)
 	_raw(extra, Gen4RecordGroups.KEY, "groups", Gen4RecordGroups.SIZE * Gen4RecordGroups.Entry.size())
+	if entries.has("guests"):
+		_guests(extra)
 	Gen4SramFinery.new(block, entries).run(extra)
 	if entries.has("underground"):
 		Gen4SramUnderground.new(block, entries["underground"]).run(extra)
@@ -146,6 +148,12 @@ func _raw(extra: Dictionary, key: String, entry: String, size: int) -> void: ## 
 		var kept: PackedByteArray = Marshalls.base64_to_raw(String(extra[key]))
 		for index: int in mini(kept.size(), size):
 			block.bytes[at + index] = kept[index]
+
+
+func _guests(extra: Dictionary) -> void: ## `TrainerHouse`, once somebody is in it.
+	var size: int = Gen4TrainerHouse.GUESTS * Gen4TrainerHouse.GUEST
+	if block.writing or Gen4TrainerHouse.anybody(block.bytes.slice(entries["guests"], int(entries["guests"]) + size)):
+		_raw(extra, Gen4TrainerHouse.KEY, "guests", size)
 
 
 func _television(extra: Dictionary) -> void: ## `TVBroadcast`: Platinum's is longer, and has a checksum of its own.

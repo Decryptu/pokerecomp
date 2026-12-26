@@ -9,6 +9,7 @@ extends Gen4BattleEntry
 const TAG_FORMATS: Array[String] = ["", "", "n", "m", "s", "i", "#", "#", "t", "nn", "nm", "na", "ns", "ny", "np", "ni", "n", "n#", "nt", "nb", "m", "mn", "mm", "an",
 	"im", "##", "tt", "tn", "ti", "t#", "kt", "nnm", "nna", "nni", "nmm", "nm#", "nan", "nam", "nai", "nas", "nay", "nac", "na#", "nin", "nim", "nis", "nic", "nbb",
 	"inf", "tnn", "ktn", "kti", "nanm", "nana", "nans", "nini", "tntn", "ktnn", "ktnt", "ktkt", "ktnktn"]
+const TRMSG_WIN: int = 100
 const TRAINER_ROW: int = 4 ## `trtbl`: a trainer and a kind of message, in the order of the text bank.
 
 
@@ -99,9 +100,8 @@ func _trainer_line(battler: int, kind: int) -> int: ## Where a trainer's message
 
 
 func _print_trainer_line(battler: int, kind: int) -> void: ## `BattleMessage_PrintTrainerMessage`; a facility's trainers bring their own words in the setup.
-	var own: Dictionary = trainers[_seat(battler)].get("messages", {})
-	if own.has(kind):
-		_emit("message", {"text": String(own[kind]), "bank": -1, "entry": -1, "trainer": battler})
+	if battle_type & BATTLE_TYPE_FRONTIER != 0:
+		_emit("message", {"text": String(trainers[_seat(battler)]["won" if kind == TRMSG_WIN else "lost"]), "bank": -1, "entry": -1, "trainer": battler})
 		return
 	var line: int = _trainer_line(battler, kind)
 	var texts: PackedStringArray = data.gen4_names(&"trainer_messages")

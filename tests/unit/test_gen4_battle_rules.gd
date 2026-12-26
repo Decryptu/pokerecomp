@@ -103,3 +103,11 @@ func test_a_pokemon_that_walks_along_needs_no_ball_where_the_battle_allows_it() 
 	assert_eq([0, 1, 2].map(func(battler: int) -> int: return place.call(Gen4BattleIds.BATTLE_TYPE_TRAINER_WITH_AI_PARTNER, battler)), [3, -1, 0], "a partner has one of their own")
 	assert_eq(place.call(Gen4BattleIds.BATTLE_TYPE_SAFARI, 0), Gen4BattleSetup.NOBODY)
 	assert_eq(Gen4BattleSetup.afoot({"type": 0}, 0), Gen4BattleSetup.NOBODY, "nobody was out")
+
+
+func test_a_facilitys_trainer_has_last_words_of_their_own() -> void: ## Those of `trtbl` belong to others by the same number.
+	var setup: Dictionary = {"type": Gen4BattleIds.BATTLE_TYPE_TRAINER | Gen4BattleIds.BATTLE_TYPE_FRONTIER, "trainer_a": 1, "trainers": {1: {"won": "WON", "lost": "LOST"}}}
+	var fight: Gen4Battle = battle([fighter()], [foe()], setup)
+	for kind: int in [Gen4BattleText.TRMSG_WIN, 2]:
+		fight._print_trainer_line(1, kind)
+	assert_eq(fight.events.slice(-2).map(func(row: Dictionary) -> String: return row["text"]), ["WON", "LOST"])

@@ -343,3 +343,11 @@ func test_the_hand_skips_what_is_off_and_goes_back_where_it_came_from() -> void:
 	grid.put(3)
 	assert_eq([grid.step(_press(PokeButton.UP)), grid.at], [Gen4HeartGoldStorageGrid.MOVED, 2])
 	assert_eq(grid.step(_press(PokeButton.LEFT)), Gen4HeartGoldStorageGrid.NOTHING)
+
+
+func test_four_words_open_a_wallpaper_for_the_player_they_were_made_for() -> void: ## Worked out by `wallpaper_passwords.c` itself, with a list of 300 words from 1000 on.
+	_data.members[&"pms_aikotoba"] = [PackedInt32Array(range(1000, 1300)).to_byte_array()]
+	assert_eq(Gen4Passwords.gift(_data, 0x1234 << 16 | 16551, [1054, 1069, 1023, 1061]), 7)
+	assert_eq(Gen4Passwords.gift(_data, 39309, [1163, 1104, 1000, 1167]), 0)
+	assert_eq(Gen4Passwords.gift(_data, 39310, [1163, 1104, 1000, 1167]), Gen4Passwords.WRONG, "somebody else's")
+	assert_eq(Gen4Passwords.gift(_data, 39309, [1163, 1104, 999, 1167]), Gen4Passwords.WRONG, "a word that is not listed")
