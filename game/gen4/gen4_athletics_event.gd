@@ -265,6 +265,15 @@ func icon(mon: Dictionary, at: Vector2i, order: int, priority: int = 0) -> Gen4S
 	return out
 
 
+func portray(sprite: Gen4Sprite, index: int) -> void: ## As one of the twelve looks from the front, without moving.
+	var mon: Dictionary = run.teams[index / Gen4Athletics.TEAM]["mons"][index % Gen4Athletics.TEAM]
+	var made: Array = Gen4Pics.picture(data, mon)
+	sprite.show_cells(made[0])
+	sprite.playing = false
+	sprite.palette = Gen4Palette.new(Gen4Palette.ROW)
+	sprite.palette.put(made[1])
+
+
 func star(index: int, stat: Gen4Performance.Stat) -> int:
 	return run.stars(index / Gen4Athletics.TEAM, index % Gen4Athletics.TEAM, stat)
 

@@ -37,6 +37,8 @@ var body: int = 0 ## Its middle's height over its feet,
 var girth: int = 0 ## and its radius: the circle others touch.
 var high: int = 0 ## Pixels over the ground, which leave its shadow behind.
 var _files: Gen4Files
+var _colours := Gen4Palette.new(Gen4Palette.ROW)
+var _greys := Gen4Palette.new(Gen4Palette.ROW)
 
 
 func _init(data: GameData, screens: Array[Gen4Surface], run: Gen4AthleticsRun, of_team: int, which: int, priority: int, order: int) -> void:
@@ -57,9 +59,9 @@ func _init(data: GameData, screens: Array[Gen4Surface], run: Gen4AthleticsRun, o
 	half = size.x / 2
 	blank = _rows_over(textures.indices(0), size.x)
 	picture = Gen4TallSprite.new(screens, cells, Way.DOWN, Vector2i.ZERO, priority, order)
-	var colours := Gen4Palette.new(Gen4Palette.ROW)
-	colours.put(textures.colours(int(Gen4Mon.is_shiny(mon)), textures.format(0), true), 0, Gen4Palette.ROW)
-	picture.dress(colours)
+	_colours.put(textures.colours(int(Gen4Mon.is_shiny(mon)), textures.format(0), true), 0, Gen4Palette.ROW)
+	_greys.put(Gen4MoveGround.greyed(_colours.bytes))
+	fade(false)
 	stand(Vector2i.ZERO)
 
 
@@ -106,6 +108,15 @@ func stretch(by: Vector2, over: int = 1) -> void: ## `ov96_021EB10C`: what is [p
 	picture.scale = by
 
 
+func shrink(by: Vector2) -> void: ## The same about its middle.
+	picture.about = Vector2(half, half + blank / 2)
+	picture.scale = by
+
+
+func fade(on: bool) -> void: ## Whether it is without its colours.
+	picture.dress(_greys if on else _colours)
+
+
 func middle() -> Vector2i: ## `ov96_021EB0A4`
 	return Vector2i(ground.x, ground.y - high + sunk - half + blank / 2)
 
@@ -141,6 +152,13 @@ func arrange(priority: int, order: int) -> void:
 	if ring != null:
 		ring.arrange(priority, order + BELOW)
 		shadow.arrange(priority, order + BELOW * 2)
+
+
+static func facing(to: Vector2i) -> Way: ## `VEC_AngleBetween`, by quarters.
+	var ahead: Vector2i = Gen4Fixed.unit(to)
+	if absi(ahead.x) >= absi(ahead.y):
+		return Way.RIGHT if ahead.x > 0 else Way.LEFT
+	return Way.DOWN if ahead.y > 0 else Way.UP
 
 
 static func nearest(of: Array[Gen4Athlete], pen: Vector2i, skipped: Callable = Callable()) -> int: ## The one the pen reaches, -1 if none.

@@ -187,7 +187,7 @@ func _fly(index: int, mon: Dictionary, under: int) -> void:
 		_rest(index, under)
 	else:
 		mon["flying"] = false
-		mon["side"] = move_toward(int(mon["side"]), 0, DRAG)
+		mon["side"] = int(move_toward(int(mon["side"]), 0, DRAG))
 		mon["speed"] = mini(mon["speed"], -int(FALL))
 		mon["launch"] = mon["speed"]
 
@@ -237,15 +237,14 @@ func _meet(index: int, other: int) -> void: ## `ov96_021F7194`
 	one["daze"] = one["dazed"]
 	two["daze"] = two["dazed"]
 	events.append([Did.DAZED, index, other, Vector2i(circle(index) + (circle(other) - circle(index)).normalized() * int(one["girth"]))])
-	if one["flying"]:
-		if two["flying"] and int(one["height"]) > 0 and int(two["height"]) > 0:
-			_apart[pair] = true
-			for key: String in ["speed", "side"]:
-				var kept: int = one[key]
-				one[key] = two[key]
-				two[key] = kept
-			one["speed"] = maxi(one["speed"], 0)
-			two["speed"] = maxi(two["speed"], 0)
+	if one["flying"] and two["flying"] and int(one["height"]) > 0 and int(two["height"]) > 0:
+		_apart[pair] = true
+		for key: String in ["speed", "side"]:
+			var kept: int = one[key]
+			one[key] = two[key]
+			two[key] = kept
+		one["speed"] = maxi(one["speed"], 0)
+		two["speed"] = maxi(two["speed"], 0)
 		return
 	var way: int = -PUSH if int(one["x"]) <= int(two["x"]) else PUSH
 	one["x"] = clampi(int(one["x"]) + way, EDGES.x, EDGES.y)

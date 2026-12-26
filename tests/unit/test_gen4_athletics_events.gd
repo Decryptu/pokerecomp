@@ -104,11 +104,10 @@ func test_a_course_that_was_won_gives_medals_and_a_statue() -> void:
 	assert_false(run_of.is_record(book), "Its own record is not beaten again.")
 
 
-func test_only_courses_with_an_event_are_run() -> void:
-	for course: int in Gen4Athletics.COURSES:
-		for event: int in Gen4AthleticsCoursePage.events(course):
-			assert_true(Gen4AthleticsCoursePage.pages.has(event))
-			assert_true(event in Gen4Athletics.EVENTS_OF[course])
+func test_a_course_has_its_three_events() -> void:
+	assert_eq(_run_of().events, [5, 4, 0] as Array[int])
+	for course: Array in Gen4Athletics.EVENTS_OF:
+		assert_eq([course.size(), course.all(func(event: int) -> bool: return event < Gen4AthleticsCoursePage.pages.size())], [3, true])
 
 
 func test_the_script_learns_what_a_course_came_to() -> void:
@@ -184,6 +183,11 @@ func test_two_that_meet_are_dazed_and_pushed_apart() -> void:
 	assert_gt(int(game.mons[1]["daze"]), 0)
 	assert_eq(game.events.filter(func(row: Array) -> bool: return row[0] == Gen4LampJump.Did.DAZED).size(), 1)
 	assert_gt(game.place(1).x - game.place(0).x, 16)
+	game = _band()
+	game.mons[0].merge({"x": 76 * Gen4LampJump.PIXEL, "pulled": true, "flying": true, "height": 5 * Gen4LampJump.HIGH_PIXEL}, true)
+	game.mons[1]["x"] = 76 * Gen4LampJump.PIXEL
+	game._meet(0, 1)
+	assert_eq([game.place(0).x, game.place(1).x], [60, 92], "One in the air as well, unless both are.")
 
 
 # --- Disc Catch ----------------------------------------------------------------------------------------------------

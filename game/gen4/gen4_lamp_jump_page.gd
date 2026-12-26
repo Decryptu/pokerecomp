@@ -36,7 +36,7 @@ var _picked: int = -1
 var _held: int = 0
 var _from := Vector2i.ZERO
 var _pen := Vector2i.ZERO
-var _rival: int = 0
+var _rival: int = -2
 
 
 class Band: ## `ov96_021F61C8`: a strip of quadrilaterals whose colours run round, seen from 100 units away.
@@ -187,8 +187,11 @@ func _wave(team: int) -> void:
 		_flags[team].play(Look.FLAG + team, true)
 
 
-func _step_rivals() -> void: ## `ov96_021F7740`: one of them each step, in rounds of three.
-	_rival = _rival % (Gen4AthleticsRun.TEAMS - 1) + 1
+func _step_rivals() -> void: ## `ov96_021F7740`: one of them each step from the third on, in rounds of three.
+	_rival += 1
+	if _rival <= 0:
+		return
+	_rival = (_rival - 1) % (Gen4AthleticsRun.TEAMS - 1) + 1
 	var jumps: Array = range(Gen4Athletics.TEAM).map(func(index: int) -> int: return star(_rival * Gen4Athletics.TEAM + index, Gen4Performance.Stat.JUMP))
 	var all: int = jumps.reduce(func(sum: int, one: int) -> int: return sum + one, 0)
 	var skill: int = range(Gen4Athletics.TEAM).reduce(func(sum: int, index: int) -> int: return sum + star(_rival * Gen4Athletics.TEAM + index, Gen4Performance.Stat.SKILL), 0)
@@ -211,8 +214,9 @@ func settle_rivals() -> void: ## `ov96_021F5730`
 	for team: int in range(1, Gen4AthleticsRun.TEAMS):
 		for index: int in Gen4Athletics.TEAM:
 			var jump: int = star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.JUMP)
-			if jump > 0:
+			if jump > 0: ## It draws once more for nothing.
 				scores[team] += RIVAL_LEAST + jump * 6 + (star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.SKILL) + star(team * Gen4Athletics.TEAM + index, Gen4Performance.Stat.STAMINA)) * 2 + run.random.next() % RIVAL_LUCK
+				run.random.next()
 			var failed: int = run.random.next() % RIVAL_LUCK
 			run.did(team, index, Gen4AthleticsRun.Did.TACKLED, failed)
 			run.did(team, index, Gen4AthleticsRun.Did.FAILED, failed)

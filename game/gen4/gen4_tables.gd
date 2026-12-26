@@ -389,6 +389,13 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FCAE8, 810, 0x250000B8],
 		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F64D0, 810, 0x250000B8],
 	},
+	&"geonet": { ## The regions' numbers in lists, a record for each list, then the countries', as [Gen4Geonet] reads them.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FD728, 877, 0x05020301],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FD728, 877, 0x05020301],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F6E10, 877, 0x05020301],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x021065D4, 877, 0x05020301],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x021065D4, 877, 0x05020301],
+	},
 	&"mining_objects": { ## The shapes of what lies in the Underground's walls, then `sMiningObjects`, as [Gen4Mining] reads them.
 		RomRegistry.DIAMOND: [18, 0x02250870, 2404, 0x78786F78],
 		RomRegistry.PEARL: [18, 0x02250870, 2404, 0x78786F78],
@@ -509,6 +516,10 @@ const ROWS: Dictionary = {
 	&"athletic_balls": { ## How fast Goal Roll's balls are, step by step, by stars: after a dash, then after a walk.
 		RomRegistry.HEARTGOLD: [96, 0x0221D514, 300, 0x05060707],
 		RomRegistry.SOULSILVER: [96, 0x0221D514, 300, 0x05060707],
+	},
+	&"athletic_circles": { ## Circle Push's fifteen arrangements, each four times a kind and a place.
+		RomRegistry.HEARTGOLD: [96, 0x0221BE14, 480, 0x00000003],
+		RomRegistry.SOULSILVER: [96, 0x0221BE14, 480, 0x00000003],
 	},
 	&"athletic_discs": { ## Where Disc Catch's twelve Pokémon stand, team by team.
 		RomRegistry.HEARTGOLD: [96, 0x0221CFBC, 48, 0x00280028],

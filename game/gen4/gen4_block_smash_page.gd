@@ -160,7 +160,7 @@ func _add_team() -> void: ## `ov96_0220B374`
 	_mon_sweat = part(bottom, FIELD, Part.SWEAT, 25, MON - Vector2i(0, Gen4AthleticsBench.OVER))
 	_ball = part(bottom, FIELD, Part.BALL, 24, MON)
 	_smoke = part(bottom, FIELD, Part.SMOKE, 23, MON)
-	_bench = Gen4AthleticsBench.new(self, 2, BOARD, Look.SWEAT, 2, true)
+	_bench = Gen4AthleticsBench.new(self, 2, BOARD, Look.SWEAT, 2, Gen4AthleticsBench.Kind.BLOCKS)
 
 
 func _dress(number: int) -> void:

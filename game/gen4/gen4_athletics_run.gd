@@ -40,6 +40,7 @@ func _init(state: Gen4State, game_data: GameData, number: int, advanced: bool, m
 	data = game_data
 	random = state.random
 	course = number
+	events.assign(Gen4Athletics.EVENTS_OF[course])
 	var stars: Array = mons.map(func(mon: Dictionary) -> Array: return Gen4Performance.stars(data, mon, day, mon.get("aprijuice", [])).map(func(row: Dictionary) -> int: return row["stars"]))
 	teams.append({"name": state.player_name, "picture": -1, "line": -1, "mons": mons, "stars": stars, "did": _nothing_done()})
 	var left: Array = range(PER_COURSE)
