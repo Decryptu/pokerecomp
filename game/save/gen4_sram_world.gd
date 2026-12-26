@@ -12,6 +12,7 @@ const NAME_LENGTH: int = 8
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
 const OPTIONS: Dictionary = {"text_speed": [0, 4], "sound": [4, 2], "battle_style": [6, 1], "battle_scene": [7, 1], "button_mode": [8, 2], "frame": [10, 5]}
 const BADGES_AT: int = 0x1E
+const LOOK: Dictionary = {"appearance": [0x1F, 1]}
 const KANTO_BADGES_AT: int = 0x23
 const TIME_AT: int = 0x26
 const MOST_HOURS: int = 999
@@ -64,6 +65,7 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 	_place(row, extra.get_or_add("field", {}))
 	Gen4SramDex.new(block, entries["dex"], family).run(row, extra)
 	Gen4SramRecords.new(block, entries, family).run(extra)
+	block.fields(extra, LOOK, entries["player"])
 	_mailbox(extra)
 	block.numbers(extra, "special_ribbons", entries["ribbons"], SPECIAL_RIBBONS)
 	_words(extra, "greetings", 0, Gen4Words.FOREIGN)

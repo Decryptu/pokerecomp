@@ -20,10 +20,6 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [25, 0x02259D84, 408, 0xFF040300],
 		RomRegistry.SOULSILVER: [25, 0x02259D84, 408, 0xFF040300],
 	},
-	&"union_people": { ## Eight boys and eight girls to look like: a picture, a trainer class and the class again.
-		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FCA44, 48, 0x053C3C03],
-		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FCA44, 48, 0x053C3C03],
-	},
 	&"tower_people": { ## A trainer class and its people's picture, 63 times.
 		RomRegistry.DIAMOND: [6, 0x02250CDA, 252, 0x008D005A],
 		RomRegistry.PEARL: [6, 0x02250CE6, 252, 0x008D005A],

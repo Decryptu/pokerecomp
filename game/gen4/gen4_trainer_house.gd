@@ -18,7 +18,6 @@ const TERRAIN: int = 9
 const HOST_NAME := Vector2i(726, 3) ## The table has a Japanese one.
 const TEMPLATE: int = 8 ## Three `MailMessageTemplate` stand before the host in his table, in the order of [enum Said].
 const GROUP_NONE: int = 0xFF
-const PEOPLE: int = 8 ## Boys, then as many girls: a picture, a class and the class again.
 enum Said { BEFORE, WON, LOST }
 const SAID_AT: Array[int] = [0x18, 0x20, 0x28] ## A guest's own words.
 
@@ -56,20 +55,11 @@ func says(what: Said) -> String:
 
 func setup(own: Dictionary) -> Dictionary: ## `TrainerHouse_NewBattleSetup`
 	return own.merged({"type": TYPE, "player": _state.party.map(_leveled), "enemy": _party(), "trainer_a": _bytes.decode_u32(0), "background": BACKGROUND, "terrain": TERRAIN,
-		"trainers": {1: _seated({"class": _class(), "name": _name()}, AI, says(Said.WON), says(Said.LOST))}}, true)
+		"trainers": {1: _seated({"class": Gen4ScriptNames.LOOK_CLASSES.get(_bytes[4], Gen4ScriptNames.LOOK_CLASSES[Gen4ScriptNames.LOOKS[0][0]]), "name": _name()}, AI, says(Said.WON), says(Said.LOST))}}, true)
 
 
 func _name() -> String:
 	return _data.gen4_text(HOST_NAME.x)[HOST_NAME.y] if number >= GUESTS else Gen4Text.decode(_bytes.slice(NAME_AT, NAME_AT + NAME))
-
-
-func _class() -> int: ## `GetUnionRoomAvatarAttrBySprite`
-	var people: PackedByteArray = Gen4Tables.of(_files, &"union_people")
-	var from: int = _bytes[7] * PEOPLE
-	for person: int in range(from, from + PEOPLE):
-		if people[person * 3] == _bytes[4]:
-			return people[person * 3 + 2]
-	return people[2]
 
 
 func _party() -> Array:

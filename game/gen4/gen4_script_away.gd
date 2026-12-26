@@ -29,7 +29,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"hg_325": [], "hg_326": [], "hg_336": [], "buffer_ruleset_name": [],
 	"cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
 	"check_safari_linked": [0], "buffer_safari_leader_name": [],
-	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
+	"get_party_mon_gender_unused": [0],
 }
 
 

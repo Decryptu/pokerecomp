@@ -147,26 +147,43 @@ func cmd_buffer_poketch_app_name(_context: Gen4ScriptContext, values: PackedInt3
 
 
 func cmd_buffer_trainer_class_from_appearance(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return write(values[0], of(&"classes", LOOK_CLASSES.get(int(state.extra.get("appearance", 0)), LOOK_CLASSES[look(0)])))
+	return write(values[0], of(&"classes", LOOK_CLASSES[chosen_look(state)]))
 
 
-func look(variant: int) -> int: ## `Appearance_CalculateFromTrainerInfo`
-	return LOOKS[mini(state.gender, 1)][LOOK_ORDER[(state.trainer_id & 0xFFFFFFFF) % 8][variant]]
+func cmd_buffer_trainer_class_name_from_appearance(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_buffer_trainer_class_from_appearance(context, values)
+
+
+static func look(gender: int, trainer_id: int, variant: int) -> int: ## `Appearance_CalculateFromTrainerInfo`
+	return LOOKS[mini(gender, 1)][LOOK_ORDER[(trainer_id & 0xFFFFFFFF) % 8][variant]]
+
+
+static func chosen_look(player: Gen4State) -> int: ## The first, to somebody who never chose.
+	var chosen: int = int(player.extra.get("appearance", 0))
+	return chosen if LOOK_CLASSES.has(chosen) else look(player.gender, player.trainer_id, 0)
 
 
 func cmd_load_trainer_appearances(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	for variant: int in 4:
-		write(variant, of(&"trainer_classes", LOOK_CLASSES[look(variant)]))
+		write(variant, of(&"trainer_classes", LOOK_CLASSES[look(state.gender, state.trainer_id, variant)]))
 	return false
 
 
 func cmd_get_trainer_info_trainer_class(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], LOOK_CLASSES[look(values[0])])
+	set_result(values[1], LOOK_CLASSES[look(state.gender, state.trainer_id, values[0])])
 	return false
 
 
+func cmd_buffer_union_room_avatar_choices(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_load_trainer_appearances(context, values)
+
+
+func cmd_union_room_avatar_idx_to_trainer_class(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_get_trainer_info_trainer_class(context, values)
+
+
 func cmd_calculate_trainer_info_appearance(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], look(values[0]))
+	set_result(values[1], look(state.gender, state.trainer_id, values[0]))
 	return false
 
 
