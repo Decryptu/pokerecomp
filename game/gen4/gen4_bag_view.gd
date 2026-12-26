@@ -337,7 +337,9 @@ func _move_value(value: int, none: int, y: int) -> void:
 
 
 func box(area: Rect2i, message: bool = true) -> Gen4Window: ## In the frame the player chose for messages, or the system's. Its tiles take the place of the description's.
-	var out: Gen4Window = surface.window(0, area, TEXT_ROW)
+	var out: Gen4Window = surface.window(0, area) if message else surface.window(0, area, TEXT_ROW)
+	if message:
+		out.palette.put(Gen4Font.battle_colours(data))
 	out.frame(data, Gen4Window.Frame.MESSAGE if message else Gen4Window.Frame.SYSTEM, int(state.options.get("frame", 0)) if message else 0)
 	out.fill(out.paper)
 	if area.position.y >= DESCRIPTION.position.y:

@@ -50,13 +50,10 @@ func _init(game_data: GameData, options: Dictionary) -> void:
 	_options = options
 	_chosen = options.duplicate()
 	_texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
-	var screens: Array = [[top, 2], [bottom, 0]] if _asks else [[top, 2]]
-	for row: Array in screens:
-		var screen: Gen4Surface = row[0]
-		screen.colours.load(files, &"config_gra", 0)
-		screen.layer(0).load_tiles(files, &"config_gra", 1)
-		screen.layer(row[1]).load_tiles(files, &"config_gra", 1)
-		screen.layer(row[1]).fill(Rect2i(0, 0, 32, 32), 1)
+	top.colours.load(files, &"config_gra", 0)
+	for number: int in [0, 2]:
+		top.layer(number).load_tiles(files, &"config_gra", 1)
+	top.layer(2).fill(Rect2i(0, 0, 32, 32), 1)
 	var map: Dictionary = Nds2d.screen(files.unpacked(&"config_gra", 2))
 	top.layer(0).copy_map(map["entries"], map["width"], Rect2i(0, 0, 32, 2), Vector2i.ZERO)
 	for order: Vector2i in [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 0)]:

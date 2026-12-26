@@ -42,6 +42,7 @@ const SUB_MENU_TOP: int = 17
 const MOVES_TOP: int = 15 ## The list of moves keeps four rows.
 const LOOPS_FROM: int = 4
 const YES_NO := Vector2i(23, 13)
+const YES_NO_WIDE: int = 7
 const SLIDE_STEPS: int = 16
 const REFUSED: StringName = &"SEQ_SE_DP_CUSTOM06"
 const CHOSEN: StringName = &"SEQ_SE_DP_SELECT"
@@ -225,7 +226,8 @@ func ask(text: String, yes: Callable, no: Callable) -> void:
 
 
 func _open_answer(yes: Callable, no: Callable) -> void:
-	_menu = Gen4Menu.yes_no(stage, data, MESSAGE_LAYER, YES_NO)
+	_menu = Gen4Menu.yes_no(stage, data, MESSAGE_LAYER, YES_NO, YES_NO_WIDE)
+	_menu.colour_from(stage, 0)
 	_now = _answer.bind(yes, no)
 
 
@@ -407,6 +409,7 @@ func _open_choices(rows: Array, from: int, _second: bool = false) -> void: ## [p
 	close_menu()
 	panels.cursor.row = 1
 	_menu = Gen4Menu.open(stage, data, MESSAGE_LAYER, rows, Vector2i(MENU.position.x, from), MENU.size.x)
+	_menu.colour_from(stage, 0)
 	_menu.text_x = 8
 	_menu.loop = rows.size() >= LOOPS_FROM
 	_menu.draw()

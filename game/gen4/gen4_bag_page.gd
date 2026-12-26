@@ -9,6 +9,7 @@ const MENU_RIGHT: int = 31 ## The menu's edges, in tiles; it grows upwards.
 const MENU_BOTTOM: int = 23
 const LOOPS_FROM: int = 4
 const YES_NO := Vector2i(23, 13)
+const YES_NO_WIDE: int = 7
 const THROW_HOW_MANY: int = 52 ## Of the bag's texts.
 const ROW: int = 16
 const CONFIRM: StringName = &"SEQ_SE_DP_SELECT"
@@ -338,6 +339,7 @@ func _open_menu() -> void: ## `MakeItemActionsMenu`
 	var berries: bool = pockets[pocket] == Gen4Bag.Pocket.BERRIES
 	var wide: int = 8 if berries else 7
 	_menu = Gen4Menu.open(top, data, 0, rows, Vector2i(MENU_RIGHT - wide, MENU_BOTTOM - rows.size() * 2), wide)
+	_menu.colour_from(top, Gen4BagView.TEXT_ROW)
 	_menu.text_x = 8
 	_menu.loop = rows.size() >= LOOPS_FROM
 	_menu.draw()
@@ -431,7 +433,8 @@ func _message_box() -> Gen4Window:
 
 
 func _open_question() -> void:
-	_menu = Gen4Menu.yes_no(top, data, 0, YES_NO)
+	_menu = Gen4Menu.yes_no(top, data, 0, YES_NO, YES_NO_WIDE)
+	_menu.colour_from(top, Gen4BagView.TEXT_ROW)
 
 
 func _hear_question(pad: Gen4Pad) -> int:

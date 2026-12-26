@@ -49,6 +49,10 @@ static func yes_no(surface: Gen4Surface, data: GameData, layer: int, corner_tile
 	return out
 
 
+func colour_from(surface: Gen4Surface, row: int) -> void: ## Its letters in a row of the screen's own, where the page has it so.
+	window.palette.put(surface.colours.bytes, 0, Gen4Palette.ROW, row * Gen4Palette.ROW)
+
+
 func draw() -> void:
 	window.fill(window.paper)
 	var down: int = ceili(float(rows.size()) / columns)
