@@ -113,6 +113,7 @@ func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
 	Gen4TrainerCasePage.gather_dirt(state, days)
 	roll_day(days)
 	Gen4Mon.age_pokerus(state.party, days)
+	Gen4Geonet.new_day(state)
 	if _field.is_heartgold():
 		state.extra.erase("athlete_prizes")
 		state.extra.erase("picked_trees")

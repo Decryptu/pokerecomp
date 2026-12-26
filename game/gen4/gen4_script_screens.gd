@@ -307,6 +307,10 @@ func cmd_count_mail_in_mailbox(_context: Gen4ScriptContext, values: PackedInt32A
 	return false
 
 
+func cmd_open_geonet(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	return _show("geonet")
+
+
 func cmd_start_signature_app(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return _show("signature")
 

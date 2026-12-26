@@ -147,6 +147,27 @@ func test_a_night_since_the_last_look_is_noticed() -> void: # Minutes of the day
 		assert_eq(Gen4FieldClock.night_fell(row[0], 1440 * 20000 + int(row[1])), row[2], str(row))
 
 
+func test_the_globe_names_the_marked_place_it_points_at() -> void:
+	var places: Array[Gen4Geonet.Place] = []
+	for row: Array in [[Vector2i(100, 40), 3], [Vector2i(100, 10), 0], [Vector2i(100, 20), 1], [Vector2i(100, -20), 2], [Vector2i(0, -0x7FF8), 3]]:
+		var place := Gen4Geonet.Place.new()
+		place.at = row[0]
+		place.country = places.size() + 1
+		place.met = row[1]
+		places.append(place)
+	assert_eq(Gen4Geonet.pointed_at(places, Vector2i(100, 0x10000), &"platinum").country, 3, "Of two as near the first, after a whole turn too.")
+	assert_eq(Gen4Geonet.pointed_at(places, Vector2i(100, 0), &"diamond").country, 4, "The first games name the last.")
+	assert_null(Gen4Geonet.pointed_at(places, Vector2i(148, 40), &"diamond"), "They reach less far.")
+	assert_eq(Gen4Geonet.pointed_at(places, Vector2i(227, 40), &"platinum").country, 1)
+	assert_null(Gen4Geonet.pointed_at(places, Vector2i(228, 40), &"platinum"), "Too far off.")
+	assert_null(Gen4Geonet.pointed_at(places, Vector2i(0, 0x7FF8), &"platinum"), "Sinnoh's games look on this side of the half turn.")
+	assert_eq(Gen4Geonet.pointed_at(places, Vector2i(0, 0x7FF8), &"heartgold").country, 5)
+	var state: Gen4State = _state()
+	state.extra["geonet"] = {"seen": [[1, 1, 1], [1, 2, 3]]}
+	Gen4Geonet.new_day(state)
+	assert_eq(state.extra["geonet"]["seen"], [[1, 1, 2], [1, 2, 3]])
+
+
 func test_a_place_has_a_picture_for_each_part_of_the_day() -> void:
 	var row: Array = [LAKE, 9]
 	row.append_array(range(12).map(func(member: int) -> int: return 20 + member))
