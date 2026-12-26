@@ -122,7 +122,9 @@ func _open_bottom() -> void:
 	if order.filtered or order.national:
 		screen.colours.load(_bottom.files, Gen4PokedexArt.ARCHIVE, Colours.SINNOH if order.filtered else Colours.NATIONAL, 3, 1)
 	_bottom.background(2, Member.SUB, Member.SUB_MAP)
-	_bottom.background(3, Member.WHEEL, Member.WHEEL_MAP).scroll = Vector2i(-120, 0)
+	var wheel: Gen4Layer = _bottom.background(3, Member.WHEEL, Member.WHEEL_MAP)
+	wheel.scroll = Vector2i(-120, 0)
+	wheel.shown = Rect2i(-wheel.scroll, wheel.size * Nds2d.TILE) # The whole of it, once: it is turned.
 	_button(&"search", 2, Vector2i(48, 40), Rect2i(0, 16, 96, 48), Gen4PokedexText.Entry.SEARCH, 3)
 	_button(&"switch", 0, Vector2i(48, 88), Rect2i(0, 64, 96, 48), Gen4PokedexText.Entry.SWITCH, 3)
 	_button(&"open", 1, Vector2i(48, 152), Rect2i(0, 112, 96, 80), Gen4PokedexText.Entry.CHECK, 2)

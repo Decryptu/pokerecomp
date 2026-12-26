@@ -8,6 +8,7 @@ enum Member { MAIN = 33, SUB = 34, PAGE_MAP = 50, SUB_MAP = 58 }
 enum Colours { BUTTONS = 11, BOX = 22 }
 enum Shape { FRONT, ARROW, BACK } ## Sequences of the box.
 const PLACES: Array[Vector2i] = [Vector2i(76, 88), Vector2i(180, 88)]
+const FIRST_PLACES: Array[Vector2i] = [Vector2i(72, 88), Vector2i(184, 88)] ## Of Diamond and Pearl, whose name is under the first alone.
 const BOX_LOWER := Vector2i(0, 8)
 const NAME_MIDDLE: int = 128
 const NAME_Y: int = 136
@@ -26,6 +27,8 @@ const ENTRIES: Dictionary[int, int] = { ## The first of each species' names.
 }
 const NAMELESS: int = -1
 
+var _places: Array[Vector2i] = PLACES
+var _name_middle: int = NAME_MIDDLE
 var _looks: Array[Dictionary] = []
 var _at: int = 0
 var _groups: Array = [] ## What is drawn of the one shown and of the next, each with its place.
@@ -57,6 +60,9 @@ static func looks(game_data: GameData, known: Gen4State, species: int) -> Array[
 func open_top() -> void:
 	open_page(top, order.national, Gen4PokedexText.say(data, Gen4PokedexText.Entry.INFO + Gen4PokedexTabs.Tab.FORMS))
 	top.background(3, Member.MAIN, Member.PAGE_MAP)
+	if Gen4Layout.family(data.id) == &"diamond":
+		_places = FIRST_PLACES
+		_name_middle = FIRST_PLACES[0].x
 	_looks = looks(data, state, order.current())
 	_at = 0
 	_groups = [_group(0), _group(1)]
@@ -71,14 +77,14 @@ func _group(ahead: int) -> Array: ## `[node, place]` of the boxes, the pictures 
 	var out: Array = []
 	var look: Dictionary = _looks[(_at + ahead) % _looks.size()]
 	for side: int in 2:
-		out.append(top.sprite(Gen4PokedexArt.FORM_BOX, Colours.BOX, [Shape.FRONT, Shape.BACK][side], PLACES[side] + BOX_LOWER, 32))
+		out.append(top.sprite(Gen4PokedexArt.FORM_BOX, Colours.BOX, [Shape.FRONT, Shape.BACK][side], _places[side] + BOX_LOWER, 32))
 		var shown: Dictionary = look.merged({"species": order.current(), "face": [Gen4Pics.Face.FRONT, Gen4Pics.Face.BACK][side]})
 		var lower: int = Gen4Pics.height(data, shown, Gen4Pics.Face.BACK) if side == 1 else 0
-		out.append(top.picture(order.current(), PLACES[side] + Vector2i(0, lower), shown, 10 + side))
+		out.append(top.picture(order.current(), _places[side] + Vector2i(0, lower), shown, 10 + side))
 	var name: Gen4Window = top.words(Colours.BOX, 0, NAME_SIZE)
 	if int(look["entry"]) >= 0:
 		name.write_centred(top.font(), Gen4PokedexText.say(data, int(look["entry"])), 0)
-	name.position = Vector2(NAME_MIDDLE - NAME_SIZE.x * Nds2d.TILE / 2, NAME_Y)
+	name.position = Vector2(_name_middle - NAME_SIZE.x * Nds2d.TILE / 2, NAME_Y)
 	out.append(name)
 	return out.map(func(node: Node2D) -> Array: return [node, node.position])
 
