@@ -55,17 +55,13 @@ func step(now: Gen4Pad) -> void:
 	else:
 		_started = true
 		_play()
-	_step_talk()
+	talk.step(pad)
 	_step_tint()
 	for mon: Gen4BattleMon in mons:
 		mon.step()
 	stage.step()
 	top.step_sprites()
 	bottom.step_sprites()
-
-
-func _step_talk() -> void:
-	talk.step(pad)
 
 
 func wait(steps: int) -> void:

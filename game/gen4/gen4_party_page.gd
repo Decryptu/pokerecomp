@@ -48,7 +48,6 @@ const CHOSEN: StringName = &"SEQ_SE_DP_SELECT"
 const HEALED: StringName = &"SEQ_SE_DP_KAIFUKU"
 const POOF: int = 3 ## The texts' own `{WAIT n}` calls (`TextPrinter_HandleSound`).
 const FANFARE: int = 4
-const WAITS: Dictionary = {1: &"effect", 2: &"fanfare", 5: &"effect"}
 const PRESSES: Array[int] = [PokeButton.A, PokeButton.B]
 
 var state: Gen4State
@@ -71,7 +70,7 @@ var _menu: Gen4Menu
 var _printer: Gen4Printer
 var _now := Callable() ## What a step is given to.
 var _then := Callable()
-var _waits_for: int = 0 ## One of [constant WAITS].
+var _waits_for: int = 0 ## One of [constant Gen4Talk.CALL_WAITS].
 var _clock: int = 0
 var _amount: int = 0
 
@@ -184,7 +183,7 @@ func say(text: String, then: Callable, waits: bool = true) -> void: ## [param th
 
 
 func _print(pad: Gen4Pad, waits: bool) -> void:
-	if WAITS.has(_waits_for) and playing(WAITS[_waits_for]):
+	if Gen4Talk.CALL_WAITS.has(_waits_for) and playing(Gen4Talk.CALL_WAITS[_waits_for]):
 		return
 	_waits_for = 0
 	_printer.step(pad)

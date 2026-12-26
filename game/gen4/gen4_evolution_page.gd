@@ -9,8 +9,7 @@ enum Entry {
 	LEARNED = 4, WHAT_EVOLVING = 915, WHAT = 916, EVOLVING = 917, CONGRATULATIONS = 918, STOPPED = 919, DELETE_YES = 1181, DELETE_NO = 1182, GIVE_UP = 1186, KEEP_ON = 1187,
 	WANTS = 1193, KNOWS_FOUR = 1194, DELETE_ONE = 1195, STOP_TRYING = 1197, DID_NOT_LEARN = 1198, POOF = 1199, FORGOT = 1200, AND = 1201, LEARNED_INSTEAD = 1202,
 }
-const WAITS: Dictionary = {1: &"effect", 2: &"fanfare"} ## What a text's `{WAIT n}` stops for.
-const JOY: int = 3 ## The others play something.
+const JOY: int = 3 ## What a text's `{WAIT n}` plays (`Evolution_TextPrinterCallback`).
 const POOF: int = 4
 const LEARNT: int = 5
 const SONGS: Dictionary = {
@@ -34,7 +33,6 @@ var into: int
 var reason: StringName ## `&"level"` after a battle, `&"item"` or `&"trade"`.
 var can_stop: bool
 var _texts: PackedStringArray
-var _call: int = -1
 var _shell: bool = false ## It was a Nincada.
 var _narrow: int = 0
 var _narrowing: bool = false
@@ -45,6 +43,9 @@ var _choice: Gen4SceneChoice ## HeartGold asks on the bottom screen.
 ## [param how]: `reason`, and `can_stop` when B may not do what it does by default, stopping a new level alone.
 func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_species: int, how: Dictionary = {}) -> void:
 	super(game_data, game_state)
+	talk.call_sounds = {POOF: {"kind": "sound", "id": &"SEQ_SE_DP_KON"}}
+	for number: int in [JOY, LEARNT]:
+		talk.call_sounds[number] = {"kind": "fanfare", "id": _song(number)}
 	mon = who
 	into = into_species
 	reason = how.get("reason", &"level")
@@ -93,18 +94,6 @@ func step(now: Gen4Pad) -> void:
 func _draw_edges() -> void:
 	_edges.draw_rect(Rect2(0, 0, Gen4Surface.SIZE.x, _narrow), top.colours.colour(0))
 	_edges.draw_rect(Rect2(0, FLOOR - _narrow, Gen4Surface.SIZE.x, Gen4Surface.SIZE.y - FLOOR + _narrow), top.colours.colour(0))
-
-
-func _step_talk() -> void: ## With `Evolution_TextPrinterCallback`.
-	if WAITS.has(_call) and playing(WAITS[_call]):
-		return
-	super()
-	_call = talk.called() if talk.printing() else -1
-	match _call:
-		JOY, LEARNT:
-			sounds.append({"kind": "fanfare", "id": _song(_call)})
-		POOF:
-			sound(&"SEQ_SE_DP_KON")
 
 
 func _play() -> void:

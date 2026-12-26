@@ -98,10 +98,6 @@ func hush() -> void: ## The text stops where it is.
 	_printer = null
 
 
-func called() -> int: ## The `{WAIT n}` the text stopped at on this step, for what it is timed with; or -1.
-	return _printer.call if _printer != null else -1
-
-
 func sign(kind: int, picture: int) -> void: ## A signpost, still under the screen: [method slide] brings it up.
 	close_box()
 	_sign = true
