@@ -1,32 +1,16 @@
 class_name Gen4GameScreen
-extends Control
+extends SessionScreen
 
 ## A Generation 4 slot in the window: [Gen4Game] on the pad, the pen, the speaker and the save store.
 
-const LAUNCHER_SCENE: String = "res://game/main/main.tscn"
-const SAVE_SCENE: String = "res://game/save/save_screen.tscn"
-const MAX_CATCH_UP: int = 4 ## Hardware frames; past this the host stalled and the game does not run after it.
 const FRAMES_PER_STEP: int = 2 ## `NitroMain` waits for two of them a loop.
 
 var game: Gen4Game
-var _data: GameData
-var _slot: Gen2SaveData
-var _clock := Gen2WorldAnimation.FrameClock.new()
 var _owed: int = 0
 var _pad := Gen4Pad.new()
-var _held: Array[int] = []
-var _queued: Array[int] = []
 var _pen := Gen4Pad.NO_TOUCH
 var _stick := Gen4StickPen.new()
 var _tapped: bool = false ## The pen has been down since the last step, however briefly.
-
-
-func _ready() -> void:
-	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
-	if input != null:
-		input.back_requested.connect(_on_back_requested)
-	if _data == null:
-		_take_selected()
 
 
 func _exit_tree() -> void:
@@ -36,17 +20,7 @@ func _exit_tree() -> void:
 		game = null
 
 
-func _take_selected() -> void: ## The launcher's choice, for the scene entered through a scene change.
-	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
-	var data: GameData = runtime.selected_data()
-	var pending: Dictionary = runtime.take_pending_new_game()
-	if int(pending["slot"]) >= 0:
-		begin(data, int(pending["slot"]), String(pending["label"]))
-	else:
-		resume(data, runtime.selected_save())
-
-
-func begin(data: GameData, slot: int, label: String = "") -> bool: ## A new game, whose slot is written the first time the player saves.
+func begin(data: GameData, slot: int, label: String = "") -> bool:
 	if data == null:
 		_leave()
 		return false
@@ -129,18 +103,10 @@ func _process(delta: float) -> void:
 
 
 func _step() -> void:
-	var held: Array[int] = []
-	var pressed: Array[int] = _queued
-	_queued = []
-	for button: int in PokeButton.DUAL:
-		if PokeButton.held(button) or button in pressed:
-			held.append(button)
-			if button not in _held and button not in pressed:
-				pressed.append(button)
-	_held = held
+	var pressed: Array[int] = _take_buttons(PokeButton.DUAL)
 	var aimed: Vector2i = _stick.step()
 	(%Screen as Gen4Display).pen_mark = _stick.mark()
-	game.step(_pad.step(held, pressed, _pen if _pen != Gen4Pad.NO_TOUCH else aimed))
+	game.step(_pad.step(_held, pressed, _pen if _pen != Gen4Pad.NO_TOUCH else aimed))
 	if _tapped:
 		_tapped = false
 		_pen = Gen4Pad.NO_TOUCH
@@ -148,18 +114,15 @@ func _step() -> void:
 	if game.page() is Gen4TakeoverPage:
 		(game.page() as Gen4TakeoverPage).mount(%Screen)
 	if game.ended or game.left:
-		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE if game.left else SAVE_SCENE)
+		_leave(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 		game.close()
 		game = null
 
 
-func _unhandled_input(event: InputEvent) -> void: ## A press shorter than a step is still a press.
-	var button: int = PokeButton.pressed_in(event, PokeButton.DUAL)
-	if button != 0:
-		if button not in _held and button not in _queued:
-			_queued.append(button)
-		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+func _unhandled_input(event: InputEvent) -> void:
+	if _queue_press(event, PokeButton.DUAL):
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_move_pen((event as InputEventMouseButton).position, (event as InputEventMouseButton).pressed)
 	elif event is InputEventMouseMotion and _pen != Gen4Pad.NO_TOUCH:
 		_move_pen((event as InputEventMouseMotion).position, true)
@@ -202,16 +165,3 @@ func claim_soft_reset() -> bool: ## The first reset chord ever asks, where the f
 		return false
 	field.menus.ask(Gen3GameMenus.RESET_ASK, _acknowledge_reset)
 	return true
-
-
-func _acknowledge_reset(reset: bool) -> void:
-	var options: Gen2Options = Gen2OptionsStore.current()
-	options.soft_reset_acknowledged = true
-	Gen2OptionsStore.save(options)
-	if reset:
-		Gen2GameRuntime.instance().soft_reset()
-
-
-func _leave() -> void:
-	if is_inside_tree():
-		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE)

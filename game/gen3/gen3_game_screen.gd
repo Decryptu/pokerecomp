@@ -1,28 +1,11 @@
 class_name Gen3GameScreen
-extends Control # A Generation 3 slot in the window: [Gen3Boot] for a new one, then [Gen3Game], on the pad, the speaker and the save store.
-
-const LAUNCHER_SCENE: String = "res://game/main/main.tscn"
-const SAVE_SCENE: String = "res://game/save/save_screen.tscn"
-const MAX_CATCH_UP: int = 4
+extends SessionScreen # A Generation 3 slot in the window: [Gen3Boot] for a new one, then [Gen3Game], on the pad, the speaker and the save store.
 
 var game: Gen3Game
 var boot: Gen3Boot
 var view: Gen3View
-var _data: GameData
-var _slot: Gen2SaveData
 var _audio: Gen3AudioPlayer
 var _boot_music: Gen3FieldMusic
-var _clock := Gen2WorldAnimation.FrameClock.new()
-var _held: Array[int] = []
-var _queued: Array[int] = []
-
-
-func _ready() -> void:
-	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
-	if input != null:
-		input.back_requested.connect(_on_back_requested)
-	if _data == null:
-		_take_selected()
 
 
 func _exit_tree() -> void:
@@ -36,17 +19,7 @@ func _drop_view() -> void:
 		view = null
 
 
-func _take_selected() -> void: # The launcher's choice, for the scene entered through a scene change.
-	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
-	var data: GameData = runtime.selected_data()
-	var pending: Dictionary = runtime.take_pending_new_game()
-	if int(pending["slot"]) >= 0:
-		begin(data, int(pending["slot"]), String(pending["label"]))
-	else:
-		resume(data, runtime.selected_save())
-
-
-func begin(data: GameData, slot: int, label: String = "") -> bool: # A new game, whose slot is written the first time the player saves.
+func begin(data: GameData, slot: int, label: String = "") -> bool:
 	if data == null:
 		_leave()
 		return false
@@ -111,23 +84,15 @@ func _process(delta: float) -> void:
 
 
 func _step() -> void:
-	var held: Array[int] = []
-	var pressed: Array[int] = _queued
-	_queued = []
-	for button: int in PokeButton.ADVANCE:
-		if PokeButton.held(button) or button in pressed:
-			held.append(button)
-			if button not in _held and button not in pressed:
-				pressed.append(button)
-	_held = held
+	var pressed: Array[int] = _take_buttons(PokeButton.ADVANCE)
 	if game != null:
-		game.frame(held, pressed)
+		game.frame(_held, pressed)
 		if game.ended or game.left:
-			get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE if game.left else SAVE_SCENE)
+			_leave(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 			_drop_view()
 			game = null
 	elif boot != null:
-		_step_boot(held, pressed)
+		_step_boot(_held, pressed)
 
 
 func _step_boot(held: Array[int], pressed: Array[int]) -> void:
@@ -142,13 +107,10 @@ func _step_boot(held: Array[int], pressed: Array[int]) -> void:
 		game.help.greeted = greeted
 
 
-func _unhandled_input(event: InputEvent) -> void: # A press shorter than a frame is still a press.
-	var button: int = PokeButton.pressed_in(event, PokeButton.ADVANCE)
-	if button != 0:
-		if button not in _held and button not in _queued:
-			_queued.append(button)
-		get_viewport().set_input_as_handled()
-	elif view != null and view.handles(event):
+func _unhandled_input(event: InputEvent) -> void:
+	if _queue_press(event, PokeButton.ADVANCE):
+		return
+	if view != null and view.handles(event):
 		get_viewport().set_input_as_handled()
 
 
@@ -170,16 +132,3 @@ func claim_soft_reset() -> bool: # The first reset chord ever asks, where the fi
 		return false
 	Gen3GameMenus.new(game).ask(Gen3GameMenus.RESET_ASK, _acknowledge_reset.bind(true), _acknowledge_reset.bind(false))
 	return true
-
-
-func _acknowledge_reset(reset: bool) -> void:
-	var options: Gen2Options = Gen2OptionsStore.current()
-	options.soft_reset_acknowledged = true
-	Gen2OptionsStore.save(options)
-	if reset:
-		Gen2GameRuntime.instance().soft_reset()
-
-
-func _leave() -> void:
-	if is_inside_tree():
-		get_tree().change_scene_to_file.call_deferred(LAUNCHER_SCENE)
