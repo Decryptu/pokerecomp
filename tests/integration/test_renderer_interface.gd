@@ -458,7 +458,7 @@ func test_a_visible_encounter_provider_is_driven_validated_drawn_and_fought() ->
 
 	var context: Dictionary = provider.get("context")
 	assert_eq(context["map"], Vector2i(Fixture.MAP_GROUP, Fixture.MAP_NUMBER))
-	assert_eq(int(context["generation"]), 1)
+	assert_gt(int(context["generation"]), 0)
 	var slots: Array = context["tables"][Gen2WorldEncounter.METHOD_GRASS]["slots"]
 	assert_eq(int(slots[0]["species"]), Fixture.TRAINER_SPECIES)
 	var cell := Vector2i(7, 7)

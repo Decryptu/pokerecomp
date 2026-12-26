@@ -8596,6 +8596,21 @@ func test_a_mod_patch_mid_run_moves_the_encounter_tables_key() -> void:
 	Gen2ModHost.reset()
 
 
+## The provider belongs to the mod host, so it meets every save the player opens.
+func test_a_reopened_save_never_hands_a_provider_a_lower_generation() -> void:
+	var provider: Object = _pulse_provider()
+	var last: int = 0
+	for _session: int in 2:
+		var driver := Gen2WorldEncounters.new()
+		driver.set_providers([provider])
+		for _map: int in 3:
+			driver.set_world(_world())
+			driver.advance_frame()
+			var generation: int = int(provider.get("context")["generation"])
+			assert_gt(generation, last)
+			last = generation
+
+
 ## A standing wild outlives the hour turning over, but not a mod's patch: a patch
 ## is a new population, as a map change is, so providers replan at once.
 func test_a_mod_patch_rechecks_the_standing_wilds_and_the_hour_does_not() -> void:

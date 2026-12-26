@@ -1117,6 +1117,21 @@ func test_replacing_a_mod_does_not_keep_a_file_the_new_version_dropped() -> void
 	assert_false(FileAccess.file_exists("%s/packaged/extra/notes.txt" % ROOT))
 
 
+func test_replacing_a_mod_runs_the_new_code_even_where_the_old_held_a_static() -> void:
+	var archive: String = "%s/import.zip" % ROOT
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	for version: int in [1, 2]:
+		var entries: Dictionary = _mod_zip_entries("packaged")
+		entries["packaged/part.gd"] = (
+			"extends RefCounted\n\nstatic var kept: Array = []\n\n"
+			+ "static func version() -> int:\n\treturn %d\n" % version
+		)
+		_write_zip(archive, entries)
+		assert_true(Gen2ModInstaller.install_zip(archive, true, &"", ROOT)["ok"])
+		var part: GDScript = load("%s/packaged/part.gd" % ROOT)
+		assert_eq(part.call("version"), version)
+
+
 func test_an_expected_id_refuses_an_archive_for_a_different_mod() -> void:
 	var archive: String = "%s/import.zip" % ROOT
 	DirAccess.make_dir_recursive_absolute(ROOT)

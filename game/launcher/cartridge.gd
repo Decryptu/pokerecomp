@@ -303,8 +303,7 @@ func _draw_bay() -> void:
 	)
 
 
-## A Game Boy shell's notch keys its top right corner, a Game Boy Advance one
-## steps in under both shoulders and a DS card is cut at its bottom left.
+## Keyed top right on a Game Boy, under both shoulders on a GBA, bottom left on a DS.
 func _silhouette(rect: Rect2) -> PackedVector2Array:
 	var box: Vector2 = rect.size
 	var radius: float = box.x * 0.07

@@ -50,8 +50,9 @@ const GLOW_CUTOUT_COLOR: int = 0
 var _providers: Array = []
 var _world: PokeWorldAPI = null
 var _anim_data: Gen2BattleAnimData = null
-## Bumped on every map change, and carried in the context so a provider can tell
-## a stale snapshot from a fresh one.
+## Shared, since a provider outlives a session and ignores a lower generation.
+static var _issued: int = 0
+## Taken anew on every map change, so a provider can tell a stale snapshot.
 var _generation: int = 0
 var _context: Dictionary = {}
 ## Validated entries this frame. [member _owners] is which provider produced each.
@@ -115,8 +116,13 @@ func set_world(world: PokeWorldAPI, anim_data: Gen2BattleAnimData = null) -> voi
 	_world = world
 	if same:
 		return
-	_generation += 1
+	_generation = _next_generation()
 	_reset()
+
+
+static func _next_generation() -> int:
+	_issued += 1
+	return _issued
 
 
 ## One hardware frame: every provider steps, and what they answer becomes this
@@ -342,7 +348,7 @@ func _push_context_changes() -> void:
 		## A patch is a new population, as a map change is; an hour is not.
 		var revision: int = _world.data.content_revision() if _world.data != null else 0
 		if revision != _tables_revision:
-			_generation += 1
+			_generation = _next_generation()
 			_reset()
 			return
 		_tables_key = key
