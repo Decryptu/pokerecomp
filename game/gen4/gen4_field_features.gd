@@ -116,6 +116,8 @@ func show_points(_kind: int) -> int:
 func enter() -> void: ## `PersistedMapFeatures_Init`: a warp leaves the last map's behind.
 	_forget()
 	record.clear()
+	if _field.map == Gen4Underground.MAP and not _field.is_heartgold():
+		begin(&"underground")
 
 
 func wake() -> void: ## A game that was saved goes on.

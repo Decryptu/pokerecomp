@@ -31,18 +31,18 @@ var _pitch: int = ROW
 var _font: Gen4Font
 var _labels: Array[String] = []
 var _first: int = 0 ## The row on top.
+var _pictures: Array[int] = [5, 6, 4, 3] ## `menu_gra`'s colours, icons, their cells and sequences.
+var _closers: Array[int] = [PokeButton.B, PokeButton.X, PokeButton.START]
 
 
 ## [param more] rows go above EXIT, as `{action, label, icon}`.
 func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = &"", more: Array = []) -> void:
 	_surface = page.top
 	_actions = actions.duplicate()
-	var texts: PackedStringArray = page.data.gen4_text(BANKS[Gen4Layout.family(page.data.id)])
-	var labels: Dictionary = {}
+	var labels: Dictionary = _texts(page.data, state)
 	var icons: Dictionary = {}
-	for index: int in ACTIONS.size():
-		labels[ACTIONS[index]] = Gen4Text.filled(texts[index], {0: state.player_name})
-		icons[ACTIONS[index]] = index
+	for icon: int in labels.size():
+		icons[labels.keys()[icon]] = icon
 	if state.gender == 1:
 		icons[&"bag"] = FEMALE_BAG_ICON
 	for row: Dictionary in more:
@@ -59,11 +59,19 @@ func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: S
 	_scroll()
 
 
+func _texts(data: GameData, state: Gen4State) -> Dictionary: ## By action, in the order of the icons.
+	var texts: PackedStringArray = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
+	var out: Dictionary = {}
+	for index: int in ACTIONS.size():
+		out[ACTIONS[index]] = Gen4Text.filled(texts[index], {0: state.player_name})
+	return out
+
+
 func _add_sprites(files: Gen4Files, icons: Dictionary) -> void:
-	_surface.sprite_colours.load(files, &"menu_gra", 5, 0, 2)
+	_surface.sprite_colours.load(files, &"menu_gra", _pictures[0], 0, 2)
 	_cursor = _surface.sprite(Gen4Cells.open(files, &"menu_gra", 2, 1, 0), 0, Vector2i(CURSOR_AT.x, _y(at)), 0, 1)
 	_cursor.row = 1
-	var cells: Gen4Cells = Gen4Cells.open(files, &"menu_gra", 6, 4, 3)
+	var cells: Gen4Cells = Gen4Cells.open(files, &"menu_gra", _pictures[1], _pictures[2], _pictures[3])
 	for index: int in _actions.size():
 		var icon: Gen4Sprite = _surface.sprite(cells, int(icons[_actions[index]]) * Look.COUNT, Vector2i(ICON_X, _y(index)))
 		icon.speed = 1.0
@@ -106,7 +114,7 @@ func step(pad: Gen4Pad) -> StringName:
 	if pad.hit(PokeButton.A):
 		heard = &"SEQ_SE_DP_SELECT"
 		return CLOSE if action() == &"exit" else action()
-	if pad.hit(PokeButton.B) or pad.hit(PokeButton.X) or pad.hit(PokeButton.START):
+	if _closers.any(pad.hit):
 		heard = &"SEQ_SE_DP_SELECT"
 		return CLOSE
 	_move(int(pad.hit(PokeButton.DOWN)) - int(pad.hit(PokeButton.UP)))

@@ -3,18 +3,20 @@ extends RefCounted
 ## Items used on the map, from the bag or by a button: [Gen4ItemUse] judges, this does what follows.
 
 const FULL_SCREENS: Array[StringName] = [
-	&"town_map", &"journal", &"poffin_case", &"pal_pad", &"vs_recorder", &"apricorn_box", &"berry_pots", &"unown_report", &"read_mail", &"explorer_kit", &"dowsing_machine",
+	&"town_map", &"journal", &"poffin_case", &"pal_pad", &"vs_recorder", &"apricorn_box", &"berry_pots", &"unown_report", &"read_mail", &"dowsing_machine",
 ]
 const FLUTE_MAPS: Array[int] = [220, 584, 585] ## Spear Pillar, `MapHeader_IsAzureFluteAllowed`.
 const VAR_ARCEUS_EVENT: int = 0x4045
 const ARCEUS_MARK: int = 0x1123
 const RADAR_SCRIPT: int = 8970 ## `SCRIPT_ID(POKE_RADAR, 0)`
 
+var kit: Gen4FieldUnderground
 var _field: Gen4Field
 
 
 func _init(field: Gen4Field) -> void:
 	_field = field
+	kit = Gen4FieldUnderground.new(field)
 
 
 func usable(item: int) -> int: ## [enum Gen4ItemUse.Refusal] for here and now.
@@ -73,6 +75,8 @@ func use(item: int, button: bool = false) -> bool: ## Whether anything came of i
 			_field.run_task(_field.moves.spread_scent)
 		&"escape_rope":
 			_field.run_task(_field.warps.travel.bind(_field.places.recall("exit"), Gen4FieldWarps.Travel.ESCAPE_ROPE))
+		&"explorer_kit":
+			_field.run_task(kit.set_out)
 		&"poke_radar":
 			_field.run_task(_search)
 		_:

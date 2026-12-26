@@ -19,6 +19,7 @@ var tiles := Vector2i.ZERO
 var ink: int = Gen4Font.INK
 var shadow: int = Gen4Font.SHADOW
 var paper: int = Gen4Font.PAPER
+var dress: Array[PackedByteArray] = [] ## The colours that a place has for its own, with the first message box: of the text, of that box, and of the standard frame.
 var _frame: Gen4Picture
 var _arrow: Gen4Picture
 var _arrow_files: Array = []
@@ -118,10 +119,16 @@ func scroll(rows: int) -> void: ## `Window_Scroll`: up by [param rows], paper co
 
 func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_DrawStandardFrame` or `Window_DrawMessageBox` with the player's box [param number].
 	var files: Gen4Files = data.gen4_files()
+	if not dress.is_empty():
+		number = 0
+		kind = kind if kind == Frame.MESSAGE else Frame.FIELD
 	var characters: PackedByteArray = Nds2d.characters(files.unpacked(&"winframe", kind if kind != Frame.MESSAGE else FIRST_MESSAGE + number))["pixels"]
 	var base: int = PALETTES.get(Gen4Layout.family(data.id), PALETTES_ELSEWHERE)
 	var own := Gen4Palette.new(Gen4Palette.ROW)
 	own.load(files, &"winframe", base if kind != Frame.MESSAGE else base + 1 + number)
+	if not dress.is_empty():
+		palette.put(dress[0])
+		own.put(dress[1 if kind == Frame.MESSAGE else 2])
 	unframe()
 	_frame = Gen4Picture.new()
 	_frame.palette = own

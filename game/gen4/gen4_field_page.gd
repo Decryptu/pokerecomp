@@ -26,6 +26,7 @@ var shows: Gen4FieldShows
 var menus: Gen4FieldMenus
 var lower: Gen4HeartGoldLowerMenu ## Null in Sinnoh.
 var watch: Gen4Poketch ## Null in Johto.
+var below: Gen4UndergroundShows ## Null in Johto.
 var mods: Gen4Mods
 var unanswered: Dictionary = {} ## Kinds of rows met that nothing here shows, and how often.
 var saved: bool = false ## The save the scripts were asked for was written.
@@ -68,6 +69,8 @@ func _init(session: Gen4Game) -> void:
 		_hands.append(Gen4FieldGoldCamera.new(shows))
 	else:
 		_hands.append(Gen4FieldPillarShows.new(shows))
+		below = Gen4UndergroundShows.new(shows)
+		_hands.append(below)
 	top.brightness = DARK
 	field.begin()
 
@@ -79,6 +82,9 @@ func session() -> Gen4Game:
 func step(pad: Gen4Pad) -> void:
 	if lower != null:
 		lower.step(pad)
+	elif swapped:
+		field.watched = false
+		below.step(pad)
 	else:
 		field.watched = watch.touched ## Of the step before: the console's tasks run after the field.
 		watch.step(pad)
@@ -178,6 +184,7 @@ func on_map(row: Dictionary) -> void:
 	_map = row["map"]
 	if watch != null:
 		watch.leave()
+		below.enter(_map)
 	elif lower != null:
 		lower.leave()
 	for part: Object in [weather, effects, people]:

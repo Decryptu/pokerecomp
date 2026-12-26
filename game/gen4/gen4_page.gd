@@ -13,6 +13,7 @@ var files: Gen4Files
 var top := Gen4Surface.new()
 var bottom := Gen4Surface.new()
 var scenes: Array[Node3D] = [null, null] ## What is rendered behind each of them, if anything; the page frees it.
+var swapped: bool = false ## The console's screens show each other's picture (`GX_SetDispSelect`): [member top], with its scene, is the one under the pen.
 var finished: bool = false
 var result: Dictionary = {} ## What the page answers its caller once [member finished].
 var sounds: Array[Dictionary] = []

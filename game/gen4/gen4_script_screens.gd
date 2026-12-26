@@ -178,7 +178,8 @@ func cmd_try_save_game(_context: Gen4ScriptContext, values: PackedInt32Array) ->
 	return _open({"kind": "save"}, func(told: Variant) -> void: set_result(values[0], told is bool and told or told is int and told == 1))
 
 
-func cmd_store_save_result(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## Tells a machine nearby how it went.
+func cmd_store_save_result(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## For whoever started the script.
+	host.stored = values[0]
 	return false
 
 

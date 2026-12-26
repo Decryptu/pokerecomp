@@ -24,6 +24,7 @@ const FILES: Dictionary[StringName, String] = { ## Read only on their own maps.
 	&"eterna": "res://game/gen4/gen4_field_puzzle_eterna.gd",
 	&"tram": "res://game/gen4/gen4_field_puzzle_tram.gd",
 	&"distortion": "res://game/gen4/gen4_field_puzzle_distortion.gd",
+	&"underground": "res://game/gen4/gen4_field_puzzle_underground.gd",
 	&"violet": "res://game/gen4/gen4_field_puzzle_johto_violet.gd",
 	&"azalea": "res://game/gen4/gen4_field_puzzle_johto_azalea.gd",
 	&"ecruteak": "res://game/gen4/gen4_field_puzzle_johto_ecruteak.gd",

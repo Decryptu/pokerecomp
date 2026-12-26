@@ -27,6 +27,7 @@ var alone: bool = false: ## The bottom screen is shown on a panel of its own.
 var pen_mark := Vector2i(-1, -1) ## Where a pen without a hand is shown on the bottom screen.
 var _screens: Array[SubViewport] = []
 var _page: Gen4Page
+var _swapped: bool = false
 
 
 func _init() -> void:
@@ -64,18 +65,26 @@ func show_page(page: Gen4Page) -> void: ## Null for blank screens.
 	if page == _page:
 		return
 	_page = page
+	_attach()
+
+
+func _attach() -> void:
 	for screen: SubViewport in _screens:
 		for child: Node in screen.get_children():
 			screen.remove_child(child)
-	if page != null:
+	if _page != null:
+		_swapped = _page.swapped
 		for index: int in 2:
-			if page.scenes[index] != null:
-				_screens[index].add_child(page.scenes[index])
-			_screens[index].add_child(page.bottom if index == 1 else page.top)
+			var screen: SubViewport = _screens[index ^ int(_swapped)]
+			if _page.scenes[index] != null:
+				screen.add_child(_page.scenes[index])
+			screen.add_child(_page.bottom if index == 1 else _page.top)
 
 
 func refresh() -> void: ## After a step: both screens are drawn once more, and not again until the next.
 	if _page != null:
+		if _swapped != _page.swapped:
+			_attach()
 		_page.top.flush()
 		_page.bottom.flush()
 	for screen: SubViewport in _screens:

@@ -81,6 +81,12 @@ const KEYS: Dictionary[String, String] = {
 	"binoculars": "",
 	"cinematic": "what part leaves?", ## `leaves`: the field is taken down for it.
 	"pillar": "part", ## A scene over the Spear Pillar is begun, or asked for: see [Gen4FieldPillarShows].
+	"underground_way": "how", ## The player's own picture, `sink`, `land`, `rise` or `emerge`: see [Gen4UndergroundHole].
+	"underground_map": "on", ## The upper screen down there.
+	"underground_line": "text", ## One it tells.
+	"underground_menu": "",
+	"touch_radar": "at",
+	"mining": "wall", ## The [Gen4Mining] to dig into.
 	"poketch": "", ## The watch takes the place of the closed cover.
 
 	"battle": "setup effect",
@@ -142,6 +148,11 @@ const ANSWERS: Dictionary[String, String] = {
 	"naming": "the text, empty for none",
 	"mart": "how many purchases were made",
 	"save": "whether it was saved",
+	"underground_way": NOTHING,
+	"underground_map": NOTHING,
+	"underground_menu": "a row of [Gen4UndergroundMenu], or `close`",
+	"touch_radar": NOTHING,
+	"mining": NOTHING,
 	"poketch": NOTHING,
 	"screen": "what it chose: a species for `starter`, a move's place for `choose_move`, a slot, or null",
 }

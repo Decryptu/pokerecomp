@@ -13,6 +13,7 @@ const NEAREST: int = 40
 
 var colours := Gen4Palette.new() ## The backgrounds'.
 var sprite_colours := Gen4Palette.new()
+var dress: Array[PackedByteArray] = [] ## See [member Gen4Window.dress], for the windows made from here on.
 var backdrop: bool = true ## Whether colour 0 fills what nothing covers; off over a 3D scene.
 var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 	set(value):
@@ -99,6 +100,7 @@ func window(number: int, area: Rect2i, row: int = -1) -> Gen4Window: ## [param a
 	out.row = maxi(row, 0)
 	out.palette = colours if row >= 0 else Gen4Palette.new(Gen4Palette.ROW)
 	out.z_index = 1
+	out.dress = dress
 	layer(number).add_child(out)
 	return out
 

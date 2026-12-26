@@ -99,10 +99,10 @@ func effective(number: int, own: Variant, ride: int) -> Variant: ## `FieldBGM_Ge
 	return own if special is int and special == NONE else special
 
 
-func leave_for(id: Variant) -> void: ## `FieldBGM_TryFadeIn`: hushes the song unless the next map has the same.
+func leave_for(id: Variant, frames: int = FADE_OUT) -> void: ## `FieldBGM_TryFadeIn`: hushes the song unless the next map has the same.
 	if not same(id, playing):
-		_put.call({"kind": "fade_out_music", "frames": FADE_OUT})
-		_fades = FADE_OUT
+		_put.call({"kind": "fade_out_music", "frames": frames})
+		_fades = frames
 
 
 func resume(id: Variant, own: Variant) -> bool: ## `FieldBGM_PlayEffectiveForMapHeader`: what a page left alone goes on, the radio's song too; whether it begins again.

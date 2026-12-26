@@ -16,6 +16,7 @@ const WALK_FAST: int = 16
 const WALK_FASTER: int = 20
 const SPOT_SLOW: int = 28
 const SPOT: int = 32
+const SPOT_FAST: int = 36
 const SPOT_FASTER: int = 40
 const JUMP_ON_SPOT_FAST: int = 48
 const JUMP: int = 52

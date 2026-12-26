@@ -110,6 +110,7 @@ func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
 	state.set_variable(Gen4FieldFlags.VAR_DEADLINE, maxi(state.variable(Gen4FieldFlags.VAR_DEADLINE) - days, 0))
 	draw_lottery(daily_number())
 	draw_level()
+	Gen4Underground.new(state).pass_days(days)
 	_refill_hidden_items()
 
 
