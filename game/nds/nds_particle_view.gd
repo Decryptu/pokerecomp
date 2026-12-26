@@ -90,7 +90,7 @@ var _view: Transform3D ## Its inverse, which is what the DS holds.
 func _init(of: NdsParticles) -> void:
 	particles = of
 	var paint := ShaderMaterial.new()
-	paint.shader = _program(Pass.SCENE)
+	paint.shader = program(Pass.SCENE)
 	paint.set_shader_parameter(&"picture", ImageTexture.create_from_image(of.file.picture))
 	var areas: PackedVector4Array = of.file.areas.duplicate()
 	areas.resize(MOST_TEXTURES)
@@ -101,32 +101,32 @@ func _init(of: NdsParticles) -> void:
 	material_override = paint
 	var square := QuadMesh.new()
 	square.size = Vector2.ONE * 2.0
-	multimesh = _squares(square)
+	multimesh = squares(square)
 	_numbers.resize(NdsParticles.MOST_PARTICLES * FLOATS)
 	top_level = true
 	custom_aabb = EVERYWHERE
 
 
-static func _squares(square: QuadMesh) -> MultiMesh:
+static func squares(square: QuadMesh, most: int = NdsParticles.MOST_PARTICLES) -> MultiMesh:
 	var out := MultiMesh.new()
 	out.transform_format = MultiMesh.TRANSFORM_3D
 	out.use_colors = true
 	out.use_custom_data = true
 	out.mesh = square
-	out.instance_count = NdsParticles.MOST_PARTICLES
+	out.instance_count = most
 	out.visible_instance_count = 0
 	return out
 
 
 func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a [Gen4Stage], which says what the passes are for.
 	lens = own
-	material_override.shader = _program(Pass.LENS)
+	material_override.shader = program(Pass.LENS)
 	material_override.render_priority = priority
 	for which: Pass in [Pass.FIRST, Pass.MASK]:
 		var other := MultiMeshInstance3D.new()
-		other.multimesh = _squares(multimesh.mesh) if which == Pass.FIRST else multimesh
+		other.multimesh = squares(multimesh.mesh) if which == Pass.FIRST else multimesh
 		other.material_override = material_override.duplicate()
-		other.material_override.shader = _program(which)
+		other.material_override.shader = program(which)
 		other.material_override.render_priority = -priority
 		other.layers = 1 if which == Pass.FIRST else mask_layer
 		other.top_level = true
@@ -135,7 +135,7 @@ func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a
 		_passes.append(other)
 
 
-static func _program(which: Pass) -> Shader:
+static func program(which: Pass) -> Shader:
 	if not _programs.has(which):
 		var out := Shader.new()
 		out.code = CODE.replace("render_mode", DEFINES[which] + "render_mode").replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")

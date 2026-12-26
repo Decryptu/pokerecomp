@@ -112,12 +112,23 @@ func _add_mask() -> void:
 	_mask = _picture(MASK_LAYER)
 	_mask.world_3d = _room.world_3d
 	add_child(_mask)
+	_mixed = ShaderMaterial.new()
+	_mixed.shader = mixer()
+	_mixed.set_shader_parameter(&"mask", _mask.get_texture())
+
+
+static func program() -> Shader: ## Of its actors.
+	if _program == null:
+		_program = Shader.new()
+		_program.code = ACTOR.replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")
+	return _program
+
+
+static func mixer() -> Shader: ## Of its picture once there are particles.
 	if _mixer == null:
 		_mixer = Shader.new()
 		_mixer.code = MIXED
-	_mixed = ShaderMaterial.new()
-	_mixed.shader = _mixer
-	_mixed.set_shader_parameter(&"mask", _mask.get_texture())
+	return _mixer
 
 
 static func on(surface: Gen4Surface, priority: int = 0) -> Gen4Stage: ## Made as background 0 of [param surface], at a priority of its own.
@@ -128,9 +139,6 @@ static func on(surface: Gen4Surface, priority: int = 0) -> Gen4Stage: ## Made as
 
 
 func add(actor: Gen4Actor) -> Gen4Actor:
-	if _program == null:
-		_program = Shader.new()
-		_program.code = ACTOR.replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")
 	_actors.append(actor)
 	actor.visible = false
 	add_child(actor)
@@ -138,7 +146,7 @@ func add(actor: Gen4Actor) -> Gen4Actor:
 	actor.body.mesh = QuadMesh.new()
 	actor.body.custom_aabb = NdsParticleView.EVERYWHERE
 	actor.body.material_override = ShaderMaterial.new()
-	actor.body.material_override.shader = _program
+	actor.body.material_override.shader = program()
 	actor.body.layers = COLOURS_LAYER | MASK_LAYER
 	_room.add_child(actor.body)
 	return actor

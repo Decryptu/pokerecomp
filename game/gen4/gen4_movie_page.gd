@@ -12,24 +12,26 @@ var twinkles: Gen4MovieTwinkles ## Those of a scene that the next one goes on wi
 var left_as: int = DARK ## The screens, by whoever ends it at once.
 var rests: Dictionary[int, int] = {} ## By [member count], for how many steps the cartridge stands still to load: the music goes on.
 var _rested: int = 0
+var _rehearsal: Gen4MovieRehearsal ## The movie waits for it.
 var _scenes: Array[GDScript] = []
 var _scene: Gen4MovieScene
 
 
 static func of(game_data: GameData) -> Gen4MoviePage: ## Null for a cartridge whose movie is not here.
+	var out: Gen4MoviePage = null
 	match Gen4Layout.family(game_data.id):
 		&"platinum":
-			var out := Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MoviePlatinumJourney, Gen4MoviePlatinumHeroes, Gen4MoviePlatinumEnd])
+			out = Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MoviePlatinumJourney, Gen4MoviePlatinumHeroes, Gen4MoviePlatinumEnd])
 			out.rests = {531: 10, 1194: 1, 1401: 3, 1601: 2, 1925: 3, 2268: 1}
-			return out
 		&"diamond":
-			var out := Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MovieDiamondJourney, Gen4MovieDiamondHeroes, Gen4MovieDiamondEnd])
+			out = Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MovieDiamondJourney, Gen4MovieDiamondHeroes, Gen4MovieDiamondEnd])
 			out.rests = {531: 6, 532: 5, 2265: 2}
 			out.left_as = WHITE
-			return out
 		&"heartgold":
-			return Gen4MovieJohtoPage.new(game_data)
-	return null
+			out = Gen4MovieJohtoPage.new(game_data)
+	if out != null:
+		out._rehearsal = Gen4MovieRehearsal.before(out, out is Gen4MovieJohtoPage)
+	return out
 
 
 func _init(game_data: GameData, scenes: Array[GDScript]) -> void:
@@ -46,6 +48,11 @@ func advance(pad: Gen4Pad) -> void: ## No fade keeps a button from being heard.
 			surface.brightness = left_as
 		_end(true)
 		return
+	if _rehearsal != null:
+		if _rehearsal.goes_on():
+			return
+		_rehearsal.queue_free()
+		_rehearsal = null
 	if _rested < int(rests.get(count, 0)):
 		_rested += 1
 		return

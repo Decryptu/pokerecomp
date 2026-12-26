@@ -14,6 +14,7 @@ const FLASHES_AT: float = 1638.0 / 4096.0
 const STILL: int = 8
 const BACKWARDS: float = -40.0
 const SHRINKS: int = 32
+const COVERS: float = 0.5 ## Of its size: from there on its solid middle lies over the shadow of whoever was called.
 const DARKENS: Array[int] = [8, 16] ## Steps until each darker light after the first.
 const LIGHT_ROW: int = 48
 const DAY_COMES: int = 64 ## Steps after [member going].
@@ -38,7 +39,9 @@ func run() -> void:
 	var speed: float = SPEED
 	var step: int = 0
 	while speed > 0.0:
-		light.size(Vector3.ONE * minf(step / float(GROWS), 1.0))
+		var grown: float = minf(step / float(GROWS), 1.0)
+		light.size(Vector3.ONE * grown)
+		_over.called().no_shadow = grown >= COVERS
 		light.turn(speed)
 		if going and step > GROWS:
 			var before: float = speed
@@ -50,6 +53,7 @@ func run() -> void:
 	await _shows.wait(STILL)
 	for left: int in range(SHRINKS, -1, -1):
 		light.size(Vector3(1.0, -1.0, 1.0) * left / SHRINKS)
+		_over.called().no_shadow = left >= SHRINKS * COVERS
 		light.turn(BACKWARDS)
 		await _shows.ticked
 	light.leave()

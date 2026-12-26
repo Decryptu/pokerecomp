@@ -80,8 +80,9 @@ func _begin(act: Callable) -> void:
 	over = true
 
 
-func trail(on: bool) -> void: ## `MotionBlur_New`
+func trail(on: bool) -> void: ## `MotionBlur_New`. It takes the memory of the backgrounds, so the weather's sky is gone until a map is opened.
 	if on:
+		page.weather.set_weather(0, true)
 		_lens = Gen4TransitionLens.new()
 		page.top.add_child(_lens)
 		_lens.blend(TRAIL, TRAIL)

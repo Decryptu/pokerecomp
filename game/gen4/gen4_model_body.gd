@@ -116,7 +116,7 @@ func _divide(atlas: NdsModelAtlas, rows: Array[Dictionary], rank: int) -> void:
 		part.number = number
 		part.shapes.add(model, _numbered(model, draws, number), rows, true)
 		part.materials = atlas.more_materials()
-		part.materials[NdsModelMesh.BLENDED].shader = _program(part.materials[NdsModelMesh.BLENDED].shader, number)
+		part.materials[NdsModelMesh.BLENDED].shader = program(part.materials[NdsModelMesh.BLENDED].shader, number)
 		for kind: int in ([NdsModelMesh.SOLID, NdsModelMesh.CUTOUT] if changes else []):
 			part.materials[kind].shader = _program_that_changes(part.materials[kind].shader, kind)
 		var node := MeshInstance3D.new()
@@ -143,7 +143,7 @@ static func _numbered(model: NdsModel, draws: Array[Dictionary], number: int) ->
 	return draws.filter(func(draw: Dictionary) -> bool: return _number(model, draw) == number)
 
 
-static func _program(plain: Shader, number: int) -> Shader:
+static func program(plain: Shader, number: int) -> Shader: ## For what is translucent and has that number.
 	var key: Array = [plain, number]
 	if number != 0 and not _programs.has(key):
 		var out := Shader.new()

@@ -8,10 +8,12 @@ const PLATE: int = 0
 const AREA := Rect2i(8, 13, 3, 2)
 const PLACE := Vector3(152, 0, 216)
 const TOP: int = 160 ## Units.
+const DOOR: int = 22 ## The row of each room's lower door.
+const OPEN: int = 0x98D ## A flag, from the cave of Celestic Town: until then the lift stays above.
 
 
-func begin(_how: int) -> void:
-	kept["up"] = false
+func begin(_how: int) -> void: ## `InitHearthomeGym`: whoever comes in above finds it there.
+	kept["up"] = field.features.entrance.y != DOOR or not field.state.flag(OPEN)
 
 
 func enter() -> void:

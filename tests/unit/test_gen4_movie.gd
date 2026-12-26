@@ -80,6 +80,22 @@ func test_scenes_follow_one_another_on_one_count() -> void:
 	movie.close()
 
 
+func test_it_waits_until_its_programs_were_drawn_with() -> void:
+	var movie: Gen4MoviePage = _movie([Scene])
+	movie._rehearsal = Gen4MovieRehearsal.new(true)
+	movie.top.add_child(movie._rehearsal)
+	add_child(movie.top)
+	var frames: int = 0
+	while movie.count == 0 and frames < 100:
+		_steps(movie, 1)
+		frames += 1
+		await get_tree().process_frame
+	assert_between(frames, 10, 30, "one a frame")
+	assert_eq(movie.count, 1)
+	assert_null(movie._rehearsal)
+	movie.close()
+
+
 func test_a_button_ends_it_once_the_notices_have_been_seen() -> void:
 	for button: int in [PokeButton.A, PokeButton.START]:
 		var movie: Gen4MoviePage = _movie([Scene, After])

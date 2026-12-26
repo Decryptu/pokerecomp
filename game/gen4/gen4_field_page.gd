@@ -177,6 +177,7 @@ func until(told: Callable) -> void: ## [param told] is asked every step for the 
 func on_map(row: Dictionary) -> void:
 	field.crowd.aside = Vector3i.ZERO
 	if row.get("again", false) and int(row["map"]) == _map:
+		weather.set_weather(int(row.get("weather", 0)), true)
 		return
 	_map = row["map"]
 	if watch != null:

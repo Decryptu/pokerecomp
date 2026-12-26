@@ -94,6 +94,28 @@ func test_a_slide_goes_through_a_snowball_though_no_key_is_held() -> void:
 	on.close()
 
 
+func test_a_block_on_rails_begins_where_its_row_says() -> void:
+	var on: Gen4Field = _open(_with(RomRegistry.DIAMOND, {
+		&"veilstone_blocks": _rows(12, 8, [40, 0, 0, 0, 6, 6, 8, 0, 40, 0, 0, 0, 7, 6, 8, 1]), &"veilstone_block_walls": _rows(12, 8, [6, 2, 0, 0, 8, 2, 0, 0, 6, 2, 0, 0, 8, 2, 0, 0]),
+		&"veilstone_pushes": PackedByteArray(),
+	}))
+	_begin(on, &"veilstone")
+	assert_eq(on.props.place_of(1) - on.props.place_of(0), Vector3(2 * SQUARE, 0, SQUARE))
+	on.close()
+
+
+func test_the_lift_waits_on_the_floor_one_comes_in_on() -> void:
+	var on: Gen4Field = _open(_with(RomRegistry.DIAMOND, {}))
+	var heights: Array[float] = []
+	for entry: Array in [[2, true], [22, true], [22, false]]:
+		on.state.set_flag(Gen4FieldPuzzleHearthomeDp.OPEN, entry[1])
+		on.features.entrance = Vector2i(9, entry[0])
+		_begin(on, &"hearthome")
+		heights.append(on.props.place_of(Gen4FieldPuzzleHearthomeDp.TAG).y)
+	assert_eq(heights, [160.0, 0.0, 160.0] as Array[float])
+	on.close()
+
+
 func test_a_punching_bag_is_nobody_who_walks_behind_the_player() -> void:
 	var on: Gen4Field = _open(_with(RomRegistry.PLATINUM, {
 		&"veilstone_tiles": _rows(32, 32, []), &"veilstone_stacks": PackedByteArray(), &"veilstone_bags": _rows(1, 8, [8, 0, 0, 0, 8, 0, 0, 0]),

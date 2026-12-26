@@ -83,7 +83,7 @@ func come_back() -> void: ## From a battle or a full screen, which take the map 
 		_field.ambience.listen()
 	_run_init(Gen4Events.Init.RESUME)
 	_field.follower.refresh()
-	_field.put({"kind": "map", "map": _field.map, "matrix": _field.header.matrix, "again": true})
+	_field.put({"kind": "map", "map": _field.map, "matrix": _field.header.matrix, "weather": _field.weather, "again": true})
 
 
 func follow_player() -> void: ## `FieldMap_UpdateLocation`: the player's square changed.

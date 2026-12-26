@@ -3,6 +3,7 @@ extends Gen4FieldPuzzle
 ## Diamond's and Pearl's Veilstone Gym (`ov06_022425C8`): twelve blocks on rails, each pushed to and fro between two places.
 
 const ROW: int = 8 ## Bytes of a block, and of its walls: a pair of stretches for each place.
+const STARTS: int = 7 ## Of a block's row: whether it is found at its second place.
 const PUSH: int = 4
 const COUNT: int = 12
 const SPEED: int = 2 ## Units a frame.
@@ -15,7 +16,11 @@ var _pushes: PackedByteArray
 
 
 func begin(_how: int) -> void:
-	kept["moved"] = 0
+	var blocks: PackedByteArray = Gen4Tables.of(field.data.gen4_files(), &"veilstone_blocks")
+	var moved: int = 0
+	for block: int in COUNT:
+		moved |= blocks[block * ROW + STARTS] << block
+	kept["moved"] = moved
 
 
 func enter() -> void:

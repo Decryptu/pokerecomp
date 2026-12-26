@@ -34,9 +34,6 @@ var _turn: int = -1
 func _init(host: Node, source: SubViewport, parts: Vector2i) -> void:
 	_parts = parts
 	_source = source
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = MIX
 	for index: int in 2:
 		_rooms.append(_room())
 	host.remove_child(source)
@@ -48,13 +45,20 @@ func _init(host: Node, source: SubViewport, parts: Vector2i) -> void:
 		_paints[index].set_shader_parameter(&"past", _rooms[1 - index].get_texture())
 
 
+static func mixer() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = MIX
+	return _shader
+
+
 func _room() -> SubViewport:
 	var out := SubViewport.new()
 	out.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	out.handle_input_locally = false
 	out.size = Gen4Surface.SIZE
 	var paint := ShaderMaterial.new()
-	paint.shader = _shader
+	paint.shader = mixer()
 	_paints.append(paint)
 	var sheet := ColorRect.new()
 	sheet.material = paint
