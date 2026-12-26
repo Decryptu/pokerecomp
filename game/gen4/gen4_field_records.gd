@@ -23,7 +23,10 @@ const RARE: Dictionary[StringName, Array] = { ## Not needed for a complete Natio
 const RARE_NEARBY: Dictionary[StringName, Array] = {&"diamond": [490], &"platinum": [], &"heartgold": [151, 251]}
 const NEARBY: Dictionary[StringName, int] = {&"diamond": 150, &"platinum": 210, &"heartgold": 254}
 const SPECIES: int = 493
-const JOHTO_FEATS: Array[int] = [0xF1, 0x184] ## Flags.
+const JOHTO_FEATS: Array[int] = [0xF1, 0x184] ## Flags: the record of every event of the Pokéathlon beaten, and a crown of Shiny Leaves.
+const LONG_STREAK: int = 100
+const STREAKS: Array[int] = [0, 2, 4, 6, 8] ## Of the Battle Tower's numbers, the best of each of its ways.
+const PLATINUM_FLAG: int = 50 ## Captured from others' bases: `BASE_FLAG_PLATINUM`.
 
 enum Event { BADGE = 23, HALL_OF_FAME = 24 } ## `TRAINER_SCORE_EVENT_*`
 
@@ -59,11 +62,21 @@ static func regional_done(files: Gen4Files, state: Gen4State, family: StringName
 	return count(files, state.dex_caught if family == &"heartgold" else state.dex_seen, true, RARE_NEARBY[family]) >= NEARBY[family]
 
 
-## `TrainerCase_CalculateTrainerCardLevel`, HeartGold's `sub_020691E8`: a colour of the trainer card for each feat. Those that are
-## neither the game's end nor its POKéDEX are counted by whoever sees them done, or are flags in Johto.
+## `TrainerCase_CalculateTrainerCardLevel`, HeartGold's `sub_020691E8`: a colour of the trainer card for each feat.
 static func card_level(files: Gen4Files, state: Gen4State, family: StringName) -> int:
-	var flags: Array = JOHTO_FEATS.filter(state.flag) if family == &"heartgold" else []
-	return int(state.extra.has("completed")) + int(national_done(files, state, family)) + mini(int(state.extra.get("card_feats", 0)), 1 if family == &"heartgold" else 3) + flags.size()
+	var feats: Array[bool] = [state.extra.has("completed"), national_done(files, state, family), _long_streak(state, family)]
+	if family == &"heartgold":
+		feats.append_array(JOHTO_FEATS.map(state.flag))
+	else:
+		feats.append(range(Gen4SuperContest.Kind.size()).any(func(kind: int) -> bool: return state.flag(Gen4SuperContest.MASTER_FLAG + kind)))
+		feats.append(int(state.extra.get("underground", {}).get("record", {}).get("flags_captured", 0)) >= PLATINUM_FLAG)
+	return feats.count(true)
+
+
+static func _long_streak(state: Gen4State, family: StringName) -> bool: ## Diamond has the streaks among its records.
+	var stats: Array = state.extra.get("frontier", {}).get("stats", [])
+	return STREAKS.any(func(number: int) -> bool:
+		return (value(state, Gen4FrontierTower.STREAKS + number) if family == &"diamond" else int(stats[number]) if number < stats.size() else 0) >= LONG_STREAK)
 
 
 static func national_done(files: Gen4Files, state: Gen4State, family: StringName) -> bool:

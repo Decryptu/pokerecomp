@@ -134,6 +134,36 @@ func test_the_unown_report_lists_the_letters_as_caught_until_they_are_put_in_ord
 	assert_eq(range(9).map(Report.notes_at), [0, 1, 2, 2, 3, 4, 4, 5, 6])
 
 
+func test_the_trainer_card_has_a_colour_for_each_feat() -> void:
+	for family: StringName in [&"diamond", &"platinum", &"heartgold"]:
+		state = Gen4State.new(family)
+		var levels: Array[int] = [Gen4FieldRecords.card_level(null, state, family)]
+		var feats: Array[Callable] = [
+			func() -> void: state.extra["completed"] = [27, 1, 2, 3, 4],
+			func() -> void: Gen4FieldRecords.add(state, 0x35 + 8, 100),
+			func() -> void: state.extra["frontier"] = {"stats": [99, 200, 0, 0, 0, 0, 0, 0, 100]},
+			func() -> void: state.set_flag(0xF1),
+			func() -> void: state.set_flag(0x184),
+			func() -> void: state.set_flag(0x96C),
+			func() -> void: state.set_flag(0x968),
+			func() -> void: state.extra["underground"] = {"record": {"flags_captured": 49}},
+			func() -> void: state.extra["underground"] = {"record": {"flags_captured": 50}},
+			func() -> void: state.dex_caught.merge(_all_but(Gen4FieldRecords.RARE[family])),
+		]
+		for feat: Callable in feats:
+			feat.call()
+			levels.append(Gen4FieldRecords.card_level(null, state, family))
+		assert_eq(levels, {&"diamond": [0, 1, 2, 2, 2, 2, 3, 3, 3, 4, 5], &"platinum": [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5], &"heartgold": [0, 1, 1, 2, 3, 4, 4, 4, 4, 4, 5]}[family], family)
+
+
+func _all_but(rare: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for species: int in range(1, Gen4FieldRecords.SPECIES + 1):
+		if species not in rare:
+			out[species] = true
+	return out
+
+
 func test_a_signature_is_kept_a_bit_a_pixel_tile_by_tile() -> void:
 	var paper := Image.create_empty(192, 64, false, Image.FORMAT_R8)
 	paper.fill(Color8(Signature.BLANK, 0, 0))
