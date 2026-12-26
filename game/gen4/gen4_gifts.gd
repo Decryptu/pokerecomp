@@ -6,13 +6,13 @@ extends RefCounted
 enum Kind { NONE, POKEMON, EGG, ITEM, RULES, GOOD, COSMETIC, MANAPHY, MEMBER_CARD, OAKS_LETTER, AZURE_FLUTE, POKETCH_APP, SECRET_KEY, MOVIE, ROUTE, PHOTO }
 enum Refusal { NONE, NOT_A_CARD, OTHER_GAME, HAD_BEFORE, NO_ROOM }
 const KEY: String = "gifts"
-const SIZES: Dictionary[StringName, int] = {&"diamond": 0x1328, &"platinum": 0x1328, &"heartgold": 0x1680}
+const SIZES: Dictionary[StringName, int] = {&"diamond": 0x1354, &"platinum": 0x1328, &"heartgold": 0x1680}
 const UNLOCKED: int = 2047 ## The last of the flags that say which cards were had says that the title's menu has them.
-const GIFTS_AT: int = 0x100
+const MARKS_AT: int = 0x100 ## Diamond and Pearl put a word here for each gift and each card that is there; later games go by its kind.
+const MARK: int = 0xEDB88320
 const GIFTS: int = 8
 const GIFT: int = 0x104
 const DATA_AT: int = 4
-const CARDS_AT: int = GIFTS_AT + GIFTS * GIFT
 const CARDS: int = 3
 const CARD: int = 0x358
 const GAMES_AT: int = 0x14C
@@ -33,6 +33,8 @@ const HERE: Dictionary[StringName, Array] = { ## What a delivery man has somethi
 var bytes: PackedByteArray
 var _data: GameData
 var _family: StringName
+var _is_marked: bool
+var _gifts_at: int = MARKS_AT
 
 
 func _init(data: GameData, extra: Dictionary) -> void:
@@ -40,6 +42,9 @@ func _init(data: GameData, extra: Dictionary) -> void:
 	_family = Gen4Layout.family(data.id)
 	bytes = Marshalls.base64_to_raw(String(extra.get(KEY, "")))
 	bytes.resize(SIZES[_family])
+	_is_marked = _family == &"diamond"
+	if _is_marked:
+		_gifts_at += (GIFTS + CARDS) * 4
 
 
 func keep(extra: Dictionary) -> void:
@@ -54,15 +59,16 @@ func first() -> int: ## Of those that wait, or -1.
 
 
 func kind(slot: int) -> Kind:
-	return _kind_in(bytes, GIFTS_AT + slot * GIFT) if slot >= 0 else Kind.NONE
+	return _kind_in(bytes, _gifts_at + slot * GIFT) if slot >= 0 and _is_there(slot) else Kind.NONE
 
 
 func data(slot: int) -> PackedByteArray:
-	return bytes.slice(GIFTS_AT + slot * GIFT + DATA_AT, GIFTS_AT + (slot + 1) * GIFT)
+	return bytes.slice(_gifts_at + slot * GIFT + DATA_AT, _gifts_at + (slot + 1) * GIFT)
 
 
 func free_slot(slot: int) -> void:
-	bytes.encode_u32(GIFTS_AT + slot * GIFT, 0)
+	bytes.encode_u32(_gifts_at + slot * GIFT, 0)
+	_mark(slot, 0)
 
 
 func pokemon(slot: int) -> Dictionary: ## Empty when it cannot be read.
@@ -79,7 +85,7 @@ func receive(file: PackedByteArray, day: int) -> Refusal: ## A gift alone or a w
 	if _kind_in(file, 0) not in HERE[_family]:
 		return Refusal.OTHER_GAME
 	if file.size() == GIFT:
-		return _hand(file, CARDS)
+		return _hand(file)
 	var number: int = file.decode_u16(NUMBER_AT)
 	var ways: int = file[WAYS_AT]
 	var games: int = file.decode_u32(GAMES_AT)
@@ -89,18 +95,20 @@ func receive(file: PackedByteArray, day: int) -> Refusal: ## A gift alone or a w
 	number &= UNLOCKED
 	if ways & ONCE != 0 and had(number):
 		return Refusal.HAD_BEFORE
-	var refusal: Refusal = _put_card(file, day) if ways & IS_KEPT != 0 else _hand(file, CARDS)
+	var refusal: Refusal = _put_card(file, day) if ways & IS_KEPT != 0 else _hand(file)
 	if refusal == Refusal.NONE:
 		bytes[number / 8] |= 1 << number % 8
 	return refusal
 
 
 func _put_card(file: PackedByteArray, day: int) -> Refusal:
-	var place: int = range(CARDS).find_custom(func(card: int) -> bool: return _kind_in(bytes, CARDS_AT + card * CARD) == Kind.NONE)
+	var cards_at: int = _gifts_at + GIFTS * GIFT
+	var place: int = range(CARDS).find_custom(func(card: int) -> bool: return not _is_there(GIFTS + card) or _kind_in(bytes, cards_at + card * CARD) == Kind.NONE)
 	if place < 0 or file[WAYS_AT] & IS_HANDED != 0 and _hand(file, place) != Refusal.NONE:
 		return Refusal.NO_ROOM
-	var at: int = CARDS_AT + place * CARD
+	var at: int = cards_at + place * CARD
 	_copy(file, at)
+	_mark(GIFTS + place, MARK)
 	bytes[at + SHARED_AT] = 0
 	bytes.encode_s32(at + DATE_AT, day)
 	if file[WAYS_AT] & IS_SHARED == 0:
@@ -108,14 +116,25 @@ func _put_card(file: PackedByteArray, day: int) -> Refusal:
 	return Refusal.NONE
 
 
-func _hand(file: PackedByteArray, card: int) -> Refusal:
+func _hand(file: PackedByteArray, card: int = -1) -> Refusal: ## [param card] is the one it came with, whose number each layout tells its own way.
 	for slot: int in GIFTS:
 		if kind(slot) == Kind.NONE:
-			var at: int = GIFTS_AT + slot * GIFT
+			var at: int = _gifts_at + slot * GIFT
+			var told: int = card + 1 if _is_marked else posmod(card, CARDS + 1)
 			_copy(file.slice(0, GIFT), at)
-			bytes.encode_u16(at + 2, file.decode_u16(2) & ~3 | card)
+			bytes.encode_u16(at + 2, file.decode_u16(2) & ~3 | told)
+			_mark(slot, MARK)
 			return Refusal.NONE
 	return Refusal.NO_ROOM
+
+
+func _is_there(slot: int) -> bool:
+	return not _is_marked or bytes.decode_u32(MARKS_AT + slot * 4) == MARK
+
+
+func _mark(slot: int, word: int) -> void:
+	if _is_marked:
+		bytes.encode_u32(MARKS_AT + slot * 4, word)
 
 
 func _copy(from: PackedByteArray, at: int) -> void:

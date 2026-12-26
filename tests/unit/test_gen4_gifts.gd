@@ -80,7 +80,9 @@ func test_a_cartridge_save_keeps_what_waits() -> void:
 		var write := Gen4SramBlock.new(data, bytes, true)
 		assert_eq(Gen4SramGifts.run(write, data, family, extra), "")
 		var at: int = {&"diamond": 0xA6D0, &"platinum": 0xB4C0, &"heartgold": 0x9D3C}[family]
-		assert_eq([write.bytes[at + 0xFF], write.bytes.decode_u16(at + 0x100), write.bytes.decode_u32(at + 0x104)], [0x80, 3, POTION])
+		var first: int = at + (0x12C if family == &"diamond" else 0x100)
+		assert_eq([write.bytes[at + 0xFF], write.bytes.decode_u16(first), write.bytes.decode_u32(first + 4)], [0x80, 3, POTION])
+		assert_eq(write.bytes.decode_u32(at + 0x100), 0xEDB88320 if family == &"diamond" else 0x30003)
 		var back: Dictionary = {}
 		Gen4SramGifts.run(Gen4SramBlock.new(data, write.bytes, false), data, family, back)
 		assert_true(back["mystery_gift"])
