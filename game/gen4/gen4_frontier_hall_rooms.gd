@@ -7,6 +7,7 @@ const FLASH_STEPS: int = 8 ## From white to black.
 const SHUT: Vector2i = Vector2i(32, 12) ## The [Gen4Wipe] into the battle, and its steps.
 
 var page: Gen4FrontierPage
+var hall: Gen4FrontierHall
 var won: bool = false ## The last battle.
 
 
@@ -47,6 +48,50 @@ func _do_increment_record_value(values: Array[int]) -> void:
 
 func _do_increment_trainer_score(values: Array[int]) -> void:
 	Gen4FieldRecords.score(page.state, Gen4Layout.family(page.data.id), values[0])
+
+
+func _do_add_to_record_value(values: Array[int]) -> void:
+	Gen4FieldRecords.add(page.state, values[0], values[1])
+
+
+func _do_get_num_battle_points(values: Array[int]) -> void:
+	page.program.put(values[0], int(page.state.extra.get("battle_points", 0)))
+
+
+func _do_give_battle_points(values: Array[int]) -> void:
+	hall.pay(values[0])
+
+
+func _do_remote_battle_points(values: Array[int]) -> void: ## Takes them.
+	hall.pay(-values[0])
+
+
+func _do_get_player_obj_event_gfx(values: Array[int]) -> void:
+	page.program.put(values[0], page.own_looks())
+
+
+func _do_init_particle_system(values: Array[int]) -> void:
+	page.effects.open(values[0], values[1], values[2] != 0)
+
+
+func _do_free_particle_system(values: Array[int]) -> void:
+	page.effects.close(values[0])
+
+
+func _do_create_particle_system_emitter(values: Array[int]) -> void:
+	page.effects.emit(values[0], values[1])
+
+
+func _do_wait_for_particle_system_emitters(_values: Array[int]) -> void:
+	page.program.wait(func() -> bool: return not page.effects.busy())
+
+
+func _do_cmd_4c(values: Array[int]) -> void:
+	page.effects.rock(Vector2i(values[0], values[1]), values[2], values[3])
+
+
+func _do_cmd_4d(_values: Array[int]) -> void:
+	page.program.wait(func() -> bool: return not page.effects.rocking())
 
 
 func _do_heal_party(_values: Array[int]) -> void:

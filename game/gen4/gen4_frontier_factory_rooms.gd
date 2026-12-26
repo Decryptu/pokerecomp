@@ -13,6 +13,7 @@ var _picked: Array = []
 func _init(over: Gen4FrontierPage) -> void:
 	super(over)
 	factory = Gen4FrontierFactory.new(page.data, page.state)
+	hall = factory
 
 
 func _do_init_battle_factory(values: Array[int]) -> void:

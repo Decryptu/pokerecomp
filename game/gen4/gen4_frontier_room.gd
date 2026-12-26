@@ -22,11 +22,13 @@ const EYE := Vector2i(112, 96) ## Where the screen keeps whoever carries it.
 const LEADER: int = 0xEEEE ## The player's own looks.
 const TABLE_END: int = 0xFD13
 const DOOR_ORDER: int = 50
+const BELT_ROOM: int = 3 ## The Battle Factory's corridor, whose second picture is the floor under the first.
 
 var people: Dictionary[int, Gen4FrontierPerson] = {}
 var objects: Dictionary[int, Gen4Sprite] = {}
 var number: int
 var scroll := Vector2i.ZERO
+var shake := Vector2i.ZERO
 var drifting: bool = false ## The front picture moves up by itself, as under a conveyor belt.
 var _page: Gen4Page
 var _row: PackedByteArray
@@ -43,7 +45,9 @@ func _init(page: Gen4Page, room: int) -> void:
 	_paint(BACK_LAYER, Row.MAP)
 	if value(Row.FRONT_MAP) != NONE:
 		_paint(FRONT_LAYER, Row.FRONT_MAP)
-		page.top.set_priority(FRONT_LAYER, 1)
+		page.top.set_priority(FRONT_LAYER, BACK_LAYER if room == BELT_ROOM else 1)
+	if room == BELT_ROOM:
+		page.top.set_priority(BACK_LAYER, PEOPLE)
 	page.top.set_priority(TEXT_LAYER, 0)
 	var lower: Vector3i = LOWER[Gen4Layout.family(page.data.id)]
 	var under: Gen4Layer = page.bottom.layer(0)
@@ -134,8 +138,7 @@ func moving() -> bool:
 func step() -> void:
 	for person: Gen4FrontierPerson in people.values():
 		person.step()
-	if _eye != null:
-		scroll = _eye.at - EYE
+	scroll = shake if _eye == null else _eye.at - EYE + shake
 	_show(_page.top.layer(BACK_LAYER))
 	if value(Row.FRONT_MAP) != NONE and value(Row.FRONT_MOVES) == 1:
 		_show(_page.top.layer(FRONT_LAYER))

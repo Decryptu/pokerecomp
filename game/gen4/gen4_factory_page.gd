@@ -173,7 +173,9 @@ func _trade() -> void:
 	while true:
 		_speak(Entry.TAKE if chosen.size() == 1 else Entry.GIVE)
 		_show_names()
-		var rows: Array[int] = [Entry.BACK, Entry.CANCEL] if chosen.size() == 1 else [Entry.CANCEL]
+		var rows: Array[int] = [Entry.CANCEL]
+		if chosen.size() == 1:
+			rows.push_front(Entry.BACK)
 		_list(rows)
 		var picked: int = await _point(_balls.size() + rows.size(), true)
 		if picked == Gen4List.CANCEL or picked == _balls.size() + rows.size() - 1:

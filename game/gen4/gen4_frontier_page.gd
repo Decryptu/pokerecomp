@@ -8,6 +8,7 @@ const LOOKS: Array[int] = [0, 97] ## By the player's gender.
 
 var state: Gen4State
 var room: Gen4FrontierRoom
+var effects := Gen4FrontierEffects.new(self)
 var program: Gen4FrontierScript
 var facility: Gen4FrontierHallRooms ## Whose `_do_*` methods answer the commands of one of the five halls.
 var talk: Gen4Talk
@@ -38,15 +39,20 @@ func enter_hall(command: String) -> void: ## The command that opens a hall says 
 
 
 func _open(number: int, entry: int) -> void:
+	redraw(number)
+	program.start(room.value(Gen4FrontierRoom.Row.SCRIPT), entry)
+
+
+func redraw(number: int) -> void: ## `BattleFrontier_ChangeScene` without an entry point: another room under the script that goes on.
 	if room != null:
 		room.close()
+	effects.clear()
 	if talk != null:
 		talk.close()
 	room = Gen4FrontierRoom.new(self, number)
 	talk = Gen4Talk.new(self, state.options)
 	talk.layer = Gen4FrontierRoom.TEXT_LAYER
 	_lines = data.gen4_text(room.value(Gen4FrontierRoom.Row.TEXTS))
-	program.start(room.value(Gen4FrontierRoom.Row.SCRIPT), entry)
 	play_song()
 
 
@@ -87,6 +93,8 @@ func step(buttons: Gen4Pad) -> void:
 		_open(to.x, to.y)
 	talk.step(pad)
 	program.step()
+	effects.step()
+	room.shake = effects.shake
 	room.step()
 
 
@@ -114,5 +122,6 @@ func store() -> bool:
 
 
 func close() -> void:
+	effects.clear()
 	room.close()
 	super()

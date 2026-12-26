@@ -12,6 +12,7 @@ var tower: Gen4FrontierTower
 func _init(over: Gen4FrontierPage) -> void:
 	super(over)
 	tower = Gen4FrontierTower.new(page.data, page.state)
+	hall = tower
 
 
 func _do_call_battle_tower_function(values: Array[int]) -> void:
