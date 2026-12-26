@@ -50,6 +50,7 @@ func step() -> bool: ## `Daycare_Update`: whether an egg of the party hatches.
 	if not has_egg() and mons.size() == 2 and int(mons[1].steps) & 0xFF == 0xFF:
 		if SCORES[bond(mons[0].mon, mons[1].mon)] > _field.state.random.next() * 100 / 0xFFFF:
 			record.egg = _personality()
+			_field.rings.egg_laid()
 	record.steps = int(record.steps) + 1
 	if int(record.steps) != _cycle():
 		return false
@@ -344,3 +345,4 @@ func hatch(slot: int) -> void: ## `Egg_CreateHatchedMon`
 	Gen4Mon.calculate_stats(_field.data, mon)
 	Gen4Mon.heal(_field.data, mon)
 	_field.own(mon)
+	_field.rings.hatched(mon)

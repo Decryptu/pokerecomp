@@ -228,10 +228,15 @@ func cmd_load_pokedex_rating(_context: Gen4ScriptContext, values: PackedInt32Arr
 	return false
 
 
-func cmd_get_dex_eval_result(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `GetOakJohtoDexRating`, with the fanfare to play.
-	var message: int = _verdict(values[0] != 0)
-	set_result(values[1], message if message >= 0 else JOHTO_DONE[mini(values[0], 1)] + state.gender)
-	set_result(values[2], field.music.number_of(RATING_SONGS[int(message < 0)]))
+func oak_says(national: bool) -> Array: ## `GetOakJohtoDexRating` or `GetOakNationalDexRating`: the message, and the fanfare to play.
+	var message: int = _verdict(national)
+	return [message if message >= 0 else JOHTO_DONE[int(national)] + state.gender, RATING_SONGS[int(message < 0)]]
+
+
+func cmd_get_dex_eval_result(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	var said: Array = oak_says(values[0] != 0)
+	set_result(values[1], said[0])
+	set_result(values[2], field.music.number_of(said[1]))
 	return false
 
 

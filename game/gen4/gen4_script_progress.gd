@@ -13,6 +13,7 @@ const FLOATER: int = 15 ## Who [method cmd_cmd_338] lifts.
 const FLOATER_HEIGHTS: Dictionary[int, int] = {28: 6, 38: 5, 40: 3, 48: 2} ## By its column, in tiles.
 const FLOATER_HEIGHT: int = 4
 const GIRATINA: int = 487
+const PILLAR_OVER: Array[int] = [1, 6] ## Whether the pillar of light has gone out, and whether the lake's three are away.
 const RUMBLE: StringName = &"SEQ_SE_DP_FW089"
 const RUMBLE_PAUSE: int = 16
 const SHAKES: int = 16
@@ -119,8 +120,20 @@ func cmd_deactivate_lake_guardian_containment_units(context: Gen4ScriptContext, 
 	return context.wait(func() -> bool: return field.props.finished(TAG_UNITS))
 
 
-func cmd_start_spear_pillar_sequence(context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Dialga's or Palkia's coming, all pictures.
-	return ask(context, {"kind": "cinematic", "what": "spear_pillar", "part": values[0]}, values[1])
+func cmd_start_spear_pillar_sequence(context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ov6_02243004`. Scripts ask for the end of a scene again and again; here they wait for it.
+	var row: Dictionary = {"kind": "pillar", "part": values[0]}
+	if values[0] in PILLAR_OVER:
+		return ask(context, row, values[1])
+	put(row)
+	set_result(values[1], 0)
+	return true
+
+
+func cmd_cmd_2fb(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `sub_0209862C`: Dialga and Palkia are called. The script warps on in the dark.
+	field.run_task(func() -> void:
+		await field.warps.fade(true)
+		await field.ask({"kind": "cinematic", "what": "spear_pillar_cutscene", "part": 0, "leaves": true}))
+	return true
 
 
 func cmd_cmd_29f(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## The ground shakes (`ov6_0223E140.c`).
@@ -134,7 +147,7 @@ func _shake(hard: bool) -> void:
 		await field.wait(RUMBLE_PAUSE)
 		field.sound(RUMBLE)
 	var times: int = HARD_SHAKES if hard else SHAKES
-	put({"kind": "camera_shake", "across": HARD_WIDTH if hard else WIDTH, "down": 0, "frames": 1, "times": times})
+	put({"kind": "camera_shake", "across": HARD_WIDTH if hard else WIDTH, "down": 0, "frames": FRAMES_A_SHAKE, "times": times})
 	field.sound(&"SEQ_SE_DP_CLIMAX09")
 	await field.wait(times * FRAMES_A_SHAKE)
 	if hard:

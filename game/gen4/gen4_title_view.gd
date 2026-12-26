@@ -9,6 +9,8 @@ const NEAREST: float = 8.0
 const FARTHEST: float = 4096.0 ## The cartridge's own planes hide nothing: its near one is at 0.
 const AROUND := AABB(Vector3.ONE * -FARTHEST, Vector3.ONE * FARTHEST * 2.0)
 const WHITE := Vector3.ONE * 31.0
+const OPAQUE: int = 31
+const COVERS: String = "#ifdef BLENDED\n\thighp float cover" ## In the shader, where a material that is not opaque now is left to the blended group.
 const TEN_BITS: int = 512 ## 1.0 in a light's way, which wraps round to -1.0.
 
 
@@ -47,6 +49,7 @@ class Body extends RefCounted:
 	var model: NdsModel
 	var player: NdsModelPlayer ## Of everything but the joints.
 	var joints: NdsModelJoints
+	var sight: NdsModelPlayer.Track ## Which nodes show, if that is animated.
 	var at: Vector3
 	var frame: int = -1
 	var parts: Array[Part] = []
@@ -54,6 +57,7 @@ class Body extends RefCounted:
 
 
 static var _programs: Dictionary = {}
+static var _changing: Dictionary = {} ## The same, for materials that turn from opaque to not.
 
 var bodies: Array[Body] = []
 var camera := Gen4MapViewCamera.new()
@@ -63,6 +67,7 @@ var _from: Vector3
 var _target: Vector3
 var _drawn: Array[Vector3] = [] ## The camera's two points and every body's, as they were on the last step.
 var _count: int = 0 ## Of parts.
+var _owners: Dictionary = {} ## Of the atlas's rows: twice the same model has rows for each.
 
 
 func _init() -> void:
@@ -89,13 +94,16 @@ static func on(surface: Gen4Surface, priority: int) -> Gen4TitleView:
 	return out
 
 
-func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO) -> Body:
+func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO, shared: bool = false) -> Body: ## [param shared]: as in [method NdsModelAtlas.add_model].
 	var body := Body.new()
 	var file: PackedByteArray = files.unpacked(archive, member)
 	var owner_name := StringName("%s %d" % [archive, member])
+	if _owners.has(owner_name):
+		owner_name = StringName("%s, %d" % [owner_name, bodies.size()])
+	_owners[owner_name] = true
 	body.model = NdsModel.parse(file)
 	var textures: int = _atlas.add_set(NdsTexture.open(file))
-	var rows: Array[Dictionary] = _atlas.add_model(body.model, textures, owner_name, false)
+	var rows: Array[Dictionary] = _atlas.add_model(body.model, textures, owner_name, shared)
 	body.player = NdsModelPlayer.new(_atlas, body.model, owner_name, textures)
 	for number: int in movements:
 		var movement: PackedByteArray = files.unpacked(archive, number)
@@ -106,13 +114,47 @@ func add(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 			body.player.add(movement)
 	body.at = at
 	_room.add_child(body.place)
-	_divide(body, rows)
+	_divide(body, _over_time(body, rows))
 	bodies.append(body)
 	return body
 
 
+## The materials' rows, those an animation makes more or less opaque than they are at rest being in every group they need.
+func _over_time(body: Body, rows: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = rows.duplicate()
+	for track: NdsModelPlayer.Track in body.player.tracks:
+		if track.animation.kind == NdsModelAnimation.SHOWN:
+			body.sight = track
+			body.model.whole = true
+		if track.animation.kind != NdsModelAnimation.COLOURS:
+			continue
+		for index: int in track.animation.materials.size():
+			var alphas := Vector2i(OPAQUE, 0)
+			for frame: int in track.animation.frames:
+				var alpha: int = track.animation.colours(index, frame)[4]
+				alphas = Vector2i(mini(alphas.x, alpha), maxi(alphas.y, alpha))
+			for number: int in body.model.materials.size():
+				if body.model.materials[number]["name"] == track.animation.materials[index]:
+					out[number] = _grouped(rows[number], alphas)
+	return out
+
+
+static func _grouped(row: Dictionary, alphas: Vector2i) -> Dictionary: ## [param alphas]: the least and the most.
+	var out: Dictionary = row.duplicate()
+	var kinds := PackedInt32Array(row["kinds"])
+	out["hidden"] = alphas.y == 0
+	if alphas.y == OPAQUE and NdsModelMesh.CUTOUT not in kinds and NdsModelMesh.SOLID not in kinds:
+		kinds.append(NdsModelMesh.CUTOUT)
+	if alphas.x < OPAQUE and NdsModelMesh.BLENDED not in kinds:
+		kinds.append(NdsModelMesh.BLENDED)
+	out["kinds"] = kinds
+	out["changes"] = alphas.x < OPAQUE and alphas.y == OPAQUE
+	return out
+
+
 func _divide(body: Body, rows: Array[Dictionary]) -> void:
 	var draws: Array[Dictionary] = body.model.pose()
+	var changes: bool = rows.any(func(row: Dictionary) -> bool: return row.get("changes", false))
 	for draw: Dictionary in draws:
 		var number: int = _number(body.model, draw)
 		if body.parts.any(func(known: Part) -> bool: return known.number == number):
@@ -122,6 +164,8 @@ func _divide(body: Body, rows: Array[Dictionary]) -> void:
 		part.shapes.add(body.model, _numbered(body.model, draws, number), rows, true)
 		part.materials = _atlas.more_materials()
 		part.materials[NdsModelMesh.BLENDED].shader = _program(part.materials[NdsModelMesh.BLENDED].shader, number)
+		for kind: int in ([NdsModelMesh.SOLID, NdsModelMesh.CUTOUT] if changes else []):
+			part.materials[kind].shader = _program_that_changes(part.materials[kind].shader, kind)
 		var node := MeshInstance3D.new()
 		node.mesh = part.shapes.mesh(part.materials)
 		node.custom_aabb = AROUND
@@ -148,9 +192,21 @@ static func _program(plain: Shader, number: int) -> Shader:
 	return _programs[number] if number != 0 else plain
 
 
+static func _program_that_changes(plain: Shader, kind: int) -> Shader:
+	if not _changing.has(kind):
+		var out := Shader.new()
+		out.code = plain.code.replace(COVERS, "#ifndef BLENDED\n\tif (solid < 0.99) {\n\t\tdiscard;\n\t}\n#endif\n" + COVERS)
+		_changing[kind] = out
+	return _changing[kind]
+
+
 func light(ways: Array[Vector3], colours: Array[Vector3] = [WHITE, WHITE]) -> void: ## `NNS_G3dGlbLightVector` and `NNS_G3dGlbLightColor`.
 	_atlas.set_parameter(&"light_ways", PackedVector3Array([ten_bits(ways[0]), ten_bits(ways[1]), Vector3.ZERO, Vector3.ZERO]))
 	_atlas.set_parameter(&"light_colours", PackedVector3Array([colours[0], colours[1], Vector3.ZERO, Vector3.ZERO]))
+
+
+func light_as(area: Gen4MapViewLight, seconds: int) -> void: ## As a map is at this second of the day.
+	area.apply([_atlas] as Array[NdsModelAtlas], seconds, true)
 
 
 static func ten_bits(way: Vector3) -> Vector3:
@@ -189,6 +245,8 @@ func _advance(body: Body) -> void:
 func _pose(body: Body) -> void:
 	var joints: Dictionary = body.joints.pose(body.model, body.frame) if body.joints != null else {}
 	var draws: Array[Dictionary] = body.model.pose(joints, body.place.basis.inverse() * camera.basis)
+	if body.sight != null:
+		NdsModelPlayer.hide(draws, body.sight)
 	for part: Part in body.parts:
 		var bones: PackedVector4Array = part.shapes.matrices(_numbered(body.model, draws, part.number))
 		for made: ShaderMaterial in part.materials:

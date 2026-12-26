@@ -94,10 +94,12 @@ func _cycle() -> void: ## `MountOrUnmountBicycle`
 	else:
 		await _field.follower.go_in(true)
 		_field.follower.pops = false
-		_field.music.ride_bicycle(true)
+		if not _field.music.on_air:
+			_field.music.ride_bicycle(true)
 		player.change(Gen4FieldPlayer.Ride.BIKE)
 		_field.encounters.break_chain()
-	_field.turn_music(1)
+	if not _field.music.on_air:
+		_field.turn_music(1)
 	await _field.ticked
 
 

@@ -19,11 +19,6 @@ const BANKS: Dictionary[StringName, Dictionary] = { ## The texts [constant Gen4R
 	&"tough_words": {&"diamond": 393, &"platinum": 444, &"heartgold": 290},
 	&"pockets": {&"diamond": 349, &"platinum": 396, &"heartgold": 226}, ## With their pictures.
 }
-const WORD_BANKS: Dictionary[StringName, Array] = { ## Whose lines, one after the other, are the words to choose from (`easy_chat_words.c`).
-	&"diamond": [362, 588, 565, 552, 388, 389, 390, 391, 392, 393, 394], &"platinum": [412, 648, 624, 611, 439, 440, 441, 442, 443, 444, 445],
-	&"heartgold": [237, 750, 735, 720, 285, 286, 287, 288, 289, 290, 291],
-}
-const NO_WORD: int = 0xFFFF
 const FLOORS: Dictionary[StringName, Array] = {&"diamond": [121, 115], &"platinum": [121, 115], &"heartgold": [122, 115]} ## The menu entries of the basement, and the one before the first floor.
 const FIRST_BERRY: int = 149
 const ZEROES: int = 2 ## `PADDING_MODE_ZEROES`
@@ -49,15 +44,8 @@ func of(names: StringName, index: int) -> String: ## A name of one of the banks,
 	return rows[index] if index >= 0 and index < rows.size() else ""
 
 
-func word(number: int) -> String: ## `EasyChatWord_ToString`
-	if number == NO_WORD:
-		return ""
-	for bank: int in WORD_BANKS[field.family]:
-		var lines: PackedStringArray = field.data.gen4_text(bank)
-		if number < lines.size():
-			return lines[number]
-		number -= lines.size()
-	return ""
+func word(number: int) -> String:
+	return Gen4Words.word(field.data, number)
 
 
 func cmd_buffer_custom_message_word(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

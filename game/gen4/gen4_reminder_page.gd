@@ -60,6 +60,13 @@ var _sides: Array[Gen4Sprite] = []
 var _ups: Array[Gen4Sprite] = [] ## The arrows up and down.
 
 
+## The screen of the game being played, [param reminds] telling the reminder from a tutor.
+static func for_game(game_data: GameData, game_state: Gen4State, mon: Dictionary, moves: Array, reminds: bool) -> Gen4Page:
+	if Gen4Layout.family(game_data.id) == &"heartgold":
+		return Gen4HeartGoldReminderPage.new(game_data, game_state, mon, moves, reminds)
+	return Gen4ReminderPage.new(game_data, game_state, mon, moves, reminds)
+
+
 func _init(game_data: GameData, game_state: Gen4State, mon: Dictionary, moves: Array, reminds: bool) -> void:
 	super(game_data)
 	state = game_state

@@ -2,7 +2,6 @@ class_name Gen4ScriptAway
 extends Gen4ScriptCommands
 ## The script commands for other consoles, the Battle Frontier and the contests: they do nothing but answer, so
 ## that whoever offers them says that nobody was found, that nothing is recorded, or that the talk is over.
-## Those that only play a scene hand it to the page.
 
 const CANCELLED: int = 1 ## `COMM_CLUB_RET_CANCEL`
 const NOBODY: int = 0xFF
@@ -23,9 +22,9 @@ const ANSWERS: Dictionary[String, Array] = {
 	"get_contestant_obj_event_gfx": [0], "get_contestant_mon_contest_fame": [0], "get_contest_mode": [0], "check_player_mon_has_ribbon": [0], "set_ribbon_name": [],
 	"get_first_time_victory_accessory": [0], "get_contest_info": [0], "start_contest_camera_flash_task": [], "wait_for_contest_camera_flash_task": [], "stop_h_blank": [],
 	"start_h_blank": [], "get_should_skip_award_ceremony": [1], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],
-	"open_battle_tower_records_app": [], "set_battle_tower_null": [], "init_battle_tower": [], "free_battle_tower": [], "call_battle_tower_function": [0],
-	"get_battle_tower_partner_species_and_move": [0], "cmd_1df": [0], "cmd_1e0": [0], "battle_tower_send_comm_message": [0], "cmd_1e2": [], "get_battle_tower_match_indices": [0],
-	"battle_tower_check_has_match_list_data": [0], "print_battle_tower_intro_message": [], "message_seen_banlist_species": [], "launch_battle_frontier_scene": [],
+	"open_battle_tower_records_app": [], 
+	"battle_tower_send_comm_message": [0], "cmd_1e2": [], "get_battle_tower_match_indices": [0],
+	"battle_tower_check_has_match_list_data": [0], 
 	"delete_active_battle_factory_streak": [], "open_frontier_records_app": [], "call_battle_hall_lobby_function": [0], "check_battle_hall_partner_uses_different_species": [0],
 	"get_battle_hall_selected_slots": [NOBODY], "delete_active_battle_hall_streak": [], "call_battle_castle_lobby_function": [0], "check_battle_castle_partner_uses_different_species": [0],
 	"get_battle_castle_selected_slots": [NOBODY], "delete_active_battle_castle_streak": [], "call_battle_arcade_lobby_function": [0],
@@ -38,7 +37,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"get_underground_traps_set": [0], "get_underground_talk_counter": [0], "try_set_unused_collected_orb_flag": [], "get_wallpaper_from_custom_message_words": [NOBODY],
 	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "loto_id_set": [], "hg_1cb": [], "hg_32f": [],
 	"hg_33e": [0], "hg_33f": [0], "hg_340": [0], "hg_341": [0], "set_bgm_fixed": [],
-	"reset_party_mon_move_slot_unused": [], "casino_game": [], "hg_1e6": [], "hg_1eb": [], "hg_100": [],
+	"reset_party_mon_move_slot_unused": [], "hg_1e6": [], "hg_1eb": [], "hg_100": [],
 	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_2a9": [0], "hg_31f": [], "hg_320": [], "hg_323": [0],
 	"hg_325": [], "hg_326": [], "hg_336": [], "buffer_ruleset_name": [], "set_trainer_house_sprite": [0], "hg_328": [], "show_trainer_house_intro_message": [],
 	"pokeathlon": [0], "open_pokeathlon_records": [], "hg_2d4": [0], "hg_2d5": [], "hg_2e7": [], "create_pokeathlon_friendship_room_statues": [], "buffer_pokeathlon_course_name": [],
@@ -49,14 +48,6 @@ const ANSWERS: Dictionary[String, Array] = {
 	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
 	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY], "get_battle_frontier_reporter_position": [47, 21, 0, 14],
 }
-
-const SCENES: Array[String] = [
-	"alph_puzzle", "open_alph_hidden_room",
-]
-
-
-func show_scene(context: Gen4ScriptContext, values: PackedInt32Array, what: String) -> bool:
-	return ask(context, {"kind": "cinematic", "what": what, "part": values[0] if not values.is_empty() else 0})
 
 
 func answer(_context: Gen4ScriptContext, values: PackedInt32Array, results: PackedInt32Array, told: Array) -> bool:

@@ -58,9 +58,10 @@ func _start_by_button(pad: Gen4Pad) -> bool: ## What the player does standing st
 		return _field.use_registered(0)
 	if pressed == PokeButton.X:
 		_field.sound(&"SEQ_SE_DP_WIN_OPEN")
+		_field.rings.spare()
 		_field.open_menu()
 		return true
-	return false
+	return _field.is_heartgold() and _field.rings.asks()
 
 
 static func _pressed(pad: Gen4Pad) -> int:

@@ -52,7 +52,7 @@ func cmd_use_rock_climb(_context: Gen4ScriptContext, values: PackedInt32Array) -
 
 func cmd_use_surf(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	field.encounters.break_chain()
-	field.run_task(field.moves.surf.bind(field.player.body.facing, values[0]))
+	field.run_task(field.moves.surf.bind(field.player.heading(), values[0]))
 	return true
 
 

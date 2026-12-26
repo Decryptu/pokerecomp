@@ -94,7 +94,7 @@ func _end() -> void: ## Of a message.
 func give_from_bag() -> void:
 	var place: Vector2i = cursor.subject()
 	await page.darken()
-	var told: Dictionary = await page.visit(Gen4BagPage.for_game(page.data, page.state, {"mode": Gen4BagRules.Mode.GIVE}))
+	var told: Dictionary = await page.visit(Gen4BagPage.for_game(page.data, page.state, {"mode": Gen4BagRules.Mode.GIVE, "pockets": Gen4Storage.POCKETS}))
 	var item: int = int(told.get("item", 0))
 	var refused: Gen4Storage.Says = storage.give_from_bag(place, item) if item != 0 else Gen4Storage.Says.NOTHING
 	await page.light_up()

@@ -63,7 +63,7 @@ static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> i
 	var species: int = int(mon["species"])
 	var row: Array = HEIGHTS.get(species, [])
 	if row.is_empty() or Gen4Layout.family(data.id) == &"diamond" and species in PLATINUM_ONLY:
-		return _byte(data.gen4_files().member(&"height", species * 4 + face + int(int(mon.get("gender", 0)) != FEMALE)), 0)
+		return _byte(data.gen4_files().member(&"height", species * 4 + face + int(_gender(data, mon) != FEMALE)), 0)
 	return _byte(data.gen4_files().member(&"height_o", int(row[0]) + int(face * float(row[1])) + int(mon.get("form", 0)) * int(row[2])), 0)
 
 
@@ -98,7 +98,11 @@ static func picture(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> 
 	if bool(mon.get("egg", false)):
 		form = 1 if species == MANAPHY else 0
 		species = EGG
-	return of(data, species, int(mon.get("gender", 0)), face, bool(mon.get("shiny", false)), form, int(mon.get("personality", 0)))
+	return of(data, species, _gender(data, mon), face, bool(mon.get("shiny", Gen4Mon.is_shiny(mon))), form, int(mon.get("personality", 0)))
+
+
+static func _gender(data: GameData, mon: Dictionary) -> int: ## A record as it is saved has only its personality to tell.
+	return int(mon.get("gender", 0)) if mon.has("gender") or not mon.has("personality") else Gen4Mon.gender(data, mon)
 
 
 static func of(data: GameData, species: int, gender: int = 0, face: int = Face.FRONT, shiny: bool = false, form: int = 0, personality: int = 0) -> Array:

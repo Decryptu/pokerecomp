@@ -47,7 +47,7 @@ func _read(text: String) -> void:
 			var parts: PackedInt32Array = _numbers(lines[at + 1 + light])
 			var valid: bool = parts.size() > 6 and parts[0] == 1
 			colours.append(Vector3(parts[1], parts[2], parts[3]) if valid else Vector3.ZERO)
-			ways.append(Vector3(_part(parts[4]), _part(parts[5]), _part(parts[6])) if valid else Vector3.ZERO)
+			ways.append(Vector3(part(parts[4]), part(parts[5]), part(parts[6])) if valid else Vector3.ZERO)
 		for line: int in range(5, 9):
 			var parts: PackedInt32Array = _numbers(lines[at + line])
 			materials.append(parts[0] & 31 | (parts[1] & 31) << 5 | (parts[2] & 31) << 10)
@@ -56,7 +56,7 @@ func _read(text: String) -> void:
 
 ## `LIGHT_VECTOR` has ten bits, sign included, for each part: a whole 1 does not fit and turns into
 ## -1, and the light meant to shine on windows from inside comes from the front.
-static func _part(value: int) -> float:
+static func part(value: int) -> float:
 	var bits: int = clampi(value, -int(UNITS), int(UNITS)) >> 3 & 1023
 	return (bits - 1024 if bits > 511 else bits) / 512.0
 

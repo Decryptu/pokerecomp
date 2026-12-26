@@ -105,6 +105,7 @@ func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
 	if _field.is_heartgold():
 		state.extra.erase("athlete_prizes")
 		state.extra.erase("picked_trees")
+		_field.rings.new_day(days)
 		return
 	state.set_variable(Gen4FieldFlags.VAR_DEADLINE, maxi(state.variable(Gen4FieldFlags.VAR_DEADLINE) - days, 0))
 	draw_lottery(daily_number())

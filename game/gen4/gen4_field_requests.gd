@@ -38,6 +38,7 @@ const KEYS: Dictionary[String, String] = {
 	"picture_moves": "",
 	"wait_picture": "",
 	"close_picture": "",
+	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
 
 	"fade": "out steps frames type white",
 	"camera_shake": "across down frames times",
@@ -76,7 +77,7 @@ const KEYS: Dictionary[String, String] = {
 	"lookout": "stops",
 	"binoculars": "",
 	"cinematic": "what part leaves?", ## `leaves`: the field is taken down for it.
-	"phone_rings": "on caller",
+	"pillar": "part", ## A scene over the Spear Pillar is begun, or asked for: see [Gen4FieldPillarShows].
 	"poketch": "", ## The watch takes the place of the closed cover.
 	"journal": "event about",
 
@@ -89,7 +90,7 @@ const KEYS: Dictionary[String, String] = {
 	"naming": "what mon?", ## `pokemon`, `rival` or `tablet`.
 	"mart": "what stock",
 	"save": "",
-	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item?",
+	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture?",
 
 	"sound": "id with_song? for_ever?",
 	"stop_sound": "id frames?",
@@ -118,6 +119,7 @@ const ANSWERS: Dictionary[String, String] = {
 	"choose": "the row's value, -2 for B; [value, top, at] with `place`",
 	"amount": "the sum, 0 for none",
 	"wait_picture": NOTHING,
+	"carving": NOTHING,
 	"cut_in": NOTHING,
 	"warp_effect": NOTHING,
 	"travel": NOTHING,
@@ -128,6 +130,7 @@ const ANSWERS: Dictionary[String, String] = {
 	"lookout": NOTHING,
 	"binoculars": NOTHING,
 	"cinematic": NOTHING,
+	"pillar": "1, once the scene it asks for is over",
 	"battle": "the results of the battle, its evolutions already shown",
 	"bug_catch": "whether the new one is kept",
 	"voyage": NOTHING,

@@ -208,6 +208,8 @@ func playing(channel: StringName) -> bool: ## For a script's wait.
 			return is_cry_playing()
 		&"music":
 			return is_music_fading()
+		&"song":
+			return _ask(&"is_song_playing")
 	return false
 
 

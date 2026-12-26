@@ -10,6 +10,7 @@ const MEMBERS: Dictionary = { ## Of `bag_gra`; the shockwave is a sprite.
 }
 const SPOTS: Dictionary = { ## Tiles of the buttons, by how many pockets there are.
 	8: [Vector2i(1, 4), Vector2i(2, 10), Vector2i(5, 15), Vector2i(10, 18), Vector2i(17, 18), Vector2i(22, 15), Vector2i(25, 10), Vector2i(26, 4)],
+	7: [Vector2i(2, 10), Vector2i(5, 15), Vector2i(10, 18), Vector2i(17, 18), Vector2i(22, 15), Vector2i(25, 10), Vector2i(26, 4)],
 	2: [Vector2i(10, 18), Vector2i(17, 18)],
 	1: [Vector2i(17, 18)],
 }

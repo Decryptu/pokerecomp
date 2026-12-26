@@ -73,6 +73,7 @@ func fight(setup: Dictionary, always_back: bool = false, between: Callable = Cal
 	_field.crowd.set_paused(true)
 	var shown: Vector2i = Gen4FieldChallenge.of(_field, setup)
 	_field.put({"kind": "scene", "scene": Gen4AudioEngine.Scene.BATTLE, "id": shown.y})
+	_field.music.playing = Gen4FieldMusic.NONE
 	_field.ambience.forget()
 	var heard: Variant = await _field.ask({"kind": "battle", "setup": setup, "effect": shown.x})
 	results = heard if heard is Dictionary else {}
@@ -87,7 +88,10 @@ func fight(setup: Dictionary, always_back: bool = false, between: Callable = Cal
 
 func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the party itself.
 	var state: Gen4State = _field.state
+	var had: int = state.money
 	state.money = clampi(state.money + int(results.get("money", 0)) - int(results.get("money_lost", 0)), 0, Gen4State.MAX_MONEY)
+	if _field.is_heartgold():
+		_field.rings.save_up(state.money - had)
 	for mon: Dictionary in results.get("seen", []):
 		Gen4PokedexRecords.meet(_field.data, state, mon)
 	var caught: Dictionary = results.get("caught", {})
@@ -96,6 +100,7 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 		_field.own(caught)
 		if results.get("to_box", false):
 			state.keep(caught)
+		_field.rings.caught()
 	for kind: StringName in BALLS:
 		if int(setup.type) & Gen4BattleSetup.TYPE[kind] != 0:
 			_field.memory[BALLS[kind]] = int(results.get("safari_balls", 0))

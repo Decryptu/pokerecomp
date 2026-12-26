@@ -121,7 +121,7 @@ func _act(pad: Gen4Pad) -> void: ## `UpdateGraphics`, once what the stage waits 
 		Stage.CHOOSE:
 			_choose(pad)
 		Stage.CRY:
-			_cry(SPECIES[at])
+			_cry(_inside(SPECIES[at]))
 			_go(Stage.ASK)
 		Stage.ASK:
 			_write(_window, Text.SURE + at)
@@ -173,7 +173,7 @@ func _choose(pad: Gen4Pad) -> void: ## The Poké Ball the hand is over rocks; th
 
 
 func _begin_preview() -> void: ## `StartPreviewWindowAndGraphicsMovements`
-	var pictures: Array = Gen4Pics.of(data, SPECIES[at], Gen4Mon.gender_of(data, SPECIES[at], 0))
+	var pictures: Array = Gen4Pics.of(data, _inside(SPECIES[at]), Gen4Mon.gender_of(data, _inside(SPECIES[at]), 0))
 	_picture.palette.put(pictures[1])
 	_picture.show_cells(pictures[0])
 	_preview.start(PackedInt32Array([SPOTS[at].x, SPOTS[at].y + UNDER, SMALL]), PackedInt32Array([MIDDLE.x, MIDDLE.y, NdsFixed.ONE]), MOVE)

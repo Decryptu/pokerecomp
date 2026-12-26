@@ -25,6 +25,7 @@ var banner: Gen4PlaceName
 var shows: Gen4FieldShows
 var menus: Gen4FieldMenus
 var lower: Gen4HeartGoldLowerMenu ## Null in Sinnoh.
+var watch: Gen4Poketch ## Null in Johto.
 var mods: Gen4Mods
 var unanswered: Dictionary = {} ## Kinds of rows met that nothing here shows, and how often.
 var saved: bool = false ## The save the scripts were asked for was written.
@@ -55,11 +56,17 @@ func _init(session: Gen4Game) -> void:
 	menus = Gen4FieldMenus.for_game(self)
 	if field.is_heartgold():
 		lower = Gen4HeartGoldLowerMenu.new(self)
+	else:
+		watch = Gen4Poketch.new(self)
 	mods = Gen4Mods.new(self)
 	shows = Gen4FieldShows.new(self)
 	_hands = [self, words, screens, shows]
-	if lower != null:
-		_hands.insert(1, lower)
+	_hands.insert(1, lower if lower != null else watch)
+	if field.is_heartgold():
+		_hands.append(Gen4FieldGoldShows.new(shows))
+		_hands.append(Gen4FieldGoldCamera.new(shows))
+	else:
+		_hands.append(Gen4FieldPillarShows.new(shows))
 	top.brightness = DARK
 	field.begin()
 
@@ -71,9 +78,14 @@ func session() -> Gen4Game:
 func step(pad: Gen4Pad) -> void:
 	if lower != null:
 		lower.step(pad)
+	else:
+		field.watched = watch.touched ## Of the step before: the console's tasks run after the field.
+		watch.step(pad)
 	if menus.open():
+		var questioned: bool = menus.questions()
 		menus.step(pad)
-		pad.hush()
+		if not questioned:
+			pad.hush()
 	elif screens.busy():
 		screens.step(pad)
 		pad.hush()
@@ -161,11 +173,13 @@ func on_map(row: Dictionary) -> void:
 	if row.get("again", false) and int(row["map"]) == _map:
 		return
 	_map = row["map"]
+	if watch != null:
+		watch.leave()
 	for part: Object in [weather, effects, people]:
 		part.call(&"close")
 	shows.trees.forget()
 	_props.clear()
-	view.open(data, _map, tiles(_watched().position), field.ground.matrix)
+	view.open(data, _map, tiles(_watched().position), field.ground.drawn())
 	view.wait()
 	camera.open()
 	weather.set_weather(int(row.get("weather", 0)), true)
@@ -182,6 +196,14 @@ func on_weather(row: Dictionary) -> void:
 
 func place_name(map: int) -> String:
 	return String(data.gen4_names(&"locations")[int(field.header_of(map)["label"])])
+
+
+func on_fog(row: Dictionary) -> void: ## `clip`: the near and the far end of what is seen, which measure it.
+	if row.has("clip"):
+		view.camera.set_clip(row["clip"])
+	view.set_fog(row)
+	if row.has("lead"):
+		view.set_lead(row["lead"])
 
 
 func on_place_name(row: Dictionary) -> void:
@@ -209,6 +231,20 @@ func on_camera_shift(row: Dictionary) -> void:
 	camera.shift(row["by"])
 
 
+func on_camera_lean(row: Dictionary) -> void:
+	camera.lean(row)
+
+
+func on_floor_show(row: Dictionary) -> void:
+	view.add_floor(row["map"], row["lands"], row["at"])
+	if row.get("at_once", false):
+		view.wait()
+
+
+func on_floor_hide(row: Dictionary) -> void:
+	view.drop_floor(row["map"])
+
+
 func on_camera_shake(row: Dictionary) -> void:
 	camera.shake(row["across"], row["down"], row["frames"], row["times"])
 
@@ -217,14 +253,36 @@ func pan(aside: float) -> void: ## For a shop's list, in DS units to the right.
 	camera.aside = aside
 
 
-func on_step(_row: Dictionary) -> void: ## Counted by the bottom screen's own applications.
-	pass
+func on_step(row: Dictionary) -> void:
+	if watch != null:
+		watch.on_step(row)
 
 
 func on_prop_add(row: Dictionary) -> void:
-	var added: Gen4MapViewProp = view.add_prop(row["model"], (row["at"] as Vector3) / Gen4MapView.TILE)
+	var at: Vector3 = (row["at"] as Vector3) / Gen4MapView.TILE
+	var turn: Basis = _turned(row.get("turn", Vector3.ZERO))
+	var added: Gen4MapViewProp = view.add_effect_prop(row["model"], row["moves"], at, turn, row.get("bright", false)) if row.has("moves") else view.add_prop(row["model"], at, turn)
 	if added != null:
 		(_props.get_or_add(int(row["tag"]), []) as Array).append(added)
+
+
+static func _turned(angles: Vector3) -> Basis: ## `MTX_Rot33Vec`: about x first.
+	var by: Vector3 = angles * TAU / 65536.0
+	return Basis(Vector3.BACK, by.z) * Basis(Vector3.UP, by.y) * Basis(Vector3.RIGHT, by.x)
+
+
+func on_prop_place(row: Dictionary) -> void:
+	for prop: Gen4MapViewProp in _props_of(row):
+		view.free_prop(prop)
+		prop.position = row.get("at", prop.position)
+		prop.stretch = row.get("stretch", prop.stretch)
+		prop.shown = row.get("shown", prop.shown)
+		prop.pace = row.get("pace", prop.pace)
+		if row.has("turn"):
+			prop.turn = _turned(row["turn"])
+		prop.update()
+		if row.has("alpha"):
+			prop.fade(row["alpha"])
 
 
 func on_prop_remove(row: Dictionary) -> void:
@@ -235,33 +293,53 @@ func on_prop_remove(row: Dictionary) -> void:
 
 func on_prop_animation(row: Dictionary) -> void:
 	var tag: int = row["tag"]
-	var moved: Array = _props.get(tag, []) if int(row["index"]) < 0 else [_prop(row["block"], row["index"])]
-	moved = moved.filter(func(prop: Gen4MapViewProp) -> bool: return prop != null and view.play_prop_animation(prop, row["animation"]))
-	_tasks.append(func() -> bool:
-		var over: bool = not moved.any(func(prop: Gen4MapViewProp) -> bool: return prop.is_playing())
-		if over:
-			field.props.done(tag)
-		return over)
+	var loops: int = row.get("loops", 1)
+	var moved: Array = _props_of(row)
+	var all: Array[PackedByteArray] = []
+	if row.has("of"):
+		all = view.animations_of(row["of"])
+	elif not moved.is_empty():
+		all = (moved[0] as Gen4MapViewProp).model.animations
+	var files: Array[PackedByteArray] = []
+	for number: int in row["animations"]:
+		if number < all.size():
+			files.append(all[number])
+	if files.is_empty() and not (row["animations"] as PackedInt32Array).is_empty():
+		moved = []
+	for prop: Gen4MapViewProp in moved:
+		view.free_prop(prop)
+		prop.play_files(files, loops if loops > 0 else NdsModelPlayer.FOREVER, row.get("reversed", false))
+		if row.get("ended", false):
+			prop.end()
+	if loops > 0 and not row.get("ended", false):
+		_tasks.append(func() -> bool:
+			var over: bool = not moved.any(func(prop: Gen4MapViewProp) -> bool: return prop.is_playing())
+			if over:
+				field.props.done(tag)
+			return over)
 
 
-func on_prop_rest(_row: Dictionary) -> void: ## Its last picture stays: the door is closed by then.
-	pass
+func on_prop_rest(row: Dictionary) -> void: ## A door's last picture stays: it is closed by then.
+	if row.get("bare", false):
+		for prop: Gen4MapViewProp in _props_of(row):
+			prop.rest()
 
 
-func _prop(block: Vector2i, index: int) -> Gen4MapViewProp: ## The one a block's own list calls [param index].
-	var land: Gen4Land = view.land_at(block)
-	if land == null or index >= land.props.size():
-		return null
-	var record: Dictionary = land.props[index]
-	var at: Vector3 = record["position"] + Vector3(block.x + 0.5, 0.0, block.y + 0.5) * Gen4MapView.BLOCK
-	for prop: Gen4MapViewProp in view.props():
-		if prop.number == int(record["model"]) and prop.position.is_equal_approx(at):
-			return prop
-	return null
+func _props_of(row: Dictionary) -> Array: ## Those a script added under its tag, or one of the land's own.
+	if int(row["index"]) < 0:
+		return _props.get(int(row["tag"]), [])
+	var prop: Gen4MapViewProp = view.prop_of(row["block"], row["index"])
+	return [] if prop == null else [prop]
 
 
 func on_start_menu(_row: Dictionary) -> void:
 	menus.show()
+
+
+func open(page: Gen4Page, then: Callable = Callable()) -> void:
+	if watch != null:
+		watch.leave()
+	super(page, then)
 
 
 func options_changed() -> void: ## The message box is drawn by them.
@@ -274,10 +352,13 @@ func close() -> void:
 	menus.close()
 	if lower != null:
 		lower.close()
+	else:
+		watch.leave()
 	screens.close()
 	words.close()
 	shows.close()
 	for part: Object in [weather, effects, people, view]:
 		part.call(&"close")
+	_hands.clear()
 	field.close()
 	super()

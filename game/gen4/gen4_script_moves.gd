@@ -208,7 +208,7 @@ func cmd_close_shard_cost_window(_context: Gen4ScriptContext, _values: PackedInt
 
 func cmd_init_npc_trade(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	_trade_number = values[0]
-	_trade = field.files.member(TRADES.get(field.family, &"fld_trade"), _trade_number)
+	_trade = Gen4WorldCatalog.traded(field.data.gen4_site(Gen2WorldCatalog.KIND_TRADE, _trade_number), field.files.member(TRADES.get(field.family, &"fld_trade"), _trade_number))
 	return false
 
 

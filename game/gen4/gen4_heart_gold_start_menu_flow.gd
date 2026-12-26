@@ -6,6 +6,7 @@ extends Gen4FieldMenus
 
 const PC: int = 2010 ## `std_pokecenter_pc`
 const RETIRE: Dictionary = {Gen4HeartGoldStartMenuRules.Kind.SAFARI: 8806, Gen4HeartGoldStartMenuRules.Kind.CONTEST: 10404, Gen4HeartGoldStartMenuRules.Kind.PARK: 4}
+const RINGS_ON: Array[StringName] = [Gen4StartMenu.CLOSE, &"save", &"pokegear"] ## The phone does not stop for these.
 
 var _by_pen: bool = false
 var _saves: bool = false ## The save screen is up, under the menu's band.
@@ -28,6 +29,8 @@ func _more() -> Array: ## HOME first: only four rows are seen at once.
 
 func _act(wish: StringName) -> void:
 	_by_pen = (_menu as Gen4HeartGoldStartMenu).touched
+	if wish not in RINGS_ON:
+		_page().field.rings.stop()
 	super(wish)
 
 

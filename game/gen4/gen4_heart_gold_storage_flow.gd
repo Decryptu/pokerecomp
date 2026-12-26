@@ -278,7 +278,7 @@ func _give() -> void: ## Out of the bag.
 		await _refused(Gen4Storage.Says.EGG_ITEM)
 		await _again()
 		return
-	var told: Dictionary = await page.visit(Gen4BagPage.for_game(page.data, page.state, {"mode": Gen4BagRules.Mode.GIVE}))
+	var told: Dictionary = await page.visit(Gen4BagPage.for_game(page.data, page.state, {"mode": Gen4BagRules.Mode.GIVE, "pockets": Gen4Storage.POCKETS}))
 	var item: int = int(told.get("item", 0))
 	var refused: Gen4Storage.Says = storage.give_from_bag(view.place_of(page.chosen), item) if item != 0 else Gen4Storage.Says.NOTHING
 	await page.redraw(item == 0)

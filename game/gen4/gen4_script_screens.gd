@@ -8,10 +8,8 @@ const NO_MOVE: int = 4
 const LEAVE: int = 7 ## `CANCEL` of the party's screen.
 const NOTHING_CHOSEN: int = 0xFFFF
 const JOURNAL: int = 0x963 ## `FLAG_JOURNAL_ACQUIRED`
-const POKETCH_HIDDEN: int = 0x97C ## `FLAG_POKETCH_HIDDEN`
 const CHAMPION: int = 32 ## `RIBBON_SINNOH_CHAMP`
 const HALL_ROOMS: int = 30
-const SAVE_SOUND: StringName = &"SEQ_SE_DP_SAVE"
 
 enum Save { NONE = 1, FULL } ## `SaveType`
 
@@ -159,7 +157,7 @@ func cmd_name_rival(_context: Gen4ScriptContext, values: PackedInt32Array) -> bo
 # --- Saving ----------------------------------------------------------------------------------------------------
 
 func cmd_check_save_type(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], Save.FULL if state.extra.get("started", false) else Save.NONE)
+	set_result(values[0], Save.FULL if field.saved else Save.NONE)
 	return false
 
 
@@ -206,15 +204,10 @@ func _enter_hall(after_red: bool) -> void:
 	if not after_red:
 		_crown(before)
 		await field.ask({"kind": "screen", "screen": "hall_of_fame", "again": before})
-	field.store()
 	field.memory["home"] = true ## The next session starts there.
 	for mon: Dictionary in state.party:
 		Gen4Mon.heal(field.data, mon)
-	await field.ask({"kind": "save"})
-	field.sound(SAVE_SOUND)
-	await field.wait(18)
-	field.start_fade(true, 6, 1, 0)
-	await field.wait_fade()
+	await field.ask({"kind": "screen", "screen": "ending_save"})
 	await field.ask({"kind": "screen", "screen": "credits", "again": before, "red": after_red})
 	put({"kind": "title"})
 
@@ -302,7 +295,7 @@ func cmd_open_mailbox(_context: Gen4ScriptContext, _values: PackedInt32Array) ->
 
 
 func cmd_count_mail_in_mailbox(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], state.extra.get("mailbox", []).filter(func(letter: Variant) -> bool: return letter is Dictionary and not letter.is_empty()).size())
+	set_result(values[0], Gen4Mail.count(state))
 	return false
 
 
@@ -440,13 +433,12 @@ func cmd_prompt_easy_chat(_context: Gen4ScriptContext, values: PackedInt32Array)
 # --- The Pokétch and the journal -------------------------------------------------------------------------------
 
 func _poketch() -> Dictionary: ## `{on, apps}`
-	return state.extra.get_or_add("poketch", {"on": false, "apps": []})
+	return Gen4PoketchRecord.of(state)
 
 
-func cmd_enable_poketch(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+func cmd_enable_poketch(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	_poketch()["on"] = true
-	put({"kind": "poketch", "on": true})
-	return true
+	return ask(context, {"kind": "poketch"})
 
 
 func cmd_check_poketch_enabled(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -469,16 +461,14 @@ func cmd_check_poketch_app_registered(_context: Gen4ScriptContext, values: Packe
 	return false
 
 
-func cmd_hide_poketch(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	state.set_flag(POKETCH_HIDDEN, true)
-	put({"kind": "poketch", "on": false})
-	return true
+func cmd_hide_poketch(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## From the next map or full screen on.
+	state.set_flag(Gen4PoketchRecord.HIDDEN, true)
+	return false
 
 
 func cmd_show_poketch(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	state.set_flag(POKETCH_HIDDEN, false)
-	put({"kind": "poketch", "on": _poketch().on})
-	return true
+	state.set_flag(Gen4PoketchRecord.HIDDEN, false)
+	return false
 
 
 func cmd_give_journal(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:

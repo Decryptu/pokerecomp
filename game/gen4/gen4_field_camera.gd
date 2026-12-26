@@ -55,6 +55,7 @@ func shift(by: Vector3i) -> void:
 
 func lean(row: Dictionary) -> void: ## A map's own camera, and the angles it leans to, in 65536ths of a turn.
 	if row.has("distance"):
+		view.camera.set_flat(false)
 		view.camera.set_distance(row["distance"])
 		view.camera.set_clip(row["clip"])
 		_whole = row["half_view"] * FIELD

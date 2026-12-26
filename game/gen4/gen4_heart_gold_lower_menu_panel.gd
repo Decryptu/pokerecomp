@@ -36,6 +36,13 @@ const GREYED := Color(1, 1, 1, 6.0 / 16.0)
 const OWN_COLUMNS: Array[int] = [0, 1, 10, 10, 10, 10, 10, 10, 10, 19, 20] ## The columns of the first board the second is made of.
 const OWN_LEFT: int = 21
 const HEIGHT: int = 24
+const RINGING: int = 5 ## The Pokégear's look.
+const CALLER := Vector2i(11, 19) ## Where the name is, in tiles, with a bubble around it.
+const CALLER_INKS := Vector3i(5, 4, 3)
+const WIDEST: int = 9
+const BUBBLE_ROW: int = 2
+const BARE: int = 7 ## The board's own green.
+const BUBBLE: Array[Array] = [[0xA9, 0xAC, 0xAD], [0x64, 0, 0x68], [0x84, 0, 0x88], [0xA4, 0xA7, 0xA8]] ## By line: the first of three tiles before the name, the one along it, and the last.
 
 enum Look { STILL, ASIDE, CHOSEN, ALONG }
 
@@ -45,6 +52,8 @@ var _own: Dictionary = {} ## The rows that are not the cartridge's, by action.
 var _icons: Dictionary[int, Gen4Sprite] = {} ## By place.
 var _names: Dictionary[int, Gen4Window] = {}
 var _count: Gen4Window ## Which page of the second board is shown, where it has more than one.
+var _name: Gen4Window ## Of whoever calls.
+var _caller: String = ""
 var _first: int = Gen4HeartGoldStartMenuRules.OWN ## The first of this project's rows shown.
 var _map := PackedInt32Array()
 
@@ -151,6 +160,33 @@ func rest(greyed: bool) -> void: ## Nothing chosen, as the board stands while th
 		icon.modulate = GREYED if greyed else Color.WHITE
 
 
+func ring(who: String) -> void: ## `ov27_0225BDFC`: [param who] calls beside a trembling Pokégear, or nobody does.
+	if who == _caller:
+		return
+	var page: Gen4Page = _page()
+	var wide: int = _name.tiles.x if _name != null else 0
+	drop([_name])
+	_name = null
+	_caller = who
+	var at: int = menu.find(&"pokegear")
+	if at >= 0:
+		_icons[at].play(RINGING if who != "" else int(Look.STILL), true)
+	if who != "":
+		wide = mini(Gen4Font.of(page.data, 0).text_width(who) / Nds2d.TILE + 2, WIDEST)
+		_name = page.bottom.window(1, Rect2i(CALLER, Vector2i(wide, 2)), TEXT_ROW)
+		_name.fill(CALLER_INKS.z)
+		_name.colours(CALLER_INKS.x, CALLER_INKS.y, CALLER_INKS.z)
+		_name.write(Gen4Font.of(page.data, 0), who, 3, 0)
+		page.bottom.layer(1).load_tiles(page.files, ARCHIVE, TILES)
+	for row: int in BUBBLE.size():
+		var tiles: Array = BUBBLE[row]
+		for x: int in 3:
+			page.bottom.layer(0).put_entry(CALLER.x - 3 + x, CALLER.y - 1 + row, int(tiles[0]) + x | BUBBLE_ROW << 12 if who != "" else BARE)
+		for x: int in wide + 1:
+			var tile: int = tiles[2 if x == wide else 1]
+			page.bottom.layer(1).put_entry(CALLER.x + x, CALLER.y - 1 + row, tile | BUBBLE_ROW << 12 if who != "" and tile != 0 else 0)
+
+
 func touched(pad: Gen4Pad) -> int: ## The place whose icon the pen came down on, or -1.
 	for at: int in _icons:
 		var place: int = at if at < Gen4HeartGoldStartMenuRules.OWN else Gen4HeartGoldStartMenuRules.OWN + at - _first
@@ -164,6 +200,7 @@ func title_touched(pad: Gen4Pad) -> bool:
 
 
 func empty() -> void:
+	ring("")
 	drop(_icons.values() + _names.values() + [_count])
 	_icons.clear()
 	_names.clear()

@@ -172,6 +172,11 @@ func on_close_picture(_row: Dictionary) -> void:
 	_picture = null
 
 
+func on_carving(row: Dictionary) -> void:
+	var carved := Gen4AlphInscription.new(_page(), row["wall"])
+	_page().until(func() -> Variant: return true if carved.gone(_pad) else null)
+
+
 func on_black_out(row: Dictionary) -> void: ## `sub_020529C4`: on black, until a button.
 	var page: Gen4FieldPage = _page()
 	page.view.visible = false

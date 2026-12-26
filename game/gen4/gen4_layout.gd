@@ -42,7 +42,7 @@ const NUMBERED: Dictionary = {
 	"1/8/8": &"frontier_particle", "1/8/9": &"bucket", "1/9/0": &"codein_gra", "1/9/1": &"batt_rec_gra", "1/9/3": &"manene", "1/9/7": &"email_gra",
 	"1/9/9": &"balloon_gra", "2/0/2": &"btdtr", "2/0/3": &"btdpm", "2/0/4": &"bsdpm", "2/0/5": &"scratch", "2/0/6": &"pokelist_particle",
 	"2/0/8": &"footprint_board", "2/1/1": &"pl_etc_particle", "2/1/2": &"pms_aikotoba", "2/1/3": &"unionobj2d_onlyfront", "2/1/4": &"zukan_data_gira",
-	"2/2/9": &"egg_move_list", "2/5/2": &"headbutt", "2/5/4": &"photo_data", "2/6/0": &"guinness", "2/6/1": &"viewfinder", "2/6/2": &"gs_opening",
+	"2/2/9": &"egg_move_list", "2/5/2": &"headbutt", "2/5/4": &"photo_data", "2/6/0": &"guinness", "2/6/1": &"viewfinder", "2/6/2": &"gs_opening", "2/6/3": &"ending",
 	"2/6/4": &"voltorb_flip",
 }
 const ENCOUNTERS: Dictionary = { ## The one of a pair's two wild tables the game reads.
@@ -90,7 +90,7 @@ static func archive_name(id: StringName, path: String, paths: Dictionary) -> Str
 		return &"enc_data" if name == ENCOUNTERS.get(id) else &""
 	if name == "move_model_list":
 		return &"mm_list" if path.contains("/mm_list/") else &"area_move_models"
-	if kind == "narc" and paths.has("%s/pl_%s" % [path.get_base_dir(), file]) \
+	if kind == "narc" and (paths.has("%s/pl_%s" % [path.get_base_dir(), file]) or paths.has("%s/pl_%s" % [path.get_base_dir().replace("/b_tower", "/b_pl_tower"), file])) \
 			or name == "personal" and id == RomRegistry.PEARL and paths.has(PERSONAL_PEARL):
 		return &""
 	return StringName(name.trim_prefix("pl_").trim_suffix("_release") if kind in ["narc", "arc"] else file)

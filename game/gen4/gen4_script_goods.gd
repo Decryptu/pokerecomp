@@ -278,20 +278,25 @@ func cmd_has_coins_from_var(context: Gen4ScriptContext, values: PackedInt32Array
 
 func cmd_get_game_corner_prize_data(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	var table: PackedByteArray = field.files.member(&"table/corner_prizes")
-	set_result(values[1], table.decode_u16(values[0] * 4))
-	set_result(values[2], table.decode_u16(values[0] * 4 + 2))
+	var site: Dictionary = field.data.gen4_site(Gen2WorldCatalog.KIND_PRIZE, values[0])
+	set_result(values[1], site.get("item", table.decode_u16(values[0] * 4)))
+	set_result(values[2], site.get("price", table.decode_u16(values[0] * 4 + 2)))
 	return false
 
 
 # --- Shops -----------------------------------------------------------------------------------------------------
 
-func _stock(pointers: StringName, which: int) -> Array[int]: ## One of the lists that end with 0xFFFF, found through its pointer.
-	var table: PackedByteArray = field.files.member(StringName("table/%s" % pointers))
-	var lists: PackedByteArray = field.files.member(&"table/mart_lists")
+func _stock(pointers: StringName, which: int) -> Array[int]:
+	return listed(field.files, field.data.id, pointers, which)
+
+
+static func listed(files: Gen4Files, game: StringName, pointers: StringName, which: int) -> Array[int]: ## One of the lists that end with 0xFFFF, found through its pointer.
+	var table: PackedByteArray = files.member(StringName("table/%s" % pointers))
+	var lists: PackedByteArray = files.member(&"table/mart_lists")
 	var out: Array[int] = []
 	if which * 4 + 3 >= table.size():
 		return out
-	var at: int = table.decode_u32(which * 4) - int(Gen4Tables.ROWS[&"mart_lists"][field.data.id][1])
+	var at: int = table.decode_u32(which * 4) - int(Gen4Tables.ROWS[&"mart_lists"][game][1])
 	while at >= 0 and at + 1 < lists.size() and lists.decode_u16(at) != LIST_END:
 		out.append(lists.decode_u16(at))
 		at += 2
@@ -309,15 +314,20 @@ func _trade(what: String, stock: Array[int], counted: bool = false) -> bool: ## 
 func cmd_poke_mart_common(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	var table: PackedByteArray = field.files.member(&"table/mart_common")
 	var tier: int = BADGE_TIERS[mini(state.badge_count(), BADGE_TIERS.size() - 1)]
+	var shelf: Array = field.data.gen4_site(Gen2WorldCatalog.KIND_SHOP, Gen4WorldCatalog.COMMON_SHELF).get("items", [])
 	var stock: Array[int] = []
 	for at: int in range(0, table.size() - 3, 4):
 		if tier >= table.decode_u16(at + 2):
-			stock.append(table.decode_u16(at))
+			stock.append(int(shelf[at / 4]["item"]) if at / 4 < shelf.size() else table.decode_u16(at))
 	return _trade("items", stock)
 
 
 func cmd_poke_mart_specialties(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return _trade("items", _stock(&"mart_specialties", values[0]), not field.is_heartgold() and values[0] in STORE_MARTS)
+	var stock: Array[int] = _stock(&"mart_specialties", values[0])
+	var site: Dictionary = field.data.gen4_site(Gen2WorldCatalog.KIND_SHOP, values[0])
+	if not site.is_empty():
+		stock.assign((site["items"] as Array).map(func(row: Dictionary) -> int: return int(row["item"])))
+	return _trade("items", stock, not field.is_heartgold() and values[0] in STORE_MARTS)
 
 
 func cmd_poke_mart_decor(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

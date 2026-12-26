@@ -25,6 +25,9 @@ const KEPT_MOVES: Array[int] = [57, 431, 127] ## `sReleaseBlockingMoves`: Surf, 
 const FLY: int = 19 ## Johto keeps it as well.
 const FIRST_MAIL: int = 137
 const LAST_MAIL: int = 148
+const POCKETS: Array = [ ## Of the bag something is given from: all but the letters'.
+	Gen4Bag.Pocket.ITEMS, Gen4Bag.Pocket.MEDICINE, Gen4Bag.Pocket.BALLS, Gen4Bag.Pocket.MACHINES, Gen4Bag.Pocket.BERRIES, Gen4Bag.Pocket.BATTLE, Gen4Bag.Pocket.KEY_ITEMS,
+]
 
 var data: GameData
 var state: Gen4State

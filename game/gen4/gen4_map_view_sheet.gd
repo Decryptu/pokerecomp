@@ -231,6 +231,10 @@ func _find_effect(files: Gen4Files, family: StringName, graphics: int) -> bool: 
 	return member >= 0 and _load_model(files, &"fldeff", member)
 
 
+func pictures() -> NdsTexture: ## What a flat one is drawn with, null for a model.
+	return atlas.texture_set(texture_set) if flat else null
+
+
 func picture_at(frame: float, shiny: bool = false) -> Vector2i: ## The texture and the palette of a frame of the sequence.
 	var found: int = 0
 	for index: int in _frames.size():

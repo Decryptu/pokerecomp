@@ -85,7 +85,7 @@ func test_johtos_commands_have_their_own_numbers() -> void:
 
 func test_apricorns_come_from_a_tree_and_go_to_kurt() -> void:
 	var on: Gen4Field = _start([[
-		["give_apricorn_from_tree", 2, 5, RESULT], ["set_var_from_var", 0x4001, RESULT], ["give_apricorn_from_tree", 2, 95, RESULT], ["open_apricorn_box_for_kurt", 0, RESULT],
+		["give_apricorn_from_tree", 2, 5, RESULT], ["set_var_from_var", 0x4001, RESULT], ["give_apricorn_from_tree", 2, 95, RESULT], ["open_apricorn_box_for_kurt"],
 		["get_kurt_quantity", 0x4002], ["get_kurt_ball", 0x4003], ["get_total_apricorn_count", 0x4004], ["end"],
 	]], [], RomRegistry.HEARTGOLD)
 	var rows: Array[Dictionary] = run(on, [[2, 3]])

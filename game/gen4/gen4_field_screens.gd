@@ -10,6 +10,7 @@ const NO_MON: int = -1
 
 var _page_ref: WeakRef
 var _mart: Gen4MartFlow
+var _mailbox: Gen4MailboxFlow
 var _transition: Gen4BattleTransition
 
 
@@ -26,18 +27,36 @@ func step(pad: Gen4Pad) -> void:
 		_mart.step(pad)
 		if _mart != null and _mart.done:
 			_leave_mart()
+	if _mailbox != null:
+		_mailbox.step(pad)
+		if _mailbox.done:
+			_mailbox.close()
+			_mailbox = null
+			_page().answer()
 	if _transition != null:
 		_transition.step()
 
 
 func busy() -> bool: ## Something here has the pad.
-	return _mart != null
+	return _mart != null or _mailbox != null
 
 
 func close() -> void:
 	if _mart != null:
 		_mart.close()
 	_mart = null
+	if _mailbox != null:
+		_mailbox.close()
+	_mailbox = null
+
+
+func _show_mailbox(_row: Dictionary) -> void:
+	_page().until(func() -> Variant: return null)
+	_mailbox = Gen4MailboxFlow.open(_page(), _page().state, _page().menus.party_how())
+
+
+func _show_words(row: Dictionary) -> void:
+	_show(Gen4WordsPage.for_game(_page().data, _page().state, {"many": row["many"]}), func(result: Dictionary) -> Variant: return result.get("words"))
 
 
 func _show(shown: Gen4Page, told: Callable = Callable()) -> void: ## [param told] turns the page's result into the answer.
@@ -97,15 +116,44 @@ func _show_hatch(row: Dictionary) -> void:
 	_show(Gen4HatchPage.new(_page().data, _page().state, _page().state.party[row["slot"]]), func(result: Dictionary) -> String: return String(result.get("name", "")))
 
 
-func town_map(mode: Gen4TownMapPage.Mode) -> Gen4TownMapPage:
+func town_map(mode: Gen4TownMapPage.Mode) -> Gen4Page:
 	var field: Gen4Field = _page().field
-	return Gen4TownMapPage.new(field.data, field.state, mode, field.places.whereabouts(field.header.matrix == 0, field.player.body.tile))
+	if not field.is_heartgold():
+		return Gen4TownMapPage.new(field.data, field.state, mode, _whereabouts())
+	return Gen4HeartGoldTownMapPage.new(field.data, field.state, mode, _whereabouts())
+
+
+func pokegear() -> Gen4Page:
+	var field: Gen4Field = _page().field
+	return Gen4HeartGoldPokegearPage.new(field, _whereabouts().merged({"map": field.map, "signal": field.header["calls_out"]}))
+
+
+func _show_phone(_row: Dictionary) -> void:
+	_show(pokegear())
+
+
+func _whereabouts() -> Dictionary:
+	var field: Gen4Field = _page().field
+	var outside: bool = field.header.matrix == 0
+	var out: Dictionary = field.places.whereabouts(outside, field.player.body.tile)
+	out["inside"] = Vector2i.ZERO if outside else Vector2i(field.header.world_x, field.header.world_y)
+	return out
+
+
+func pokedex(left: Dictionary) -> Gen4Page: ## [param left] is what it last answered.
+	var field: Gen4Field = _page().field
+	var how: Dictionary = left.duplicate()
+	if field.is_heartgold():
+		how["block"] = field.places.whereabouts(field.header.matrix == 0, field.player.body.tile)["block"]
+	return Gen4PokedexPage.for_game(field.data, field.state, how)
 
 
 func over_bag(item: int) -> Gen4Page: ## What an item opens without leaving the bag for the map; null for most.
 	match Gen4ItemUse.kind(_page().data, item):
 		&"town_map":
 			return town_map(Gen4TownMapPage.Mode.ITEM)
+		&"read_mail":
+			return Gen4MailPage.for_game(_page().data, _page().state, {"item": item})
 	return null
 
 
@@ -115,6 +163,23 @@ func _show_town_map(row: Dictionary) -> void:
 
 func _show_diploma(row: Dictionary) -> void:
 	_show(Gen4DiplomaPage.new(_page().data, _page().state, row["which"]))
+
+
+func _show_hall_of_fame(_row: Dictionary) -> void:
+	_show(Gen4Ending.hall(_page().data, _page().state))
+
+
+func _show_hall_of_fame_records(_row: Dictionary) -> void:
+	_show(Gen4Ending.records(_page().data, _page().state))
+
+
+func _show_ending_save(_row: Dictionary) -> void:
+	var page: Gen4FieldPage = _page()
+	_show(Gen4EndingSavePage.new(page.data, page.state, func() -> bool: return _store()))
+
+
+func _show_credits(row: Dictionary) -> void:
+	_show(Gen4Ending.credits(_page().data, _page().state, row))
 
 
 func _show_trade(row: Dictionary) -> void:
@@ -127,7 +192,27 @@ func _show_storage(row: Dictionary) -> void:
 
 func _show_learn_move(row: Dictionary) -> void:
 	var state: Gen4State = _page().state
-	_show(Gen4ReminderPage.new(_page().data, state, state.party[row["slot"]], row["moves"], row["reminds"]), func(result: Dictionary) -> bool: return bool(result.get("learned", false)))
+	_show(Gen4ReminderPage.for_game(_page().data, state, state.party[row["slot"]], row["moves"], row["reminds"]), func(result: Dictionary) -> bool: return bool(result.get("learned", false)))
+
+
+func _show_alph_puzzle(row: Dictionary) -> void:
+	_show(Gen4AlphPuzzlePage.new(_page().data, _page().state, row["picture"]))
+
+
+func _show_voltorb_flip(_row: Dictionary) -> void:
+	_show(Gen4VoltorbFlipPage.new(_page().data, _page().state))
+
+
+func on_cinematic(row: Dictionary) -> void:
+	var page: Gen4FieldPage = _page()
+	if row["what"] == "spear_pillar_cutscene":
+		_show(Gen4SpearPillarPage.new(page.data, page.state))
+	elif row["what"] == "cinematic" and row["part"] in [Gen4HeartGoldLegendPage.HO_OH, Gen4HeartGoldLegendPage.LUGIA]:
+		_show(Gen4HeartGoldLegendPage.new(page.data, page.state, row["part"], page.view.light, page.view.seconds()))
+	elif row["what"] == "cinematic":
+		_show(Gen4HeartGoldCreationPage.new(page.data, page.state))
+	else:
+		page.lacks("cinematic:%s" % row["what"])
 
 
 func on_mart(row: Dictionary) -> void:
@@ -147,10 +232,16 @@ func _leave_mart() -> void:
 
 
 func on_save(_row: Dictionary) -> void:
+	_store()
+	_page().until(func() -> Variant: return _page().saved)
+
+
+func _store() -> bool:
 	var page: Gen4FieldPage = _page()
 	page.field.store()
 	page.saved = page.session().store()
-	page.until(func() -> Variant: return page.saved)
+	page.field.saved = page.field.saved or page.saved
+	return page.saved
 
 
 func on_title(_row: Dictionary) -> void:
@@ -170,7 +261,27 @@ func on_battle(row: Dictionary) -> void:
 
 func _fight(setup: Dictionary) -> void:
 	var page: Gen4FieldPage = _page()
-	page.open(Gen4BattlePage.new(page.data, page.state, setup), func(result: Dictionary) -> void:
+	page.mods.battle_begins()
+	var fight: Gen4Page = Gen4TakeoverPage.of(page.data, setup)
+	page.open(fight if fight != null else Gen4BattlePage.new(page.data, page.state, setup), func(result: Dictionary) -> void:
+		page.mods.battle_ended(setup, result)
 		page.top.brightness = Gen4Page.DARK
 		page.bottom.brightness = Gen4Page.DARK
 		Gen4EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), page.answer.bind(result)))
+
+
+func _show_frontier(row: Dictionary) -> void:
+	var page: Gen4FieldPage = _page()
+	_show(Gen4FrontierPage.new(page.data, page.state, row["room"], {"mods": page.mods, "store": _store}), func(result: Dictionary) -> int:
+		if result.get("reset", false):
+			page.session().ended = true
+		return 0)
+
+
+func _show_entry(row: Dictionary) -> void:
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": func(mon: Dictionary) -> bool: return int(mon["species"]) not in Gen4FrontierTower.BANNED}
+	_show(Gen4PartyPage.for_game(_page().data, _page().state, how), func(result: Dictionary) -> Array: return result.get("slots", []))
+
+
+func _show_slots(row: Dictionary) -> void:
+	_show(Gen4SlotsPage.new(_page().data, _page().state, row["machine"]))

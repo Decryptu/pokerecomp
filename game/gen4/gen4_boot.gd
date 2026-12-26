@@ -21,6 +21,12 @@ func _title() -> void:
 
 func _after_title(answer: Dictionary) -> void:
 	if answer.get("action") == &"start":
-		open(Gen4IntroPage.of(data, _state), finish)
+		open(Gen4IntroPage.of(data, _state), _after_intro)
 	else:
 		_title()
+
+
+func _after_intro(answer: Dictionary) -> void:
+	if Gen4Layout.family(data.id) == &"heartgold":
+		Gen4Mail.welcome(data, _state)
+	finish(answer)

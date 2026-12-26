@@ -12,7 +12,6 @@ const BLOCK: int = 32
 const NAME_LENGTH: int = 11
 const TRAINER_NAME_LENGTH: int = 8
 const MAIL_AT: int = 156
-const MAIL_SIZE: int = 56
 const SEALS_AT: int = 212
 const ANY_ORDERS: int = 24
 const OLD_LOCATIONS: Array = [[0, 111], [2000, 2010], [3000, 3076]] ## `sub_0201708C`: the places Diamond and Pearl know; later ones are kept apart.
@@ -73,6 +72,7 @@ static func decode(data: GameData, bytes: PackedByteArray) -> Dictionary:
 	mon["ability_num"] = int(int(mon["personality"]) & 1 != 0 and int(abilities[1]) == int(mon["ability"]))
 	if plain.size() >= PARTY_SIZE:
 		_read_party(mon, plain)
+		mon["mail"] = Gen4Mail.keep(data.id, plain.slice(MAIL_AT, MAIL_AT + Gen4Mail.SIZE))
 	else:
 		Gen4Mon.calculate_stats(data, mon)
 	return mon
@@ -133,7 +133,6 @@ static func _read_party(mon: Dictionary, plain: PackedByteArray) -> void:
 	mon["capsule"] = plain[141]
 	mon["hp"] = plain.decode_u16(142)
 	mon["stats"] = range(6).map(func(stat: int) -> int: return plain.decode_u16(144 + stat * 2))
-	mon["mail"] = plain.slice(MAIL_AT, MAIL_AT + MAIL_SIZE).hex_encode()
 	mon["seals"] = Array(plain.slice(SEALS_AT, PARTY_SIZE))
 
 
@@ -157,7 +156,7 @@ static func encode(data: GameData, mon: Dictionary, boxed: bool = false) -> Pack
 	out.encode_u16(6, checksum(out))
 	crypt(out, BLOCKS_AT, BOX_SIZE, out.decode_u16(6))
 	if not boxed:
-		out.append_array(_party_part(mon))
+		out.append_array(_party_part(data.id, mon))
 		crypt(out, BOX_SIZE, PARTY_SIZE, personality)
 	return out
 
@@ -224,7 +223,7 @@ static func _write_name(into: PackedByteArray, name: String, length: int) -> voi
 		into.encode_u16(place * 2, codes.decode_u16(place * 2) if place * 2 < codes.size() and place < length - 1 else Gen4Text.EOS)
 
 
-static func _party_part(mon: Dictionary) -> PackedByteArray:
+static func _party_part(game: StringName, mon: Dictionary) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(PARTY_SIZE - BOX_SIZE)
 	out.encode_u32(0, int(mon["status"]))
@@ -233,8 +232,8 @@ static func _party_part(mon: Dictionary) -> PackedByteArray:
 	out.encode_u16(6, int(mon["hp"]))
 	for stat: int in 6:
 		out.encode_u16(8 + stat * 2, int(mon["stats"][stat]))
-	var mail: PackedByteArray = String(mon.get("mail", "")).hex_decode()
-	for at: int in mini(mail.size(), MAIL_SIZE):
+	var mail: PackedByteArray = Gen4Mail.raw_of(game, String(mon.get("mail", "")))
+	for at: int in Gen4Mail.SIZE:
 		out[MAIL_AT - BOX_SIZE + at] = mail[at]
 	var seals: Array = mon.get("seals", [])
 	for at: int in mini(seals.size(), PARTY_SIZE - SEALS_AT):

@@ -16,6 +16,7 @@ var sheet: Gen4MapViewSheet
 var animation: int = 0
 var frame: float = 0.0 ## Along the whole sequence, not within the animation.
 var lift := Vector3.ZERO: set = set_lift ## A jump's height and the like, in DS units; the shadow stays on the ground.
+var tilt: float = 0.0: set = set_tilt ## Degrees its card is turned about its middle.
 var casts: bool = true: set = set_casts ## False hides the shadow: in tall grass or on water.
 var shiny: bool = false: set = set_shiny ## A following Pokémon in its other colours.
 var white: int = 0: set = set_white ## Of sixteen: how far its colours are blended to white.
@@ -81,6 +82,16 @@ func place(at: Vector3) -> void: ## In tiles, half a tile in for the middle of o
 func set_lift(value: Vector3) -> void:
 	lift = value
 	_body.position = value + (sheet.offset if sheet != null else Vector3.ZERO)
+
+
+func set_tilt(value: float) -> void: ## `player_rotation.nsbta` turns the picture on the card; here the card itself turns.
+	if value == 0.0 and tilt == 0.0:
+		return
+	tilt = value
+	_body.basis = Basis(Vector3.BACK, deg_to_rad(-value))
+	var middle: Vector3 = _body.mesh.get_aabb().get_center() if _body.mesh != null else Vector3.ZERO
+	set_lift(lift)
+	_body.position += _view.camera.global_basis * (middle - _body.basis * middle)
 
 
 func set_casts(value: bool) -> void:

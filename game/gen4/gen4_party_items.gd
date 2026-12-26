@@ -7,7 +7,7 @@ extends RefCounted
 enum Entry {
 	SEND_MAIL = 43, MAIL_SENT = 46, MAIL_LOST, MAILBOX_FULL = 50, MAIL_TAKEN, WANTS_MOVE, STOP = 55, NOT_LEARNED = 58, WHICH_FORGOTTEN, FORGOT, LEARNED, NOT_COMPATIBLE, KNOWS,
 	HP_RESTORED, POISON, PARALYSIS, BURN, FREEZE, PP_RESTORED, REGAINED, HEALTHY, PP_RAISED, CONFUSION, INFATUATION, STAT_ROSE, REMOVE_MAIL = 77, SWITCH_ITEMS, HOLDS_NOTHING = 81,
-	RECEIVED, BAG_FULL, REPLACED, WOKE = 91, NO_EFFECT = 105, FRIENDLY = 110, GIVEN = 118, ABLE = 175, UNABLE, HAS_LEARNED, EVOLVES, NO_EVOLUTION, STAT = 185, INCREASE = 191, NEW_VALUE,
+	RECEIVED, BAG_FULL, REPLACED, WOKE = 91, NO_EFFECT = 105, FRIENDLY = 110, GIVEN = 118, FROM_MAILBOX = 127, HOLDS_SOMETHING, ABLE = 175, UNABLE, HAS_LEARNED, EVOLVES, NO_EVOLUTION, STAT = 185, INCREASE = 191, NEW_VALUE,
 	LEVEL_UP, LEARNED_BY_LEVEL, CHANGED_FORM = 202, CANNOT_HOLD,
 }
 const CURES: Dictionary = {
@@ -17,7 +17,6 @@ const CURES: Dictionary = {
 const FIRST_MACHINE: int = 328
 const FIRST_HIDDEN_MACHINE: int = 420
 const GRACIDEA: int = 466
-const MOST_MAIL: int = 20 ## Letters the PC keeps.
 const STATS := Rect2i(1, 1, 14, 12)
 const STATS_RIGHT: int = 104
 const NUMBERS := Rect2i(80, 0, 32, 96)
@@ -322,7 +321,9 @@ func _hold(item: int) -> void:
 func give(item: int) -> void: ## `ProcessItemApplication`.
 	var held: int = int(_page.mon()["item"])
 	_item = item
-	if item == Gen4Mon.GRISEOUS_ORB and int(_page.mon()["species"]) != Gen4Mon.GIRATINA:
+	if _page.how.has("from_box"):
+		_from_mailbox(int(_page.how["from_box"]))
+	elif item == Gen4Mon.GRISEOUS_ORB and int(_page.mon()["species"]) != Gen4Mon.GIRATINA:
 		_say(Entry.CANNOT_HOLD, _after_holding, _item_name(item, true))
 	elif held != 0 and Gen4Bag.pocket_of(_page.data, held) == Gen4Bag.Pocket.MAIL:
 		_say(Entry.REMOVE_MAIL, _after_holding)
@@ -334,6 +335,27 @@ func give(item: int) -> void: ## `ProcessItemApplication`.
 		Gen4Bag.remove(_page.data, _page.state, item)
 		_hold(item)
 		_say(Entry.GIVEN, _after_holding, _item_name(item))
+
+
+func _from_mailbox(slot: int) -> void: ## `PartyMenu_GiveMail`
+	if int(_page.mon()["item"]) != 0:
+		_say(Entry.HOLDS_SOMETHING, _done.bind(&"none"))
+		_page.panels.cursor.row = 0
+		return
+	Gen4Mail.from_box(_page.state, slot, _page.mon())
+	_hold(int(_page.mon()["item"]))
+	_say(Entry.FROM_MAILBOX, _done.bind(&"given"))
+	_page.panels.cursor.row = 0
+
+
+func hold_letter() -> void: ## The one just written, `letter` of [member Gen4PartyPage.how], on the item it was opened with.
+	var held: int = int(_page.mon()["item"])
+	Gen4Bag.remove(_page.data, _page.state, _item)
+	if held != 0:
+		Gen4Bag.add(_page.data, _page.state, held)
+	_page.mon()["mail"] = String(_page.how["letter"])
+	_hold(_item)
+	_say(Entry.REPLACED if held != 0 else Entry.GIVEN, _after_holding, _item_name(held if held != 0 else _item), _item_name(_item))
 
 
 func _swap(held: int) -> void: ## The one given leaves the bag first, which can make the room the other needs.
@@ -366,19 +388,16 @@ func take_mail() -> void:
 
 
 func _send_mail() -> void:
-	var letters: Array = _page.state.extra.get_or_add("mailbox", [])
-	if letters.size() >= MOST_MAIL:
+	if Gen4Mail.to_box(_page.state, _page.mon()):
+		_hold(0)
+		_say(Entry.MAIL_SENT, _page.prompt)
+	else:
 		_say(Entry.MAILBOX_FULL, _page.prompt)
-		return
-	letters.append({"item": int(_page.mon()["item"]), "mail": _page.mon().get("mail", {})})
-	_page.mon().erase("mail")
-	_hold(0)
-	_say(Entry.MAIL_SENT, _page.prompt)
 
 
 func _lose_mail() -> void:
 	if Gen4Bag.add(_page.data, _page.state, int(_page.mon()["item"])):
-		_page.mon().erase("mail")
+		Gen4Mail.take(_page.mon())
 		_hold(0)
 		_say(Entry.MAIL_TAKEN, _page.prompt)
 	else:

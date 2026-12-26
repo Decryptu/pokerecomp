@@ -212,7 +212,7 @@ func cmd_check_registered_phone_number(_context: Gen4ScriptContext, values: Pack
 
 
 func cmd_set_phone_call_trigger(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	gear().triggers[values[0]] = values[1]
+	field.rings.trigger(values[0] as Gen4HeartGoldPhoneRings.Trigger, values[1] != 0)
 	return false
 
 
@@ -222,20 +222,17 @@ func cmd_unset_phone_call_trigger(_context: Gen4ScriptContext, values: PackedInt
 
 
 func cmd_set_phone_call(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	field.memory["call"] = [values[0], values[1], values[2]]
-	put({"kind": "phone_rings", "on": true, "caller": values[0]})
+	field.rings.call_by(values[0], values[1] as Gen4HeartGoldPhoneScripts.About, values[2])
 	return true
 
 
 func cmd_run_phone_call(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	var call: Array = field.memory.get("call", [0, 0, 0])
-	put({"kind": "phone_rings", "on": false, "caller": int(call[0])})
-	field.run_task(field.ask.bind({"kind": "screen", "screen": "phone", "caller": int(call[0]), "about": int(call[1]), "script": int(call[2])}))
+	field.run_task(field.ask.bind({"kind": "screen", "screen": "phone"}))
 	return true
 
 
-func cmd_get_phone_book_rematch(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Nobody calls for one yet.
-	set_result(values[1], 0)
+func cmd_get_phone_book_rematch(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[1], Gen4HeartGoldPhoneBook.new(field.data).rematch(state, values[0], Gen4HeartGoldPhoneBook.hour_of(field.clock.hour())))
 	return false
 
 

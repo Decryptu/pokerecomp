@@ -15,7 +15,7 @@ const SEEN_LEVEL: int = 50
 const CLOCK_EVERY: int = 30 ## Frames between two looks at the clock.
 const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
-	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
+	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
 ]
 
 var data: GameData
@@ -44,6 +44,7 @@ var honey: Gen4FieldHoney
 var contest: Gen4FieldBugContest
 var ambience: Gen4FieldAmbience
 var battles: Gen4FieldBattles
+var rings: Gen4HeartGoldPhoneRings
 var seeker: Gen4FieldSeeker
 var features: Gen4FieldFeatures
 var follower: Gen4FieldFollower
@@ -94,6 +95,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	contest = Gen4FieldBugContest.new(self)
 	ambience = Gen4FieldAmbience.new(self)
 	battles = Gen4FieldBattles.new(self)
+	rings = Gen4HeartGoldPhoneRings.new(self)
 	seeker = Gen4FieldSeeker.new(self)
 	features = Gen4FieldFeatures.new(self)
 	follower = Gen4FieldFollower.new(self)
@@ -131,7 +133,11 @@ func begin() -> void: ## A new game when nothing was saved, and home again once 
 		loader.enter(_room())
 	elif memory.get("home", false):
 		memory["home"] = false
+		state.set_flag(Gen4FieldFlags.CLUB, false)
 		loader.enter(_room())
+	elif state.flag(Gen4FieldFlags.CLUB) and not places.recall("special").is_empty(): # The console was switched off in a challenge.
+		state.set_flag(Gen4FieldFlags.CLUB, false)
+		loader.enter(places.recall("special"))
 	else:
 		loader.wake()
 	run_task(warps.fade.bind(false))
@@ -160,6 +166,7 @@ func step(given: Gen4Pad) -> void: ## `FieldSystem_Main`, a thirtieth of a secon
 		if input.process(pad):
 			put({"kind": "hide_place_name"})
 			player.forget_move()
+			rings.interrupt()
 		else:
 			player.move(-1, pad, watched)
 	passed.emit()
@@ -180,6 +187,7 @@ func step(given: Gen4Pad) -> void: ## `FieldSystem_Main`, a thirtieth of a secon
 	crowd.step()
 	features.step()
 	follower.step()
+	rings.step()
 	music.step()
 	_fade = maxi(_fade - 1, 0)
 
@@ -297,9 +305,10 @@ func own_song() -> Variant: ## The map's, whatever is heard now.
 	return music.of_map(map, header, Vector2i(player.body.tile.x, player.body.tile.z), int(places.recall("previous").get("map", -1)))
 
 
-func play_music() -> void:
+func play_music(back: bool = false) -> void: ## [param back] from a page that left it alone, or from a battle.
 	var own: Variant = own_song()
-	if music.play(music.effective(map, own, player.ride), own):
+	var id: Variant = music.effective(map, own, player.ride)
+	if music.resume(id, own) if back else music.play(id, own):
 		ambience.forget()
 
 

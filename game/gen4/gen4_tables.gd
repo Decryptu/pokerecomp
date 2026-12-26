@@ -9,6 +9,33 @@ extends RefCounted
 const PREFIX: String = "table/"
 
 const ROWS: Dictionary = {
+	&"tower_pools": { ## The Battle Tower's four spare items, then the first and last trainer of eight rounds, and again for a round's seventh.
+		RomRegistry.DIAMOND: [6, 0x02250C68, 72, 0x009D00D5],
+		RomRegistry.PEARL: [6, 0x02250C74, 72, 0x009D00D5],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBD50, 72, 0x009D00D5],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBFA4, 72, 0x009D00D5],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBFA4, 72, 0x009D00D5],
+	},
+	&"tower_people": { ## A trainer class and its people's picture, 63 times.
+		RomRegistry.DIAMOND: [6, 0x02250CDA, 252, 0x008D005A],
+		RomRegistry.PEARL: [6, 0x02250CE6, 252, 0x008D005A],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EBD98, 252, 0x008D005A],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
+	},
+	&"frontier_scenes": { ## Seventeen rooms, 40 bytes each, see [Gen4FrontierRoom].
+		RomRegistry.PLATINUM: [104, 0x0223F394, 680, 0x00000000],
+		RomRegistry.HEARTGOLD: [80, 0x0223B724, 680, 0x00000000],
+		RomRegistry.SOULSILVER: [80, 0x0223B724, 680, 0x00000000],
+	},
+	&"voltorb_flip": { ## Its boards and how likely each is, see [Gen4VoltorbFlip].
+		RomRegistry.HEARTGOLD: [122, 0x021E964C, 960, 0x33010306],
+		RomRegistry.SOULSILVER: [122, 0x021E964C, 960, 0x33010306],
+	},
+	&"alph_puzzles": { ## The four boards of the Ruins of Alph, see [Gen4AlphPuzzle].
+		RomRegistry.HEARTGOLD: [110, 0x021E6EC4, 144, 0x00000000],
+		RomRegistry.SOULSILVER: [110, 0x021E6EC4, 144, 0x00000000],
+	},
 	&"map_headers": {
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020EEDBC, 13416, 0x00000000],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020EEDBC, 13416, 0x00000000],
@@ -319,6 +346,26 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FCAE8, 810, 0x250000B8],
 		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F64D0, 810, 0x250000B8],
 	},
+	&"mining_objects": { ## The shapes of what lies in the Underground's walls, then `sMiningObjects`, as [Gen4MiningTable] reads them.
+		RomRegistry.DIAMOND: [18, 0x02250870, 2404, 0x78786F78],
+		RomRegistry.PEARL: [18, 0x02250870, 2404, 0x78786F78],
+		RomRegistry.PLATINUM: [23, 0x02256BF0, 2404, 0x78786F78],
+	},
+	&"treasure_items": { ## `sMiningItems`: the item each treasure of the Underground is in the bag.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x02105C74, 98, 0x006F006E],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x02105C7C, 98, 0x006F006E],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x02100920, 98, 0x006F006E],
+	},
+	&"treasure_prices": { ## `sTreasurePrices`: the sphere's type, its smallest and its largest size, three bytes for each thing dug up.
+		RomRegistry.DIAMOND: [18, 0x02250694, 180, 0x00000000],
+		RomRegistry.PEARL: [18, 0x02250694, 180, 0x00000000],
+		RomRegistry.PLATINUM: [23, 0x02256A00, 180, 0x00000000],
+	},
+	&"trap_prices": { ## `sTrapPrices`, the same for each trap.
+		RomRegistry.DIAMOND: [18, 0x02250748, 102, 0x04000000],
+		RomRegistry.PEARL: [18, 0x02250748, 102, 0x04000000],
+		RomRegistry.PLATINUM: [23, 0x02256AB4, 102, 0x04000000],
+	},
 	&"goods": { ## `sGoodData`: 28 bytes a decoration of the Underground, its price at 16.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],
@@ -478,6 +525,10 @@ const ROWS: Dictionary = {
 	&"phone_rematches": { ## `sTrainerRematchSets`: rows of six trainers, whom the phone book names first and then each time stronger.
 		RomRegistry.HEARTGOLD: [26, 0x02259ACC, 768, 0x019E019E],
 		RomRegistry.SOULSILVER: [26, 0x02259ACC, 768, 0x019E019E],
+	},
+	&"mother_gifts": { ## `sGiftBerryTable`: 17 rows of a berry from the first on, how many and the price; from 52 on `sGiftNormalTable`: 9 rows of an item, the savings it takes and the price.
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02108340, 106, 0x24640523],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02108340, 106, 0x24640523],
 	},
 	&"healthbox_parts": { ## `sHealthBoxPartsBitmap`: tiles of 32 bytes.
 		RomRegistry.DIAMOND: [11, 0x0225ECE8, 2240, 0x4444441F],
@@ -704,12 +755,30 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [76, 0x021E7B0C, 3200, 0x01000404],
 		RomRegistry.SOULSILVER: [76, 0x021E7B0C, 3200, 0x01000404],
 	},
+	&"pillar_lights": { ## `Unk_ov6_02248F30`: how the day goes dark at the Spear Pillar, three `AreaLightTemplate`.
+		RomRegistry.DIAMOND: [6, 0x0224F248, 144, 0x00000008],
+		RomRegistry.PEARL: [6, 0x0224F254, 144, 0x00000008],
+	},
+	&"creation_scene": { ## `ov106_021E70E0`: the commands of Arceus's scene, as [Gen4HeartGoldCreationPage] reads them.
+		RomRegistry.HEARTGOLD: [106, 0x021E70E0, 5460, 0x0000000C],
+		RomRegistry.SOULSILVER: [106, 0x021E70E0, 5460, 0x0000000C],
+	},
 	&"easy_chat_words": { ## The words to choose from, by group and by letter, as [Gen4Words] reads them; its pointers count from where the block starts.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],
 		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F7180, 6242, 0xFFFF0508],
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02106944, 6242, 0xFFFF0508],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02106944, 6242, 0xFFFF0508],
+	},
+	&"slot_machine": {
+		RomRegistry.DIAMOND: [85, 0x021DFC34, 2412, 0x00000050],
+		RomRegistry.PEARL: [85, 0x021DFC34, 2412, 0x00000050],
+		RomRegistry.PLATINUM: [101, 0x021D94D8, 2412, 0x00000050],
+	},
+	&"slot_lights": {
+		RomRegistry.DIAMOND: [85, 0x021DF094, 1312, 0x00000020],
+		RomRegistry.PEARL: [85, 0x021DF094, 1312, 0x00000020],
+		RomRegistry.PLATINUM: [101, 0x021D8938, 1312, 0x00000020],
 	},
 }
 

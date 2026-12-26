@@ -127,9 +127,12 @@ func wait_mark(on: bool) -> void: ## `Window_AddWaitDial`.
 		_box.arrow(-1)
 
 
-func yes_no(corner := Vector2i(25, 13), wide: int = 6) -> void:
+func yes_no(corner := Vector2i(25, 13), wide: int = 6, at: int = 0) -> void:
 	_ask()
 	_menu = Gen4Menu.yes_no(page.top, page.data, layer, corner, wide)
+	if at != 0:
+		_menu.at = at
+		_menu.draw()
 
 
 func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`, `at`, `cancel`, `wide`, `across`; `right` and `bottom` anchor the window by those sides. With `list`, more rows than fit scroll and `helps` are read in the message box.

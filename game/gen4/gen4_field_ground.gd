@@ -18,6 +18,7 @@ var plates: Dictionary[int, PackedInt32Array] = {} ## Moving ground: number to `
 var on_plate: bool = false ## The last [method height] came from [member plates].
 var indoors: bool = false ## HeartGold keeps the props of rooms apart.
 var puzzle: Gen4FieldPuzzle ## What moves on this map, null for most.
+var bottom: int = 0 ## How high a walk finds the ground where nothing says it.
 var everywhere: bool = false ## Every block counts as loaded, as in the maps whose ground is drawn otherwise.
 var _files: Gen4Files
 var _blocks: Dictionary[int, Array] = {} ## Matrix cell to `[Gen4Land, Gen4Heights]`.
@@ -104,7 +105,7 @@ func set_plate(number: int, area: Rect2i, at: int) -> void:
 ## with it where the ground is what does.
 func collision(y: int, x: int, z: int, for_player: bool = false) -> int:
 	var there: int = height(y, centre(x), centre(z))
-	if absi((0 if there == NO_HEIGHT else there) - y) >= STEP_LIMIT:
+	if absi((bottom if there == NO_HEIGHT else there) - y) >= STEP_LIMIT:
 		return BLOCKED | TOO_STEEP
 	if for_player and puzzle != null: # `TerrainCollisionManager_WillPlayerCollide`
 		var told: int = puzzle.stops(x, z, y)

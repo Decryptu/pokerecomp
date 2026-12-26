@@ -31,7 +31,7 @@ var _locals := PackedInt32Array()
 var _brief: int = 0
 var _kinds: Array[GDScript] = [
 	Gen4ScriptFlow, Gen4ScriptTalk, Gen4ScriptNames, Gen4ScriptPeople, Gen4ScriptWorld, Gen4ScriptSounds, Gen4ScriptParty, Gen4ScriptMoves, Gen4ScriptGoods,
-	Gen4ScriptAwards, Gen4ScriptBattles, Gen4ScriptPlaces, Gen4ScriptScreens, Gen4ScriptProgress, Gen4ScriptGold, Gen4ScriptJohto, Gen4ScriptAway,
+	Gen4ScriptAwards, Gen4ScriptBattles, Gen4ScriptPlaces, Gen4ScriptScreens, Gen4ScriptProgress, Gen4ScriptGold, Gen4ScriptJohto, Gen4ScriptGyms, Gen4ScriptRocket, Gen4ScriptContest, Gen4ScriptVoyages, Gen4ScriptEvents, Gen4ScriptLegends, Gen4ScriptSideGames, Gen4ScriptFrontier, Gen4ScriptAway,
 ]
 var _helpers: Array[Gen4ScriptCommands] = []
 var _commands: Array[Callable] = []
@@ -57,8 +57,6 @@ func _init(on: Gen4Field) -> void:
 func _away(opcode: int) -> Callable: ## For what only answers.
 	var command: String = decoder.names[opcode]
 	var away: Gen4ScriptAway = helper(Gen4ScriptAway) as Gen4ScriptAway
-	if command in Gen4ScriptAway.SCENES:
-		return away.show_scene.bind(command)
 	if not Gen4ScriptAway.ANSWERS.has(command):
 		return Callable()
 	var results := PackedInt32Array()
@@ -152,6 +150,8 @@ func open(script: int) -> Gen4ScriptContext:
 	context.member = place[0]
 	context.bank = place[1]
 	context.bytes = field.files.member(&"scr_seq", place[0])
+	if field.data.gen4_sites() != null:
+		context.bytes = field.data.gen4_sites().patched(place[0], context.bytes)
 	var entries: PackedInt32Array = Gen4Script.entries(context.bytes)
 	context.running = place[2] < entries.size()
 	context.at = entries[place[2]] if context.running else 0
@@ -237,7 +237,8 @@ func hidden_item(script: int) -> Vector3i: ## The item, how many, and how near t
 	var rows: PackedByteArray = field.files.member(&"table/hidden_items")
 	for at: int in range(0, rows.size() - 7, 8):
 		if rows.decode_u16(at + 6) == script - HIDDEN_ITEMS:
-			return Vector3i(rows.decode_u16(at), rows[at + 2], rows[at + 3])
+			var site: Dictionary = field.data.gen4_sites().check(Gen4WorldCatalog.hidden_id(script - HIDDEN_ITEMS)) if field.data.gen4_sites() != null else {}
+			return Vector3i(site.get("item", rows.decode_u16(at)), site.get("quantity", rows[at + 2]), rows[at + 3])
 	return Vector3i.ZERO
 
 

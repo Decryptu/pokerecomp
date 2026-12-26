@@ -32,6 +32,7 @@ func count() -> bool: ## Whether a script began.
 		_field.run_script(2021 if _field.is_heartgold() else 2031)
 		return true
 	_charge()
+	_field.rings.on_step()
 	if _repel():
 		return true
 	_befriend()

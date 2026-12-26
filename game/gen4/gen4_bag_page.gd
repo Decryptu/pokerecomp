@@ -40,14 +40,16 @@ var _let_go: bool = false
 ## [enum Gen4ItemUse.Refusal]; `place`, where the player stands (see [method Gen4ItemUse.refusal]), for what the menu
 ## calls things and in the place of `use`; `limited` (the Union Room and the Colosseum), and `party` (keys passed on to
 ## [Gen4PartyPage]). For a patch `pocket` ([constant Gen4Bag.Pocket.ITEMS] for mulch, else berries), and for the
-## cooks `poffins`, how many there are.
+## cooks `poffins`, how many there are. The boxes name the `pockets` they show, and nobody remembers where that bag was left.
 static func for_game(game_data: GameData, game_state: Gen4State, request: Dictionary = {}) -> Gen4Page:
 	return Gen4HeartGoldBagPage.new(game_data, game_state, request) if Gen4BagRules.is_heartgold(game_data) else Gen4BagPage.new(game_data, game_state, request)
 
 
 func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {}) -> void:
 	super(game_data, game_state, request)
-	pockets = [how.get("pocket", Gen4Bag.Pocket.BERRIES)] if mode == Mode.GARDEN else Gen4BagRules.POCKETS.get(mode, Gen4BagRules.ALL_POCKETS)
+	pockets = how.get("pockets", [how.get("pocket", Gen4Bag.Pocket.BERRIES)] if mode == Mode.GARDEN else Gen4BagRules.POCKETS.get(mode, Gen4BagRules.ALL_POCKETS))
+	if how.has("pockets"):
+		_memory = {}
 	pocket = maxi(pockets.find(int(_memory.get("pocket", 0))), 0)
 	view = Gen4BagView.new(data, state, top, pockets)
 	dial = Gen4BagDial.new(self, pockets)

@@ -248,7 +248,8 @@ func surf(way: int, slot: int) -> void: ## `sub_0205E5B8`
 	_field.music.special = Gen4FieldMusic.NONE
 	await _call_help(slot, TYPE_WATER)
 	player.change(Gen4FieldPlayer.Ride.SURF)
-	_field.turn_music(1)
+	if not _field.music.on_air:
+		_field.turn_music(1)
 	await _hop(way)
 	_field.follower.call_back(true)
 

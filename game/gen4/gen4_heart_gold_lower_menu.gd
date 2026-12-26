@@ -60,6 +60,8 @@ func _make() -> void: ## What is on the screen now shown.
 
 func step(pad: Gen4Pad) -> void: ## Before the menus and the field, which hear the pen's A as if it were the console's.
 	_turn()
+	if screen == Screen.BOARD:
+		panel.ring(_page().field.rings.caller())
 	if screen == Screen.CHOICES:
 		_step_choices(pad)
 	elif screen == Screen.SAVE:
@@ -164,6 +166,7 @@ func _take_touch(pad: Gen4Pad) -> void: ## `ov27_0225B4D8`: only of a player who
 func _use(which: int) -> void:
 	_clear = true
 	buttons.bounce(which)
+	_page().field.rings.stop()
 	_page().field.use_registered(which)
 
 

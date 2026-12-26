@@ -60,10 +60,12 @@ var _closing: bool = false
 
 func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {}) -> void:
 	super(game_data, game_state, request)
-	pockets = [how.get("pocket", Gen4Bag.Pocket.BERRIES)] if mode == Mode.GARDEN else Gen4BagRules.ALL_POCKETS
+	pockets = how.get("pockets", [how.get("pocket", Gen4Bag.Pocket.BERRIES)] if mode == Mode.GARDEN else Gen4BagRules.ALL_POCKETS)
+	if how.has("pockets"):
+		_memory = {}
 	pocket = maxi(pockets.find(int(_memory.get("pocket", 0))), 0)
 	buttons = Gen4HeartGoldBagButtons.new(data, state, bottom, pockets)
-	view = Gen4HeartGoldBagView.new(data, top, state.gender, pocket)
+	view = Gen4HeartGoldBagView.new(data, top, state.gender, pockets[pocket])
 	_enter()
 
 
@@ -75,7 +77,7 @@ func _enter() -> void: ## `Bag_Init`, from the place that was kept.
 
 
 func _come_back() -> void:
-	view.model.enter(pocket)
+	view.model.enter(pockets[pocket])
 	_enter()
 
 
@@ -147,7 +149,7 @@ func _back_to_list() -> void: ## `BagApp_DrawDefaultLayout`
 	buttons.close_choice()
 	view.close_machine()
 	_draw_page()
-	buttons.colour(pocket)
+	buttons.colour(pockets[pocket])
 	buttons.show_exit(true)
 	buttons.point(_at)
 	_describe()
@@ -193,7 +195,7 @@ func _beside(way: int) -> int:
 	if way >= 2 and _at == Spot.CANCEL:
 		return _at
 	var to: int = ROADS[_at][way]
-	return pocket if to == HERE else to
+	return pockets[pocket] if to == HERE else to
 
 
 func _neighbour(tab: int, by: int) -> int: ## `BagApp_GetPocketNeighbor`: the next tab there is.
@@ -238,11 +240,11 @@ func _open_pocket(to: int, by_touch: bool) -> void:
 	pocket = to
 	_scroll = clampi(_place().x, 0, _last_page())
 	_draw_page()
-	buttons.colour(pocket)
+	buttons.colour(pockets[pocket])
 	sound(CHOSEN)
 	_describe()
 	_keep_place()
-	view.model.show_pocket(pocket)
+	view.model.show_pocket(pockets[pocket])
 
 
 func _press_page(side: int) -> void:

@@ -70,5 +70,10 @@ func _printing() -> bool:
 	return _printer != null and not _printer.done
 
 
+## What is in the Poké Ball of one of the cartridge's three; the page still answers with that one, which the story reads.
+func _inside(species: int) -> int:
+	return int(Gen4WorldCatalog.starter(data, species).get("species", species))
+
+
 func _cry(species: int) -> void:
 	sounds.append({"kind": "cry", "species": species})

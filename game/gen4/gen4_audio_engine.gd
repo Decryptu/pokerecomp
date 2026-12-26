@@ -48,6 +48,7 @@ var _fade_in_frames: int = 0
 var _fanfare: bool = false
 var _fanfare_rest: int = 0
 var _gb_versions: Dictionary = {}
+var _radio: bool = false ## The song playing has its own bank: `SndRadio_StopSeq` ends it for any other.
 var _endless: int = NONE ## The noise of a place, started last.
 var _steps: float = 0.0
 
@@ -101,7 +102,10 @@ func play_music(id: int, own_bank: bool = false) -> bool:
 	var bank: int = NdsSound.NONE
 	if player == Player.FIELD and not own_bank:
 		bank = _field_bank()
-	var heard: int = _gb_versions.get(id, id) if gb_songs else id
+	if _radio and player != Player.MUSIC:
+		sound.stop(Handle.MUSIC)
+	_radio = own_bank
+	var heard: int = _gb_versions.get(id, id) if gb_songs and not own_bank else id
 	var started: bool = start(HANDLES[player], heard, player if heard != id else NdsSound.NONE, GB_BANK if heard != id else bank)
 	music = id
 	next_music = NONE
@@ -280,6 +284,10 @@ func stop_effects() -> void:
 
 func is_effect_playing(id: int) -> bool: ## `Sound_IsEffectPlaying`: whether anything plays where the effect would.
 	return sound.count(player_of(id)) > 0
+
+
+func is_song_playing() -> bool: ## `SndRadio_CountPlayingSeq`: not over yet, for one that does not go on for ever.
+	return music != NONE and sound.count(player_of(music)) > 0
 
 
 func is_any_effect_playing() -> bool:

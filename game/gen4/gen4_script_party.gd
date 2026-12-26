@@ -52,7 +52,8 @@ func cmd_give_pokemon(_context: Gen4ScriptContext, values: PackedInt32Array) -> 
 func give(species: int, level: int, item: int, form: int = 0) -> bool:
 	if state.party.size() >= Gen4State.MOST_PARTY:
 		return false
-	var made: Dictionary = Gen4Mon.create(field.data, species, level, state.random, {"form": form})
+	var first: Dictionary = Gen4WorldCatalog.starter(field.data, species) if state.party.is_empty() else {}
+	var made: Dictionary = Gen4Mon.create(field.data, first.get("species", species), first.get("level", level), state.random, {"form": form})
 	made.item = item
 	catch_here(made)
 	state.party.append(made)

@@ -46,6 +46,11 @@ static func of(field: Gen4Field, setup: Dictionary) -> Vector2i: ## The picture'
 	return Vector2i(_local(setup) if picture == LOCAL else picture, song)
 
 
+static func frontier_song(files: Gen4Files, family: StringName, brain: bool) -> int: ## In the Battle Frontier's own rooms, which show no transition of these.
+	var row: int = (GOLD_KEEP[0] if brain else 35) if family == &"heartgold" else Row.FRONTIER_BRAIN if brain else Row.FRONTIER
+	return files.member(&"table/battle_songs").decode_u16(row * 4 + 2)
+
+
 static func _row(field: Gen4Field, setup: Dictionary) -> int: ## `EncEffects_GetEffectPair`
 	var type: int = setup.type
 	if type & 1 == 0:
@@ -53,7 +58,7 @@ static func _row(field: Gen4Field, setup: Dictionary) -> int: ## `EncEffects_Get
 		if row in [Row.REGIS, Row.BIRDS] and field.map == PAL_PARK_MAP:
 			row = Row.WILD
 		return Row.DOUBLE_WILD if row == Row.WILD and type & DOUBLES != 0 else row
-	var out: int = CLASSES.get(int(field.data.trainer(int(setup.trainer_a)).get("class", 0)), Row.TRAINER)
+	var out: int = CLASSES.get(_class(field, setup), Row.TRAINER)
 	if type & FACILITY != 0:
 		return Row.FRONTIER_BRAIN if out == Row.FRONTIER_BRAIN else Row.FRONTIER
 	if out in [Row.GRUNT, Row.COMMANDER, Row.CYRUS] or type & (DOUBLES | LINK) == 0:
@@ -68,7 +73,7 @@ static func _gold_row(field: Gen4Field, setup: Dictionary) -> int: ## `BattleSet
 	if type & 1 == 0:
 		var row: int = _listed(field, &"table/battle_species", int(setup.enemy[0].species), GOLD_WILD)
 		return 38 if row == GOLD_WILD and type & DOUBLES != 0 else row
-	var out: int = _listed(field, &"table/battle_classes", int(field.data.trainer(int(setup.trainer_a)).get("class", 0)), GOLD_TRAINER)
+	var out: int = _listed(field, &"table/battle_classes", _class(field, setup), GOLD_TRAINER)
 	if type & FACILITY != 0:
 		return out if out == GOLD_KEEP[0] else (37 if type & DOUBLES != 0 else 35)
 	if out >= GOLD_ROCKETS[0] and out <= GOLD_ROCKETS[1] or out in GOLD_KEEP:
@@ -76,6 +81,10 @@ static func _gold_row(field: Gen4Field, setup: Dictionary) -> int: ## `BattleSet
 	if type & DOUBLES != 0:
 		return 37
 	return 36 if type & LINK != 0 else out
+
+
+static func _class(field: Gen4Field, setup: Dictionary) -> int: ## Those of the Battle Tower are no trainers of the maps.
+	return int((setup.get("trainers", {}).get(1, field.data.trainer(int(setup.trainer_a))) as Dictionary).get("class", 0))
 
 
 static func _listed(field: Gen4Field, table: StringName, number: int, other: int) -> int: ## Ten bits of a number, six of its row.

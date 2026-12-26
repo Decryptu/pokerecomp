@@ -21,9 +21,9 @@ const CONTACT: int = 20 ## Bytes of a row of the phone book.
 const NOBODY: int = 0xFF
 const CHERI_BERRY: int = 149
 const PASSWORDS: Array[int] = [0x4033, 30, 40] ## Buena's word of the day: its variable, how many there are, and the first line of texts.
-const MAIL: Array[int] = [137, 148] ## The first and last letter.
 const KENYA: int = 7 ## Its number among the trades.
 const TOGEPI: int = 175
+const TOGEPI_FAMILY: Array[int] = [175, 176, 468]
 const EXTRASENSORY: int = 326
 const FROM_MR_POKEMON: int = 13 ## Of the places gifts come from.
 const PICHU: int = 172
@@ -150,16 +150,10 @@ func cmd_get_kurt_ball(_context: Gen4ScriptContext, values: PackedInt32Array) ->
 	return false
 
 
-func cmd_open_apricorn_box(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask(context, {"kind": "screen", "screen": "apricorns", "give": false})
-
-
-func cmd_open_apricorn_box_for_kurt(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Answered with the colour and how many are left with him.
-	var into: int = values[1]
+func cmd_open_apricorn_box_for_kurt(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## Answered with the colour and how many are left with him.
 	field.run_task(func() -> void:
 		var told: Variant = await field.ask({"kind": "screen", "screen": "apricorns", "give": true})
 		var given: Array = told if told is Array and int(told[1]) > 0 else []
-		set_result(into, not given.is_empty())
 		if not given.is_empty():
 			state.extra["kurt"] = given
 			_apricorns()[int(given[0])] = maxi(int(_apricorns().get(int(given[0]), 0)) - int(given[1]), 0))
@@ -293,7 +287,7 @@ func cmd_give_loan_mon(_context: Gen4ScriptContext, values: PackedInt32Array) ->
 	if state.party.size() < Gen4State.MOST_PARTY:
 		var lent: Dictionary = (host.helper(Gen4ScriptMoves) as Gen4ScriptMoves).lent(values[0], values[1])
 		if values[0] == KENYA:
-			lent["mail"] = {"kenya": true}
+			lent["mail"] = _kenya().kept()
 		state.party.append(lent)
 		field.own(lent)
 	return false
@@ -320,38 +314,52 @@ func cmd_return_loan_mon(_context: Gen4ScriptContext, values: PackedInt32Array) 
 
 
 func _holds_mail(mon: Dictionary) -> bool:
-	return int(mon.get("item", 0)) >= MAIL[0] and int(mon.get("item", 0)) <= MAIL[1]
+	return Gen4Mail.is_mail(int(mon.get("item", 0)))
 
 
-static func _is_kenya(mail: Variant) -> bool:
-	return mail is Dictionary and (mail as Dictionary).get("kenya", false)
+func _kenya() -> Gen4Mail: ## `NPCTrade_MakeKenyaMail`
+	var names: int = Gen4ScriptMoves.TRADE_NAMES[field.family]
+	return Gen4Mail.kenya(field.data, field.files.member(Gen4ScriptMoves.TRADES[field.family], KENYA), field.line(names, field.data.gen4_text(names).size() / 2 + KENYA))
+
+
+func _is_kenya(mail: Variant) -> bool: ## `Mail_Compare`
+	return Gen4Mail.read(mail).bytes() == _kenya().bytes()
 
 
 func cmd_kenya_check(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Whether a Pokémon holds a letter; that letter, with the last operand.
 	var mon: Dictionary = _party().mon(values[1])
-	set_result(values[0], _holds_mail(mon) and (values[2] == 0 or _is_kenya(mon.get("mail"))))
+	set_result(values[0], _holds_mail(mon) and (values[2] == 0 or _is_kenya(mon.get("mail", ""))))
 	return false
 
 
 func cmd_kenya_check_party_or_mailbox(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var there: bool = state.party.any(func(mon: Dictionary) -> bool: return _holds_mail(mon) and _is_kenya(mon.get("mail")))
-	set_result(values[0], there or (state.extra.get("mailbox", []) as Array).any(_is_kenya))
+	var there: bool = state.party.any(func(mon: Dictionary) -> bool: return _holds_mail(mon) and _is_kenya(mon.get("mail", "")))
+	set_result(values[0], there or Gen4Mail.box(state).any(_is_kenya))
 	return false
 
 
 func cmd_mon_give_mail(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	var mon: Dictionary = _party().mon(values[0])
 	if _holds_mail(mon):
-		mon.erase("mail")
-		mon.item = 0
+		Gen4Mail.take(mon)
 	return false
 
 
 func cmd_give_togepi_egg(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## It knows a move no Togepi hatches with.
 	if state.party.size() < Gen4State.MOST_PARTY:
-		field.daycare.give_egg(TOGEPI, Gen4ScriptParty.GIVER + FROM_MR_POKEMON)
+		field.daycare.give_egg(field.data.gen4_site(Gen2WorldCatalog.KIND_GIFT, 0).get("species", TOGEPI), Gen4ScriptParty.GIVER + FROM_MR_POKEMON)
 		if not Gen4Mon.add_move(field.data, state.party[-1], EXTRASENSORY):
 			Gen4Mon.replace_move(field.data, state.party[-1], Gen4Mon.MOVES - 1, EXTRASENSORY)
+		state.extra["togepi"] = int(state.party[-1].personality)
+	return false
+
+
+static func from_togepi_egg(game_state: Gen4State, mon: Dictionary) -> bool: ## `MonIsFromTogepiEgg`
+	return int(mon.get("species", 0)) in TOGEPI_FAMILY and int(mon.get("personality", 0)) == int(game_state.extra.get("togepi", -1))
+
+
+func cmd_check_is_from_togepi_egg(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[1], from_togepi_egg(state, _party().mon(values[0])))
 	return false
 
 

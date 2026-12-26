@@ -232,7 +232,22 @@ func _after_party(answer: Dictionary) -> void:
 	match StringName(answer.get("action", &"none")):
 		&"move" when answer["move"] == Gen4FieldMoves.Id.FLY: _fly(answer["slot"])
 		&"move": _to_field({"move": answer["move"], "slot": answer["slot"]})
+		&"read_mail": _page().open(Gen4MailPage.for_game(_page().data, _page().state, {"letter": _page().state.party[answer["slot"]]["mail"]}), func(_result: Dictionary) -> void: _party({"at": answer["slot"]}))
+		&"write_mail": _write(answer, _party)
 		_: _back({})
+
+
+func _write(answer: Dictionary, then: Callable) -> void: ## On the paper that was given; [param then] is told what the party page is to do with the letter.
+	var written: Dictionary = {"at": answer["slot"], "item": answer["item"]}
+	_page().open(Gen4MailPage.for_game(_page().data, _page().state, {"item": answer["item"], "slot": answer["slot"]}), func(result: Dictionary) -> void:
+		then.call(written.merged(result) if result.has("letter") else {"at": answer["slot"]}))
+
+
+func _give_letter(written: Dictionary) -> void:
+	if written.has("letter"):
+		_page().open(Gen4PartyPage.for_game(_page().data, _page().state, party_how().merged({"mode": Gen4PartyPage.Mode.GIVE}).merged(written)), func(_given: Dictionary) -> void: _bag({}))
+	else:
+		_bag({})
 
 
 func _after_moves(answer: Dictionary) -> void:
@@ -262,6 +277,9 @@ func _evolve(answer: Dictionary) -> void: ## `StartMenu_EvolveInit`: by an item,
 func _after_bag(answer: Dictionary) -> void:
 	if answer.get("action", &"") == &"evolve":
 		_evolve(answer)
+		return
+	if answer.get("action", &"") == &"write_mail":
+		_write(answer, _give_letter)
 		return
 	var shown: Gen4Page = _page().screens.over_bag(answer["item"]) if answer.get("action", &"") == &"use" else null
 	if shown != null:

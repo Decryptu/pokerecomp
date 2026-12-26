@@ -80,7 +80,7 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 func come_back() -> void: ## From a battle or a full screen, which take the map down.
 	_run_init(Gen4Events.Init.LOAD)
 	_field.features.come_back()
-	_field.play_music()
+	_field.play_music(true)
 	if _field.ambience.heard == &"":
 		_field.ambience.listen()
 	_run_init(Gen4Events.Init.RESUME)

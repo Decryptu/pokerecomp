@@ -101,7 +101,7 @@ func _cross(way: Way) -> void: ## `BoatCutscene_CanalaveShip_Main`: until the fi
 
 
 ## What an animation makes see-through has to be drawn so from the start: the smoke begins solid.
-func _let_fade(model: NdsModel, animation: NdsModelAnimation) -> void:
+static func let_fade(model: NdsModel, animation: NdsModelAnimation) -> void:
 	if animation == null or animation.kind != NdsModelAnimation.COLOURS:
 		return
 	for material: Dictionary in model.materials:
@@ -121,7 +121,7 @@ func _scene(way: Way) -> Gen4MapViewModel:
 	var out: Gen4MapViewModel = Gen4MapViewModel.open(_page.view.atlas, 0, _page.files.member(archive, model), -1, true)
 	for member: int in members:
 		out.animations.append(_page.files.member(archive, member))
-		_let_fade(out.model, NdsModelAnimation.parse(out.animations.back()))
+		let_fade(out.model, NdsModelAnimation.parse(out.animations.back()))
 	out.looping = true
 	out.finish()
 	for track: int in out.player.tracks.size():

@@ -119,6 +119,9 @@ func _go_dark(then: Callable) -> void:
 
 
 func _started() -> void:
+	if how.has("letter"):
+		_items.hold_letter()
+		return
 	if mode == Mode.USE and _items.revives_all():
 		_items.revive_next(0)
 
@@ -164,6 +167,7 @@ func framed(area: Rect2i, kind: Gen4Window.Frame) -> Gen4Window:
 	var out: Gen4Window = text_window(stage, MESSAGE_LAYER, area)
 	out.fill(Gen4Font.PAPER)
 	out.frame(data, kind, int(state.options.get("frame", 0)))
+	out.palette.put(Gen4Font.battle_colours(data))
 	return out
 
 

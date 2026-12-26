@@ -235,9 +235,9 @@ func _inspect() -> void: ## The Poké Ball in front, with what is in it.
 	_rock = Rock.ROCK
 	choice = Choice.INSPECT
 	_write(_message, Text.INSIDE + at)
-	_cry(SPECIES[at])
+	_cry(_inside(SPECIES[at]))
 	_show_help(true)
-	var pictures: Array = Gen4Pics.of(data, SPECIES[at], Gen4Mon.gender_of(data, SPECIES[at], 0))
+	var pictures: Array = Gen4Pics.of(data, _inside(SPECIES[at]), Gen4Mon.gender_of(data, _inside(SPECIES[at]), 0))
 	_picture.palette.put(pictures[1])
 	_picture.show_cells(pictures[0])
 	_picture.visible = true

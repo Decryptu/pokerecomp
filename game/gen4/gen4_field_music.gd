@@ -18,13 +18,20 @@ const ETERNA_BUILDING: Array[int] = [72, 73, 74, 75]
 const ETERNA_BUILDING_FLAG: int = 0x987
 const QUIET_SURF: Array[int] = [573, 574, 575, 576, 577, 579, 580, 581, 582, 583] ## The Distortion World.
 
-var playing: Variant = NONE
+var playing: Variant = NONE: ## A song of the field's own, which the radio's ends for.
+	set(id):
+		playing = id
+		on_air = false
+		for key: String in ["radio", "radio_song"]:
+			_memory.erase(key)
+var on_air: bool = false ## The radio is heard, left on as the Pokégear was put away.
 var special: Variant = NONE ## A script's own (`FieldBGM_SetOverride`).
 var night: Callable ## Answers whether it is night.
 var radar: bool = false ## A chain is on.
 var _fades: int = 0
 var _put: Callable
 var _state: Gen4State
+var _memory: Dictionary ## The field's, where wild Pokémon and scripts ask about the radio.
 var _family: StringName
 var _eyes := PackedByteArray()
 var _changes := PackedByteArray()
@@ -33,6 +40,7 @@ var _archive: NdsSoundArchive
 
 func _init(files: Gen4Files, state: Gen4State, family: StringName, put: Callable) -> void:
 	_state = state
+	_memory = state.extra.get_or_add("field", {})
 	_family = family
 	_put = put
 	_archive = NdsSoundArchive.new(files.member)
@@ -97,10 +105,18 @@ func leave_for(id: Variant) -> void: ## `FieldBGM_TryFadeIn`: hushes the song un
 		_fades = FADE_OUT
 
 
-func play(id: Variant, own: Variant) -> bool: ## `FieldBGM_PlayEffectiveForMapHeader`; whether it is another than before.
+func resume(id: Variant, own: Variant) -> bool: ## `FieldBGM_PlayEffectiveForMapHeader`: what a page left alone goes on, the radio's song too; whether it begins again.
+	if not on_air and same(playing, NONE):
+		return play(id, own)
+	_put.call({"kind": "field_music", "id": own})
+	_put.call({"kind": "scene", "scene": Gen4AudioEngine.Scene.FIELD, "id": id})
+	return false
+
+
+func play(id: Variant, own: Variant) -> bool: ## `FieldBGM_PlayForMapHeader`; whether it is another than before.
 	var other: bool = not same(id, playing)
 	_put.call({"kind": "field_music", "id": own})
-	if not fading(): # `FieldBGM_PlayForMapHeader`: the field is entered anew, or the scene would keep the song of the map before.
+	if not fading(): # The field is entered anew, or the scene would keep the song of the map before.
 		_put.call({"kind": "scene", "scene": Gen4AudioEngine.Scene.NONE})
 	_put.call({"kind": "scene", "scene": Gen4AudioEngine.Scene.FIELD, "id": id})
 	playing = id
@@ -112,6 +128,14 @@ func turn_to(id: Variant, frames: int, on_bike: bool) -> void: ## `FieldBGM_TryF
 		return
 	_put.call({"kind": "fade_to_music", "id": id, "frames": frames, "fade_in": 30 if on_bike else 0})
 	playing = id
+
+
+func tune_in(id: StringName) -> void: ## `SndRadio_StartSeq`: a song of the radio's, which the next change of map or song ends.
+	playing = NONE
+	on_air = true
+	var song: int = Gen4HeartGoldRadioRules.SONGS.get(id, Gen4HeartGoldRadioRules.Song.NONE)
+	_memory["radio_song"] = song
+	_memory["radio"] = Gen4HeartGoldRadioRules.HELP.get(song, "")
 
 
 func number_of(id: Variant) -> int:

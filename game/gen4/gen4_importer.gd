@@ -86,6 +86,8 @@ static func import_rom(rom: RomFile, on_progress: Callable = Callable(), yield_m
 	}
 	if not RomCache.write_json(RomCache.manifest_path(directory), manifest):
 		return _fail("Could not write manifest.")
+	var catalog: Gen2WorldCatalog = await Gen2WorldCatalog.build_reporting(GameData.open_directory(directory), on_progress, yield_ms)
+	RomCache.write_json(RomCache.world_catalog_path(directory), catalog.to_dict())
 	return {
 		"ok": true, "directory": directory, "species": counts["species"], "trainers": counts["trainers"], "maps": counts["world_maps"], "elapsed_ms": Time.get_ticks_msec() - started,
 		"message": "%d species, %d moves, %d items, %d trainers and %d maps in %d ms." % [

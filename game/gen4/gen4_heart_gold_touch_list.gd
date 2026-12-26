@@ -27,7 +27,7 @@ var _windows: Array[Gen4Window] = []
 var _pressed: int = -1 ## Steps left of a press.
 
 
-func _init(surface: Gen4Surface, data: GameData, number: int, corner: Vector2i, row: int, texts: PackedStringArray) -> void:
+func _init(surface: Gen4Surface, data: GameData, number: int, corner: Vector2i, row: int, texts: PackedStringArray, wide: int = 0) -> void: ## [param wide], in tiles without the frame, or as wide as the texts.
 	_data = data
 	_layer = surface.layer(number)
 	_corner = corner
@@ -35,7 +35,7 @@ func _init(surface: Gen4Surface, data: GameData, number: int, corner: Vector2i, 
 	_texts = texts
 	_layer.load_tiles(data.gen4_files(), ARCHIVE, 1, FIRST_TILE)
 	surface.colours.load(data.gen4_files(), ARCHIVE, 0, row, 1)
-	_wide = width_of(data, texts)
+	_wide = wide if wide > 0 else width_of(data, texts)
 	for index: int in texts.size():
 		_windows.append(surface.window(number, Rect2i(corner + Vector2i(1, 1 + APART * index), Vector2i(_wide, 2)), row))
 		_write(index, false)
