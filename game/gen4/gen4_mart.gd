@@ -9,6 +9,7 @@ const BANKS: Dictionary[StringName, int] = {&"diamond": 488, &"platinum": 543}
 const MENU := Rect2i(1, 1, 13, 2) ## Two more rows for each choice.
 const CORNER_MENU := Rect2i(23, 13, 7, 2)
 const QUESTION := Vector2i(23, 13)
+const QUESTION_WIDE: int = 7
 const MENU_TEXT: int = 8
 const PAN: float = 8.0 ## DS units a step.
 const PANNED: int = 10 ## Steps.
@@ -214,7 +215,7 @@ func _confirm() -> void: ## `Shop_ShowPurchaseMessage`
 	else:
 		_say(Text.CONFIRM_POINTS if _points() else Text.CONFIRM, slots)
 	_doing = _once_said.bind(func() -> void:
-		_menu = Gen4Menu.yes_no(page.top, page.data, MENU_LAYER, QUESTION)
+		_menu = Gen4Menu.yes_no(page.top, page.data, MENU_LAYER, QUESTION, QUESTION_WIDE)
 		_doing = _decide)
 
 
@@ -233,7 +234,7 @@ func _decide(pad: Gen4Pad) -> void:
 		Gen4MartGoods.Kind.DECORATIONS: _say(Text.GOOD_SENT, slots)
 		Gen4MartGoods.Kind.SEALS: _say(Text.SEAL_PLACED, slots)
 		_:
-			slots[1] = page.data.gen4_names(&"pocket_names")[Gen4Bag.pocket_of(page.data, _item)]
+			slots[1] = page.data.gen4_names(&"pocket_names_in_text")[Gen4Bag.pocket_of(page.data, _item)]
 			_say(Text.THANKS, slots)
 	page.sound(&"SEQ_SE_DP_REGI")
 	_doing = _once_said.bind(func() -> void:

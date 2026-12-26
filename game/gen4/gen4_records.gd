@@ -14,6 +14,7 @@ const BANKS: Dictionary = {
 	&"item_names_with_articles": {&"diamond": 345, &"platinum": 393, &"heartgold": 223},
 	&"item_names_plural": {&"diamond": 344, &"platinum": 394, &"heartgold": 224}, ## Diamond and Pearl have none, and write "(s)" after the name.
 	&"pocket_names": {&"diamond": 348, &"platinum": 395, &"heartgold": 226},
+	&"pocket_names_in_text": {&"diamond": 349, &"platinum": 396, &"heartgold": 226}, ## With their pictures.
 	&"item_descriptions": {&"diamond": 343, &"platinum": 391, &"heartgold": 221},
 	&"ability_names": {&"diamond": 552, &"platinum": 610, &"heartgold": 720},
 	&"ability_descriptions": {&"diamond": 554, &"platinum": 612, &"heartgold": 722},

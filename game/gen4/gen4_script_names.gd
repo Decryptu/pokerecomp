@@ -18,7 +18,6 @@ const BANKS: Dictionary[StringName, Dictionary] = { ## The texts [constant Gen4R
 	&"traps": {&"diamond": 571, &"platinum": 630},
 	&"furniture": {&"platinum": 603},
 	&"tough_words": {&"diamond": 393, &"platinum": 444, &"heartgold": 290},
-	&"pockets": {&"diamond": 349, &"platinum": 396, &"heartgold": 226}, ## With their pictures.
 }
 const FLOORS: Dictionary[StringName, Array] = {&"diamond": [121, 115], &"platinum": [121, 115], &"heartgold": [122, 115]} ## The menu entries of the basement, and the one before the first floor.
 const FIRST_BERRY: int = 149
@@ -110,7 +109,7 @@ func cmd_buffer_item_name_plural(_context: Gen4ScriptContext, values: PackedInt3
 
 
 func cmd_buffer_pocket_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return write(values[0], of(&"pockets", values[1]))
+	return write(values[0], of(&"pocket_names_in_text", values[1]))
 
 
 func cmd_buffer_tmhm_move_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
