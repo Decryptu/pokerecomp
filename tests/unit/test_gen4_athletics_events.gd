@@ -45,8 +45,8 @@ func test_three_opponents_of_the_course_are_drawn() -> void:
 
 
 func test_each_event_has_its_points() -> void:
-	var asked: Array = [[0, 3000], [1, 20], [4, 0], [4, 28], [5, 51], [6, 12288], [7, 41], [1, 90]]
-	assert_eq(asked.map(func(row: Array) -> int: return Gen4AthleticsRun.points_for(row[0], row[1])), [115, 60, 30, 130, 14, 120, 61, 200])
+	var asked: Array = [[0, 3990], [1, 20], [4, 0], [4, 8], [4, 24], [5, 51], [6, 12288], [7, 41], [1, 90]]
+	assert_eq(asked.map(func(row: Array) -> int: return Gen4AthleticsRun.points_for(row[0], row[1])), [86, 60, 30, 76, 108, 14, 120, 61, 200])
 	var run_of: Gen4AthleticsRun = _run_of()
 	run_of.finish(Gen4AthleticsRun.GOAL_ROLL, [3, 5, 3, 0] as Array[int])
 	assert_eq(run_of.results[0]["points"], [85, 125, 85, 60], "By the place, and five for each goal.")
@@ -102,6 +102,21 @@ func test_a_course_that_was_won_gives_medals_and_a_statue() -> void:
 	assert_eq([book.total(JUMP), book.medals(59), book.medals(1), book.kept()["statues"].size()], [130, 1 << JUMP, 0, 3])
 	assert_eq(book.course(JUMP)["scores"], [100, 0, 0], "Nothing for the events it went without.")
 	assert_false(run_of.is_record(book), "Its own record is not beaten again.")
+
+
+func test_the_dome_is_beaten_once_every_record_of_its_own_is() -> void:
+	var state := Gen4State.new(RomRegistry.HEARTGOLD)
+	var book := Gen4Athletics.new(state)
+	for event: int in Gen4Athletics.EVENTS:
+		book.own()["solo"][event]["rows"] = [{"score": Gen4Athletics.HOUSE_MARKS[event] + (-1 if event == Gen4Athletics.HURDLES else 1), "mons": []}]
+	book.own()["solo"][5]["rows"] = []
+	for score: int in [Gen4Athletics.HOUSE_MARKS[5], Gen4Athletics.HOUSE_MARKS[5] + 1]:
+		assert_false(state.flag(Gen4Athletics.GOALS[2]), "Not by a score that is only as good.")
+		var run_of: Gen4AthleticsRun = _run_of(false, state)
+		run_of.finish(5, [score, 0, 0, 0] as Array[int])
+		run_of.keep(book)
+	assert_true(state.flag(Gen4Athletics.GOALS[2]))
+	assert_false(book.has_trophy(5), "Its trophy asks for more.")
 
 
 func test_a_course_has_its_three_events() -> void:
@@ -210,20 +225,44 @@ func test_the_stage_is_worth_more_toward_the_front() -> void:
 
 func test_a_short_touch_jumps_and_a_long_one_leads() -> void:
 	var game: Gen4DiscCatch = _stage()
-	game.pen(Vector2i(60, 80), true)
+	game.step(60, Vector2i(60, 80), true)
 	game.step(60)
-	game.pen(NOBODY, false)
 	game.step(60)
 	assert_eq(game.mons[1]["state"], Gen4DiscCatch.State.JUMPING)
 	assert_gt(int(game.lift(1)["up"]), 0)
 	game = _stage()
-	game.pen(Vector2i(60, 80), true)
+	game.step(60, Vector2i(60, 80), true)
 	for step: int in 20:
-		game.pen(Vector2i(120, 80), false)
-		game.step(60)
-	game.pen(NOBODY, false)
-	assert_almost_eq(game.mons[1]["at"].x, 120.0, 8.0)
+		game.step(60, Vector2i(120, 80))
+	game.step(60)
+	assert_between(game.ground(1).x, 112, 128)
 	assert_eq(game.mons[1]["state"], Gen4DiscCatch.State.STANDING)
+
+
+func test_a_jump_still_asked_for_is_seen_again_at_once() -> void:
+	var game: Gen4DiscCatch = _stage()
+	var rose: Array[int] = []
+	var half: int = game.mons[0]["half"]
+	for step: int in half * 4:
+		if step in [0, half * 2 - 3]:
+			game._jump(0)
+		game.step(60)
+		if [Gen4DiscCatch.Did.ROSE, 0] in game.events:
+			rose.append(step)
+	assert_eq(rose, [0, half * 2 + 1] as Array[int])
+
+
+func test_whoever_cannot_jump_is_told_once() -> void:
+	var game: Gen4DiscCatch = _stage()
+	game.mons[0]["jump"] = 0
+	var told: Array = []
+	game._jump(0)
+	for step: int in Gen4DiscCatch.ASKED_FOR + 5:
+		game.step(60)
+		told.append_array(game.events.map(func(row: Array) -> bool: return row[2]))
+	assert_eq(told.size(), Gen4DiscCatch.ASKED_FOR)
+	assert_eq(told.count(true), 1)
+	assert_eq(int(game.lift(0)["up"]), 0)
 
 
 func test_a_disc_is_caught_by_whoever_jumps_under_it() -> void:
@@ -239,7 +278,7 @@ func test_a_disc_is_caught_by_whoever_jumps_under_it() -> void:
 
 func test_whoever_leaves_the_stage_comes_back_home() -> void:
 	var game: Gen4DiscCatch = _stage()
-	game.mons[1].merge({"at": Vector2(4, 80), "target": Vector2(4, 80)}, true)
+	game.mons[1].merge({"at": Vector2i(4, 80) * Gen4Fixed.ONE, "target": Vector2i(4, 80) * Gen4Fixed.ONE}, true)
 	game.step(60)
 	assert_eq(game.events, [[Gen4DiscCatch.Did.FELL, 1, false]] as Array[Array])
 	assert_false(game.active(1))
@@ -251,11 +290,11 @@ func test_whoever_leaves_the_stage_comes_back_home() -> void:
 
 func test_two_that_touch_push_each_other_away() -> void:
 	var game: Gen4DiscCatch = _stage()
-	game.mons[1].merge({"at": Vector2(70, 32), "target": Vector2(70, 32)}, true)
+	game.mons[1].merge({"at": Vector2i(70, 32) * Gen4Fixed.ONE, "target": Vector2i(70, 32) * Gen4Fixed.ONE}, true)
 	game.step(60)
-	assert_lt(game.mons[0]["speed"].x, 0.0)
-	assert_gt(game.mons[1]["speed"].x, 0.0)
+	assert_lt(game.mons[0]["speed"].x, 0)
+	assert_gt(game.mons[1]["speed"].x, 0)
 	for step: int in 60:
 		game.step(60)
-	assert_eq([game.mons[0]["speed"], game.mons[1]["speed"]], [Vector2.ZERO, Vector2.ZERO])
+	assert_eq([game.mons[0]["speed"], game.mons[1]["speed"]], [Vector2i.ZERO, Vector2i.ZERO])
 	assert_gt(game.mons[1]["at"].x - game.mons[0]["at"].x, 16.0)

@@ -244,10 +244,10 @@ func add_athlete(index: int, screens: Array[Gen4Surface], priority: int, order: 
 	return out
 
 
-func add_marks() -> void: ## `ov96_021E64F8`
+func add_marks(order: int = 2) -> void: ## `ov96_021E64F8`; the first of them is the nearest.
 	for index: int in Gen4Athletics.TEAM:
-		marks.append(shared(Shared.MARK, Vector2i.ZERO))
-		marks[index].z_index = Gen4Surface.depth(1, 2)
+		marks.push_front(shared(Shared.MARK, Vector2i.ZERO))
+		marks[0].z_index = Gen4Surface.depth(1, order)
 
 
 func _move_marks() -> void: ## Before the athletes go on: the marks are where they were a step ago.

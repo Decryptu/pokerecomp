@@ -109,7 +109,7 @@ static func points_for(event: int, score: int) -> int: ## `ov96_0221A640` and th
 	match event:
 		0: out = 11500.0 / (score / 30.0)
 		1, 2, 8: out = score * 3.0
-		4: out = 150.0 - 120.0 / (1.0 + pow(score * 0.08, 2.0))
+		4: out = 150.0 - 120.0 / (1.0 + score * 0.08)
 		5: out = score / 3.5
 		6: out = score / 1024.0 * 10.0
 		7: out = score * 1.5
@@ -211,7 +211,7 @@ func keep(book: Gen4Athletics) -> Dictionary:
 		kept["statues"] = team.map(_likeness)
 	for index: int in results.size():
 		_keep_event(book, index, team.map(func(mon: Dictionary) -> Array: return [int(mon["species"]), int(mon["form"])]))
-	book.reach(Gen4Athletics.GOALS[2], range(Gen4Athletics.EVENTS).all(book.has_trophy))
+	book.reach(Gen4Athletics.GOALS[2], range(Gen4Athletics.EVENTS).all(book.leads))
 	_keep_counts(book, won)
 	book.state.extra["athlete_points"] = mini(int(book.state.extra.get("athlete_points", 0)) + totals[0], Gen4ScriptGoods.MOST_ATHLETE_POINTS)
 	return {"points": totals[0], "earned": totals[0], "place": place()}
