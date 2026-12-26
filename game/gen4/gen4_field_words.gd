@@ -8,7 +8,6 @@ const PREVIEW := Rect2i(10, 5, 10, 10) ## A Pokémon's picture, in tiles.
 const PREVIEW_LAYER: int = 3
 const PREVIEW_MOVES: Array[int] = [1, 8, 32, 4, 4, 4, 1] ## How long each frame lasts, its two pictures by turns (`pokemon_preview_anim`).
 const FLOOR_SIZE := Vector2i(11, 4)
-const FLOOR_AT := Vector2i(32, 16)
 const SHARDS: int = 4
 const SHARDS_SIZE := Vector2i(10, 16)
 const SHARD_TEXTS: int = 361 ## Platinum alone has the move tutors paid with them.
@@ -114,7 +113,7 @@ func on_close_purse(_row: Dictionary) -> void:
 
 
 func on_floor(row: Dictionary) -> void: ## `FieldMenu_ShowCurrentFloorWindow`
-	talk.note(&"floor", Rect2i(Vector2i(row["x"], row["y"]), FLOOR_SIZE), [[row["title"], Vector2i.ZERO], [row["floor"], FLOOR_AT]])
+	talk.note(&"floor", Rect2i(Vector2i(row["x"], row["y"]), FLOOR_SIZE), [[row["title"], Vector2i.ZERO], [row["floor"], row["at"]]])
 
 
 func on_shards(row: Dictionary) -> void: ## `FieldMenuManager_NewMoveTutorCostWindow`

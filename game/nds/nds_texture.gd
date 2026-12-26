@@ -108,8 +108,15 @@ func colours(palette: int, kind: int, clear: bool) -> PackedByteArray: ## 256 RG
 		var none := PackedByteArray()
 		none.resize(1024)
 		return none
-	var at: int = _colours + (_file.decode_u16(palettes.offsets[palette]) << 3)
+	var at: int = _start(palette, kind)
 	return _table(kind, _file.slice(at, at + COLOURS[kind] * 2), clear)
+
+
+## `NNS_G3dBindMdlPltt`: a palette says itself whether it counts in eights, for four colours, or in sixteens, but the hardware
+## goes by the texture. Where the two differ, as on the floor of Goldenrod's bike shop, another palette shows.
+func _start(palette: int, kind: int) -> int:
+	var at: int = palettes.offsets[palette]
+	return _colours + (_file.decode_u16(at) << 3 + (_file.decode_u16(at + 2) & 1) - int(kind == COLOURS_4))
 
 
 static func _table(kind: int, words: PackedByteArray, clear: bool) -> PackedByteArray:
@@ -126,7 +133,7 @@ static func _table(kind: int, words: PackedByteArray, clear: bool) -> PackedByte
 
 ## `TintPalette_CustomTone`: a palette of sixteen as greys, then times [param tone] in 256ths.
 func tint(palette: int, tone: Vector3i) -> void:
-	var at: int = _colours + (_file.decode_u16(palettes.offsets[palette]) << 3)
+	var at: int = _start(palette, COLOURS_16)
 	for index: int in 16:
 		var colour: int = _file.decode_u16(at + index * 2)
 		var grey: int = (76 * (colour & 31) + 151 * (colour >> 5 & 31) + 29 * (colour >> 10 & 31)) >> 8
@@ -209,7 +216,7 @@ func _direct(texture: int, area: Vector2i) -> PackedByteArray:
 ## ways to fill its last two colours.
 func _compressed(texture: int, palette: int, area: Vector2i) -> PackedByteArray:
 	var start: int = (_parameters(texture) & 0xFFFF) << 3
-	var base: int = _colours + (_file.decode_u16(palettes.offsets[palette]) << 3)
+	var base: int = _start(palette, COMPRESSED)
 	var out := PackedByteArray()
 	out.resize(area.x * area.y * 4)
 	for number: int in area.x * area.y / 16:

@@ -49,6 +49,22 @@ func test_the_plain_paletted_formats() -> void:
 	assert_eq(many.get_pixel(5, 5), Color.BLUE)
 
 
+func test_a_palette_that_counts_in_eights_is_read_twice_as_far_by_sixteen_colours() -> void:
+	var colours: Dictionary = {"none": _reds(16), "one": _reds(16), "two": [GREEN, GREEN, GREEN, GREEN]}
+	var file: PackedByteArray = Fixture.file({"TEX0": Fixture.textures({"one": [NdsTexture.COLOURS_16 << 26, _filled(32, 0)]}, colours)})
+	var set_: NdsTexture = NdsTexture.open(file)
+	assert_eq(set_.image(0, 1).get_pixel(0, 0), Color.RED)
+	file.encode_u16(set_.palettes.offsets[1] + 2, 1)
+	assert_eq(NdsTexture.open(file).image(0, 1).get_pixel(0, 0), Color(0, 1, 0))
+
+
+func _reds(count: int) -> Array:
+	var out: Array = []
+	out.resize(count)
+	out.fill(RED)
+	return out
+
+
 func test_the_first_colour_is_empty_only_when_the_texture_says_so() -> void:
 	assert_eq(_texture(NdsTexture.COLOURS_16, _filled(32, 0), [RED], true).image(0, 0).get_pixel(0, 0).a, 0.0)
 	assert_eq(_texture(NdsTexture.COLOURS_16, _filled(32, 0), [RED], false).image(0, 0).get_pixel(0, 0), Color.RED)
