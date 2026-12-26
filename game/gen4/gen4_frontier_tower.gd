@@ -196,13 +196,13 @@ func _opponent(number: int, beside: Array) -> Dictionary: ## `BattleTower_Create
 
 
 func _entered(number: int, sets: Array, trainer_id: int, spares: bool, personalities: Array = []) -> Dictionary:
-	var ivs: int = mini(3 + maxi(0, (number - 80) / 20) * 3, 21) if number < 220 else 31
+	var ivs: int = ivs_of(number)
 	var party: Array = []
 	for index: int in sets.size():
 		var drawn: PackedByteArray = _files.member(&"btdpm", int(sets[index]))
 		var personality: int = int(personalities[index]) if not personalities.is_empty() else _personality(trainer_id, drawn[11])
 		party.append(_mon(drawn, trainer_id, personality, ivs, _pools.decode_u16(index * 2) if spares else drawn.decode_u16(12)))
-	return {"number": number, "class": _files.member(&"btdtr", number).decode_u16(0), "name": _data.gen4_text(NAMES[family])[number], "party": party, "sets": sets, "spares": spares}
+	return who(number).merged({"party": party, "sets": sets, "spares": spares})
 
 
 static func _holds(sets: Array[PackedByteArray], at: int, value: int) -> bool:

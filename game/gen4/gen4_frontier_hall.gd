@@ -11,6 +11,8 @@ const MOST_STREAK: int = 9999
 const MOST_POINTS: int = 9999
 const AI: int = 7
 const FRUSTRATION: int = 218
+const POOLED_ROUNDS: int = 8 ## Those of the Factory and the Castle with trainers of their own.
+const LAST_BATTLE: int = 6 ## Of such a round, from 0.
 
 var memory: Dictionary
 var run: Dictionary ## Empty outside a challenge.
@@ -121,6 +123,25 @@ func _leveled(mon: Dictionary) -> Dictionary: ## A copy, whose level nothing ear
 		out["exp"] = Gen4Mon.exp_for_level(_data, int(out["species"]), LEVEL)
 		Gen4Mon.calculate_stats(_data, out)
 	return out
+
+
+func who(number: int) -> Dictionary:
+	return {"number": number, "class": _files.member(&"btdtr", number).decode_u16(0), "name": _data.gen4_text(NAMES[family])[number]}
+
+
+func _pooled(round_now: int, battle: int) -> int: ## `BattleFactory_GetOpponentTrainerID` and `BattleCastle_GetOpponentTrainerID`, whose tables are the same.
+	var pools: PackedByteArray = Gen4Tables.of(_files, &"factory_pools")
+	var row: int = mini(round_now, POOLED_ROUNDS - 1) * 8 + (4 if battle % (LAST_BATTLE + 1) == LAST_BATTLE else 0)
+	var first: int = pools.decode_u16(row)
+	return first + _draw() % (pools.decode_u16(row + 2) - first)
+
+
+static func round_ai(round_now: int) -> int: ## `BattleFactory_GetAIMask` and `BattleCastle_GetAIMask`
+	return [0, 0, 1, 1][round_now] if round_now < 4 else AI
+
+
+static func ivs_of(number: int) -> int: ## `GetIVsForTrainer`
+	return mini(3 + maxi(0, (number - 80) / 20) * 3, 21) if number < 220 else 31
 
 
 func looks_of(trainer_class: int) -> int:

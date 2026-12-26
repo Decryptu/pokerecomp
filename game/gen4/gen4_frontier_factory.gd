@@ -9,7 +9,7 @@ enum Ask { OPEN = 1, SET_MODE, PICKED, STREAK, WON_ONE, RESET = 7, KEPT = 9, KEE
 enum Stat { BEST, LATEST, BEST_TRADES, TRADES }
 
 const ROUND: int = 7
-const ROUNDS: int = 8 ## Those with trainers and Pokémon of their own.
+const ROUNDS: int = POOLED_ROUNDS
 const RENTALS: int = 6
 const PARTY: Array[int] = [3, 3, 2, 2]
 const FOES: Array[int] = [3, 3, 4, 4]
@@ -94,12 +94,8 @@ func load_round(resuming: bool) -> void: ## `BattleFactory_LoadTrainersAndRental
 
 
 func _trainer(battle: int) -> int: ## `BattleFactory_GetOpponentTrainerID`
-	var round_now: int = mini(int(run["round"]), ROUNDS - 1)
-	if mode() == Mode.SINGLE and HEAD.has(round_now * ROUND + battle + 1):
-		return HEAD[round_now * ROUND + battle + 1]
-	var row: int = round_now * 8 + (4 if battle % ROUND == ROUND - 1 else 0)
-	var first: int = _tables.decode_u16(row)
-	return first + _draw() % (_tables.decode_u16(row + 2) - first)
+	var met: int = int(run["round"]) * ROUND + battle + 1
+	return HEAD[met] if mode() == Mode.SINGLE and HEAD.has(met) else _pooled(int(run["round"]), battle)
 
 
 func _rental_pool() -> int:
@@ -208,21 +204,15 @@ func points() -> int: ## `BattleFactory_GetEarnedBP`
 func setup(own: Dictionary) -> Dictionary: ## `BattleFactory_SetupBattle`
 	var fresh := func(row: Dictionary) -> Dictionary: return (row["mon"] as Dictionary).duplicate(true)
 	return own.merged({"type": TYPES[mode()], "player": run["party"].map(fresh), "enemy": run["foes"].map(fresh), "trainer_a": trainer(), "background": PLACE, "terrain": PLACE,
-		"trainers": {1: _named(_who(trainer()), _ai())}}, true)
-
-
-func _who(number: int) -> Dictionary:
-	return {"number": number, "class": _files.member(&"btdtr", number).decode_u16(0), "name": _data.gen4_text(NAMES[family])[number]}
+		"trainers": {1: _named(who(trainer()), _ai())}}, true)
 
 
 func looks(beside: int) -> int:
-	return looks_of(int(_who(trainer(beside))["class"]))
+	return looks_of(int(who(trainer(beside))["class"]))
 
 
 func _ai() -> int: ## `BattleFactory_GetAIMask`
-	if mode() == Mode.SINGLE and trainer() in HEAD.values():
-		return AI
-	return [0, 0, 1, 1][int(run["round"])] if int(run["round"]) < 4 else AI
+	return AI if mode() == Mode.SINGLE and trainer() in HEAD.values() else round_ai(int(run["round"]))
 
 
 func beat_one() -> int:

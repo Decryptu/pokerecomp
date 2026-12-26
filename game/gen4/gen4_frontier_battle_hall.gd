@@ -208,10 +208,6 @@ func trainer(beside: int = 0) -> int:
 	return int(run["trainers"][int(run["battle"]) * 2 + beside])
 
 
-func who(number: int) -> Dictionary:
-	return {"number": number, "class": _files.member(&"btdtr", number).decode_u16(0), "name": _data.gen4_text(NAMES[family])[number]}
-
-
 func setup(own: Dictionary) -> Dictionary: ## `BattleHall_SetupBattle`: both of a pair are the same Pokémon.
 	var ivs: int = FIRST_IVS + mini(rank(), MOST_RANK - 1) * 2 if head() == Kind.NORMAL else HEAD_IVS
 	var row: PackedByteArray = _files.member(&"bsdpm", int(run["sets"][int(run["battle"]) * 2]))

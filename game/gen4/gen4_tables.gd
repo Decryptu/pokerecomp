@@ -33,7 +33,17 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FC22C, 376, 0x0000000A],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FC22C, 376, 0x0000000A],
 	},
-	&"factory_pools": { ## The Battle Factory's trainers of eight rounds, then ten rows each of the rentals at level 100, both sides' at 50, and the trainers' at 100: `{trainers below, first set, last set, ivs, may be bettered}`.
+	&"castle_items": { ## What the Battle Castle rents besides Berries: 27 items, then their prices in Castle Points.
+		RomRegistry.PLATINUM: [107, 0x02249F84, 108, 0x00D900DD],
+		RomRegistry.HEARTGOLD: [83, 0x02247EE0, 108, 0x00D900DD],
+		RomRegistry.SOULSILVER: [83, 0x02247EE0, 108, 0x00D900DD],
+	},
+	&"castle_berries": { ## The same of its 32 Berries.
+		RomRegistry.PLATINUM: [107, 0x0224A02C, 128, 0x00960095],
+		RomRegistry.HEARTGOLD: [83, 0x02247F88, 128, 0x00960095],
+		RomRegistry.SOULSILVER: [83, 0x02247F88, 128, 0x00960095],
+	},
+	&"factory_pools": { ## The Battle Factory's and the Castle's trainers of eight rounds, then ten rows each of the rentals at level 100, both sides' at 50, and the trainers' at 100: `{trainers below, first set, last set, ivs, may be bettered}`.
 		RomRegistry.PLATINUM: [104, 0x022401FC, 304, 0x00630000],
 		RomRegistry.HEARTGOLD: [80, 0x0223C478, 304, 0x00630000],
 		RomRegistry.SOULSILVER: [80, 0x0223C478, 304, 0x00630000],
