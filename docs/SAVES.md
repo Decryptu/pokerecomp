@@ -53,7 +53,7 @@ refused by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafG
 
 Generation 4 accepts 512 KiB, takes the newer sound copy of the game's block and of the boxes', and exports
 the save that would follow. What the game here has no name for (wireless records) stays in the base image.
-A save of another of the three families is refused by name.
+A save made in the Distortion World goes on from its first floor. A save of another of the three families is refused by name.
 
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
 and values the project cannot represent, such as Generation 1's duplicate item stacks.
