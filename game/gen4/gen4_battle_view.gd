@@ -28,6 +28,7 @@ var setup: Dictionary ## What the engine was given.
 var stage: Gen4Stage
 var ground: Gen4BattleGround
 var pairs: bool
+var contest: bool = false ## In a Super Contest one Pokemon shows its moves to the judges, on the left, see [Gen4ContestView].
 var mons: Array[Gen4BattleMon] = [null, null, null, null]
 var boxes: Array[Gen4HealthBox] = [null, null, null, null]
 var trainers: Array[Gen4BattleTrainer] = [null, null, null, null]
@@ -47,8 +48,12 @@ func _init(over: Gen4Page, given: Dictionary, options: Dictionary) -> void:
 	top = page.top
 	setup = given
 	pairs = int(given.get("type", 0)) & Gen4BattleIds.BATTLE_TYPE_DOUBLES != 0
+	_furnish(options)
+
+
+func _furnish(options: Dictionary) -> void:
 	stage = Gen4Stage.on(top, SCENE_PRIORITY)
-	ground = Gen4BattleGround.new(data, top, int(given.get("background", 0)), int(given.get("terrain", 0)), int(given.get("time", 1)), Row.GROUND)
+	ground = Gen4BattleGround.new(data, top, int(setup.get("background", 0)), int(setup.get("terrain", 0)), int(setup.get("time", 1)), Row.GROUND)
 	top.set_priority(EFFECTS, SCENE_PRIORITY)
 	top.set_priority(MESSAGES, 0)
 	talk = Gen4Talk.new(page, options)

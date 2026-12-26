@@ -11,6 +11,7 @@ const PICTURES: StringName = &"batt_bg"
 const ROW_SIZE: int = 20 ## Characters, colours, the map as the player attacks, as the foe does, and a contest's.
 const CHANGE_SIZE: int = 16
 const FIELD_ROWS: int = 8
+const HALL_ROWS: int = 3 ## A contest hall's.
 const MON_ROW: int = 8
 const BACK_ROW: int = 9
 const OVER: int = 2
@@ -47,6 +48,7 @@ const CUT: String = """if (mask_at.z != 0.0) {
 static var _program: Shader
 
 var state: State = State.IDLE
+var field_rows: int = FIELD_ROWS ## How many rows of colours are the battlefield's.
 var field: Gen4Layer
 var back: Gen4Layer ## Null while the battlefield is seen.
 var over: Gen4Layer ## Null until something is shown on it.
@@ -76,6 +78,8 @@ func _init(show: Gen4MoveAnimation) -> void:
 	_plain = _before.duplicate()
 	_pictures = Gen4Tables.of(show.files, &"move_backdrops")
 	_lines.resize(LINES)
+	if show.view.contest:
+		field_rows = HALL_ROWS
 
 
 func close() -> void: ## All as it was.
@@ -161,7 +165,7 @@ func load_picture(layer: Gen4Layer, picture: int, turned: bool) -> void: ## One 
 		return
 	if layer != over:
 		layer.resize(64, 32)
-	_load(layer, _pictures.decode_s32(at), _pictures.decode_s32(at + 4), _pictures.decode_s32(at + (12 if turned else 8)), BACK_ROW)
+	_load(layer, _pictures.decode_s32(at), _pictures.decode_s32(at + 4), _pictures.decode_s32(at + (16 if _show.view.contest else 12 if turned else 8)), BACK_ROW)
 
 
 func load_change(kind: int) -> void: ## What rises or falls over a battler whose numbers change, on background 2.
@@ -188,7 +192,11 @@ func put_colours(row: int, colours: PackedByteArray) -> void:
 
 func show_mon(mon: Gen4BattleMon, follows: bool) -> void: ## `LoadMonIntoBg`.
 	show_over()
-	var source: PackedByteArray = mon.actor.cells.image(0).get_data()
+	var picture: Image = mon.actor.cells.image(0)
+	if mon.actor.flip_x:
+		picture = picture.duplicate()
+		picture.flip_x()
+	var source: PackedByteArray = picture.get_data()
 	var side: int = MON_TILES * Nds2d.TILE
 	var tiles := PackedByteArray()
 	tiles.resize(Nds2d.TILE_PIXELS)
@@ -220,7 +228,7 @@ func change(picture: int, how: int, numbers: PackedInt32Array) -> void: ## `Swit
 		_change_to(picture, how >> 16, numbers)
 		await _mix(numbers[5], false)
 	elif mode == 1:
-		await _fade_to(numbers[4], 0, FIELD_ROWS)
+		await _fade_to(numbers[4], 0, field_rows)
 		_change_to(picture, how >> 16, numbers)
 		field.visible = false
 		fade(BACK_ROW, 1, 0, FULL, 0, _shade(numbers[4]))
@@ -248,8 +256,8 @@ func restore(how: int, numbers: PackedInt32Array) -> void: ## `RestoreBg`.
 	else:
 		await _fade_to(numbers[4], BACK_ROW, 1)
 		_leave()
-		blend(0, FIELD_ROWS, _shade(numbers[4]), FULL)
-		fade(0, FIELD_ROWS, 0, FULL, 0, _shade(numbers[4]))
+		blend(0, field_rows, _shade(numbers[4]), FULL)
+		fade(0, field_rows, 0, FULL, 0, _shade(numbers[4]))
 		await _faded()
 	state = State.IDLE
 
@@ -386,7 +394,7 @@ func blend(first: int, rows: int, colour: Color, sixteenths: int) -> void:
 
 
 func grey(on: bool) -> void: ## `BattleAnimUtil_MakeBgPalsGrayscale`.
-	var count: int = FIELD_ROWS * Gen4Palette.ROW
+	var count: int = field_rows * Gen4Palette.ROW
 	_colours.put(greyed(_colours.bytes.slice(0, count * 4)) if on else _plain, 0, count)
 
 

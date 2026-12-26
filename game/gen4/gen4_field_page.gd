@@ -223,6 +223,16 @@ func on_fade(row: Dictionary) -> void:
 	wipe(row["out"], row["type"], row["steps"], row["frames"], row["white"])
 
 
+func on_flash(row: Dictionary) -> void:
+	sound(row["sound"])
+	var left: Array[int] = [row["frames"]]
+	top.brightness = row["bright"]
+	_tasks.append(func() -> bool:
+		left[0] -= 1
+		top.brightness = row["bright"] * left[0] / row["frames"]
+		return left[0] == 0)
+
+
 func on_poison(_row: Dictionary) -> void:
 	camera.shiver(top)
 	sound(&"SEQ_SE_DP_DOKU2")

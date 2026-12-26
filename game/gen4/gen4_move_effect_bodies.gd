@@ -21,7 +21,6 @@ const QUAKES: Array[int] = [12, 10, 8, 6, 4, 2, 1, 0]
 const QUAKE_SWINGS: int = 5
 const QUAKE_MIX: int = 10
 const QUAKE_FLASH: int = 3
-const FIELD_ROWS: int = Gen4MoveGround.FIELD_ROWS
 const STRENGTHS: Dictionary = {150: 6, 110: 5, 90: 4, 70: 3, 50: 2, 30: 1} ## Magnitude's, by its power.
 const SWINGS: int = 10
 const WIGGLES: Array[Vector2i] = [Vector2i(20, 3), Vector2i(15, 3), Vector2i(10, 2), Vector2i(5, 2), Vector2i(0, 1)] ## Degrees and steps.
@@ -113,7 +112,7 @@ static func flash(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void:
 	var mon: Gen4BattleMon = m.mon(m.attacker)
 	for ends: Vector2i in [Vector2i(0, FULL), Vector2i(FULL, 0)]:
 		await m.ticked
-		m.ground.fade(0, FIELD_ROWS, -2, ends.x, ends.y, Color.WHITE)
+		m.ground.fade(0, m.ground.field_rows, -2, ends.x, ends.y, Color.WHITE)
 		mon.fade(ends.x, ends.y, 0, Color.BLACK)
 		await m.once_not(func() -> bool: return m.ground.fading() or mon.fading())
 		if ends.x == 0:
@@ -141,18 +140,18 @@ static func earthquake(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void:
 	var those: Array[Gen4BattleMon] = m.mons(Gen4MoveAnimation.Target.ALL if m.view.pairs else Gen4MoveAnimation.Target.ATTACKER | Gen4MoveAnimation.Target.DEFENDER)
 	var from: Array = those.map(func(one: Gen4BattleMon) -> int: return one.centre.x)
 	await m.ticked
-	m.ground.fade(0, FIELD_ROWS, 1, 0, QUAKE_MIX, Color.BLACK)
+	m.ground.fade(0, m.ground.field_rows, 1, 0, QUAKE_MIX, Color.BLACK)
 	await m.once_not(m.ground.fading)
 	for index: int in QUAKES.size():
 		if index > 0:
 			await m.ticked
 		var path: Gen4MoveMotion = Gen4MoveMotion.shake(Vector2i(QUAKES[index], 0), 0, QUAKE_SWINGS)
-		m.ground.blend(0, FIELD_ROWS, Color.BLACK if index & 1 == 0 else Color.WHITE, QUAKE_MIX)
+		m.ground.blend(0, m.ground.field_rows, Color.BLACK if index & 1 == 0 else Color.WHITE, QUAKE_MIX)
 		var lit: Array[int] = [QUAKE_FLASH]
 		await m.follow(path, func() -> void:
 			lit[0] -= 1
 			if lit[0] == 0:
-				m.ground.blend(0, FIELD_ROWS, Color.BLACK, 0)
+				m.ground.blend(0, m.ground.field_rows, Color.BLACK, 0)
 			shift(m, those, from, path.x), true)
 	await m.ticked
 

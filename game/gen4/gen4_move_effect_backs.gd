@@ -182,7 +182,7 @@ static func _change(m: Gen4MoveAnimation, a: PackedInt32Array, pace: int) -> voi
 		if m.copies.has(slot):
 			m.copies[slot].rank(Gen4MoveAnimation.COPY_RANK, 2)
 	if m.copies.has(2):
-		m.copies[2].away = m.copies[2].away or type < 2
+		m.copies[2].away = m.copies[2].away or not m.view.pairs
 		m.copies[2].rank(Gen4MoveAnimation.COPY_RANK, 3 if type in [3, 4] else 1)
 	if not m.copies.has(1):
 		return
@@ -236,12 +236,12 @@ static func sketch(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void: ## The d
 
 static func curtain(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void: ## `FakeOutCurtain`: the battlefield is shut from both sides as all goes white.
 	await m.wait(CURTAIN_STEPS.x)
-	m.ground.fade(0, Gen4MoveGround.FIELD_ROWS, 0, 0, FULL, Color.WHITE)
+	m.ground.fade(0, m.ground.field_rows, 0, 0, FULL, Color.WHITE)
 	var layer: Gen4Layer = m.ground.behind()
 	var path: Gen4MoveMotion = Gen4MoveMotion.line(Vector2i(Gen4Surface.SIZE.x / 2 - 1, 0), Vector2i.ZERO, CURTAIN_STEPS.y)
 	await m.follow(path, func() -> void: layer.shown = Rect2i(Gen4Surface.SIZE.x / 2 - 1 - path.x, 0, path.x * 2 + 1, Gen4Surface.SIZE.y))
 	await m.once_not(m.ground.fading)
 	layer.shown = Rect2i(Vector2i.ZERO, Gen4Surface.SIZE)
-	m.ground.fade(0, Gen4MoveGround.FIELD_ROWS, 0, FULL, 0, Color.WHITE)
+	m.ground.fade(0, m.ground.field_rows, 0, FULL, 0, Color.WHITE)
 	await m.once_not(m.ground.fading)
 	await m.ticked

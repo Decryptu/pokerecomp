@@ -23,6 +23,9 @@ const HAND_WAY: Array[int] = [5, 5, 5, 5, 4, 4, 4, 3, 3, 3, 0, -3, -3, -3, -4, -
 const HAND_PIVOT := Vector2i(-8, 16)
 const HAND_WAGS: Array[Vector3i] = [Vector3i(0, 20, 4), Vector3i(20, -20, 4), Vector3i(-20, 20, 4), Vector3i(20, -20, 4), Vector3i(-20, 20, 4), Vector3i(20, 0, 2)]
 const CUPS: Array[Vector2i] = [Vector2i(100, 106), Vector2i(180, 91)]
+const HALL_CUPS: Array[Vector2i] = [Vector2i(160, 106), Vector2i(80, 91)] ## In a contest.
+const HALL_CRACK := Vector2i(72, 32)
+const HALL_WAVE := Vector3i(179, 120, 2)
 const CUP_WAIT: int = 29
 const CUP_WAYS: Array[int] = [1, -1, 1, 1, 1]
 const CUP_STEPS: int = 10
@@ -83,7 +86,7 @@ static func beside(m: Gen4MoveAnimation, a: PackedInt32Array, sprite: Gen4MoveSp
 
 static func fissure(m: Gen4MoveAnimation, _a: PackedInt32Array, sprite: Gen4MoveSprite) -> void:
 	var side: int = int(not m.theirs(m.defender))
-	sprite.centre = Vector2i(m.home(m.defender).x, CRACK_Y[side])
+	sprite.centre = Vector2i(m.home(m.defender).x, CRACK_Y[side]) if not m.view.contest else HALL_CRACK
 	sprite.play(side)
 	sprite.rank(Gen4MoveAnimation.COPY_RANK, FIELD)
 	await play_through(m, sprite)
@@ -92,7 +95,7 @@ static func fissure(m: Gen4MoveAnimation, _a: PackedInt32Array, sprite: Gen4Move
 static func threads(m: Gen4MoveAnimation, a: PackedInt32Array, sprite: Gen4MoveSprite) -> void: ## `StringShot`.
 	var those: Array[Gen4MoveSprite] = m.more(sprite, mini(a[0], THREADS.size()))
 	m.mix(THREAD_MIX.x, THREAD_MIX.y)
-	var side: int = int(m.theirs(m.defender))
+	var side: int = int(m.theirs(m.defender)) if not m.view.contest else m.type_of(m.defender)
 	for index: int in those.size():
 		those[index].centre = Vector2i(Gen4BattleMon.ENDS[side], Gen4BattleMon.PLACES[side].y + THREAD_TOP - index * THREAD_GAP)
 		those[index].clear = true
@@ -199,7 +202,7 @@ static func trick(m: Gen4MoveAnimation, a: PackedInt32Array, sprite: Gen4MoveSpr
 	m.mix(0, 16)
 	for index: int in those.size():
 		those[index].clear = true
-		those[index].centre = CUPS[index]
+		those[index].centre = CUPS[index] if not m.view.contest else HALL_CUPS[index]
 		_order_cup(those[index])
 	await Gen4MoveEffectMons.squeeze(m, mon, CUP_SHAPES, true, mon.centre.y, mon.picture_y)
 	await m.wait(CUP_WAIT)
@@ -428,7 +431,8 @@ static func frenzy_plant(m: Gen4MoveAnimation, _a: PackedInt32Array, sprite: Gen
 		path.update()
 		those[index].centre = path.at()
 		those[index].flip_x = index & 1 != 0
-		those[index].rank(PLANTS - index, FIELD if (index < PLANTS / 2) != foe else WITH)
+		if not m.view.contest:
+			those[index].rank(PLANTS - index, FIELD if (index < PLANTS / 2) != foe else WITH)
 	for step: int in PLANT_END - 4:
 		await m.ticked
 		for index: int in PLANTS:
@@ -447,17 +451,19 @@ static func surf(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void: ## The wav
 	if m.sprites.has(1 - foe):
 		m.sprites[1 - foe].away = true
 	wave.play(foe)
-	wave.rank(Gen4MoveAnimation.COPY_RANK, WAVES_AT[foe].z)
+	var spot: Vector3i = HALL_WAVE if m.view.contest else WAVES_AT[foe]
+	wave.flip_x = m.view.contest
+	wave.rank(Gen4MoveAnimation.COPY_RANK, spot.z)
 	wave.clear = true
 	m.mix(0, WAVE_LIGHT.x)
 	for part: int in WAVE_SHAPES.size():
 		var row: Array = WAVE_SHAPES[part]
 		var path: Gen4MoveMotion = Gen4MoveMotion.swell(Vector2i(row[0], row[2]), Vector2i(row[1], row[3]), row[4])
 		var ends := Vector2i(WAVE_LIGHT.x, WAVE_LIGHT.y) if part == 0 else Vector2i(0, WAVE_LIGHT.x)
-		wave.centre = Vector2i(WAVES_AT[foe].x, WAVES_AT[foe].y + Gen4MoveMotion.sunk(FULL, path.y))
+		wave.centre = Vector2i(spot.x, spot.y + Gen4MoveMotion.sunk(FULL, path.y))
 		await m.follow(path, func() -> void:
 			wave.stretch = path.at()
-			wave.centre.y = WAVES_AT[foe].y + Gen4MoveMotion.sunk(FULL, path.y)
+			wave.centre.y = spot.y + Gen4MoveMotion.sunk(FULL, path.y)
 			m.remix(int(move_toward(m.weights.x, ends.x, 1)), int(move_toward(m.weights.y, ends.y, 1))))
 		if part == 0:
 			await m.wait(WAVE_WAIT)

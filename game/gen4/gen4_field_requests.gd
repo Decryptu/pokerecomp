@@ -41,6 +41,7 @@ const KEYS: Dictionary[String, String] = {
 	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
 
 	"fade": "out steps frames type white",
+	"flash": "bright frames sound", ## A camera's, down from `bright` sixteenths of white.
 	"camera_shake": "across down frames times",
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
@@ -91,7 +92,7 @@ const KEYS: Dictionary[String, String] = {
 	"naming": "what mon?", ## `pokemon`, `rival` or `tablet`.
 	"mart": "what stock",
 	"save": "",
-	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture?",
+	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? contest?",
 
 	"sound": "id with_song? for_ever?",
 	"stop_sound": "id frames?",

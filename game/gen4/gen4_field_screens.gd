@@ -315,6 +315,10 @@ func _show_entry(row: Dictionary) -> void:
 	_show(Gen4PartyPage.for_game(_page().data, _page().state, how), func(result: Dictionary) -> Array: return result.get("slots", []))
 
 
+func _show_super_contest(row: Dictionary) -> void:
+	_show(Gen4SuperContestPage.new(row["contest"]))
+
+
 func _show_slots(row: Dictionary) -> void:
 	_show(Gen4SlotsPage.new(_page().data, _page().state, row["machine"]))
 

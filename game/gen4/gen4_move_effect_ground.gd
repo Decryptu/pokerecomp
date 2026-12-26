@@ -14,7 +14,7 @@ const SWAY: Array[int] = [160, 1, 32, 200] ## Lines, degrees for each, pixels, a
 
 static func fade(m: Gen4MoveAnimation, a: PackedInt32Array) -> void: ## `FadeBg`.
 	var rows: Vector2i = ROWS[clampi(a[0], 0, 2)]
-	m.ground.fade(rows.x, rows.y, a[1], a[2], a[3], Gen4Palette.colour_of(a[4]))
+	m.ground.fade(rows.x, m.ground.field_rows if a[0] == 0 else rows.y, a[1], a[2], a[3], Gen4Palette.colour_of(a[4]))
 	await m.once_not(m.ground.fading)
 
 
@@ -48,7 +48,7 @@ static func _roll(m: Gen4MoveAnimation, a: PackedInt32Array, parts: Vector2i, li
 	var foe: bool = m.theirs(m.attacker)
 	var way: int = -1 if foe and a[5] != 0 else 1
 	var at: Vector2i = Vector2i(a[1], a[2] + LOW) * way
-	var by: Vector2i = Vector2i(a[3], a[4]) * way
+	var by: Vector2i = Vector2i(-a[3] if m.view.contest else a[3], a[4]) * way
 	var layer: Gen4Layer = m.ground.show_over()
 	m.ground.load_picture(layer, a[0], foe)
 	layer.scroll = at

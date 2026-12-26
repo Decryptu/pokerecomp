@@ -183,7 +183,7 @@ func theirs(battler: int) -> bool:
 
 
 func way(battler: int) -> int: ## `BattleAnimUtil_GetTransformDirectionX`: what is meant for the player's side is the other way round for the foe's.
-	return -1 if theirs(battler) else 1
+	return -1 if theirs(battler) != view.contest else 1
 
 
 func types() -> Array:
@@ -206,6 +206,8 @@ func mon(battler: int) -> Gen4BattleMon: ## One that is not there has a stand-in
 		var out := Gen4BattleMon.new(view.data, view.stage, type_of(battler), looks[battler] if battler < looks.size() else view.mons.filter(func(one: Gen4BattleMon) -> bool: return one != null)[0].mon)
 		out.hidden = true
 		out.centre.x = Gen4BattleMon.ENDS[out.type]
+		if view.contest:
+			out.centre.y = Gen4BattleMon.PLACES[out.type].y
 		out.settle()
 		_stand_ins[battler] = out
 	return _stand_ins[battler]
@@ -372,6 +374,7 @@ func _add(sprite: Gen4MoveSprite, manager: int) -> Gen4MoveSprite:
 	_all.append(sprite)
 	_managers[sprite] = manager
 	sprite.weights = Vector2(weights.clampi(0, FULL)) / FULL
+	sprite.behind = int(view.contest)
 	sprite.rank(COPY_RANK)
 	view.top.add_child(sprite)
 	view.top.move_child(sprite, 0) # The older of two as near is over the other.
@@ -413,6 +416,7 @@ func copy_of(of: Gen4BattleMon) -> Gen4MoveSprite:
 	colours.put(of.colours())
 	var out: Gen4MoveSprite = _add(Gen4MoveSprite.new(of.actor.cells, colours), COPIES)
 	out.away = of.hidden
+	out.flip_x = of.actor.flip_x
 	_follow(out, of)
 	return out
 
@@ -451,6 +455,8 @@ func remix(own: int, under: int) -> void:
 
 
 func pan(given: int) -> int: ## `BattleAnimSound_CorrectPanDirection`.
+	if view.contest:
+		return given if theirs(attacker) else -given
 	if theirs(attacker) != theirs(defender):
 		return -given if theirs(attacker) else given
 	return absi(given) if theirs(attacker) else -absi(given)

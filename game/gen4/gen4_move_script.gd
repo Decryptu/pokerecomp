@@ -13,7 +13,7 @@ const COMMANDS: Dictionary = { ## By number: what does it, and how many words fo
 	46: [&"_emit", 3], 47: [&"_emit_into", 4], 48: [&"_emit_by_place", 8], 49: [&"_emit_at_friend", 6], 50: [&"_wait_for_emitters", 0], 51: [&"_open_particles", 2], 52: [&"_nothing", 3],
 	53: [&"_close_particles", 1], 55: [&"_skip_numbers", 0], 57: [&"_nothing", 1], 58: [&"_copy_mon", 4], 59: [&"_drop_copies", 0], 60: [&"_drop_copy", 1], 61: [&"_nothing", 1],
 	62: [&"_see_particles", 2], 63: [&"_nothing", 2], 64: [&"_jump_by_side", 3], 65: [&"_cry", 3], 66: [&"_wait_for_cry", 1], 67: [&"_clear_numbers", 0], 68: [&"_dress", 1], 69: [&"_undress", 1],
-	70: [&"_jump_by_weather", 5], 71: [&"_nothing", 1], 72: [&"_jump_at_friend", 1], 73: [&"_nothing", 8], 74: [&"_nothing", 2], 75: [&"_nothing", 3], 76: [&"_nothing", 2], 77: [&"_nothing", 2],
+	70: [&"_jump_by_weather", 5], 71: [&"_jump_in_contest", 1], 72: [&"_jump_at_friend", 1], 73: [&"_nothing", 8], 74: [&"_nothing", 2], 75: [&"_nothing", 3], 76: [&"_nothing", 2], 77: [&"_nothing", 2],
 	78: [&"_sprite_with_effect", 0], 79: [&"_sprite", 8], 80: [&"_drop_sprites", 1], 81: [&"_show_copy", 2], 82: [&"_order_copy", 3], 83: [&"_nothing", 1], 85: [&"_flash", 1], 86: [&"_change_ground", 3],
 	87: [&"_nothing", 1],
 }
@@ -184,6 +184,11 @@ func _jump_by_weather() -> void:
 			_go(index + 1)
 			return
 	_go(0)
+
+
+func _jump_in_contest() -> void:
+	if _show.view.contest:
+		_go(0)
 
 
 func _jump_at_friend() -> void:

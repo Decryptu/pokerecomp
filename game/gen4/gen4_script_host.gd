@@ -31,7 +31,7 @@ var _locals := PackedInt32Array()
 var _brief: int = 0
 var _kinds: Array[GDScript] = [
 	Gen4ScriptFlow, Gen4ScriptTalk, Gen4ScriptNames, Gen4ScriptPeople, Gen4ScriptWorld, Gen4ScriptSounds, Gen4ScriptParty, Gen4ScriptMoves, Gen4ScriptGoods,
-	Gen4ScriptAwards, Gen4ScriptBattles, Gen4ScriptPlaces, Gen4ScriptScreens, Gen4ScriptProgress, Gen4ScriptGold, Gen4ScriptJohto, Gen4ScriptGyms, Gen4ScriptRocket, Gen4ScriptContest, Gen4ScriptVoyages, Gen4ScriptEvents, Gen4ScriptLegends, Gen4ScriptSideGames, Gen4ScriptFrontier, Gen4ScriptAway,
+	Gen4ScriptAwards, Gen4ScriptBattles, Gen4ScriptPlaces, Gen4ScriptScreens, Gen4ScriptProgress, Gen4ScriptGold, Gen4ScriptJohto, Gen4ScriptGyms, Gen4ScriptRocket, Gen4ScriptContest, Gen4ScriptVoyages, Gen4ScriptEvents, Gen4ScriptLegends, Gen4ScriptSideGames, Gen4ScriptFrontier, Gen4ScriptSuperContest, Gen4ScriptAway,
 ]
 var _helpers: Array[Gen4ScriptCommands] = []
 var _commands: Array[Callable] = []

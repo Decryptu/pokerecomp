@@ -61,7 +61,10 @@ func cmd_open_party_menu_for_daycare(_context: Gen4ScriptContext, values: Packed
 
 
 func cmd_open_party_menu_for_contest(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return _ask_party("contest", {"slot": values[0], "rank": values[1], "type": values[2]})
+	var may: Callable = Gen4SuperContest.may_enter.bind(values[1], values[2])
+	return _open({"kind": "party", "how": {"mode": Gen4PartyPage.Mode.CONTEST, "allowed": may}, "slot": values[0]}, func(told: Variant) -> void:
+		_looked = false
+		_slot = _whole(told, LEAVE))
 
 
 func cmd_get_selected_party_slot(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

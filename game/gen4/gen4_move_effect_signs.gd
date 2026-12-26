@@ -132,7 +132,7 @@ static func lock_on(m: Gen4MoveAnimation, _a: PackedInt32Array, sprite: Gen4Move
 	sprite.speed = Gen4Sprite.SPEED
 	await m.wait(SIGHT_WAITS[1])
 	for ends: Array in SIGHT_FLASH:
-		m.ground.fade(0, Gen4MoveGround.FIELD_ROWS, -8, ends[0], ends[1], Color.WHITE)
+		m.ground.fade(0, m.ground.field_rows, -8, ends[0], ends[1], Color.WHITE)
 		for mon: Gen4BattleMon in m.mons(Gen4MoveAnimation.Target.ALL):
 			mon.fade(ends[2], ends[3], 0, Color.WHITE)
 		await m.once_not(m.ground.fading)
@@ -225,6 +225,7 @@ static func taunt(m: Gen4MoveAnimation, a: PackedInt32Array, sprite: Gen4MoveSpr
 	m.mix(0, MOST)
 	for one: Gen4MoveSprite in those:
 		one.clear = true
+		one.flip_x = m.view.contest
 		one.speed = 1.0
 	m.lead_mix(MOST, 0)
 	await m.wait(TAUNT_STEPS)
@@ -239,7 +240,7 @@ static func helping_hand(m: Gen4MoveAnimation, _a: PackedInt32Array, sprite: Gen
 	for index: int in HANDS.size():
 		those[index].centre = Vector2i(HANDS[index][0], HANDS[index][1])
 		those[index].play(HANDS[index][2])
-		those[index].flip_x = HANDS[index][3]
+		those[index].flip_x = HANDS[index][3] != m.view.contest
 		those[index].clear = true
 		those[index].speed = Gen4Sprite.SPEED + 1.0
 		those[index].away = index not in [0, 3]

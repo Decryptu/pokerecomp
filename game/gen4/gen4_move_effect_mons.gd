@@ -110,7 +110,7 @@ static func move_x_now(m: Gen4MoveAnimation, a: PackedInt32Array) -> void: ## `M
 
 
 static func move(m: Gen4MoveAnimation, a: PackedInt32Array) -> void: ## `MoveBattler`.
-	await _move(m, a[3], Vector2i(a[1], a[2]), a[0])
+	await _move(m, a[3], Vector2i(a[1], -a[2] if m.view.contest else a[2]), a[0])
 
 
 static func _move(m: Gen4MoveAnimation, target: int, by: Vector2i, steps: int, late: bool = false) -> void:

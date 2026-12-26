@@ -1,11 +1,10 @@
 class_name Gen4ScriptAway
 extends Gen4ScriptCommands
-## The script commands for other consoles, the Battle Frontier and the contests: they do nothing but answer, so
+## The script commands for other consoles, the Battle Frontier and contests between them: they do nothing but answer, so
 ## that whoever offers them says that nobody was found, that nothing is recorded, or that the talk is over.
 
 const CANCELLED: int = 1 ## `COMM_CLUB_RET_CANCEL`
 const NOBODY: int = 0xFF
-const LAST: int = 3 ## A contest's place.
 ## By command, what its result variables are set to in turn; with too few, the last goes on.
 const ANSWERS: Dictionary[String, Array] = {
 	"open_union_room_trainer_case": [], "start_wireless_trade": [], "try_start_gts_app": [0], "cmd_0b3": [0], "start_link_battle": [], "start_contest_comm_sync": [],
@@ -16,12 +15,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"mystery_gift_give": [0], "check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
 	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_27c": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2b8": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
 	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "open_frontier_wifi": [], "check_has_link_ruleset": [0],
-	"new_contest": [], "end_contest": [], "buffer_contestant_trainer_name": [], "buffer_contestant_mon_name": [], "buffer_contest_registration_entry_number": [],
-	"wait_for_link_contest_setup": [], "run_contest_application": [], "buffer_contest_rank": [], "buffer_contest_type": [], "buffer_winning_contestant_trainer_name": [],
-	"buffer_winning_contestant_mon_name": [], "get_player_contest_placement": [LAST], "get_winning_contestant_entry_num": [0], "get_contest_registration_entry_num": [0],
-	"get_contestant_obj_event_gfx": [0], "get_contestant_mon_contest_fame": [0], "get_contest_mode": [0], "check_player_mon_has_ribbon": [0], "set_ribbon_name": [],
-	"get_first_time_victory_accessory": [0], "get_contest_info": [0], "start_contest_camera_flash_task": [], "wait_for_contest_camera_flash_task": [], "stop_h_blank": [],
-	"start_h_blank": [], "get_should_skip_award_ceremony": [1], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],
+	"wait_for_link_contest_setup": [], "stop_h_blank": [], "start_h_blank": [], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],
 	"open_battle_tower_records_app": [], 
 	"battle_tower_send_comm_message": [0], "cmd_1e2": [], "get_battle_tower_match_indices": [0],
 	"battle_tower_check_has_match_list_data": [0], "open_frontier_records_app": [], "call_battle_hall_lobby_function": [0], "check_battle_hall_partner_uses_different_species": [0],

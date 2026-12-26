@@ -490,6 +490,21 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FBC68, 624, 0x00000000],
 		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F568C, 624, 0x00000000],
 	},
+	&"contest_voltage": { ## `Unk_ov17_022539C8`: a signed byte for each kind of contest and type of move.
+		RomRegistry.DIAMOND: [12, 0x022454E4, 25, 0xF6F6000A],
+		RomRegistry.PEARL: [12, 0x022454E4, 25, 0xF6F6000A],
+		RomRegistry.PLATINUM: [17, 0x022539C8, 25, 0xF6F6000A],
+	},
+	&"contest_hints": { ## `Unk_ov17_02253C30`: what the opponents weigh in the acting round, as [Gen4ContestActingAi] reads it.
+		RomRegistry.DIAMOND: [12, 0x0224574C, 1980, 0x01F01401],
+		RomRegistry.PEARL: [12, 0x0224574C, 1980, 0x01F01401],
+		RomRegistry.PLATINUM: [17, 0x02253C30, 1980, 0x01F01401],
+	},
+	&"contest_button_colours": { ## The colours of a move's button, 16 for each type: tough, cute, smart, cool, beauty.
+		RomRegistry.DIAMOND: [12, 0x02244FD4, 160, 0x7FFF75CD],
+		RomRegistry.PEARL: [12, 0x02244FD4, 160, 0x7FFF75CD],
+		RomRegistry.PLATINUM: [17, 0x022534B8, 160, 0x7FFF75CD],
+	},
 	&"bag_cameras": { ## `sCameraAnchors`: for either player the bag's first view and one for each pocket, 16 bytes each: three angles, distance and height.
 		RomRegistry.HEARTGOLD: [15, 0x02200790, 288, 0x1420E982],
 		RomRegistry.SOULSILVER: [15, 0x02200790, 288, 0x1420E982],

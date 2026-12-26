@@ -7,10 +7,11 @@ extends RefCounted
 
 const WHOLE: int = 0x100
 const HALF: int = 40
-const PLACES: Array[Vector3i] = [ ## `gEncounterCoords`: off the screen, by battler type.
+const PLACES: Array[Vector3i] = [ ## `gEncounterCoords`: off the screen, by battler type; the last two are a contest's, where they perform.
 	Vector3i(336, 112, -512), Vector3i(-80, 50, -640), Vector3i(316, 112, -512), Vector3i(-60, 50, -100), Vector3i(356, 120, 0), Vector3i(-100, 42, -640),
+	Vector3i(216, 112, -512), Vector3i(80, 42, -640),
 ]
-const ENDS: Array[int] = [64, 192, 40, 216, 80, 176] ## `gBattlerEncounterX`.
+const ENDS: Array[int] = [64, 192, 40, 216, 80, 176, 216, 80] ## `gBattlerEncounterX`.
 const SHADOW_DEPTH: int = -1000
 const SHADOW_FLOOR: int = 36 ## Under the middle of a picture without an offset.
 const SHADOW_SIZE := Vector2i(64, 16)

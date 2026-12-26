@@ -30,6 +30,7 @@ void fragment() {
 """
 const LAST: int = 255 ## The farthest priority among sprites.
 const RANKS: int = 45
+const FARTHEST: int = 3
 
 static var _program: Shader
 
@@ -67,6 +68,7 @@ var grain: int = 1: ## The size of a mosaic's squares.
 var hole := Rect2i() ## Of the screen, where it is not seen from its next move on.
 var plain: PackedByteArray ## Its palette as it was loaded, for a fade to start from.
 var plane: int = 1
+var behind: int = 0 ## How much farther all planes are: a contest's Pokemon stand one behind a battle's.
 var _paint := ShaderMaterial.new()
 
 
@@ -99,7 +101,7 @@ func _show_parts() -> void:
 
 func rank(priority: int, over: int = plane) -> void: ## Among the sprites of background priority [param over]; a lower one is nearer.
 	plane = over
-	z_index = Gen4Surface.depth(over, priority * RANKS / LAST)
+	z_index = Gen4Surface.depth(mini(over + behind, FARTHEST), priority * RANKS / LAST)
 
 
 func blend(sixteenths: int, colour: Color) -> void:

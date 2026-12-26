@@ -184,6 +184,7 @@ static func shade_rises(m: Gen4MoveAnimation, _a: PackedInt32Array) -> void: ## 
 	if copy == null:
 		return
 	copy.clear = true
+	copy.flip_x = m.view.contest
 	copy.stretch = Vector2i(SHADE[0], SHADE[0]) * Gen4MoveMotion.WHOLE / SHADE[1]
 	copy.rank(Gen4MoveAnimation.COPY_RANK, 1)
 	m.mix(0, SHADE_LIGHT)

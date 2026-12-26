@@ -26,6 +26,16 @@ const FOR_TYPES: Dictionary = { ## Positions of single moves, by the start's bat
 	32: [Vector2(-1.125, -1.0938), Vector2(1.8613, 0.5488), Vector2(-2.2031, -0.7368), Vector2(3.1875, 0.6875), Vector2(-0.5938, -1.1719), Vector2(1.5156, 0.9375)],
 }
 const FIXED_POINTS: Dictionary = {28: Vector3(2.8047, 0.0, 0.0)}
+const HALL_POINTS: Dictionary = {30: Vector2(3.662, -0.6719), 32: Vector2(1.7266, -0.8906)} ## Those of [constant FOR_TYPES] in a contest.
+const HALL_AXES: Dictionary = { ## In a contest, from the attacker, then the one of [constant TARGETS_DEFENDER] when it is not the same.
+	1: [Vector3(0.5703, -0.3516, 0.1797), Vector3(-0.8145, 0.4492, 0.1797)], 2: [Vector3(0.5703, -0.3516, 0.1797), Vector3(-0.8145, 0.4492, 0.1797)],
+	8: [Vector3(0.5703, -0.3516, 0.1797), Vector3(-0.5703, 0.3516, 0.1797)], 9: [Vector3(0.5703, -0.3516, 0.1797), Vector3(-0.5703, 0.3516, 0.1797)],
+	12: [Vector3(-0.7168, 0.3516, 0.1797)], 13: [Vector3(-0.7168, 0.3516, 0.1797)], 20: [Vector3(-1.0586, 0.3516, 0.1797)], 21: [Vector3(-1.0586, 0.3516, 0.1797)],
+}
+const HALL_AXIS := Vector3(-0.5703, 0.3516, 0.1797) ## Any other's.
+const TARGETS_DEFENDER: int = 2
+const BATTLE_AXES: Array[int] = [3, 22, 24, 26] ## The same in a contest.
+const HALL_VIEW := Vector2(272.817, 32.696) ## What the fourth of [constant VIEWS] is there.
 const AXIS_TABLES: Dictionary = {4: [0, 0, 2], 5: [1, 0, 2], 6: [3, 3, 1], 7: [5, 5, 1], 8: [2, 2, 1], 9: [6, 6, 1], 10: [7, 7, 1]} ## By half of an axis' number: the table of X, that of Y and Z, and what Z is divided by.
 const FIXED_AXES: Dictionary = {3: Vector3(-0.1953, 0.293, 0.122), 22: Vector3(-0.8325, -0.6455, 0.0)}
 const SIDE_AXES: Array[Vector3] = [Vector3(0.9219, 0.5156, 0.0), Vector3(-1.4648, -0.537, 0.0)]
@@ -155,13 +165,17 @@ func _call_back(emitter: NdsParticles.Emitter, way: int) -> void: ## `sEmitterCa
 			var pixels: Vector2i = OFFSETS.get([_show.type_of(attacker), _show.type_of(defender)], Vector2i.ZERO)
 			emitter.place(Vector3(pixels.x, pixels.y, 0.0) * PIXEL / ONE)
 		19:
-			emitter.place(_point_of(int(_show.theirs(attacker)), Point.NORMAL))
+			emitter.place(_point_of(_side(attacker), Point.NORMAL))
 		20:
-			emitter.place(_point_of(int(_show.theirs(defender)), Point.NORMAL))
+			emitter.place(_point_of(_side(defender), Point.NORMAL))
 
 
 func point(battler: int, kind: Point = Point.NORMAL) -> Vector3: ## `BattleAnimUtil_GetBattlerWorldPos_*`, as the last system is seen.
 	return _point_of(_show.type_of(battler), kind)
+
+
+func _side(battler: int) -> int: ## The type of whoever fights alone on its side.
+	return int(_show.theirs(battler)) + (TYPES if _show.view.contest else 0)
 
 
 func _point_of(type: int, kind: Point) -> Vector3:
@@ -198,13 +212,13 @@ func _place_by_numbers(emitter: NdsParticles.Emitter, numbers: PackedInt32Array)
 		place = _place(numbers[2], start, end_at)
 		emitter.place(place)
 	if numbers[3] != 0:
-		emitter.axis = _axis(numbers[3], start, end_at)
+		emitter.axis = _hall_axis(numbers[3], numbers[1], start, end_at) if _show.view.contest and numbers[3] not in BATTLE_AXES else _axis(numbers[3], start, end_at)
 	for flag: int in [GRAVITY, MAGNET, CONVERGENCE]:
 		if numbers[4] & flag != 0:
 			_pull(emitter.kind, flag, place, start, end_at)
 	_turn_camera(numbers[5], end_at)
 	if numbers[0] in [1, 2]:
-		var alone: bool = _show.type_of(end_at) == 0
+		var alone: bool = _show.type_of(end_at) % TYPES == 0
 		emitter.at.z = emitter.kind.base.z + (0.0 if alone else -1.3125) + (0.0625 if numbers[0] == 1 else 0.0)
 
 
@@ -217,14 +231,16 @@ func _place(which: int, start: int, end_at: int) -> Vector3:
 		var given: PackedInt32Array = _show.numbers(4)
 		var way: float = _sign(start, given[0])
 		return Vector3(given[1] * way, given[2] * way, given[3]) / ONE
+	if _show.view.contest and HALL_POINTS.has(which):
+		return Vector3(HALL_POINTS[which].x, HALL_POINTS[which].y, 0.0)
 	if FOR_TYPES.has(which):
-		var spot: Vector2 = FOR_TYPES[which][_show.type_of(start)]
+		var spot: Vector2 = FOR_TYPES[which][_show.type_of(start) % TYPES]
 		return Vector3(spot.x, spot.y, 0.0)
 	if FIXED_POINTS.has(which):
 		return FIXED_POINTS[which]
 	var out: Vector3
 	if which in BY_SIDE:
-		out = _point_of(int(_show.theirs(_show.attacker if which == BY_SIDE[0] else _show.defender)), Point.NORMAL)
+		out = _point_of(_side(_show.attacker if which == BY_SIDE[0] else _show.defender), Point.NORMAL)
 	elif which in AT_START or which == AT_END:
 		out = point(end_at if which == AT_END else start)
 	else:
@@ -235,9 +251,19 @@ func _place(which: int, start: int, end_at: int) -> Vector3:
 	return out
 
 
+func _hall_axis(which: int, target: int, start: int, end_at: int) -> Vector3: ## The same in a contest, whose performer looks to the left.
+	var from: int = _show.type_of(start) % TYPES
+	if which in [4, 5]:
+		return _axis_of([4, 4, 2], from, _show.type_of(end_at) % TYPES) * Vector3(-1.0, 1.0, 1.0)
+	if which in [6, 7]:
+		return HALL_AXIS * (1.0 if from == 0 else -1.0)
+	var row: Array = HALL_AXES.get(which, [HALL_AXIS])
+	return row[-1] if target == TARGETS_DEFENDER else row[0]
+
+
 func _axis(which: int, start: int, end_at: int) -> Vector3: ## `GenericEmitterCallback_ApplyAxis`.
-	var from: int = _show.type_of(start)
-	var to: int = _show.type_of(end_at)
+	var from: int = _show.type_of(start) % TYPES
+	var to: int = _show.type_of(end_at) % TYPES
 	if FIXED_AXES.has(which):
 		return FIXED_AXES[which]
 	match which:
@@ -297,6 +323,9 @@ func _pull_goal(numbers: PackedInt32Array, own: Vector3, given: Vector3, start: 
 func _turn_camera(which: int, end_at: int) -> void: ## `sCameraFuncs`, those the scripts use.
 	if which == LOOKS_AT_END:
 		_current.target = point(end_at, Point.LOOK_AT)
+	elif which == 4 and _show.view.contest:
+		_current.turn(deg_to_rad(HALL_VIEW.x), deg_to_rad(HALL_VIEW.y))
+		_current.seen = Seen.FLAT
 	elif VIEWS.has(which):
 		_current.turn(deg_to_rad(VIEWS[which].x), deg_to_rad(VIEWS[which].y))
 		if which != 0:

@@ -5,14 +5,14 @@ extends Gen4Page
 ## Pokémon to use, teach or give something to. What an item does here is [Gen4PartyItems]'s, and how
 ## HeartGold's differs [Gen4HeartGoldPartyPage]'s.
 
-## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE and EGG ask first, and ENTER
+## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE, EGG and CONTEST ask first, and ENTER
 ## has some put in an order.
-enum Mode { FIELD, USE, TEACH, GIVE, CHOOSE, CHOOSE_NO_EGG, STORE, EGG, ENTER }
+enum Mode { FIELD, USE, TEACH, GIVE, CHOOSE, CHOOSE_NO_EGG, STORE, EGG, ENTER, CONTEST }
 enum Entry {
 	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL,
 	BADGE_NEEDED = 76, NO_MORE_THAN_TWO = 100, SURFING = 102, NOT_HERE = 104, NO_EFFECT, TWO_NEEDED = 107, THREE_NEEDED = 119, NO_MORE_THAN_ONE = 123, NO_MORE_THAN_THREE,
 	NOT_ON_THAT = 131, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE,
-	NOT_ENTERED = 167, BANNED, FIRST, WITH_SOMEONE = 196, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200,
+	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, WITH_SOMEONE = 196, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200,
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
@@ -49,6 +49,7 @@ const HEALED: StringName = &"SEQ_SE_DP_KAIFUKU"
 const POOF: int = 3 ## The texts' own `{WAIT n}` calls (`TextPrinter_HandleSound`).
 const FANFARE: int = 4
 const PRESSES: Array[int] = [PokeButton.A, PokeButton.B]
+const ASKING: Array[Mode] = [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER, Mode.CONTEST] ## A menu opens on the Pokémon chosen.
 
 var state: Gen4State
 var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
@@ -93,7 +94,7 @@ func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {})
 	_open_exits()
 	for slot: int in party.size():
 		panels.comment(slot, _comment(slot))
-	if mode not in [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER]:
+	if mode not in ASKING:
 		panels.hide_buttons()
 	panels.move_to(clampi(int(how.get("at", 0)), 0, maxi(party.size() - 1, 0)))
 	prompt()
@@ -271,7 +272,7 @@ func _choose(pad: Gen4Pad) -> void:
 			sound(CHOSEN)
 			_quit()
 	elif not navigate(pad):
-		_touch(pad, open_summary if mode in [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER] else _pick)
+		_touch(pad, open_summary if mode in ASKING else _pick)
 
 
 func _press(slot: int) -> void:
@@ -379,6 +380,8 @@ func _choices() -> Array:
 			return [Entry.SUMMARY, Entry.CONFIRM, Entry.CANCEL] if egg else [Entry.SUMMARY, Entry.CANCEL]
 		Mode.ENTER:
 			return ([Entry.NO_ENTRY] if panels.at in _entered else [Entry.ENTER] if _allowed(panels.at) else []) + [Entry.SUMMARY, Entry.CANCEL]
+		Mode.CONTEST:
+			return ([Entry.ENTER] if _allowed(panels.at) else []) + [Entry.SUMMARY, Entry.CANCEL]
 	if egg:
 		return [Entry.SUMMARY, Entry.SWITCH, Entry.CANCEL]
 	var moves: Array = (mon()["moves"] as Array).filter(func(move: Variant) -> bool: return int(move) in field_moves)
@@ -444,6 +447,8 @@ func _choose_action(pad: Gen4Pad) -> void:
 		Entry.READ:
 			leave({"action": &"read_mail", "slot": panels.at})
 		Entry.STORE, Entry.CONFIRM:
+			leave({"action": &"chosen", "slot": panels.at})
+		Entry.ENTER when mode == Mode.CONTEST:
 			leave({"action": &"chosen", "slot": panels.at})
 		Entry.ENTER:
 			_enter()
@@ -643,6 +648,8 @@ func _comment(slot: int) -> String:
 		if slot in _entered:
 			return texts[Entry.FIRST + _entered.find(slot)]
 		return texts[Entry.NOT_ENTERED if _allowed(slot) else Entry.BANNED]
+	if mode == Mode.CONTEST:
+		return texts[Entry.ABLE if _allowed(slot) else Entry.NOT_ABLE]
 	return _items.comment(party[slot])
 
 

@@ -19,6 +19,7 @@ var speed: int = 1
 var hurry: bool = true ## `canABSpeedUpPrint`.
 var by_touch: bool = true ## `canTouchSpeedUpPrint`: a touch counts as a button.
 var auto: bool = false ## `autoScroll`: stops go by on their own.
+var hasty: bool = false ## `speedUpAutoScroll`: and a button takes it past them before that.
 var _parts: Array = [] ## Characters, and controls as `[name, arguments]`.
 var _at: int = 0
 var _home: Vector2i
@@ -205,12 +206,17 @@ func _colour(value: int) -> void: ## A colour is a pair, ink then shadow; 255 sw
 func _passed(pad: Gen4Pad) -> bool:
 	if auto:
 		_arrow_delay += 1
-		return _arrow_delay > AUTO_WAIT
+		pressed = hasty and _presses(pad)
+		return pressed or _arrow_delay > AUTO_WAIT
 	if _arrow_delay > 0:
 		_arrow_delay -= 1
 	else:
 		window.arrow(_arrow)
 		_arrow += 1
 		_arrow_delay = ARROW_DELAY
-	pressed = pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or by_touch and pad.touched
+	pressed = _presses(pad)
 	return pressed
+
+
+func _presses(pad: Gen4Pad) -> bool:
+	return pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or by_touch and pad.touched
