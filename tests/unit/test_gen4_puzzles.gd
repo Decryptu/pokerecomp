@@ -135,3 +135,47 @@ func test_another_map_leaves_the_puzzle_behind() -> void:
 	assert_null(on.ground.puzzle)
 	assert_eq(on.features.record, {})
 	on.close()
+
+
+func test_what_the_villa_owns_stands_in_the_way_and_says_what_it_is() -> void:
+	const SOFA: int = 2
+	var pieces := PackedByteArray()
+	for piece: Array in [[SOFA, 1, 6, 5, 7, 6], [Gen4FieldPuzzleVilla.TV, 1, 4, 5, 5, 5], [SOFA + 1, 1, 4, 7, 4, 7], [SOFA, 0, 0, 0, 0, 0]]:
+		pieces.append_array(bytes_of(piece.slice(0, 2)) + bytes_of([3 << 16, 0, 5 << 16], 4) + bytes_of(piece.slice(2)))
+	pieces.resize(Gen4FieldPuzzleVilla.PIECES * Gen4FieldPuzzleVilla.PIECE)
+	var on: Gen4Field = _open(_with(RomRegistry.PLATINUM, {&"villa_furniture": pieces}))
+	for kind: int in [SOFA, Gen4FieldPuzzleVilla.TV]:
+		on.state.set_flag(Gen4FieldFlags.VILLA_FURNITURE + kind, true)
+	_begin(on, &"villa")
+	walk(on, PokeButton.RIGHT, STEP * 3)
+	run(on)
+	assert_eq(on.player.body.tile, Vector3i(5, 0, 6), "before the sofa")
+	assert_eq(on.features.look(), Gen4FieldPuzzleVilla.SCRIPTS + SOFA)
+	on.player.body.face(Gen4Object.Way.NORTH)
+	assert_eq(on.features.look(), Gen4FieldPuzzleVilla.TV_SCRIPT)
+	on.player.body.put(Vector3i(3, 0, 5), Gen4Object.Way.EAST)
+	assert_eq(on.features.look(), Gen4FieldFeatures.NO_SCRIPT, "a television shows nothing to its side")
+	on.player.body.put(Vector3i(4, 0, 6), Gen4Object.Way.SOUTH)
+	assert_eq(on.features.look(), Gen4FieldFeatures.NO_SCRIPT, "that one is not theirs")
+	on.close()
+
+
+func test_the_villas_visitor_is_drawn_every_day_but_not_under_the_players_eyes() -> void:
+	var on: Gen4Field = _open(_with(RomRegistry.PLATINUM, {}))
+	var state: Gen4State = on.state
+	var guests: Dictionary = {}
+	for piece: int in Gen4FieldClock.PIECES:
+		state.set_flag(Gen4FieldFlags.VILLA_FURNITURE + piece, piece < 8)
+	for day: int in 300:
+		state.set_flag(Gen4FieldFlags.VILLA_VISITOR_INSIDE, true)
+		on.clock.draw_visitor()
+		guests[state.variable(Gen4FieldFlags.VAR_VILLA_VISITOR)] = true
+		assert_between(state.variable(Gen4FieldFlags.VAR_VILLA_VISITOR_SAYS), 0, 4)
+	assert_false(state.flag(Gen4FieldFlags.VILLA_VISITOR_INSIDE))
+	assert_true(guests.erase(Gen4FieldClock.NOBODY))
+	assert_eq(guests.keys().max(), 11, "eight pieces bring any of twelve")
+	state.set_variable(Gen4FieldFlags.VAR_VILLA_VISITOR, 14)
+	on.map = Gen4FieldClock.RESORT[1]
+	on.clock.draw_visitor()
+	assert_eq(state.variable(Gen4FieldFlags.VAR_VILLA_VISITOR), 14)
+	on.close()

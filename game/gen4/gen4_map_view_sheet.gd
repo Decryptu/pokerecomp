@@ -169,6 +169,7 @@ func _lay_icon(files: Gen4Files, family: StringName, number: int) -> bool: ## [m
 func _paper(card: NdsModel) -> void: ## With the set's own names, which the card's do not match.
 	var textures: NdsTexture = atlas.texture_set(texture_set)
 	for material: Dictionary in card.materials:
+		material["attributes"] = int(material["attributes"]) | NdsModelAtlas.FOG # `ov5_021EDDDC`: every card asks for it.
 		material["texture"] = textures.textures.names[_pictures[0]]
 		material["palette"] = textures.palettes.names[_palettes[0]]
 

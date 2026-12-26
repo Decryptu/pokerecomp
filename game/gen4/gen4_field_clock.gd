@@ -11,6 +11,11 @@ const LATEST_LEVEL: int = 98 ## The day's level for the hotel's guests is from 2
 const STAR_PIECES: Array[Array] = [[291, 0x30E], [292, 0x30F], [293, 0x310], [293, 0x311]]
 const HONEY: Array[int] = [0x314, 0x315, 0x3B5, 0x3B6, 0x3B7, 0x3B8]
 const HONEY_MAP: int = 256
+const RESORT: Array[int] = [457, 464] ## The villa's visitor stays while the player is about.
+const PIECES: int = 20 ## Of furniture.
+const VISITS: Array[Array] = [[25, 4], [75, 12], [90, 15]] ## The highest roll for one to come, and out of how many: with few pieces, 8 and 12.
+const NOBODY: int = 0xFF
+const VISITOR_WORDS: int = 5
 
 var now: Callable = Time.get_datetime_dict_from_system ## `{year, month, day, weekday, hour, minute, second}`
 var minutes_pass: Array[Callable] = [] ## Told how many went by, and what the hour is.
@@ -110,6 +115,8 @@ func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
 	state.set_variable(Gen4FieldFlags.VAR_DEADLINE, maxi(state.variable(Gen4FieldFlags.VAR_DEADLINE) - days, 0))
 	draw_lottery(daily_number())
 	draw_level()
+	if _field.family == &"platinum":
+		draw_visitor()
 	Gen4Underground.new(state).pass_days(days)
 	_refill_hidden_items()
 
@@ -122,6 +129,19 @@ func draw_lottery(seed: int) -> void: ## `SystemVars_SynchronizeJubilifeLotteryT
 
 func draw_level() -> void: ## `SystemVars_InitDailyRandomLevel`
 	_field.state.set_variable(Gen4FieldFlags.VAR_DAILY_LEVEL, _field.state.random.next() % LATEST_LEVEL + 2)
+
+
+func draw_visitor() -> void: ## `SystemVars_UpdateVillaVisitor`: more come, and more often, the more furniture there is.
+	if _field.map in RESORT:
+		return
+	var state: Gen4State = _field.state
+	var pieces: int = range(PIECES).filter(func(piece: int) -> bool: return state.flag(Gen4FieldFlags.VILLA_FURNITURE + piece)).size()
+	var chance: Array = VISITS[2 if pieces >= 12 else (1 if pieces >= 8 else 0)]
+	state.set_flag(Gen4FieldFlags.VILLA_VISITOR_INSIDE, false)
+	state.set_flag(Gen4FieldFlags.VILLA_VISITOR_OUTSIDE, false)
+	var comes: bool = state.random.next() % 100 <= int(chance[0])
+	state.set_variable(Gen4FieldFlags.VAR_VILLA_VISITOR, state.random.next() % int(chance[1]) if comes else NOBODY)
+	state.set_variable(Gen4FieldFlags.VAR_VILLA_VISITOR_SAYS, state.random.next() % VISITOR_WORDS)
 
 
 func _refill_hidden_items() -> void: ## `FieldSystem_ClearDailyHiddenItemFlags`

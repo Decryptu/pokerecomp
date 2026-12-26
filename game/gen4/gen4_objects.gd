@@ -14,6 +14,7 @@ const SINKS: Dictionary[int, int] = { ## `MapObject_SinkIntoTerrain`, in units.
 var list: Array[Gen4Object] = []
 var player: Gen4Object = null
 var player_runs: bool = false
+var player_action: int = Gen4ObjectAction.NONE ## The last one the pad gave the player; those of scripts do not count.
 var paused: bool = false ## Everybody stands still, the player too.
 var shadowless: bool = false: ## Nobody casts a shadow there, as in the Underground.
 	set(value):

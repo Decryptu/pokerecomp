@@ -14,6 +14,7 @@ const CORNER := Vector2(-0.5, 0.5)
 const HISTORY: int = 7
 const DELAY: int = 6 ## Steps the camera's height stays behind what it follows.
 const ORTHOGRAPHIC: int = 1
+const HALF_DEPTH: float = 16384.0
 
 var lines: float = LINES: set = set_lines
 var target := Vector3.ZERO ## What it looks at, in DS units.
@@ -56,6 +57,15 @@ func set_clip(value: Vector2) -> void: ## `Camera_SetClipping`
 	near = clip.x
 	far = clip.y
 	_frame()
+
+
+## What the DS's fog takes for a depth, 0..32767: a part of its own, one by the distance's inverse, one by the distance.
+func fog_depth() -> Vector3:
+	var span: float = clip.y - clip.x
+	var both: float = (clip.x + clip.y) / span
+	if _flat: # `MTX_OrthoW` rounds to a 4096th, which is a sixth of what the distance counts for.
+		return Vector3(HALF_DEPTH * (1.0 - roundf(both * UNITS) / UNITS) - 1.0, 0.0, HALF_DEPTH * roundf(2.0 * UNITS / span) / UNITS)
+	return Vector3(HALF_DEPTH * (1.0 + both) - 1.0, -2.0 * HALF_DEPTH * clip.x * clip.y / span, 0.0)
 
 
 func set_lines(value: float) -> void:

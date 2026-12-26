@@ -15,6 +15,7 @@ const CHOICE_MARGIN: int = 12
 const CHOICE_WAIT: int = 3
 const DIAL_PACE: int = 8 ## Steps; sixteen VBlanks.
 const MONEY_SIZE := Vector2i(10, 4)
+const PLACES: Dictionary[bool, int] = {true: 5, false: 6} ## Of a count, and of a sum.
 const CALL_WAITS: Dictionary = {1: &"effect", 2: &"fanfare", 5: &"effect"} ## What a text stops for at its `{WAIT n}`.
 const COINS_SIZE := Vector2i(10, 2)
 const COUNTS: Dictionary = { ## The menu entries bank's rows, by family.
@@ -28,7 +29,8 @@ var page: Gen4Page
 var layer: int = LAYER
 var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
-var corners: int = 0 ## [member Gen4Window.corners] of the message box.
+var corners: int = 0 ## [member Gen4Window.corners] of the message box,
+var colours := PackedByteArray() ## and its text's palette where it is not the field's.
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
 var left_at := Vector2i.ZERO ## Of the last list: its first row and the cursor's, for the next time it opens.
 var call_sounds: Dictionary = {} ## The row for [member Gen4Page.sounds] that a `{WAIT n}` plays, by its number.
@@ -60,7 +62,7 @@ func open_box() -> void: ## The empty message box, ready for a text.
 	if _box == null or _sign:
 		close_box()
 		_box = page.text_window(page.top, layer, BOX)
-		_box.palette.put(Gen4Font.battle_colours(page.data)) # `FieldMessage_LoadTextPalettes`
+		_box.palette.put(Gen4Font.battle_colours(page.data) if colours.is_empty() else colours) # `FieldMessage_LoadTextPalettes`
 		_box.corners = corners
 		_box.frame(page.data, Gen4Window.Frame.MESSAGE, box_style)
 		_blink = Gen4IndicatorBlink.new(_box.palette)
@@ -196,10 +198,10 @@ func purse(kind: StringName, corner: Vector2i, amount: int) -> void: ## `&"coins
 	window.fill(Gen4Font.PAPER)
 	if not COUNTS.has(kind):
 		window.write(font, bank[texts[1]])
-		window.write_right(font, Gen4Text.filled(bank[texts[1] + 1], {0: str(amount)}), window.tiles.x * Nds2d.TILE, Gen4Font.HEIGHT)
+		window.write_right(font, Gen4Text.filled(bank[texts[1] + 1], {0: Gen4SummaryText.padded(amount, PLACES[false])}), window.tiles.x * Nds2d.TILE, Gen4Font.HEIGHT)
 	else:
 		var entries: PackedStringArray = page.data.gen4_text(Gen4Records.YES_NO[Gen4Layout.family(page.data.id)][0])
-		window.write_right(font, Gen4Text.filled(entries[COUNTS[kind][Gen4Layout.family(page.data.id)]], {0: str(amount)}), window.tiles.x * Nds2d.TILE)
+		window.write_right(font, Gen4Text.filled(entries[COUNTS[kind][Gen4Layout.family(page.data.id)]], {0: Gen4SummaryText.padded(amount, PLACES[true])}), window.tiles.x * Nds2d.TILE)
 
 
 func save_info(state: Gen4State, place_text: String) -> void: ## `SaveInfoWindow_Draw`: what the slot holds, beside the question. [method close_purse] with `&"save"` takes it away.

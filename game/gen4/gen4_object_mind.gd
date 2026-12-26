@@ -235,7 +235,7 @@ func _follow(who: Gen4Object, leader: Gen4Object, crowd: Gen4Objects) -> void:
 	if who.mind[0] == 0:
 		who.walking = false
 		who.ends = false
-		var gait: int = _gait_after_player(who, leader) if leader == crowd.player else _gait_after_partner(who, leader)
+		var gait: int = _gait_after_player(who, crowd) if leader == crowd.player else _gait_after_partner(who, leader)
 		if gait < 0:
 			return
 		who.intend(gait + Gen4Object.way_between(who.tile, leader.before))
@@ -246,7 +246,8 @@ func _follow(who: Gen4Object, leader: Gen4Object, crowd: Gen4Objects) -> void:
 		who.mind[0] = 0
 
 
-static func _gait_after_player(who: Gen4Object, player: Gen4Object) -> int:
+static func _gait_after_player(who: Gen4Object, crowd: Gen4Objects) -> int: ## `sub_02069C48`
+	var player: Gen4Object = crowd.player
 	if who.mind[1] == 0:
 		who.mind[1] = 1
 		who.mind[2] = player.tile.x
@@ -255,9 +256,10 @@ static func _gait_after_player(who: Gen4Object, player: Gen4Object) -> int:
 		return -1
 	who.mind[2] = player.tile.x
 	who.mind[3] = player.tile.z
-	if who.tile.x == player.before.x and who.tile.z == player.before.z:
+	var way: int = Gen4ObjectAction.way_of(crowd.player_action)
+	if way < 0 or who.tile.x == player.before.x and who.tile.z == player.before.z:
 		return -1
-	var gait: int = player.action - maxi(Gen4ObjectAction.way_of(player.action), 0)
+	var gait: int = crowd.player_action - way
 	return Gen4ObjectAction.WALK_FAST if gait == Gen4ObjectAction.RUN else gait
 
 

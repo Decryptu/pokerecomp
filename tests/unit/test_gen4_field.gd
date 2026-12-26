@@ -118,3 +118,18 @@ func test_johtos_first_pokemon_comes_out_behind_the_player() -> void:
 	on.follower.refresh()
 	assert_null(on.follower.body())
 	on.close()
+
+
+func test_a_partner_catches_up_as_fast_as_the_pad_last_had_the_player_walk() -> void:
+	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(5, 4), 1, Gen4ObjectMind.FOLLOW_PLAYER)]))
+	walk(on, PokeButton.DOWN, STEP * 2)
+	run(on)
+	var mate: Gen4Object = on.crowd.find(CLERK)
+	assert_eq(mate.tile, on.player.body.tile - Vector3i(0, 0, 1))
+	var from: Vector3i = mate.tile
+	on.crowd.player_action = Gen4ObjectAction.WALK + Gen4Object.Way.EAST
+	on.player.body.put(on.player.body.tile + Vector3i(0, 0, 2), Gen4Object.Way.SOUTH) # As a script does, without an action.
+	for frame: int in STEP + 1:
+		on.crowd.step()
+	assert_eq(mate.tile, from + Vector3i(0, 0, 1))
+	on.close()

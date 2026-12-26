@@ -5,7 +5,7 @@ extends RefCounted
 ## texel and either a normal, lit here by up to four lights the way `NORMAL` does, or a colour. A
 ## pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a
 ## five bit channel to twice itself plus one, and leaves zero alone. It winds a front face the
-## other way round, hence `cull_front`. The `lamps` are upright cards that take the fog off what is behind them, see
+## other way round, hence `cull_front`. The `lamps` are cards or cones that take the fog off what is behind them, see
 ## [Gen4MapViewDark].
 
 ## What `ALBEDO` has to be for a colour to reach the picture as it is. The Compatibility renderer takes every one to linear
@@ -47,8 +47,8 @@ uniform highp vec3 light_ways[4];
 uniform highp vec3 light_colours[4];
 uniform bool marked = false;
 uniform int lamps = 0;
-uniform highp vec3 lamp_places[8];
-uniform highp vec2 lamp_halves[8];
+uniform highp vec4 lamp_rows[24];
+uniform highp float lamp_tip = -1.0;
 #ifdef JOINTED
 uniform highp vec4 bones[192];
 #endif
@@ -127,10 +127,30 @@ void vertex() {
 	depth = -seen.z;
 }
 
+bool through_card(highp vec3 from, highp vec3 way) {
+	highp float part = -from.z / way.z;
+	return part > 0.0 && part < 1.0 && all(lessThan(abs(from.xy + way.xy * part), vec2(1.0)));
+}
+
+bool through_cone(highp vec3 from, highp vec3 way) {
+	highp vec2 ends = vec2(-from.y, 1.0 - from.y) / (way.y + 1e-9);
+	highp float first = clamp(min(ends.x, ends.y), 0.0, 1.0);
+	highp float last = clamp(max(ends.x, ends.y), 0.0, 1.0);
+	highp vec2 wide = vec2(1.0 + (lamp_tip - 1.0) * from.y, (lamp_tip - 1.0) * way.y);
+	highp vec3 terms = vec3(dot(way.xz, way.xz), dot(from.xz, way.xz), dot(from.xz, from.xz)) - wide.yxx * wide.yyx;
+	highp vec3 at = vec3(first, terms.x > 0.0 ? clamp(-terms.y / terms.x, first, last) : last, last);
+	return first < last && any(lessThan((terms.x * at + 2.0 * terms.y) * at + terms.z, vec3(0.0)));
+}
+
+highp vec3 beside_lamp(int row, highp vec4 place) {
+	return vec3(dot(lamp_rows[row], place), dot(lamp_rows[row + 1], place), dot(lamp_rows[row + 2], place));
+}
+
 bool lamplit(highp vec3 eye, highp vec3 here) {
-	for (int index = 0; index < lamps; index++) {
-		highp float part = (lamp_places[index].z - eye.z) / (here.z - eye.z);
-		if (part > 0.0 && part < 1.0 && all(lessThan(abs(mix(eye.xy, here.xy, part) - lamp_places[index].xy), lamp_halves[index]))) {
+	for (int row = 0; row < lamps * 3; row += 3) {
+		highp vec3 from = beside_lamp(row, vec4(eye, 1.0));
+		highp vec3 way = beside_lamp(row, vec4(here, 1.0)) - from;
+		if (lamp_tip < 0.0 ? through_card(from, way) : through_cone(from, way)) {
 			return true;
 		}
 	}

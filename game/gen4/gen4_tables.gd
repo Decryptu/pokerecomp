@@ -494,7 +494,10 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [96, 0x0221C21C, 116, 0x00080010],
 		RomRegistry.SOULSILVER: [96, 0x0221C21C, 116, 0x00080010],
 	},
-
+	&"athletic_hurdles": { ## How high Hurdle Dash's jumps are, step by step, by stars: up, then down.
+		RomRegistry.HEARTGOLD: [96, 0x0221C55C, 90, 0xFCFCFCFC],
+		RomRegistry.SOULSILVER: [96, 0x0221C55C, 90, 0xFCFCFCFC],
+	},
 	&"athletic_discs": { ## Where Disc Catch's twelve Pokémon stand, team by team.
 		RomRegistry.HEARTGOLD: [96, 0x0221CFBC, 48, 0x00280028],
 		RomRegistry.SOULSILVER: [96, 0x0221CFBC, 48, 0x00280028],
@@ -766,6 +769,9 @@ const ROWS: Dictionary = {
 	},
 	&"distortion": { ## The constants of overlay 9, which point at each other: [Gen4FieldPuzzleDistortionData].
 		RomRegistry.PLATINUM: [9, 0x02251210, 10940, 0x00000018],
+	},
+	&"villa_furniture": { ## `sVillaFurnitures`, 24 bytes a piece: [Gen4FieldPuzzleVilla].
+		RomRegistry.PLATINUM: [5, 0x0220192C, 552, 0x00010000],
 	},
 	&"platform_lifts": { ## `sPerMapPlatformLiftConfiguration`, 24 bytes a lift.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F7D70, 216, 0x00010000],

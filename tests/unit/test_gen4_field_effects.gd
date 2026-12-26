@@ -132,3 +132,15 @@ func test_every_burst_and_feeling_has_its_picture() -> void:
 	var next: Array = Gen4MapViewEffect.card(Gen4MapViewEffect.Kind.FEELING + 1)
 	assert_eq(first.size(), next.size())
 	assert_ne(first, next)
+
+
+func test_the_fog_measures_a_room_seen_flat_evenly_and_any_other_by_the_inverse() -> void:
+	var camera: Gen4MapViewCamera = autofree(Gen4MapViewCamera.new())
+	camera.set_clip(Vector2(100, 1124))
+	for flat: bool in [false, true]:
+		camera.set_flat(flat)
+		var part: Vector3 = camera.fog_depth()
+		var at: Callable = func(distance: float) -> float: return part.x + part.y / distance + part.z * distance
+		assert_almost_eq(float(at.call(100.0)), 0.0, 2.0)
+		assert_almost_eq(float(at.call(1124.0)), 32767.0, 2.0)
+		assert_almost_eq(float(at.call(612.0)), 16383.0 if flat else 30090.0, 2.0)

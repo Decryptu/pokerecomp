@@ -23,6 +23,7 @@ const SIGN_FROM := Vector3(0, -3, -4)
 const BEAM_TAG: int = 100
 const BEAM: int = 115
 const BEAM_MOVES: int = 199
+const BEAM_TIP: float = 0.087 ## Its end by the bearer, against the other.
 const OWN_REACH: int = 2 ## Squares.
 const RAISED := Vector3(0, 16, 0)
 const TURNS: Array[Vector3] = [Vector3(0xC000, 0x8000, 0), Vector3(0x4000, 0x8000, 0x8000), Vector3(0, 0xC000, 0xC000), Vector3(0, 0x4000, 0x4000)] ## By way.
@@ -49,6 +50,7 @@ func enter() -> void:
 			field.props.add_effect(BEAM_TAG + _bearers.size() - 1, BEAM, PackedInt32Array([BEAM_MOVES]), Vector3.ZERO, Vector3.ZERO, true)
 			field.props.play(BEAM_TAG + _bearers.size() - 1, 0, &"", 0)
 	step()
+	field.put({"kind": "lamps", "models": PackedInt32Array([BEAM]), "tip": BEAM_TIP})
 	if not kept.has("door"):
 		_choose()
 	if int(kept["door"]) != NO_DOOR:

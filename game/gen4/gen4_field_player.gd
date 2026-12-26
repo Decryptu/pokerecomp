@@ -225,6 +225,7 @@ func _lower_watch() -> void: ## `ov5_021E0EEC`
 
 
 func act(action: int) -> void: ## `PlayerAvatar_SetMovement`
+	crowd.player_action = action
 	body.order(action)
 
 

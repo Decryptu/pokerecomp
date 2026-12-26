@@ -7,6 +7,7 @@ extends RefCounted
 
 const SAVE_SCRIPT: int = 2005 ## Of the common scripts; the other when the slot already holds a game that is not this one.
 const PC_SCRIPT: int = 2018 ## `CommonScript_PC`
+const AMITY_SQUARE: int = 253 ## A map, where one walks with a single Pokémon.
 const RETIRE_SCRIPTS: Dictionary = {true: 8821, false: 4} ## In the Safari Zone, and in Pal Park.
 const SETTLE: int = 2 ## Steps the field takes to start a script it was answered with.
 
@@ -48,11 +49,12 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 	var out: Array[StringName] = []
 	var safari: bool = page.state.flag(Gen4FieldFlags.SAFARI)
 	var park: bool = page.state.flag(Gen4FieldFlags.PAL_PARK)
+	var square: bool = page.field.map == AMITY_SQUARE
 	if page.state.extra.get("dex", {}).get("obtained", false):
 		out.append(&"pokedex")
-	if not page.state.party.is_empty():
+	if not page.state.party.is_empty() and not square:
 		out.append(&"pokemon")
-	if page.state.flag(Gen4FieldFlags.BAG) and not park:
+	if page.state.flag(Gen4FieldFlags.BAG) and not park and not square:
 		out.append(&"bag")
 	out.append(&"trainer")
 	out.append(&"retire" if safari or park else &"save")

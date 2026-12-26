@@ -311,19 +311,21 @@ func fog() -> Dictionary: ## The last [method set_fog].
 
 
 func fog_to(to: NdsModelAtlas, spared: bool = false) -> void:
-	var range := Vector2.ZERO
-	if not _fog.is_empty() and not spared and (to == atlas or to == _effects or _fog.get("people", true)):
-		var table: PackedByteArray = _fog["table"]
-		var levels := PackedFloat32Array()
-		for index: int in 33:
-			levels.append(minf((table[maxi(index - 1, 0)] + 1) / 128.0, 1.0) if table[maxi(index - 1, 0)] > 0 else 0.0)
-		range = Vector2(_fog["offset"], 0x400 >> int(_fog["slope"]))
-		var clip: Vector2 = camera.clip
-		var span: float = clip.y - clip.x
-		to.set_parameter(&"fog_table", levels)
-		to.set_parameter(&"fog_colour", _fog["colour"])
-		to.set_parameter(&"fog_depth", Vector3(16384.0 * (1.0 + (clip.x + clip.y) / span) - 1.0, -32768.0 * clip.x * clip.y / span, 0.0))
-	to.set_parameter(&"fog_range", range)
+	if _fog.is_empty() or spared or to != atlas and to != _effects and not _fog.get("people", true):
+		to.set_parameter(&"fog_range", Vector2.ZERO)
+	else:
+		fog_in(to, _fog, camera.fog_depth())
+
+
+static func fog_in(to: NdsModelAtlas, row: Dictionary, depth: Vector3) -> void: ## [param depth]: what makes the console's depth of a distance: added, divided by it, times it.
+	var table: PackedByteArray = row["table"]
+	var levels := PackedFloat32Array()
+	for index: int in 33:
+		levels.append(minf((table[maxi(index - 1, 0)] + 1) / 128.0, 1.0) if table[maxi(index - 1, 0)] > 0 else 0.0)
+	to.set_parameter(&"fog_table", levels)
+	to.set_parameter(&"fog_colour", row["colour"])
+	to.set_parameter(&"fog_depth", depth)
+	to.set_parameter(&"fog_range", Vector2(row["offset"], 0x400 >> int(row["slope"])))
 
 
 func atlases() -> Array[NdsModelAtlas]:
