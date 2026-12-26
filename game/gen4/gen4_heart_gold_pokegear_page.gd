@@ -14,8 +14,7 @@ const BAR_Y: int = 20
 const BUTTON := Vector2i(6, 4)
 const OFF_X: int = 26
 const NO_CARD := Vector2i(0, 8) ## Blocks over the button of a card the player has not got.
-const MAP_BIT: int = 1 << 1 ## Of the cards the player has.
-const ABSENT: Array[int] = [App.RADIO, App.PHONE] ## Cards this project has not got: their buttons look like those of cards still to be found.
+const CARDS: Dictionary[int, int] = {App.MAP: 1 << 1, App.RADIO: 1 << 2} ## Those that have to be found, among the bits of what the player has.
 const TOUCHES: Array[Rect2i] = [Rect2i(8, 160, 48, 32), Rect2i(56, 160, 48, 32), Rect2i(104, 160, 48, 32), Rect2i(152, 160, 48, 32), Rect2i(206, 160, 48, 32)]
 const MIDDLES: Array[Vector2i] = [Vector2i(32, 176), Vector2i(80, 176), Vector2i(128, 176), Vector2i(176, 176), Vector2i(230, 176)]
 const CORNERS: Array[Vector2i] = [Vector2i(-16, -10), Vector2i(-16, 10), Vector2i(16, -10), Vector2i(16, 10)]
@@ -33,7 +32,9 @@ var state: Gen4State
 var app: int
 var card: Gen4HeartGoldPokegearCard
 var on_row: bool = true ## The pad moves over the row of buttons.
+var _field: Gen4Field
 var _now: Callable
+var _calls: Vector3i ## Of [Gen4HeartGoldPhoneRings], until somebody has answered.
 var _where: Dictionary
 var _gear: Dictionary
 var _shown: int = -1 ## The minute the clock shows.
@@ -46,17 +47,20 @@ var _dark: int = 0 ## Steps left of a card's fade; it goes dark while [member _n
 var _plain: Array[PackedByteArray] = [] ## The touch screen's colours as they were, of backgrounds and sprites.
 
 
-## [param where] is that of [Gen4HeartGoldTownMapPage], with the `map` the player is on and whether it has a `signal`;
-## [param now] answers the clock's `{hour, minute, weekday}`.
-func _init(game_data: GameData, game_state: Gen4State, where: Dictionary, now: Callable) -> void:
-	super(game_data)
-	state = game_state
-	_now = now
+## [param where] is that of [Gen4HeartGoldTownMapPage], with the `map` the player is on and whether it has a `signal`.
+## A phone that rings is picked up at once.
+func _init(field: Gen4Field, where: Dictionary) -> void:
+	super(field.data)
+	_field = field
+	state = field.state
+	_now = field.clock.now
+	_calls = field.rings.take()
 	_where = where
-	_gear = state.extra.get_or_add("gear", {"cards": 0, "numbers": [], "triggers": {}, "maps": 0})
-	app = int(_gear.get("app", App.MAP))
+	_gear = Gen4HeartGoldPhoneBook.gear(state)
+	app = int(_gear.get("app", App.PHONE)) if _calls == Gen4HeartGoldPhoneRings.NOBODY else int(App.PHONE)
 	if not has(app):
-		app = App.MAP if has(App.MAP) else App.SKINS
+		app = App.SKINS
+	on_row = _calls == Gen4HeartGoldPhoneRings.NOBODY
 	top.set_priority(0, 3)
 	bottom.set_priority(0, 0)
 	_put_on(int(_gear.get("skin", 0)))
@@ -65,7 +69,7 @@ func _init(game_data: GameData, game_state: Gen4State, where: Dictionary, now: C
 
 
 func has(which: int) -> bool:
-	return which not in ABSENT and (which != App.MAP or int(_gear["cards"]) & MAP_BIT != 0)
+	return not CARDS.has(which) or int(_gear["cards"]) & CARDS[which] != 0
 
 
 func _present() -> Array[int]:
@@ -139,6 +143,10 @@ func _open_card() -> void:
 	var skin: int = _gear["skin"]
 	match app:
 		App.MAP: card = Gen4HeartGoldPokegearMap.new(self, state, skin, _where)
+		App.RADIO: card = Gen4HeartGoldPokegearRadio.new(self, state, skin, _field)
+		App.PHONE:
+			card = Gen4HeartGoldPokegearPhone.new(self, state, skin, _field, _calls)
+			_calls = Gen4HeartGoldPhoneRings.NOBODY
 		_: card = Gen4HeartGoldPokegearSkins.new(self, state, skin)
 	_go_to(app)
 	_wake(not on_row)
@@ -164,10 +172,12 @@ func step(pad: Gen4Pad) -> void:
 	if _dark > 0:
 		_change()
 	elif not fading() and not finished:
+		var was_busy: bool = card.busy()
 		_hear(pad)
-		if card != null:
-			card.step(pad)
-			_heed()
+		if card.busy() and not was_busy:
+			pad.hush() ## What opened a menu is not for the menu.
+		card.step(pad)
+		_heed()
 
 
 func _hear(pad: Gen4Pad) -> void:
@@ -229,7 +239,13 @@ func _leave_for(which: int) -> void:
 		leave()
 		return
 	_next = which
+	_wake(true) # The pad is on the next card at once.
 	_darken()
+
+
+func finish(answer: Dictionary = {}) -> void:
+	card.close()
+	super(answer)
 
 
 func _darken() -> void: ## Starts a card's fade, either way.
