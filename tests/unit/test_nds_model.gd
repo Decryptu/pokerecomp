@@ -108,6 +108,28 @@ func test_a_mesh_gathers_models_where_they_stand() -> void:
 	assert_eq(all.corners[NdsModelMesh.SOLID].slice(6, 9), PackedInt32Array([3, 4, 5]))
 
 
+func _strip(mesh: NdsModelMesh, from: float, to: float, high: float = 0.0) -> void: ## A square on the ground, or above it.
+	var base: int = mesh.places[NdsModelMesh.BLENDED].size()
+	mesh.places[NdsModelMesh.BLENDED].append_array([Vector3(0, high, from), Vector3(0, high, to), Vector3(9, high, to), Vector3(9, high, from)])
+	mesh.corners[NdsModelMesh.BLENDED].append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+
+
+func test_blended_squares_go_by_their_lowest_line_then_their_highest() -> void:
+	var mesh := NdsModelMesh.new()
+	_strip(mesh, 0, 40)
+	_strip(mesh, 10, 20)
+	_strip(mesh, -30, 40)
+	_strip(mesh, 0, 40)
+	_strip(mesh, 10, 38, 30)
+	mesh.sort_blended(Transform3D(Basis.looking_at(Vector3(0, -3, -2)), Vector3(0, 300, 200)))
+	var order: Array[int] = []
+	for at: int in range(0, mesh.corners[NdsModelMesh.BLENDED].size(), 6):
+		var square: PackedInt32Array = mesh.corners[NdsModelMesh.BLENDED].slice(at, at + 6)
+		order.append(square[0] / 4)
+		assert_eq(square, PackedInt32Array([square[0], square[0] + 1, square[0] + 2, square[0], square[0] + 2, square[0] + 3]), "whole")
+	assert_eq(order, [4, 1, 2, 0, 3] as Array[int], "what is above the ground is higher on the screen")
+
+
 func test_a_rotation_kept_as_one_and_two_numbers() -> void:
 	var turn: Basis = NdsModel.pivot(4, 0.6, 0.8, 2)
 	assert_almost_eq(turn * Vector3(1, 0, 0), Vector3(0.6, 0, 0.8), Vector3.ONE * 0.001)

@@ -9,6 +9,7 @@ const UNDER := Vector3(0.2, -0.2, 0.0) ## How far the second ground is off, less
 
 var cell := Vector2i.ZERO
 var corner := Vector3.INF ## Where a floor's block begins instead, in DS units; it has no props.
+var seen_from: Transform3D ## The camera, were it over the middle.
 var land: Gen4Land
 var area: Gen4MapViewArea
 var props: Array[Gen4MapViewProp] = []
@@ -63,6 +64,7 @@ func _gather() -> ArrayMesh:
 	for prop: Gen4MapViewProp in props:
 		if prop.node == null and not prop.model.is_alone():
 			all.append(prop.model.baked, prop.place().translated(-position))
+	all.sort_blended(seen_from)
 	return all.mesh(_atlas.materials)
 
 

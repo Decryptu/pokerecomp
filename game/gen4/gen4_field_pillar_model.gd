@@ -26,7 +26,8 @@ func _init(view: Gen4MapView, archive: StringName, member: int, movements: Array
 	var files: Array[PackedByteArray] = []
 	for movement: int in movements:
 		files.append(view.files.member(archive, movement))
-	_body = Gen4ModelBody.new(view.atlas, view.files.member(archive, member), files, _owner, false, FIRST)
+	var file: PackedByteArray = view.files.member(archive, member)
+	_body = Gen4ModelBody.new(view.atlas, NdsModel.parse(file), view.atlas.add_set(NdsTexture.open(file)), files, _owner, false, FIRST)
 	if _body.joints != null:
 		_frames = _body.joints.frames
 	place = _body.place

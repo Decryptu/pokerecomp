@@ -8,6 +8,7 @@ extends RefCounted
 enum { SOLID, CUTOUT, BLENDED }
 
 const KINDS: int = 3
+const LINE: float = 0.0015 ## Of the screen, as far off as the camera of a map is.
 const LIMIT: int = 64 ## Matrices one jointed model can hand the shader.
 
 static var _no_turns: Array[Basis] = []
@@ -71,6 +72,41 @@ func opaque() -> NdsModelMesh: ## Everything but the blended group, as one cut o
 	for kind: int in [SOLID, CUTOUT]:
 		out._put(CUTOUT, places[kind], texels[kind], shades[kind], corners[kind], false)
 	return out
+
+
+## Puts the blended polygons in the order of `GX_SORTMODE_AUTO`: whose lowest corner is highest on the screen first, then
+## whose highest is. As only the first of them shows at any one place, that says which. It is done once, as [param camera]
+## sees them; what is jointed counts as [param draws] pose it.
+func sort_blended(camera: Transform3D, draws: Array[Dictionary] = []) -> void:
+	var order: PackedInt32Array = corners[BLENDED]
+	var stand: PackedVector3Array = places[BLENDED]
+	if not joints[BLENDED].is_empty():
+		stand = PackedVector3Array()
+		for vertex: int in places[BLENDED].size():
+			var bone: Dictionary = bones[int(joints[BLENDED][vertex].x)]
+			stand.append(_place(draws[bone["draw"]], bone["slot"], bone["scale"]) * places[BLENDED][vertex])
+	var sight: Transform3D = camera.affine_inverse()
+	var ranks: Array[Vector3] = []
+	var at: int = 0
+	while at < order.size():
+		var size: int = 6 if _is_quad(order, at) else 3
+		var span := Vector2(INF, -INF)
+		for index: int in size:
+			var seen: Vector3 = sight * stand[order[at + index]]
+			var down: float = snappedf(seen.y / minf(seen.z, -1.0), LINE)
+			span = Vector2(minf(span.x, down), maxf(span.y, down))
+		ranks.append(Vector3(span.y, span.x, at))
+		at += size
+	ranks.sort()
+	var out := PackedInt32Array()
+	for rank: Vector3 in ranks:
+		var from: int = int(rank.z)
+		out.append_array(order.slice(from, from + (6 if _is_quad(order, from) else 3)))
+	corners[BLENDED] = out
+
+
+static func _is_quad(order: PackedInt32Array, at: int) -> bool: ## Two triangles with a side in common, as [NdsModelList] cuts one.
+	return at + 5 < order.size() and (order[at] == order[at + 3] and order[at + 2] == order[at + 4] or order[at + 1] == order[at + 3] and order[at + 2] == order[at + 5])
 
 
 func triangles() -> int:

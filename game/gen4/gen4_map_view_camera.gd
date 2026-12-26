@@ -152,6 +152,10 @@ func away() -> Vector3: ## From what it looks at to where it stands.
 	return Vector3(_sine(angles.y) * across, _sine(-angles.x) * distance, _cosine(angles.y) * across)
 
 
+func stand() -> Transform3D: ## From where it sees what lies at the origin.
+	return Transform3D(Basis.looking_at(-away(), up), away()) if not away().is_zero_approx() else Transform3D.IDENTITY
+
+
 func _place() -> void:
 	if not away().is_zero_approx():
 		look_at_from_position(target + shift + away(), target + shift, up)

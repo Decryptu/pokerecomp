@@ -1,14 +1,11 @@
 class_name Gen4MapViewBurst
-extends MeshInstance3D
+extends Node3D
 
 ## One little model with all its animations at once: of `hiden_effect` for [Gen4MapViewMoves], of any archive for
 ## [Gen4MapViewModels].
 
 static var _next: int = 0
 
-var _atlas: NdsModelAtlas
-var _owner: StringName
-var _player: NdsModelPlayer
 var plays: bool = true
 var stays: bool = false ## Its last picture, once all of it is over.
 var span := Vector2i.ZERO: ## The pictures it goes round in, up to the second.
@@ -17,48 +14,43 @@ var span := Vector2i.ZERO: ## The pictures it goes round in, up to the second.
 		_go(value.x)
 var at := Vector3.ZERO
 var over: Gen4Object ## Whom it goes along with, [member at] away.
+var _view: Gen4MapView
+var _atlas: NdsModelAtlas
+var _owner: StringName
+var _body: Gen4ModelBody
+var _loops: int
+var _longest: int = 1 ## Its longest animation, in pictures.
 var _at: int = 0
 
 
 ## [param model] and [param textures], its set in the atlas, are shared by all of a kind.
 func _init(view: Gen4MapView, model: NdsModel, textures: int, files: Array[PackedByteArray], loops: int, atlas: NdsModelAtlas = view.atlas) -> void:
+	_view = view
 	_atlas = atlas
 	_owner = StringName("burst:%d" % _next)
 	_next += 1
-	var jointed: bool = files.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
-	var baked := NdsModelMesh.new()
-	var rows: Array[Dictionary] = _atlas.add_model(model, textures, _owner, false)
-	for file: PackedByteArray in files:
-		_blend(rows, model, NdsModelAnimation.parse(file))
-	baked.add(model, model.pose(), rows, jointed)
-	_player = NdsModelPlayer.new(_atlas, model, _owner, textures, baked)
-	var materials: Array[ShaderMaterial] = _atlas.more_materials() if jointed else _atlas.materials
-	if jointed:
-		_player.materials = materials
-	for file: PackedByteArray in files:
-		_player.add(file, loops)
-	mesh = baked.mesh(materials)
-	custom_aabb = Gen4MapViewProp.AROUND
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_loops = loops
+	_body = Gen4ModelBody.new(atlas, model, textures, files, _owner)
+	if _body.joints != null:
+		_longest = _body.joints.frames
+	for track: NdsModelPlayer.Track in _body.player.tracks:
+		_longest = maxi(_longest, track.last + 1)
+	add_child(_body.place)
 	view.add_child(self)
+	_go(0)
 
 
-## Solid at first by the model's own word, so what an animation fades has to be drawn for it from the start.
-static func _blend(rows: Array[Dictionary], model: NdsModel, colours: NdsModelAnimation) -> void:
-	if colours == null or colours.kind != NdsModelAnimation.COLOURS:
-		return
-	for track: int in colours.materials.size():
-		if not range(colours.frames).any(func(frame: int) -> bool: return colours.colours(track, frame)[4] < NdsModelAtlas.FULL):
-			continue
-		for index: int in rows.size():
-			if model.materials[index]["name"] == colours.materials[track]:
-				rows[index]["kinds"] = PackedInt32Array([NdsModelMesh.BLENDED])
+func _go(to: int) -> void:
+	_at = to
+	for track: int in _body.player.tracks.size():
+		_body.player.seek(track, _picture(_body.player.tracks[track].last + 1))
+	if _body.joints != null:
+		_body.frame = _picture(_body.joints.frames)
+	_body.pose(basis.orthonormalized().inverse() * _view.camera.basis)
 
 
-func _go(frame: int) -> void:
-	_at = frame
-	for track: int in _player.tracks.size():
-		_player.seek(track, frame)
+func _picture(count: int) -> int: ## Of an animation of so many: a shorter one waits at its end for the others.
+	return _at % count if _loops == NdsModelPlayer.FOREVER or _at < count * _loops else count - 1
 
 
 func step() -> bool: ## False once all of it is over.
@@ -66,14 +58,8 @@ func step() -> bool: ## False once all of it is over.
 		position = Vector3(over.position) / Gen4MapViewPerson.UNITS + at
 	if not plays:
 		return true
-	if span.y > 0:
-		_go(_at + 1 if _at + 1 < span.y else span.x)
-		return true
-	_player.step()
-	for track: int in _player.tracks.size():
-		if not _player.is_done(track):
-			return true
-	return stays
+	_go(span.x if span.y > 0 and _at + 1 >= span.y else _at + 1)
+	return stays or span.y > 0 or _loops == NdsModelPlayer.FOREVER or _at < _longest * _loops - 1
 
 
 func drop() -> void:

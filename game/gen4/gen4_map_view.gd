@@ -210,6 +210,7 @@ func _stream() -> void:
 			if land >= 0 and not _blocks.has(cell) and not _loading.has(cell):
 				var block := Gen4MapViewBlock.new()
 				block.cell = cell
+				block.seen_from = camera.stand()
 				var work: Callable = block.build.bind(files, atlas, land, matrix.altitude(cell.x, cell.y), _area_for)
 				_loading[cell] = [QUEUED, block, work]
 
@@ -233,6 +234,7 @@ func add_floor(number: int, from: Gen4Matrix, at: Vector3) -> void:
 			block.free()
 			continue
 		block.corner = at * TILE + Vector3(index % from.width, 0.0, index / from.width) * BLOCK
+		block.seen_from = camera.stand()
 		_loading[block.cell] = [QUEUED, block, block.build.bind(files, atlas, land, 0, _area_for)]
 
 

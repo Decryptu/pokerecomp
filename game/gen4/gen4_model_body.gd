@@ -55,11 +55,10 @@ var parts: Array[Part] = []
 var place := Node3D.new()
 
 
-## [param owner] is whose the atlas's rows are, [param rank] how many parts are drawn before these; [param shared] as in
-## [method NdsModelAtlas.add_model].
-func _init(atlas: NdsModelAtlas, file: PackedByteArray, movements: Array[PackedByteArray], owner: StringName, shared: bool = false, rank: int = 0) -> void:
-	model = NdsModel.parse(file)
-	var textures: int = atlas.add_set(NdsTexture.open(file))
+## [param textures] is the model's set in the atlas, [param owner] whose the atlas's rows are, [param rank] how many parts are
+## drawn before these; [param shared] as in [method NdsModelAtlas.add_model].
+func _init(atlas: NdsModelAtlas, of: NdsModel, textures: int, movements: Array[PackedByteArray], owner: StringName, shared: bool = false, rank: int = 0) -> void:
+	model = of
 	var rows: Array[Dictionary] = atlas.add_model(model, textures, owner, shared)
 	player = NdsModelPlayer.new(atlas, model, owner, textures)
 	for movement: PackedByteArray in movements:
@@ -127,6 +126,13 @@ func _divide(atlas: NdsModelAtlas, rows: Array[Dictionary], rank: int) -> void:
 		parts.append(part)
 		for made: ShaderMaterial in part.materials:
 			made.render_priority = rank + parts.size()
+
+
+func sort_blended(camera: Transform3D, at_frame: int = 0) -> void: ## As in [NdsModelMesh], for good.
+	var draws: Array[Dictionary] = model.pose(joints.pose(model, at_frame) if joints != null else {})
+	for index: int in parts.size():
+		parts[index].shapes.sort_blended(place.transform.affine_inverse() * camera, _numbered(model, draws, parts[index].number))
+		(place.get_child(index) as MeshInstance3D).mesh = parts[index].shapes.mesh(parts[index].materials)
 
 
 static func _number(model: NdsModel, draw: Dictionary) -> int:

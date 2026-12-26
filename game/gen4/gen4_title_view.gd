@@ -11,6 +11,7 @@ const WHITE := Vector3.ONE * 31.0
 const TEN_BITS: int = 512 ## 1.0 in a light's way, which wraps round to -1.0.
 
 var bodies: Array[Gen4ModelBody] = []
+var still: bool = false ## They stay on the frame they are on.
 var camera := Gen4MapViewCamera.new()
 var _room := SubViewport.new()
 var _atlas := NdsModelAtlas.new()
@@ -53,7 +54,8 @@ func add(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 	var files_of: Array[PackedByteArray] = []
 	for number: int in movements:
 		files_of.append(files.unpacked(archive, number))
-	var body := Gen4ModelBody.new(_atlas, files.unpacked(archive, member), files_of, owner_name, shared, _count)
+	var file: PackedByteArray = files.unpacked(archive, member)
+	var body := Gen4ModelBody.new(_atlas, NdsModel.parse(file), _atlas.add_set(NdsTexture.open(file)), files_of, owner_name, shared, _count)
 	_count += body.parts.size()
 	body.at = at
 	_room.add_child(body.place)
@@ -99,9 +101,10 @@ func step() -> void: ## What is drawn on one step is seen on the next, as on the
 
 
 func _advance(body: Gen4ModelBody) -> void:
-	if body.frame >= 0:
+	if body.frame >= 0 and not still:
 		body.player.step()
-	body.frame += 1
+	if body.frame < 0 or not still:
+		body.frame += 1
 	if body.joints != null:
 		body.frame %= body.joints.frames
 	body.pose(camera.basis)

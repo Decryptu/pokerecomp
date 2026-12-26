@@ -144,3 +144,22 @@ func test_the_fog_measures_a_room_seen_flat_evenly_and_any_other_by_the_inverse(
 		assert_almost_eq(float(at.call(100.0)), 0.0, 2.0)
 		assert_almost_eq(float(at.call(1124.0)), 32767.0, 2.0)
 		assert_almost_eq(float(at.call(612.0)), 16383.0 if flat else 30090.0, 2.0)
+
+
+func test_what_an_animation_fades_is_drawn_whole_too_and_comes_back_from_nothing() -> void:
+	var clear: Dictionary = {"row": 3, "kinds": PackedInt32Array([NdsModelMesh.BLENDED]), "double": false, "hidden": true, "colour": 0}
+	var leaf: Dictionary = Gen4ModelBody._grouped(clear, Vector2i(0, 31))
+	assert_false(leaf["hidden"])
+	assert_eq(leaf["kinds"], PackedInt32Array([NdsModelMesh.BLENDED, NdsModelMesh.CUTOUT]))
+	assert_true(leaf["changes"])
+	assert_true(Gen4ModelBody._grouped(clear, Vector2i.ZERO)["hidden"])
+
+
+func test_the_librarys_television_shows_for_eight_seconds_and_goes_by_itself() -> void:
+	var page := Gen4LibraryTv.new(cartridge(RomRegistry.PLATINUM, [[["end"]]]))
+	var steps: int = 0
+	while not page.finished and steps < 400:
+		page.advance(Gen4Pad.new())
+		steps += 1
+	assert_between(steps, 240, 260)
+	page.close()

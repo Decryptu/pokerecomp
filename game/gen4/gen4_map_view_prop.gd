@@ -36,7 +36,7 @@ func setup(atlas: NdsModelAtlas, which: int, made: Gen4MapViewModel) -> void:
 
 
 func place() -> Transform3D:
-	if model.faces:
+	if model != null and model.faces:
 		return Transform3D(_facing * Basis.from_scale(stretch), position + turn * (stretch * model.pivot)).translated_local(-model.pivot)
 	return Transform3D(turn * Basis.from_scale(stretch), position)
 
