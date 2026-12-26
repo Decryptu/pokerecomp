@@ -127,11 +127,15 @@ func _play_intro(_row: Dictionary) -> void:
 
 
 func _play_encounter(row: Dictionary) -> void:
+	view.allow_two_cries(true)
 	await Gen4BattleEntrance.encounter(view, row)
+	view.allow_two_cries(false)
 
 
 func _play_appear(row: Dictionary) -> void:
+	view.allow_two_cries(true)
 	await Gen4BattleEntrance.appear(view, row)
+	view.allow_two_cries(false)
 
 
 func _play_send_out(row: Dictionary) -> void:

@@ -141,6 +141,17 @@ func test_a_cry_is_bent_doubled_cut_or_turned_around() -> void:
 	assert_false(_audio.is_cry_playing())
 
 
+func test_two_cries_sound_together_while_a_battle_opens() -> void:
+	for together: bool in [false, true]:
+		_audio.take({"kind": "two_cries", "on": together})
+		for species: int in [1, 2]:
+			_audio.take({"kind": "cry", "species": species, "delay": 1})
+			_frames(2)
+		assert_eq(_engine.sound.count(Gen4AudioEngine.Player.CRY), 1 + int(together))
+		_audio.stop_cry()
+		_frames(10)
+
+
 func test_the_launchers_volumes_reach_each_kind_of_sound() -> void:
 	var options: Gen2Options = Gen2OptionsStore.current()
 	var was: Array = [options.music_volume, options.sfx_volume, options.stereo]

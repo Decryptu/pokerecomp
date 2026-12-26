@@ -32,6 +32,7 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 
 
 func _play() -> void:
+	sounds.append({"kind": "two_cries", "on": true})
 	for stage: GDScript in [Gen4SpearPillarArrival, Gen4SpearPillarGuardians, Gen4SpearPillarGiratina]:
 		view.clear()
 		view.brightness = 0
@@ -39,6 +40,7 @@ func _play() -> void:
 		_stage = stage.new(self)
 		await _stage.run()
 	_stage = null
+	sounds.append({"kind": "two_cries", "on": false})
 	finish()
 
 

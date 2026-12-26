@@ -88,6 +88,10 @@ func cry(battler: int, mon: Dictionary, way: Gen4AudioCries.Way = Gen4AudioCries
 	page.sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon.get("form", 0)), "variation": way, "pan": pan_of(battler), "delay": delay})
 
 
+func allow_two_cries(on: bool) -> void: ## So that those of a double battle do not cut each other short.
+	page.sounds.append({"kind": "two_cries", "on": on})
+
+
 func put_mon(battler: int, mon: Dictionary, home: bool = true) -> Gen4BattleMon: ## A new picture, where it fights or, not [param home], still off the screen.
 	drop_mon(battler)
 	var out := Gen4BattleMon.new(data, stage, type_of(battler), mon)

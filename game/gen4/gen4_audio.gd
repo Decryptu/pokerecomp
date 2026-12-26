@@ -12,6 +12,7 @@ const HANDLERS: Dictionary = { ## What [method take] plays, by a row's kind.
 	"swap_music": &"_take_swap", "stop_music": &"_take_stop_music", "fade_out_music": &"_take_fade_out", "fade_in_music": &"_take_fade_in",
 	"fade_to_music": &"_take_fade_to", "pause_music": &"_take_pause", "resume_music": &"_take_resume", "player_volume": &"_take_player_volume",
 	"silence": &"_take_silence", "leave_field": &"_take_leave_field", "fanfare": &"_take_fanfare", "cry": &"_take_cry", "stop_cry": &"_take_stop_cry",
+	"two_cries": &"_take_two_cries",
 }
 const VOLUME_MAX: int = Gen4AudioEngine.VOLUME_MAX
 const DRIVER_STEPS: float = Gen4AudioEngine.DRIVER_STEPS / 2 ## In a sixtieth of a second.
@@ -196,10 +197,6 @@ func play_cry(
 
 func stop_cry(frames: int = 0) -> void:
 	_do(_engine.cries.stop.bind(frames))
-
-
-func allow_two_cries(on: bool) -> void:
-	_do(_engine.cries.set.bind(&"two_at_once", on))
 
 
 func is_cry_playing() -> bool: ## Or waiting for its delay.
@@ -402,3 +399,7 @@ func _take_cry(row: Dictionary) -> void:
 
 func _take_stop_cry(row: Dictionary) -> void:
 	stop_cry(row.get("frames", 0))
+
+
+func _take_two_cries(row: Dictionary) -> void: ## `Sound_Set2PokemonCriesAllowed`
+	_do(_engine.cries.set.bind(&"two_at_once", row["on"]))
