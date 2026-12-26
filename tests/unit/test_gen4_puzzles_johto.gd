@@ -70,6 +70,16 @@ func test_barriers_are_hidden_and_still_in_the_way() -> void:
 	on.close()
 
 
+func test_the_lighthouse_stays_lit_once_its_pokemon_is_well() -> void:
+	var on: Gen4Field = _johto([[["hg_1cb"], ["end"]]])
+	on.scripts.start(1)
+	var rows: Array[Dictionary] = walk(on, 0, Gen4ScriptEvents.LAMP_LASTS + Gen4ScriptEvents.LAMP_WHITE + 80)
+	var kinds: Array = rows.map(func(row: Dictionary) -> String: return row.kind).filter(func(kind: String) -> bool: return kind in ["model_add", "fade", "model_remove", "light"])
+	assert_eq(kinds, ["model_add", "fade", "model_remove", "light", "fade"])
+	assert_false(on.scripts.running())
+	on.close()
+
+
 func test_the_contest_puts_the_later_of_equals_first() -> void:
 	assert_eq(Gen4FieldBugContest.ranked([300, 120, 200]), [0, 2, 1])
 	assert_eq(Gen4FieldBugContest.ranked([200, 200, 100]), [1, 0, 2])

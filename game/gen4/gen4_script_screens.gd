@@ -9,6 +9,8 @@ const LEAVE: int = 7 ## `CANCEL` of the party's screen.
 const NOTHING_CHOSEN: int = 0xFFFF
 const NO_GIFT: int = 0xFF ## For four words that are none of the passwords.
 const PRIMO_EGGS: Array[int] = [8, 9, 10]
+const REGARDS: int = 99 ## The greeting until another is chosen, as `SaveMisc` begins.
+const GREETING_FADE: int = 6
 const CHAMPION: int = 32 ## `RIBBON_SINNOH_CHAMP`
 const HALL_ROOMS: int = 30
 
@@ -26,7 +28,7 @@ func _open(row: Dictionary, then: Callable = Callable()) -> bool:
 	field.run_task(func() -> void:
 		var told: Variant = await field.ask(row)
 		if then.is_valid():
-			then.call(told))
+			await then.call(told))
 	return true
 
 
@@ -435,6 +437,19 @@ func cmd_choose_two_custom_message_words(_context: Gen4ScriptContext, values: Pa
 
 func cmd_prompt_easy_chat(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return _choose_words(0, values[0], values.slice(1))
+
+
+func cmd_hg_2a9(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `sub_020961D8`: what the player says before a battle far away. It lights the map again itself.
+	var said: PackedByteArray = String(state.extra.get("battle_greeting", "")).hex_decode()
+	var sentence: Gen4Sentence = Gen4Sentence.read(said, 0) if said.size() == Gen4Sentence.SIZE else Gen4Sentence.create(Gen4Sentence.Kind.UNION, 0, Gen4Words.first_of(field.data, Gen4Words.GREETING_BANK) + REGARDS)
+	return _open({"kind": "screen", "screen": "words", "sentence": sentence}, func(told: Variant) -> void:
+		set_result(values[0], told is Gen4Sentence)
+		if told is Gen4Sentence:
+			said.resize(Gen4Sentence.SIZE)
+			(told as Gen4Sentence).write(said, 0)
+			state.extra["battle_greeting"] = said.hex_encode()
+		field.start_fade(false, GREETING_FADE, 1, 1)
+		await field.wait_fade())
 
 
 func _password(words: PackedInt32Array) -> int:

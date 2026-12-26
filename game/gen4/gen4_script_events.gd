@@ -22,7 +22,11 @@ const TIME_STILL: int = 30
 const TIME_TURNS: int = 180
 const TIME_SEEN: int = 80
 const TIME_FADES: int = 30
-
+const LAMP: Array = [0, [1, 2]]
+const LAMP_AT := Vector3(136.0, 0.0, 160.0)
+const LAMP_SOUNDS: Dictionary[int, int] = {0: 0, 30: 0, 50: 0, 60: 64, 70: 128, 80: 192} ## Frames, and how much higher.
+const LAMP_LASTS: int = 90
+const LAMP_WHITE: int = 60
 
 
 func cmd_follower_poke_is_event_trigger(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -67,10 +71,8 @@ func _partner() -> Gen4Object:
 	return partner if partner != null else field.player.body
 
 
-func _show(tag: int, scene: Array, at: Vector3, more: Dictionary) -> int:
-	var animations := PackedInt32Array(scene[1])
-	put({"kind": "model_add", "tag": tag, "archive": Gen4FieldGoldShows.ARCHIVE, "model": scene[0], "animations": animations, "at": at}.merged(more))
-	return Gen4MapViewModels.length(field.files, Gen4FieldGoldShows.ARCHIVE, animations) + 1
+func _show(tag: int, scene: Array, at: Vector3, more: Dictionary) -> void:
+	put({"kind": "model_add", "tag": tag, "archive": Gen4FieldGoldShows.ARCHIVE, "model": scene[0], "animations": PackedInt32Array(scene[1]), "at": at}.merged(more))
 
 
 func _play(tag: int) -> void:
@@ -97,6 +99,28 @@ func _through_time() -> void: ## `Task_CelebiTimeTravelCutscene`
 	while field.frame < ends:
 		await field.ticked
 	put({"kind": "model_remove", "tag": SCENE})
+
+
+func cmd_hg_1cb(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.run_task(_light_lamp)
+	return true
+
+
+func _light_lamp() -> void: ## `ov02_02245BC8`: Ampharos lights Olivine's lighthouse.
+	_show(SCENE, LAMP, LAMP_AT, {"loops": 0})
+	for frame: int in LAMP_LASTS:
+		await field.ticked
+		if LAMP_SOUNDS.has(frame):
+			put({"kind": "sound", "id": &"SEQ_SE_DP_FW411", "pitch": LAMP_SOUNDS[frame]})
+		if frame == 50:
+			field.sound(&"SEQ_SE_DP_F207")
+	field.start_fade(true, 24, 2, 0, true)
+	await field.wait_fade()
+	await field.wait(LAMP_WHITE)
+	put({"kind": "model_remove", "tag": SCENE})
+	put({"kind": "light", "number": Gen4MapViewLight.LIGHTHOUSE_LIT})
+	field.start_fade(false, 18, 1, 1, true)
+	await field.wait_fade()
 
 
 func cmd_unown_circle(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
@@ -128,10 +152,10 @@ func cmd_start_sinjoh_egg_cutscene(_context: Gen4ScriptContext, values: PackedIn
 
 func _hatch(egg: Array) -> void: ## `Task_SinjohGetEggCutscene`
 	await _white(true, 2)
-	var frames: int = _show(SCENE, egg, Vector3(_partner().position) / Gen4Object.UNIT, {"plays": false, "stays": true})
+	_show(SCENE, egg, Vector3(_partner().position) / Gen4Object.UNIT, {"plays": false, "stays": true})
 	await _white(false, 2)
 	_play(SCENE)
-	await field.wait(frames)
+	await field.wait(Gen4MapViewModels.length(field.files, Gen4FieldGoldShows.ARCHIVE, PackedInt32Array(egg[1])) + 1)
 	put({"kind": "model_remove", "tag": SCENE})
 
 

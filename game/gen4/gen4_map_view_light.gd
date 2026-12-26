@@ -8,12 +8,15 @@ extends RefCounted
 ## `ov01_02206450`. Diamond and Pearl have the first three; Platinum packs its own in `arealight`,
 ## which HeartGold still carries and never opens.
 const LOOSE: Array[StringName] = [&"area00light.txt", &"area01light.txt", &"area02light.txt", &"dun20_01light.txt", &"dun20_02light.txt"]
+const LIGHTHOUSE_DARK: int = 3 ## While its Pokémon is ill,
+const LIGHTHOUSE_LIT: int = 4 ## and once it is well (`ov01_021E6580`).
 const LINES: int = 10
 const DAY: int = 86400
 const UNITS: float = 4096.0
 const COLOUR_STEP: float = 512.0 / UNITS ## A 30 Hz step of a shadow's shade and of its size.
 const SIZE_STEP: float = 16.0 / UNITS
 
+var number: int = 0 ## Which file it is.
 var _templates: Array[Dictionary] = [] ## `{until, ways, colours, materials}`.
 var _active: int = -1
 var _shades := PackedFloat32Array() ## A shadow's alpha for each part of the day, 0..31.
@@ -22,10 +25,11 @@ var shade: float = 0.0
 var shade_size := Vector3.ONE
 
 
-static func open(files: Gen4Files, number: int) -> Gen4MapViewLight:
+static func open(files: Gen4Files, which: int) -> Gen4MapViewLight:
 	var out := Gen4MapViewLight.new()
+	out.number = which
 	var loose: bool = files.has(LOOSE[0])
-	out._read((files.member(LOOSE[clampi(number, 0, LOOSE.size() - 1)]) if loose else files.member(&"arealight", number)).get_string_from_ascii())
+	out._read((files.member(LOOSE[clampi(which, 0, LOOSE.size() - 1)]) if loose else files.member(&"arealight", which)).get_string_from_ascii())
 	var shades: PackedByteArray = files.member(&"table/object_shades")
 	var sizes: PackedByteArray = files.member(&"table/object_shade_sizes")
 	for index: int in shades.size() / 4:

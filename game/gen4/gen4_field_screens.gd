@@ -56,7 +56,7 @@ func _show_mailbox(_row: Dictionary) -> void:
 
 
 func _show_words(row: Dictionary) -> void:
-	_show(Gen4WordsPage.for_game(_page().data, _page().state, {"many": row["many"]}), func(result: Dictionary) -> Variant: return result.get("words"))
+	_show(Gen4WordsPage.for_game(_page().data, _page().state, row), func(result: Dictionary) -> Variant: return result.get("sentence", result.get("words")))
 
 
 func _show(shown: Gen4Page, told: Callable = Callable()) -> void: ## [param told] turns the page's result into the answer.

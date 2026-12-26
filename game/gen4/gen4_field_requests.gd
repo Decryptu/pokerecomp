@@ -74,6 +74,7 @@ const KEYS: Dictionary[String, String] = {
 	"model_set": "tag shown? plays? stays? span? size? at?",
 	"model_remove": "tag",
 	"lamps": "models", ## Props that lift the fog behind them.
+	"light": "number", ## The land's, by another file than the area's.
 	"fog": "colour slope offset table people lead? clip? spares?", ## Over the land alone without `people`, who are drawn `lead` nearer; `spares` are the sprites it leaves alone.
 	"sweet_scent": "",
 	"honey_tree": "shakes",

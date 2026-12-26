@@ -19,6 +19,7 @@ const VILLA_VISITOR_INSIDE: int = 0x9AB
 const VILLA_VISITOR_OUTSIDE: int = 0x9AC
 const FLY_POINTS: int = 0x9B0 ## `FLAG_FIRST_ARRIVAL_*`
 const COSTUME: int = 0x969 ## HeartGold's Rocket uniform.
+const LIGHTHOUSE: int = 0x96A ## HeartGold's: the Pokémon of Olivine's shines again.
 const NO_SURF_SONG: int = 0x99A ## HeartGold's.
 const DAILY: Array[int] = [0xAA0, 0xB60]
 const LOCAL_FLAGS: int = 0x40 ## Cleared by every change of map, with the variables below.

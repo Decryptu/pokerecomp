@@ -6,7 +6,7 @@ const FIRST_VAR_GFX: int = 101 ## `OBJ_EVENT_GFX_VAR_0`: sixteen sprites that va
 const LAST_VAR_GFX: int = 116
 const GFX_VARS: int = 0x4020
 const UNSEEN: int = 0x2000 ## `OBJ_EVENT_GFX_INVISIBLE`
-const FOLLOWS: Array[int] = [Gen4ObjectMind.FOLLOW_PLAYER, Gen4ObjectMind.FOLLOW_SCRIPTED, Gen4ObjectMind.FOLLOW_PARTNER] ## Moved after everybody else.
+const FOLLOWS: Array[int] = [Gen4ObjectMind.FOLLOW_PLAYER, Gen4ObjectMind.FOLLOW_SCRIPTED, Gen4ObjectMind.COPY_SCRIPTED, Gen4ObjectMind.FOLLOW_PARTNER] ## Moved after everybody else.
 const SINKS: Dictionary[int, int] = { ## `MapObject_SinkIntoTerrain`, in units.
 	0xA5: -14, 0xA7: -14, 0xA4: -12, 0xA6: -12, 0xA3: -16, 0xA2: -14, 0xA1: -12,
 }
@@ -145,6 +145,8 @@ func set_movement(who: Gen4Object, type: int) -> void: ## `MapObject_SetMovement
 	who.movement = type
 	who.drop_action()
 	_mind.begin(who)
+	if Gen4ObjectMind.is_scripted(type) and player != null:
+		Gen4ObjectMind.watch_player(who, player)
 
 
 func remove(who: Gen4Object, for_good: bool = false) -> void: ## `MapObject_SetFlagAndDeleteObject` when it is.

@@ -75,9 +75,7 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	_backing.render_priority = 1
 	_area = header["area"]
 	var area: Gen4MapViewArea = _area_of(_area)
-	light = Gen4MapViewLight.open(files, area.light)
-	light.apply([atlas], _seconds, true)
-	light.step_shadow(_seconds, true)
+	shine(area.light)
 	camera.open(files.member(&"table/field_cameras"), header["camera"], family == &"heartgold")
 	camera.mark_edges(atlas, NdsEdgeLines.ALL_DARK if area.outdoor else NdsEdgeLines.BLACK_FIRST)
 	set_lead(HEARTGOLD_LEAD if family == &"heartgold" else LEAD)
@@ -85,6 +83,12 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	jump(at)
 	if is_inside_tree():
 		_rehearse()
+
+
+func shine(number: int) -> void: ## By that file of light, another than the area's own for a scene.
+	light = Gen4MapViewLight.open(files, number)
+	light.apply(atlases(), _seconds, true)
+	light.step_shadow(_seconds, true)
 
 
 func close() -> void: ## For another map, or for good: whoever owns the view calls it.

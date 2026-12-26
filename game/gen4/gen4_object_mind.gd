@@ -9,6 +9,7 @@ const ROTATE_RIGHT: int = 19
 const BACK_AND_FORTH: int = 20
 const FOLLOW_PLAYER: int = 48
 const FOLLOW_SCRIPTED: int = 55 ## HeartGold: while a script leads the player.
+const COPY_SCRIPTED: int = 56 ## HeartGold: takes the very steps a script gives the player.
 const SPIN: int = 49
 const FOLLOW_PARTNER: int = 50
 const DISGUISES: int = 51 ## Snow, sand, rock and grass.
@@ -54,7 +55,7 @@ func begin(who: Gen4Object) -> void:
 		who.mind[1] = _pick(WAITS)
 	elif who.movement == ROTATE_RIGHT or who.movement == SPIN:
 		who.mind[2] = 1
-	elif who.movement == FOLLOW_PLAYER or who.movement == FOLLOW_SCRIPTED:
+	elif who.movement == FOLLOW_PLAYER or is_scripted(who.movement):
 		who.solid = false
 	elif who.disguise >= 0:
 		who.jump.y = HIDDEN_DEPTH
@@ -89,7 +90,7 @@ func _think_more(who: Gen4Object, crowd: Gen4Objects) -> void:
 			_rotate(who, crowd)
 		BACK_AND_FORTH:
 			_pace_about(who, crowd)
-		FOLLOW_PLAYER, FOLLOW_SCRIPTED:
+		FOLLOW_PLAYER, FOLLOW_SCRIPTED, COPY_SCRIPTED:
 			if crowd.player != null:
 				_follow(who, crowd.player, crowd)
 		FOLLOW_PARTNER:
@@ -235,10 +236,10 @@ func _follow(who: Gen4Object, leader: Gen4Object, crowd: Gen4Objects) -> void:
 	if who.mind[0] == 0:
 		who.walking = false
 		who.ends = false
-		var gait: int = _gait_after_player(who, crowd) if leader == crowd.player else _gait_after_partner(who, leader)
-		if gait < 0:
+		var step: int = _step_after_player(who, crowd) if leader == crowd.player else _step_after_partner(who, leader)
+		if step < 0:
 			return
-		who.intend(gait + Gen4Object.way_between(who.tile, leader.before))
+		who.intend(step)
 		who.walking = true
 		who.mind[0] = 1
 	if _actions.run_own(who):
@@ -246,29 +247,43 @@ func _follow(who: Gen4Object, leader: Gen4Object, crowd: Gen4Objects) -> void:
 		who.mind[0] = 0
 
 
-static func _gait_after_player(who: Gen4Object, crowd: Gen4Objects) -> int: ## `sub_02069C48`
+static func is_scripted(movement: int) -> bool:
+	return movement == FOLLOW_SCRIPTED or movement == COPY_SCRIPTED
+
+
+static func watch_player(who: Gen4Object, player: Gen4Object) -> void: ## `sub_02065CFC`: from where it is when the following begins.
+	who.mind[1] = 1
+	who.mind[2] = player.tile.x
+	who.mind[3] = player.tile.z
+
+
+static func _step_after_player(who: Gen4Object, crowd: Gen4Objects) -> int: ## `sub_02069C48`, HeartGold's `sub_02065B70` and `sub_02065BE8` under a script.
 	var player: Gen4Object = crowd.player
+	var action: int = player.action if is_scripted(who.movement) else crowd.player_action
 	if who.mind[1] == 0:
-		who.mind[1] = 1
-		who.mind[2] = player.tile.x
-		who.mind[3] = player.tile.z
+		watch_player(who, player)
 	if who.mind[2] == player.tile.x and who.mind[3] == player.tile.z:
 		return -1
 	who.mind[2] = player.tile.x
 	who.mind[3] = player.tile.z
-	var way: int = Gen4ObjectAction.way_of(crowd.player_action)
-	if way < 0 or who.tile.x == player.before.x and who.tile.z == player.before.z:
+	var way: int = Gen4ObjectAction.way_of(action)
+	if way < 0:
 		return -1
-	var gait: int = crowd.player_action - way
-	return Gen4ObjectAction.WALK_FAST if gait == Gen4ObjectAction.RUN else gait
+	var gait: int = Gen4ObjectAction.WALK_FAST if action - way == Gen4ObjectAction.RUN else action - way
+	if who.movement == COPY_SCRIPTED:
+		return gait + way
+	if who.tile.x == player.before.x and who.tile.z == player.before.z:
+		return -1
+	return gait + Gen4Object.way_between(who.tile, player.before)
 
 
-static func _gait_after_partner(who: Gen4Object, leader: Gen4Object) -> int:
+static func _step_after_partner(who: Gen4Object, leader: Gen4Object) -> int:
 	if who.tile.x == leader.before.x and who.tile.z == leader.before.z or not leader.walking and (leader.lost or leader.no_ground or leader.paused):
 		return -1
-	var to: Vector3i = who.ahead(Gen4Object.way_between(who.tile, leader.before))
+	var way: int = Gen4Object.way_between(who.tile, leader.before)
+	var to: Vector3i = who.ahead(way)
 	var there: bool = who.tile.x == leader.tile.x and who.tile.z == leader.tile.z or to.x == leader.tile.x and to.z == leader.tile.z
-	return -1 if there else Gen4ObjectAction.WALK
+	return -1 if there else Gen4ObjectAction.WALK + way
 
 
 ## `sub_02065448`: the way to a player who runs past close by, out of those this one may look in, or -1.

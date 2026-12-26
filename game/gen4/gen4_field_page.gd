@@ -192,6 +192,8 @@ func on_map(row: Dictionary) -> void:
 	shows.trees.forget()
 	_props.clear()
 	view.open(data, _map, tiles(_watched().position), field.ground.drawn())
+	if field.is_heartgold() and view.light.number == Gen4MapViewLight.LIGHTHOUSE_DARK and field.state.flag(Gen4FieldFlags.LIGHTHOUSE):
+		view.shine(Gen4MapViewLight.LIGHTHOUSE_LIT)
 	view.wait()
 	camera.open()
 	weather.set_weather(int(row.get("weather", 0)), true)
@@ -216,6 +218,10 @@ func on_fog(row: Dictionary) -> void: ## `clip`: the near and the far end of wha
 	view.set_fog(row)
 	if row.has("lead"):
 		view.set_lead(row["lead"])
+
+
+func on_light(row: Dictionary) -> void:
+	view.shine(row["number"])
 
 
 func on_place_name(row: Dictionary) -> void:

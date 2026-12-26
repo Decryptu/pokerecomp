@@ -126,6 +126,28 @@ func test_johtos_first_pokemon_comes_out_behind_the_player() -> void:
 	on.close()
 
 
+func test_johtos_first_pokemon_follows_or_copies_a_player_whom_a_script_leads() -> void:
+	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["end"]]])
+	var state := Gen4State.new(from.id)
+	state.place = {"map": ROOM, "x": 5, "y": 0, "z": 5, "facing": Gen4Object.Way.SOUTH}
+	state.party = [{"species": MATE, "form": 0, "hp": 9, "egg": false, "personality": 1, "ot_id": 2}]
+	var on: Gen4Field = field(from, Vector2i.ZERO, state)
+	walk(on, PokeButton.DOWN, STEP * 2)
+	run(on)
+	var player: Gen4Object = on.player.body
+	var mate: Gen4Object = on.follower.body()
+	var left: Vector3i = player.tile
+	on.crowd.set_movement(mate, Gen4ObjectMind.FOLLOW_SCRIPTED)
+	player.order(Gen4ObjectAction.WALK + Gen4Object.Way.EAST)
+	walk(on, -1, STEP * 2)
+	assert_eq([mate.tile, player.tile], [left, left + Vector3i(1, 0, 0)])
+	on.crowd.set_movement(mate, Gen4ObjectMind.COPY_SCRIPTED)
+	player.order(Gen4ObjectAction.WALK + Gen4Object.Way.WEST)
+	walk(on, -1, STEP * 2)
+	assert_eq([mate.tile, player.tile], [left - Vector3i(1, 0, 0), left])
+	on.close()
+
+
 func test_a_partner_catches_up_as_fast_as_the_pad_last_had_the_player_walk() -> void:
 	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(5, 4), 1, Gen4ObjectMind.FOLLOW_PLAYER)]))
 	walk(on, PokeButton.DOWN, STEP * 2)
