@@ -51,6 +51,8 @@ var _page_ref: WeakRef
 var _own: Dictionary = {} ## The rows that are not the cartridge's, by action.
 var _icons: Dictionary[int, Gen4Sprite] = {} ## By place.
 var _names: Dictionary[int, Gen4Window] = {}
+var _title: Gen4Window
+var _mark: Gen4Sprite
 var _count: Gen4Window ## Which page of the second board is shown, where it has more than one.
 var _name: Gen4Window ## Of whoever calls.
 var _caller: String = ""
@@ -69,9 +71,9 @@ func _init(page: Gen4Page) -> void:
 	surface.set_priority(0, 2)
 	surface.set_priority(1, 0)
 	_map = surface.layer(0).entries.duplicate()
-	_text(TITLE_AREA, page.data.gen4_text(TEXTS)[TITLE], TITLE_INKS)
-	var mark: Gen4Sprite = surface.sprite(Gen4Cells.open(page.files, ARCHIVE, MARK_CELLS.x, MARK_CELLS.y, MARK_CELLS.z), MARK, MARK_AT, 1)
-	mark.row = MARK_ROW
+	_title = _text(TITLE_AREA, page.data.gen4_text(TEXTS)[TITLE], TITLE_INKS)
+	_mark = surface.sprite(Gen4Cells.open(page.files, ARCHIVE, MARK_CELLS.x, MARK_CELLS.y, MARK_CELLS.z), MARK, MARK_AT, 1)
+	_mark.row = MARK_ROW
 
 
 func _page() -> Gen4Page:
@@ -101,8 +103,14 @@ func fill(state: Gen4State, shown: Array[StringName], more: Array = []) -> void:
 		if menu[at] != &"":
 			var number: int = LABELS[menu[at]]
 			_put(at, at, Gen4Text.filled(_page().data.gen4_text(TEXTS)[number], {0: state.player_name}), GIRLS_BAG if menu[at] == &"bag" and state.gender == 1 else int(ICONS[menu[at]]))
+	_title.visible = is_filled()
+	_mark.visible = is_filled()
 	_board(not more.is_empty())
 	_own_rows(Gen4HeartGoldStartMenuRules.OWN)
+
+
+func is_filled() -> bool:
+	return menu.any(func(action: StringName) -> bool: return action != &"")
 
 
 func _put(at: int, place: int, label: String, picture: int) -> void: ## [param place] on the screen, which own rows further down take over.
