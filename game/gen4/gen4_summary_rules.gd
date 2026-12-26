@@ -21,6 +21,7 @@ const FIRST_EFFECT_TEXT: int = 45 ## Before the first effect's, which is number 
 const RIBBONS: int = 80
 const RIBBON_ROW: int = 12
 const RIBBONS_ACROSS: int = 4
+const CONTEST_RIBBON: int = 33 ## The row of the first that Sinnoh's contests give.
 const RIBBON_WORDS: Array = [[25, &"sinnoh"], [78, &"hoenn"], [123, &"contest"]] ## `MON_DATA_*` of a word's first bit.
 const GIFT_RIBBON: int = 0x8000 ## Its description is one the giver chose.
 const GIFT_TEXTS: int = 146
@@ -178,8 +179,16 @@ static func ribbon(files: Gen4Files, number: int) -> Dictionary: ## `sRibbonData
 	if row.size() < RIBBON_ROW:
 		return {"data": -1, "member": 0, "row": 0, "name": 0, "description": 0}
 	return {
-		"data": row.decode_s32(0), "member": row.decode_u16(4), "row": row.decode_u16(6), "name": row.decode_u16(8), "description": row.decode_u16(10),
+		"data": ribbon_data(files, row.decode_s32(0)), "member": row.decode_u16(4), "row": row.decode_u16(6), "name": row.decode_u16(8), "description": row.decode_u16(10),
 	}
+
+
+static func ribbon_data(files: Gen4Files, own: int) -> int: ## The cartridge's [param own] `MON_DATA_*` as [constant RIBBON_WORDS] counts them: Diamond's contests begin at 122.
+	var table: PackedByteArray = files.member(&"table/ribbons")
+	if table.size() < (CONTEST_RIBBON + 1) * RIBBON_ROW:
+		return own
+	var first: int = table.decode_s32(CONTEST_RIBBON * RIBBON_ROW)
+	return own + int(RIBBON_WORDS[2][0]) - first if own >= first else own
 
 
 static func has_ribbon(mon: Dictionary, data: int) -> bool: ## [param data] a `MON_DATA_*_RIBBON`.

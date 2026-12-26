@@ -12,6 +12,11 @@ var row: int = 0:
 		if row != value:
 			row = value
 			_recolour()
+var parts: Vector2i = Gen4Palette.SOLID: ## As [member Gen4Sprite.parts].
+	set(value):
+		if parts != value:
+			parts = value
+			_recolour()
 var origin := Vector2i.ZERO ## Of the pixels, from [member Node2D.position].
 var pixels: Image ## R8, one palette index a pixel.
 var _texture: ImageTexture
@@ -19,7 +24,7 @@ var _dirty: bool = false
 
 
 func _recolour() -> void:
-	material = palette.material(row) if palette != null else null
+	material = palette.material(row, parts) if palette != null else null
 
 
 func show_pixels(image: Image, from: Vector2i = Vector2i.ZERO) -> void:

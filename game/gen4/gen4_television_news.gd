@@ -259,7 +259,7 @@ static func decorated(state: Gen4State, data: GameData, mon: Dictionary, ribbon:
 		return
 	var files: Gen4Files = data.gen4_files()
 	var counted: PackedByteArray = files.member(COUNTED_RIBBONS)
-	var count: int = range(counted.size() / 2).filter(func(index: int) -> bool: return Gen4SummaryRules.has_ribbon(mon, counted.decode_u16(index * 2))).size()
+	var count: int = range(counted.size() / 2).filter(func(index: int) -> bool: return Gen4SummaryRules.has_ribbon(mon, Gen4SummaryRules.ribbon_data(files, counted.decode_u16(index * 2)))).size()
 	if count not in RIBBON_COUNTS:
 		return
 	var number: int = range(Gen4SummaryRules.RIBBONS).find_custom(func(row: int) -> bool: return int(Gen4SummaryRules.ribbon(files, row)["data"]) == ribbon)

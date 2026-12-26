@@ -273,7 +273,7 @@ func _evolve(answer: Dictionary) -> void: ## `StartMenu_EvolveInit`: by an item,
 	var mon: Dictionary = _page().state.party[answer["slot"]]
 	_page().open(Gen4EvolutionPage.new(_page().data, _page().state, mon, answer["species"], how), func(_result: Dictionary) -> void:
 		_page().field.play_music()
-		_bag({}))
+		_bag({"slot": answer["slot"]}))
 
 
 func _after_bag(answer: Dictionary) -> void:

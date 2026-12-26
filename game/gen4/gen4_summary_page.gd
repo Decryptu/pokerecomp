@@ -47,7 +47,7 @@ var _box: Gen4Window ## What a Poffin did.
 ## `list` records in place of the party, `at` the first shown, `locked` when moves keep their order,
 ## `move` one that wants a place (0 to choose any), `feed` to choose who eats a Poffin, `poffin` its six
 ## flavours to show what it does, and `pages` the only [enum Gen4SummaryRules.Page]s to show. Johto has
-## no Poffins, and takes `box` when the list is one (any of more than six is) and the `day` of the month.
+## no Poffins (`contests` shows their pages whether or not a hall was visited), and takes `box` when the list is one (any of more than six is) and the `day` of the month.
 ## The page answers `at`, with `slot` (-1 for none) when a move was asked for and `fed` when feeding.
 static func open_for(game_data: GameData, game_state: Gen4State, options: Dictionary = {}) -> Gen4Page:
 	if Gen4Layout.family(game_data.id) == &"heartgold":
@@ -62,7 +62,7 @@ func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {})
 	list = how.get("list", state.party)
 	at = clampi(int(how.get("at", 0)), 0, maxi(list.size() - 1, 0))
 	mode = Gen4SummaryRules.mode_of(how)
-	pages = Gen4SummaryRules.pages(how, state.flag(Gen4SummaryRules.CONTEST_HALL))
+	pages = Gen4SummaryRules.pages(how, bool(how.get("contests", state.flag(Gen4SummaryRules.CONTEST_HALL))))
 	page = Gen4SummaryRules.first_page(mode, bool(mon()["egg"]))
 	_open_screens()
 	_show_mon()

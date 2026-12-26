@@ -31,6 +31,7 @@ var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
 var corners: int = 0 ## [member Gen4Window.corners] of the message box,
 var colours := PackedByteArray() ## and its text's palette where it is not the field's.
+var menu_colours := PackedByteArray() ## That of YES and NO where they are not in the menus' own.
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
 var left_at := Vector2i.ZERO ## Of the last list: its first row and the cursor's, for the next time it opens.
 var call_sounds: Dictionary = {} ## The row for [member Gen4Page.sounds] that a `{WAIT n}` plays, by its number.
@@ -132,6 +133,8 @@ func wait_mark(on: bool) -> void: ## `Window_AddWaitDial`.
 func yes_no(corner := Vector2i(25, 13), wide: int = 6, at: int = 0) -> void:
 	_ask()
 	_menu = Gen4Menu.yes_no(page.top, page.data, layer, corner, wide)
+	if not menu_colours.is_empty():
+		_menu.window.palette.put(menu_colours)
 	if at != 0:
 		_menu.at = at
 		_menu.draw()

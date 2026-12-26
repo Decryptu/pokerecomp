@@ -32,6 +32,7 @@ var _said := Callable()
 var _count: int = 1
 var _most: int = 1
 var _sold: int = 0
+var _slot: int = 0 ## Of the party, where the next use begins (`BagContext_SetSelectedMonSlot`).
 
 
 func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {}) -> void:
@@ -39,6 +40,7 @@ func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {})
 	state = game_state
 	how = request
 	mode = how.get("mode", Gen4BagRules.Mode.FIELD)
+	_slot = how.get("slot", 0)
 	texts = Gen4ItemUse.bag_texts(data)
 	_heartgold = Gen4BagRules.is_heartgold(data)
 	_memory = state.extra.get_or_add("bag", {})
@@ -176,7 +178,7 @@ func _used_here(spent: bool) -> void:
 
 
 func _use_on_party() -> void:
-	_open_party(Gen4ItemUse.party_how(data, item))
+	_open_party({"at": _slot}.merged(Gen4ItemUse.party_how(data, item)))
 
 
 func _give_to_party() -> void:
@@ -184,10 +186,11 @@ func _give_to_party() -> void:
 
 
 func _open_party(request: Dictionary) -> void:
-	_disappear(func() -> void: open(Gen4PartyPage.for_game(data, state, (how.get("party", {}) as Dictionary).merged(request, true)), _party_left))
+	_disappear(func() -> void: open(Gen4PartyPage.for_game(data, state, (how.get("party", {}) as Dictionary).merged(request, true)), _party_left.bind(request.has("at"))))
 
 
-func _party_left(answer: Dictionary) -> void:
+func _party_left(answer: Dictionary, used: bool) -> void:
+	_slot = maxi(int(answer.get("slot", 0)), 0) if used else 0
 	if answer.get("action", &"") in [&"evolve", &"write_mail"]:
 		finish({"item": item}.merged(answer))
 	else:

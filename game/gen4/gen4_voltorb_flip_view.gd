@@ -333,19 +333,9 @@ func step_shade() -> void:
 
 func _paint() -> void:
 	var others: int = _shade if _kind == Dark.ALL else 0
-	_put_shaded(_ground, _plain, 0, Gen4Palette.ROW, _shade)
-	_put_shaded(_bottom.colours, _plain, 0, 1, _shade)
-	_put_shaded(_bottom.colours, _plain, 1, Gen4Palette.ROW - 1, others)
-	_put_shaded(_bottom.colours, _plain, BUTTON_ROW * Gen4Palette.ROW, Gen4Palette.ROW, others)
-	_put_shaded(_bottom.sprite_colours, _plain_sprites, 0, Gen4Palette.WIDTH, others)
+	_ground.dim(0, Gen4Palette.ROW, _shade, _plain)
+	_bottom.colours.dim(0, 1, _shade, _plain)
+	_bottom.colours.dim(1, Gen4Palette.ROW - 1, others, _plain)
+	_bottom.colours.dim(BUTTON_ROW * Gen4Palette.ROW, Gen4Palette.ROW, others, _plain)
+	_bottom.sprite_colours.dim(0, Gen4Palette.WIDTH, others, _plain_sprites)
 	_ground.flush()
-
-
-static func _put_shaded(palette: Gen4Palette, plain: PackedByteArray, first: int, count: int, sixteenths: int) -> void: ## `G2_SetBlendBrightness`
-	var out: PackedByteArray = plain.slice(first * 4, (first + count) * 4)
-	for index: int in out.size():
-		if index & 3 != 3:
-			var from: int = out[index] >> 3
-			from -= from * sixteenths >> 4
-			out[index] = from << 3 | from >> 2
-	palette.put(out, first)

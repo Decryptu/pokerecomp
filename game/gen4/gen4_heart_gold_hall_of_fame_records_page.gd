@@ -208,7 +208,8 @@ func _show_mon() -> void: ## `ov64_021E677C`
 	var moves: Array = mon["moves"]
 	for index: int in moves.size():
 		if int(moves[index]) != 0:
-			_words[Words.MOVES + index].write_centred(_font, String(data.move(int(moves[index]))["name"]))
+			var name_of: String = data.move(int(moves[index]))["name"]
+			_words[Words.MOVES + index].write(_font, name_of, _words[Words.MOVES + index].tiles.x * Nds2d.TILE / 2 - _font.text_width(name_of) / 2)
 
 
 func _draw_picture(mon: Dictionary) -> void:

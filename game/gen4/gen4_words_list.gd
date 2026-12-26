@@ -165,4 +165,4 @@ func fade_in(tick: int) -> void:
 
 func _blend(eighths: int) -> void:
 	_window.visible = eighths > GONE
-	_window.modulate.a = float(eighths >> 3) / 16.0
+	_window.parts = Vector2i(eighths >> 3, 16 - (eighths >> 3))

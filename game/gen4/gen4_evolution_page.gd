@@ -94,6 +94,7 @@ func step(now: Gen4Pad) -> void:
 
 func _draw_edges() -> void:
 	_edges.draw_rect(Rect2(0, 0, Gen4Surface.SIZE.x, _narrow), top.colours.colour(0))
+	_edges.draw_rect(Rect2(Gen4Surface.SIZE.x - 1, 0, 1, FLOOR), top.colours.colour(0)) # The window ends at 255, which is outside it.
 	_edges.draw_rect(Rect2(0, FLOOR - _narrow, Gen4Surface.SIZE.x, Gen4Surface.SIZE.y - FLOOR + _narrow), top.colours.colour(0))
 
 

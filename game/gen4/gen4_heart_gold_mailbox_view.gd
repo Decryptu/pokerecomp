@@ -27,7 +27,7 @@ const SPOTS: Array[Vector2i] = [Vector2i(24, 176), Vector2i(56, 176), Vector2i(6
 const SEQUENCES: Array[int] = [0, 1, 5, 2]
 const ON_NAME: int = 5 ## The cursor's sequences.
 const ON_CANCEL: int = 4
-const FADED: float = 4 / 16.0 ## What is left of the names over what is behind them.
+const FADED := Vector2i(4, 12) ## What is left of the names over what is behind them.
 const LETTER_COLOURS: int = 2 ## Rows.
 
 var slots: Array[int] = [] ## Those with a letter in them.
@@ -164,8 +164,12 @@ func choose(slot: int) -> void: ## Its name in the middle and the others faded, 
 
 
 func fade_names(faded: bool) -> void:
-	for node: CanvasItem in [_bottom.layer(NAMES), _parts[Part.BACK], _parts[Part.ON]] as Array[CanvasItem]:
-		node.modulate.a = FADED if faded else 1.0
+	var mixed: Vector2i = FADED if faded else Gen4Palette.SOLID
+	_bottom.layer(NAMES).mix(mixed.x, mixed.y)
+	for part: Part in [Part.BACK, Part.ON] as Array[Part]:
+		_parts[part].parts = mixed
+	for place: int in PLACES:
+		_buttons[place].parts = mixed
 
 
 # The rest of the bottom screen.

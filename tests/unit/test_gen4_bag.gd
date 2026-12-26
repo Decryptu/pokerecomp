@@ -207,3 +207,13 @@ func test_the_dome_gives_a_prize_a_day_and_a_card_for_good() -> void:
 	var cards := Gen4MartGoods.new(_data, _state, "data_cards", [DATA_CARD, 500, DATA_CARD + 1, 500] as Array[int])
 	cards.buy(1)
 	assert_eq([_state.extra["data_cards"], cards.refusal(1), cards.refusal(0)], [[1], Gen4MartGoods.Refusal.ALREADY_OWNED, Gen4MartGoods.Refusal.TOO_POOR])
+
+
+func test_the_next_use_begins_at_the_mon_of_the_last() -> void:
+	var bag := Gen4BagFlow.new(_data, _state, {"slot": 3})
+	autofree(bag)
+	var begins: Array[int] = [bag._slot]
+	for left: Array in [[{"action": &"used", "slot": 2}, true], [{"action": &"none", "slot": -1}, true], [{"action": &"given", "slot": 4}, false]]:
+		bag._party_left(left[0], left[1])
+		begins.append(bag._slot)
+	assert_eq(begins, [3, 2, 0, 0] as Array[int], "after a use that did nothing or a gift, at the first")

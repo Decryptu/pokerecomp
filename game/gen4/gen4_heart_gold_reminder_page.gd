@@ -55,7 +55,7 @@ const CURSOR: int = 8 ## Its sequence: a frame each for a move, an arrow and a b
 const BOX := Rect2i(2, 19, 27, 4)
 const QUESTION := Vector2i(26, 10)
 const QUESTION_ROW: int = 11
-const VEIL := Color(0.0, 0.0, 0.0, 0.5) ## `G2x_SetBlendBrightness`: all but the message halfway to black.
+const VEIL := Gen4Surface.HALF_DARK ## `G2x_SetBlendBrightness`: all but the message halfway to black.
 
 const PIECES: int = 3 ## The map of what the background's parts change into.
 const ROW_SIZE := Vector2i(16, 4)
@@ -395,7 +395,7 @@ func _write_labels() -> void:
 	for entry: Entry in BUTTONS:
 		var window: Gen4Window = bottom.window(TEXT_LAYER, BUTTONS[entry], TEXT_ROW)
 		window.colours(WHITE_INK.x, WHITE_INK.y, 0)
-		window.write_centred(_font, _texts[entry], 4)
+		window.write_centred(Gen4Font.of(data, Gen4Font.BUTTONS), _texts[entry], 4)
 		_buttons[entry] = window
 	_power = bottom.window(TEXT_LAYER, POWER, TEXT_ROW)
 	_accuracy = bottom.window(TEXT_LAYER, ACCURACY, TEXT_ROW)

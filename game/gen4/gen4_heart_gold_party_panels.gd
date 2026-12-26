@@ -96,12 +96,6 @@ func _place_board() -> void:
 		_board_icon.position = Vector2(BOARD_ICON - Vector2i(0, _lift))
 
 
-func move_to(slot: int) -> void: ## The cursor stays red while a new place is chosen.
-	super(slot)
-	if cursor.visible:
-		cursor.play(1 if _leads(slot) else 0)
-
-
 func button(_slot: int, _look: int = 0) -> void: ## They have no buttons apart.
 	pass
 

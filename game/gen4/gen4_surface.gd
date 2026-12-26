@@ -10,6 +10,8 @@ const LAYERS: int = 4
 const PLANE: int = 100 ## `z_index` a priority is worth; within one, sprites are over backgrounds and background 0 over 3.
 const SPRITES: int = 50
 const NEAREST: int = 40
+const HALF_DARK := Color(7.9 / 255.0, 7.9 / 255.0, 7.9 / 255.0, 0.5) ## Drawn over a picture, `G2_SetBlendBrightness` of -8 to the last of the five bits.
+const HALF_LIGHT := Color(247.2 / 255.0, 247.2 / 255.0, 247.2 / 255.0, 0.5) ## The same of 8.
 
 var colours := Gen4Palette.new() ## The backgrounds'.
 var sprite_colours := Gen4Palette.new()

@@ -4,7 +4,7 @@ extends Gen4Picture
 ## Five numbers as the corners of a translucent shape that grows from its middle (`include/spider_graph.h`): the
 ## conditions of a Pokémon, the flavors of a Berry. The console draws it as four quads.
 
-const COLOUR: int = 15 << 10 | 31 << 5 | 8 ## `GX_RGB(8, 31, 15)`
+const COLOUR := Color(66.0 / 255.0, 250.0 / 255.0, 122.0 / 255.0) ## `GX_RGB(8, 31, 15)`, its last three bits low because the 3D layer's blend cuts off what this one rounds.
 const STEPS: int = 4 ## To the new shape.
 const MOST: int = 255
 const FINE: float = 16.0 ## Parts of a dot that a vertex is placed by.
@@ -31,7 +31,7 @@ func _init(corners: Dictionary, own: Array, area: Rect2i, alpha: int) -> void: #
 	_area = area
 	_alpha = (alpha + 1) / 32.0
 	palette = Gen4Palette.new(Gen4Palette.ROW)
-	palette.set_colour(1, Gen4Palette.colour_of(COLOUR))
+	palette.set_colour(1, COLOUR)
 	modulate.a = _alpha
 	origin = _area.position
 	visible = false

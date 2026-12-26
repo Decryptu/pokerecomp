@@ -219,6 +219,15 @@ func test_ribbons_are_kept_in_three_words() -> void:
 	assert_eq([25, 26, 78, 79, 123, 125, 24].map(func(data: int) -> bool: return Gen4SummaryRules.has_ribbon(mon, data)), [true, false, false, true, false, true, false])
 
 
+func test_diamonds_contest_ribbons_are_numbered_one_lower() -> void:
+	var table := PackedByteArray()
+	table.resize((Gen4SummaryRules.CONTEST_RIBBON + 1) * Gen4SummaryRules.RIBBON_ROW)
+	table.encode_s32(Gen4SummaryRules.CONTEST_RIBBON * Gen4SummaryRules.RIBBON_ROW, 122)
+	var deck := Deck.new(&"diamond")
+	deck.members[&"table/ribbons"] = [table]
+	assert_eq([25, 109, 122, 141].map(func(own: int) -> int: return Gen4SummaryRules.ribbon_data(deck.gen4_files(), own)), [25, 109, 123, 142])
+
+
 func test_the_frame_goes_over_the_ribbons_as_each_region_lays_them_out() -> void:
 	assert_eq(Gen4SummaryRules.ribbon_moved(Vector2i(3, 0), Vector2i.RIGHT, 9), Vector2i(3, 0))
 	assert_eq(Gen4SummaryRules.ribbon_moved(Vector2i(3, 0), Vector2i.DOWN, 6), Vector2i(5, 0))

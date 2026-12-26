@@ -78,6 +78,7 @@ func _init(game_data: GameData, game_state: Gen4State, mon: Dictionary, moves: A
 	Gen4TypeIcons.load_colours(top.sprite_colours, data, PLATE_ROW)
 	talk = Gen4Talk.new(self, state.options)
 	talk.layer = FRAME_LAYER
+	talk.menu_colours = Gen4Font.battle_colours(data)
 	talk.call_sounds = {3: {"kind": "sound", "id": &"SEQ_SE_DP_KON"}, 4: {"kind": "fanfare", "id": &"SEQ_FANFA1"}}
 	_open_sprites()
 	var rows: Array = _moves.map(func(move: int) -> Array: return [String(data.move(move)["name"]), move])
@@ -186,9 +187,11 @@ func _choose_old(move: int) -> int:
 	while fading():
 		await stepped
 	var answer: Array[int] = []
-	open(Gen4SummaryPage.open_for(data, state, {"list": [_mon], "locked": true, "move": move}), func(result: Dictionary) -> void: answer.append(int(result.get("slot", NONE))))
+	open(Gen4SummaryPage.open_for(data, state, {"list": [_mon], "locked": true, "move": move, "contests": true}), func(result: Dictionary) -> void: answer.append(int(result.get("slot", NONE))))
 	while answer.is_empty():
 		await stepped
+	_show_sides(false)
+	bottom.colours.load(files, Gen4SummaryMarks.ARCHIVE, Gen4SummaryButtons.Member.BACK_COLOURS, 0, 1) # The page sets none of its own there, and the summary's stays.
 	fade(DARK, 0)
 	while fading():
 		await stepped
@@ -226,11 +229,16 @@ func _sentence(number: Say, move: int = 0) -> String:
 func _mark(on: bool) -> void: ## The choice, bright while it can move.
 	_selector.position.y = FIRST_Y + LINE * _list.at
 	_selector.row = 0 if on else 1
-	for arrow: Gen4Sprite in _sides:
-		arrow.visible = on
-	if not on:
+	if on:
+		_show_sides(true)
+	else:
 		for arrow: Gen4Sprite in _ups:
 			arrow.visible = false
+
+
+func _show_sides(on: bool) -> void: ## `MoveReminder_DrawSideArrows`: they stay through the questions until an old move was looked for.
+	for arrow: Gen4Sprite in _sides:
+		arrow.visible = on
 
 
 func _show_arrows() -> void:

@@ -190,8 +190,8 @@ func leave() -> void:
 
 
 func shade(sixteenths: int) -> void: ## `G2_SetBlendBrightness`
-	_layer.modulate.a = 1.0
-	_colours.blend(0, ROWS * Gen4Palette.ROW, Color.BLACK, sixteenths, _unshaded)
+	_layer.mix(CLEAR, 0)
+	_colours.dim(0, ROWS * Gen4Palette.ROW, sixteenths, _unshaded)
 	_colours.flush()
 
 
@@ -225,4 +225,4 @@ func fade_in(tick: int) -> void:
 
 func _blend(eighths: int) -> void:
 	_layer.visible = eighths > Gen4WordsList.GONE
-	_layer.modulate.a = float(eighths >> 3) / CLEAR
+	_layer.mix(eighths >> 3, CLEAR - (eighths >> 3))

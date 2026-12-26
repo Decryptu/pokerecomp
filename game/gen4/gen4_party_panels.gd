@@ -288,7 +288,7 @@ func move_to(slot: int) -> void: ## The cursor, to one of the six or off them al
 	cursor.visible = slot < Gen4State.MOST_PARTY
 	if cursor.visible:
 		cursor.position = Vector2(spot(slot))
-		cursor.play((3 if _leads(slot) else 2) if switching >= 0 else 1 if _leads(slot) else 0)
+		cursor.play(1 if _leads(slot) else 0)
 
 
 func comment(slot: int, text: String) -> void: ## In place of its HP; "" for that.

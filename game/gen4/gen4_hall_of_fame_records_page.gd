@@ -14,7 +14,7 @@ const TITLE_AREA := Rect2i(1, 1, 30, 2)
 const WORDS_AREA := Rect2i(1, 19, 30, 4)
 const PAPER: int = 15
 const PLACES: Array[Vector2i] = [Vector2i(120, 56), Vector2i(40, 56), Vector2i(200, 56), Vector2i(136, 112), Vector2i(216, 112), Vector2i(56, 112)]
-const FAINT: float = 0.5 ## Of those that are not looked at.
+const FAINT := Vector2i(8, 8) ## Of those that are not looked at.
 const SPECIES_X: int = 94
 const SLASH_X: int = 72
 const GENDER_X: int = 174
@@ -120,7 +120,7 @@ func _go_on() -> void: ## `PCHallOfFame_DrawNewEntry`, one thing a step.
 func _look_at(which: int) -> void: ## `PCHallOfFame_HighlightCurrentPokemon`
 	mon = which
 	for index: int in team().size():
-		_sprites[index].modulate.a = 1.0 if index == mon else FAINT
+		_sprites[index].parts = Gen4Palette.SOLID if index == mon else FAINT
 		_sprites[index].z_index = Gen4Surface.depth(0, 0 if index == mon else index + 1)
 	_cry()
 	_write_words()
@@ -138,7 +138,7 @@ func _draw_team() -> void: ## Which of them was in front stays so for the next t
 			_sprites[index].palette = Gen4Palette.new(Gen4Palette.ROW)
 		_sprites[index].show_cells(picture[0])
 		_sprites[index].palette.put(picture[1])
-		_sprites[index].modulate.a = 1.0 if index == mon else FAINT
+		_sprites[index].parts = Gen4Palette.SOLID if index == mon else FAINT
 		_sprites[index].visible = true
 	_cry()
 

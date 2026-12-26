@@ -20,7 +20,7 @@ const LIST_ROW: int = 10
 const LIST_X: Array[int] = [10, 20, 22] ## Of the last column it is where the list ends.
 const LIST_Y: Array[int] = [2, 11]
 const LIST_TALL: int = 56
-const SHADE := Color(0, 0, 0, 0.5) ## Over all but the look asked about and the question.
+const SHADE := Gen4Surface.HALF_DARK ## Over all but the look asked about and the question.
 
 var _texts: PackedStringArray
 var _mark: PackedInt32Array

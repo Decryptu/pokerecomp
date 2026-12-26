@@ -93,7 +93,7 @@ func _draw_paper() -> void:
 		stage.colours.load(files, ARCHIVE, Member.COLOURS + type, TEXT_ROW, 1, WRITING_ROW)
 		stage.layer(2).load_tiles(files, ARCHIVE, Member.TILES + type)
 		stage.layer(2).load_map(files, ARCHIVE, Member.BUTTONS)
-		stage.layer(2).add_up(BUTTONS_BLEND.x, BUTTONS_BLEND.y)
+		stage.layer(2).mix(BUTTONS_BLEND.x, BUTTONS_BLEND.y)
 	_colours = stage.colours.bytes.duplicate()
 	stage.layer(3).load_tiles(files, ARCHIVE, Member.TILES + type)
 	stage.layer(3).load_map(files, ARCHIVE, Member.MAPS + type)

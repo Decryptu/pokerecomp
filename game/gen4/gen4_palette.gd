@@ -110,6 +110,15 @@ func blend(first: int, count: int, towards: Color, sixteenths: int, source: Pack
 	_dirty = true
 
 
+func dim(first: int, count: int, sixteenths: int, source: PackedByteArray) -> void: ## `G2_SetBlendBrightness` below 0 over [param source], which cuts off what [method blend] keeps.
+	for index: int in range(first * 4, (first + count) * 4):
+		if index & 3 != 3:
+			var value: int = source[index] >> 3
+			value -= value * sixteenths >> 4
+			bytes[index] = value << 3 | value >> 2
+	_dirty = true
+
+
 func flush() -> void: ## Sends what changed to the picture memory; once a step is enough.
 	if _dirty:
 		_dirty = false

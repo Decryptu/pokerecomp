@@ -59,8 +59,8 @@ func _move_name(move: int) -> String:
 	return _page.data.move(move)["name"]
 
 
-func _done(action: StringName = &"used") -> void:
-	_page.leave({"action": action, "slot": _page.panels.at, "item": _item})
+func _done(action: StringName = &"used", at: int = _page.panels.at) -> void: ## [param at] is where the next use from the bag begins, -1 for the first.
+	_page.leave({"action": action, "slot": at, "item": _item})
 
 
 func _show() -> void:
@@ -88,7 +88,7 @@ func use() -> void: ## `ApplyItemEffectOnPokemon`.
 	elif bool(_does.get(&"pp_restore", false)) and not _does[&"pp_restore_all"]:
 		_choose_move(40)
 	elif not Gen4MonItems.can_use(_page.data, mon, _item):
-		_say(Entry.NO_EFFECT, _done.bind(&"none"))
+		_say(Entry.NO_EFFECT, _done.bind(&"none", -1))
 	else:
 		Gen4Bag.remove(_page.data, _page.state, _item)
 		_apply()
@@ -189,10 +189,10 @@ func revive_next(from: int) -> void: ## `PartyMenuCB_HandleSacredAsh`: each fain
 			_page.move_hp(slot, _say.bind(Entry.REGAINED, revive_next.bind(slot + 1)))
 			return
 	if from == 0:
-		_say(Entry.NO_EFFECT, _done.bind(&"none"))
+		_say(Entry.NO_EFFECT, _done.bind(&"none", -1))
 	else:
 		Gen4Bag.remove(_page.data, _page.state, _item)
-		_done()
+		_done(&"used", -1)
 
 
 # --- A new level --------------------------------------------------------------------------------------------
@@ -205,6 +205,7 @@ func _level_up() -> void:
 
 func _show_gains() -> void:
 	_stats = _page.framed(STATS, Gen4Window.Frame.SYSTEM)
+	_stats.palette.put(_page.stage.colours.bytes, 0, Gen4Palette.ROW)
 	for line: int in STAT_ORDER.size():
 		var stat: int = STAT_ORDER[line]
 		_stats.write(Gen4Font.of(_page.data), _page.texts[Entry.STAT + line], 0, line * Gen4Font.HEIGHT)

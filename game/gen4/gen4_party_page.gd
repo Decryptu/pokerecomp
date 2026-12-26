@@ -95,7 +95,7 @@ func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {})
 	_open_exits()
 	for slot: int in party.size():
 		panels.comment(slot, _comment(slot))
-	if mode not in ASKING:
+	if mode in [Mode.USE, Mode.TEACH, Mode.GIVE, Mode.CHOOSE_NO_EGG]:
 		panels.hide_buttons()
 	panels.move_to(clampi(int(how.get("at", 0)), 0, maxi(party.size() - 1, 0)))
 	prompt()
