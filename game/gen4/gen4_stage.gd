@@ -155,6 +155,8 @@ func remove_particles(view: NdsParticleView) -> void:
 
 func step() -> void:
 	for view: NdsParticleView in _views:
+		if view.late:
+			view.draw(view.sight)
 		view.particles.step()
 
 
@@ -165,7 +167,8 @@ func flush() -> void:
 		actor.show_body()
 	var see_through: bool = false
 	for view: NdsParticleView in _views:
-		view.draw(view.sight)
+		if not view.late:
+			view.draw(view.sight)
 		see_through = see_through or view.shows()
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
 	material = _mixed if see_through else _plain

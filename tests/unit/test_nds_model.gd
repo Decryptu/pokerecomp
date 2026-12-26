@@ -174,6 +174,18 @@ func test_an_animation_that_starts_again_takes_its_material_back() -> void:
 	assert_eq(atlas._rows.slice(row * NdsModelAtlas.FLOATS, row * NdsModelAtlas.FLOATS + 4), first)
 
 
+func test_a_model_can_be_put_under_other_lights_than_its_file_says() -> void:
+	var atlas := NdsModelAtlas.new(256)
+	var model: NdsModel = _model(DRAW, [_list(0, TRIANGLE)])
+	atlas.lights = 5
+	var lit: Array[int] = []
+	for shared: bool in [true, false]:
+		var row: int = atlas.add_model(model, atlas.add_set(null), StringName(str(shared)), shared)[0]["row"]
+		lit.append(int(atlas._rows[row * NdsModelAtlas.FLOATS + 7]) & 15)
+	assert_eq(lit, [5, int(model.materials[0]["attributes"]) & 15] as Array[int])
+	assert_ne(lit[0], lit[1])
+
+
 func test_joints_move_a_node_and_leave_the_rest_to_the_model() -> void:
 	var tag: int = NdsModelJoints.FIXED_SHIFT << 1 | NdsModelJoints.FIXED_SHIFT << 2 | NdsModelJoints.OWN_TURN | NdsModelJoints.NO_SCALE
 	var node: PackedByteArray = Fixture.words([tag, 0, 0x18 + 20, Fixture.fixed(7), 0])

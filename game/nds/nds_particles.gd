@@ -313,12 +313,12 @@ func _place(one: Particle, emitter: Emitter, share: float) -> void:
 		NdsParticleFile.Shape.EVEN_RING:
 			one.at = _tilted(Vector3(sin(share * TAU), cos(share * TAU), 0.0) * radius, emitter)
 		NdsParticleFile.Shape.DISC:
-			one.at = _tilted(_way(true) * radius * _spread(), emitter)
+			one.at = _tilted(_way(true) * radius * _flat_spread(), emitter)
 		NdsParticleFile.Shape.TUBE, NdsParticleFile.Shape.CYLINDER:
 			one.speed = _way(true)
 			var out: Vector3 = one.speed * radius
 			if emitter.kind.shape == NdsParticleFile.Shape.CYLINDER:
-				out *= _spread()
+				out *= _flat_spread()
 			one.at = _tilted(Vector3(out.x, out.y, _either(emitter.length)), emitter)
 		NdsParticleFile.Shape.DOME_SURFACE, NdsParticleFile.Shape.DOME:
 			one.at = _way()
@@ -331,6 +331,10 @@ func _place(one: Particle, emitter: Emitter, share: float) -> void:
 
 func _spread() -> Vector3: ## Each axis has its own.
 	return Vector3(_either(1.0), _either(1.0), _either(1.0))
+
+
+func _flat_spread() -> Vector3:
+	return Vector3(_either(1.0), _either(1.0), 0.0)
 
 
 func _set_off(one: Particle, emitter: Emitter) -> void:

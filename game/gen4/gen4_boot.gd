@@ -18,13 +18,13 @@ func _movie() -> void:
 	if movie == null:
 		_title(true)
 	else:
-		_blank(WHITE)
+		_blank(movie.top.brightness)
 		open(movie, func(answer: Dictionary) -> void: _title(answer["skipped"]))
 
 
 func _title(at_once: bool) -> void:
-	_blank(DARK)
 	var title: Gen4TitlePage = Gen4TitlePage.of(data)
+	_blank(title.top.brightness)
 	if not at_once:
 		title.enter()
 	open(title, _after_title)

@@ -92,13 +92,19 @@ func _on_panel_pen(at: Vector2i) -> void:
 func _process(delta: float) -> void:
 	if game == null:
 		return
-	_owed += mini(_clock.tick(delta), MAX_CATCH_UP)
-	if _owed < FRAMES_PER_STEP:
+	var frames: int = mini(_clock.tick(delta), MAX_CATCH_UP)
+	if frames == 0:
 		return
+	_owed += frames
+	var changed: bool = _owed >= FRAMES_PER_STEP
 	while _owed >= FRAMES_PER_STEP and game != null:
 		_owed -= FRAMES_PER_STEP
 		_step()
-	if game != null:
+	if game == null:
+		return
+	if _owed > 0 and game.page() != null and game.page().halfway():
+		changed = true
+	if changed:
 		(%Screen as Gen4Display).refresh()
 
 

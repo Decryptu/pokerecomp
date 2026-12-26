@@ -40,6 +40,7 @@ var tilt: int = 0: ## In 65536ths of a turn, besides what the sequence turns it 
 		if tilt != value:
 			tilt = value
 			queue_redraw()
+var upright: bool = false ## Its sequence only moves it: what has no affine mode (`Sprite_SetAffineOverwriteMode`) is neither turned nor scaled.
 var _time: float = 0.0
 var _backwards: bool = false
 var _textures: Dictionary = {}
@@ -144,7 +145,10 @@ func _draw() -> void:
 		return
 	var size := Vector2(float(now["scale_x"]) * (-1.0 if flip_x else 1.0), float(now["scale_y"]) * (-1.0 if flip_y else 1.0))
 	var angle: int = int(now["turn"]) + tilt
-	var turned: bool = angle != 0 or float(now["scale_x"]) != 1.0 or float(now["scale_y"]) != 1.0
+	if upright:
+		size = size.sign()
+		angle = 0
+	var turned: bool = angle != 0 or size.abs() != Vector2.ONE
 	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), angle * TAU / 65536.0, size)
 	draw_texture(_textures[cell], Vector2(cells.offset(cell)) - (WITHIN if turned else Vector2.ZERO))
 

@@ -79,6 +79,7 @@ static var _programs: Dictionary = {}
 var particles: NdsParticles
 var sight := Transform3D(Basis(), Vector3(0.0, 0.0, DISTANCE)) ## The camera of its own.
 var lens: Projection ## Its projection, for a system on a [Gen4Stage]; in a scene the scene's camera counts.
+var late: bool = false ## It shows what was there before the last step, for a game that draws first and moves then what comes to be in between.
 var _numbers := PackedFloat32Array()
 var _count: int = 0
 var _passes: Array[MultiMeshInstance3D] = [] ## Besides its own.

@@ -47,6 +47,10 @@ func step(_pad: Gen4Pad) -> void:
 	pass
 
 
+func halfway() -> bool: ## Between two steps, for what the games move at every vertical blank. Whether there is anything new to see.
+	return false
+
+
 ## `StartScreenFade` between two brightnesses, a colour's end being [constant DARK] or [constant WHITE].
 ## [param then] is called as the last of the [param steps] shows, [param every] steps apart.
 func fade(from: int, to: int, steps: int = 6, every: int = 1, then: Callable = Callable(), screens: Array[Gen4Surface] = [top, bottom]) -> void:
@@ -62,10 +66,10 @@ func wipe(out: bool, type: int, steps: int = 6, every: int = 1, white: bool = fa
 
 
 ## `FADE_MAIN_THEN_SUB` and its like, each of the two with a type of its own.
-func wipe_in_turn(out: bool, first: Gen4Surface, second: Gen4Surface, types: Vector2i, then: Callable = Callable()) -> void:
+func wipe_in_turn(out: bool, first: Gen4Surface, second: Gen4Surface, types: Vector2i, then: Callable = Callable(), steps: int = 6) -> void:
 	if not out:
 		second.brightness = DARK
-	wipe(out, types.x, 6, 1, false, wipe.bind(out, types.y, 6, 1, false, then, [second] as Array[Gen4Surface]), [first] as Array[Gen4Surface])
+	wipe(out, types.x, steps, 1, false, wipe.bind(out, types.y, steps, 1, false, then, [second] as Array[Gen4Surface]), [first] as Array[Gen4Surface])
 
 
 func _begin_fade(between: Vector2i, type: int, timing: Vector3i, then: Callable, screens: Array[Gen4Surface]) -> void:

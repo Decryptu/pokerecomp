@@ -10,21 +10,32 @@ var top: Gen4Surface
 var bottom: Gen4Surface
 var _acts: Array[Array] = [] ## `[count, Callable]`: each is done on the first step from that count on when the one before is over, one a step.
 var _done: int = 0 ## Of the acts.
+var _since: int ## The step of the last one done.
 
 
 func _init(of: Gen4MoviePage) -> void:
 	page = of
 	top = page.top
 	bottom = page.bottom
+	_since = page.count
 
 
 func step() -> bool: ## Whether that was its last act.
 	_move()
-	if page.count >= int(_acts[_done][0]) and _is_free():
+	if _now() >= int(_acts[_done][0]) and _is_free():
 		_done += 1
+		_since = page.count
 		(_acts[_done - 1][1] as Callable).call()
 	_move_after()
 	return _done == _acts.size()
+
+
+func halfway() -> bool: ## As the page's.
+	return false
+
+
+func _now() -> int: ## What the acts' counts are of.
+	return page.count
 
 
 func _is_free() -> bool: ## For the next act.
@@ -53,8 +64,8 @@ func _lay(surface: Gen4Surface, number: int, archive: StringName, tiles: int, ma
 	return out
 
 
-func _sprite(surface: Gen4Surface, archive: StringName, members: Vector4i, row: int, at: Vector2i, priority: int) -> Gen4Sprite: ## [param members]: characters, colours, cells and sequences, the colours going to [param row].
-	surface.sprite_colours.load(page.files, archive, members.y, row, 1)
+func _sprite(surface: Gen4Surface, archive: StringName, members: Vector4i, row: int, at: Vector2i, priority: int, rows: int = 1) -> Gen4Sprite: ## [param members]: characters, colours, cells and sequences, the colours going to [param rows] from [param row] on.
+	surface.sprite_colours.load(page.files, archive, members.y, row, rows)
 	var out: Gen4Sprite = surface.sprite(Gen4Cells.open(page.files, archive, members.x, members.z, members.w), 0, at, priority)
 	out.row = row
 	out.speed = Gen4Sprite.SPEED

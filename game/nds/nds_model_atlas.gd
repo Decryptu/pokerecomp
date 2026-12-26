@@ -18,6 +18,7 @@ const GOLD: Array[int] = [256, 180, 0] ## Of 256, red first.
 const LIMIT: int = 1024 ## Rows, what a vertex's half float can still name.
 
 var materials: Array[ShaderMaterial] = [] ## One a [NdsModelMesh] kind.
+var lights: int = -1 ## A mask of those that a model which takes the scene's colours is in from here on (`NNS_G3dMdlUseGlbLightEnableFlag`); below 0, its file's.
 var _nearer: bool = false
 var _width: int = WIDTH
 var _others: Array[WeakRef] = [] ## Materials given out by [method more_materials].
@@ -179,7 +180,7 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	_rows[row * FLOATS + 5] = material["wrap"]
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
 	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)))
-	_rows[row * FLOATS + 7] = attributes & 15 | (16 if attributes & FOG != 0 else 0) | number << 5
+	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (16 if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
 	_write_texture(row, set_number, texture, textures.palettes.find(material["palette"]) if texture >= 0 else -1)
 	if shared:

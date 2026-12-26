@@ -67,7 +67,12 @@ var scroll := Vector2i.ZERO: ## As the hardware's: what is at the screen's top l
 var shown := Rect2i(Vector2i.ZERO, Gen4Surface.SIZE): ## The part of the screen it is let into (`G2_SetWnd0Position`).
 	set(value):
 		shown = value
-		queue_redraw()
+		parts = [value]
+var parts: Array[Rect2i] = [Rect2i(Vector2i.ZERO, Gen4Surface.SIZE)]: ## The same, where [Gen4Windows] let it into more than a rectangle.
+	set(value):
+		if parts != value:
+			parts = value
+			queue_redraw()
 var size := Vector2i(32, 32) ## Of the map, in tiles.
 var entries := PackedInt32Array()
 var tiles := PackedByteArray() ## One index a pixel, tile after tile.
@@ -193,7 +198,8 @@ func flush() -> void:
 
 func _draw() -> void:
 	if _tile_texture != null:
-		draw_rect(Rect2(shown), Color.WHITE)
+		for part: Rect2i in parts:
+			draw_rect(Rect2(part), Color.WHITE)
 
 
 func pixel(spot: Vector2i) -> int: ## The index drawn at [param spot] of the screen, 0 for a clear one.
@@ -222,10 +228,14 @@ func stamp(sprite: Gen4Sprite, first: int) -> void: ## The sprite's picture draw
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
-	var at: Vector2i = offset + Vector2i(position)
-	for y: int in range(shown.position.y, mini(extent.y, shown.end.y)):
+	for part: Rect2i in parts:
+		_paint_part(canvas, extent, offset + Vector2i(position), part)
+
+
+func _paint_part(canvas: PackedByteArray, extent: Vector2i, at: Vector2i, part: Rect2i) -> void:
+	for y: int in range(part.position.y, mini(extent.y, part.end.y)):
 		var spot_y: int = posmod(y - at.y + scroll.y, size.y * 8)
-		for x: int in range(shown.position.x, mini(extent.x, shown.end.x)):
+		for x: int in range(part.position.x, mini(extent.x, part.end.x)):
 			var spot_x: int = posmod(x - at.x + scroll.x, size.x * 8)
 			var entry: int = entries[(spot_y >> 3) * size.x + (spot_x >> 3)]
 			var inside: int = (7 - (spot_y & 7) if entry & Nds2d.FLIP_Y else spot_y & 7) * 8 + (7 - (spot_x & 7) if entry & Nds2d.FLIP_X else spot_x & 7)
