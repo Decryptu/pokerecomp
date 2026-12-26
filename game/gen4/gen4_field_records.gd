@@ -46,8 +46,8 @@ static func score(state: Gen4State, family: StringName, event: int) -> void: ## 
 	add(state, record, mini(points[event] if event < points.size() else 0, MOST_SCORE - value(state, record)))
 
 
-static func nearby(files: Gen4Files, species: int) -> bool: ## Has a number of the regional Pokédex (`Pokemon_SinnohDexNumber`).
-	var numbers: PackedByteArray = files.member(&"pokezukan", 0)
+static func nearby(files: Gen4Files, species: int) -> bool: ## Has a number of the regional Pokédex (`Pokemon_SinnohDexNumber`, `SpeciesToJohtoDexNo`): Johto's cartridges hold Sinnoh's as well.
+	var numbers: PackedByteArray = files.member(&"johtozukan" if files.has(&"johtozukan") else &"pokezukan", 0)
 	return species * 2 + 1 < numbers.size() and numbers.decode_u16(species * 2) != 0
 
 

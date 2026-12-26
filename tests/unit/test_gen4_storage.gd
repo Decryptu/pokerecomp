@@ -153,6 +153,18 @@ func test_a_full_box_takes_nobody() -> void:
 	assert_eq([_storage.store(_in_party(0), 2), _state.party.size()], [12, 1])
 
 
+func test_a_battle_knows_the_first_box_with_room_and_its_name() -> void:
+	for slot: int in Gen4State.BOX_SLOTS:
+		_fill(3, slot)
+	_storage.current = 3
+	_storage.rename(3, "FULL")
+	var setup: Dictionary = Gen4BattleSetup.player(_data, _state)
+	assert_eq([setup.box, setup.free_box, setup.box_names[3], setup.box_names[4], setup.storage_full], [3, 4, "FULL", _storage.name_of(4), false])
+	while _state.party.size() < Gen4State.MOST_PARTY:
+		_state.party.append(fighter())
+	assert_eq(_state.keep(fighter()), {"destination": &"box", "box": 4})
+
+
 func test_an_egg_is_never_released_and_a_needed_move_comes_back() -> void:
 	assert_eq(_storage.refuses_release(_fill(0, 0, {"egg": true})), Says.EGG_STAYS)
 	var place: Vector2i = _fill(0, 1, {"moves": [SURF]})

@@ -49,12 +49,18 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 			box.append({})
 	_kept = state.extra.get_or_add("storage", {})
 	_kept.merge({"current": 0, "names": [], "wallpapers": [], "unlocked": 0})
-	var words: PackedStringArray = data.gen4_text(TEXTS[Gen4Layout.family(data.id)])
+	_kept["names"] = names(data, state)
 	for box: int in Gen4State.BOXES:
-		if box >= (_kept["names"] as Array).size():
-			_kept["names"].append(words[FIRST_NAME + box] if FIRST_NAME + box < words.size() else "")
 		if box >= (_kept["wallpapers"] as Array).size():
 			_kept["wallpapers"].append(box % WALLPAPERS)
+
+
+static func names(game_data: GameData, game_state: Gen4State) -> Array: ## Of all boxes: the player's own, and the cartridge's for the rest.
+	var out: Array = (game_state.extra.get("storage", {}) as Dictionary).get("names", []).duplicate()
+	var words: PackedStringArray = game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)])
+	for box: int in range(out.size(), Gen4State.BOXES):
+		out.append(words[FIRST_NAME + box] if FIRST_NAME + box < words.size() else "")
+	return out
 
 
 var current: int:

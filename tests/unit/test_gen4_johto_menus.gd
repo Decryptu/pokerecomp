@@ -111,7 +111,7 @@ func test_what_is_told_of_a_save_leaves_out_a_pokedex_with_nothing_in_it() -> vo
 	state.play_seconds = 100 * 3600 + 5 * 60 + 59
 	state.badges = 0x105
 	var numbers: PackedByteArray = PackedInt32Array([0, 1 << 16]).to_byte_array() # Of the third species alone.
-	var files := Gen4Files.from_members({&"pokezukan": [numbers]})
+	var files := Gen4Files.from_members({&"johtozukan": [numbers], &"pokezukan": [PackedByteArray()]}) # Sinnoh's is on the cartridge too, and counts for nothing.
 	state.dex_seen = {1: true, 2: true, 3: true}
 	state.dex_caught = {2: true, 3: true}
 	assert_eq(Gen4HeartGoldLowerMenuSave.values(files, state), PackedStringArray(["GOLD", "3", "", "100:05"]))

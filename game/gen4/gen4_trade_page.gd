@@ -76,6 +76,7 @@ func _play() -> void:
 func close() -> void:
 	_view.reset()
 	_view.free()
+	_view = null
 	super()
 
 
