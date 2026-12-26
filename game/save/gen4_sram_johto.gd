@@ -26,6 +26,7 @@ const TRIGGERS_AT: int = 0x14E
 const TRIGGERS: int = 13
 const NOBODY: int = 0xFF
 const RECENT_AT: int = 0x280 ## Of the block of odds and ends, as the next.
+const GREETING_AT: int = 0x2A0 ## `battleGreetingEC`
 const TREES: int = 31
 const TREE: int = 4
 const POTS_AT: int = 0x200
@@ -76,6 +77,8 @@ func run(extra: Dictionary) -> void: ## What [param extra] has no name for stays
 		_trees(extra.get_or_add("picked_trees", []))
 	if _moves(extra, "safari"):
 		_safari(extra.get_or_add("safari", {}), int(_entries["safari"]))
+	if _moves(extra, "battle_greeting"):
+		_greeting(extra, int(_entries["misc"]) + GREETING_AT)
 	if _moves(extra, "gear"):
 		var gear: Dictionary = extra.get_or_add("gear", {})
 		_gear(gear, _entries["gear"])
@@ -88,6 +91,18 @@ func run(extra: Dictionary) -> void: ## What [param extra] has no name for stays
 
 func _moves(row: Dictionary, name: String) -> bool:
 	return not _block.writing or row.has(name)
+
+
+func _greeting(extra: Dictionary, at: int) -> void: ## A [Gen4Sentence], in the bytes of its own.
+	if _block.writing:
+		var kept: PackedByteArray = String(extra["battle_greeting"]).hex_decode()
+		for index: int in kept.size():
+			_block.put(at + index, 1, kept[index])
+		return
+	var bytes := PackedByteArray()
+	for index: int in Gen4Sentence.SIZE:
+		bytes.append(_block.peek(at + index, 1))
+	extra["battle_greeting"] = bytes.hex_encode()
 
 
 # --- The Pokégear ----------------------------------------------------------------------------------------------

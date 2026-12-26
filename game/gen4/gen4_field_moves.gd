@@ -172,6 +172,7 @@ func _go_ashore(way: int) -> void:
 	player.put_on(Gen4FieldPlayer.Dress.WALK)
 	await _hop(way)
 	player.change(Gen4FieldPlayer.Ride.WALK)
+	_field.follower.call_back(true)
 	_field.turn_music(1)
 
 

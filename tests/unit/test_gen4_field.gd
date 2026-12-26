@@ -70,8 +70,17 @@ func test_a_new_game_begins_with_the_bag() -> void: # No script gives it; the st
 	on.close()
 
 
+func test_only_johtos_rooms_say_which_block_they_stand_for() -> void:
+	for id: StringName in [RomRegistry.PLATINUM, RomRegistry.HEARTGOLD]:
+		var on: Gen4Field = field(cartridge(id, [[["end"]]]))
+		on.places.remember("exit", {"map": YARD, "x": 100, "z": 40})
+		var there: Dictionary = on.places.whereabouts(on.header, on.player.body.tile)
+		assert_eq([there.block, there.inside], [Vector2i(3, 1), Vector2i(7, 2) if id == RomRegistry.HEARTGOLD else Vector2i.ZERO])
+		on.close()
+
+
 func test_a_saved_field_goes_on_where_it_was() -> void:
-	var from: Cartridge = cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(3, 3), 1)])
+	var from: Cartridge = cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(3, 3), 1, 14)]) # Turns north once, when its map is entered.
 	var on: Gen4Field = field(from)
 	walk(on, PokeButton.RIGHT, STEP * 2)
 	run(on)
@@ -80,6 +89,7 @@ func test_a_saved_field_goes_on_where_it_was() -> void:
 	var saved: Gen4State = Gen4State.from_dict(JSON.parse_string(JSON.stringify(on.state.to_dict())))
 	on.close()
 	var again: Gen4Field = field(from, Vector2i.ZERO, saved)
+	run(again)
 	assert_eq(again.map, ROOM)
 	assert_eq(again.player.body.tile, Vector3i(7, 0, 5))
 	assert_eq(again.player.body.facing, Gen4Object.Way.EAST)
@@ -130,7 +140,7 @@ func test_johtos_first_pokemon_follows_or_copies_a_player_whom_a_script_leads() 
 	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["end"]]])
 	var state := Gen4State.new(from.id)
 	state.place = {"map": ROOM, "x": 5, "y": 0, "z": 5, "facing": Gen4Object.Way.SOUTH}
-	state.party = [{"species": MATE, "form": 0, "hp": 9, "egg": false, "personality": 1, "ot_id": 2}]
+	state.party = [{"species": MATE, "form": 0, "hp": 9, "status": 0, "egg": false, "personality": 1, "ot_id": 2}]
 	var on: Gen4Field = field(from, Vector2i.ZERO, state)
 	walk(on, PokeButton.DOWN, STEP * 2)
 	run(on)
@@ -145,6 +155,34 @@ func test_johtos_first_pokemon_follows_or_copies_a_player_whom_a_script_leads() 
 	player.order(Gen4ObjectAction.WALK + Gen4Object.Way.WEST)
 	walk(on, -1, STEP * 2)
 	assert_eq([mate.tile, player.tile], [left - Vector3i(1, 0, 0), left])
+	on.follower.call_back(true)
+	mate.put(Vector3i(40, 0, 5), Gen4Object.Way.SOUTH) # No ground, as before a door's mat: only the pad's steps bring it out from there.
+	on.crowd.set_movement(mate, Gen4ObjectMind.FOLLOW_SCRIPTED)
+	player.order(Gen4ObjectAction.WALK + Gen4Object.Way.EAST)
+	walk(on, -1, STEP * 2)
+	assert_true(mate.hidden)
+	on.crowd.set_movement(mate, Gen4ObjectMind.FOLLOW_PLAYER)
+	player.release()
+	walk(on, PokeButton.DOWN, STEP * 2)
+	assert_false(mate.hidden)
+	on.follower.tuck_in() # As Celebi's own scene does.
+	walk(on, -1, STEP)
+	assert_true(mate.hidden)
+	on.close()
+
+
+func test_johtos_first_pokemon_waits_for_the_landing_on_the_players_square() -> void:
+	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["end"]]])
+	var state := Gen4State.new(from.id)
+	state.place = {"map": ROOM, "x": 5, "y": 0, "z": 5, "facing": Gen4Object.Way.SOUTH}
+	state.party = [{"species": MATE, "form": 0, "hp": 9, "egg": false, "personality": 1, "ot_id": 2}]
+	var on: Gen4Field = field(from, Vector2i.ZERO, state)
+	on.player.change(Gen4FieldPlayer.Ride.SURF)
+	on.follower.body().put(Vector3i(1, 0, 1), Gen4Object.Way.SOUTH) # As a whirlpool leaves it behind.
+	on.run_task(on.moves._go_ashore.bind(Gen4Object.Way.SOUTH))
+	run(on)
+	assert_eq(on.follower.body().tile, on.player.body.tile)
+	assert_true(on.follower.body().hidden)
 	on.close()
 
 

@@ -10,6 +10,7 @@ const BACK_AND_FORTH: int = 20
 const FOLLOW_PLAYER: int = 48
 const FOLLOW_SCRIPTED: int = 55 ## HeartGold: while a script leads the player.
 const COPY_SCRIPTED: int = 56 ## HeartGold: takes the very steps a script gives the player.
+const LEFT_BEHIND: int = 4 ## Of what a follower remembers: it has seen the player go, which brings HeartGold's out of its ball.
 const SPIN: int = 49
 const FOLLOW_PARTNER: int = 50
 const DISGUISES: int = 51 ## Snow, sand, rock and grass.
@@ -266,6 +267,7 @@ static func _step_after_player(who: Gen4Object, crowd: Gen4Objects) -> int: ## `
 		return -1
 	who.mind[2] = player.tile.x
 	who.mind[3] = player.tile.z
+	who.mind[LEFT_BEHIND] = int(who.movement != COPY_SCRIPTED)
 	var way: int = Gen4ObjectAction.way_of(action)
 	if way < 0:
 		return -1

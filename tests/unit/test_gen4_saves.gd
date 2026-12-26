@@ -201,6 +201,7 @@ func _johto() -> Dictionary: ## What [Gen4SramJohto] moves.
 		},
 		"pots": {"pots": range(4).map(func(number: int) -> Dictionary: return pot if number == 3 else Gen4BerryGrowth.bare()), "since": 1798325999},
 		"picked_trees": [0, 30],
+		"battle_greeting": "0400050034120000",
 		"safari": {
 			"waiting": 3, "since": 60000, "unlocked": 4, "levels": range(244, 256), "news": [11, 0],
 			"areas": range(6).map(func(place: int) -> Dictionary: return {"area": 11 - place, "objects": range(place * 6).map(func(index: int) -> Array: return [index % 24, index, 16, 31 - index])}),
@@ -515,7 +516,7 @@ func test_what_a_game_in_johto_does_not_know_of_stays_on_the_cartridge() -> void
 	var data: GameData = _data(RomRegistry.HEARTGOLD)
 	var state: Gen4State = _state(data.id, data)
 	var full: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["raw"]
-	for key: String in ["juice", "pots", "picked_trees", "safari"]:
+	for key: String in ["juice", "pots", "picked_trees", "battle_greeting", "safari"]:
 		state.extra.erase(key)
 	state.extra["gear"] = {"cards": 6, "maps": 1, "numbers": [0], "triggers": {}}
 	var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), full, data)["raw"]

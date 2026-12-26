@@ -88,7 +88,7 @@ func _through_time() -> void: ## `Task_CelebiTimeTravelCutscene`
 	await _white(true, 4)
 	var partner: Gen4Object = _partner()
 	_show(SCENE, TIME, Vector3(partner.position) / Gen4Object.UNIT, {"plays": false, "stays": true})
-	partner.hidden = partner != field.player.body
+	field.follower.tuck_in()
 	await _white(false, 4)
 	_play(SCENE)
 	await field.wait(TIME_STILL)

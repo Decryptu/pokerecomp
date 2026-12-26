@@ -148,7 +148,7 @@ func step() -> void:
 	var player: Gen4FieldPlayer = _field.player
 	if _field.memory.get("follower_kept_in", false) or not player.ride in [Gen4FieldPlayer.Ride.WALK, Gen4FieldPlayer.Ride.COSTUME]:
 		here.hidden = true
-	elif here.hidden and not _stays_in and not here.held and here.tile != player.body.tile:
+	elif here.hidden and not _stays_in and not here.held and here.mind[Gen4ObjectMind.LEFT_BEHIND] != 0 and here.tile != player.body.tile:
 		if pops:
 			let_out()
 		else:
@@ -161,8 +161,15 @@ func call_back(until_a_step: bool) -> void: ## Into its ball, on the player's sq
 		return
 	_stays_in = not until_a_step
 	_out_at = 0
-	here.hidden = true
+	tuck_in()
 	stand(_field.player.body.tile, Gen4Object.Way.SOUTH)
+
+
+func tuck_in() -> void: ## `sub_02069DC8`: out of sight where it stands, until the player takes a step.
+	var here: Gen4Object = body()
+	if here != null:
+		here.hidden = true
+		here.mind[Gen4ObjectMind.LEFT_BEHIND] = 0
 
 
 func let_out() -> void: ## `ov01_02205784`

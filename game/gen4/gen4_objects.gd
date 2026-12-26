@@ -197,10 +197,10 @@ func _step(who: Gen4Object) -> void: ## `MapObject_Move`
 	who.lands = false
 
 
-static func _can_move(who: Gen4Object) -> bool: ## `sub_02063478`
-	if who.walking or who.movement == Gen4ObjectMind.FOLLOW_PARTNER or not who.lost and not who.no_ground:
+static func _can_move(who: Gen4Object) -> bool: ## `sub_02063478`, HeartGold's `sub_0205FD98`, which knows its own follower too.
+	if who.walking or not who.lost and not who.no_ground:
 		return true
-	return (not who.no_ground or who.on_plates) and not who.lost
+	return who.movement == Gen4ObjectMind.FOLLOW_PARTNER or who.id == Gen4Object.MATE and who.movement == Gen4ObjectMind.FOLLOW_PLAYER
 
 
 func _arrive_on_map(who: Gen4Object) -> void: ## `sub_020635AC`
