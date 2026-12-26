@@ -255,6 +255,8 @@ func fish(rod: int) -> void: ## `FieldTask_Fishing`
 	await _field.ask({"kind": "notice", "text": _field.line(words[0], int(words[1]) + said)})
 	player.dress()
 	_field.crowd.set_paused(false)
+	if said in [1, 3]:
+		Gen4TelevisionNews.fished(_field.state, _field.data, rod, mon if said == 3 else {})
 	if said != 3:
 		return
 	attempts = 0

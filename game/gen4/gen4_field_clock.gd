@@ -88,6 +88,8 @@ func catch_up() -> void: ## `sub_020559DC`, at every change of map by a warp.
 	if past > 0:
 		for told: Callable in minutes_pass:
 			told.call(past, hour())
+		if not _field.is_heartgold():
+			Gen4Television.new(_field.state).pass_minutes(past, minute % 60)
 		_close_flowers()
 
 
@@ -96,10 +98,8 @@ func daily_number() -> int: ## `SpecialEncounter_GetDailyMon`: the day's swarm, 
 
 
 func roll_day(days: int = 1) -> void: ## `RecordMixedRNG_AdvanceEntries`
-	var seed: int = daily_number()
-	for day: int in days:
-		seed = (seed * 0x6C078965 + 1) & 0xFFFFFFFF
-	_field.memory["daily"] = seed
+	Gen4RecordGroups.new(_field.state).pass_days(days)
+	_field.memory["daily"] = Gen4RecordGroups.number(_field.state)
 
 
 func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
@@ -119,6 +119,7 @@ func _new_day(days: int) -> void: ## `FieldSystem_HandleDailyEvents`
 		draw_visitor()
 	Gen4Underground.new(state).pass_days(days)
 	_refill_hidden_items()
+	Gen4TelevisionNews.new_day(state)
 
 
 func draw_lottery(seed: int) -> void: ## `SystemVars_SynchronizeJubilifeLotteryTrainerID`

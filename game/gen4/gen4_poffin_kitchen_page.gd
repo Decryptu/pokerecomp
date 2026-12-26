@@ -230,6 +230,7 @@ func _times(count: int) -> String:
 
 func _put_away(poffin: Dictionary) -> void:
 	Gen4Poffins.add(state, poffin)
+	Gen4TelevisionNews.cooked(state, poffin["type"])
 	_say(Gen4Text.filled(_texts[Entry.PUT_AWAY], {0: state.player_name, 3: Gen4Poffins.title(data, poffin["type"])}))
 	await _wait(SECOND * 5, true)
 

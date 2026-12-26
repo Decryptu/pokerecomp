@@ -247,6 +247,7 @@ func finish(won: bool) -> void: ## `BattleTower_UpdateGameRecords...`: a round i
 	if of == Mode.TRIAL:
 		return
 	set_stat(of * 2 + 1, streak())
+	_tell(of, won, stat(of * 2))
 	set_stat(of * 2, maxi(stat(of * 2), streak()))
 	_set_standing(of, won)
 	_set_room(of, room(of) + 1 if won else 0)
@@ -255,6 +256,15 @@ func finish(won: bool) -> void: ## `BattleTower_UpdateGameRecords...`: a round i
 	if won:
 		Gen4FieldRecords.score(_state, family, ROUND_SCORE)
 	run["ribbon"] = bool(run["ribbon"]) or of in RIBBONS and streak() >= RIBBON_STREAK
+
+
+func _tell(of: Mode, won: bool, record: int) -> void: ## `sub_0204A5A0` and `sub_0204A5EC`: of television, of those who come alone.
+	if of not in [Mode.SINGLE, Mode.DOUBLE]:
+		return
+	var best: int = maxi(record, streak())
+	if not won and best > 1 and (best > record or best % ROUND == 0):
+		Gen4TelevisionNews.tower_record(_state, _data, best, chosen()[0], of == Mode.SINGLE)
+	Gen4TelevisionNews.tower_round(_state, won, streak() if won else mini(streak() + 1, 9999))
 
 
 func abandon() -> int: ## `sub_0204A064`: the console was switched off in mid-round.
@@ -283,6 +293,7 @@ func give_ribbon(tycoon: bool) -> bool: ## `BattleTower_GiveBeatTycoonRibbon` or
 		var worn: int = int(ribbons.get("sinnoh", 0))
 		if bit != 0 and worn >> bit & 1 == 0:
 			ribbons["sinnoh"] = worn | 1 << bit
+			Gen4TelevisionNews.decorated(_state, _data, mon, int(Gen4SummaryRules.RIBBON_WORDS[0][0]) + bit)
 			out = true
 	return out
 

@@ -32,6 +32,7 @@ var _still: int = 0
 var _look_rest: int = 0
 var _touch_rest: int = 0
 var _glint: int = 0
+var _disarmed: Array[int] = [] ## The traps of others taken since the way down.
 var _places: Dictionary[StringName, Vector2i] = {} ## Where the cursor of each list was left.
 
 
@@ -50,6 +51,7 @@ func enter() -> void:
 
 func leave() -> void:
 	field.crowd.shadowless = false
+	Gen4TelevisionNews.disarmed(field.state, _disarmed)
 
 
 func walled(x: int, z: int) -> bool: ## Also far from the player, where the land is not loaded.
@@ -151,7 +153,10 @@ func _disengage(at: Vector2i) -> void: ## `Traps_TryDisengageTrap`
 	if not own.has_room("traps"):
 		await field.ask({"kind": "notice", "text": line(Line.NO_ROOM_FOR_TRAP)})
 		return
+	var laid: int = own.list("laid").size()
 	var trap: int = spots.take_trap(at)
+	if own.list("laid").size() == laid:
+		_disarmed.append(trap)
 	traps.hide_one(at)
 	own.list("traps").append(trap)
 	field.sound(&"SEQ_SE_DP_PIRORIRO2")

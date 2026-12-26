@@ -297,13 +297,16 @@ func _size_factor(who: Dictionary) -> int: ## `CalcSizeFactor`
 
 
 func _size(species: int, factor: int) -> int: ## In tenths of an inch.
+	return (_millimetres(species, factor) * 1000 / 254 + 5) / 10
+
+
+func _millimetres(species: int, factor: int) -> int: ## `CalcMillimeterSize`
 	var heights: PackedByteArray = field.files.member(&"zukan_data", 0)
 	var row: Vector3i = SIZES[0]
 	for next: Vector3i in SIZES:
 		if factor >= next.z:
 			row = next
-	var millimetres: int = (heights.decode_u32(species * 4) if species * 4 + 3 < heights.size() else 0) * (row.x + (factor - row.z) / row.y) / 10
-	return (millimetres * 1000 / 254 + 5) / 10
+	return (heights.decode_u32(species * 4) if species * 4 + 3 < heights.size() else 0) * (row.x + (factor - row.z) / row.y) / 10
 
 
 func cmd_calc_size_contest_result(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -311,6 +314,8 @@ func cmd_calc_size_contest_result(_context: Gen4ScriptContext, values: PackedInt
 	var own: int = _size(int(who.species), _size_factor(who))
 	var record: int = _size(int(who.species), state.variable(VAR_SIZE))
 	set_result(values[0], Size.SAME if own == record else (Size.LARGER if own > record else Size.SMALLER))
+	if own > record:
+		Gen4TelevisionNews.measured(state, field.data, who, _millimetres(int(who.species), _size_factor(who)))
 	return false
 
 

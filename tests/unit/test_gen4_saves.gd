@@ -132,7 +132,7 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 	state.extra = {
 		"dex": dex, "records": {0: 77, 5: 4321, 90: 12}, "started": [26, 12, 25], "completed": [27, 1, 2, 3, 4],
 		"trainer_case": {"polish": [0, 199, 1, 2, 3, 4, 5, 6]}, "storage": {"current": 17, "names": ["Été"] + range(2, 19).map(func(box: int) -> String: return "BOX %d" % box)},
-		"apricorns": {2: 99, 6: 1}, "kurt": [3, 12], "battle_points": 1234,
+		"apricorns": {2: 99, 6: 1}, "kurt": [3, 12], "battle_points": 1234, "groups": _noise(6 * 44),
 	}
 	state.extra["frontier"] = { # Asleep in the fourth battle beside a partner.
 		"stats": [55, 7, 9999], "rooms": [1, 0, 3, 0, 0, 0], "flags": 0x500, "trophies": 3, "trophies_tried": 4, "seed": 0xCAFEBABE,
@@ -147,7 +147,12 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 		state.extra.merge(_athletics())
 	else:
 		state.extra["underground"] = _underground()
+		state.extra["television"] = _noise(0xB88 if game == RomRegistry.DIAMOND else 0xBC8)
 	return state
+
+
+func _noise(count: int) -> String: ## What is kept as the cartridge has it.
+	return Marshalls.raw_to_base64(PackedByteArray(range(count).map(func(index: int) -> int: return index * 7 & 0xFF)))
 
 
 func _underground() -> Dictionary: ## What [Gen4SramUnderground] moves.
@@ -285,7 +290,7 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 		state.bag[Gen4Bag.Pocket.ITEMS] = []
 		for key: String in ["player_name", "rival_name", "gender", "trainer_id", "money", "coins", "badges", "play_seconds", "options", "bag", "registered", "dex_seen", "dex_caught", "place", "flags", "vars"]:
 			assert_eq_deep(played.get(key), state.get(key))
-		for key: String in ["dex", "records", "started", "completed", "battle_points"]:
+		for key: String in ["dex", "records", "started", "completed", "battle_points", "groups"]:
 			assert_eq_deep(played.extra[key], state.extra[key])
 		if game == RomRegistry.HEARTGOLD:
 			assert_eq([played.extra["apricorns"], played.extra["kurt"], played.party[1]["aprijuice"], played.party[0].has("aprijuice")], [{2: 99, 6: 1}, [3, 12], [104, -127, 0, 33, -1], false])
@@ -294,6 +299,7 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 			for key: String in _athletics():
 				assert_eq_deep(played.extra[key], state.extra[key])
 		else:
+			assert_eq(played.extra["television"], state.extra["television"])
 			for key: String in _underground():
 				assert_eq_deep(played.extra["underground"][key], _underground()[key])
 		var frontier: Dictionary = played.extra["frontier"]

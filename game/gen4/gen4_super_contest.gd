@@ -242,7 +242,7 @@ func flashes(entrant: int) -> Array:
 	return FLASHES[rank][int(entrants[entrant]["skill"]) & 1]
 
 
-func close(location: int) -> void: ## `Contest_EndContest`, what the hall's shows on television remember left out.
+func close(location: int) -> void: ## `Contest_EndContest`
 	if single():
 		return
 	var won: bool = places[PLAYER] == 0
@@ -254,8 +254,10 @@ func close(location: int) -> void: ## `Contest_EndContest`, what the hall's show
 		if not has_ribbon():
 			Gen4FieldRecords.add(state, first + RIBBONS_WON)
 		_give_ribbon()
+		Gen4TelevisionNews.decorated(state, data, state.party[slot], ribbon_data(rank, kind))
 		Gen4FieldRecords.add(state, first + WINS)
 		Gen4FieldRecords.score(state, family, WIN_SCORE)
+	Gen4TelevisionNews.contest_over(state, data, state.party[slot], kind, rank, places[PLAYER] + 1)
 	for index: int in range(1, ENTRANTS):
 		Gen4PokedexRecords.meet(data, state, entrants[index]["mon"])
 	if won:

@@ -327,7 +327,9 @@ func cmd_show_accessory_shop(_context: Gen4ScriptContext, _values: PackedInt32Ar
 
 
 func cmd_open_slot_machine(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Turns [member Gen4State.coins] itself.
-	return _show("slots", {"machine": values[0]})
+	var before: int = state.coins
+	var since: int = field.clock.minute_number()
+	return _open({"kind": "screen", "screen": "slots", "machine": values[0]}, func(_told: Variant) -> void: Gen4TelevisionNews.gambled(state, before, field.clock.minute_number() - since))
 
 
 func cmd_open_scratch_off_cards_app(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## Answered with up to three `[item, how many]`.

@@ -17,6 +17,7 @@ const GOLD_SCRIPTS: Array[int] = [2012, 2013]
 const NEWS: Dictionary[StringName, Array] = {&"diamond": [328, 4, 3], &"platinum": [373, 4, 3], &"heartgold": [203, 4, 3]} ## The bank, and the words for home and a Center.
 const LAST_FADE: int = 20
 const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls"} ## Where the field keeps how many are left.
+const ON_TELEVISION: Array[StringName] = [&"wild", &"roamer", &"wild_with_partner"]
 
 var results: Dictionary = {} ## Of the last battle.
 var _field: Gen4Field
@@ -111,6 +112,15 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 		for mon: Dictionary in state.party:
 			Gen4Mon.heal(_field.data, mon)
 	_field.journal.fought(setup, results)
+	_tell(setup)
+
+
+func _tell(setup: Dictionary) -> void: ## Of television, which hears of battles in the wild.
+	var foe: Dictionary = setup["enemy"][0]
+	if ON_TELEVISION.any(func(kind: StringName) -> bool: return int(setup.type) == Gen4BattleSetup.TYPE[kind]):
+		Gen4TelevisionNews.fought(_field.state, _field.data, results, foe)
+	elif int(setup.type) & Gen4BattleSetup.TYPE.safari != 0 and not results.get("caught", {}).is_empty():
+		Gen4TelevisionNews.safari_caught(_field.state, _field.data, results["caught"])
 
 
 func meet(mon: Dictionary, kind: StringName = &"wild", more: Dictionary = {}) -> void: ## Somebody out of the grass; whoever loses is carried off.

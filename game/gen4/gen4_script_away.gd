@@ -11,9 +11,9 @@ const ANSWERS: Dictionary[String, Array] = {
 	"wait_for_comm_sync_state": [], "cmd_135": [], "clear_received_temp_data_all_players": [], "get_union_room_teala_message": [0], "cmd_139": [], "cmd_13a": [], "cmd_13b": [],
 	"do_union_room_greeting": [], "init_comm_field_cmd": [], "cmd_13e": [], "get_union_room_message": [0], "cmd_140": [0], "cmd_141": [], "cmd_142": [], "cmd_143": [],
 	"cmd_144": [], "cmd_145": [], "cmd_146": [0], "end_communication": [], "field_comm_enter_battle_room": [], "cmd_153": [],
-	"warp_to_colosseum": [], "leave_colosseum": [], "open_geonet": [], "get_cur_net_id": [0], "do_group_connection_action": [0], "open_battle_regulation_menu": [0],
+	"warp_to_colosseum": [], "leave_colosseum": [], "open_geonet": [], "get_cur_net_id": [0], "open_battle_regulation_menu": [0],
 	"mystery_gift_give": [0], "check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
-	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_27c": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2b8": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
+	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
 	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "open_frontier_wifi": [], "check_has_link_ruleset": [0],
 	"wait_for_link_contest_setup": [], "stop_h_blank": [], "start_h_blank": [], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],
 	"battle_tower_send_comm_message": [0], "cmd_1e2": [], "get_battle_tower_match_indices": [0],
@@ -21,8 +21,6 @@ const ANSWERS: Dictionary[String, Array] = {
 	"check_battle_castle_partner_uses_different_species": [0],
 	"check_battle_arcade_partner_uses_different_species": [0], "save_extra_data": [],
 	"check_is_misc_save_init": [1], "battle_tower_set_up_multi_battle": [],
-	"save_tv_segment_hidden_item": [], "save_tv_segment_pokemon_storage_bulletin": [], "save_tv_segment_home_and_manor_no_furniture": [], "save_tv_segment_home_and_manor": [],
-	"call_tv_broadcast": [0], "call_tv_interview": [], "check_tv_interview_eligible": [0],
 	"try_set_unused_collected_orb_flag": [], "get_wallpaper_from_custom_message_words": [NOBODY],
 	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "loto_id_set": [], "hg_1cb": [], "hg_32f": [],
 	"hg_33e": [0], "hg_33f": [0], "hg_340": [0], "hg_341": [0], "set_bgm_fixed": [],
@@ -32,7 +30,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
 	"check_safari_linked": [0], "buffer_safari_leader_name": [],
 	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
-	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY], "get_battle_frontier_reporter_position": [47, 21, 0, 14],
+	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY],
 }
 
 

@@ -70,6 +70,8 @@ static func extra_operands(command: String, action: int) -> String:
 			rows = ["vd", "vd", "vv", "vv", "d", "v", "", "d"]
 		"call_tv_broadcast":
 			rows = ["d", "hdd", "", "vdd", "dd", "vvd", "d"]
+		"call_tv_interview":
+			rows = ["vdd", "vvv"]
 		"mystery_gift_give":
 			rows = ["", "d", "d", "d", "", "dd", "dd"]
 	return rows[action] if action < rows.size() else ""

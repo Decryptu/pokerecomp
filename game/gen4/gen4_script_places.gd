@@ -227,8 +227,10 @@ func cmd_start_end_safari_game(_context: Gen4ScriptContext, values: PackedInt32A
 	field.memory["safari_steps"] = 0
 	if starts:
 		field.memory["safari_caught"] = 0
+		Gen4TelevisionNews.safari_begun(state)
 	else:
 		field.journal.note(Gen4Journal.Place.SAFARI)
+		Gen4TelevisionNews.safari_over(state)
 	return false
 
 

@@ -98,6 +98,7 @@ func on_naming(row: Dictionary) -> void:
 		"pokemon": named = {"mon": row["mon"]}
 		"rival": kind = Gen4NamingPage.Kind.RIVAL
 		"tablet": kind = Gen4NamingPage.Kind.THANKS
+		"group": kind = Gen4NamingPage.Kind.GROUP
 	_show(Gen4NamingPage.new(_page().data, state, kind as Gen4NamingPage.Kind, named), func(result: Dictionary) -> String: return String(result.get("name", "")))
 
 

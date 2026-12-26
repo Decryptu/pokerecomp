@@ -22,7 +22,6 @@ const LETTERS: int = 0xA0
 const RADAR_SLOTS: Array[int] = [4, 5, 10, 11]
 const TROPHY_GARDEN: int = 287
 const MARSH: Array[int] = [504, 509]
-const SWARMS: int = 22
 const STEEL: int = 8
 const ELECTRIC: int = 13
 const UNOWN: int = 201
@@ -156,7 +155,8 @@ static func _replace(rows: Array[Vector2i], slots: Array[int], bytes: PackedByte
 
 
 func swarm_map() -> int: ## `SwarmMapIdForDay`, by the day's number.
-	return _field.files.member(&"table/swarm_maps").decode_u32(_field.clock.daily_number() % SWARMS * 4)
+	var maps: PackedByteArray = _field.files.member(&"table/swarm_maps")
+	return maps.decode_u32(_field.clock.daily_number() % (maps.size() / 4) * 4) # Diamond and Pearl have more of them than Platinum.
 
 
 func swarming() -> bool:
@@ -312,8 +312,9 @@ func feebas(x: int, z: int) -> bool: ## `feebas_fishing.c`: four squares of the 
 		count += tiles.decode_u32(4 + place * 4)
 	var first: int = 4 + tiles.decode_u32(0) * 4
 	var square: int = z * _field.ground.matrix.width * 32 + x
+	var number: int = Gen4RecordGroups.number(_field.state)
 	for group: int in 4:
-		var index: int = count / 4 * group + (_field.clock.daily_number() >> 24 - group * 8 & 0xFF) % (count / 4)
+		var index: int = count / 4 * group + (number >> 24 - group * 8 & 0xFF) % (count / 4)
 		if tiles.decode_u16(first + index * 2) == square:
 			return true
 	return false

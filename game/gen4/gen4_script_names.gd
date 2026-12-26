@@ -16,6 +16,7 @@ const BANKS: Dictionary[StringName, Dictionary] = { ## The texts [constant Gen4R
 	&"goods_with_articles": {&"diamond": 568, &"platinum": 627},
 	&"underground_items": {&"diamond": 569, &"platinum": 628},
 	&"traps": {&"diamond": 571, &"platinum": 630},
+	&"furniture": {&"platinum": 603},
 	&"tough_words": {&"diamond": 393, &"platinum": 444, &"heartgold": 290},
 	&"pockets": {&"diamond": 349, &"platinum": 396, &"heartgold": 226}, ## With their pictures.
 }

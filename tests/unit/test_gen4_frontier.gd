@@ -18,13 +18,15 @@ func _tower(state: Gen4State) -> Gen4FrontierTower:
 
 func _round(tower: Gen4FrontierTower, mode: Mode, won: int) -> void:
 	tower.start(mode)
+	tower.run["slots"] = [0]
 	for _battle: int in won:
 		tower.beat_one()
 	tower.finish(tower.round_won())
 
 
 func test_a_streak_grows_by_rounds_and_ends_with_a_defeat() -> void:
-	var state := Gen4State.new()
+	var state := Gen4State.new(RomRegistry.PLATINUM)
+	state.party.append({"species": 25, "level": 60, "personality": 7})
 	var tower: Gen4FrontierTower = _tower(state)
 	for paid: int in [3, 3, 4, 4]:
 		_round(tower, Mode.SINGLE, 7)
@@ -33,6 +35,9 @@ func test_a_streak_grows_by_rounds_and_ends_with_a_defeat() -> void:
 	_round(tower, Mode.SINGLE, 2)
 	assert_eq([tower.stat(0), tower.stat(1), tower.room(Mode.SINGLE)], [30, 30, 0], "the two battles before the defeat count")
 	assert_false(tower.standing(Mode.SINGLE))
+	var news := Gen4Television.new(state)
+	assert_eq([news.segment_of(Gen4Television.Kind.RECORDS, 1), news.body_of(Gen4Television.Kind.RECORDS, 1).decode_u16(0)],
+		[Gen4TelevisionNews.Record.TOWER, 30], "the television hears of the best streak")
 	_round(tower, Mode.SINGLE, 7)
 	assert_eq([tower.stat(0), tower.stat(1)], [30, 7], "the best streak stays")
 	assert_eq([tower.stat(2), tower.stat(3)], [0, 0], "the double battles have their own")

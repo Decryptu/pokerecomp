@@ -272,6 +272,7 @@ func _hand_over() -> void: ## What was dug up in time goes into the bag, as long
 			_talk.say(_line(Line.SPHERE, {1: str(size), 2: named}))
 		else:
 			_talk.say(_line(Line.OBTAINED, {2: Gen4Underground.capital(named)}))
+			Gen4TelevisionNews.dug(_own.state, thing)
 		await _read()
 		_own.count_dug(thing)
 		if not _own.take_dug(thing, size):

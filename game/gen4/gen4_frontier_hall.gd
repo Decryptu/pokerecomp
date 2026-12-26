@@ -158,6 +158,8 @@ func line(number: int, which: int = 0) -> String: ## What a trainer says before 
 
 func pay(points: int) -> int:
 	_state.extra["battle_points"] = clampi(int(_state.extra.get("battle_points", 0)) + points, 0, MOST_POINTS)
+	if points > 0:
+		Gen4TelevisionNews.points_won(_state, points)
 	if points > 0 and Gen4FieldRecords.POINTS_WON.has(family):
 		Gen4FieldRecords.add(_state, Gen4FieldRecords.POINTS_WON[family], points)
 	return points

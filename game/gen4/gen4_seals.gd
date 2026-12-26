@@ -128,8 +128,12 @@ static func picture(files: Gen4Files, seal: int) -> int: ## The member of `cb_da
 
 
 static func title(data: GameData, seal: int) -> String:
+	return data.gen4_names(&"seals")[title_entry(data, seal)]
+
+
+static func title_entry(data: GameData, seal: int) -> int: ## `CapsuleMenu_GetSealNameIndex`
 	var types: PackedByteArray = Gen4Tables.of(data.gen4_files(), TYPES)
-	return data.gen4_names(&"seals")[seal if types.is_empty() else types[seal * TYPE_ROW + 2]]
+	return seal if types.is_empty() else types[seal * TYPE_ROW + 2]
 
 
 static func burst(seal: int) -> int: ## How far its particles are from the first seal's, that being 1.

@@ -56,7 +56,7 @@ func _init(game_data: GameData, game_state: Gen4State, machine: int, random: Gen
 	if random == null:
 		random = Gen3Random.new()
 		random.value = randi()
-	rules = Gen4SlotsRules.new(Gen4Tables.of(files, Gen4SlotsRules.TABLE), Gen4SlotsRules.kind_of(machine, int(state.extra.get("field", {}).get("daily", 0))), random)
+	rules = Gen4SlotsRules.new(Gen4Tables.of(files, Gen4SlotsRules.TABLE), Gen4SlotsRules.kind_of(machine, Gen4RecordGroups.number(state)), random)
 	reels = Gen4SlotsReels.new(rules.strips(), random)
 	view = Gen4SlotsView.new(self, reels)
 	lights = Gen4SlotsLights.new(files, top.colours, bottom.colours)

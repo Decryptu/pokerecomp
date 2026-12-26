@@ -99,6 +99,7 @@ func _apply() -> void:
 	if _does[&"evolve"]:
 		_page.leave({"action": &"evolve", "slot": _page.panels.at, "item": _item, "species": Gen4Mon.item_evolution(_page.data, mon, _item)})
 		return
+	Gen4TelevisionNews.cured(_page.state, _page.data, mon, _item)
 	_before = [int(mon["hp"]), (mon["stats"] as Array).duplicate(), (mon["evs"] as Array).duplicate(), int(mon["friendship"])]
 	Gen4MonItems.use(_page.data, mon, _item, 0, int(_page.how.get("location", 0)))
 	if _does[&"level_up"]:

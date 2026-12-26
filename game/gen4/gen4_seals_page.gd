@@ -227,6 +227,7 @@ func _choose_wearer() -> void:
 func _dress(answer: Dictionary) -> void:
 	if int(answer.get("slot", -1)) >= 0:
 		Gen4Seals.dress(state, int(answer["slot"]), index)
+		Gen4TelevisionNews.sealed(state, data, state.party[int(answer["slot"])], Gen4Seals.title_entry(data, int(Gen4Seals.capsules(state)[index][0])))
 	view.show_grid(state)
 	desk.begin()
 	_choose_again()

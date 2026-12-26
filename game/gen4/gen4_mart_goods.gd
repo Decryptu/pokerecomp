@@ -159,6 +159,8 @@ func buy(place: int, amount: int = 1) -> void:
 				_add("apricorns", item - FIRST_APRICORN, amount)
 			else:
 				Gen4Bag.add(data, state, item, amount)
+				if kind == Kind.ITEMS:
+					Gen4TelevisionNews.bought(state, item, amount)
 	if kind == Kind.ATHLETE:
 		(state.extra.get_or_add("athlete_prizes", []) as Array).append(place)
 	_pay(price(item) * amount)

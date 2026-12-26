@@ -311,8 +311,8 @@ const ROWS: Dictionary = {
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FE4B8, 164, 0x00000021],
 	},
 	&"swarm_maps": {
-		RomRegistry.DIAMOND: [6, 0x02251340, 88, 0x00000156],
-		RomRegistry.PEARL: [6, 0x0225134C, 88, 0x00000156],
+		RomRegistry.DIAMOND: [6, 0x02251340, 112, 0x00000156],
+		RomRegistry.PEARL: [6, 0x0225134C, 112, 0x00000156],
 		RomRegistry.PLATINUM: [6, 0x02249090, 88, 0x00000156],
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02108F4C, 80, 0x00000009],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02108F4C, 80, 0x00000009],
@@ -797,6 +797,28 @@ const ROWS: Dictionary = {
 		RomRegistry.DIAMOND: [52, 0x021D76F8, 472, 0x0001009B],
 		RomRegistry.PEARL: [52, 0x021D76F8, 472, 0x0001009B],
 		RomRegistry.PLATINUM: [57, 0x021D0FA0, 472, 0x0001009B],
+	},
+	&"television_commercials": { ## What each waits for, a byte.
+		RomRegistry.DIAMOND: [6, 0x02252338, 29, 0x00000000],
+		RomRegistry.PEARL: [6, 0x02252338, 29, 0x00000000],
+		RomRegistry.PLATINUM: [6, 0x02249878, 35, 0x00000000],
+	},
+	&"television_patches": { ## By patch of Berries, a town on the way there and the map.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F79EE, 472, 0x01AA0002],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F79EE, 472, 0x01AA0002],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F0074, 472, 0x01AA0002],
+	},
+	&"television_weather": { ## The maps whose weather is reported.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x02105FBC, 10, 0x01750173],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x02105FC4, 10, 0x01750173],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x02100BA4, 10, 0x01750173],
+	},
+	&"television_matchups": { ## 110 times a move's type, a Pokémon's and what comes of it.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F78A4, 330, 0x00010500],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F78A4, 330, 0x00010500],
+	},
+	&"television_ribbons": { ## The ribbons that are counted, by what a Pokémon's data calls them.
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EFDDC, 78, 0x00190066],
 	},
 	&"poketch_dot_art": { ## What the dot artist shows before anything is drawn: 20 rows of 24 dots, 1 to 4.
 		RomRegistry.DIAMOND: [26, 0x02254DF0, 480, 0x01010101],

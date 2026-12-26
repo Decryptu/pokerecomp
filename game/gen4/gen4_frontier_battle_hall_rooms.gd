@@ -55,7 +55,8 @@ func _do_battle_hall_update_win_record(values: Array[int]) -> void:
 
 
 func _do_cmd_c7(_values: Array[int]) -> void: ## Tells the television of a round won alone.
-	pass
+	if rules.mode() == Gen4FrontierBattleHall.Mode.SINGLE:
+		Gen4TelevisionNews.hall_round(page.state, page.data, rules.fighters()[0])
 
 
 func _do_call_battle_hall_function(values: Array[int]) -> void:

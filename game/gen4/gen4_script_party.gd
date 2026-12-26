@@ -296,6 +296,7 @@ func award(slot: int, ribbon: int) -> void:
 			var ribbons: Dictionary = mon(slot).get_or_add("ribbons", {})
 			ribbons[String(word[1])] = int(ribbons.get(String(word[1]), 0)) | 1 << (bit - int(word[0]))
 			break
+	Gen4TelevisionNews.decorated(state, field.data, mon(slot), bit)
 
 
 # --- Forms -----------------------------------------------------------------------------------------------------
@@ -477,6 +478,7 @@ func cmd_hatch_egg(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bo
 
 
 func _hatch(slot: int) -> void: ## `FieldTask_HatchEgg`: the page asks for a name and gives it, or null.
+	Gen4TelevisionNews.hatched(state, field.data, state.party[slot], int(field.header.label))
 	field.daycare.hatch(slot)
 	var name: Variant = await field.ask({"kind": "screen", "screen": "hatch", "slot": slot})
 	if name is String and name != "":

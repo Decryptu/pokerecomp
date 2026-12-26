@@ -71,6 +71,7 @@ func plant(found: Dictionary, item: int) -> void:
 
 
 func harvest(found: Dictionary) -> void:
+	Gen4TelevisionNews.harvested(_field.state, item_of(found), int(found.rating), int(found.yield))
 	Gen4Bag.add(_field.data, _field.state, item_of(found), int(found.yield))
 	clear(found)
 
