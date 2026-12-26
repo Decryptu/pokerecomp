@@ -62,6 +62,10 @@ func take(row: Dictionary) -> bool:
 			if player != null:
 				player.rod = RODS[row["state"]]
 			return true
+		"mount":
+			if _mount is Gen4MapViewMountAbyss:
+				(_mount as Gen4MapViewMountAbyss).ride = row if row.has("angles") else {}
+			return true
 	return false
 
 
@@ -226,10 +230,11 @@ func _carry() -> void:
 	var climbs: bool = here in [Gen4FieldTiles.ROCK_CLIMB_NORTH_SOUTH, Gen4FieldTiles.ROCK_CLIMB_EAST_WEST]
 	var wanted: bool = person.swims() or climbs
 	if wanted and _mount == null:
-		var ahead: bool = person.swims() and not who.on_water(_people.crowd.ground, here)
+		var ahead: bool = person.swims() and not who.flies and not who.on_water(_people.crowd.ground, here)
 		var square: Vector3i = who.ahead(who.facing) if ahead else who.tile
 		var at: Vector3 = _corner(square.x, square.z, who.position.y) + Vector3(8.0, 0.0, 8.0)
-		_mount = Gen4MapViewMount.new(_view, person, person.swims(), Vector2i(square.x, square.z), at)
+		var how: GDScript = Gen4MapViewMountAbyss if _people.crowd.ground is Gen4FieldPuzzleDistortionGround else Gen4MapViewMount
+		_mount = how.new(_view, person, person.swims(), Vector2i(square.x, square.z), at)
 	if _mount == null:
 		return
 	_mount.step(wanted)

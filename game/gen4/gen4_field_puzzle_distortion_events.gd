@@ -41,8 +41,6 @@ const ARRIVAL_HEIGHT: int = 160 * UNIT
 const ARRIVAL_SLOW: int = 16 * UNIT
 const ARRIVAL_FADE: int = 90 ## Frames in which it goes from black to its colours.
 const ARRIVAL_WAIT: int = 30
-const NIGHT_GROWS: int = 8 * UNIT / 90
-const NIGHT: int = 12 * UNIT ## `SKY_BACKGROUND_MAX_DARKNESS`
 
 const ROOM_LEAN := Vector3i(16, 0, 0)
 const ROOM_LEAN_STEPS: int = 20
@@ -226,9 +224,10 @@ func _arrive() -> void: ## `EventCmdPlayGiratinaArrival`: Giratina comes down as
 	who.nudge.y = ARRIVAL_HEIGHT
 	await _field.ticked
 	_field.sound(ARRIVAL)
-	var night: int = 0
-	while who.nudge.y >= 0 or night < NIGHT:
-		night = mini(night + NIGHT_GROWS, NIGHT)
+	_world.sky.storm()
+	var dark: bool = false
+	while who.nudge.y >= 0 or not dark:
+		dark = _world.sky.darken()
 		who.nudge.y -= UNIT if who.nudge.y >= ARRIVAL_SLOW else UNIT / 2
 		await _field.ticked
 	who.nudge.y = 0

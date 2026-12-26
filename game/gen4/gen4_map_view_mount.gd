@@ -53,12 +53,17 @@ func step(wanted: bool) -> void:
 	if not _carries:
 		return
 	_tile = Vector2i(who.tile.x, who.tile.z)
-	_sprite.rotation.y = TURNS[who.facing]
-	_sprite.position = _person.stand()
 	if surf:
 		_height += _swell
 		if _height >= HIGHEST or _height <= LOWEST:
 			_height = clampf(_height, LOWEST, HIGHEST)
 			_swell = -_swell
+	_sit()
+
+
+func _sit() -> void:
+	_sprite.rotation.y = TURNS[_person.who.facing]
+	_sprite.position = _person.stand()
+	if surf:
 		_person.seat = _seat + Vector3(0.0, _height, 0.0)
 		_sprite.position.y += _height - 1.0

@@ -127,14 +127,9 @@ func end() -> void: ## As if it had played to its end.
 		_player.seek(number_of, 0 if track.reversed else track.last)
 
 
-func seek(frame: int) -> void: ## The joints last, for what hides some of them.
+func seek(frame: int) -> void:
 	if _player != null:
-		for number_of: int in range(_player.tracks.size() - 1, -1, -1):
-			_player.seek(number_of, frame)
-
-
-func frames() -> int: ## Of the animation it plays.
-	return _player.tracks[0].last + 1 if _player != null and not _player.tracks.is_empty() else 0
+		_player.seek(0, frame)
 
 
 func pause(paused: bool) -> void:

@@ -111,15 +111,10 @@ func _called_tile() -> Vector3: ## In DS units.
 func _ring(at: Vector3, turned: Basis) -> void: ## `ov6_022406D8`: black rings that grow out of sight, until they are stopped or another map is opened.
 	var view: Gen4MapView = page.view
 	var atlas: NdsModelAtlas = view.atlas
-	var first := Gen4FieldPillarModel.new(view, ARCHIVE, RING)
-	var rings: Array[Gen4MapViewProp] = [first.prop]
-	for more: int in RINGS - 1:
-		rings.append(first.twin(view))
-	for ring: Gen4MapViewProp in rings:
-		ring.position = at
-		ring.turn = turned
-		ring.shown = false
-		ring.update()
+	var rings: Array[Gen4FieldPillarModel] = []
+	for index: int in RINGS:
+		rings.append(Gen4FieldPillarModel.new(view, ARCHIVE, RING, [], at, turned))
+		rings[index].place.visible = false
 	var step: int = 0
 	_rings = true
 	while _rings and view.atlas == atlas:
@@ -127,12 +122,11 @@ func _ring(at: Vector3, turned: Basis) -> void: ## `ov6_022406D8`: black rings t
 			var age: int = step - index * RING_EVERY
 			if age >= 0:
 				var size: float = RING_SIZE * mini(age % (RINGS * RING_EVERY) + 1, RING_LASTS) / RING_LASTS
-				rings[index].shown = true
-				rings[index].stretch = Vector3(size, 1.0, size)
-				rings[index].update()
+				rings[index].place.visible = true
+				rings[index].size(Vector3(size, 1.0, size))
 		step += 1
 		await shows.ticked
-	for ring: Gen4MapViewProp in rings:
+	for ring: Gen4FieldPillarModel in rings:
 		ring.leave()
 
 
@@ -152,11 +146,8 @@ func _look(which: int) -> void: ## `ov6_0223E830` and the two after it: the sky 
 func _turn_sky(at: Vector3, turned: Basis) -> void:
 	var view: Gen4MapView = page.view
 	var atlas: NdsModelAtlas = view.atlas
-	var sky := Gen4FieldPillarModel.new(view, ARCHIVE, SKY, SKY_MOVES)
-	sky.prop.position = at
-	sky.prop.turn = turned
-	sky.prop.update()
+	var sky := Gen4FieldPillarModel.new(view, ARCHIVE, SKY, SKY_MOVES, at, turned)
 	while view.atlas == atlas:
 		sky.turn(1.0)
 		await shows.ticked
-	sky.prop.leave()
+	sky.leave()

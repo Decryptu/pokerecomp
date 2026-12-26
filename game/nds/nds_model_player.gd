@@ -22,8 +22,6 @@ class Track extends RefCounted:
 	var written: Array = [] ## The pictures last put there.
 
 
-static var _gone: NdsModelPose.Matrix = _nothing()
-
 var tracks: Array[Track] = []
 var bones := PackedVector4Array() ## For the `bones` of [member materials], when there are joints.
 var materials: Array[ShaderMaterial] = [] ## The jointed ones this player feeds.
@@ -105,30 +103,13 @@ func _advance(track: Track) -> void:
 func _apply(track: Track) -> void:
 	if track.joints != null:
 		if _mesh != null:
-			var draws: Array[Dictionary] = _model.pose(track.joints.pose(_model, track.frame))
-			for sight: Track in tracks:
-				if sight.animation != null and sight.animation.kind == NdsModelAnimation.SHOWN:
-					hide(draws, sight)
-			bones = _mesh.matrices(draws)
+			bones = _mesh.matrices(_model.pose(track.joints.pose(_model, track.frame)))
 			for material: ShaderMaterial in materials:
 				material.set_shader_parameter(&"bones", bones)
 		return
 	for index: int in track.targets.size():
 		if not track.targets[index].is_empty():
 			_paint(track, index)
-
-
-static func _nothing() -> NdsModelPose.Matrix:
-	var out := NdsModelPose.Matrix.new()
-	out.place = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-	return out
-
-
-static func hide(draws: Array[Dictionary], sight: Track) -> void: ## What the nodes hide at this frame comes down to a point.
-	for draw: Dictionary in draws:
-		if not sight.animation.shown(draw["node"], sight.frame):
-			draw["now"] = _gone
-			(draw["stack"] as Array).fill(_gone)
 
 
 func _paint(track: Track, index: int) -> void:

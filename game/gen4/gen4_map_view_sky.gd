@@ -32,6 +32,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, ambient
 uniform sampler2D picture : filter_nearest, repeat_enable;
 uniform float level = 0.0;
 uniform highp float away = 1.0;
+uniform vec2 part = vec2(1.0, 0.75);
 
 void vertex() {
 	highp vec4 middle = PROJECTION_MATRIX * vec4(0.0, 0.0, -away, 1.0);
@@ -39,7 +40,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 colour = texture(picture, SCREEN_UV * vec2(1.0, 0.75)).rgb * level;
+	vec3 colour = texture(picture, SCREEN_UV * part).rgb * level;
 	ALBEDO = OUTPUT_IS_SRGB ? colour : pow(colour, vec3(2.2));
 }
 """
@@ -74,7 +75,7 @@ func _init(view: Gen4MapView, screen: Gen4Surface, picture: int, style: Style, l
 	_from = view.camera.target
 	_picture = _compose(view.files, PICTURES[picture])
 	if style == Style.BACK:
-		_shown = _quad()
+		_shown = behind(view, _picture)
 		view.add_child(_shown)
 	else:
 		_shown = _flat()
@@ -126,7 +127,7 @@ func _flat() -> Node2D:
 	return out
 
 
-func _quad() -> MeshInstance3D:
+static func behind(view: Gen4MapView, picture: Texture2D) -> MeshInstance3D: ## Shows nothing until its `level` is set.
 	var out := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(2.0, 2.0)
@@ -134,8 +135,8 @@ func _quad() -> MeshInstance3D:
 	shader.code = BACK_SHADER
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter(&"picture", _picture)
-	material.set_shader_parameter(&"away", _view.camera.far * 0.99)
+	material.set_shader_parameter(&"picture", picture)
+	material.set_shader_parameter(&"away", view.camera.far * 0.99)
 	mesh.material = material
 	out.mesh = mesh
 	out.custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6)

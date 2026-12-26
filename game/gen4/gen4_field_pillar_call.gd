@@ -64,18 +64,16 @@ func _sing() -> void:
 
 
 func _open_hole() -> void: ## `ov06_0223AD24`
-	var hole := Gen4FieldPillarModel.new(_over.page.view, Gen4FieldPillarShows.ARCHIVE, HOLE, HOLE_MOVES)
-	hole.prop.position = _feet() + HOLE_BEHIND
-	hole.prop.update()
+	var hole := Gen4FieldPillarModel.new(_over.page.view, Gen4FieldPillarShows.ARCHIVE, HOLE, HOLE_MOVES, _feet() + HOLE_BEHIND)
+	hole.turn_order()
 	while not hole.forward():
 		await _shows.ticked
 	await _shows.ticked
 	_come_down()
 	for step: int in HOLE_CLOSES:
-		hole.prop.stretch = Vector3.ONE * maxf(1.0 - (step + 1.0) / HOLE_CLOSES, 0.001)
-		hole.prop.update()
+		hole.size(Vector3.ONE * (1.0 - (step + 1.0) / HOLE_CLOSES))
 		await _shows.ticked
-	hole.prop.leave()
+	hole.leave()
 
 
 func _come_down() -> void: ## `ov06_0223ADD4`: it is a line that widens, a little too far, before it falls.
@@ -103,9 +101,7 @@ func _place(who: Gen4Object, width: float, up: float) -> void:
 
 func _burst() -> void:
 	var who: Gen4Object = _over.called()
-	var burst := Gen4FieldPillarModel.new(_over.page.view, Gen4FieldPillarShows.ARCHIVE, BURST, BURST_MOVES)
-	burst.prop.position = _feet()
-	burst.prop.update()
+	var burst := Gen4FieldPillarModel.new(_over.page.view, Gen4FieldPillarShows.ARCHIVE, BURST, BURST_MOVES, _feet())
 	_over.page.sound(&"SEQ_SE_DP_CLIMAX15")
 	var step: int = 0
 	while not burst.forward():
@@ -113,4 +109,4 @@ func _burst() -> void:
 		who.no_shadow = step >= BURST_HIDES_SHADOW
 		await _shows.ticked
 	who.no_shadow = false
-	burst.prop.leave()
+	burst.leave()

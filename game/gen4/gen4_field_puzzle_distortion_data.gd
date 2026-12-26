@@ -16,6 +16,11 @@ const OFFSETS: int = 0x02253298 ## `sPropInitialPosOffsetByKind`
 const SCALES: int = 0x022533C4 ## `sPropScaleByKind`
 const MODELS: int = 0x02252FD0 ## `sProp3DModelNARCIndexByKind`
 const MOVES: int = 0x022514A4 ## `sPropAnimSetNARCIndexByKind`
+const CLOUDS: int = 0x02253680 ## `sSkyCloudsTemplates`
+const CLOUD_ROW: int = 48
+const CLOUD_COUNT: int = 9
+const CLOUD_TURNS: int = 0x02252C08 ## `sSkyCloudsRotAngleDeltas`
+const CLOUD_GROUPS: int = 4
 
 const NOWHERE: int = 593 ## `MAP_HEADER_COUNT`, which ends the lists.
 const FLOORS: int = 10
@@ -161,3 +166,18 @@ func offset(kind: int) -> Vector3i:
 
 func scale(kind: int) -> Vector3:
 	return Vector3(vector(SCALES + kind * 12)) / UNITS
+
+
+func clouds() -> Array[Dictionary]: ## `sSkyCloudsTemplates`: angles and speeds in 4096ths of a degree.
+	var out: Array[Dictionary] = []
+	for index: int in CLOUD_COUNT:
+		var at: int = CLOUDS + index * CLOUD_ROW
+		out.append({
+			"kind": number(at), "group": number(at + 4), "angle": number(at + 8), "turned": number(at + 12), "away": number(at + 16), "speed": number(at + 20),
+			"middle": Vector2(number(at + 24), number(at + 28)) / NdsFixed.ONE, "scale": number(at + 36) / float(NdsFixed.ONE),
+		})
+	return out
+
+
+func turning(sky: int, group: int) -> int: ## `sSkyCloudsRotAngleDeltas`
+	return number(CLOUD_TURNS + (sky * CLOUD_GROUPS + group) * 4)

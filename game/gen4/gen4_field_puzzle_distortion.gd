@@ -51,6 +51,7 @@ var lifts: Gen4FieldPuzzleDistortionLifts
 var people: Gen4FieldPuzzleDistortionPeople
 var falls: Gen4FieldPuzzleDistortionFalls
 var events: Gen4FieldPuzzleDistortionEvents
+var sky: Gen4FieldPuzzleDistortionSky
 var _floors: Dictionary[int, Gen4FieldPuzzleDistortionFloor] = {}
 var _changing: int = 0
 var _angles := Vector3i.ZERO ## How far the camera leans now.
@@ -82,6 +83,7 @@ func enter() -> void: ## `DistWorld_DynamicMapFeaturesInit`
 		"kind": "camera_lean", "angles": Vector3(ANGLES + _angles), "distance": DISTANCE, "clip": CLIP,
 		"half_view": HALF_VIEW + (0 if field.map == ROOM else WIDER),
 	})
+	sky = Gen4FieldPuzzleDistortionSky.new(field, field.map == ROOM, progress())
 	if fresh:
 		kept["hidden"] = unseen(field.map)
 	_show(field.map, int(kept["hidden"]), true)
@@ -110,6 +112,7 @@ func leave() -> void:
 	walk.leave()
 	field.player.looks = {}
 	field.player.dress()
+	sky.leave()
 	for part: Object in [lifts, people, falls, events]:
 		part.call(&"leave")
 
@@ -118,6 +121,7 @@ func come_back() -> void: ## All of it is made again after a battle: whoever and
 	lean(_kept_angles() / LEAN, 1)
 	people.bring(field.map)
 	props.stand(field.map, _standing(field.map))
+	sky = Gen4FieldPuzzleDistortionSky.new(field, field.map == ROOM, progress())
 
 
 func step() -> void:
@@ -128,6 +132,7 @@ func step() -> void:
 	_move_camera()
 	lifts.step()
 	props.step()
+	sky.step()
 
 
 func floor_of(map: int) -> Gen4FieldPuzzleDistortionFloor: ## Null for a map that is none.

@@ -1,8 +1,7 @@
 class_name Gen4FieldPuzzleDistortionFalls
 extends RefCounted
 ## What falls in the Distortion World: the boulders of Mesprit, Azelf and Uxie into the pits, and the player down the
-## great waterfall and up again (`ov9_02249960.c`, `DistWorldFallingBoulder` and the cascade commands). The surfed
-## Pokémon's own turning is left out: it is drawn as on the sea.
+## great waterfall and up again (`ov9_02249960.c`, `DistWorldFallingBoulder` and the cascade commands).
 
 const Way := Gen4Object.Way
 const UNIT: int = Gen4Object.UNIT
@@ -36,6 +35,8 @@ const DOWN_BACK: Array[int] = [-36, 0, 0, 32]
 const DOWN_TILT: float = 32.0
 const DOWN_TURN: int = 32 ## Frames until they look back up the fall.
 const DOWN_SWAY: int = 4 * UNIT
+const DOWN_SOUTH: Array[float] = [-16.0, 6.0] ## How the mount moves with it, by the lean.
+const UP_SOUTH := Vector2(17.0 / 16.0, 10.0) ## In a frame once it leans, and until where.
 const AWAY: Array[Array] = [[151, 147, 115], [Gen4ObjectAction.WALK_SLOW + Way.WEST, Gen4ObjectAction.WALK_SLOWER + Way.WEST]]
 const LIFT_BELOW: int = 7
 
@@ -52,6 +53,7 @@ class Fall extends RefCounted:
 	var looked: int = 0
 	var sway: int = 0
 	var sway_left: int = 0
+	var mount: Gen4FieldPuzzleDistortionMount
 
 
 var _world: Gen4FieldPuzzleDistortion
@@ -163,6 +165,7 @@ func ride(address: int, down: bool) -> void:
 	var way: int = Way.WEST if down else Way.EAST
 	var turn: float = TURN if down else -TURN
 	var fall := Fall.new()
+	fall.mount = Gen4FieldPuzzleDistortionMount.new(_field, int(down) as Gen4FieldPuzzleDistortionMount.Ride)
 	fall.goal = data.square(address + 12) * UNIT
 	fall.change = data.square(address + 18) * TILE
 	fall.speed = data.vector(address + 24) / 2
@@ -170,6 +173,7 @@ func ride(address: int, down: bool) -> void:
 	body.face(way)
 	body.nudge = Vector3i.ZERO
 	_world.walk.turn(body, turn, how[0])
+	fall.mount.turn(false, how[0])
 	_field.sound(FALLING)
 	for left: int in how[0]:
 		await _field.ticked
@@ -184,6 +188,8 @@ func ride(address: int, down: bool) -> void:
 			fall.sway_left = 0
 			fall.sway = 0
 			_world.walk.turn(body, turn, how[1])
+			fall.mount.turn(true, how[1])
+	fall.mount.leave()
 	_land(data.square(address + 6), way, down)
 	_field.put({"kind": "stop_sound", "id": FALLING})
 	await _field.ticked
@@ -205,6 +211,7 @@ func _carry(fall: Fall, body: Gen4Object, down: bool) -> void: ## `CmdRunDataCas
 		fall.changed = true
 		_world.change_floor(down)
 	_look(fall, body, down)
+	fall.mount.step(fall.bob / float(UNIT) if absi(fall.goal.y - fall.gone.y) >= LAST_UNITS else 0.0)
 
 
 func _look(fall: Fall, body: Gen4Object, down: bool) -> void: ## `UpdateCascadeDownCamera`, `UpdateCascadeUpCamera`
@@ -213,6 +220,8 @@ func _look(fall: Fall, body: Gen4Object, down: bool) -> void: ## `UpdateCascadeD
 		if fall.leans == 0 and tiles == UP_LEAN[0]:
 			fall.leans = 1
 			_world.lean(Vector3i(UP_LEAN[1], UP_LEAN[2], 0), UP_LEAN[3])
+		elif fall.leans == 1 and fall.mount.south < UP_SOUTH.y:
+			fall.mount.south += UP_SOUTH.x
 		return
 	if fall.leans == 0 and tiles == DOWN_LEAN[0]:
 		fall.leans = 1
@@ -231,7 +240,9 @@ func _look(fall: Fall, body: Gen4Object, down: bool) -> void: ## `UpdateCascadeD
 			body.face(Way.NORTH)
 	if fall.sway_left > 0:
 		fall.sway_left -= 1
-		fall.sway += (-DOWN_SWAY if fall.leans == 1 else DOWN_SWAY) / ((DOWN_LEAN if fall.leans == 1 else DOWN_BACK)[3] - 2)
+		var steps: int = (DOWN_LEAN if fall.leans == 1 else DOWN_BACK)[3] - 2
+		fall.sway += (-DOWN_SWAY if fall.leans == 1 else DOWN_SWAY) / steps
+		fall.mount.south += DOWN_SOUTH[fall.leans - 1] / steps
 
 
 func _land(by: Vector3i, way: int, down: bool) -> void:

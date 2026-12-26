@@ -34,12 +34,11 @@ func run() -> void:
 	_over.trail(true)
 	await _shows.wait(Gen4FieldPillarShows.TRAIL_STEPS)
 	var view: Gen4MapView = _over.page.view
-	var light := Gen4FieldPillarModel.new(view, Gen4FieldPillarShows.ARCHIVE, LIGHT, LIGHT_MOVES)
-	light.prop.position = view.camera.target + ABOVE
+	var light := Gen4FieldPillarModel.new(view, Gen4FieldPillarShows.ARCHIVE, LIGHT, LIGHT_MOVES, view.camera.target + ABOVE)
 	var speed: float = SPEED
 	var step: int = 0
 	while speed > 0.0:
-		_size(light, minf(step / float(GROWS), 1.0), 1.0)
+		light.size(Vector3.ONE * minf(step / float(GROWS), 1.0))
 		light.turn(speed)
 		if going and step > GROWS:
 			var before: float = speed
@@ -50,20 +49,14 @@ func run() -> void:
 		await _shows.ticked
 	await _shows.wait(STILL)
 	for left: int in range(SHRINKS, -1, -1):
-		_size(light, left / float(SHRINKS), -1.0)
+		light.size(Vector3(1.0, -1.0, 1.0) * left / SHRINKS)
 		light.turn(BACKWARDS)
 		await _shows.ticked
-	light.prop.leave()
+	light.leave()
 	_over.trail(false)
 	await _shows.wait(Gen4FieldPillarShows.TRAIL_STEPS)
 	while _dark:
 		await _shows.ticked
-
-
-func _size(light: Gen4FieldPillarModel, size: float, up: float) -> void:
-	size = maxf(size, 0.001)
-	light.prop.stretch = Vector3(size, size * up, size)
-	light.prop.update()
 
 
 func _darken() -> void: ## `ov06_0223B768`
