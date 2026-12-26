@@ -35,6 +35,11 @@ var flip_y: bool = false:
 		if flip_y != value:
 			flip_y = value
 			queue_redraw()
+var tilt: int = 0: ## In 65536ths of a turn, besides what the sequence turns it by. Unlike [member Node2D.rotation] it picks the texels the hardware does.
+	set(value):
+		if tilt != value:
+			tilt = value
+			queue_redraw()
 var _time: float = 0.0
 var _backwards: bool = false
 var _textures: Dictionary = {}
@@ -82,8 +87,10 @@ func advance(time: float) -> void: ## `Sprite_UpdateAnim`.
 	if not playing or list.is_empty():
 		return
 	_time += time
-	while playing and _time >= int(list[frame]["time"]) and int(list[frame]["time"]) > 0:
+	var timeless: int = 0 ## Frames without a time in a row, which go by at once; the hardware would never leave a loop of them.
+	while playing and _time >= int(list[frame]["time"]) and timeless < list.size():
 		_time -= int(list[frame]["time"])
+		timeless = timeless + 1 if int(list[frame]["time"]) == 0 else 0
 		_next(list.size())
 
 
@@ -123,8 +130,9 @@ func _draw() -> void:
 	if _textures[cell] == null:
 		return
 	var size := Vector2(float(now["scale_x"]) * (-1.0 if flip_x else 1.0), float(now["scale_y"]) * (-1.0 if flip_y else 1.0))
-	var turned: bool = int(now["turn"]) != 0 or float(now["scale_x"]) != 1.0 or float(now["scale_y"]) != 1.0
-	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), int(now["turn"]) * TAU / 65536.0, size)
+	var angle: int = int(now["turn"]) + tilt
+	var turned: bool = angle != 0 or float(now["scale_x"]) != 1.0 or float(now["scale_y"]) != 1.0
+	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), angle * TAU / 65536.0, size)
 	draw_texture(_textures[cell], Vector2(cells.offset(cell)) - (WITHIN if turned else Vector2.ZERO))
 
 
