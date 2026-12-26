@@ -20,11 +20,12 @@ const WATCHED: int = 34 ## Frames until the line lies still.
 const HOOKED: Array[int] = [45, 30, 15] ## Frames to pull in time, by rod.
 const PULL: int = 15
 const FISHING_LINES: Dictionary[StringName, Array] = {&"diamond": [199, 54], &"platinum": [213, 54], &"heartgold": [40, 49]} ## Bank and first entry: nothing, got away, too quick, landed.
-const SAFARI: Dictionary[StringName, Array] = {&"platinum": [8802, 8809, 8822], &"heartgold": [8803, 8803, 8803]} ## Out of balls with a catch and without, and no room.
+const SAFARI: Dictionary[StringName, Array] = {&"platinum": [8802, 8809, 8822], &"heartgold": [8803, 8805, 8804]} ## Out of balls with a catch and without, and no room.
 
 var attempts: int = 0 ## Steps since the last battle.
 var wild: Gen4FieldWild
 var radar: Gen4FieldRadar
+var in_sight: Callable ## Mods' own Pokémon on the map: whom a square holds, instead of whom its table gives.
 var _field: Gen4Field
 var _last_way: int = Gen4Object.NO_WAY
 var _turns: int = 0
@@ -57,6 +58,13 @@ func on_step() -> bool: ## `WildEncounters_TryWildEncounter`
 		var found: Dictionary = radar.meet(wild)
 		_field.run_task(_meet_in_patch.bind(found))
 		return true
+	if in_sight.is_valid():
+		var there: Dictionary = in_sight.call(Vector2i(tile.x, tile.z))
+		if not there.is_empty():
+			_begin(_field.battles.meet.bind(there["mon"], &"wild", {"visible_encounter": there["visible_encounter"]}))
+			return true
+		if not _field.state.flag(Gen4FieldFlags.SAFARI) and not _field.state.flag(Gen4FieldFlags.PARTNER) and not _field.contest.on():
+			return false
 	var kind: int = kind_here()
 	if kind < 0:
 		return false
@@ -150,10 +158,13 @@ func _meet(kind: int, held_back: bool) -> bool:
 				return false
 			_begin(_field.battles.meet.bind(roamer, &"roamer"))
 			return true
-	var mon: Dictionary = wild.draw(kind, held_back)
+	var contest: bool = _field.contest.on()
+	var mon: Dictionary = (wild as Gen4FieldGoldWild).from_contest(held_back) if contest and kind == Gen4FieldWild.Kind.GRASS else wild.draw(kind, held_back)
 	if mon.is_empty():
 		return false
-	if partner:
+	if contest:
+		_begin(_field.contest.meet.bind(mon))
+	elif partner:
 		var other: Dictionary = wild.draw(kind, false)
 		_begin(_field.battles.meet_two.bind([mon, other], _field.state.variable(Gen4FieldFlags.VAR_PARTNER)))
 	elif _field.state.flag(Gen4FieldFlags.SAFARI):

@@ -3,6 +3,7 @@ extends RefCounted
 ## What the player's buttons and squares start, in the order the cartridge asks (`FieldInput_Process`).
 
 const NO_SCRIPT: int = 0xFFFF
+const TREE_LAND: int = 208
 const COMMON: int = 2000
 const NOTICES: int = 2500 ## `SCRIPT_ID_OFFSET_BG_EVENTS`
 const MOVES: int = 10000
@@ -16,6 +17,7 @@ const FOG_BADGE: int = 3
 const SURF: int = 57
 const WATERFALL: int = 127
 
+var bystanders: Callable ## Mods' own actors: whether one on a square answers `A`.
 var _field: Gen4Field
 
 
@@ -33,6 +35,8 @@ func process(pad: Gen4Pad) -> bool: ## Whether something began, so the player do
 		_field.state.set_flag(Gen4FieldFlags.STEP, false)
 		if _step():
 			return true
+	if _field.contest.time_up():
+		return true
 	if _field.moves.before_step(player.way_from(pad)):
 		return true
 	if over and (_field.encounters.on_step() or _read_sign()):
@@ -119,6 +123,7 @@ func _step() -> bool: ## `Field_ProcessStep`
 	if way >= 0:
 		_field.run_task(_field.warps.spin.bind(way))
 		return true
+	_field.ambience.listen()
 	for row: Dictionary in _field.events.triggers:
 		if Rect2i(row.x, row.z, row.width, row.length).has_point(Vector2i(body.tile.x, body.tile.z)) and _field.scripts.value_of(row.var) == row.value:
 			_field.run_script(row.script)
@@ -195,7 +200,7 @@ func _leave_square(way: int, here: int) -> bool:
 
 func facing_object() -> Gen4Object: ## `sub_0203CA40`: also across a counter.
 	var body: Gen4Object = _field.player.body
-	var to: Vector3i = body.ahead(body.facing)
+	var to: Vector3i = _field.player.facing_square()
 	if _field.ground.behaviour(to.x, to.z) == TABLE:
 		to += to - body.tile
 	return _field.crowd.at(to, body)
@@ -209,19 +214,27 @@ func _look() -> bool: ## `A`: somebody, something written, or the square itself.
 			player.stop()
 		_field.run_script(0 if who.trainer == 9 else who.script_id, who)
 		return true
-	for script: int in [_sign_ahead(player.body), _field.features.look(), _tile_script(tile_looked_at())]:
+	for script: int in [_sign_ahead(player.body), _field.features.look(), _tile_script(tile_looked_at()), MOVES + 14 if at_tree() else NO_SCRIPT]:
 		if script != NO_SCRIPT:
 			_field.run_script(script)
 			return true
-	return false
+	var to: Vector3i = player.body.ahead(player.body.facing)
+	return bystanders.is_valid() and bystanders.call(Vector2i(to.x, to.z), player.body.facing)
 
 
 func tile_looked_at() -> int:
-	return _field.player.tile_ahead(_field.player.body.facing)
+	return _field.player.tile_ahead(_field.player.heading())
+
+
+func at_tree() -> bool: ## `FieldSystem_FacingModelIsHeadbuttTree`: one block has them everywhere.
+	var at: Vector3i = _field.player.body.ahead(_field.player.body.facing)
+	return _field.is_heartgold() and (tile_looked_at() == Gen4FieldTiles.HEADBUTT or _field.ground.matrix.land(at.x >> 5, at.z >> 5) == TREE_LAND)
 
 
 func _sign_ahead(body: Gen4Object) -> int: ## `FieldEvent_GetInteractedBgEventScript`
 	var at: Vector3i = body.ahead(body.facing)
+	if _field.player.guide != null:
+		return NO_SCRIPT
 	for row: Dictionary in _field.events.signs:
 		if row.x != at.x or row.z != at.z:
 			continue

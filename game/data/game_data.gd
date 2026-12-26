@@ -374,6 +374,14 @@ func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generati
 	return catalog() as Gen3WorldCatalog if generation == RomRegistry.GEN3 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
+func gen4_sites() -> Gen4WorldCatalog: # The same for Generation 4.
+	return catalog() as Gen4WorldCatalog if generation == RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
+
+
+func gen4_site(kind: StringName, index: int) -> Dictionary: # The site of a table's row as mods leave it; empty while none moves any.
+	return gen4_sites().table_check(kind, index) if gen4_sites() != null else {}
+
+
 ## A text, braille, movement or mart record a script operand names.
 func world_script_data(table: String, offset: int) -> Dictionary:
 	if generation != RomRegistry.GEN3 or offset < 0:
@@ -1634,6 +1642,8 @@ func overworld_effect(name: String) -> Dictionary:
 
 
 func overworld_icon(icon_number: int) -> Gen2WorldSprite:
+	if generation == RomRegistry.GEN4: # [method Gen4WorldAPI.look]'s numbers.
+		return Gen2WorldSprite.from_mon_icon(icon_number, generation) if icon_number > 0 else null
 	if icon_number <= 0 or icon_number > (gen3_assets(&"mon").bytes("icon_palette_indices").size() - 1 if generation == RomRegistry.GEN3 else Gen2Layout.MON_ICON_COUNT):
 		return null
 	return Gen2WorldSprite.from_mon_icon(icon_number, generation)

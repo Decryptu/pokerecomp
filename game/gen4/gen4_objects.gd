@@ -18,6 +18,7 @@ var paused: bool = false ## Everybody stands still, the player too.
 var ground: Gen4FieldGround
 var actions: Gen4ObjectAction
 var notes: Array[Dictionary]
+var taken: Dictionary = {} ## Squares that mods' solid actors stand on.
 var _state: Gen4State
 var _mind: Gen4ObjectMind
 

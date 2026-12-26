@@ -17,6 +17,8 @@ const DIAMOND_BACK: float = -2.0 ## `ov06_0224A1DC` draws them this much behind;
 const UNITS: float = 4096.0
 const GILDED: Vector2i = Vector2i(415, 420) ## HeartGold: statues of followers.
 const GOLD: Vector3i = Vector3i(256, 180, 0)
+const ICONS: int = 0x10000 ## From here on, the party icons by [method Gen4Pics.icon_number]: what mods put on a map.
+const ICON_CARD: int = 1 ## Whose card they are drawn on.
 
 var atlas := NdsModelAtlas.new(256, true)
 var model: NdsModel
@@ -39,6 +41,8 @@ var _model_member: int = -1
 static func open(files: Gen4Files, id: StringName, graphics: int) -> Gen4MapViewSheet: ## Null when the id shows nothing.
 	var out := Gen4MapViewSheet.new()
 	var family: StringName = Gen4Layout.family(id)
+	if graphics >= ICONS:
+		return out if out._lay_icon(files, family, graphics - ICONS) else null
 	if graphics < -1:
 		return out if out._find_kind(files, family, Gen4MapViewEffect.look(graphics)) else null
 	var found: bool = out._find_heartgold(files, id, graphics) if family == &"heartgold" else out._find_sinnoh(files, id, graphics)
@@ -139,6 +143,26 @@ func _lay_card(files: Gen4Files, archive: StringName, member: int, textures: Nds
 	texture_set = atlas.add_set(textures)
 	_read_sequence(sequence, textures)
 	_paper(model)
+	return true
+
+
+func _lay_icon(files: Gen4Files, family: StringName, number: int) -> bool: ## [method Gen4ObjectSprite.seek] picks one of its pictures.
+	var card: int = -1
+	var kinds: PackedByteArray = files.member(&"table/object_kinds")
+	for at: int in range(0, kinds.size() if family != &"heartgold" else 0, 16):
+		if kinds.decode_s32(at) == ICON_CARD:
+			card = _pair(files.member(&"table/object_models"), kinds.decode_s32(at + 4))
+	var icon: Gen4IconTexture = Gen4IconTexture.of(files, number) if card >= 0 else null
+	if not _lay_card(files, &"mmodel", card, icon, PackedByteArray()):
+		return false
+	_frames = PackedInt32Array(range(icon.count()))
+	_pictures = _frames.duplicate()
+	_palettes.resize(_frames.size())
+	_palettes.fill(0)
+	motions = [Vector3i(0, _frames.size() - 1, 1)]
+	offset = Vector3(0.0, 0.0, 6.0)
+	shadow = 1
+	style = Gen4MapViewPerson.Style.STILL
 	return true
 
 

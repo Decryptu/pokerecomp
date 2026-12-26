@@ -51,6 +51,7 @@ var braking: bool = false
 var skips_tile: bool = true ## The square does not carry the player off, until they have stepped.
 var out_of_mud: bool = true
 var cycling_road: bool = false
+var guide: Gen4FieldPuzzleDistortionWalk ## How they walk on a wall, null but in the Distortion World.
 var looks: Dictionary[int, int] = {} ## The sprites that one map has instead of [constant DRESSES], by [enum Dress].
 var _family: StringName
 var _girl: bool = false
@@ -133,6 +134,8 @@ func can_start(way: int) -> bool: ## `PlayerAvatar_CheckStartMove`
 		return true
 	if way < 0 or not marks_time():
 		return false
+	if guide != null:
+		return guide.may_go(way)
 	var stopped: int = collision(way)
 	return stopped == 0 or stopped == WATER and ride == Ride.SURF
 
@@ -236,7 +239,7 @@ func bump(way: int, stopped: int) -> void: ## Walks on the spot against whatever
 func update_move_state(way: int) -> int:
 	if way < 0:
 		move_state = Move.NONE
-	elif body.facing != way and move_state != Move.MOVING:
+	elif heading() != way and move_state != Move.MOVING:
 		move_state = Move.TURNING
 	else:
 		move_state = Move.MOVING
@@ -248,9 +251,11 @@ func _walk(way: int, wants_to_run: bool) -> void: ## `PlayerAvatar_SetMovement_N
 		Move.NONE:
 			act(Gen4ObjectAction.FACE + body.facing)
 		Move.TURNING:
-			act(Gen4ObjectAction.SPOT_FASTER + way)
+			act(Gen4ObjectAction.SPOT_FASTER + (way if guide == null else guide.face(way)))
 			body.moving = way
 			_step_heard = true
+		Move.MOVING when guide != null:
+			guide.walk(way, wants_to_run and (shoes or Gen2ModHost.runs_while_held()))
 		Move.MOVING:
 			_walk_on(way, wants_to_run)
 
@@ -277,8 +282,20 @@ func _walk_on(way: int, wants_to_run: bool) -> void: ## `PlayerAvatar_SetMovemen
 		act(gait + way)
 
 
+func heading() -> int: ## `PlayerAvatar_GetDistortionDir`: on a wall their picture is turned another way.
+	return body.facing if guide == null else guide.heading()
+
+
+func facing_square() -> Vector3i:
+	return body.ahead(body.facing) if guide == null else guide.ahead(guide.heading())
+
+
 func collision(way: int) -> int: ## `PlayerAvatar_CheckCollision`
+	if guide != null:
+		return guide.collision(way)
 	var stopped: int = body.collision(crowd.ground, crowd.list, way)
+	if not crowd.taken.is_empty() and crowd.taken.has(Vector2i(body.ahead(way).x, body.ahead(way).z)):
+		stopped |= Gen4Object.SOMEONE
 	var next: int = tile_ahead(way)
 	var bits: int = 0
 	if stopped & (Gen4Object.WALL | Gen4Object.STEEP) != 0:
@@ -325,6 +342,8 @@ func _stops_bikes(tile: int) -> bool: ## `PlayerAvatar_CheckBikeCollision`
 
 
 func tile_ahead(way: int) -> int:
+	if guide != null:
+		return guide.tile_ahead(way)
 	var to: Vector3i = body.ahead(way)
 	return crowd.ground.behaviour(to.x, to.z)
 

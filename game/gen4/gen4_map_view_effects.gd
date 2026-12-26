@@ -65,6 +65,10 @@ func take(row: Dictionary) -> bool:
 	return false
 
 
+func shine(person: Gen4MapViewPerson) -> void:
+	_add(Gen4MapViewEffect.Kind.SPARKLE, person.head() + SPARKLE_AT, person)
+
+
 func busy(row: Dictionary) -> bool: ## Whether what [method take] began for [param row] is still seen.
 	return _moves.busy(row) or _live.any(func(effect: Gen4MapViewEffect) -> bool: return is_same(effect.row, row))
 
@@ -77,7 +81,7 @@ func step() -> void:
 			effect.drop()
 			_live.erase(effect)
 	for person: Gen4MapViewPerson in _people.changed:
-		_add(Gen4MapViewEffect.Kind.SPARKLE, person.head() + SPARKLE_AT, person)
+		shine(person)
 	_hide_people()
 	_wet_soils()
 	_carry()

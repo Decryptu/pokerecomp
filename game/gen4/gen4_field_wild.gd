@@ -286,11 +286,18 @@ func personality_of(species: int) -> int:
 	return out
 
 
+func letters() -> Array[int]: ## Of the Unown that live here.
+	var bytes: PackedByteArray = table()
+	var out: Array[int] = []
+	out.assign(LETTER_FORMS[clampi(bytes.decode_u32(LETTERS) - 1, 0, LETTER_FORMS.size() - 1)] if not bytes.is_empty() else [])
+	return out
+
+
 func form_of(species: int) -> int:
 	var bytes: PackedByteArray = table()
 	if species == UNOWN and not bytes.is_empty():
-		var letters: Array = LETTER_FORMS[clampi(bytes.decode_u32(LETTERS) - 1, 0, LETTER_FORMS.size() - 1)]
-		return letters[_field.state.random.next() % letters.size()]
+		var here: Array[int] = letters()
+		return here[_field.state.random.next() % here.size()]
 	if species in [SHELLOS, GASTRODON] and not bytes.is_empty():
 		return 1 if bytes.decode_u32(FORMS + (species - SHELLOS) * 4) != 0 else 0
 	return 0

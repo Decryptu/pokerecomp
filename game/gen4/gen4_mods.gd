@@ -21,8 +21,11 @@ const SOURCES: Dictionary = {
 const GIVE_ITEM: Array[int] = [2044, 2033] ## The common script that hands over an item with its words and its tune, in Sinnoh and in HeartGold.
 const GIVEN: int = 0x8004 ## The variables it reads the item and how many from.
 
+var on_map: Gen4WorldMods ## Null without a host.
 var _page_ref: WeakRef
 var _clock: int = 0
+var _asked: Array[Dictionary] = [] ## What actors wait for.
+var _fighting: Dictionary = {} ## The actor's request whose battle this is.
 
 
 func _init(page: Gen4FieldPage) -> void:
@@ -30,6 +33,8 @@ func _init(page: Gen4FieldPage) -> void:
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	for source: StringName in SOURCES if host != null else {}:
 		host.call(source, Callable(self, SOURCES[source]))
+	if host != null:
+		on_map = Gen4WorldMods.new(page)
 
 
 static func close() -> void: ## The session is over, so nothing answers for a run.
@@ -57,6 +62,12 @@ func step() -> void: ## After each of the field's own.
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	if host == null:
 		return
+	_page().sounds.append_array(on_map.step())
+	for request: Dictionary in on_map.actors.take_requests():
+		if request["kind"] == Gen2WorldActors.REQUEST_CRY:
+			_page().sounds.append({"kind": "cry", "species": int(request["species"]), "form": 0})
+		else:
+			_asked.append(request)
 	_clock += 1
 	if _clock % PROGRESS_STEPS == 0:
 		host.refresh_progress()
@@ -80,6 +91,9 @@ func _spend(host: Gen2ModHost) -> void: ## One thing a step, since each may take
 		var heard: Array = SOUNDS.get(asked.get("sound", &""), [])
 		if not heard.is_empty():
 			_page().sounds.append({"kind": "sound" if asked["sound"] == &"transaction" else "fanfare", "id": heard[int(_page().field.is_heartgold())]})
+	if not _asked.is_empty():
+		_page().field.run_task(_answer_actor.bind(_asked.pop_front()))
+		return
 	var gifts: Array[Dictionary] = host.take_item_gift_requests()
 	if not gifts.is_empty():
 		var field: Gen4Field = _page().field
@@ -95,13 +109,37 @@ func _spend(host: Gen2ModHost) -> void: ## One thing a step, since each may take
 			return
 
 
-func _hidden_signs() -> Array:
-	return _page().field.events.signs.filter(func(row: Dictionary) -> bool: return row.kind == Gen4Events.SignKind.HIDDEN_ITEM)
+func _answer_actor(request: Dictionary) -> void: ## A task of the field.
+	var field: Gen4Field = _page().field
+	var told: Dictionary = {"ok": true, "kind": request["kind"], "tag": request.get("tag", &"")}
+	match request["kind"]:
+		Gen2WorldActors.REQUEST_POKEMON_GIFT:
+			told = give(request)
+			publish(told)
+		Gen2WorldActors.REQUEST_BATTLE:
+			var values: Dictionary = request["values"]
+			_fighting = request
+			await field.battles.meet(field.encounters.wild.create(int(values["pokemon"]), int(values["level"])))
+			return
+		Gen2WorldActors.REQUEST_TEXT, Gen2WorldActors.REQUEST_YES_NO:
+			for page: String in String(request["text"]).split(Gen2TextStream.PAGE_BREAK):
+				field.put({"kind": "open_box"})
+				await field.ask({"kind": "say", "text": page})
+			if request["kind"] == Gen2WorldActors.REQUEST_YES_NO:
+				told["accepted"] = int(await field.ask({"kind": "yes_no"})) == 1
+			field.put({"kind": "close_box"})
+		_:
+			told = {"ok": false, "kind": request["kind"], "tag": request.get("tag", &""), "reason": &"unsupported_generation"}
+	Gen2WorldActors.answer(request["actor"], told)
+
+
+static func _hidden_signs(field: Gen4Field) -> Array:
+	return field.events.signs.filter(func(row: Dictionary) -> bool: return row.kind == Gen4Events.SignKind.HIDDEN_ITEM)
 
 
 func _take_hidden(cell: Vector2i) -> bool: ## As if the player had pressed A before it.
 	var field: Gen4Field = _page().field
-	for row: Dictionary in _hidden_signs():
+	for row: Dictionary in _hidden_signs(field):
 		if Vector2i(row.x, row.z) == cell and not field.state.flag(field.scripts.hidden_item_flag(row.script)):
 			field.run_script(row.script)
 			return true
@@ -141,7 +179,13 @@ func battle_begins() -> void:
 func battle_ended(setup: Dictionary, results: Dictionary) -> void:
 	if Gen2ModHost.instance() != null:
 		Gen2ModHost.instance().set_battle_messages_open(false)
-	Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, Gen4BattleMods.ended(setup, results))
+	var ended: Dictionary = Gen4BattleMods.ended(setup, results)
+	Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, ended)
+	if setup.has("visible_encounter"):
+		on_map.encounters.battle_finished(StringName(setup["visible_encounter"]), ended)
+	if not _fighting.is_empty():
+		Gen2WorldActors.answer(_fighting["actor"], ended.merged({"ok": true, "kind": _fighting["kind"], "tag": _fighting["tag"]}, true))
+		_fighting = {}
 
 
 static func publish(event: Dictionary) -> void:
@@ -152,14 +196,16 @@ func _inventory() -> Dictionary:
 	return {} if _page() == null else _page().state.item_counts()
 
 
-func _hidden_items() -> Array: ## This map's, by their squares, and whether each is `taken`.
-	if _page() == null:
-		return []
-	var scripts: Gen4ScriptHost = _page().field.scripts
-	return _hidden_signs().map(func(row: Dictionary) -> Dictionary:
+func _hidden_items() -> Array:
+	return [] if _page() == null else hidden_items(_page().field)
+
+
+static func hidden_items(field: Gen4Field) -> Array: ## This map's, by their squares, and whether each is `taken`.
+	var scripts: Gen4ScriptHost = field.scripts
+	return _hidden_signs(field).map(func(row: Dictionary) -> Dictionary:
 		var found: Vector3i = scripts.hidden_item(row.script)
 		var flag: int = scripts.hidden_item_flag(row.script)
-		return {"cell": Vector2i(row.x, row.z), "item": found.x, "quantity": found.y, "flag": flag, "taken": _page().state.flag(flag)})
+		return {"cell": Vector2i(row.x, row.z), "item": found.x, "quantity": found.y, "flag": flag, "taken": field.state.flag(flag)})
 
 
 func _roamers() -> Array: ## [method Gen2ModHost.roamers]' rows.
