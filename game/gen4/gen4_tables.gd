@@ -444,9 +444,9 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [5, 0x021FCA00, 1976, 0x00000000],
 		RomRegistry.PLATINUM: [5, 0x021FFA54, 1976, 0x00000000],
 	},
-	&"safari_areas": {
-		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020F6888, 60, 0x05010700],
-		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020F6888, 60, 0x05010700],
+	&"safari_views": { ## How far off and around what point the camera shows each object of the Safari Zone.
+		RomRegistry.HEARTGOLD: [108, 0x021EA9E4, 192, 0x00000115],
+		RomRegistry.SOULSILVER: [108, 0x021EA9E4, 192, 0x00000115],
 	},
 	&"tree_apricorns": {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020F6784, 31, 0x04020507],

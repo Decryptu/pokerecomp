@@ -370,7 +370,7 @@ set_party_giratina_form:v check_if_battle_hall_streak_is50:d follower_poke_is_ev
 check_party_has_held_item:vd battle_tower_set_up_multi_battle set_player_volume:v add_to_game_record:hv
 add_to_game_record_big_value:hw check_is_hall_of_fame_corrupted:d check_has_seen_species:vd hg_2c4:v hg_2c5 hg_2c6
 follow_mon_interact open_pokeathlon_records:b alph_puzzle:b open_alph_hidden_room:b update_daycare_mon_objects
-open_safari_customizer hg_2cd:d buffer_safari_object_name:bv hg_2cf:dd hg_2d0:v hg_2d1:d hg_2d2:bbhhh hg_2d3:bbhhh
+open_safari_customizer choose_safari_object:d buffer_safari_object_name:bv get_safari_object_ahead:dd remove_safari_object:v check_safari_object_room:d hg_2d2:bbhhh hg_2d3:bbhhh
 hg_2d4:vd hg_2d5:bv process_soundplate get_follow_poke_party_index:d hg_2d8:bb check_follower_active:d
 check_follower_stowed:d hg_2db add_follower_mood:b hg_2dd:bd hg_2de:b get_kurt_quantity:d clear_kurt_apricorn
 get_kurt_ball:d get_total_apricorn_count:d open_apricorn_box_for_kurt mix_aprijuice:vd aprijuice_label:vddd

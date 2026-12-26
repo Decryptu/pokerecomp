@@ -25,6 +25,8 @@ const TEXT_SIZE: Array[Vector2i] = [Vector2i(28, 2), Vector2i(13, 4)] ## Of a wi
 const TEXT_LEFT: Array[int] = [2, 18]
 const FONT: int = 4
 const TEXT_ROW: int = 4
+const LETTERS: int = 2 ## White, and dark around them.
+const OUTLINE: int = 1
 const PRESSED: int = 2 ## A chosen button's sequence comes after the waiting one's.
 const HEARD: StringName = &"SEQ_SE_DP_SELECT"
 
@@ -80,7 +82,7 @@ func _open(map: int, rows: Array, areas: Array[Rect2i], can_cancel: bool) -> voi
 	page.bottom.layer(1).visible = true
 	for at: int in rows.size():
 		var window: Gen4Window = page.bottom.window(0, areas[at], TEXT_ROW)
-		window.colours(Gen4Font.INK, Gen4Font.SHADOW, 0)
+		window.colours(LETTERS, OUTLINE, 0)
 		window.write(Gen4Font.of(page.data, FONT), String(rows[at][0]))
 		_texts.append(window)
 	_values = rows.map(func(row: Array) -> Variant: return row[1])

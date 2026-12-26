@@ -1,7 +1,8 @@
 class_name Gen4SramJohto
 extends RefCounted
 ## What only the save of HeartGold and SoulSilver has: the Pokégear with its memos and the phone's promises (`save_pokegear.c`), the
-## Apricorn Box with its blender (`unk_02031B0C.s`), the Berry Pots and the day's apricorn trees (`save_misc.c`).
+## Apricorn Box with its blender (`unk_02031B0C.s`), the Berry Pots and the day's apricorn trees (`save_misc.c`), and the Safari Zone
+## (`safari_zone.c`) but for the one that somebody else lent.
 
 const GEAR: Dictionary = {"app": [0, 1]}
 const NEAR_AT: int = 1 ## The map is shown near by.
@@ -50,6 +51,12 @@ const RECEIVED_SIZE: int = 0x20
 const GIVER: Dictionary = {"trainer_id": [0, 4], "gender": [4, 1], "language": [5, 1], "version": [6, 1]}
 const NAME_LENGTH: int = 8
 
+const AREA: int = 122 ## Bytes: which it is, how many objects there are, and four for each.
+const LEVELS_AT: int = 0x2DC
+const SAFARI: Dictionary = {"waiting": [0x5F8, 1], "since": [0x5FA, 2]}
+const UNLOCKED_AT: int = 0x5F9
+const NEWS_AT: int = 0x5FF ## In the Pokégear's block: how many areas have somebody new, then which.
+
 var _block: Gen4SramBlock
 var _entries: Dictionary
 
@@ -67,6 +74,8 @@ func run(extra: Dictionary) -> void: ## What [param extra] has no name for stays
 		_pots(extra.get_or_add("pots", {"pots": []}))
 	if _moves(extra, "picked_trees"):
 		_trees(extra.get_or_add("picked_trees", []))
+	if _moves(extra, "safari"):
+		_safari(extra.get_or_add("safari", {}), int(_entries["safari"]))
 	if _moves(extra, "gear"):
 		var gear: Dictionary = extra.get_or_add("gear", {})
 		_gear(gear, _entries["gear"])
@@ -198,6 +207,41 @@ func _numbered(row: Dictionary, name: String, at: int, many: int) -> void: ## A 
 	for index: Variant in row.get(name, []):
 		word |= 1 << int(index)
 	_block.put(at, 2, word)
+
+
+# --- The Safari Zone -------------------------------------------------------------------------------------------
+
+func _safari(zone: Dictionary, at: int) -> void:
+	_block.fields(zone, SAFARI, at)
+	_block.bits(zone, "unlocked", at + UNLOCKED_AT, 0, 6, 1)
+	if _moves(zone, "areas"):
+		var areas: Array = zone.get_or_add("areas", [])
+		for place: int in Gen4SafariAreas.AREAS:
+			if place >= areas.size():
+				areas.append(Gen4SafariAreas.bare(0))
+			_area(areas[place], at + place * AREA)
+		_block.numbers(zone, "levels", at + LEVELS_AT, Gen4SafariAreas.NUMBERS)
+	var news: Array = zone.get_or_add("news", [])
+	var told: int = int(_entries["gear"]) + NEWS_AT
+	if _block.writing:
+		_block.put(told, 1, news.size())
+	for index: int in mini(news.size() if _block.writing else _block.peek(told, 1), Gen4SafariAreas.AREAS):
+		if _block.writing:
+			_block.put(told + 1 + index, 1, int(news[index]))
+		else:
+			news.append(_block.peek(told + 1 + index, 1))
+
+
+func _area(area: Dictionary, at: int) -> void:
+	_block.fields(area, {"area": [0, 1]}, at)
+	var objects: Array = area["objects"]
+	if _block.writing:
+		_block.put(at + 1, 1, objects.size())
+	for index: int in mini(objects.size() if _block.writing else _block.peek(at + 1, 1), Gen4SafariAreas.MOST_OBJECTS):
+		var row: Dictionary = {"row": objects[index] if _block.writing else []}
+		_block.numbers(row, "row", at + 2 + index * 4, 4)
+		if not _block.writing:
+			objects.append(row["row"])
 
 
 # --- Apricorns and berries -------------------------------------------------------------------------------------

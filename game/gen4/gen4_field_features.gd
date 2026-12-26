@@ -116,13 +116,22 @@ func show_points(_kind: int) -> int:
 func enter() -> void: ## `PersistedMapFeatures_Init`: a warp leaves the last map's behind.
 	_forget()
 	record.clear()
-	if _field.map == Gen4Underground.MAP and not _field.is_heartgold():
-		begin(&"underground")
+	if _of_map() != &"":
+		begin(_of_map())
+
+
+func _of_map() -> StringName: ## What a map has without a word from its init script.
+	if _field.is_heartgold():
+		return &"safari" if _field.map == Gen4FieldSafari.MAP else &""
+	return &"underground" if _field.map == Gen4Underground.MAP else &""
 
 
 func wake() -> void: ## A game that was saved goes on.
 	_forget()
-	_make()
+	if record.is_empty() and _of_map() != &"":
+		begin(_of_map())
+	else:
+		_make()
 
 
 func populate() -> void: ## `DynamicMapFeatures_Init`: the land and the people are there.

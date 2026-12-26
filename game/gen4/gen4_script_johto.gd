@@ -1,7 +1,7 @@
 class_name Gen4ScriptJohto
 extends Gen4ScriptCommands
 ## The script commands of Johto's own errands: apricorns and Kurt, mother's savings and presents, who is met on
-## the phone, gifts with a letter or a past, and the Safari Zone's counter.
+## the phone, and gifts with a letter or a past.
 
 const LINES: Array[int] = [752, 211, 30, 435] ## The clerks' texts (`ov01_022067C8`).
 enum Boughs { STANDS, SHAKES, LETS_GO } ## What an apricorn tree does, as its pace.
@@ -32,9 +32,6 @@ const PICHU: int = 172
 const PICHU_LEVEL: int = 30
 const PICHU_MOVES: Array[int] = [0x10E, 0x158, 0xCF, 0xDC]
 const LEAVES: int = 5
-const SAFARI_BALLS: int = 30
-const SAFARI_WANTED: Array[int] = [74, 27]
-const SAFARI_GATE: int = 0x165
 const LUCKY: Array[int] = [0x15, 0x2A, 0x33] ## Suction Cups, Magnet Pull, Keen Eye.
 const BLESSED: Array[int] = [0x20, 0x69] ## Serene Grace, Super Luck.
 const LUCK: int = 5
@@ -438,23 +435,7 @@ func cmd_buffer_box_mon_nick(_context: Gen4ScriptContext, values: PackedInt32Arr
 	return _names().write(values[0], String(box.nickname) if box is Dictionary else "")
 
 
-# --- The Safari Zone, and what breaks under a hammer blow ------------------------------------------------------
-
-func cmd_safari_zone_action(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var starts: bool = values[0] == 0
-	state.set_flag(Gen4FieldFlags.SAFARI, starts)
-	field.memory["safari_balls"] = SAFARI_BALLS if starts else 0
-	field.memory["safari_steps"] = 0
-	field.memory["safari_areas"] = values[1] if starts else 1
-	return false
-
-
-func cmd_check_safari_zone_challenge_completed(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	var gate: int = int(field.header_of(SAFARI_GATE).get("label", 0))
-	set_result(values[1], state.party.any(func(mon: Dictionary) -> bool:
-		return not mon.egg and int(mon.ot_id) == state.trainer_id and int(mon.species) == SAFARI_WANTED[values[0]] and int(mon.met_location) == gate))
-	return false
-
+# --- What breaks under a hammer blow ---------------------------------------------------------------------------
 
 func cmd_rock_smash_item_check(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `rock_smash_item.c`: a Pokémon may come out instead.
 	set_result(values[1], false)

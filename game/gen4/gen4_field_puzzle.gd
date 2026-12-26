@@ -34,6 +34,7 @@ const FILES: Dictionary[StringName, String] = { ## Read only on their own maps.
 	&"fuchsia": "res://game/gen4/gen4_field_puzzle_johto_fuchsia.gd",
 	&"viridian": "res://game/gen4/gen4_field_puzzle_johto_viridian.gd",
 	&"sinjoh": "res://game/gen4/gen4_field_puzzle_johto_sinjoh.gd",
+	&"safari": "res://game/gen4/gen4_field_puzzle_johto_safari.gd",
 }
 
 var field: Gen4Field

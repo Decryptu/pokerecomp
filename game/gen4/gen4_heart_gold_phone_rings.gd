@@ -4,7 +4,7 @@ extends RefCounted
 ## The phone that rings while the player walks (`GearPhoneRingManager`, `overlay_2_gear_phone.c`): every ten
 ## minutes somebody may call, sooner where the story has something to tell.
 
-enum Trigger { EGG_HATCHED, BICYCLE = 2, FULL_BOXES, DEX, EGG_LAID, NEXT_TEST = 7, OBJECTS, MORE_OBJECTS, MEMORY_LOSS, EVEN_MORE_OBJECTS, PRESENT } ## `CALL_TRIGGER_*`
+enum Trigger { EGG_HATCHED, BICYCLE = 2, FULL_BOXES, DEX, EGG_LAID, NEW_POKEMON, NEXT_TEST, OBJECTS, MORE_OBJECTS, MEMORY_LOSS, EVEN_MORE_OBJECTS, PRESENT } ## `CALL_TRIGGER_*`
 const CALLS: Array[Vector3i] = [ ## Who calls about each, which script, and whether the phone picks up by itself (`ov02_02253C84`).
 	Vector3i(1, 13, 0), Vector3i(1, 7, 0), Vector3i(15, 85, 1), Vector3i(9, 93, 1), Vector3i(2, 0, 0), Vector3i(6, 0, 0), Vector3i(24, 0, 0),
 	Vector3i(24, 142, 1), Vector3i(24, 143, 1), Vector3i(24, 144, 1), Vector3i(24, 145, 1), Vector3i(24, 146, 1), Vector3i(0, 27, 0),
@@ -104,6 +104,17 @@ func _ask_safari() -> void: ## `sub_02092E54`: Baoba calls after three hours of 
 		trigger(safari_call(stage, level, waited), true)
 
 
+func end_safari() -> void: ## The days that passed during a game of the Safari Zone.
+	_tell_news(Gen4SafariAreas.new(_field.files, _field.state).end())
+
+
+func _tell_news(looked: bool) -> void: ## Who is new there is something Baoba calls about.
+	if looked and (_field.state.extra["safari"]["news"] as Array).is_empty():
+		_gear().triggers.erase(Trigger.NEW_POKEMON)
+	elif looked:
+		trigger(Trigger.NEW_POKEMON, false)
+
+
 static func safari_call(stage: int, level: int, waited: bool) -> Trigger:
 	if stage == 3:
 		return Trigger.NEXT_TEST
@@ -168,6 +179,7 @@ func new_day(days: int) -> void: ## `sub_0202F294`: Kenji goes back to his train
 	var left: int = int(gear.get("kenji_days", 0))
 	gear["kenji_days"] = left - days if left >= days else _field.below(KENJIS_DAYS) + 1
 	Gen4HeartGoldAprijuice.pass_days(_field.state, days)
+	_tell_news(Gen4SafariAreas.new(_field.files, _field.state).pass_days(days))
 	var word: int = _field.below(PASSWORDS)
 	_field.state.set_variable(PASSWORD, (word + int(word == _field.state.variable(PASSWORD))) % PASSWORDS)
 

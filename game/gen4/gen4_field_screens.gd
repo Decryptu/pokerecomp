@@ -223,6 +223,14 @@ func _show_unown_report(_row: Dictionary) -> void:
 	_show(Gen4HeartGoldUnownReportPage.new(_page().data, _page().state))
 
 
+func _show_safari_areas(_row: Dictionary) -> void:
+	_show(Gen4HeartGoldSafariAreasPage.new(_page().data, _page().state), func(result: Dictionary) -> bool: return bool(result["changed"]))
+
+
+func _show_safari_objects(row: Dictionary) -> void:
+	_show(Gen4HeartGoldSafariObjectsPage.new(_page().data, _page().state, row["refused"], row["left"], row["at"]), func(result: Dictionary) -> Dictionary: return result)
+
+
 func _show_signature(_row: Dictionary) -> void:
 	_show(Gen4SignaturePage.new(_page().data, _page().state))
 
