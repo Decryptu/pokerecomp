@@ -107,3 +107,10 @@ func test_every_row_that_is_sent_is_in_the_list_of_requests() -> void:
 	assert_gt(found.size(), 60)
 	assert_eq(found.keys().filter(func(kind: String) -> bool: return kind not in known), [])
 	assert_eq(Gen4FieldRequests.ANSWERS.keys().filter(func(kind: String) -> bool: return kind not in known), [])
+
+
+func test_a_lifts_floor_is_shown_until_the_script_empties_its_variable() -> void:
+	var on: Gen4Field = _start([[["set_var_from_value", 0x4001, 1], ["show_current_floor", 20, 1, 0x4001, 0], ["message", 4], ["set_var_from_value", 0x4001, 0xFFFF], ["message", 5], ["close_message"], ["end"]]])
+	var seen: Array = kinds(run(on)).filter(func(kind: String) -> bool: return kind in ["floor", "say", "close_purse", "close_box"])
+	assert_eq(seen, ["floor", "say", "say", "close_purse", "close_box"])
+	on.close()

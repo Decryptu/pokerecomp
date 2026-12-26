@@ -13,6 +13,8 @@ const SHADOW: int = 2
 const PAPER: int = 15
 const TEXT_COLOURS: Dictionary = {&"heartgold": 7} ## The member with the text's palette; the others have one font fewer.
 const TEXT_COLOURS_ELSEWHERE: int = 6
+const COLUMN: String = "{CURSOR_X "
+const BEFORE_COLUMN: int = 12 ## The cursor's room, which every row has besides.
 
 static var _open: Dictionary = {}
 
@@ -71,6 +73,13 @@ func text_width(text: String, spacing: int = 0) -> int: ## `Font_CalcStringWidth
 			across += width(character) + spacing
 		widest = maxi(widest, across - spacing)
 	return widest
+
+
+func row_width(text: String) -> int: ## `Font_CalcStringWidthWithCursorControl`, of a menu's row whose second column a `CURSOR_X` begins.
+	var mark: int = text.rfind(COLUMN)
+	if mark < 0:
+		return text_width(text)
+	return int(text.substr(mark + COLUMN.length()).get_slice("}", 0)) - BEFORE_COLUMN + text_width(text.substr(mark))
 
 
 func glyph(character: String, ink: int = INK, shadow: int = SHADOW, paper: int = PAPER) -> Array: ## The indexed picture and its mask.

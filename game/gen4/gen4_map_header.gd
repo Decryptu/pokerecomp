@@ -7,6 +7,7 @@ extends RefCounted
 const SIZE: int = 24
 const NO_ENCOUNTERS: int = 0xFFFF
 const HEARTGOLD_NO_ENCOUNTERS: int = 0xFF
+const SPEAR_PILLAR: Vector2i = Vector2i(22, 23) ## Its matrix in Diamond, and the one that Pearl's code takes for it.
 
 
 static func parse(id: StringName, bytes: PackedByteArray, number: int) -> Dictionary:
@@ -16,7 +17,10 @@ static func parse(id: StringName, bytes: PackedByteArray, number: int) -> Dictio
 			return _heartgold(row)
 		&"platinum":
 			return _sinnoh(row, row[18], row[19], row.decode_u16(22) & 0x7F, row.decode_u16(22) >> 7 & 0x1F)
-	return _sinnoh(row, row.decode_u16(18), 0, row[22], row[23] & 0xF)
+	var out: Dictionary = _sinnoh(row, row.decode_u16(18), 0, row[22], row[23] & 0xF)
+	if id == RomRegistry.PEARL and out.matrix == SPEAR_PILLAR.x:
+		out.matrix = SPEAR_PILLAR.y
+	return out
 
 
 static func _sinnoh(row: PackedByteArray, label: int, window: int, type: int, backdrop: int) -> Dictionary:

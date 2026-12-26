@@ -11,6 +11,7 @@ const SLIDE: int = 4 ## Frames a signpost takes.
 const WAYS: Array[int] = [PokeButton.UP, PokeButton.DOWN, PokeButton.LEFT, PokeButton.RIGHT] ## By [enum Gen4Object.Way].
 const FLOOR_ROW: Dictionary[StringName, int] = {&"diamond": 15, &"platinum": 15, &"heartgold": 16} ## "Current floor"; the number is next.
 const FLOOR_AT := Vector2i(32, 16)
+const NO_FLOOR: int = 0xFFFF
 ## `ov01_021EE934`: a map and floor of HeartGold that have a name in place of a number, as [code][row, x][/code].
 const NAMED_FLOORS: Dictionary[Vector2i, Array] = {Vector2i(441, 0): [122, 32], Vector2i(443, 3): [125, 16], Vector2i(444, 3): [125, 16]}
 
@@ -320,7 +321,14 @@ func cmd_show_current_floor(_context: Gen4ScriptContext, values: PackedInt32Arra
 	var named: Array = NAMED_FLOORS.get(Vector2i(field.map, values[3]), []) if field.is_heartgold() else []
 	var number: Array = [row + 1, FLOOR_AT.x] if named.is_empty() else named
 	put({"kind": "floor", "x": values[0], "y": values[1], "title": host.text(bank, row), "floor": host.text(bank, number[0]), "at": Vector2i(number[1], FLOOR_AT.y)})
+	_watch_floor(values[2])
 	return false
+
+
+func _watch_floor(variable: int) -> void: ## `CurrentFloorWindowSystaskCallback`: until the script empties the variable.
+	while host.variable(variable) != NO_FLOOR:
+		await field.passed
+	put({"kind": "close_purse", "what": "floor"})
 
 
 func cmd_show_saving_icon(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:

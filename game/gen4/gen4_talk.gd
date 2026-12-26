@@ -141,9 +141,10 @@ func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`
 	_ask()
 	_can_cancel = bool(how.get("cancel", true))
 	var font: Gen4Font = Gen4Font.of(page.data)
+	var letters_only: bool = Gen4Layout.family(page.data.id) == &"heartgold" ## Its menus do not reckon with a second column.
 	var widest: int = 0
 	for row: Array in rows:
-		widest = maxi(widest, font.text_width(row[0]))
+		widest = maxi(widest, font.text_width(row[0]) if letters_only else font.row_width(row[0]))
 	var across: int = int(how.get("across", 1))
 	var wide: int = int(how.get("wide", 0))
 	if wide == 0:

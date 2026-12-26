@@ -65,8 +65,9 @@ static func read_rows(table: PackedByteArray, address: int) -> Array[Dictionary]
 	return out
 
 
-static func odds(trainer_id: int, national: bool) -> int: ## Which of a row's weights counts: version by version, an odd Trainer ID finds other things.
-	return (2 if national else 0) + 1 - trainer_id % 2
+static func odds(game: StringName, trainer_id: int, national: bool) -> int: ## Which of a row's weights counts. Diamond and Pearl find other things; in Platinum an odd Trainer ID finds Diamond's.
+	var pearl: bool = game == RomRegistry.PEARL if Gen4Layout.family(game) == &"diamond" else trainer_id % 2 == 0
+	return (2 if national else 0) + int(pearl)
 
 
 ## `Mining_GenerateGameLayout`. [param kept_out] is asked whether a thing is not to be found again.

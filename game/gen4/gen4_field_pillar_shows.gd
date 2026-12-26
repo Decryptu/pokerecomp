@@ -35,7 +35,10 @@ const VIEWS: Array[Array] = [
 	[0x4C1, 0x26BEC1, Vector3i(0x1DF5DFD, 0x73A0C, 0x2B9F4A2), Vector2i(0x4C2, 0xA40), Vector2i(176, 1480),
 		Vector3i(-811008, 356351, -2162696), Vector3i(-0x14C000, -0xD000, -0x1C4000), Vector3i(59165, 21301, 31122)],
 ]
-const PEARL_VIEW: Array = [0x10C1, 0xD5052, Vector3i(0x1BFFBD, 0xAA361, 0x25DFDC), Vector2i(0x19A3, 0x90C), Vector2i(14, 2031)] ## The first one's, for Palkia.
+const PEARL_VIEW: Array = [ ## The first one's, for Palkia.
+	0x10C1, 0xD5052, Vector3i(0x1BFFBD, 0xAA361, 0x25DFDC), Vector2i(0x19A3, 0x90C), Vector2i(14, 2031),
+	Vector3i(-307200, -87729, -629017), Vector3i(-0x3E000, -0x4F000, -0xD0000), Vector3i(58983, 30219, 34216),
+]
 
 var page: Gen4FieldPage
 var shows: Gen4FieldShows
@@ -137,16 +140,15 @@ func _ring(at: Vector3, turned: Basis) -> void: ## `ov6_022406D8`: black rings t
 
 
 func _look(which: int) -> void: ## `ov6_0223E830` and the two after it: the sky from somewhere else in Sinnoh.
-	var row: Array = VIEWS[which]
-	var eye: Array = PEARL_VIEW if which == 0 and page.data.id == RomRegistry.PEARL else row
-	shows.aim(Vector3(eye[2]) / FX, Vector2(eye[3]), eye[0], eye[1] / FX, Vector2(eye[4]))
+	var row: Array = PEARL_VIEW if which == 0 and page.data.id == RomRegistry.PEARL else VIEWS[which]
+	shows.aim(Vector3(row[2]) / FX, Vector2(row[3]), row[0], row[1] / FX, Vector2(row[4]))
 	if which > 0:
 		page.view.light = Gen4MapViewLight.open(page.files, SKY_LIGHT)
 		page.view.light.apply(page.view.atlases(), page.view.seconds(), true)
 	var turned: Vector3 = Vector3(row[7]) * Gen4MapViewCamera.TURN
 	var basis: Basis = Basis(Vector3.RIGHT, turned.x) * Basis(Vector3.BACK, turned.z) * Basis(Vector3.UP, turned.y)
-	shows.start(_turn_sky.bind(Vector3(eye[2] + row[5]) / FX, basis))
-	shows.start(_ring.bind(Vector3(eye[2] + row[6]) / FX, basis))
+	shows.start(_turn_sky.bind(Vector3(row[2] + row[5]) / FX, basis))
+	shows.start(_ring.bind(Vector3(row[2] + row[6]) / FX, basis))
 
 
 func _turn_sky(at: Vector3, turned: Basis) -> void:

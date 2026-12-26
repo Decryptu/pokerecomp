@@ -112,6 +112,7 @@ func test_the_printer_stops_where_the_text_asks_and_goes_on_at_a_press() -> void
 		file[16 + 0x200 * 16 + index] = 6
 	var font: Gen4Font = Gen4Font.parse(file)
 	assert_eq(font.text_width("ab{COLOR 1}c\nd"), 18)
+	assert_eq(font.row_width("ab{CURSOR_X 96} 100"), 96 - 12 + 24, "a second column counts from where it begins")
 	var window := Gen4Window.new(Vector2i(4, 4))
 	var printer := Gen4Printer.new(window, font, "ab\rc")
 	var pad := Gen4Pad.new()

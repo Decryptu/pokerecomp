@@ -277,7 +277,7 @@ func _wall() -> Gen4Mining:
 	var row: Array = Gen4Tables.ROWS[&"mining_objects"][field.data.id]
 	var random: Gen3Random = field.state.random
 	var out := Gen4Mining.new(Gen4Mining.read_rows(Gen4Tables.of(field.files, &"mining_objects"), row[1]), Gen4SdkRandom.new(random.next() << 16 | random.next()))
-	out.lay(Gen4Mining.odds(field.state.trainer_id, field.national_dex()), not own.kept.get("mined", false), own.dug_before)
+	out.lay(Gen4Mining.odds(field.data.id, field.state.trainer_id, field.national_dex()), not own.kept.get("mined", false), own.dug_before)
 	return out
 
 

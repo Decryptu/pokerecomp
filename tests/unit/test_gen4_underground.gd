@@ -42,10 +42,10 @@ func test_a_row_is_picked_by_its_share_of_the_weights() -> void:
 	assert_eq(Gen4Mining.pick([3, 0, 2], 4), 2)
 
 
-func test_the_weights_go_by_the_trainer_id_and_the_national_pokedex() -> void:
-	assert_ne(Gen4Mining.odds(2, false), Gen4Mining.odds(3, false))
-	assert_ne(Gen4Mining.odds(2, false), Gen4Mining.odds(2, true))
-	assert_eq(Gen4Mining.odds(2, true), Gen4Mining.odds(40000, true))
+func test_the_weights_go_by_the_version_or_the_trainer_id_and_the_national_pokedex() -> void:
+	assert_eq([2, 3].map(func(id: int) -> int: return Gen4Mining.odds(RomRegistry.PLATINUM, id, false)), [1, 0])
+	assert_eq([2, 3].map(func(id: int) -> int: return Gen4Mining.odds(RomRegistry.DIAMOND, id, true)), [2, 2])
+	assert_eq([2, 3].map(func(id: int) -> int: return Gen4Mining.odds(RomRegistry.PEARL, id, true)), [3, 3])
 
 
 func test_the_first_wall_ever_has_three_things_and_no_rock() -> void:

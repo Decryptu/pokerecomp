@@ -17,6 +17,7 @@ const SHAKES: Dictionary[int, Array] = { ## What a draw stays below for two, one
 	NOBODY: [1, 19, 99], COMMON: [19, 79, 99], UNCOMMON: [75, 95, 96], RARE: [5, 6, 7],
 }
 const LISTS: Dictionary[int, int] = {COMMON: 2, UNCOMMON: 3, RARE: 4} ## Members of the archive.
+const PEARL_LISTS: int = 3 ## So many behind Diamond's.
 const HABIT: int = 90
 
 var _field: Gen4Field
@@ -108,7 +109,8 @@ func empty() -> void: ## Somebody was met there.
 
 func species() -> int:
 	var here: Dictionary = tree()
-	var list: PackedByteArray = _field.files.member(&"encdata_ex", LISTS.get(int(here.group), LISTS[COMMON]))
+	var member: int = LISTS.get(int(here.group), LISTS[COMMON]) + (PEARL_LISTS if _field.data.id == RomRegistry.PEARL else 0)
+	var list: PackedByteArray = _field.files.member(&"encdata_ex", member)
 	return list.decode_u32(int(here.slot) * 4)
 
 
