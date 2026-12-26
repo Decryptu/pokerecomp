@@ -8,6 +8,7 @@ const LAYER: int = 3
 const BOX := Rect2i(2, 19, 27, 4) ## `FieldMessage_AddWindow`.
 const SIGN := Rect2i(9, 19, 20, 4) ## Of a signpost with a picture.
 const SIGN_HIDDEN: int = 48 ## Pixels under the screen, crossed [constant SIGN_PACE] a step.
+const SIGN_INK := Vector2i(2, 10) ## Of Johto's signposts, in their own palette.
 const SIGN_PACE: int = 16
 const LIST_ROWS: int = 8 ## `LIST_MENU_MAX_DISPLAY`.
 const CHOICE_MARGIN: int = 12
@@ -75,7 +76,10 @@ func dim(sixteenths: int) -> void: ## The message box with its text and frame, s
 func say(text: String, how: Dictionary = {}) -> void: ## [param how]: `instant`, `delay` in ticks a letter, `font`, `auto` to go past its own stops and `fixed` where a button cannot hurry it.
 	if _box == null:
 		open_box()
-	_box.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
+	if _sign and Gen4Layout.family(page.data.id) == &"heartgold":
+		_box.colours(SIGN_INK.x, SIGN_INK.y, Gen4Font.PAPER)
+	else:
+		_box.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	_box.arrow(-1)
 	_box.fill(Gen4Font.PAPER)
 	_printer = Gen4Printer.new(_box, Gen4Font.of(page.data, int(how.get("font", Gen4Font.MESSAGE))), text)

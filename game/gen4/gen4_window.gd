@@ -136,6 +136,7 @@ func sign_frame(data: GameData, kind: int, picture: int) -> void: ## `Window_Dra
 	var characters: PackedByteArray = Nds2d.characters(files.unpacked(&"field_board", 0))["pixels"]
 	var own := Gen4Palette.new(Gen4Palette.ROW)
 	own.load(files, &"field_board", 1, 0, 1, kind)
+	palette.put(own.bytes)
 	unframe()
 	_frame = Gen4Picture.new()
 	_frame.palette = own
