@@ -480,6 +480,9 @@ func test_what_only_a_mod_has_cannot_go_to_a_cartridge() -> void:
 	var state: Gen4State = _state(data.id, data)
 	state.party[0]["item"] = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	assert_false(Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["ok"])
+	state.extra["field"]["daycare"] = {"mons": [{"mon": state.party[0].duplicate(true), "steps": 3}], "egg": 0, "steps": 0}
+	state.party[0]["item"] = 0
+	assert_string_contains(Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["message"], "mod's item", "nor with a Pokémon at the Day Care")
 
 
 func test_what_a_game_in_johto_does_not_know_of_stays_on_the_cartridge() -> void:

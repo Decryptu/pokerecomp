@@ -69,7 +69,7 @@ static func _mod_refusal(row: Dictionary) -> String: ## A mod's item leaves the 
 		for stack: int in range(pocket.size() - 1, -1, -1):
 			if int(pocket[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 				pocket.remove_at(stack)
-	return Gen3SramAdapter.mod_in(row["party"], row["boxes"])
+	return Gen3SramAdapter.mod_in(row["party"], row["boxes"], row["extra"].get("field", {}).get("daycare", {}).get("mons", []))
 
 
 static func _gate(game_id: StringName, rom_sha1: String, slot: int, data: GameData) -> Dictionary:
