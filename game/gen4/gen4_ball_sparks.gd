@@ -61,7 +61,7 @@ static func shoot(view: Gen4BattleView, archive: StringName, member: int, kinds:
 	var file: NdsParticleFile = NdsParticleFile.open(view.page.files.unpacked(archive, member))
 	if file == null:
 		return
-	var particles := NdsParticles.new(file)
+	var particles := NdsParticles.new(file, randi())
 	for kind: int in file.kinds.size():
 		if kinds.is_empty() or kind in kinds:
 			particles.emit(kind, at)
@@ -90,13 +90,13 @@ static func open(view: Gen4BattleView, battler: int, look: Dictionary) -> void: 
 	var type: int = view.type_of(battler)
 	var at: Vector3 = PLACES[type] - Vector3(ASIDE[type].x, ASIDE[type].y, 0) * PIXEL
 	var seals: Array = look.get("seals", [])
-	await view.stepped # Its task makes them ready first.
 	if seals.is_empty():
 		var row: int = row_of(files, int(look.get("ball", 0)))
 		var kinds: Array[int] = []
 		kinds.assign(range(_word(files, 0, row, 2, 1)))
 		await shoot(view, &"ball_particle", _word(files, 0, row, 2, 0), kinds, at)
 		return
+	await view.stepped # A task for each seal, which first runs in the next step.
 	var left: Array[int] = [seals.size()]
 	for seal: Array in seals:
 		_open_seal(view, _word(files, 0, last_row(files), 2, 0) + Gen4Seals.burst(int(seal[0])), int(seal[0]), Vector2(seal[1], seal[2]), at, left)

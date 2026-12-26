@@ -12,6 +12,8 @@ const FIRST_BATTLE: int = 1 ## `BATTLE_STATUS_*`.
 const LEGENDARY: int = 8
 const RIVAL_CLASSES: Dictionary[StringName, Array] = {&"diamond": [63], &"platinum": [63], &"heartgold": [23]}
 const BADGES: int = 16
+const NOBODY: int = -1
+const NEVER_AFOOT: int = Gen4BattleIds.BATTLE_TYPE_LINK | Gen4BattleIds.BATTLE_TYPE_SAFARI | Gen4BattleIds.BATTLE_TYPE_FRONTIER | Gen4BattleIds.BATTLE_TYPE_PAL_PARK
 
 
 static func player(data: GameData, state: Gen4State, more: Dictionary = {}) -> Dictionary: ## What every battle knows of the player; [param more] adds the place and the hour.
@@ -49,6 +51,17 @@ static func versus(data: GameData, own: Dictionary, first: int, second: int = 0,
 	if partner != 0:
 		out["partner"] = {"trainer": partner, "party": Gen4Mon.trainer_party(data, partner)}
 	return out
+
+
+## `ov12_0223C140`: the place in the party of the Pokémon that walks beside this battler's trainer
+## and needs no ball, else [constant NOBODY]. `afoot` in the setup has it by battler.
+static func afoot(setup: Dictionary, battler: int) -> int:
+	var type: int = int(setup.get("type", 0))
+	var pairs: bool = type & Gen4BattleIds.BATTLE_TYPE_DOUBLES != 0
+	if type & NEVER_AFOOT != 0 or pairs and battler & 1 != 0:
+		return NOBODY
+	var seat: int = battler & 1 if pairs and type & Gen4BattleIds.BATTLE_TYPE_2VS2 == 0 else battler
+	return int((setup.get("afoot", {}) as Dictionary).get(seat, NOBODY))
 
 
 static func trainer(data: GameData, own: Dictionary, number: int) -> Dictionary: ## A trainer's record as the battle shows it, the rival under the name the player gave.

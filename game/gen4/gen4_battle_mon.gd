@@ -125,10 +125,12 @@ func fading() -> bool:
 
 
 func step() -> void:
-	if not _fade.is_empty():
-		_step_fade()
 	if animating():
 		motion.step()
+		if motion.took_fade(): # A picture has one fade at a time, the last begun.
+			_fade = {}
+	if not _fade.is_empty():
+		_step_fade()
 	settle()
 
 

@@ -8,6 +8,7 @@ const BACKS: Dictionary = { ## Pictures from behind that are not one of the play
 	&"platinum": {63: 2, 90: 3, 91: 4, 92: 5, 93: 6, 94: 7, 103: 8, 104: 9},
 	&"heartgold": {23: 2, 123: 3, 90: 4, 91: 5, 92: 6, 93: 7, 94: 8, 125: 9, 126: 10, 127: 12, 128: 13},
 }
+const POINTING: int = 15 ## Ethan's back, then Lyra's, for a Pokémon that needs no ball.
 const DIAMOND_BACKS: Array[int] = [47, 195, 203, 211] ## `batt_obj`: the first colours, characters, cells and animation.
 const FILES: int = 5 ## Of a class, in the later games.
 const HAND: Array[Vector2i] = [Vector2i(0, 128), Vector2i(-34, 4), Vector2i(-28, -11), Vector2i(50, -12)] ## Where the ball is, by frame of the throw.
@@ -19,6 +20,8 @@ const HANDS: Dictionary = {
 const RELEASE: int = 3 ## The frame that lets go.
 const AFTER: int = 4
 const PAUSE: int = 8
+const BY_HAND: float = 1.0 ## In Diamond the throw's own task moves the picture on, before it looks at it.
+const THROW_STATES: int = 2 ## Steps of `Task_ThrowTrainerBall` before he moves.
 const PACE: int = 5
 const SECOND_WAIT: int = 12
 const THROWS_AT: int = 160 ## How far right a foe goes before its ball opens.
@@ -32,6 +35,7 @@ const FLASH: int = 1 ## What a frame of [constant ACT] may be marked with.
 const DONE: int = 4095
 const THEN: int = 0x100
 const PRIORITY: int = 2
+const NEAR: int = 1
 const ALONGSIDE: Array[int] = [0, 0, -24, 24, 16, -16] ## From the ground under it, by battler type.
 
 var view: Gen4BattleView
@@ -63,6 +67,8 @@ func _init(on: Gen4BattleView, row: Dictionary) -> void:
 			_marks = Nds2d.marks(files.unpacked(&"trfgra", trainer_class * FILES + 3))
 	else:
 		var back: int = BACKS[family].get(trainer_class, int(bool(row.get("female", false))))
+		if trainer_class < 2 and Gen4BattleTrainer._has_one_afoot(view, battler) and (view.type_of(battler) == 0 or int(view.setup["type"]) & Gen4BattleIds.BATTLE_TYPE_2VS2 != 0):
+			back += POINTING
 		if family == &"diamond":
 			cells = Gen4Cells.open(files, &"batt_obj", DIAMOND_BACKS[1] + back, DIAMOND_BACKS[2] + back, DIAMOND_BACKS[3] + back)
 			colours = Nds2d.palette(files.unpacked(&"batt_obj", DIAMOND_BACKS[0] + back))
@@ -74,6 +80,10 @@ func _init(on: Gen4BattleView, row: Dictionary) -> void:
 	sprite.palette = Gen4Palette.new()
 	sprite.palette.put(colours)
 	sprite.set_frame(0)
+
+
+static func _has_one_afoot(on: Gen4BattleView, who: int) -> bool:
+	return Gen4BattleSetup.afoot(on.setup, who) != Gen4BattleSetup.NOBODY
 
 
 static func _place(battler_type: int) -> Vector2:
@@ -93,7 +103,9 @@ func _has(sequence: int) -> bool:
 func _act() -> void:
 	sprite.play(ACT if _has(ACT) else STAND, true)
 	sprite.set_frame(0)
-	sprite.speed = Gen4Sprite.SPEED
+	sprite.speed = Gen4Sprite.SPEED if _has(ACT) else BY_HAND
+	if _has(ACT):
+		sprite.step() # Sprites move after the tasks of the same step.
 
 
 func close() -> void:
@@ -164,20 +176,29 @@ func _walk_off(lets_go: bool) -> void: ## A foe's ball opens where its Pokémon 
 	close()
 
 
-func _hand() -> Vector2:
+func _hand(frame: int) -> Vector2:
 	var places: Array = HANDS.get(int(look["class"]), HAND)
-	return sprite.position + Vector2(places[mini(sprite.frame, RELEASE)])
+	return sprite.position + Vector2(places[mini(frame, RELEASE)])
 
 
 func _throw_and_leave() -> void:
+	for count: int in THROW_STATES:
+		await view.stepped
 	_act()
-	await view.stepped
+	var frame: int = sprite.frame
+	if Gen4BattleTrainer._has_one_afoot(view, battler): # `ov12_0225D644`: it leaves as the act begins, in front of the one that comes.
+		sprite.z_index = Gen4Surface.depth(NEAR, 0)
+	else:
+		await view.stepped
 	while sprite.position.x > OUT[0]:
+		if not _has(ACT):
+			frame = sprite.frame
 		sprite.position.x -= PACE
 		if view.balls[battler] != null and view.balls[battler].held:
-			view.balls[battler].at_hand(_hand())
-		if sprite.frame >= RELEASE:
+			view.balls[battler].at_hand(_hand(frame))
+		if frame >= RELEASE:
 			_release()
+		frame = sprite.frame
 		await view.stepped
 	close()
 
@@ -187,7 +208,7 @@ func _throw_at_foe(row: Dictionary) -> void: ## A Safari Ball, bait or mud; it s
 	view.balls[battler] = ball
 	_act()
 	while sprite.playing and sprite.frame < RELEASE:
-		ball.at_hand(_hand())
+		ball.at_hand(_hand(sprite.frame))
 		await view.stepped
 	if not ball.is_ball():
 		view.sound(&"SEQ_SE_DP_NAGERU")

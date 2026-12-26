@@ -65,7 +65,10 @@ var flight: int
 var sprite: Gen4Sprite
 var held: bool = true
 var landed: bool = false
-var opened: bool = false
+var opened: bool:
+	get:
+		return opened_at >= 0
+var opened_at: int = -1 ## The step of [member Gen4BattleView.steps].
 var busy: bool = true
 var _colours: PackedByteArray
 var _fading: bool = false
@@ -136,7 +139,7 @@ func _fly() -> void:
 		if turns:
 			sprite.rotation += EIGHTH * (2 if count > steps / 2 + LATE else 1)
 			if kind < 12 and count == steps / 2 + LATE:
-				_blend(Color.WHITE, 0, WHITE, 2)
+				_whiten()
 		count += 1
 		if not (kind in HANGS and count > steps / 2 and count < steps / 2 + HANG):
 			if moved == steps:
@@ -155,7 +158,7 @@ func _open() -> void:
 	if kind > 5 and not kind in FALLEN and kind != 14:
 		while _fading:
 			await view.stepped
-		opened = true
+		opened_at = view.steps
 		return
 	if ball == Gen4BallSparks.MUD:
 		_sound(&"SEQ_SE_DP_W202B")
@@ -168,8 +171,8 @@ func _open() -> void:
 			if flight == Flight.QUICK:
 				sprite.set_frame(OPEN_FRAME)
 			if not kind in FALLEN:
-				_blend(Color.WHITE, 0, WHITE, 2)
-			opened = true
+				_whiten()
+			opened_at = view.steps
 	while _fading:
 		await view.stepped
 
@@ -184,6 +187,12 @@ func _blend(colour: Color, from: int, to: int, pace: int) -> void: ## Its colour
 			break
 		now = int(move_toward(now, to, pace))
 	_fading = false
+
+
+func _whiten() -> void: ## `PaletteFadeContext_New`: a task, which first runs in the next step.
+	_fading = true
+	await view.stepped
+	await _blend(Color.WHITE, 0, WHITE, 2)
 
 
 func _wait_steps(steps: int) -> void:
@@ -205,6 +214,7 @@ func recall() -> void: ## The Pokémon in front of it goes back in.
 		sprite.set_frame(frame[0])
 	var taken: Array[bool] = [false]
 	_take_in(Gen4BallSparks.last_row(view.page.files), false, taken, FLASH_LATE)
+	await _wait_steps(FLASH_LATE)
 	for frame: Array in RECALLED:
 		await _wait_steps(frame[1])
 		sprite.set_frame(frame[0])

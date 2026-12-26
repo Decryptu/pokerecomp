@@ -63,6 +63,7 @@ var _loop_most: int = 0
 var _loop_count: int = 0
 var _tint: Dictionary = {} ## `now`, `goal`, `every`, `wait`, `colour`.
 var _holds_tint: bool = false
+var _took_fade: bool = false
 var _colours: PackedByteArray
 
 
@@ -84,7 +85,7 @@ func _init(data: GameData, species: int, shown: Gen4Sprite, back: bool = false, 
 		used = (Gen4Tables.of(files, NATURES)[nature] + 1) * 2 if back else 0
 		_delay = row[used + 1]
 		for index: int in MOST_FRAMES:
-			_frames.append(Vector3i(row.decode_s8(8 + index * 2), row[9 + index * 2], 0))
+			_frames.append(Vector3i(-1, 0, 0) if back else Vector3i(row.decode_s8(8 + index * 2), row[9 + index * 2], 0)) # A back has one picture.
 	else:
 		row = row.slice(FACE_ROW) if back else row
 		cry_delay = row[0]
@@ -93,6 +94,16 @@ func _init(data: GameData, species: int, shown: Gen4Sprite, back: bool = false, 
 			_frames.append(Vector3i(row.decode_s8(3 + index * 4), row[4 + index * 4], row.decode_s8(5 + index * 4)))
 	_script = files.member(SCRIPTS, row[used if family == &"diamond" else 1]).to_int32_array()
 	_show_frame()
+
+
+func took_fade() -> bool: ## Whether it has begun one of its own since this was last asked.
+	var out: bool = _took_fade
+	_took_fade = false
+	return out
+
+
+func hold(steps: int) -> void: ## Its script, not the change of frames.
+	_delay += steps
 
 
 func step() -> void:
@@ -143,12 +154,13 @@ func _apply() -> void:
 
 
 func _run() -> void: ## `RunPokemonAnimScript`.
+	var idle: bool = _changes.is_empty() # Asked before they run: the script goes on in the step after the last one's end.
 	for change: Dictionary in _changes.duplicate():
 		if int(change["wait"]) == 0:
 			_change(change)
 		else:
 			change["wait"] -= 1
-	if _changes.is_empty():
+	if idle:
 		_waiting = false
 	if _waiting:
 		_move()
@@ -442,6 +454,7 @@ func _change_linear_bounded(change: Dictionary, with: Array) -> bool:
 
 
 func _fade() -> void: ## `PokemonSprite_StartFade`.
+	_took_fade = true
 	_tint = {"now": _next(), "goal": _next(), "every": _next(), "wait": 0, "colour": _next()}
 
 

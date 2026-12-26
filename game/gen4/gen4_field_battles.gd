@@ -40,6 +40,9 @@ func own(more: Dictionary = {}) -> Dictionary: ## `FieldBattleDTO_Init`
 		"terrain": terrain(), "background": background(), "weather": _field.weather, "map_header": _field.map, "time": _field.clock.part(), "date": _field.clock.date(),
 		"evolution_place": _field.features.evolution_place(), "met_bebe": state.flag(MET_BEBE), "status": DISTORTED if _field.features.distorted() else 0,
 	}
+	var mate: Gen4Object = _field.follower.body()
+	if mate != null and not mate.hidden:
+		out["afoot"] = {0: maxi(state.party.find(_field.follower.who_leads()), 0)}
 	out.merge(more, true)
 	return Gen4BattleSetup.player(_field.data, state, out)
 

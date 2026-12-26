@@ -94,3 +94,12 @@ func test_a_traded_one_obeys_up_to_the_badges_level() -> void:
 	var obeys: Callable = func(badges: int, id: StringName) -> bool: return _duel(stranger, {}, {"badges": badges}, id)._obeyed_level() >= 40
 	assert_eq([obeys.call(0b111, &"platinum"), obeys.call(0b1111, &"platinum")], [false, true], "four of them")
 	assert_eq([obeys.call(0b10111, &"heartgold"), obeys.call(0b1001, &"heartgold")], [false, true], "Johto's fourth")
+
+
+func test_a_pokemon_that_walks_along_needs_no_ball_where_the_battle_allows_it() -> void:
+	var place: Callable = func(type: int, battler: int) -> int: return Gen4BattleSetup.afoot({"type": type, "afoot": {0: 3, 1: 0, 2: 0}}, battler)
+	assert_eq([place.call(0, 0), place.call(Gen4BattleIds.BATTLE_TYPE_TRAINER, 1)], [3, 0], "one against one")
+	assert_eq([0, 1, 2, 3].map(func(battler: int) -> int: return place.call(Gen4BattleIds.BATTLE_TYPE_TRAINER_DOUBLES, battler)), [3, -1, 3, -1], "a trainer's two share a place")
+	assert_eq([0, 1, 2].map(func(battler: int) -> int: return place.call(Gen4BattleIds.BATTLE_TYPE_TRAINER_WITH_AI_PARTNER, battler)), [3, -1, 0], "a partner has one of their own")
+	assert_eq(place.call(Gen4BattleIds.BATTLE_TYPE_SAFARI, 0), Gen4BattleSetup.NOBODY)
+	assert_eq(Gen4BattleSetup.afoot({"type": 0}, 0), Gen4BattleSetup.NOBODY, "nobody was out")

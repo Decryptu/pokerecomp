@@ -90,11 +90,11 @@ func cmd_play_trainer_encounter_bgm(_context: Gen4ScriptContext, values: PackedI
 
 func cmd_start_trainer_battle(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	var partner: int = state.variable(Gen4FieldFlags.VAR_PARTNER) if state.flag(Gen4FieldFlags.PARTNER) else 0
-	return _versus(values[0], values[1], partner, {"can_lose": values.size() > 2 and values[2] != 0})
+	return _versus(values[0], values[1], partner, {"can_lose": values.size() > 2 and values[2] != 0}, values.size() > 3 and values[3] != 0)
 
 
 func cmd_start_tag_battle(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return _versus(values[1], values[2], values[0])
+	return _versus(values[1], values[2], values[0], {}, values.size() > 3 and values[3] != 0)
 
 
 func cmd_multi_battle(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -105,9 +105,12 @@ func cmd_start_dummy_trainer_battle(_context: Gen4ScriptContext, _values: Packed
 	return _versus(1, 0, 0)
 
 
-func _versus(first: int, second: int, partner: int, more: Dictionary = {}) -> bool:
+func _versus(first: int, second: int, partner: int, more: Dictionary = {}, theirs_walks: bool = false) -> bool: ## [param theirs_walks]: the partner's or a lone opponent's first Pokémon needs no ball.
 	field.encounters.break_chain()
-	return _started(Gen4BattleSetup.versus(field.data, field.battles.own(more), first, second, partner))
+	var setup: Dictionary = Gen4BattleSetup.versus(field.data, field.battles.own(more), first, second, partner)
+	if theirs_walks:
+		(setup.get_or_add("afoot", {}) as Dictionary)[1 if partner == 0 else 2] = 0
+	return _started(setup)
 
 
 func cmd_start_first_battle(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Diamond's is a wild Pokémon and its level, the others' a trainer.
@@ -245,7 +248,7 @@ func cmd_start_catching_tutorial(_context: Gen4ScriptContext, _values: PackedInt
 	var foe: Dictionary = Gen4Mon.create(field.data, RATTATA if johto else BIDOOF, LESSON_LEVEL, state.random, {"no_shiny": true})
 	var gender: int = state.gender ^ 1
 	var names: Gen4ScriptNames = host.helper(Gen4ScriptNames)
-	var own: Dictionary = field.battles.own({"player": [mine], "player_name": names.of(&"counterpart", gender), "player_gender": gender, "balls": [[POKE_BALL, LESSON_BALLS]]})
+	var own: Dictionary = field.battles.own({"player": [mine], "player_name": names.of(&"counterpart", gender), "player_gender": gender, "balls": [[POKE_BALL, LESSON_BALLS]], "afoot": {0: 0} if johto else {}})
 	return _started(Gen4BattleSetup.wild(own, foe, &"tutorial"), true)
 
 

@@ -33,5 +33,5 @@ static func play(view: Gen4BattleView) -> void:
 		elif count == THERE:
 			for index: int in bodies.size():
 				bodies[index].put(kept[index])
-			view.tint(WHOLE, 0, goal)
+			view.tint(WHOLE, 0, goal, 0, false)
 		await view.stepped

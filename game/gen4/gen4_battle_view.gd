@@ -36,6 +36,7 @@ var trainers: Array[Gen4BattleTrainer] = [null, null, null, null]
 var balls: Array[Gen4BallThrow] = [null, null, null, null] ## The one each has thrown, or is about to.
 var gauges: Array[Gen4PartyGauge] = [null, null]
 var talk: Gen4Talk
+var steps: int = 0 ## How many there were.
 var hushed: bool = false ## No warning for low HP while a move is shown.
 var _rise: int = RISE
 var _danger: int = 0 ## Steps to the next warning.
@@ -189,7 +190,7 @@ func step(pad: Gen4Pad) -> void:
 	if not _tint.is_empty():
 		_step_tint()
 	ground.step()
-	for part: Array in [mons, boxes, trainers]:
+	for part: Array in [boxes, trainers]:
 		for one: Object in part:
 			if one != null:
 				one.call(&"step")
@@ -202,7 +203,11 @@ func step(pad: Gen4Pad) -> void:
 	top.step_sprites()
 	talk.step(pad)
 	_warn()
+	steps += 1
 	stepped.emit()
+	for mon: Gen4BattleMon in mons: # `SysTask_DrawSprites`: after everything the step does with them.
+		if mon != null:
+			mon.step()
 
 
 func _warn() -> void: ## `SysTask_UpdateRedHPSound`.

@@ -2,9 +2,9 @@ class_name Gen4BattlePage
 extends Gen4Page
 
 ## A battle on the screen: runs [Gen4Battle] to its next question, plays the rows it answers with
-## and hands the question to the touch panel. Rows start together until one of kind `sync`, which
-## waits for all that runs, and one of kind `wait` holds back what follows it, as the cartridge's
-## battle scripts do.
+## and hands the question to the touch panel. The rows are sent as the cartridge's battle scripts
+## send their commands: one of kind `sync` waits for all that were, one of kind `wait` holds back
+## what follows it, and either ends that run of the script.
 
 const LEVEL_UP: int = 8
 const FLICKERS: int = 6
@@ -12,6 +12,8 @@ const FLICKER_WAIT: int = 3
 const EXP_LEAST: int = 8 ## Steps its sound is heard.
 const FALL: int = 8
 const FADE: int = 16
+const HIGH_GAUGE: int = 3 ## The kind of battler whose balls are shown higher.
+const RUNS: Dictionary = {&"diamond": 1, &"platinum": 2, &"heartgold": 2} ## `BattleMain_ExecuteBattlerCommands`: how often the script goes on in one step.
 const ALERT: int = 40 ## `Task_WaitForAlertMessagePrint`: steps it stays to be read.
 const HIT_SOUNDS: Array[StringName] = [&"SEQ_SE_DP_KOUKA_M", &"SEQ_SE_DP_KOUKA_L", &"SEQ_SE_DP_KOUKA_H"]
 
@@ -21,8 +23,10 @@ var view: Gen4BattleView
 var panel: Gen4BattlePanel
 var mods: Gen4BattleMods
 var _rows: Array[Dictionary] = []
-var _running: int = 0
-var _held: bool = false ## By a row of kind `wait`.
+var _running: int = 0 ## Rows sent whose end the script has not heard of.
+var _sent: Array[Dictionary] = [] ## Those not yet begun: one is taken up in each run.
+var _ended: int = 0
+var _waited: int = 0 ## Runs, by the row of kind `wait` at the front.
 var _asked: bool = false
 var _over: bool = false
 var _pad := Gen4Pad.new()
@@ -41,10 +45,10 @@ func step(pad: Gen4Pad) -> void:
 	_pad = pad
 	if not _over and _rows.is_empty() and _running == 0:
 		_go_on(pad)
-	while not _rows.is_empty() and not _held and not (_rows[0]["kind"] == "sync" and _running > 0):
-		var row: Dictionary = _rows.pop_front()
-		_start(row)
-		_rows = mods.hear(row) + _rows
+	var runs: int = RUNS[Gen4Layout.family(data.id)]
+	for time: int in runs:
+		_run_script()
+		_take_up(runs == 1)
 	view.step(pad)
 	if not _asked:
 		panel.idle_step(pad)
@@ -66,13 +70,45 @@ func _go_on(pad: Gen4Pad) -> void:
 		_end()
 
 
-func _start(row: Dictionary) -> void:
-	var method := StringName("_play_" + String(row["kind"]))
-	if not has_method(method):
-		return
-	_running += 1
-	await call(method, row)
-	_running -= 1
+func _run_script() -> void: ## `BattleScript_Exec`
+	while not _rows.is_empty():
+		var kind: String = _rows[0]["kind"]
+		if kind == "sync" and _running > 0 or kind == "wait" and _still_waits(_rows[0]):
+			return
+		var row: Dictionary = _rows.pop_front()
+		if kind == "sync" or kind == "wait":
+			return
+		if has_method(StringName("_play_" + kind)):
+			_running += 1
+			_sent.append(row)
+		_rows = mods.hear(row) + _rows
+
+
+func _still_waits(row: Dictionary) -> bool: ## `BtlCmd_WaitTime`
+	if int(row["frames"]) > _waited and not (bool(row["skippable"]) and _pad.confirmed()):
+		_waited += 1
+		return true
+	_waited = 0
+	return false
+
+
+func _take_up(one_queue: bool) -> void: ## `BattleController_TryRecvLocalMessage`. Diamond has one queue for both ways, and takes one message a step from it.
+	if not _sent.is_empty():
+		var row: Dictionary = _sent.pop_front()
+		if row.is_empty():
+			_running -= 1
+		else:
+			_start(row, one_queue)
+	_running -= _ended
+	_ended = 0
+
+
+func _start(row: Dictionary, one_queue: bool) -> void:
+	await call(StringName("_play_" + String(row["kind"])), row)
+	if one_queue:
+		_sent.append({})
+	else:
+		_ended += 1
 
 
 func _wait(steps: int) -> void:
@@ -151,9 +187,12 @@ func _play_healthbox(row: Dictionary) -> void:
 		box = view.put_box(row["battler"], row["panel"])
 	if box == null or box.away() != bool(row["shown"]):
 		return
+	if RUNS[Gen4Layout.family(data.id)] == 2: # A task of its own moves it, from the next step on. Diamond's box was timed, and is there one step sooner.
+		await view.stepped
 	box.scroll(row["shown"])
 	while box.moving():
 		await view.stepped
+	await _wait(2) # `Task_SlideHealthBoxIn` hears of it, and ends.
 
 
 func _play_healthbox_refresh(row: Dictionary) -> void:
@@ -222,6 +261,7 @@ func _play_message(row: Dictionary) -> void:
 	await view.stepped
 	while view.talk.busy():
 		await view.stepped
+	await _wait(2) # The printer meets the end of the text, and the task that waits for it runs before the printer.
 	if bool(row.get("alert", false)):
 		await _wait(ALERT)
 
@@ -230,13 +270,8 @@ func _play_clear_message(_row: Dictionary) -> void:
 	view.talk.say("", {"instant": true})
 
 
-func _play_wait(row: Dictionary) -> void:
-	_held = true
-	for count: int in int(row["frames"]):
-		await view.stepped
-		if bool(row["skippable"]) and _pad.confirmed():
-			break
-	_held = false
+func _play_sprite_kind(_row: Dictionary) -> void: ## `Task_OAMToSprite` and its twin: nothing to see here, but two states.
+	await _wait(2)
 
 
 func _play_animation(row: Dictionary) -> void:
@@ -283,8 +318,11 @@ func _play_background(row: Dictionary) -> void:
 
 func _play_party_gauge(row: Dictionary) -> void:
 	var side: int = int(row["battler"]) & 1
+	if side == 0 and not bool(row["starting"]): # `BtlIOCmd_ShowPartyGauge`: ours only as the battle starts.
+		return
 	if bool(row["shown"]):
-		view.gauges[side] = Gen4PartyGauge.new(self, side, row["balls"], row["starting"], view.pairs and not bool(row["starting"]), Gen4BattleView.Row.OUR_GAUGE + side)
+		var high: bool = not bool(row["starting"]) and view.type_of(row["battler"]) == HIGH_GAUGE
+		view.gauges[side] = Gen4PartyGauge.new(self, side, row["balls"], row["starting"], high, Gen4BattleView.Row.OUR_GAUGE + side)
 	elif view.gauges[side] != null:
 		view.gauges[side].hide(row["starting"])
 	while view.gauges[side] != null and view.gauges[side].moving():
