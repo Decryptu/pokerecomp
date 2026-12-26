@@ -63,6 +63,7 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	top.add_child(_edges)
 	add_mon(mon, MIDDLE)
 	add_mon(mon.merged({"species": into}, true), MIDDLE).stretch = Vector2i.ZERO
+	talk.corners = Gen4BattleView.BLACK
 	talk.open_box()
 
 
