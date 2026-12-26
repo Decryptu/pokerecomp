@@ -209,7 +209,7 @@ func put_down(place: Vector2i) -> Vector2i: ## Answers where it is: in the party
 	used = true
 	hand = {}
 	if place.x != PARTY:
-		state.boxes[place.x][place.y] = boxed(row)
+		state.boxes[place.x][place.y] = boxed(_calmed(row) if hand_from_party else row)
 		return place
 	state.party.append(row if hand_from_party else rested(row))
 	return Vector2i(PARTY, state.party.size() - 1)
@@ -255,8 +255,13 @@ func move(from: Vector2i, to: Vector2i) -> Vector2i: ## Answers where it is then
 
 func _fit(row: Dictionary, from: Vector2i, to: Vector2i) -> Dictionary: ## As it is where it goes.
 	if to.x != PARTY:
-		return boxed(row)
+		return boxed(_calmed(row) if from.x == PARTY else row)
 	return row if from.x == PARTY else rested(row)
+
+
+static func _calmed(row: Dictionary) -> Dictionary: ## `ov14_021E61BC`: a mood stays behind with the party, but not that of one who is stored elsewhere (`ov14_021E6318`).
+	row["mood"] = 0
+	return row
 
 
 func _write_at(place: Vector2i, row: Dictionary) -> void:

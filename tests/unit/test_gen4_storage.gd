@@ -103,6 +103,19 @@ func test_the_hand_swaps_with_the_party_and_with_a_box() -> void:
 	assert_eq([_storage.hand["nickname"], _storage.hand_from_party, _state.boxes[0][1]["nickname"]], ["OTHER", false, "SECOND"])
 
 
+func test_only_the_party_keeps_what_a_juice_does() -> void:
+	_start(&"heartgold")
+	for slot: int in 2:
+		_state.party[slot].merge({"aprijuice": [slot, 0, 0, 0, 9], "mood": 40}, true)
+	_storage.move(_in_party(0), _in_party(1))
+	_storage.move(_in_party(0), _in_party(2))
+	assert_eq(_state.party.map(func(row: Dictionary) -> Array: return [row["nickname"], row["aprijuice"][0], row["mood"]]), [["FIRST", 0, 40], ["SECOND", 1, 40]])
+	_storage.move(_fill(0, 0, {"nickname": "BOXED", "mood": -7}), _in_party(1))
+	_storage.store(_in_party(0), 4)
+	var kept: Array = [_state.party[0], _state.boxes[0][0], _state.boxes[4][0]].map(func(row: Dictionary) -> Array: return [row["nickname"], row.has("aprijuice"), row["mood"]])
+	assert_eq(kept, [["BOXED", false, -7], ["SECOND", false, 0], ["FIRST", false, 40]])
+
+
 func test_the_last_one_able_to_fight_stays() -> void:
 	_state.party[1]["hp"] = 0
 	assert_eq([_storage.refuses_lift(_in_party(0)), _storage.refuses_store(_in_party(0)), _storage.refuses_release(_in_party(0))], [Says.LAST, Says.LAST, Says.LAST])

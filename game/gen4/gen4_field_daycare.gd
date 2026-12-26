@@ -152,6 +152,7 @@ func deposit(slot: int) -> void: ## `Daycare_MoveToEmptySlotFromParty`
 	var mon: Dictionary = _field.state.party[slot]
 	if int(mon.species) == SHAYMIN:
 		Gen4Mon.set_form(_field.data, mon, 0)
+	mon["mood"] = 0
 	_field.state.party.remove_at(slot)
 	record.mons.append({"mon": mon, "steps": 0})
 
