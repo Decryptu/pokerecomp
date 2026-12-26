@@ -13,7 +13,6 @@ func _init(of: Gen4SuperContest) -> void:
 	super(of.data)
 	_contest = of
 	_left = _rounds(of.competition)
-	of.judge_looks()
 	top.brightness = DARK
 	bottom.brightness = DARK
 
@@ -37,4 +36,6 @@ static func _rounds(of: Competition) -> Array[GDScript]:
 			return [Gen4ContestActingPage]
 		Competition.PRACTICE_DANCE, Competition.DANCE:
 			return [Gen4ContestDancePage]
-	return [Gen4ContestDancePage, Gen4ContestActingPage]
+		Competition.PRACTICE_VISUAL, Competition.VISUAL:
+			return [Gen4ContestDressPage, Gen4ContestVisualPage]
+	return [Gen4ContestDressPage, Gen4ContestVisualPage, Gen4ContestDancePage, Gen4ContestActingPage]

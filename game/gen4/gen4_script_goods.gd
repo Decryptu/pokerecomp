@@ -450,8 +450,8 @@ func cmd_try_get_random_massage_girl_accessory(_context: Gen4ScriptContext, valu
 	return false
 
 
-func cmd_add_contest_backdrop(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	_owned("backdrops")[values[0]] = 1
+func cmd_add_contest_backdrop(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Each with its place among them.
+	_owned("backdrops").get_or_add(values[0], _owned("backdrops").size())
 	return false
 
 

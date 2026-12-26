@@ -332,6 +332,10 @@ func _show_super_contest(row: Dictionary) -> void:
 	_show(Gen4SuperContestPage.new(row["contest"]))
 
 
+func _show_dress_up(row: Dictionary) -> void:
+	_show(Gen4DressUpPage.new(_page().data, _page().state, row["slot"], row["first"]), func(result: Dictionary) -> int: return int(result["kept"]))
+
+
 func _show_slots(row: Dictionary) -> void:
 	_show(Gen4SlotsPage.new(_page().data, _page().state, row["machine"]))
 

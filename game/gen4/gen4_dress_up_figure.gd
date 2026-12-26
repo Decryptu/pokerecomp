@@ -4,6 +4,8 @@ extends RefCounted
 ## middle of its own picture.
 
 const PICTURES: StringName = &"imageclip" ## The accessories' colours, then a picture for each.
+const ROWS_MEMBER: int = 235 ## Which of the rows of colours each accessory has.
+const ROWS: int = 3
 const WHITE: int = 0x7FFF
 
 var at := Vector2i.ZERO
@@ -17,20 +19,24 @@ var mon: Gen4Actor
 var worn: Array[Gen4Actor] = []
 var _stage: Gen4Stage
 var _from: Array[Vector2] = [] ## Of each accessory's middle from the Pokemon's.
-var _own: Array[PackedByteArray] = [] ## The Pokemon's colours and the accessories' in white light.
+var _own: Array[PackedByteArray] ## The Pokemon's colours and the accessories' in white light,
+var _lit: Array[Gen4Palette] = [] ## and as they are shown.
 
 
 func _init(stage: Gen4Stage, data: GameData, photo: Gen4ContestPhoto) -> void:
 	_stage = stage
 	lower = Gen4Pics.height(data, photo.mon, Gen4Pics.Face.FRONT, true)
 	var picture: Array = Gen4Pics.picture(data, photo.mon, Gen4Pics.Face.FRONT, true)
-	_own = [picture[1], Nds2d.palette(data.gen4_files().unpacked(PICTURES, 0))]
-	mon = stage.add(Gen4Actor.new(picture[0], Gen4Palette.new(Gen4Palette.ROW)))
+	var files: Gen4Files = data.gen4_files()
+	_own = [picture[1]]
+	_own.append_array(accessory_colours(files))
+	for own: PackedByteArray in _own:
+		_lit.append(Gen4Palette.new(Gen4Palette.ROW))
+	mon = stage.add(Gen4Actor.new(picture[0], _lit[0]))
 	mon.depth = photo.depth
-	var colours := Gen4Palette.new(Gen4Palette.ROW)
 	for row: Dictionary in photo.worn:
-		var cells: Gen4Cells = accessory(data.gen4_files(), row["id"])
-		var actor: Gen4Actor = stage.add(Gen4Actor.new(cells, colours))
+		var cells: Gen4Cells = accessory(files, row["id"])
+		var actor: Gen4Actor = stage.add(Gen4Actor.new(cells, _lit[1 + accessory_row(files, row["id"])]))
 		actor.depth = row["depth"]
 		worn.append(actor)
 		_from.append(Vector2(int(row["x"]) - photo.at.x, int(row["y"]) - photo.at.y) - Vector2(cells.offset(0)))
@@ -43,17 +49,26 @@ static func accessory(files: Gen4Files, id: int) -> Gen4Cells:
 	return Gen4Cells.picture(source["pixels"], int(source["width"]) * Nds2d.TILE, int(source["height"]) * Nds2d.TILE)
 
 
+static func accessory_colours(files: Gen4Files) -> Array[PackedByteArray]: ## Row by row.
+	var all: PackedByteArray = Nds2d.palette(files.unpacked(PICTURES, 0))
+	var out: Array[PackedByteArray] = []
+	for row: int in ROWS:
+		out.append(all.slice(row * Gen4Palette.ROW * 4, (row + 1) * Gen4Palette.ROW * 4))
+	return out
+
+
+static func accessory_row(files: Gen4Files, id: int) -> int:
+	return clampi(files.member(PICTURES, ROWS_MEMBER)[id], 0, ROWS - 1)
+
+
 func light(bits: int) -> void: ## `ov22_0225B198`
 	colour = bits
-	var lit: Array[Gen4Palette] = [mon.palette]
-	if not worn.is_empty():
-		lit.append(worn[0].palette)
-	for index: int in lit.size():
+	for index: int in _lit.size():
 		var bytes: PackedByteArray = _own[index].duplicate()
 		for part: int in bytes.size():
 			if part & 3 != 3:
 				bytes[part] = lit_part(bytes[part] >> 3, bits >> (part & 3) * 5 & 31)
-		lit[index].put(bytes)
+		_lit[index].put(bytes)
 
 
 static func lit_part(own: int, light: int) -> int: ## One of a colour's three parts as the 3D hardware shows it in that light.

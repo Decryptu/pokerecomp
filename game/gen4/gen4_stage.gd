@@ -67,6 +67,8 @@ const FIRST_LAYER: int = 10 ## Particles are drawn over what stands on the stage
 static var _program: Shader
 static var _mixer: Shader
 
+var window := Rect2i(Vector2i.ZERO, Gen4Surface.SIZE) ## The part of the screen it is let into (`G2_SetWnd0Position`).
+var shade: int = 0 ## So many lines from the top show black shapes only.
 var _room: SubViewport = _picture(COLOURS_LAYER)
 var _mask: SubViewport ## Made for the first particles.
 var _plain := CanvasItemMaterial.new()
@@ -176,7 +178,14 @@ func flush() -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(_room.get_texture(), Rect2(Vector2.ZERO, Gen4Surface.SIZE), false)
+	var dark := Rect2i(0, 0, Gen4Surface.SIZE.x, shade)
+	_draw_part(window.intersection(dark), Color.BLACK)
+	_draw_part(window.intersection(Rect2i(Vector2i(0, shade), Gen4Surface.SIZE)), Color.WHITE)
+
+
+func _draw_part(area: Rect2i, tint: Color) -> void:
+	if area.has_area():
+		draw_texture_rect_region(_room.get_texture(), area, Rect2(area.position * _room.size / Gen4Surface.SIZE, area.size * _room.size / Gen4Surface.SIZE), tint)
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void: ## The actors alone, the farthest first.

@@ -346,7 +346,7 @@ func cmd_get_scratch_off_cards_won_item(_context: Gen4ScriptContext, values: Pac
 
 
 func cmd_open_dress_up(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return _open({"kind": "screen", "screen": "dress_up", "slot": values[0], "theme": values[2]}, func(told: Variant) -> void: set_result(values[1], _whole(told, 0)))
+	return _open({"kind": "screen", "screen": "dress_up", "slot": values[0], "first": values[2] == 1}, func(told: Variant) -> void: set_result(values[1], _whole(told, 0)))
 
 
 func _photo(which: String, values: PackedInt32Array) -> bool:

@@ -385,3 +385,102 @@ func test_the_better_dance_better() -> void:
 			total += dance.scores[1] + dance.scores[2]
 		totals.append(total)
 	assert_gt(totals[0], totals[1])
+
+
+# --- Dressing up -----------------------------------------------------------------------------------------------
+
+const PIECE := Vector2i(16, 16)
+const MON := Vector2i(80, 80)
+
+
+func _piece(kind: Gen4DressUpPiece.Kind, number: int, size: Vector2i, drawn: Rect2i) -> Gen4DressUpPiece:
+	var pixels := PackedByteArray()
+	pixels.resize(size.x * size.y)
+	for y: int in range(drawn.position.y, drawn.end.y):
+		for x: int in range(drawn.position.x, drawn.end.x):
+			pixels[y * size.x + x] = 1
+	return Gen4DressUpPiece.new(kind, number, pixels, size)
+
+
+func _accessory(number: int, at: Vector2i) -> Gen4DressUpPiece:
+	var out: Gen4DressUpPiece = _piece(Gen4DressUpPiece.Kind.ACCESSORY, number, PIECE, Rect2i(Vector2i.ZERO, PIECE))
+	out.at = at
+	return out
+
+
+func _dressed(most: int, places: Array[Vector2i]) -> Gen4DressUp: ## A Pokemon of 40 by 40 dots in the middle of its picture, at (170, 60).
+	var mon: Gen4DressUpPiece = _piece(Gen4DressUpPiece.Kind.MON, 0, MON, Rect2i(20, 20, 40, 40))
+	mon.measure(-1)
+	mon.at = Vector2i(150, 40)
+	var up := Gen4DressUp.new(mon, most)
+	for index: int in places.size():
+		up.put(_accessory(index, places[index]))
+	return up
+
+
+func _ids(pieces: Array[Gen4DressUpPiece]) -> Array:
+	return pieces.map(func(piece: Gen4DressUpPiece) -> int: return piece.id)
+
+
+func test_only_what_the_pokemon_holds_is_kept() -> void:
+	var up: Gen4DressUp = _dressed(5, [Vector2i(205, 70), Vector2i(218, 70), Vector2i(140, 20), Vector2i(231, 70)])
+	assert_eq(_ids(up.on_mon.filter(func(piece: Gen4DressUpPiece) -> bool: return piece != up.mon)), [0], "one touches the Pokemon")
+	assert_eq(_ids(up.beside), [3, 2, 1], "the last one laid is the nearest")
+	var fast: Array = _ids(up.held_fast())
+	fast.sort()
+	assert_eq(fast, [0, 1, 3], "what touches a worn one holds, and so on")
+
+
+func test_there_is_an_end_to_dressing_up() -> void:
+	var up: Gen4DressUp = _dressed(2, [Vector2i(180, 70), Vector2i(190, 70)])
+	assert_false(up.put(_accessory(2, Vector2i(185, 75))))
+	up.lift(up.find(Vector2i(203, 75)))
+	assert_eq(up.count, 1)
+	assert_true(up.put(_accessory(2, Vector2i(185, 75))))
+	assert_eq(_ids(up.worn()), [2, 0])
+
+
+func test_the_nearest_piece_is_found_first() -> void:
+	var up: Gen4DressUp = _dressed(5, [Vector2i(180, 70), Vector2i(184, 70)])
+	assert_eq(up.find(Vector2i(190, 75)).id, 1)
+	assert_eq(up.find(Vector2i(172, 90)), up.mon)
+	assert_null(up.find(Vector2i(155, 45)), "nothing is drawn there")
+
+
+func test_the_pokemon_carries_what_it_wears_and_stays_in_its_room() -> void:
+	var up: Gen4DressUp = _dressed(5, [Vector2i(205, 70), Vector2i(140, 20)])
+	up.lift(up.mon)
+	up.move_mon(Vector2i(300, 40))
+	up.put_mon()
+	var held: Gen4DressUpPiece = up.worn()[0]
+	assert_eq(held.at - up.mon.at, Vector2i(55, 30))
+	assert_eq(held.area().end.x, Gen4DressUp.ROOM.end.x)
+	assert_eq(up.beside[0].at, Vector2i(140, 20), "what it does not wear stays")
+
+
+func test_a_photo_keeps_places_and_depths() -> void:
+	var up: Gen4DressUp = _dressed(5, [Vector2i(205, 70), Vector2i(180, 60)])
+	var photo := Gen4ContestPhoto.new()
+	up.backdrop = 4
+	up.photograph(photo, up.held_fast())
+	assert_eq(photo.backdrop, 4)
+	assert_eq(photo.at, up.mon.at + MON / 2 + Gen4DressUp.PHOTO_SHIFT)
+	assert_eq(photo.worn.map(func(row: Dictionary) -> int: return row["id"]), [1, 0])
+	assert_gt(int(photo.worn[0]["depth"]), int(photo.worn[1]["depth"]))
+	assert_eq(photo.worn[1]["x"], 205 + Gen4DressUp.PHOTO_SHIFT.x)
+
+
+func test_the_fashion_case_turns_to_pages_that_hold_something() -> void:
+	var tray := Gen4DressUpTray.new([] as Array[int])
+	var first: Gen4DressUpPiece = _accessory(Gen4DressUpTray.LAST_ON_PAGE[0], Vector2i.ZERO)
+	var last: Gen4DressUpPiece = _accessory(Gen4DressUpTray.LAST_ON_PAGE[2], Vector2i.ZERO)
+	tray.add(first)
+	tray.add(last)
+	assert_eq([tray.page_of(first), tray.page_of(last)], [0, 2])
+	assert_true(tray.turn(true))
+	assert_false(tray.turn(true), "not while it turns")
+	for step: int in 60:
+		tray.step()
+	assert_false(tray.sliding)
+	assert_eq([first.shown, last.shown], [false, true])
+	assert_true(Gen4DressUpTray.TRAY.encloses(last.rect()), "it comes to rest on the page")
