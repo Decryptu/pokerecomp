@@ -57,6 +57,7 @@ static func _move(row: Dictionary, image: Gen4SramImage, data: GameData, writing
 		var refusal: String = step.call()
 		if refusal != "":
 			return refusal
+	Gen4SramExtra.new(image, world.block, world.entries["misc"], world.family).run(row)
 	if writing:
 		image.blocks[Gen4SramImage.Block.NORMAL] = world.block.bytes
 		image.blocks[Gen4SramImage.Block.BOXES] = store.bytes

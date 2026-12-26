@@ -315,6 +315,93 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 				assert_eq(pair[0][field], pair[1][field], "%s's %s" % [game, field])
 
 
+func _victory(number: int) -> Dictionary: ## As the machine keeps it, with its youngest member's nickname given.
+	var first: Dictionary = {"egg": false, "species": number, "level": 60, "form": 0, "personality": 0xFEDCBA98, "ot_id": 0xCAFE1234, "nickname": "MON%d" % number, "ot_name": "Zoé", "moves": [1, 2, 3, 4]}
+	return {"number": number, "date": [26, 12, number % 28 + 1], "team": [first, first.merged({"species": 201, "form": 27, "nickname": "Éclair", "moves": [5, 0, 0, 0]}, true)]}
+
+
+func _exported(game: StringName, data: GameData, state: Gen4State, over: PackedByteArray) -> PackedByteArray:
+	var out: Dictionary = Gen2SramAdapter.export_bytes(_slot(state, data), over, data)
+	assert_true(out["ok"], "%s: %s" % [game, out["message"]])
+	return out.get("raw", over)
+
+
+func _imported(game: StringName, data: GameData, raw: PackedByteArray) -> Dictionary:
+	return Gen4State.from_dict(Gen2SramAdapter.import_bytes(game, data.sha1, 0, raw, data)["save"].gen4).extra
+
+
+func _holds(raw: PackedByteArray, at: int, size: int, number: int) -> bool: ## `SaveCheckFooter`
+	var end: int = at + size
+	return [raw.decode_u32(end), raw.decode_u32(end + 8), raw.decode_u16(end + 12), raw.decode_u16(end + 14)] == [0x20060623, size, number, _crc(raw.slice(at, end + 14))]
+
+
+func test_the_hall_of_fame_lies_behind_the_blocks_in_both_copies() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		state.extra["hall_of_fame"] = range(2, 32).map(_victory)
+		state.set_flag(0x964)
+		var raw: PackedByteArray = _exported(game, data, state, _image(game, [_whole(7)]))
+		var at: int = 0x23000 if game == RomRegistry.HEARTGOLD else 0x20000
+		for copy: int in 2:
+			var here: int = at + copy * COPY
+			assert_true(_holds(raw, here, 0x2AB0, 0), "%s's footer" % game)
+			assert_eq([raw.decode_u32(here + 0x2AB4), raw.decode_u32(here + 0x2AA8), raw.decode_u32(here + 0x2AAC)], [1, 1, 31], "Written once; the next goes behind the 31st, which took the first place.")
+			assert_eq([raw.decode_u16(here), raw.decode_u16(here + 0x16C), raw[here + 0x3C + 3], raw.decode_u16(here + 0x168)], [31, 2, 27, 26])
+		assert_eq_deep(_imported(game, data, raw)["hall_of_fame"], state.extra["hall_of_fame"])
+		assert_eq(_exported(game, data, state, raw).slice(at, at + 0x3000), raw.slice(at, at + 0x3000), "Nothing new is not written again.")
+		state.extra["hall_of_fame"] = range(3, 33).map(_victory)
+		raw = _exported(game, data, state, raw)
+		raw[at + 5] ^= 0xFF
+		assert_eq([raw.decode_u32(at + COPY + 0x2AB4), _imported(game, data, raw)["hall_of_fame"][-1]["number"]], [2, 32], "One good copy is enough.")
+		state.set_flag(0x964, false)
+		assert_false(_imported(game, data, _exported(game, data, state, raw)).has("hall_of_fame"), "What is left there is another game's.")
+
+
+func test_the_battle_halls_streaks_change_copies_and_keys() -> void:
+	for game: StringName in [RomRegistry.PLATINUM, RomRegistry.HEARTGOLD]:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		var first: Dictionary = {0: {25: 170, 493: 9999}, 2: {1: 3}}
+		state.extra["frontier"]["hall_records"] = first
+		var raw: PackedByteArray = _exported(game, data, state, _image(game, [_whole(7)]))
+		var at: int = 0x26000 if game == RomRegistry.HEARTGOLD else 0x23000
+		var misc: int = COPY + (0x2064 if game == RomRegistry.HEARTGOLD else 0x20C4)
+		var keys: int = misc + (0x2A8 if game == RomRegistry.HEARTGOLD else 0x75C)
+		assert_eq(raw[misc + (0x29B if game == RomRegistry.HEARTGOLD else 0x74D)] & 1, 1, "The chunks are there now.")
+		assert_eq([raw.decode_u32(at + COPY), raw.decode_u32(keys + 20), raw[keys + 40]], [raw.decode_u32(keys), 0, 1])
+		assert_eq([raw.decode_u16(at + COPY + 4 + 50), raw.decode_u16(at + COPY + 4 + 986), raw.decode_u16(at + COPY + 4 + 1982)], [170, 9999, 3])
+		for chunk: Array in [[at, 0xBA0, 1], [at + COPY, 0xBA0, 1], [at + 0x1000, 0x1D50, 2], [at + COPY + 0x7000, 0x1D50, 5]]:
+			assert_true(_holds(raw, chunk[0], chunk[1], chunk[2]), "%s's chunk %d" % [game, chunk[2]])
+		assert_eq_deep(_imported(game, data, raw)["frontier"]["hall_records"], first)
+		var second: Dictionary = first.merged({1: {150: 1}})
+		state.extra["frontier"]["hall_records"] = second
+		var after: PackedByteArray = _exported(game, data, state, raw)
+		assert_eq_deep(_imported(game, data, after)["frontier"]["hall_records"], second)
+		assert_false(_imported(game, data, _exported(game, data, _state(game, data), after))["frontier"].has("hall_records"), "Nor does a game without streaks take over these.")
+		after[at + COPY + 6] ^= 1
+		assert_eq_deep(_imported(game, data, after)["frontier"]["hall_records"], second)
+		after[at + 6] ^= 1
+		assert_false(_imported(game, data, after)["frontier"].has("hall_records"), "Neither copy holds.")
+
+
+func test_a_letter_waits_in_the_day_care_beside_its_reader() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		var guest: Dictionary = Gen4Mon.create(data, 25, 20, state.random, {"ot_id": 0xCAFE1234, "ot_name": "Zoé", "ot_gender": 1})
+		Gen4Mail.give(guest, Gen4Mail.create(data, state, 139, 0))
+		state.extra["field"]["daycare"]["mons"] = [{"mon": guest, "steps": 1}]
+		state.extra["special_ribbons"] = range(50, 64)
+		var raw: PackedByteArray = _exported(game, data, state, _image(game, [_whole(7)]))
+		var ribbons: int = COPY + int({RomRegistry.DIAMOND: 0x72C0, RomRegistry.PLATINUM: 0x7F10, RomRegistry.HEARTGOLD: 0x6890}[game])
+		assert_eq(raw.slice(ribbons, ribbons + 14), PackedByteArray(range(50, 64)))
+		var extra: Dictionary = _imported(game, data, raw)
+		var back: Dictionary = extra["field"]["daycare"]["mons"][0]["mon"]
+		assert_eq([back["mail"], back["item"], extra["special_ribbons"]], [guest["mail"], 139, state.extra["special_ribbons"]], game)
+		assert_ne(String(back["mail"]), "")
+
+
 func test_how_each_species_was_met_lies_where_the_cartridge_looks_for_it() -> void:
 	for game: StringName in SHAPES:
 		var data: GameData = _data(game)

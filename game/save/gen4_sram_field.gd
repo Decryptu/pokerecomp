@@ -5,6 +5,7 @@ extends RefCounted
 
 const DAY_CARE: Dictionary = {"egg": [0x1D8, 4], "steps": [0x1DC, 1]} ## `Daycare`, behind its two Pokémon.
 const DAY_CARE_MON: int = 0xEC
+const LETTER_AT: int = 0x88 ## Of the Pokémon's own in the party, kept beside it. The names behind it are never written.
 const WALKED_AT: int = 0xE8
 const PATCH_SIZE: int = 14
 const PATCH: Dictionary = { ## `BerryPatch`
@@ -65,15 +66,26 @@ func _day_care(field: Dictionary, at: int, mons: Gen4SramMons) -> String:
 		var here: int = at + slot * DAY_CARE_MON
 		var kept: Dictionary = record["mons"][slot] if slot < record["mons"].size() else {}
 		if _block.writing:
-			mons.put_boxed(_block, here, kept.get("mon", {}))
+			mons.put_boxed(_block, here, _put_letter(kept.get("mon", {}), here + LETTER_AT))
 			_block.put(here + WALKED_AT, 4, int(kept.get("steps", 0)))
 			continue
 		var mon: Variant = mons.boxed(_block, here)
 		if mon == null:
 			return Gen4SramMons.DAMAGED
 		if not mon.is_empty():
+			if Gen4Mail.is_mail(int(mon["item"])):
+				mon["mail"] = Gen4Mail.keep(_data.id, _block.bytes.slice(here + LETTER_AT, here + LETTER_AT + Gen4Mail.SIZE))
 			record["mons"].append({"mon": mon, "steps": _block.peek(here + WALKED_AT, 4)})
 	return ""
+
+
+func _put_letter(mon: Dictionary, at: int) -> Dictionary: ## The Pokémon as a box keeps it, without the letter written here.
+	if mon.is_empty() or not Gen4Mail.is_mail(int(mon["item"])):
+		return mon
+	var letter: PackedByteArray = Gen4Mail.raw_of(_data.id, String(mon.get("mail", "")))
+	for index: int in letter.size():
+		_block.bytes[at + index] = letter[index]
+	return mon.merged({"mail": ""}, true)
 
 
 func _patches(field: Dictionary) -> void:

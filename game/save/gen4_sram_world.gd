@@ -4,9 +4,9 @@ extends RefCounted
 ## entries' places are those of `SaveData.pageInfo` in the running games; what the row has no name for stays.
 
 const ENTRIES: Dictionary = {
-	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "poffins": 0x5050, "seals": 0x6058, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "underground": 0x39D8, "wild": 0x72D0, "frontier": 0x65BC},
-	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "poffins": 0x52E8, "seals": 0x6374, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "underground": 0x3C60, "wild": 0x7F24, "frontier": 0x68E0},
-	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "seals": 0x4D00, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C},
+	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "poffins": 0x5050, "seals": 0x6058, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "underground": 0x39D8, "wild": 0x72D0, "ribbons": 0x72C0, "frontier": 0x65BC},
+	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "poffins": 0x52E8, "seals": 0x6374, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "underground": 0x3C60, "wild": 0x7F24, "ribbons": 0x7F10, "frontier": 0x68E0},
+	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "seals": 0x4D00, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C},
 }
 const NAME_LENGTH: int = 8
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
@@ -24,6 +24,7 @@ const BAG_ORDER: Array[int] = [
 ]
 
 const WORDS_LENGTH: Dictionary = {&"platinum": 12, &"heartgold": 8} ## Of the words' record before its own checksum; Diamond keeps none.
+const SPECIAL_RIBBONS: int = 14 ## The descriptions that came with ribbons given away.
 const LOCATION: int = 20
 const HERE: int = 0
 const PLACES: Dictionary = { ## `FieldOverworldState`; HeartGold's `dynamicWarp` is the others' `special`, and its `specialSpawn` their `exit`.
@@ -63,6 +64,7 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 	Gen4SramDex.new(block, entries["dex"], family).run(row, extra)
 	Gen4SramRecords.new(block, entries, family).run(extra)
 	_mailbox(extra)
+	block.numbers(extra, "special_ribbons", entries["ribbons"], SPECIAL_RIBBONS)
 	_words(extra, "greetings", 0, Gen4Words.FOREIGN)
 	_words(extra, "tough_words", 4, Gen4Words.TOUGH_WORDS)
 	if entries.has("poketch"):
