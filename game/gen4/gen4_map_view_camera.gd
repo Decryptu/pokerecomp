@@ -121,8 +121,11 @@ func track(to: Vector3) -> void: ## One 30 Hz step: `Camera_AdjustDeltaPos` keep
 	_place()
 
 
-func _place() -> void:
+func away() -> Vector3: ## From what it looks at to where it stands.
 	var across: float = distance * _cosine(angles.x)
-	var away := Vector3(_sine(angles.y) * across, _sine(-angles.x) * distance, _cosine(angles.y) * across)
-	if not away.is_zero_approx():
-		look_at_from_position(target + shift + away, target + shift, Vector3.UP)
+	return Vector3(_sine(angles.y) * across, _sine(-angles.x) * distance, _cosine(angles.y) * across)
+
+
+func _place() -> void:
+	if not away().is_zero_approx():
+		look_at_from_position(target + shift + away(), target + shift, Vector3.UP)

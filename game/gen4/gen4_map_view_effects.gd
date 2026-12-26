@@ -29,6 +29,8 @@ var _view: Gen4MapView
 var _people: Gen4MapViewPeople
 var _live: Array[Gen4MapViewEffect] = []
 var _moves: Gen4MapViewMoves
+var _models: Gen4MapViewModels
+var _dark: Gen4MapViewDark
 var _covers: Dictionary[Gen4Object, Gen4MapViewEffect] = {}
 var _soils: Dictionary[Gen4Object, Gen4MapViewEffect] = {}
 var _mount: Gen4MapViewMount
@@ -41,16 +43,18 @@ func _init(view: Gen4MapView, people: Gen4MapViewPeople, screen: Gen4Surface = n
 	_view = view
 	_people = people
 	_moves = Gen4MapViewMoves.new(view, people, screen)
+	_models = Gen4MapViewModels.new(view)
+	_dark = Gen4MapViewDark.new(view)
 
 
 ## Shows what a row of the field asks for; false when it is not for here.
 func take(row: Dictionary) -> bool:
-	if _moves.take(row):
+	if _moves.take(row) or _models.take(row) or _dark.take(row):
 		return true
 	match String(row["kind"]):
 		"emote":
-			var kind: int = Gen4MapViewEffect.Kind.EMOTE_AGAIN if int(row["emote"]) == 1 else Gen4MapViewEffect.Kind.EMOTE
-			return _begin(row, kind, Vector3.ZERO)
+			var emote: int = row["emote"]
+			return _begin(row, Gen4MapViewEffect.Kind.EMOTE + emote if emote < 2 else Gen4MapViewEffect.Kind.FEELING + emote - 2, Vector3.ZERO)
 		"field_effect":
 			return _take_effect(row)
 		"fishing":
@@ -78,11 +82,15 @@ func step() -> void:
 	_wet_soils()
 	_carry()
 	_moves.step()
+	_models.step()
+	_dark.step()
 	_point_out()
 
 
 func close() -> void:
 	_moves.close()
+	_models.close()
+	_dark.close()
 	for effect: Gen4MapViewEffect in _live + _covers.values() + _soils.values():
 		effect.drop()
 	_live.clear()

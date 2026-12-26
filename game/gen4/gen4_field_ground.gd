@@ -17,6 +17,7 @@ var tiles: Gen4FieldTiles
 var plates: Dictionary[int, PackedInt32Array] = {} ## Moving ground: number to `[x, z, width, length, height]`, in tiles and 20.12.
 var on_plate: bool = false ## The last [method height] came from [member plates].
 var indoors: bool = false ## HeartGold keeps the props of rooms apart.
+var puzzle: Gen4FieldPuzzle ## What moves on this map, null for most.
 var everywhere: bool = false ## Every block counts as loaded, as in the maps whose ground is drawn otherwise.
 var _files: Gen4Files
 var _blocks: Dictionary[int, Array] = {} ## Matrix cell to `[Gen4Land, Gen4Heights]`.
@@ -97,10 +98,14 @@ func set_plate(number: int, area: Rect2i, at: int) -> void:
 
 ## What stops a walk from the height [param y] onto a square: [constant BLOCKED], and [constant TOO_STEEP]
 ## with it where the ground is what does.
-func collision(y: int, x: int, z: int) -> int:
+func collision(y: int, x: int, z: int, for_player: bool = false) -> int:
 	var there: int = height(y, centre(x), centre(z))
 	if absi((0 if there == NO_HEIGHT else there) - y) >= STEP_LIMIT:
 		return BLOCKED | TOO_STEEP
+	if for_player and puzzle != null: # `TerrainCollisionManager_WillPlayerCollide`
+		var told: int = puzzle.stops(x, z, y)
+		if told != Gen4FieldPuzzle.UNSAID:
+			return BLOCKED if told == Gen4FieldPuzzle.SHUT else 0
 	return BLOCKED if blocked(x, z) or on_plate and behaviour(x, z) == Gen4FieldTiles.PLATE_WALL else 0
 
 

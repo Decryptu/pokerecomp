@@ -3,6 +3,8 @@ extends RefCounted
 ## What single maps have of their own (`persisted_map_features.c`, `dynamic_map_features.c`, `map_header.c`).
 
 const NO_SCRIPT: int = 0xFFFF
+const TRAM_THERE: int = 5 ## `GREAT_MARSH_TRAM_AT_LOCATION`
+const TRAM_AWAY: int = 6
 const DISTORTION: Array[int] = [573, 583] ## The Distortion World's maps.
 const HONEY_TREE: int = 26 ## Its model.
 ## Where a Pokémon may evolve that does nowhere else, by map (`MapHeader_GetMapEvolutionMethod`).
@@ -12,9 +14,11 @@ const MAGNETIC: Array[int] = [207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 
 const CHAMBERS: Dictionary[int, StringName] = {312: &"escape_rope", 314: &"flash", 316: &"water_stone"} ## What opens a wall of the Ruins of Alph.
 const CHAMBER_WALL := Vector2i(6, 3) ## Where one stands to look at it.
 
-var record: Dictionary:
+var record: Dictionary: ## `PersistedMapFeatures`: `what` moves on this map, and what it `kept`.
 	get:
 		return _field.memory.get_or_add("features", {})
+var puzzle: Gen4FieldPuzzle ## Null on most maps.
+var entrance := Vector2i.ZERO ## The square the map is being entered on.
 var _field: Gen4Field
 
 
@@ -43,24 +47,52 @@ func waiting_chamber() -> StringName: ## `alph_checks.c`: which of [constant CHA
 
 
 func begin(what: StringName, how: int = 0) -> void: ## A map with moving parts is entered: they are where they begin.
+	if what == &"tram" and puzzle != null and record.get("what", "") == "tram":
+		return
+	_forget()
 	record["what"] = String(what)
-	record["how"] = how
+	record["kept"] = {}
+	_make()
+	if puzzle != null:
+		puzzle.begin(how)
 
 
-func press(_which: int = 0) -> void:
-	await _field.ticked
+func is_in(what: StringName) -> bool: ## `PersistedMapFeatures_IsCurrentDynamicMap`
+	return record.get("what", "") == what
 
 
-func ride_tram(_to: int, _way: int) -> void:
-	await _field.ticked
+func _make() -> void:
+	if record.has("what"):
+		puzzle = Gen4FieldPuzzle.make(StringName(record["what"]), _field, record["kept"])
 
 
-func tram_is_at(_stop: int) -> bool:
-	return true
+func _forget() -> void:
+	if puzzle != null:
+		puzzle.leave()
+	puzzle = null
+	_field.ground.puzzle = null
 
 
-func unused() -> bool: ## The lift was not ridden since the map was entered.
-	return true
+func close() -> void:
+	_forget()
+
+
+func press(which: int = 0) -> void:
+	if puzzle != null:
+		await puzzle.work(which)
+
+
+func unused() -> int: ## The lift was not ridden since the map was entered.
+	return int(is_in(&"lift") and record["kept"].get("unused", false))
+
+
+func ride_tram(to: int, way: int) -> void: ## `way`: whether it comes empty or with the player.
+	if puzzle != null:
+		await puzzle.call(&"ride", to, way)
+
+
+func tram_is_at(stop: int) -> int:
+	return TRAM_THERE if is_in(&"tram") and int(record["kept"].get("at", -1)) == stop else TRAM_AWAY
 
 
 func catching_show(_begins: bool) -> void:
@@ -71,32 +103,52 @@ func show_points(_kind: int) -> int:
 	return 0
 
 
-func enter() -> void:
-	pass
+func enter() -> void: ## `PersistedMapFeatures_Init`: a warp leaves the last map's behind.
+	_forget()
+	record.clear()
 
 
-func lay() -> void:
-	pass
+func wake() -> void: ## A game that was saved goes on.
+	_forget()
+	_make()
 
 
-func populate() -> void:
-	pass
+func populate() -> void: ## `DynamicMapFeatures_Init`: the land and the people are there.
+	_field.ground.puzzle = puzzle
+	if puzzle != null:
+		puzzle.enter()
+		_field.settle(_field.player.body)
 
 
 func step() -> void:
-	pass
+	if puzzle != null:
+		puzzle.step()
+
+
+func on_idle() -> bool:
+	return puzzle != null and puzzle.on_idle()
 
 
 func on_step() -> bool:
-	return false
+	return puzzle != null and puzzle.on_step()
 
 
-func on_push(_way: int) -> bool:
-	return false
+func on_push(way: int) -> bool:
+	return puzzle != null and puzzle.on_push(way)
+
+
+func way_through(door: Vector2i, way: int) -> int: ## How the player stands behind it.
+	return puzzle.way_through(door, way) if puzzle != null else way
+
+
+func fought(trainer: Gen4Object) -> bool:
+	return puzzle != null and puzzle.fought(trainer)
 
 
 func look() -> int:
-	return Gen4FieldHoney.SCRIPT if _field.honey.ahead() else NO_SCRIPT
+	if _field.honey.ahead():
+		return Gen4FieldHoney.SCRIPT
+	return puzzle.look() if puzzle != null else NO_SCRIPT
 
 
 func tree_ahead() -> bool:

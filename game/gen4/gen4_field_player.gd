@@ -30,6 +30,7 @@ const FOOTSTEPS: Array[StringName] = [ ## HeartGold's `sWalkSounds`, by the land
 	&"SEQ_SE_GS_ASHIOTO_D", &"SEQ_SE_GS_ASHIOTO_D_2", &"SEQ_SE_GS_ASHIOTO_E", &"SEQ_SE_GS_ASHIOTO_B", &"SEQ_SE_GS_ASHIOTO_F", &"SEQ_SE_GS_ASHIOTO_D",
 	&"SEQ_SE_GS_ASHIOTO_H", &"SEQ_SE_GS_ASHIOTO_G", &"SEQ_SE_DP_BOX02", &"SEQ_SE_DP_BOX01",
 ]
+const WITH_SONG: Array[int] = [5, 6, 9, 10] ## Those on the instruments of the map's song.
 const BRANCHES: int = 3
 const TOP_SPEED: int = 3
 
@@ -426,7 +427,7 @@ func _footstep(tile: int, next: int, way: int) -> void: ## `PlayWalkSEWithCooldo
 	_step_heard = false if kind == BRANCHES or arrival == Arrival.NONE else not _step_heard
 	if _step_heard or ride == Ride.BIKE or ride == Ride.SURF or kind >= FOOTSTEPS.size():
 		return
-	sound(FOOTSTEPS[1 if kind == 0 and runs() else kind])
+	crowd.notes.append({"kind": "sound", "id": FOOTSTEPS[1 if kind == 0 and runs() else kind], "with_song": kind in WITH_SONG})
 
 
 func to_dict() -> Dictionary:

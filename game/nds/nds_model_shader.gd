@@ -5,7 +5,8 @@ extends RefCounted
 ## texel and either a normal, lit here by up to four lights the way `NORMAL` does, or a colour. A
 ## pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a
 ## five bit channel to twice itself plus one, and leaves zero alone. It winds a front face the
-## other way round, hence `cull_front`.
+## other way round, hence `cull_front`. The `lamps` are upright cards that take the fog off what is behind them, see
+## [Gen4MapViewDark].
 
 const CODE: String = """
 shader_type spatial;
@@ -20,6 +21,9 @@ uniform highp vec4 fog_colour = vec4(0.0);
 uniform highp vec2 fog_range = vec2(0.0);
 uniform highp vec3 fog_depth = vec3(0.0);
 uniform highp float fog_table[33];
+uniform int lamps = 0;
+uniform highp vec3 lamp_places[8];
+uniform highp vec2 lamp_halves[8];
 #ifdef JOINTED
 uniform highp vec4 bones[192];
 #endif
@@ -100,6 +104,16 @@ highp vec3 linear(highp vec3 colour) {
 	return mix(pow((colour + 0.055) / 1.055, vec3(2.4)), colour / 12.92, vec3(lessThan(colour, vec3(0.04045))));
 }
 
+bool lamplit(highp vec3 eye, highp vec3 here) {
+	for (int index = 0; index < lamps; index++) {
+		highp float part = (lamp_places[index].z - eye.z) / (here.z - eye.z);
+		if (part > 0.0 && part < 1.0 && all(lessThan(abs(mix(eye.xy, here.xy, part) - lamp_places[index].xy), lamp_halves[index]))) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void fragment() {
 	highp ivec2 at = ivec2(floor(texel));
 	highp ivec2 last = area.zw - 1;
@@ -135,6 +149,9 @@ void fragment() {
 		highp float step = clamp((fog_depth.x + fog_depth.y / depth + fog_depth.z * depth - fog_range.x) / fog_range.y, 0.0, 32.0);
 		int entry = int(step);
 		highp float amount = mix(fog_table[entry], fog_table[min(entry + 1, 32)], fract(step)) * fog_colour.a;
+		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+			amount = 0.0;
+		}
 		mixed = mix(mixed, fog_colour.rgb, amount);
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? mixed : linear(mixed);
