@@ -86,10 +86,10 @@ const SCAN_CHUNK: int = 64
 ## Walks every imported script and map event once; see [method GameData.catalog].
 static func build(data: GameData) -> Gen2WorldCatalog:
 	var out: Gen2WorldCatalog = _empty(data)
-	if data == null or data.generation == RomRegistry.GEN4: # Its scripts are not scanned.
+	if data == null:
 		return out
-	if data.generation == RomRegistry.GEN3:
-		(out as Gen3WorldCatalog).scan()
+	if out is PokePathCatalog:
+		(out as PokePathCatalog).scan()
 		return out
 	if data.generation == RomRegistry.GEN1:
 		out._scan_gen1()
@@ -107,10 +107,14 @@ static func build_reporting(
 	data: GameData, on_progress: Callable = Callable(), yield_ms: int = 0
 ) -> Gen2WorldCatalog:
 	var out: Gen2WorldCatalog = _empty(data)
-	if data == null or data.generation == RomRegistry.GEN4: # Its scripts are not scanned.
+	if data == null:
 		return out
-	if data.generation == RomRegistry.GEN3:
-		(out as Gen3WorldCatalog).scan()
+	if out is PokePathCatalog:
+		var scan := Thread.new()
+		scan.start((out as PokePathCatalog).scan)
+		while yield_ms > 0 and scan.is_alive():
+			await Engine.get_main_loop().process_frame
+		scan.wait_to_finish()
 		return out
 	if data.generation == RomRegistry.GEN1:
 		out._scan_gen1()
@@ -134,7 +138,11 @@ static func build_reporting(
 
 
 static func _empty(data: GameData) -> Gen2WorldCatalog:
-	var out: Gen2WorldCatalog = Gen3WorldCatalog.new() if data != null and data.generation == RomRegistry.GEN3 else Gen2WorldCatalog.new()
+	var out: Gen2WorldCatalog = Gen2WorldCatalog.new()
+	if data != null and data.generation == RomRegistry.GEN3:
+		out = Gen3WorldCatalog.new()
+	elif data != null and data.generation == RomRegistry.GEN4:
+		out = Gen4WorldCatalog.new()
 	out._data = data
 	return out
 

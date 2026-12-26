@@ -37,14 +37,14 @@ var _tested: Dictionary = {}
 
 ## Without [param story] the graph is the bare collision.
 static func build(data: GameData, story: Gen2WorldStory = null) -> Gen2WorldReachability:
-	var out: Gen2WorldReachability = Gen3WorldReachability.new() if data.generation == RomRegistry.GEN3 else Gen2WorldReachability.new()
+	var out: Gen2WorldReachability = Gen3WorldReachability.new() if data.generation == RomRegistry.GEN3 else Gen4WorldReachability.new() if data.generation == RomRegistry.GEN4 else Gen2WorldReachability.new()
 	out._data = data
 	out._story = story
 	return out
 
 
 static func map_key(group: int, number: int) -> int:
-	return (group & 0xFF) << 8 | (number & 0xFF)
+	return (group & 0xFF) << 16 | (number & 0xFFFF)
 
 
 ## Every [method map_key] reachable from [param start] with [param moves] and every gate open.
@@ -256,7 +256,7 @@ func _local(world: Gen2WorldAPI, map: Gen2WorldMap, moves: Dictionary, gates: Di
 func _steps(world: Gen2WorldAPI, of: Dictionary) -> PackedInt32Array:
 	var pairs: Dictionary = {}
 	for cell_key: int in of:
-		var cell := Vector2i(cell_key >> 8, cell_key & 0xFF)
+		var cell := Vector2i(cell_key >> 16, cell_key & 0xFFFF)
 		var from: int = int(of[cell_key])
 		for step: Vector2i in STEPS:
 			var landing: int = _cell_key(cell.x + step.x * 2, cell.y + step.y * 2)
@@ -278,7 +278,7 @@ func _closing_cells(world: Gen2WorldAPI, map: Gen2WorldMap, moves: Dictionary, g
 	for key: int in gates:
 		var closing: Array = _story.gates[int(gates[key])]["closing"]
 		if closing.all(func(list: Array) -> bool: return String(list[0]).begins_with("!c:")) \
-			and _standable(world, map, world.collision_code_at(Vector2i(key >> 8, key & 0xFF)), moves):
+			and _standable(world, map, world.collision_code_at(Vector2i(key >> 16, key & 0xFFFF)), moves):
 			continue
 		out[key] = gates[key]
 	return out
@@ -545,7 +545,7 @@ func _standable(
 
 
 static func _cell_key(x: int, y: int) -> int:
-	return (x & 0xFF) << 8 | (y & 0xFF)
+	return (x & 0xFFFF) << 16 | (y & 0xFFFF)
 
 
 func _gate_moves() -> Array[int]:

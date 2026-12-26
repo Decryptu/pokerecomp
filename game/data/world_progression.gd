@@ -25,6 +25,8 @@ static func start_map(data: GameData) -> Vector2i:
 		return Vector2i(0, int(data.gen1_new_game_warp().get("map", 0)))
 	if data.generation == RomRegistry.GEN3:
 		return Gen3NewGame.first_map(data)
+	if data.generation == RomRegistry.GEN4:
+		return Vector2i(0, int(Gen4Field.STARTS.get(Gen4Layout.family(data.id), Gen4Field.STARTS[&"platinum"])[0][0]))
 	return START_MAP
 
 
@@ -33,7 +35,7 @@ static func start_place(data: GameData) -> Array:
 	if data.generation == RomRegistry.GEN1:
 		var warp: Dictionary = data.gen1_new_game_warp()
 		return [0, int(warp.get("map", 0)), int(warp.get("x", 0)), int(warp.get("y", 0))]
-	if data.generation == RomRegistry.GEN3:
+	if data.generation in [RomRegistry.GEN3, RomRegistry.GEN4]:
 		return Gen2WorldStory.place(start_map(data))
 	return Gen2WorldStory.place(START_MAP, Gen2WorldSpawn.HOME_CELL)
 
@@ -151,6 +153,14 @@ static func _wild_places(data: GameData) -> Array:
 			_note_species(data.world_encounter(&"land", int(header["group"]), int(header["number"])).get("slots", []), found)
 			if not found.is_empty():
 				out.append([[int(header["group"]), int(header["number"])], found.keys()])
+		return out
+	if data.generation == RomRegistry.GEN4:
+		for site: Dictionary in data.world_encounter_sites():
+			var walked: Dictionary = {}
+			if site["method"] == &"grass":
+				_note_species(data.world_encounter(&"grass", 0, int(site["number"])).get("slots", []), walked)
+			if not walked.is_empty():
+				out.append([[0, int(site["number"])], walked.keys()])
 		return out
 	for map: Gen2WorldMap in data.world_maps():
 		var species: Dictionary = {}

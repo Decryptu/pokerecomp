@@ -64,7 +64,7 @@ func lands(key: int) -> Array: # Empty for a map without a layout.
 	if not _headers.has(key):
 		return []
 	if not _lands.has(key):
-		var swapped: Dictionary = _story.layouts.get("%d:%d" % [key >> 8, key & 0xFF], {}) if _story != null else {}
+		var swapped: Dictionary = _story.layouts.get("%d:%d" % [key >> 16, key & 0xFFFF], {}) if _story != null else {}
 		var rows: Array = [] if bool(swapped.get("always", false)) else [_headers[key]]
 		rows += (swapped.get("ids", []) as Array).map(func(id: int) -> Dictionary: return _data.world_layout_row(id))
 		_lands[key] = rows.map(func(row: Dictionary) -> Dictionary: return _read_land(key, row)).filter(func(ground: Dictionary) -> bool: return not ground.is_empty())
@@ -154,7 +154,7 @@ func _label_all(built: Dictionary, moves: Dictionary, closed: Dictionary) -> voi
 		_prepare()
 	built["moves"] = moves
 	for key: int in _headers:
-		var obstacles: Array = _story.obstacles.get("%d:%d" % [key >> 8, key & 0xFF], []) if _story != null else []
+		var obstacles: Array = _story.obstacles.get("%d:%d" % [key >> 16, key & 0xFFFF], []) if _story != null else []
 		var mask: int = 0
 		for ground: Dictionary in lands(key):
 			mask |= int(ground["mask"])
@@ -217,8 +217,8 @@ func _codes(ground: Dictionary, moves: Dictionary, gates: Dictionary, obstacles:
 		else:
 			out[at] = heights[at] + WATER * _swims[behavior]
 	var filled: Array = obstacles.filter(func(row: Array) -> bool: return not moves.has(int(row[2])))
-	filled += _story.walls.get("%d:%d" % [int(ground["map"]) >> 8, int(ground["map"]) & 0xFF], []) if _story != null else []
-	filled += gates.keys().map(func(key: int) -> Array: return [key >> 8, key & 0xFF])
+	filled += _story.walls.get("%d:%d" % [int(ground["map"]) >> 16, int(ground["map"]) & 0xFFFF], []) if _story != null else []
+	filled += gates.keys().map(func(key: int) -> Array: return [key >> 16, key & 0xFFFF])
 	for cell: Array in filled:
 		var at: int = _index_of(ground, Vector2i(int(cell[0]), int(cell[1])))
 		if at >= 0:
