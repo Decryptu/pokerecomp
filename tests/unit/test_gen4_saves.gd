@@ -9,6 +9,8 @@ const SHAPES: Dictionary = { ## The two blocks' first byte and size, and the siz
 const TRAINER_AT: Dictionary = {RomRegistry.DIAMOND: 0x64, RomRegistry.PLATINUM: 0x68, RomRegistry.HEARTGOLD: 0x64} ## `TrainerInfo`, a name first.
 const PLACE_AT: Dictionary = {RomRegistry.DIAMOND: 0x1238, RomRegistry.PLATINUM: 0x1280, RomRegistry.HEARTGOLD: 0x1234}
 const DEX_AT: Dictionary = {RomRegistry.DIAMOND: 0x12DC, RomRegistry.PLATINUM: 0x1328, RomRegistry.HEARTGOLD: 0x12B8} ## `Pokedex`, its magic first.
+const ATHLETICS_AT: int = 0xD9D4 ## `PokeathlonSave`
+const STATUES_AT: int = 0xBA4C ## `PokeathlonSave_FriendshipRecords`
 const LIFT: int = 2
 const TOWN: int = 1
 const POTION: int = 17
@@ -138,7 +140,43 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 			"sets": [350, 949], "spares": true, "party": [{"ot_id": 0xFEDCBA98, "personality": 5}, {"ot_id": 0xFEDCBA98, "personality": 0xFFFFFFFE}]}]},
 	}
 	state.extra["field"] = _field(game, state.boxes[17][29])
+	if game == RomRegistry.HEARTGOLD:
+		state.extra.merge(_johto())
+		state.party[1]["aprijuice"] = [104, -127, 0, 33, -1]
+	if game == RomRegistry.HEARTGOLD:
+		state.extra.merge(_athletics())
 	return state
+
+
+func _athletics() -> Dictionary: ## What [Gen4SramAthletics] moves.
+	var kept: Dictionary = Gen4Athletics.fresh()
+	kept["courses"][4] = {"scores": [150, 120, 185], "total": 455, "mons": [
+		{"species": 493, "form": 17, "gender": 2, "shiny": 1, "personality": 0xFEDCBA98}, {"species": 25, "form": 0, "gender": 1, "shiny": 0, "personality": 5},
+		{"species": 201, "form": 27, "gender": 2, "shiny": 0, "personality": 0},
+	]}
+	kept["medals"] = {1: 1, 25: 0x1F, 493: 0x12}
+	kept["solo"][9] = {"rows": [{"score": 9, "mons": [[25, 0], [201, 27], [493, 17]]}, {"score": 3, "mons": [[25, 0], [201, 27], [1, 0]]}], "times": 1234567}
+	kept["link"][0] = {"rows": [{"score": 2200, "mons": [[1, 0], [2, 0], [3, 0]], "trainer_id": 0xFFFF0001, "name": "Rémi", "language": 3}], "times": 1}
+	kept["firsts"] = range(990, 1000)
+	kept["counters"] = range(100000, 100000 + Gen4Athletics.COUNTERS)
+	kept["statues"] = [{"species": 25, "gender": 1, "form": 0}, {"species": 201, "gender": 2, "form": 27}]
+	return {Gen4Athletics.KEY: kept, "athlete_points": 98765, "data_cards": [0, 9, 26], "athlete_prizes": [2, 11]}
+
+
+func _johto() -> Dictionary: ## What [Gen4SramJohto] moves.
+	var pot: Dictionary = {"berry": 62, "stage": 3, "stage_left": 5000, "dry_left": 59, "turns": 9, "yield": 300, "moisture": 100, "rating": 5, "mulch": 4}
+	return {
+		"gear": {
+			"app": 2, "near": true, "dial": [17, 240], "skin": 5, "cards": 4, "maps": 2, "numbers": [0, 74, 16], "triggers": {0: 1, 12: 1}, "rematches": {16: true, 74: true},
+			"gifts": {3: 535}, "presents": [[POTION, 1], [150, 5]], "savings": 999999, "bought": [0, 8], "kenji_days": 6, "kenji_ready": true, "recent": [[9, 8, 7, 6], [], [74]],
+		},
+		"juice": {
+			"servings": 2, "blend": [6, 0, 3], "start": 70000, "last": 69950, "since": 99, "told": 3, "value": 540, "mild": 255, "flavours": [63, 0, 28, 9, 0],
+			"received": [{"trainer_id": 0xFEDCBA98, "gender": 1, "language": 2, "version": 8, "name": "Zoé", "value": 10, "mild": 1, "flavours": [1, 2, 3, 4, 5]}],
+		},
+		"pots": {"pots": range(4).map(func(number: int) -> Dictionary: return pot if number == 3 else Gen4BerryGrowth.bare()), "since": 1798325999},
+		"picked_trees": [0, 30],
+	}
 
 
 func _field(game: StringName, mon: Dictionary) -> Dictionary: ## What [Gen4SramField] moves.
@@ -227,7 +265,11 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 		for key: String in ["dex", "records", "started", "completed", "battle_points"]:
 			assert_eq_deep(played.extra[key], state.extra[key])
 		if game == RomRegistry.HEARTGOLD:
-			assert_eq([played.extra["apricorns"], played.extra["kurt"]], [{2: 99, 6: 1}, [3, 12]])
+			assert_eq([played.extra["apricorns"], played.extra["kurt"], played.party[1]["aprijuice"], played.party[0].has("aprijuice")], [{2: 99, 6: 1}, [3, 12], [104, -127, 0, 33, -1], false])
+			for key: String in _johto():
+				assert_eq_deep(played.extra[key], state.extra[key])
+			for key: String in _athletics():
+				assert_eq_deep(played.extra[key], state.extra[key])
 		var frontier: Dictionary = played.extra["frontier"]
 		for key: String in ["rooms", "flags", "trophies", "trophies_tried", "seed"]:
 			assert_eq_deep(frontier[key], state.extra["frontier"][key])
@@ -263,6 +305,18 @@ func test_how_each_species_was_met_lies_where_the_cartridge_looks_for_it() -> vo
 			assert_eq(raw.decode_u32(at + (0x31C if game == RomRegistry.PLATINUM else 0x338)) & 0x3FFFF, 5 | 2 << 6 | 1 << 9 | 4 << 12 | 3 << 15, "Rotom")
 		if game == RomRegistry.HEARTGOLD:
 			assert_eq([raw[at + 0x128], raw[at + 0x129], raw[at + 0x33E] & 0x3F], [27, 0xFF, 0x32], "The letters caught, and Pichu")
+
+
+func test_the_pokeathlon_lies_where_the_cartridge_looks_for_it() -> void:
+	var data: GameData = _data(RomRegistry.HEARTGOLD)
+	var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(_state(RomRegistry.HEARTGOLD, data), data), _image(RomRegistry.HEARTGOLD, [_whole(7)]), data)["raw"]
+	var at: int = COPY + ATHLETICS_AT
+	assert_eq([raw.decode_u16(at + 4 * 0x2C + 6), raw.decode_u32(at + 4 * 0x2C + 8), raw.decode_u32(at + 4 * 0x2C + 12)], [455, 493 | 17 << 9 | 2 << 14 | 1 << 16, 0xFEDCBA98], "The Jump Course")
+	assert_eq([raw[at + 0xDC + 24], raw[at + 0xDC + 492]], [0x1F, 0x12], "Medals")
+	assert_eq([raw.decode_u16(at + 0x2CC + 9 * 0x2C), raw.decode_u16(at + 0x2CC + 9 * 0x2C + 16), raw.decode_u16(at + 0x2CC)], [9, 0xFFFF, 0xFFFF], "Scores, and none")
+	assert_eq([raw.decode_u32(at + 0x484 + 0x2C), raw.decode_u32(at + 0xB00 + 28 * 4), raw.decode_u32(at + 0xB74)], [0xFFFF0001, 100028, 98765])
+	assert_eq([raw.decode_u32(at + 0xB78), raw.decode_u16(at + 0xB7C)], [1 | 1 << 9 | 1 << 26, 1 << 2 | 1 << 11])
+	assert_eq([raw.decode_u32(COPY + STATUES_AT), raw.decode_u32(COPY + STATUES_AT + 8)], [25 | 1 << 16, 0])
 
 
 func test_a_species_without_records_was_met_as_the_one_the_player_has() -> void:
@@ -310,6 +364,21 @@ func test_what_only_a_mod_has_cannot_go_to_a_cartridge() -> void:
 	var state: Gen4State = _state(data.id, data)
 	state.party[0]["item"] = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	assert_false(Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["ok"])
+
+
+func test_what_a_game_in_johto_does_not_know_of_stays_on_the_cartridge() -> void:
+	var data: GameData = _data(RomRegistry.HEARTGOLD)
+	var state: Gen4State = _state(data.id, data)
+	var full: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["raw"]
+	for key: String in ["juice", "pots", "picked_trees"]:
+		state.extra.erase(key)
+	state.extra["gear"] = {"cards": 6, "maps": 1, "numbers": [0], "triggers": {}}
+	var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), full, data)["raw"]
+	var extra: Dictionary = Gen2SramAdapter.import_bytes(data.id, data.sha1, 0, raw, data)["save"].gen4["extra"]
+	var wanted: Dictionary = _johto()
+	wanted["gear"].merge(state.extra["gear"], true)
+	for key: String in wanted:
+		assert_eq_deep(extra[key], wanted[key])
 
 
 func test_the_editor_edits_a_slot_the_cartridge_takes() -> void:

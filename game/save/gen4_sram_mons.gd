@@ -44,12 +44,24 @@ func party(block: Gen4SramBlock, at: int, row: Dictionary) -> String: ## What st
 			mons.append(_read(block, here, Gen4MonCodec.PARTY_SIZE))
 			if mons[slot] == null or (mons[slot] as Dictionary).is_empty():
 				return DAMAGED
-		elif _put(block, here, Gen4MonCodec.PARTY_SIZE, mons[slot] if slot < count else {}) and _family == &"heartgold":
-			for byte: int in APRIJUICE:
-				block.bytes[at + APRIJUICE_AT + slot * APRIJUICE + byte] = 0
+		else:
+			_put(block, here, Gen4MonCodec.PARTY_SIZE, mons[slot] if slot < count else {})
+		if _family == &"heartgold":
+			_aprijuice(block, at + APRIJUICE_AT + slot * APRIJUICE, mons[slot] if slot < count else {})
 	if _writing:
 		block.put(at + COUNT_AT, 4, count)
 	return ""
+
+
+func _aprijuice(block: Gen4SramBlock, at: int, mon: Dictionary) -> void: ## What a juice does to each flavour's strength, signed.
+	var changed: Array = mon.get("aprijuice", [])
+	for flavour: int in APRIJUICE:
+		if _writing:
+			block.put(at + flavour, 1, int(changed[flavour]) if flavour < changed.size() else 0)
+		else:
+			changed.append(block.bytes.decode_s8(at + flavour))
+	if not _writing and changed != [0, 0, 0, 0, 0]:
+		mon["aprijuice"] = changed
 
 
 func boxes(block: Gen4SramBlock, row: Dictionary, extra: Dictionary) -> String:
@@ -104,10 +116,11 @@ func _read(block: Gen4SramBlock, at: int, size: int) -> Variant: ## A record, `{
 	return {} if Gen4MonCodec.checksum(bytes) == bytes.decode_u16(6) else null
 
 
-func _put(block: Gen4SramBlock, at: int, size: int, mon: Dictionary) -> bool: ## Whether the bytes changed.
-	if _read(block, at, size) == mon:
-		return false
+func _put(block: Gen4SramBlock, at: int, size: int, mon: Dictionary) -> void:
+	var kept: Dictionary = mon.duplicate()
+	kept.erase("aprijuice")
+	if _read(block, at, size) == kept:
+		return
 	var bytes: PackedByteArray = _nothing.slice(0, size) if mon.is_empty() else Gen4MonCodec.encode(_data, mon, size == Gen4MonCodec.BOX_SIZE)
 	for index: int in size:
 		block.bytes[at + index] = bytes[index]
-	return true

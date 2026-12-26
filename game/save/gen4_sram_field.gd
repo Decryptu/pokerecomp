@@ -1,7 +1,7 @@
 class_name Gen4SramField
 extends RefCounted
 ## What a cartridge's field keeps besides the place, as [Gen4Field]'s `memory` names it: the Day Care, Sinnoh's berry
-## patches and honey trees, Johto's apricorns, who wanders, the best Poké Radar chains, and what the day drew.
+## patches and honey trees, who wanders, the best Poké Radar chains, and what the day drew.
 
 const DAY_CARE: Dictionary = {"egg": [0x1D8, 4], "steps": [0x1DC, 1]} ## `Daycare`, behind its two Pokémon.
 const DAY_CARE_MON: int = 0xEC
@@ -22,7 +22,6 @@ const WANDERERS: Dictionary[StringName, Array] = {&"diamond": [200, 3], &"platin
 const WANDERER_SIZE: int = 20
 const WANDERER: Dictionary = {"personality": [8, 4], "species": [12, 2], "hp": [14, 2], "level": [16, 1], "status": [17, 1]} ## `Roamer`
 const ACTIVE_AT: int = 18
-const COLOURS: int = 7 ## Of apricorns.
 const LATER: Dictionary = {"repel": [1, 1], "radar_charge": [2, 1], "flute": [3, 1]} ## Behind the wanderers' routes, and whether there are swarms.
 
 var _block: Gen4SramBlock
@@ -45,7 +44,8 @@ func run(extra: Dictionary, mons: Gen4SramMons) -> String: ## What stands in the
 		_patches(field)
 		_sinnoh(field, _entries["wild"])
 	else:
-		_apricorns(extra, _entries["apricorns"])
+		Gen4SramJohto.new(_block, _entries).run(extra)
+		Gen4SramAthletics.new(_block, _entries).run(extra)
 	_wanderers(field, _entries["wild"])
 	return _day_care(field, _entries["daycare"], mons)
 
@@ -74,21 +74,6 @@ func _day_care(field: Dictionary, at: int, mons: Gen4SramMons) -> String:
 		if not mon.is_empty():
 			record["mons"].append({"mon": mon, "steps": _block.peek(here + WALKED_AT, 4)})
 	return ""
-
-
-func _apricorns(extra: Dictionary, at: int) -> void: ## How many by colour, then Kurt's: how many, and their colour.
-	var held: Dictionary = extra.get_or_add("apricorns", {})
-	for colour: int in COLOURS:
-		if _block.writing:
-			_block.put(at + colour, 1, int(held.get(colour, 0)))
-		elif _block.peek(at + colour, 1) != 0:
-			held[colour] = _block.peek(at + colour, 1)
-	var given: Array = extra.get_or_add("kurt", [0, 0])
-	for part: int in 2:
-		if _block.writing:
-			_block.put(at + COLOURS + 1 - part, 1, int(given[part]))
-		else:
-			given[part] = _block.peek(at + COLOURS + 1 - part, 1)
 
 
 func _patches(field: Dictionary) -> void:
