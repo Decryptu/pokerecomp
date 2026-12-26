@@ -295,6 +295,7 @@ func test_an_encounter_row_is_patched_where_the_cartridge_table_is_read() -> voi
 		StringName(host.patch_encounter(MOD, &"headbutt", 3, 2, {"rate": 1})["reason"]),
 		&"unknown_encounter_method"
 	)
+	assert_false(bool(host.patch_encounter(MOD, &"grass", 0, 0x302, {"rate": 1})["ok"]), "Map 2 of group 3 it is not.")
 
 
 func _grass_slots(slot: Dictionary) -> Array:

@@ -1205,7 +1205,7 @@ func world_tileset_count() -> int:
 ## the cache keeps the cartridge table's "water" name.
 func world_encounter(method: StringName, group: int, number: int, variant: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN4:
-		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number), Gen4EncounterTables.row(self, method, number)) if group == 0 and variant == 0 else {}
+		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, 0, true), Gen4EncounterTables.row(self, method, number)) if group == 0 and variant == 0 else {}
 	var table_name: String = "water" if method == &"surf" else String(method)
 	var table: Variant = _encounters().get(table_name, {})
 	if not table is Dictionary:
