@@ -10,7 +10,7 @@ const BANK: int = 727
 const FIRST_MOVED: int = 14 ## Entries from here on are five further down than Sinnoh's, for those of the buttons.
 const MOVED_BY: int = 5
 const COLON_ENTRY: int = 11
-enum Words { CANCEL = 14, FLIP } ## Their entries.
+enum Words { CANCEL = 14, FLIP, SIGN, SIGN_THIS, ERASED } ## Their entries.
 const FRONT_HERE: Array[Rect2i] = [
 	Rect2i(2, 3, 12, 2), Rect2i(17, 3, 13, 2), Rect2i(2, 6, 17, 2), Rect2i(2, 9, 17, 2), Rect2i(2, 13, 17, 2), Rect2i(2, 16, 28, 2), Rect2i(2, 18, 28, 2),
 ]
@@ -28,18 +28,29 @@ const JOHTO_EMBLEM_Y: int = 7
 const KANTO_EMBLEM_Y: int = 14
 const BUTTON_ROW: int = 14
 const LABEL_INK := Vector2i(5, 4)
+const LABEL_FONT: int = 4
+const SIGN_WIDE: int = 96 ## What the words on the button are in the middle of.
 const FLIP_AREA := Rect2i(1, 21, 16, 3)
 const CANCEL_AREA := Rect2i(25, 21, 6, 3)
 const CANCEL_SPOT := Vector2i(192, 168)
 const FLIP_SPOT := Vector2i(0, 168)
 const FLIP_LOOK: int = 4
+const SIGN_LOOK: int = 2
 const CANCEL_TOUCH := Rect2i(191, 168, 64, 23)
+const SIGN_TOUCH := Rect2i(0, 168, 112, 23)
 const CARD_TOUCH := Rect2i(0, 0, 255, 168)
+const QUESTION_ROW: int = 14
+const ANSWERS := Vector4i(26, 6, 0x3A5, 11)
 const DRIFT: int = 128
 const DOWNWARD: int = 3 ## `FADE_TYPE_DOWNWARD_IN`
 const UPWARD: int = 4 ## `FADE_TYPE_UPWARD_OUT`
 
 var _cancel: Gen4Sprite
+var _flip: Gen4Sprite ## Or, on the back, what the card is signed with.
+var _labels: Array[Gen4Window] = [] ## Of the two.
+var _bank: PackedStringArray
+var _question: Gen4SignatureQuestion
+var _asked: Words
 var _leaders: Array[Gen4Sprite] = []
 var _drift: int = 0
 
@@ -50,11 +61,11 @@ func _set_up() -> void:
 	_back_areas = BACK_HERE
 	_signature_area = SIGNATURE_HERE
 	_member = {"front": 47, "back": 48}
-	var bank: PackedStringArray = data.gen4_text(BANK)
-	_texts = bank.slice(0, FIRST_MOVED) + bank.slice(FIRST_MOVED + MOVED_BY)
+	_bank = data.gen4_text(BANK)
+	_texts = _bank.slice(0, FIRST_MOVED) + _bank.slice(FIRST_MOVED + MOVED_BY)
 	_open_card()
 	_open_case()
-	_open_buttons(bank)
+	_open_buttons()
 
 
 func _appear() -> void:
@@ -103,20 +114,39 @@ func _open_case() -> void:
 			_leaders[-1].speed = Gen4Sprite.SPEED
 
 
-func _open_buttons(bank: PackedStringArray) -> void:
+func _open_buttons() -> void:
 	bottom.sprite_colours.load(files, ARCHIVE, Member.BUTTON_COLOURS)
+	bottom.colours.put(Gen4Font.text_colours(data), QUESTION_ROW * Gen4Palette.ROW)
 	var cells: Gen4Cells = Gen4Cells.open(files, ARCHIVE, Member.BUTTONS, Member.BUTTON_CELLS, Member.BUTTON_MOVES)
 	_cancel = bottom.sprite(cells, 0, CANCEL_SPOT, 1, 2)
-	_cancel.speed = Gen4Sprite.SPEED
-	bottom.sprite(cells, FLIP_LOOK, FLIP_SPOT, 1, 1)
-	var font: Gen4Font = Gen4Font.of(data, 4)
-	for label: Array in [[FLIP_AREA, Words.FLIP], [CANCEL_AREA, Words.CANCEL]]:
-		var window: Gen4Window = bottom.window(0, label[0], TEXT_ROW)
-		window.colours(LABEL_INK.x, LABEL_INK.y, 0)
-		if label[1] == Words.CANCEL:
-			window.write_centred(font, bank[label[1]], 4)
-		else:
-			window.write(font, bank[label[1]], 0, 4)
+	_flip = bottom.sprite(cells, FLIP_LOOK, FLIP_SPOT, 1, 1)
+	for area: Rect2i in [FLIP_AREA, CANCEL_AREA]:
+		_labels.append(bottom.window(0, area, TEXT_ROW))
+		_labels[-1].colours(LABEL_INK.x, LABEL_INK.y, 0)
+	for button: Gen4Sprite in [_cancel, _flip]:
+		button.speed = Gen4Sprite.SPEED
+	_labels[1].write_centred(Gen4Font.of(data, LABEL_FONT), _bank[Words.CANCEL], 4)
+	_label_flip()
+
+
+func _label_flip() -> void: ## `ov51_021E76EC`
+	var font: Gen4Font = Gen4Font.of(data, LABEL_FONT)
+	_flip.play(SIGN_LOOK if _back else FLIP_LOOK, true)
+	_labels[0].fill(0)
+	if _back:
+		_labels[0].write(font, _bank[Words.SIGN], (SIGN_WIDE - font.text_width(_bank[Words.SIGN])) / 2, 4)
+	else:
+		_labels[0].write(font, _bank[Words.FLIP], 0, 4)
+
+
+func _show_buttons(shown: bool) -> void:
+	for button: CanvasItem in _labels + [_flip, _cancel]:
+		button.visible = shown
+
+
+func _show_side() -> void:
+	super()
+	_label_flip()
 
 
 func _dex_count() -> int:
@@ -139,13 +169,62 @@ func step(pad: Gen4Pad) -> void:
 	_drift = (_drift + 1) % DRIFT
 	bottom.layer(1).scroll = Vector2i(-_drift, -_drift)
 	top.layer(3).scroll = Vector2i(-_drift, -_drift)
-	super(pad)
+	if _question == null:
+		super(pad)
+	else:
+		bottom.step_sprites()
+		_hear(pad)
 
 
 func _listen(pad: Gen4Pad) -> void:
 	if pad.touched_in(CANCEL_TOUCH) or pad.hit(PokeButton.B):
 		sound(&"SEQ_SE_GS_GEARCANCEL")
 		_cancel.play(1, true)
-		wipe_in_turn(true, top, bottom, Vector2i(UPWARD, UPWARD), finish)
+		_put_away(finish)
+	elif _back and (pad.touched_in(SIGN_TOUCH) or pad.hit(PokeButton.A)):
+		sound(&"SEQ_SE_DP_SELECT")
+		_flip.play(SIGN_LOOK + 1, true)
+		_ask(Words.SIGN_THIS)
 	elif pad.touched_in(CARD_TOUCH) or pad.hit(PokeButton.LEFT) or pad.hit(PokeButton.RIGHT):
 		_begin_turn()
+
+
+func _put_away(then: Callable) -> void:
+	wipe_in_turn(true, top, bottom, Vector2i(UPWARD, UPWARD), then)
+
+
+# --- Signing it ------------------------------------------------------------------------------------------------
+
+func _ask(words: Words) -> void:
+	_asked = words
+	_question = Gen4SignatureQuestion.new(bottom, data, _state.options, _bank[words], QUESTION_ROW, ANSWERS)
+
+
+func _hear(pad: Gen4Pad) -> void: ## `ov51_021E67A4`
+	var answer: int = _question.step(pad)
+	if _question.heard != &"":
+		sound(_question.heard)
+	if _question.asking:
+		_show_buttons(false)
+	if answer == Gen4List.NOTHING:
+		return
+	_question = null
+	if answer == 0:
+		_show_buttons(true)
+		_flip.play(SIGN_LOOK, true)
+	elif _asked == Words.SIGN_THIS and _is_signed():
+		_ask(Words.ERASED)
+	else:
+		_put_away(func() -> void: open(Gen4SignaturePage.new(data, _state), _signed))
+
+
+func _is_signed() -> bool: ## `TrainerCard_SignatureExists`
+	var bits: PackedByteArray = Marshalls.base64_to_raw(_case().get("signature", ""))
+	return bits.count(0) < bits.size()
+
+
+func _signed(_result: Dictionary) -> void:
+	_show_buttons(true)
+	_show_side()
+	sound(&"SEQ_SE_DP_CARD3")
+	_appear()

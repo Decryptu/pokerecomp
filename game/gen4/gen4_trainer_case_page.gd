@@ -313,6 +313,10 @@ func _turn() -> void: ## `TrainerCase_FlipTrainerCard`: narrower, over, and wide
 
 func _turn_over() -> void:
 	_back = not _back
+	_show_side()
+
+
+func _show_side() -> void:
 	_clear_windows()
 	_stage.layer(2).load_map(files, ARCHIVE, _member["back" if _back else "front"])
 	_stage.layer(3).clear()

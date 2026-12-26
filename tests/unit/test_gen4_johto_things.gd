@@ -3,6 +3,7 @@ extends GutTest
 const Juice = preload("res://game/gen4/gen4_heart_gold_aprijuice.gd")
 const Rings = preload("res://game/gen4/gen4_heart_gold_phone_rings.gd")
 const Report = preload("res://game/gen4/gen4_heart_gold_unown_report_page.gd")
+const Signature = preload("res://game/gen4/gen4_signature_page.gd")
 
 var state: Gen4State
 
@@ -131,3 +132,22 @@ func test_the_unown_report_lists_the_letters_as_caught_until_they_are_put_in_ord
 	assert_eq(Report.listed(all, Report.ORDERED_FROM).slice(-2), [25, 27] as Array[int])
 	assert_eq(Report.listed(all, Report.ORDERED_FROM).slice(0, 2), [0, 1] as Array[int])
 	assert_eq(range(9).map(Report.notes_at), [0, 1, 2, 2, 3, 4, 4, 5, 6])
+
+
+func test_a_signature_is_kept_a_bit_a_pixel_tile_by_tile() -> void:
+	var paper := Image.create_empty(192, 64, false, Image.FORMAT_R8)
+	paper.fill(Color8(Signature.BLANK, 0, 0))
+	for spot: Vector2i in [Vector2i(0, 0), Vector2i(7, 0), Vector2i(10, 3), Vector2i(1, 8), Vector2i(191, 63)]:
+		paper.set_pixelv(spot, Color8(Signature.INK, 0, 0))
+	var bits: PackedByteArray = Signature.packed(paper)
+	assert_eq(bits.size(), 1536)
+	assert_eq([bits[0], bits[8 + 3], bits[24 * 8], bits[1535]], [0x81, 0x04, 0x02, 0x80])
+	assert_eq(bits.count(0), 1536 - 4)
+
+
+func test_the_pen_draws_the_same_line_either_way() -> void:
+	var there: Array[Vector2i] = Signature.line(Vector2i(2, 1), Vector2i(6, 3))
+	assert_eq(there, [Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 3)] as Array[Vector2i])
+	assert_eq(Signature.line(Vector2i(6, 3), Vector2i(2, 1)), there)
+	assert_eq(Signature.line(Vector2i(4, 4), Vector2i(4, 4)), [Vector2i(4, 4)] as Array[Vector2i], "A pen that rests leaves a dot.")
+	assert_eq(Signature.line(Vector2i(0, 0), Vector2i(-1, 3)).size(), 4)

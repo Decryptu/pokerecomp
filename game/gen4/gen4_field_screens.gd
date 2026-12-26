@@ -220,6 +220,10 @@ func _show_unown_report(_row: Dictionary) -> void:
 	_show(Gen4HeartGoldUnownReportPage.new(_page().data, _page().state))
 
 
+func _show_signature(_row: Dictionary) -> void:
+	_show(Gen4SignaturePage.new(_page().data, _page().state))
+
+
 func _show_alph_puzzle(row: Dictionary) -> void:
 	_show(Gen4AlphPuzzlePage.new(_page().data, _page().state, row["picture"]))
 
