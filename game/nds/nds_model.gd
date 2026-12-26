@@ -30,6 +30,7 @@ var materials: Array[Dictionary] = [] ## See [method _material].
 var shapes: Array[Dictionary] = [] ## `{name, at, size}`, a display list in [member file].
 var file := PackedByteArray()
 var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera.
+var whole: bool = false ## Whether [method pose] also gives what its nodes hide at rest, for an animation that shows it.
 var _commands: int = 0
 var _binds: int = 0
 var _scale: float = 1.0

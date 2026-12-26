@@ -18,6 +18,7 @@ const POSITION_SCALE: int = 11
 const LENGTHS: Array[int] = [1, 1, 3, 2, 2, 2, 4, 2, 2, 3, 9, 1, 3, 3]
 const STORES: int = 0x20 ## Added to a matrix command: it also stores, or first restores, a slot.
 const RESTORES: int = 0x40
+const APART: int = 1 ## `NNS_G3D_SBC_NODEDESC_FLAG_MAYASSC_APPLY`: a node that does not take its parent's scale.
 const BIND: int = 84 ## An envelope record: a position matrix of twelve words and a direction one of nine.
 
 
@@ -46,6 +47,7 @@ func run(at: int, scale: float, binds: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var file: PackedByteArray = _model.file
 	var material: int = 0
+	var node: int = 0
 	var shown: bool = true
 	while at < file.size():
 		var command: int = file[at]
@@ -54,14 +56,15 @@ func run(at: int, scale: float, binds: int) -> Array[Dictionary]:
 			RETURN:
 				return out
 			NODE:
-				shown = file[at + 2] & 1 != 0
+				node = file[at + 1]
+				shown = _model.whole or file[at + 2] & 1 != 0
 			RESTORE:
 				_now = _stack[file[at + 1] & 31]
 			MATERIAL:
 				material = file[at + 1]
 			SHAPE:
 				if shown:
-					out.append({"material": material, "shape": file[at + 1], "now": _now, "stack": _stack.duplicate()})
+					out.append({"material": material, "shape": file[at + 1], "node": node, "now": _now, "stack": _stack.duplicate()})
 			NODE_MATRIX, FACE_CAMERA, FACE_CAMERA_UPRIGHT:
 				_matrix(at, command)
 			MIX:
@@ -82,17 +85,24 @@ func _matrix(at: int, command: int) -> void:
 	if command & RESTORES != 0:
 		_now = _stack[file[slot + (1 if command & STORES != 0 else 0)] & 31]
 	if command & 31 == NODE_MATRIX:
-		_now = _joined(_now, _joints.get(file[at + 1], _model.nodes[file[at + 1]]))
+		_now = _joined(_now, _node(file[at + 1]), _node(file[at + 2])["scale"] if file[at + 3] & APART != 0 else Vector3.ONE)
 	else:
 		_now = _faced(_now, command & 31 == FACE_CAMERA_UPRIGHT)
 	if command & STORES != 0:
 		_stack[file[slot] & 31] = _now
 
 
-static func _joined(parent: Matrix, node: Dictionary) -> Matrix:
+func _node(number: int) -> Dictionary:
+	return _joints.get(number, _model.nodes[number])
+
+
+static func _joined(parent: Matrix, node: Dictionary, undone: Vector3) -> Matrix: ## [param undone]: the parent's scale, for what it only moves (`NNSi_G3dSendJointSRTMaya`).
 	var out := Matrix.new()
 	var turn: Basis = node["turn"]
-	out.place = parent.place * Transform3D(turn * Basis.from_scale(node["scale"]), node["shift"])
+	var basis: Basis = turn * Basis.from_scale(node["scale"])
+	if undone != Vector3.ONE and undone.x * undone.y * undone.z != 0.0:
+		basis = Basis.from_scale(Vector3.ONE / undone) * basis
+	out.place = parent.place * Transform3D(basis, node["shift"])
 	out.turn = parent.turn * turn
 	return out
 

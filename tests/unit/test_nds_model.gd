@@ -77,6 +77,14 @@ func test_nodes_stack_and_the_scale_applies_last() -> void:
 	assert_eq(draws[1]["now"].place * Vector3.ONE, Vector3(11, 1, 1), "Restored from the slot the first node was stored in.")
 
 
+func test_a_node_can_be_moved_by_its_parents_scale_and_not_take_it() -> void:
+	var wide: PackedByteArray = Fixture.halves([2, 0]) + Fixture.words([0, 0, 0, Fixture.fixed(2), Fixture.fixed(4), Fixture.fixed(1), 0, 0, 0])
+	for apart: int in 2:
+		var commands: Array = [NdsModelPose.NODE_MATRIX, 0, 0, 0, NdsModelPose.NODE_MATRIX, 1, 0, apart, NdsModelPose.MATERIAL, 0, NdsModelPose.SHAPE, 0, NdsModelPose.RETURN]
+		var model: NdsModel = _model(commands, [_list(NdsModelList.TRIANGLES, TRIANGLE)], [wide, Fixture.node(Vector3(1, 1, 1))])
+		assert_eq(model.pose()[0]["now"].place * Vector3.ONE, [Vector3(4, 8, 2), Vector3(3, 5, 2)][apart])
+
+
 func test_a_hidden_node_draws_nothing() -> void:
 	assert_eq(_model([NdsModelPose.NODE, 0, 0] + DRAW, [_list(0, TRIANGLE)]).pose().size(), 0)
 	assert_eq(_model([NdsModelPose.NODE, 0, 1] + DRAW, [_list(0, TRIANGLE)]).pose().size(), 1)
