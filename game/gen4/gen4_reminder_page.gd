@@ -1,5 +1,5 @@
 class_name Gen4ReminderPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## The moves a Pokémon can be made to remember, or a tutor teaches (`move_reminder.c`). Answers
 ## `{"learned": bool}`, the Pokémon having been changed.
@@ -40,16 +40,12 @@ const BATTLE_TEXT := Rect2i(1, 8, 15, 10)
 const CONTEST_TEXT := Rect2i(1, 9, 15, 6)
 const NAMES := Rect2i(21, 3, 11, 14)
 
-signal stepped
-
 var state: Gen4State
 var talk: Gen4Talk
 var _mon: Dictionary
 var _moves: Array[int] = []
 var _texts: PackedStringArray
 var _first_text: int
-var _pad: Gen4Pad
-var _begun: bool = false
 var _contest: bool = false
 var _list: Gen4List
 var _shown: Array[Gen4Window] = [] ## About the move under the cursor.
@@ -109,13 +105,8 @@ func _open_sprites() -> void:
 
 
 func step(pad: Gen4Pad) -> void:
-	_pad = pad
 	talk.step(pad)
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
+	_go_on(pad)
 	top.step_sprites()
 
 

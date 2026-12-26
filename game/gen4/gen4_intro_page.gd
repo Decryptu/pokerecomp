@@ -1,14 +1,12 @@
 class_name Gen4IntroPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## A professor's talk before a new game opens. It fills in the state's name, gender, rival and
-## trainer ID. [method _tell] is that talk written from top to bottom: it waits with `await`, and
+## trainer ID. [method _run] is that talk written from top to bottom: it waits with `await`, and
 ## each step of the page resumes it. What a helper here waits is what its source's states take.
 ## [method _dim], [method _mix], [method _speak], [method _read], [method _bring_text] and
 ## [method _take_text] come back on the step the source's own call answers on, for what it does
 ## there and then; the others on the one after, its next state's.
-
-signal stepped
 
 enum { NO, YES }
 const BOX := Rect2i(2, 19, 27, 4)
@@ -19,8 +17,6 @@ const LOADED_ELSEWHERE: int = 15
 
 var state: Gen4State
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _box: Gen4Window
 var _box_colours := Gen4Palette.new(Gen4Palette.ROW)
 var _blink: Gen4IndicatorBlink
@@ -46,16 +42,11 @@ func _init(game_data: GameData, game_state: Gen4State, bank: int) -> void:
 
 
 func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_tell()
+	_go_on(pad)
 	_blink.step()
 
 
-func _tell() -> void:
+func _run() -> void:
 	pass
 
 

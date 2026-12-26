@@ -64,7 +64,7 @@ func step(pad: Gen4Pad) -> void:
 	super(pad)
 
 
-func _tell() -> void:
+func _run() -> void:
 	state.gender = 0
 	sounds.append({"kind": "music", "id": &"SEQ_GS_POKEMON_THEME", "scene": Gen4AudioEngine.Scene.INTRO})
 	sounds.append({"kind": "stop_music"})

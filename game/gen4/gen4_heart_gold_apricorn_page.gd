@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldApricornPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## The Apricorn Box of HeartGold and SoulSilver (`overlay_59`, led by `overlay_58`): a look inside, the
 ## Apriblender, what Kurt is given, or no box but the juice of a stand to drink. Answers `{"given": [colour,
@@ -56,14 +56,10 @@ const LID: int = 2278
 const DROP: int = 1514
 const BACK: int = 1666
 
-signal stepped
-
 var state: Gen4State
 var _mode: Mode
 var _stand: int
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _cells: Gen4Cells
 var _column: Column = Column.LEFT
 var _row: int = 0
@@ -91,12 +87,7 @@ func _init(game_data: GameData, game_state: Gen4State, mode: Mode, stand: int = 
 
 
 func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
+	_go_on(pad)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.step_sprites()
 

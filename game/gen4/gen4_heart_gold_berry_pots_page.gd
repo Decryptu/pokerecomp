@@ -1,10 +1,8 @@
 class_name Gen4HeartGoldBerryPotsPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## The Berry Pots (`berry_pots_app.c`): four pots to fertilize, plant, water and pick. The bag is opened for what
 ## goes into one.
-
-signal stepped
 
 enum Entry { CANCEL, EXIT, WATER, PLANT, FERTILIZE, TAKE }
 enum Say { TOUCH = 6, NO_BERRIES, NO_MULCH, MOVE, SOIL, LAID, PLANTED, RIPE = 16, SCATTERED, SOWN, HAPPY, PICKED, PUT_AWAY, FULL } ## After [constant Say.PLANTED], one for each stage.
@@ -53,8 +51,6 @@ const POURING_SOUND: StringName = &"SEQ_SE_GS_MIZU"
 var state: Gen4State
 var pots: Gen4HeartGoldBerryPots
 var _now: Callable ## A date and time, as [member Gen4FieldClock.now].
-var _pad: Gen4Pad
-var _begun: bool = false
 var _texts: PackedStringArray
 var _at: int = 0
 var _busy: int = 0 ## How many small things are going on.
@@ -83,16 +79,6 @@ func _init(game_data: GameData, game_state: Gen4State, now: Callable = Time.get_
 
 func _time() -> int:
 	return int(Time.get_unix_time_from_datetime_dict(_now.call()))
-
-
-func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
-	bottom.step_sprites()
 
 
 func _wait(steps: int) -> void:

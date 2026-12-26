@@ -66,7 +66,7 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	_set_room(0, 0)
 
 
-func _tell() -> void:
+func _run() -> void:
 	sounds.append({"kind": "music", "id": &"SEQ_OPENING", "scene": Gen4AudioEngine.Scene.INTRO})
 	sounds.append({"kind": "stop_music"})
 	top.layer(0).visible = true

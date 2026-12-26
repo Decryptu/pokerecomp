@@ -1,10 +1,8 @@
 class_name Gen4HeartGoldUnownReportPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## The Unown Report of the Ruins of Alph (`overlay_113.s`): a cover, the kinds that were caught, fourteen a page,
 ## and what was written down as the ruins gave up their secrets.
-
-signal stepped
 
 enum Entry { CANCEL, TITLE, NUMBER = 3, KINDS, PAGE, CHARACTERS = 15, FIRST_KIND = 20 }
 enum Motion { CLOSE, BACK = 2, ON = 5 } ## Of the sprites: an arrow as it is, pressed and not to be had.
@@ -53,8 +51,6 @@ var kinds: Array[int] ## Unown's forms, in the report's order.
 var pages: int
 var page: int = 0
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _upper: Gen4Window
 var _lower: Gen4Window
 var _number: Gen4Window
@@ -86,16 +82,6 @@ static func listed(caught: Array, level: int) -> Array[int]: ## `ov113_021E5A7C`
 
 static func notes_at(level: int) -> int: ## Pages of them.
 	return NOTES.filter(func(row: Array) -> bool: return row[0].x <= level).size()
-
-
-func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
-	bottom.step_sprites()
 
 
 func _run() -> void:

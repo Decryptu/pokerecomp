@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldReminderPage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## HeartGold's screen of the moves a Pokémon can remember or be taught (`overlay_68`): its own four
 ## above, the list below. Answers `{"learned": bool}`, the Pokémon having been changed.
@@ -68,16 +68,12 @@ const PRESS_REST: int = 2
 const SHUTTER: int = 16
 enum Arrow { STILL, PUSHED, GONE, PUSHED_GONE, UP = 4 } ## The upper one's follow the lower one's.
 
-signal stepped
-
 var state: Gen4State
 var _mon: Dictionary
 var _moves: Array[int] = []
 var _texts: PackedStringArray
 var _first_text: int
 var _font: Gen4Font
-var _pad: Gen4Pad
-var _begun: bool = false
 var _pieces: PackedInt32Array
 var _cursor := Gen4HeartGoldPokedexCursor.new(SPOTS, NEIGHBOURS)
 var _at: int = 0 ## The place in the list last pointed at.
@@ -155,11 +151,7 @@ func _open_sprites() -> void:
 func step(pad: Gen4Pad) -> void:
 	_pad = pad
 	_print()
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
+	_go_on(pad)
 	bottom.step_sprites()
 
 

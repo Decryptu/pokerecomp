@@ -1,9 +1,7 @@
 class_name Gen4SignaturePage
-extends Gen4Page
+extends Gen4RoutinePage
 
 ## Where the Trainer Card is signed with the pen (`signature.c`, `overlay_trainer_card_signature.s`).
-
-signal stepped
 
 enum Entry { SIGN = 9, IS_THIS_OK, AGAIN, DONE }
 
@@ -33,8 +31,6 @@ const STROKE := Vector2i(3, 40) ## How far the pen goes in a step to be heard.
 var state: Gen4State
 var _family: StringName
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _paper: Gen4Window
 var _button: Gen4Sprite
 var _nib := Gen4Pad.NO_TOUCH ## Where the line has come to.
@@ -48,16 +44,6 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	_family = Gen4Layout.family(data.id)
 	_texts = data.gen4_text(BANKS[_family])
 	_open_screens()
-
-
-func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
-	bottom.step_sprites()
 
 
 func _run() -> void:

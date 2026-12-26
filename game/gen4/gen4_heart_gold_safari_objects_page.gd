@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldSafariObjectsPage
-extends Gen4Page
+extends Gen4RoutinePage
 ## What the player can set up in the Safari Zone (`SafariDecoration`, `overlay_108_021E8850.s`): six names a page below,
 ## the object and what is said of it above. Answers `{"object": int, "at": int}`, -1 for none and where the cursor was.
 
@@ -43,15 +43,11 @@ const MOVE: int = 1509
 const TURNS: int = 1505
 const REFUSED: int = 1523
 
-signal stepped
-
 var _state: Gen4State
 var _objects: PackedByteArray
 var _refused: PackedInt32Array
 var _left: int
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _page: int = 0
 var _place: int = 0
 var _buttons: PackedInt32Array
@@ -81,14 +77,11 @@ func _init(game_data: GameData, state: Gen4State, refused: PackedInt32Array, lef
 
 
 func step(pad: Gen4Pad) -> void:
-	_pad = pad
-	if _begun:
-		stepped.emit()
+	var going: bool = _begun
+	_go_on(pad)
+	if going:
 		_model.step()
 		_model.flush()
-	else:
-		_begun = true
-		_run()
 	bottom.step_sprites()
 
 

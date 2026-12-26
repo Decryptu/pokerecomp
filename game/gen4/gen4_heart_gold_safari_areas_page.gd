@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldSafariAreasPage
-extends Gen4Page
+extends Gen4RoutinePage
 ## The board of Johto's Safari Zone (`SafariAreaCustomizer`, `overlay_108.s`): the six areas on the touch screen, two of
 ## which can change places or one be changed for another. Then they glide to the upper screen and all twelve can be
 ## chosen from. Answers `{"changed": bool}`.
@@ -65,12 +65,8 @@ const MOVE: int = 1509
 const TURNS: int = 1505
 const LIFT: int = 1692
 
-signal stepped
-
 var areas: Gen4SafariAreas
 var _texts: PackedStringArray
-var _pad: Gen4Pad
-var _begun: bool = false
 var _changed: bool = false
 var _mode: Mode = Mode.CHOOSE
 var _place: int = 0
@@ -101,11 +97,7 @@ func _init(game_data: GameData, state: Gen4State) -> void:
 func step(pad: Gen4Pad) -> void:
 	_pad = pad
 	_take_turns()
-	if _begun:
-		stepped.emit()
-	else:
-		_begun = true
-		_run()
+	_go_on(pad)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.step_sprites()
 
