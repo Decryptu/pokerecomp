@@ -134,14 +134,7 @@ func chosen() -> Array:
 
 
 func duplicates() -> int: ## 1 for two of a species, 2 for two of an item.
-	var own: Array = chosen()
-	for index: int in own.size():
-		for before: int in index:
-			if int(own[index]["species"]) == int(own[before]["species"]):
-				return 1
-			if int(own[index].get("item", 0)) != 0 and int(own[index]["item"]) == int(own[before].get("item", 0)):
-				return 2
-	return 0
+	return clash(chosen())
 
 
 func draw_trainers() -> void: ## `BattleTower_PickOpponentTrainers`

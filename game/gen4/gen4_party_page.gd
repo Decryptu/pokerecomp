@@ -12,7 +12,7 @@ enum Entry {
 	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL,
 	BADGE_NEEDED = 76, NO_MORE_THAN_TWO = 100, SURFING = 102, NOT_HERE = 104, NO_EFFECT, TWO_NEEDED = 107, THREE_NEEDED = 119, NO_MORE_THAN_ONE = 123, NO_MORE_THAN_THREE,
 	NOT_ON_THAT = 131, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE,
-	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, WITH_SOMEONE = 196, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200,
+	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, WITH_SOMEONE = 196, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND,
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
@@ -52,7 +52,7 @@ const PRESSES: Array[int] = [PokeButton.A, PokeButton.B]
 const ASKING: Array[Mode] = [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER, Mode.CONTEST] ## A menu opens on the Pokémon chosen.
 
 var state: Gen4State
-var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
+var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `check` (the slots entered to the [enum Entry] that refuses them, or 0), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
 var mode: Mode = Mode.FIELD
 var party: Array
 var stage: Gen4Surface ## The screen the Pokémon are on.

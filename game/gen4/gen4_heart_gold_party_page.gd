@@ -7,8 +7,8 @@ extends Gen4PartyPage
 const BANK: int = 300
 const TEXTS: Array[Vector3i] = [ ## The first and the last of Sinnoh's entries, and where the first is here.
 	Vector3i(0, 1, 0), Vector3i(29, 29, 29), Vector3i(30, 91, 31), Vector3i(100, 100, 99), Vector3i(102, 102, 100), Vector3i(104, 105, 101), Vector3i(107, 107, 103),
-	Vector3i(110, 112, 104), Vector3i(118, 138, 107), Vector3i(145, 161, 128), Vector3i(167, 173, 150), Vector3i(175, 177, 158), Vector3i(178, 179, 161),
-	Vector3i(185, 190, 169), Vector3i(192, 194, 176), Vector3i(196, 196, 180), Vector3i(197, 197, 184), Vector3i(198, 198, 183), Vector3i(200, 200, 186), Vector3i(202, 203, 188),
+	Vector3i(110, 112, 104), Vector3i(118, 138, 107), Vector3i(145, 161, 128), Vector3i(167, 173, 150), Vector3i(175, 177, 158), Vector3i(178, 179, 161), Vector3i(182, 183, 165),
+	Vector3i(185, 190, 169), Vector3i(192, 194, 176), Vector3i(196, 196, 180), Vector3i(197, 197, 184), Vector3i(198, 198, 183), Vector3i(200, 201, 186), Vector3i(202, 203, 188),
 ]
 const INCREASE: int = 175 ## A plus sign alone; the number comes after it.
 const FIELD_MOVES_HERE: Array[int] = [15, 19, 57, 70, 249, 127, 431, 250, 148, 100, 91, 230, 448, 29, 208, 135]

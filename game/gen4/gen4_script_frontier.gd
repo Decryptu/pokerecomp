@@ -43,7 +43,7 @@ func cmd_call_battle_tower_function(context: Gen4ScriptContext, values: PackedIn
 
 
 func _choose(context: Gen4ScriptContext) -> bool:
-	field.put({"kind": "screen", "screen": "entry", "count": _tower().size()})
+	field.put({"kind": "screen", "screen": "entry", "count": _tower().size(), "allowed": Gen4FrontierTower.may_enter, "check": Gen4FrontierTower.refusal})
 	field.asking = true
 	return context.wait(func() -> bool:
 		if field.asking:

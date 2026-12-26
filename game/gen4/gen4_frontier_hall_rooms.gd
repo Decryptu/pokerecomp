@@ -94,6 +94,18 @@ func _do_cmd_4d(_values: Array[int]) -> void:
 	page.program.wait(func() -> bool: return not page.effects.rocking())
 
 
+func _do_cmd_45(values: Array[int]) -> void: ## One of the party on a screen of the room.
+	page.room.add_picture(values[3], Gen4Pics.picture(page.data, page.state.party[values[0]]), Vector2i(values[1], values[2]))
+
+
+func _do_cmd_46(values: Array[int]) -> void:
+	page.room.remove_object(values[0])
+
+
+func _do_cmd_4e(_values: Array[int]) -> void: ## Hides where a sprite that left the screen above would come back below; here none does.
+	pass
+
+
 func _do_heal_party(_values: Array[int]) -> void:
 	for mon: Dictionary in page.state.party:
 		Gen4Mon.heal(page.data, mon)

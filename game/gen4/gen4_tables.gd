@@ -23,6 +23,16 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FBFEC, 252, 0x008D005A],
 	},
+	&"hall_trainers": { ## The Battle Hall's trainer classes: four for each square of its grid, then eight for each rank.
+		RomRegistry.PLATINUM: [104, 0x0224038C, 304, 0x00150014],
+		RomRegistry.HEARTGOLD: [80, 0x0223C608, 304, 0x00150014],
+		RomRegistry.SOULSILVER: [80, 0x0223C608, 304, 0x00150014],
+	},
+	&"hall_milestones": { ## What the Battle Hall's record keeper pays: `{wins of all species, points}`.
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020EC078, 376, 0x0000000A],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FC22C, 376, 0x0000000A],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FC22C, 376, 0x0000000A],
+	},
 	&"factory_pools": { ## The Battle Factory's trainers of eight rounds, then ten rows each of the rentals at level 100, both sides' at 50, and the trainers' at 100: `{trainers below, first set, last set, ivs, may be bettered}`.
 		RomRegistry.PLATINUM: [104, 0x022401FC, 304, 0x00630000],
 		RomRegistry.HEARTGOLD: [80, 0x0223C478, 304, 0x00630000],

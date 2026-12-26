@@ -24,16 +24,30 @@ const TABLE_END: int = 0xFD13
 const DOOR_ORDER: int = 50
 const BELT_ROOM: int = 3 ## The Battle Factory's corridor, whose second picture is the floor under the first.
 
+const DIM: int = 8 ## Of sixteen, a picture on a screen.
+const HALL_ROOM: int = 10 ## The Battle Hall's stage, whose screen flickers and whose beams a script lights.
+const BEAMS := Vector2i(8, 9) ## Sixteenths of them, and of what they fall on.
+const FLICKER: int = 13 ## Steps between its two pictures, the second right behind the first in the cartridge.
+const TURN: int = 9 ## Steps between three rows of colours that take turns in the middle one's place.
+const TURNING: int = 5
+
 var people: Dictionary[int, Gen4FrontierPerson] = {}
 var objects: Dictionary[int, Gen4Sprite] = {}
 var number: int
 var scroll := Vector2i.ZERO
 var shake := Vector2i.ZERO
 var drifting: bool = false ## The front picture moves up by itself, as under a conveyor belt.
+var lit: bool = true: ## The front picture is seen.
+	set(value):
+		lit = value
+		_page.top.layer(FRONT_LAYER).visible = value
 var _page: Gen4Page
 var _row: PackedByteArray
 var _eye: Gen4FrontierPerson
 var _playing: Dictionary[int, bool] = {}
+var _screens: Array = [] ## `[tiles, map]` of the stage's two pictures.
+var _turning := PackedByteArray()
+var _steps: int = 0
 
 
 func _init(page: Gen4Page, room: int) -> void:
@@ -49,6 +63,8 @@ func _init(page: Gen4Page, room: int) -> void:
 	if room == BELT_ROOM:
 		page.top.set_priority(BACK_LAYER, PEOPLE)
 	page.top.set_priority(TEXT_LAYER, 0)
+	if room == HALL_ROOM:
+		_set_stage()
 	var lower: Vector3i = LOWER[Gen4Layout.family(page.data.id)]
 	var under: Gen4Layer = page.bottom.layer(0)
 	page.bottom.colours.load(page.files, PICTURES, lower.z, 0, 1)
@@ -77,6 +93,27 @@ func _paint(number_of: int, from: Row) -> void:
 		layer.palette.load(_page.files, PICTURES, value(from + 4 as Row), 0, 11)
 	layer.load_tiles(_page.files, PICTURES, value(from + 2 as Row))
 	layer.copy_map(source["entries"], area.x, Rect2i(Vector2i.ZERO, area), Vector2i.ZERO) # Row by row, however wide, as extended backgrounds are.
+
+
+func _set_stage() -> void: ## `BattleHallBattleRoomSceneSetup`
+	for picture: int in 2:
+		_screens.append([Nds2d.characters(_page.files.unpacked(PICTURES, value(Row.TILES) + picture))["pixels"], Nds2d.screen(_page.files.unpacked(PICTURES, value(Row.MAP) + picture))])
+	_turning = Nds2d.palette(_page.files.unpacked(PICTURES, value(Row.COLOURS))).slice(TURNING * Gen4Palette.ROW * 4, (TURNING + 3) * Gen4Palette.ROW * 4)
+	_page.top.set_priority(FRONT_LAYER, PEOPLE)
+	_page.top.layer(FRONT_LAYER).add_up(BEAMS.x, BEAMS.y)
+	lit = false
+
+
+func _step_stage() -> void:
+	_steps += 1
+	if _steps % FLICKER == 0:
+		var picture: Array = _screens[(_steps / FLICKER + 1) % 2]
+		var across: int = int(picture[1]["width"])
+		var back: Gen4Layer = _page.top.layer(BACK_LAYER)
+		back.put_tiles(picture[0])
+		back.copy_map(picture[1]["entries"], across, Rect2i(0, 0, across, int(picture[1]["height"])), Vector2i.ZERO)
+	if _steps % TURN == 0:
+		_page.top.colours.put(_turning, (TURNING + 1) * Gen4Palette.ROW, Gen4Palette.ROW, (_steps / TURN + 1) % 3 * Gen4Palette.ROW)
 
 
 func add_person(id: int, looks: int, facing: int, at: Vector2i, shown: bool, leads: bool) -> void:
@@ -110,6 +147,17 @@ func add_object(id: int, at: Vector2i, shown: bool, playing: bool) -> void:
 	_playing[id] = playing
 
 
+func add_picture(id: int, drawn: Array, at: Vector2i) -> void: ## `ov104_02232CE0`, halfway to black.
+	remove_object(id)
+	var sprite: Gen4Sprite = _page.top.sprite(drawn[0], 0, at, 0, DOOR_ORDER)
+	sprite.palette = Gen4Palette.new()
+	sprite.palette.blend(0, Gen4Palette.ROW, Color.BLACK, DIM, drawn[1])
+	sprite.palette.flush()
+	sprite.set_meta(&"at", at)
+	objects[id] = sprite
+	_playing[id] = false
+
+
 func remove_object(id: int) -> void:
 	if objects.has(id):
 		objects[id].queue_free()
@@ -136,6 +184,8 @@ func moving() -> bool:
 
 
 func step() -> void:
+	if not _screens.is_empty():
+		_step_stage()
 	for person: Gen4FrontierPerson in people.values():
 		person.step()
 	scroll = shake if _eye == null else _eye.at - EYE + shake

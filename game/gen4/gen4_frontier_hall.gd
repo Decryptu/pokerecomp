@@ -34,8 +34,23 @@ static func memory_of(state: Gen4State) -> Dictionary:
 
 
 static func eligible(state: Gen4State, needed: int) -> bool: ## `BattleTower_CheckIfPartyIsEligible`: that many, no two of a species nor holding the same item.
-	var able: Array = state.party.filter(func(mon: Dictionary) -> bool: return not bool(mon.get("egg", false)) and int(mon["species"]) not in BANNED)
-	return _fits(able, needed, 0, [])
+	return _fits(state.party.filter(may_enter), needed, 0, [])
+
+
+static func may_enter(mon: Dictionary) -> bool:
+	return not bool(mon.get("egg", false)) and int(mon["species"]) not in BANNED
+
+
+static func refusal(mons: Array) -> int: ## `CheckDuplicateValues`, a [enum Gen4PartyPage.Entry].
+	return [0, Gen4PartyPage.Entry.IDENTICAL, Gen4PartyPage.Entry.SAME_ITEMS][clash(mons)]
+
+
+static func clash(mons: Array) -> int: ## 1 for two of a species, 2 for two of an item.
+	for index: int in mons.size():
+		for before: int in index:
+			if not _apart(mons[index], mons[before]):
+				return 1 if int(mons[index]["species"]) == int(mons[before]["species"]) else 2
+	return 0
 
 
 static func _fits(able: Array, needed: int, from: int, taken: Array) -> bool:

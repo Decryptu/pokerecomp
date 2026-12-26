@@ -320,7 +320,9 @@ func _show_frontier(row: Dictionary) -> void:
 
 
 func _show_entry(row: Dictionary) -> void:
-	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": func(mon: Dictionary) -> bool: return int(mon["species"]) not in Gen4FrontierTower.BANNED}
+	var party: Array = _page().state.party
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"],
+		"check": func(slots: Array) -> int: return row["check"].call(slots.map(func(slot: int) -> Dictionary: return party[slot]))}
 	_show(Gen4PartyPage.for_game(_page().data, _page().state, how), func(result: Dictionary) -> Array: return result.get("slots", []))
 
 
