@@ -30,6 +30,7 @@ const PULL: float = 10.0
 const REST: int = 30
 const NEARER: float = 0.5 ## HeartGold draws people this much further south.
 const NEARER_STYLES: Array[Style] = [Style.PERSON, Style.PLAYER, Style.GESTURE, Style.HEAL, Style.SWAY]
+const CREATURES: Array[Style] = [Style.SLEEPER, Style.BIRD, Style.FLOUNDER, Style.SPIRIT, Style.DRAGON, Style.ARRIVE, Style.FLOAT]
 const SPIRIT_HEIGHT: float = 24.0
 const FLOATS: Array[float] = [0.0, 0.5, 1.0, 2.0, 4.0, 5.5, 7.0, 8.0, 7.5, 6.5, 5.0, 3.0, 2.0, 1.0, 0.5, 0.0]
 const FULL: int = 31
@@ -101,14 +102,19 @@ func _dress() -> void:
 		sprite.white = NdsModelAtlas.GILT
 
 
+static func passes_over(style: Style, object: Gen4Object) -> bool: ## `MapObject_Draw`: a creature holds its pose while everybody is paused.
+	return object.paused and not object.held and CREATURES.has(style)
+
+
 func step(look: int, unseen: bool) -> void: ## [param unseen]: the ground it needs is not there.
 	if sprite.graphics != look:
 		sprite.wear(look)
 		_dress()
 	if sprite.sheet != null and sprite.sheet.flat:
-		_animate(who.frozen or who.gilt or who.paused and not who.held)
-		way = who.facing
-		_pace = who.pace
+		if not passes_over(_style, who):
+			_animate(who.frozen or who.gilt or who.paused and not who.held)
+			way = who.facing
+			_pace = who.pace
 	sprite.visible = not who.hidden and not unseen
 	sprite.casts = sprite.visible and not who.no_shadow
 	sprite.place(stand() / Gen4MapView.TILE)
@@ -247,7 +253,7 @@ func _turn_over(still: bool) -> void:
 		_phase = (_phase + 1) % (FLOATS.size() * 2)
 
 
-func _act() -> void: ## The ones that choose an animation and let it run, paused or not.
+func _act() -> void: ## The ones that choose an animation and let it run.
 	var now: int = who.pace
 	var changed: bool = now != _pace or who.facing != way
 	match _style:

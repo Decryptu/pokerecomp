@@ -176,3 +176,13 @@ func test_the_camera_counts_the_steps_of_whom_it_follows_and_never_jumps_to_them
 		assert_eq(on.crowd.watched_place().x - stand.x, 0 if number == 1 else Gen4Object.UNIT)
 		on.crowd.drop_marker()
 	on.close()
+
+
+func test_a_creature_holds_its_pose_while_everybody_is_paused() -> void:
+	var lugia := Gen4Object.new()
+	var style: Gen4MapViewPerson.Style = Gen4MapViewPerson.Style.SLEEPER
+	assert_false(Gen4MapViewPerson.passes_over(style, lugia))
+	lugia.paused = true
+	assert_true(Gen4MapViewPerson.passes_over(style, lugia))
+	lugia.held = true
+	assert_false(Gen4MapViewPerson.passes_over(style, lugia), "a script moves it")
