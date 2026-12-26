@@ -4,18 +4,17 @@ extends RefCounted
 ## Hall of Fame, written to both at once, and the Battle Hall's longest streaks, written to one of them under a new
 ## key, which the game's own block keeps to tell the newer. Diamond and Pearl have the Hall of Fame alone.
 
-enum Chunk { HALL_OF_FAME, STREAKS }
+enum Chunk { HALL_OF_FAME, STREAKS } ## Before the four battles of [Gen4SramRecorder].
 
 const SECTOR: int = 0x1000
 const FIRST: Dictionary[StringName, int] = {&"diamond": 32, &"platinum": 32, &"heartgold": 35} ## `SAVE_PAGE_MAX`
 const SECTORS: Array[int] = [0, 3, 4, 6, 8, 10]
-const SIZES: Array[int] = [0x2AB0, 0xBA0]
+const SIZES: Array[int] = [0x2AB0, 0xBA0, 0x1D50, 0x1D50, 0x1D50, 0x1D50]
 const FOOTER: int = 16
 const NO_KEY: int = 0xFFFFFFFF
 const KEYS: Dictionary[StringName, Dictionary] = { ## `MiscSaveBlock`: whether there are chunks but the first, the keys, the keys before them, and which copy has the newer.
 	&"platinum": {"there": 0x74D, "now": 0x75C, "before": 0x770, "copy": 0x784}, &"heartgold": {"there": 0x29B, "now": 0x2A8, "before": 0x2BC, "copy": 0x2D0},
 }
-const RECORDING: Dictionary[StringName, int] = {&"platinum": 0x1D50, &"heartgold": 0x1D50}
 const VICTORIES: int = 30
 const VICTORY: int = 364
 const VICTOR: int = 60 ## Bytes for each of its team.
@@ -45,6 +44,8 @@ func _init(image: Gen4SramImage, block: Gen4SramBlock, misc_at: int, family: Str
 
 func run(row: Dictionary) -> void:
 	var extra: Dictionary = row["extra"]
+	if KEYS.has(_family):
+		Gen4SramRecorder.new(self, _misc, _at, _family).run(extra)
 	if _misc.writing:
 		_put_victories(extra.get("hall_of_fame", []))
 		_put_streaks((extra.get("frontier", {}) as Dictionary).get("hall_records", {}))
@@ -171,26 +172,33 @@ func _clear(block: Gen4SramBlock, at: int) -> void:
 
 # --- The Battle Hall's streaks ---------------------------------------------------------------------------------
 
-func _key(name: String) -> int:
-	return _at + int(KEYS[_family][name])
+func _key(name: String, chunk: int = Chunk.STREAKS) -> int:
+	return _at + int(KEYS[_family][name]) + (chunk - 1) * (4 if name in ["now", "before"] else 1)
 
 
 func _begun() -> bool: ## `MiscSaveBlock_InitFlag`
 	return KEYS.has(_family) and _misc.peek(_key("there"), 1) & 1 != 0
 
 
-func _current() -> PackedByteArray: ## `SaveDataExtra_Mirror`: the copy with the key of this save, else the one with the key before it.
-	var newer: int = _misc.peek(_key("copy"), 1) & 1
+func current(chunk: int) -> PackedByteArray: ## `SaveDataExtra_Mirror`: the copy with the key of this save, else the one with the key before it.
+	if not _begun():
+		return PackedByteArray()
+	var newer: int = _misc.peek(_key("copy", chunk), 1) & 1
 	for row: Array in [[newer, "now"], [1 - newer, "before"]]:
-		var raw: PackedByteArray = _load(Chunk.STREAKS, row[0])
-		if not raw.is_empty() and raw.decode_u32(0) == _misc.peek(_key(row[1]), 4):
+		var raw: PackedByteArray = _load(chunk, row[0])
+		if not raw.is_empty() and raw.decode_u32(0) == _misc.peek(_key(row[1], chunk), 4):
 			return raw
 	return PackedByteArray()
 
 
+func forget(chunk: int) -> void:
+	for name: String in ["now", "before"]:
+		_misc.put(_key(name, chunk), 4, NO_KEY)
+
+
 func _streaks() -> Dictionary: ## `{mode: {species: longest streak}}`
 	var out: Dictionary = {}
-	var raw: PackedByteArray = _current() if _begun() else PackedByteArray()
+	var raw: PackedByteArray = current(Chunk.STREAKS)
 	if raw.is_empty():
 		return out
 	for mode: int in MODES:
@@ -211,7 +219,7 @@ func _put_streaks(streaks: Dictionary) -> void: ## `SaveDataExtra_SaveMirror`
 		return
 	if not _begun():
 		_begin()
-	var before: PackedByteArray = _current()
+	var before: PackedByteArray = current(Chunk.STREAKS)
 	var bytes: PackedByteArray = before.slice(0, SIZES[Chunk.STREAKS])
 	bytes.resize(SIZES[Chunk.STREAKS])
 	for mode: int in MODES:
@@ -237,7 +245,7 @@ static func _next_key(key: int) -> int: ## `ARNG_Next`
 func _begin() -> void: ## `SaveDataExtra_Init`, as the first save in a lobby of the Frontier: blank streaks and battle recordings.
 	for chunk: int in range(Chunk.STREAKS, SECTORS.size()):
 		var bytes := PackedByteArray()
-		bytes.resize(SIZES[chunk] if chunk < SIZES.size() else RECORDING[_family])
+		bytes.resize(SIZES[chunk])
 		bytes.encode_u32(0, NO_KEY)
 		for copy: int in Gen4SramImage.COPIES:
 			_store(chunk, copy, bytes, 1)

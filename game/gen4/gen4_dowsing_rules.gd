@@ -52,21 +52,8 @@ static func distance_of(item: Variant) -> Distance:
 	return Distance.FAR
 
 
-static func angle(away: Vector2i) -> int: ## `FX_Atan2Idx`, whose table has 128 steps to an eighth of a turn, in degrees.
-	var x: int = absi(away.x)
-	var y: int = absi(away.y)
-	var longer: int = maxi(x, y)
-	if longer == 0:
-		return 0
-	var ratio: int = roundi((mini(x, y) << 12) / float(longer)) >> 5
-	var index: int = roundi(atan(ratio / 128.0) * 0x8000 / PI)
-	if y > x:
-		index = 0x4000 - index
-	if away.x < 0:
-		index = 0x8000 - index
-	if away.y < 0:
-		index = -index
-	return (index & 0xFFFF) * CIRCLE >> 16
+static func angle(away: Vector2i) -> int: ## In degrees.
+	return NdsFixed.angle(away) * CIRCLE >> 16
 
 
 static func index(degrees: int) -> int: ## `GF_DegreeToSinCosIdx`, as fine as the console's table of 4096 sines.

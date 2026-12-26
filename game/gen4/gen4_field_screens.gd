@@ -429,3 +429,11 @@ func _show_shoot(row: Dictionary) -> void:
 
 func _show_album(_row: Dictionary) -> void:
 	_show(Gen4HeartGoldAlbumPage.new(_page().data, _page().state))
+
+
+func _show_pal_pad(_row: Dictionary) -> void:
+	_show(Gen4PalPadPage.for_game(_page().data, _page().state))
+
+
+func _show_vs_recorder(_row: Dictionary) -> void:
+	_show(Gen4RecorderPage.new(_page().data, _page().state, _page().field.music.playing))

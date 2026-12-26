@@ -26,6 +26,14 @@ func test_every_page_has_its_own_rows() -> void:
 	assert_eq(_keys.key(Vector2i(12, 5)), 1 + 200 + 4 * 13 + 12)
 
 
+func test_a_code_has_ten_figures_and_no_tabs() -> void:
+	_keys.page = Gen4NamingKeys.NUMBERS
+	var figures: Array = range(10).map(func(figure: int) -> int: return _keys.key(Vector2i(figure % 5, 1 + figure / 5)))
+	assert_eq(figures, range(Gen4NamingKeys.ZERO, Gen4NamingKeys.ZERO + 10))
+	assert_eq([_keys.key(Vector2i(5, 1)), _keys.key(Vector2i(0, 3))], [Gen4NamingKeys.BLANK, Gen4NamingKeys.BLANK])
+	assert_eq([_keys.key(Vector2i(0, 0)), _keys.key(Vector2i(8, 0)), _keys.key(Vector2i(12, 0))], [Gen4NamingKeys.SKIP, Gen4NamingKeys.BACK, Gen4NamingKeys.OK])
+
+
 func test_the_cursor_goes_round_the_edges() -> void:
 	_keys.at = Vector2i(0, 3)
 	_keys.move(Vector2i.LEFT)

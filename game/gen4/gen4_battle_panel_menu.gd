@@ -90,7 +90,7 @@ func open(which: StringName, texts: Array, from: Vector2i = Vector2i.ZERO) -> vo
 	mute.clear()
 	_together.clear()
 	_grid = _screen["grid"]
-	back = NOTHING if which in [&"action", &"park"] else (_screen["buttons"] as Array).size() - 1
+	back = NOTHING if which in [&"action", &"park", &"stop"] else (_screen["buttons"] as Array).size() - 1
 	_clear_parts()
 	surface.colours.put(_colours)
 	for number: int in LOGO + 1:
@@ -285,6 +285,10 @@ func press(button: int) -> void:
 	_stage = 0
 
 
+func going_down() -> bool:
+	return not _down.is_empty()
+
+
 func sliding() -> bool: ## Nothing can be pressed yet.
 	return _slide != NOTHING
 
@@ -294,6 +298,8 @@ func _touch(pad: Gen4Pad) -> int:
 
 
 func _keys(pad: Gen4Pad) -> int:
+	if _grid.is_empty():
+		return NOTHING
 	if cursor.wakes(pad):
 		_show_cursor()
 	elif cursor.shown and pad.hit(PokeButton.A):

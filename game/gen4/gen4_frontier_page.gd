@@ -14,6 +14,7 @@ var facility: Gen4FrontierHallRooms ## Whose `_do_*` methods answer the commands
 var talk: Gen4Talk
 var pad := Gen4Pad.new() ## This step's.
 var words: Dictionary = {} ## What the texts' placeholders stand for.
+var recording: Gen4BattleRecording ## Of the last battle, for the Vs. Recorder.
 var _hooks: Dictionary
 var _lines: PackedStringArray
 var _next := Vector2i(-1, 0)
@@ -114,7 +115,10 @@ func fight(setup: Dictionary, then: Callable) -> void:
 	var mods: Gen4Mods = _hooks.get("mods")
 	if mods != null:
 		mods.battle_begins()
-	open(Gen4BattlePage.new(data, state, setup), func(result: Dictionary) -> void:
+	recording = Gen4BattleRecording.begin(setup)
+	var fought := Gen4BattlePage.new(data, state, setup)
+	open(fought, func(result: Dictionary) -> void:
+		recording.answers = fought.battle.answers
 		if mods != null:
 			mods.battle_ended(setup, result)
 		Gen4FieldDeeds.battled(state, result)

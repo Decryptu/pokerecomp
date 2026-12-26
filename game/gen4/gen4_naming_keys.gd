@@ -17,12 +17,17 @@ const BUTTONS: Array[int] = [UPPER, UPPER, LOWER, LOWER, OTHERS, OTHERS, SKIP, S
 const PAGES: Array = [ ## `sCharCodes`, each row by its offset in the table.
 	[0x8E, 0xAA, 0xC6, 0x3A, 0x72], [0xFE, 0x11A, 0x26A, 0x16E, 0x232], [0x1A6, 0x1DE, 0x1FA, 0x216, 0x24E],
 ]
+const NUMBERS: int = 4 ## The page of a friend's code: ten figures, five in a row, and none of the tabs.
+const NUMBERS_ROW: int = 5
+const ZERO: int = 0x121
+const BLANK: int = 1 ## `CHAR_WIDE_SPACE`
+const BACK_COLUMN: int = 8
 const OK_PLACE := Vector2i(12, 0)
 const NOWHERE := Vector2i(-1, -1)
 const TILES := Vector2i(26, 12)
 const KEY := Vector2i(16, 19)
 const TEXT_Y: int = 4
-const FILLS: Array = [[4, 3], [7, 6], [13, 12]] ## `sCharsBgColor` and `sCharsAltBgColor`, the board's two colours.
+const FILLS: Array = [[4, 3], [7, 6], [13, 12], [10, 9], [10, 9]] ## `sCharsBgColor` and `sCharsAltBgColor`, the board's two colours.
 const INK := Vector2i(14, 15)
 const FIRST_KEY := Vector2i(28, 88) ## `sTouchHitboxes`: the first character's corner, and the buttons' own boxes.
 const BUTTON_BOXES: Array = [[25, 31, 0], [57, 31, 2], [89, 31, 4], [157, 32, 8], [197, 32, 11]] ## Left, how far right, column.
@@ -39,7 +44,10 @@ func _init(table: PackedByteArray) -> void:
 
 func key(place: Vector2i) -> int: ## A character's code, or one of the buttons.
 	if place.y == 0:
-		return BUTTONS[place.x]
+		return SKIP if page == NUMBERS and place.x < BACK_COLUMN else BUTTONS[place.x]
+	if page == NUMBERS:
+		var figure: int = (place.y - 1) * NUMBERS_ROW + place.x
+		return ZERO + figure if place.x < NUMBERS_ROW and figure < 10 else BLANK
 	var from: int = int(PAGES[page][place.y - 1]) + place.x * 2
 	return _table.decode_u16(from) if from + 1 < _table.size() else SKIP
 

@@ -5,6 +5,9 @@ extends RefCounted
 const FLASHES: int = 2
 const FLASH_STEPS: int = 8 ## From white to black.
 const SHUT: Vector2i = Vector2i(32, 12) ## The [Gen4Wipe] into the battle, and its steps.
+const RECORDED: Dictionary[int, Array] = { ## The Vs. Recorder's kinds of battles.
+	1: [15, 16, 17, 17, 15, 15, 17], 2: [18, 19, 20, 20], 3: [21, 22, 23, 23], 4: [27, 28, 29, 29], 5: [24, 25, 26, 26], 6: [30, 31, 32, 32],
+}
 
 var page: Gen4FrontierPage
 var hall: Gen4FrontierHall
@@ -116,12 +119,26 @@ func _do_save(_values: Array[int]) -> void:
 	page.store()
 
 
-func _do_save_recording(values: Array[int]) -> void: ## Nothing here records a battle, so the attendant says that it did not work.
-	page.program.put(values[3], 0)
+func _do_init_new_battle_recording(_values: Array[int]) -> void:
+	page.recording = null
+
+
+func _do_free_battle_recording(_values: Array[int]) -> void:
+	page.recording = null
+
+
+func _do_recordings_open(values: Array[int]) -> void: ## `sub_0202FAC0`: whether the menu offers to keep the last battle, which only unknown versions of linked players forbid.
+	page.program.put(values[0], 1)
+
+
+func _do_save_recording(values: Array[int]) -> void: ## `ov104_02230A2C`: the hall, how it was fought, the wins in a row and where the answer goes.
+	if page.recording != null:
+		Gen4Recorder.new(page.state).record(page.recording, RECORDED[values[0]][values[1]], values[2])
+	page.program.put(values[3], int(page.recording != null))
 
 
 func _do_has_recording(values: Array[int]) -> void:
-	page.program.put(values[0], 0)
+	page.program.put(values[0], int(not Gen4Recorder.new(page.state).video(Gen4Recorder.OWN).is_empty()))
 
 
 func fight(setup: Dictionary) -> void:

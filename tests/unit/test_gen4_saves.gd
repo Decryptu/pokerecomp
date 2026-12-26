@@ -393,6 +393,130 @@ func test_the_battle_halls_streaks_change_copies_and_keys() -> void:
 		assert_false(_imported(game, data, after)["frontier"].has("hall_records"), "Neither copy holds.")
 
 
+func _recording(slot: int) -> PackedByteArray: ## As much of a battle of the Vs. Recorder as is read here, under the key 5000 + [param slot].
+	var out := PackedByteArray()
+	out.resize(0x1D50)
+	out.encode_u32(0, 5000 + slot)
+	for index: int in 3:
+		out.encode_u16(4 + index * 2, [0x12C, 0x139, 0xFFFF][index])
+	for field: Array in [[0x18, 1], [0x19, 3], [0x1A, 6], [0x1B, 103], [0x1F, 5 << 1]]:
+		out[field[0]] = field[1]
+	out.encode_u16(0x20, 201)
+	out.encode_u16(0x84, 25)
+	out.encode_u16(0x84 + 12, 201)
+	out[0x9C + 6] = 27
+	out.encode_u16(0xA8, 7)
+	out[0xAA] = 15
+	out.encode_u16(0xCC, 0xE281)
+	out.encode_u64(0xDC, 123456789012)
+	out.encode_u16(0xE4, _crc(out.slice(0x84, 0xDC)))
+	return out
+
+
+func _put_recording(raw: PackedByteArray, game: StringName, slot: int) -> void: ## In the second copy of the four chunks, whose keys are in the game's block.
+	var at: int = COPY + (0x27000 if game == RomRegistry.HEARTGOLD else 0x24000) + slot * 0x2000
+	var made: PackedByteArray = _recording(slot)
+	for index: int in made.size():
+		raw[at + index] = made[index]
+	raw.encode_u16(at + 0x1D5E, _crc(raw.slice(at, at + 0x1D5E)))
+	var keys: int = _recording_keys(game) + slot * 4
+	raw.encode_u32(keys, 5000 + slot)
+	raw[_recording_keys(game) + 37 + slot] = 1
+	var size: int = SHAPES[game][0][1]
+	raw.encode_u16(COPY + size - 2, _crc(raw.slice(COPY, COPY + size - int(SHAPES[game][2]))))
+
+
+func _recording_keys(game: StringName) -> int:
+	return COPY + (0x2064 + 0x2AC if game == RomRegistry.HEARTGOLD else 0x20C4 + 0x760)
+
+
+func test_the_vs_recorders_battles_stay_on_the_cartridge_until_they_are_deleted() -> void:
+	for game: StringName in [RomRegistry.PLATINUM, RomRegistry.HEARTGOLD]:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		state.extra["frontier"]["hall_records"] = {0: {25: 170}}
+		state.extra["recorder"] = {"colour": 5, "videos": {}}
+		state.extra["favorite"] = {"species": 201, "form": 27, "egg": true}
+		var raw: PackedByteArray = _exported(game, data, state, _image(game, [_whole(7)]))
+		for slot: int in 3:
+			_put_recording(raw, game, slot)
+		var extra: Dictionary = _imported(game, data, raw)
+		var videos: Dictionary = extra["recorder"]["videos"]
+		assert_eq([extra["recorder"]["colour"], extra["favorite"], videos.keys()], [5, state.extra["favorite"], [0, 1, 2]], game)
+		assert_eq([videos[0]["kind"], videos[0]["streak"], videos[0]["number"], videos[0]["team"][0], videos[0]["team"][6]], [15, 7, 123456789012, [25, 0], [201, 27]])
+		assert_false(videos[0].has("name"), "One's own is not signed.")
+		assert_eq([videos[1]["gender"], videos[1]["month"], videos[1]["appearance"], videos[1]["country"], videos[1]["species"], videos[1]["form"], videos[1]["egg"]], [1, 3, 6, 103, 201, 5, false])
+		state.extra["recorder"] = extra["recorder"]
+		var after: PackedByteArray = _exported(game, data, state, raw)
+		assert_eq(_imported(game, data, after)["recorder"]["videos"].keys(), [0, 1, 2])
+		videos.erase(1)
+		videos[0]["battle"] = "one that was fought here"
+		after = _exported(game, data, state, after)
+		assert_eq(_imported(game, data, after)["recorder"]["videos"].keys(), [2])
+		var keys: int = _recording_keys(game) - (0 if _newer_is_second(game, after) else COPY)
+		assert_eq(range(4).map(func(slot: int) -> int: return after.decode_u32(keys + slot * 4)), [0xFFFFFFFF, 0xFFFFFFFF, 5002, 0])
+
+
+func _newer_is_second(game: StringName, raw: PackedByteArray) -> bool:
+	var footer: int = int(SHAPES[game][0][1]) - int(SHAPES[game][2])
+	return raw.decode_u32(COPY + footer) > raw.decode_u32(footer)
+
+
+func test_time_goes_on_from_where_the_other_game_left_it() -> void: ## 1 March 2026 was a Sunday, day 9556 of the console.
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		var image: PackedByteArray = _image(game, [_whole(7)])
+		assert_false(_imported(game, data, _exported(game, data, state, image))["field"].has("minute"), "A clock that never ran.")
+		for at: int in [0x10, 0x18, 0x1C]: # It runs, from the first day of the year 2000.
+			image[at] = 1
+		var size: int = SHAPES[game][0][1]
+		image.encode_u16(size - 2, _crc(image.slice(0, size - int(SHAPES[game][2]))))
+		var minute: int = Time.get_unix_time_from_datetime_string("2026-03-01T21:07:00") / 60
+		state.extra.get_or_add("field", {}).merge({"minute": minute, "day": minute / 1440}, true)
+		var raw: PackedByteArray = _exported(game, data, state, image)
+		assert_eq(range(8).map(func(word: int) -> int: return raw.decode_u32(COPY + 0x14 + word * 4)), [26, 3, 1, 0, 21, 7, 0, 9556], game)
+		var field: Dictionary = _imported(game, data, raw)["field"]
+		assert_eq([field["minute"], field["day"]], [minute, minute / 1440])
+
+
+func test_the_pal_pad_keeps_the_cartridges_own_account() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var family: StringName = Gen4Layout.family(game)
+		var state: Gen4State = _state(game, data)
+		var at: int = {&"diamond": 0x8F10, &"platinum": 0x9BF8, &"heartgold": 0x847C}[family]
+		var image: PackedByteArray = _image(game, [_whole(7)])
+		var blank: PackedByteArray = image.slice(at, at + Gen4Friends.USER)
+		Gen4Friends.new(state, family).register(Gen4Friends.code_of(77), "BOB")
+		var raw: PackedByteArray = _exported(game, data, state, image)
+		var here: int = at + COPY
+		assert_eq([raw.decode_u32(here + 0x40), raw.decode_u32(here + 0x44), raw.decode_u16(here + 0x1C0), raw[here + 0x1EE]], [2 << 11, 77, 0xFFFF, 2], "%s's first friend" % game)
+		assert_eq(raw.slice(here, here + Gen4Friends.USER), blank, "The account is not the game's to write.")
+		var back := Gen4State.new(game)
+		back.extra = _imported(game, data, raw)
+		assert_eq([Gen4Friends.new(back, family).given(0), back.extra["friends"]], ["BOB", state.extra["friends"]])
+		assert_false(_imported(game, data, _exported(game, data, _state(game, data), image)).has("friends"), "Nobody is not kept.")
+
+
+func test_where_the_player_lives_on_the_globe_goes_to_the_cartridge_and_back() -> void: # The map is two bits a region, sixteen bytes a country.
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		var image: PackedByteArray = _image(game, [_whole(7)])
+		Gen4Geonet.register(state, Gen4Geonet.JAPAN, 13)
+		assert_false(state.extra["geonet"]["abroad"])
+		Gen4Geonet.register(state, 2, 0)
+		(state.extra["geonet"]["seen"] as Array).push_front([1, 63, Gen4Geonet.Met.TODAY])
+		var raw: PackedByteArray = _exported(game, data, state, image)
+		var at: int = COPY + {RomRegistry.DIAMOND: 0x96D4, RomRegistry.PLATINUM: 0xA4C0, RomRegistry.HEARTGOLD: 0x8D40}[game]
+		assert_eq(raw.slice(at + 4, at + 7), PackedByteArray([1, 2, 0]))
+		assert_eq([raw[at + 7 + 15], raw[at + 7 + 16], raw[at + 7 + 102 * 16 + 3]], [1 << 6, 3, 3 << 2], "%s's map" % game)
+		assert_eq(raw.decode_u16(at + 0xFF8), 0 if game == RomRegistry.DIAMOND else _crc(raw.slice(at, at + 0xFF8)))
+		assert_eq_deep(_imported(game, data, raw)["geonet"], {"country": 2, "region": 0, "abroad": true, "seen": [[1, 63, 1], [2, 0, 3], [103, 13, 3]]})
+		assert_false(_imported(game, data, _exported(game, data, _state(game, data), image)).has("geonet"), "Nowhere is not kept.")
+
+
 func test_a_letter_waits_in_the_day_care_beside_its_reader() -> void:
 	for game: StringName in SHAPES:
 		var data: GameData = _data(game)
@@ -500,6 +624,66 @@ func test_people_saved_with_a_map_stay_only_for_the_very_game_they_were_saved_wi
 		state.set_flag(Gen4FieldFlags.CLUB)
 		var rests: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
 		assert_eq([rests.decode_s32(special), rests.decode_s32(special + 4)], [TOWN, 5], "A challenge goes on where it said.")
+
+
+func test_who_surfs_or_has_company_goes_on_among_the_people_of_the_map() -> void:
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state := Gen4State.new(game)
+		var base: PackedByteArray = _image(game, [_whole(7)])
+		var walker := Gen4Object.new()
+		walker.id = 3
+		walker.map = TOWN
+		walker.gfx = 99
+		walker.movement = 24
+		walker.range_x = 5
+		walker.mind[1] = 2
+		walker.put(Vector3i(41, 2, 9), Gen4Object.Way.WEST)
+		state.set_flag(30)
+		state.place = {"map": TOWN, "x": 40, "z": 10, "y": 2, "facing": 3}
+		state.extra["field"] = {"player": {"ride": Gen4FieldPlayer.Ride.SURF}, "people": [walker.to_dict()], "weather": 8, "camera": 11}
+		var raw: PackedByteArray = _exported(game, data, state, base)
+		var place: int = COPY + int(PLACE_AT[game])
+		var people: int = COPY + int(Gen4SramWorld.ENTRIES[Gen4Layout.family(game)]["objects"])
+		assert_eq([raw.decode_s32(place), raw.decode_s32(place + 8), raw.decode_s32(place + 12), raw.decode_u16(place + 0x66), raw[place + 0x6A]], [TOWN, 40, 10, 8, 11], game)
+		assert_eq([raw[people + 8], raw[people + 9], raw.decode_s16(people + 0x26), raw.decode_s16(people + 0x28), raw.decode_s16(people + 0x2A)], [0xFF, 1, 40, 2, 10], "The player comes first.")
+		people += Gen4SramPeople.SIZE
+		assert_eq([raw[people + 8], raw.decode_u16(people + 0x10), raw.decode_u16(people + 0x12), raw[people + 0x0A], raw[people + 0x0D]], [3, TOWN, 99, 5, Gen4Object.Way.WEST])
+		assert_eq(Array(raw.slice(people + 0x30, people + 0x36)), [0, 2, 2, 1, 17, 0], "On the third side of its round.")
+		assert_eq(raw.decode_u32(people + Gen4SramPeople.SIZE), 0)
+		var back: Dictionary = Gen2SramAdapter.import_bytes(game, data.sha1, 0, raw, data)["save"].gen4
+		assert_eq([back["place"], back["extra"]["field"]["player"]["ride"]], [state.place, Gen4FieldPlayer.Ride.SURF])
+
+
+func test_friends_records_and_the_players_own_sentences_go_to_the_cartridge_and_back() -> void:
+	var caught := Gen4Rankings.Record.CAUGHT
+	for game: StringName in SHAPES:
+		var data: GameData = _data(game)
+		var state: Gen4State = _state(game, data)
+		var image: PackedByteArray = _image(game, [_whole(7)])
+		assert_false(_imported(game, data, _exported(game, data, state, image)).has("rankings"), "Nobody is not kept.")
+		var block: PackedByteArray = _blank(Gen4Rankings.SIZE)
+		for row: Array in [[0, 2000000, "Dawn"], [1, 456, "Lucas"], [2, 3, "Buck"]]:
+			var entry: int = (caught * Gen4Rankings.PLACES + int(row[0])) * Gen4Rankings.ENTRY
+			block.encode_u32(entry + 4, row[1])
+			for index: int in 8:
+				block.encode_u16(entry + 8 + index * 2, Gen4Text.code(String(row[2])[index]) if index < String(row[2]).length() else 0xFFFF)
+		state.extra["rankings"] = Marshalls.raw_to_base64(block)
+		state.extra["tower_sayings"] = _blank(32).hex_encode().replace("00000000", "0102ABCD")
+		state.extra["records"][10 if game == RomRegistry.HEARTGOLD else 9] = 456
+		var raw: PackedByteArray = _exported(game, data, state, image)
+		var at: int = COPY + {RomRegistry.DIAMOND: 0x806C, RomRegistry.PLATINUM: 0x8D50, RomRegistry.HEARTGOLD: 0x75D8}[game]
+		assert_eq(raw.slice(at, at + block.size()), block)
+		var length: int = block.size() + {RomRegistry.DIAMOND: 0, RomRegistry.PLATINUM: 4, RomRegistry.HEARTGOLD: 0}[game]
+		assert_eq(raw.decode_u16(at + length), 0 if game == RomRegistry.DIAMOND else _crc(raw.slice(at, at + length)), game)
+		state.extra = _imported(game, data, raw)
+		assert_eq(state.extra["tower_sayings"], "0102abcd".repeat(8))
+		var family: StringName = Gen4Layout.family(game)
+		var shown: Callable = func() -> Array: return Gen4Rankings.board(state, family, caught, false).map(func(row: Dictionary) -> Array: return [row["rank"], row["name"], row["value"]])
+		assert_eq_deep(shown.call(), [[1, "Dawn", 999999], [2, "Zoé", 456], [2, "Lucas", 456], [3, "Buck", 3]])
+		Gen4Rankings.remove(state, caught, false, 1)
+		assert_eq_deep(shown.call(), [[1, "Dawn", 999999], [2, "Zoé", 456], [3, "Buck", 3]])
+		assert_eq(Gen4Rankings.board(state, family, caught, true).size(), 1, "Nobody of the player's group.")
 
 
 func test_a_floor_of_the_distortion_world_is_entered_from_the_top() -> void:

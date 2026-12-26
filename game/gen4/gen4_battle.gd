@@ -27,6 +27,7 @@ const TRASH_TERRAINS: Array[int] = [9, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 2
 const RESULTS: int = BATTLE_RESULT_TRY_FLEE - 1 & ~BATTLE_RESULT_TRY_FLEE_WAIT
 
 var control_names: Array[StringName] = []
+var answers: Array[Array] = [] ## All that were given, each `[kind of the question, battler, answer]`, for a [Gen4BattleRecording].
 
 
 ## [param given] is what [Gen4BattleSetup] makes: `type` (`BATTLE_TYPE_*`), `status`, `player` (its records are changed in
@@ -149,8 +150,13 @@ func step() -> Array[Dictionary]:
 ## `switch {battler, reason, can_cancel, trapped, blocked, order}`: `{party}`; `yes_no {text, bank, entry, type}`: `{yes}`;[br]
 ## `forget_move {battler, slot, move}`: `{slot}` of the move to forget; `nickname {battler, species, mon, to_box}`: `{nickname}`.
 func answer(given: Dictionary) -> void:
+	answers.append(question(request) + [given])
 	reply = given if not given.is_empty() else {"cancel": true}
 	request = {}
+
+
+static func question(asked: Dictionary) -> Array:
+	return [String(asked.get("kind", "")), int(asked.get("battler", 0))]
 
 
 func party_of(battler: int) -> Array: ## The records of the party it fights from.

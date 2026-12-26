@@ -4,6 +4,8 @@ extends RefCounted
 ## Tower round that rests, and the Battle Points. Diamond has no streaks here: they are among its counters.
 
 const PLACES: Dictionary[StringName, Array] = {&"diamond": [0, 0, 0x3C], &"platinum": [112, 0x8E0, 0x954], &"heartgold": [112, 0x8E0, 0x954]} ## How many streaks come first, `BattleTowerSave`, `WifiBattleTowerRecord`.
+const FRIENDS_AT: int = 224 ## `BattleFrontierStats.wfcStats`, 64 bytes for each friend of the Pal Pad.
+const FRIENDS: int = Gen4Friends.MOST * Gen4Friends.STAT_COUNT * 2
 const RECORD: Dictionary = {"seed": [4, 4], "flags": [8, 2]}
 const TROPHIES: Array[Vector2i] = [Vector2i(13, 14), Vector2i(0, 2), Vector2i(1, 3)] ## Bits of the flags: given, and offered when the PC was full.
 const TROPHY_BITS: int = 0x600F
@@ -40,6 +42,7 @@ func run(extra: Dictionary) -> String:
 	var memory: Dictionary = extra.get_or_add("frontier", {})
 	if _places[0] > 0:
 		_list(memory, "stats", _at, _places[0])
+		_friends(memory, _at + FRIENDS_AT)
 	_record(memory, _at + int(_places[2]))
 	_block.fields(extra, {"battle_points": [_places[2], 2]}, _at)
 	if _halls == null or not _halls.inside():
@@ -56,6 +59,17 @@ func _list(memory: Dictionary, name: String, at: int, count: int) -> void:
 	var row: Array = memory.get(name, [])
 	for index: int in mini(row.size(), count):
 		_block.put(at + index * 2, 2, int(row[index]))
+
+
+func _friends(memory: Dictionary, at: int) -> void: ## Once anybody has one.
+	var kept: PackedByteArray = _block.bytes.slice(at, at + FRIENDS)
+	if not _block.writing:
+		if kept.count(0) < FRIENDS:
+			memory[Gen4Friends.STATS] = Marshalls.raw_to_base64(kept)
+	elif memory.has(Gen4Friends.STATS):
+		kept = Marshalls.base64_to_raw(String(memory[Gen4Friends.STATS]))
+		for index: int in mini(kept.size(), FRIENDS):
+			_block.bytes[at + index] = kept[index]
 
 
 func _record(memory: Dictionary, at: int) -> void:

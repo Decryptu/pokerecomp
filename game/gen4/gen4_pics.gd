@@ -73,7 +73,9 @@ static func pixels(data: GameData, archive: StringName, member: int) -> PackedBy
 	var file: PackedByteArray = data.gen4_files().unpacked(archive, member)
 	if file.size() < 0x30:
 		return PackedByteArray()
-	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), Gen4Layout.family(data.id) == &"diamond" or String(archive).begins_with(OLDER)))
+	var family: StringName = Gen4Layout.family(data.id)
+	var backwards: bool = family == &"diamond" or family == &"heartgold" and archive == TRAINERS or String(archive).begins_with(OLDER)
+	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), backwards))
 
 
 static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT, older: bool = false) -> int: ## Pixels its picture is drawn lower by.

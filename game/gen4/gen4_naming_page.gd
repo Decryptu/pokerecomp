@@ -5,7 +5,7 @@ extends Gen4Page
 ## what is asked on the top one. [member result] is `{"name": String}`, empty where nothing was
 ## typed or changed; the player and the rival get one of the cartridge's own names instead.
 
-enum Kind { PLAYER, MON, BOX, RIVAL, GROUP, THANKS, FRIEND }
+enum Kind { PLAYER, MON, BOX, RIVAL, GROUP, THANKS, FRIEND, CODE } ## The last only in Diamond and Pearl.
 enum State { OPEN, TYPE, SWITCH, MESSAGE, LEAVE }
 enum { UPPER_TAB, LOWER_TAB, OTHERS_TAB, BACK_BUTTON, OK_BUTTON }
 
@@ -17,16 +17,18 @@ const NAMES: Dictionary = { ## `UseDefaultName`: the first of the boys' eighteen
 	RomRegistry.HEARTGOLD: [0, 18, 84, 1], RomRegistry.SOULSILVER: [42, 60, 85, 1],
 }
 const PLAYER_NAMES: int = 18
-const PROMPTS: Array[int] = [0, 1, 2, 3, 5, 6, 3]
+const PROMPTS: Array[int] = [0, 1, 2, 3, 5, 6, 3, 4]
 const FRIEND_PROMPT: Dictionary = {&"heartgold": 8} ## Where entry 3 speaks of the rival.
 const GROUP_TEXT: int = 7
-const LENGTHS: Array[int] = [7, 10, 8, 7, 7, 7, 7]
-const ICONS: Array[int] = [48, 50, 47, 51, 54, 55, 53]
+const LENGTHS: Array[int] = [7, 10, 8, 7, 7, 7, 7, 12]
+const ICONS: Array[int] = [48, 50, 47, 51, 54, 55, 53, 53]
 const ICON_AT := Vector2i(24, 8)
 const MON_ICON_TILE: int = 703 ## Where a Pokémon's icon goes among the sprites' tiles, and its colours.
 const MON_ICON_ROW: int = 6
 const GENDER_SIGNS: int = 45
 const BOARD_SPLIT: int = 64 ## `G2_SetWnd0Position`: no keyboard shows above it.
+const BOARD_MAP: int = 6
+const LAST_BOARD: int = 3
 const BOARD_AREA := Rect2i(2, 1, 26, 12)
 const BOARD_TILES: int = 256
 const BOARD_ROW: int = 1
@@ -70,6 +72,7 @@ var _free: int = 0 ## The background the next page of keys slides in on.
 var _shake: int = -1
 var _glow: int = GLOW_START
 var _blink: Gen4IndicatorBlink
+var _obeys: bool = false ## Diamond and Pearl obey a button while the cursor is hidden; elsewhere the first one only brings it back.
 var _shown_after: bool = false ## Whether the cursor comes back once a key's flash is over.
 var _held_back: bool = false ## HeartGold hears nothing while the flash of the last character that fits goes on.
 var _entry: Gen4Window
@@ -92,10 +95,13 @@ func _init(game_data: GameData, game_state: Gen4State, of_kind: Kind, named: Dic
 	_family = Gen4Layout.family(data.id)
 	_texts = data.gen4_text(BANKS[_family])
 	_keys = Gen4NamingKeys.new(files.member(Gen4NamingKeys.TABLE))
+	if kind == Kind.CODE:
+		_keys.page = Gen4NamingKeys.NUMBERS
 	_limit = LENGTHS[kind]
 	_before = String(named.get("text", "")).left(_limit)
 	_name = _before
 	_shown_after = _family == &"heartgold"
+	_obeys = _family == &"diamond"
 	_open_boards()
 	_open_windows()
 	_open_sprites()
@@ -127,7 +133,7 @@ func _draw_board(board: int) -> void:
 	var layer: Gen4Layer = bottom.layer(board)
 	var page := Gen4Window.new(BOARD_AREA.size)
 	_keys.draw(page, Gen4Font.of(data))
-	layer.load_map(files, ARCHIVE, 6 + _keys.page)
+	layer.load_map(files, ARCHIVE, BOARD_MAP + mini(_keys.page, LAST_BOARD))
 	layer.put_tiles(Nds2d.image_to_tiles(page.pixels), BOARD_TILES)
 	layer.fill(BOARD_AREA, BOARD_TILES | BOARD_ROW << 12, BOARD_AREA.size.x)
 	page.free()
@@ -162,7 +168,8 @@ func _open_sprites() -> void:
 		_load_mon_icon(cells)
 	for row: Array in BUTTONS:
 		_buttons.append(_sprite(cells, row[1], Vector2i(PLATE_AT.x + int(row[0]), BUTTONS_Y), 1))
-	_buttons[UPPER_TAB].play(BUTTONS[UPPER_TAB][1] - 3)
+	if kind != Kind.CODE:
+		_buttons[UPPER_TAB].play(BUTTONS[UPPER_TAB][1] - 3)
 	_plate = _sprite(cells, PLATE, PLATE_AT, 2)
 	_cursor = _sprite(cells, CURSOR, Vector2i.ZERO, 0)
 	_cursor.visible = _shown_after
@@ -221,7 +228,7 @@ func step(pad: Gen4Pad) -> void:
 
 
 func _hear(pad: Gen4Pad) -> void: ## `NamingScreen_ProcessInputs`.
-	var hidden: bool = not _cursor.visible
+	var hidden: bool = not _cursor.visible and not _obeys
 	var way := Vector2i.ZERO
 	var moved: bool = false
 	for button: int in WAYS:
@@ -235,6 +242,8 @@ func _hear(pad: Gen4Pad) -> void: ## `NamingScreen_ProcessInputs`.
 		sound(&"SEQ_SE_DP_SELECT")
 		_cursor.visible = true
 	var pen: Vector2i = Gen4NamingKeys.under(pad.touch) if pad.touched else Gen4NamingKeys.NOWHERE
+	if kind == Kind.CODE and pen.y == 0 and pen.x < Gen4NamingKeys.BACK_COLUMN:
+		pen = Gen4NamingKeys.NOWHERE
 	if pen != Gen4NamingKeys.NOWHERE:
 		_keys.at = pen
 	elif way != Vector2i.ZERO and not hidden:
@@ -247,7 +256,7 @@ func _hear(pad: Gen4Pad) -> void: ## `NamingScreen_ProcessInputs`.
 func _press(pad: Gen4Pad, by_pen: bool) -> void:
 	var heartgold: bool = _family == &"heartgold"
 	if pad.hit(PokeButton.SELECT):
-		if _cursor.visible:
+		if (_cursor.visible or _obeys) and kind != Kind.CODE:
 			_turn_to((_keys.page + 1) % Gen4NamingKeys.PAGES.size())
 			_shown_after = true
 		_cursor.visible = true
@@ -262,7 +271,7 @@ func _press(pad: Gen4Pad, by_pen: bool) -> void:
 
 
 func _enter(key: int, by_button: bool) -> void: ## `NamingScreen_ProcessCharacterInput`.
-	if by_button and not _cursor.visible:
+	if by_button and not _cursor.visible and not _obeys:
 		_cursor.visible = true
 		return
 	match key:
@@ -290,7 +299,7 @@ func _after_button(by_button: bool) -> void: ## The pen puts the cursor away, ex
 
 
 func _type(key: int) -> void:
-	if _name.length() == _limit:
+	if _name.length() == _limit or kind == Kind.CODE and key == Gen4NamingKeys.BLANK:
 		return
 	_name += Gen4Text.character(key)
 	_show_name()

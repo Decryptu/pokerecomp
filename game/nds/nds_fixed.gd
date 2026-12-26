@@ -31,3 +31,17 @@ static func over(first: int, second: int) -> int: ## `FX_Div`, as the hardware's
 
 static func slope(angle: int) -> int: ## A tangent, as the games work it out.
 	return over(sine(angle), cosine(angle))
+
+
+static func angle(way: Vector2i) -> int: ## `FX_Atan2Idx`, whose table has 128 slopes to an eighth of a turn.
+	var x: int = absi(way.x)
+	var y: int = absi(way.y)
+	if maxi(x, y) == 0:
+		return 0
+	var slope: int = roundi((mini(x, y) << SHIFT) / float(maxi(x, y))) >> 5
+	var out: int = roundi(atan(slope / 128.0) * 0x8000 / PI)
+	if y > x:
+		out = 0x4000 - out
+	if way.x < 0:
+		out = 0x8000 - out
+	return (-out if way.y < 0 else out) & 0xFFFF

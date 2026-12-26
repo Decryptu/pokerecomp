@@ -5,14 +5,14 @@ extends RefCounted
 ## A screen has `maps`, which of [constant UI] its first two backgrounds show over the Poké Ball's outline,
 ## their `priorities`, its `buttons`, and the `grid` of their numbers the cursor goes over.
 
-enum Map { LOGO, ACTIONS, MOVE_SHADES, MOVES, TARGETS, TARGET_LINES, YES_NO, NONE = -1 }
+enum Map { LOGO, ACTIONS, MOVE_SHADES, MOVES, TARGETS, TARGET_LINES, YES_NO, STOP, NONE = -1 }
 enum Part { TOUCH, TILES, TEXT, TEXT_HEARTGOLD, INKS, ROW } ## Pixels, tiles, the middle of its text, ink with shadow and edge, and the row of the sprites' colours.
 
 const ARCHIVE: StringName = &"batt_bg"
 const UI: Dictionary = { ## Members by family. Diamond has one set of colours; the Battle Frontier a logo, tiles and colours of its own.
 	&"diamond": {"maps": [37, 31, 35, 32, 33, 36, 34], "tiles": 17, "colours": 195},
-	&"platinum": {"maps": [49, 42, 47, 43, 44, 48, 45], "tiles": 28, "colours": 242, "grounds": 243, "touch": 267, "void": [284, 285], "frontier": [170, 169, 340, 341]},
-	&"heartgold": {"maps": [43, 36, 41, 37, 38, 42, 39], "tiles": 28, "colours": 246, "grounds": 247, "touch": 271, "void": [288, 289], "frontier": [174, 173, 349, 350]},
+	&"platinum": {"maps": [49, 42, 47, 43, 44, 48, 45, 46], "tiles": 28, "colours": 242, "grounds": 243, "touch": 267, "void": [284, 285], "frontier": [170, 169, 340, 341]},
+	&"heartgold": {"maps": [43, 36, 41, 37, 38, 42, 39, 40], "tiles": 28, "colours": 246, "grounds": 247, "touch": 271, "void": [288, 289], "frontier": [174, 173, 349, 350]},
 }
 const GROUNDS: int = 17 ## Backgrounds with colours of their own; the one after them is the Distortion World's.
 
@@ -60,6 +60,10 @@ const SCREENS: Dictionary = {
 			[Rect2i(8, 40, 240, 56), Rect2i(0, 4, 32, 8), Vector2i(128, 68), Vector2i(128, 67), RED, 2],
 			[Rect2i(8, 112, 240, 56), Rect2i(0, 13, 32, 8), Vector2i(128, 140), Vector2i(128, 139), BLUE, 2],
 		],
+	},
+	&"stop": { ## Of a [Gen4RecordedBattlePage].
+		"maps": [Map.STOP, Map.NONE], "priorities": [2, 3, 3], "grid": [],
+		"buttons": [[Rect2i(0, 152, 255, 40), Rect2i(0, 18, 32, 6), Vector2i(128, 178), Vector2i(128, 178), RED, 2]],
 	},
 }
 const PRESSED: Array[int] = [0x180, 0xC0] ## How much further the tiles of a button going down lie, a step each.
