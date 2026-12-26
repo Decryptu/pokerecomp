@@ -103,8 +103,9 @@ func test_a_page_opened_from_a_page_answers_it() -> void:
 func test_a_page_closes_what_it_never_got_to_show() -> void:
 	var under := Opener.new()
 	under.step(Gen4Pad.new())
+	var over: Gen4Page = under.over
 	under.close()
-	assert_true(under.over.top.is_queued_for_deletion())
+	assert_true(over.top.is_queued_for_deletion())
 
 
 func test_a_light_of_one_wraps_round() -> void:

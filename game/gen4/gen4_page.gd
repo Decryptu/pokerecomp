@@ -152,23 +152,28 @@ func take_sounds() -> Array[Dictionary]:
 
 
 func close() -> void: ## Its surfaces and scenes are nodes, which nothing else frees; so are those of a page it opened that was never shown.
-	for node: Variant in [top, bottom, scenes[0], scenes[1]]:
+	for node: Variant in [top, bottom] + scenes:
 		if is_instance_valid(node):
 			(node as Node).queue_free()
 	for row: Array in opened:
 		(row[0] as Gen4Page).close()
-	_release_parts()
+	release(self)
 
 
-func _release_parts() -> void: ## A page and its parts hold each other, so that neither would ever be freed.
-	for property: Dictionary in get_property_list():
+## What an object and its parts need to be freed, as they hold each other, and as a flow that still awaits one of its
+## signals holds all that it uses.
+static func release(holder: Object) -> void:
+	for emitted: Dictionary in holder.get_signal_list():
+		for connection: Dictionary in holder.get_signal_connection_list(emitted["name"]):
+			holder.disconnect(emitted["name"], connection["callable"])
+	for property: Dictionary in holder.get_property_list():
 		var name: String = property["name"]
 		if not int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE or name in OUTLIVE:
 			continue
-		var held: Variant = get(name)
+		var held: Variant = holder.get(name)
 		if held is RefCounted:
-			set(name, null)
+			holder.set(name, null)
 		elif held is Callable:
-			set(name, Callable())
+			holder.set(name, Callable())
 		elif held is Array:
-			set(name, (held as Array).slice(0, 0))
+			holder.set(name, (held as Array).slice(0, 0))
