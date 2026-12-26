@@ -1,7 +1,6 @@
 class_name Gen4Code
 extends RefCounted
-## What every generation's code asks of Generation 4's, loaded when it is first wanted. A class that is named where the
-## launcher reaches it is compiled at every start, with all that it names: for most of these, that is the generation.
+## Generation 4's scripts for shared code, loaded when first wanted: a class it names is compiled at every start, with all that one names.
 
 static var _loaded: Dictionary[StringName, GDScript] = {} # Held, or each would be compiled anew.
 

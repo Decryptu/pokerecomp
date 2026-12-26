@@ -330,8 +330,7 @@ func defines(kind: StringName, number: int) -> bool:
 
 
 ## One map's table under one method, or -1 for a coordinate that cannot exist.
-## Group and number are a byte each, so the three parts pack without colliding;
-## Generation 4's maps have no group, and a number of both bytes ([param wide]).
+## Group and number are a byte each and pack without colliding; Generation 4's maps have no group and [param wide] numbers.
 static func encounter_number(method: StringName, group: int, number: int, variant: int = 0, wide: bool = false) -> int:
 	var at: int = ENCOUNTER_METHODS.find(method)
 	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > (0xFFFF if wide and group == 0 else 0xFF) or variant < 0 or variant > 0xFF:
