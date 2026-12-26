@@ -14,18 +14,20 @@ const SOLID: int = 31
 const BRIGHT: int = 16
 const WIDE: float = 4.0 / 3.0
 const BOX: int = NdsModel.INFO + 24 ## In a model: six halves for a corner and a size, then their scale.
-const PAINTING: String = """
-uniform bool edged = true;
+const FINISH: String = """
+shader_type canvas_item;
+render_mode unshaded, blend_premul_alpha;
+
 uniform float bright = 0.0;
 uniform float solid = 1.0;
 
-void fragment() {"""
-const FINISH: String = """	COLOR.rgb = mix(COLOR.rgb, vec3(COLOR.a), bright);
+void fragment() {
+	COLOR.rgb = mix(COLOR.rgb, vec3(COLOR.a), bright);
 	COLOR *= solid;
 }
 """
 
-static var _shaded: Shader
+static var _finish: Shader
 
 var at := Vector3i.ZERO
 var turned := Vector3i.ZERO
@@ -43,10 +45,12 @@ var _level: bool = false
 
 func _init(files: Gen4Files) -> void:
 	super(CLOSEST, FARTHEST)
-	if _shaded == null:
-		_shaded = Shader.new()
-		_shaded.code = OUTLINE.replace("\nvoid fragment() {", PAINTING).replace("if (own.x != other.x", "if (edged && own.x != other.x").trim_suffix("}\n") + FINISH
-	(material as ShaderMaterial).shader = _shaded
+	if _finish == null:
+		_finish = Shader.new()
+		_finish.code = FINISH
+	var paint := ShaderMaterial.new()
+	paint.shader = _finish
+	material = paint
 	light([Vector3.ONE * LIGHT, Vector3.ZERO])
 	_ball = put(files, BALL, [], Vector3.ZERO, ARCHIVE_OF_BALL)
 	_box = _box_of(_ball.model.file)
@@ -85,8 +89,7 @@ func aim(angle: int, half_view: int = HALF_OF_VIEW, level: bool = false) -> void
 	_angle = angle
 	_half = half_view
 	_level = level
-	for each: Gen4MapViewCamera in [camera, _second]:
-		each.set_flat(level)
+	camera.set_flat(level)
 	look_down(angle, half_view, DISTANCE, Vector3.ZERO)
 
 
@@ -119,8 +122,8 @@ func _stand() -> void:
 
 func flush() -> void:
 	_stand()
+	camera.edges.mark(edged and solid == SOLID)
 	var paint: ShaderMaterial = material
-	paint.set_shader_parameter(&"edged", edged and solid == SOLID)
 	paint.set_shader_parameter(&"bright", float(bright) / BRIGHT)
 	paint.set_shader_parameter(&"solid", float(solid) / SOLID)
 	super()

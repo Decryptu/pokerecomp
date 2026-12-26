@@ -8,12 +8,14 @@ const AREA := Rect2i(14, 19, 3, 3)
 const DOWN: int = 32 ## Units, as is the speed a frame.
 const UP: int = 496
 const SPEED: int = 16
+const EDGES: Array[Vector3i] = [Vector3i.ZERO, Vector3i(9, 9, 9), Vector3i(16, 11, 4), Vector3i(20, 28, 31), NdsEdgeLines.DARK] ## `sEdgeColorTable`
 
 
 func enter() -> void:
 	var height: int = UP if kept.get("up", false) else DOWN
 	field.props.add(PROP, LIFT, Vector3(PLACE.x, height, PLACE.y))
 	field.ground.set_plate(0, AREA, units(height))
+	field.put({"kind": "edges", "colours": EDGES})
 	for who: Gen4Object in riders(): ## A saved game put them on the ground, for want of the lift.
 		if AREA.has_point(Vector2i(who.tile.x, who.tile.z)):
 			who.position.y = units(height)

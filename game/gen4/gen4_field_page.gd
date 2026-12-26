@@ -257,6 +257,10 @@ func on_camera_lean(row: Dictionary) -> void:
 	camera.lean(row)
 
 
+func on_edges(row: Dictionary) -> void:
+	view.camera.edges.paint(row["colours"])
+
+
 func on_abyss(row: Dictionary) -> void:
 	if _abyss != null and not row.has("dark"):
 		_abyss.queue_free()
@@ -294,7 +298,7 @@ func on_step(row: Dictionary) -> void:
 func on_prop_add(row: Dictionary) -> void:
 	var at: Vector3 = (row["at"] as Vector3) / Gen4MapView.TILE
 	var turn: Basis = _turned(row.get("turn", Vector3.ZERO))
-	var added: Gen4MapViewProp = view.add_effect_prop(row["model"], row["moves"], at, turn, row.get("bright", false)) if row.has("moves") else view.add_prop(row["model"], at, turn)
+	var added: Gen4MapViewProp = view.add_effect_prop(row["model"], row["moves"], at, turn, row.get("bright", false), row.get("number", -1)) if row.has("moves") else view.add_prop(row["model"], at, turn)
 	if added != null:
 		(_props.get_or_add(int(row["tag"]), []) as Array).append(added)
 

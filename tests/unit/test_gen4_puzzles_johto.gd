@@ -36,6 +36,16 @@ func test_bins_answer_by_what_is_open() -> void:
 	on.close()
 
 
+func test_violet_gym_has_edges_of_its_own() -> void:
+	var on: Gen4Field = _johto()
+	on.features.begin(&"violet")
+	on.take()
+	on.features.populate()
+	var asked: Array = on.take().filter(func(row: Dictionary) -> bool: return row.kind == "edges")
+	assert_eq(asked.map(func(row: Dictionary) -> Array: return row.colours), [Gen4FieldPuzzleJohtoViolet.EDGES])
+	on.close()
+
+
 func test_the_shrine_lights_the_circle_that_was_asked_about() -> void:
 	var on: Gen4Field = _johto()
 	on.features.begin(&"sinjoh")

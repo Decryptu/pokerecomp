@@ -81,9 +81,9 @@ func add(tag: int, model: int, at: Vector3, angles: Vector3 = Vector3.ZERO) -> v
 
 
 ## The same with a model of `fldeff` and the animations it is given there (`FieldEffectManager_LoadModel`): [method play] counts in [param moves].
-func add_effect(tag: int, member: int, moves: PackedInt32Array, at: Vector3, angles: Vector3 = Vector3.ZERO, bright: bool = false) -> void:
+func add_effect(tag: int, member: int, moves: PackedInt32Array, at: Vector3, angles: Vector3 = Vector3.ZERO, bright: bool = false, number: int = -1) -> void:
 	_tags[tag] = {"model": member, "block": -1, "index": -1, "at": at, "turn": angles}
-	_put.call({"kind": "prop_add", "tag": tag, "model": member, "at": at, "turn": angles, "moves": moves, "bright": bright})
+	_put.call({"kind": "prop_add", "tag": tag, "model": member, "at": at, "turn": angles, "moves": moves, "bright": bright, "number": number})
 
 
 func has(tag: int) -> bool:

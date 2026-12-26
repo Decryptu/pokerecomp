@@ -8,6 +8,30 @@ extends RefCounted
 ## other way round, hence `cull_front`. The `lamps` are upright cards that take the fog off what is behind them, see
 ## [Gen4MapViewDark].
 
+## What `ALBEDO` has to be for a colour to reach the picture as it is. The Compatibility renderer takes every one to linear
+## light and back by two approximations (`srgb_to_linear` and `linear_to_srgb` of its `scene.glsl`), which leave a dark one
+## up to seven levels of 255 darker; this is right to a twentieth of a level.
+const EXACT: String = """
+highp vec3 exact(highp vec3 colour) {
+	return colour + 0.0269 * exp2(-13.4084 * colour) + colour * (1.0 - colour) * (colour * (colour * 0.0274 - 0.0061) - 0.0092);
+}
+"""
+## How much of the fog there is so far from the camera; none beyond the lamps' reach is known here.
+const FOG: String = """
+uniform highp vec4 fog_colour = vec4(0.0);
+uniform highp vec2 fog_range = vec2(0.0);
+uniform highp vec3 fog_depth = vec3(0.0);
+uniform highp float fog_table[33];
+
+highp float fogged(highp float depth) {
+	if (fog_range.y <= 0.0) {
+		return 0.0;
+	}
+	highp float step = clamp((fog_depth.x + fog_depth.y / depth + fog_depth.z * depth - fog_range.x) / fog_range.y, 0.0, 32.0);
+	int entry = int(step);
+	return mix(fog_table[entry], fog_table[min(entry + 1, 32)], fract(step)) * fog_colour.a;
+}
+"""
 const CODE: String = """
 shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled, ambient_light_disabled, fog_disabled%s;
@@ -17,10 +41,7 @@ uniform highp sampler2D palettes : filter_nearest, repeat_disable;
 uniform highp sampler2D rows : filter_nearest, repeat_disable;
 uniform highp vec3 light_ways[4];
 uniform highp vec3 light_colours[4];
-uniform highp vec4 fog_colour = vec4(0.0);
-uniform highp vec2 fog_range = vec2(0.0);
-uniform highp vec3 fog_depth = vec3(0.0);
-uniform highp float fog_table[33];
+uniform bool marked = false;
 uniform int lamps = 0;
 uniform highp vec3 lamp_places[8];
 uniform highp vec2 lamp_halves[8];
@@ -32,6 +53,7 @@ uniform highp float nearer = 4.0;
 uniform bool faces = false;
 #endif
 
+%s
 varying flat highp ivec4 area;
 varying flat highp ivec3 style;
 varying flat highp float solid;
@@ -147,15 +169,18 @@ void fragment() {
 #endif
 	highp vec3 mixed = floor(((widened(floor(colour.rgb * 31.0 + 0.5)) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
 	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
-		highp float step = clamp((fog_depth.x + fog_depth.y / depth + fog_depth.z * depth - fog_range.x) / fog_range.y, 0.0, 32.0);
-		int entry = int(step);
-		highp float amount = mix(fog_table[entry], fog_table[min(entry + 1, 32)], fract(step)) * fog_colour.a;
+		highp float amount = fogged(depth);
 		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
 			amount = 0.0;
 		}
 		mixed = mix(mixed, fog_colour.rgb, amount);
 	}
-	ALBEDO = OUTPUT_IS_SRGB ? mixed : linear(mixed);
+#ifndef BLENDED
+	if (marked) {
+		mixed = numbered(mixed, style.z >> 5);
+	}
+#endif
+	ALBEDO = OUTPUT_IS_SRGB ? exact(mixed) : linear(mixed);
 }
 """
 ## The DS never blends a polygon over another translucent one of the same number, so shadows that
@@ -170,9 +195,9 @@ static func program(kind: int, jointed: bool = false, nearer: bool = false) -> S
 	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0)
 	if not _made.has(key):
 		var out := Shader.new()
-		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ""
+		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ";\n" + NdsEdgeLines.MARKED
 		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "")
-		out.code = (CODE % modes).replace("render_mode", ways + "render_mode")
+		out.code = (CODE % [modes, EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", ways + "render_mode")
 		_made[key] = out
 	return _made[key]
 

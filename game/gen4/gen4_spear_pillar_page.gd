@@ -9,8 +9,7 @@ const TEXT_LAYER: int = 3
 const DEGREE: int = 65535 / 360
 const LIGHT_WAYS: Array[Vector3] = [Vector3(0.0, -0.70710678, -0.70710678), Vector3(-0.49877, -0.86621, 0.02685)]
 const LIGHT_COLOURS: Array[Vector3] = [Vector3(31, 31, 31), Vector3(23, 23, 25)]
-const EDGE := Color8(82, 82, 82)
-const EDGES: Array[Color] = [Color8(16, 16, 16), EDGE, EDGE, EDGE, EDGE, EDGE, EDGE, EDGE]
+const EDGES: Array[Vector3i] = [Vector3i(2, 2, 2), Vector3i(10, 10, 10)]
 
 var view: Gen4CutsceneView
 var sky: Gen4SpearPillarSky

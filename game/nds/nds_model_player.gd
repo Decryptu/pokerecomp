@@ -71,6 +71,7 @@ func restart(number: int, loops: int = FOREVER, reversed: bool = false) -> void:
 	track.running = true
 	track.done = false
 	track.frame = track.last if reversed else 0
+	track.written.fill(PackedStringArray()) # Another track may have painted the same materials since.
 	_apply(track)
 
 

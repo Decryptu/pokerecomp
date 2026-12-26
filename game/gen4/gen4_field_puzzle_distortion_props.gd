@@ -12,6 +12,7 @@ const NEAR: int = 28 ## Squares from the player within which they bob: beyond no
 const FIRST_TAG: int = 0x3000
 const SHADOW_TAG: int = 0x2FFF
 const SHADOW_ROW: int = 36
+const SHADOW_NUMBER: int = 8 ## Its polygons', for edges of its own colour.
 const APPEAR: StringName = &"SEQ_SE_PL_SYUWA3"
 const NOISES: Dictionary[int, Array] = {Kind.FLOWER: [&"SEQ_SE_PL_MEKI2", &"SEQ_SE_PL_MEKI"], Kind.ROCK: [&"SEQ_SE_PL_FW089_2", &"SEQ_SE_PL_FW089_2"]}
 const SHADOW_ANGLES: Array[Vector3] = [Vector3.ZERO, Vector3(0, 180, 0), Vector3(0, 90, 0), Vector3(0, 270, 0), Vector3(90, 0, 0)]
@@ -180,7 +181,7 @@ func pass_by(address: int) -> void:
 	var angles: int = _data.bytes[address + 6 - Gen4FieldPuzzleDistortionData.BASE]
 	var at: Vector3 = Vector3(_data.square(address) * 16) + (Vector3.RIGHT * 8.0 if angles == 4 else Vector3.ZERO)
 	var by: Vector3 = Vector3(_data.vector(address + 20)) / Gen4FieldPuzzleDistortionData.UNITS
-	_field.props.add_effect(SHADOW_TAG, _data.model(Kind.SHADOW), _data.moves(Kind.SHADOW), at, SHADOW_ANGLES[angles] * DEGREE)
+	_field.props.add_effect(SHADOW_TAG, _data.model(Kind.SHADOW), _data.moves(Kind.SHADOW), at, SHADOW_ANGLES[angles] * DEGREE, false, SHADOW_NUMBER)
 	_field.props.stretch(SHADOW_TAG, Vector3(_data.vector(address + 8)) / Gen4FieldPuzzleDistortionData.UNITS)
 	_field.props.play(SHADOW_TAG, 0, &"", 0)
 	match _data.bytes[address + 7 - Gen4FieldPuzzleDistortionData.BASE]:

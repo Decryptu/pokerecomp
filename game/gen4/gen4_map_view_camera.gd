@@ -24,6 +24,7 @@ var shift := Vector3.ZERO ## HeartGold: added to both ends.
 var clip := Vector2.ZERO ## The cartridge's own near and far, which its fog is measured with.
 var delayed: bool = true
 var up := Vector3.UP
+var edges: NdsEdgeLines ## Null where `G3X_EdgeMarking` is off.
 var _last := Vector3.ZERO
 var _heights := PackedFloat32Array()
 var _at: int = 0
@@ -59,7 +60,17 @@ func set_clip(value: Vector2) -> void: ## `Camera_SetClipping`
 
 func set_lines(value: float) -> void:
 	lines = value
+	if edges != null:
+		edges.count_lines(lines)
 	_frame()
+
+
+func mark_edges(atlas: NdsModelAtlas, colours: Array[Vector3i], bare: bool = false) -> void: ## As in [NdsEdgeLines]; another atlas takes the place of the last.
+	if edges != null:
+		edges.free()
+	edges = NdsEdgeLines.new(atlas, colours, bare)
+	edges.count_lines(lines)
+	add_child(edges)
 
 
 func set_distance(value: float) -> void:

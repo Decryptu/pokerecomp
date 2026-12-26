@@ -92,6 +92,17 @@ func has_part_alpha(texture: int) -> bool: ## Whether any texel is neither solid
 	return false
 
 
+func has_holes(texture: int, texels: PackedByteArray) -> bool: ## Whether one of its [method indices] is an empty texel.
+	var kind: int = format(texture)
+	if kind == A3I5 or kind == A5I3:
+		var least: int = 32 if kind == A3I5 else 8
+		for value: int in texels:
+			if value < least:
+				return true
+		return false
+	return clear_zero(texture) and texels.has(0)
+
+
 func colours(palette: int, kind: int, clear: bool) -> PackedByteArray: ## 256 RGBA8 colours, one for each byte [method indices] can hold in this format.
 	if palette < 0 or palette >= palettes.names.size():
 		var none := PackedByteArray()

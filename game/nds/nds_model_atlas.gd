@@ -7,7 +7,7 @@ extends RefCounted
 ## threads; [method commit] sends what changed and belongs to the main thread.
 
 const WIDTH: int = 1024 ## Of a whole scene's atlas; one for a single thing can be narrower.
-const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights and fog; texture matrix; its shift; the four colours.
+const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights, fog and polygon number; texture matrix; its shift; the four colours.
 const FLOATS: int = CELLS * 4
 const FOG: int = 0x8000 ## In the polygon attribute word.
 const BACK: int = 0x40
@@ -30,6 +30,7 @@ var _free: PackedInt32Array = [] ## Rows given back by [method forget_model].
 var _shelves: Array[Vector3i] = [] ## `(top, height, next free column)`.
 var _bottom: int = 0
 var _areas: Dictionary = {} ## `Vector2i(set, texture)` to its place in the atlas.
+var _holed: Dictionary = {} ## `Vector2i(set, texture)` of those with an empty texel.
 var _palettes: Dictionary = {}
 var _known: Dictionary = {} ## What a row was made from to the row, so blocks share them.
 var _named: Dictionary = {} ## `owner` to `material name` to its rows.
@@ -86,6 +87,12 @@ func more_materials(jointed: bool = true) -> Array[ShaderMaterial]:
 	return out
 
 
+func follow(material: ShaderMaterial) -> void: ## Has it told the scene's parameters too, from now on.
+	for name: StringName in _parameters:
+		material.set_shader_parameter(name, _parameters[name])
+	_others.append(weakref(material))
+
+
 func set_parameter(name: StringName, value: Variant) -> void: ## For every material: lights and fog.
 	_parameters[name] = value
 	for made: ShaderMaterial in materials:
@@ -121,9 +128,12 @@ func add_model(model: NdsModel, set_number: int, owner: StringName, shared: bool
 	var out: Array[Dictionary] = []
 	var textures: NdsTexture = texture_set(set_number)
 	var ready: Dictionary = _decoded(model, set_number, textures)
+	var holed: Array = ready.keys().filter(func(texture: int) -> bool: return textures.has_holes(texture, ready[texture]))
 	_lock.lock()
 	for texture: int in ready:
 		_area(set_number, texture, ready[texture])
+		if holed.has(texture):
+			_holed[Vector2i(set_number, texture)] = true
 	for material: Dictionary in model.materials:
 		out.append(_row(material, set_number, textures, owner, shared))
 	_lock.unlock()
@@ -168,7 +178,8 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	var texture: int = textures.textures.find(material["texture"]) if textures != null and material["texture"] != "" else -1
 	_rows[row * FLOATS + 5] = material["wrap"]
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
-	_rows[row * FLOATS + 7] = attributes & 15 | (16 if attributes & FOG != 0 else 0)
+	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)))
+	_rows[row * FLOATS + 7] = attributes & 15 | (16 if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
 	_write_texture(row, set_number, texture, textures.palettes.find(material["palette"]) if texture >= 0 else -1)
 	if shared:

@@ -7,6 +7,7 @@ extends Gen4EndingPage
 enum { HO_OH, LUGIA }
 enum Shot { MODELS, DISTANCE, ANGLES, HALF_VIEW, TARGET, CLIP }
 const ARCHIVES: Array[StringName] = [&"a/2/4/3", &"a/2/4/4"]
+const LUGIA_EDGES: Array[Vector3i] = [Vector3i.ZERO, Vector3i(9, 20, 30), NdsEdgeLines.DARK]
 const FADE: int = 6
 const LAST_FADE: int = 10
 const SETTLES: int = 2 ## Steps from the last of a fade in to the first that is counted.
@@ -45,6 +46,7 @@ func _init(game_data: GameData, game_state: Gen4State, scene: int, light: Gen4Ma
 	_seconds = seconds
 	_part = clampi(Gen4MapViewLight.part_of_day(seconds / 3600) - Gen4FieldClock.Part.DAY, 0, 2)
 	_view = Gen4CutsceneView.over(top, 0)
+	_view.outline(NdsEdgeLines.BLACK_FIRST if scene == HO_OH else LUGIA_EDGES)
 
 
 func _show(shot: Dictionary, models: Array[int], moves: int = MOVES) -> void:

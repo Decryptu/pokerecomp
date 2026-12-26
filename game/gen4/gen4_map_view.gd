@@ -79,6 +79,7 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	light.apply([atlas], _seconds, true)
 	light.step_shadow(_seconds, true)
 	camera.open(files.member(&"table/field_cameras"), header["camera"], family == &"heartgold")
+	camera.mark_edges(atlas, NdsEdgeLines.ALL_DARK if area.outdoor else NdsEdgeLines.BLACK_FIRST)
 	set_lead(HEARTGOLD_LEAD if family == &"heartgold" else LEAD)
 	set_fog(_fog)
 	jump(at)
@@ -368,6 +369,7 @@ func _adopt_atlas(to: NdsModelAtlas, spared: bool = false) -> void:
 	light.light(to)
 	fog_to(to, spared)
 	to.set_parameter(&"nearer", _lead)
+	to.set_parameter(&"marked", true)
 
 
 ## [param value] in DS units. HeartGold keeps it in `unk11C` and scales it by the camera's pitch;
@@ -469,7 +471,7 @@ func effects_atlas() -> NdsModelAtlas:
 	return _effects
 
 
-func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Basis = Basis.IDENTITY, bright: bool = false) -> Gen4MapViewProp: ## A model of `fldeff`, which [param moves] of the same archive animate.
+func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Basis = Basis.IDENTITY, bright: bool = false, polygon: int = -1) -> Gen4MapViewProp: ## A model of `fldeff`, which [param moves] of the same archive animate.
 	effects_atlas()
 	if not _effect_models.has(member):
 		var made: Gen4MapViewModel = Gen4MapViewModel.open(_effects, -1 - member, files.member(&"fldeff", member), -1, false)
@@ -479,6 +481,9 @@ func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Ba
 			if bright:
 				for material: Dictionary in made.model.materials: # `NNS_G3dMdlSetMdlFogEnableFlagAll`
 					material["attributes"] = int(material["attributes"]) & ~NdsModelAtlas.FOG
+			if polygon >= 0:
+				for material: Dictionary in made.model.materials: # `NNS_G3dMdlSetMdlPolygonIDAll`
+					material["attributes"] = int(material["attributes"]) & ~(63 << 24) | polygon << 24
 			made.finish()
 		_effect_models[member] = made
 	return _add_loose(member, _effect_models[member], at, turn, _effects)

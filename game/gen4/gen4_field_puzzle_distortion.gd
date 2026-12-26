@@ -43,6 +43,7 @@ const LOOKS: Dictionary[int, int] = { ## The player's sprites, the next of each 
 	Gen4FieldPlayer.Dress.WATCH: 270,
 }
 const LOADING: int = 4 ## Frames that the land of a floor takes.
+const EDGES: Array[Vector3i] = [NdsEdgeLines.DARK, Vector3i(4, 3, 7), NdsEdgeLines.DARK] ## `InitEdgeColors`
 
 var data: Gen4FieldPuzzleDistortionData
 var walk: Gen4FieldPuzzleDistortionWalk
@@ -83,6 +84,7 @@ func enter() -> void: ## `DistWorld_DynamicMapFeaturesInit`
 		"kind": "camera_lean", "angles": Vector3(ANGLES + _angles), "distance": DISTANCE, "clip": CLIP,
 		"half_view": HALF_VIEW + (0 if field.map == ROOM else WIDER),
 	})
+	field.put({"kind": "edges", "colours": EDGES})
 	sky = Gen4FieldPuzzleDistortionSky.new(field, field.map == ROOM, progress())
 	if fresh:
 		kept["hidden"] = unseen(field.map)

@@ -29,20 +29,21 @@ const SWAY: Array[int] = [ ## `Unk_ov5_02201D38` by twos.
 const BACK_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, ambient_light_disabled, fog_disabled;
+%s;
 
 uniform sampler2D picture : filter_nearest, repeat_enable;
 uniform float level = 0.0;
 uniform highp float away = 1.0;
 uniform vec2 part = vec2(1.0, 0.75);
-
+%s
 void vertex() {
 	highp vec4 middle = PROJECTION_MATRIX * vec4(0.0, 0.0, -away, 1.0);
 	POSITION = vec4(VERTEX.xy * middle.w, middle.zw);
 }
 
 void fragment() {
-	vec3 colour = texture(picture, SCREEN_UV * part).rgb * level;
-	ALBEDO = OUTPUT_IS_SRGB ? colour : pow(colour, vec3(2.2));
+	vec3 colour = numbered(texture(picture, SCREEN_UV * part).rgb * level, 63);
+	ALBEDO = exact(colour);
 }
 """
 
@@ -133,7 +134,7 @@ static func behind(view: Gen4MapView, picture: Texture2D) -> MeshInstance3D: ## 
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(2.0, 2.0)
 	var shader := Shader.new()
-	shader.code = BACK_SHADER
+	shader.code = BACK_SHADER % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK]
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter(&"picture", picture)

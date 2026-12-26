@@ -68,6 +68,7 @@ func _begin() -> void:
 	if _view != null:
 		_view.queue_free()
 	_view = Gen4TitleView.on(top, 0)
+	_view.outline(NdsEdgeLines.BLACK_FIRST)
 	var moves: Array[int] = []
 	moves.assign(range(shot[Shot.MODEL] + 1, shot[Shot.MODEL] + 1 + shot[Shot.MOVES]))
 	var body: Gen4ModelBody = _view.add(files, _archive, shot[Shot.MODEL], moves, Vector3.ZERO, shot.get(Shot.SHARED, false))

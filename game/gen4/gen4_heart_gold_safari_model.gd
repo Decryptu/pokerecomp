@@ -57,6 +57,7 @@ func show_object(object: int, gender: int) -> void: ## Nothing for a negative on
 	_atlas = NdsModelAtlas.new(256)
 	_atlas.set_parameter(&"light_ways", PackedVector3Array(LIGHT_WAYS))
 	_atlas.set_parameter(&"light_colours", PackedVector3Array(LIGHT_COLOURS))
+	_camera.mark_edges(_atlas, NdsEdgeLines.BLACK_FIRST, true)
 	_model = Gen4MapViewModel.open(_atlas, number, _files.member(&"build_model", number), -1, false)
 	_model.set_animations(_files.member(&"bm_anime_list", number), func(id: int) -> PackedByteArray: return _files.member(&"bm_anime", id))
 	if _model.by_hour:

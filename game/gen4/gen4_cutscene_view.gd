@@ -42,7 +42,7 @@ var brightness: int = 0: ## `G2_SetBlendBrightness` of the models and what is be
 	set(value):
 		brightness = value
 		_shade.color = Color(Color.WHITE if value > 0 else Color.BLACK, absi(value) / 16.0)
-var _outline: Gen4CutsceneOutline
+var _edges: Array[Vector3i] = [] ## None where they are not marked.
 var _shade := ColorRect.new()
 var _carried: Gen4Layer
 var _past: Gen4Afterimage
@@ -64,18 +64,14 @@ static func over(surface: Gen4Surface, priority: int) -> Gen4CutsceneView:
 	return out
 
 
-func outline(edges: Array[Color]) -> void: ## `G3X_SetEdgeColorTable`, before any model is there.
-	camera.cull_mask &= ~Gen4CutsceneOutline.LAYER
-	_outline = Gen4CutsceneOutline.new(_room, edges)
-	_room.move_child(_shade, -1)
+func outline(colours: Array[Vector3i]) -> void:
+	_edges = colours
+	super(colours)
 
 
 func act(files: Gen4Files, archive: StringName, member: int, movements: Array[int] = [], at: Vector3 = Vector3.ZERO, shared: bool = false) -> Actor:
 	var out := Actor.new()
 	out.body = add(files, archive, member, movements, at, shared)
-	if _outline != null:
-		for part: Gen4ModelBody.Part in out.body.parts:
-			_outline.add(part, out.body.place, _atlas.more_materials())
 	var track: int = 0
 	for number: int in movements:
 		var film := Film.new()
@@ -106,25 +102,21 @@ func clear() -> void: ## For the models of another scene.
 	_owners.clear()
 	_count = 0
 	_atlas = NdsModelAtlas.new()
+	if not _edges.is_empty():
+		outline(_edges)
 
 
 ## `Camera_InitWithTarget`, numbers as in the cartridge.
 func aim(target: Vector3i, distance: int, angles: Vector2i, half_view: int, clip: Vector2) -> void:
-	for eye: Gen4MapViewCamera in _eyes():
-		eye.distance = distance / Gen4MapViewCamera.UNITS
-		eye.set_half_view(half_view * Gen4MapViewCamera.TURN)
-		eye.set_clip(clip)
+	camera.distance = distance / Gen4MapViewCamera.UNITS
+	camera.set_half_view(half_view * Gen4MapViewCamera.TURN)
+	camera.set_clip(clip)
 	point(target, angles)
 
 
 func point(target: Vector3i, angles: Vector2i) -> void: ## The same camera, towards something else.
-	for eye: Gen4MapViewCamera in _eyes():
-		eye.angles = Vector3(angles.x, angles.y, 0.0) * Gen4MapViewCamera.TURN
-		eye.jump(Vector3(target) / Gen4MapViewCamera.UNITS)
-
-
-func _eyes() -> Array[Gen4MapViewCamera]:
-	return [camera] if _outline == null else [camera, _outline.camera]
+	camera.angles = Vector3(angles.x, angles.y, 0.0) * Gen4MapViewCamera.TURN
+	camera.jump(Vector3(target) / Gen4MapViewCamera.UNITS)
 
 
 func trail(parts: Vector2i) -> void: ## From now on, a picture is that many sixteenths of the new one and of the last.
@@ -159,8 +151,6 @@ func _film(actor: Actor) -> void:
 func flush() -> void:
 	super()
 	_room.canvas_transform = Transform2D().scaled(Vector2(_room.size) / Vector2(Gen4Surface.SIZE))
-	if _outline != null:
-		_outline.draw(_room.size)
 	if _carried != null:
 		_carried.flush()
 		for window: Node in _carried.get_children():

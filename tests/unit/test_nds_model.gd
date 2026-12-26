@@ -138,18 +138,40 @@ func test_a_texture_animation_slides_the_picture() -> void:
 	assert_almost_eq(moves.shift(0, 2, Vector2(16, 16)) * Vector2(8, 0), Vector2(0, 0), Vector2.ONE * 0.001)
 
 
-func test_a_picture_animation_holds_until_the_next_one() -> void:
+func _pictures(material: String, first: String, second: String) -> PackedByteArray: ## The second from the tenth frame on, with the material's own palette.
 	var size: int = 12 + Fixture.dictionary_size(1, 8)
 	var record: PackedByteArray = Fixture.halves([2, 0, 0, size])
 	var body: PackedByteArray = Fixture.halves([0, 0, 20]) + PackedByteArray([2, 1]) + Fixture.halves([size + 8, size + 40])
-	body.append_array(Fixture.dictionary(["face"], [record]) + Fixture.halves([0, 0, 10, 0xFF01]))
-	for name: String in ["open", "shut", "skin"]:
+	body.append_array(Fixture.dictionary([material], [record]) + Fixture.halves([0, 0, 10, 0xFF01]))
+	for name: String in [first, second, "skin"]:
 		var letters: PackedByteArray = name.to_ascii_buffer()
 		letters.resize(16)
 		body.append_array(letters)
-	var moves: NdsModelAnimation = NdsModelAnimation.parse(Fixture.animation("PAT0", body))
+	return Fixture.animation("PAT0", body)
+
+
+func test_a_picture_animation_holds_until_the_next_one() -> void:
+	var moves: NdsModelAnimation = NdsModelAnimation.parse(_pictures("face", "open", "shut"))
 	assert_eq(moves.picture(0, 9), PackedStringArray(["open", "skin"]))
 	assert_eq(moves.picture(0, 10), PackedStringArray(["shut", ""]))
+
+
+func test_an_animation_that_starts_again_takes_its_material_back() -> void:
+	var texels := PackedByteArray()
+	texels.resize(64)
+	var kind: int = NdsTexture.COLOURS_256 << 26
+	var textures: NdsTexture = NdsTexture.open(Fixture.file({"TEX0": Fixture.textures({"open": [kind, texels], "shut": [kind, texels]}, {"skin": [0]})}))
+	var atlas := NdsModelAtlas.new(256)
+	var model: NdsModel = _model(DRAW, [_list(0, TRIANGLE)])
+	var held: int = atlas.add_set(textures)
+	var row: int = atlas.add_model(model, held, &"face", false)[0]["row"]
+	var player := NdsModelPlayer.new(atlas, model, &"face", held)
+	player.add(_pictures("paint", "open", "shut"))
+	var first: PackedFloat32Array = atlas._rows.slice(row * NdsModelAtlas.FLOATS, row * NdsModelAtlas.FLOATS + 4)
+	player.add(_pictures("paint", "shut", "open"))
+	assert_ne(atlas._rows.slice(row * NdsModelAtlas.FLOATS, row * NdsModelAtlas.FLOATS + 4), first)
+	player.restart(0)
+	assert_eq(atlas._rows.slice(row * NdsModelAtlas.FLOATS, row * NdsModelAtlas.FLOATS + 4), first)
 
 
 func test_joints_move_a_node_and_leave_the_rest_to_the_model() -> void:

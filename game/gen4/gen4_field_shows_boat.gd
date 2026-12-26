@@ -91,6 +91,7 @@ func _cross(way: Way) -> void: ## `BoatCutscene_CanalaveShip_Main`: until the fi
 	prop.position = SEA
 	prop.stand(_page.view)
 	_shows.aim(SEA, SEA_ANGLES, SEA_VIEW, SEA_DISTANCE, SEA_CLIP)
+	_page.view.camera.edges.paint(NdsEdgeLines.BLACK_FIRST)
 	_page.sound(&"SEQ_SE_DP_SHIP01")
 	_page.field.start_fade(false, Gen4FieldShows.FADE_STEPS, 1, 1)
 	while not scene.player.is_done(0):

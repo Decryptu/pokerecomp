@@ -61,6 +61,10 @@ func add(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 	return body
 
 
+func outline(colours: Array[Vector3i]) -> void: ## `G3X_SetEdgeColorTable`, for a scene that has `G3X_EdgeMarking` on.
+	camera.mark_edges(_atlas, colours, true)
+
+
 func light(ways: Array[Vector3], colours: Array[Vector3] = [WHITE, WHITE]) -> void: ## `NNS_G3dGlbLightVector` and `NNS_G3dGlbLightColor`.
 	_atlas.set_parameter(&"light_ways", PackedVector3Array([ten_bits(ways[0]), ten_bits(ways[1]), Vector3.ZERO, Vector3.ZERO]))
 	_atlas.set_parameter(&"light_colours", PackedVector3Array([colours[0], colours[1], Vector3.ZERO, Vector3.ZERO]))

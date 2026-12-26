@@ -47,6 +47,7 @@ const KEYS: Dictionary[String, String] = {
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
 	"camera_lean": "angles distance? half_view? clip?", ## The Distortion World's, in 65536ths of a turn.
+	"edges": "colours", ## What edges are drawn in there, as [method NdsEdgeLines.paint] takes them.
 	"abyss": "dark? turning?", ## What is behind that world, `dark` sixteenths of it, its clouds [enum Gen4FieldPuzzleDistortionSky.Turning]; none without them.
 	"mount": "angles? orbit? south? bob?", ## What the player surfs on is held so, on that world's waterfall; as it swims without them.
 	"floor_show": "map lands at at_once?", ## One of its floors: a matrix's lands with their corner, in tiles. [method Gen4MapView.add_floor].
@@ -64,7 +65,7 @@ const KEYS: Dictionary[String, String] = {
 	"departure": "object mount", ## Lance's, on his Dragonite.
 	"field_effect": "effect object? x? z? from_x? from_z? tall? still? mud? at? ground? shake? what? white? by?",
 	"emote": "object emote", ## 0 seen, 1 seen again, then a following Pokémon's fourteen feelings.
-	"prop_add": "tag model at turn? moves? bright?", ## With `moves` the model and those animations are members of `fldeff`, out of the fog when `bright`.
+	"prop_add": "tag model at turn? moves? bright? number?", ## With `moves` the model and those animations are members of `fldeff`, out of the fog when `bright`, of the polygon `number` if it is not -1.
 	"prop_place": "tag block index at? turn? stretch? shown? pace? alpha?", ## What changes of it, in units, 65536ths of a turn, pictures a frame and 31sts.
 	"prop_animation": "tag model block index animations of? loops? reversed? ended?", ## None: it stands as it was made. [method Gen4FieldProps.done] when all are over, never with `loops` 0.
 	"prop_rest": "tag block? index? bare?", ## Its last picture stays unless `bare`.
