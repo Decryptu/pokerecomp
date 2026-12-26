@@ -353,7 +353,7 @@ func _dress(one: Particle, emitter: Emitter) -> void:
 	if not kind.colouring.is_empty() and kind.colouring["random"]:
 		one.colour = [kind.colouring["start"], kind.colour, kind.colouring["end"]][_bits(12) % 3]
 	one.alpha = emitter.alpha
-	one.turn = _next() >> 16 if kind.random_angle else emitter.angle
+	one.turn = _next() % TURN if kind.random_angle else emitter.angle # All 32 bits, put in a field of 16.
 	if kind.turns:
 		one.spin = (kind.fastest_turn - kind.slowest_turn) * _bits(12) + kind.slowest_turn * 4096 >> 12
 	one.life = _less(emitter.particle_life, kind.life_spread) + 1
