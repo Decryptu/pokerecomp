@@ -50,7 +50,7 @@ func test_a_cut_out_of_number_0_has_no_edges_of_its_own() -> void:
 func test_a_material_row_has_the_number() -> void:
 	var atlas := NdsModelAtlas.new(256)
 	var textures: int = atlas.add_set(_textures())
-	for told: Array in [["full", 0, 0], ["holed", 0, NdsEdgeLines.QUIET], ["full", 63, 63], ["holed", 8, 8]]:
+	for told: Array in [["full", 0, 0], ["holed", 0, NdsEdgeLines.QUIET], ["full", 63, 63], ["holed", 8, 8], ["glass", 2, NdsEdgeLines.BESIDE.x], ["haze", 9, NdsEdgeLines.BESIDE.y], ["haze", 0, 0]]:
 		var row: int = atlas.add_model(_model(told[0], told[1]), textures, &"thing", false)[0]["row"]
 		assert_eq(int(atlas._rows[row * NdsModelAtlas.FLOATS + NUMBERS]) >> 5, told[2], "%s of %d" % [told[0], told[1]])
 

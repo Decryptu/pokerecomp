@@ -179,7 +179,8 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	var texture: int = textures.textures.find(material["texture"]) if textures != null and material["texture"] != "" else -1
 	_rows[row * FLOATS + 5] = material["wrap"]
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
-	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)))
+	var half_clear: bool = texture >= 0 and textures.format(texture) in [NdsTexture.A3I5, NdsTexture.A5I3]
+	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)), half_clear)
 	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (16 if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
 	_write_texture(row, set_number, texture, textures.palettes.find(material["palette"]) if texture >= 0 else -1)

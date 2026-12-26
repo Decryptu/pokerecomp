@@ -15,6 +15,9 @@ const BLACK_FIRST: Array[Vector3i] = [Vector3i.ZERO, DARK]
 const COLOURS: int = 8
 const NOTHING: int = 63 ## The number of what is empty, the hardware's clear plane.
 const QUIET: int = 6 ## No model of the five games has it: number 0 cut out, which has its edges where there is no texel.
+## No model has these either: what stands for the numbers up to 7 and for the others where a texture can be half clear. The
+## hardware takes all of such a polygon for translucent and draws no line on it, only beside it, on all four sides.
+const BESIDE := Vector2i(7, 31)
 const STENCIL: int = 128
 const MARKED: String = "stencil_mode write, %d" % STENCIL ## For the opaque materials of such a scene.
 const MARK: String = """
@@ -29,6 +32,7 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 
 const int NOTHING = 63;
 const int QUIET = 6;
+const ivec2 BESIDE = ivec2(7, 31);
 const highp float CONTACT = 4.0; // The ground counts as so much further, as what stands on it has the edge where they meet.
 const ivec2 AROUND[4] = {ivec2(-1, 0), ivec2(0, -1), ivec2(1, 0), ivec2(0, 1)};
 
@@ -49,6 +53,10 @@ int marked(highp ivec4 seen) {
 	return seen.a == 0 ? NOTHING : (seen.r & 3) << 4 | (seen.g & 3) << 2 | seen.b & 3;
 }
 
+bool beside(int number) {
+	return number == BESIDE.x || number == BESIDE.y;
+}
+
 highp vec3 clean(highp ivec4 seen) {
 	return vec3(seen.rgb >> ivec3(2)) / 63.0;
 }
@@ -65,20 +73,20 @@ void fragment() {
 	int mine = marked(own);
 	int wide = max(int(VIEWPORT_SIZE.y / lines + 0.5), 1);
 	highp vec4 painted = vec4(clean(own), own.a == 0 ? 0.0 : 1.0);
-	for (int way = 0; way < (own.a == 0 ? 4 : 2); way++) {
+	for (int way = 0; way < 4; way++) {
 		highp ivec2 there = here + AROUND[way] * wide;
 		if (there != clamp(there, ivec2(0), last)) {
 			continue;
 		}
 		highp ivec4 other = read(there);
 		int its = marked(other);
-		if (other.a == 0 || its == mine || min(its, mine) == 0 && max(its, mine) == QUIET) {
+		if (other.a == 0 || its == mine || min(its, mine) == 0 && max(its, mine) == QUIET || beside(mine) || way > 1 && own.a != 0 && !beside(its)) {
 			continue;
 		}
 		highp float near = far(here, mine, INV_PROJECTION_MATRIX);
 		highp float beyond = far(there, its, INV_PROJECTION_MATRIX);
 		int number = near < beyond ? mine : its;
-		if (number == QUIET) {
+		if (number == QUIET || way > 1 && number == mine) {
 			continue;
 		}
 		highp vec3 line = mix(edges[number >> 3], fog_colour.rgb, fogged(min(near, beyond)));
@@ -122,9 +130,11 @@ static func program(bare: bool) -> Shader:
 	return _programs[int(bare)]
 
 
-## What a material's pixels say: its polygon number, or [constant QUIET].
-static func code(number: int, cut_out: bool) -> int:
-	return QUIET if number == 0 and cut_out else number
+## What a material's pixels say: its polygon number, [constant QUIET] or one of [constant BESIDE].
+static func code(number: int, cut_out: bool, half_clear: bool = false) -> int:
+	if number == 0:
+		return QUIET if cut_out else 0
+	return BESIDE[0 if number < COLOURS else 1] if half_clear else number
 
 
 func mark(on: bool) -> void: ## `G3X_EdgeMarking`
