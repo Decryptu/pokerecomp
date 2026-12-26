@@ -1,0 +1,159 @@
+class_name Gen4FrontierRoom
+extends RefCounted
+## `frontier_graphics.c`: one of [constant COUNT] rooms of the Battle Frontier, painted backgrounds that people and
+## a few objects stand on. Positions are pixels of the room; the person numbered [constant EYE] carries the screen along.
+
+const COUNT: int = 17
+const ROW_SIZE: int = 40
+const NONE: int = 0xFFFF
+enum Row { SCRIPT = 12, TEXTS = 14, MUSIC = 16, MAP = 22, TILES = 24, COLOURS = 26, FRONT_MAP = 28, FRONT_TILES = 30, FRONT_COLOURS = 32, FRONT_MOVES = 35 }
+const PICTURES: StringName = &"frontier_bg"
+const OBJECTS: StringName = &"frontier_obj"
+const DOOR := Vector3i(33, 35, 34) ## The lift's: tiles, cells and animations, the only object the rooms have (`Unk_ov104_022417D8`).
+const DOOR_COLOURS: Dictionary[StringName, int] = {&"platinum": 44, &"heartgold": 60}
+const LOWER: Dictionary[StringName, Vector3i] = {&"platinum": Vector3i(125, 126, 171), &"heartgold": Vector3i(129, 130, 190)} ## Tiles, map and colours.
+const TEXT_LAYER: int = 1
+const FRONT_LAYER: int = 2
+const BACK_LAYER: int = 3
+const PEOPLE: int = 2 ## The priority that puts them between the two pictures.
+const FOOT := Vector2i(8, 16) ## From a place in a script to the middle of the person there.
+const HALF := Vector2i(8, 0) ## And to that of its 32 pixel picture.
+const EYE := Vector2i(112, 96) ## Where the screen keeps whoever carries it.
+const LEADER: int = 0xEEEE ## The player's own looks.
+const TABLE_END: int = 0xFD13
+const DOOR_ORDER: int = 50
+
+var people: Dictionary[int, Gen4FrontierPerson] = {}
+var objects: Dictionary[int, Gen4Sprite] = {}
+var number: int
+var scroll := Vector2i.ZERO
+var _page: Gen4Page
+var _row: PackedByteArray
+var _eye: Gen4FrontierPerson
+var _playing: Dictionary[int, bool] = {}
+
+
+func _init(page: Gen4Page, room: int) -> void:
+	_page = page
+	number = room
+	_row = Gen4Tables.of(page.files, &"frontier_scenes").slice(room * ROW_SIZE, (room + 1) * ROW_SIZE)
+	page.top.clear()
+	page.bottom.clear()
+	_paint(BACK_LAYER, Row.MAP)
+	if value(Row.FRONT_MAP) != NONE:
+		_paint(FRONT_LAYER, Row.FRONT_MAP)
+		page.top.set_priority(FRONT_LAYER, 1)
+	page.top.set_priority(TEXT_LAYER, 0)
+	var lower: Vector3i = LOWER[Gen4Layout.family(page.data.id)]
+	var under: Gen4Layer = page.bottom.layer(0)
+	page.bottom.colours.load(page.files, PICTURES, lower.z, 0, 1)
+	under.load_tiles(page.files, PICTURES, lower.x)
+	under.load_map(page.files, PICTURES, lower.y)
+
+
+func value(at: Row) -> int:
+	return _row[at] if at == Row.FRONT_MOVES else _row.decode_u16(at)
+
+
+func _paint(number_of: int, from: Row) -> void:
+	var layer: Gen4Layer = _page.top.layer(number_of)
+	var deep: bool = _row[0] != 0
+	var source: Dictionary = Nds2d.screen(_page.files.unpacked(PICTURES, value(from)))
+	var area := Vector2i(int(source["width"]), int(source["height"]))
+	layer.resize(area.x, area.y)
+	layer.palette = _page.top.colours
+	if deep:
+		var colours: PackedByteArray = Nds2d.palette(_page.files.unpacked(PICTURES, value(from + 4 as Row)))
+		layer.palette = Gen4Palette.new(colours.size() / 4)
+		layer.palette.put(colours)
+		layer.palette.flush()
+		layer.step = Gen4Palette.WIDTH
+	else:
+		layer.palette.load(_page.files, PICTURES, value(from + 4 as Row), 0, 11)
+	layer.load_tiles(_page.files, PICTURES, value(from + 2 as Row))
+	layer.copy_map(source["entries"], area.x, Rect2i(Vector2i.ZERO, area), Vector2i.ZERO) # Row by row, however wide, as extended backgrounds are.
+
+
+func add_person(id: int, looks: int, facing: int, at: Vector2i, shown: bool, leads: bool) -> void:
+	remove_person(id)
+	var person := Gen4FrontierPerson.new(_page, looks, facing, at - FOOT)
+	person.shown = shown
+	people[id] = person
+	if leads:
+		_eye = person
+
+
+func remove_person(id: int) -> void:
+	if not people.has(id):
+		return
+	if _eye == people[id]:
+		_eye = null
+	people[id].drop()
+	people.erase(id)
+
+
+func add_object(id: int, at: Vector2i, shown: bool, playing: bool) -> void:
+	remove_object(id)
+	var sprite: Gen4Sprite = _page.top.sprite(Gen4Cells.open(_page.files, OBJECTS, DOOR.x, DOOR.y, DOOR.z), 0, at, 1, DOOR_ORDER)
+	sprite.palette = Gen4Palette.new()
+	sprite.palette.load(_page.files, OBJECTS, DOOR_COLOURS[Gen4Layout.family(_page.data.id)], 0, 1)
+	sprite.palette.flush()
+	sprite.visible = shown
+	sprite.speed = 1.0
+	sprite.set_meta(&"at", at)
+	objects[id] = sprite
+	_playing[id] = playing
+
+
+func remove_object(id: int) -> void:
+	if objects.has(id):
+		objects[id].queue_free()
+		objects.erase(id)
+		_playing.erase(id)
+
+
+func play_object(id: int, sequence: int) -> void:
+	if objects.has(id):
+		objects[id].play(sequence, true)
+		_playing[id] = true
+
+
+func hold_object(id: int) -> void:
+	_playing[id] = false
+
+
+func object_done(id: int) -> bool:
+	return not objects.has(id) or objects[id].finished()
+
+
+func moving() -> bool:
+	return people.values().any(func(person: Gen4FrontierPerson) -> bool: return person.moving())
+
+
+func step() -> void:
+	for person: Gen4FrontierPerson in people.values():
+		person.step()
+	if _eye != null:
+		scroll = _eye.at - EYE
+	_show(_page.top.layer(BACK_LAYER))
+	if value(Row.FRONT_MAP) != NONE and value(Row.FRONT_MOVES) == 1:
+		_show(_page.top.layer(FRONT_LAYER))
+	for person: Gen4FrontierPerson in people.values():
+		person.stand(scroll)
+	for id: int in objects:
+		objects[id].position = Vector2(objects[id].get_meta(&"at") - scroll)
+		if _playing[id]:
+			objects[id].step()
+
+
+func close() -> void:
+	for id: int in people.keys():
+		remove_person(id)
+	for id: int in objects.keys():
+		remove_object(id)
+
+
+func _show(layer: Gen4Layer) -> void: ## Nothing is repeated beyond the edges of a room.
+	if layer.scroll != scroll or layer.shown.size == Gen4Surface.SIZE:
+		layer.scroll = scroll
+		layer.shown = Rect2i(-scroll, layer.size * Nds2d.TILE).intersection(Rect2i(Vector2i.ZERO, Gen4Surface.SIZE))
