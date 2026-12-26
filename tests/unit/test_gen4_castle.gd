@@ -93,6 +93,12 @@ func test_a_rest_is_found_again() -> void:
 	castle = _castle(state)
 	castle.load_round(true)
 	assert_eq([castle.run["battle"], castle.run["streak"], castle.run["party"][2]["hp"], castle.run["kept"]], [1, 1, 12, false])
+	state.party = [_mon(9), _mon(1), _mon(4), _mon(7)]
+	castle.run.merge({"slots": [1, 2, 3], "party": [0, 5, 0].map(func(item: int) -> Dictionary: return {"hp": 40, "status": 8, "item": item, "pp": [3, 4, 0, 0]})}, true)
+	castle.run.erase("streak")
+	castle.load_round(true)
+	assert_eq(castle.run["party"][1], _mon(4).merged({"hp": 40, "status": 8, "item": 5, "pp": [3, 4]}, true), "a cartridge's save has only what the round changed")
+	assert_eq([castle.run["streak"], castle.run["round"], state.party[2]["hp"]], [1, 0, 100])
 
 
 func test_items_do_not_keep_anyone_out() -> void:

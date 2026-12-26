@@ -112,7 +112,9 @@ func test_a_round_that_rests_in_a_hall_goes_through_a_cartridge_save() -> void:
 	factory["party"] = [700, 701, 704].map(row)
 	factory["foes"] = [702, 703, 705].map(row)
 	var hall: Dictionary = {"mode": 1, "battle": 6, "kept": true, "slots": [4, 2], "trainers": range(14), "sets": range(400, 414)}
-	for one: Array in [[&"platinum", 562, "factory", factory], [&"heartgold", 276, "hall", hall]]:
+	var castle: Dictionary = {"mode": 1, "battle": 2, "kept": true, "slots": [5, 0, 3], "trainers": range(20, 34), "sets": [900, 901, 902]}
+	castle["party"] = range(3).map(func(slot: int) -> Dictionary: return {"hp": 300 + slot, "status": 0x80 << slot * 8, "item": 400 + slot, "pp": [slot, 5, 0, 61]})
+	for one: Array in [[&"platinum", 562, "factory", factory], [&"heartgold", 276, "hall", hall], [&"heartgold", 277, "castle", castle]]:
 		var bytes := PackedByteArray()
 		bytes.resize(0x1700)
 		var memory: Dictionary = flags.merged({one[2]: one[3], "flags": 0, "seed": 0})

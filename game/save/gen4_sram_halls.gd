@@ -17,6 +17,11 @@ const FACTORY_TEAM: int = 4
 const HALL_HEAD: Dictionary = {"mode": [0, 3]}
 const HALL_SLOTS: int = 2
 const HALL_LISTS: Dictionary[String, int] = {"trainers": 4, "sets": 32}
+const CASTLE_SLOTS: int = 3
+const CASTLE_TRAINERS: int = 6
+const CASTLE_SETS: int = 84
+const CASTLE_MON: Dictionary[String, Array] = {"hp": [34, 2], "status": [60, 4], "item": [76, 2]} ## The first of the party's, and the size of each.
+const CASTLE_PP: int = 42
 
 var _block: Gen4SramBlock
 var _at: int
@@ -79,3 +84,21 @@ func _hall(round_now: Dictionary) -> void:
 		return
 	for slot: int in round_now["slots"].size():
 		_block.put(_at + HALL_SLOTS + slot, 1, int(round_now["slots"][slot]))
+
+
+func _castle(round_now: Dictionary) -> void:
+	_block.packed(round_now, HALL_HEAD, _at)
+	_block.numbers(round_now, "slots", _at + CASTLE_SLOTS, Gen4FrontierCastle.TEAM)
+	_block.numbers(round_now, "trainers", _at + CASTLE_TRAINERS, TRAINERS, 2)
+	_block.numbers(round_now, "sets", _at + CASTLE_SETS, Gen4FrontierCastle.TEAM, 2)
+	if not _block.writing:
+		round_now["party"] = range(Gen4FrontierCastle.TEAM).map(func(_index: int) -> Dictionary: return {})
+	for index: int in round_now["party"].size():
+		var mon: Dictionary = round_now["party"][index]
+		for name: String in CASTLE_MON:
+			var size: int = CASTLE_MON[name][1]
+			_block.number(mon, name, _at + int(CASTLE_MON[name][0]) + index * size, size)
+		var pp: int = _at + CASTLE_PP + index * 4
+		if _block.writing:
+			_block.put(pp, 4, 0)
+		_block.numbers(mon, "pp", pp, 4)

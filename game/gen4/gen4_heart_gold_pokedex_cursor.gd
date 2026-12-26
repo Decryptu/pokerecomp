@@ -15,6 +15,7 @@ const CANCEL_BOX := Rect2i(180, 164, 72, 24)
 var at: int = 0
 var by_pen: bool = false
 var moved: bool = false
+var holds: bool = true ## A direction held down goes on (`GridInputHandler_HandleInput_AllowHold`).
 var boxes: Array[Rect2i] = []
 var off: Array[int] = [] ## What cannot be chosen.
 var _rows: Array[Array] = [] ## The four neighbours of each.
@@ -47,7 +48,7 @@ func step(pad: Gen4Pad) -> int: ## The item chosen, [constant NOTHING] or [const
 				return index
 		return NOTHING
 	for way: int in KEYS.size():
-		if pad.again(KEYS[way]):
+		if pad.again(KEYS[way]) if holds else pad.hit(KEYS[way]):
 			_go(way)
 			return NOTHING
 	if pad.hit(PokeButton.A):

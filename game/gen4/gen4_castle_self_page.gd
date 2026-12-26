@@ -11,6 +11,7 @@ const LOOK: Dictionary = {
 	"page": Rect2i(5, 10, 24, 14), "page_x": 0, "choose": 5, "yes": 30, "stats": 70, "genders": 86, "pp": 92,
 	"options": {"rows": [9, 10, 11, 12, 13], "area": Rect2i(23, 13, 8, 10), "helps": 14},
 }
+const JOHTO: Dictionary = {"name_x": 36, "none": 102, "pp_x": 228} ## What HeartGold has otherwise.
 const HEALING: Dictionary = {
 	"rows": [19, 20, 21, 22, 23], "area": Rect2i(20, 7, 11, 10), "needs": [1, 2, 3], "helps": [Say.WHICH, Say.WHICH, Say.WHICH, 0, 28], "raise": [25, 26, 27], "loop": true,
 	"ask": Say.RAISE, "short": Say.NO_RAISE, "risen": [Say.HEAL_RISEN, Say.HEAL_RISEN + 1], "spot": Vector2i(204, 100),
@@ -46,21 +47,31 @@ var _picture: Gen4Sprite
 
 
 func _init(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierCastle) -> void:
-	super(game_data, game_state, rules, rules.run["party"], LOOK)
+	super(game_data, game_state, rules, rules.run["party"], LOOK.merged(JOHTO, true) if Gen4Layout.family(game_data.id) == &"heartgold" else LOOK)
 
 
 func _put_sprites() -> void:
 	super()
-	var cells: Gen4Cells = Gen4Cells.open(files, &"plist_gra", Gen4PartyPanels.Member.HELD + 2, Gen4PartyPanels.Member.HELD + 1, Gen4PartyPanels.Member.HELD)
-	top.sprite_colours.load(files, &"plist_gra", Gen4PartyPanels.Member.HELD_COLOURS, Row.HELD, 1)
+	var held: Gen4Cells = Gen4Cells.open(files, &"plist_gra", Gen4PartyPanels.Member.HELD + 2, Gen4PartyPanels.Member.HELD + 1, Gen4PartyPanels.Member.HELD)
+	board.sprite_colours.load(files, &"plist_gra", Gen4PartyPanels.Member.HELD_COLOURS, Row.HELD, 1)
 	for slot: int in mons.size():
-		_held.append(top.sprite(cells, Gen4PartyPanels.Held.ITEM, Vector2i(_icon_spot(slot)) + HELD, 2, 1))
+		_held.append(board.sprite(held, Gen4PartyPanels.Held.ITEM, Vector2i(_icon_spot(slot)) + HELD, 2, 1))
 		_held[slot].row = Row.HELD
 		_held[slot].visible = int(mons[slot]["item"]) != 0
 
 
 func _icon_spot(slot: int) -> Vector2:
 	return ICON_THERE if _shopping and slot == at else super(slot)
+
+
+func _veil(share: float) -> void:
+	super(share)
+	for item: Gen4Sprite in _held:
+		item.modulate.a = share
+
+
+func _offers(which: int) -> bool:
+	return which != Option.STATS and which != Option.MOVES
 
 
 func _open_option(which: int) -> bool:
@@ -105,6 +116,7 @@ func _mend(what: Gen4FrontierCastle.Heal) -> bool:
 	_show_hp()
 	_bars[at].play(_bar(at))
 	_icons[at].play(_health(at))
+	_show_card()
 	await _press()
 	sound(&"SEQ_SE_DP_SELECT")
 	return true
@@ -127,6 +139,8 @@ func _rent() -> bool:
 # --- What is for rent ------------------------------------------------------------------------------------------
 
 func _shop(items: bool) -> bool: ## True once something is lent.
+	if card != null:
+		return await _shop_by_touch(items)
 	_open_shelf(castle.offered(items))
 	while true:
 		await stepped
@@ -138,13 +152,40 @@ func _shop(items: bool) -> bool: ## True once something is lent.
 		if picked == Gen4List.CANCEL:
 			break
 		if picked != Gen4List.NOTHING:
+			_about.fill(0)
+			_picture.visible = false
 			if await _buy(_wares[picked]):
+				_close_shelf()
 				await _lend(_wares[picked])
 				return true
 			_hush()
 			_show_ware()
 	_close_shelf()
 	return false
+
+
+func _shop_by_touch(items: bool) -> bool:
+	_hush()
+	var shelf := Gen4HeartGoldCastleShelf.new(self, castle.offered(items), items)
+	var out: bool = false
+	while not out:
+		await stepped
+		var picked: int = shelf.step(_pad)
+		if shelf.heard != &"":
+			sound(shelf.heard)
+		if picked == Gen4List.CANCEL:
+			break
+		if picked != Gen4List.NOTHING:
+			shelf.ask(picked)
+			out = await _buy(shelf.wares[picked])
+			_hush()
+			if out:
+				shelf.close()
+				await _lend(shelf.wares[picked])
+			else:
+				shelf.again()
+	shelf.close()
+	return out
 
 
 func _open_shelf(wares: Array[Vector2i]) -> void: ## `OpenItemSelectScreen`
@@ -207,8 +248,6 @@ func _close_shelf() -> void:
 
 
 func _buy(ware: Vector2i) -> bool: ## Whether it is agreed on.
-	_about.fill(0)
-	_picture.visible = false
 	_say(Say.COST, {0: ware.y})
 	if not await _agree():
 		return false
@@ -224,11 +263,11 @@ func _buy(ware: Vector2i) -> bool: ## Whether it is agreed on.
 
 
 func _lend(ware: Vector2i) -> void: ## `RentItem`
-	_close_shelf()
 	castle.pay_for(ware.y)
 	castle.rent(at, ware.x)
 	_show_points()
 	_held[at].visible = true
+	_show_card()
 	_say(Say.LENT, {0: _species(at), 1: Gen4Records.item_text(data, ware.x)})
 	sound(&"SEQ_SE_DP_UG_020")
 	await _play_over(Anim.RENTED, SPARKLES)

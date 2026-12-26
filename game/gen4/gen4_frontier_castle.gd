@@ -95,7 +95,7 @@ func _reset_ranks(of: int) -> void:
 
 
 func start(of: Mode, slots: Array) -> void: ## `BattleCastle_Init`
-	run = {"mode": of, "battle": 0, "trainers": [], "streak": 0, "party": [], "kept": false}
+	run = {"mode": of, "battle": 0, "trainers": [], "streak": 0, "slots": slots.slice(0, TEAM), "party": [], "sets": [], "kept": false}
 	if active(of):
 		run["streak"] = at(Stat.LATEST)
 	else:
@@ -104,7 +104,7 @@ func start(of: Mode, slots: Array) -> void: ## `BattleCastle_Init`
 		_reset_ranks(of)
 	run["round"] = int(run["streak"]) / ROUND
 	_put(Stat.POINTS, at(Stat.POINTS) + START_POINTS)
-	for slot: int in slots.slice(0, TEAM):
+	for slot: int in run["slots"]:
 		var mon: Dictionary = _leveled(_state.party[slot])
 		mon["item"] = 0
 		run["party"].append(mon)
@@ -113,7 +113,7 @@ func start(of: Mode, slots: Array) -> void: ## `BattleCastle_Init`
 
 func load_round(resuming: bool) -> void: ## `BattleCastle_LoadTrainersForRound`; the foes of a round that goes on are drawn as it does.
 	if resuming:
-		run["kept"] = false
+		_resume()
 		return
 	_pp = _pp_left()
 	run["trainers"] = []
@@ -122,6 +122,19 @@ func load_round(resuming: bool) -> void: ## `BattleCastle_LoadTrainersForRound`;
 		if number not in run["trainers"]:
 			run["trainers"].append(number)
 	draw_foes()
+
+
+func _resume() -> void: ## A cartridge's save tells only what a round changes in the party.
+	run["kept"] = false
+	run["streak"] = at(Stat.LATEST)
+	run["round"] = int(run["streak"]) / ROUND
+	for index: int in run["party"].size():
+		var told: Dictionary = run["party"][index]
+		if not told.has("species"):
+			var mon: Dictionary = _leveled(_state.party[int(run["slots"][index])])
+			mon.merge(told, true)
+			mon["pp"] = told["pp"].slice(0, mon["moves"].size())
+			run["party"][index] = mon
 
 
 func _trainer(battle: int) -> int:
@@ -140,10 +153,13 @@ func looks(beside: int) -> int:
 func draw_foes() -> void: ## `BattleFrontier_GetPokemonForTrainers` and `BattleCastle_SetupOpponentsParty`: none of a species or an item of another.
 	var row: PackedByteArray = _files.member(&"btdtr", trainer())
 	var sets: Array[PackedByteArray] = []
+	run["sets"] = []
 	while sets.size() < TEAM:
-		var drawn: PackedByteArray = _files.member(&"btdpm", row.decode_u16(4 + _draw() % row.decode_u16(2) * 2))
+		var number: int = row.decode_u16(4 + _draw() % row.decode_u16(2) * 2)
+		var drawn: PackedByteArray = _files.member(&"btdpm", number)
 		if sets.all(func(other: PackedByteArray) -> bool: return other.decode_u16(0) != drawn.decode_u16(0) and other.decode_u16(12) != drawn.decode_u16(12)):
 			sets.append(drawn)
+			run["sets"].append(number)
 	var party: Array = []
 	for drawn: PackedByteArray in sets:
 		var trainer_id: int = _draw()

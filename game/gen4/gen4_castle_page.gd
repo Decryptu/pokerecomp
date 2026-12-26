@@ -1,18 +1,20 @@
 class_name Gen4CastlePage
 extends Gen4Page
 ## What the two screens of `applications/frontier/battle_castle` share: three Pokémon with their levels and HP, the
-## Castle Points left, menus that rise in rank, and a page over it all for one's stats or moves.
+## Castle Points left, menus that rise in rank, and a page over it all for one's stats or moves. HeartGold has them on
+## the touch screen (`overlay_83.s`), with a [Gen4HeartGoldCastleCard] of the one pointed at above.
 
 signal stepped
 
 enum Entry { POINTS = 2 } ## Of either screen's texts.
 enum Anim { EXIT, MON, PARTNER, ROW, UP, DOWN, BALL, SHAKING, HEALED, RAISED, LOWERED, SPARKLES, FLAG, RED, YELLOW, GREEN, RENTED }
 enum Sheet { MENUS, TEXTS, OVER, BACK }
-enum Row { CASTLE = 0, ITEM = 4, HELD, ICONS } ## Of the sprites' palettes.
+enum Row { CASTLE = 0, ITEM = 4, HELD, ICONS, WARES = 9 } ## Of the sprites' palettes.
 
 const PICTURES: StringName = &"frontier_bg"
 const CELLS := Vector3i(15, 17, 16)
 const SPRITE_COLOURS: Dictionary[StringName, int] = {&"platinum": 39, &"heartgold": 55}
+const BACK_ROWS: int = 7
 const STEP_X: int = 64 ## From one Pokémon to the next.
 const ICON := Vector2i(64, 58)
 const BAR := Vector2i(64, 78)
@@ -33,6 +35,13 @@ const INKS: Array[Vector2i] = [Vector2i(7, 8), Vector2i(3, 4)] ## Of a boy and a
 const DULL: int = 2 ## The ink of what the rank does not allow.
 const STATS: Array[int] = [1, 2, 4, 5, 3] ## A Pokémon's, as the page has them two to a line.
 const PADDED: int = 4
+const TOUCH := Rect2i(32, 32, 64, 48) ## The first Pokémon's,
+const TOUCH_EXIT := Rect2i(200, 152, 48, 24)
+const TOUCH_LIST := Vector3i(17, 17, 13) ## Where HeartGold's menus begin, where they end and how wide they are, in tiles.
+const TOUCH_ROW: int = 11 ## Of their colours and of the answers'.
+const TOUCH_ANSWERS := Vector2i(25, 10)
+const TOUCH_POINTS: int = 104
+const FAINT: float = 6.0 / 16.0 ## Of the Pokémon behind such a menu.
 
 var state: Gen4State
 var castle: Gen4FrontierCastle
@@ -40,10 +49,12 @@ var texts: PackedStringArray
 var mons: Array
 var look: Dictionary ## What differs between the two: `texts`, `tiles`, `map`, `pages` for stats and moves, `colours`, `name_x`, `page`, `page_x`, and the first of the texts for `choose`, `yes`, `stats`, `genders` and `moves`.
 var at: int = 0
+var board: Gen4Surface ## The screen all this is on.
+var cells: Gen4Cells
+var card: Gen4HeartGoldCastleCard ## Only HeartGold's.
 var _pad: Gen4Pad
 var _back_to: int = Gen4FrontierCastle.TEAM - 1 ## The Pokémon above the exit.
 var _option: int = 0
-var _cells: Gen4Cells
 var _icons: Array[Gen4Sprite] = []
 var _bars: Array[Gen4Sprite] = []
 var _cursor: Gen4Sprite
@@ -62,20 +73,24 @@ func _init(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierCastle
 	look = how
 	var family: StringName = Gen4Layout.family(data.id)
 	texts = data.gen4_text(look["texts"][family])
-	top.colours.load(files, PICTURES, look["colours"][family], 0, 4)
-	top.sprite_colours.load(files, &"frontier_obj", SPRITE_COLOURS[family], Row.CASTLE, 4)
-	top.sprite_colours.put(Gen4Pics.icon_colours(data), Row.ICONS * Gen4Palette.ROW)
-	top.layer(Sheet.BACK).load_tiles(files, PICTURES, look["tiles"])
-	top.layer(Sheet.BACK).load_map(files, PICTURES, look["map"])
-	top.layer(Sheet.OVER).load_tiles(files, PICTURES, look["tiles"])
-	top.layer(Sheet.OVER).visible = false
-	top.set_priority(Sheet.OVER, 1)
-	top.set_priority(Sheet.TEXTS, 2)
-	var lower: Vector3i = Gen4FrontierRoom.LOWER[family]
-	bottom.colours.load(files, PICTURES, lower.z, 0, 1)
-	bottom.layer(0).load_tiles(files, PICTURES, lower.x)
-	bottom.layer(0).load_map(files, PICTURES, lower.y)
-	_cells = Gen4Cells.open(files, &"frontier_obj", CELLS.x, CELLS.y, CELLS.z)
+	board = bottom if family == &"heartgold" else top
+	board.colours.load(files, PICTURES, look["colours"][family], 0, BACK_ROWS)
+	board.sprite_colours.load(files, &"frontier_obj", SPRITE_COLOURS[family], Row.CASTLE, 4)
+	board.sprite_colours.put(Gen4Pics.icon_colours(data), Row.ICONS * Gen4Palette.ROW)
+	board.layer(Sheet.BACK).load_tiles(files, PICTURES, look["tiles"])
+	board.layer(Sheet.BACK).load_map(files, PICTURES, look["map"])
+	board.layer(Sheet.OVER).load_tiles(files, PICTURES, look["tiles"])
+	board.layer(Sheet.OVER).visible = false
+	board.set_priority(Sheet.OVER, 1)
+	board.set_priority(Sheet.TEXTS, 2)
+	if board == bottom:
+		card = Gen4HeartGoldCastleCard.new(data, top, texts, look["stats"], look["none"], look["pp_x"])
+	else:
+		var lower: Vector3i = Gen4FrontierRoom.LOWER[family]
+		bottom.colours.load(files, PICTURES, lower.z, 0, 1)
+		bottom.layer(0).load_tiles(files, PICTURES, lower.x)
+		bottom.layer(0).load_map(files, PICTURES, lower.y)
+	cells = Gen4Cells.open(files, &"frontier_obj", CELLS.x, CELLS.y, CELLS.z)
 	_put_sprites()
 	_header = _bare(HEADER, Sheet.TEXTS)
 	_levels = _bare(LEVELS, Sheet.TEXTS)
@@ -84,6 +99,7 @@ func _init(game_data: GameData, game_state: Gen4State, rules: Gen4FrontierCastle
 	_show_levels()
 	_show_hp()
 	_invite()
+	_show_card()
 	fade(DARK, 0, 6, 3)
 	_run()
 
@@ -96,7 +112,7 @@ func step(pad: Gen4Pad) -> void:
 			_icons[slot].position.y = _icon_spot(slot).y + (LIFT.x if _icons[slot].frame == 0 else LIFT.y)
 		else:
 			_icons[slot].position.y = _icon_spot(slot).y
-	top.step_sprites()
+	board.step_sprites()
 
 
 func _run() -> void:
@@ -110,13 +126,13 @@ func _run() -> void:
 # --- What is on show -------------------------------------------------------------------------------------------
 
 func _bare(area: Rect2i, plane: Sheet = Sheet.MENUS) -> Gen4Window: ## Text over the picture.
-	var out: Gen4Window = text_window(top, plane, area)
+	var out: Gen4Window = text_window(board, plane, area)
 	out.colours(1, 2, 0)
 	return out
 
 
 func _framed(area: Rect2i) -> Gen4Window:
-	var out: Gen4Window = text_window(top, Sheet.MENUS, area)
+	var out: Gen4Window = text_window(board, Sheet.MENUS, area)
 	out.frame(data, Gen4Window.Frame.SYSTEM)
 	out.fill(15)
 	return out
@@ -129,7 +145,7 @@ static func _drop(node: Variant) -> void:
 
 
 func _sprite(anim: Anim, spot: Vector2i, priority: int = 2, order: int = 0) -> Gen4Sprite:
-	var out: Gen4Sprite = top.sprite(_cells, anim, spot, priority, order)
+	var out: Gen4Sprite = board.sprite(cells, anim, spot, priority, order)
 	out.speed = 1.0
 	return out
 
@@ -138,7 +154,7 @@ func _put_sprites() -> void:
 	for slot: int in mons.size():
 		var species: int = int(mons[slot]["species"])
 		var form: int = int(mons[slot].get("form", 0))
-		var icon: Gen4Sprite = top.sprite(Gen4Pics.icon(data, species, form), _health(slot), Vector2i(_icon_spot(slot)), 2, 2)
+		var icon: Gen4Sprite = board.sprite(Gen4Pics.icon(data, species, form), _health(slot), Vector2i(_icon_spot(slot)), 2, 2)
 		icon.row = Row.ICONS + Gen4Pics.icon_row(data, species, form)
 		icon.speed = 1.0
 		_icons.append(icon)
@@ -172,6 +188,10 @@ func _told(_slot: int) -> bool: ## Its HP is no secret.
 func _show_points() -> void:
 	var font: Gen4Font = Gen4Font.of(data)
 	_header.fill(0)
+	if card != null:
+		_write_name(_header, look["name_x"], 1)
+		_header.write(font, Gen4Text.filled(texts[Entry.POINTS], {0: str(castle.at(Gen4FrontierCastle.Stat.POINTS))}), TOUCH_POINTS, 1)
+		return
 	_write_name(_header, look["name_x"], 0)
 	_header.write_right(font, Gen4Text.filled(texts[Entry.POINTS], {0: Gen4SummaryText.padded(castle.at(Gen4FrontierCastle.Stat.POINTS), PADDED)}), int(look["name_x"]) + 104)
 
@@ -216,7 +236,7 @@ func _write_hp(window: Gen4Window, slot: int, spot: Vector2i) -> void:
 func _say(entry: int, slots: Dictionary = {}, area: Rect2i = MESSAGE) -> void:
 	if not is_instance_valid(_box) or _box.tiles != area.size:
 		_hush()
-		_box = text_window(top, Sheet.MENUS, area)
+		_box = text_window(board, Sheet.MENUS, area)
 		_box.palette.put(Gen4Font.battle_colours(data))
 		_box.frame(data, Gen4Window.Frame.MESSAGE, int(state.options.get("frame", 0)))
 	_box.fill(15)
@@ -230,7 +250,7 @@ func _hush() -> void:
 
 func _press() -> void:
 	await stepped
-	while not (_pad.hit(PokeButton.A) or _pad.hit(PokeButton.B)):
+	while not (_pad.hit(PokeButton.A) or _pad.hit(PokeButton.B) or card != null and _pad.touched):
 		await stepped
 
 
@@ -245,8 +265,10 @@ func _species(slot: int) -> String:
 
 
 func _choose(entries: Array, corner: Vector2i, wide: int) -> int: ## `Menu_ProcessInput`: a row from 0, or [constant Gen4List.CANCEL].
+	if card != null:
+		return await _pick_by_touch(entries, range(entries.size()))
 	var rows: Array = range(entries.size()).map(func(index: int) -> Array: return [texts[entries[index]], index])
-	var menu: Gen4Menu = Gen4Menu.open(top, data, Sheet.MENUS, rows, corner, wide)
+	var menu: Gen4Menu = Gen4Menu.open(board, data, Sheet.MENUS, rows, corner, wide)
 	menu.loop = true
 	menu.text_x = CHOICE_X
 	menu.draw()
@@ -261,6 +283,8 @@ func _choose(entries: Array, corner: Vector2i, wide: int) -> int: ## `Menu_Proce
 
 
 func _agree() -> bool:
+	if card != null:
+		return await _agree_by_touch()
 	return await _choose([look["yes"], int(look["yes"]) + 1], ANSWERS, ANSWERS_WIDE) == 0
 
 
@@ -292,11 +316,53 @@ func _pick(rows: Array, area: Rect2i, help: Callable, from: int = 0, dull: Calla
 func _serve(which: Gen4FrontierCastle.Stat, menu: Dictionary) -> int: ## A service's own menu: `rows` end in the next rank and the way back, `needs` are the ranks of the others, `helps` what each says, `raise` what the next rank does.
 	var raising: int = menu["needs"].size()
 	var rank: int = castle.at(which)
-	return await _pick(menu["rows"], menu["area"],
-		func(row: int) -> void: _say(menu["raise"][rank - 1] if row == raising else menu["helps"][row]),
-		0,
-		func(row: int) -> bool: return rank == castle.most_rank(which) if row == raising else row < raising and rank < int(menu["needs"][row]),
-		bool(menu.get("loop", false)))
+	var help: Callable = func(row: int) -> void: _say(menu["raise"][rank - 1] if row == raising else menu["helps"][row])
+	var dull: Callable = func(row: int) -> bool: return rank == castle.most_rank(which) if row == raising else row < raising and rank < int(menu["needs"][row])
+	if card != null:
+		return await _pick_by_touch(menu["rows"], range(raising + 2).filter(func(row: int) -> bool: return not dull.call(row) and not (row < raising and _spent(menu, row))), help)
+	return await _pick(menu["rows"], menu["area"], help, 0, dull, bool(menu.get("loop", false)))
+
+
+func _spent(_menu: Dictionary, _row: int) -> bool: ## Of no use any more: HeartGold leaves it out.
+	return false
+
+
+func _pick_by_touch(entries: Array, rows: Array, help: Callable = Callable()) -> int: ## `TouchscreenListMenu_HandleInput`: one of [param rows] of those texts; the last to give up.
+	var shown := PackedStringArray(rows.map(func(row: int) -> String: return texts[entries[row]]))
+	var list := Gen4HeartGoldTouchList.new(board, data, Sheet.MENUS, Vector2i(TOUCH_LIST.x, TOUCH_LIST.y - Gen4HeartGoldTouchList.APART * rows.size()), TOUCH_ROW, shown, TOUCH_LIST.z)
+	_veil(FAINT)
+	var told: int = -1
+	var out: int = Gen4List.NOTHING
+	while out == Gen4List.NOTHING:
+		if list.heard != &"":
+			sound(list.heard)
+		if list.at != told and help.is_valid():
+			help.call(rows[list.at])
+		told = list.at
+		await stepped
+		out = list.step(_pad)
+	if list.heard != &"":
+		sound(list.heard)
+	list.close()
+	_veil(1.0)
+	return rows[-1 if out == Gen4List.CANCEL else out]
+
+
+func _agree_by_touch() -> bool:
+	var prompt := Gen4YesNoPrompt.new(board, data, Sheet.MENUS, TOUCH_ANSWERS, Gen4MailTalk.PROMPT_TILE, TOUCH_ROW)
+	var answer: int = Gen4List.NOTHING
+	while answer == Gen4List.NOTHING:
+		await stepped
+		answer = prompt.step(_pad)
+		if prompt.heard != &"":
+			sound(prompt.heard)
+	prompt.close()
+	return answer == Gen4YesNoPrompt.YES
+
+
+func _veil(share: float) -> void: ## `Sprite_SetOamMode`
+	for icon: Gen4Sprite in _icons:
+		icon.modulate.a = share
 
 
 func _raise(which: Gen4FrontierCastle.Stat, menu: Dictionary) -> void: ## `IncreaseRank`
@@ -331,7 +397,10 @@ func _play_over(anim: Anim, spot: Vector2i) -> void: ## Once, over a Pokémon.
 
 func _invite() -> void: ## `PrintMonSelectionStrings`
 	var leaving: Gen4Window = _bare(LEAVE, Sheet.TEXTS)
-	leaving.write_centred(Gen4Font.of(data), texts[int(look["choose"]) + 1], 5)
+	if card != null:
+		leaving.write(Gen4Font.of(data), texts[int(look["choose"]) + 1], 0, 5)
+	else:
+		leaving.write_centred(Gen4Font.of(data), texts[int(look["choose"]) + 1], 5)
 	_say(look["choose"], {}, INVITATION)
 
 
@@ -340,7 +409,7 @@ func _browse() -> void:
 		await stepped
 		if _move():
 			_place()
-		if _pad.hit(PokeButton.A):
+		if _pad.hit(PokeButton.A) or card != null and _touched():
 			sound(&"SEQ_SE_DP_SELECT")
 			if at == mons.size():
 				return
@@ -349,8 +418,19 @@ func _browse() -> void:
 			_hush()
 			_invite()
 		elif _pad.hit(PokeButton.B) and at != mons.size():
+			if card != null:
+				_back_to = at
 			at = mons.size()
 			_place()
+
+
+func _touched() -> bool:
+	for slot: int in mons.size() + 1:
+		if _pad.touched_in(TOUCH_EXIT if slot == mons.size() else Rect2i(TOUCH.position + Vector2i(STEP_X * slot, 0), TOUCH.size)):
+			at = slot
+			_place()
+			return true
+	return false
 
 
 func _move() -> bool: ## `UpdateSelectedMon`
@@ -370,18 +450,36 @@ func _move() -> bool: ## `UpdateSelectedMon`
 
 func _place() -> void:
 	sound(&"SEQ_SE_DP_SELECT")
-	_cursor.play(Anim.EXIT if at == mons.size() else Anim.MON)
+	_cursor.play(Anim.EXIT if at == mons.size() else Anim.MON, true)
 	_cursor.position = Vector2(EXIT if at == mons.size() else CURSOR + Vector2i(STEP_X * at, 0))
+	_show_card()
+
+
+func _show_card() -> void:
+	if card != null:
+		card.write(mons[at] if at < mons.size() else {}, _knowledge())
+
+
+func _knowledge() -> Dictionary: ## What the card may tell.
+	return Gen4HeartGoldCastleCard.ALL
 
 
 func _options() -> void: ## Until something is bought or the menu given up.
 	var menu: Dictionary = look["options"]
 	while true:
 		_hush()
-		_option = await _pick(menu["rows"], menu["area"], func(row: int) -> void: _say(int(menu["helps"]) + row, {}, HELP), _option)
+		var help: Callable = func(row: int) -> void: _say(int(menu["helps"]) + row, {}, MESSAGE if card != null else HELP)
+		if card != null:
+			_option = await _pick_by_touch(menu["rows"], range(menu["rows"].size()).filter(_offers), help)
+		else:
+			_option = await _pick(menu["rows"], menu["area"], help, _option)
 		_hush()
 		if _option == menu["rows"].size() - 1 or await _open_option(_option):
 			return
+
+
+func _offers(_which: int) -> bool: ## Of the options, in HeartGold.
+	return true
 
 
 func _open_option(_which: int) -> bool: ## True to go back to choosing a Pokémon.
