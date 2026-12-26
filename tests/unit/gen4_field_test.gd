@@ -2,7 +2,7 @@ class_name Gen4FieldTest
 extends GutTest # What the field's tests share: a cartridge of two rooms, whose scripts are written with the commands' names.
 
 const ROOM: int = 1
-const YARD: int = 2
+const YARD: int = 3 # 2 is the Underground in every Sinnoh game.
 const SCRIPTS: int = 5 # The room's member of `scr_seq`.
 const WALL: int = 0x8000
 const GRASS: int = 0x02
@@ -29,10 +29,10 @@ class Cartridge:
 		return PackedStringArray(range(900).map(func(index: int) -> String: return "%d:%d" % [bank, index]))
 
 	func map_count() -> int:
-		return 3
+		return YARD + 1
 
 	func world_map_header(_group: int, number: int) -> Dictionary:
-		if number < 0 or number > 2:
+		if number < 0 or number > YARD:
 			return {}
 		return {
 			"area": 0, "models": 0, "matrix": number, "scripts": SCRIPTS + number - 1, "init_scripts": 0, "messages": 40 + number, "day_music": 1000 + number, "night_music": 1000 + number,
@@ -130,7 +130,7 @@ static func cartridge(id: StringName, scripts: Array, objects: Array = [], trigg
 	var room := PackedByteArray([1, 1, 0, 0, 0, 0, 0])
 	var yard := PackedByteArray([1, 1, 0, 0, 0, 1, 0])
 	var one: PackedByteArray = written(family, [[["end"]]])
-	var members: Array = range(7).map(func(_index: int) -> PackedByteArray: return one)
+	var members: Array = range(8).map(func(_index: int) -> PackedByteArray: return one)
 	members[0] = PackedByteArray([0, 0, 0, 0])
 	members[SCRIPTS] = written(family, scripts)
 	var tiles := PackedByteArray()
@@ -139,8 +139,8 @@ static func cartridge(id: StringName, scripts: Array, objects: Array = [], trigg
 	var forms := PackedByteArray()
 	forms.resize(1000)
 	out.members = {
-		&"map_matrix": [world, room, yard], &"land_data": [land(marks), land()], &"scr_seq": members, &"table/tile_flags": [tiles],
-		&"zone_event": [events([], []), events(objects, [[DOOR.x, DOOR.y, YARD, 0, 0, 0]], triggers), events([], [[3, 3, ROOM, 0, 0, 0]])],
+		&"map_matrix": [world, room, room, yard], &"land_data": [land(marks), land()], &"scr_seq": members, &"table/tile_flags": [tiles],
+		&"zone_event": [events([], []), events(objects, [[DOOR.x, DOOR.y, YARD, 0, 0, 0]], triggers), events([], []), events([], [[3, 3, ROOM, 0, 0, 0]])],
 		&"table/follower_forms": [forms], &"table/follower_females": [forms], &"table/follower_models": [forms], &"tp_param": [PackedByteArray([0, 0, 0, 0])],
 	}
 	return out
