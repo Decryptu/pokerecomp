@@ -74,6 +74,14 @@ func boxes(block: Gen4SramBlock, row: Dictionary, extra: Dictionary) -> String:
 	return ""
 
 
+func boxed(block: Gen4SramBlock, at: int) -> Variant: ## As [method _read], for one that is neither in the party nor in a box.
+	return _read(block, at, Gen4MonCodec.BOX_SIZE)
+
+
+func put_boxed(block: Gen4SramBlock, at: int, mon: Dictionary) -> void:
+	_put(block, at, Gen4MonCodec.BOX_SIZE, mon)
+
+
 func _beside(block: Gen4SramBlock, storage: Dictionary, store: Dictionary) -> void: ## `{current, names, wallpapers, unlocked}`
 	block.fields(storage, {"current": [store["current"], 4], "unlocked": [store["unlocked"], 1]}, 0)
 	block.numbers(storage, "wallpapers", store["wallpapers"], BOXES)

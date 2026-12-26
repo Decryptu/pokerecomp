@@ -4,9 +4,9 @@ extends RefCounted
 ## entries' places are those of `SaveData.pageInfo` in the running games; what the row has no name for stays.
 
 const ENTRIES: Dictionary = {
-	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "records": 0x5F08},
-	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "records": 0x61B0},
-	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "records": 0x4B3C},
+	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "wild": 0x72D0},
+	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "wild": 0x7F24},
+	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "apricorns": 0xE558},
 }
 const NAME_LENGTH: int = 8
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
@@ -23,6 +23,7 @@ const BAG_ORDER: Array[int] = [
 	Gen4Bag.Pocket.MEDICINE, Gen4Bag.Pocket.BERRIES, Gen4Bag.Pocket.BALLS, Gen4Bag.Pocket.BATTLE,
 ]
 
+const WORDS_LENGTH: Dictionary = {&"platinum": 12, &"heartgold": 8} ## Of the words' record before its own checksum; Diamond keeps none.
 const LOCATION: int = 20
 const HERE: int = 0
 const PLACES: Dictionary = { ## `FieldOverworldState`; HeartGold's `dynamicWarp` is the others' `special`, and its `specialSpawn` their `exit`.
@@ -61,6 +62,11 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 	_place(row, extra.get_or_add("field", {}))
 	Gen4SramDex.new(block, entries["dex"], family).run(row, extra)
 	Gen4SramRecords.new(block, entries, family).run(extra)
+	_mailbox(extra)
+	_words(extra, "greetings", 0, Gen4Words.FOREIGN)
+	_words(extra, "tough_words", 4, Gen4Words.TOUGH_WORDS)
+	if entries.has("poketch"):
+		Gen4SramPoketch.new(block, entries["poketch"], family).run(extra)
 	return ""
 
 
@@ -106,6 +112,33 @@ func _bag(row: Dictionary) -> String:
 	row["bag"] = pockets
 	block.numbers(row, "registered", at, 2, 2)
 	return ""
+
+
+func _mailbox(extra: Dictionary) -> void:
+	var letters: Array = extra.get("mailbox", []) if block.writing else []
+	for slot: int in Gen4Mail.SLOTS:
+		var at: int = int(entries["mailbox"]) + slot * Gen4Mail.SIZE
+		if not block.writing:
+			letters.append(Gen4Mail.keep(data.id, block.bytes.slice(at, at + Gen4Mail.SIZE)))
+		elif slot < letters.size():
+			var raw: PackedByteArray = Gen4Mail.raw_of(data.id, String(letters[slot]))
+			for index: int in raw.size():
+				block.bytes[at + index] = raw[index]
+	if not block.writing:
+		extra["mailbox"] = letters
+
+
+func _words(extra: Dictionary, name: String, at: int, count: int) -> void: ## `UnlockedEasyChatWords`: a bit for each word taught.
+	at += int(entries["words"])
+	if not block.writing:
+		extra[name] = range(count).filter(func(word: int) -> bool: return block.peek(at, 4) >> word & 1 == 1)
+	elif extra.has(name):
+		var others: int = block.peek(at, 4) >> count << count
+		block.put(at, 4, (extra[name] as Array).reduce(func(taught: int, word: Variant) -> int: return taught | 1 << int(word), others))
+		var length: int = WORDS_LENGTH.get(family, 0)
+		if length > 0:
+			var record: int = entries["words"]
+			block.put(record + length, 2, Gen4SramImage.crc(block.bytes.slice(record, record + length), length))
 
 
 func _flags(row: Dictionary) -> void:

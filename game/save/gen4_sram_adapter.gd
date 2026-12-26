@@ -51,7 +51,8 @@ static func _move(row: Dictionary, image: Gen4SramImage, data: GameData, writing
 	var world := Gen4SramWorld.new(data, image.blocks[Gen4SramImage.Block.NORMAL], writing)
 	var store := Gen4SramBlock.new(data, image.blocks[Gen4SramImage.Block.BOXES], writing)
 	var mons := Gen4SramMons.new(data, world.family, writing)
-	for step: Callable in [world.run.bind(row), func() -> String: return mons.party(world.block, world.entries["party"], row), func() -> String: return mons.boxes(store, row, row["extra"])]:
+	for step: Callable in [world.run.bind(row), func() -> String: return mons.party(world.block, world.entries["party"], row),
+			func() -> String: return Gen4SramField.new(world.block, world.entries, world.family, data).run(row["extra"], mons), func() -> String: return mons.boxes(store, row, row["extra"])]:
 		var refusal: String = step.call()
 		if refusal != "":
 			return refusal

@@ -45,6 +45,7 @@ func _data(game: StringName) -> GameData:
 	data._gen4_files = Gen4Files.from_members({
 		&"growtbl": [growth.to_byte_array()], &"zone_event": [_events([]), _events([[3, 6, 0xFFF, 0x100]])],
 		&"map_matrix": [PackedByteArray([2, 1, 1, 0, 0, 0, 0, TOWN, 0, 1, 0, 1, 0]), PackedByteArray([1, 1, 0, 0, 0, 2, 0])],
+		&"table/berry_patches": [_blank(4 * 3)], &"table/honey_trees": [_blank(4 * 21)], &"table/roamer_routes": [PackedInt32Array(range(30)).to_byte_array()],
 	})
 	data._gen4_texts = {Gen4Records.bank_number(game, &"nature_names"): PackedStringArray(range(25).map(func(nature: int) -> String: return "Nature %d" % nature))}
 	return data
@@ -94,6 +95,12 @@ func _whole(count: int) -> Array: ## A copy both of whose blocks one save wrote.
 	return [[count, count], [count, count]]
 
 
+func _blank(size: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(size)
+	return out
+
+
 func _state(game: StringName, data: GameData) -> Gen4State:
 	var state := Gen4State.new(game)
 	state.player_name = "Zoé"
@@ -123,8 +130,24 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 	state.extra = {
 		"dex": dex, "records": {0: 77, 5: 4321, 90: 12}, "started": [26, 12, 25], "completed": [27, 1, 2, 3, 4],
 		"trainer_case": {"polish": [0, 199, 1, 2, 3, 4, 5, 6]}, "storage": {"current": 17, "names": ["Été"] + range(2, 19).map(func(box: int) -> String: return "BOX %d" % box)},
+		"apricorns": {2: 99, 6: 1}, "kurt": [3, 12],
 	}
+	state.extra["field"] = _field(game, state.boxes[17][29])
 	return state
+
+
+func _field(game: StringName, mon: Dictionary) -> Dictionary: ## What [Gen4SramField] moves.
+	var wild: Dictionary = {"species": 144, "level": 60, "personality": 0x89ABCDEF, "hp": 77, "status": 8, "ivs": [31, 0, 1, 2, 3, 30], "route": 12}
+	var slots: int = Gen4SramField.WANDERERS[Gen4Layout.family(game)][1]
+	var out: Dictionary = {
+		"daily": 0xFEDCBA98, "repel": 250, "radar_charge": 50, "flute": 2, "swarms": true, "daycare": {"mons": [{"mon": mon, "steps": 70000}], "egg": 0xDEADBEEF, "steps": 254},
+		"roamers": {"list": range(slots).map(func(slot: int) -> Dictionary: return wild if slot == slots - 1 else {}), "now": 5, "before": 342},
+	}
+	if game != RomRegistry.HEARTGOLD:
+		out["patches"] = range(3).map(func(patch: int) -> Dictionary: return {"berry": patch + 62, "stage": 3, "stage_left": 5000, "dry_left": 59, "turns": 9, "yield": 300, "moisture": 100, "rating": 5, "mulch": patch, "grows": patch == 1})
+		out["honey"] = {"trees": range(21).map(func(tree: int) -> Dictionary: return {"minutes": 1440 - tree, "group": tree % 4, "slot": 5, "shakes": 3}), "last": 20}
+		out.merge({"garden": [15], "chains": [[25, 40], [133, 12]]})
+	return out
 
 
 func _dex(game: StringName) -> Dictionary: ## How each species was met, as [Gen4PokedexRecords] keeps it.
@@ -198,6 +221,13 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 			assert_eq_deep(played.get(key), state.get(key))
 		for key: String in ["dex", "records", "started", "completed"]:
 			assert_eq_deep(played.extra[key], state.extra[key])
+		if game == RomRegistry.HEARTGOLD:
+			assert_eq([played.extra["apricorns"], played.extra["kurt"]], [{2: 99, 6: 1}, [3, 12]])
+		var place: Dictionary = played.extra["field"]
+		assert_eq(place["daycare"]["mons"][0]["mon"]["personality"], state.boxes[17][29]["personality"])
+		place["daycare"]["mons"][0]["mon"] = state.boxes[17][29]
+		for key: String in state.extra["field"]:
+			assert_eq_deep(place[key], state.extra["field"][key])
 		assert_eq([played.extra.trainer_case.polish, played.extra.storage.current, played.extra.storage.names], [[0, 199, 1, 2, 3, 4, 5, 6], 17, state.extra.storage.names])
 		for pair: Array in [[played.party[0], state.party[0]], [played.party[1], state.party[1]], [played.boxes[17][29], state.boxes[17][29]]]:
 			for field: String in ["species", "nickname", "personality", "ot_id", "ot_name", "item", "ivs", "moves", "pp", "exp", "level", "ability", "stats", "hp"]:
