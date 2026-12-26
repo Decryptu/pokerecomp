@@ -399,15 +399,15 @@ func _is_held(button: int) -> bool:
 ## the player has them switched on.
 func _placeable_groups() -> Array[StringName]:
 	var groups: Array[StringName] = PokeTouchLayout.GROUPS.duplicate()
-	groups.append_array(PokeTouchLayout.DUAL.keys())
+	groups.append_array(_extra().keys())
 	groups.append_array(_layout.mod_groups())
 	return groups
 
 
-func _extra() -> Dictionary: # The arranging page serves every game.
-	if dual or _edit_mode:
+func _extra() -> Dictionary: # The arranging page serves every game on the shelf.
+	if dual:
 		return PokeTouchLayout.DUAL
-	return PokeTouchLayout.SHOULDERS if shoulders else {}
+	return PokeTouchLayout.SHOULDERS if shoulders or _edit_mode else {}
 
 
 static func _tint(colour: Color, alpha: float) -> Color:

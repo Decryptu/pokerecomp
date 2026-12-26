@@ -174,10 +174,11 @@ func _finish_capture(binding: Dictionary) -> void:
 	else:
 		_options.controls[_button] = bindings
 	_prompt.text = ""
-	if not taken.is_empty():
-		var names: Array[String] = []
-		for other: int in taken:
+	var names: Array[String] = []
+	for other: int in taken:
+		if other in _options.offered_buttons():
 			names.append(PokeButton.label(other))
+	if not names.is_empty():
 		# Not refused: one key doing two things is the player's call, and a
 		# refusal here would be the settings page overruling them.
 		_prompt.text = "Also on %s." % ", ".join(names)

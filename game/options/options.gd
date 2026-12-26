@@ -137,6 +137,10 @@ func offered_cartridges() -> Array[StringName]:
 	return RomRegistry.offered(dev_cartridges)
 
 
+func offered_buttons() -> Array[int]: # Only a Nintendo DS game has X and Y.
+	return PokeButton.DUAL if dev_cartridges else PokeButton.ADVANCE
+
+
 ## The cartridge block as the bytes the hardware kept, `DefaultOptions` order.
 func to_source_bytes() -> PackedByteArray:
 	var bytes: PackedByteArray = PackedByteArray()
