@@ -14,6 +14,7 @@ enum Style {
 enum Drift { NONE, GUST, SAND, ASH, CLOUDS }
 
 const ARCHIVE: StringName = &"weather_sys"
+const OVER_THE_MAP: int = -2 ## `z_index` of what lies between the scene and the messages.
 const PICTURES: Array[Vector3i] = [ ## Palette, characters and map, `Unk_ov5_021F8D90`.
 	Vector3i(21, 36, 38), Vector3i(37, 36, 38), Vector3i(9, 8, 10), Vector3i(42, 44, 43), Vector3i(30, 29, 31), Vector3i(46, 45, 47),
 	Vector3i(51, 45, 47), Vector3i(52, 53, 54), Vector3i(49, 48, 50), Vector3i(55, 56, 57), Vector3i(58, 59, 60),
@@ -73,7 +74,7 @@ func _init(view: Gen4MapView, screen: Gen4Surface, picture: int, style: Style, l
 	_steps = steps
 	_drift = drift
 	_from = view.camera.target
-	_picture = _compose(view.files, PICTURES[picture])
+	_picture = compose(view.files, PICTURES[picture])
 	if style == Style.BACK:
 		_shown = behind(view, _picture)
 		view.add_child(_shown)
@@ -83,10 +84,10 @@ func _init(view: Gen4MapView, screen: Gen4Surface, picture: int, style: Style, l
 	_show(0)
 
 
-static func _compose(files: Gen4Files, from: Vector3i) -> ImageTexture:
-	var pixels: PackedByteArray = Nds2d.characters(files.unpacked(ARCHIVE, from.y))["pixels"]
-	var colours: PackedByteArray = Nds2d.palette(files.unpacked(ARCHIVE, from.x))
-	var map: Dictionary = Nds2d.screen(files.unpacked(ARCHIVE, from.z))
+static func compose(files: Gen4Files, from: Vector3i, archive: StringName = ARCHIVE) -> ImageTexture:
+	var pixels: PackedByteArray = Nds2d.characters(files.unpacked(archive, from.y))["pixels"]
+	var colours: PackedByteArray = Nds2d.palette(files.unpacked(archive, from.x))
+	var map: Dictionary = Nds2d.screen(files.unpacked(archive, from.z))
 	var out: Image = Image.create_empty(int(map["width"]) * Nds2d.TILE, int(map["height"]) * Nds2d.TILE, false, Image.FORMAT_RGBA8)
 	var tiles: Dictionary = {}
 	var entries: PackedInt32Array = map["entries"]
@@ -116,7 +117,7 @@ static func _tile(pixels: PackedByteArray, colours: PackedByteArray, entry: int)
 
 func _flat() -> Node2D:
 	var out := Node2D.new()
-	out.z_index = -2
+	out.z_index = OVER_THE_MAP
 	out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	out.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	if _style == Style.FLASH:

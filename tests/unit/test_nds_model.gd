@@ -20,10 +20,10 @@ func _model(commands: Array, lists: Array, nodes: Array = [], scale: float = 1.0
 	return NdsModel.parse(Fixture.file({"MDL0": Fixture.model(PackedByteArray(commands), lists, nodes, scale, "paper")}))
 
 
-func _decoded(bytes: PackedByteArray) -> NdsModelList:
+func _decoded(bytes: PackedByteArray, colour: int = 0x7FFF) -> NdsModelList:
 	NdsModelList.prepare()
 	var out := NdsModelList.new()
-	out.decode(bytes, 0, bytes.size(), 0, 0x7FFF)
+	out.decode(bytes, 0, bytes.size(), 0, colour)
 	return out
 
 
@@ -62,6 +62,8 @@ func test_a_shade_says_whether_it_is_a_normal() -> void:
 	assert_eq([shades.decode_half(0), shades.decode_half(2), shades.decode_half(6)], [31.0, 0.0, 0.0])
 	assert_almost_eq(shades.decode_half(10), 511.0 / 512.0, 0.001)
 	assert_eq(shades.decode_half(14), 1.0)
+	var later: NdsModelList = _decoded(Fixture.words([NdsModelList.FLAT_Z, 0]), NdsModelList.FROM_ROW)
+	assert_lt(later.shades.to_byte_array().decode_half(0), 0.0, "left to the material's row")
 
 
 func test_nodes_stack_and_the_scale_applies_last() -> void:

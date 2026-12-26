@@ -2,7 +2,8 @@ class_name Gen4FieldPillarShows
 extends RefCounted
 
 ## The Spear Pillar's scenes that go on over the map, by the numbers its scripts call them with (`ov6_02243004`,
-## Diamond's `overlay_06.s` from `ov06_022396A0`): one is begun and then asked for until it is over.
+## Diamond's `overlay_06.s` from `ov06_022396A0`): one is begun and then asked for until it is over. Platinum's scripts
+## only call two, and what they show is its own.
 
 enum Part { CALL, CALLED, RINGS, RINGS_STOP, PILLAR, PILLAR_GO, PILLAR_GONE, SKY }
 
@@ -42,21 +43,25 @@ var pillar: Gen4FieldPillarLight
 var over: bool = false ## The scene begun last.
 var _lens: Gen4TransitionLens
 var _rings: bool = false
+var _platinum: bool = false
 
 
 func _init(among: Gen4FieldShows) -> void:
 	shows = among
 	page = among.page
+	_platinum = Gen4Layout.family(page.data.id) == &"platinum"
 
 
 func on_pillar(row: Dictionary) -> void:
 	match row["part"]:
 		Part.CALL:
-			_begin(Gen4FieldPillarCall.new(self).run)
+			_begin(Gen4FieldPillarChain.new(self).run if _platinum else Gen4FieldPillarCall.new(self).run)
 		Part.RINGS:
 			shows.start(_ring.bind(_called_tile(), Basis.IDENTITY))
 		Part.RINGS_STOP:
 			_rings = false
+		Part.PILLAR when _platinum:
+			_begin(Gen4FieldPillarFlight.new(self).run)
 		Part.PILLAR:
 			pillar = Gen4FieldPillarLight.new(self)
 			_begin(pillar.run)

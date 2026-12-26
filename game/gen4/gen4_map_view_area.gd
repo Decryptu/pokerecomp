@@ -12,7 +12,7 @@ const PLACEHOLDER: int = 0 ## `dmybox00`, shown for a prop the area does not lis
 
 var number: int = 0
 var light: int = 0
-var outdoor: bool = true ## Props take the light's material colours, not only the ground.
+var outdoor: bool = true ## The ground and the props take the light's material colours, not only its lights.
 var ground: Gen4MapViewGround
 var land_set: int = -1
 var _land: StringName ## Who owns the ground's rows.
@@ -77,7 +77,7 @@ func covers(model: NdsModel) -> bool: ## Whether the ground textures hold everyt
 
 func bake_land(model: NdsModel, into: NdsModelMesh) -> void:
 	ground.learn(model, _land)
-	into.add(model, model.pose(), _atlas.add_model(model, land_set, _land, true))
+	into.add(model, model.pose(), _atlas.add_model(model, land_set, _land, outdoor))
 
 
 func model(which: int) -> Gen4MapViewModel: ## Null when neither it nor the placeholder can be read.

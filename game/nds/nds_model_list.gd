@@ -23,6 +23,7 @@ const TRIANGLES: int = 0
 const QUADS: int = 1
 const TRIANGLE_STRIP: int = 2
 const SHADE_ROW: int = 48 ## Where the row sits in a shade.
+const FROM_ROW: int = -1 ## In place of a material's colour: whatever its row has when it is drawn.
 const FULL_ROW: int = 1023 ## A half float counts to 2048 without a gap.
 
 static var _normals := PackedInt64Array() ## The half float of each 10-bit normal component.
@@ -72,7 +73,7 @@ func decode(file: PackedByteArray, at: int, size: int, row: int, colour: int, tu
 func _walk(at: int, last: int, plain: int, lit: int, colour: int) -> void:
 	var file: PackedByteArray = _file
 	var texel := Vector2.ZERO
-	var now: int = shade(colour) | plain
+	var now: int = (half(FROM_ROW) if colour == FROM_ROW else shade(colour)) | plain
 	var x: float = 0.0
 	var y: float = 0.0
 	var z: float = 0.0

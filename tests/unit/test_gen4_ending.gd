@@ -212,3 +212,15 @@ func test_a_picture_fades_into_the_next_by_the_scenes_commands() -> void:
 		steps += 1
 	assert_eq(page.seen, [-1, -1, -1, -1, 15, 12, 8, 4, 0, -1], "a wait has one step more, a blend one before and one at its end")
 	page.close()
+
+
+func test_a_prop_stands_in_its_place_before_its_map_is_shown() -> void:
+	var block := Node3D.new()
+	block.position = Vector3(512, 0, 0)
+	var prop := Gen4MapViewProp.new()
+	prop.node = MeshInstance3D.new()
+	block.add_child(prop.node)
+	prop.position = Vector3(520, 8, 4)
+	prop.update()
+	assert_eq(prop.node.position, Vector3(8, 8, 4))
+	block.free()

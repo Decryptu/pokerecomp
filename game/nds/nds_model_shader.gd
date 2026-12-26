@@ -96,7 +96,7 @@ void vertex() {
 		normal = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * normal;
 		shade = widened(lit(normal, -INV_VIEW_MATRIX[2].xyz, row, style.z & 15));
 	} else {
-		shade = widened(CUSTOM0.xyz);
+		shade = widened(CUSTOM0.x < 0.0 ? texelFetch(rows, ivec2(4, row), 0).rgb : CUSTOM0.xyz);
 	}
 	depth = -seen.z;
 }

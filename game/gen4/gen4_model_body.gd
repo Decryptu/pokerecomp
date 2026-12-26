@@ -71,7 +71,8 @@ func _init(atlas: NdsModelAtlas, file: PackedByteArray, movements: Array[PackedB
 	_divide(atlas, _over_time(rows), rank)
 
 
-## The materials' rows, those an animation makes more or less opaque than they are at rest being in every group they need.
+## The materials' rows, those an animation colours taking theirs as they are drawn, and being in every group they need as it
+## makes them more or less opaque.
 func _over_time(rows: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = rows.duplicate()
 	for track: NdsModelPlayer.Track in player.tracks:
@@ -100,6 +101,7 @@ static func _grouped(row: Dictionary, alphas: Vector2i) -> Dictionary: ## [param
 	if alphas.x < OPAQUE and NdsModelMesh.BLENDED not in kinds:
 		kinds.append(NdsModelMesh.BLENDED)
 	out["kinds"] = kinds
+	out["colour"] = NdsModelList.FROM_ROW
 	out["changes"] = alphas.x < OPAQUE and alphas.y == OPAQUE
 	return out
 

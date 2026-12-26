@@ -50,9 +50,9 @@ func stand(parent: Node3D) -> void: ## An instance of its own, still drawn with 
 	update()
 
 
-func update() -> void: ## After [member position], [member turn], [member stretch] or [member shown] changed.
+func update() -> void: ## After [member position], [member turn], [member stretch] or [member shown] changed. The map may not be in the scene yet.
 	if node != null:
-		node.global_transform = place()
+		node.transform = (node.get_parent() as Node3D).transform.affine_inverse() * place()
 		node.visible = shown and alpha != 0
 
 
