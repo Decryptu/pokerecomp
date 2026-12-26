@@ -72,8 +72,9 @@ func _group(ahead: int) -> Array: ## `[node, place]` of the boxes, the pictures 
 	var look: Dictionary = _looks[(_at + ahead) % _looks.size()]
 	for side: int in 2:
 		out.append(top.sprite(Gen4PokedexArt.FORM_BOX, Colours.BOX, [Shape.FRONT, Shape.BACK][side], PLACES[side] + BOX_LOWER, 32))
-		var shown: Dictionary = look.merged({"face": [Gen4Pics.Face.FRONT, Gen4Pics.Face.BACK][side]})
-		out.append(top.picture(order.current(), PLACES[side], shown, 10 + side))
+		var shown: Dictionary = look.merged({"species": order.current(), "face": [Gen4Pics.Face.FRONT, Gen4Pics.Face.BACK][side]})
+		var lower: int = Gen4Pics.height(data, shown, Gen4Pics.Face.BACK) if side == 1 else 0
+		out.append(top.picture(order.current(), PLACES[side] + Vector2i(0, lower), shown, 10 + side))
 	var name: Gen4Window = top.words(Colours.BOX, 0, NAME_SIZE)
 	if int(look["entry"]) >= 0:
 		name.write_centred(top.font(), Gen4PokedexText.say(data, int(look["entry"])), 0)

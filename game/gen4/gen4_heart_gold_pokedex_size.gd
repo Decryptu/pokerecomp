@@ -23,7 +23,6 @@ const HEAD_CELLS := Vector2i(106, 107)
 const PLAYER_COLOURS: Array[int] = [108, 110]
 const MON_AT := Vector2i(72, 112)
 const PLAYER_AT := Vector2i(184, 112)
-const RISE: float = -8.0 ## Of the species' picture above the point it is made smaller about.
 const AXIS := Vector2i(128, 104)
 const SCREEN: int = 192
 const BLACK: int = -0x1000000 ## Four bytes a colour.
@@ -66,7 +65,7 @@ func _put_beside(girl: int) -> void:
 	var shape: Array = Gen4PokedexMeasures.resized(shadow.cells, 0, how.y)
 	shadow.show_cells(shape[0])
 	shadow.playing = false
-	shadow.position = MON_AT + Vector2i(0, int(how.x + RISE * how.y)) + shape[1]
+	shadow.position = MON_AT + Vector2i(0, int(how.x)) + shape[1]
 	shadow.palette.put(PackedInt32Array(range(Gen4Palette.ROW).map(func(_index: int) -> int: return BLACK)).to_byte_array())
 
 

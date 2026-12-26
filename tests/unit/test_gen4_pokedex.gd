@@ -239,7 +239,8 @@ func test_johtos_cover_slides_off_the_grid() -> void:
 	state.extra["dex"] = {"obtained": true, "national": true}
 	for species: int in range(1, 41):
 		Gen4PokedexRecords.meet(data, state, _mon(species))
-	var page := Gen4PokedexPage.for_game(data, state, {"species": 14, "national": true}) as Gen4HeartGoldPokedexPage
+	var page := Gen4PokedexPage.for_game(data, state, {"species": 14}) as Gen4HeartGoldPokedexPage
+	assert_true(page.order.national, "which comes first once it is known")
 	_wait(page)
 	assert_true(page.grid.covered)
 	_press(page, [PokeButton.A])

@@ -25,7 +25,7 @@ func _init(game_data: GameData, game_state: Gen4State, how: Dictionary = {}) -> 
 	super(game_data)
 	state = game_state
 	order = Gen4HeartGoldPokedexOrder.new(data, state)
-	order.national = order.national and bool(how.get("national", false))
+	order.national = order.national and bool(how.get("national", true))
 	order.sort()
 	order.stand_on(int(how.get("species", 0)))
 	block = how.get("block", Vector2i.ZERO)
