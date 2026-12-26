@@ -49,10 +49,11 @@ highp vec3 lit(highp vec3 normal, highp vec3 sight, int row, int mask) {
 			highp float level = clamp(-dot(light_ways[index], normal), 0.0, 1.0);
 			highp float shine = max(-dot(normalize(light_ways[index] + sight + vec3(1e-6)), normal), 0.0);
 			shine = clamp(2.0 * shine * shine - 1.0, 0.0, 1.0);
-			sum += light_colours[index] * (diffuse * level + specular * shine + ambient) / 32.0;
+			highp vec3 light = light_colours[index] / 32.0;
+			sum += floor(light * diffuse * level + 0.001) + floor(light * specular * shine + 0.001) + floor(light * ambient + 0.001);
 		}
 	}
-	return min(floor(sum + 0.01), vec3(31.0));
+	return min(sum, vec3(31.0));
 }
 
 highp vec3 widened(highp vec3 five) {
