@@ -2,12 +2,13 @@ class_name Gen4HeartGoldTownMapBoard
 extends RefCounted
 
 ## The map of Johto and Kanto as the touch screen shows it: its ground, the player on it, the cursor,
-## and the towns to fly to. It scrolls under the cursor or the pen, and the Pokégear shows it larger.
+## and the towns to fly to. It scrolls under the cursor or the pen, and the Pokégear shows it larger, with
+## marks where something was noted down and where the Pokémon that roam are.
 
 const ARCHIVE: StringName = &"pgmap_gra"
 enum Member { SPRITE_COLOURS, CHARACTERS, CELLS, ANIMATIONS, TILES = 10, MAP }
 enum Layer { LIGHTS = 2, GROUND }
-enum Look { CURSOR, PLAYER, FAR = 9, OPEN, AIMED } ## Sequences; the last three are a town's to fly to.
+enum Look { CURSOR, PLAYER, ROAMER, NOTED = 4, FAR = 9, OPEN, AIMED } ## Sequences; the last three are a town's to fly to.
 const WHOLE := Rect2i(0, 0, 47, 20)
 const SEA: Array = [[Rect2i(48, 0, 6, 20), Vector2i(22, 0)], [Rect2i(54, 0, 3, 20), Vector2i(29, 0)]] ## Over what is not unlocked, from the first and from the second on.
 const SAFARI: Array[Rect2i] = [Rect2i(48, 27, 5, 6), Rect2i(41, 20, 5, 6)] ## Before and after Cianwood City was seen.
@@ -40,6 +41,8 @@ var _cells: Gen4Cells
 var _player: Gen4Sprite
 var _player_at: Vector2i
 var _towns: Array[Gen4Sprite] = []
+var _marks: Array[Gen4Sprite] = []
+var _spots: Array[Vector2] = [] ## Of each mark, in dots of the whole map.
 var _at: Vector2 ## The cursor on the whole map, in its own dots, on its way to [member square].
 var _shift: Vector2 ## Where the map lies on the screen, on its way there from [member corner].
 var _scale: float = 1.0
@@ -110,10 +113,36 @@ func _sprite(look: Look, order: int) -> Gen4Sprite:
 
 
 func close() -> void:
-	for sprite: Gen4Sprite in _towns + ([cursor, _player] as Array[Gen4Sprite]):
+	for sprite: Gen4Sprite in _towns + _marks + ([cursor, _player] as Array[Gen4Sprite]):
 		sprite.queue_free()
 	for number: int in [Layer.LIGHTS, Layer.GROUND]:
 		_surface.drop(number)
+
+
+func go_back(to: Vector2i, first: Vector2i) -> void: ## As the map was left.
+	square = to
+	corner = first
+	_arrive()
+
+
+## `ov101_021EA238`. [param roamers] are the maps where the four that roam are, -1 for one that does not.
+func show_marks(memos: Gen4HeartGoldMemos, roamers: Array[int]) -> void:
+	for slot: int in roamers.size():
+		var place: Dictionary = rules.place_of(roamers[slot])
+		if not place.is_empty():
+			_mark(Look.ROAMER, 3, place["spot"]).set_frame(slot)
+	for place: Dictionary in rules.places:
+		if memos.has(int(place["map"])):
+			_mark(Look.NOTED, 4, place["spot"])
+	_place()
+
+
+func _mark(look: Look, order: int, spot: Vector2i) -> Gen4Sprite:
+	var out: Gen4Sprite = _sprite(look, order)
+	out.speed = 0.0
+	_marks.append(out)
+	_spots.append(Vector2(spot))
+	return out
 
 
 func show_towns(from: Gen4HeartGoldTownMapRules.Region) -> void: ## `ov101_021EA4D0`: those that were seen, and whether one flies there [param from] here.
@@ -230,6 +259,8 @@ func _place() -> void: ## `PokegearMap_OnVBlank_UpdateCursorAffine`, and the spr
 	cursor.position = _on_screen(_at + middle)
 	cursor.scale = Vector2.ONE * _scale
 	_player.position = _on_screen(Vector2(_player_at * SQUARE) + middle)
+	for index: int in _marks.size():
+		_marks[index].position = _on_screen(_spots[index])
 	for index: int in _towns.size():
 		var area: Rect2i = rules.flights[index]["area"]
 		_towns[index].position = _on_screen(Vector2(area.position * SQUARE) + Vector2(area.size * SQUARE) / 2.0)

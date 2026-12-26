@@ -142,7 +142,7 @@ func _tell_time() -> void: ## `PokegearApp_UpdateClockSprites`
 func _open_card() -> void:
 	var skin: int = _gear["skin"]
 	match app:
-		App.MAP: card = Gen4HeartGoldPokegearMap.new(self, state, skin, _where)
+		App.MAP: card = Gen4HeartGoldPokegearMap.new(self, state, skin, _where, _field.roamers)
 		App.RADIO: card = Gen4HeartGoldPokegearRadio.new(self, state, skin, _field)
 		App.PHONE:
 			card = Gen4HeartGoldPokegearPhone.new(self, state, skin, _field, _calls)

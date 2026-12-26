@@ -22,6 +22,7 @@ const LIST_ASIDE: Array[int] = [8, 15] ## Columns the list would hide.
 
 var mode: Gen4TownMapPage.Mode
 var board: Gen4HeartGoldTownMapBoard
+var _state: Gen4State
 var _texts: PackedStringArray
 var _from: Gen4HeartGoldTownMapRules.Region
 var _frame: PackedInt32Array
@@ -34,6 +35,7 @@ var _pulling: bool = false
 ## [param where] is [method Gen4FieldPlaces.whereabouts], and `inside`: the block of the region a map without one of its own stands for.
 func _init(game_data: GameData, state: Gen4State, how: Gen4TownMapPage.Mode, where: Dictionary) -> void:
 	super(game_data)
+	_state = state
 	mode = how
 	_texts = data.gen4_text(Gen4HeartGoldTownMapNotes.BANK)
 	var outside: Vector2i = where.get("block", Vector2i.ZERO)
@@ -59,7 +61,7 @@ func _open_top() -> void:
 	top.layer(0).load_tiles(files, ARCHIVE, Member.BACK_TILES)
 	top.layer(0).load_map(files, ARCHIVE, Member.BACK)
 	top.set_priority(0, 3)
-	_notes = Gen4HeartGoldTownMapNotes.new(top, data, &"fly" if _flies() else &"wall")
+	_notes = Gen4HeartGoldTownMapNotes.new(top, data, _state, &"fly" if _flies() else &"wall")
 
 
 func _open_bottom() -> void:

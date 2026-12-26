@@ -169,6 +169,7 @@ func _johto() -> Dictionary: ## What [Gen4SramJohto] moves.
 		"gear": {
 			"app": 2, "near": true, "dial": [17, 240], "skin": 5, "cards": 4, "maps": 2, "numbers": [0, 74, 16], "triggers": {0: 1, 12: 1}, "rematches": {16: true, 74: true},
 			"gifts": {3: 535}, "presents": [[POTION, 1], [150, 5]], "savings": 999999, "bought": [0, 8], "kenji_days": 6, "kenji_ready": true, "recent": [[9, 8, 7, 6], [], [74]],
+			"memos": {60: {"signs": [7, -1, 0, -1], "words": [-1, 0, 1200, -1]}, 500: {"signs": [-1, -1, -1, -1], "words": [5, -1, -1, -1]}},
 		},
 		"juice": {
 			"servings": 2, "blend": [6, 0, 3], "start": 70000, "last": 69950, "since": 99, "told": 3, "value": 540, "mild": 255, "flavours": [63, 0, 28, 9, 0],

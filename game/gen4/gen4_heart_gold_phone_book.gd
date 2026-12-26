@@ -188,6 +188,11 @@ func rematch(state: Gen4State, who: int, now: Hour) -> int:
 	return 0
 
 
+func awaits(state: Gen4State, place: int) -> bool: ## `PokegearMap_MapHasPhoneRematchOrGift`: whether an ordinary trainer of map [param place] wants a battle or holds something.
+	return numbers(state).any(func(who: int) -> bool:
+		return map(who) == place and kind(who) == Kind.ANYBODY and (rematch(state, who, Hour.DAY) != 0 or gift(state, who) != 0))
+
+
 ## `GetIndexOfFirstUnbeatenRematch`, then `CheckUnlockedRematchGroup`. [param beaten] is asked of a trainer, [param flag] of a flag.
 static func next_of(row: Array[int], beaten: Callable, flag: Callable) -> int:
 	var next: int = row.size() - 1

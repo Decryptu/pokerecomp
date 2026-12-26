@@ -6,6 +6,9 @@ const Savings = preload("res://game/gen4/gen4_heart_gold_savings.gd")
 const Fixture = preload("res://tests/unit/nds_sound_fixture.gd")
 const Radio = preload("res://game/gen4/gen4_heart_gold_radio_rules.gd")
 const Shows = preload("res://game/gen4/gen4_heart_gold_radio_shows.gd")
+const Memos = preload("res://game/gen4/gen4_heart_gold_memos.gd")
+const Sheet = preload("res://game/gen4/gen4_heart_gold_memo_sheet.gd")
+const MapRules = preload("res://game/gen4/gen4_heart_gold_town_map_rules.gd")
 const ROW: Array[int] = [100, Book.SKIPPED, 120, 130, 0, 0] ## A trainer, and who they come back as.
 
 var state: Gen4State
@@ -240,3 +243,30 @@ func test_a_song_of_the_fields_silences_the_radio() -> void:
 	assert_eq(engine.sound.count(Gen4AudioEngine.Player.FIELD), 1)
 	engine.stop_music()
 	assert_false(engine.is_song_playing())
+
+
+func test_a_place_is_forgotten_with_the_last_thing_noted_down_there() -> void:
+	var memos := Memos.new(state)
+	memos.write(60, Memos.Kind.SIGN, 3, 0)
+	memos.write(60, Memos.Kind.WORD, 1, 1200)
+	memos.swap(60, Memos.Kind.SIGN, 3, 0)
+	assert_eq([memos.read(60, Memos.Kind.SIGN, 0), memos.read(60, Memos.Kind.SIGN, 3), memos.read(61, Memos.Kind.WORD, 1)], [0, Memos.NONE, Memos.NONE])
+	memos.remove(60, Memos.Kind.WORD, 1)
+	assert_true(Memos.new(state).has(60))
+	memos.remove(60, Memos.Kind.SIGN, 0)
+	assert_eq(state.extra["gear"]["memos"], {})
+
+
+func test_the_pen_finds_every_slot_and_sign_of_the_memos_and_the_pad_comes_back_from_each() -> void:
+	assert_eq([Vector2i(24, 24), Vector2i(127, 43), Vector2i(128, 44), Vector2i(231, 63), Vector2i(200, 90), Vector2i(23, 24)].map(Sheet.place_under), [0, 1, 6, 7, Sheet.EXIT, -1])
+	assert_eq([Vector2i(32, 124), Vector2i(50, 124), Vector2i(215, 139)].map(Sheet.sign_under), [0, -1, 7])
+	for ways: Array in [[PokeButton.LEFT, PokeButton.RIGHT], [PokeButton.UP, PokeButton.DOWN]]:
+		for place: int in Sheet.EXIT + 1:
+			assert_eq(Sheet.NEXT[ways[1]][Sheet.NEXT[ways[0]][place]], place)
+
+
+func test_nothing_is_noted_down_on_the_ferry_and_a_mark_stands_in_the_middle_of_its_place() -> void:
+	var rows := PackedByteArray([60, 0, 20, 14, 0x11, 0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 307 & 0xFF, 307 >> 8, 24, 15, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	var rules := MapRules.new(rows, PackedByteArray())
+	assert_eq(rules.places[0]["spot"], Vector2i(164, 120))
+	assert_eq([rules.places[0], rules.places[1], {}].map(MapRules.notable), [true, false, false])

@@ -31,7 +31,7 @@ const BIG: int = 9 ## Blocks lit up from which on they reach one square further 
 
 var level: int = 0 ## `mapUnlockLevel`
 var inside: int = -1 ## The map the player is on, for the two places only shown to somebody there.
-var places: Array[Dictionary] = [] ## `{map, area, text, picture, lit}`, [code]lit[/code] being blocks of the map's file.
+var places: Array[Dictionary] = [] ## `{map, area, text, picture, lit, spot}`, [code]lit[/code] being blocks of the map's file and [code]spot[/code] the dot where a mark of it stands.
 var flights: Array[Dictionary] = [] ## `{name, map, flag, area, unseen, corner}`: before it was seen, [code]unseen[/code] of the file lies at [code]corner[/code].
 
 
@@ -53,8 +53,9 @@ static func _halves(byte: int) -> Vector2i:
 
 
 static func _place(rows: PackedByteArray, at: int) -> Dictionary:
+	var corner := Vector2i(rows[at + 2], rows[at + 3])
 	return {
-		"map": rows.decode_u16(at), "area": Rect2i(Vector2i(rows[at + 2], rows[at + 3]), _halves(rows[at + 4])),
+		"map": rows.decode_u16(at), "area": Rect2i(corner, _halves(rows[at + 4])), "spot": corner * Nds2d.TILE + Vector2i.ONE * Nds2d.TILE / 2 + _halves(rows[at + 5]),
 		"text": rows[at + 6], "picture": rows[at + 7] - 1, "lit": Rect2i(rows[at + 12], rows[at + 13], rows[at + 14], rows[at + 15]),
 	}
 
@@ -124,6 +125,10 @@ func place_of(map: int) -> Dictionary:
 		if int(place["map"]) == map:
 			return {} if hidden(map) else place
 	return {}
+
+
+static func notable(place: Dictionary) -> bool: ## `ov101_021EA6C4`: whether the player may note something down there.
+	return not place.is_empty() and not PARTS.has(int(place["map"]))
 
 
 func blocks_of(map: int) -> Array[Rect2i]: ## Two for each part of a place: blocks of the file, and the squares they light up.

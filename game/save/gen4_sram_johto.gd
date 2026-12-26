@@ -1,6 +1,6 @@
 class_name Gen4SramJohto
 extends RefCounted
-## What only the save of HeartGold and SoulSilver has: the Pokégear with the phone's promises (`save_pokegear.c`), the
+## What only the save of HeartGold and SoulSilver has: the Pokégear with its memos and the phone's promises (`save_pokegear.c`), the
 ## Apricorn Box with its blender (`unk_02031B0C.s`), the Berry Pots and the day's apricorn trees (`save_misc.c`).
 
 const GEAR: Dictionary = {"app": [0, 1]}
@@ -10,6 +10,10 @@ const WORD_AT: int = 4
 const SKIN: Array[int] = [18, 7] ## First bit and how many.
 const CARDS: Array[int] = [25, 2] ## The map's and the radio's, which [Gen4HeartGoldPokegearPage] has behind the phone's.
 const MAPS: Array[int] = [27, 2]
+const MEMOS_AT: int = 8 ## `MapMarkingsSave`: a map, four signs of four bits, and four words.
+const MEMOS: int = 100
+const MEMO: int = 12
+const NO_SIGN: int = 15
 const NUMBERS_AT: int = 0x60C
 const PROMISES_AT: int = 0x4B8 ## `PhoneCallPersistentState`: for everybody whether they wait for a battle, whether they hold something, and what.
 const PROMISE: int = 4
@@ -67,6 +71,8 @@ func run(extra: Dictionary) -> void: ## What [param extra] has no name for stays
 		var gear: Dictionary = extra.get_or_add("gear", {})
 		_gear(gear, _entries["gear"])
 		_promises(gear, int(_entries["gear"]) + PROMISES_AT)
+		if _moves(gear, "memos"):
+			_memos(gear.get_or_add("memos", {}), int(_entries["gear"]) + MEMOS_AT)
 		if _moves(gear, "recent"):
 			_recent(gear.get_or_add("recent", [[], [], []]), int(_entries["misc"]) + RECENT_AT)
 
@@ -99,6 +105,38 @@ func _list(row: Dictionary, name: String, at: int, most: int) -> void: ## Contac
 		return
 	var who: Array = range(most).map(func(index: int) -> int: return _block.peek(at + index, 1))
 	row[name] = who.slice(0, who.find(NOBODY) if NOBODY in who else most)
+
+
+func _memos(all: Dictionary, at: int) -> void: ## One after another, up to the first without a map.
+	var maps: Array = all.keys()
+	for index: int in MEMOS:
+		var here: int = at + index * MEMO
+		if _block.writing:
+			var map: int = int(maps[index]) if index < maps.size() else 0
+			_block.put(here, 2, map)
+			_write_memo(all.get(map, Gen4HeartGoldMemos.bare()), here + 2)
+		elif _block.peek(here, 2) != 0:
+			all[_block.peek(here, 2)] = _read_memo(here + 2)
+		else:
+			break
+
+
+func _write_memo(memo: Dictionary, at: int) -> void:
+	var signs: int = 0
+	for slot: int in Gen4HeartGoldMemos.SLOTS:
+		signs |= (int(memo["signs"][slot]) & NO_SIGN) << slot * 4
+		_block.put(at + 2 + slot * 2, 2, int(memo["words"][slot]) & Gen4Words.NONE)
+	_block.put(at, 2, signs)
+
+
+func _read_memo(at: int) -> Dictionary:
+	var out: Dictionary = Gen4HeartGoldMemos.bare()
+	for slot: int in Gen4HeartGoldMemos.SLOTS:
+		var number: int = _block.peek(at, 2) >> slot * 4 & NO_SIGN
+		var word: int = _block.peek(at + 2 + slot * 2, 2)
+		out["signs"][slot] = number if number != NO_SIGN else Gen4HeartGoldMemos.NONE
+		out["words"][slot] = word if word != Gen4Words.NONE else Gen4HeartGoldMemos.NONE
+	return out
 
 
 func _promises(gear: Dictionary, at: int) -> void:
