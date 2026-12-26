@@ -198,6 +198,8 @@ func test_scripts_that_ask_whether_the_pillar_is_out_go_on() -> void:
 		on.run_script(1)
 		for frame: int in 4:
 			on.step(Gen4Pad.new())
+			if on.asking:
+				on.answer(1)
 		assert_eq(on.state.variable(0x4000), int(part in Gen4ScriptProgress.PILLAR_OVER))
 		on.close()
 
