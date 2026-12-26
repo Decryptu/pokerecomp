@@ -69,7 +69,7 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
-const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: [KIND_ITEM]} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: [KIND_ITEM, KIND_MOVE]} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
@@ -180,6 +180,11 @@ const UNKNOWN_GEN3_MOVE: Dictionary = { # What a Pokémon still knows of a mod's
 	"name": "????????", "description": "????????", "effect": 0, "power": 0, "type": 0, "accuracy": 0, "pp": 0, "effect_chance": 0, "target": 0, "priority": 0,
 	"flags": 0, "animation": 1,
 }
+
+const GEN4_MOVE: Dictionary = { # `MoveTable`'s columns; what [constant GEN3_MOVE] says of a move holds here too.
+	"class": 0, "flags": 0x72, "contest_effect": 5, "contest_type": 0,
+}
+const UNKNOWN_GEN4_MOVE: Dictionary = {"class": 0, "flags": 0x40, "contest_effect": 5, "contest_type": 0}
 
 static var _shared: Gen2ContentOverlay = null
 
@@ -411,8 +416,9 @@ func _claim(kind: StringName, id: StringName, number: int) -> Dictionary:
 ## written last so a row cannot disagree with the key it is stored under.
 func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
-	if kind == KIND_MOVE and _generation() == RomRegistry.GEN3:
-		out = _merged(_merged(DEFAULTS[kind], GEN3_MOVE), row)
+	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
+		var columns: Dictionary = _merged(GEN3_MOVE, GEN4_MOVE) if _generation() == RomRegistry.GEN4 else GEN3_MOVE
+		out = _merged(_merged(DEFAULTS[kind], columns), row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:

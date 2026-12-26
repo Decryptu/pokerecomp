@@ -53,7 +53,7 @@ func _battle_text(entry: int, tags: int, params: Array = [], digits: int = 0) ->
 func _gap(kind: String, value: int, digits: int = 0) -> String:
 	match kind:
 		"n": return _nickname(value)
-		"m": return _name_in(&"move_names", value)
+		"m": return Gen4Records.move_name(data, value) if value >= 0 else ""
 		"s": return _name_in(&"stat_names", value)
 		"i": return String(data.item(value).get("name", ""))
 		"#": return Gen4SummaryText.padded(value, digits)
@@ -79,6 +79,10 @@ func _name_in(bank: StringName, entry: int) -> String:
 
 func _clear_message_box() -> void:
 	_emit("clear_message")
+
+
+func say(text: String) -> void: ## A mod's own line.
+	_emit("message", {"text": text, "bank": -1, "entry": -1})
 
 
 func _print_buffer() -> void: ## Shows what a check left in [member msg_buffer].

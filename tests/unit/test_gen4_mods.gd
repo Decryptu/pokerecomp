@@ -171,3 +171,25 @@ func test_a_mods_item_is_named_pictured_sold_and_stands_for_a_trade() -> void:
 	assert_eq(Gen4Mon.item_evolution(data, {"species": 1, "item": 0}, cord), 0)
 	Gen2ModHost.reset()
 	assert_eq(Gen4Records.item_text(data, cord), "????????", "its mod is gone")
+
+
+func test_a_mods_effect_is_a_battle_script_and_its_move_has_what_it_leaves_out() -> void:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(RomRegistry.PLATINUM)
+	assert_true(host.register_effect_command(&"mod", &"boast", func(battle: Gen4Battle) -> void: battle.say("MOVE%d!" % battle.move_cur))["ok"])
+	assert_eq(host.register_effect_command(&"mod", &"calc_damage", func(_battle: Gen4Battle) -> void: pass)["reason"], &"reserved_effect_command")
+	assert_eq(host.register_move_effect(&"mod", 0, [["go_to", "nowhere"], "calc_crit", ["print_message", 5, "TAG_NICKNAME"]])["detail"], "0: go_to nowhere, print_message 5 TAG_NICKNAME")
+	assert_true(host.register_move_effect(&"mod", 0, ["boast", ["go_to", "hit"], "boast", "hit:", ["print_message", BURN_NOTE, "TAG_NICKNAME", "BTLSCR_ATTACKER"], "effect:0"])["ok"])
+	assert_eq(host.register_move_effect(&"other", 0, ["calc_crit"])["reason"], &"duplicate_move_effect")
+	var rows: Array[Dictionary] = turn(started([fighter()], [foe({"stats": [100, 100, 100, 90, 100, 100]})]))
+	assert_eq(rows.filter(func(row: Dictionary) -> bool: return row.get("text", "") == "MOVE1!").size(), 2, "once for each side, over what the label leaves out")
+	assert_eq(losses(rows).size(), 2, "and the cartridge's own script goes on from there")
+	var data := Shelf.new()
+	data.id = RomRegistry.PLATINUM
+	data.generation = RomRegistry.GEN4
+	data._overlay = Gen2ContentOverlay.shared()
+	var number: int = host.first_content_number()
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, &"mod", number, {"name": "Boast", "effect": 300, "power": 20, "pp": 5, "animation": 33})["ok"])
+	assert_eq([data.move(number)["class"], data.move(number)["accuracy"], Gen4Records.move_name(data, number), Gen4Records.move_name(data, 1)], [0, 100, "Boast", "Ball"])
+	Gen2ModHost.reset()
+	assert_eq([Gen4Records.move_name(data, number), data.move(number)["animation"]], ["????????", 1], "its mod is gone")

@@ -41,21 +41,28 @@ const COMMANDS: Array[StringName] = [ ## By opcode; each is a method `_cmd_<name
 ]
 const SHARED: int = 218 ## Opcodes Diamond and Pearl have, before the one that ends a script.
 const JOHTO: Array[StringName] = [&"find_trainer_message", &"darken_blackout"]
+const END: StringName = &"end"
 const SPECIES_FIELDS: Dictionary[int, Array] = { ## `SPECIES_DATA_*` the scripts read: [list, place].
 	SPECIES_DATA_TYPE_1: ["types", 0], SPECIES_DATA_TYPE_2: ["types", 1], SPECIES_DATA_ABILITY_1: ["abilities", 0], SPECIES_DATA_ABILITY_2: ["abilities", 1],
 }
 
 const WAITING: int = -1
+const WAIT: int = 14 ## The opcode of `wait`.
 
 var commands: Array[StringName] = []
 var yes_no_type: int = 0
 
 
+static func commands_of(of: StringName) -> Array[StringName]: ## A family's, by opcode.
+	var out: Array[StringName] = COMMANDS.slice(0, SHARED if of == &"diamond" else COMMANDS.size())
+	if of == &"heartgold":
+		out.append_array(JOHTO)
+	out.append(END)
+	return out
+
+
 func _setup_commands() -> void:
-	commands = COMMANDS.slice(0, SHARED if family == &"diamond" else COMMANDS.size())
-	if family == &"heartgold":
-		commands.append_array(JOHTO)
-	commands.append(&"end")
+	commands = commands_of(family)
 	for place: int in commands.size():
 		commands[place] = StringName("_cmd_" + commands[place])
 
@@ -74,11 +81,17 @@ func _run_script() -> bool:
 			if over:
 				return true
 			continue
-		call(commands[opcode])
+		if opcode < commands.size():
+			call(commands[opcode])
+		elif opcode < Gen4MoveScripts.OWN:
+			Gen4MoveScripts.run(opcode - Gen4MoveScripts.STEPS, self)
+		else:
+			_load_script(OWN_EFFECTS, opcode - Gen4MoveScripts.OWN)
+			continue
 		if not request.is_empty():
 			script_at = at
 			return false
-		if family == &"diamond" or commands[opcode] == &"_cmd_wait":
+		if family == &"diamond" or opcode == WAIT:
 			_pass(before)
 	return true
 

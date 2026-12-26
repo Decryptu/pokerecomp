@@ -165,12 +165,16 @@ static func _operate(op: int, value: int, by: int) -> int:
 	return by
 
 
+static func gaps_of(tag: int) -> int: ## How many values follow a message with it.
+	return int(UNTAGGED.get(tag, TAG_FORMATS[tag].length())) if tag >= 0 and tag < TAG_FORMATS.size() else -1
+
+
 func _read_message() -> Dictionary: ## `BattleMessageParams_Make` and `BattleMessage_Make`: a text, its tag and what stands in its gaps now.
 	var id: int = _read()
 	var tag: int = _read()
 	var format: String = TAG_FORMATS[tag]
 	var params: Array = []
-	for index: int in int(UNTAGGED.get(tag, format.length())):
+	for index: int in gaps_of(tag):
 		params.append(_message_value(format[index] if index < format.length() else "u", _read()))
 	return {"id": id, "tags": tag, "params": params}
 

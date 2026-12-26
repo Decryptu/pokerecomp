@@ -2058,8 +2058,8 @@ func move_count() -> int:
 
 func move(number: int) -> Dictionary:
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_MOVE, _moves, number)
-	if row.is_empty() and generation == RomRegistry.GEN3 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE
+	if row.is_empty() and generation >= RomRegistry.GEN3 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE if generation == RomRegistry.GEN3 else Gen2ContentOverlay.UNKNOWN_GEN3_MOVE.merged(Gen2ContentOverlay.UNKNOWN_GEN4_MOVE, true)
 	return row
 
 

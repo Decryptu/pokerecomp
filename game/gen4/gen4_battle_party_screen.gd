@@ -271,7 +271,7 @@ func _picks_move() -> bool:
 func _treat() -> bool: ## Whether the item is used.
 	var refusal: String = battle.refusal_of(battler, item, order[at], move)
 	if refusal != "":
-		await tell(text(Text.NO_EFFECT) if refusal != "embargo" else text(Text.EMBARGO, {0: mon()["nickname"], 1: data.gen4_names(&"move_names")[EMBARGO]}), true)
+		await tell(text(Text.NO_EFFECT) if refusal != "embargo" else text(Text.EMBARGO, {0: mon()["nickname"], 1: Gen4Records.move_name(data, EMBARGO)}), true)
 		return false
 	var does: Dictionary = Gen4MonItems.params(data, item)
 	var fills: bool = does[&"pp_restore"] or does[&"pp_restore_all"]
@@ -311,7 +311,7 @@ func _grow_pp(after: Dictionary) -> void:
 
 
 func _told(does: Dictionary, after: Dictionary) -> String: ## `BattlePartyText_PrintUseItemEffect`.
-	var slots: Dictionary = {0: after["nickname"], 1: data.gen4_names(&"move_names")[maxi(move_at(move), 0)]}
+	var slots: Dictionary = {0: after["nickname"], 1: Gen4Records.move_name(data, maxi(move_at(move), 0))}
 	if does[&"pp_restore"] or does[&"pp_restore_all"]:
 		return text(Text.PP_RESTORED, slots)
 	if does[&"revive"]:

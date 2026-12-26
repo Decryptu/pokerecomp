@@ -551,6 +551,6 @@ func _write_moves(window: Gen4Window, mon: Dictionary) -> void: ## `PrintAllMove
 	var font: Gen4Font = Gen4Font.of(data)
 	for slot: int in mon["moves"].size():
 		var y: int = 12 + 24 * slot
-		window.write(font, data.gen4_names(&"move_names")[int(mon["moves"][slot])], int(look["page_x"]) + 24, y)
+		window.write(font, Gen4Records.move_name(data, int(mon["moves"][slot])), int(look["page_x"]) + 24, y)
 		var left: String = Gen4Text.filled(texts[look["pp"]], {4: str(mon["pp"][slot]), 5: str(Gen4Mon.slot_max_pp(data, mon, slot))})
 		window.write(font, left, int(look["page_x"]) + 137 - (font.text_width(left) + 1) / 2, y)

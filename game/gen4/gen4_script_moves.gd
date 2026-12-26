@@ -142,7 +142,7 @@ func cmd_show_move_tutor_move_selection_menu(context: Gen4ScriptContext, values:
 	if field.is_heartgold():
 		return _show_page(context, moves, values)
 	for move: int in moves:
-		rows.append([field.data.gen4_names(&"move_names")[move], move])
+		rows.append([Gen4Records.move_name(field.data, move), move])
 	rows.append([host.text(Gen4ScriptTalk.MENU_TEXTS[field.family], 12), Gen4List.CANCEL])
 	return _choose(context, {"rows": rows, "x": 20, "y": 1, "list": true}, values[2])
 
@@ -154,7 +154,7 @@ func _show_page(context: Gen4ScriptContext, moves: Array[int], values: PackedInt
 	var line: int = 1 if shown.size() + int(paged) >= 4 else 0
 	var rows: Array = []
 	for move: int in shown:
-		host.names[0] = field.data.gen4_names(&"move_names")[move]
+		host.names[0] = Gen4Records.move_name(field.data, move)
 		host.names[1] = Gen4SummaryText.padded(_costs(move)[0], 2)
 		rows.append([host.text(context.bank, line), move])
 	if paged:

@@ -301,7 +301,7 @@ func _ask_move() -> void: ## `Task_PlayerShowMoveSelectMenu`.
 
 func _open_moves() -> void:
 	var moves: Array = _asked["moves"]
-	var names: Array = range(MOVES).map(func(slot: int) -> String: return page.data.gen4_names(&"move_names")[moves[slot]["move"]] if slot < moves.size() else "")
+	var names: Array = range(MOVES).map(func(slot: int) -> String: return Gen4Records.move_name(page.data, moves[slot]["move"]) if slot < moves.size() else "")
 	menu.open(&"move", names + [text(Text.CANCEL_MOVES)], _place(&"move"))
 	var kinds: PackedByteArray = page.files.member(&"table/move_type_colours")
 	for slot: int in MOVES:
@@ -395,7 +395,7 @@ func _ask_yes_no() -> void: ## `Task_PlayerShowYesNoMenu`.
 		while view.talk.printing():
 			await stepped
 	var kind: int = _asked.get("type", ANSWERS_AFTER.get(int(_asked.get("entry", -1)), 0))
-	var move: String = page.data.gen4_names(&"move_names")[battle.learn_queue[0]] if kind == 2 else ""
+	var move: String = Gen4Records.move_name(page.data, battle.learn_queue[0]) if kind == 2 else ""
 	balls.hide()
 	menu.open(&"yes_no", (ANSWERS[kind] as Array).map(func(entry: int) -> String: return text(entry, {6: move, 0: move})))
 	var button: int = await _pressed()

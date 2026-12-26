@@ -194,7 +194,7 @@ func _offer() -> int: ## The item, when it is used.
 func _refused(why: String) -> String:
 	if why == "not_now":
 		return Gen4ItemUse.refusal_text(data, state, Gen4ItemUse.Refusal.NOT_NOW)
-	return Gen4Text.filled(_texts[REFUSALS[why]], {0: battle.mons[battler].nickname, 1: data.gen4_names(&"move_names")[Gen4BattlePartyScreen.EMBARGO]})
+	return Gen4Text.filled(_texts[REFUSALS[why]], {0: battle.mons[battler].nickname, 1: Gen4Records.move_name(data, Gen4BattlePartyScreen.EMBARGO)})
 
 
 func _open(which: StringName, from: int = 0) -> void: ## `ChangeBattleBagScreen`

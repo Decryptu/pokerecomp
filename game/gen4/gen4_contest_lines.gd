@@ -78,7 +78,7 @@ func _word(word: StringName, value: int) -> String:
 		&"who", &"other":
 			return _contest.nickname(value)
 		&"move":
-			return _contest.data.gen4_names(&"move_names")[value]
+			return Gen4Records.move_name(_contest.data, value)
 		&"judge":
 			return _contest.judge_name(value)
 	return str(value)

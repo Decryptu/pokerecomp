@@ -136,7 +136,7 @@ func allows(slot: int) -> bool: ## No move twice in a row; where there is no oth
 func _show_move(slot: int, kind: int) -> void: ## `ov17_0223FCAC`
 	var from: Vector2i = CORNERS[slot]
 	var effect: int = rules.effect_of(known[slot])
-	_write(slot, page.data.gen4_names(&"move_names")[known[slot]], from + MOVE_AT, MOVE_INKS, Gen4Font.SUBSCREEN)
+	_write(slot, Gen4Records.move_name(page.data, known[slot]), from + MOVE_AT, MOVE_INKS, Gen4Font.SUBSCREEN)
 	var table: PackedByteArray = Gen4Tables.of(page.files, &"contest_effects")
 	for line: int in LINES_AT.size():
 		_write(slot, page.data.gen4_names(&"contest_effects")[table.decode_u16(effect * Gen4ContestActing.EFFECT_ROW + line * 2)], from + LINES_AT[line], INKS, Gen4Font.SYSTEM)

@@ -170,7 +170,7 @@ func show_move(area: Rect2i, slot: int, mon: Dictionary, wanted: int, colour: St
 	var move: int = wanted if slot == Gen4SummaryRules.LAST_MOVE else int(mon["moves"][slot]) if known else 0
 	var window: Gen4Window = box(area)
 	ink(window, colour)
-	write(window, data.gen4_names(&"move_names")[move], Align.LEFT, MOVE_NAME)
+	write(window, Gen4Records.move_name(data, move), Align.LEFT, MOVE_NAME)
 	ink(window, &"black")
 	if move != 0:
 		var most: int = Gen4Mon.slot_max_pp(data, mon, slot) if known else Gen4Mon.max_pp(data, move, 0)

@@ -184,7 +184,7 @@ func _fill_flap() -> void:
 		_flap.fill_rect(area, FLAP_LINE)
 		_flap.fill_rect(area.grow_side(SIDE_BOTTOM, -1), FLAP_PAPER)
 		var move: int = _mon["moves"][slot] if slot < (_mon["moves"] as Array).size() else 0
-		_flap.write(_font, data.gen4_names(&"move_names")[move], Nds2d.TILE, (1 + slot * 2) * Nds2d.TILE)
+		_flap.write(_font, Gen4Records.move_name(data, move), Nds2d.TILE, (1 + slot * 2) * Nds2d.TILE)
 
 
 func _move_icon() -> void:

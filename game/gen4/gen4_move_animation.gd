@@ -78,7 +78,7 @@ static func play(on: Gen4BattleView, what: Dictionary) -> void: ## [param what] 
 	if not boxes:
 		on.show_boxes(false)
 	_shade(on, shadowless)
-	await _play(on, what, SHARED if effect != 0 else MOVES, effect if effect != 0 else _look_of(move, int(what.get("terrain", 0))))
+	await _play(on, what, SHARED if effect != 0 else MOVES, effect if effect != 0 else _look_of(int(on.data.move(move).get("animation", move)), int(what.get("terrain", 0))))
 	if not boxes:
 		on.show_boxes(true)
 	_shade(on, false)

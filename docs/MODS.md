@@ -77,11 +77,11 @@ document provider methods, dictionary fields, validation and refusals. Use this 
 
 | Task | Host API / owner |
 |---|---|
-| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row; Generation 4 takes new items, and patches of any row |
+| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generations 3 and 4 take new moves and items, and patches of any row |
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
 | Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
-| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd) |
+| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd), [Generation 4's](../game/gen4/gen4_move_scripts.gd) |
 | Observe/annotate events | `subscribe`, `register_event_mutator`, `register_battle_info` |
 | Replace rendering | `register_world_renderer`, `register_battle_renderer`, `select_view` |
 | Add world sprites | `register_world_actor`; [actors](../game/world/world_actors.gd) |
@@ -110,7 +110,8 @@ Its maps are group 0, and an encounter slot's `when` names the hour, radio or ra
 A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
 name or a registered one, alone or in an array with its operands. An operand is a
 number, a label (`"again:"` in the list), a name of `Gen3BattleAssets.SCRIPTS`, or
-`"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`.
+`"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`. Generation 4 takes
+`Gen4BattleScript.COMMANDS`, with numbers, labels or `Gen4BattleIds` constants, and `"effect:0"` as a step.
 
 Placement validation models reachable gates, not a complete playthrough. It is
 conservative toward accepting a seed; verify a generated route's actual critical

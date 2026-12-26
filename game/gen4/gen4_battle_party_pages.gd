@@ -274,7 +274,7 @@ func _draw_move(slot: int, move: int, now: int, most: int) -> void:
 func write_move(slot: int, move: int, now: int, most: int) -> void:
 	var window: Gen4Window = _moves[slot]
 	window.fill(0)
-	screen.print_in(window, data.gen4_names(&"move_names")[move], NAME_INKS, 0, Vector2i(0, 8 - screen.rise), Gen4Font.BUTTONS)
+	screen.print_in(window, Gen4Records.move_name(data, move), NAME_INKS, 0, Vector2i(0, 8 - screen.rise), Gen4Font.BUTTONS)
 	screen.print_in(window, screen.text(Text.PP_LABEL), WHITE, -1, Vector2i(40, 24))
 	_fraction(window, now, most, PP_MIDDLE + Gen4Font.of(data).text_width("/") / 2, WHITE, 24)
 

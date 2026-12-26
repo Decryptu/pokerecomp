@@ -199,7 +199,7 @@ func _stats(mon: Dictionary) -> PackedStringArray:
 func _moves(mon: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for move: int in mon["moves"]:
-		out.append(icons.data.gen4_names(&"move_names")[move] if move != 0 else "")
+		out.append(Gen4Records.move_name(icons.data, move) if move != 0 else "")
 	return _unknown(out.size()) if mon["egg"] else out
 
 

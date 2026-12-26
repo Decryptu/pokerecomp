@@ -73,6 +73,11 @@ static func item_text(data: GameData, item: int, bank: StringName = &"item_names
 	return lines[item] if item < lines.size() else String(data.item(item)["description" if bank == &"item_descriptions" else "name"])
 
 
+static func move_name(data: GameData, move: int) -> String:
+	var names: PackedStringArray = data.gen4_names(&"move_names")
+	return names[move] if move < names.size() else String(data.move(move)["name"])
+
+
 static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedStringArray:
 	return Gen4Text.bank(files.member(&"msg", bank_number(id, name)))
 

@@ -123,7 +123,7 @@ func _write_moves(font: Gen4Font, known: bool) -> void:
 	for slot: int in MOVES:
 		var y: int = MOVES_Y + LINE * slot
 		var has: bool = slot < mon["moves"].size() and int(mon["moves"][slot]) != 0
-		_window.write(font, texts[Unknown.NAME] if not known else data.gen4_names(&"move_names")[int(mon["moves"][slot])] if has else "", HEAD[0], y)
+		_window.write(font, texts[Unknown.NAME] if not known else Gen4Records.move_name(data, int(mon["moves"][slot])) if has else "", HEAD[0], y)
 		if known and not has:
 			_window.write(font, texts[_none], _left_x - font.text_width(texts[_none]) / 2, y)
 			continue

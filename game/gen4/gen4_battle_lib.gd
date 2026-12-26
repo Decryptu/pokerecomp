@@ -6,6 +6,7 @@ extends Gen4BattleState
 
 const SPEED_HALVING: Array[int] = [HOLD_EFFECT_EVS_UP_SPEED_DOWN, HOLD_EFFECT_SPEED_DOWN_GROUNDED, HOLD_EFFECT_LVLUP_HP_EV_UP, HOLD_EFFECT_LVLUP_ATK_EV_UP,
 	HOLD_EFFECT_LVLUP_DEF_EV_UP, HOLD_EFFECT_LVLUP_SPEED_EV_UP, HOLD_EFFECT_LVLUP_SPATK_EV_UP, HOLD_EFFECT_LVLUP_SPDEF_EV_UP]
+const OWN_EFFECTS: StringName = &"own_effects" ## The scripts of `be_seq` that mods have not written.
 const FASTER: int = 0 ## `COMPARE_SPEED_*`.
 const SLOWER: int = 1
 const TIE: int = 2
@@ -39,8 +40,17 @@ func _load_script(archive: StringName, file: int) -> void:
 	script_at = 0
 	var name := "%s/%d" % [archive, file]
 	if not _scripts.has(name):
-		_scripts[name] = files.member(archive, file).to_int32_array()
+		_scripts[name] = _words_of(archive, file)
 	script_words = _scripts[name]
+
+
+func _words_of(archive: StringName, file: int) -> PackedInt32Array: ## A mod's script where it has one, and its moves go to their effect.
+	var written: PackedInt32Array = Gen4MoveScripts.words(archive, file)
+	if not written.is_empty():
+		return written
+	if archive == &"waza_seq" and file >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		file = Gen4MoveScripts.PLAIN
+	return files.member(&"be_seq" if archive == OWN_EFFECTS else archive, file).to_int32_array()
 
 
 func _call_script(archive: StringName, file: int) -> void:
