@@ -9,6 +9,7 @@ const SHAPES: Dictionary = { ## The two blocks' first byte and size, and the siz
 const TRAINER_AT: Dictionary = {RomRegistry.DIAMOND: 0x64, RomRegistry.PLATINUM: 0x68, RomRegistry.HEARTGOLD: 0x64} ## `TrainerInfo`, a name first.
 const PLACE_AT: Dictionary = {RomRegistry.DIAMOND: 0x1238, RomRegistry.PLATINUM: 0x1280, RomRegistry.HEARTGOLD: 0x1234}
 const DEX_AT: Dictionary = {RomRegistry.DIAMOND: 0x12DC, RomRegistry.PLATINUM: 0x1328, RomRegistry.HEARTGOLD: 0x12B8} ## `Pokedex`, its magic first.
+const FEATURES_AT: Dictionary = {RomRegistry.DIAMOND: 0x2584, RomRegistry.PLATINUM: 0x27C4, RomRegistry.HEARTGOLD: 0x22B0}
 const ATHLETICS_AT: int = 0xD9D4 ## `PokeathlonSave`
 const STATUES_AT: int = 0xBA4C ## `PokeathlonSave_FriendshipRecords`
 const LIFT: int = 2
@@ -436,6 +437,25 @@ func test_the_pokeathlon_lies_where_the_cartridge_looks_for_it() -> void:
 	assert_eq([raw.decode_u32(at + 0x484 + 0x2C), raw.decode_u32(at + 0xB00 + 28 * 4), raw.decode_u32(at + 0xB74)], [0xFFFF0001, 100028, 98765])
 	assert_eq([raw.decode_u32(at + 0xB78), raw.decode_u16(at + 0xB7C)], [1 | 1 << 9 | 1 << 26, 1 << 2 | 1 << 11])
 	assert_eq([raw.decode_u32(COPY + STATUES_AT), raw.decode_u32(COPY + STATUES_AT + 8)], [25 | 1 << 16, 0])
+
+
+func test_a_gym_stands_as_it_was_left() -> void: ## `PersistedMapFeatures`, before the rival's name.
+	var halls: Dictionary = {
+		RomRegistry.PLATINUM: [["pastoria", {"pressed": 2}, 1], ["canalave", {"there": 0xA5A5A5}, 3], ["lift", {"floor": 1, "lift": 4, "unused": 0, "league": 1}, 7]],
+		RomRegistry.DIAMOND: [["hearthome", {"up": 1}, 2], ["veilstone", {"moved": 0x812}, 4]],
+		RomRegistry.HEARTGOLD: [["vermilion", {"switches": [3, 8], "open": [1, 0]}, 3], ["blackthorn", {"at": [[13, 75, 0], [9, 58, 1], [14, 32, 3]]}, 6]],
+	}
+	for game: StringName in halls:
+		var data: GameData = _data(game)
+		var at: int = COPY + int(FEATURES_AT[game])
+		for hall: Array in halls[game]:
+			var state := Gen4State.new(game)
+			state.place = {"map": 0, "x": 0, "z": 0, "y": 0, "facing": 0}
+			var record: Dictionary = {"what": hall[0], "kept": hall[1]}
+			state.extra["field"] = {"features": record.duplicate(true)}
+			var raw: PackedByteArray = _exported(game, data, state, _image(game, [_whole(7)]))
+			assert_eq(raw.decode_u32(at), hall[2], "%s %s" % [game, hall[0]])
+			assert_eq(_imported(game, data, raw)["field"]["features"], record, "%s %s" % [game, hall[0]])
 
 
 func test_a_species_without_records_was_met_as_the_one_the_player_has() -> void:

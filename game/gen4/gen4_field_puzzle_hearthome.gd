@@ -77,6 +77,7 @@ func _darken() -> void: ## `HearthomeGym_InitFog`
 
 
 func _choose() -> void:
+	kept["set"] = true
 	kept["door"] = NO_DOOR
 	if not ROOMS.has(field.map):
 		return

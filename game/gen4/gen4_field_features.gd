@@ -57,6 +57,11 @@ func begin(what: StringName, how: int = 0) -> void: ## A map with moving parts i
 		puzzle.begin(how)
 
 
+func put_back(moved: Dictionary) -> void: ## What a cartridge's save had of the same mechanism, over the beginning that the map gave it.
+	if moved.has("what") and moved["what"] == record.get("what", ""):
+		(record["kept"] as Dictionary).merge(moved["kept"], true)
+
+
 func is_in(what: StringName) -> bool: ## `PersistedMapFeatures_IsCurrentDynamicMap`
 	return record.get("what", "") == what
 

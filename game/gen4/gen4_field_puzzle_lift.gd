@@ -19,6 +19,7 @@ func begin(_how: int) -> void:
 	var which: int = MAPS.find(field.map)
 	var below: bool = field.features.entrance.y == DOORS[which]
 	kept["lift"] = which
+	kept["league"] = which >= ISLAND
 	kept["floor"] = 0 if below else 1
 	kept["unused"] = below or which < ISLAND
 

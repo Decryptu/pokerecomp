@@ -40,6 +40,7 @@ func _init(block: Gen4SramBlock, entries: Dictionary, family: StringName, data: 
 
 func run(extra: Dictionary, mons: Gen4SramMons) -> String: ## What stands in the way, or nothing.
 	var field: Dictionary = extra.get_or_add("field", {})
+	Gen4SramFeatures.new(_block, int(_entries["misc"]) + int(Gen4SramWorld.RIVAL_AT[_family]), _family).run(field)
 	_day(field, _entries["wild"])
 	if _family != &"heartgold":
 		_patches(field)

@@ -65,8 +65,10 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 	_field.player.restore(_field.memory.get("player", {}))
 	_field.clock.catch_up()
 	if not _field.memory.has("people"): # A cartridge's save or an edited one, whose map is entered afresh.
+		var moved: Dictionary = _field.features.record.duplicate(true)
 		Gen4FieldFlags.clear_local(_field.state)
 		_run_init(Gen4Events.Init.TRANSITION)
+		_field.features.put_back(moved)
 	_lay_ground(square)
 	_field.features.wake()
 	_place_player(square, int(place.get("facing", Gen4Object.Way.SOUTH)))

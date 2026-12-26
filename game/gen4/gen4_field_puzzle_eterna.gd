@@ -37,6 +37,7 @@ var _drying: int = -1
 func enter() -> void:
 	_shut = Gen4Tables.of(field.data.gen4_files(), &"eterna_clock_walls")
 	_wet = Gen4Tables.of(field.data.gen4_files(), &"eterna_fountain_walls")
+	kept["clock"] = _state()
 	_time = TIMES[_state()]
 	for hand: int in [HOUR, MINUTE]:
 		field.props.add(hand, HANDS[hand], Vector3(MIDDLE.x * 16 + 8, HEIGHTS[hand], MIDDLE.y * 16 + 8))
@@ -80,6 +81,7 @@ func work(_which: int = 0) -> void: ## `EternaGym_AdvanceClockState`
 	if _state() >= LEADER:
 		return
 	field.state.set_variable(STATE, _state() + 1)
+	kept["clock"] = _state()
 	var home := Vector2i(field.player.body.tile.x, field.player.body.tile.z)
 	var eye: Gen4Object = field.crowd.add_marker(home.x, home.y, field.map)
 	eye.flies = true
