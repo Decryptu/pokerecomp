@@ -32,7 +32,6 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	stage = Gen4Stage.on(top, 1)
 	talk = Gen4Talk.new(self, state.options)
 	talk.layer = TEXT_LAYER
-	talk.colours = Gen4Font.battle_colours(data)
 	top.set_priority(TEXT_LAYER, 0)
 	top.brightness = DARK
 	bottom.brightness = DARK

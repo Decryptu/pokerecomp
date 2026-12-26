@@ -58,7 +58,6 @@ func _furnish(options: Dictionary) -> void:
 	top.set_priority(MESSAGES, 0)
 	talk = Gen4Talk.new(page, options)
 	talk.layer = MESSAGES
-	talk.colours = Gen4Font.battle_colours(data)
 	talk.open_box()
 	top.layer(MESSAGES).position.y = _rise
 

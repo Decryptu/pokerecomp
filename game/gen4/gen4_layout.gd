@@ -55,7 +55,7 @@ const PERSONAL_PEARL: String = "poketool/personal_pearl/personal.narc"
 ## Download play, Wi-Fi and Battle Revolution payloads, and development leftovers.
 const LEFT_OUT: Array[String] = [
 	"dwc/", "pbr/", "debug/", "application/wifi_", "data/utility.bin", "data/eoo.dat", "data/plbr.dat", "data/gsbr.dat", "data/kemu_itpconv.dat",
-	"graphic/wifi_lobby", "graphic/lobby_news", "graphic/wifi2dchar", "graphic/wifinote", "graphic/pl_wifinote", "wazaeffect/pt_debug/",
+	"graphic/wifi_lobby", "graphic/lobby_news", "graphic/wifinote", "graphic/pl_wifinote", "wazaeffect/pt_debug/",
 ]
 const LEFT_OUT_KINDS: Array[String] = ["txt", "naix", "sdat"]
 const LIGHTS: String = "light.txt" ## The one kind of text a game reads: Diamond and Pearl's `area00light.txt`.

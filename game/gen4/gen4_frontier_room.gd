@@ -18,6 +18,8 @@ const BACK_LAYER: int = 3
 const PEOPLE: int = 2 ## The priority that puts them between the two pictures.
 const FOOT := Vector2i(8, 16) ## From a place in a script to the middle of the person there.
 const HALF := Vector2i(8, 0) ## And to that of its 32 pixel picture.
+const SHADOWS: StringName = &"wifi2dchar"
+const SHADOW_COLOURS: int = 13 ## A boy's, who lends them to everybody's shadow; a girl's are two further.
 const EYE := Vector2i(112, 96) ## Where the screen keeps whoever carries it.
 const LEADER: int = 0xEEEE ## The player's own looks.
 const TABLE_END: int = 0xFD13
@@ -45,15 +47,19 @@ var lit: bool = true: ## The front picture is seen.
 var _page: Gen4Page
 var _row: PackedByteArray
 var _eye: Gen4FrontierPerson
+var _shadow: Gen4Cells
+var _shadow_colours := Gen4Palette.new()
 var _playing: Dictionary[int, bool] = {}
 var _screens: Array = [] ## `[tiles, map]` of the stage's two pictures.
 var _turning := PackedByteArray()
 var _steps: int = 0
 
 
-func _init(page: Gen4Page, room: int) -> void:
+func _init(page: Gen4Page, room: int, gender: int) -> void:
 	_page = page
 	number = room
+	_shadow = Gen4Cells.open(page.files, SHADOWS, 2, 0, 1)
+	_shadow_colours.load(page.files, SHADOWS, SHADOW_COLOURS + gender * 2)
 	_row = Gen4Tables.of(page.files, &"frontier_scenes").slice(room * ROW_SIZE, (room + 1) * ROW_SIZE)
 	page.top.clear()
 	page.bottom.clear()
@@ -132,6 +138,8 @@ func add_person(id: int, looks: int, facing: int, at: Vector2i, shown: bool, lea
 	remove_person(id)
 	var person := Gen4FrontierPerson.new(_page, looks, facing, at - FOOT)
 	person.shown = shown
+	person.shadow = _page.top.sprite(_shadow, 0, at, PEOPLE, Gen4FrontierPerson.UNDER)
+	person.shadow.palette = _shadow_colours
 	people[id] = person
 	if leads:
 		_eye = person

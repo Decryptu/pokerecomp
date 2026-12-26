@@ -54,7 +54,6 @@ func _init(over: Gen4Page, game_state: Gen4State, how: Dictionary) -> void:
 
 func _open() -> void:
 	_talk = Gen4Talk.new(page, state.options)
-	_talk.colours = Gen4Font.battle_colours(page.data)
 	_texts = page.data.gen4_text(BANKS[Gen4Layout.family(page.data.id)])
 	_show_letters()
 

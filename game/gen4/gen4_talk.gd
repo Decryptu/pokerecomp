@@ -30,7 +30,6 @@ var speed: int = 1 ## `Options_TextSpeed`.
 var box_style: int = 0
 var answer: int = Gen4List.NOTHING ## A choice's, once made; [constant Gen4List.CANCEL] for B.
 var left_at := Vector2i.ZERO ## Of the last list: its first row and the cursor's, for the next time it opens.
-var colours := PackedByteArray() ## The message box's, for other than the text's own; the mark of the touch screen then flashes.
 var call_sounds: Dictionary = {} ## The row for [member Gen4Page.sounds] that a `{WAIT n}` plays, by its number.
 var _box: Gen4Window
 var _blink: Gen4IndicatorBlink
@@ -60,10 +59,9 @@ func open_box() -> void: ## The empty message box, ready for a text.
 	if _box == null or _sign:
 		close_box()
 		_box = page.text_window(page.top, layer, BOX)
+		_box.palette.put(Gen4Font.battle_colours(page.data)) # `FieldMessage_LoadTextPalettes`
 		_box.frame(page.data, Gen4Window.Frame.MESSAGE, box_style)
-		if not colours.is_empty():
-			_box.palette.put(colours)
-			_blink = Gen4IndicatorBlink.new(_box.palette)
+		_blink = Gen4IndicatorBlink.new(_box.palette)
 	_printer = null
 	_box.fill(Gen4Font.PAPER)
 
@@ -161,6 +159,7 @@ func choose(rows: Array, how: Dictionary = {}) -> void: ## [param how]: `x`, `y`
 	_list.pager = Gen4List.Pager.PAD
 	_list.cursor_x = 2
 	_list.header_x = 1
+	_list.first_y = 1
 	_list.draw()
 	_helps = how.get("helps", [])
 	_help()

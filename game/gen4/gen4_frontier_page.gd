@@ -53,7 +53,7 @@ func redraw(number: int) -> void: ## `BattleFrontier_ChangeScene` without an ent
 	effects.clear()
 	if talk != null:
 		talk.close()
-	room = Gen4FrontierRoom.new(self, number)
+	room = Gen4FrontierRoom.new(self, number, clampi(state.gender, 0, 1))
 	talk = Gen4Talk.new(self, state.options)
 	talk.layer = Gen4FrontierRoom.TEXT_LAYER
 	_lines = data.gen4_text(room.value(Gen4FrontierRoom.Row.TEXTS))

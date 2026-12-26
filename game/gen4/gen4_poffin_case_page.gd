@@ -34,7 +34,6 @@ func _init(game_data: GameData, game_state: Gen4State, party_how: Dictionary = {
 	view = Gen4PoffinCaseView.new(self, _texts)
 	talk = Gen4Talk.new(self, state.options)
 	talk.layer = 1
-	talk.colours = Gen4Font.battle_colours(data)
 	_open_list(Vector2i.ZERO)
 	view.push(flavor, Gen4PoffinCaseView.Push.STAY)
 	fade(DARK, 0)

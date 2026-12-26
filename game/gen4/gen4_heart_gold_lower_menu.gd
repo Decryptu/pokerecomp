@@ -37,7 +37,6 @@ var _borrowed: bool = false ## A question the scripts did not turn the screen fo
 
 func _init(page: Gen4FieldPage) -> void:
 	_page_ref = weakref(page)
-	page.talk.colours = Gen4Font.battle_colours(page.data)
 	_make()
 
 

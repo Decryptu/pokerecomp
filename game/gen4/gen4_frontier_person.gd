@@ -13,10 +13,13 @@ const DELAY_STEPS: Array[int] = [1, 2, 4, 8, 15, 16, 32]
 const APPEAR: int = 39
 const VANISH: int = 40
 const NEAR: int = 45 ## The order of one at the top of the room; those further down stand before them.
+const UNDER: int = NEAR + 1 ## Of all their shadows.
+const SHADOW := Vector2i(8, 14)
 
 var at: Vector2i ## In pixels of the room.
 var facing: int
 var shown: bool = true
+var shadow: Gen4Sprite
 var _sprite: Gen4Sprite
 var _sheet: Gen4MapViewSheet
 var _commands: Array[Vector2i] = [] ## A movement and how many times.
@@ -46,8 +49,9 @@ func _init(page: Gen4Page, looks: int, way: int, place: Vector2i) -> void:
 
 
 func drop() -> void:
-	if _sprite != null:
-		_sprite.queue_free()
+	for own: Gen4Sprite in [_sprite, shadow]:
+		if own != null:
+			own.queue_free()
 
 
 func order(commands: Array[Vector2i]) -> void:
@@ -115,6 +119,8 @@ func _draw() -> void:
 
 
 func stand(scroll: Vector2i) -> void:
+	shadow.visible = shown
+	shadow.position = Vector2(at - scroll + SHADOW)
 	if _sprite == null:
 		return
 	_sprite.visible = shown
