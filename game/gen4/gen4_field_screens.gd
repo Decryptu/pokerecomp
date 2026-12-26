@@ -239,6 +239,10 @@ func _show_athletics(row: Dictionary) -> void:
 	_show(screens[row["room"]].new(_page().data, _page().state))
 
 
+func _show_pokeathlon(row: Dictionary) -> void:
+	_show(Gen4AthleticsCoursePage.new(_page().state, _page().data, row["course"], row["advanced"]), func(result: Dictionary) -> Dictionary: return result)
+
+
 func _show_dowsing_machine(_row: Dictionary) -> void:
 	_page().lower.dowse()
 

@@ -14,6 +14,7 @@ const DIAL_MEMBER: int = 23
 const DIAL_FRAMES: int = 8
 const SIGN_PICTURE := Vector2i(6, 4) ## Tiles of what a map or an arrow signpost shows, left of its text.
 const SIGN_FIRST: Array[int] = [33, 2] ## `field_board`'s first picture for either.
+const ONCE: int = 2 ## Rows of a letter of twice the height that are not there twice (`glyphTable` 0xFFFC).
 
 var tiles := Vector2i.ZERO
 var ink: int = Gen4Font.INK
@@ -65,10 +66,11 @@ func put_glyph(font: Gen4Font, character: String, at: Vector2i, double: bool = f
 	var image: Image = drawn[0]
 	var cover: Image = drawn[1]
 	if double:
-		image = image.duplicate()
-		image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		var tall := Image.create_empty(image.get_width(), image.get_height() * 2 - ONCE, false, image.get_format())
+		for y: int in tall.get_height():
+			tall.blit_rect(image, Rect2i(0, mini(y, (y + ONCE) / 2), image.get_width(), 1), Vector2i(0, y))
+		image = tall
 		cover = mask(image)
-		across *= 2
 	var area := Rect2i(Vector2i.ZERO, Vector2i(mini(across, image.get_width()), image.get_height()))
 	_settle()
 	pixels.blit_rect_mask(image, cover, area, at)

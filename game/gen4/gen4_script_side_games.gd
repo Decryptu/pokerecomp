@@ -3,6 +3,7 @@ extends Gen4ScriptCommands
 ## The script commands of HeartGold's own games and puzzles.
 
 const PICTURES: int = 4 ## `ALPH_PUZZLE_MAX`
+const COURSE_ANSWERS: Array[String] = ["points", "earned", "place"] ## Of [Gen4AthleticsCoursePage].
 const COURSE_NAMES: int = 11 ## In the Dome's bank of names, the Supreme Cup's with them.
 const PRIZES: int = 12 ## At most on offer in a day.
 const STATUE: int = 0xF6 ## The first's number.
@@ -32,6 +33,21 @@ func athletics() -> Gen4Athletics:
 
 func cmd_open_pokeathlon_records(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return ask(context, {"kind": "screen", "screen": "athletics", "room": values[0]})
+
+
+## The Pokéathlon: with friends or not, an advanced course or not, and which; then where it answers whether it was
+## given up, the points, the Athlete Points for them and the place.
+func cmd_pokeathlon(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	field.put({"kind": "screen", "screen": "pokeathlon", "course": values[2], "advanced": values[1] != 0})
+	field.asking = true
+	return context.wait(func() -> bool:
+		if field.asking:
+			return false
+		var told: Dictionary = field.answered if field.answered is Dictionary else {}
+		set_result(values[3], int(told.is_empty()))
+		for index: int in COURSE_ANSWERS.size():
+			set_result(values[4 + index], told.get(COURSE_ANSWERS[index], 0))
+		return true)
 
 
 func cmd_hg_2d4(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## How often something happened at the Dome.

@@ -104,7 +104,7 @@ const KEYS: Dictionary[String, String] = {
 	"naming": "what mon?", ## `pokemon`, `rival` or `tablet`.
 	"mart": "what stock",
 	"save": "",
-	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? room? contest?",
+	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? room? contest? course? advanced? refused? left? at?",
 
 	"sound": "id with_song? for_ever?",
 	"stop_sound": "id frames?",
@@ -165,5 +165,5 @@ const ANSWERS: Dictionary[String, String] = {
 	"touch_radar": NOTHING,
 	"mining": NOTHING,
 	"poketch": NOTHING,
-	"screen": "what it chose: a species for `starter`, a move's place for `choose_move`, a slot, or null",
+	"screen": "what it chose: a species for `starter`, a move's place for `choose_move`, a slot, what a Pokéathlon came to, or null",
 }

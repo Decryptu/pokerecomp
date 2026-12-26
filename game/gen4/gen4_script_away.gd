@@ -30,9 +30,8 @@ const ANSWERS: Dictionary[String, Array] = {
 	"reset_party_mon_move_slot_unused": [], "hg_1e6": [], "hg_1eb": [], "hg_100": [],
 	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_2a9": [0], "hg_31f": [], "hg_320": [], "hg_323": [0],
 	"hg_325": [], "hg_326": [], "hg_336": [], "buffer_ruleset_name": [], "set_trainer_house_sprite": [0], "hg_328": [], "show_trainer_house_intro_message": [],
-	"pokeathlon": [0], "cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
-	"open_safari_customizer": [], "hg_2cd": [0], "buffer_safari_object_name": [], "hg_2cf": [0], "hg_2d0": [], "hg_2d1": [0], "check_safari_linked": [0],
-	"buffer_safari_leader_name": [], "update_safari_zone_igt": [], 
+	"cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
+	"check_safari_linked": [0], "buffer_safari_leader_name": [],
 	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
 	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY], "get_battle_frontier_reporter_position": [47, 21, 0, 14],
 }

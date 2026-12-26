@@ -16,7 +16,7 @@ const MOST_LOST: int = 4
 ## `than`. The [param day] is of the month; [param juice] is what an Apriblender drink gave each.
 static func stars(data: GameData, mon: Dictionary, day: int, juice: Array = []) -> Array[Dictionary]:
 	var files: Gen4Files = data.gen4_files()
-	var row: PackedByteArray = files.member(ARCHIVE, _member(files, int(mon["species"])) + int(mon["form"]))
+	var row: PackedByteArray = member(files, int(mon["species"]), int(mon["form"]))
 	var out: Array[Dictionary] = []
 	for stat: int in Stat.size():
 		var place: int = BASES[stat]
@@ -30,9 +30,9 @@ static func stars(data: GameData, mon: Dictionary, day: int, juice: Array = []) 
 	return out
 
 
-static func _member(files: Gen4Files, species: int) -> int:
+static func member(files: Gen4Files, species: int, form: int) -> PackedByteArray:
 	var members: PackedByteArray = files.member(&"table/performance_members")
-	return members.decode_u16(species * 2) if species * 2 + 1 < members.size() else 0
+	return files.member(ARCHIVE, (members.decode_u16(species * 2) if species * 2 + 1 < members.size() else 0) + form)
 
 
 static func today(files: Gen4Files, mon: Dictionary, stat: int, day: int) -> int: ## The nature's points, and from -9 to 9 by the day and a digit of the personality.

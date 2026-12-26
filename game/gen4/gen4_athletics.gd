@@ -104,6 +104,15 @@ static func beats(event: int, score: int, mark: int, equal: bool = false) -> boo
 	return score < mark if event == HURDLES else score > mark
 
 
+static func figures(event: int, score: int, places: int = 3) -> Dictionary: ## The words of a line that tells [param score]: seconds or laps with their tenths, or points.
+	var parts := Vector2i(score, 0)
+	if event == HURDLES:
+		parts = Vector2i(score / 30, score % 30 * 10 / 30)
+	elif event == RELAY:
+		parts = Vector2i(score >> 10, (score & 0x3FF) * 10 >> 10)
+	return {0: Gen4SummaryText.padded(parts.x, places), 1: str(parts.y)}
+
+
 func has_trophy(event: int) -> bool: ## Whether the best score of an event passes the mark of its trophy.
 	return not rows(event).is_empty() and beats(event, int(rows(event)[0]["score"]), TROPHY_MARKS[event], true)
 
@@ -131,6 +140,11 @@ static func stars(count: int, steps: Array[int]) -> int: ## Of [constant TROPHIE
 
 func reached_goals() -> bool: ## Whether every kind of trophy is on show, and what the next asks for is told.
 	return GOALS.all(func(id: int) -> bool: return state.flag(id))
+
+
+func reach(goal: int, reached: bool) -> void: ## The flag of a goal, which stays once it is set.
+	if reached:
+		state.set_flag(goal)
 
 
 func counter(number: int) -> int:

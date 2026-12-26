@@ -476,6 +476,18 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FECAE, 986, 0x00000000],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FECAE, 986, 0x00000000],
 	},
+	&"athlete_pictures": { ## The map picture of each of the hundred opponents of the Pokéathlon.
+		RomRegistry.HEARTGOLD: [96, 0x0221AA20, 200, 0x013F0140],
+		RomRegistry.SOULSILVER: [96, 0x0221AA20, 200, 0x013F0140],
+	},
+	&"athletic_lamps": { ## Where Lamp Jump's lamps are, in tiles of both screens.
+		RomRegistry.HEARTGOLD: [96, 0x0221C21C, 116, 0x00080010],
+		RomRegistry.SOULSILVER: [96, 0x0221C21C, 116, 0x00080010],
+	},
+	&"athletic_discs": { ## Where Disc Catch's twelve Pokémon stand, team by team.
+		RomRegistry.HEARTGOLD: [96, 0x0221CFBC, 48, 0x00280028],
+		RomRegistry.SOULSILVER: [96, 0x0221CFBC, 48, 0x00280028],
+	},
 	&"follower_models": {
 		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x020FF088, 988, 0x00000000],
 		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x020FF088, 988, 0x00000000],

@@ -219,12 +219,7 @@ func _tell() -> void: ## Of the event under the cursor.
 
 
 func _score(score: int) -> String:
-	var parts := Vector2i(score, 0)
-	if _at == Gen4Athletics.HURDLES:
-		parts = Vector2i(score / 30, score % 30 * 10 / 30)
-	elif _at == Gen4Athletics.RELAY:
-		parts = Vector2i(score >> 10, (score & 0x3FF) * 10 >> 10)
-	return say(Entry.SCORES + _at, {0: padded(parts.x, 3), 1: str(parts.y)})
+	return say(Entry.SCORES + _at, Gen4Athletics.figures(_at, score))
 
 
 func _tell_linked(rows: Array) -> void:
