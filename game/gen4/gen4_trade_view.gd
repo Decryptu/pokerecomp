@@ -34,7 +34,7 @@ var solid: int = SOLID ## 0 hides it.
 var shown: bool = false
 var bright: int = 0 ## Sixteenths of white, `G2_SetBlendBrightness`.
 var edged: bool = true ## `G3X_EdgeMarking`, which leaves out what is seen through.
-var _ball: Body
+var _ball: Gen4ModelBody
 var _box: AABB
 var _angle: int = 0
 var _half: int = HALF_OF_VIEW

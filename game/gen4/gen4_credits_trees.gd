@@ -40,7 +40,7 @@ class Row extends RefCounted:
 
 
 var rows: Array[Row] = []
-var _kinds: Dictionary = {} ## A member of the archive to its [Gen4TitleView.Body], never drawn itself.
+var _kinds: Dictionary = {} ## A member of the archive to its [Gen4ModelBody], never drawn itself.
 
 
 func _init() -> void:
@@ -58,9 +58,9 @@ func over(surface: Gen4Surface, priority: int) -> Gen4CreditsTrees:
 
 
 func learn(files: Gen4Files, archive: StringName, member: int, colours: PackedInt32Array = []) -> void: ## [param colours] are used in place of the model's own: diffuse, ambient, specular, emission.
-	var body: Body = add(files, archive, member, [])
+	var body: Gen4ModelBody = add(files, archive, member, [])
 	_room.remove_child(body.place)
-	_pose(body)
+	body.pose(camera.basis)
 	if not colours.is_empty():
 		for material: Dictionary in body.model.materials:
 			for row: int in _atlas.rows_of(StringName("%s %d" % [archive, member]), material["name"]):
@@ -80,7 +80,7 @@ func plant(many: int, speed: int, across: int, kind: Callable) -> Row: ## [param
 func stand(row: Row, index: int, member: int) -> void:
 	if row.nodes[index] != null:
 		row.nodes[index].queue_free()
-	row.nodes[index] = (_kinds[member] as Body).place.duplicate()
+	row.nodes[index] = (_kinds[member] as Gen4ModelBody).place.duplicate()
 	_room.add_child(row.nodes[index])
 	row.nodes[index].position = _place(row, index)
 
@@ -97,6 +97,6 @@ func step() -> void: ## Shows where the rows' own steps left them.
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for body: Body in bodies:
+		for body: Gen4ModelBody in bodies:
 			if is_instance_valid(body.place):
 				body.place.free()

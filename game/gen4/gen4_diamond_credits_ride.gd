@@ -37,7 +37,7 @@ func _init(owner: Gen4DiamondCreditsPage, hour: Hour = Hour.EVENING) -> void:
 	_ground.camera.far = REACH
 	_ground.camera.set_half_view(HALF_OF_VIEW * Gen4MapViewCamera.TURN)
 	_ground.look(FROM, Vector3.ZERO)
-	var body: Gen4TitleView.Body = _ground.add(page.files, ARCHIVE, hour, [GROUND_MOVES], GROUND_AT)
+	var body: Gen4ModelBody = _ground.add(page.files, ARCHIVE, hour, [GROUND_MOVES], GROUND_AT)
 	body.place.basis = Basis(Vector3.UP, GROUND_TURNED.x * Gen4MapViewCamera.TURN) * Basis(Vector3.BACK, GROUND_TURNED.y * Gen4MapViewCamera.TURN)
 	_set_out()
 

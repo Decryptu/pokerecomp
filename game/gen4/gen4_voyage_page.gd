@@ -70,7 +70,7 @@ func _begin() -> void:
 	_view = Gen4TitleView.on(top, 0)
 	var moves: Array[int] = []
 	moves.assign(range(shot[Shot.MODEL] + 1, shot[Shot.MODEL] + 1 + shot[Shot.MOVES]))
-	var body: Gen4TitleView.Body = _view.add(files, _archive, shot[Shot.MODEL], moves, Vector3.ZERO, shot.get(Shot.SHARED, false))
+	var body: Gen4ModelBody = _view.add(files, _archive, shot[Shot.MODEL], moves, Vector3.ZERO, shot.get(Shot.SHARED, false))
 	_view.light_as(_light, _seconds)
 	_aim(shot)
 	_length = body.joints.frames

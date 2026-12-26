@@ -99,17 +99,17 @@ func over(surface: Gen4Surface, priority: int) -> Gen4StarterView:
 	return self
 
 
-func put(files: Gen4Files, member: int, movements: Array[int] = [], at: Vector3 = Vector3.ZERO, archive: StringName = ARCHIVE) -> Body: ## Members of [param archive]: a model and what moves it.
-	var out: Body = add(files, archive, member, movements, at)
+func put(files: Gen4Files, member: int, movements: Array[int] = [], at: Vector3 = Vector3.ZERO, archive: StringName = ARCHIVE) -> Gen4ModelBody: ## Members of [param archive]: a model and what moves it.
+	var out: Gen4ModelBody = add(files, archive, member, movements, at)
 	out.place.position = at
 	out.frame = 0
-	for part: Part in out.parts:
+	for part: Gen4ModelBody.Part in out.parts:
 		_number_part(out, part)
-	_pose(out)
+	out.pose(camera.basis)
 	return out
 
 
-func _number_part(body: Body, part: Part) -> void: ## What is seen through leaves the number under it.
+func _number_part(body: Gen4ModelBody, part: Gen4ModelBody.Part) -> void: ## What is seen through leaves the number under it.
 	var paint: ShaderMaterial = _atlas.more_materials()[NdsModelMesh.CUTOUT]
 	paint.shader = _telling(paint.shader, part.number, camera.far)
 	part.materials.append(paint)
@@ -118,7 +118,7 @@ func _number_part(body: Body, part: Part) -> void: ## What is seen through leave
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = part.shapes.mesh([paint, paint, paint] as Array[ShaderMaterial])
-	node.custom_aabb = AROUND
+	node.custom_aabb = Gen4ModelBody.AROUND
 	node.layers = NUMBERED
 	body.place.add_child(node)
 
@@ -150,9 +150,9 @@ func show_disc(at: Vector2, size: float) -> void: ## [param size] 0 hides it.
 
 
 func flush() -> void:
-	for body: Body in bodies:
+	for body: Gen4ModelBody in bodies:
 		if body.place.visible and (body.joints != null or body.model.faces_camera):
-			_pose(body)
+			body.pose(camera.basis)
 	super()
 	_numbers.size = _room.size
 	_numbers.render_target_update_mode = SubViewport.UPDATE_ONCE

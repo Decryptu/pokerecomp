@@ -66,7 +66,7 @@ func _init(over: SubViewport, edges: Array[Color]) -> void: ## [param edges]: a 
 
 
 ## The solid and the cut out of [param part] once more, as numbers; [param made] are its own materials, which move with it.
-func add(part: Gen4TitleView.Part, place: Node3D, made: Array[ShaderMaterial]) -> void:
+func add(part: Gen4ModelBody.Part, place: Node3D, made: Array[ShaderMaterial]) -> void:
 	var shapes := NdsModelMesh.new()
 	for kind: int in [NdsModelMesh.SOLID, NdsModelMesh.CUTOUT]:
 		made[kind].shader = _program(part.materials[kind].shader)
@@ -78,7 +78,7 @@ func add(part: Gen4TitleView.Part, place: Node3D, made: Array[ShaderMaterial]) -
 		shapes.joints[kind] = part.shapes.joints[kind]
 	var node := MeshInstance3D.new()
 	node.mesh = shapes.mesh(made)
-	node.custom_aabb = Gen4TitleView.AROUND
+	node.custom_aabb = Gen4ModelBody.AROUND
 	node.layers = LAYER
 	place.add_child(node)
 	part.materials.append_array(made)

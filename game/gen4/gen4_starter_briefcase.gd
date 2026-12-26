@@ -38,7 +38,7 @@ const YES_NO := Vector2i(23, 12)
 const WIDE: int = 5
 const LAYER: int = 1
 
-var _bodies: Array[Gen4TitleView.Body] = [] ## The briefcase as it opens, then open, and the three Poké Balls.
+var _bodies: Array[Gen4ModelBody] = [] ## The briefcase as it opens, then open, and the three Poké Balls.
 var _window: Gen4Window
 var _menu: Gen4Menu
 var _hand: Gen4Sprite
@@ -74,9 +74,9 @@ func _build_view() -> void:
 	for index: int in CHOICES:
 		var model: int = BALL_MODELS + index * 2
 		_bodies.append(view.put(files, model, [model - 1], PLACES[index]))
-	for body: Gen4TitleView.Body in _bodies.slice(1):
+	for body: Gen4ModelBody in _bodies.slice(1):
 		body.place.visible = false
-	var ground: Gen4TitleView.Body = view.put(files, GROUND_MODEL)
+	var ground: Gen4ModelBody = view.put(files, GROUND_MODEL)
 	ground.place.transform = Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(3.5, 1.0, 3.5)), Vector3(0, -28, 40))
 	_camera.now = PackedInt32Array(FAR)
 	var disc: Dictionary = Nds2d.characters(files.unpacked(Gen4StarterView.ARCHIVE, DISC))
@@ -168,7 +168,7 @@ func _choose(pad: Gen4Pad) -> void: ## The Poké Ball the hand is over rocks; th
 		_go(Stage.CRY)
 		return
 	for index: int in CHOICES:
-		var ball: Gen4TitleView.Body = _bodies[FIRST_BALL + index]
+		var ball: Gen4ModelBody = _bodies[FIRST_BALL + index]
 		ball.frame = (ball.frame + 1) % ball.joints.frames if index == at else 0
 
 

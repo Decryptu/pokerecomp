@@ -58,9 +58,9 @@ var _angle: int = 0 ## Of the turntable.
 var _message: Gen4Window
 var _help: Gen4Window
 var _picture: Gen4Sprite
-var _turntable: Gen4TitleView.Body
-var _light: Gen4TitleView.Body
-var _balls: Array[Gen4TitleView.Body] = []
+var _turntable: Gen4ModelBody
+var _light: Gen4ModelBody
+var _balls: Array[Gen4ModelBody] = []
 var _camera := Gen4StarterMovement.new()
 var _lean := Gen4StarterMovement.new() ## Of the Poké Ball in front, which it leans back by as it comes nearer.
 
@@ -282,11 +282,11 @@ func _leave() -> void: ## The upper screen goes white, then the lower one.
 func _animate() -> void:
 	_turntable.player.step()
 	if _rock == Rock.OPENING:
-		for body: Gen4TitleView.Body in [_balls[at], _light]:
+		for body: Gen4ModelBody in [_balls[at], _light]:
 			body.frame = mini(body.frame + 1, body.joints.frames - 1)
 		return
 	for index: int in CHOICES:
-		var ball: Gen4TitleView.Body = _balls[index]
+		var ball: Gen4ModelBody = _balls[index]
 		ball.frame = rocked(ball.frame, ball.joints.frames, _near) if index == at and _rock == Rock.ROCK else 0
 
 

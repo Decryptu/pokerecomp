@@ -22,7 +22,7 @@ class Film extends RefCounted: ## One animation file on one model.
 
 
 class Actor extends RefCounted:
-	var body: Body
+	var body: Gen4ModelBody
 	var films: Array[Film] = []
 	var size := Vector3.ONE
 	var shown: bool = true
@@ -74,7 +74,7 @@ func act(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 	var out := Actor.new()
 	out.body = add(files, archive, member, movements, at, shared)
 	if _outline != null:
-		for part: Part in out.body.parts:
+		for part: Gen4ModelBody.Part in out.body.parts:
 			_outline.add(part, out.body.place, _atlas.more_materials())
 	var track: int = 0
 	for number: int in movements:
@@ -99,7 +99,7 @@ func carry(layer: Gen4Layer) -> void: ## Draws a background of the surface over 
 
 
 func clear() -> void: ## For the models of another scene.
-	for body: Body in bodies:
+	for body: Gen4ModelBody in bodies:
 		body.place.queue_free()
 	bodies.clear()
 	actors.clear()
@@ -153,7 +153,7 @@ func _film(actor: Actor) -> void:
 			actor.body.frame = frame
 		else:
 			actor.body.player.seek(film.track, frame)
-	_pose(actor.body)
+	actor.body.pose(camera.basis)
 
 
 func flush() -> void:
