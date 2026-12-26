@@ -39,7 +39,8 @@ const GIRATINA: int = 128
 const ARRIVAL: StringName = &"SEQ_SE_PL_GIRA"
 const ARRIVAL_HEIGHT: int = 160 * UNIT
 const ARRIVAL_SLOW: int = 16 * UNIT
-const ARRIVAL_FADE: int = 90 ## Frames in which it goes from black to its colours.
+const ARRIVAL_BLACK: int = 16 * UNIT
+const ARRIVAL_PALES: int = ARRIVAL_BLACK / 90 ## A frame, once it is down.
 const ARRIVAL_WAIT: int = 30
 
 const ROOM_LEAN := Vector3i(16, 0, 0)
@@ -224,6 +225,7 @@ func _arrive() -> void: ## `EventCmdPlayGiratinaArrival`: Giratina comes down as
 	who.nudge.y = ARRIVAL_HEIGHT
 	await _field.ticked
 	_field.sound(ARRIVAL)
+	_field.put({"kind": "field_effect", "effect": "whiten", "object": who, "white": -ARRIVAL_BLACK / UNIT})
 	_world.sky.storm()
 	var dark: bool = false
 	while who.nudge.y >= 0 or not dark:
@@ -231,4 +233,9 @@ func _arrive() -> void: ## `EventCmdPlayGiratinaArrival`: Giratina comes down as
 		who.nudge.y -= UNIT if who.nudge.y >= ARRIVAL_SLOW else UNIT / 2
 		await _field.ticked
 	who.nudge.y = 0
-	await _field.wait(ARRIVAL_FADE + ARRIVAL_WAIT)
+	var black: int = ARRIVAL_BLACK
+	while black > 0:
+		black = maxi(black - ARRIVAL_PALES, 0)
+		await _field.ticked
+		_field.put({"kind": "field_effect", "effect": "whiten", "object": who, "white": -black / UNIT})
+	await _field.wait(ARRIVAL_WAIT)

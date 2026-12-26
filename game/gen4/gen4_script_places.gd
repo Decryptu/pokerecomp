@@ -338,6 +338,10 @@ func cmd_init_persisted_map_features_for_distortion_world(_context: Gen4ScriptCo
 	return _begin(&"distortion")
 
 
+func cmd_do_dw_warp(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	return ask(context, {"kind": "cinematic", "what": "abyss_warp", "part": 0, "leaves": true})
+
+
 func _tell(what: StringName, value: int = 0) -> bool:
 	field.features.tell(what, value)
 	return false

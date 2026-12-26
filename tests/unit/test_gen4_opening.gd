@@ -126,7 +126,7 @@ func test_a_matrix_used_again_is_sent_once() -> void:
 	var nodes: Array = [Fixture.node(Vector3(10, 0, 0)), Fixture.node(Vector3(0, 5, 0))]
 	var model: NdsModel = NdsModel.parse(Fixture.file({"MDL0": Fixture.model(PackedByteArray(commands), [list], nodes, 1.0, "paper")}))
 	var rows: Array[Dictionary] = [{"row": 0, "kinds": [NdsModelMesh.SOLID], "hidden": false, "colour": 0x7FFF, "double": false}]
-	var shapes := Gen4TitleView.Shapes.new()
+	var shapes := Gen4ModelBody.Shapes.new()
 	shapes.add(model, model.pose(), rows, true)
 	assert_eq(shapes.bones.map(func(bone: Dictionary) -> int: return bone["slot"]).filter(func(slot: int) -> bool: return slot > 0), [1, 2])
 

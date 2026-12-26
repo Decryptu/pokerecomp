@@ -216,7 +216,7 @@ func forget_model(owner: StringName) -> void: ## Its rows go to whoever asks nex
 	_lock.unlock()
 
 
-## Left alone when the set has no such texture. [param white], of sixteen, is how far the colours are blended to white.
+## Left alone when the set has no such texture. [param white], of sixteen, is how far the colours are blended to white, below 0 to black.
 func set_picture(rows: Array, set_number: int, texture: int, palette: int, white: int = 0) -> void:
 	if texture < 0 or set_number < 0:
 		return
@@ -342,10 +342,11 @@ func _palette(set_number: int, texture: int, palette: int, white: int) -> int:
 
 
 static func _whitened(colours: PackedByteArray, by: int) -> PackedByteArray: ## `BlendPalette`
-	if by > 0:
+	if by != 0:
+		var to: int = 0xFF if by > 0 else 0
 		for at: int in colours.size():
 			if at & 3 != 3:
-				colours[at] += (0xFF - colours[at]) * by / 16
+				colours[at] += (to - colours[at]) * absi(by) / 16
 	return colours
 
 

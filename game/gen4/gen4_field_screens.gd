@@ -216,6 +216,8 @@ func on_cinematic(row: Dictionary) -> void:
 	var page: Gen4FieldPage = _page()
 	if row["what"] == "spear_pillar_cutscene":
 		_show(Gen4SpearPillarPage.new(page.data, page.state))
+	elif row["what"] == "abyss_warp":
+		_show(Gen4AbyssWarpPage.new(page.data))
 	elif row["what"] == "cinematic" and row["part"] in [Gen4HeartGoldLegendPage.HO_OH, Gen4HeartGoldLegendPage.LUGIA]:
 		_show(Gen4HeartGoldLegendPage.new(page.data, page.state, row["part"], page.view.light, page.view.seconds()))
 	elif row["what"] == "cinematic":

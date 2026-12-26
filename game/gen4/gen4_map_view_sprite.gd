@@ -19,7 +19,7 @@ var lift := Vector3.ZERO: set = set_lift ## A jump's height and the like, in DS 
 var tilt: float = 0.0: set = set_tilt ## Degrees its card is turned about its middle.
 var casts: bool = true: set = set_casts ## False hides the shadow: in tall grass or on water.
 var shiny: bool = false: set = set_shiny ## A following Pokémon in its other colours.
-var white: int = 0: set = set_white ## Of sixteen: how far its colours are blended to white.
+var white: int = 0: set = set_white ## Of sixteen: how far its colours are blended to white, below 0 to black.
 var _clip: NdsModelPlayer ## For the models that have an animation file.
 var _view: Gen4MapView
 var _body := MeshInstance3D.new()
