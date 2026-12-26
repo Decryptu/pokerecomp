@@ -502,6 +502,16 @@ func test_people_saved_with_a_map_stay_only_for_the_very_game_they_were_saved_wi
 		assert_eq([rests.decode_s32(special), rests.decode_s32(special + 4)], [TOWN, 5], "A challenge goes on where it said.")
 
 
+func test_a_floor_of_the_distortion_world_is_entered_from_the_top() -> void:
+	var data: GameData = _data(RomRegistry.PLATINUM)
+	var state := Gen4State.new(RomRegistry.PLATINUM)
+	data._world_headers["0:581"] = data._world_headers["0:0"]
+	state.place = {"map": 581, "x": 85, "y": 130, "z": 86, "facing": 0}
+	var written: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), _image(RomRegistry.PLATINUM, [_whole(7)]), data)["raw"]
+	var special: int = COPY + int(PLACE_AT[RomRegistry.PLATINUM]) + 0x3C
+	assert_eq(range(5).map(func(index: int) -> int: return written.decode_s32(special + index * 4)), [573, -1, 55, 40, Gen4Object.Way.SOUTH])
+
+
 func test_what_only_a_mod_has_cannot_go_to_a_cartridge() -> void:
 	var data: GameData = _data(RomRegistry.PLATINUM)
 	var state: Gen4State = _state(data.id, data)

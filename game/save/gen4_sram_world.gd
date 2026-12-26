@@ -40,6 +40,7 @@ const FEET: Dictionary = { ## `PlayerData`, as [method Gen4FieldPlayer.to_dict] 
 const OBJECT: int = 0x50 ## `MapObjectSave`
 const OBJECTS: int = 64
 const PLAYER_ID: int = 0xFF
+const WAY_DOWN := Vector2i(55, 40) ## Into the Distortion World from Spear Pillar: its other floors have no ground for who does not come by their lifts.
 
 var block: Gen4SramBlock
 var data: GameData
@@ -263,6 +264,8 @@ func _stand(place: Dictionary, places: Dictionary) -> void:
 	var was: Dictionary = _location(at + HERE)
 	if not _stirred and [was["map"], was["x"], was["z"]] == [here["map"], here["x"], here["z"]]:
 		return
+	if Gen4FieldFeatures.is_distorted(family, here["map"]):
+		here.merge({"map": Gen4FieldFeatures.DISTORTION[0], "x": WAY_DOWN.x, "z": WAY_DOWN.y, "way": Gen4Object.Way.SOUTH}, true)
 	_put_location(at + HERE, here)
 	if _club(true) and places.has("special"): # A challenge that rests has said where it goes on.
 		return

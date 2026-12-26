@@ -37,7 +37,11 @@ func evolution_place() -> int: ## One of [enum Gen4Mon.Evolve], or 0.
 
 
 func distorted() -> bool:
-	return _field.family == &"platinum" and _field.map >= DISTORTION[0] and _field.map <= DISTORTION[1]
+	return is_distorted(_field.family, _field.map)
+
+
+static func is_distorted(family: StringName, map: int) -> bool:
+	return family == &"platinum" and map >= DISTORTION[0] and map <= DISTORTION[1]
 
 
 func waiting_chamber() -> StringName: ## `alph_checks.c`: which of [constant CHAMBERS] may be used here, or none.
