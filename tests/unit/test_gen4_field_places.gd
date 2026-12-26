@@ -68,6 +68,29 @@ func test_each_family_marks_its_hidden_places_and_events_in_its_own_way() -> voi
 		on.close()
 
 
+func test_a_game_in_the_other_slot_brings_two_wild_pokemon() -> void:
+	var from: Cartridge = cartridge(RomRegistry.PLATINUM, [[["get_gba_cartridge_version", 0x4001], ["end"]]])
+	var member := PackedByteArray()
+	member.resize(0x1A8)
+	member.encode_u32(0, 30)
+	for slot: int in 12:
+		member.encode_u32(8 + slot * 8, 10 + slot)
+	member.encode_u32(0xB4, 273)
+	member.encode_u32(0xB8, 274)
+	from.members[&"enc_data"] = [member]
+	from.homes = 0
+	var on: Gen4Field = field(from)
+	on.state.extra["gba"] = "emerald"
+	var species := func() -> Array: return on.encounters.wild.land_rows().slice(7, 11).map(func(row: Vector2i) -> int: return row.x)
+	assert_eq(species.call(), [17, 18, 19, 20], "Not before the National Pokédex.")
+	on.dex()["national"] = true
+	assert_eq(species.call(), [17, 273, 274, 20])
+	on.scripts.start(1)
+	run(on)
+	assert_eq(on.state.variable(0x4001), 3)
+	on.close()
+
+
 func test_a_warp_lets_the_surf_song_be_heard_again_and_forgets_the_turns() -> void:
 	var on: Gen4Field = field(cartridge(RomRegistry.HEARTGOLD, [[["set_hall_of_fame_seen_flag"], ["end"]], [["warp", YARD, 0, 4, 4, 1], ["end"]]]))
 	on.scripts.start(1)

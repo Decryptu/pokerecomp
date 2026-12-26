@@ -19,6 +19,10 @@ const NIGHT: int = 0x74
 const RADAR: int = 0x7C
 const FORMS: int = 0x8C
 const LETTERS: int = 0xA0
+const LOWER_SLOT: Dictionary[StringName, int] = { ## By the Game Boy Advance game in the DS's other slot, which `extra.gba` names.
+	RomRegistry.RUBY: 0xA4, RomRegistry.SAPPHIRE: 0xAC, RomRegistry.EMERALD: 0xB4, RomRegistry.FIRERED: 0xBC, RomRegistry.LEAFGREEN: 0xC4,
+}
+const LOWER_SLOTS: Array[int] = [8, 9]
 const RADAR_SLOTS: Array[int] = [4, 5, 10, 11]
 const TROPHY_GARDEN: int = 287
 const MARSH: Array[int] = [504, 509]
@@ -142,6 +146,9 @@ func land_rows(map: int = _field.map) -> Array[Vector2i]: ## Species and level b
 		var guests: Array[int] = garden_guests()
 		for index: int in guests.size():
 			out[6 + index].x = guests[index]
+	var below: StringName = StringName(str(_field.state.extra.get("gba", "")))
+	if LOWER_SLOT.has(below) and _field.national_dex():
+		_replace(out, LOWER_SLOTS, bytes, LOWER_SLOT[below])
 	if map >= MARSH[0] and map <= MARSH[1] and (map != _field.map or _field.state.flag(Gen4FieldFlags.SAFARI)):
 		var guest: int = marsh_guest(map - MARSH[0])
 		out[6].x = guest

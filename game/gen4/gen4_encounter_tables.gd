@@ -130,7 +130,10 @@ static func _grass(method: StringName) -> Array[Dictionary]:
 		return out
 	for slot: int in odds.size():
 		out.append(_place(8 + slot * 8, level.call(slot), level.call(slot), _chance(odds, slot)))
-	for extra: Array in [[Gen4FieldWild.DAY, [2, 3], &"day"], [Gen4FieldWild.NIGHT, [2, 3], &"night"], [Gen4FieldWild.RADAR, Gen4FieldWild.RADAR_SLOTS, &"radar"]]:
+	var extras: Array = [[Gen4FieldWild.DAY, [2, 3], &"day"], [Gen4FieldWild.NIGHT, [2, 3], &"night"], [Gen4FieldWild.RADAR, Gen4FieldWild.RADAR_SLOTS, &"radar"]]
+	for game: StringName in Gen4FieldWild.LOWER_SLOT:
+		extras.append([Gen4FieldWild.LOWER_SLOT[game], Gen4FieldWild.LOWER_SLOTS, game])
+	for extra: Array in extras:
 		for index: int in (extra[1] as Array).size():
 			var slot: int = extra[1][index]
 			out.append(_place(int(extra[0]) + index * 4, level.call(slot), level.call(slot), _chance(odds, slot), extra[2]))

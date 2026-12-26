@@ -451,6 +451,8 @@ func _refresh_details() -> void:
 		if _keeps_own_state():
 			if _data.generation == RomRegistry.GEN4 and Gen4PokedexRecords.is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
 				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
+				if Gen4Layout.family(_data.id) != &"heartgold":
+					save_actions.add_child(_action("GBA slot", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_lower_slot))
 			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
 			_add_state_summary(body, save)
@@ -822,6 +824,26 @@ func _request_migration() -> void: # MIGRATE FROM: any Generation 3 slot may sta
 	else:
 		sheet.free()
 		_set_status(&"error", "Nobody can migrate.", "There is no Generation 3 save to take Pokémon from.")
+
+
+func _request_lower_slot() -> void: # What a Game Boy Advance cartridge in the DS does to Sinnoh's wild Pokémon.
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Game Boy Advance slot")
+	var now: StringName = StringName(str(_load_selected_save().gen4["extra"].get("gba", "")))
+	var games: Array[StringName] = RomRegistry.ids_of_generation(RomRegistry.GEN3).filter(func(id: StringName) -> bool: return GameData.open(id) != null)
+	for id: StringName in [&""] + games:
+		var title: String = "Nothing" if id == &"" else RomRegistry.title_for(id)
+		sheet.body().add_child(_action(title, Gen2LauncherButton.Variant.PRIMARY if id == now else Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+			sheet.close()
+			put_in_lower_slot(id)))
+	sheet.open(self)
+
+
+func put_in_lower_slot(game_id: StringName) -> void:
+	var save: Gen2SaveData = _load_selected_save()
+	save.gen4["extra"]["gba"] = String(game_id)
+	Gen2SaveStore.save(save, _data)
+	GameRuntime.reload_selected_save()
+	_set_status(&"success", "Game Boy Advance slot", "%s is in it." % ("Nothing" if game_id == &"" else RomRegistry.title_for(game_id)))
 
 
 func migrate_from(game_id: StringName, slot: int) -> void:

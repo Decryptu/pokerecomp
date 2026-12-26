@@ -2,7 +2,7 @@ class_name Gen4ScriptFlow
 extends Gen4ScriptCommands
 ## The script commands that count, compare and jump (`scrcmd.c`), and what they ask the clock and chance.
 
-const VERSIONS: Dictionary[StringName, int] = {&"heartgold": 7, &"soulsilver": 8, &"diamond": 10, &"pearl": 11, &"platinum": 12}
+const VERSIONS: Dictionary[StringName, int] = {&"sapphire": 1, &"ruby": 2, &"emerald": 3, &"firered": 4, &"leafgreen": 5, &"heartgold": 7, &"soulsilver": 8, &"diamond": 10, &"pearl": 11, &"platinum": 12}
 
 
 func cmd_noop(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
@@ -180,6 +180,6 @@ func cmd_get_game_version(_context: Gen4ScriptContext, values: PackedInt32Array)
 	return false
 
 
-func cmd_get_gba_cartridge_version(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Nothing in the lower slot.
-	set_result(values[0], 0)
+func cmd_get_gba_cartridge_version(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## 0 for nothing in the lower slot.
+	set_result(values[0], VERSIONS.get(StringName(str(field.state.extra.get("gba", ""))), 0))
 	return true

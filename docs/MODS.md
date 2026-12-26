@@ -105,7 +105,7 @@ slot count; do not substitute one generation's numbering or formats for another'
 texts. Generation 3's runs are `Gen3Assets` sections, its map texts are bank 0 at
 their ROM offset, and `<PLAYER>` or `<STR_VAR_1>` stands for what the game fills in.
 Generation 4 keeps every text in numbered banks: `patch_world_text(id, bank, entry, text)`.
-Its maps are group 0, and an encounter slot's `when` names the hour, radio or radar it waits for.
+Its maps are group 0, and an encounter slot's `when` names the hour, radio, radar or Generation 3 game (in the DS's other slot) it waits for.
 
 A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
 name or a registered one, alone or in an array with its operands. An operand is a
