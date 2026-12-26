@@ -8,7 +8,6 @@ const ARCHIVE: StringName = &"bag_gra"
 const MODELS: Array[int] = [55, 74] ## The boy's and the girl's; then a spare animation, eight of pictures, eight of joints, and one for all pockets.
 const POCKETS: int = 8
 const PICTURES: int = 2
-const JOINTS: int = 10
 const SHARED: int = 18
 const START: int = 0 ## The camera's place the page opens with; the pockets' follow it.
 const ANCHOR: int = 16 ## Bytes of a place.

@@ -22,7 +22,6 @@ const TYPES: int = 18 ## Those the ranks count, the matron's last.
 const GRID: Array[int] = [0, 10, 11, 13, 12, 15, 1, 3, 4, 2, 14, 6, 5, 7, 16, 17, 8, SUMMARY, SUMMARY, 9] ## `sBattleHallAppGridOrder`
 const SUMMARY: int = 254
 const HEAD: Dictionary[int, int] = {50: 307, 170: 308} ## Argenta by the streak a win brings.
-const HEAD_LOOKS: int = 216
 const POINTS: Array[int] = [0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 6, 6, 8, 8, 10, 10, 12]
 const HEAD_POINTS: int = 20
 const LEAST_LEVEL: int = 30

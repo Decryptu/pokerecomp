@@ -18,7 +18,6 @@ const WISH_ORDER: Array[int] = [Symbol.CHERRY, Symbol.PIKACHU, Symbol.STONE, Sym
 const WISH_BALLS: Dictionary[int, int] = {Symbol.CHERRY: 0, Symbol.REPLAY: 1, Symbol.STONE: 2, Symbol.PIKACHU: 3}
 const PLAIN_BALL: int = 4 ## It could mean anything.
 const GALACTIC_BONUS: int = 3 ## The first of the six kinds of bonus that wants the other jackpot.
-const FULL_MOON: int = 10
 const HALF_MOON: int = 5
 
 var kind: int ## Of the machine: 0 is the meanest.

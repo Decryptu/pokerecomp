@@ -7,7 +7,6 @@ extends RefCounted
 const ARCHIVE: StringName = &"slot"
 const TABLE: StringName = &"slot_lights" ## Rows of a mask of lamps, from, to and pace, played over and over between two games.
 const ROW_SIZE: int = 16
-const ALL_LAMPS: int = 31
 const WAIT: int = 32
 const AGAIN: int = 64
 const LAMPS: int = 5

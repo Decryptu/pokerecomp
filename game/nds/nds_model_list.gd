@@ -24,7 +24,6 @@ const QUADS: int = 1
 const TRIANGLE_STRIP: int = 2
 const SHADE_ROW: int = 48 ## Where the row sits in a shade.
 const FROM_ROW: int = -1 ## In place of a material's colour: whatever its row has when it is drawn.
-const FULL_ROW: int = 1023 ## A half float counts to 2048 without a gap.
 
 static var _normals := PackedInt64Array() ## The half float of each 10-bit normal component.
 static var _shades := PackedInt64Array() ## And of 0 to 31.

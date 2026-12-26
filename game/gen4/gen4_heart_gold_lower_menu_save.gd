@@ -15,7 +15,6 @@ const PLACE_INK: int = 13
 const NAME_INKS := Vector2i(15, 2) ## With its shadow, as the next.
 const VALUE_INKS := Vector2i(14, 2)
 const NAMES: int = 5 ## The first text of the lines under the place: the player, badges, Pokédex and time.
-const DEX_LINE: int = 2
 const TEXTS: int = 40
 const LAYER: int = 1
 const QUESTION_LAYER: int = 2

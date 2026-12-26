@@ -173,10 +173,10 @@ func test_a_button_turns_the_gears_a_quarter_and_other_squares_are_shut() -> voi
 	assert_eq(on.ground.collision(0, 7, 6, true), 0)
 	on.run_task(on.features.press.bind(0))
 	run(on)
-	assert_eq(on.props.turn_of(0), Vector3(0, Gen4FieldPuzzleSunyshore.QUARTER, 0))
+	assert_eq(on.props._tags[0]["turn"], Vector3(0, Gen4FieldPuzzleSunyshore.QUARTER, 0))
 	assert_eq(on.ground.collision(0, 7, 6, true), Gen4FieldGround.BLOCKED)
 	on = _saved_and_read(on)
-	assert_eq(on.props.turn_of(0), Vector3(0, Gen4FieldPuzzleSunyshore.QUARTER, 0))
+	assert_eq(on.props._tags[0]["turn"], Vector3(0, Gen4FieldPuzzleSunyshore.QUARTER, 0))
 	assert_eq(on.ground.collision(0, 7, 6, true), Gen4FieldGround.BLOCKED)
 	on.close()
 

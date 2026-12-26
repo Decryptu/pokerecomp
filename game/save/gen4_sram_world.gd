@@ -27,7 +27,6 @@ const BAG_ORDER: Array[int] = [
 const WORDS_LENGTH: Dictionary = {&"platinum": 12, &"heartgold": 8} ## Of the words' record before its own checksum; Diamond keeps none.
 const TELEVISION: Dictionary = {&"diamond": Gen4Television.HALL_AT, &"platinum": Gen4Television.SIZE}
 const SPECIAL_RIBBONS: int = 14 ## The descriptions that came with ribbons given away.
-const LOCATION: int = 20
 const HERE: int = 0
 const PLACES: Dictionary = { ## `FieldOverworldState`; HeartGold's `dynamicWarp` is the others' `special`, and its `specialSpawn` their `exit`.
 	"entrance": 0x14, "previous": 0x28, "special": 0x3C, "exit": 0x50,

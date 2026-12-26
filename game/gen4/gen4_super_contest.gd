@@ -17,7 +17,6 @@ const LEAST_MOVES: int = 2 ## To be let in.
 const ATTIRES: Array[int] = [186, 187] ## `OBJ_EVENT_GFX_PLAYER_M_CONTEST`, the girl's after it.
 const PLAIN_LOOKS: Array[int] = [0, 97] ## `OBJ_EVENT_GFX_PLAYER_M`, the girl's after it.
 const TEXTS: Dictionary[StringName, int] = {&"diamond": 191, &"platinum": 204}
-const COMMON_TEXTS: Dictionary[StringName, int] = {&"diamond": 203, &"platinum": 217}
 const JUDGE_NAMES: Dictionary[StringName, int] = {&"diamond": 194, &"platinum": 207}
 const TYPE_TEXT: int = 41
 const RANK_TEXT: int = 46

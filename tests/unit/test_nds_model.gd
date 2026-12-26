@@ -98,12 +98,12 @@ func test_a_mesh_gathers_models_where_they_stand() -> void:
 	var row: Dictionary = {"hidden": false, "row": 3, "colour": 0x7FFF, "kinds": [NdsModelMesh.SOLID], "double": true}
 	var one := NdsModelMesh.new()
 	one.add(model, model.pose(), [row] as Array[Dictionary])
-	assert_eq(one.triangles(), 2, "Both faces of a double one.")
+	assert_eq(one.corners[NdsModelMesh.SOLID].size(), 2 * 3, "Both faces of a double one.")
 	assert_eq(one.places[NdsModelMesh.SOLID][1], Vector3.RIGHT)
 	var all := NdsModelMesh.new()
 	all.append(one, Transform3D.IDENTITY)
 	all.append(one, Transform3D(Basis.IDENTITY, Vector3(16, 0, 0)))
-	assert_eq(all.triangles(), 4)
+	assert_eq(all.corners[NdsModelMesh.SOLID].size(), 4 * 3)
 	assert_eq(all.places[NdsModelMesh.SOLID][4], Vector3(17, 0, 0))
 	assert_eq(all.corners[NdsModelMesh.SOLID].slice(6, 9), PackedInt32Array([3, 4, 5]))
 

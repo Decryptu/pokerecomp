@@ -109,10 +109,6 @@ static func _is_quad(order: PackedInt32Array, at: int) -> bool: ## Two triangles
 	return at + 5 < order.size() and (order[at] == order[at + 3] and order[at + 2] == order[at + 4] or order[at + 1] == order[at + 3] and order[at + 2] == order[at + 5])
 
 
-func triangles() -> int:
-	return (corners[SOLID].size() + corners[CUTOUT].size() + corners[BLENDED].size()) / 3
-
-
 func mesh(materials: Array[ShaderMaterial]) -> ArrayMesh: ## One surface a group that has any triangle; safe off the main thread.
 	var out := ArrayMesh.new()
 	for kind: int in KINDS:

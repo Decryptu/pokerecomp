@@ -30,14 +30,6 @@ func map(layer: Gen4Layer, number: int) -> void:
 	layer.load_map(files, GROUNDS, member(number))
 
 
-func map_entries(number: int) -> PackedInt32Array: ## Of a screen's 32 by 32 tiles, row by row.
-	var layer := Gen4Layer.new()
-	map(layer, number)
-	var out: PackedInt32Array = layer.entries
-	layer.free()
-	return out
-
-
 func colours(palette: Gen4Palette, number: int, row: int = 0, rows: int = -1, from_row: int = 0) -> void:
 	palette.load(files, GROUNDS, member(number), row, rows, from_row)
 

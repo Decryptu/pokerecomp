@@ -100,10 +100,6 @@ func turn(tag: int, angles: Vector3) -> void: ## `MapProp_GetRotation`, as for [
 	_place(tag, "turn", angles)
 
 
-func turn_of(tag: int) -> Vector3:
-	return _tags[tag].get("turn", Vector3.ZERO) if _tags.has(tag) else Vector3.ZERO
-
-
 func stretch(tag: int, by: Vector3) -> void:
 	_place(tag, "stretch", by)
 

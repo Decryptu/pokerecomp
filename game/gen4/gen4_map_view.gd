@@ -518,7 +518,3 @@ func _add_loose(number: int, made: Gen4MapViewModel, at: Vector3, turn: Basis, t
 func remove_prop(prop: Gen4MapViewProp) -> void: ## One of [method add_prop]'s.
 	prop.leave()
 	_loose.erase(prop)
-
-
-func land_at(block: Vector2i) -> Gen4Land: ## The block's attributes and height plates, null while it is not there.
-	return (_blocks[block] as Gen4MapViewBlock).land if _blocks.has(block) else null

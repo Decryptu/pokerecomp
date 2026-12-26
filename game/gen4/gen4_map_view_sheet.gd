@@ -35,7 +35,6 @@ var mirror: NdsModel
 var _frames := PackedInt32Array() ## Of the frame sequence: when each picture starts.
 var _pictures := PackedInt32Array()
 var _palettes := PackedInt32Array()
-var _model_member: int = -1
 
 
 static func open(files: Gen4Files, id: StringName, graphics: int) -> Gen4MapViewSheet: ## Null when the id shows nothing.
