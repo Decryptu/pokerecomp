@@ -25,6 +25,7 @@ var owner: StringName = &"" ## Its rows', once it has its own.
 var _player: NdsModelPlayer
 var _playing: int = -1
 var _due: float = 0.0
+var _facing := Basis.IDENTITY ## The camera's, for a model that [member Gen4MapViewModel.faces] it.
 var _atlas: NdsModelAtlas
 
 
@@ -35,6 +36,8 @@ func setup(atlas: NdsModelAtlas, which: int, made: Gen4MapViewModel) -> void:
 
 
 func place() -> Transform3D:
+	if model.faces:
+		return Transform3D(_facing * Basis.from_scale(stretch), position + turn * (stretch * model.pivot)).translated_local(-model.pivot)
 	return Transform3D(turn * Basis.from_scale(stretch), position)
 
 
@@ -145,7 +148,10 @@ func playing() -> int: ## Which animation it shows, -1 for none; still so once t
 	return _playing
 
 
-func step() -> void:
+func step(facing: Basis) -> void:
+	if model.faces and facing != _facing:
+		_facing = facing
+		update()
 	_due += pace
 	while _due >= 1.0:
 		_due -= 1.0

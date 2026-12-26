@@ -143,7 +143,11 @@ func _name_bones(list: NdsModelList, draw: int) -> PackedVector2Array:
 	for index: int in list.runs.size():
 		var run: Dictionary = list.runs[index]
 		var last: int = list.runs[index + 1]["from"] if index + 1 < list.runs.size() else list.places.size()
-		bones.append({"draw": draw, "slot": run["slot"], "scale": run["scale"]})
+		var bone: Dictionary = {"draw": draw, "slot": run["slot"], "scale": run["scale"]}
+		var number: int = bones.find(bone)
+		if number < 0 and last > int(run["from"]):
+			number = bones.size()
+			bones.append(bone)
 		for at: int in range(run["from"], last):
-			out[at] = Vector2(bones.size() - 1, 0.0)
+			out[at] = Vector2(number, 0.0)
 	return out

@@ -61,7 +61,7 @@ func _gather() -> ArrayMesh:
 	var all := NdsModelMesh.new()
 	all.append(_ground, Transform3D.IDENTITY)
 	for prop: Gen4MapViewProp in props:
-		if prop.node == null and not prop.model.moving:
+		if prop.node == null and not prop.model.is_alone():
 			all.append(prop.model.baked, prop.place().translated(-position))
 	return all.mesh(_atlas.materials)
 
@@ -75,7 +75,7 @@ func attach(backing: ShaderMaterial) -> void:
 	under.material_override = backing
 	under.position = UNDER
 	for prop: Gen4MapViewProp in props:
-		if prop.model.moving:
+		if prop.model.is_alone():
 			prop.stand(self)
 
 
@@ -93,14 +93,14 @@ func free_prop(prop: Gen4MapViewProp) -> void: ## Takes it out of the mesh so th
 		_stale = true
 
 
-func step() -> void:
+func step(facing: Basis) -> void: ## [param facing] is the camera's.
 	if _stale:
 		_stale = false
 		_mesh = _gather()
 		_instance.mesh = _mesh
 	for prop: Gen4MapViewProp in props:
 		if prop.node != null:
-			prop.step()
+			prop.step(facing)
 
 
 func leave() -> void:

@@ -20,6 +20,8 @@ var moving: bool = false ## A looping one has moving joints, so it cannot be par
 var player: NdsModelPlayer
 var baked := NdsModelMesh.new()
 var materials: Array[ShaderMaterial] = []
+var faces: bool = false ## It turns with the camera, all of it around [member pivot].
+var pivot := Vector3.ZERO
 var _pairs: Array[Vector2i] = [] ## `build_model_matshp`: the only (material, shape) pairs to draw, straight from the model's space.
 var _atlas: NdsModelAtlas
 var _mesh: ArrayMesh
@@ -84,6 +86,8 @@ func bake(into: NdsModelMesh, whose: StringName, jointed: bool, thin: bool = fal
 	var draws: Array[Dictionary] = []
 	if _pairs.is_empty() or jointed:
 		draws = model.pose()
+		faces = model.faces_camera and model.nodes.size() == 1
+		pivot = draws[0]["now"].place.origin if faces else Vector3.ZERO
 	else:
 		for pair: Vector2i in _pairs:
 			if pair.x < model.materials.size() and pair.y < model.shapes.size():
@@ -91,7 +95,11 @@ func bake(into: NdsModelMesh, whose: StringName, jointed: bool, thin: bool = fal
 	into.add(model, draws, rows, jointed)
 
 
-func mesh() -> ArrayMesh: ## For the copies that stand on their own because the model moves; main thread.
+func is_alone() -> bool: ## No part of a block's mesh.
+	return moving or faces
+
+
+func mesh() -> ArrayMesh: ## For the copies that stand on their own; main thread.
 	if _mesh == null:
 		if moving:
 			materials = _atlas.more_materials()

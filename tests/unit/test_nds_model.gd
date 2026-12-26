@@ -196,3 +196,14 @@ func test_joints_move_a_node_and_leave_the_rest_to_the_model() -> void:
 	assert_eq(joints.frames, 2)
 	assert_eq(joints.pose(model, 0)[0]["shift"], Vector3(1, 7, 0))
 	assert_eq(joints.pose(model, 1)[0]["shift"], Vector3(3, 7, 0))
+
+
+func test_a_matrix_taken_up_again_is_one_bone() -> void: # Ecruteak's mist goes back and forth between a few of them 233 times.
+	var list := NdsModelList.new()
+	list.places = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	list.runs.assign([4, 2, 4].map(func(slot: int) -> Dictionary: return {"slot": slot, "scale": Vector3.ONE}))
+	for index: int in 3:
+		list.runs[index]["from"] = index
+	var mesh := NdsModelMesh.new()
+	assert_eq(Array(mesh._name_bones(list, 0)).map(func(bone: Vector2) -> int: return int(bone.x)), [0, 1, 0])
+	assert_eq(mesh.bones.size(), 2)

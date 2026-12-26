@@ -191,6 +191,11 @@ void fragment() {
 	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
 		highp float amount = fogged(depth);
 		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+#ifdef BLENDED
+			if (style.z >> 5 == 0 || style.z >> 5 == QUIET) { // The lamps' own number: they are not blended over it.
+				ALPHA = 1.0 - (1.0 - cover) * (1.0 - amount);
+			} else
+#endif
 			amount = 0.0;
 		}
 		mixed = mix(mixed, fog_colour.rgb, amount);
@@ -206,7 +211,7 @@ void fragment() {
 ## The DS never blends a polygon over another translucent one of the same number, so shadows that
 ## meet stay even. Scenery has number 0 throughout, and what is drawn [code]nearer[/code] another one.
 const ONCE: String = "stencil_mode read, write, compare_not_equal, %d"
-const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n"]
+const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n#define QUIET %d\n" % NdsEdgeLines.QUIET]
 
 static var _made: Dictionary = {}
 

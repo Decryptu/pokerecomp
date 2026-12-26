@@ -47,8 +47,7 @@ func step() -> void:
 func _space_of(prop: Gen4MapViewProp) -> Transform3D: ## Where a card is a square of two by two, and a cone goes up from a circle of one to a height of one.
 	var bounds: AABB = _bounds_of(prop)
 	if _tip < 0.0:
-		var card: AABB = prop.place() * bounds
-		return Transform3D(Basis.from_scale(Vector3(card.size.x / 2.0, card.size.y / 2.0, 1.0)), card.get_center())
+		return prop.place() * Transform3D(Basis.from_scale(Vector3(bounds.size.x / 2.0, bounds.size.y / 2.0, 1.0)), bounds.get_center())
 	var foot: Vector3 = bounds.get_center() - Vector3(0.0, bounds.size.y / 2.0, 0.0)
 	return prop.place() * Transform3D(Basis.from_scale(bounds.size * Vector3(0.5, 1.0, 0.5)), foot)
 

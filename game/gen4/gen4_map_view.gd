@@ -177,9 +177,9 @@ func step() -> void: ## What [method follow] does besides moving: animations and
 	for area: Gen4MapViewArea in areas:
 		area.step(part)
 	for block: Gen4MapViewBlock in _blocks.values():
-		block.step()
+		block.step(camera.basis)
 	for prop: Gen4MapViewProp in _loose:
-		prop.step()
+		prop.step(camera.basis)
 	atlas.commit()
 	if _effects != null:
 		_effects.commit()
