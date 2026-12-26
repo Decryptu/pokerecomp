@@ -14,6 +14,8 @@ const SCENE: int = 8
 const TEXT_LAYER: int = 1
 const FRAME_LAYER: int = 3
 const LINE: int = 16
+const ROWS: Dictionary = {&"diamond": [24, 72, 88, 120, 136], &"platinum": [16, 48, 64, 96, 112]} ## Where the welcome, the name, the species, the trainer and the place begin.
+const TEXT_ROW: int = 1 ## Of the colours.
 const COLUMN: int = 136 ## Pixels a Pokémon's words are centred in.
 const COLUMNS: Array[int] = [120, 0]
 const MIDDLE: int = 96
@@ -60,7 +62,7 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	_curtain.z_index = Gen4Surface.plane(1, 1)
 	top.add_child(_curtain)
 	top.set_priority(TEXT_LAYER, 0)
-	_window = text_window(top, TEXT_LAYER, Rect2i(0, 0, 32, 24))
+	_window = top.window(TEXT_LAYER, Rect2i(0, 0, 32, 24), TEXT_ROW)
 	_window.colours(1, 2, 0)
 	for index: int in team.size():
 		_sprites.append(stand(Gen4SummaryRules.picture(data, team[index]), Vector2i(0, MIDDLE), 3, index + 1))
@@ -104,6 +106,7 @@ func _welcome(index: int) -> void:
 	var side: int = index & 1
 	var sprite: Gen4Sprite = _sprites[index]
 	var column: int = COLUMNS[side]
+	var rows: Array = ROWS[Gen4Layout.family(data.id)]
 	sprite.visible = true
 	await slide(SLIDE, func(part: float) -> void:
 		sprite.position.x = between(MONS[side].x, MONS[side].y, part)
@@ -111,13 +114,13 @@ func _welcome(index: int) -> void:
 	await wait(LATE + 1)
 	_motion = Gen4PicFrames.new(data, int(team[index]["species"]), sprite)
 	sounds.append({"kind": "cry", "species": int(team[index]["species"]), "form": int(team[index]["form"])})
-	_write(_texts[Entry.WELCOME], column, 1)
+	_write(_texts[Entry.WELCOME], column, rows[0])
 	await wait(LATE + 1)
-	_write(String(team[index]["nickname"]), column, 3)
-	_write(_what(team[index]), column, 4)
+	_write(String(team[index]["nickname"]), column, rows[1])
+	_write(_what(team[index]), column, rows[2])
 	await wait(LATE + 1)
-	_write(Gen4Text.filled(_texts[Entry.TRAINER], {0: team[index]["ot_name"]}), column, 6)
-	_write(Gen4Text.filled(_texts[Gen4HallOfFamePage.origin(state, team[index])], {0: Gen4HallOfFamePage.place(data, team[index])}), column, 7)
+	_write(Gen4Text.filled(_texts[Entry.TRAINER], {0: team[index]["ot_name"]}), column, rows[3])
+	_write(Gen4Text.filled(_texts[Gen4HallOfFamePage.origin(state, team[index])], {0: Gen4HallOfFamePage.place(data, team[index])}), column, rows[4])
 	await wait(2)
 	while not _motion.finished:
 		await stepped
@@ -132,10 +135,10 @@ func _welcome(index: int) -> void:
 	sprite.visible = false
 
 
-func _write(text: String, left: int, row: int) -> void: ## Each line of it in the middle of a Pokémon's column.
+func _write(text: String, left: int, y: int) -> void: ## Each line of it in the middle of a Pokémon's column.
 	for line: String in text.split("\n"):
-		_window.write(_font, line, left + (COLUMN - _font.text_width(line)) / 2, row * LINE)
-		row += 1
+		_window.write(_font, line, left + (COLUMN - _font.text_width(line)) / 2, y)
+		y += LINE
 
 
 func _what(mon: Dictionary) -> String:

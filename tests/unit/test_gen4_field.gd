@@ -42,6 +42,19 @@ func test_people_are_in_the_way_and_answer_when_spoken_to() -> void:
 	on.close()
 
 
+func test_who_stands_higher_on_a_slope_is_in_the_way_but_not_spoken_to() -> void:
+	var on: Gen4Field = field(cartridge(RomRegistry.DIAMOND, [[["message", 3], ["end"]]], [person(CLERK, Vector2i(5, 7), 1)]))
+	on.crowd.find(CLERK).position.y += Gen4Heights.TILE
+	assert_eq(on.crowd.find(CLERK).level(), 2)
+	walk(on, PokeButton.DOWN, STEP * 3)
+	run(on)
+	assert_eq(on.player.body.tile, Vector3i(5, 0, 6))
+	assert_eq(on.input.facing_object(), on.crowd.find(CLERK), "A boulder there is pushed.")
+	on.step(Gen4Pad.new().step([PokeButton.A], [PokeButton.A]))
+	assert_false(on.scripts.running())
+	on.close()
+
+
 func test_a_trigger_runs_its_script_while_its_variable_holds() -> void:
 	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["add_var", 0x4002, 1], ["set_var_from_value", 0x4001, 1], ["end"]]], [], [[1, 4, 6, 3, 1, 0, 0, 0x4001]]))
 	walk(on, PokeButton.DOWN, STEP)

@@ -203,7 +203,7 @@ func _leave_square(way: int, here: int) -> bool:
 	return _go(to, Gen4FieldWarps.Kind.STAIRS if stairs else Gen4FieldWarps.kind_between(_field.header, _field.header_of(to.map)))
 
 
-func facing_object() -> Gen4Object: ## `sub_0203CA40`: also across a counter.
+func facing_object() -> Gen4Object: ## `sub_0203C9D4`: also across a counter.
 	var body: Gen4Object = _field.player.body
 	var to: Vector3i = _field.player.facing_square()
 	if _field.ground.behaviour(to.x, to.z) == TABLE:
@@ -211,9 +211,14 @@ func facing_object() -> Gen4Object: ## `sub_0203CA40`: also across a counter.
 	return _field.crowd.at(to, body)
 
 
+func _whom_to_ask() -> Gen4Object: ## `sub_0203CA40`: only on the player's own level.
+	var who: Gen4Object = facing_object()
+	return who if who != null and who.level() == _field.player.body.level() else null
+
+
 func _look() -> bool: ## `A`: somebody, something written, or the square itself.
 	var player: Gen4FieldPlayer = _field.player
-	var who: Gen4Object = facing_object()
+	var who: Gen4Object = _whom_to_ask()
 	if who != null:
 		if player.settled():
 			player.stop()
@@ -266,7 +271,7 @@ func _read_sign() -> bool: ## `Field_CheckSign`: read by walking up to it.
 	var body: Gen4Object = _field.player.body
 	if body.facing != Gen4Object.Way.NORTH:
 		return false
-	var who: Gen4Object = null if _field.is_heartgold() else facing_object()
+	var who: Gen4Object = null if _field.is_heartgold() else _whom_to_ask()
 	if who != null and who.gfx >= SIGN_SPRITES[0] and who.gfx <= SIGN_SPRITES[1]:
 		_field.run_script(who.script_id, who)
 		return true

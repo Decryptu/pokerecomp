@@ -196,6 +196,10 @@ func find_ground(ground: Gen4FieldGround) -> bool: ## `MapObject_RecalculateObje
 	return true
 
 
+func level() -> int: ## `sub_020630DC`: how high it stands, in halves.
+	return position.y >> 15
+
+
 func feel(ground: Gen4FieldGround) -> bool: ## `MapObject_SetTileBehaviors`
 	under_before = ground.behaviour(before.x, before.z)
 	under = ground.behaviour(tile.x, tile.z)

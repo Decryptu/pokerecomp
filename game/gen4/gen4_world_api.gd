@@ -134,13 +134,17 @@ func hidden_items() -> Array:
 
 func can_walk_to(cell: Vector2i, direction: Vector2i = Vector2i.ZERO) -> bool:
 	var y: int = field.player.body.position.y
-	return not _actor_cells.has(cell) and _open_to(cell, direction, y) and field.crowd.at(Vector3i(cell.x, field.player.body.tile.y, cell.y), field.player.body) == null
+	return not _actor_cells.has(cell) and _open_to(cell, direction, y) and not _is_taken(cell)
 
 
 func can_object_walk_to(cell: Vector2i, moving: Gen2WorldObject, direction: Vector2i = Vector2i.ZERO) -> bool:
 	if cell == player_cell or field.ground.tiles.surfable(field.ground.behaviour(cell.x, cell.y)) != moving.is_swimming():
 		return false
-	return _open_to(cell, direction, height_of(cell - direction)) and field.crowd.at(Vector3i(cell.x, field.player.body.tile.y, cell.y)) == null
+	return _open_to(cell, direction, height_of(cell - direction)) and not _is_taken(cell)
+
+
+func _is_taken(cell: Vector2i) -> bool: ## By one of the cartridge's own people.
+	return field.player.body.meets(field.crowd.list, Vector3i(cell.x, field.player.body.tile.y, cell.y))
 
 
 func _open_to(cell: Vector2i, direction: Vector2i, y: int) -> bool:

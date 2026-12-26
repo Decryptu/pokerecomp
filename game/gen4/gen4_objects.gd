@@ -49,11 +49,9 @@ func find(id: int) -> Gen4Object: ## `MapObjMan_LocalMapObjByIndex`; stand-ins f
 	return null
 
 
-func at(square: Vector3i, but: Gen4Object = null) -> Gen4Object: ## `sub_0206326C`: whoever has that square, or is leaving it.
+func at(square: Vector3i, but: Gen4Object = null) -> Gen4Object: ## `sub_0206326C`: whoever has that square, at any height.
 	for who: Gen4Object in list:
-		if who == but or absi(who.tile.y - square.y) >= 2:
-			continue
-		if who.tile.x == square.x and who.tile.z == square.z:
+		if who != but and who.tile.x == square.x and who.tile.z == square.z:
 			return who
 	return null
 

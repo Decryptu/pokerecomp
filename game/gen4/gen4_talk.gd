@@ -255,7 +255,7 @@ func step(pad: Gen4Pad) -> void:
 			page.sound(&"SEQ_SE_DP_SELECT")
 		if call_sounds.has(_printer.call):
 			page.sounds.append(call_sounds[_printer.call])
-	elif _dial >= 0 and _box != null:
+	if _dial >= 0 and _box != null:
 		if _dial % DIAL_PACE == 0:
 			_box.dial(_dial / DIAL_PACE)
 		_dial += 1

@@ -8,7 +8,8 @@ const BANKS: Dictionary = {&"diamond": 493, &"platinum": 548}
 const COLOURS: Dictionary = {&"diamond": 66, &"platinum": 85} ## The names', in `ending`.
 const ARCHIVE: StringName = &"ending"
 const STARTS := Vector2i(-448, -240) ## The first line of dots of the top screen and of the bottom one.
-const SEAM: int = 24 ## Rows either side of the hinge that let no name in.
+const SEAM: int = 24 ## The top screen's first rows, which let no name in.
+const DEPTHS: Dictionary = {&"diamond": 94, &"platinum": 168} ## How far down the bottom screen names are let in.
 const FIN_Y: int = 80
 const FIN_APART: int = 3 ## Between its letters, though it is centred as if there were nothing.
 const PAPER: int = 15
@@ -80,7 +81,7 @@ func _init(game_data: GameData, game_state: Gen4State, again: bool) -> void:
 	var size: Vector2i = Gen4Surface.SIZE
 	_rolls = [
 		Gen4CreditsRoll.new(_lines, STARTS.x, Rect2i(0, SEAM, size.x, size.y - SEAM)),
-		Gen4CreditsRoll.new(_lines, STARTS.y, Rect2i(0, 0, size.x, size.y - SEAM)),
+		Gen4CreditsRoll.new(_lines, STARTS.y, Rect2i(0, 0, size.x, DEPTHS[family])),
 	]
 	for index: int in 2:
 		var screen: Gen4Surface = [top, bottom][index]
