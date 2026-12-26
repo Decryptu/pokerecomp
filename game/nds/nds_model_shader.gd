@@ -92,11 +92,11 @@ void vertex() {
 	highp vec4 first = texelFetch(rows, ivec2(0, row), 0);
 	highp vec4 second = texelFetch(rows, ivec2(1, row), 0);
 	highp vec4 turn = texelFetch(rows, ivec2(2, row), 0);
-	highp vec2 shift = texelFetch(rows, ivec2(3, row), 0).xy;
+	highp vec4 shift = texelFetch(rows, ivec2(3, row), 0);
 	area = ivec4(first + 0.5);
 	style = ivec3(second.xyw + 0.5);
 	solid = second.z;
-	texel = (turn.xy * UV.x + turn.zw * UV.y) / 16.0 + shift;
+	texel = (turn.xy * UV.x + turn.zw * UV.y) / 16.0 + shift.xy;
 	highp vec3 normal = CUSTOM0.xyz;
 #ifdef JOINTED
 	int bone = int(UV2.x + 0.5) * 3;
@@ -109,6 +109,10 @@ void vertex() {
 		normal = normalize(across + vec3(1e-9)) * normal.x + normalize(up + vec3(1e-9)) * normal.y + normalize(toward + vec3(1e-9)) * normal.z;
 	}
 #endif
+	if ((style.y & 16) != 0) {
+		highp vec4 place = MODEL_MATRIX * vec4(VERTEX, 1.0);
+		texel = vec2(dot(turn, place), dot(shift, place));
+	}
 	highp vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 #ifdef NEARER
 	if (faces) {
@@ -220,6 +224,7 @@ void fragment() {
 const ONCE: String = "stencil_mode read, write, compare_not_equal, %d"
 const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n#define QUIET %d\n" % NdsEdgeLines.QUIET]
 
+const CAST: int = 16 ## Beside a material's wrap: its texel comes from the place in the world.
 const BENEATH: int = 16 ## Among the numbers of the programs.
 
 static var _made: Dictionary = {}

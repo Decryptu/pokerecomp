@@ -208,6 +208,13 @@ func test_a_model_can_be_put_under_other_lights_than_its_file_says() -> void:
 	assert_ne(lit[0], lit[1])
 
 
+func test_a_place_in_the_world_can_choose_the_texel() -> void: # The turning metal in Saffron's Silph Co.
+	var model := NdsModel.new()
+	model.file = Fixture.words([Fixture.fixed(1), 0, 0, 0, 0, Fixture.fixed(2), 0, 0, 0, 0, 0, 0, 0, Fixture.fixed(3), 0, 0])
+	assert_eq(model._cast(Vector2(32, 16), 0), [Vector4(16, 0, 0, 16), Vector4(0, -16, 0, -16)] as Array[Vector4])
+	assert_eq(model._cast(Vector2(32, 16), -1), [Vector4(16, 0, 0, 16), Vector4(0, -8, 0, 8)] as Array[Vector4])
+
+
 func test_joints_move_a_node_and_leave_the_rest_to_the_model() -> void:
 	var tag: int = NdsModelJoints.FIXED_SHIFT << 1 | NdsModelJoints.FIXED_SHIFT << 2 | NdsModelJoints.OWN_TURN | NdsModelJoints.NO_SCALE
 	var node: PackedByteArray = Fixture.words([tag, 0, 0x18 + 20, Fixture.fixed(7), 0])

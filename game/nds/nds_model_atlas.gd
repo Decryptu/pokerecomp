@@ -196,6 +196,10 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)), half_clear)
 	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (16 if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
+	if material.has("cast"):
+		_rows[row * FLOATS + 5] = int(material["wrap"]) | NdsModelShader.CAST
+		for index: int in 8:
+			_rows[row * FLOATS + 8 + index] = (material["cast"] as Array)[index >> 2][index & 3]
 	_write_texture(row, set_number, texture, textures.palettes.find(material["palette"]) if texture >= 0 else -1)
 	if shared:
 		_shared[row] = true

@@ -17,6 +17,8 @@ const PIVOT: int = 8
 const TEXTURE_SCALE_ONE: int = 2 ## A material's.
 const TEXTURE_TURN_NONE: int = 4
 const TEXTURE_SHIFT_NONE: int = 8
+const TEXTURE_EFFECT: int = 0x2000
+const BY_VERTEX: int = 3 ## A texture coordinate mode: the place in the world makes it.
 const VERTEX_COLOUR: int = 0x8000 ## In the diffuse word: the diffuse colour is also the vertex colour to start from.
 const STACK: int = 32
 ## `pivotUtil_`: for each place of the one in a rotation, where its four other cells sit.
@@ -147,12 +149,26 @@ func _material(title: String, at: int) -> Dictionary:
 		from += 4
 	if flags & TEXTURE_SHIFT_NONE == 0:
 		shift = Vector2(file.decode_s32(from), file.decode_s32(from + 4)) * FX
-	return {
+		from += 8
+	var out: Dictionary = {
 		"name": title, "texture": "", "palette": "", "attributes": file.decode_u32(at + 12), "wrap": word >> 16 & 15,
 		"diffuse": first & 0x7FFF, "coloured": first & VERTEX_COLOUR != 0, "ambient": first >> 16 & 0x7FFF,
 		"specular": second & 0x7FFF, "emission": second >> 16 & 0x7FFF,
 		"size": area, "matrix": texture_matrix(area, stretch, turn, shift) if word >> 30 == 1 else Transform2D.IDENTITY,
 	}
+	if word >> 30 == BY_VERTEX:
+		out["cast"] = _cast(area, from if flags & TEXTURE_EFFECT != 0 else -1)
+	return out
+
+
+## `NNSi_G3dFuncSbc_PRJMAP`: what a place in the world and a one are multiplied by for each of the two texels.
+func _cast(area: Vector2, effect: int) -> Array[Vector4]:
+	var out: Array[Vector4] = [Vector4(1.0, 0.0, 0.0, 0.0), Vector4(0.0, 1.0, 0.0, 0.0)]
+	for index: int in 8 if effect >= 0 else 0:
+		out[index & 1][index >> 1] = file.decode_s32(effect + (index >> 1) * 16 + (index & 1) * 4) * FX
+	out[0] = (out[0] + Vector4(0.0, 0.0, 0.0, 1.0)) * area.x * 0.5
+	out[1] = (Vector4(0.0, 0.0, 0.0, 1.0) - out[1]) * area.y * 0.5
+	return out
 
 
 ## `texmtxCalc_flag_`, the Maya way every file of the five games uses: from texels to texels.
