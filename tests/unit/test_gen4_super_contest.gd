@@ -508,7 +508,7 @@ func test_the_player_has_the_last_row() -> void:
 
 func _clips(bytes: PackedByteArray, writing: bool, extra: Dictionary) -> PackedByteArray:
 	var block := Gen4SramBlock.new(null, bytes.duplicate(), writing)
-	Gen4SramClips.new(block, 8).run(extra)
+	Gen4SramFinery.new(block, {"clips": 8}).run(extra)
 	return block.bytes
 
 

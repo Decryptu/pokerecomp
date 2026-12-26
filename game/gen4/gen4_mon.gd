@@ -497,7 +497,7 @@ static func seals_of(mon: Dictionary) -> Array: ## As [method _capsule] has them
 	var seals: Array = mon.get("seals", [])
 	if seals.is_empty() or seals[0] is Array:
 		return seals
-	return range(0, seals.size() - 2, 3).filter(func(at: int) -> bool: return int(seals[at]) != 0).map(func(at: int) -> Array: return seals.slice(at, at + 3))
+	return Gen4Seals.listed(seals) if int(mon.get("capsule", 0)) != 0 else []
 
 
 static func _capsule(data: GameData, number: int) -> Array: ## Its seals as `[seal, x, y]`; Diamond and Pearl's trainers have none.

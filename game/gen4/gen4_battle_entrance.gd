@@ -79,6 +79,7 @@ static func _come_out(view: Gen4BattleView, battler: int, look: Dictionary, ball
 			await view.stepped
 	var mon: Gen4BattleMon = view.put_mon(battler, look)
 	mon.stretch = Vector2i.ZERO
+	mon.settle()
 	mon.shadow_follows[1] = false
 	mon.fade(FADE, FADE, 0, _ball_colour(look))
 	view.sound(&"SEQ_SE_DP_SLOT01", Gen4BattleView.pan_of(battler))

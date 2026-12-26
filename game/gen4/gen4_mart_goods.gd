@@ -17,7 +17,6 @@ const GOODS_DESCRIBED: int = 138 ## The entry before the first decoration's desc
 const GOOD: int = 28 ## Bytes of a row.
 const SEAL: int = 10
 const MOST_GOODS: int = 200
-const MOST_SEALS: int = 99
 const MOST_APRICORNS: int = 99
 const FIRST_APRICORN: int = 485
 const LAST_APRICORN: int = 491
@@ -138,14 +137,14 @@ func most(item: int) -> int: ## As many as can be paid for.
 func held(item: int) -> int:
 	match kind:
 		Kind.DECORATIONS: return 0
-		Kind.SEALS: return _count("seals", item)
+		Kind.SEALS: return Gen4Seals.owned(state, item)
 	return _count("apricorns", item - FIRST_APRICORN) if is_apricorn(item) else Gen4Bag.count(data, state, item)
 
 
 func fits(item: int, amount: int = 1) -> bool:
 	match kind:
 		Kind.DECORATIONS: return _decorations().size() < MOST_GOODS
-		Kind.SEALS: return held(item) + amount <= MOST_SEALS
+		Kind.SEALS: return Gen4Seals.fits(state, item, amount)
 	return held(item) < MOST_APRICORNS if is_apricorn(item) else Gen4Bag.can_add(data, state, item, amount)
 
 
@@ -153,7 +152,7 @@ func buy(place: int, amount: int = 1) -> void:
 	var item: int = items[place]
 	match kind:
 		Kind.DECORATIONS: _decorations().append(item)
-		Kind.SEALS: _add("seals", item, amount)
+		Kind.SEALS: Gen4Seals.give(state, item, amount)
 		Kind.DATA_CARDS: (state.extra.get_or_add("data_cards", []) as Array).append(item - FIRST_CARD)
 		_:
 			if is_apricorn(item):

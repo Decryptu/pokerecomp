@@ -7,12 +7,12 @@ extends Gen4Page
 
 ## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE, EGG and CONTEST ask first, and ENTER
 ## has some put in an order.
-enum Mode { FIELD, USE, TEACH, GIVE, CHOOSE, CHOOSE_NO_EGG, STORE, EGG, ENTER, CONTEST }
+enum Mode { FIELD, USE, TEACH, GIVE, CHOOSE, CHOOSE_NO_EGG, STORE, EGG, ENTER, CONTEST, CAPSULE }
 enum Entry {
-	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL,
+	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL, SET_BALL = 42,
 	BADGE_NEEDED = 76, NO_MORE_THAN_TWO = 100, SURFING = 102, NOT_HERE = 104, NO_EFFECT, TWO_NEEDED = 107, THREE_NEEDED = 119, NO_MORE_THAN_ONE = 123, NO_MORE_THAN_THREE,
-	NOT_ON_THAT = 131, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE,
-	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, WITH_SOMEONE = 196, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND,
+	CAPSULE_SET = 129, TWO_CAPSULES, NOT_ON_THAT, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE, SET = 166,
+	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, DETACHES = 195, WITH_SOMEONE, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND,
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
@@ -49,7 +49,7 @@ const HEALED: StringName = &"SEQ_SE_DP_KAIFUKU"
 const POOF: int = 3 ## The texts' own `{WAIT n}` calls (`TextPrinter_HandleSound`).
 const FANFARE: int = 4
 const PRESSES: Array[int] = [PokeButton.A, PokeButton.B]
-const ASKING: Array[Mode] = [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER, Mode.CONTEST] ## A menu opens on the Pokémon chosen.
+const ASKING: Array[Mode] = [Mode.FIELD, Mode.STORE, Mode.EGG, Mode.ENTER, Mode.CONTEST, Mode.CAPSULE] ## A menu opens on the Pokémon chosen.
 
 var state: Gen4State
 var how: Dictionary = {} ## `mode`, `at`, `list` in place of the party, `item`, `move`, `closed` when it cannot be left, `least`, `most`, `level`, `allowed` (a Pokémon to bool), `check` (the slots entered to the [enum Entry] that refuses them, or 0), `field_move` (a move to one of [constant REFUSALS]), `location`, `day`, `with_partner`.
@@ -259,7 +259,7 @@ func prompt() -> void: ## Back to the six, the cursor free.
 	panels.cursor.row = 0
 	note(texts[{
 		Mode.USE: Entry.USE_ON, Mode.TEACH: Entry.TEACH_WHICH, Mode.GIVE: Entry.GIVE_WHICH, Mode.EGG: Entry.CHOOSE_EGG,
-		Mode.ENTER: Entry.CHOOSE_AND_CONFIRM,
+		Mode.ENTER: Entry.CHOOSE_AND_CONFIRM, Mode.CAPSULE: Entry.CHOOSE_AND_CONFIRM,
 	}.get(mode, Entry.CHOOSE)])
 	_now = _choose
 
@@ -272,7 +272,7 @@ func _choose(pad: Gen4Pad) -> void:
 			sound(CHOSEN)
 			_quit()
 	elif not navigate(pad):
-		_touch(pad, open_summary if mode in ASKING else _pick)
+		_touch(pad, _set_capsule if mode == Mode.CAPSULE else open_summary if mode in ASKING else _pick)
 
 
 func _press(slot: int) -> void:
@@ -282,7 +282,7 @@ func _press(slot: int) -> void:
 		sound(CHOSEN)
 		if _can_leave():
 			_quit()
-	elif mode in [Mode.USE, Mode.TEACH, Mode.CHOOSE_NO_EGG] and bool(mon()["egg"]):
+	elif mode in [Mode.USE, Mode.TEACH, Mode.CHOOSE_NO_EGG, Mode.CAPSULE] and bool(mon()["egg"]):
 		sound(REFUSED)
 	else:
 		sound(CHOSEN)
@@ -301,6 +301,8 @@ func _pick() -> void:
 			_items.teach()
 		Mode.GIVE:
 			_items.give(int(how["item"]))
+		Mode.CHOOSE when bool(how.get("detaches", false)):
+			_hand_over()
 		Mode.CHOOSE, Mode.CHOOSE_NO_EGG:
 			leave({"action": &"chosen", "slot": panels.at})
 		_:
@@ -364,7 +366,7 @@ func _push(_pad: Gen4Pad, then: Callable) -> void:
 # --- The menu of a Pokémon ----------------------------------------------------------------------------------
 
 func _open_menu() -> void:
-	note(texts[Entry.DO_WHAT_EGG] if mode == Mode.EGG and bool(mon()["egg"]) else text(Entry.DO_WHAT, {0: mon()["nickname"]}), MEDIUM)
+	note(texts[Entry.SET_BALL] if mode == Mode.CAPSULE else texts[Entry.DO_WHAT_EGG] if mode == Mode.EGG and bool(mon()["egg"]) else text(Entry.DO_WHAT, {0: mon()["nickname"]}), MEDIUM)
 	var rows: Array = []
 	for entry: int in _choices():
 		rows.append([_choice_text(entry), entry])
@@ -382,6 +384,8 @@ func _choices() -> Array:
 			return ([Entry.NO_ENTRY] if panels.at in _entered else [Entry.ENTER] if _allowed(panels.at) else []) + [Entry.SUMMARY, Entry.CANCEL]
 		Mode.CONTEST:
 			return ([Entry.ENTER] if _allowed(panels.at) else []) + [Entry.SUMMARY, Entry.CANCEL]
+		Mode.CAPSULE:
+			return [Entry.SET, Entry.CANCEL]
 	if egg:
 		return [Entry.SUMMARY, Entry.SWITCH, Entry.CANCEL]
 	var moves: Array = (mon()["moves"] as Array).filter(func(move: Variant) -> bool: return int(move) in field_moves)
@@ -446,7 +450,11 @@ func _choose_action(pad: Gen4Pad) -> void:
 			_items.take_mail()
 		Entry.READ:
 			leave({"action": &"read_mail", "slot": panels.at})
-		Entry.STORE, Entry.CONFIRM:
+		Entry.SET:
+			_set_capsule()
+		Entry.STORE:
+			_hand_over()
+		Entry.CONFIRM:
 			leave({"action": &"chosen", "slot": panels.at})
 		Entry.ENTER when mode == Mode.CONTEST:
 			leave({"action": &"chosen", "slot": panels.at})
@@ -458,6 +466,30 @@ func _choose_action(pad: Gen4Pad) -> void:
 			prompt()
 		_:
 			prompt()
+			note(texts[Entry.CHOOSE])
+
+
+func _set_capsule() -> void: ## `PartyMenu_SetBallCapsule`: whoever opened the page says which one it is.
+	close_menu()
+	if bool(mon()["egg"]):
+		sound(REFUSED)
+		_now = _choose
+		return
+	var free: bool = int(mon()["capsule"]) == 0
+	if free:
+		panels.wear_capsule(panels.at)
+	say(texts[Entry.CAPSULE_SET if free else Entry.TWO_CAPSULES], leave.bind({"action": &"chosen", "slot": panels.at} if free else {"action": &"none", "slot": -1}))
+
+
+func _hand_over() -> void: ## `CheckForItemApplication`: a Pokémon that goes away keeps no capsule.
+	close_menu()
+	var gone: Callable = leave.bind({"action": &"chosen", "slot": panels.at})
+	if int(mon()["capsule"]) == 0:
+		gone.call()
+		return
+	ask(texts[Entry.DETACHES], func() -> void:
+		mon().merge({"capsule": 0, "seals": []}, true)
+		gone.call(), prompt)
 
 
 func _open_sub_menu(question: int, entries: Array) -> void:

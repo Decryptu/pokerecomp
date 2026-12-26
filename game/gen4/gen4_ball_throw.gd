@@ -33,6 +33,7 @@ const OPENS_AT: int = 5
 const OPEN_FRAME: int = 2
 const OPENING: int = 16
 const RECALL: Array = [[0, 2], [2, 2]] ## Frames, each after so many steps.
+const FLASH_LATE: int = 2
 const RECALLED: Array = [[2, 6], [1, 6], [0, 6]]
 const SHRINKS: int = 23 ## Steps after it opened to a wild Pokémon.
 const SHRINK: int = 0x20
@@ -203,7 +204,7 @@ func recall() -> void: ## The Pokémon in front of it goes back in.
 		await _wait_steps(frame[1])
 		sprite.set_frame(frame[0])
 	var taken: Array[bool] = [false]
-	_take_in(Gen4BallSparks.last_row(view.page.files), false, taken)
+	_take_in(Gen4BallSparks.last_row(view.page.files), false, taken, FLASH_LATE)
 	for frame: Array in RECALLED:
 		await _wait_steps(frame[1])
 		sprite.set_frame(frame[0])
@@ -213,7 +214,8 @@ func recall() -> void: ## The Pokémon in front of it goes back in.
 	sprite.visible = false
 
 
-func _take_in(from_row: int, caught: bool, done: Array[bool]) -> void:
+func _take_in(from_row: int, caught: bool, done: Array[bool], wait: int = 0) -> void:
+	await _wait_steps(wait)
 	await Gen4BallSparks.take_in(view, from_row, sprite.position, caught)
 	done[0] = true
 

@@ -248,11 +248,11 @@ func cmd_buffer_contest_backdrop_name(_context: Gen4ScriptContext, values: Packe
 
 
 func cmd_buffer_ball_seal_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return write(values[0], of(&"seals", values[1] - 1))
+	return write(values[0], of(&"seals", values[1] - int(not field.is_heartgold())))
 
 
 func cmd_buffer_ball_seal_name_plural(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return write(values[0], of(&"seals_plural", values[1] - 1))
+	return write(values[0], of(&"seals_plural", values[1] - int(not field.is_heartgold())))
 
 
 func cmd_buffer_ribbon_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

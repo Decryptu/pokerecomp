@@ -53,7 +53,7 @@ func cmd_open_party_menu_for_union_room_battle(_context: Gen4ScriptContext, _val
 
 
 func cmd_open_party_menu_for_trade(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _ask_party("choose")
+	return _ask_party("trade")
 
 
 func cmd_open_party_menu_for_daycare(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

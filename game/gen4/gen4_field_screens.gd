@@ -79,6 +79,7 @@ func on_party(row: Dictionary) -> void:
 	var how: Dictionary = asked if asked is Dictionary else {"mode": Gen4PartyPage.Mode.CHOOSE}
 	if asked is String and asked == "daycare":
 		how["mode"] = Gen4PartyPage.Mode.STORE
+	how["detaches"] = asked is String and asked == "trade"
 	how["at"] = row.get("slot", 0)
 	_show(Gen4PartyPage.for_game(_page().data, _page().state, _page().menus.party_how().merged(how, true)), func(result: Dictionary) -> int:
 		return int(result.get("slot", NO_MON)) if result.get("action", &"") != &"none" else NO_MON)
@@ -359,6 +360,10 @@ func _show_journal(_row: Dictionary) -> void:
 
 func _show_poffin_case(_row: Dictionary) -> void:
 	_show(Gen4PoffinCasePage.new(_page().data, _page().state, _page().menus.party_how()))
+
+
+func _show_seals(_row: Dictionary) -> void:
+	_show(Gen4SealsPage.for_game(_page().data, _page().state, _page().menus.party_how()))
 
 
 func _show_poffins(_row: Dictionary) -> void: ## Alone: a group needs other games.

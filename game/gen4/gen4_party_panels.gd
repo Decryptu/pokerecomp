@@ -241,6 +241,10 @@ func write(slot: int) -> void: ## Name, level, HP and marks.
 	_seals[slot].visible = int(mon["capsule"]) != 0
 
 
+func wear_capsule(slot: int) -> void:
+	_seals[slot].visible = true
+
+
 func _write_gender(text: Gen4Window, mon: Dictionary) -> void: ## A Nidoran named for its species has it in its name.
 	var gender: int = Gen4Mon.gender(page.data, mon)
 	if gender == Gen4Mon.GENDERLESS or int(mon["species"]) in NIDORAN and not Gen4Mon.has_nickname(page.data, mon):

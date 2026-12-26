@@ -11,7 +11,6 @@ const BADGE_TIERS: Array[int] = [1, 2, 2, 3, 3, 4, 4, 5, 6]
 const PLATES: Array[int] = [298, 313]
 const MASSAGE_GIFTS: Array[int] = [0x22, 0x32] ## `ACCESSORY_PRETTY_DEWDROP` and the fifteen after.
 const COMMON_ACCESSORIES: int = 61 ## `NON_UNIQUE_ACCESSORY_COUNT`: nine of each fit, one of the others.
-const MOST_SEALS: int = 99
 const SEALS: int = 0x4D ## Those HeartGold gives at random.
 const NONE_LEFT: int = 0xFFFF
 const MOST_ATHLETE_POINTS: int = 99999
@@ -425,7 +424,7 @@ func cmd_set_berry_watering_state(_context: Gen4ScriptContext, values: PackedInt
 
 # --- Cases -----------------------------------------------------------------------------------------------------
 
-func _owned(what: String) -> Dictionary: ## `state.extra.accessories`, `backdrops` or `seals`: how many of each number.
+func _owned(what: String) -> Dictionary: ## `state.extra.accessories` or `backdrops`: how many of each number.
 	return state.extra.get_or_add(what, {})
 
 
@@ -460,33 +459,25 @@ func cmd_check_backdrop(_context: Gen4ScriptContext, values: PackedInt32Array) -
 	return false
 
 
-func give_seal(seal: int, amount: int) -> void:
-	var left: int = clampi(int(_owned("seals").get(seal, 0)) + amount, 0, MOST_SEALS)
-	if left == 0:
-		_owned("seals").erase(seal)
-	else:
-		_owned("seals")[seal] = left
-
-
 func cmd_give_or_take_seal(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	give_seal(values[0], values[1] - 0x10000 if values[1] & 0x8000 != 0 else values[1])
+	Gen4Seals.give(state, values[0], values[1] - 0x10000 if values[1] & 0x8000 != 0 else values[1])
 	return false
 
 
 func cmd_count_seal_occurence(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], _owned("seals").get(values[0], 0))
+	set_result(values[1], Gen4Seals.owned(state, values[0]))
 	return false
 
 
 func cmd_count_unique_seals_in_seal_case(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], _owned("seals").size())
+	set_result(values[0], Gen4Seals.kinds(state).size())
 	return false
 
 
 func cmd_give_random_seal(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ScrCmd_GiveRandomSeal`: three, likelier those one has few of.
 	var room: Array[int] = []
 	for seal: int in range(1, SEALS + 1):
-		for one: int in MOST_SEALS - int(_owned("seals").get(seal, 0)):
+		for one: int in Gen4Seals.MOST - Gen4Seals.owned(state, seal):
 			room.append(seal)
 	var drawn: Array[int] = []
 	for index: int in mini(room.size(), values.size()):
@@ -497,7 +488,7 @@ func cmd_give_random_seal(_context: Gen4ScriptContext, values: PackedInt32Array)
 	for index: int in values.size():
 		set_result(values[index], room[drawn[index]] if index < drawn.size() else 0)
 		if index < drawn.size():
-			give_seal(room[drawn[index]], 1)
+			Gen4Seals.give(state, room[drawn[index]])
 	return false
 
 

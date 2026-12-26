@@ -136,7 +136,7 @@ static func counter_text(data: GameData, state: Gen4State, item: int) -> String:
 	if not COUNTERS.has(item):
 		return ""
 	var first: int = {
-		POINT_CARD: int(state.extra.get("battle_points", 0)), COIN_CASE: state.coins, SEAL_CASE: _total(state, "seals"), FASHION_CASE: _total(state, "accessories"),
+		POINT_CARD: int(state.extra.get("battle_points", 0)), COIN_CASE: state.coins, SEAL_CASE: Gen4Seals.total(state), FASHION_CASE: _total(state, "accessories"),
 	}.get(item, 0)
 	return Gen4Text.filled(bag_texts(data)[COUNTERS[item][_side(data)]], {0: str(first), 1: str((state.extra.get("backdrops", {}) as Dictionary).size())})
 

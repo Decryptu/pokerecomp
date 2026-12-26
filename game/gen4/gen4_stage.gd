@@ -50,13 +50,14 @@ const MIXED: String = """
 shader_type canvas_item;
 
 uniform sampler2D mask : filter_nearest, repeat_disable;
+uniform bool opaque = false;
 
 void fragment() {
 	highp vec4 dot = texture(TEXTURE, UV);
 	if (dot.a == 0.0) {
 		discard;
 	}
-	COLOR = vec4(dot.rgb / dot.a, texture(mask, UV).r);
+	COLOR = vec4(dot.rgb / dot.a, opaque ? step(1.0 / 31.0, texture(mask, UV).r) : texture(mask, UV).r);
 }
 """
 const COLOURS_LAYER: int = 1
@@ -68,6 +69,7 @@ static var _program: Shader
 static var _mixer: Shader
 
 var window := Rect2i(Vector2i.ZERO, Gen4Surface.SIZE) ## The part of the screen it is let into (`G2_SetWnd0Position`).
+var opaque: bool = false ## No background behind it is a second target of the blending (`G2_SetBlendAlpha`).
 var shade: int = 0 ## So many lines from the top show black shapes only.
 var _room: SubViewport = _picture(COLOURS_LAYER)
 var _mask: SubViewport ## Made for the first particles.
@@ -172,6 +174,7 @@ func flush() -> void:
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
 	material = _mixed if see_through else _plain
 	if see_through:
+		_mixed.set_shader_parameter(&"opaque", opaque)
 		_mask.size = _room.size
 		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()

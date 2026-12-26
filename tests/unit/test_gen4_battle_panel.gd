@@ -284,6 +284,7 @@ func test_an_icon_hops_by_its_health() -> void:
 
 func test_a_saved_capsule_is_read_as_its_bytes() -> void:
 	var flat: Array = [3, 10, 20, 0, 0, 0, 7, 30, 40]
-	assert_eq(Gen4Mon.seals_of({"seals": flat}), [[3, 10, 20], [7, 30, 40]])
+	assert_eq(Gen4Mon.seals_of({"capsule": 1, "seals": flat}), [[3, 10, 20], [7, 30, 40]])
+	assert_eq(Gen4Mon.seals_of({"capsule": 0, "seals": flat}), [], "Taken off its capsule.")
 	assert_eq(Gen4Mon.seals_of({"seals": [[3, 10, 20]]}), [[3, 10, 20]])
 	assert_eq(Gen4Mon.seals_of({}), [])
