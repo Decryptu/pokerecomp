@@ -155,7 +155,7 @@ func _show_page(context: Gen4ScriptContext, moves: Array[int], values: PackedInt
 	var rows: Array = []
 	for move: int in shown:
 		host.names[0] = field.data.gen4_names(&"move_names")[move]
-		host.names[1] = str(_costs(move)[0]).lpad(2, " ")
+		host.names[1] = Gen4SummaryText.padded(_costs(move)[0], 2)
 		rows.append([host.text(context.bank, line), move])
 	if paged:
 		rows.append([host.text(context.bank, 2), NEXT_PAGE])

@@ -138,7 +138,7 @@ func cmd_buffer_value_padding_digits(context: Gen4ScriptContext, values: PackedI
 static func padded(number: int, padding: int, digits: int) -> String: ## `StringTemplate_SetNumber`
 	if padding == ZEROES:
 		return str(number).lpad(digits, "0")
-	return str(number).lpad(digits, " ") if padding == SPACES else str(number)
+	return Gen4SummaryText.padded(number, digits) if padding == SPACES else str(number)
 
 
 func cmd_buffer_poketch_app_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

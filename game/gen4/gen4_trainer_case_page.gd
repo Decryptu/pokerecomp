@@ -212,7 +212,7 @@ func _write_back() -> void:
 	var done: Array = _state.extra.get("completed", [])
 	_right(_windows[0], _date(done))
 	var dashes: String = _texts[Entry.NO_DATE]
-	_right(_windows[0], Gen4Text.filled(_texts[Entry.TIME], {0: "%3d" % int(done[3]), 1: "%02d" % int(done[4])} if done.size() > 4 else {0: dashes, 1: dashes}), 16)
+	_right(_windows[0], Gen4Text.filled(_texts[Entry.TIME], {0: Gen4SummaryText.padded(int(done[3]), 3), 1: "%02d" % int(done[4])} if done.size() > 4 else {0: dashes, 1: dashes}), 16)
 	_right(_windows[1], str(mini(_records("times"), 999999)))
 	for side: Array in [[Entry.WON, 14, "won", 64], [Entry.LOST, 22, "lost", 0]]:
 		_windows[2].write(Gen4Font.of(data), _texts[side[0]], int(side[1]) * Nds2d.TILE)
@@ -230,7 +230,7 @@ func _records(kind: String) -> int:
 
 
 func _time(seconds: int, entry: Entry) -> String:
-	return Gen4Text.filled(_texts[entry], {0: "%3d" % mini(seconds / 3600, 999), 1: "%02d" % (seconds / 60 % 60)})
+	return Gen4Text.filled(_texts[entry], {0: Gen4SummaryText.padded(mini(seconds / 3600, 999), 3), 1: "%02d" % (seconds / 60 % 60)})
 
 
 func _date(row: Array) -> String:

@@ -323,7 +323,7 @@ func machine(item: int) -> void: ## `BagUI_PrintTMHMMoveStats`, in place of the 
 	description.colours(15, 14, 0)
 	for row: Array in [[98, 0, 0], [86, 0, 16], [89, 96, 0], [87, 96, 16], [88, 96, 32]]:
 		description.write(_font, texts[row[0]], row[1], row[2])
-	description.write(_font, Gen4Text.filled(texts[90], {0: "%2d" % int(move["pp"])}), 48, 16)
+	description.write(_font, Gen4Text.filled(texts[90], {0: Gen4SummaryText.padded(int(move["pp"]), 2)}), 48, 16)
 	_move_value(int(move["power"]), 1, 16)
 	_move_value(int(move["accuracy"]), 0, 32)
 	_types.append(surface.sprite(Gen4TypeIcons.type(data, move["type"]), 0, Vector2i(64, 152)))
@@ -333,7 +333,7 @@ func machine(item: int) -> void: ## `BagUI_PrintTMHMMoveStats`, in place of the 
 
 
 func _move_value(value: int, none: int, y: int) -> void:
-	description.write(_font, texts[NO_MOVE_VALUE] if value <= none else Gen4Text.filled(texts[91], {0: "%3d" % value}), 160, y)
+	description.write(_font, texts[NO_MOVE_VALUE] if value <= none else Gen4Text.filled(texts[91], {0: Gen4SummaryText.padded(value, 3)}), 160, y)
 
 
 func box(area: Rect2i, message: bool = true) -> Gen4Window: ## In the frame the player chose for messages, or the system's. Its tiles take the place of the description's.
@@ -372,11 +372,11 @@ func trash_count(window: Gen4Window, count: int) -> void:
 func sell_count(window: Gen4Window, count: int, price: int) -> void: ## `BagUI_PrintSellCountAndValue`
 	window.fill(window.paper)
 	window.write(_font, Gen4Text.filled(texts[80], {0: "%02d" % count}), 0, 8)
-	window.write_right(_font, Gen4Text.filled(texts[81], {0: "%6d" % (count * price)}), window.tiles.x * Nds2d.TILE, 8)
+	window.write_right(_font, Gen4Text.filled(texts[81], {0: Gen4SummaryText.padded(count * price, 6)}), window.tiles.x * Nds2d.TILE, 8)
 
 
 func money(window: Gen4Window) -> void:
-	_labelled(window, texts[78], Gen4Text.filled(texts[79], {0: "%6d" % state.money}))
+	_labelled(window, texts[78], Gen4Text.filled(texts[79], {0: Gen4SummaryText.padded(state.money, 6)}))
 
 
 func poffins(window: Gen4Window, count: int) -> void:

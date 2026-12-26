@@ -155,7 +155,7 @@ func show_list(first: int) -> void: ## The page that starts with the thing at [p
 		if place < shown:
 			_entry(_names[place], first + place)
 			_icons[place] = Gen4BagView.picture_of(surface, _data, _goods.items[first + place], ICON_ROW + place, Vector2i(ICON_X[place % 2], ICON_Y[place / 2]))
-	_page.write(_font, Gen4Text.filled(_texts[Text.PAGES], {0: "%2d" % (first / PAGE + 1), 1: "%2d" % ceili(float(count) / PAGE)}))
+	_page.write(_font, Gen4Text.filled(_texts[Text.PAGES], {0: Gen4SummaryText.padded(first / PAGE + 1, 2), 1: Gen4SummaryText.padded(ceili(float(count) / PAGE), 2)}))
 	_exit_name.write(_font, _texts[Text.CANCEL], 8 + (48 - _font.text_width(_texts[Text.CANCEL])) / 2)
 	pages[0].visible = first > 0
 	pages[1].visible = first + PAGE < count
@@ -186,7 +186,7 @@ func _show_money() -> void:
 	var points: bool = _goods.for_athletes()
 	_money.fill(0)
 	_money.write(_font, _texts[Text.POINTS if points else Text.MONEY])
-	_money.write_right(_font, Gen4Text.filled(_texts[Text.POINTS_AMOUNT if points else Text.MONEY_AMOUNT], {0: "%6d" % _goods.balance()}), _money.tiles.x * Nds2d.TILE, 16)
+	_money.write_right(_font, Gen4Text.filled(_texts[Text.POINTS_AMOUNT if points else Text.MONEY_AMOUNT], {0: Gen4SummaryText.padded(_goods.balance(), 6)}), _money.tiles.x * Nds2d.TILE, 16)
 
 
 func point(spot: int) -> void:
@@ -210,7 +210,7 @@ func ask(place: int, most: int) -> void: ## With [param most] 0 the thing is onl
 			_icons[index].position = CHOSEN_ICON
 	_entry(_chosen, place)
 	_held.write(_font, _texts[Text.HELD], 0, 4)
-	_held.write_right(_font, Gen4Text.filled(_texts[Text.HELD_COUNT], {0: "%3d" % _goods.held(_goods.items[place])}), _held.tiles.x * Nds2d.TILE, 20)
+	_held.write_right(_font, Gen4Text.filled(_texts[Text.HELD_COUNT], {0: Gen4SummaryText.padded(_goods.held(_goods.items[place]), 3)}), _held.tiles.x * Nds2d.TILE, 20)
 	if most == 0:
 		return
 	for index: int in _arrows.size():
@@ -229,7 +229,7 @@ func amount(count: int, cost: int) -> void:
 		window.fill(0)
 	_tens.write(_font, Gen4Text.filled(_texts[Text.TENS], {0: str(count / 10)}), 0, 4)
 	_ones.write(_font, Gen4Text.filled(_texts[Text.ONES], {1: str(count % 10)}), 0, 4)
-	_total.write_right(_font, Gen4Text.filled(_texts[Text.TOTAL], {0: "%6d" % cost}), _total.tiles.x * Nds2d.TILE, 4)
+	_total.write_right(_font, Gen4Text.filled(_texts[Text.TOTAL], {0: Gen4SummaryText.padded(cost, 6)}), _total.tiles.x * Nds2d.TILE, 4)
 
 
 func press_amount(index: int) -> void:

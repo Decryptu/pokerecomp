@@ -244,7 +244,7 @@ func _entry(window: Gen4Window, row: Array, pocket: int) -> void: ## `BagApp_Pri
 
 func page_number(count: int, first: int) -> void: ## `BagApp_PrintPageCounter`
 	_pages.fill(0)
-	_pages.write(_font, Gen4Text.filled(texts[Text.PAGES], {0: "%3d" % (first / PAGE + 1), 1: "%3d" % maxi((count + PAGE - 1) / PAGE, 1)}), 0, 0)
+	_pages.write(_font, Gen4Text.filled(texts[Text.PAGES], {0: Gen4SummaryText.padded(first / PAGE + 1, 3), 1: Gen4SummaryText.padded(maxi((count + PAGE - 1) / PAGE, 1), 3)}), 0, 0)
 
 
 func icons(rows: Array, first: int, only: int = -1) -> void: ## `BagApp_UpdateItemIconsVisibility`, or with [param only] `BagApp_ShowOnlySelectedItemIcon`: that one of the pocket's.
@@ -376,13 +376,13 @@ func amount(count: int, places: int) -> void: ## `BagApp_PrintQuantityDigitWindo
 
 func total(price: int) -> void:
 	_total.fill(0)
-	_total.write(_font, Gen4Text.filled(texts[Text.TOTAL], {0: "%6d" % price}), 0, 4)
+	_total.write(_font, Gen4Text.filled(texts[Text.TOTAL], {0: Gen4SummaryText.padded(price, 6)}), 0, 4)
 
 
 func money() -> void: ## `BagApp_PrintMoneyOnWindow`
 	_money.fill(0)
 	_money.write(_font, texts[Text.MONEY], 4, 0)
-	_money.write_right(_font, Gen4Text.filled(texts[Text.AMOUNT], {0: "%6d" % state.money}), 60, 16)
+	_money.write_right(_font, Gen4Text.filled(texts[Text.AMOUNT], {0: Gen4SummaryText.padded(state.money, 6)}), 60, 16)
 
 
 # Messages.

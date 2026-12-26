@@ -55,7 +55,7 @@ func _gap(kind: String, value: int, digits: int = 0) -> String:
 		"m": return _name_in(&"move_names", value)
 		"s": return _name_in(&"stat_names", value)
 		"i": return String(data.item(value).get("name", ""))
-		"#": return str(value).lpad(digits, " ")
+		"#": return Gen4SummaryText.padded(value, digits)
 		"t": return String(trainers[_seat(value & 3)].get("name", ""))
 		"k": return String(trainers[_seat(value & 3)].get("class_name", ""))
 		"a": return _name_in(&"ability_names", value)

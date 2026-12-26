@@ -79,7 +79,7 @@ func _draw_row(value: int, y: int) -> void: ## `Shop_MenuPrintCallback`
 	if goods.move_of(item) != 0:
 		Gen4BagView.put_number(_list_window, page.data, item - Gen4Records.FIRST_TM + 1, y - 1)
 	var entry: Text = Text.POINTS_PRICE if goods.kind == Gen4MartGoods.Kind.POINTS else Text.PRICE
-	_list_window.write_right(_font, Gen4Text.filled(texts[entry], {0: "%4d" % goods.price(item)}), _list_window.tiles.x * Nds2d.TILE, y)
+	_list_window.write_right(_font, Gen4Text.filled(texts[entry], {0: Gen4SummaryText.padded(goods.price(item), 4)}), _list_window.tiles.x * Nds2d.TILE, y)
 
 
 func point() -> void: ## `Shop_MenuCursorCallback`: what goes with the thing under the cursor.
@@ -110,7 +110,7 @@ func money(first: bool = false) -> void: ## `Shop_PrintCurrentMoney`
 		_money = page.text_window(_surface, 3, POINTS if points else MONEY[_family])
 		_money.frame(page.data, Gen4Window.Frame.SYSTEM)
 	_money.fill(Gen4Font.PAPER)
-	var written: String = Gen4Text.filled(texts[Text.POINTS_AMOUNT if points else Text.MONEY_AMOUNT], {0: "%6d" % goods.balance()})
+	var written: String = Gen4Text.filled(texts[Text.POINTS_AMOUNT if points else Text.MONEY_AMOUNT], {0: Gen4SummaryText.padded(goods.balance(), 6)})
 	if points:
 		_money.write_right(_font, written, _money.tiles.x * Nds2d.TILE - Nds2d.TILE)
 		return
@@ -122,7 +122,7 @@ func ask_amount(item: int, amount: int) -> void: ## `Shop_ShowPurchaseMenu`
 	_held = page.text_window(_surface, 3, HELD)
 	_held.fill(Gen4Font.PAPER)
 	_held.frame(page.data, Gen4Window.Frame.SYSTEM)
-	_held.write(_font, Gen4Text.filled(texts[Text.HELD], {0: "%3d" % goods.held(item)}))
+	_held.write(_font, Gen4Text.filled(texts[Text.HELD], {0: Gen4SummaryText.padded(goods.held(item), 3)}))
 	_total = page.text_window(_surface, 3, TOTAL)
 	_total.frame(page.data, Gen4Window.Frame.SYSTEM)
 	for way: int in 2:
@@ -135,7 +135,7 @@ func total(item: int, amount: int) -> void: ## `Shop_ShowQtyTotalItemPurchase`
 	_total.fill(Gen4Font.PAPER)
 	_total.write(_font, Gen4Text.filled(texts[Text.AMOUNT], {0: "%02d" % amount}), 0, 8)
 	var entry: Text = Text.POINTS_TOTAL if goods.kind == Gen4MartGoods.Kind.POINTS else Text.TOTAL
-	_total.write_right(_font, Gen4Text.filled(texts[entry], {0: "%6d" % (amount * goods.price(item))}), TOTAL.size.x * Nds2d.TILE, 8)
+	_total.write_right(_font, Gen4Text.filled(texts[entry], {0: Gen4SummaryText.padded(amount * goods.price(item), 6)}), TOTAL.size.x * Nds2d.TILE, 8)
 
 
 func close_amount() -> void:

@@ -67,7 +67,7 @@ func machine(item: int) -> void: ## `BagApp_PrintTMHMDetails`
 	_machine.fill(0)
 	for row: Array in LABELS:
 		_machine.write(font, texts[row[0]], row[1], row[2])
-	_machine.write(font, Gen4Text.filled(texts[PP], {0: "%2d" % int(move["pp"])}), 48, 16)
+	_machine.write(font, Gen4Text.filled(texts[PP], {0: Gen4SummaryText.padded(int(move["pp"]), 2)}), 48, 16)
 	_machine.write(font, _value(int(move["power"]), 1), 232, 0)
 	_machine.write(font, _value(int(move["accuracy"]), 0), 232, 16)
 	_plate(Gen4TypeIcons.type(data, move["type"]), Gen4TypeIcons.TYPE_ROWS[move["type"]], 48)

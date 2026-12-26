@@ -122,7 +122,7 @@ func on_shards(row: Dictionary) -> void: ## `FieldMenuManager_NewMoveTutorCostWi
 	var lines: Array = []
 	for colour: int in SHARDS:
 		lines.append([texts[SHARD_NAMES + colour], Vector2i(0, 2 * colour * Gen4Font.HEIGHT)])
-		lines.append([Gen4Text.filled(texts[SHARD_NAMES + SHARDS], {0: "%3d" % row["costs"][colour]}), Vector2i(0, (2 * colour + 1) * Gen4Font.HEIGHT)])
+		lines.append([Gen4Text.filled(texts[SHARD_NAMES + SHARDS], {0: Gen4SummaryText.padded(row["costs"][colour], 3)}), Vector2i(0, (2 * colour + 1) * Gen4Font.HEIGHT)])
 	talk.note(&"shards", Rect2i(Vector2i(row["x"], row["y"]), SHARDS_SIZE), lines)
 
 

@@ -167,7 +167,7 @@ func _write_words() -> void:
 			_words.write(_font, _texts[Entry.MALE], GENDER_X)
 		Gen4Mon.GENDER_FEMALE:
 			_words.write(_font, _texts[Entry.FEMALE], GENDER_X)
-	_words.write(_font, Gen4Text.filled(_texts[Entry.LEVEL], {0: "%4d" % int(shown["level"])}), LEVEL_X)
+	_words.write(_font, Gen4Text.filled(_texts[Entry.LEVEL], {0: Gen4SummaryText.padded(int(shown["level"]), 4)}), LEVEL_X)
 	_words.write(_font, _texts[Entry.TRAINER], 0, LINE)
 	_words.write(_font, String(shown["ot_name"]), _font.text_width(_texts[Entry.TRAINER]), LINE)
 

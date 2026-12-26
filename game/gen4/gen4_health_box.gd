@@ -259,7 +259,7 @@ func show_balls(left: int) -> void: ## The Safari Zone's.
 	var bank: PackedStringArray = data.gen4_text(Gen4Records.bank_number(data.id, &"battle_strings"))
 	var texts: Array[int] = SAFARI_TEXTS if kind == Kind.SAFARI else PARK_TEXTS
 	_draw_name(bank[texts[0]], 0, WIDE, 18)
-	_draw_name(Gen4Text.filled(bank[texts[1]], {0: str(left).lpad(2, " ")}), 1, WIDE, 34)
+	_draw_name(Gen4Text.filled(bank[texts[1]], {0: Gen4SummaryText.padded(left, 2)}), 1, WIDE, 34)
 
 
 func turn_over() -> void: ## `Healthbox_ToggleHPDisplayMode`.
