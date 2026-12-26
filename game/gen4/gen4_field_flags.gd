@@ -47,6 +47,13 @@ const FLASH: Dictionary[StringName, int] = {&"diamond": 0x97A, &"platinum": 0x97
 const DEFOG: Dictionary[StringName, int] = {&"diamond": 0x97B, &"platinum": 0x97B, &"heartgold": 0x974}
 const VAR_FRIENDSHIP_STEPS: Dictionary[StringName, int] = {&"diamond": 0x404A, &"platinum": 0x404A, &"heartgold": 0x404B}
 const HIDDEN_ITEMS: Dictionary[StringName, int] = {&"diamond": 0x2DA, &"platinum": 0x2DA, &"heartgold": 0x320}
+const FIRST_MAGIKARP: int = 56150 ## HeartGold's size to beat; Sinnoh's first script writes its own.
+
+
+static func start(state: Gen4State, johto: bool) -> void: ## `StartNewSave`, HeartGold's `NewGame_InitSaveData`: no script gives the bag.
+	state.set_flag(BAG, true)
+	if johto:
+		state.set_variable(Gen4ScriptMoves.VAR_SIZE, FIRST_MAGIKARP)
 
 
 static func clear_local(state: Gen4State) -> void: ## `FieldSystem_ClearLocalFlags`

@@ -64,6 +64,12 @@ func test_a_warp_leads_to_the_other_map_and_is_told_to_the_page() -> void:
 	on.close()
 
 
+func test_a_new_game_begins_with_the_bag() -> void: # No script gives it; the start menu asks for the flag.
+	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["end"]]]), Vector2i.ZERO, Gen4State.new(RomRegistry.PLATINUM))
+	assert_true(on.state.flag(Gen4FieldFlags.BAG))
+	on.close()
+
+
 func test_a_saved_field_goes_on_where_it_was() -> void:
 	var from: Cartridge = cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(3, 3), 1)])
 	var on: Gen4Field = field(from)

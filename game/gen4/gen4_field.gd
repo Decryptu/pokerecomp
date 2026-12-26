@@ -129,6 +129,7 @@ func begin() -> void: ## A new game when nothing was saved, and home again once 
 		places.remember("exit", outside(family))
 		map = _room().map
 		header = header_of(map)
+		Gen4FieldFlags.start(state, is_heartgold())
 		scripts.run_at_once(NEW_GAME)
 		state.extra["started"] = clock.date()
 		saved = false

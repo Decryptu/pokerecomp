@@ -32,6 +32,7 @@ class Cartridge:
 		return YARD + 1
 
 	func world_map_header(_group: int, number: int) -> Dictionary:
+		number = ROOM if number == Gen4Field.STARTS[&"platinum"][0][0] else number # A new game wakes up in the first room.
 		if number < 0 or number > YARD:
 			return {}
 		return {
