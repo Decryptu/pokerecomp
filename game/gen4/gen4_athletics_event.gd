@@ -34,6 +34,7 @@ var clock: int = TIME ## Steps left.
 var digits: int = 1 ## The least there are in the line that tells the team's score.
 var scores: Array[int] = [0, 0, 0, 0]
 var athletes: Array[Gen4Athlete] = []
+var marks: Array[Gen4Sprite] = [] ## Over the player's three.
 var _phase: Phase = Phase.ARRIVING
 var _for: int = 0 ## Steps of this phase.
 var _count: Gen4Sprite
@@ -47,8 +48,8 @@ func _init(state: Gen4State, of: Gen4AthleticsRun, number: int) -> void:
 	run = of
 	event = number
 	book = Gen4Athletics.new(state)
-	_count = shared(Shared.COUNT, Vector2i(128, COUNT_AT))
-	_seconds = shared(Shared.SECONDS, Vector2i(128, FINISH_AT))
+	_count = shared(Shared.COUNT, Vector2i(128, COUNT_AT), 1, told_on())
+	_seconds = shared(Shared.SECONDS, Vector2i(128, FINISH_AT), 1, told_on())
 	dress()
 	for at: Vector2i in pens():
 		_pens.append(shared(Shared.PEN, at, 0))
@@ -57,12 +58,24 @@ func _init(state: Gen4State, of: Gen4AthleticsRun, number: int) -> void:
 
 # --- What an event tells ---------------------------------------------------------------------------------------------
 
+func told_on() -> Gen4Surface: ## The screen with the count, and with FINISH! and the total.
+	return bottom
+
+
 func dress() -> void: ## Its field and athletes, as the count begins.
 	pass
 
 
 func pens() -> Array[Vector2i]: ## Where the touch screen shows a pen before the count.
 	return []
+
+
+func prepare() -> bool: ## A step before the pen is shown; whether nothing is left to be done.
+	return true
+
+
+func begin() -> void: ## As the count ends.
+	pass
 
 
 func play(_pad: Gen4Pad) -> bool: ## A step of it; whether it goes on.
@@ -99,7 +112,7 @@ func step(pad: Gen4Pad) -> void: ## A motion that begins is seen from its first 
 	_for += 1
 	match _phase:
 		Phase.ARRIVING:
-			if not fading():
+			if not fading() and prepare():
 				sound(Heard.PENS)
 				for pen: Gen4Sprite in _pens:
 					pen.visible = true
@@ -115,11 +128,14 @@ func step(pad: Gen4Pad) -> void: ## A motion that begins is seen from its first 
 		Phase.PLAYING:
 			if not play(pad):
 				settle()
-				_finish()
+				halt()
+				_enter(Phase.FINISHED)
 			_tell_seconds()
 		Phase.FINISHED:
 			after(pad)
-			if _for > FINISH_FOR:
+			if _for == 1:
+				_finish()
+			elif _for > FINISH_FOR + 2:
 				_tell()
 		Phase.TOLD:
 			if after(pad) and all_told():
@@ -127,6 +143,7 @@ func step(pad: Gen4Pad) -> void: ## A motion that begins is seen from its first 
 				run.finish(event, scores)
 				_enter(Phase.OVER)
 				leave()
+	_move_marks()
 	refresh()
 
 
@@ -152,6 +169,8 @@ func _step_count() -> void: ## `ov96_021E637C`
 	if _for == COUNTING:
 		sound(Heard.START)
 		_count.visible = false
+		_count.position.y = FINISH_AT
+		begin()
 		_enter(Phase.PLAYING)
 
 
@@ -166,21 +185,18 @@ func _tell_seconds() -> void: ## `ov96_021E6454`
 
 func _finish() -> void: ## `ov96_021E667C`
 	sound(Heard.FINISH)
-	halt()
 	_count.speed = Gen4Sprite.SPEED
-	_count.position = Vector2i(128, FINISH_AT)
 	_count.visible = true
 	_count.play(3, true)
-	_enter(Phase.FINISHED)
 
 
 func _tell() -> void:
 	var rows: Array = book.rows(event)
 	if rows.is_empty() or Gen4Athletics.beats(event, scores[0], int(rows[0]["score"])):
 		sound(Heard.RECORD)
-		shared(Shared.RECORD, Vector2i(128, RECORD_AT)).visible = true
-	var window: Gen4Window = text_window(bottom, 3, Rect2i(0, 20, 32, 2))
-	bottom.set_priority(3, 0)
+		shared(Shared.RECORD, Vector2i(128, RECORD_AT), 1, told_on()).visible = true
+	var window: Gen4Window = text_window(told_on(), 3, Rect2i(0, 20, 32, 2))
+	told_on().set_priority(3, 0)
 	window.colours(NAME_INK.x, NAME_INK.y, 0)
 	window.write(Gen4Font.of(data, Gen4Font.BUTTONS), Gen4Text.filled(data.gen4_text(TEXTS)[TOTALS + event], Gen4Athletics.figures(event, scores[0], digits)))
 	_enter(Phase.TOLD)
@@ -218,13 +234,27 @@ func part(screen: Gen4Surface, sheet: Array[int], sequence: int, order: int, at:
 	return out
 
 
-func add_athlete(index: int, screens: Array[Gen4Surface], priority: int, order: int, girths: int, ringed: bool = true) -> Gen4Athlete: ## One of the twelve.
+func add_athlete(index: int, screens: Array[Gen4Surface], priority: int, order: int, girths: int = -1, ringed: bool = true) -> Gen4Athlete: ## One of the twelve.
 	var out := Gen4Athlete.new(data, screens, run, index / Gen4Athletics.TEAM, index % Gen4Athletics.TEAM, priority, order)
 	if ringed:
 		out.add_ring(screens, priority, order)
-	out.take_girth(run, girths)
+	if girths >= 0:
+		out.take_girth(run, girths)
 	athletes.append(out)
 	return out
+
+
+func add_marks() -> void: ## `ov96_021E64F8`
+	for index: int in Gen4Athletics.TEAM:
+		marks.append(shared(Shared.MARK, Vector2i.ZERO))
+		marks[index].z_index = Gen4Surface.depth(1, 2)
+
+
+func _move_marks() -> void: ## Before the athletes go on: the marks are where they were a step ago.
+	for index: int in marks.size():
+		var one: Gen4Athlete = athletes[index]
+		marks[index].visible = one.picture.visible
+		marks[index].position = one.ground + Vector2i(0, one.sunk - one.half - one.high)
 
 
 func icon(mon: Dictionary, at: Vector2i, order: int, priority: int = 0) -> Gen4Sprite: ## On the top screen.
@@ -272,10 +302,11 @@ func tall(sheet: Array[int], sequence: int, at: Vector2i, priority: int, order: 
 	return out
 
 
-func write_name(screen: Gen4Surface, layer: int, area: Rect2i, team: int) -> void:
+func write_name(screen: Gen4Surface, layer: int, area: Rect2i, team: int) -> Gen4Window:
 	var window: Gen4Window = text_window(screen, layer, area)
 	window.colours(NAME_INK.x, NAME_INK.y, 0)
 	window.write(Gen4Font.of(data), run.teams[team]["name"])
+	return window
 
 
 func keep_digits(archive: StringName, member: int) -> void: ## The map the figures of the score are cut from.
@@ -286,10 +317,10 @@ func show_figure(layer: Gen4Layer, at: Vector2i, figure: int) -> void:
 	layer.copy_map(_digits["entries"], int(_digits["width"]), Rect2i(Vector2i(figure % 5, figure / 5) * DIGIT, DIGIT), at)
 
 
-func show_score(layer: Gen4Layer, at: int, value: int) -> void: ## Three figures from tile column [param at].
+func show_score(layer: Gen4Layer, at: Vector2i, value: int) -> void: ## Three figures from tile [param at].
 	var text: String = "%03d" % value
 	for place: int in text.length():
-		show_figure(layer, Vector2i(at + place * DIGIT.x, 0), int(text[place]))
+		show_figure(layer, at + Vector2i(place * DIGIT.x, 0), int(text[place]))
 
 
 func score(team: int, mon: int, points: int, most: int) -> void:

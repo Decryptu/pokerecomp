@@ -68,7 +68,7 @@ static func limited(of: Vector2i, most: int) -> Vector2i:
 
 
 static func crossing(from: Vector2i, to: Vector2i, start: Vector2i, end: Vector2i) -> Array: ## `sub_02020F4C`, in whole numbers: where two lines cross, or nothing.
-	if _left(from, to, start) == _left(from, to, end) or _left(start, end, from) == _left(start, end, to):
+	if not crosses(from, to, start, end):
 		return []
 	var one: Vector2i = _line(from, to)
 	var other: Vector2i = _line(start, end)
@@ -79,7 +79,11 @@ static func crossing(from: Vector2i, to: Vector2i, start: Vector2i, end: Vector2
 	return [out] if _between(from, to, out) and _between(start, end, out) else []
 
 
-static func _left(one: Vector2i, other: Vector2i, of: Vector2i) -> bool:
+static func crosses(from: Vector2i, to: Vector2i, start: Vector2i, end: Vector2i) -> bool: ## `sub_02020EB0`
+	return left_of(from, to, start) != left_of(from, to, end) and left_of(start, end, from) != left_of(start, end, to)
+
+
+static func left_of(one: Vector2i, other: Vector2i, of: Vector2i) -> bool: ## `sub_02020E80`
 	return of.x * (one.y - other.y) + one.x * (other.y - of.y) + other.x * (of.y - one.y) >= 0
 
 

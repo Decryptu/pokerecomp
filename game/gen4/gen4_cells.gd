@@ -66,6 +66,16 @@ func use_characters(file: PackedByteArray) -> void:
 	_drawn.clear()
 
 
+func paint(cell: int, picture: Image) -> void: ## Puts [param picture], of indices, in the place of its characters.
+	var spots: Dictionary = places(cell)
+	for tile: int in spots:
+		var from: PackedByteArray = picture.get_region(Rect2i(spots[tile], Vector2i(Nds2d.TILE, Nds2d.TILE))).get_data()
+		pixels.resize(maxi(pixels.size(), (tile + 1) * Nds2d.TILE_PIXELS))
+		for index: int in from.size():
+			pixels[tile * Nds2d.TILE_PIXELS + index] = from[index]
+	_drawn.clear()
+
+
 func image(cell: int) -> Image: ## Null for a cell with nothing in it.
 	return _cell(cell)[0]
 
@@ -103,6 +113,12 @@ func _draw(objects: Array, start: int) -> Array:
 	for index: int in range(shown.size() - 1, -1, -1):
 		_draw_object(shown[index], out, bounds, start)
 	return [Image.create_from_data(bounds.size.x, bounds.size.y, false, Image.FORMAT_R8, out), bounds.position]
+
+
+func objects(cell: int) -> Array: ## Where each is about the sprite's position, the one behind first.
+	var all: Array = cells[cell].filter(func(row: Dictionary) -> bool: return not row["hidden"]).map(func(row: Dictionary) -> Rect2i: return Rect2i(_corner(row), row["size"]))
+	all.reverse()
+	return all
 
 
 static func _corner(row: Dictionary) -> Vector2i: ## A double size sprite is drawn in the middle of its doubled box.

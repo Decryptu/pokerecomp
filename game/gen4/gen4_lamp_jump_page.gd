@@ -67,6 +67,7 @@ class Band: ## `ov96_021F61C8`: a strip of quadrilaterals whose colours run roun
 
 
 func dress() -> void:
+	pen_pace = Gen4StickPen.QUICK
 	digits = 3
 	graphics = &"a/1/6/8"
 	lay([[top, 0, 1, 10, 11], [top, 1, 2, 12, 13], [bottom, 1, 1, 5, 6], [bottom, 2, 3, 7, 8]])
@@ -218,7 +219,7 @@ func settle_rivals() -> void: ## `ov96_021F5730`
 
 
 func refresh() -> void:
-	show_score(top.layer(0), 1, game.points())
+	show_score(top.layer(0), Vector2i(1, 0), game.points())
 	for place: int in _figures.size():
 		_figures[place].play(int(("%02d" % (clock / SECOND))[place]) + 1)
 	if _band.heights != game.band:

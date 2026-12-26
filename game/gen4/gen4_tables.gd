@@ -502,6 +502,10 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [96, 0x0221C55C, 90, 0xFCFCFCFC],
 		RomRegistry.SOULSILVER: [96, 0x0221C55C, 90, 0xFCFCFCFC],
 	},
+	&"athletic_balls": { ## How fast Goal Roll's balls are, step by step, by stars: after a dash, then after a walk.
+		RomRegistry.HEARTGOLD: [96, 0x0221D514, 300, 0x05060707],
+		RomRegistry.SOULSILVER: [96, 0x0221D514, 300, 0x05060707],
+	},
 	&"athletic_discs": { ## Where Disc Catch's twelve Pokémon stand, team by team.
 		RomRegistry.HEARTGOLD: [96, 0x0221CFBC, 48, 0x00280028],
 		RomRegistry.SOULSILVER: [96, 0x0221CFBC, 48, 0x00280028],

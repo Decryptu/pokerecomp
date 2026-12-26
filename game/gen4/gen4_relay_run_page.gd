@@ -65,6 +65,7 @@ var _most: int = 0
 
 
 func dress() -> void:
+	pen_pace = Gen4StickPen.QUICK
 	graphics = &"a/1/7/8"
 	clock = Gen4RelayRun.TIME
 	lay([[bottom, 0, 3, 1, 2], [bottom, 1, 2, 1, 3], [bottom, 2, 1, 1, 4], [top, 2, 3, 6, 7], [top, 1, 2, 6, 8]])

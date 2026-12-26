@@ -9,27 +9,34 @@ const PLACES: Array[int] = [136, 48] ## The rows of the next and of the one afte
 const LEAVES: Array[int] = [168, 200, -40, -40, -40, -40, -40, -8, 24, 48] ## Those of the next as they change,
 const FOLLOWS: Array[int] = [48, 48, 48, 48, 80, 112, 136, 136, 136, 136] ## and of the other.
 const DRESSED: int = 3 ## The step the first is another from.
+const QUICK_LEAVES: Array[int] = [170, 195, 214, 216, 216, 216, 216, 216, 216, 216, -40, 4, 26, 37, 48] ## The same in Block Smash,
+const QUICK_FOLLOWS: Array[int] = [48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 92, 114, 125, 136]
+const QUICK_DRESSED: int = 10
+const OVER: int = 24 ## where the marks are over their heads.
 const LINE := Rect2i(0, 22, 16, 2)
 const NEXT: int = 154 ## Of the event's texts.
 
 var _event: Gen4AthleticsEvent
 var _pictures: Array[Gen4Sprite] = [] ## The next first,
-var _marks: Array[Gen4Sprite] = [] ## what is over them when they are tired,
+var marks: Array[Gen4Sprite] = [] ## what is over them when they are tired,
 var _shown: Array[int] = [1, 2] ## and which of the three they are.
 var _line: Gen4Window
 var _steps: int = 0
+var _is_quick: bool
 
 
-func _init(event: Gen4AthleticsEvent, priority: int, tired: Array[int] = [], sequence: int = 0) -> void: ## [param tired] is a sheet of the event's, if it tells who is.
+func _init(event: Gen4AthleticsEvent, priority: int, tired: Array[int] = [], sequence: int = 0, layer: int = 0, quick: bool = false) -> void: ## [param tired] is a sheet of the event's, if it tells who is.
 	_event = event
+	_is_quick = quick
 	for place: int in PLACES.size():
-		_pictures.append(event.top.sprite(null, 0, Vector2i(X, PLACES[place]), priority, 2))
+		_pictures.append(event.top.sprite(null, 0, Vector2i(X, PLACES[place]), priority, 2 - place * int(quick)))
 		if not tired.is_empty():
-			_marks.append(event.part(event.top, tired, sequence, 1, Vector2i(X, PLACES[place]), priority))
+			marks.append(event.part(event.top, tired, sequence, 1 - int(quick), Vector2i(X, PLACES[place]), priority))
 		_dress(place, _shown[place])
-	_line = event.text_window(event.top, 0, LINE)
+	_place(PLACES[0], PLACES[1])
+	_line = event.text_window(event.top, layer, LINE)
 	_line.colours(Gen4AthleticsEvent.NAME_INK.x, Gen4AthleticsEvent.NAME_INK.y, 0)
-	_tell(_shown[0])
+	tell(_shown[0])
 
 
 func _dress(place: int, number: int) -> void:
@@ -42,30 +49,33 @@ func _dress(place: int, number: int) -> void:
 	_pictures[place].palette.put(made[1])
 
 
-func _tell(number: int) -> void:
+func tell(number: int) -> void:
 	_line.fill(0)
 	_line.write(Gen4Font.of(_event.data), Gen4Text.filled(_event.data.gen4_text(Gen4AthleticsEvent.TEXTS)[NEXT], {0: _event.run.teams[0]["mons"][number]["nickname"]}))
 
 
 func step(left: int) -> bool: ## A step of their change, [param left] being the one that had its turn; whether that was the last.
-	if _steps == DRESSED:
+	var leaves: Array[int] = QUICK_LEAVES if _is_quick else LEAVES
+	if _steps == (QUICK_DRESSED if _is_quick else DRESSED):
 		_dress(0, left)
-	_place(LEAVES[_steps], FOLLOWS[_steps])
+	_place(leaves[_steps], QUICK_FOLLOWS[_steps] if _is_quick else FOLLOWS[_steps])
 	_steps += 1
-	if _steps < LEAVES.size():
+	if _steps < leaves.size():
 		return false
 	_steps = 0
-	for each: Array in [_pictures, _marks, _shown]:
+	for each: Array in [_pictures, marks, _shown]:
 		each.reverse()
-	_tell(_shown[0])
+	tell(_shown[0])
 	return true
 
 
 func _place(first: int, other: int) -> void:
-	for index: int in (_pictures + _marks).size():
-		(_pictures + _marks)[index].position.y = first if index % PLACES.size() == 0 else other
+	for place: int in PLACES.size():
+		_pictures[place].position.y = first if place == 0 else other
+		if place < marks.size():
+			marks[place].position.y = _pictures[place].position.y - OVER * int(_is_quick)
 
 
 func tire(tired: Array) -> void: ## By number of the three.
-	for place: int in _marks.size():
-		_marks[place].visible = tired[_shown[place]]
+	for place: int in marks.size():
+		marks[place].visible = tired[_shown[place]]

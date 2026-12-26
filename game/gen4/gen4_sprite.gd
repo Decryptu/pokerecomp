@@ -10,6 +10,8 @@ const REVERSE_LOOP: int = 4
 const SPEED: float = 2.0 ## Of every sprite `Sprite_SetAnimateFlag` sets going, a 30 Hz step being two frames.
 const CORNER := Vector2(0.5, 0.5) ## The hardware turns and scales the corners of the pixels, not their middles,
 const WITHIN := Vector2(0.015625, 0.015625) ## and shows the texel that begins there.
+const PARTS := Vector2(256.0, 256.0) ## It steps through a scaled picture in parts of a texel,
+const SHORT := Vector2(0.001, 0.001) ## and places its middle on a pixel (`DoAffineTransforme_`), whatever a sum of floats is short of.
 
 var cells: Gen4Cells
 var palette: Gen4Palette:
@@ -41,6 +43,16 @@ var tilt: int = 0: ## In 65536ths of a turn, besides what the sequence turns it 
 			tilt = value
 			queue_redraw()
 var upright: bool = false ## Its sequence only moves it: what has no affine mode (`Sprite_SetAffineOverwriteMode`) is neither turned nor scaled.
+var enlarged := Vector2.ONE: ## `Sprite_SetAffineScale`: unlike [member Node2D.scale] it takes the texels the hardware does.
+	set(value):
+		if enlarged != value:
+			enlarged = value
+			queue_redraw()
+var about := Vector2.ZERO: ## What stays in its place then.
+	set(value):
+		if about != value:
+			about = value
+			queue_redraw()
 var _time: float = 0.0
 var _backwards: bool = false
 var _textures: Dictionary = {}
@@ -122,6 +134,10 @@ func finished() -> bool:
 	return not playing
 
 
+func moved() -> Vector2i: ## By what its motion shows it from its place.
+	return Vector2i(_current()["x"], _current()["y"])
+
+
 func middle() -> Vector2: ## Of its picture, from its place.
 	var now: Dictionary = _current()
 	var image: Image = cells.image(now["cell"])
@@ -149,8 +165,19 @@ func _draw() -> void:
 		size = size.sign()
 		angle = 0
 	var turned: bool = angle != 0 or size.abs() != Vector2.ONE
+	if enlarged != Vector2.ONE and not turned:
+		_draw_enlarged(cell, Vector2(now["x"], now["y"]), size)
+		return
 	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), angle * TAU / 65536.0, size)
 	draw_texture(_textures[cell], Vector2(cells.offset(cell)) - (WITHIN if turned else Vector2.ZERO))
+
+
+func _draw_enlarged(cell: int, by: Vector2, flips: Vector2) -> void: ## Each object of the cell is scaled about its own middle.
+	var size: Vector2 = PARTS / (PARTS / enlarged).floor()
+	for object: Rect2i in cells.objects(cell):
+		var own: Vector2 = (Vector2(object.position) + object.size / 2.0) * flips
+		draw_set_transform((about + (by + own - about) * enlarged + SHORT).floor() - own * size + CORNER - WITHIN / 8.0, 0.0, size * flips)
+		draw_texture_rect_region(_textures[cell], object, Rect2i(object.position - cells.offset(cell), object.size))
 
 
 func flush() -> void: ## For one with colours of its own.

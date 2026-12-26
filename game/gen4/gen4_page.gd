@@ -18,6 +18,7 @@ var scenes: Array[Node3D] = [null, null] ## What is rendered behind each of them
 var swapped: bool = false ## The console's screens show each other's picture (`GX_SetDispSelect`): [member top], with its scene, is the one under the pen.
 var finished: bool = false
 var result: Dictionary = {} ## What the page answers its caller once [member finished].
+var pen_pace: float = Gen4StickPen.PACE
 var sounds: Array[Dictionary] = []
 var speaker: Object ## The session's [Gen4Audio], for pages that wait on a sound; null where nothing is heard.
 var opened: Array = [] ## `[Gen4Page, Callable]` rows for [Gen4Game] to show over this page, which stands still meanwhile.

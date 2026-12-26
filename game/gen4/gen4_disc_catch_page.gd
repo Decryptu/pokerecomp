@@ -37,7 +37,6 @@ var _flying: Array[Array] = [] ## For each disc its picture and shadow on the to
 var _points: Array[Gen4Sprite] = []
 var _bursts: Array[Gen4Sprite] = []
 var _clouds: Array[Gen4Sprite] = []
-var _marks: Array[Gen4Sprite] = []
 var _flags: Array[Gen4Sprite] = []
 var _figures: Array[Gen4Sprite] = []
 var _turned: Array[int] = [0, 0] ## A disc's place in its growing and shrinking.
@@ -65,7 +64,6 @@ func _add_athletes() -> void:
 	var numbers: PackedByteArray = files.member(Gen4Athlete.NUMBERS, Gen4DiscCatch.NUMBERS)
 	var homes: PackedByteArray = files.member(&"table/athletic_discs")
 	for index: int in Gen4AthleticsRun.TEAMS * Gen4Athletics.TEAM:
-		var team: int = index / Gen4Athletics.TEAM
 		var one: Gen4Athlete = add_athlete(index, [bottom] as Array[Gen4Surface], 1, 7, GIRTHS)
 		one.stand(Vector2i(homes.decode_s16(index * 4), homes.decode_s16(index * 4 + 2)))
 		game.add(one.ground, Vector2i(one.ground.y - one.middle().y, one.ground.y - one.circle().y), one.girth, one.half * 2 <= Gen4Athlete.SMALL, numbers,
@@ -73,9 +71,7 @@ func _add_athletes() -> void:
 		_falls.append(0)
 		_stuck.append(-1)
 		_clouds.append(part(bottom, EFFECTS, Effect.CLOUD, 5))
-		if team == 0:
-			_marks.append(shared(Shared.MARK, Vector2i.ZERO, 4))
-			_marks[index].z_index = Gen4Surface.depth(1, 4)
+	add_marks()
 
 
 func _add_board() -> void:
@@ -190,7 +186,7 @@ func refresh() -> void:
 
 
 func _show_board() -> void:
-	show_score(top.layer(2), 0, game.scores[0])
+	show_score(top.layer(2), Vector2i.ZERO, game.scores[0])
 	var seconds: int = clock / SECOND
 	for place: int in _figures.size():
 		_figures[place].play(Look.DIGIT + int(("%02d" % seconds)[place]))
@@ -225,9 +221,6 @@ func _show_athlete(index: int, down: int) -> void:
 	var one: Gen4Athlete = athletes[index]
 	var ground: Vector2i = game.ground(index)
 	var fallen: bool = not game.active(index) and _falls[index] == 0
-	if index < _marks.size(): ## Over where it was a step ago.
-		_marks[index].visible = one.picture.visible
-		_marks[index].position = one.ground + Vector2i(0, one.sunk - one.half - one.high)
 	one.show(not fallen)
 	if fallen:
 		return

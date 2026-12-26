@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 
 func _step() -> void:
 	var pressed: Array[int] = _take_buttons(PokeButton.DUAL)
-	var aimed: Vector2i = _stick.step()
+	var aimed: Vector2i = _stick.step(game.page().pen_pace if game.page() != null else Gen4StickPen.PACE)
 	(%Screen as Gen4Display).pen_mark = _stick.mark()
 	game.step(_pad.step(_held, pressed, _pen if _pen != Gen4Pad.NO_TOUCH else aimed))
 	if _tapped:

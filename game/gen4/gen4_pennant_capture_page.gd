@@ -79,6 +79,7 @@ var _wave: int = WAVED
 
 
 func dress() -> void:
+	pen_pace = Gen4StickPen.QUICK
 	graphics = &"a/2/2/4"
 	lay([[bottom, 0, 3, 1, 2], [top, 1, 2, 5, 7], [top, 2, 3, 6, 8]])
 	bottom.colours.load(files, graphics, 0)
@@ -351,8 +352,7 @@ func _show_gains(team: int, at: Vector2i) -> void: ## Pennants picked up, taken 
 		_glint = (_glint + 1) % seen.glints.size()
 		_sound_at(at, Sound.SCORED)
 	if team == 0:
-		for place: int in 3:
-			show_figure(top.layer(1), SCORE_AT + Vector2i(place * DIGIT.x, 0), one.score / [100, 10, 1][place] % 10)
+		show_score(top.layer(1), SCORE_AT, one.score)
 	seen.score = one.score
 	for sprite: Gen4Sprite in [seen.taken] + seen.scored + seen.glints:
 		sprite.visible = sprite.visible and not sprite.finished()

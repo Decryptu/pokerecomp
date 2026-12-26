@@ -18,7 +18,7 @@ const UNSHADED: Array[int] = [50, 51] ## Diglett and Dugtrio.
 const REACH: int = 80 ## Pixels the pen can be from its middle.
 enum Way { UP, DOWN, LEFT, RIGHT }
 enum Pace { WALK = 0, RUN = 4, DASH = 8, REST = 12, CHEER = 16, TURN = 20, SPIN = 21, SHIVER = 22, LAND = 26 } ## The first sequence of each; those up to CHEER and the last two have one for every [enum Way].
-enum Size { HIGH = 5, BODY, RING = 8 } ## Bytes of its performance member.
+enum Size { HIGH = 5, BODY, MARK, RING } ## Bytes of its performance member.
 
 var mon: Dictionary
 var team: int
@@ -121,7 +121,7 @@ func touches(other: Vector2, radius: float) -> bool:
 func look(to_way: Way, at_pace: Pace = pace) -> void:
 	way = to_way
 	pace = at_pace
-	var each_way: bool = pace <= Pace.CHEER or pace >= Pace.LAND
+	var each_way: bool = pace <= Pace.CHEER or pace >= Pace.SHIVER
 	picture.play(pace + (way if each_way else 0))
 
 
