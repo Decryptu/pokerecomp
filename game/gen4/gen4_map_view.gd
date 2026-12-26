@@ -56,6 +56,9 @@ var _fog: Dictionary = {}
 
 func _init() -> void:
 	add_child(camera)
+	camera.stretched.connect(func() -> void:
+		for each: NdsModelAtlas in atlases():
+			each.set_parameter(&"stretch", camera.stretch))
 
 
 ## Shows map [param number] with the camera on [param at], in tiles. [param from] is its matrix
@@ -318,6 +321,7 @@ func fog() -> Dictionary: ## The last [method set_fog].
 
 
 func fog_to(to: NdsModelAtlas, spared: bool = false) -> void:
+	to.set_parameter(&"stretch", camera.stretch)
 	if _fog.is_empty() or spared or to != atlas and to != _effects and not _fog.get("people", true):
 		to.set_parameter(&"fog_range", Vector2.ZERO)
 	else:

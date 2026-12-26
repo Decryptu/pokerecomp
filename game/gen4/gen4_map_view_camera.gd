@@ -5,6 +5,8 @@ extends Camera3D
 ## the cartridge's own table a map header names. The DS shows 192 lines; when the window holds
 ## more, [member lines] says how many, and the picture grows around the same middle.
 
+signal stretched
+
 const LINES: float = 192.0
 const ASPECT: float = 4.0 / 3.0
 const UNITS: float = 4096.0
@@ -22,6 +24,11 @@ var distance: float = 0.0
 var angles := Vector3.ZERO
 var half_view: float = 0.0 ## Of the vertical field of view, in radians.
 var shift := Vector3.ZERO ## HeartGold: added to both ends.
+var stretch := Vector2.ONE: ## Of all it sees: the rows of `MTX_OrthoW`, too coarse for square pixels.
+	set(value):
+		if stretch != value:
+			stretch = value
+			stretched.emit()
 var clip := Vector2.ZERO ## The cartridge's own near and far, which its fog is measured with.
 var delayed: bool = true
 var up := Vector3.UP
@@ -117,10 +124,16 @@ func _frame() -> void:
 	var slope: float = _sine(half_view) / maxf(_cosine(half_view), 1.0 / UNITS)
 	projection = Camera3D.PROJECTION_ORTHOGONAL if _flat else Camera3D.PROJECTION_FRUSTUM
 	size = maxf(slope * (distance if _flat else near) * 2.0 * lines / LINES, 0.001)
+	stretch = _coarse(slope * distance) if _flat else Vector2.ONE
 	var corner: Vector2 = CORNER * size / lines
 	h_offset = corner.x if _flat else 0.0
 	v_offset = corner.y if _flat else 0.0
 	frustum_offset = Vector2.ZERO if _flat else corner
+
+
+static func _coarse(tall: float) -> Vector2: ## What a 4096th makes of one over half the picture.
+	var half := Vector2(tall * ASPECT, tall)
+	return (Vector2(UNITS, UNITS) / half).round() * half / UNITS
 
 
 func jump(to: Vector3) -> void: ## Straight there, with no height still to catch up on.

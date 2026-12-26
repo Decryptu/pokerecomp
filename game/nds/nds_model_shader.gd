@@ -44,6 +44,7 @@ uniform highp sampler2D atlas : filter_nearest, repeat_disable;
 uniform highp sampler2D palettes : filter_nearest, repeat_disable;
 uniform highp sampler2D rows : filter_nearest, repeat_disable;
 uniform highp vec3 light_ways[4];
+uniform highp vec2 stretch = vec2(1.0);
 uniform highp vec3 light_colours[4];
 uniform bool marked = false;
 uniform int lamps = 0;
@@ -119,11 +120,13 @@ void vertex() {
 		seen = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0) + vec4(mat3(MODEL_MATRIX) * VERTEX, 0.0);
 		normal = mat3(INV_VIEW_MATRIX) * normal;
 	}
+#endif
+	seen.xy *= stretch;
 	POSITION = PROJECTION_MATRIX * seen;
+#ifdef NEARER
 	POSITION.z = (PROJECTION_MATRIX * (seen + vec4(0.0, 0.0, nearer, 0.0))).z;
 #endif
 #ifdef BENEATH
-	POSITION = PROJECTION_MATRIX * seen;
 	POSITION.z = POSITION.w * -0.99999;
 #endif
 	if ((code & 1) != 0) {
