@@ -7,7 +7,7 @@ extends RefCounted
 const KEYS: Dictionary[String, String] = {
 	"map": "map matrix weather? camera? again?", ## Another land, or the same one after a full screen (`again`).
 	"zone": "map weather", ## A step onto another map of the same land.
-	"weather": "weather",
+	"weather": "weather at_once?",
 	"place_name": "map",
 	"hide_place_name": "",
 	"step": "", ## The player reached another square.

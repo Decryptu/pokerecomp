@@ -18,6 +18,7 @@ const OBSTACLE_SOUNDS: Array[StringName] = [
 ]
 const BY_FOLLOWER: Array[int] = [2, 3, 5] ## Of HeartGold's obstacles.
 const HEADBUTT: int = 4 ## And 5.
+const DIM: int = 26 ## The weather of a room at night.
 const KNOCK: int = 8 * Gen4Object.UNIT ## Half a square.
 const BOAT_WAY_EAST: int = 2
 const BOAT_WAY_SOUTH: int = 3 ## `BOAT_TRAVEL_DIR_NORTH_TO_SOUTH`
@@ -85,8 +86,9 @@ func _set_weather(id: int) -> bool:
 	return true
 
 
-func cmd_clear_weather_task(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _set_weather(0)
+func cmd_dim_eterna_building(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `ScrCmd_2CD`: seen only, the map keeps its own weather.
+	put({"kind": "weather", "weather": DIM, "at_once": true})
+	return true
 
 
 func cmd_get_overworld_weather(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

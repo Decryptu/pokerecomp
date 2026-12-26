@@ -201,7 +201,7 @@ func on_zone(row: Dictionary) -> void:
 
 
 func on_weather(row: Dictionary) -> void:
-	weather.set_weather(int(row["weather"]))
+	weather.set_weather(int(row["weather"]), row.get("at_once", false))
 
 
 func place_name(map: int) -> String:
