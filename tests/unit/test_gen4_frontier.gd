@@ -126,3 +126,30 @@ func test_a_round_that_rests_in_a_hall_goes_through_a_cartridge_save() -> void:
 			assert_eq(back["frontier"][name], flags[name], name)
 		assert_eq_deep(back["frontier"][one[2]], one[3])
 		assert_false(back["frontier"].has("tower"), "The halls and the Tower keep their rounds in one place.")
+
+
+class Sheet:
+	extends Gen4FrontierRecordsPage
+
+	func _furnish() -> void:
+		_texts = PackedStringArray(range(64).map(func(entry: int) -> String: return "%s{STRVAR_1 53, 0, 0}" % Entry.find_key(entry)))
+
+
+func test_each_line_of_a_record_sheet_reads_its_own_number() -> void: ## `battle_frontier_stats.h`
+	var data := Cartridge.new()
+	data.id = &"platinum"
+	var state := Gen4State.new()
+	state.extra["frontier"] = {"stats": range(112), "castle_flags": 4}
+	for row: Array in [
+		[1, Gen4FrontierRecordsPage.Hall.TOWER, "PREV STREAK3 RECORD STREAK2"],
+		[2, Gen4FrontierRecordsPage.Hall.CASTLE, "POINTS CURRENT CASTLE_STREAK87 CASTLE_POINTS88 RECORD CASTLE_STREAK86 CASTLE_POINTS90"],
+		[1, Gen4FrontierRecordsPage.Hall.FACTORY, "LEVEL_50 TRADES PREV STREAK19 NUMBER21 RECORD STREAK18 NUMBER20 OPEN PREV STREAK23 NUMBER25 RECORD STREAK22 NUMBER24"],
+		[0, Gen4FrontierRecordsPage.Hall.ARCADE, "PREV GAMES95 RECORD GAMES94"],
+	]:
+		var page: Gen4FrontierRecordsPage = autofree(Sheet.new(data, state, row[0], row[1]))
+		var told: PackedStringArray = []
+		for line: PackedStringArray in page.lines():
+			for part: String in line:
+				if not part.is_empty():
+					told.append(part.replace("{STRVAR_1 53, 0, 0}", "").remove_chars("\u2009"))
+		assert_eq(" ".join(told), row[2])
