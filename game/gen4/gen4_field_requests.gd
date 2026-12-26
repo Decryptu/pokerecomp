@@ -20,7 +20,7 @@ const KEYS: Dictionary[String, String] = {
 	"close_box": "keep?",
 	"hush": "", ## The box stays, without its arrow.
 	"wait_mark": "on",
-	"notice": "text", ## A message outside any script.
+	"notice": "text keep?", ## A message outside any script; with `keep` its box stays, and only A goes on.
 	"sign": "type picture",
 	"slide": "up",
 	"yes_no": "",
@@ -69,8 +69,8 @@ const KEYS: Dictionary[String, String] = {
 	"prop_animation": "tag model block index animations of? loops? reversed? ended?", ## None: it stands as it was made. [method Gen4FieldProps.done] when all are over, never with `loops` 0.
 	"prop_rest": "tag block? index? bare?", ## Its last picture stays unless `bare`.
 	"prop_remove": "tag",
-	"model_add": "tag archive model animations at loops? stays? shown? plays? span?", ## Outside the land, until all its animations have played `loops` times, 0 for ever; `span` are the pictures it goes round in.
-	"model_set": "tag shown? plays? stays? span?",
+	"model_add": "tag archive model animations at loops? stays? shown? plays? span? size? faces? over?", ## Outside the land, until all its animations have played `loops` times, 0 for ever; `span` are the pictures it goes round in. With `faces` it stands up before the camera, and `over` is the [Gen4Object] that `at` is counted from.
+	"model_set": "tag shown? plays? stays? span? size? at?",
 	"model_remove": "tag",
 	"lamps": "models", ## Props that lift the fog behind them.
 	"fog": "colour slope offset table people lead? clip? spares?", ## Over the land alone without `people`, who are drawn `lead` nearer; `spares` are the sprites it leaves alone.
@@ -86,6 +86,10 @@ const KEYS: Dictionary[String, String] = {
 	"underground_map": "on", ## The upper screen down there.
 	"underground_line": "text", ## One it tells.
 	"underground_menu": "",
+	"underground_list": "rows area? helps? prices? price_title? title? place? arrows? moves? dull? stays?", ## See [Gen4UndergroundList]: `[text, value]`, what is told of each, its price, and the pocket whose things SELECT moves about.
+	"underground_record": "lines", ## `[text, x, y]` in a window over the lower screen, until A or B.
+	"underground_trap": "trap with", ## Its number, and rows of models that the flash shows; until its effect lets go of the player, or begins on the map.
+	"scene_light": "to", ## The map alone gets lighter or darker, by sixteenths.
 	"touch_radar": "at",
 	"mining": "wall", ## The [Gen4Mining] to dig into.
 	"poketch": "", ## The watch takes the place of the closed cover.
@@ -125,6 +129,9 @@ const ANSWERS: Dictionary[String, String] = {
 	"say": "null, once it was read",
 	"notice": "null, once it was read",
 	"yes_no": "1 for yes, 0 for no",
+	"underground_list": "[value, place], the value -2 for B",
+	"underground_record": NOTHING,
+	"underground_trap": NOTHING,
 	"choose": "the row's value, -2 for B; [value, top, at] with `place`",
 	"amount": "the sum, 0 for none",
 	"wait_picture": NOTHING,

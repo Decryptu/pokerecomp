@@ -462,10 +462,15 @@ func add_prop(model: int, at: Vector3, turn: Basis = Basis.IDENTITY) -> Gen4MapV
 	return _add_loose(model, _area_of(_area).model(model), at, turn, atlas)
 
 
-func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Basis = Basis.IDENTITY, bright: bool = false) -> Gen4MapViewProp: ## A model of `fldeff`, which [param moves] of the same archive animate.
+func effects_atlas() -> NdsModelAtlas:
 	if _effects == null:
 		_effects = NdsModelAtlas.new(EFFECTS_WIDE, true)
 		_adopt_atlas(_effects)
+	return _effects
+
+
+func add_effect_prop(member: int, moves: PackedInt32Array, at: Vector3, turn: Basis = Basis.IDENTITY, bright: bool = false) -> Gen4MapViewProp: ## A model of `fldeff`, which [param moves] of the same archive animate.
+	effects_atlas()
 	if not _effect_models.has(member):
 		var made: Gen4MapViewModel = Gen4MapViewModel.open(_effects, -1 - member, files.member(&"fldeff", member), -1, false)
 		if made != null:

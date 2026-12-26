@@ -391,6 +391,11 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [18, 0x02250748, 102, 0x04000000],
 		RomRegistry.PLATINUM: [23, 0x02256AB4, 102, 0x04000000],
 	},
+	&"underground_vendors": { ## `sUndergroundVendors`: three halfwords each, what it deals in and its square; see [Gen4UndergroundTrade].
+		RomRegistry.DIAMOND: [18, 0x022512A0, 120, 0x00480000],
+		RomRegistry.PEARL: [18, 0x022512A0, 120, 0x00480000],
+		RomRegistry.PLATINUM: [23, 0x02257674, 120, 0x00480000],
+	},
 	&"goods": { ## `sGoodData`: 28 bytes a decoration of the Underground, its price at 16.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F48CC, 3892, 0x00000000],

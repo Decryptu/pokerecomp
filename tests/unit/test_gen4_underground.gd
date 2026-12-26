@@ -192,3 +192,156 @@ func test_touch_finds_what_is_near_the_nearest_first() -> void:
 	var found: Array[Vector2i] = Gen4UndergroundSpots.around(Vector2i(50, 50), func(at: Vector2i) -> bool: return at in there)
 	assert_eq(found, [Vector2i(50, 50), Vector2i(53, 50), Vector2i(50, 56)] as Array[Vector2i])
 	assert_eq(Gen4UndergroundSpots.around(Vector2i(50, 50), func(_at: Vector2i) -> bool: return true).size(), Gen4UndergroundSpots.MOST_FOUND)
+
+
+func _spots(own: Gen4Underground) -> Gen4UndergroundSpots:
+	return Gen4UndergroundSpots.new(own, func(_x: int, _z: int) -> bool: return false)
+
+
+func test_a_sphere_grows_with_another_of_its_type_and_no_other() -> void:
+	var own: Gen4Underground = _own()
+	var spots: Gen4UndergroundSpots = _spots(own)
+	var at := Vector2i(40, 41)
+	assert_true(spots.bury(2, 10, at))
+	assert_eq(spots.sphere_at(at), [2, 40, 41, 10, 0])
+	assert_false(spots.bury(3, 5, at))
+	assert_true(spots.bury(2, 30, at))
+	assert_gt(int(spots.sphere_at(at)[3]), 30)
+	assert_lt(int(spots.sphere_at(at)[3]), 40)
+	assert_true(spots.bury(2, Gen4Underground.MOST_SIZE, at))
+	assert_eq(int(spots.sphere_at(at)[3]), Gen4Underground.MOST_SIZE)
+	assert_eq(own.list("buried").size(), 1)
+
+
+func test_a_trap_too_many_does_away_with_the_oldest() -> void:
+	var own: Gen4Underground = _own()
+	var spots: Gen4UndergroundSpots = _spots(own)
+	own.list("spawned").append([5, 9, 9])
+	for index: int in Gen4Underground.MOST_LAID + 1:
+		spots.lay_trap(1 + index % 4, Vector2i(50 + index, 60))
+	assert_eq(own.list("laid").size(), Gen4Underground.MOST_LAID)
+	assert_eq(spots.trap_at(Vector2i(50, 60)), 0)
+	assert_true(spots.laid_by_player(Vector2i(51, 60)))
+	assert_false(spots.laid_by_player(Vector2i(9, 9)))
+	assert_eq(spots.take_trap(Vector2i(9, 9)), 5)
+	assert_eq(spots.take_trap(Vector2i(9, 9)), 0, "taken once")
+	assert_eq(spots.take_trap(Vector2i(51, 60)), 2)
+
+
+func test_a_thing_is_moved_under_the_one_it_is_set_on() -> void:
+	var down: Array = [1, 2, 3, 4]
+	Gen4Underground.move(down, 0, 2)
+	assert_eq(down, [2, 3, 1, 4])
+	var up: Array = [1, 2, 3, 4]
+	Gen4Underground.move(up, 3, 0)
+	assert_eq(up, [1, 4, 2, 3])
+
+
+func _priced(kind: Gen4UndergroundTrade.Kind, things: int, unwanted: int) -> PackedByteArray: ## Every thing for its own type of sphere, sizes 10 to 19; [param unwanted] for none.
+	var row: Array = Gen4UndergroundTrade.PRICES[kind]
+	var out := PackedByteArray()
+	out.resize(things * int(row[1]))
+	for thing: int in things:
+		var at: int = thing * int(row[1]) + int(row[2])
+		out[at] = 0 if thing in [0, unwanted] else Gen4UndergroundTrade.ANY if thing == Gen4UndergroundTrade.DRILL else thing % Gen4Underground.SPHERES + 1
+		out[at + 1] = 10
+		out[at + 2] = 20
+	return out
+
+
+func test_a_merchant_shows_five_things_that_last_the_day() -> void:
+	var own: Gen4Underground = _own()
+	own.kept["seed"] = SEED
+	for number: int in 10:
+		var prices: PackedByteArray = _priced(Gen4UndergroundTrade.Kind.TRAPS, 36, 7)
+		var first := Gen4UndergroundTrade.new(own, number, Gen4UndergroundTrade.Kind.TRAPS, prices, false)
+		var again := Gen4UndergroundTrade.new(own, number, Gen4UndergroundTrade.Kind.TRAPS, prices, false)
+		assert_eq(first.stock, again.stock)
+		assert_eq(first.stock.size(), Gen4UndergroundTrade.ON_SHOW)
+		assert_eq(first.stock[0].x, Gen4UndergroundTrade.DRILL)
+		var things: Dictionary = {}
+		for ware: Vector3i in first.stock:
+			things[ware.x] = true
+			assert_ne(ware.x, 7)
+			assert_between(ware.y, 1, Gen4Underground.SPHERES)
+			assert_between(ware.z, 10, 19)
+		assert_eq(things.size(), Gen4UndergroundTrade.ON_SHOW, "no two the same")
+
+
+func test_some_goods_wait_for_the_national_pokedex() -> void:
+	var own: Gen4Underground = _own()
+	own.kept["seed"] = SEED
+	var prices: PackedByteArray = _priced(Gen4UndergroundTrade.Kind.GOODS, 40, 0)
+	for thing: int in range(1, 20):
+		prices[thing * 28 + Gen4UndergroundTrade.NATIONAL] = 1
+	for number: int in 10:
+		var before := Gen4UndergroundTrade.new(own, number, Gen4UndergroundTrade.Kind.GOODS, prices, false)
+		assert_true(before.stock.all(func(ware: Vector3i) -> bool: return ware.x >= 20))
+
+
+func test_a_trade_asks_for_the_right_sphere_and_gives_half_back() -> void:
+	var own: Gen4Underground = _own()
+	own.kept["seed"] = SEED
+	var trade := Gen4UndergroundTrade.new(own, 0, Gen4UndergroundTrade.Kind.TRAPS, _priced(Gen4UndergroundTrade.Kind.TRAPS, 36, 7), false)
+	var ware: Vector3i = trade.stock[1]
+	own.list("spheres").append_array([[ware.y % Gen4Underground.SPHERES + 1, 99], [ware.y, ware.z - 1], [ware.y, ware.z]])
+	assert_eq(trade.buy(1, 0), Gen4UndergroundTrade.Done.WRONG_SPHERE)
+	assert_eq(trade.buy(1, 1), Gen4UndergroundTrade.Done.TOO_SMALL)
+	assert_eq(trade.buy(1, 2), Gen4UndergroundTrade.Done.WELL)
+	assert_eq(own.list("traps"), [ware.x])
+	assert_eq(own.list("spheres").size(), 2)
+	assert_between(trade.offer(ware.x).y, 5, 9)
+	assert_eq(trade.offer(ware.x), trade.offer(ware.x))
+	assert_eq(trade.offer(7), Vector2i.ZERO)
+	assert_eq(trade.sell(0), Gen4UndergroundTrade.Done.WELL)
+	assert_eq(own.list("traps"), [])
+	assert_eq(int(own.list("spheres")[2][0]), ware.y)
+
+
+func test_a_slide_slows_down_before_its_end() -> void:
+	assert_eq([1, 4, 5, 9, 10, 40].map(Gen4UndergroundTraps.pace), [8, 8, 4, 4, 2, 2])
+
+
+func test_smoke_is_wiped_thinner_and_then_away() -> void:
+	var entries := PackedInt32Array()
+	entries.resize(32 * 24)
+	entries.fill(1)
+	assert_true(Gen4UndergroundSmoke.wipe(entries, Vector2i(10, 10)))
+	assert_eq(entries[10 * 32 + 14], 1)
+	assert_ne(entries[10 * 32 + 10], 1)
+	for time: int in 20:
+		Gen4UndergroundSmoke.wipe(entries, Vector2i(10, 10))
+	assert_eq(entries[10 * 32 + 10], 0)
+	assert_false(Gen4UndergroundSmoke.wipe(entries, Vector2i(10, 10)))
+	assert_true(Gen4UndergroundSmoke.wipe(entries, Vector2i.ZERO), "at the edge")
+
+
+func test_a_stroke_of_the_pen_leaves_no_gaps() -> void:
+	for to: Vector2i in [Vector2i(20, 4), Vector2i(-7, 12), Vector2i(3, -9), Vector2i(-5, -5)]:
+		var line: Array[Vector2i] = Gen4UndergroundSmoke.stroke(Vector2i.ZERO, to)
+		assert_eq(line.size(), maxi(absi(to.x), absi(to.y)))
+		line.append(to)
+		for index: int in line.size() - 1:
+			var gap: Vector2i = (line[index + 1] - line[index]).abs()
+			assert_eq(maxi(gap.x, gap.y), 1)
+
+
+func test_bubbles_come_in_sizes_and_bounce_off_the_sides() -> void:
+	var sizes: Array[Gen4UndergroundBubbles.Size] = Gen4UndergroundBubbles.sizes(6, 1, 4)
+	assert_eq(sizes.count(Gen4UndergroundBubbles.Size.LARGE), 1)
+	assert_eq(sizes.count(Gen4UndergroundBubbles.Size.MEDIUM), 3)
+	assert_eq(sizes[-1], Gen4UndergroundBubbles.Size.LARGE)
+	assert_eq(Gen4UndergroundBubbles.bounced(Vector2(100, 90), 1234, 32), 1234)
+	var up: int = Gen4UndergroundBubbles.TURN / 4
+	assert_almost_eq(Gen4UndergroundBubbles.bounced(Vector2(100, 10), up, 32), up * 3, 1)
+	assert_almost_eq(Gen4UndergroundBubbles.bounced(Vector2(250, 90), 0, 32), up * 2, 1)
+
+
+func test_a_breath_drives_leaves_away_from_the_middle() -> void:
+	var middle: Vector2i = Gen4UndergroundLeaves.MIDDLE
+	for at: Vector2i in [middle + Vector2i(20, 15), middle + Vector2i(-30, 5), middle + Vector2i(0, -12), middle + Vector2i(8, 0)]:
+		assert_gt((Gen4UndergroundLeaves.blown(at, 6) - middle).length(), (at - middle).length())
+
+
+func test_every_third_blow_harms_a_boulder() -> void:
+	assert_eq(range(6).map(Gen4UndergroundBoulder.hit), [false, false, true, false, false, true])

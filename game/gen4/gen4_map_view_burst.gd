@@ -15,12 +15,14 @@ var span := Vector2i.ZERO: ## The pictures it goes round in, up to the second.
 	set(value):
 		span = value
 		_go(value.x)
+var at := Vector3.ZERO
+var over: Gen4Object ## Whom it goes along with, [member at] away.
 var _at: int = 0
 
 
 ## [param model] and [param textures], its set in the atlas, are shared by all of a kind.
-func _init(view: Gen4MapView, model: NdsModel, textures: int, files: Array[PackedByteArray], loops: int) -> void:
-	_atlas = view.atlas
+func _init(view: Gen4MapView, model: NdsModel, textures: int, files: Array[PackedByteArray], loops: int, atlas: NdsModelAtlas = view.atlas) -> void:
+	_atlas = atlas
 	_owner = StringName("burst:%d" % _next)
 	_next += 1
 	var jointed: bool = files.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
@@ -60,6 +62,8 @@ func _go(frame: int) -> void:
 
 
 func step() -> bool: ## False once all of it is over.
+	if over != null:
+		position = Vector3(over.position) / Gen4MapViewPerson.UNITS + at
 	if not plays:
 		return true
 	if span.y > 0:

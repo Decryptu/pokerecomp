@@ -67,11 +67,13 @@ func on_hush(_row: Dictionary) -> void:
 
 
 func on_notice(row: Dictionary) -> void: ## Said by nobody, and gone at a press.
+	var keep: bool = row.get("keep", false)
 	talk.say(row["text"])
 	_page().until(func() -> Variant:
-		if talk.printing() or not (_pad.hit(PokeButton.A) or _pad.hit(PokeButton.B)):
+		if talk.printing() or not (_pad.hit(PokeButton.A) or _pad.hit(PokeButton.B) and not keep):
 			return null
-		talk.close_box()
+		if not keep:
+			talk.close_box()
 		return true)
 
 

@@ -15,6 +15,10 @@ var list: Array[Gen4Object] = []
 var player: Gen4Object = null
 var player_runs: bool = false
 var paused: bool = false ## Everybody stands still, the player too.
+var shadowless: bool = false: ## Nobody casts a shadow there, as in the Underground.
+	set(value):
+		shadowless = value
+		list.map(_shade)
 var ground: Gen4FieldGround
 var actions: Gen4ObjectAction
 var notes: Array[Dictionary]
@@ -269,7 +273,7 @@ func _shade(who: Gen4Object) -> void: ## `sub_02063B20`
 	if who.disguise >= 0:
 		return
 	var tile: int = who.under
-	who.no_shadow = (Gen4FieldTiles.grass(tile) or who.on_water(ground, tile) or Gen4FieldTiles.puddle(tile) or tile == Gen4FieldTiles.SHALLOW_WATER
+	who.no_shadow = (shadowless or Gen4FieldTiles.grass(tile) or who.on_water(ground, tile) or Gen4FieldTiles.puddle(tile) or tile == Gen4FieldTiles.SHALLOW_WATER
 		or who.on_snow(tile) or Gen4FieldTiles.mud(tile) or Gen4FieldTiles.grassy_mud(tile) or ground.tiles.reflective(tile))
 
 

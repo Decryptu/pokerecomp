@@ -15,16 +15,22 @@ const LOOK_REST: int = 8 ## Frames before the next look or touch counts.
 const TOUCH_REST: int = 30
 const HEARS_AFTER: int = 20 ## Frames of standing still.
 const HEARD: int = 8 ## Spots, one a frame.
+const GLINT_EVERY: int = 20 ## Frames between two buried spheres', of the most there can be.
+const GLINT := Vector2i(92, 164) ## A model of `fldeff` and its animation.
 
-enum Line { BULGING = 19, RETURN = 52, NOT_FROM_BASE = 66, DIGGING = 105 }
+enum Line { TRAP_FOUND = 18, BULGING = 19, RETURN = 52, NOT_FROM_BASE = 66, SPHERE_FOUND = 69, GREW = 75, NO_ROOM_FOR_TRAP = 78, NO_ROOM_FOR_SPHERE = 83, TOOK_TRAP = 90, DUG_SPHERE = 95, DIGGING = 105 }
 
 var own: Gen4Underground
 var spots: Gen4UndergroundSpots
+var traps: Gen4UndergroundTraps
+var pockets: Gen4UndergroundPockets
 var heard: Array[Vector2i] = [] ## What the upper screen shows of the walls.
 var _left: int = 0 ## Frames of the move under way.
 var _still: int = 0
 var _look_rest: int = 0
 var _touch_rest: int = 0
+var _glint: int = 0
+var _places: Dictionary[StringName, Vector2i] = {} ## Where the cursor of each list was left.
 
 
 func enter() -> void:
@@ -32,6 +38,14 @@ func enter() -> void:
 	spots = Gen4UndergroundSpots.new(own, walled)
 	spots.lay(Vector2i(field.ground.matrix.width, field.ground.matrix.height) * Gen4Matrix.BLOCK)
 	heard.resize(HEARD)
+	traps = Gen4UndergroundTraps.new(self)
+	pockets = Gen4UndergroundPockets.new(self)
+	traps.show_laid()
+	field.crowd.shadowless = true ## `MapObjectMan_SetEndMovement`
+
+
+func leave() -> void:
+	field.crowd.shadowless = false
 
 
 func walled(x: int, z: int) -> bool: ## Also far from the player, where the land is not loaded.
@@ -48,7 +62,12 @@ func ahead() -> Vector2i:
 	return square() + Gen4Object.STEPS[field.player.body.facing]
 
 
-func step() -> void: ## `Mining_SendNormalRadarResults`
+func step() -> void: ## `Mining_SendNormalRadarResults`, `Spheres_AdvanceBuriedSphereSparkleTimer`
+	traps.step()
+	_glint = (_glint + 1) % (Gen4Underground.MOST_BURIED * GLINT_EVERY)
+	var buried: Array = own.list("buried")
+	if _glint % GLINT_EVERY == GLINT_EVERY / 2 and _glint / GLINT_EVERY < buried.size():
+		sparkle(Vector2i(int(buried[_glint / GLINT_EVERY][1]), int(buried[_glint / GLINT_EVERY][2])))
 	if _left > 0:
 		_still = 0
 	elif _still < HEARS_AFTER + HEARD:
@@ -60,7 +79,7 @@ func step() -> void: ## `Mining_SendNormalRadarResults`
 
 func on_idle() -> bool: ## `FieldInput_Process_Underground`, then `CommPlayer_Move`: nothing else is asked down here.
 	_left = maxi(_left - 1, 0)
-	if _left == 0 and not _acts(field.pad):
+	if _left == 0 and not traps.springs() and (traps.trap != Gen4UndergroundTraps.Trap.NONE or not _acts(field.pad)):
 		_move(field.pad)
 	return true
 
@@ -85,10 +104,76 @@ func _acts(pad: Gen4Pad) -> bool:
 
 
 func _look() -> bool: ## `UndergroundMan_ProcessInteractEvent`
-	if spots.has(ahead()):
-		field.run_task(_dig.bind(ahead()))
-		return true
-	return false
+	var at: Vector2i = ahead()
+	if spots.trap_at(at) != 0:
+		field.run_task(_disengage.bind(at))
+	elif spots.has(at):
+		field.run_task(_dig.bind(at))
+	elif occupied(at):
+		field.run_task(_talk.bind(at))
+	elif not spots.sphere_at(at).is_empty():
+		field.run_task(_dig_sphere.bind(at))
+	else:
+		return false
+	return true
+
+
+func _talk(at: Vector2i) -> void: ## `UndergroundVendors_StartShopMenuTask`
+	var who: Gen4Object = field.crowd.at(Vector3i(at.x, field.player.body.tile.y, at.y))
+	if who != null:
+		who.order(Gen4ObjectAction.FACE + Gen4Object.STEPS.find(square() - at))
+	await Gen4UndergroundShop.new(self, at).open()
+
+
+func _disengage(at: Vector2i) -> void: ## `Traps_TryDisengageTrap`
+	if not own.has_room("traps"):
+		await field.ask({"kind": "notice", "text": line(Line.NO_ROOM_FOR_TRAP)})
+		return
+	var trap: int = spots.take_trap(at)
+	traps.hide_one(at)
+	own.list("traps").append(trap)
+	field.sound(&"SEQ_SE_DP_PIRORIRO2")
+	field.put({"kind": "underground_line", "text": line(Line.TOOK_TRAP, {0: field.state.player_name})})
+	await field.ask({"kind": "notice", "text": line(Line.TRAP_FOUND, {1: field.state.player_name, 3: Gen4Underground.text(field.data, Gen4Underground.Text.TRAPS, trap)})})
+
+
+func _dig_sphere(at: Vector2i) -> void: ## `Spheres_ProcessRetrieveBuriedSphereRequest`
+	var sphere: Array = spots.sphere_at(at)
+	var size: int = int(sphere[3]) + int(sphere[4])
+	if not own.take_sphere(int(sphere[0]), size):
+		await field.ask({"kind": "notice", "text": line(Line.NO_ROOM_FOR_SPHERE)})
+		return
+	own.list("buried").erase(sphere)
+	field.sound(&"SEQ_SE_DP_PIRORIRO2")
+	var name: String = Gen4Underground.text(field.data, Gen4Underground.Text.THINGS_COUNTED, int(sphere[0]))
+	field.put({"kind": "underground_line", "text": line(Line.DUG_SPHERE, {2: Gen4Underground.capital(name)})})
+	var found: String = line(Line.SPHERE_FOUND, {1: str(mini(size, Gen4Underground.MOST_SIZE)), 2: name})
+	await field.ask({"kind": "notice", "text": found, "keep": int(sphere[4]) > 0})
+	if int(sphere[4]) > 0:
+		await field.ask({"kind": "notice", "text": line(Line.GREW, {0: str(int(sphere[4]))})})
+
+
+func sparkle(at: Vector2i) -> void: ## `ov5_DisplayBuriedSphereSparkle`
+	field.put({
+		"kind": "model_add", "tag": Gen4UndergroundTraps.Tag.GLINT + at.y * Gen4UndergroundSpots.FURTHEST.x + at.x, "archive": Gen4MapViewModels.EFFECTS, "model": GLINT.x,
+		"animations": PackedInt32Array([traps.animation(GLINT.y)]), "at": Vector3(at.x + 0.5, 0.0, at.y + 0.5) * Gen4MapView.TILE,
+	})
+
+
+func lay_trap(trap: int, at: Vector2i) -> void:
+	var laid: Array = own.list("laid")
+	if laid.size() >= Gen4Underground.MOST_LAID:
+		traps.hide_one(Vector2i(int(laid[0][1]), int(laid[0][2])))
+	spots.lay_trap(trap, at)
+	traps.show_one(trap, at)
+
+
+func list(row: Dictionary, menu: StringName = &"") -> int: ## Asks a row `underground_list`; the cursor of a [param menu] is where it was left.
+	row["place"] = _places.get(menu, Vector2i.ZERO)
+	var out: Array = await field.ask(row)
+	if menu != &"":
+		_places[menu] = out[1]
+	return out[0]
 
 
 func _move(pad: Gen4Pad) -> void:
@@ -98,11 +183,15 @@ func _move(pad: Gen4Pad) -> void:
 		if not body.ready():
 			body.order(Gen4ObjectAction.FACE + body.facing)
 		return
-	var way: int = WAY_OF[WAYS[held]]
+	var way: int = WAY_OF[traps.swayed(WAYS[held])]
 	if way != body.facing:
 		body.order(Gen4ObjectAction.SPOT_FAST + way)
 		_left = TURN
-	elif _stopped(ahead()):
+		if traps.in_hole():
+			traps.turned()
+	elif traps.in_hole():
+		return
+	elif stopped(ahead()):
 		if body.ready() or body.action != Gen4ObjectAction.SPOT_SLOW + way:
 			body.order(Gen4ObjectAction.SPOT_SLOW + way)
 		_left = BUMP
@@ -110,12 +199,17 @@ func _move(pad: Gen4Pad) -> void:
 		var runs: bool = PokeButton.B in pad.held
 		body.order((Gen4ObjectAction.RUN if runs else Gen4ObjectAction.WALK) + way)
 		_left = RUN if runs else STEP
+		traps.walked()
 		if own.step():
 			Gen4FieldRecords.score(field.state, field.family, Gen4Underground.Score.STEPS)
 
 
-func _stopped(at: Vector2i) -> bool: ## `CommPlayer_CheckCollision`
-	return walled(at.x, at.y) or field.events.objects.any(func(row: Dictionary) -> bool: return row.x == at.x and row.z == at.y)
+func stopped(at: Vector2i) -> bool: ## `CommPlayer_CheckCollision`
+	return walled(at.x, at.y) or occupied(at)
+
+
+func occupied(at: Vector2i) -> bool: ## `CommPlayer_CheckNPCCollision`
+	return field.events.objects.any(func(row: Dictionary) -> bool: return row.x == at.x and row.z == at.y)
 
 
 ## `UndergroundMan_TouchRadarSearch`: the squares around one with traps, and those with something in the wall or the floor.
@@ -165,7 +259,12 @@ func _open_menu() -> void:
 		var chosen: Variant = await field.ask({"kind": "underground_menu"})
 		if chosen == Gen4StartMenu.CLOSE:
 			return
-		if chosen != &"go_up":
+		if chosen in Gen4UndergroundPockets.POCKETS:
+			if not await pockets.open(chosen):
+				return
+			continue
+		if chosen == &"trainer":
+			await field.ask({"kind": "underground_record", "lines": Gen4UndergroundRecords.card(field.data, own)})
 			continue
 		if not Gen4Underground.in_tunnels(square().x, square().y):
 			await field.ask({"kind": "notice", "text": line(Line.NOT_FROM_BASE)})

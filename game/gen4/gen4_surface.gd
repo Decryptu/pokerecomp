@@ -15,6 +15,11 @@ var colours := Gen4Palette.new() ## The backgrounds'.
 var sprite_colours := Gen4Palette.new()
 var dress: Array[PackedByteArray] = [] ## See [member Gen4Window.dress], for the windows made from here on.
 var backdrop: bool = true ## Whether colour 0 fills what nothing covers; off over a 3D scene.
+var scene_light: int = 0: ## `G2_SetBlendBrightness` of the 3D scene behind the layers, as [member brightness].
+	set(value):
+		if scene_light != value:
+			scene_light = value
+			queue_redraw()
 var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 	set(value):
 		if brightness != value:
@@ -38,6 +43,12 @@ func _draw() -> void:
 	_behind = colours.colour(0)
 	if backdrop:
 		draw_rect(Rect2(Vector2.ZERO, SIZE), _behind)
+	elif scene_light != 0:
+		draw_rect(Rect2(Vector2.ZERO, SIZE), _light(scene_light))
+
+
+static func _light(sixteenths: int) -> Color:
+	return Color(Color.WHITE if sixteenths > 0 else Color.BLACK, absi(sixteenths) / 16.0)
 
 
 func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides [param parts] of the screen, all that is on it and behind it: a [Gen4Wipe] on its way. None shows it whole again.
@@ -49,7 +60,7 @@ func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides 
 
 func _draw_shade() -> void:
 	if brightness != 0:
-		_shade.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(Color.WHITE if brightness > 0 else Color.BLACK, absi(brightness) / 16.0))
+		_shade.draw_rect(Rect2(Vector2.ZERO, SIZE), _light(brightness))
 	for part: Rect2i in _covered:
 		_shade.draw_rect(Rect2(part), _cover)
 

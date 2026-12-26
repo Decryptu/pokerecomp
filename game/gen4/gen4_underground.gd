@@ -13,6 +13,7 @@ const SLOTS: int = 40 ## Of each thing that is carried.
 const PC_SLOTS: int = 200
 const MOST_BURIED: int = 100
 const MOST_SPAWNED: int = 64
+const MOST_LAID: int = 16
 const MOST_SPOTS: int = 255
 const MOST_SIZE: int = 99
 const MOST_DAYS: int = 99
@@ -33,6 +34,8 @@ const VAR_TALKS: int = 0x4049
 const VAR_GIVEN: Dictionary[StringName, int] = {&"diamond": 0x4046, &"platinum": 0x4054}
 const ENTERED: int = 0x96E ## `FLAG_ENTERED_UNDERGROUND`
 const DUG: int = 0x96F ## `FLAG_DIGGING_FOR_FOSSILS`
+const BURIED: int = 0x970 ## `FLAG_SPHERE_ACQUIRED`
+const RECORD_BURIED: int = 47 ## `RECORD_SPHERES_BURIED`, which Diamond and Pearl do not count.
 
 const TEXTS: Dictionary[StringName, int] = {&"diamond": 567, &"platinum": 626} ## The first of the banks in [enum Text].
 enum Text { GOODS, GOODS_COUNTED, THINGS, THINGS_COUNTED, TRAPS, TRAPS_COUNTED, ANSWERS, QUESTIONS, COMMON, TALK, PEOPLE, DECORATING, FLAG, PC, RECORDS } ## Those called counted have their article before them.
@@ -72,6 +75,11 @@ func list(what: String) -> Array:
 
 func has_room(what: String) -> bool:
 	return list(what).size() < (PC_SLOTS if what == "goods" else SLOTS)
+
+
+static func move(rows: Array, from: int, after: int) -> void: ## `Underground_MoveTrapInInventory`: upwards it stays under the one it is set on.
+	var moved: Variant = rows.pop_at(from)
+	rows.insert(after if from < after else after + 1, moved)
 
 
 func random_seed() -> int: ## `Underground_Init` takes it from the clock.

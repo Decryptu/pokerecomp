@@ -14,6 +14,7 @@ const MOST_TRAPS: int = 6
 const LAID_TRAPS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 18, 19, 23, 29, 24, 25, 26, 27, 30, 31, 20, 21, 22, 28]
 const NOWHERE := Vector2i.ZERO
 
+const JOINED: int = 5 ## How much of the smaller sphere goes into the larger.
 const REACH: int = 6 ## Steps from the touched square.
 const MOST_FOUND: int = 8 ## Of one kind.
 const EARSHOT: int = 80 ## Squares either way that standing still tells of.
@@ -120,6 +121,38 @@ func trap_at(at: Vector2i) -> int: ## Its number, or 0.
 		if int(row[1]) == at.x and int(row[2]) == at.y:
 			return int(row[0])
 	return 0
+
+
+func laid_by_player(at: Vector2i) -> bool:
+	return _own.list("laid").any(func(row: Array) -> bool: return int(row[1]) == at.x and int(row[2]) == at.y)
+
+
+func lay_trap(trap: int, at: Vector2i) -> void: ## `Traps_AddPlacedTrapCurrentPlayer`: the oldest makes room.
+	var laid: Array = _own.list("laid")
+	if laid.size() >= Gen4Underground.MOST_LAID:
+		laid.remove_at(0)
+	laid.append([trap, at.x, at.y])
+
+
+func take_trap(at: Vector2i) -> int: ## Out of the ground, whoever laid it. 0 where there is none.
+	for whose: String in ["spawned", "laid"]:
+		var rows: Array = _own.list(whose)
+		for index: int in rows.size():
+			if int(rows[index][1]) == at.x and int(rows[index][2]) == at.y:
+				return int(rows.pop_at(index)[0])
+	return 0
+
+
+func bury(type: int, size: int, at: Vector2i) -> bool: ## `Spheres_TryBurySphere`: two of one type grow together. False where another lies.
+	var there: Array = sphere_at(at)
+	if there.is_empty():
+		_own.list("buried").append([type, at.x, at.y, size, 0])
+		return true
+	if int(there[0]) != type:
+		return false
+	var grown: int = int(there[3])
+	there[3] = mini(maxi(size, grown) + mini(size, grown) / JOINED + 1, Gen4Underground.MOST_SIZE)
+	return true
 
 
 func sphere_at(at: Vector2i) -> Array: ## The row of `buried`, or nothing.

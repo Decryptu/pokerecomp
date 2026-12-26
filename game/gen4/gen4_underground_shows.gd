@@ -4,6 +4,8 @@ extends RefCounted
 ## [Gen4UndergroundMap] takes the place of the Pokétch.
 
 const COMES_UP: int = 30 ## Frames the upper screen takes, either way.
+const RECORD := Rect2i(4, 2, 24, 19)
+const LINGERS: int = 2 ## Frames that a list is still there when nothing takes its place.
 const LINE_LEADS: int = 3 ## Frames for the line about the one who digs to begin before the screens close.
 
 var _shows: Gen4FieldShows
@@ -11,7 +13,12 @@ var _page: Gen4FieldPage
 var _map: Gen4UndergroundMap
 var _menu: Gen4UndergroundMenu
 var _chosen: StringName = &"" ## In the menu.
+var _picked: Array = [] ## In the list, as the field is told.
 var _from: StringName = &"" ## Where its cursor stood.
+var _record: Gen4Window
+var _list: Gen4UndergroundList
+var _left: Gen4UndergroundList ## One that was chosen from, there until what comes of it is.
+var _lingers: int = 0
 var _arrives: bool = false ## Through the hole: the map opens once the player has landed.
 
 
@@ -41,6 +48,8 @@ func step(pad: Gen4Pad) -> void:
 		_map.step(_tunnels().square(), _tunnels().heard)
 	if _menu != null:
 		_step_menu(pad)
+	_step_list(pad)
+	_step_record(pad)
 
 
 func on_underground_way(row: Dictionary) -> void:
@@ -103,6 +112,58 @@ func _mine(wall: Gen4Mining) -> void: ## `Mining_GameTask`
 	_map = Gen4UndergroundMap.new(_page)
 	_page.wipe_in_turn(false, _page.top, _page.bottom, Vector2i(Gen4Underground.CIRCLE, Gen4Underground.HALF_CIRCLE))
 	await _shows.wait_fade()
+
+
+func on_underground_trap(row: Dictionary) -> void:
+	_shows.play(Gen4UndergroundTrapShow.new(_shows, row).play)
+
+
+func on_scene_light(row: Dictionary) -> void:
+	_page.top.scene_light = row["to"]
+
+
+func on_underground_list(row: Dictionary) -> void:
+	_drop_left()
+	_list = Gen4UndergroundList.new(_page, row)
+	_page.until(func() -> Variant: return null if _list != null else _picked)
+
+
+func on_underground_record(row: Dictionary) -> void: ## `UndergroundRecords_ShowTrainerCase`
+	_record = _page.text_window(_page.top, Gen4Talk.LAYER, RECORD)
+	_record.frame(_page.data, Gen4Window.Frame.FIELD)
+	_record.fill(Gen4Font.PAPER)
+	for line: Array in row["lines"]:
+		_record.write(Gen4Font.of(_page.data), line[0], line[1], line[2])
+	_page.sound(&"SEQ_SE_DP_WIN_OPEN")
+	_page.until(func() -> Variant: return true if _record == null else null)
+
+
+func _step_record(pad: Gen4Pad) -> void:
+	if _record != null and (pad.hit(PokeButton.A) or pad.hit(PokeButton.B)):
+		_record.get_parent().remove_child(_record)
+		_record.free()
+		_record = null
+
+
+func _step_list(pad: Gen4Pad) -> void:
+	if _left != null:
+		_lingers -= 1
+		if _lingers == 0:
+			_drop_left()
+	if _list == null:
+		return
+	var chosen: int = _list.step(pad)
+	if chosen != Gen4List.NOTHING:
+		_picked = [chosen, Vector2i(_list.list.top, _list.list.at)]
+		_left = _list
+		_lingers = -1 if _list.stays() else LINGERS
+		_list = null
+
+
+func _drop_left() -> void:
+	if _left != null:
+		_left.close()
+		_left = null
 
 
 func on_underground_menu(_row: Dictionary) -> void:
