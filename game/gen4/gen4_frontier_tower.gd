@@ -268,8 +268,10 @@ func _personality(trainer_id: int, nature: int) -> int:
 
 
 func setup(own: Dictionary) -> Dictionary: ## `BattleTower_SetupBattle`, over [method Gen4FieldBattles.own].
-	var out: Dictionary = own.merged({"type": TYPES[mode()], "player": chosen().map(_leveled), "enemy": foes[0]["party"], "trainer_a": foes[0]["number"], "background": PLACE, "terrain": PLACE,
+	var out: Dictionary = own.merged({"type": TYPES[mode()], "player": chosen().map(_leveled), "enemy": foes[0]["party"], "trainer_a": foes[0]["number"],
 		"trainers": {1: _named(foes[0])}}, true)
+	if family != &"diamond": # Its rooms are maps, with a scenery of their own.
+		out.merge({"background": PLACE, "terrain": PLACE}, true)
 	if foes.size() > 1:
 		out.merge({"trainer_b": foes[1]["number"], "enemy_b": foes[1]["party"]}, true)
 		out["trainers"][3] = _named(foes[1])
