@@ -49,11 +49,21 @@ func mode() -> Mode:
 
 
 func _at(which: Stat) -> int:
-	return FIRST_STAT + mode() * 8 + int(run["open"]) * 4 + which
+	return _place(mode(), int(run["open"])) + which
+
+
+static func _place(of: int, open: int) -> int:
+	return FIRST_STAT + of * 8 + open * 4
 
 
 func _flag() -> int:
 	return 1 << (int(run["open"]) * 4 + mode())
+
+
+func forget(of: int, open: int) -> void: ## `ScrCmd_DeleteActiveBattleFactoryStreak`
+	memory["factory_flags"] = int(memory.get("factory_flags", 0)) & ~(1 << (open * 4 + of))
+	set_stat(_place(of, open) + Stat.LATEST, 0)
+	set_stat(_place(of, open) + Stat.TRADES, 0)
 
 
 func start(of: Mode, open: bool) -> void: ## `BattleFactory_Init`

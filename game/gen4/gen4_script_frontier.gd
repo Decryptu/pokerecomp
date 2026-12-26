@@ -178,5 +178,10 @@ func cmd_message_seen_banlist_species(context: Gen4ScriptContext, values: Packed
 	return (host.helper(Gen4ScriptTalk) as Gen4ScriptTalk).cmd_message(context, PackedInt32Array([values[0] + seen]))
 
 
+func cmd_delete_active_battle_factory_streak(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	Gen4FrontierFactory.new(field.data, state).forget(values[0], values[1])
+	return false
+
+
 func cmd_launch_battle_frontier_scene(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return ask(context, {"kind": "screen", "screen": "frontier", "room": values[0], "leaves": true})

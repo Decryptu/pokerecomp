@@ -27,6 +27,7 @@ var people: Dictionary[int, Gen4FrontierPerson] = {}
 var objects: Dictionary[int, Gen4Sprite] = {}
 var number: int
 var scroll := Vector2i.ZERO
+var drifting: bool = false ## The front picture moves up by itself, as under a conveyor belt.
 var _page: Gen4Page
 var _row: PackedByteArray
 var _eye: Gen4FrontierPerson
@@ -138,6 +139,8 @@ func step() -> void:
 	_show(_page.top.layer(BACK_LAYER))
 	if value(Row.FRONT_MAP) != NONE and value(Row.FRONT_MOVES) == 1:
 		_show(_page.top.layer(FRONT_LAYER))
+	if drifting:
+		_page.top.layer(FRONT_LAYER).scroll.y = (_page.top.layer(FRONT_LAYER).scroll.y + 1) % Gen4Palette.WIDTH
 	for person: Gen4FrontierPerson in people.values():
 		person.stand(scroll)
 	for id: int in objects:
