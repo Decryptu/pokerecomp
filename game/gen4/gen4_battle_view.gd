@@ -14,7 +14,8 @@ const EFFECTS: int = 2
 const BLACK: int = 10 ## Of a message box's frame.
 const SCENE_PRIORITY: int = 1
 const PAN: int = 117 ## `BATTLE_SOUND_PAN_RIGHT`; the player's side is heard on the left.
-const RISE: int = 51 ## How far the message box flies in.
+const RISE: int = 54 ## How far the message box flies in, and in HeartGold.
+const RISE_HEART_GOLD: int = 51
 const RISE_PACE: int = 6
 const DANGER: StringName = &"SEQ_SE_DP_HINSI"
 const DANGER_WAIT: int = 4
@@ -62,6 +63,8 @@ func _furnish(options: Dictionary) -> void:
 	talk.layer = MESSAGES
 	talk.corners = BLACK
 	talk.open_box()
+	if Gen4Layout.family(data.id) == &"heartgold":
+		_rise = RISE_HEART_GOLD
 	top.layer(MESSAGES).position.y = _rise
 
 
@@ -148,10 +151,10 @@ func make_way(on: bool) -> void: ## Everything one step back, for a window on ba
 
 ## The two screens' colours but the message box's, from one mix with [param colour] to another in sixteenths, one
 ## step each [param every] more. The battlefield's Pokémon take part when [param mons_too].
-func tint(from: int, to: int, colour: Color, every: int = 0, mons_too: bool = true) -> void:
+func tint(from: int, to: int, colour: Color, every: int = 0, mons_too: bool = true, pace: int = 1) -> void:
 	if _tint.is_empty():
 		_tint = {"back": top.colours.bytes.duplicate(), "front": top.sprite_colours.bytes.duplicate()}
-	_tint.merge({"now": from, "to": to, "every": every, "wait": 0, "colour": colour}, true)
+	_tint.merge({"now": from, "to": to, "every": every, "wait": 0, "pace": pace, "colour": colour}, true)
 	if mons_too:
 		for mon: Gen4BattleMon in mons:
 			if mon != null:
@@ -177,7 +180,7 @@ func _step_tint() -> void:
 		return
 	_tint["wait"] = _tint["every"]
 	if tinting():
-		_tint["now"] += signi(int(_tint["to"]) - int(_tint["now"]))
+		_tint["now"] = int(move_toward(_tint["now"], _tint["to"], _tint["pace"]))
 		_show_tint()
 	elif int(_tint["now"]) == 0:
 		_tint = {}

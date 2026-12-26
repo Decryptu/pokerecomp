@@ -157,8 +157,20 @@ func _emit(kind: String, row: Dictionary = {}) -> void:
 
 
 func _sync() -> void: ## `BattleIO_QueueIsEmpty`: the rows since the last one start together and end before the next begins.
-	if not events.is_empty() and events[-1]["kind"] != "sync":
+	var last: int = events.size() - 1
+	if last >= 0 and events[last].get("silent", false):
+		last -= 1
+	if last >= 0 and events[last]["kind"] != "sync":
 		_emit("sync")
+
+
+func _pass(before: int) -> void: ## A run of the script or the battle's own course that shows nothing takes its time too. [param before] is how many rows there were.
+	if events.size() > before and events[-1]["kind"] in ["sync", "wait"]:
+		return
+	if not events.is_empty() and events[-1].get("silent", false):
+		events[-1]["frames"] += 1
+	else:
+		_emit("wait", {"frames": 0, "skippable": false, "silent": true})
 
 
 func _user() -> Gen4Battler:

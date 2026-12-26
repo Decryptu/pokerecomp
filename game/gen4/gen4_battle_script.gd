@@ -60,20 +60,26 @@ func _setup_commands() -> void:
 		commands[place] = StringName("_cmd_" + commands[place])
 
 
-## Runs the current script until it needs an answer, or is over: then true.
+## Runs the current script until it needs an answer, or is over: then true. A step goes as far as
+## the next wait or end of a script, but Diamond's a single command.
 func _run_script() -> bool:
 	while true:
 		var at: int = script_at
 		var opcode: int = script_words[at]
+		var before: int = events.size()
 		script_at += 1
 		if opcode == commands.size() - 1:
-			if _pop_script():
+			var over: bool = _pop_script()
+			_pass(before)
+			if over:
 				return true
 			continue
 		call(commands[opcode])
 		if not request.is_empty():
 			script_at = at
 			return false
+		if family == &"diamond" or commands[opcode] == &"_cmd_wait":
+			_pass(before)
 	return true
 
 

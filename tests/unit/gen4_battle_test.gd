@@ -183,8 +183,8 @@ func answered(given: Gen4Battle, first: Dictionary) -> Array[Dictionary]: # Answ
 	return out
 
 
-static func kinds(rows: Array[Dictionary]) -> Array:
-	return rows.map(func(row: Dictionary) -> String: return row["kind"])
+static func kinds(rows: Array[Dictionary]) -> Array: # Of those that show something, or wait for it.
+	return rows.filter(func(row: Dictionary) -> bool: return not row.has("silent")).map(func(row: Dictionary) -> String: return row["kind"])
 
 
 static func losses(rows: Array[Dictionary]) -> Array: # Every bar that moves, as `[battler, points lost]`.

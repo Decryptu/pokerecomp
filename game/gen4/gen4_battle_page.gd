@@ -6,6 +6,7 @@ extends Gen4Page
 ## send their commands: one of kind `sync` waits for all that were, one of kind `wait` holds back
 ## what follows it, and either ends that run of the script.
 
+const STARTS: Dictionary = {&"diamond": 4, &"platinum": 2, &"heartgold": 2} ## Steps the screen is up before anything else goes on.
 const LEVEL_UP: int = 8
 const FLICKERS: int = 6
 const FLICKER_WAIT: int = 3
@@ -37,13 +38,14 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	state = with
 	battle = Gen4Battle.new(data, setup)
 	view = Gen4BattleView.new(self, setup, state.options)
+	Gen4BattleIntro.cover(view)
 	panel = Gen4BattlePanel.new(self, battle, view)
 	mods = Gen4BattleMods.new(self)
 
 
 func step(pad: Gen4Pad) -> void:
 	_pad = pad
-	if not _over and _rows.is_empty() and _running == 0:
+	if not _over and _rows.is_empty() and _running == 0 and view.steps >= STARTS[Gen4Layout.family(data.id)]:
 		_go_on(pad)
 	var runs: int = RUNS[Gen4Layout.family(data.id)]
 	for time: int in runs:
@@ -187,12 +189,12 @@ func _play_healthbox(row: Dictionary) -> void:
 		box = view.put_box(row["battler"], row["panel"])
 	if box == null or box.away() != bool(row["shown"]):
 		return
-	if RUNS[Gen4Layout.family(data.id)] == 2: # A task of its own moves it, from the next step on. Diamond's box was timed, and is there one step sooner.
-		await view.stepped
+	await view.stepped # A task of its own moves it, from the next step on.
 	box.scroll(row["shown"])
 	while box.moving():
 		await view.stepped
-	await _wait(2) # `Task_SlideHealthBoxIn` hears of it, and ends.
+	if RUNS[Gen4Layout.family(data.id)] == 2:
+		await _wait(2) # `Task_SlideHealthBoxIn` hears of it, and ends.
 
 
 func _play_healthbox_refresh(row: Dictionary) -> void:

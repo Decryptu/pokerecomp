@@ -169,11 +169,15 @@ func shares_party(battler: int) -> bool: ## With its partner.
 func _tick() -> void: ## `BattleContext_Main`.
 	if not battle_ended and result_mask != 0 and result_mask & BATTLE_RESULT_TRY_FLEE_WAIT == 0:
 		command = CONTROL_RESULT
+	var before: int = events.size()
+	var script: bool = command == CONTROL_EXEC_SCRIPT
 	if command == CONTROL_CONTEST_BALL:
 		_control_contest_ball()
 	else:
 		call(control_names[command])
 	if request.is_empty():
+		if not script:
+			_pass(before)
 		_sync()
 	if command == CONTROL_END_WAIT:
 		_finish()

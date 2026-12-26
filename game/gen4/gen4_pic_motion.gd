@@ -44,6 +44,7 @@ var _frames: Array[Vector3i] = [] ## Frame, steps, pixels to the side; a frame b
 var _frame: int = 0
 var _frame_left: int = 0
 var _loops: Array[int] = []
+var _slips: bool = false ## Past a loop's end Diamond moves its pointer and not the number it points to, and shows the first frame once more.
 var _side: int = 0
 var _script := PackedInt32Array()
 var _delay: int = 0
@@ -93,7 +94,8 @@ func _init(data: GameData, species: int, shown: Gen4Sprite, back: bool = false, 
 		for index: int in MOST_FRAMES:
 			_frames.append(Vector3i(row.decode_s8(3 + index * 4), row[4 + index * 4], row.decode_s8(5 + index * 4)))
 	_script = files.member(SCRIPTS, row[used if family == &"diamond" else 1]).to_int32_array()
-	_show_frame()
+	_slips = family == &"diamond"
+	_show_frame(0)
 
 
 func took_fade() -> bool: ## Whether it has begun one of its own since this was last asked.
@@ -117,15 +119,15 @@ func step() -> void:
 	_apply()
 
 
-func _show_frame() -> void:
-	if _frame >= MOST_FRAMES or _frames[_frame].x == -1:
+func _show_frame(index: int) -> void:
+	if index >= MOST_FRAMES or _frames[index].x == -1:
 		_frames.clear()
 		_side = 0
 		sprite.play(0)
 		return
-	_frame_left = _frames[_frame].y
-	_side = _frames[_frame].z
-	sprite.play(_frames[_frame].x) # Pictures have no sequences: a number is a cell.
+	_frame_left = _frames[index].y
+	_side = _frames[index].z
+	sprite.play(_frames[index].x) # Pictures have no sequences: a number is a cell.
 
 
 func _step_frames() -> void:
@@ -139,10 +141,13 @@ func _step_frames() -> void:
 		_loops[_frame] += 1
 		if _frames[_frame].y == _loops[_frame] or _frames[_frame].y == 0:
 			_loops[_frame] = 0
+			if _slips:
+				_show_frame(0)
+				return
 			_frame += 1
 		else:
 			_frame = -_frames[_frame].x - 2
-	_show_frame()
+	_show_frame(_frame)
 
 
 func _apply() -> void:

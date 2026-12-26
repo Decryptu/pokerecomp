@@ -12,6 +12,14 @@ func test_a_battle_opens_on_the_foe_and_asks_for_an_action() -> void:
 	assert_eq(opened.run(), [] as Array[Dictionary], "it waits for the answer")
 
 
+func test_what_shows_nothing_takes_its_time_too() -> void:
+	var silent: Callable = func(id: StringName) -> Array:
+		var rows: Array[Dictionary] = battle([fighter()], [foe()], {}, cartridge(id)).run()
+		return rows.filter(func(row: Dictionary) -> bool: return row.has("silent")).map(func(row: Dictionary) -> int: return row["frames"] + 1)
+	assert_eq(silent.call(&"platinum"), [2, 4], "the course of the battle, before the script and after it")
+	assert_eq(silent.call(&"diamond"), [2, 1, 1, 1, 1, 4], "and each command that shows something, but the two boxes are one")
+
+
 func test_rows_between_two_syncs_play_together() -> void:
 	var rows: Array = kinds(turn(started([fighter()], [foe({"stats": [100, 100, 100, 90, 100, 100]})])))
 	var at: int = rows.find("animation")
