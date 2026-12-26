@@ -122,11 +122,8 @@ func _walk(at: int, last: int, plain: int, lit: int, colour: int) -> void:
 				END:
 					_join(kind, first)
 					continue
-				RESTORE:
-					_switch(file.decode_u32(at) & 31, Vector3.ONE)
-				SCALE:
-					_switch(int(runs[-1]["slot"]), runs[-1]["scale"] * Vector3(file.decode_s32(at), file.decode_s32(at + 4), file.decode_s32(at + 8)) * NdsModel.FX)
-					at += 8
+				RESTORE, SCALE:
+					at += _place(command, at)
 				_:
 					continue
 			at += 4
@@ -134,6 +131,14 @@ func _walk(at: int, last: int, plain: int, lit: int, colour: int) -> void:
 				places.append(Vector3(x, y, z))
 				texels.append(texel)
 				shades.append(now)
+
+
+func _place(command: int, at: int) -> int: ## How much longer than one word it is.
+	if command == RESTORE:
+		_switch(_file.decode_u32(at) & 31, Vector3.ONE)
+		return 0
+	_switch(int(runs[-1]["slot"]), runs[-1]["scale"] * Vector3(_file.decode_s32(at), _file.decode_s32(at + 4), _file.decode_s32(at + 8)) * NdsModel.FX)
+	return 8
 
 
 func _switch(slot: int, scale: Vector3) -> void:

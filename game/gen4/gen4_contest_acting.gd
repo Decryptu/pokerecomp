@@ -266,9 +266,6 @@ func _effect(who: int, place: int) -> void: ## `Unk_ov17_02253AF8`
 			_take_place(who, act.effect == Effect.FIRST_NEXT_TURN)
 		Effect.DOUBLED_JUDGE:
 			_gain(who, act.others * 2 * HEART, act.others)
-		Effect.TWO_HEARTS_WHEN_VOLTAGE_UP:
-			if swing(act.move) > 0 and not act.keeps_low:
-				_gain(who, 2 * HEART)
 		Effect.UNIQUE_JUDGE:
 			_gain(who, 3 * HEART if act.others == 0 else 0, int(act.others != 0))
 		Effect.ALL_SAME_JUDGE:
@@ -281,28 +278,36 @@ func _effect(who: int, place: int) -> void: ## `Unk_ov17_02253AF8`
 			act.carried = act.effect
 		Effect.RANDOM_ORDER:
 			_draw_order(act)
-		Effect.LATER_TURN:
-			_gain(who, (place + 1) * HEART, place)
-		Effect.FIRST_PERFORMANCE:
-			if place == 0:
-				_gain(who, 2 * HEART)
-		Effect.FINAL_PERFORMANCE:
-			if place == order.size() - 1:
-				_gain(who, 2 * HEART)
-		Effect.DOUBLE_FINAL_ACT:
-			if place == order.size() - 1:
-				_gain(who, act.score, 0, {&"number": act.score / HEART})
 		Effect.PITY_POINTS:
 			if range(order.size()).all(func(other: int) -> bool: return other == who or acts[other].before >= act.settled):
 				_gain(who, 3 * HEART)
 		_:
+			_place_effect(who, place)
 			_voltage_effect(who, place)
+			if place > 0:
+				_pair_effect(who, order[place - 1])
+
+
+func _place_effect(who: int, place: int) -> void:
+	var act: Gen4ContestAct = acts[who]
+	var last: bool = place == order.size() - 1
+	match act.effect:
+		Effect.LATER_TURN:
+			_gain(who, (place + 1) * HEART, place)
+		Effect.FIRST_PERFORMANCE when place == 0:
+			_gain(who, 2 * HEART)
+		Effect.FINAL_PERFORMANCE when last:
+			_gain(who, 2 * HEART)
+		Effect.DOUBLE_FINAL_ACT when last:
+			_gain(who, act.score, 0, {&"number": act.score / HEART})
 
 
 func _voltage_effect(who: int, place: int) -> void:
 	var act: Gen4ContestAct = acts[who]
-	var other: int = order[place - 1] if place > 0 else -1
 	match act.effect:
+		Effect.TWO_HEARTS_WHEN_VOLTAGE_UP:
+			if swing(act.move) > 0 and not act.keeps_low:
+				_gain(who, 2 * HEART)
 		Effect.VOLTAGE:
 			_gain(who, _was[act.judge], 0, {&"number": _was[act.judge] / HEART})
 		Effect.LOW_VOLTAGE:
@@ -321,14 +326,20 @@ func _voltage_effect(who: int, place: int) -> void:
 				else:
 					acts[order[later]].keeps_high = true
 			_gain(who, 0)
+
+
+func _pair_effect(who: int, other: int) -> void: ## With the one who performed just before.
+	var act: Gen4ContestAct = acts[who]
+	var before: Gen4ContestAct = acts[other]
+	match act.effect:
 		Effect.STEAL_VOLTAGE:
-			if other >= 0 and acts[other].burst != 0:
-				_gain(who, acts[other].burst, 0, {&"other": other})
+			if before.burst != 0:
+				_gain(who, before.burst, 0, {&"other": other})
 		Effect.TWO_IN_A_ROW:
-			if other >= 0 and not act.keeps_low and not acts[other].keeps_low and swing(act.move) > 0 and swing(acts[other].move) > 0:
+			if not act.keeps_low and not before.keeps_low and swing(act.move) > 0 and swing(before.move) > 0:
 				_gain(who, 3 * HEART, 0, {&"other": other})
 		Effect.MAX_VOLTAGE:
-			if other >= 0 and acts[other].burst >= FULL:
+			if before.burst >= FULL:
 				_gain(who, 3 * HEART)
 
 

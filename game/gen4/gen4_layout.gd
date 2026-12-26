@@ -93,7 +93,11 @@ static func archive_name(id: StringName, path: String, paths: Dictionary) -> Str
 		return &"enc_data" if name == ENCOUNTERS.get(id) else &""
 	if name == "move_model_list":
 		return &"mm_list" if path.contains("/mm_list/") else &"area_move_models"
-	if kind == "narc" and (paths.has("%s/pl_%s" % [path.get_base_dir(), file]) or paths.has("%s/pl_%s" % [path.get_base_dir().replace("/b_tower", "/b_pl_tower"), file])) \
-			or name == "personal" and id == RomRegistry.PEARL and paths.has(PERSONAL_PEARL):
+	if kind == "narc" and _is_replaced(path, paths) or name == "personal" and id == RomRegistry.PEARL and paths.has(PERSONAL_PEARL):
 		return &""
 	return StringName(name.trim_prefix("pl_").trim_suffix("_release") if kind in ["narc", "arc"] else file)
+
+
+static func _is_replaced(path: String, paths: Dictionary) -> bool: ## By Platinum's own.
+	var folder: String = path.get_base_dir()
+	return [folder, folder.replace("/b_tower", "/b_pl_tower")].any(func(place: String) -> bool: return paths.has("%s/pl_%s" % [place, path.get_file()]))
