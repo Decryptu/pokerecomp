@@ -325,12 +325,9 @@ func _ask(entries: Array[int]) -> int: ## [constant Entry.EXIT] is below the oth
 
 
 func _take_from(pocket: int) -> int: ## What is said of what the bag gave (`ov17_022023B0`).
-	var answers: Array[Dictionary] = []
-	open(Gen4BagPage.for_game(data, state, {"mode": Gen4BagRules.Mode.GARDEN, "pocket": pocket}), func(answer: Dictionary) -> void: answers.append(answer))
-	while answers.is_empty():
-		await stepped
-	var item: int = int(answers[0].get("item", 0))
-	if answers[0].get("action", &"") != &"use" or item == 0:
+	var answer: Dictionary = await visit(Gen4BagPage.for_game(data, state, {"mode": Gen4BagRules.Mode.GARDEN, "pocket": pocket}))
+	var item: int = int(answer.get("item", 0))
+	if answer.get("action", &"") != &"use" or item == 0:
 		return Gen4List.NOTHING
 	if pocket == Gen4Bag.Pocket.ITEMS:
 		pots.fertilize(_at, item)

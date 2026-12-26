@@ -26,3 +26,11 @@ func _go_on(pad: Gen4Pad) -> void:
 
 func _run() -> void:
 	pass
+
+
+func visit(page: Gen4Page) -> Dictionary: ## Another page over this one, and what it answers.
+	var answers: Array[Dictionary] = []
+	open(page, func(answer: Dictionary) -> void: answers.append(answer))
+	while answers.is_empty():
+		await stepped
+	return answers[0]

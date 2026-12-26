@@ -466,23 +466,15 @@ func _drink() -> void: ## The box is closed meanwhile, and opened again on the b
 func _serve(number: int) -> bool: ## `ov58_02237BD4`: to whom it is given, until one has drunk or nobody shall. Whether one has.
 	var slot: int = 0
 	while true:
-		var answer: Dictionary = await _show(Gen4PartyPage.for_game(data, state, {"mode": Gen4PartyPage.Mode.CHOOSE_NO_EGG, "at": slot}))
+		var answer: Dictionary = await visit(Gen4PartyPage.for_game(data, state, {"mode": Gen4PartyPage.Mode.CHOOSE_NO_EGG, "at": slot}))
 		slot = int(answer.get("slot", Gen4List.NOTHING))
 		if slot < 0 or answer.get("action", &"") == &"none":
 			return false
-		answer = await _show(Gen4HeartGoldJuicePage.new(data, state, slot, number))
+		answer = await visit(Gen4HeartGoldJuicePage.new(data, state, slot, number))
 		slot = int(answer["slot"])
 		if answer["drunk"]:
 			return true
 	return false
-
-
-func _show(page: Gen4Page) -> Dictionary:
-	var answers: Array[Dictionary] = []
-	open(page, func(answer: Dictionary) -> void: answers.append(answer))
-	while answers.is_empty():
-		await stepped
-	return answers[0]
 
 
 func _taste(flavours: Array) -> String: ## `ov59_02239E0C`: a line for each of the three things it tastes of, as far as there are any.
