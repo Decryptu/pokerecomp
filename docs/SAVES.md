@@ -51,9 +51,8 @@ older. Not mapped: television, the Lilycove lady, the Mauville men, apprentices,
 the Enigma Berry. An import starts them afresh; an export keeps the base image's. Another game's save is
 refused by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
 
-Generation 4 accepts 512 KiB, takes the newer sound copy of the game's block and of the boxes', and exports the save
-that would follow. What the game here has no name for (wireless records) stays in the base image. A Vs. Recorder
-battle plays only where it was fought: ours is not exported, and a cartridge's is listed. A save made in the
+Generation 4 accepts 512 KiB, takes the newer sound copy of either block and exports the save that would follow.
+Wireless records stay in the base image, and a Vs. Recorder battle fought here is not exported. A save made in the
 Distortion World goes on from its first floor. A save of another of the three families is refused by name.
 
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
