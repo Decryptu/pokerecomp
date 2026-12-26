@@ -5,7 +5,7 @@ extends Gen4Page
 ## below. The result's `action` is `start`, or `restart` when nobody has pressed anything for so
 ## long that the games show their opening again.
 
-enum State { SOUND, RUN, LEAVE }
+enum State { ENTER, SOUND, RUN, LEAVE }
 
 const ARCHIVE: StringName = &"titledemo"
 const HOLD: int = 30 ## Steps before a button is heard.
@@ -54,8 +54,10 @@ func step(pad: Gen4Pad) -> void:
 		_asked.call()
 		_asked = Callable()
 	match _state:
+		State.ENTER:
+			_enter()
 		State.SOUND:
-			sounds.append({"kind": "music", "id": song, "scene": Gen4AudioEngine.Scene.TITLE})
+			title_music(song)
 			_state = State.RUN
 		State.RUN:
 			_run()
@@ -64,6 +66,14 @@ func step(pad: Gen4Pad) -> void:
 		State.LEAVE:
 			_left += 1
 			_leave()
+
+
+func enter() -> void: ## Has it come in as it does after the movie, where the cartridge has a way to.
+	pass
+
+
+func _enter() -> void:
+	pass
 
 
 func _listen(pad: Gen4Pad) -> void: ## Not at once, and on the step the first button is heard the prompt is not yet blinking.

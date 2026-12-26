@@ -51,7 +51,12 @@ func _init(game_data: GameData) -> void:
 	moves.assign(row["moves"])
 	view.add(files, ARCHIVE, row["model"], moves)
 	view.look(row["from"], row["to"])
-	view.light([((row["to"] as Vector3) - (row["from"] as Vector3)).normalized(), row["second"]])
+	view.light(_ways())
+
+
+func _ways() -> Array[Vector3]: ## Of its lights.
+	var row: Dictionary = SCREENS[data.id]
+	return [((row["to"] as Vector3) - (row["from"] as Vector3)).normalized(), row["second"]]
 
 
 func _put(surface: Gen4Surface, number: int, members: Array, priority: int, to_row: int = 0, rows: int = -1) -> void:

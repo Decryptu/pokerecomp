@@ -16,6 +16,7 @@ const GIRATINA: Dictionary = {"kind": "cry", "species": 487, "form": 1}
 var _hover: int = 0
 var _sunk: int = 0 ## How far it has come down, in 4096ths.
 var _white: bool = false
+var _entrance: Gen4TitleEntrance
 
 
 func _init(game_data: GameData) -> void:
@@ -24,15 +25,65 @@ func _init(game_data: GameData) -> void:
 	top.layer(1).add_up(HALF, HALF)
 
 
+func enter() -> void:
+	var row: Dictionary = SCREENS[data.id]
+	_entrance = Gen4TitleEntrance.new(self, row["from"], row["to"], _ways())
+	_state = State.ENTER
+	_held = HOLD
+
+
+func advance(pad: Gen4Pad) -> void: ## No fade keeps a button from ending the entrance, whose last picture stays until the title is there.
+	if _state == State.ENTER and (_chosen(pad) or pad.hit(PokeButton.SELECT)):
+		_fade_steps = 0
+		_asked = Callable()
+		_state = State.SOUND
+		return
+	super(pad)
+
+
+func _enter() -> void:
+	_bob()
+	if _entrance.step():
+		_state = State.SOUND
+
+
+func ask(what: Callable) -> void: ## Of the entrance, for the next step.
+	_asked = what
+
+
+func close() -> void:
+	_entrance = null
+	super()
+
+
 func _bank() -> int:
 	return TITLE_BANK
 
 
-func _run() -> void: ## The angle meant for the sine table is given as degrees, so it bobs unevenly.
+func _run() -> void:
+	if _entrance != null and not _begun:
+		_begin()
+		return
+	if _entrance != null:
+		_entrance.drop_portal()
+		_entrance = null
+	_bob()
+	super()
+
+
+func _begin() -> void: ## After an entrance: its models are seen for one step more than the rest of it.
+	var seen: bool = view.visible
+	_entrance.settle()
+	view.look(SCREENS[data.id]["from"], SCREENS[data.id]["to"])
+	_bob()
+	super._run()
+	view.visible = seen
+
+
+func _bob() -> void: ## The angle meant for the sine table is given as degrees, so it bobs unevenly.
 	_hover = (_hover + PACE) % TURN
 	_sunk -= int(NdsFixed.sine((_hover * 0xFFFF / TURN % TURN) * 0xFFFF / TURN) * 0.3)
 	view.bodies[0].at.y = float(_sunk) / NdsFixed.ONE
-	super()
 
 
 func _blink(on: bool) -> void:
