@@ -14,6 +14,7 @@ const AREA := Rect2i(20, 1, 11, 0)
 const NOTE_AREA := Rect2i(1, 1, 12, 4)
 const ROW: int = 24 ## Pixels, less where more rows than the cartridge ever shows have to fit.
 const MOST_ROWS: int = 7
+const MOST_SHOWN: int = 8 ## With HOME; more, from mods, scroll.
 const TEXT_AT := Vector2i(28, 4)
 const CURSOR_AT := Vector2i(204, 20)
 const ICON_X: int = 174
@@ -27,6 +28,9 @@ var _note: Gen4Window
 var _cursor: Gen4Sprite
 var _icons: Array[Gen4Sprite] = []
 var _pitch: int = ROW
+var _font: Gen4Font
+var _labels: Array[String] = []
+var _first: int = 0 ## The row on top.
 
 
 ## [param more] rows go above EXIT, as `{action, label, icon}`.
@@ -46,13 +50,13 @@ func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: S
 		icons[row["action"]] = icons.get(row.get("icon", &"exit"), 0)
 		_actions.insert(maxi(_actions.find(&"exit"), 0), row["action"])
 	at = maxi(_actions.find(from), 0)
-	_pitch = mini(ROW, MOST_ROWS * ROW / _actions.size())
+	_pitch = mini(ROW, MOST_ROWS * ROW / mini(_actions.size(), MOST_SHOWN))
+	_font = Gen4Font.of(page.data, Gen4Font.MESSAGE)
+	_labels.assign(_actions.map(func(name: StringName) -> String: return labels[name]))
 	_window = page.text_window(_surface, LAYER, Rect2i(AREA.position, Vector2i(AREA.size.x, mini(_actions.size(), MOST_ROWS) * ROW / Nds2d.TILE)))
-	_window.fill(Gen4Font.PAPER)
 	_window.frame(page.data, Gen4Window.Frame.FIELD)
-	for index: int in _actions.size():
-		_window.write(Gen4Font.of(page.data, Gen4Font.MESSAGE), labels[_actions[index]], TEXT_AT.x, TEXT_AT.y - (ROW - _pitch) / 2 + index * _pitch)
 	_add_sprites(page.files, icons)
+	_scroll()
 
 
 func _add_sprites(files: Gen4Files, icons: Dictionary) -> void:
@@ -68,7 +72,19 @@ func _add_sprites(files: Gen4Files, icons: Dictionary) -> void:
 
 
 func _y(index: int) -> int:
-	return CURSOR_AT.y - (ROW - _pitch) / 2 + index * _pitch
+	return CURSOR_AT.y - (ROW - _pitch) / 2 + (index - _first) * _pitch
+
+
+func _scroll() -> void: ## The rows around the cursor, and everything where they are.
+	_first = clampi(_first, maxi(at - MOST_SHOWN + 1, 0), at)
+	_window.fill(Gen4Font.PAPER)
+	for index: int in range(_first, mini(_first + MOST_SHOWN, _actions.size())):
+		var spacing: int = -int(_font.text_width(_labels[index]) > _window.tiles.x * Nds2d.TILE - TEXT_AT.x)
+		_window.write(_font, _labels[index], TEXT_AT.x, _y(index) - CURSOR_AT.y + TEXT_AT.y, spacing)
+	for index: int in _icons.size():
+		_icons[index].position.y = _y(index)
+		_icons[index].visible = index >= _first and index < _first + MOST_SHOWN
+	_cursor.position.y = _y(at)
 
 
 func _show(index: int, look: Look) -> void:
@@ -106,7 +122,7 @@ func _move(way: int) -> void:
 	_show(at, Look.STILL)
 	at = to
 	_show(at, Look.SWELL)
-	_cursor.position.y = _y(at)
+	_scroll()
 	heard = &"SEQ_SE_DP_SELECT78"
 
 
