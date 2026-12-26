@@ -82,12 +82,13 @@ const KEYS: Dictionary[String, String] = {
 	"binoculars": "",
 	"cinematic": "what part leaves?", ## `leaves`: the field is taken down for it.
 	"pillar": "part", ## A scene over the Spear Pillar is begun, or asked for: see [Gen4FieldPillarShows].
-	"underground_way": "how", ## The player's own picture, `sink`, `land`, `rise` or `emerge`: see [Gen4UndergroundHole].
+	"underground_way": "how", ## The player's own picture, `sink`, `land`, `rise` or `emerge`: see [Gen4UndergroundHole]; the wipes `leave` and `arrive` of a Secret Base.
 	"underground_map": "on", ## The upper screen down there.
 	"underground_line": "text", ## One it tells.
 	"underground_menu": "",
-	"underground_list": "rows area? helps? prices? price_title? title? place? arrows? moves? dull? stays?", ## See [Gen4UndergroundList]: `[text, value]`, what is told of each, its price, and the pocket whose things SELECT moves about.
+	"underground_list": "rows area? helps? prices? price_title? title? title_area? place? arrows? moves? moved? dull? silent? stays? stays_for?", ## See [Gen4UndergroundList]: `[text, value]`, what is told of each, its price, the pocket whose things SELECT moves about and who is told of it, and the values chosen without a sound or until the next list.
 	"underground_record": "lines", ## `[text, x, y]` in a window over the lower screen, until A or B.
+	"underground_decorate": "", ## The Secret Base, until the player is done: see [Gen4UndergroundDecorating].
 	"underground_trap": "trap with", ## Its number, and rows of models that the flash shows; until its effect lets go of the player, or begins on the map.
 	"scene_light": "to", ## The map alone gets lighter or darker, by sixteenths.
 	"touch_radar": "at",
@@ -131,6 +132,7 @@ const ANSWERS: Dictionary[String, String] = {
 	"yes_no": "1 for yes, 0 for no",
 	"underground_list": "[value, place], the value -2 for B",
 	"underground_record": NOTHING,
+	"underground_decorate": NOTHING,
 	"underground_trap": NOTHING,
 	"choose": "the row's value, -2 for B; [value, top, at] with `place`",
 	"amount": "the sum, 0 for none",

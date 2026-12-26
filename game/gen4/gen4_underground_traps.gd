@@ -32,6 +32,7 @@ const HOLE_PICTURE: int = 25
 const PUFF: Vector2i = Vector2i(58, 162) ## The model and its animation.
 const OK_LASTS: int = 2 ## Frames, of which it is seen for one: `UndergroundPlayer_HandleEmoteDisplay` takes it away again at once.
 const DIMMED: int = -4
+const STEPS_BACK: int = 9 ## Frames.
 const HEARD: int = 2 ## Frames until its name is told.
 
 enum Tag { MARK = 7000, PUFF, HOLE, FLOOR = 1 << 20, GLINT = 1 << 21 } ## The last two have the square's number added.
@@ -44,7 +45,8 @@ var _dizzy_way: int = PokeButton.NONE
 var _dizzy_for: int = 0
 var _turns: int = 0
 var _height: int = 0 ## In the hole or out of it, in DS units.
-var _way: int = 0
+var _came: int = 0 ## The way the player stepped on it.
+var _steps_back: bool = false
 var _ok: int = 0
 
 
@@ -72,6 +74,13 @@ func springs() -> bool: ## Whether the player stands on one. `CheckPlayerStepped
 	return true
 
 
+func set_off_tool(at: Vector2i, which: int) -> void: ## `Traps_HandleTriggeredTool`: a good that works as one, and stays where it is.
+	trap = which
+	_came = _field.player.body.facing
+	_steps_back = true
+	await _go_off(at, false)
+
+
 func _set_off(at: Vector2i) -> void:
 	while at != Gen4UndergroundSpots.NOWHERE: ## One may carry the player onto the next.
 		if trap != Trap.NONE:
@@ -84,18 +93,28 @@ func _spring(at: Vector2i) -> Vector2i: ## Answers where the next one was steppe
 	var own: bool = _tunnels.spots.laid_by_player(at)
 	trap = _tunnels.spots.take_trap(at)
 	_field.put({"kind": "model_remove", "tag": _floor_tag(at)})
-	_field.sound(&"SEQ_SE_DP_UG_007")
-	_tunnels.own.count("traps_triggered")
 	if own:
 		_field.state.set_variable(Gen4Underground.VAR_TRAPS_SET, _field.state.variable(Gen4Underground.VAR_TRAPS_SET) + 1)
+	return await _go_off(at, own)
+
+
+func _go_off(at: Vector2i, own: bool) -> Vector2i:
+	_field.sound(&"SEQ_SE_DP_UG_007")
+	_tunnels.own.count("traps_triggered")
 	var name: String = _field.state.player_name
 	var alert: bool = trap >= Trap.ALERT and trap <= Trap.LAST_ALERT
 	var line: int = Line.ALERT + trap - Trap.ALERT if alert else Line.STEPPED_ON_OWN if own else Line.STEPPED
 	_field.put({"kind": "underground_line", "text": _tunnels.line(line, {0: name, 1: name})})
 	await _field.wait(HEARD)
-	var puff: Dictionary = {"kind": "model_add", "tag": Tag.PUFF, "archive": Gen4MapViewModels.EFFECTS, "model": PUFF.x, "animations": PackedInt32Array([animation(PUFF.y)])}
-	await _field.ask({"kind": "underground_trap", "trap": trap, "with": [_marked(EXCLAMATION), puff.merged({"at": _corner(at) + PUFF_AT, "faces": true})]})
+	await _field.ask({"kind": "underground_trap", "trap": trap, "with": [_marked(EXCLAMATION), puff(Tag.PUFF, at)]})
 	return await _take_effect()
+
+
+func puff(tag: int, at: Vector2i) -> Dictionary: ## `ov5_021F5634`
+	return {
+		"kind": "model_add", "tag": tag, "archive": Gen4MapViewModels.EFFECTS, "model": PUFF.x, "animations": PackedInt32Array([animation(PUFF.y)]),
+		"at": _corner(at) + PUFF_AT, "faces": true,
+	}
 
 
 func _take_effect() -> Vector2i:
@@ -108,6 +127,7 @@ func _take_effect() -> Vector2i:
 		_:
 			if trap <= Trap.HURL_LEFT:
 				return await _slide(WAYS[(trap - 1) % WAYS.size()], MOVES if trap < Trap.HURL_UP else HURLS)
+			await _step_back()
 			_escape()
 	return Gen4UndergroundSpots.NOWHERE
 
@@ -116,7 +136,7 @@ func _slide(way: int, left: int) -> Vector2i: ## `CommPlayer_MoveSlide`
 	var body: Gen4Object = _field.player.body
 	_field.put({"kind": "scene_light", "to": DIMMED})
 	_field.sound(&"SEQ_SE_DP_F007")
-	body.order(Gen4ObjectAction.FACE + _opposite(way))
+	body.order(Gen4ObjectAction.FACE + opposite(way))
 	await _field.ticked
 	body.way_locked = true
 	body.frozen = true
@@ -136,14 +156,12 @@ func _slide(way: int, left: int) -> Vector2i: ## `CommPlayer_MoveSlide`
 	return Gen4UndergroundSpots.NOWHERE
 
 
-static func _opposite(way: int) -> int:
+static func opposite(way: int) -> int:
 	return Gen4Object.STEPS.find(-Gen4Object.STEPS[way])
 
 
 func _fall() -> void: ## `CommPlayerMan_PutPlayerInHole`
-	var body: Gen4Object = _field.player.body
 	_turns = TURNS[trap]
-	_way = body.facing
 	_sink(-DEPTHS[trap])
 	_field.put(floor_picture(Tag.HOLE, HOLE_PICTURE, _tunnels.square(), DEPTHS[trap]))
 
@@ -200,7 +218,17 @@ func _leap_out() -> void: ## `HOLE_TRAP_STATE_ESCAPE_HOLE`
 	await _field.ticked
 	_field.put({"kind": "model_remove", "tag": Tag.MARK})
 	await _field.ticked
+	await _step_back()
 	_escape()
+
+
+func _step_back() -> void: ## `Traps_StepBackFromTool`: from one that would catch the player again.
+	if not _steps_back:
+		return
+	_steps_back = false
+	var body: Gen4Object = _field.player.body
+	body.order(Gen4ObjectAction.WALK + opposite(_came))
+	await _field.wait(STEPS_BACK)
 
 
 func _escape() -> void: ## `Traps_ProcessEscapedTrap`

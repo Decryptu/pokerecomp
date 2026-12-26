@@ -11,7 +11,8 @@ const TEXT_X: int = 8
 const MARGIN: int = 1
 const MOVING := Vector2i(8, 9) ## The colours of the cursor left where a row is taken from.
 const ARROWS: StringName = &"fld_comact"
-const ARROWS_AT: Array[Vector2i] = [Vector2i(200, 20), Vector2i(200, 122)]
+const ARROWS_X: int = 200
+const ARROWS_AT := Vector2i(20, 122) ## Their heights beside a pocket.
 const HEARD: StringName = &"SEQ_SE_DP_SELECT"
 
 var list: Gen4List
@@ -41,9 +42,9 @@ func _init(page: Gen4FieldPage, row: Dictionary) -> void:
 	if row.has("prices"):
 		_price = _window(PRICE)
 	if row.has("title"):
-		_window(TITLE).write(list.font, row["title"], MARGIN, MARGIN)
-	if row.get("arrows", false):
-		_make_arrows()
+		_window(row.get("title_area", TITLE)).write(list.font, row["title"], 0 if row.has("title_area") else MARGIN, 0 if row.has("title_area") else MARGIN)
+	if row.has("arrows"):
+		_make_arrows(row["arrows"])
 	list.draw()
 	_tell()
 
@@ -56,12 +57,12 @@ func _window(area: Rect2i) -> Gen4Window:
 	return out
 
 
-func _make_arrows() -> void: ## `ScrollPrompts_New`
+func _make_arrows(heights: Vector2i) -> void: ## `ScrollPrompts_New`
 	var files: Gen4Files = _page.files
 	var colours := Gen4Palette.new()
 	colours.load(files, ARROWS, 0)
-	for way: int in ARROWS_AT.size():
-		var arrow: Gen4Sprite = _page.top.sprite(Gen4Cells.open(files, ARROWS, 1, 2, 3), way, ARROWS_AT[way])
+	for way: int in 2:
+		var arrow: Gen4Sprite = _page.top.sprite(Gen4Cells.open(files, ARROWS, 1, 2, 3), way, Vector2i(ARROWS_X, heights[way]))
 		arrow.palette = colours
 		arrow.speed = 1.0
 		_arrows.append(arrow)
@@ -91,7 +92,7 @@ func step(pad: Gen4Pad) -> int: ## As [method Gen4List.step].
 	if _row.has("moves") and _moves(pad):
 		return Gen4List.NOTHING
 	var out: int = list.step(pad)
-	if list.moved or out != Gen4List.NOTHING:
+	if list.moved or out != Gen4List.NOTHING and out not in _row.get("silent", []):
 		_page.sound(HEARD)
 	if list.moved:
 		_tell()
@@ -132,7 +133,11 @@ func _mark() -> void: ## `UndergroundItemListMenu_DrawCursor`
 
 func _set_down(after: int) -> void: ## The text about the row stays as it was, the cartridge's mistake.
 	Gen4Underground.move(_row["moves"], _from, after)
-	for also: String in ["rows", "helps"]:
+	if _row.has("moved"):
+		(_row["moved"] as Callable).call(_from, after)
+	for also: String in ["rows", "helps", "dull"]:
+		if not _row.has(also):
+			continue
 		var column: Array = Array(_row[also])
 		Gen4Underground.move(column, _from, after)
 		_row[also] = column
@@ -143,8 +148,8 @@ func _set_down(after: int) -> void: ## The text about the row stays as it was, t
 	list.draw()
 
 
-func stays() -> bool: ## Until the next one opens.
-	return _row.get("stays", false)
+func stays(chosen: int) -> bool: ## Until the next one opens.
+	return _row.get("stays", false) or chosen in _row.get("stays_for", [])
 
 
 func close() -> void:

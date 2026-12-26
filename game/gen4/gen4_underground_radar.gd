@@ -12,6 +12,7 @@ const FRAMES: int = 20
 const TENTHS: float = 10.0
 const WHOLE: float = 16.0
 const MIDDLE := Vector2(128.0, 96.0)
+const TURN: float = TAU / 4096.0
 
 enum Light { RING, TRAP, THING }
 
@@ -29,12 +30,16 @@ func _init(shows: Gen4FieldShows) -> void:
 ## `ov5_GetPositionFromTouchCoordinates`: the square under a pixel. Its angles go evenly over the screen, which is a
 ## little off towards the edges.
 func square(pixel: Vector2i) -> Vector2i:
-	var down: float = _camera.half_view * (MIDDLE.y - pixel.y) / MIDDLE.y
-	var across: float = atan(tan(_camera.half_view) * MIDDLE.x / MIDDLE.y) * (MIDDLE.x - pixel.x) / MIDDLE.x
-	var ray: Vector3 = Basis(Vector3.RIGHT, _camera.angles.x) * Basis(Vector3.UP, across) * Basis(Vector3.RIGHT, down) * Vector3.FORWARD
+	var down: float = _coarse(_camera.half_view * (MIDDLE.y - pixel.y) / MIDDLE.y)
+	var across: float = _coarse(atan(tan(_camera.half_view) * MIDDLE.x / MIDDLE.y) * (MIDDLE.x - pixel.x) / MIDDLE.x)
+	var ray: Vector3 = Basis(Vector3.RIGHT, _coarse(_camera.angles.x)) * Basis(Vector3.UP, across) * Basis(Vector3.RIGHT, down) * Vector3.FORWARD
 	var from: Vector3 = _camera.away()
 	var at: Vector3 = (_camera.target + from - ray * from.y / ray.y) / Gen4MapView.TILE
 	return Vector2i(floori(at.x), floori(at.z))
+
+
+static func _coarse(angle: float) -> float: ## `FX_SinIdx`: a step is about a pixel here, and always down the screen.
+	return floorf(angle / TURN + 0.001) * TURN
 
 
 func pixel(of_square: Vector2i) -> Vector2: ## `NNS_G3dWorldPosToScrPos`, of its middle.

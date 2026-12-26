@@ -24,7 +24,9 @@ var own: Gen4Underground
 var spots: Gen4UndergroundSpots
 var traps: Gen4UndergroundTraps
 var pockets: Gen4UndergroundPockets
-var heard: Array[Vector2i] = [] ## What the upper screen shows of the walls.
+var base: Gen4UndergroundBase
+var scan: Gen4UndergroundScan ## Of the PC, instead of what is heard. Null for none.
+var heard: Array[Vector2i] = [] ## Of the walls, by standing still.
 var _left: int = 0 ## Frames of the move under way.
 var _still: int = 0
 var _look_rest: int = 0
@@ -40,6 +42,8 @@ func enter() -> void:
 	heard.resize(HEARD)
 	traps = Gen4UndergroundTraps.new(self)
 	pockets = Gen4UndergroundPockets.new(self)
+	base = Gen4UndergroundBase.new(self)
+	base.show()
 	traps.show_laid()
 	field.crowd.shadowless = true ## `MapObjectMan_SetEndMovement`
 
@@ -64,6 +68,8 @@ func ahead() -> Vector2i:
 
 func step() -> void: ## `Mining_SendNormalRadarResults`, `Spheres_AdvanceBuriedSphereSparkleTimer`
 	traps.step()
+	if scan != null and scan.step():
+		field.sound(&"SEQ_SE_PL_UG_006")
 	_glint = (_glint + 1) % (Gen4Underground.MOST_BURIED * GLINT_EVERY)
 	var buried: Array = own.list("buried")
 	if _glint % GLINT_EVERY == GLINT_EVERY / 2 and _glint / GLINT_EVERY < buried.size():
@@ -77,15 +83,23 @@ func step() -> void: ## `Mining_SendNormalRadarResults`, `Spheres_AdvanceBuriedS
 			heard[number] = spots.within_earshot(square(), field.state.random)
 
 
+func marks() -> Array[Vector2i]: ## `UndergroundMan_GetRadarItemXCoord`: what the upper screen shows.
+	if base.closed():
+		return []
+	return scan.shown() if scan != null else heard
+
+
 func on_idle() -> bool: ## `FieldInput_Process_Underground`, then `CommPlayer_Move`: nothing else is asked down here.
 	_left = maxi(_left - 1, 0)
-	if _left == 0 and not traps.springs() and (traps.trap != Gen4UndergroundTraps.Trap.NONE or not _acts(field.pad)):
+	_look_rest = maxi(_look_rest - 1, 0)
+	if _left > 0:
+		_touches(field.pad, false)
+	elif not traps.springs() and not base.springs() and (traps.trap != Gen4UndergroundTraps.Trap.NONE or not _acts(field.pad)):
 		_move(field.pad)
 	return true
 
 
 func _acts(pad: Gen4Pad) -> bool:
-	_look_rest = maxi(_look_rest - 1, 0)
 	if pad.hit(PokeButton.A):
 		if _look_rest == 0 or _touch_rest == 0:
 			_look_rest = LOOK_REST
@@ -94,13 +108,19 @@ func _acts(pad: Gen4Pad) -> bool:
 		field.sound(&"SEQ_SE_DP_WIN_OPEN")
 		field.run_task(_open_menu)
 		return true
-	elif _look_rest > 0 or _touch_rest > 0:
+	return _touches(pad, true)
+
+
+func _touches(pad: Gen4Pad, answers: bool) -> bool: ## `UndergroundMan_CheckForTouchInput`: one in mid-step only takes the time.
+	if _look_rest > 0 or _touch_rest > 0:
 		_touch_rest = maxi(_touch_rest - 1, 0)
-	elif pad.touched:
-		_touch_rest = TOUCH_REST
+		return false
+	if not pad.touched:
+		return false
+	_touch_rest = TOUCH_REST
+	if answers:
 		field.run_task(_listen.bind(pad.touch))
-		return true
-	return false
+	return answers
 
 
 func _look() -> bool: ## `UndergroundMan_ProcessInteractEvent`
@@ -109,6 +129,8 @@ func _look() -> bool: ## `UndergroundMan_ProcessInteractEvent`
 		field.run_task(_disengage.bind(at))
 	elif spots.has(at):
 		field.run_task(_dig.bind(at))
+	elif base.look(at):
+		return true
 	elif occupied(at):
 		field.run_task(_talk.bind(at))
 	elif not spots.sphere_at(at).is_empty():
@@ -189,7 +211,7 @@ func _move(pad: Gen4Pad) -> void:
 		_left = TURN
 		if traps.in_hole():
 			traps.turned()
-	elif traps.in_hole():
+	elif traps.in_hole() or base.meets(ahead()):
 		return
 	elif stopped(ahead()):
 		if body.ready() or body.action != Gen4ObjectAction.SPOT_SLOW + way:
@@ -205,7 +227,7 @@ func _move(pad: Gen4Pad) -> void:
 
 
 func stopped(at: Vector2i) -> bool: ## `CommPlayer_CheckCollision`
-	return walled(at.x, at.y) or occupied(at)
+	return walled(at.x, at.y) or occupied(at) or base.stops(at)
 
 
 func occupied(at: Vector2i) -> bool: ## `CommPlayer_CheckNPCCollision`

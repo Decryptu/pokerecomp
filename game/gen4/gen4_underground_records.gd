@@ -27,10 +27,14 @@ static func flag(own: Gen4Underground) -> int: ## `UndergroundRecord_GetFlagRank
 	return FLAGS.filter(func(count: int) -> bool: return taken >= count).size()
 
 
+static func keep_score(data: GameData, own: Gen4Underground) -> void:
+	own.kept.get_or_add("record", {})["score"] = mini(Gen4FieldRecords.value(own.state, Gen4FieldRecords.SCORE[Gen4Layout.family(data.id)]), Gen4Underground.MOST_COUNTED)
+
+
 static func card(data: GameData, own: Gen4Underground) -> Array: ## `UndergroundRecords_DrawTrainerCase`
 	var bank: Gen4Underground.Text = Gen4Underground.Text.RECORDS
 	var trainer: Gen4State = own.state
-	own.kept.get_or_add("record", {})["score"] = mini(Gen4FieldRecords.value(trainer, Gen4FieldRecords.SCORE[Gen4Layout.family(data.id)]), Gen4Underground.MOST_COUNTED)
+	keep_score(data, own)
 	var out: Array = [
 		[Gen4Underground.text(data, bank, Line.NAME), LEFT, TOP], [Gen4Underground.text(data, bank, Line.FLAG), LEFT, FLAG_AT],
 		[Gen4Underground.text(data, bank, Line.ID), ID_AT, TOP], [Gen4Underground.text(data, bank, Line.ID_VALUE, {6: "%05d" % (trainer.trainer_id & 0xFFFF)}), NUMBER_AT, TOP],

@@ -29,6 +29,7 @@ var _scrolled: int = 0
 var _wait: int = SETS_IN
 var _stays: int = 0
 var _player: Gen4Sprite
+var _base: Gen4Sprite
 var _marks: Array[Gen4Sprite] = []
 var _silence := Gen4Pad.new()
 
@@ -49,7 +50,8 @@ func _init(page: Gen4Page) -> void:
 	_window.fill(0)
 	var cells: Gen4Cells = Gen4Cells.open(page.files, ARCHIVE, 4, 5, 6)
 	_player = _mark(cells, Look.PLAYER)
-	for index: int in Gen4FieldPuzzleUnderground.HEARD:
+	_base = _mark(cells, Look.BASE)
+	for index: int in Gen4UndergroundScan.SHOWN:
 		_marks.append(_mark(cells, Look.SPOT))
 
 
@@ -72,25 +74,33 @@ func end() -> void: ## `UndergroundTopScreen_EndTask`: once the line being print
 	state = State.ENDING
 
 
-func step(square: Vector2i, heard: Array[Vector2i]) -> void:
+func step(tunnels: Gen4FieldPuzzleUnderground) -> void:
 	match state:
 		State.SETTING:
 			_wait -= 1
 			if _wait <= 0:
 				state = State.SHOWN
 		State.SHOWN:
-			_show_player(square)
-			for index: int in _marks.size():
-				_place(_marks[index], heard[index] if index < heard.size() else Gen4UndergroundSpots.NOWHERE)
+			_show_player(tunnels.square())
+			_show_marks(tunnels)
 			_step_words()
 		State.ENDING:
 			if _printer == null or _printer.done:
-				for mark: Gen4Sprite in _marks + [_player]:
+				for mark: Gen4Sprite in _marks + [_player, _base]:
 					mark.visible = false
 				_window.fill(0)
 				state = State.OVER
 			else:
 				_printer.step(_silence)
+
+
+func _show_marks(tunnels: Gen4FieldPuzzleUnderground) -> void: ## `UndergroundMap_FetchRadarAndBaseInfo`
+	var marks: Array[Vector2i] = tunnels.marks()
+	var look: Look = Gen4UndergroundScan.LOOKS[tunnels.scan.kind] if tunnels.scan != null else Look.SPOT
+	for index: int in _marks.size():
+		_marks[index].play(look)
+		_place(_marks[index], marks[index] if index < marks.size() else Gen4UndergroundSpots.NOWHERE)
+	_place(_base, tunnels.base.base.entrance())
 
 
 func _show_player(square: Vector2i) -> void:

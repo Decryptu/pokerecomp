@@ -45,7 +45,7 @@ func _tunnels() -> Gen4FieldPuzzleUnderground:
 
 func step(pad: Gen4Pad) -> void:
 	if _map != null and _tunnels() != null:
-		_map.step(_tunnels().square(), _tunnels().heard)
+		_map.step(_tunnels())
 	if _menu != null:
 		_step_menu(pad)
 	_step_list(pad)
@@ -54,7 +54,29 @@ func step(pad: Gen4Pad) -> void:
 
 func on_underground_way(row: Dictionary) -> void:
 	_arrives = row["how"] == &"sink"
-	_shows.play(Callable(Gen4UndergroundHole.new(_shows), row["how"]))
+	match row["how"]:
+		&"leave": _shows.play(_leave)
+		&"arrive": _shows.play(_wipe.bind(false))
+		_: _shows.play(Callable(Gen4UndergroundHole.new(_shows), row["how"]))
+
+
+func _leave() -> void: ## `SecretBases_MoveToFromSecretBaseTask`, its first half
+	_page.sound(&"SEQ_SE_DP_KAIDAN2")
+	await _wipe(true)
+
+
+func _wipe(out: bool) -> void:
+	if out:
+		_page.wipe_in_turn(true, _page.bottom, _page.top, Vector2i(Gen4Underground.HALF_CIRCLE, Gen4Underground.CIRCLE))
+		await _end_map()
+	else:
+		_page.wipe_in_turn(false, _page.top, _page.bottom, Vector2i(Gen4Underground.CIRCLE, Gen4Underground.HALF_CIRCLE))
+	await _shows.wait_fade()
+
+
+func on_underground_decorate(_row: Dictionary) -> void:
+	_drop_left()
+	_shows.play(Gen4UndergroundDecorating.new(_shows).run)
 
 
 func on_underground_map(row: Dictionary) -> void:
@@ -104,14 +126,11 @@ func on_mining(row: Dictionary) -> void:
 func _mine(wall: Gen4Mining) -> void: ## `Mining_GameTask`
 	for frame: int in LINE_LEADS:
 		await _shows.ticked
-	_page.wipe_in_turn(true, _page.bottom, _page.top, Vector2i(Gen4Underground.HALF_CIRCLE, Gen4Underground.CIRCLE))
-	await _end_map()
-	await _shows.wait_fade()
+	await _wipe(true)
 	_page.open(Gen4MiningPage.new(_page.data, _tunnels().own, wall, _page.state.options))
 	await _shows.ticked
 	_map = Gen4UndergroundMap.new(_page)
-	_page.wipe_in_turn(false, _page.top, _page.bottom, Vector2i(Gen4Underground.CIRCLE, Gen4Underground.HALF_CIRCLE))
-	await _shows.wait_fade()
+	await _wipe(false)
 
 
 func on_underground_trap(row: Dictionary) -> void:
@@ -156,7 +175,7 @@ func _step_list(pad: Gen4Pad) -> void:
 	if chosen != Gen4List.NOTHING:
 		_picked = [chosen, Vector2i(_list.list.top, _list.list.at)]
 		_left = _list
-		_lingers = -1 if _list.stays() else LINGERS
+		_lingers = -1 if _list.stays(chosen) else LINGERS
 		_list = null
 
 

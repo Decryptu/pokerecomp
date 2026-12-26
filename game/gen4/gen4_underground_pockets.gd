@@ -56,7 +56,7 @@ static func listed(data: GameData, bank: Gen4Underground.Text, things: Array, na
 func open(pocket: StringName) -> bool: ## False once a trap was tried on the ground: that leaves the menus.
 	while true:
 		var row: Dictionary = listed_in(pocket)
-		row.merge({"arrows": true, "moves": _own.list(POCKETS[pocket])})
+		row.merge({"arrows": Gen4UndergroundList.ARROWS_AT, "moves": _own.list(POCKETS[pocket])})
 		var chosen: int = await _tunnels.list(row, pocket)
 		if chosen == Gen4List.CANCEL:
 			_field.put({"kind": "close_box"})
@@ -79,7 +79,8 @@ func _choose(pocket: StringName, slot: int) -> bool:
 	var things: Array = _own.list(POCKETS[pocket])
 	var thing: int = int(things[slot][0] if pocket == &"spheres" else things[slot])
 	if pocket == &"traps" and thing == Gen4UndergroundTrade.DRILL:
-		return true
+		await _tunnels.base.drill(slot)
+		return false
 	var name: String = Gen4Underground.text(_field.data, NAMES[pocket], thing)
 	_field.put({"kind": "say", "text": _tunnels.line(Line.WHAT_TO_DO, {2: name}), "instant": true})
 	var rows: Array = OPTIONS[pocket].map(func(act: Act) -> Array: return [_tunnels.line(OPTION_TEXTS[act]), act])

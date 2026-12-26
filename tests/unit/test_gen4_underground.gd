@@ -345,3 +345,112 @@ func test_a_breath_drives_leaves_away_from_the_middle() -> void:
 
 func test_every_third_blow_harms_a_boulder() -> void:
 	assert_eq(range(6).map(Gen4UndergroundBoulder.hit), [false, false, true, false, false, true])
+
+
+func _goods() -> PackedByteArray: ## A flat good (7), one of two by one (8), a table with a gap at its lower right (9) and a trap (56).
+	var out := PackedByteArray()
+	out.resize(Gen4SecretBase.GOOD * 57)
+	for row: Array in [[1, 2, 1, []], [Gen4SecretBase.BOULDER, 2, 2, []], [7, 1, 1, []], [8, 2, 1, [0, 1]], [9, 2, 2, [0, 1, 3]], [56, 1, 1, []]]:
+		var at: int = int(row[0]) * Gen4SecretBase.GOOD
+		out[at] = row[1]
+		out[at + 1] = row[2]
+		for square: int in row[3]:
+			out[at + Gen4SecretBase.SHAPE + square] = 1
+	return out
+
+
+func _base(goods: Array = [], flags: int = 0) -> Gen4SecretBase:
+	var own: Gen4Underground = _own()
+	own.kept["goods"] = goods
+	own.kept["record"] = {"flags_captured": flags}
+	return Gen4SecretBase.new(own, _goods())
+
+
+func test_a_new_base_has_sixteen_boulders_apart_and_a_free_way_to_the_pc() -> void:
+	for number: int in 30:
+		var base: Gen4SecretBase = _base()
+		base.dig(Gen4SdkRandom.new(number))
+		assert_eq(base.boulders(), Gen4SecretBase.MOST_BOULDERS)
+		assert_eq(base.on_display(), 0)
+		var seen: Array[Rect2i] = []
+		for place: int in range(1 + Gen4SecretBase.MOST_GOODS, Gen4SecretBase.PIECES):
+			var there: Rect2i = base.area(place)
+			assert_true(Gen4SecretBase.ROOM.encloses(there))
+			assert_false(there.intersects(base.area(0)) or seen.any(there.intersects))
+			seen.append(there)
+		for z: int in range(Gen4SecretBase.PC.y + 1, Gen4SecretBase.EXIT.y):
+			assert_eq(base.good_at(Vector2i(Gen4SecretBase.PC.x, z)), 0)
+
+
+func test_a_good_is_in_the_way_where_it_has_a_body() -> void:
+	var base: Gen4SecretBase = _base([9, 7])
+	base.put(0, Vector2i(12, 16))
+	base.put(1, Vector2i(11, 16))
+	for square: Vector2i in [Vector2i(12, 16), Vector2i(13, 16), Vector2i(12, 17)]:
+		assert_eq(base.good_at(square), 9)
+		assert_eq(base.good_at(square + Vector2i(Gen4SecretBase.WIDTH, 0)), 9, "the open base is the same room")
+	assert_eq(base.good_at(Vector2i(13, 17)), 0, "a gap in it")
+	assert_eq(base.good_at(Vector2i(11, 16)), 0, "to be walked on")
+	assert_eq(base.good_at(Gen4SecretBase.PC + Vector2i.RIGHT), 1)
+
+
+func test_goods_do_not_overlap_nor_stand_in_the_way() -> void:
+	var base: Gen4SecretBase = _base([9])
+	var place: int = base.put(0, Vector2i(12, 16))
+	var size: Vector2i = base.size_of(8)
+	assert_true(base.fits(Rect2i(Vector2i(10, 16), size)))
+	assert_false(base.fits(Rect2i(Vector2i(11, 16), size)))
+	assert_false(base.fits(Rect2i(Vector2i(13, 17), Vector2i.ONE)), "its gap is taken as well")
+	assert_true(base.fits(Rect2i(Vector2i(13, 17), Vector2i(2, 2)), place), "it may move over itself")
+	assert_false(base.fits(Rect2i(Vector2i(16, 13), Vector2i.ONE)), "before the PC")
+	assert_false(base.fits(Rect2i(Vector2i(14, 23), size)), "inside the exit")
+	assert_true(base.fits(Rect2i(Vector2i(16, 23), size)))
+	base.move(place, Vector2i(18, 20))
+	assert_eq(base.place_at(Vector2i(19, 21)), place)
+	assert_eq(base.place_at(Vector2i(12, 16)), Gen4SecretBase.NOWHERE)
+
+
+func test_flags_make_room_for_more_goods_and_fewer_boulders() -> void:
+	var seen: Array = [0, 1, 3, 10, 50].map(func(flags: int) -> Array:
+		var base: Gen4SecretBase = _base([], flags)
+		return [base.limit(), base.staying(), base.piece(0)[0]])
+	assert_eq(seen, [[10, 16, 1], [12, 15, 2], [15, 11, 3], [15, 6, 4], [15, 0, 5]])
+
+
+func test_a_good_on_display_keeps_its_place_in_the_pc() -> void:
+	var base: Gen4SecretBase = _base([7, 8, 9, 56, 7])
+	base.put(1, Vector2i(10, 20))
+	base.put(3, Vector2i(12, 20))
+	assert_eq(range(5).map(base.shows), [false, true, false, true, false])
+	base.moved(0, 2)
+	assert_eq(range(5).map(base.shows), [true, false, false, true, false], "one from before both set down between them")
+	base.took(1)
+	assert_eq(range(5).map(base.shows), [true, false, true, false, false])
+	base.moved(2, 0)
+	assert_eq(range(5).map(base.shows), [true, true, false, false, false], "one on display takes its mark along")
+
+
+func test_a_tool_works_on_the_square_of_its_corner() -> void:
+	var base: Gen4SecretBase = _base([56, 7])
+	var place: int = base.put(0, Vector2i(12, 18))
+	base.put(1, Vector2i(13, 18))
+	assert_eq(base.tool_at(Vector2i(12, 18)), Gen4SecretBase.TOOLS[56])
+	assert_eq(base.tool_at(Vector2i(13, 18)), 0)
+	base.remove(place)
+	assert_eq(base.tool_at(Vector2i(12, 18)), 0)
+	assert_eq(base.on_display(), 1)
+
+
+func test_the_treasure_radar_tells_of_every_other_wall() -> void:
+	var own: Gen4Underground = _own()
+	own.kept["spots"] = range(10).map(func(index: int) -> Array: return [40 + index, 40])
+	var scan := Gen4UndergroundScan.new(Gen4UndergroundScan.Kind.TREASURE, own, _spots(own))
+	var seen: Dictionary[Vector2i, bool] = {}
+	for frame: int in 200:
+		scan.step()
+		for at: Vector2i in scan.shown():
+			seen[at] = true
+	seen.erase(Gen4UndergroundSpots.NOWHERE)
+	var columns: Array = seen.keys().map(func(at: Vector2i) -> int: return at.x - 40)
+	columns.sort()
+	assert_eq(columns, [0, 2, 4, 6, 8])
