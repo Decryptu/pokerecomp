@@ -382,6 +382,13 @@ func test_a_new_base_has_sixteen_boulders_apart_and_a_free_way_to_the_pc() -> vo
 			assert_eq(base.good_at(Vector2i(Gen4SecretBase.PC.x, z)), 0)
 
 
+func test_boulders_lie_as_the_console_drew_them_from_its_clock() -> void: ## Seen in the original, whose seed is its date and time.
+	var base: Gen4SecretBase = _base()
+	base.dig(Gen4SdkRandom.new(((((26 * 16 + 12) * 32 + 26) * 32 + 9) * 64 + 27) * 64 + 42))
+	assert_eq(base.kept["boulders"].slice(0, 6), [[20, 20], [18, 22], [18, 14], [20, 14], [20, 22], [16, 22]])
+	assert_eq(base.kept["boulders"].slice(12), [[10, 16], [18, 16], [16, 18], [20, 12]])
+
+
 func test_a_good_is_in_the_way_where_it_has_a_body() -> void:
 	var base: Gen4SecretBase = _base([9, 7])
 	base.put(0, Vector2i(12, 16))
