@@ -112,19 +112,17 @@ func registered(who: int) -> bool:
 
 # --- In the grass ----------------------------------------------------------------------------------------------
 
-func _wild(index: int) -> Dictionary:
-	var table: PackedByteArray = _field.files.member(&"mushi_encount.bin")
-	var at: int = (int(_kept()["set"]) * WILD + index) * ROW
-	return {"species": table.decode_u16(at), "low": table[at + 2], "high": table[at + 3], "above": table[at + 4], "score": table[at + 5]}
+func _wild() -> Array:
+	return _field.data.bug_contest_mons().slice(int(_kept()["set"]) * WILD, (int(_kept()["set"]) + 1) * WILD)
 
 
 func somebody() -> Vector2i: ## `BugContest_GetEncounterSlot`: a species and its level.
 	var random: Gen3Random = _field.state.random
 	var roll: int = random.next() % 100
-	for index: int in WILD:
-		var row: Dictionary = _wild(index)
-		if roll >= int(row["above"]):
-			return Vector2i(row["species"], random.next() % (int(row["high"]) - int(row["low"]) + 1) + int(row["low"]))
+	for row: Dictionary in _wild():
+		roll += int(row["percent"])
+		if roll >= 100:
+			return Vector2i(row["species"], random.next() % (int(row["max_level"]) - int(row["min_level"]) + 1) + int(row["min_level"]))
 	return Vector2i.ZERO
 
 
@@ -189,13 +187,12 @@ static func ranked(scores: Array[int]) -> Array[int]: ## Its own way of sorting:
 func points(mon: Dictionary) -> int: ## `BugContest_JudgePlayerMon`
 	if mon.is_empty():
 		return 0
-	for index: int in WILD:
-		var row: Dictionary = _wild(index)
+	for row: Dictionary in _wild():
 		if int(row["species"]) == int(mon["species"]):
 			var talent: int = 0
 			for value: Variant in mon["ivs"]:
 				talent += int(value)
-			return int(row["score"]) + int(mon["level"]) * 100 / int(row["high"]) + talent * 100 / (31 * 6) + int(mon["hp"]) * 100 / Gen4Mon.max_hp(mon)
+			return int(row["score"]) + int(mon["level"]) * 100 / int(row["max_level"]) + talent * 100 / (31 * 6) + int(mon["hp"]) * 100 / Gen4Mon.max_hp(mon)
 	return 0
 
 

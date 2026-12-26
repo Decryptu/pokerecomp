@@ -143,6 +143,11 @@ func test_a_patched_encounter_reaches_the_table_the_field_draws_from() -> void:
 class Shelf:
 	extends GameData
 
+	var files: Gen4Files
+
+	func gen4_files() -> Gen4Files:
+		return files
+
 	func evolutions(number: int) -> Array:
 		return [{"method": Gen4Mon.Evolve.TRADE, "parameter": 0, "target": 65}] if number == 64 else []
 
@@ -193,3 +198,26 @@ func test_a_mods_effect_is_a_battle_script_and_its_move_has_what_it_leaves_out()
 	assert_eq([data.move(number)["class"], data.move(number)["accuracy"], Gen4Records.move_name(data, number), Gen4Records.move_name(data, 1)], [0, 100, "Boast", "Ball"])
 	Gen2ModHost.reset()
 	assert_eq([Gen4Records.move_name(data, number), data.move(number)["animation"]], ["????????", 1], "its mod is gone")
+
+
+func test_trees_the_contest_and_roamers_of_johto_take_patches() -> void:
+	var data := Shelf.new()
+	data.id = RomRegistry.HEARTGOLD
+	data.generation = RomRegistry.GEN4
+	data._overlay = Gen2ContentOverlay.shared()
+	var trees := PackedByteArray()
+	trees.resize(Gen4FieldGoldWild.TREE_SQUARES)
+	trees.encode_u32(28, 190 | 5 << 16 | 7 << 24)
+	var bugs := PackedByteArray()
+	for slot: int in Gen4FieldBugContest.WILD:
+		bugs.append_array([10 + slot, 0, 7, 18, 90 - slot * 10, 50, 0, 0])
+	data.files = Gen4Files.from_members({&"headbutt": [PackedByteArray([0]), trees], &"mushi_encount.bin": [bugs]})
+	assert_eq([data.treemon_set_for_map(0, 0), data.treemon_set_for_map(0, 1), data.treemon_set(1)["rare"][0]], [0, 1, {"species": 190, "min_level": 5, "max_level": 7, "percent": 50}])
+	assert_eq([data.bug_contest_mons().size(), data.bug_contest_mons()[9]], [10, {"species": 19, "min_level": 7, "max_level": 18, "percent": 10, "score": 50}])
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
+	assert_true(host.patch_treemon_set(&"mod", 1, {"rare": [{"species": 151, "min_level": 9, "max_level": 9, "percent": 100}]})["ok"])
+	assert_true(host.patch_bug_contest_mon(&"mod", 9, {"species": 251})["ok"])
+	assert_true(host.patch_roaming_mon(&"mod", 0, {"species": 16})["ok"])
+	assert_eq([data.treemon_set(1)["rare"][0]["species"], data.treemon_set(1)["common"].size(), data.bug_contest_mons()[9]["species"]], [151, 6, 251])
+	assert_eq(data.world_roaming_mons().slice(0, 2), [{"species": 16, "level": 40}, {"species": 244, "level": 40}])

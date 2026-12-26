@@ -1346,6 +1346,8 @@ func world_roaming_maps() -> Array:
 func world_roaming_mons() -> Array:
 	if generation == RomRegistry.GEN3:
 		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen3Roamer.MONS[id])
+	if generation == RomRegistry.GEN4:
+		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4FieldRoamers.own(self))
 	var roaming: Variant = _encounters().get("roaming", {})
 	if not roaming is Dictionary:
 		return []
@@ -1359,6 +1361,8 @@ func world_roaming_mons() -> Array:
 ## table names. Set 0 is TREEMON_SET_NONE, which GetTreeMons refuses anyway, so a miss and a NONE row answer
 ## alike.
 func treemon_set_for_map(group: int, number: int, rock: bool = false) -> int:
+	if generation == RomRegistry.GEN4:
+		return number if not rock and not Gen4EncounterTables.trees(self, number).is_empty() else 0
 	var treemons: Variant = _encounters().get("treemons", {})
 	if not treemons is Dictionary:
 		return 0
@@ -1387,6 +1391,8 @@ func treemon_set_count() -> int:
 ## GetTreeMons: one set's common and rare tables by set number. The caller applies the profile's own set limit
 ## first; this answers the raw table.
 func treemon_set(index: int) -> Dictionary:
+	if generation == RomRegistry.GEN4: # A map's, `secret` trees beside the other two.
+		return _overlaid(Gen2ContentOverlay.KIND_TREEMON, index, Gen4EncounterTables.trees(self, index))
 	var treemons: Variant = _encounters().get("treemons", {})
 	if not treemons is Dictionary:
 		return {}
@@ -1403,6 +1409,8 @@ func treemon_set(index: int) -> Dictionary:
 ## `ContestMons`, the eleven `%, species, min, max` rows `ChooseWildEncounter_BugContest` walks. All three
 ## cartridges ship the same table.
 func bug_contest_mons() -> Array:
+	if generation == RomRegistry.GEN4:
+		return _overlaid_rows(Gen2ContentOverlay.KIND_BUG_CONTEST, Gen4EncounterTables.contest(self))
 	return _bug_contest_table("mons")
 
 

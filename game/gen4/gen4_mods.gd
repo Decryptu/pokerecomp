@@ -84,7 +84,9 @@ func _spend(host: Gen2ModHost) -> void: ## One thing a step, since each may take
 		if request["kind"] == &"pokemon_gift":
 			publish(give(request))
 		else:
-			host.refuse_world_request(request, &"unsupported_generation") # Its roamers are the cartridge's own, let loose by the story.
+			var refused: StringName = &"no_gs_ball_event" if request["kind"] == &"gs_ball" else _place_roamer(request)
+			if refused != &"":
+				host.refuse_world_request(request, refused)
 	var asked: Dictionary = host.take_notice_request()
 	if not asked.is_empty():
 		_page().banner.tell(asked)
@@ -206,6 +208,18 @@ static func hidden_items(field: Gen4Field) -> Array: ## This map's, by their squ
 		var found: Vector3i = scripts.hidden_item(row.script)
 		var flag: int = scripts.hidden_item_flag(row.script)
 		return {"cell": Vector2i(row.x, row.z), "item": found.x, "quantity": found.y, "flag": flag, "taken": field.state.flag(flag)})
+
+
+func _place_roamer(request: Dictionary) -> StringName: ## What stands in the way, if anything.
+	var roamers: Gen4FieldRoamers = _page().field.roamers
+	if int(request["slot"]) >= roamers.record.list.size():
+		return &"no_such_roam_slot"
+	if not roamers.record.list[int(request["slot"])].is_empty():
+		return &"roam_slot_taken"
+	if _page().data.species(int(request["species"])).is_empty():
+		return &"unknown_wild_species"
+	roamers.release(int(request["slot"]), int(request["species"]), int(request["level"]))
+	return &""
 
 
 func _roamers() -> Array: ## [method Gen2ModHost.roamers]' rows.

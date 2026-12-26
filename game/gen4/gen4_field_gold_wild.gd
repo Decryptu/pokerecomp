@@ -21,7 +21,8 @@ const NIGHT_SLOTS: Dictionary[int, int] = {Kind.GOOD_ROD: 3, Kind.SUPER_ROD: 1}
 const SWARM_SLOTS: Dictionary[int, Array] = {Kind.OLD_ROD: [2], Kind.GOOD_ROD: [0, 2, 3], Kind.SUPER_ROD: [0, 1, 2, 3, 4]}
 const GOLD_SWARMS: int = 20
 const TREE_ODDS: Array[int] = [50, 65, 80, 90, 95, 100]
-const TREE_LISTS: Dictionary[String, int] = {"C": 4, "R": 28, "S": 52} ## Common, rare and secret in a map's member.
+const TREE_LISTS: Dictionary[String, int] = {"common": 4, "rare": 28, "secret": 52} ## In a map's member.
+const TREE_KINDS: Dictionary[String, String] = {"C": "common", "R": "rare", "S": "secret"}
 const TREE_SQUARES: int = 76
 ## Which trees have somebody, by how many the map has and the last digit of the Trainer ID.
 const TREES: Dictionary[int, Array] = {
@@ -155,14 +156,15 @@ func from_tree(x: int, z: int) -> Dictionary: ## `Task_TryHeadbuttEncounter`: wh
 	if bytes.size() < TREE_SQUARES:
 		return {}
 	var tree: String = _tree(bytes, x, z)
-	if not TREE_LISTS.has(tree):
+	if not TREE_KINDS.has(tree):
 		return {}
 	var rows: Array[Vector3i] = []
-	for slot: int in TREE_ODDS.size():
-		var at: int = TREE_LISTS[tree] + slot * 4
-		rows.append(Vector3i(bytes.decode_u16(at), bytes[at + 2], bytes[at + 3]))
+	var odds: Array[int] = []
+	for row: Dictionary in _field.data.treemon_set(_field.map)[TREE_KINDS[tree]]:
+		rows.append(Vector3i(row["species"], row["min_level"], row["max_level"]))
+		odds.append(int(row["percent"]) + (odds[-1] if not odds.is_empty() else 0))
 	method = METHODS[Kind.TREE]
-	return _replaced(made(_of_ranges(rows, TREE_ODDS), false), false)
+	return _replaced(made(_of_ranges(rows, odds), false), false)
 
 
 func from_contest(held_back: bool) -> Dictionary: ## `FieldSystem_GenerateBugContestEncounter_Internal`

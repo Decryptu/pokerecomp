@@ -35,23 +35,35 @@ func _who() -> Array[Array]:
 	return GOLD_WHO if _field.is_heartgold() else WHO
 
 
+static func own(data: GameData) -> Array: ## The cartridge's, for [method GameData.world_roaming_mons].
+	return (GOLD_WHO if Gen4Layout.family(data.id) == &"heartgold" else WHO).map(func(who: Array) -> Dictionary: return {"species": who[0], "level": who[1]})
+
+
 func any() -> bool:
 	return record.list.any(func(roamer: Dictionary) -> bool: return not roamer.is_empty())
 
 
 func activate(slot: int) -> void: ## `RoamingPokemon_ActivateSlot`
-	var who: Array = _who()[slot]
-	var state: Gen4State = _field.state
-	var mon: Dictionary = Gen4Mon.create(_field.data, who[0], who[1], state.random, {"ot_id": state.trainer_id})
-	record.list[slot] = {"species": who[0], "level": who[1], "ivs": mon.ivs, "personality": mon.personality, "hp": mon.hp, "status": 0, "route": 0}
+	var who: Dictionary = _field.data.world_roaming_mons()[slot]
+	release(slot, who["species"], who["level"])
+	record.list[slot].erase("guest")
+	_tell(slot, Fate.ROAMING)
+
+
+func release(slot: int, species: int, level: int) -> void: ## One the story knows nothing of.
+	var made: Dictionary = Gen4Mon.create(_field.data, species, level, _field.state.random, {"ot_id": _field.state.trainer_id})
+	record.list[slot] = {"species": species, "level": level, "ivs": made.ivs, "personality": made.personality, "hp": made.hp, "status": 0, "route": 0, "guest": true}
 	_send_away(slot)
-	if FATES.has(who[0]):
-		state.set_variable(FATES[who[0]], Fate.ROAMING)
 
 
-func slot_of(species: int) -> int:
+func _tell(slot: int, fate: Fate) -> void:
+	if FATES.has(_who()[slot][0]) and not record.list[slot].has("guest"):
+		_field.state.set_variable(FATES[_who()[slot][0]], fate)
+
+
+func slot_of(foe: Dictionary) -> int:
 	for slot: int in record.list.size():
-		if int(record.list[slot].get("species", 0)) == species:
+		if int(record.list[slot].get("species", 0)) == int(foe.species) and int(record.list[slot].personality) == int(foe.personality):
 			return slot
 	return -1
 
@@ -141,15 +153,14 @@ func mon(slot: int) -> Dictionary: ## `AddRoamerToEnemyParty`
 
 
 func after_battle(foe: Dictionary, won: bool, caught: bool) -> void: ## `RoamerAfterBattle_UpdateRoamers`
-	var slot: int = slot_of(int(foe.species))
+	var slot: int = slot_of(foe)
 	if slot < 0:
 		if _field.below(100) < 30:
 			_leave_map()
 		return
 	if caught or won and int(foe.hp) == 0:
+		_tell(slot, Fate.CAPTURED if caught else Fate.DEFEATED)
 		record.list[slot] = {}
-		if FATES.has(int(foe.species)):
-			_field.state.set_variable(FATES[int(foe.species)], Fate.CAPTURED if caught else Fate.DEFEATED)
 	else:
 		record.list[slot].hp = int(foe.hp)
 		record.list[slot].status = int(foe.status)

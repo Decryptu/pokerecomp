@@ -51,6 +51,27 @@ static func sites(data: GameData) -> Array[Dictionary]:
 	return out
 
 
+static func trees(data: GameData, map: int) -> Dictionary: ## HeartGold's own lists for [method GameData.treemon_set]; empty where nobody sits in a tree.
+	var bytes: PackedByteArray = data.gen4_files().member(&"headbutt", map) if _is_gold(data) and map >= 0 and map < data.gen4_files().count(&"headbutt") else PackedByteArray()
+	var out: Dictionary = {}
+	for tree: String in Gen4FieldGoldWild.TREE_LISTS if bytes.size() >= Gen4FieldGoldWild.TREE_SQUARES else {}:
+		var rows: Array = []
+		for slot: int in Gen4FieldGoldWild.TREE_ODDS.size():
+			var at: int = int(Gen4FieldGoldWild.TREE_LISTS[tree]) + slot * 4
+			rows.append({"species": bytes.decode_u16(at), "min_level": bytes[at + 2], "max_level": bytes[at + 3], "percent": _chance(Gen4FieldGoldWild.TREE_ODDS, slot)})
+		out[tree] = rows
+	return out
+
+
+static func contest(data: GameData) -> Array: ## Each set of the Bug-Catching Contest after the last, `score` being what a catch is worth.
+	var table: PackedByteArray = data.gen4_files().member(&"mushi_encount.bin") if _is_gold(data) else PackedByteArray()
+	var out: Array = []
+	for at: int in range(0, table.size(), Gen4FieldBugContest.ROW):
+		var over: int = 100 if out.size() % Gen4FieldBugContest.WILD == 0 else table[at - Gen4FieldBugContest.ROW + 4]
+		out.append({"species": table.decode_u16(at), "min_level": table[at + 2], "max_level": table[at + 3], "percent": over - table[at + 4], "score": table[at + 5]})
+	return out
+
+
 static func _is_gold(data: GameData) -> bool:
 	return Gen4Layout.family(data.id) == &"heartgold"
 
