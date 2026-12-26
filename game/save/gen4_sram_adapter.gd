@@ -53,6 +53,7 @@ static func _move(row: Dictionary, image: Gen4SramImage, data: GameData, writing
 	var mons := Gen4SramMons.new(data, world.family, writing)
 	for step: Callable in [world.run.bind(row), func() -> String: return mons.party(world.block, world.entries["party"], row),
 			func() -> String: return Gen4SramField.new(world.block, world.entries, world.family, data).run(row["extra"], mons),
+			func() -> String: return Gen4SramMigration.run(world.block, mons, world.family, row["extra"]),
 			func() -> String: return Gen4SramFrontier.new(world.block, world.entries, world.family, int(row["place"]["map"])).run(row["extra"]), func() -> String: return mons.boxes(store, row, row["extra"])]:
 		var refusal: String = step.call()
 		if refusal != "":

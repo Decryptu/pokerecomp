@@ -449,6 +449,8 @@ func _refresh_details() -> void:
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
 		if _keeps_own_state():
+			if _data.generation == RomRegistry.GEN4 and Gen4PokedexRecords.is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
+				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
 			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
 			_add_state_summary(body, save)
@@ -800,6 +802,31 @@ func _create_from_form() -> void:
 func cancel_new_game() -> void:
 	_new_game_visible = false
 	_refresh_details()
+
+
+func _request_migration() -> void: # MIGRATE FROM: any Generation 3 slot may stand in for the Game Boy Advance's cartridge.
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Migrate Pokémon from")
+	var found: bool = false
+	for id: StringName in RomRegistry.ids_of_generation(RomRegistry.GEN3):
+		var from: GameData = GameData.open(id)
+		for row: Dictionary in Gen2SaveStore.slots_for(id, from.sha1, from) if from != null else []:
+			if not bool(row["valid"]):
+				continue
+			found = true
+			var name: String = "%s: slot %d, %s" % [RomRegistry.title_for(id), int(row["slot"]) + 1, String(row["label"]) if String(row["label"]) != "" else String(row["player_name"])]
+			sheet.body().add_child(_action(name, Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+				sheet.close()
+				migrate_from(id, int(row["slot"]))))
+	if found:
+		sheet.open(self)
+	else:
+		sheet.free()
+		_set_status(&"error", "Nobody can migrate.", "There is no Generation 3 save to take Pokémon from.")
+
+
+func migrate_from(game_id: StringName, slot: int) -> void:
+	Gen2GameRuntime.instance().pending_migration = {"game": game_id, "slot": slot}
+	_continue_selected()
 
 
 func _continue_selected() -> void:

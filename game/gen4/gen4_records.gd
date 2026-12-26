@@ -44,6 +44,7 @@ const BANKS: Dictionary = {
 	&"seals": {&"diamond": 10, &"platinum": 12, &"heartgold": 15},
 	&"seals_plural": {&"diamond": 11, &"platinum": 13, &"heartgold": 16},
 	&"seal_descriptions": {&"diamond": 487, &"platinum": 542},
+	&"migration": {&"diamond": 403, &"platinum": 454, &"heartgold": 301}, ## Pokémon coming over from the Game Boy Advance.
 	&"goods": {&"diamond": 567, &"platinum": 626}, ## The Underground's decorations, then what each is.
 }
 const PAIRED_BANKS: Dictionary = { ## Where the second game of a pair reads its own bank.

@@ -20,6 +20,15 @@ func _exit_tree() -> void:
 		game = null
 
 
+func _take_selected() -> void:
+	var runtime: Gen2GameRuntime = Gen2GameRuntime.instance()
+	var sender: Dictionary = runtime.take_pending_migration()
+	if sender.is_empty():
+		super()
+	else:
+		migrate(runtime.selected_data(), runtime.selected_save(), GameData.open(sender["game"]), int(sender["slot"]))
+
+
 func begin(data: GameData, slot: int, label: String = "") -> bool:
 	if data == null:
 		_leave()
@@ -39,6 +48,27 @@ func begin(data: GameData, slot: int, label: String = "") -> bool:
 
 
 func resume(data: GameData, save: Gen2SaveData) -> bool:
+	if not _open_save(data, save):
+		return false
+	game.enter_field()
+	return true
+
+
+func migrate(data: GameData, save: Gen2SaveData, from: GameData, number: int) -> bool: ## MIGRATE FROM slot [param number] of [param from], then the save screen again.
+	var sender: Dictionary = {"ok": false} if from == null else Gen2SaveStore.load_result(from.id, from.sha1, number, from)
+	if not bool(sender["ok"]):
+		_leave()
+		return false
+	if not _open_save(data, save):
+		return false
+	var session: Gen4Game = game
+	var migration := Gen4Migration.new(data, session.state, from, sender["save"])
+	migration.keep = _store
+	session.push(Gen4MigrationPage.new(migration), func(_answer: Dictionary) -> void: session.ended = true)
+	return true
+
+
+func _open_save(data: GameData, save: Gen2SaveData) -> bool:
 	if data == null or save == null or not bool(Gen4State.validate(save.gen4, data)["ok"]):
 		_leave()
 		return false
@@ -47,7 +77,6 @@ func resume(data: GameData, save: Gen2SaveData) -> bool:
 	var session := Gen4Game.new(data, Gen4State.from_dict(save.gen4))
 	session.has_save = true
 	play(session)
-	session.enter_field()
 	return true
 
 

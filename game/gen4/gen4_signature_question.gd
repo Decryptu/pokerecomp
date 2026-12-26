@@ -30,6 +30,10 @@ func _init(surface: Gen4Surface, data: GameData, options: Dictionary, text: Stri
 	_printer.speed = Gen4Printer.SPEEDS[clampi(int(options.get("text_speed", 1)), 0, 2)]
 
 
+func tell_at_once() -> void:
+	_printer.finish()
+
+
 func step(pad: Gen4Pad) -> int: ## 1 for YES and 0 for NO, once the box is gone again, or [constant Gen4List.NOTHING].
 	heard = &""
 	if not _printer.done:

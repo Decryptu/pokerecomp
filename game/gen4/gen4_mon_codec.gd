@@ -192,7 +192,7 @@ static func _write_b(data: GameData, mon: Dictionary, b: PackedByteArray) -> voi
 
 static func _write_c(mon: Dictionary, c: PackedByteArray) -> void:
 	_write_name(c, String(mon["nickname"]), NAME_LENGTH)
-	c[23] = int(GAMES.get(StringName(String(mon["met_game"])), mon["met_game"] if mon["met_game"] is int or mon["met_game"] is float else 12))
+	c[23] = int(GAMES.get(StringName(str(mon["met_game"])), mon["met_game"] if mon["met_game"] is int or mon["met_game"] is float else 12))
 	c.encode_u64(24, int((mon.get("ribbons", {}) as Dictionary).get("contest", 0)))
 
 

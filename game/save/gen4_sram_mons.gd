@@ -86,12 +86,12 @@ func boxes(block: Gen4SramBlock, row: Dictionary, extra: Dictionary) -> String:
 	return ""
 
 
-func boxed(block: Gen4SramBlock, at: int) -> Variant: ## As [method _read], for one that is neither in the party nor in a box.
-	return _read(block, at, Gen4MonCodec.BOX_SIZE)
+func boxed(block: Gen4SramBlock, at: int, size: int = Gen4MonCodec.BOX_SIZE) -> Variant: ## As [method _read], for one that is neither in the party nor in a box.
+	return _read(block, at, size)
 
 
-func put_boxed(block: Gen4SramBlock, at: int, mon: Dictionary) -> void:
-	_put(block, at, Gen4MonCodec.BOX_SIZE, mon)
+func put_boxed(block: Gen4SramBlock, at: int, mon: Dictionary, size: int = Gen4MonCodec.BOX_SIZE) -> void:
+	_put(block, at, size, mon)
 
 
 func _beside(block: Gen4SramBlock, storage: Dictionary, store: Dictionary) -> void: ## `{current, names, wallpapers, unlocked}`
