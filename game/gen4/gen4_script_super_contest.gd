@@ -5,6 +5,8 @@ extends Gen4ScriptCommands
 
 const BRIGHT: int = 6 ## `SysTask_DoContestCameraFlash`
 const FLASH_FRAMES: int = 4
+const TURNS_FASTER: Array[int] = [1, 1, 60, 2, 2, 1, 60, 2, 0, 1, 60, 2, 3, 1, 60, 2, 1, 1, 60, 1, 2, 1, 60, 1, 0, 1, 60, 1, 3, 1, 60, 1, 1, 1, 2, 1, 0, 1, 3, 1, 1, 1, 2, 1, 0, 1, 3, 1] ## `Unk_ov5_021F9B9C`: an action of a movement and how often.
+const TURNS_SLOWER: Array[int] = [1, 1, 2, 1, 0, 1, 3, 1, 1, 1, 2, 1, 0, 1, 3, 1, 1, 1, 60, 1, 2, 1, 60, 1, 0, 1, 60, 1, 3, 1, 60, 1, 1, 1, 60, 2, 2, 1, 60, 3, 0, 1, 60, 4, 3, 1, 60, 5, 1, 1] ## `Unk_ov5_021F9C00`
 
 var contest: Gen4SuperContest
 var _flashing: bool = false
@@ -35,6 +37,19 @@ func cmd_end_contest(_context: Gen4ScriptContext, _values: PackedInt32Array) -> 
 
 func cmd_run_contest_application(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return ask(context, {"kind": "screen", "screen": "super_contest", "contest": contest, "leaves": true})
+
+
+func cmd_change_into_contest_attire(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `ov5_021E0E10`: only for the eye, until the next map.
+	var body: Gen4Object = field.player.body
+	var faster := Gen4ScriptMovement.of(body, PackedInt32Array(TURNS_FASTER))
+	var slower := Gen4ScriptMovement.of(body, PackedInt32Array(TURNS_SLOWER))
+	host.movements.append(faster)
+	return context.wait(func() -> bool:
+		if faster.ended and not slower.ended and slower not in host.movements:
+			body.gfx = Gen4SuperContest.ATTIRES[state.gender]
+			host.movements.append(slower)
+		return slower.ended
+	)
 
 
 # --- Who takes part --------------------------------------------------------------------------------------------

@@ -7,6 +7,8 @@ enum Press { NONE = -1, DOWN, UP, HELD, OFF } ## `TouchScreenButtonState`
 
 const PLACES: Array[Vector2i] = [Vector2i(48, 144), Vector2i(8, 144), Vector2i(96, 144), Vector2i(136, 144), Vector2i(184, 144)]
 const ZONES: Array[Rect2i] = [Rect2i(48, 152, 40, 24), Rect2i(8, 152, 40, 24), Rect2i(96, 156, 40, 34), Rect2i(136, 156, 40, 34), Rect2i(184, 156, 72, 34)] ## What the pen presses.
+const WIDE: int = 42 ## How far the third and fourth zones reach in Diamond and Pearl, one over the other.
+const WORD_X: int = 16 ## Where they begin the last button's word, which Platinum puts in its middle.
 const FIRST_FILE: int = 105 ## The animation, cells and tiles of each.
 const COLOURS := Vector3i(104, 0, 3) ## File, first row and rows.
 const WORD_COLOURS := Vector3i(120, 3, 2)
@@ -23,11 +25,13 @@ var _sprites: Array[Gen4Sprite] = []
 var _word: Gen4ContestLabel
 var _under: Array[bool] = [false, false, false, false, false]
 var _held: Array[bool] = [false, false, false, false, false]
+var _platinum: bool = false
 var _down: int = 0 ## How far they are slid out of sight.
 
 
 func _init(page: Gen4Page, word: String) -> void:
 	_page = page
+	_platinum = Gen4Layout.family(page.data.id) == &"platinum"
 	var surface: Gen4Surface = page.bottom
 	for source: Vector3i in [COLOURS, WORD_COLOURS]:
 		surface.sprite_colours.load(page.files, Gen4DressUpFigure.PICTURES, source.x, source.y, source.z)
@@ -43,7 +47,7 @@ func _init(page: Gen4Page, word: String) -> void:
 
 
 func _put_word(lower: int) -> void:
-	_word.put(PLACES[Key.DONE] + Vector2i((ZONES[Key.DONE].size.x - _word.wide) / 2, lower + _down))
+	_word.put(PLACES[Key.DONE] + Vector2i((ZONES[Key.DONE].size.x - _word.wide) / 2 if _platinum else WORD_X, lower + _down))
 
 
 func step(pad: Gen4Pad) -> int: ## The button the pen comes down on, or -1.
@@ -63,8 +67,12 @@ func step(pad: Gen4Pad) -> int: ## The button the pen comes down on, or -1.
 	return out
 
 
+func _zone(index: int) -> Rect2i:
+	return ZONES[index] if _platinum or index not in [Key.ACCESSORIES, Key.BACKDROPS] else ZONES[index].grow_side(SIDE_RIGHT, WIDE - ZONES[index].size.x)
+
+
 func _press(index: int, pad: Gen4Pad) -> Press: ## `TouchScreenActions_HandleAction`
-	_under[index] = ZONES[index].has_point(pad.touch) and (_under[index] or pad.touched)
+	_under[index] = _zone(index).has_point(pad.touch) and (_under[index] or pad.touched)
 	if not _held[index]:
 		_held[index] = _under[index] and pad.touched
 		return Press.DOWN if _held[index] else Press.NONE

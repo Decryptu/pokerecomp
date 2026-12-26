@@ -257,7 +257,7 @@ func close(location: int) -> void: ## `Contest_EndContest`, what the hall's show
 		Gen4FieldRecords.add(state, first + WINS)
 		Gen4FieldRecords.score(state, family, WIN_SCORE)
 	for index: int in range(1, ENTRANTS):
-		state.dex_seen[int(entrants[index]["mon"]["species"])] = true
+		Gen4PokedexRecords.meet(data, state, entrants[index]["mon"])
 	if won:
 		var kept: Array = state.extra.get_or_add("contest_photos", [])
 		while kept.size() < Kind.size():

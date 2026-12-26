@@ -220,6 +220,7 @@ func _place_player(square: Vector3i, way: int) -> void:
 	player.body.map = _field.map
 	player.body.hidden = false
 	player.body.put(square, way)
+	player.dress()
 	player.forget_move()
 	player.forget_keys()
 	player.skips_tile = true

@@ -272,11 +272,12 @@ func _heard(move: Gen4ContestDance.Step) -> StringName:
 
 # --- Between the turns -----------------------------------------------------------------------------------------
 
-func _come_to_rest() -> void: ## `ov17_0224E584`
+func _come_to_rest() -> void: ## `ov17_0224E584`; only Diamond and Pearl also wait for whoever leans to a side.
+	var leans: bool = contest.family == &"diamond"
 	await until(func() -> bool: return stage.figures.all(func(figure: Gen4ContestDanceFigure) -> bool: return not figure.dancing()))
 	for figure: Gen4ContestDanceFigure in stage.figures:
 		figure.stop_swaying()
-	await until(func() -> bool: return stage.figures.all(func(figure: Gen4ContestDanceFigure) -> bool: return figure.rests()))
+	await until(func() -> bool: return stage.figures.all(func(figure: Gen4ContestDanceFigure) -> bool: return figure.rests() and (figure.upright() or not leans)))
 	for figure: Gen4ContestDanceFigure in stage.figures:
 		figure.swaying = false
 	panel.show_title()

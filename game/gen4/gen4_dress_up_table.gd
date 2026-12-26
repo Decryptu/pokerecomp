@@ -59,6 +59,7 @@ var _taken_from: int = -1 ## The page of the case, or -1 from beside the Pokemon
 var _flights: Array[Array] = [] ## Piece, way a step, end, steps left and page.
 var _lining: int = 0
 var _asks: bool = false
+var _platinum: bool = false
 var _stirs: Vector2i = Vector2i.ZERO ## Steps, and which map.
 
 
@@ -69,6 +70,7 @@ func _init(page: Gen4Page, state: Gen4State, mon: Dictionary, rank: int) -> void
 	_surface = page.bottom
 	_contest = rank >= 0
 	var family: StringName = Gen4Layout.family(page.data.id)
+	_platinum = family == &"platinum"
 	_texts = page.data.gen4_text(TEXTS[family])
 	_names = page.data.gen4_text(NAMES[family])
 	_backdrop_names = page.data.gen4_text(BACKDROP_NAMES[family])
@@ -96,7 +98,7 @@ func _add_mon(mon: Dictionary, rank: int) -> void: ## `ov22_022590D4`, `ov22_022
 	for row: PackedByteArray in rows:
 		_colours.append(Gen4Palette.new(Gen4Palette.ROW))
 		_colours[-1].put(row)
-	body.measure(lower if _contest else -1)
+	body.measure(lower if _contest or not _platinum else -1)
 	body.at = (CONTEST_AT + Vector2i(0, lower) if _contest else FREE_AT) - body.size / 2
 	up = Gen4DressUp.new(body, Gen4DressUp.CONTEST_MOST[rank] if _contest else Gen4DressUp.FREE_MOST)
 	_pieces.append(body)
@@ -358,7 +360,7 @@ func _fly() -> void: ## `ov22_02258FC0`
 	for flight: Array in _flights.duplicate():
 		var piece: Gen4DressUpPiece = flight[0]
 		flight[3] -= 1
-		if flight[3] >= 0 and flight[1] != Vector2i.ZERO:
+		if flight[3] >= 0 and (flight[1] != Vector2i.ZERO or not _platinum):
 			piece.at += flight[1]
 			continue
 		piece.at = flight[2]

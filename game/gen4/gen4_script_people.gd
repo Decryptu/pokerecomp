@@ -324,11 +324,6 @@ func cmd_stop_player_task(_context: Gen4ScriptContext, _values: PackedInt32Array
 	return true
 
 
-func cmd_change_into_contest_attire(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	field.player.change(Gen4FieldPlayer.Ride.COSTUME)
-	return true
-
-
 func cmd_give_running_shoes(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	field.player.shoes = true
 	return false

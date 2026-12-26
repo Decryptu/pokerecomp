@@ -112,6 +112,10 @@ func rests() -> bool: ## Where its place is, neither nearer nor farther.
 	return not swaying or not _nods
 
 
+func upright() -> bool: ## In the middle of its place.
+	return not swaying or _still
+
+
 func step_sway(clock: int, beat: int) -> void: ## `ov17_0224BE50`
 	if not swaying:
 		return

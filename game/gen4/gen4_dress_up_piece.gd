@@ -29,7 +29,7 @@ func _init(of_kind: Kind, number: int, picture: PackedByteArray, extent: Vector2
 	outset = inset
 
 
-func measure(photographed: int) -> void: ## `ov22_022590D4`: a Pokemon's margins. In a contest, where it stays put, two of them stand for all four.
+func measure(photographed: int) -> void: ## `ov22_022590D4`: a Pokemon's margins. Only at leisure in Platinum they are four; else two stand for all.
 	var drawn := Rect2i(size / 2, Vector2i.ZERO)
 	for y: int in size.y:
 		for x: int in size.x:
