@@ -43,17 +43,29 @@ const KEYS: Dictionary[String, String] = {
 	"camera_shake": "across down frames times",
 	"camera_shift": "by",
 	"camera_zoom": "nearer",
+	"camera_lean": "angles distance? half_view? clip?", ## The Distortion World's, in 65536ths of a turn.
+	"floor_show": "map lands at at_once?", ## One of its floors: a matrix's lands with their corner, in tiles. [method Gen4MapView.add_floor].
+	"floor_hide": "map",
+	"camera_keep": "", ## Where the ones below count from, and what `camera_back` gives back.
+	"camera_go": "offset angle half_view distance clip", ## Turned by nothing but `angle`, down or up.
+	"camera_path": "offset angle half_view distance frames",
+	"camera_back": "frames",
+	"camera_roll": "turns frames",
+	"leaves": "on",
 	"cut_in": "slot fly? mate?", ## The Pokémon that uses a move on the map; the one behind the player, if it flies off itself.
 	"warp_effect": "out",
 	"travel": "how out mate?", ## Fly, Teleport, Dig, an Escape Rope or a Warp Panel; the Pokémon that goes along.
+	"alarm": "", ## The red light of Team Rocket's hideout.
+	"departure": "object mount", ## Lance's, on his Dragonite.
 	"field_effect": "effect object? x? z? from_x? from_z? tall? still? mud? at? ground? shake? what? white? by?",
 	"emote": "object emote", ## 0 seen, 1 seen again, then a following Pokémon's fourteen feelings.
 	"prop_add": "tag model at turn? moves? bright?", ## With `moves` the model and those animations are members of `fldeff`, out of the fog when `bright`.
-	"prop_place": "tag block index at? turn? stretch? shown? pace?", ## What changes of it, in units, 65536ths of a turn and pictures a frame.
+	"prop_place": "tag block index at? turn? stretch? shown? pace? alpha?", ## What changes of it, in units, 65536ths of a turn, pictures a frame and 31sts.
 	"prop_animation": "tag model block index animations of? loops? reversed? ended?", ## None: it stands as it was made. [method Gen4FieldProps.done] when all are over, never with `loops` 0.
 	"prop_rest": "tag block? index? bare?", ## Its last picture stays unless `bare`.
 	"prop_remove": "tag",
-	"model_add": "tag archive model animations at", ## Outside the land, until all its animations have played once.
+	"model_add": "tag archive model animations at loops? stays? shown? plays? span?", ## Outside the land, until all its animations have played `loops` times, 0 for ever; `span` are the pictures it goes round in.
+	"model_set": "tag shown? plays? stays? span?",
 	"model_remove": "tag",
 	"lamps": "models", ## Props that lift the fog behind them.
 	"fog": "colour slope offset table people lead? clip? spares?", ## Over the land alone without `people`, who are drawn `lead` nearer; `spares` are the sprites it leaves alone.
@@ -63,12 +75,14 @@ const KEYS: Dictionary[String, String] = {
 	"boat": "way",
 	"lookout": "stops",
 	"binoculars": "",
-	"cinematic": "what part",
+	"cinematic": "what part leaves?", ## `leaves`: the field is taken down for it.
 	"phone_rings": "on caller",
 	"poketch": "", ## The watch takes the place of the closed cover.
 	"journal": "event about",
 
 	"battle": "setup effect",
+	"voyage": "by way hour", ## By `&"train"` or `&"ship"`, out of Johto or back.
+	"bug_catch": "mon kept", ## The Bug-Catching Contest's: which of the two stays; the first catch is only shown.
 	"black_out": "text",
 	"party": "how slot? rank? type?",
 	"bag": "berries",
@@ -77,8 +91,9 @@ const KEYS: Dictionary[String, String] = {
 	"save": "",
 	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item?",
 
-	"sound": "id",
-	"stop_sound": "id",
+	"sound": "id with_song? for_ever?",
+	"stop_sound": "id frames?",
+	"move_volume": "volume frames id?",
 	"adjust_sound": "id volume",
 	"player_volume": "player volume",
 	"cry": "species form? variation?",
@@ -106,12 +121,16 @@ const ANSWERS: Dictionary[String, String] = {
 	"cut_in": NOTHING,
 	"warp_effect": NOTHING,
 	"travel": NOTHING,
+	"alarm": NOTHING,
+	"departure": NOTHING,
 	"sweet_scent": NOTHING,
 	"boat": NOTHING,
 	"lookout": NOTHING,
 	"binoculars": NOTHING,
 	"cinematic": NOTHING,
 	"battle": "the results of the battle, its evolutions already shown",
+	"bug_catch": "whether the new one is kept",
+	"voyage": NOTHING,
 	"black_out": NOTHING,
 	"party": "the slot, {slot, summary}, or -1",
 	"bag": "the item, 0 for none",

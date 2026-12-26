@@ -23,6 +23,7 @@ var half_view: float = 0.0 ## Of the vertical field of view, in radians.
 var shift := Vector3.ZERO ## HeartGold: added to both ends.
 var clip := Vector2.ZERO ## The cartridge's own near and far, which its fog is measured with.
 var delayed: bool = true
+var up := Vector3.UP
 var _last := Vector3.ZERO
 var _heights := PackedFloat32Array()
 var _at: int = 0
@@ -121,6 +122,10 @@ func track(to: Vector3) -> void: ## One 30 Hz step: `Camera_AdjustDeltaPos` keep
 	_place()
 
 
+func followed() -> Vector3:
+	return _last
+
+
 func away() -> Vector3: ## From what it looks at to where it stands.
 	var across: float = distance * _cosine(angles.x)
 	return Vector3(_sine(angles.y) * across, _sine(-angles.x) * distance, _cosine(angles.y) * across)
@@ -128,4 +133,4 @@ func away() -> Vector3: ## From what it looks at to where it stands.
 
 func _place() -> void:
 	if not away().is_zero_approx():
-		look_at_from_position(target + shift + away(), target + shift, Vector3.UP)
+		look_at_from_position(target + shift + away(), target + shift, up)

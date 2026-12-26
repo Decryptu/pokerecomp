@@ -42,6 +42,7 @@ static func is_building(header: Dictionary) -> bool:
 
 
 func take(to: Dictionary, kind: int) -> void: ## `sub_02056CFC`
+	await _field.follower.leave_for(to.map)
 	_field.music.leave_for(_field.song_of(to.map))
 	await _leave(kind)
 	await _field.change_map(to)
@@ -63,21 +64,29 @@ func jump(to: Dictionary) -> void: ## `FieldTask_ChangeMapFull`: a script's own 
 
 
 func step_through(to: Dictionary) -> void: ## `FieldTask_MapChangeWarp`: a warp panel.
+	await _field.follower.vanish()
 	await _field.ask({"kind": "warp_effect", "out": true})
 	await jump(to)
+	_field.follower.call_back(true)
+	_field.follower.pops = true
 	await _field.ask({"kind": "warp_effect", "out": false})
 
 
-func travel(to: Dictionary, how: int) -> void: ## `FieldTask_MapChangeFly`, `FieldTask_MapChangeByFieldWarp`
-	await _field.ask({"kind": "travel", "how": how, "out": true})
+func travel(to: Dictionary, how: int, together: bool = how == Travel.ESCAPE_ROPE) -> void: ## `FieldTask_MapChangeFly`, `FieldTask_MapChangeByFieldWarp`
+	var row: Dictionary = {"kind": "travel", "how": how, "out": true}
+	if together and _field.follower.body() != null:
+		row["mate"] = _field.follower.body()
+	await _field.ask(row)
 	_field.music.leave_for(_field.song_of(to.map))
 	_field.player.change(Gen4FieldPlayer.Ride.WALK)
 	await _field.change_map(to)
+	_field.follower.call_back(true)
 	while _field.music.fading():
 		await _field.ticked
 	_field.state.set_flag(Gen4FieldFlags.SAFARI, false)
 	_field.roamers.scatter()
 	_field.play_music()
+	_field.ambience.listen()
 	_field.show_name()
 	await _field.ask({"kind": "travel", "how": how, "out": false})
 
@@ -249,7 +258,10 @@ func _leave_stairs() -> void:
 func spin(way: int) -> void: ## `ov5_021E120C`: arrows on the ground that whirl the player along.
 	var player: Gen4FieldPlayer = _field.player
 	var body: Gen4Object = player.body
+	var viridian := _field.features.puzzle as Gen4FieldPuzzleJohtoViridian
 	_field.sound(&"SEQ_SE_DP_F209")
+	if viridian != null:
+		viridian.light(body.under)
 	body.frozen = true
 	while true:
 		while not body.ready() and not body.finished():
@@ -262,8 +274,11 @@ func spin(way: int) -> void: ## `ov5_021E120C`: arrows on the ground that whirl 
 				way = SPIN[way]
 				body.facing = way
 		var tile: int = body.under
-		way = Gen4FieldTiles.SLIDES.find(tile) if tile in Gen4FieldTiles.SLIDES else SPIN[way]
-		if player.collision(way) != 0:
+		var arrow: bool = tile in Gen4FieldTiles.SLIDES
+		way = Gen4FieldTiles.SLIDES.find(tile) if arrow else SPIN[way]
+		if arrow and viridian != null:
+			viridian.light(tile)
+		if player.collision(way) != 0 or viridian != null and tile == Gen4FieldPuzzleJohtoViridian.STOP:
 			break
 	body.way_locked = false
 	body.frozen = false

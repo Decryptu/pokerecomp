@@ -112,6 +112,58 @@ func height(x: int, z: int, from: int) -> int:
 	return out
 
 
+## The ground under the centre of each of the block's squares: `[a height by square, NONE for a hole, and the squares
+## with more than one, lowest first]`. Heights closer than [param apart] are one.
+func squares(side: int, apart: int) -> Array:
+	var ground := PackedInt32Array()
+	ground.resize(side * side)
+	ground.fill(NONE)
+	var layers: Dictionary[int, PackedInt32Array] = {}
+	for plate: int in _planes.size() / 4:
+		var flat: bool = _planes[plate * 4] == 0 and _planes[plate * 4 + 2] == 0
+		var there: int = _plane_height(plate, 0, 0)
+		var area: Rect2i = _squares_under(plate, side)
+		for row: int in range(area.position.y, area.end.y):
+			for column: int in range(area.position.x, area.end.x):
+				var at: int = row * side + column
+				if flat and ground[at] == there:
+					continue
+				var x: int = (column * 2 + 1 - side) * TILE / 2
+				var z: int = (row * 2 + 1 - side) * TILE / 2
+				if _sides == 3 and not _covers(plate, x, z):
+					continue
+				if not flat:
+					there = _plane_height(plate, x, z)
+				if ground[at] == NONE:
+					ground[at] = there
+				elif absi(ground[at] - there) >= apart:
+					_layer(layers, at, ground[at], there, apart)
+	return [ground, layers]
+
+
+static func _layer(layers: Dictionary[int, PackedInt32Array], at: int, first: int, there: int, apart: int) -> void:
+	var held: PackedInt32Array = layers.get(at, PackedInt32Array([first]))
+	for height_there: int in held:
+		if absi(height_there - there) < apart:
+			return
+	held.append(there)
+	held.sort()
+	layers[at] = held
+
+
+func _squares_under(plate: int, side: int) -> Rect2i: ## Those whose centre lies between a plate's corners.
+	var low := Vector2i(0x7FFFFFFF, 0x7FFFFFFF)
+	var high: Vector2i = -low
+	for corner: int in _sides:
+		var point: int = _corners[plate * _sides + corner] * 2
+		var at := Vector2i(_points[point], _points[point + 1])
+		low = low.min(at)
+		high = high.max(at)
+	var first: Vector2i = ((low + Vector2i.ONE * (side - 1) * (TILE / 2)) / float(TILE)).ceil()
+	var last: Vector2i = ((high + Vector2i.ONE * (side - 1) * (TILE / 2)) / float(TILE)).floor()
+	return Rect2i(first, last - first + Vector2i.ONE).intersection(Rect2i(0, 0, side, side))
+
+
 func _strip_at(x: int, z: int) -> int:
 	if _cells.is_empty():
 		return -1

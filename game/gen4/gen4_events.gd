@@ -22,7 +22,7 @@ static func parse(bytes: PackedByteArray, init_bytes: PackedByteArray = PackedBy
 	var out := Gen4Events.new()
 	var at: int = 0
 	at = _rows(bytes, at, SIGN_ROW, out.signs, _sign)
-	at = _rows(bytes, at, OBJECT_ROW, out.objects, _object)
+	at = _rows(bytes, at, OBJECT_ROW, out.objects, object_at)
 	at = _rows(bytes, at, WARP_ROW, out.warps, _warp)
 	_rows(bytes, at, TRIGGER_ROW, out.triggers, _trigger)
 	out._read_init(init_bytes)
@@ -47,7 +47,7 @@ static func _sign(bytes: PackedByteArray, at: int) -> Dictionary:
 	}
 
 
-static func _object(bytes: PackedByteArray, at: int) -> Dictionary:
+static func object_at(bytes: PackedByteArray, at: int) -> Dictionary:
 	return {
 		"id": bytes.decode_u16(at), "gfx": bytes.decode_u16(at + 2), "movement": bytes.decode_u16(at + 4), "trainer": bytes.decode_u16(at + 6),
 		"flag": bytes.decode_u16(at + 8), "script": bytes.decode_u16(at + 10), "facing": bytes.decode_s16(at + 12),

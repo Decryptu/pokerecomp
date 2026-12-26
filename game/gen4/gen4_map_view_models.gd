@@ -1,7 +1,7 @@
 class_name Gen4MapViewModels
 extends RefCounted
 ## Models that are no part of the land, which a mechanism of the map shows for as long as their animations last:
-## the rows `model_add` and `model_remove`.
+## the rows `model_add`, `model_set` and `model_remove`.
 
 var _view: Gen4MapView
 var _atlas: NdsModelAtlas
@@ -26,9 +26,14 @@ func take(row: Dictionary) -> bool:
 	match String(row["kind"]):
 		"model_add":
 			_remove(row["tag"])
-			var shown: Gen4MapViewBurst = _made(row["archive"], row["model"], row["animations"])
+			var shown: Gen4MapViewBurst = _made(row["archive"], row["model"], row["animations"], row.get("loops", 1))
 			shown.position = row["at"]
 			_shown[int(row["tag"])] = shown
+			_change(shown, row)
+			return true
+		"model_set":
+			if _shown.has(row["tag"]):
+				_change(_shown[row["tag"]], row)
 			return true
 		"model_remove":
 			_remove(row["tag"])
@@ -36,7 +41,15 @@ func take(row: Dictionary) -> bool:
 	return false
 
 
-func _made(archive: StringName, model: int, animations: PackedInt32Array) -> Gen4MapViewBurst:
+func _change(shown: Gen4MapViewBurst, row: Dictionary) -> void:
+	shown.visible = row.get("shown", shown.visible)
+	shown.plays = row.get("plays", shown.plays)
+	shown.stays = row.get("stays", shown.stays)
+	if row.has("span"):
+		shown.span = row["span"]
+
+
+func _made(archive: StringName, model: int, animations: PackedInt32Array, loops: int) -> Gen4MapViewBurst:
 	if _atlas != _view.atlas:
 		_atlas = _view.atlas
 		_known.clear()
@@ -47,7 +60,7 @@ func _made(archive: StringName, model: int, animations: PackedInt32Array) -> Gen
 	var files: Array[PackedByteArray] = []
 	for index: int in animations:
 		files.append(_view.files.member(archive, index))
-	return Gen4MapViewBurst.new(_view, _known[key][0], _known[key][1], files, 1)
+	return Gen4MapViewBurst.new(_view, _known[key][0], _known[key][1], files, loops if loops > 0 else NdsModelPlayer.FOREVER)
 
 
 func _remove(tag: int) -> void:

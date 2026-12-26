@@ -16,6 +16,7 @@ const CENTER_SCRIPT: int = 2021
 const GOLD_SCRIPTS: Array[int] = [2012, 2013]
 const NEWS: Dictionary[StringName, Array] = {&"diamond": [328, 4, 3], &"platinum": [373, 4, 3], &"heartgold": [203, 4, 3]} ## The bank, and the words for home and a Center.
 const LAST_FADE: int = 20
+const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls"} ## Where the field keeps how many are left.
 
 var results: Dictionary = {} ## Of the last battle.
 var _field: Gen4Field
@@ -67,14 +68,18 @@ func terrain() -> int: ## `FieldBattleDTO_SetTerrain...`: the square decides bef
 	return GROUNDS[behind] if behind < GROUNDS.size() else GROUNDS[0]
 
 
-func fight(setup: Dictionary, always_back: bool = false) -> void: ## The battle itself. The map stays dark after a defeat, unless [param always_back].
+## The battle itself. The map stays dark after a defeat, unless [param always_back]; [param between] is awaited before it is back.
+func fight(setup: Dictionary, always_back: bool = false, between: Callable = Callable()) -> void:
 	_field.crowd.set_paused(true)
 	var shown: Vector2i = Gen4FieldChallenge.of(_field, setup)
 	_field.put({"kind": "scene", "scene": Gen4AudioEngine.Scene.BATTLE, "id": shown.y})
+	_field.ambience.forget()
 	var heard: Variant = await _field.ask({"kind": "battle", "setup": setup, "effect": shown.x})
 	results = heard if heard is Dictionary else {}
 	_take_in(setup)
 	if won() or always_back:
+		if between.is_valid():
+			await between.call()
 		_field.loader.come_back()
 		await _field.warps.fade(false)
 	_field.crowd.set_paused(false)
@@ -91,8 +96,9 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 		_field.own(caught)
 		if results.get("to_box", false):
 			state.keep(caught)
-	if int(setup.type) & Gen4BattleSetup.TYPE[&"safari"] != 0:
-		_field.memory["safari_balls"] = int(results.get("safari_balls", 0))
+	for kind: StringName in BALLS:
+		if int(setup.type) & Gen4BattleSetup.TYPE[kind] != 0:
+			_field.memory[BALLS[kind]] = int(results.get("safari_balls", 0))
 	if setup.has("partner"):
 		for mon: Dictionary in state.party:
 			Gen4Mon.heal(_field.data, mon)

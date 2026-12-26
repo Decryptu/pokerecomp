@@ -455,6 +455,30 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [101, 0x021F79B4, 378, 0x00310031],
 		RomRegistry.SOULSILVER: [101, 0x021F79B4, 378, 0x00310031],
 	},
+	&"phone_calls": { ## `gPhoneCallScriptDef`: for each thing said on the phone its line for a boy and a girl, a half of what it changes (4 bits) with a number, and another half for that.
+		RomRegistry.HEARTGOLD: [101, 0x021F8B7C, 2736, 0x00000000],
+		RomRegistry.SOULSILVER: [101, 0x021F8B7C, 2736, 0x00000000],
+	},
+	&"phone_greetings": { ## `sGreetingMsgIDs`: rows of 12 lines of bank 640, called and calling, by the time of day, for a boy and a girl.
+		RomRegistry.HEARTGOLD: [101, 0x021F962C, 96, 0x03020100],
+		RomRegistry.SOULSILVER: [101, 0x021F962C, 96, 0x03020100],
+	},
+	&"phone_chances": { ## `sGenericPhoneCallHeaders`: 16 rows of 6 bytes for each contact, eight called and eight calling: when, how likely, how it is told and which of `phone_calls`.
+		RomRegistry.HEARTGOLD: [101, 0x021F968C, 7200, 0x00006400],
+		RomRegistry.SOULSILVER: [101, 0x021F968C, 7200, 0x00006400],
+	},
+	&"phone_routes": { ## `ov101_021F86CC`: the maps the childhood friend has something to say about.
+		RomRegistry.HEARTGOLD: [101, 0x021F86CC, 146, 0x000A0009],
+		RomRegistry.SOULSILVER: [101, 0x021F86CC, 146, 0x000A0009],
+	},
+	&"phone_places": { ## `ov101_021F8760`: how far the player must be for each of them.
+		RomRegistry.HEARTGOLD: [101, 0x021F8760, 73, 0x03030303],
+		RomRegistry.SOULSILVER: [101, 0x021F8760, 73, 0x03030303],
+	},
+	&"phone_rematches": { ## `sTrainerRematchSets`: rows of six trainers, whom the phone book names first and then each time stronger.
+		RomRegistry.HEARTGOLD: [26, 0x02259ACC, 768, 0x019E019E],
+		RomRegistry.SOULSILVER: [26, 0x02259ACC, 768, 0x019E019E],
+	},
 	&"healthbox_parts": { ## `sHealthBoxPartsBitmap`: tiles of 32 bytes.
 		RomRegistry.DIAMOND: [11, 0x0225ECE8, 2240, 0x4444441F],
 		RomRegistry.PEARL: [11, 0x0225ECE8, 2240, 0x4444441F],
@@ -600,6 +624,9 @@ const ROWS: Dictionary = {
 	&"hearthome_clues_2": {
 		RomRegistry.PLATINUM: [8, 0x0224E120, 540, 0x01010100],
 	},
+	&"distortion": { ## The constants of overlay 9, which point at each other: [Gen4FieldPuzzleDistortionData].
+		RomRegistry.PLATINUM: [9, 0x02251210, 10940, 0x00000018],
+	},
 	&"platform_lifts": { ## `sPerMapPlatformLiftConfiguration`, 24 bytes a lift.
 		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020F7D70, 216, 0x00010000],
 		RomRegistry.PEARL: [NdsRom.ARM9, 0x020F7D70, 216, 0x00010000],
@@ -640,6 +667,10 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [43, 0x022550B4, 236, 0x14051405],
 		RomRegistry.PLATINUM: [48, 0x02256A38, 236, 0x14051405],
 	},
+	&"safari_sets": { ## The six areas of the Safari Zone, for each last digit of a new game's number.
+		RomRegistry.HEARTGOLD: [-1, 0x020F6888, 60, 0x05010700],
+		RomRegistry.SOULSILVER: [-1, 0x020F6888, 60, 0x05010700],
+	},
 	&"spinarak_rails": { ## Azalea Gym: rails of the carts, then a list of them for each station and the stations' squares; its pointers are addresses in the overlay.
 		RomRegistry.HEARTGOLD: [4, 0x0225735C, 680, 0x00100009],
 		RomRegistry.SOULSILVER: [4, 0x0225735C, 680, 0x00100009],
@@ -656,6 +687,29 @@ const ROWS: Dictionary = {
 		RomRegistry.DIAMOND: [84, 0x021DA764, 1290, 0x00000000],
 		RomRegistry.PEARL: [84, 0x021DA764, 1290, 0x00000001],
 		RomRegistry.PLATINUM: [99, 0x021D4CE4, 1422, 0x00000000],
+	},
+	&"credits_pages": { ## `sPageTimings`: when each page of names is shown and for how long.
+		RomRegistry.HEARTGOLD: [76, 0x021E6FE8, 172, 0x00690000],
+		RomRegistry.SOULSILVER: [76, 0x021E6FE8, 172, 0x00690000],
+	},
+	&"credits_files": { ## `sCutsceneSpriteGfxFileIds`: colours, characters, cells and sequences of each actor.
+		RomRegistry.HEARTGOLD: [76, 0x021E7094, 672, 0x00000096],
+		RomRegistry.SOULSILVER: [76, 0x021E7094, 672, 0x00000096],
+	},
+	&"credits_lines": { ## `sCreditMsgLines`: page, place and text of each line.
+		RomRegistry.HEARTGOLD: [76, 0x021E7334, 2008, 0x46000000],
+		RomRegistry.SOULSILVER: [76, 0x021E7334, 2008, 0x46000000],
+	},
+	&"credits_scenes": { ## `sCutscenes`: who plays, and from when.
+		RomRegistry.HEARTGOLD: [76, 0x021E7B0C, 3200, 0x01000404],
+		RomRegistry.SOULSILVER: [76, 0x021E7B0C, 3200, 0x01000404],
+	},
+	&"easy_chat_words": { ## The words to choose from, by group and by letter, as [Gen4Words] reads them; its pointers count from where the block starts.
+		RomRegistry.DIAMOND: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],
+		RomRegistry.PEARL: [NdsRom.ARM9, 0x020FDA98, 6242, 0xFFFF0508],
+		RomRegistry.PLATINUM: [NdsRom.ARM9, 0x020F7180, 6242, 0xFFFF0508],
+		RomRegistry.HEARTGOLD: [NdsRom.ARM9, 0x02106944, 6242, 0xFFFF0508],
+		RomRegistry.SOULSILVER: [NdsRom.ARM9, 0x02106944, 6242, 0xFFFF0508],
 	},
 }
 

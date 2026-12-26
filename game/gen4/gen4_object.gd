@@ -43,6 +43,7 @@ var moving: int = Way.SOUTH
 var position := Vector3i.ZERO
 var jump := Vector3i.ZERO ## Above the shadow.
 var nudge := Vector3i.ZERO ## Moves the picture alone.
+var tilt: float = 0.0 ## Degrees its picture is turned by, to the right: in the Distortion World.
 var sink: int = 0 ## Into mud or snow, below 0.
 var pace: int = Pace.STILL
 var frame: int = 0 ## Steps spent at [member pace].

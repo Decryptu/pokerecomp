@@ -118,9 +118,9 @@ func _show_caught(target: int, mon: Dictionary) -> void:
 	if not _has_caught(species):
 		_say(871, TAG_NICKNAME | TAG_GLOBAL_MESSAGE, [_nickname_tag(target)], BALL_PAUSE)
 		_emit("dex_page", {"battler": target, "species": species, "mon": mon})
-	else:
+	elif battle_type & BATTLE_TYPE_BUG_CONTEST == 0:
 		_emit("caught_page", {"battler": target, "species": species, "mon": mon})
-	catch_step = Throw.NAME
+	catch_step = Throw.NAME if battle_type & BATTLE_TYPE_BUG_CONTEST == 0 else Throw.STORE
 
 
 func _own_caught(mon: Dictionary) -> void:
@@ -150,6 +150,9 @@ func _store_caught() -> void:
 	(results["seen"] as Array).append(mon)
 	_own_caught(mon)
 	_record(0, RECORD_CAUGHT_POKEMON, 0)
+	if battle_type & BATTLE_TYPE_BUG_CONTEST != 0: ## The field asks which one to keep.
+		_finish_catch(mon)
+		return
 	var party: Array = _party(0)
 	if party.size() < PARTY_SIZE:
 		party.append(mon)

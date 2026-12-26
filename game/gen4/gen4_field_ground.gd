@@ -40,6 +40,10 @@ func loaded(x: int, z: int) -> bool:
 	return matrix.land(block.x, block.y) >= 0 and (everywhere or near.x >= 0 and near.y >= 0 and near.x < 2 and near.y < 2)
 
 
+func drawn() -> Gen4Matrix: ## The land that is shown around whoever the camera follows.
+	return matrix
+
+
 func land(block_x: int, block_z: int) -> Gen4Land: ## Null where the matrix is empty.
 	var held: Array = _block(block_x, block_z)
 	return null if held.is_empty() else held[0]

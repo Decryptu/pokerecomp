@@ -53,6 +53,15 @@ func shift(by: Vector3i) -> void:
 	_nudge = Gen4FieldPage.tiles(by)
 
 
+func lean(row: Dictionary) -> void: ## A map's own camera, and the angles it leans to, in 65536ths of a turn.
+	if row.has("distance"):
+		view.camera.set_distance(row["distance"])
+		view.camera.set_clip(row["clip"])
+		_whole = row["half_view"] * FIELD
+		view.camera.set_half_view(_whole)
+	view.camera.set_angles(Vector3(row["angles"]) * FIELD)
+
+
 func shake(across: int, down: int, frames: int, times: int) -> void:
 	_sway = Vector2(across, down)
 	_frames = frames

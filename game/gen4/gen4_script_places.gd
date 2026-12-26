@@ -55,6 +55,13 @@ func cmd_check_distribution_event(_context: Gen4ScriptContext, values: PackedInt
 	return false
 
 
+static func cave_rooms() -> Array[int]: ## All that Turnback Cave can lead to.
+	var out: Array[int] = [CAVE_ENTRANCE, PILLAR_ROOM, GIRATINA_ROOM]
+	out.append_array(FIRST_ROOMS)
+	out.append_array(range(LATER_ROOMS, LATER_ROOMS + CAVE_PILLARS * 6 - FIRST_ROOMS.size()))
+	return out
+
+
 func cmd_init_turnback_cave(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Every way out but the one the player came by leads to the same room.
 	var to: int = PILLAR_ROOM
 	if values[0] >= CAVE_PILLARS:
@@ -327,6 +334,31 @@ func cmd_init_persisted_map_features_for_villa(_context: Gen4ScriptContext, _val
 
 func cmd_init_persisted_map_features_for_distortion_world(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return _begin(&"distortion")
+
+
+func _tell(what: StringName, value: int = 0) -> bool:
+	field.features.tell(what, value)
+	return false
+
+
+func cmd_add_distortion_world_map_object(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return _tell(&"add", values[0])
+
+
+func cmd_delete_distortion_world_map_object(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return _tell(&"delete", values[0])
+
+
+func cmd_reset_distortion_world_persisted_camera_angles(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	return _tell(&"camera")
+
+
+func cmd_start_distortion_world_giratina_shadow_event(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return _tell(&"shadow", values[0])
+
+
+func cmd_finish_distortion_world_giratina_shadow_event(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	return _tell(&"shadow_ends")
 
 
 func cmd_init_persisted_map_features_for_platform_lift(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:

@@ -8,6 +8,7 @@ extends Node3D
 const UNDER := Vector3(0.2, -0.2, 0.0) ## How far the second ground is off, less than a pixel of the DS.
 
 var cell := Vector2i.ZERO
+var corner := Vector3.INF ## Where a floor's block begins instead, in DS units; it has no props.
 var land: Gen4Land
 var area: Gen4MapViewArea
 var props: Array[Gen4MapViewProp] = []
@@ -28,15 +29,21 @@ func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, a
 	area = areas.call(model, cell)
 	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * Gen4MapView.BLOCK
 	position.y = altitude * Gen4MapView.STOREY
+	if is_floor():
+		position = corner + Vector3(0.5, 0.0, 0.5) * Gen4MapView.BLOCK
 	if model != null:
 		area.bake_land(model, _ground)
-	for index: int in land.props.size():
+	for index: int in 0 if is_floor() else land.props.size():
 		var prop: Gen4MapViewProp = _prop(land.props[index])
 		if prop != null:
 			prop.index = index
 			props.append(prop)
 	_mesh = _gather()
 	_under = _ground.opaque().mesh(_atlas.materials)
+
+
+func is_floor() -> bool: ## One of [method Gen4MapView.add_floor]'s.
+	return corner != Vector3.INF
 
 
 func _prop(record: Dictionary) -> Gen4MapViewProp: ## `LandData_RenderMapProps` leaves the block's height and the record's rotation out.

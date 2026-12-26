@@ -7,6 +7,8 @@ extends RefCounted
 
 const AROUND := AABB(Vector3.ONE * -Gen4MapView.BLOCK / 2.0, Vector3.ONE * Gen4MapView.BLOCK) ## For a jointed mesh, whose own box means nothing.
 
+const AS_MADE: int = -1 ## In the place of [member alpha].
+
 static var _next: int = 0
 
 var number: int = 0 ## The model the map names, even where the placeholder stands in for it.
@@ -16,6 +18,7 @@ var turn := Basis.IDENTITY
 var stretch := Vector3.ONE
 var shown: bool = true
 var pace: float = 1.0 ## Pictures a step.
+var alpha: int = AS_MADE ## Of 31, see [method fade].
 var model: Gen4MapViewModel
 var node: MeshInstance3D ## Null while it is part of the block.
 var owner: StringName = &"" ## Its rows', once it has its own.
@@ -50,7 +53,7 @@ func stand(parent: Node3D) -> void: ## An instance of its own, still drawn with 
 func update() -> void: ## After [member position], [member turn], [member stretch] or [member shown] changed.
 	if node != null:
 		node.global_transform = place()
-		node.visible = shown
+		node.visible = shown and alpha != 0
 
 
 ## `MapPropOneShotAnimationManager_PlayAnimation`: [param index] is one of the model's own up to
@@ -70,7 +73,7 @@ func play_files(files: Array[PackedByteArray], loops: int = 1, reversed: bool = 
 	_next += 1
 	var mesh := NdsModelMesh.new()
 	var jointed: bool = files.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
-	model.bake(mesh, owner, jointed)
+	model.bake(mesh, owner, jointed, alpha != AS_MADE)
 	_player = NdsModelPlayer.new(_atlas, model.model, owner, model.texture_set, mesh)
 	var materials: Array[ShaderMaterial] = _atlas.more_materials() if jointed else _atlas.materials
 	if jointed:
@@ -79,7 +82,30 @@ func play_files(files: Array[PackedByteArray], loops: int = 1, reversed: bool = 
 	for file: PackedByteArray in files:
 		_player.add(file, loops, reversed)
 	node.mesh = mesh.mesh(materials)
+	if alpha != AS_MADE:
+		_thin()
 	return true
+
+
+func fade(to: int) -> void: ## All of it, however thin its parts are made; whole again it is drawn as before.
+	if to == alpha:
+		return
+	alpha = to
+	if owner == &"":
+		if to < NdsModelAtlas.FULL:
+			play_files([])
+	elif to == NdsModelAtlas.FULL and _player.tracks.is_empty():
+		rest()
+		alpha = AS_MADE
+	else:
+		_thin()
+	update()
+
+
+func _thin() -> void:
+	for material: Dictionary in model.model.materials:
+		for row: int in _atlas.rows_of(owner, material["name"]):
+			_atlas.set_alpha(row, alpha)
 
 
 func rest() -> void: ## Back to how the model stands with nothing playing.

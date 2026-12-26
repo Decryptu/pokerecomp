@@ -2,6 +2,8 @@ class_name Gen4ScriptFlow
 extends Gen4ScriptCommands
 ## The script commands that count, compare and jump (`scrcmd.c`), and what they ask the clock and chance.
 
+const VERSIONS: Dictionary[StringName, int] = {&"heartgold": 7, &"soulsilver": 8, &"diamond": 10, &"pearl": 11, &"platinum": 12}
+
 
 func cmd_noop(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return false
@@ -174,7 +176,7 @@ func cmd_check_is_today_player_birthday(_context: Gen4ScriptContext, values: Pac
 
 
 func cmd_get_game_version(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], {&"heartgold": 7, &"soulsilver": 8, &"diamond": 10, &"pearl": 11, &"platinum": 12}.get(StringName(field.data.id), 12))
+	set_result(values[0], VERSIONS.get(StringName(field.data.id), 12))
 	return false
 
 

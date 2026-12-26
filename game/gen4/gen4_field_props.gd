@@ -110,6 +110,10 @@ func show(tag: int, shown: bool) -> void: ## `MapProp_SetHidden`
 	_place(tag, "shown", shown)
 
 
+func fade(tag: int, alpha: int) -> void: ## `NNS_G3dMdlSetMdlAlphaAll`: 31 is whole.
+	_place(tag, "alpha", alpha)
+
+
 func pace(tag: int, by: float) -> void: ## How many pictures of what it plays go by in a frame.
 	_place(tag, "pace", by)
 

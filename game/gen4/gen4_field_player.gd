@@ -320,8 +320,12 @@ func _leaps(way: int) -> bool:
 	return crowd.ground.puzzle != null and crowd.ground.puzzle.jumps(to.x, to.z, way)
 
 
+func _is_kept_from(way: int) -> bool:
+	return crowd.ground.puzzle != null and crowd.ground.puzzle.refuses(body.ahead(way), way)
+
+
 func _rougher_ground(way: int, next: int) -> int:
-	var bits: int = JUMP_TWICE if _family == &"platinum" and next == Gen4FieldTiles.DOUBLE_JUMPS[way] else 0
+	var bits: int = JUMP_TWICE if _family == &"platinum" and next == Gen4FieldTiles.DOUBLE_JUMPS[way] and not _is_kept_from(way) else 0
 	if way == Gen4Object.Way.EAST and next == Gen4FieldTiles.RAMP_EAST or way == Gen4Object.Way.WEST and next == Gen4FieldTiles.RAMP_WEST:
 		bits |= RAMP
 	if narrow(next) and (ride != Ride.BIKE or crosses(way, next)):

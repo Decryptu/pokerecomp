@@ -23,6 +23,7 @@ const FILES: Dictionary[StringName, String] = { ## Read only on their own maps.
 	&"lift": "res://game/gen4/gen4_field_puzzle_lift.gd",
 	&"eterna": "res://game/gen4/gen4_field_puzzle_eterna.gd",
 	&"tram": "res://game/gen4/gen4_field_puzzle_tram.gd",
+	&"distortion": "res://game/gen4/gen4_field_puzzle_distortion.gd",
 	&"violet": "res://game/gen4/gen4_field_puzzle_johto_violet.gd",
 	&"azalea": "res://game/gen4/gen4_field_puzzle_johto_azalea.gd",
 	&"ecruteak": "res://game/gen4/gen4_field_puzzle_johto_ecruteak.gd",
@@ -31,6 +32,7 @@ const FILES: Dictionary[StringName, String] = { ## Read only on their own maps.
 	&"blackthorn": "res://game/gen4/gen4_field_puzzle_johto_blackthorn.gd",
 	&"fuchsia": "res://game/gen4/gen4_field_puzzle_johto_fuchsia.gd",
 	&"viridian": "res://game/gen4/gen4_field_puzzle_johto_viridian.gd",
+	&"sinjoh": "res://game/gen4/gen4_field_puzzle_johto_sinjoh.gd",
 }
 
 var field: Gen4Field
@@ -73,6 +75,10 @@ func jumps(_x: int, _z: int, _way: int) -> bool: ## The player leaps over that s
 	return false
 
 
+func refuses(_to: Vector3i, _way: int) -> bool: ## A leap over that square, which the land allows.
+	return false
+
+
 func bumps(_x: int, _z: int) -> bool: ## They walk against that square, and the puzzle makes the sound itself.
 	return false
 
@@ -82,6 +88,10 @@ func on_idle() -> bool: ## The player may act: whether something begins before t
 
 
 func on_step() -> bool: ## They came to another square: whether something begins.
+	return false
+
+
+func on_way(_way: int) -> bool: ## They are about to go that way, or turn to it: whether something begins instead.
 	return false
 
 
@@ -99,6 +109,14 @@ func fought(_trainer: Gen4Object) -> bool: ## A trainer came up to the player, o
 
 func look() -> int: ## The script for A before a square of the puzzle's.
 	return Gen4FieldFeatures.NO_SCRIPT
+
+
+func told(_what: StringName, _value: int) -> void: ## What a script's command changes at once.
+	pass
+
+
+func come_back() -> void: ## From a battle or a full screen, after the map's own script.
+	pass
 
 
 func work(_which: int = 0) -> void: ## What a script's command sets going: the script waits until it returns.

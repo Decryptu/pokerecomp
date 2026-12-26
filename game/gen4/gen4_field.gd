@@ -5,15 +5,17 @@ extends RefCounted
 ## [member asking] is on, the last row of a kind that asks wants an [method answer].
 
 signal ticked ## Once a frame, for whatever goes on through several.
+signal passed ## Every frame, for what goes on beside scripts and tasks alike.
 
 const NEW_GAME: int = 9600 ## `SCRIPT_ID(INIT_NEW_GAME, 0)`
 const STARTS: Dictionary[StringName, Array] = { ## Where a game starts, and what lies outside: `[map, x, z, way]`.
 	&"platinum": [[415, 4, 6, 1], [411, 116, 886, 1]], &"heartgold": [[64, 6, 6, 1], [60, 695, 397, 1]],
 }
 const SEEN_LEVEL: int = 50
+const CLOCK_EVERY: int = 30 ## Frames between two looks at the clock.
 const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
-	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "battles", "seeker", "features", "follower", "items", "input", "clock", "music", "props",
+	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
 ]
 
 var data: GameData
@@ -39,6 +41,8 @@ var encounters: Gen4FieldEncounters
 var roamers: Gen4FieldRoamers
 var berries: Gen4FieldBerries
 var honey: Gen4FieldHoney
+var contest: Gen4FieldBugContest
+var ambience: Gen4FieldAmbience
 var battles: Gen4FieldBattles
 var seeker: Gen4FieldSeeker
 var features: Gen4FieldFeatures
@@ -87,6 +91,8 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	roamers = Gen4FieldRoamers.new(self)
 	berries = Gen4FieldBerries.new(self)
 	honey = Gen4FieldHoney.new(self)
+	contest = Gen4FieldBugContest.new(self)
+	ambience = Gen4FieldAmbience.new(self)
 	battles = Gen4FieldBattles.new(self)
 	seeker = Gen4FieldSeeker.new(self)
 	features = Gen4FieldFeatures.new(self)
@@ -148,12 +154,15 @@ func step(given: Gen4Pad) -> void: ## `FieldSystem_Main`, a thirtieth of a secon
 	pad = given
 	frame += 1
 	if idle():
+		if frame % CLOCK_EVERY == 0:
+			clock.catch_up()
 		player.track()
 		if input.process(pad):
 			put({"kind": "hide_place_name"})
 			player.forget_move()
 		else:
 			player.move(-1, pad, watched)
+	passed.emit()
 	if _tasks > 0:
 		ticked.emit()
 	if _tasks == 0 and scripts.running():
@@ -187,7 +196,7 @@ func take() -> Array[Dictionary]: ## The rows since the last call.
 
 func put(row: Dictionary) -> void:
 	_rows.append(row)
-	_away = _away or row.kind in AWAY
+	_away = _away or row.kind in AWAY or row.get("leaves", false)
 
 
 func ask(row: Dictionary) -> Variant: ## For tasks: goes on in the frame after the answer.
@@ -216,6 +225,11 @@ func run_task(task: Callable) -> void: ## `FieldSystem_CreateTask`: starts with 
 func wait(frames: int) -> void:
 	for left: int in frames:
 		await ticked
+
+
+func go_on(frames: int) -> void: ## As [method wait], beside whatever else runs.
+	for left: int in frames:
+		await passed
 
 
 func run_script(id: int, who: Gen4Object = null) -> void: ## `ScriptManager_Set`
@@ -285,7 +299,8 @@ func own_song() -> Variant: ## The map's, whatever is heard now.
 
 func play_music() -> void:
 	var own: Variant = own_song()
-	music.play(music.effective(map, own, player.ride), own)
+	if music.play(music.effective(map, own, player.ride), own):
+		ambience.forget()
 
 
 func turn_music(frames: int) -> void:
@@ -363,7 +378,7 @@ func own(mon: Dictionary) -> void:
 
 func use_registered(which: int) -> bool:
 	var item: int = state.registered[which]
-	return item != 0 and items.use(item, true)
+	return item != 0 and not contest.on() and items.use(item, true)
 
 
 func open_menu() -> void:

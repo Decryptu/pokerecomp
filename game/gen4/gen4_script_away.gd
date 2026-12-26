@@ -15,7 +15,7 @@ const ANSWERS: Dictionary[String, Array] = {
 	"cmd_144": [], "cmd_145": [], "cmd_146": [0], "end_communication": [], "field_comm_enter_battle_room": [], "set_comm_player_dir": [], "cmd_153": [],
 	"warp_to_colosseum": [], "leave_colosseum": [], "open_geonet": [], "get_cur_net_id": [0], "do_group_connection_action": [0], "open_battle_regulation_menu": [0],
 	"mystery_gift_give": [0], "check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
-	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_27c": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2b8": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0], "cmd_2fb": [],
+	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_27c": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2b8": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
 	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "open_frontier_wifi": [], "check_has_link_ruleset": [0],
 	"new_contest": [], "end_contest": [], "buffer_contestant_trainer_name": [], "buffer_contestant_mon_name": [], "buffer_contest_registration_entry_number": [],
 	"wait_for_link_contest_setup": [], "run_contest_application": [], "buffer_contest_rank": [], "buffer_contest_type": [], "buffer_winning_contestant_trainer_name": [],
@@ -37,26 +37,21 @@ const ANSWERS: Dictionary[String, Array] = {
 	"underground_npc_message": [], "close_underground_npc_message": [], "get_captured_flag_count": [0], "get_underground_items_given_away": [0], "get_underground_fossils_unearthed": [0],
 	"get_underground_traps_set": [0], "get_underground_talk_counter": [0], "try_set_unused_collected_orb_flag": [], "get_wallpaper_from_custom_message_words": [NOBODY],
 	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "loto_id_set": [], "hg_1cb": [], "hg_32f": [],
-	"hg_33e": [0], "hg_33f": [0], "hg_340": [0], "hg_341": [0], "process_soundplate": [], "set_bgm_fixed": [],
+	"hg_33e": [0], "hg_33f": [0], "hg_340": [0], "hg_341": [0], "set_bgm_fixed": [],
 	"reset_party_mon_move_slot_unused": [], "casino_game": [], "hg_1e6": [], "hg_1eb": [], "hg_100": [],
-	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_2a9": [0], "hg_2c4": [], "hg_2c5": [], "hg_2c6": [], "hg_31f": [], "hg_320": [], "hg_323": [0],
+	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_2a9": [0], "hg_31f": [], "hg_320": [], "hg_323": [0],
 	"hg_325": [], "hg_326": [], "hg_336": [], "buffer_ruleset_name": [], "set_trainer_house_sprite": [0], "hg_328": [], "show_trainer_house_intro_message": [],
 	"pokeathlon": [0], "open_pokeathlon_records": [], "hg_2d4": [0], "hg_2d5": [], "hg_2e7": [], "create_pokeathlon_friendship_room_statues": [], "buffer_pokeathlon_course_name": [],
 	"check_pokeathlon_prizes_sold_out": [1], "cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
-	"open_safari_customizer": [], "hg_2cd": [0], "buffer_safari_object_name": [], "hg_2cf": [0], "hg_2d0": [], "hg_2d1": [0], "hg_2d2": [], "hg_2d3": [], "check_safari_linked": [0],
-	"buffer_safari_leader_name": [], "update_safari_zone_igt": [], "bug_contest_action": [], "buffer_bug_contest_winner": [], "judge_bug_contest": [LAST, 0], "buffer_bug_contest_mon_nick": [0],
-	"bug_contest_get_time_left": [], "is_bug_contestant_registered": [0], "get_kurt_offer": [0], "follower_poke_is_event_trigger": [0], "check_kyogre_groudon_in_party": [0],
+	"open_safari_customizer": [], "hg_2cd": [0], "buffer_safari_object_name": [], "hg_2cf": [0], "hg_2d0": [], "hg_2d1": [0], "check_safari_linked": [0],
+	"buffer_safari_leader_name": [], "update_safari_zone_igt": [], 
+	"aprijuice_label": [0], "mix_aprijuice": [0],
 	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
 	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY], "get_battle_frontier_reporter_position": [47, 21, 0, 14],
 }
 
 const SCENES: Array[String] = [
-	"alph_puzzle", "open_alph_hidden_room", "legend_cutscene_clear_bell_anim_begin", "legend_cutscene_clear_bell_anim_end", "legend_cutscene_clear_bell_rise_from_bag",
-	"legend_cutscene_clear_bell_shimmer", "legend_cutscene_lugia_eye_glimmer_effect", "legend_cutscene_move_camera_to", "legend_cutscene_pan_camera_to",
-	"legend_cutscene_wait_camera_pan", "legend_cutscene_bird_final_approach", "legend_cutscene_waves_or_leaves_effect_begin", "legend_cutscene_waves_or_leaves_effect_end",
-	"legend_cutscene_lugia_arrives_effect_begin", "legend_cutscene_lugia_arrives_effect_end", "legend_cutscene_lugia_arrives_effect_camera_pan", "cinematic",
-	"show_legendary_wing", "start_celebi_time_travel", "unown_circle", "start_sinjoh_egg_cutscene", "mystri_stage_gymmick_init", "sinjoh_freeze_all_models", "sinjoh_set_chosen_legend",
-	"start_distortion_world_giratina_shadow_event", "finish_distortion_world_giratina_shadow_event",
+	"alph_puzzle", "open_alph_hidden_room",
 ]
 
 

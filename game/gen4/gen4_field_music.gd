@@ -93,10 +93,14 @@ func leave_for(id: Variant) -> void: ## `FieldBGM_TryFadeIn`: hushes the song un
 		_fades = FADE_OUT
 
 
-func play(id: Variant, own: Variant) -> void: ## `FieldBGM_PlayEffectiveForMapHeader`
+func play(id: Variant, own: Variant) -> bool: ## `FieldBGM_PlayEffectiveForMapHeader`; whether it is another than before.
+	var other: bool = not same(id, playing)
 	_put.call({"kind": "field_music", "id": own})
+	if not fading(): # `FieldBGM_PlayForMapHeader`: the field is entered anew, or the scene would keep the song of the map before.
+		_put.call({"kind": "scene", "scene": Gen4AudioEngine.Scene.NONE})
 	_put.call({"kind": "scene", "scene": Gen4AudioEngine.Scene.FIELD, "id": id})
 	playing = id
+	return other
 
 
 func turn_to(id: Variant, frames: int, on_bike: bool) -> void: ## `FieldBGM_TryFadeOut`

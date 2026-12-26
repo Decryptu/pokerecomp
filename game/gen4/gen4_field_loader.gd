@@ -23,6 +23,8 @@ func ground_of(matrix: int) -> Gen4FieldGround:
 	var layout: Gen4Matrix = Gen4Matrix.parse(_field.files.member(&"map_matrix", matrix))
 	if matrix == 0 and not _field.is_heartgold():
 		_uncover(layout)
+	if matrix == Gen4FieldSafari.MATRIX and _field.is_heartgold():
+		Gen4FieldSafari.lay(_field, layout)
 	return Gen4FieldGround.new(_field.files, layout, Gen4FieldTiles.new(_field.family, _field.files.member(&"table/tile_flags")))
 
 
@@ -72,11 +74,15 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 		_field.crowd.enter(_field.map, _field.events)
 	_field.follower.refresh()
 	_open()
+	_field.ambience.listen()
 
 
 func come_back() -> void: ## From a battle or a full screen, which take the map down.
 	_run_init(Gen4Events.Init.LOAD)
+	_field.features.come_back()
 	_field.play_music()
+	if _field.ambience.heard == &"":
+		_field.ambience.listen()
 	_run_init(Gen4Events.Init.RESUME)
 	_field.follower.refresh()
 	_field.put({"kind": "map", "map": _field.map, "matrix": _field.header.matrix, "again": true})
@@ -110,6 +116,21 @@ func _cross(to: int) -> void: ## `FieldMap_ChangeZone`: another map of the same 
 	_field.put({"kind": "zone", "map": to, "weather": _field.weather})
 	if int(_field.header.label) != label:
 		_field.show_name()
+
+
+func change_floor(to: int) -> void: ## `FieldMap_ChangeZoneDistortionWorld`: another land under everybody, who stay as they are.
+	_take_header(to)
+	_field.music.special = Gen4FieldMusic.NONE
+	Gen4FieldFlags.clear_local(_field.state)
+	_set_flags(false)
+	_field.state.set_flag(Gen4FieldFlags.VS_SEEKER_USED, false)
+	_field.state.set_variable(Gen4FieldFlags.VAR_VS_SEEKER_STEPS, 0)
+	_field.encounters.attempts = 0
+	_field.ground = Gen4FieldPuzzleDistortionGround.under(_field)
+	_field.ground.puzzle = _field.features.puzzle
+	_field.crowd.move_to_ground(_field.ground, _field.family)
+	_field.turn_music(1)
+	_field.put({"kind": "zone", "map": to, "weather": _field.weather})
 
 
 func _take_header(map: int) -> void:
@@ -179,7 +200,7 @@ func _set_flags(warped: bool) -> void: ## `FieldSystem_InitFlagsWarp`, `FieldSys
 
 
 func _lay_ground(square: Vector3i) -> void:
-	_field.ground = ground_of(_field.header.matrix)
+	_field.ground = Gen4FieldPuzzleDistortionGround.under(_field) if _field.features.distorted() else ground_of(_field.header.matrix)
 	_field.ground.indoors = Gen4FieldWarps.is_building(_field.header)
 	_field.ground.track(square.x, square.z)
 	_field.props.forget()

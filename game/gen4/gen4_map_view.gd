@@ -14,6 +14,7 @@ const TILE: float = 16.0
 const BLOCK: float = 512.0
 const STOREY: float = 8.0 ## One altitude of a matrix cell.
 const KEPT: int = 1 ## Rings of blocks kept beyond [member reach] before they are dropped.
+const FLOORS: int = 1024 ## The row of cells that [method add_floor]'s blocks have, and how many each floor may.
 const BEHIND: float = 1.0
 const LEAD: float = 4.0 ## How much nearer than they are people are drawn, so that they do not sink in the ground.
 const HEARTGOLD_LEAD: float = 8.0
@@ -211,9 +212,33 @@ func _make_next() -> void:
 			return
 
 
+## The Distortion World's floors, several at once and one over the other: all the lands of [param from], its corner
+## [param at] in tiles, until [method drop_floor] is told the same number. Their cells lie where no map's do.
+func add_floor(number: int, from: Gen4Matrix, at: Vector3) -> void:
+	for index: int in from.lands.size():
+		var land: int = from.land(index % from.width, index / from.width)
+		var block := Gen4MapViewBlock.new()
+		block.cell = Vector2i(FLOORS * number + index, FLOORS)
+		if land < 0 or _blocks.has(block.cell) or _loading.has(block.cell):
+			block.free()
+			continue
+		block.corner = at * TILE + Vector3(index % from.width, 0.0, index / from.width) * BLOCK
+		_loading[block.cell] = [QUEUED, block, block.build.bind(files, atlas, land, 0, _area_for)]
+
+
+func drop_floor(number: int) -> void:
+	for cell: Vector2i in _loading.keys():
+		if cell.y == FLOORS and cell.x / FLOORS == number:
+			_attach(cell)
+	for cell: Vector2i in _blocks.keys():
+		if cell.y == FLOORS and cell.x / FLOORS == number:
+			(_blocks[cell] as Gen4MapViewBlock).leave()
+			_blocks.erase(cell)
+
+
 func _drop() -> void:
 	for cell: Vector2i in _blocks.keys():
-		if maxi(absi(cell.x - _middle.x), absi(cell.y - _middle.y)) > reach + KEPT:
+		if cell.y != FLOORS and maxi(absi(cell.x - _middle.x), absi(cell.y - _middle.y)) > reach + KEPT:
 			(_blocks[cell] as Gen4MapViewBlock).leave()
 			_blocks.erase(cell)
 	if not _loading.is_empty():

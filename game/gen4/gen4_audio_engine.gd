@@ -48,6 +48,7 @@ var _fade_in_frames: int = 0
 var _fanfare: bool = false
 var _fanfare_rest: int = 0
 var _gb_versions: Dictionary = {}
+var _endless: int = NONE ## The noise of a place, started last.
 var _steps: float = 0.0
 
 
@@ -98,14 +99,18 @@ func play_music(id: int, own_bank: bool = false) -> bool:
 	if player == NdsSound.NONE or not own_bank and player not in MUSIC_PLAYERS:
 		return false
 	var bank: int = NdsSound.NONE
-	if player == Player.FIELD and not own_bank and field_music != NONE:
-		bank = sound.archive.field(field_music, NdsSoundArchive.Row.BANK)
+	if player == Player.FIELD and not own_bank:
+		bank = _field_bank()
 	var heard: int = _gb_versions.get(id, id) if gb_songs else id
 	var started: bool = start(HANDLES[player], heard, player if heard != id else NdsSound.NONE, GB_BANK if heard != id else bank)
 	music = id
 	next_music = NONE
 	_state = State.PLAYING
 	return started
+
+
+func _field_bank() -> int:
+	return sound.archive.field(field_music, NdsSoundArchive.Row.BANK) if field_music != NONE else NdsSound.NONE
 
 
 ## `Sound_SetSceneAndPlayBGM`: nothing when the game is in [param new_scene] already. A field
@@ -251,12 +256,16 @@ func pause_music(on: bool, player: int = NdsSound.NONE) -> void: ## `Sound_SetBG
 	_paused[paused] = on
 
 
-func play_effect(id: int, player: int = NdsSound.NONE, pan: int = 0) -> bool: ## [param pan] is -128 left to 127 right.
+## [param pan] is -128 left to 127 right. A few of HeartGold's play [param with_song], on the instruments of
+## [member field_music] (`sub_02006088`); those of a place go on for ever, and nobody waits for them.
+func play_effect(id: int, player: int = NdsSound.NONE, pan: int = 0, with_song: bool = false, for_ever: bool = false) -> bool:
 	var on: int = player if player != NdsSound.NONE else player_of(id)
-	if on < 0 or on >= HANDLES.size() or not start(HANDLES[on], id, player):
+	if on < 0 or on >= HANDLES.size() or not start(HANDLES[on], id, player, _field_bank() if with_song else NdsSound.NONE):
 		return false
 	if pan != 0:
 		sound.set_pan(HANDLES[on], pan)
+	if for_ever:
+		_endless = id
 	return true
 
 
@@ -274,7 +283,8 @@ func is_effect_playing(id: int) -> bool: ## `Sound_IsEffectPlaying`: whether any
 
 
 func is_any_effect_playing() -> bool:
-	return EFFECT_PLAYERS.any(func(player: int) -> bool: return sound.count(player) > 0)
+	return EFFECT_PLAYERS.any(func(player: int) -> bool:
+		return sound.count(player) > int(_endless != NONE and sound.sequence_of(HANDLES[player]) == _endless))
 
 
 func pan_effects(pan: int) -> void:

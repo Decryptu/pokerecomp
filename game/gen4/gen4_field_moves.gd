@@ -25,6 +25,11 @@ const BADGES: Dictionary[int, Array] = {
 	Id.WHIRLPOOL: [-1, 6],
 }
 
+const TYPE_NORMAL: int = 0
+const TYPE_FLYING: int = 2
+const TYPE_GROUND: int = 4
+const TYPE_WATER: int = 11
+const TYPE_PSYCHIC: int = 14
 const CHAMBER_SCRIPT: int = 3 ## A wall of the Ruins of Alph opens.
 const SCENTLESS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14, 15, 16, 17, 21, 22, 24, 25]
 const SCENT_LOST: int = 20
@@ -33,10 +38,12 @@ const NO_SCENT: Dictionary[StringName, int] = {&"diamond": 2028, &"platinum": 20
 const OFFERED: Array[int] = [Id.CUT, Id.FLY, Id.SURF, Id.STRENGTH, Id.DEFOG, Id.ROCK_SMASH, Id.WATERFALL, Id.ROCK_CLIMB, Id.WHIRLPOOL, Id.FLASH] ## What an item may stand for.
 
 var _field: Gen4Field
+var _ice: Gen4FieldIceBlocks
 
 
 func _init(field: Gen4Field) -> void:
 	_field = field
+	_ice = Gen4FieldIceBlocks.new(field)
 
 
 func item_for(move: int) -> int: ## The bag's item that names [param move] as its `field_move`, or its HM while a mod allows that; or 0.
@@ -67,13 +74,15 @@ func offers() -> Array: ## What only an item can do here and now, as `{move, ite
 
 func before_step(way: int) -> bool: ## `sub_021DFDE0`: whether something began instead of the step.
 	var player: Gen4FieldPlayer = _field.player
+	if _ice.shove():
+		return true
 	if player.forced:
 		_smash_ahead(way)
 		return false
 	if not player.can_start(way):
 		return false
 	if way >= 0:
-		if _push(way) or _descend(way) or _land(way):
+		if _field.features.on_way(way) or _push(way) or _descend(way) or _land(way):
 			return true
 	if way < 0 or player.out_of_mud:
 		return false
@@ -104,11 +113,11 @@ func _push(way: int) -> bool: ## `ov5_021DFE68`, with Strength.
 		return false
 	if boulder.collision(_field.ground, _field.crowd.list, way) & ~Gen4Object.OUT_OF_RANGE != 0:
 		return false
-	_field.run_task(_roll.bind(boulder, way))
+	_field.run_task(roll.bind(boulder, way))
 	return true
 
 
-func _roll(boulder: Gen4Object, way: int) -> void:
+func roll(boulder: Gen4Object, way: int) -> void:
 	var player: Gen4FieldPlayer = _field.player
 	while not boulder.ready() or not player.body.ready() and not player.marks_time():
 		await _field.ticked
@@ -147,7 +156,7 @@ func _descend(way: int) -> bool: ## Over the edge of a waterfall.
 
 func _land(way: int) -> bool: ## `ov5_021DFFBC`: from the water onto firm ground.
 	var player: Gen4FieldPlayer = _field.player
-	if player.ride != Gen4FieldPlayer.Ride.SURF or player.body.facing != way and player.move_state != Gen4FieldPlayer.Move.MOVING:
+	if player.ride != Gen4FieldPlayer.Ride.SURF or player.heading() != way and player.move_state != Gen4FieldPlayer.Move.MOVING:
 		return false
 	var stopped: int = player.collision(way)
 	if stopped & Gen4FieldPlayer.WATER != 0 or stopped != 0:
@@ -170,7 +179,7 @@ func _hop(way: int) -> void:
 	var player: Gen4FieldPlayer = _field.player
 	while not player.body.ready():
 		await _field.ticked
-	player.act(Gen4ObjectAction.JUMP_ON_SPOT_FAST + 4 + way)
+	player.act(Gen4ObjectAction.JUMP + way if player.guide == null else player.guide.hop(way))
 	await _finished()
 
 
@@ -203,24 +212,50 @@ func _wade(grassy: bool) -> void: ## `ov5_021E00EC`: five changes of direction t
 	player.out_of_mud = true
 
 
-func cut_in(slot: int, fly: bool = false) -> void: ## `FieldMoveCutIn`; for Fly it ends with the player gone and the screens white.
-	await _field.ask({"kind": "cut_in", "slot": slot, "fly": fly})
+func cut_in(slot: int) -> void: ## `FieldMoveCutIn`
+	await _field.ask({"kind": "cut_in", "slot": slot})
+
+
+func _call_help(slot: int, type: int) -> void: ## For what a step ahead begins; HeartGold's Pokémon behind the player goes first if it is the one.
+	var follower: Gen4FieldFollower = _field.follower
+	if not _field.is_heartgold():
+		_field.player.put_on(Gen4FieldPlayer.Dress.FIELD_MOVE)
+	if follower.serves(slot) and follower.beside():
+		await follower.cheer(type)
+		await follower.leap_ahead()
+		return
+	await cut_in(slot)
+	await follower.go_in(false)
+
+
+func _call_bird(slot: int) -> void: ## `SysTask_CutInFly`, HeartGold's `sub_02067C30`: ends with the player gone and the screens white.
+	var follower: Gen4FieldFollower = _field.follower
+	var row: Dictionary = {"kind": "cut_in", "slot": slot, "fly": true}
+	if follower.serves(slot):
+		await follower.cheer(TYPE_FLYING)
+		follower.stay_in()
+		row["mate"] = follower.body()
+	else:
+		await follower.go_in(false)
+	if _field.is_heartgold():
+		_field.player.act(Gen4ObjectAction.SPOT + Gen4Object.Way.SOUTH)
+		await _finished()
+	await _field.ask(row)
 
 
 func surf(way: int, slot: int) -> void: ## `sub_0205E5B8`
 	var player: Gen4FieldPlayer = _field.player
 	_field.music.special = Gen4FieldMusic.NONE
-	player.put_on(Gen4FieldPlayer.Dress.FIELD_MOVE)
-	await cut_in(slot)
+	await _call_help(slot, TYPE_WATER)
 	player.change(Gen4FieldPlayer.Ride.SURF)
 	_field.turn_music(1)
 	await _hop(way)
+	_field.follower.call_back(true)
 
 
 func climb_rock(way: int, slot: int) -> void: ## `sub_0205E6D4`
 	var player: Gen4FieldPlayer = _field.player
-	player.put_on(Gen4FieldPlayer.Dress.FIELD_MOVE)
-	await cut_in(slot)
+	await _call_help(slot, TYPE_NORMAL)
 	player.put_on(Gen4FieldPlayer.Dress.WALK)
 	_field.sound(&"SEQ_SE_DP_UG_023")
 	await _hop(way)
@@ -229,6 +264,7 @@ func climb_rock(way: int, slot: int) -> void: ## `sub_0205E6D4`
 		player.act(Gen4ObjectAction.WALK_FAST + way)
 		await _finished()
 	await _hop(way)
+	_field.follower.call_back(true)
 
 
 func climb_waterfall(way: int, slot: int = -1) -> void: ## `sub_0205E790`: up with the move, down by itself.
@@ -268,10 +304,14 @@ func whirl(way: int, slot: int) -> void: ## HeartGold's Whirlpool: straight acro
 	await _finished()
 
 
+func has_badge(move: int) -> bool: ## Or needs none.
+	var badge: int = BADGES.get(move, [-1, -1])[1 if _field.is_heartgold() else 0]
+	return badge < 0 or _field.state.badges >> badge & 1 != 0
+
+
 func refusal(move: int) -> int: ## `FieldMoves_CheckError` of the move here and now.
 	var state: Gen4State = _field.state
-	var badge: int = BADGES.get(move, [-1, -1])[1 if _field.is_heartgold() else 0]
-	if badge >= 0 and state.badges >> badge & 1 == 0:
+	if not has_badge(move):
 		return Refusal.BADGE
 	var partner: bool = state.flag(Gen4FieldFlags.PARTNER)
 	var surfing: bool = _field.player.ride == Gen4FieldPlayer.Ride.SURF
@@ -293,7 +333,7 @@ func refusal(move: int) -> int: ## `FieldMoves_CheckError` of the move here and 
 		Id.WHIRLPOOL:
 			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.WHIRLPOOL and surfing, false)
 		Id.HEADBUTT:
-			return _on_tile(_field.input.tile_looked_at() == Gen4FieldTiles.HEADBUTT, false)
+			return _on_tile(_field.input.at_tree(), false)
 	return _travel_refusal(move, partner)
 
 
@@ -345,8 +385,18 @@ func fly(slot: int, spawn: int) -> void:
 
 
 func _leave_by(slot: int, how: int, to: Dictionary) -> void:
-	await cut_in(slot, how == Gen4FieldWarps.Travel.FLY)
-	await _field.warps.travel(to, how)
+	var follower: Gen4FieldFollower = _field.follower
+	var together: bool = how != Gen4FieldWarps.Travel.FLY and follower.serves(slot) and follower.beside()
+	if how == Gen4FieldWarps.Travel.FLY:
+		await _call_bird(slot)
+	elif together:
+		await follower.cheer(TYPE_GROUND if how == Gen4FieldWarps.Travel.DIG else TYPE_PSYCHIC)
+		if how == Gen4FieldWarps.Travel.TELEPORT:
+			await follower.glow(2, 1)
+	else:
+		await cut_in(slot)
+		await follower.go_in(false)
+	await _field.warps.travel(to, how, together)
 
 
 func _scent(slot: int) -> void: ## `sub_020711C8`

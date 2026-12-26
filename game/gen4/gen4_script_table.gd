@@ -288,7 +288,7 @@ count_alive_mons_except:dv count_alive_mons_and_box_mons:d count_party_eggs:d re
 move_mon_to_party_from_daycare_slot:dv give_loan_mon:bbh check_return_loan_mon:bvd return_loan_mon:v
 reset_daycare_personality_and_step_counter give_egg_from_daycare buffer_daycare_price_by_slot:dv check_money2:dv
 hatch_egg open_bag_from_menu:b buffer_daycare_gained_levels_by_slot:dv get_tail_daycare_mon_species_and_nick:d
-store_party_mon_into_daycare:v hide_object:v show_object:v open_mailbox count_mail_in_mailbox:d view_rankings:vv
+store_party_mon_into_daycare:v show_object:v hide_object:v open_mailbox count_mail_in_mailbox:d view_rankings:vv
 get_time_of_day:d get_random:dv get_random2:dv get_party_mon_friendship:dv increase_party_mon_friendship:vv
 decrease_party_mon_friendship_unused:vv buffer_daycare_nickname_level_gender:vvvv get_player_dir:d
 get_daycare_compatibility_level:d check_daycare_has_egg:d check_party_has_species:dv calc_size_contest_result:dv
@@ -373,7 +373,7 @@ follow_mon_interact open_pokeathlon_records:b alph_puzzle:b open_alph_hidden_roo
 open_safari_customizer hg_2cd:d buffer_safari_object_name:bv hg_2cf:dd hg_2d0:v hg_2d1:d hg_2d2:bbhhh hg_2d3:bbhhh
 hg_2d4:vd hg_2d5:bv process_soundplate get_follow_poke_party_index:d hg_2d8:bb check_follower_active:d
 check_follower_stowed:d hg_2db add_follower_mood:b hg_2dd:bd hg_2de:b get_kurt_quantity:d clear_kurt_apricorn
-get_kurt_ball:d get_total_apricorn_count:d open_apricorn_box open_apricorn_box_for_kurt:vd get_kurt_offer:vddd
+get_kurt_ball:d get_total_apricorn_count:d open_apricorn_box_for_kurt mix_aprijuice:vd aprijuice_label:vddd
 check_is_level_up_move:vvd hg_2e7:v create_pokeathlon_friendship_room_statues buffer_pokeathlon_course_name:bv
 touchscreen_menu_hide touchscreen_menu_show get_menu_choice:h menu_init_std_gmm:bbbbd menu_init:bbbbd
 menu_item_add:vvv menu_exec rock_smash_item_check:vdd try_headbutt_encounter:d legend_cutscene_clear_bell_anim_begin

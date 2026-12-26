@@ -53,6 +53,17 @@ func rate(kind: int) -> int:
 	return mini(out, 100)
 
 
+func draw(kind: int, held_back: bool = true) -> Dictionary:
+	if not _field.state.flag(Gen4FieldFlags.SAFARI):
+		return super(kind, held_back)
+	method = METHODS[kind]
+	var rows: Array[Vector2i] = Gen4FieldSafari.rows(_field, kind) # `FieldSystem_GenerateSafariEncounter`
+	var slot: int = drawn_to(rows)
+	if slot < 0:
+		slot = _field.state.random.next() % rows.size()
+	return _replaced(made(rows[strongest(rows, slot) if kind == Kind.GRASS else slot], held_back), held_back)
+
+
 func land_rows(map: int = _field.map) -> Array[Vector2i]:
 	var bytes: PackedByteArray = table(map)
 	var at: int = HOURS[_field.clock.part()]
@@ -111,12 +122,12 @@ func _of_ranges(rows: Array[Vector3i], odds: Array[int]) -> Vector2i:
 
 
 func made(row: Vector2i, held_back: bool) -> Dictionary: ## Unown stay away until a puzzle of the Ruins is solved.
-	if row.x == UNOWN and _letters().is_empty():
+	if row.x == UNOWN and letters().is_empty():
 		return {}
 	return super(row, held_back)
 
 
-func _letters() -> Array[int]:
+func letters() -> Array[int]:
 	if _field.map == HALLS[0] or _field.map == HALLS[1]:
 		return MARKS
 	var out: Array[int] = []
@@ -130,13 +141,13 @@ func _letters() -> Array[int]:
 func form_of(species: int) -> int:
 	if species != UNOWN:
 		return 0
-	var letters: Array[int] = _letters()
-	if letters.is_empty():
+	var here: Array[int] = letters()
+	if here.is_empty():
 		return _field.below(LETTERS_IN_ALL)
-	var missing: Array[int] = letters.filter(func(letter: int) -> bool: return not _field.knows_letter(letter))
+	var missing: Array[int] = here.filter(func(letter: int) -> bool: return not _field.knows_letter(letter))
 	if _field.memory.get("radio", "") == "unown" and not missing.is_empty() and _field.below(100) < 50:
-		letters = missing
-	return letters[_field.below(letters.size())]
+		here = missing
+	return here[_field.below(here.size())]
 
 
 func from_tree(x: int, z: int) -> Dictionary: ## `Task_TryHeadbuttEncounter`: whoever falls out of the tree on that square.
@@ -152,6 +163,12 @@ func from_tree(x: int, z: int) -> Dictionary: ## `Task_TryHeadbuttEncounter`: wh
 		rows.append(Vector3i(bytes.decode_u16(at), bytes[at + 2], bytes[at + 3]))
 	method = METHODS[Kind.TREE]
 	return _replaced(made(_of_ranges(rows, TREE_ODDS), false), false)
+
+
+func from_contest(held_back: bool) -> Dictionary: ## `FieldSystem_GenerateBugContestEncounter_Internal`
+	method = METHODS[Kind.CONTEST]
+	var row: Vector2i = _field.contest.somebody()
+	return _replaced(create(row.x, row.y), held_back) if not (held_back and repelled(row.y)) else {}
 
 
 func _tree(bytes: PackedByteArray, x: int, z: int) -> String: ## Each tree has six squares; the secret ones follow the others.

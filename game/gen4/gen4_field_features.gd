@@ -82,6 +82,16 @@ func press(which: int = 0) -> void:
 		await puzzle.work(which)
 
 
+func tell(what: StringName, value: int = 0) -> void:
+	if puzzle != null:
+		puzzle.told(what, value)
+
+
+func come_back() -> void:
+	if puzzle != null:
+		puzzle.come_back()
+
+
 func unused() -> int: ## The lift was not ridden since the map was entered.
 	return int(is_in(&"lift") and record["kept"].get("unused", false))
 
@@ -131,6 +141,10 @@ func on_idle() -> bool:
 
 func on_step() -> bool:
 	return puzzle != null and puzzle.on_step()
+
+
+func on_way(way: int) -> bool:
+	return puzzle != null and puzzle.on_way(way)
 
 
 func on_push(way: int) -> bool:

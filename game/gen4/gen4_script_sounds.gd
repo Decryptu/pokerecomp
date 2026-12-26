@@ -17,6 +17,12 @@ func cmd_stop_se(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return false
 
 
+func cmd_process_soundplate(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.ambience.heard = &""
+	field.ambience.listen()
+	return false
+
+
 func cmd_wait_se(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return context.wait(func() -> bool: return not field.sounds(&"effect"))
 

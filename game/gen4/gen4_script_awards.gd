@@ -3,6 +3,7 @@ extends Gen4ScriptCommands
 ## The script commands about what the player has achieved: badges, the Pokédex and its judges, records, Battle Points,
 ## the villa and Amity Square's presents.
 
+const BADGES: int = 16
 const NATIONAL: int = 1
 const RATING_SONGS: Array[StringName] = [&"SEQ_ME_HYOUKA1", &"SEQ_ME_HYOUKA6"]
 const LETTERS: int = 26
@@ -43,7 +44,8 @@ func cmd_check_badge_acquired(_context: Gen4ScriptContext, values: PackedInt32Ar
 
 
 func cmd_give_badge(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	state.badges |= 1 << values[0]
+	if values[0] < BADGES: # A mod may leave a leader without one.
+		state.badges |= 1 << values[0]
 	return false
 
 

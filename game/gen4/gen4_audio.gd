@@ -143,8 +143,8 @@ func set_gb_songs(on: bool) -> void: ## HeartGold and SoulSilver's GB Sounds.
 
 
 ## On its own player of the archive's, or on [param player].
-func play_effect(id: Variant, pan: int = 0, player: int = NdsSound.NONE) -> void:
-	_ask_for(&"play_effect", id, [player, pan])
+func play_effect(id: Variant, pan: int = 0, player: int = NdsSound.NONE, with_song: bool = false, for_ever: bool = false) -> void:
+	_ask_for(&"play_effect", id, [player, pan, with_song, for_ever])
 
 
 func stop_effect(id: Variant, frames: int = 0) -> void:
@@ -299,7 +299,7 @@ func _apply_settings() -> void:
 
 
 func _take_sound(row: Dictionary) -> void:
-	play_effect(row["id"], row.get("pan", 0), row.get("player", NdsSound.NONE))
+	play_effect(row["id"], row.get("pan", 0), row.get("player", NdsSound.NONE), row.get("with_song", false), row.get("for_ever", false))
 	if row.has("pitch") or row.has("volume"):
 		adjust(row["id"], row)
 

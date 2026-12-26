@@ -110,6 +110,7 @@ func step(look: int, unseen: bool) -> void: ## [param unseen]: the ground it nee
 	sprite.casts = sprite.visible and not who.no_shadow
 	sprite.place(stand() / Gen4MapView.TILE)
 	sprite.lift = head() - stand() + _offset
+	sprite.tilt = who.tilt
 
 
 func _animate(still: bool) -> void:

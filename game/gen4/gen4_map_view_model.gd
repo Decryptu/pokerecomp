@@ -75,9 +75,12 @@ func finish() -> void: ## Once the setters are done: the triangles, and the anim
 		player.add(file)
 
 
-## The model's draws into [param into], with material rows of [param whose]'s own.
-func bake(into: NdsModelMesh, whose: StringName, jointed: bool) -> void:
+## The model's draws into [param into], with material rows of [param whose]'s own; [param thin] when they are to be faded.
+func bake(into: NdsModelMesh, whose: StringName, jointed: bool, thin: bool = false) -> void:
 	var rows: Array[Dictionary] = _atlas.add_model(model, texture_set, whose, shared)
+	if thin:
+		for index: int in rows.size():
+			rows[index] = rows[index].merged({"kinds": PackedInt32Array([NdsModelMesh.BLENDED])}, true)
 	var draws: Array[Dictionary] = []
 	if _pairs.is_empty() or jointed:
 		draws = model.pose()

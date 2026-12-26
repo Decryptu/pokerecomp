@@ -9,6 +9,13 @@ static var _next: int = 0
 var _atlas: NdsModelAtlas
 var _owner: StringName
 var _player: NdsModelPlayer
+var plays: bool = true
+var stays: bool = false ## Its last picture, once all of it is over.
+var span := Vector2i.ZERO: ## The pictures it goes round in, up to the second.
+	set(value):
+		span = value
+		_go(value.x)
+var _at: int = 0
 
 
 ## [param model] and [param textures], its set in the atlas, are shared by all of a kind.
@@ -46,12 +53,23 @@ static func _blend(rows: Array[Dictionary], model: NdsModel, colours: NdsModelAn
 				rows[index]["kinds"] = PackedInt32Array([NdsModelMesh.BLENDED])
 
 
+func _go(frame: int) -> void:
+	_at = frame
+	for track: int in _player.tracks.size():
+		_player.seek(track, frame)
+
+
 func step() -> bool: ## False once all of it is over.
+	if not plays:
+		return true
+	if span.y > 0:
+		_go(_at + 1 if _at + 1 < span.y else span.x)
+		return true
 	_player.step()
 	for track: int in _player.tracks.size():
 		if not _player.is_done(track):
 			return true
-	return false
+	return stays
 
 
 func drop() -> void:
