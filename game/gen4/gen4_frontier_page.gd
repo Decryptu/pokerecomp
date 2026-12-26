@@ -33,6 +33,8 @@ func enter_hall(command: String) -> void: ## The command that opens a hall says 
 	match command:
 		"init_battle_tower":
 			facility = Gen4FrontierTowerRooms.new(self)
+		"init_battle_factory":
+			facility = Gen4FrontierFactoryRooms.new(self)
 
 
 func _open(number: int, entry: int) -> void:
