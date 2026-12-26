@@ -321,7 +321,7 @@ func _game(flashes: Dictionary) -> void:
 		_flash(flashes, "red")
 	elif flashes.is_empty() and rules.white_flash():
 		_flash(flashes, "white")
-	await _turn(order, &"SEQ_SE_CONFIRM")
+	await _turn(order, &"SEQ_SE_DP_SELECT")
 	if _won["symbol"] == Symbol.NONE:
 		stage.play(Scene.STAND)
 		await stepped

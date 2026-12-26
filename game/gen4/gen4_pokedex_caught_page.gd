@@ -92,7 +92,7 @@ func step(pad: Gen4Pad) -> void:
 				_until = Until.READ
 		Until.READ:
 			if pad.hit(PokeButton.A) or pad.touched:
-				sound(&"SEQ_SE_CONFIRM")
+				sound(&"SEQ_SE_DP_SELECT")
 				_until = Until.GONE
 				_cover_up()
 		Until.GONE:

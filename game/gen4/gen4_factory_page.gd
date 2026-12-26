@@ -119,7 +119,7 @@ func _rent() -> void:
 		match await _point(_balls.size(), false):
 			Gen4List.CANCEL:
 				if not chosen.is_empty():
-					sound(&"SEQ_SE_CONFIRM")
+					sound(&"SEQ_SE_DP_SELECT")
 					_let_go(chosen.back())
 			_:
 				await _ask_rental()
@@ -396,13 +396,13 @@ func _point(count: int, beside: bool) -> int: ## `BattleFactoryAppCursor_Process
 		var to: int = _moved(count, beside)
 		if to != at:
 			at = to
-			sound(&"SEQ_SE_CONFIRM")
+			sound(&"SEQ_SE_DP_SELECT")
 			_place_cursor()
 			if at < _balls.size():
 				_show(_mon(at), MIDDLE, trading and chosen.is_empty())
 				_show_names()
 		if _pad.hit(PokeButton.A):
-			sound(&"SEQ_SE_CONFIRM")
+			sound(&"SEQ_SE_DP_SELECT")
 			return at
 		if _pad.hit(PokeButton.B):
 			return Gen4List.CANCEL
@@ -458,9 +458,9 @@ func _pick(rows: Array[int]) -> int: ## The row chosen, B being the last.
 		if way != 0:
 			row = posmod(row + way, rows.size())
 			hand.position.y = MENU_AT.y + row * LINE
-			sound(&"SEQ_SE_CONFIRM")
+			sound(&"SEQ_SE_DP_SELECT")
 		await stepped
-	sound(&"SEQ_SE_CONFIRM")
+	sound(&"SEQ_SE_DP_SELECT")
 	hand.queue_free()
 	_close_menu()
 	return row

@@ -39,7 +39,7 @@ func use() -> int: ## `VsSeeker_ExecuteTask`
 	var near: Array[Gen4Object] = _in_reach()
 	if near.is_empty():
 		return Result.NO_TRAINERS
-	_field.sound(&"SEQ_SE_DP_VS_SEEKER_BEEP")
+	_field.sound(&"SEQ_SE_DP_UG_005")
 	_field.state.set_variable(Gen4FieldFlags.VAR_VS_SEEKER_CHARGE, 0)
 	_field.player.put_on(Gen4FieldPlayer.Dress.LADDER)
 	await _field.wait(RAISED)
