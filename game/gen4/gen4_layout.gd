@@ -50,6 +50,7 @@ const ENCOUNTERS: Dictionary = { ## The one of a pair's two wild tables the game
 	RomRegistry.HEARTGOLD: "a/0/3/7", RomRegistry.SOULSILVER: "a/1/3/6",
 }
 const CAPSULES: String = "custom_ball/edit/pl_cb_data.narc" ## The trainers' ball capsules; `custom_ball/data/cb_data.narc` is the pictures of the seals.
+const OLDER_PICTURES: Dictionary = {"poketool/pokegra/pokegra.narc": &"dp_pokegra", "poketool/pokegra/otherpoke.narc": &"dp_otherpoke"} ## Diamond's, which Platinum still shows of whoever dresses up.
 const PERSONAL_PEARL: String = "poketool/personal_pearl/personal.narc"
 ## Download play, Wi-Fi and Battle Revolution payloads, and development leftovers.
 const LEFT_OUT: Array[String] = [
@@ -81,6 +82,8 @@ static func archive_name(id: StringName, path: String, paths: Dictionary) -> Str
 		return &"enc_data" if path == ENCOUNTERS.get(id) else NUMBERED.get(path.substr(2), StringName(path))
 	if path == PERSONAL_PEARL:
 		return &"personal" if id == RomRegistry.PEARL else &""
+	if id == RomRegistry.PLATINUM and OLDER_PICTURES.has(path):
+		return OLDER_PICTURES[path]
 	if path.ends_with(CAPSULES):
 		return &"capsules"
 	var file: String = path.get_file()

@@ -85,6 +85,14 @@ func swap_music(id: Variant) -> void: ## Over the field's song, which waits for 
 	_ask_for(&"swap_music", id)
 
 
+func song_ticks() -> int: ## [method Gen4AudioEngine.song_ticks]
+	return _ask(&"song_ticks")
+
+
+func delay() -> float: ## Seconds until what is drawn now is heard.
+	return int(_output.status()["steps"]) * NdsSoundOutput.STEP_USEC / 1000000.0 + AudioServer.get_output_latency()
+
+
 func set_field_music(id: Variant) -> void: ## The map's own song, before one is played.
 	_do(_engine.set.bind(&"field_music", _number(id)))
 

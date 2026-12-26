@@ -290,6 +290,11 @@ func is_song_playing() -> bool: ## `SndRadio_CountPlayingSeq`: not over yet, for
 	return music != NONE and sound.count(player_of(music)) > 0
 
 
+func song_ticks() -> int: ## `Sound_GetTicksForHandle` of a song that is no map's, 48 to a beat; 0 without one.
+	var player: NdsSoundPlayer = sound.held(Handle.MUSIC)
+	return player.ticks if player != null and player.active else 0
+
+
 func is_any_effect_playing() -> bool:
 	return EFFECT_PLAYERS.any(func(player: int) -> bool:
 		return sound.count(player) > int(_endless != NONE and sound.sequence_of(HANDLES[player]) == _endless))

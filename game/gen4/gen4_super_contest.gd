@@ -120,6 +120,10 @@ func order() -> Array[int]: ## Who performs first, second and so on in the first
 	var out: Array[int] = [0, 1, 2, 3]
 	if practice():
 		out.reverse()
+	elif not single():
+		var looked: PackedInt32Array = Gen4ContestResults.points_of(looks())
+		var danced: PackedInt32Array = Gen4ContestResults.points_of(dance)
+		out.sort_custom(func(one: int, other: int) -> bool: return Vector2i(looked[one] + danced[one], -one) > Vector2i(looked[other] + danced[other], -other))
 	return out
 
 

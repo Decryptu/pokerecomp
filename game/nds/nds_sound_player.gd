@@ -26,6 +26,7 @@ var priority: int = 0
 var own_volume: int = FULL
 var stopping: bool = false
 var gain: float = 0.0 ## Decibels, for its channels.
+var ticks: int = 0 ## Since the sequence began (`NNS_SndPlayerGetTick`).
 
 var _tracks: Array[NdsSoundTrack] = []
 var _counter: int = TICK
@@ -58,6 +59,7 @@ func open(data: PackedByteArray, instruments: NdsSoundBank, free: Callable) -> v
 	stopping = false
 	own_volume = FULL
 	gain = 0.0
+	ticks = 0
 	_fade_from = FULL << FINE
 	fade_to(FULL, 1)
 	var mask: int = 1
@@ -101,6 +103,7 @@ func step(driver: NdsSoundDriver) -> void:
 
 func _tick(driver: NdsSoundDriver) -> bool:
 	var plays: bool = false
+	ticks += 1
 	for number: int in TRACKS:
 		var held: NdsSoundTrack = _tracks[number]
 		if held == null or not held.is_open():

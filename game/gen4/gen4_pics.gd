@@ -34,6 +34,7 @@ const STANCES_ELSEWHERE: Array[StringName] = [&"poke_yofs", &"poke_shadow_ofx", 
 const ICON_FIRST: int = 7
 const ICONS: Dictionary = {386: 496, 201: 500, 412: 527, 413: 529, 422: 531, 423: 532, 487: 533, 492: 534, 479: 535}
 const ICON_CELLS: Array[int] = [2, 1] ## The 128 KB mapping's cells and their animations.
+const OLDER: String = "dp_" ## Before the names of the files Platinum has from Diamond.
 const PLATINUM_ONLY: Array[int] = [479, 487, 492] ## Diamond and Pearl know one form of these.
 
 static var _icon_palettes: Dictionary = {}
@@ -52,19 +53,34 @@ static func members(data: GameData, species: int, gender: int, face: int, shiny:
 	return [&"otherpoke", int(row[0]) + int(face * float(row[1])) + form * int(row[2]), palette]
 
 
+## `BuildPokemonSpriteTemplateDP`: Platinum's contests and photos show Diamond's pictures, the forms Diamond has none of aside.
+static func older_members(data: GameData, species: int, gender: int, face: int, shiny: bool, form: int = 0) -> Array:
+	var now: Array = members(data, species, gender, face, shiny, form)
+	if not _has_older(data, species, form):
+		return now
+	if species in PLATINUM_ONLY:
+		return [StringName(OLDER + "pokegra"), species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
+	return [StringName(OLDER + String(now[0])), now[1], int(now[2]) + (int(PALETTE_SHIFT[&"diamond"]) if now[0] == &"otherpoke" else 0)]
+
+
+static func _has_older(data: GameData, species: int, form: int) -> bool:
+	return data.gen4_files().has(StringName(OLDER + "pokegra")) and not (species in PLATINUM_ONLY and form > 0)
+
+
 static func pixels(data: GameData, archive: StringName, member: int) -> PackedByteArray: ## 160 by 80 indices, row by row.
 	var file: PackedByteArray = data.gen4_files().unpacked(archive, member)
 	if file.size() < 0x30:
 		return PackedByteArray()
-	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), Gen4Layout.family(data.id) == &"diamond"))
+	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), Gen4Layout.family(data.id) == &"diamond" or String(archive).begins_with(OLDER)))
 
 
-static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> int: ## Pixels its picture is drawn lower by.
+static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT, older: bool = false) -> int: ## Pixels its picture is drawn lower by.
 	var species: int = int(mon["species"])
 	var row: Array = HEIGHTS.get(species, [])
-	if row.is_empty() or Gen4Layout.family(data.id) == &"diamond" and species in PLATINUM_ONLY:
-		return _byte(data.gen4_files().member(&"height", species * 4 + face + int(_gender(data, mon) != FEMALE)), 0)
-	return _byte(data.gen4_files().member(&"height_o", int(row[0]) + int(face * float(row[1])) + int(mon.get("form", 0)) * int(row[2])), 0)
+	var from: String = OLDER if older and _has_older(data, species, int(mon.get("form", 0))) else ""
+	if row.is_empty() or (from == OLDER or Gen4Layout.family(data.id) == &"diamond") and species in PLATINUM_ONLY:
+		return _byte(data.gen4_files().member(StringName(from + "height"), species * 4 + face + int(_gender(data, mon) != FEMALE)), 0)
+	return _byte(data.gen4_files().member(StringName(from + "height_o"), int(row[0]) + int(face * float(row[1])) + int(mon.get("form", 0)) * int(row[2])), 0)
 
 
 static func stance(data: GameData, species: int) -> Vector3i: ## How high it hovers, how far aside its shadow lies and the shadow's size, 0 to 3.
@@ -92,21 +108,21 @@ static func decrypted(bytes: PackedByteArray, backwards: bool) -> PackedByteArra
 	return out
 
 
-static func picture(data: GameData, mon: Dictionary, face: int = Face.FRONT) -> Array: ## `[cells with a picture for each frame, colours]` for a Pokémon record.
+static func picture(data: GameData, mon: Dictionary, face: int = Face.FRONT, older: bool = false) -> Array: ## `[cells with a picture for each frame, colours]` for a Pokémon record.
 	var species: int = int(mon["species"])
 	var form: int = int(mon.get("form", 0))
 	if bool(mon.get("egg", false)):
 		form = 1 if species == MANAPHY else 0
 		species = EGG
-	return of(data, species, _gender(data, mon), face, bool(mon.get("shiny", Gen4Mon.is_shiny(mon))), form, int(mon.get("personality", 0)))
+	return of(data, species, _gender(data, mon), face, bool(mon.get("shiny", Gen4Mon.is_shiny(mon))), form, int(mon.get("personality", 0)), older)
 
 
 static func _gender(data: GameData, mon: Dictionary) -> int: ## A record as it is saved has only its personality to tell.
 	return int(mon.get("gender", 0)) if mon.has("gender") or not mon.has("personality") else Gen4Mon.gender(data, mon)
 
 
-static func of(data: GameData, species: int, gender: int = 0, face: int = Face.FRONT, shiny: bool = false, form: int = 0, personality: int = 0) -> Array:
-	var where: Array = members(data, species, gender, face, shiny, form)
+static func of(data: GameData, species: int, gender: int = 0, face: int = Face.FRONT, shiny: bool = false, form: int = 0, personality: int = 0, older: bool = false) -> Array:
+	var where: Array = older_members(data, species, gender, face, shiny, form) if older else members(data, species, gender, face, shiny, form)
 	var whole: PackedByteArray = pixels(data, where[0], where[1])
 	if species == SPINDA and face == Face.FRONT:
 		whole = _spotted(data, whole, personality)

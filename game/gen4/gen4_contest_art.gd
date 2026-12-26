@@ -18,16 +18,16 @@ func _init(game_data: GameData) -> void:
 	_later = int(Gen4Layout.family(data.id) == &"diamond")
 
 
-func _member(number: int) -> int:
+func member(number: int) -> int: ## Where this game has a background's file.
 	return number - _later if number >= ADDED else number
 
 
 func tiles(layer: Gen4Layer, number: int, first: int = 0) -> void:
-	layer.load_tiles(files, GROUNDS, _member(number), first)
+	layer.load_tiles(files, GROUNDS, member(number), first)
 
 
 func map(layer: Gen4Layer, number: int) -> void:
-	layer.load_map(files, GROUNDS, _member(number))
+	layer.load_map(files, GROUNDS, member(number))
 
 
 func map_entries(number: int) -> PackedInt32Array: ## Of a screen's 32 by 32 tiles, row by row.
@@ -39,7 +39,7 @@ func map_entries(number: int) -> PackedInt32Array: ## Of a screen's 32 by 32 til
 
 
 func colours(palette: Gen4Palette, number: int, row: int = 0, rows: int = -1, from_row: int = 0) -> void:
-	palette.load(files, GROUNDS, _member(number), row, rows, from_row)
+	palette.load(files, GROUNDS, member(number), row, rows, from_row)
 
 
 func sprite_colours(palette: Gen4Palette, number: int, row: int, rows: int) -> void:

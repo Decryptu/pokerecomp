@@ -26,7 +26,7 @@ func stand(data: GameData, of_mon: Dictionary, of_rank: int) -> void: ## `Contes
 	for value: String in ["species", "form", "personality", "ot_id", "nickname"]:
 		mon[value] = of_mon.get(value, 0)
 	rank = of_rank
-	at = MIDDLE + Vector2i(0, Gen4Pics.height(data, of_mon, Gen4Pics.Face.FRONT))
+	at = MIDDLE + Vector2i(0, Gen4Pics.height(data, of_mon, Gen4Pics.Face.FRONT, true))
 	depth = BEHIND
 	worn.clear()
 	backdrop = 0

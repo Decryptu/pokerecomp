@@ -6,7 +6,8 @@ signal ticked ## At the end of each step.
 
 const SCENE: int = 6 ## `SOUND_SCENE_CONTEST`.
 const SONG: String = "SEQ_CON_TEST"
-const IRIS := Vector2i(31, 32) ## How a round opens and closes, of [constant Gen4Wipe.ROWS].
+const OPENS := Vector2i(31, 31) ## In what shapes the upper and the lower screen come, of [constant Gen4Wipe.ROWS].
+const CLOSES := Vector2i(32, 32) ## And how they go.
 const PRESSED: StringName = &"SEQ_SE_DP_SELECT"
 const TEXT_AT := Vector2i.ZERO
 
@@ -41,14 +42,14 @@ func _animate() -> void: ## What moves by itself.
 	pass
 
 
-func begin(song: bool = true) -> void:
+func begin(song: bool = true, shapes: Vector2i = OPENS) -> void:
 	if song:
 		sounds.append({"kind": "scene", "scene": SCENE, "id": SONG})
-	wipe_in_turn(false, top, bottom, Vector2i(IRIS.x, IRIS.x))
+	wipe_in_turn(false, top, bottom, shapes)
 
 
-func end(answer: Dictionary = {}) -> void:
-	wipe_in_turn(true, bottom, top, Vector2i(IRIS.y, IRIS.y), finish.bind(answer))
+func end(answer: Dictionary = {}, shapes: Vector2i = CLOSES) -> void:
+	wipe_in_turn(true, bottom, top, Vector2i(shapes.y, shapes.x), finish.bind(answer))
 
 
 func wait(steps: int = 1) -> void:

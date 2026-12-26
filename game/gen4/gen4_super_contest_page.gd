@@ -35,4 +35,6 @@ static func _rounds(of: Competition) -> Array[GDScript]:
 	match of:
 		Competition.PRACTICE_ACTING, Competition.ACTING:
 			return [Gen4ContestActingPage]
-	return [Gen4ContestActingPage]
+		Competition.PRACTICE_DANCE, Competition.DANCE:
+			return [Gen4ContestDancePage]
+	return [Gen4ContestDancePage, Gen4ContestActingPage]

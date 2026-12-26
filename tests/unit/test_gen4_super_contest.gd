@@ -284,3 +284,104 @@ func test_a_rank_asks_for_the_ribbons_below_it() -> void:
 	assert_false(Gen4SuperContest.may_enter(mon, 1, 1), "each type has its own")
 	for wrong: Dictionary in [{"egg": true}, {"hp": 0}, {"moves": [1]}]:
 		assert_false(Gen4SuperContest.may_enter(mon.merged(wrong, true), 0, 0))
+
+
+# --- The dance -------------------------------------------------------------------------------------------------
+
+func _dance(moves: int = 3, metre: int = 0) -> Gen4ContestDance: ## 120 beats a minute: 15 steps a beat, 240 a measure of sixteen.
+	return Gen4ContestDance.new(PackedByteArray([1, 0, 120, 0, 2, moves, 4, 4, 2, 2, 3, 3]), metre)
+
+
+func test_a_turn_begins_after_the_measures_before_it() -> void:
+	var dance: Gen4ContestDance = _dance()
+	assert_eq([dance.measure, dance.half_beats(), dance.starts_at()], [240, 32, 60])
+	dance.pass_lead()
+	assert_eq(dance.starts_at(), 2 * 240 + 180, "two measures, the intro twice and an interlude")
+	assert_eq(_dance(3, 1).measure, 180, "twelve beats in the other metre")
+	assert_eq(dance.clock_of(96), 31, "a second of the song")
+
+
+func test_each_leads_once() -> void:
+	var dance: Gen4ContestDance = _dance()
+	var led: Array[int] = []
+	while not dance.over():
+		led.append(dance.leader())
+		dance.pass_lead()
+	assert_eq(led, [3, 2, 1, 0])
+
+
+func test_a_step_is_worth_how_near_the_beat_it_is() -> void:
+	var dance: Gen4ContestDance = _dance()
+	var worth: Array = [45, 47, 43, 48, 42, 49].map(func(time: int) -> int: return dance.judge(3, Gen4ContestDance.Way.UP, time, 0, 0).rating)
+	assert_eq(worth, [0, 0, 0, 1, 1, 2])
+	assert_eq(dance.nearest(0), Vector2i(0, 0))
+	assert_eq(dance.nearest(49), Vector2i(4, 6), "of two as near, the earlier")
+
+
+func test_the_others_repeat_what_was_shown_half_a_measure_later() -> void:
+	var dance: Gen4ContestDance = _dance()
+	dance.record(dance.judge(3, Gen4ContestDance.Way.LEFT, 45, 0, 0))
+	var right: Gen4ContestDance.Step = dance.judge(0, Gen4ContestDance.Way.LEFT, 165, 3, 0)
+	assert_eq([right.rating, right.astray], [Gen4ContestDance.Rating.EXCELLENT, false])
+	var wrong: Gen4ContestDance.Step = dance.judge(0, Gen4ContestDance.Way.RIGHT, 165, 3, 0)
+	assert_eq([wrong.rating, wrong.astray], [Gen4ContestDance.Rating.MISS, true])
+	var nowhere: Gen4ContestDance.Step = dance.judge(0, Gen4ContestDance.Way.LEFT, 180, 3, 0)
+	assert_eq([nowhere.rating, nowhere.astray], [Gen4ContestDance.Rating.MISS, false])
+
+
+func test_points_and_what_a_faultless_half_brings() -> void:
+	var dance: Gen4ContestDance = _dance()
+	var last: Array[Gen4ContestDance.Flourish] = []
+	for number: int in 3:
+		var step: Gen4ContestDance.Step = dance.judge(3, Gen4ContestDance.Way.UP, 30 + 30 * number, 0, number)
+		dance.record(step)
+		last.append(dance.flourish(step))
+	assert_eq(last, [Gen4ContestDance.Flourish.NONE, Gen4ContestDance.Flourish.NONE, Gen4ContestDance.Flourish.PERFECT])
+	assert_eq([dance.scores[3], dance.streaks[3]], [6, 3])
+	for number: int in 9:
+		var step: Gen4ContestDance.Step = dance.judge(number % 3, Gen4ContestDance.Way.UP, 150 + 30 * (number / 3) + 3 * int(number == 4), 1 + number % 3, number / 3)
+		dance.record(step)
+		last.append(dance.flourish(step))
+	assert_eq(last[-1], Gen4ContestDance.Flourish.CLEAN, "one was only good")
+	assert_eq(last.slice(3, -1).max(), Gen4ContestDance.Flourish.NONE, "only once all are done")
+	assert_eq(Array(dance.scores), [6, 5, 6, 6])
+
+
+func _performance(dance: Gen4ContestDance, rank: int, skill: int, of_seed: int) -> Array[Gen4ContestDance.Step]: ## A measure of the three opponents.
+	var dancers: Array[Gen4ContestDancer] = []
+	for who: int in [1, 2, 3]:
+		dancers.append(Gen4ContestDancer.new(dance, who, rank, skill, of_seed + who))
+	dance.open_measure()
+	for dancer: Gen4ContestDancer in dancers:
+		dancer.open_measure()
+	var out: Array[Gen4ContestDance.Step] = []
+	for time: int in dance.measure:
+		for dancer: Gen4ContestDancer in dancers:
+			var step: Gen4ContestDance.Step = dancer.act(time)
+			if step != null:
+				dance.record(step)
+				out.append(step)
+	return out
+
+
+func test_opponents_lead_in_the_first_half_and_follow_in_the_second() -> void:
+	for rank: int in 4:
+		for of_seed: int in [1, 500, 40000]:
+			var dance: Gen4ContestDance = _dance(3 + rank / 2, rank % 2)
+			var steps: Array[Gen4ContestDance.Step] = _performance(dance, rank, 1, of_seed)
+			var led: Array = steps.filter(func(step: Gen4ContestDance.Step) -> bool: return step.place == 0)
+			assert_eq(led.size(), dance.moves)
+			assert_true(led.all(func(step: Gen4ContestDance.Step) -> bool: return step.time < dance.measure / 2))
+			assert_true(steps.all(func(step: Gen4ContestDance.Step) -> bool: return step.place == 0 or step.time >= dance.measure / 2))
+
+
+func test_the_better_dance_better() -> void:
+	var totals: Array[int] = []
+	for skill: int in [0, 3]:
+		var total: int = 0
+		for of_seed: int in 40:
+			var dance: Gen4ContestDance = _dance()
+			_performance(dance, 0, skill, of_seed * 977)
+			total += dance.scores[1] + dance.scores[2]
+		totals.append(total)
+	assert_gt(totals[0], totals[1])

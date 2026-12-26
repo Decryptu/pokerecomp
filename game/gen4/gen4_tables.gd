@@ -510,6 +510,27 @@ const ROWS: Dictionary = {
 		RomRegistry.PEARL: [12, 0x0224574C, 1980, 0x01F01401],
 		RomRegistry.PLATINUM: [17, 0x02253C30, 1980, 0x01F01401],
 	},
+	&"contest_songs": { ## `Unk_ov17_02253084`: the dances' songs, as [Gen4ContestDance] reads them.
+		RomRegistry.DIAMOND: [12, 0x02244BE8, 24, 0x00780499],
+		RomRegistry.PEARL: [12, 0x02244BE8, 24, 0x00780499],
+		RomRegistry.PLATINUM: [17, 0x02253084, 84, 0x00780499],
+	},
+	&"contest_dances": { ## `Unk_ov17_0225312C`: by rank and kind of contest, the song and its metre, a word each.
+		RomRegistry.PLATINUM: [17, 0x0225312C, 160, 0x00000000],
+	},
+	&"contest_step_tints": { ## `Unk_ov17_022546DC`: the colour each way gives the dance's stage and how much of it, a half word each.
+		RomRegistry.DIAMOND: [12, 0x0224620C, 24, 0x00000000],
+		RomRegistry.PEARL: [12, 0x0224620C, 24, 0x00000000],
+		RomRegistry.PLATINUM: [17, 0x022546DC, 24, 0x00000000],
+	},
+	&"contest_sparks": { ## `Unk_ov17_02254938`: where along the timeline a step's particles are, by half beat.
+		RomRegistry.DIAMOND: [12, 0x0224637C, 132, 0xFFFF8A08],
+		RomRegistry.PEARL: [12, 0x0224637C, 132, 0xFFFF8A08],
+		RomRegistry.PLATINUM: [17, 0x02254938, 132, 0xFFFF8A08],
+	},
+	&"contest_sparks_in_three": { ## `Unk_ov17_022548D4`: the same for measures of twelve beats.
+		RomRegistry.PLATINUM: [17, 0x022548D4, 100, 0xFFFF9104],
+	},
 	&"contest_button_colours": { ## The colours of a move's button, 16 for each type: tough, cute, smart, cool, beauty.
 		RomRegistry.DIAMOND: [12, 0x02244FD4, 160, 0x7FFF75CD],
 		RomRegistry.PEARL: [12, 0x02244FD4, 160, 0x7FFF75CD],

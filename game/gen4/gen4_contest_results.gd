@@ -17,7 +17,7 @@ var order: Array[int] = [] ## The winner first.
 
 func _init(scores: Array[PackedInt32Array], random: Gen3Random) -> void:
 	for part: PackedInt32Array in scores:
-		points.append(_points(part))
+		points.append(points_of(part))
 	for part: PackedInt32Array in points:
 		bars.append(_bars(part))
 	for contestant: int in lengths.size():
@@ -30,7 +30,7 @@ static func _best(of: PackedInt32Array) -> int:
 	return Array(of).max()
 
 
-static func _points(scores: PackedInt32Array) -> PackedInt32Array: ## `ov17_02251930`
+static func points_of(scores: PackedInt32Array) -> PackedInt32Array: ## `ov17_02251930`
 	var out := PackedInt32Array()
 	var each: int = WORTH / _best(scores) if _best(scores) > 0 else 0
 	for score: int in scores:
