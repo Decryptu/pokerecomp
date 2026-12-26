@@ -95,7 +95,7 @@ func _show_player() -> void:
 
 
 func _open_case() -> void:
-	var kanto: bool = _state.extra.has("completed")
+	var kanto: bool = _state.flag(Gen4FieldFlags.CLEARED)
 	top.colours.load(files, ARCHIVE, Member.BADGE_COLOURS)
 	for number: int in [2, 3]:
 		top.layer(number).load_tiles(files, ARCHIVE, Member.CASE)

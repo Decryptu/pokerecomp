@@ -64,7 +64,7 @@ static func regional_done(files: Gen4Files, state: Gen4State, family: StringName
 
 ## `TrainerCase_CalculateTrainerCardLevel`, HeartGold's `sub_020691E8`: a colour of the trainer card for each feat.
 static func card_level(files: Gen4Files, state: Gen4State, family: StringName) -> int:
-	var feats: Array[bool] = [state.extra.has("completed"), national_done(files, state, family), _long_streak(state, family)]
+	var feats: Array[bool] = [state.flag(Gen4FieldFlags.CLEARED), national_done(files, state, family), _long_streak(state, family)]
 	if family == &"heartgold":
 		feats.append_array(JOHTO_FEATS.map(state.flag))
 	else:

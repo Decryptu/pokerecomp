@@ -139,7 +139,7 @@ func test_the_trainer_card_has_a_colour_for_each_feat() -> void:
 		state = Gen4State.new(family)
 		var levels: Array[int] = [Gen4FieldRecords.card_level(null, state, family)]
 		var feats: Array[Callable] = [
-			func() -> void: state.extra["completed"] = [27, 1, 2, 3, 4],
+			func() -> void: state.set_flag(Gen4FieldFlags.CLEARED, true),
 			func() -> void: Gen4FieldRecords.add(state, 0x35 + 8, 100),
 			func() -> void: state.extra["frontier"] = {"stats": [99, 200, 0, 0, 0, 0, 0, 0, 100]},
 			func() -> void: state.set_flag(0xF1),

@@ -82,6 +82,20 @@ func test_a_saved_field_goes_on_where_it_was() -> void:
 	again.close()
 
 
+func test_a_map_saved_without_its_people_is_entered_afresh() -> void:
+	var from: Cartridge = cartridge(RomRegistry.PLATINUM, [[["set_var_from_value", 0x4020, 77], ["end"]]])
+	from.members[&"scr_seq"][0] = PackedByteArray([Gen4Events.Init.TRANSITION, 1, 0, 0, 0, 0])
+	for kept: bool in [true, false]:
+		var state := Gen4State.new(from.id)
+		state.place = {"map": ROOM, "x": 5, "y": 0, "z": 5, "facing": Gen4Object.Way.SOUTH}
+		state.set_variable(0x4001, 9)
+		if kept:
+			state.extra["field"] = {"people": []}
+		var on: Gen4Field = field(from, Vector2i.ZERO, state)
+		assert_eq([state.variable(0x4020), state.variable(0x4001)], [0, 9] if kept else [77, 0])
+		on.close()
+
+
 func test_johtos_first_pokemon_comes_out_behind_the_player() -> void:
 	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["end"]]])
 	var state := Gen4State.new(from.id)

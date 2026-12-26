@@ -209,7 +209,7 @@ func _dex_count() -> int:
 func _write_back() -> void:
 	for row: int in _back_areas.size():
 		_add_window(_back_areas[row], _front_areas.size() + row)
-	var done: Array = _state.extra.get("completed", [])
+	var done: Array = _state.extra.get("completed", []) if _state.flag(Gen4FieldFlags.CLEARED) else []
 	_right(_windows[0], _date(done))
 	var dashes: String = _texts[Entry.NO_DATE]
 	_right(_windows[0], Gen4Text.filled(_texts[Entry.TIME], {0: Gen4SummaryText.padded(int(done[3]), 3), 1: "%02d" % int(done[4])} if done.size() > 4 else {0: dashes, 1: dashes}), 16)
