@@ -28,7 +28,7 @@ func test_a_streak_grows_by_rounds_and_ends_with_a_defeat() -> void:
 	var tower: Gen4FrontierTower = _tower(state)
 	for paid: int in [3, 3, 4, 4]:
 		_round(tower, Mode.SINGLE, 7)
-		assert_eq(tower.pay(), paid)
+		assert_eq(tower.pay(tower.points()), paid)
 	assert_eq(state.extra["battle_points"], 14)
 	_round(tower, Mode.SINGLE, 2)
 	assert_eq([tower.stat(0), tower.stat(1), tower.room(Mode.SINGLE)], [30, 30, 0], "the two battles before the defeat count")

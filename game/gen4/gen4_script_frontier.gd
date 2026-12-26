@@ -133,7 +133,7 @@ func _of_round(what: Gen4FrontierTower.Ask, about: int) -> int: ## Diamond and P
 		Gen4FrontierTower.Ask.TYCOON:
 			return int(_tower().run["tycoon"])
 		Gen4FrontierTower.Ask.POINTS:
-			return _tower().pay()
+			return _tower().pay(_tower().points())
 	return 0
 
 

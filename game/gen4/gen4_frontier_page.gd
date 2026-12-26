@@ -9,7 +9,7 @@ const LOOKS: Array[int] = [0, 97] ## By the player's gender.
 var state: Gen4State
 var room: Gen4FrontierRoom
 var program: Gen4FrontierScript
-var facility: RefCounted ## Whose `_do_*` methods answer the commands of one of the five halls.
+var facility: Gen4FrontierHallRooms ## Whose `_do_*` methods answer the commands of one of the five halls.
 var talk: Gen4Talk
 var pad := Gen4Pad.new() ## This step's.
 var words: Dictionary = {} ## What the texts' placeholders stand for.
@@ -27,6 +27,12 @@ func _init(game_data: GameData, game_state: Gen4State, number: int, hooks: Dicti
 	top.brightness = DARK
 	bottom.brightness = DARK
 	_open(number, 0)
+
+
+func enter_hall(command: String) -> void: ## The command that opens a hall says whose rooms these are.
+	match command:
+		"init_battle_tower":
+			facility = Gen4FrontierTowerRooms.new(self)
 
 
 func _open(number: int, entry: int) -> void:

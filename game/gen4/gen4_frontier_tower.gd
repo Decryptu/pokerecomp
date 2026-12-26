@@ -1,5 +1,5 @@
 class_name Gen4FrontierTower
-extends RefCounted
+extends Gen4FrontierHall
 ## `battle_tower.c`: a challenge of the Battle Tower, seven trainers to a round. What outlives the challenge is
 ## `state.extra.frontier`: `stats` by `STAT_*`, `rooms` (rounds won in a row, by mode), `flags` (a mode's streak still
 ## stands), `trophies`, `seed`, and `tower`, the challenge itself, which a save in mid-round takes along.
@@ -16,8 +16,6 @@ const TYCOON_POINTS: int = 20
 const TYCOON: Dictionary[int, int] = {2: 305, 6: 306} ## Palmer, at the end of the third round and of the seventh.
 const FIRST_PARTNER: Dictionary[StringName, int] = {&"diamond": 300, &"platinum": 300, &"heartgold": 300} ## Cheryl, then Mira, Riley, Marley and Buck.
 const PARTNERS: int = 5
-const NAMES: Dictionary[StringName, int] = {&"diamond": 16, &"platinum": 21, &"heartgold": 27} ## Text banks: the trainers' names, and three lines each.
-const LINES: Dictionary[StringName, int] = {&"diamond": 555, &"platinum": 614, &"heartgold": 724}
 const CHALLENGES: Dictionary[StringName, int] = {&"diamond": 15, &"platinum": 15, &"heartgold": 16} ## Of [Gen4FieldRecords].
 const VICTORIES: Dictionary[StringName, int] = {&"diamond": 29, &"platinum": 29, &"heartgold": 30}
 const STREAKS: int = 0x35 ## Of [Gen4FieldRecords], where Diamond keeps the streaks.
@@ -25,56 +23,28 @@ const ROUND_SCORE: int = 14 ## `TRAINER_SCORE_EVENT_UNK_14`
 const RIBBONS: Dictionary[int, int] = {Mode.DOUBLE: 3, Mode.MULTI: 4, Mode.LINK_MULTI: 5, Mode.WIFI: 6} ## Bits of a Pokémon's Sinnoh ribbons; the first and second are for beating Palmer once and twice.
 const TROPHIES: Array[Vector2i] = [Vector2i(20, 85), Vector2i(50, 86), Vector2i(100, 87)] ## The best single streak, and the decoration it earns.
 const RIBBON_STREAK: int = 50
-const BANNED: Array[int] = [150, 151, 249, 250, 251, 382, 383, 384, 385, 386, 483, 484, 487, 489, 490, 491, 492, 493] ## `sBattleFrontierBanlist`
-const LEVEL: int = 50
-const MOST_STREAK: int = 9999
-const MOST_POINTS: int = 9999
 const STREAK_FLAG: int = 8
 const SPARE_TRIES: int = 50
 const PLACE: int = 18 ## `BACKGROUND_BATTLE_TOWER` and `TERRAIN_BATTLE_TOWER`.
-const AI: int = 7
-const FRUSTRATION: int = 218
 
-var memory: Dictionary
-var run: Dictionary ## Empty outside a challenge.
-var foes: Array[Dictionary] = [] ## `{number, class, name, party}`, two in a multi battle.
-var family: StringName
-var _data: GameData
-var _state: Gen4State
-var _files: Gen4Files
 var _pools: PackedByteArray
 
 
 func _init(data: GameData, state: Gen4State) -> void:
-	_data = data
-	_state = state
-	_files = data.gen4_files()
-	family = Gen4Layout.family(data.id)
-	memory = memory_of(state)
+	super(data, state)
 	run = memory.get("tower", {})
 	_pools = Gen4Tables.of(_files, &"tower_pools")
 
 
-static func memory_of(state: Gen4State) -> Dictionary:
-	return state.extra.get_or_add("frontier", {})
+func stat(number: int) -> int:
+	return Gen4FieldRecords.value(_state, STREAKS + number) if family == &"diamond" else super(number)
 
 
-static func eligible(state: Gen4State, needed: int) -> bool: ## `BattleTower_CheckIfPartyIsEligible`: that many, no two of a species nor holding the same item.
-	var able: Array = state.party.filter(func(mon: Dictionary) -> bool: return not bool(mon.get("egg", false)) and int(mon["species"]) not in BANNED)
-	return _fits(able, needed, 0, [])
-
-
-static func _fits(able: Array, needed: int, from: int, taken: Array) -> bool:
-	if taken.size() == needed:
-		return true
-	for index: int in range(from, able.size()):
-		if taken.all(func(other: Dictionary) -> bool: return _apart(other, able[index])) and _fits(able, needed, index + 1, taken + [able[index]]):
-			return true
-	return false
-
-
-static func _apart(first: Dictionary, second: Dictionary) -> bool:
-	return int(first["species"]) != int(second["species"]) and (int(first.get("item", 0)) == 0 or int(first["item"]) != int(second.get("item", 0)))
+func set_stat(number: int, value: int) -> void:
+	if family == &"diamond":
+		_state.extra.get_or_add("records", {})[STREAKS + number] = mini(value, MOST_STREAK)
+	else:
+		super(number, value)
 
 
 func start(mode: Mode) -> void: ## `BattleTower_Init`
@@ -110,29 +80,6 @@ func mode() -> Mode:
 
 func size() -> int:
 	return PARTY[mode()]
-
-
-func _cell(list: String, index: int) -> int:
-	var row: Array = memory.get(list, [])
-	return int(row[index]) if index < row.size() else 0
-
-
-func _set_cell(list: String, index: int, value: int) -> void:
-	var row: Array = memory.get_or_add(list, [])
-	while row.size() <= index:
-		row.append(0)
-	row[index] = value
-
-
-func stat(number: int) -> int:
-	return Gen4FieldRecords.value(_state, STREAKS + number) if family == &"diamond" else _cell("stats", number)
-
-
-func set_stat(number: int, value: int) -> void:
-	if family == &"diamond":
-		_state.extra.get_or_add("records", {})[STREAKS + number] = mini(value, MOST_STREAK)
-	else:
-		_set_cell("stats", number, mini(value, MOST_STREAK))
 
 
 func latest(of: Mode) -> int:
@@ -269,27 +216,6 @@ static func _holds(sets: Array[PackedByteArray], at: int, value: int) -> bool:
 	return sets.any(func(row: PackedByteArray) -> bool: return row.decode_u16(at) == value)
 
 
-func _mon(row: PackedByteArray, trainer_id: int, personality: int, ivs: int, item: int) -> Dictionary: ## `BattleTower_InitFrontierPokemon`
-	var trained: Array = range(6).filter(func(stat_index: int) -> bool: return row[10] >> stat_index & 1 == 1)
-	var moves: Array = range(4).map(func(slot: int) -> int: return row.decode_u16(2 + slot * 2)).filter(func(move: int) -> bool: return move != 0)
-	var mon: Dictionary = Gen4Mon.create(_data, row.decode_u16(0), LEVEL, _state.random, {"iv": ivs, "personality": personality, "ot_id": trainer_id, "form": row.decode_u16(14), "moves": moves,
-		"item": item, "friendship": 0 if FRUSTRATION in moves else Gen4Mon.MAX_FRIENDSHIP})
-	for stat_index: int in trained:
-		mon["evs"][stat_index] = mini(Gen4Mon.MAX_TOTAL_EVS / trained.size(), Gen4Mon.MAX_STAT_EVS)
-	Gen4Mon.calculate_stats(_data, mon)
-	Gen4Mon.heal(_data, mon)
-	return mon
-
-
-func _personality(trainer_id: int, nature: int) -> int:
-	while true:
-		var out: int = _draw()
-		out |= _draw() << 16
-		if out % Gen4Mon.NATURES == nature and not Gen4Mon.shiny_pair(trainer_id, out):
-			return out
-	return 0
-
-
 func setup(own: Dictionary) -> Dictionary: ## `BattleTower_SetupBattle`, over [method Gen4FieldBattles.own].
 	var out: Dictionary = own.merged({"type": TYPES[mode()], "player": chosen().map(_leveled), "enemy": foes[0]["party"], "trainer_a": foes[0]["number"],
 		"trainers": {1: _named(foes[0])}}, true)
@@ -304,32 +230,8 @@ func setup(own: Dictionary) -> Dictionary: ## `BattleTower_SetupBattle`, over [m
 	return out
 
 
-func _named(foe: Dictionary) -> Dictionary:
-	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai": AI, "items": [], "frontier": foe["number"]}
-
-
-func _leveled(mon: Dictionary) -> Dictionary: ## A copy, whose level nothing earned here raises, down to 50.
-	var out: Dictionary = mon.duplicate(true)
-	if int(out["level"]) > LEVEL:
-		out["exp"] = Gen4Mon.exp_for_level(_data, int(out["species"]), LEVEL)
-		Gen4Mon.calculate_stats(_data, out)
-	return out
-
-
 func looks(foe: int) -> int: ## `BattleTower_GetObjectIDFromOpponentID`
 	return looks_of(int(foes[foe]["class"]))
-
-
-func looks_of(trainer_class: int) -> int:
-	var people: PackedByteArray = Gen4Tables.of(_files, &"tower_people")
-	for at: int in range(0, people.size(), 4):
-		if people.decode_u16(at) == trainer_class:
-			return people.decode_u16(at + 2)
-	return 2 # `OBJ_EVENT_GFX_SCHOOL_KID_M`
-
-
-func line(number: int, which: int = 0) -> String: ## What a trainer says before the battle, on losing it, on winning it.
-	return _data.gen4_text(LINES[family])[number * 3 + which]
 
 
 func beat_one() -> int:
@@ -368,14 +270,6 @@ func abandon() -> int: ## `sub_0204A064`: the console was switched off in mid-ro
 	_set_room(of, 0)
 	set_stat(of * 2 + 1, 0)
 	return of
-
-
-func pay() -> int: ## `BT_FUNC_UNK_46`
-	var out: int = points()
-	_state.extra["battle_points"] = mini(int(_state.extra.get("battle_points", 0)) + out, MOST_POINTS)
-	if Gen4FieldRecords.POINTS_WON.has(family):
-		Gen4FieldRecords.add(_state, Gen4FieldRecords.POINTS_WON[family], out)
-	return out
 
 
 func points() -> int: ## `BattleTower_GiveBattlePointsReward`, once the round is entered in the records.

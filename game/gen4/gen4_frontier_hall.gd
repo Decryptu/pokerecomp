@@ -1,0 +1,127 @@
+class_name Gen4FrontierHall
+extends RefCounted
+## What the halls of the Battle Frontier share: the challenger's record, the trainers and the Pokémon they bring
+## (`frontier_opponents.c`). `state.extra.frontier` holds `stats` by `STAT_*`, and each hall's challenge under its name.
+
+const NAMES: Dictionary[StringName, int] = {&"diamond": 16, &"platinum": 21, &"heartgold": 27} ## Text banks: the trainers' names, and three lines each.
+const LINES: Dictionary[StringName, int] = {&"diamond": 555, &"platinum": 614, &"heartgold": 724}
+const BANNED: Array[int] = [150, 151, 249, 250, 251, 382, 383, 384, 385, 386, 483, 484, 487, 489, 490, 491, 492, 493] ## `sBattleFrontierBanlist`
+const LEVEL: int = 50
+const MOST_STREAK: int = 9999
+const MOST_POINTS: int = 9999
+const AI: int = 7
+const FRUSTRATION: int = 218
+
+var memory: Dictionary
+var run: Dictionary ## Empty outside a challenge.
+var foes: Array[Dictionary] = [] ## `{number, class, name, party}`, two in a multi battle.
+var family: StringName
+var _data: GameData
+var _state: Gen4State
+var _files: Gen4Files
+
+
+func _init(data: GameData, state: Gen4State) -> void:
+	_data = data
+	_state = state
+	_files = data.gen4_files()
+	family = Gen4Layout.family(data.id)
+	memory = memory_of(state)
+
+
+static func memory_of(state: Gen4State) -> Dictionary:
+	return state.extra.get_or_add("frontier", {})
+
+
+static func eligible(state: Gen4State, needed: int) -> bool: ## `BattleTower_CheckIfPartyIsEligible`: that many, no two of a species nor holding the same item.
+	var able: Array = state.party.filter(func(mon: Dictionary) -> bool: return not bool(mon.get("egg", false)) and int(mon["species"]) not in BANNED)
+	return _fits(able, needed, 0, [])
+
+
+static func _fits(able: Array, needed: int, from: int, taken: Array) -> bool:
+	if taken.size() == needed:
+		return true
+	for index: int in range(from, able.size()):
+		if taken.all(func(other: Dictionary) -> bool: return _apart(other, able[index])) and _fits(able, needed, index + 1, taken + [able[index]]):
+			return true
+	return false
+
+
+static func _apart(first: Dictionary, second: Dictionary) -> bool:
+	return int(first["species"]) != int(second["species"]) and (int(first.get("item", 0)) == 0 or int(first["item"]) != int(second.get("item", 0)))
+
+
+func _cell(list: String, index: int) -> int:
+	var row: Array = memory.get(list, [])
+	return int(row[index]) if index < row.size() else 0
+
+
+func _set_cell(list: String, index: int, value: int) -> void:
+	var row: Array = memory.get_or_add(list, [])
+	while row.size() <= index:
+		row.append(0)
+	row[index] = value
+
+
+func stat(number: int) -> int:
+	return _cell("stats", number)
+
+
+func set_stat(number: int, value: int) -> void:
+	_set_cell("stats", number, mini(value, MOST_STREAK))
+
+
+func _mon(row: PackedByteArray, trainer_id: int, personality: int, ivs: int, item: int, level: int = LEVEL) -> Dictionary: ## `BattleTower_InitFrontierPokemon`
+	var trained: Array = range(6).filter(func(stat_index: int) -> bool: return row[10] >> stat_index & 1 == 1)
+	var moves: Array = range(4).map(func(slot: int) -> int: return row.decode_u16(2 + slot * 2)).filter(func(move: int) -> bool: return move != 0)
+	var mon: Dictionary = Gen4Mon.create(_data, row.decode_u16(0), level, _state.random, {"iv": ivs, "personality": personality, "ot_id": trainer_id, "form": row.decode_u16(14), "moves": moves,
+		"item": item, "friendship": 0 if FRUSTRATION in moves else Gen4Mon.MAX_FRIENDSHIP})
+	for stat_index: int in trained:
+		mon["evs"][stat_index] = mini(Gen4Mon.MAX_TOTAL_EVS / trained.size(), Gen4Mon.MAX_STAT_EVS)
+	Gen4Mon.calculate_stats(_data, mon)
+	Gen4Mon.heal(_data, mon)
+	return mon
+
+
+func _draw() -> int:
+	return _state.random.next()
+
+
+func _personality(trainer_id: int, nature: int) -> int:
+	while true:
+		var out: int = _draw()
+		out |= _draw() << 16
+		if out % Gen4Mon.NATURES == nature and not Gen4Mon.shiny_pair(trainer_id, out):
+			return out
+	return 0
+
+
+func _named(foe: Dictionary, ai: int = AI) -> Dictionary:
+	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai": ai, "items": [], "frontier": foe["number"]}
+
+
+func _leveled(mon: Dictionary) -> Dictionary: ## A copy, whose level nothing earned here raises, down to 50.
+	var out: Dictionary = mon.duplicate(true)
+	if int(out["level"]) > LEVEL:
+		out["exp"] = Gen4Mon.exp_for_level(_data, int(out["species"]), LEVEL)
+		Gen4Mon.calculate_stats(_data, out)
+	return out
+
+
+func looks_of(trainer_class: int) -> int:
+	var people: PackedByteArray = Gen4Tables.of(_files, &"tower_people")
+	for at: int in range(0, people.size(), 4):
+		if people.decode_u16(at) == trainer_class:
+			return people.decode_u16(at + 2)
+	return 2 # `OBJ_EVENT_GFX_SCHOOL_KID_M`
+
+
+func line(number: int, which: int = 0) -> String: ## What a trainer says before the battle, on losing it, on winning it.
+	return _data.gen4_text(LINES[family])[number * 3 + which]
+
+
+func pay(points: int) -> int:
+	_state.extra["battle_points"] = mini(int(_state.extra.get("battle_points", 0)) + points, MOST_POINTS)
+	if Gen4FieldRecords.POINTS_WON.has(family):
+		Gen4FieldRecords.add(_state, Gen4FieldRecords.POINTS_WON[family], points)
+	return points

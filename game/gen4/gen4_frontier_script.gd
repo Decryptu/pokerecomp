@@ -117,10 +117,11 @@ func _run() -> void:
 	var values: Array[int] = []
 	for kind: String in _layouts[code]:
 		values.append(_operand(kind))
+	page.enter_hall(_names[code])
 	var method := StringName("_do_" + _names[code])
 	if has_method(method):
 		call(method, values)
-	elif page.facility != null and page.facility.has_method(method):
+	elif page.facility.has_method(method):
 		page.facility.call(method, values)
 	else:
 		lacking[_names[code]] = true
