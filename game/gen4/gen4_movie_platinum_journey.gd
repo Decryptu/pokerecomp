@@ -29,13 +29,8 @@ const FOG_SLOPE: int = 3 ## `GX_FOGSLOPE_0x1000`
 const FOG_OFFSET: int = 4500
 const MIST_PARTS := Vector2i(7, 9) ## Sixteenths of the mist, and of what is under it.
 const TWINKLE := Vector4i(23, 21, 25, 27)
-const TWINKLES: int = 16 ## Sprites.
-const TWINKLE_LIFE: int = 8
 const TWINKLES_COUNT: int = 535
-const OFTEN: int = 4 ## Steps from two twinkles to the next,
-const SELDOM: int = 16 ## and over the maps.
 const FLIGHT_COUNT: int = 975
-const TWINKLE_AREA := Rect2i(10, 58, 224, 56)
 const VISITORS: Array[Dictionary] = [ ## Looker, then the professor: from which side, to where, and past where they are gone.
 	{&"members": Vector4i(87, 90, 89, 88), &"count": 1410, &"way": 18, &"from": -64, &"to": 176, &"gone": 320},
 	{&"members": Vector4i(91, 94, 93, 92), &"count": 1500, &"way": -18, &"from": 320, &"to": 80, &"gone": -64},
@@ -45,9 +40,8 @@ const VISITOR_LINE: int = 112
 var _stage: Gen4Stage
 var _particles: NdsParticles
 var _land: Gen4MovieLand
-var _sparkles: Gen4MovieSparkles
+var _twinkles: Gen4MovieTwinkles
 var _visitors: Array[Gen4Sprite] = []
-var _beat: int = 0
 
 
 func _init(of: Gen4MoviePage) -> void:
@@ -64,10 +58,9 @@ func _open() -> void:
 	_lay(top, 3, ARCHIVE, 95, 12, BEHIND).visible = false
 	_lay(top, 2, ARCHIVE, 14, 12, BEHIND).visible = false
 	_lay(bottom, 0, ARCHIVE, 14, 12, 0).visible = false
-	_sparkles = Gen4MovieSparkles.new(page.random, TWINKLE_LIFE)
-	_sparkles.shown = false
-	for number: int in TWINKLES:
-		_sparkles.add([_sprite(bottom, ARCHIVE, TWINKLE, 0, Vector2i.ZERO, 0)], [0])
+	_twinkles = Gen4MovieTwinkles.new(page.random)
+	for number: int in Gen4MovieTwinkles.SPRITES:
+		_twinkles.add([_sprite(bottom, ARCHIVE, TWINKLE, 0, Vector2i.ZERO, 0)], [0])
 	for row: Dictionary in VISITORS:
 		_visitors.append(_sprite(top, ARCHIVE, row[&"members"], _visitors.size(), Vector2i(row[&"from"], VISITOR_LINE), 0))
 		_visitors[-1].visible = false
@@ -101,7 +94,7 @@ func _turn_over() -> void:
 	_stage = null
 	top.drop(2)
 	bottom.layer(0).visible = true
-	_sparkles.shown = true
+	_twinkles.shown = true
 	_land = Gen4MovieLand.on_background(top, MODELS_PRIORITY)
 	_go(0, START, WIDE)
 	_land.visible = false
@@ -151,11 +144,10 @@ func _move() -> void:
 		return
 	if _stage != null:
 		_stage.step()
-	_sparkles.step()
+	if _late() > FLIGHT_COUNT:
+		_twinkles.every = Gen4MovieTwinkles.SELDOM
 	if _late() >= TWINKLES_COUNT:
-		if _beat == 0:
-			_sparkles.scatter(2, TWINKLE_AREA)
-		_beat = (_beat + 1) % (OFTEN if _late() <= FLIGHT_COUNT else SELDOM)
+		_twinkles.step()
 	if _late() > FLIGHT_COUNT:
 		_fly(_late())
 	for index: int in _visitors.size():

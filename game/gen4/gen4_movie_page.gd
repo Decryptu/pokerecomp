@@ -8,6 +8,7 @@ var count: int = 0 ## Steps since it began, by which the games tell their scenes
 var listening: bool = false ## The notices have to be read.
 var sparks: int = 0 ## Where the particles' own random numbers have come to: they go on from scene to scene.
 var random := Gen3Random.new() ## The games start theirs at 0 for the movie.
+var twinkles: Gen4MovieTwinkles ## Those of a scene that the next one goes on with.
 var left_as: int = DARK ## The screens, by whoever ends it at once.
 var rests: Dictionary[int, int] = {} ## By [member count], for how many steps the cartridge stands still to load: the music goes on.
 var _rested: int = 0
@@ -20,6 +21,11 @@ static func of(game_data: GameData) -> Gen4MoviePage: ## Null for a cartridge wh
 		&"platinum":
 			var out := Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MoviePlatinumJourney, Gen4MoviePlatinumHeroes, Gen4MoviePlatinumEnd])
 			out.rests = {531: 10, 1194: 1, 1401: 3, 1601: 2, 1925: 3, 2268: 1}
+			return out
+		&"diamond":
+			var out := Gen4MoviePage.new(game_data, [Gen4MoviePlatinumNotices, Gen4MovieDiamondJourney, Gen4MovieDiamondHeroes, Gen4MovieDiamondEnd])
+			out.rests = {531: 6, 532: 5, 2265: 2}
+			out.left_as = WHITE
 			return out
 		&"heartgold":
 			return Gen4MovieJohtoPage.new(game_data)

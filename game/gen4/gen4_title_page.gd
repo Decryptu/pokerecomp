@@ -46,7 +46,11 @@ static func backdrop(game_data: GameData) -> Gen4TitlePage: ## The launcher's: s
 func _init(game_data: GameData) -> void:
 	super(game_data)
 	for surface: Gen4Surface in [top, bottom]:
-		surface.brightness = DARK
+		surface.brightness = _ground()
+
+
+func _ground() -> int: ## What the screens are before it, black or white.
+	return DARK
 
 
 func step(pad: Gen4Pad) -> void:

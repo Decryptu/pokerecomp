@@ -2,7 +2,7 @@ class_name Gen4TitleDiamond
 extends Gen4TitlePage
 
 ## Diamond's and Pearl's title screen (overlay 63): the dragon stands still, and only the light on it
-## moves. [Gen4TitlePlatinum] has another picture on the same screens.
+## moves. After the movie it comes in by a [Gen4TitleEntrance]. [Gen4TitlePlatinum] has another picture on the same screens.
 
 const BANK: int = 551
 const BLINK: int = 32
@@ -27,6 +27,7 @@ const SCREENS: Dictionary = {
 }
 
 var _logo_colours := Gen4Palette.new()
+var _entrance: Gen4TitleEntrance
 
 
 func _init(game_data: GameData) -> void:
@@ -52,6 +53,54 @@ func _init(game_data: GameData) -> void:
 	view.add(files, ARCHIVE, row["model"], moves)
 	view.look(row["from"], row["to"])
 	view.light(_ways())
+
+
+func _ground() -> int:
+	return WHITE
+
+
+func enter() -> void:
+	_entrance = _way_in(SCREENS[data.id]["from"], SCREENS[data.id]["to"])
+	_state = State.ENTER
+	_held = HOLD
+
+
+func _way_in(stand: Vector3, target: Vector3) -> Gen4TitleEntrance:
+	return Gen4TitleGem.new(self, stand, target, _ways())
+
+
+func advance(pad: Gen4Pad) -> void: ## No fade keeps a button from ending the entrance, whose last picture stays until the title is there.
+	if _state == State.ENTER and (_chosen(pad) or pad.hit(PokeButton.SELECT)):
+		_fade_steps = 0
+		_asked = Callable()
+		_state = State.SOUND
+		return
+	super(pad)
+
+
+func _enter() -> void:
+	if _entrance.step():
+		_state = State.SOUND
+
+
+func ask(what: Callable) -> void: ## Of the entrance, for the next step.
+	_asked = what
+
+
+func close() -> void:
+	_entrance = null
+	super()
+
+
+func _run() -> void: ## What an entrance drew last is seen for one step more than the rest of it.
+	var first: bool = not _begun
+	if _entrance != null and first:
+		_entrance.settle()
+		view.look(SCREENS[data.id]["from"], SCREENS[data.id]["to"])
+	super()
+	if _entrance != null and not first:
+		_entrance.drop()
+		_entrance = null
 
 
 func _ways() -> Array[Vector3]: ## Of its lights.

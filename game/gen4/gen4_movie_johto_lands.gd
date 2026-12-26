@@ -45,7 +45,8 @@ func _load() -> void:
 	for town: int in TOWNS.size():
 		var films: Array[int] = []
 		films.assign(FILMS[town])
-		_view.act(page.files, ARCHIVE, TOWNS[town], films, Vector3.ZERO, true).shown = false
+		var actor: Gen4CutsceneView.Actor = _view.act(page.files, ARCHIVE, TOWNS[town], films, Vector3.ZERO, true)
+		actor.shown = false
 
 
 func _show(town: int, kind: Sweep) -> void:
@@ -64,7 +65,13 @@ func _move() -> void: ## `IntroMovie_Scene3_Animate3DMap`
 		_view.actors[town].shown = town == _town
 	for film: Gen4CutsceneView.Film in _view.actors[_town].films:
 		film.frame = minf(film.frame + 1.0, film.frames - 1)
+	_sort()
 	_drawn = _town
+
+
+func _sort() -> void: ## Each step: a light and a shadow that end a line apart change places as the town goes by.
+	var actor: Gen4CutsceneView.Actor = _view.actors[_town]
+	actor.body.sort_blended(_view.camera.transform, int(actor.films[0].frame))
 
 
 func _light(town: int) -> void:

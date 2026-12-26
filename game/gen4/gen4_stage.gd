@@ -47,13 +47,26 @@ shader_type canvas_item;
 
 uniform sampler2D mask : filter_nearest, repeat_disable;
 uniform bool opaque = false;
+uniform bool solid = false; // Nothing is see-through, and the mask is not drawn.
+uniform vec4 edge = vec4(0.0);
+const vec2 AROUND[4] = {vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0)};
 
 void fragment() {
 	highp vec4 dot = texture(TEXTURE, UV);
-	if (dot.a == 0.0) {
-		discard;
+	highp float alpha = solid ? dot.a : texture(mask, UV).r;
+	if (dot.a > 0.0) {
+		COLOR = vec4(dot.rgb / dot.a, opaque ? step(1.0 / 31.0, alpha) : alpha);
+	} else {
+		highp float beside = 0.0;
+		for (int way = 0; way < 4 && edge.a > 0.0; way++) {
+			highp vec2 there = UV + AROUND[way] / vec2(256.0, 192.0);
+			beside = max(beside, solid ? texture(TEXTURE, there).a : texture(mask, there).r);
+		}
+		if (beside < 0.99) {
+			discard;
+		}
+		COLOR = edge;
 	}
-	COLOR = vec4(dot.rgb / dot.a, opaque ? step(1.0 / 31.0, texture(mask, UV).r) : texture(mask, UV).r);
 }
 """
 const COLOURS_LAYER: int = 1
@@ -66,6 +79,7 @@ static var _mixer: Shader
 
 var window := Rect2i(Vector2i.ZERO, Gen4Surface.SIZE) ## The part of the screen it is let into (`G2_SetWnd0Position`).
 var opaque: bool = false ## No background behind it is a second target of the blending (`G2_SetBlendAlpha`).
+var edge := Color.TRANSPARENT ## `G3X_EdgeMarking`, of what is solid against nothing: the line is beside it and half seen. Only once there are particles.
 var shade: int = 0 ## So many lines from the top show black shapes only.
 var _room: SubViewport = _picture(COLOURS_LAYER)
 var _mask: SubViewport ## Made for the first particles.
@@ -139,12 +153,16 @@ func remove(actor: Gen4Actor) -> void:
 
 func add_particles(particles: NdsParticles, lens: Projection = NdsParticleView.flat()) -> NdsParticleView:
 	var out := NdsParticleView.new(particles)
-	out.stand_on(lens, mini(FIRST_LAYER + _views.size(), Material.RENDER_PRIORITY_MAX), MASK_LAYER)
+	out.stand_on(_through_corners(lens), mini(FIRST_LAYER + _views.size(), Material.RENDER_PRIORITY_MAX), MASK_LAYER)
 	if _mask == null:
 		_add_mask()
 	_views.append(out)
 	_room.add_child(out)
 	return out
+
+
+static func _through_corners(lens: Projection) -> Projection: ## The hardware draws what is at the corner of a pixel, not in its middle.
+	return Projection(Transform3D(Basis(), Vector3(Gen4Sprite.CORNER.x, -Gen4Sprite.CORNER.y, 0.0) * 2.0 / Vector3(Gen4Surface.SIZE.x, Gen4Surface.SIZE.y, 1.0))) * lens
 
 
 func remove_particles(view: NdsParticleView) -> void:
@@ -171,9 +189,13 @@ func flush() -> void:
 			view.draw(view.sight)
 		see_through = see_through or view.shows()
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
-	material = _mixed if see_through else _plain
-	if see_through:
+	var mixed: bool = see_through or edge.a > 0.0 and _mixed != null
+	material = _mixed if mixed else _plain
+	if mixed:
 		_mixed.set_shader_parameter(&"opaque", opaque)
+		_mixed.set_shader_parameter(&"solid", not see_through)
+		_mixed.set_shader_parameter(&"edge", edge)
+	if see_through:
 		_mask.size = _room.size
 		_mask.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()

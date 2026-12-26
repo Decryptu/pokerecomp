@@ -55,7 +55,7 @@ func _init(of: Gen4MoviePage) -> void:
 		[1920, _fade.bind(true, 4, true, [top, bottom] as Array[Gen4Surface])], [0, _open_band], [2010, _fade.bind(true, 4, false, [top] as Array[Gen4Surface])], [0, _black_out],
 		[0, _show_starter.bind(0)], [0, _end_starter], [0, _turn_over], [2130, _show_starter.bind(1)], [0, _end_starter], [0, _gather],
 		[0, _fade.bind(false, 16, false, [bottom] as Array[Gen4Surface])], [LAST_COUNT, _strike], [0, _leave]]
-	_starters = Gen4MovieStarters.new(page, Time.get_time_dict_from_system())
+	_starters = Gen4MovieStarters.by_the_clock(page, Time.get_time_dict_from_system())
 
 
 func _open() -> void:

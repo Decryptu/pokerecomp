@@ -44,6 +44,8 @@ func show_body() -> void:
 	var size := Vector2(part.size if part.has_area() else image.get_size())
 	var stand: Transform2D = transform * _leaning() * Transform2D(0.0, Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0), 0.0, Vector2.ZERO)
 	var origin: Vector2 = stand * corner
+	if stand.x.abs() != Vector2.RIGHT or stand.y.abs() != Vector2.DOWN:
+		origin += CORNER - WITHIN
 	paint.set_shader_parameter(&"across", Vector4(stand.x.x * size.x, stand.y.x * size.y, origin.x, 0.0))
 	paint.set_shader_parameter(&"down", Vector4(stand.x.y * size.x, stand.y.y * size.y, origin.y, 0.0))
 	paint.set_shader_parameter(&"depth", -depth / Gen4Stage.DEEPEST)

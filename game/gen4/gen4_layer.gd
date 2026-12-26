@@ -15,6 +15,7 @@ uniform sampler2D colours : filter_nearest;
 uniform ivec2 scroll = ivec2(0);
 uniform ivec2 area = ivec2(32);
 uniform int step = 16;
+uniform float light = 0.0;
 #ifdef SUMMED
 uniform vec2 parts; // Of its own colours, and of what is under it.
 #endif
@@ -38,6 +39,7 @@ void fragment() {
 	int index = int(texelFetch(tiles, ivec2(tile % 32, tile / 32) * 8 + inside, 0).r * 255.0 + 0.5);
 	int colour = index + (high >> 4) * step;
 	COLOR.rgb = texelFetch(colours, ivec2(colour % 256, colour / 256), 0).rgb;
+	COLOR.rgb = light < 0.0 ? COLOR.rgb * (1.0 + light) : mix(COLOR.rgb, vec3(1.0), light);
 	COLOR.a = index == 0 ? 0.0 : COLOR.a;
 #ifdef SUMMED
 	COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * parts.x, 1.0 - parts.y);
@@ -73,6 +75,11 @@ var parts: Array[Rect2i] = [Rect2i(Vector2i.ZERO, Gen4Surface.SIZE)]: ## The sam
 		if parts != value:
 			parts = value
 			queue_redraw()
+var light: int = 0: ## `G2_SetBlendBrightness` on this background alone, as [member Gen4Surface.brightness].
+	set(value):
+		if light != value:
+			light = value
+			(material as ShaderMaterial).set_shader_parameter(&"light", value / float(WHOLE))
 var size := Vector2i(32, 32) ## Of the map, in tiles.
 var entries := PackedInt32Array()
 var tiles := PackedByteArray() ## One index a pixel, tile after tile.

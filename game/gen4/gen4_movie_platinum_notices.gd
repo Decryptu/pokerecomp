@@ -1,9 +1,13 @@
 class_name Gen4MoviePlatinumNotices
 extends Gen4MovieScene
 
-## The first scene of Platinum's movie (`ov77_021D30D0`): the notices, then the makers' mark, with sparkles falling over it.
+## The first scene of Sinnoh's movies (`ov77_021D30D0`): the notices, then the makers' mark, with sparkles falling over it.
 
 const ARCHIVE: StringName = &"op_demo"
+const MEMBERS: Dictionary = { ## Of the mark: colours, tiles, its maps above and below and that of the ground. Then the archive of each notice, its tiles, map and colours.
+	&"platinum": {"mark": [15, 16, 17, 18, 19], "above": [Gen4TitlePage.ARCHIVE, 15, 13, 14], "below": [ARCHIVE, 114, 113, 115]},
+	&"diamond": {"mark": [18, 19, 20, 21, 22], "above": [ARCHIVE, 1, 2, 0], "below": [ARCHIVE, 72, 73, 71]},
+}
 const NOTICE: int = 1
 const MARK: int = 2
 const GROUND: int = 3
@@ -34,15 +38,16 @@ func _init(of: Gen4MoviePage) -> void:
 
 
 func _open() -> void:
+	var members: Dictionary = MEMBERS[Gen4Layout.family(page.data.id)]
+	var mark: Array = members["mark"]
 	for surface: Gen4Surface in [top, bottom]:
+		var notice: Array = members["above" if surface == top else "below"]
 		surface.brightness = 0
-		surface.colours.load(page.files, ARCHIVE, 15)
-		_lay(surface, MARK, ARCHIVE, 16, 17 if surface == top else 18, 1).visible = false
-		_lay(surface, GROUND, ARCHIVE, 16, 19, 2)
-	top.colours.load(page.files, Gen4TitlePage.ARCHIVE, 14, 0, 1)
-	bottom.colours.load(page.files, ARCHIVE, 115, 0, 1)
-	_lay(top, NOTICE, Gen4TitlePage.ARCHIVE, 15, 13, 0)
-	_lay(bottom, NOTICE, ARCHIVE, 114, 113, 0)
+		surface.colours.load(page.files, ARCHIVE, mark[0])
+		surface.colours.load(page.files, notice[0], notice[3], 0, 1)
+		_lay(surface, NOTICE, notice[0], notice[1], notice[2], 0)
+		_lay(surface, MARK, ARCHIVE, mark[1], mark[2] if surface == top else mark[3], 1).visible = false
+		_lay(surface, GROUND, ARCHIVE, mark[1], mark[4], 2)
 	_sparkles = Gen4MovieSparkles.new(page.random, LIFE, SINK)
 	for number: int in MOST:
 		_sparkles.add([_sprite(top, ARCHIVE, SPARKLES, 0, Vector2i.ZERO, 0), _sprite(bottom, ARCHIVE, SPARKLES, 0, Vector2i.ZERO, 0)], [0, Gen4Surface.SIZE.y])

@@ -11,12 +11,14 @@ const MATERIAL: Array[Vector3i] = [Vector3i(16, 16, 16), Vector3i(10, 12, 12), V
 const ANGLE: int = -0x29FE
 const DISTANCE: int = 0x29AEC1
 const CLIP := Vector2(150, 900)
+const ONE: int = 4096
 const BY_DISTANCE := Vector3(0, 0, 8) ## `GX_BUFFERMODE_W`: a unit is so much depth.
 
 var target := Vector3i.ZERO ## What the camera looks at, in 4096ths.
 var turned: int = 0 ## The camera, about the vertical.
 var half_view: int = 0
 var _ground := MeshInstance3D.new()
+var _pictures: int ## The textures [method lay] brought, in the atlas.
 
 
 func _init() -> void:
@@ -33,16 +35,25 @@ static func on_background(surface: Gen4Surface, priority: int) -> Gen4MovieLand:
 	return out
 
 
-func lay(files: Gen4Files, archive: StringName, textures: int, models: Array) -> void: ## In place of the last. Its people face the camera as it is now, which only moves along.
+func lay(files: Gen4Files, archive: StringName, textures: int, models: Array) -> void: ## In place of the last.
 	clear()
 	light_by(LIGHTS)
 	shine(WAYS, COLOURS, MATERIAL)
-	var pictures: int = _atlas.add_set(NdsTexture.open(files.unpacked(archive, textures)))
+	_pictures = _atlas.add_set(NdsTexture.open(files.unpacked(archive, textures)))
+	stand_on(ground(files, archive, models))
+
+
+func ground(files: Gen4Files, archive: StringName, models: Array) -> ArrayMesh: ## With the same textures. Its people face the camera as it is now, which only moves along.
 	var shapes := NdsModelMesh.new()
 	for member: int in models:
 		var model: NdsModel = NdsModel.parse(files.unpacked(archive, member))
-		shapes.add(model, model.pose({}, camera.basis), _atlas.add_model(model, pictures, StringName(str(member)), true))
-	_ground.mesh = shapes.mesh(_atlas.materials)
+		shapes.add(model, model.pose({}, camera.basis), _atlas.add_model(model, _pictures, StringName(str(member)), true))
+	shapes.sort_blended(camera.transform)
+	return shapes.mesh(_atlas.materials)
+
+
+func stand_on(mesh: ArrayMesh) -> void:
+	_ground.mesh = mesh
 
 
 func light_by(lights: int) -> void: ## Which of the four, for the models that come after.

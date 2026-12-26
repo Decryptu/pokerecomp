@@ -128,8 +128,8 @@ func test_sparkles_that_are_not_shown_draw_their_numbers_all_the_same() -> void:
 func test_the_clock_says_which_starters_come() -> void:
 	var orders: Dictionary = {0: [0, 2, 1], 1: [1, 2, 0], 2: [2, 1, 0], 3: [0, 1, 2], 4: [1, 0, 2], 5: [2, 0, 1]}
 	for second: int in orders:
-		assert_eq(Gen4MovieStarters.new(null, {"hour": 0, "minute": 30, "second": second}).order, orders[second] as Array[int])
-	assert_eq(Gen4MovieStarters.new(null, {"hour": 5, "minute": 7, "second": 0}).order, [0, 1, 2] as Array[int])
+		assert_eq(Gen4MovieStarters.by_the_clock(null, {"hour": 0, "minute": 30, "second": second}).order, orders[second] as Array[int])
+	assert_eq(Gen4MovieStarters.by_the_clock(null, {"hour": 5, "minute": 7, "second": 0}).order, [0, 1, 2] as Array[int])
 
 
 func test_the_title_has_the_song_of_its_own_scene_after_the_movie() -> void:
