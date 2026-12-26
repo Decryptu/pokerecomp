@@ -26,6 +26,7 @@ func count() -> bool: ## Whether a script began.
 	var memory: Dictionary = _field.memory
 	memory["steps"] = int(memory.get("steps", 0)) + 1
 	_field.put({"kind": "step"})
+	_field.rings.walked()
 	if _poison() or _safari():
 		return true
 	if _field.daycare.step():

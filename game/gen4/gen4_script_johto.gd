@@ -15,6 +15,8 @@ const UNIT: int = 4096
 const APRICORNS: int = 7
 const APRICORNS_TEXT: Array[int] = [21, 7]
 const MOST_APRICORNS: int = 99
+const STAND_OWNERS: int = 14 ## Lines of the apricorns' texts, as the next.
+const JUICES: int = 19
 const KURTS_BALLS: Array[int] = [493, 498, 494, 497, 496, 492, 495] ## By colour (`_020F68D0`).
 const POKE_BALL: int = 4
 const CONTACT: int = 20 ## Bytes of a row of the phone book.
@@ -158,6 +160,32 @@ func cmd_open_apricorn_box_for_kurt(_context: Gen4ScriptContext, _values: Packed
 			state.extra["kurt"] = given
 			_apricorns()[int(given[0])] = maxi(int(_apricorns().get(int(given[0]), 0)) - int(given[1]), 0))
 	return true
+
+
+func cmd_mix_aprijuice(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ScrCmd_740`: a stand's juice is drunk; whether it was.
+	var number: int = values[0]
+	field.run_task(func() -> void:
+		var drunk: Variant = await field.ask({"kind": "screen", "screen": "aprijuice", "juice": number})
+		set_result(values[1], int(drunk == true)))
+	return true
+
+
+func cmd_aprijuice_label(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `ScrCmd_741`: whose juice a stand has, what it is and what it costs.
+	var number: int = values[0] + Gen4HeartGoldAprijuice.STANDS.size()
+	var juice: Dictionary = Gen4HeartGoldAprijuice.served(state, number)
+	if juice.is_empty():
+		number = (field.clock.weekday() + 2 * values[0]) % Gen4HeartGoldAprijuice.STANDS.size()
+		juice = Gen4HeartGoldAprijuice.served(state, number)
+	var price: int = Gen4HeartGoldAprijuice.price(juice)
+	var owner: String = String(juice["name"]) if juice.has("name") else field.line(APRICORNS_TEXT[0], STAND_OWNERS + number)
+	var rows: Array = [owner, field.line(APRICORNS_TEXT[0], JUICES + Gen4HeartGoldAprijuice.named(juice["flavours"])),
+			str(price), str(Gen4HeartGoldAprijuice.strength(juice["flavours"])), str(int(juice["mild"]))]
+	for slot: int in rows.size():
+		_names().write(slot, rows[slot])
+	set_result(values[1], number)
+	set_result(values[2], price)
+	set_result(values[3], int(juice["value"]))
+	return false
 
 
 # --- Mother ----------------------------------------------------------------------------------------------------

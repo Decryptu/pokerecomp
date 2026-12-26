@@ -200,6 +200,26 @@ func _show_learn_move(row: Dictionary) -> void:
 	_show(Gen4ReminderPage.for_game(_page().data, state, state.party[row["slot"]], row["moves"], row["reminds"]), func(result: Dictionary) -> bool: return bool(result.get("learned", false)))
 
 
+func _show_apricorn_box(_row: Dictionary) -> void:
+	_show(Gen4HeartGoldApricornPage.new(_page().data, _page().state, Gen4HeartGoldApricornPage.Mode.BLEND))
+
+
+func _show_apricorns(_row: Dictionary) -> void: ## What Kurt is given: a colour and how many.
+	_show(Gen4HeartGoldApricornPage.new(_page().data, _page().state, Gen4HeartGoldApricornPage.Mode.KURT), func(result: Dictionary) -> Array: return result["given"])
+
+
+func _show_aprijuice(row: Dictionary) -> void:
+	_show(Gen4HeartGoldApricornPage.new(_page().data, _page().state, Gen4HeartGoldApricornPage.Mode.STAND, row["juice"]), func(result: Dictionary) -> bool: return bool(result["drunk"]))
+
+
+func _show_berry_pots(_row: Dictionary) -> void:
+	_show(Gen4HeartGoldBerryPotsPage.new(_page().data, _page().state, _page().field.clock.now))
+
+
+func _show_unown_report(_row: Dictionary) -> void:
+	_show(Gen4HeartGoldUnownReportPage.new(_page().data, _page().state))
+
+
 func _show_alph_puzzle(row: Dictionary) -> void:
 	_show(Gen4AlphPuzzlePage.new(_page().data, _page().state, row["picture"]))
 

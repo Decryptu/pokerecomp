@@ -166,6 +166,7 @@ func withdraw(slot: int) -> int: ## `Daycare_MoveToPartyFromDaycareSlot`: the sp
 			for move: int in Gen4Mon.moves_at_level(_field.data, int(mon.species), level, int(mon.form)):
 				_learn(mon, move)
 	Gen4Mon.refresh_stats(_field.data, mon)
+	mon.erase("aprijuice")
 	_field.state.party.append(mon)
 	record.mons.remove_at(slot)
 	return int(mon.species)

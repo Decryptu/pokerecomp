@@ -345,6 +345,7 @@ static func shell_of(data: GameData, mon: Dictionary) -> Dictionary: ## The Shed
 	out.merge({"species": SHEDINJA, "nickname": String(data.species(SHEDINJA).get("name", "")), "ball": POKE_BALL, "ball_hgss": 0, "item": 0, "markings": 0, "ribbons": {},
 		"capsule": 0, "seals": [], "leaves": 0, "mood": 0, "status": 0}, true)
 	out.erase("mail")
+	out.erase("aprijuice")
 	calculate_ability(data, out)
 	calculate_stats(data, out)
 	return out

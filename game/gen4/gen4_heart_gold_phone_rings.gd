@@ -23,6 +23,7 @@ const KINDS: Array[int] = [
 const NOBODY := Vector3i(-1, 0, 0)
 const SAFARI_WAITS: int = 180 ## Minutes of play.
 const LONGEST_PLAY: int = 59999
+const STEPS_WALKED: int = 0 ## Of the records.
 const STEPS_BIKED: int = 1 ## `GAME_STAT_STEPS_BIKED`
 const BIKED_ENOUGH: int = 1024
 const BIKE_SHOP_CALLED: int = 0x984
@@ -115,10 +116,18 @@ static func safari_call(stage: int, level: int, waited: bool) -> Trigger:
 
 # --- What the story has to tell --------------------------------------------------------------------------------
 
+func walked() -> void: ## `PlayerAvatar_IncrementStepsRecord` and `ov01_021E7A98`.
+	if not _field.is_heartgold():
+		return
+	Gen4FieldRecords.add(_field.state, STEPS_WALKED)
+	if _field.player.ride == Gen4FieldPlayer.Ride.BIKE:
+		Gen4FieldRecords.add(_field.state, STEPS_BIKED)
+	Gen4HeartGoldAprijuice.on_step(_field.state)
+
+
 func on_step() -> void: ## `FieldSystem_UpdateBikeShop`
 	if not _field.is_heartgold() or _field.player.ride != Gen4FieldPlayer.Ride.BIKE:
 		return
-	Gen4FieldRecords.add(_field.state, STEPS_BIKED)
 	if not _field.state.flag(BIKE_SHOP_CALLED) and not _gear().triggers.has(Trigger.BICYCLE) and Gen4FieldRecords.value(_field.state, STEPS_BIKED) >= BIKED_ENOUGH:
 		trigger(Trigger.BICYCLE, true)
 
@@ -158,6 +167,7 @@ func new_day(days: int) -> void: ## `sub_0202F294`: Kenji goes back to his train
 	Gen4HeartGoldPhoneBook.seek(_field.state, kenji, false)
 	var left: int = int(gear.get("kenji_days", 0))
 	gear["kenji_days"] = left - days if left >= days else _field.below(KENJIS_DAYS) + 1
+	Gen4HeartGoldAprijuice.pass_days(_field.state, days)
 	var word: int = _field.below(PASSWORDS)
 	_field.state.set_variable(PASSWORD, (word + int(word == _field.state.variable(PASSWORD))) % PASSWORDS)
 

@@ -43,7 +43,6 @@ const ANSWERS: Dictionary[String, Array] = {
 	"check_pokeathlon_prizes_sold_out": [1], "cameron_photo": [], "count_saved_photos": [0], "open_photo_album": [], "photo_album_is_full": [0],
 	"open_safari_customizer": [], "hg_2cd": [0], "buffer_safari_object_name": [], "hg_2cf": [0], "hg_2d0": [], "hg_2d1": [0], "check_safari_linked": [0],
 	"buffer_safari_leader_name": [], "update_safari_zone_igt": [], 
-	"aprijuice_label": [0], "mix_aprijuice": [0],
 	"buffer_union_room_avatar_choices": [], "union_room_avatar_idx_to_trainer_class": [0], "buffer_trainer_class_name_from_appearance": [], "get_party_mon_gender_unused": [0],
 	"primo_password_check1": [NOBODY], "primo_password_check2": [NOBODY], "get_battle_frontier_reporter_position": [47, 21, 0, 14],
 }
