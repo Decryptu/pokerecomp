@@ -1,6 +1,6 @@
 class_name Gen4SramFinery
 extends RefCounted
-## What a cartridge keeps to show off with: Poffins, what a contest leaves, and seals for Poké Balls.
+## What a cartridge keeps to show off with: Poffins, what a contest leaves, the photos of Johto, and seals for Poké Balls.
 
 const POFFIN_SIZE: int = 8
 
@@ -18,6 +18,8 @@ func run(extra: Dictionary) -> void:
 		_poffins(extra, _entries["poffins"])
 	if _entries.has("clips"):
 		Gen4SramClips.new(_block, _entries["clips"]).run(extra)
+	if _entries.has("album"):
+		Gen4SramPhotos.new(_block, _entries["album"]).run(extra)
 	if _entries.has("seals"):
 		_seals(extra, _entries["seals"])
 

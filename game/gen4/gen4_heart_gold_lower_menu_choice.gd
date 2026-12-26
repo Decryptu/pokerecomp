@@ -38,15 +38,14 @@ var _at: int = 0
 var _cursor: Gen4Sprite
 var _texts: Array[Gen4Window] = []
 var _pressed: bool = false
+var _pointed := Callable() ## Told the number of each answer the cursor comes to.
 
 
 func _init(page: Gen4Page) -> void:
 	_page_ref = weakref(page)
 	var screen: Gen4Surface = page.bottom
-	screen.colours.load(page.files, ARCHIVE, COLOURS, 0, TEXT_ROW + 1)
+	paint_ball(page)
 	screen.sprite_colours.load(page.files, ARCHIVE, CURSOR.w)
-	screen.layer(2).load_tiles(page.files, ARCHIVE, TILES)
-	screen.layer(2).load_map(page.files, ARCHIVE, BACK)
 	screen.layer(1).load_tiles(page.files, ARCHIVE, TILES)
 	screen.set_priority(0, 1)
 	screen.set_priority(1, 2)
@@ -54,6 +53,12 @@ func _init(page: Gen4Page) -> void:
 	_cursor = screen.sprite(Gen4Cells.open(page.files, ARCHIVE, CURSOR.x, CURSOR.y, CURSOR.z), 0, Vector2i.ZERO)
 	_cursor.speed = Gen4Sprite.SPEED
 	_cursor.visible = false
+
+
+static func paint_ball(page: Gen4Page) -> void: ## The screen while nothing is asked.
+	page.bottom.colours.load(page.files, ARCHIVE, COLOURS, 0, TEXT_ROW + 1)
+	page.bottom.layer(2).load_tiles(page.files, ARCHIVE, TILES)
+	page.bottom.layer(2).load_map(page.files, ARCHIVE, BACK)
 
 
 static func fits(count: int) -> bool:
@@ -69,7 +74,8 @@ func yes_no() -> void: ## 1 for YES and 0 for NO.
 	_open(YES_NO, [[bank[YES_NO_TEXTS[0]], 1], [bank[YES_NO_TEXTS[1]], 0]], YES_NO_AREAS, true)
 
 
-func choose(rows: Array, can_cancel: bool) -> void: ## `[text, value]` rows; B takes the last.
+func choose(rows: Array, can_cancel: bool, pointed: Callable = Callable()) -> void: ## `[text, value]` rows; B takes the last.
+	_pointed = pointed
 	var areas: Array[Rect2i] = []
 	for at: int in rows.size():
 		areas.append(text_area(rows.size(), at))
@@ -155,6 +161,8 @@ func _point(at: int) -> void:
 	var wide: bool = _values.size() <= ONE_COLUMN
 	_cursor.position = Vector2i(Gen4Surface.SIZE.x / 2 if wide else CURSOR_LEFT[spot.x], _middle(_values.size(), at))
 	_cursor.play(int(wide), true)
+	if _pointed.is_valid():
+		_pointed.call(at)
 
 
 func _press() -> void:
@@ -164,6 +172,7 @@ func _press() -> void:
 
 
 func _done() -> void:
+	_pointed = Callable()
 	answer = _values[_at]
 	_values = []
 	_cursor.visible = false

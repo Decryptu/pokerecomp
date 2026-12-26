@@ -35,6 +35,7 @@ const FLOATS: Array[float] = [0.0, 0.5, 1.0, 2.0, 4.0, 5.5, 7.0, 8.0, 7.5, 6.5, 
 const FULL: int = 31
 const STRIDE: int = 20 ## Frames in one of a follower's four animations.
 const BIG_CARD: float = 10.0 ## What a follower wider than its tile leans over sideways.
+const BIG_SHADES: Array[Vector3] = [Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, -2.0), Vector3(6.0, 0.0, 0.0), Vector3(-6.0, 0.0, 0.0)] ## `ov01_021FD9CC`: how far aside its shadow lies, by the way it faces.
 const PATCH: int = 100 ## A berry patch, which looks like what grows there.
 const SNOWBALL: int = 118 ## In Snowpoint Gym: one of the effects from the start.
 
@@ -346,6 +347,7 @@ func _trot(still: bool) -> void:
 			_offset.x = -side
 		_:
 			_offset.z = (1.0 if who.facing == Gen4Object.Way.NORTH else -1.0) if _style == Style.BIG_FOLLOWER else 0.0
+	sprite.shade_aside = BIG_SHADES[who.facing] if _style == Style.BIG_FOLLOWER else Vector3.ZERO
 	if who.facing != way:
 		_start(who.facing)
 	if still:

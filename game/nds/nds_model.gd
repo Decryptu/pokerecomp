@@ -29,6 +29,7 @@ var nodes: Array[Dictionary] = [] ## `{name, shift: Vector3, turn: Basis, scale:
 var materials: Array[Dictionary] = [] ## See [method _material].
 var shapes: Array[Dictionary] = [] ## `{name, at, size}`, a display list in [member file].
 var file := PackedByteArray()
+var box := AABB() ## What the game takes it to fill when it asks whether any of it is in sight.
 var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera.
 var whole: bool = false ## Whether [method pose] also gives what its nodes hide at rest, for an animation that shows it.
 var _commands: int = 0
@@ -50,10 +51,17 @@ static func parse(bytes: PackedByteArray, number: int = 0) -> NdsModel: ## Null 
 	out._commands = at + bytes.decode_u32(at + 4)
 	out._binds = at + bytes.decode_u32(at + 16)
 	out._scale = bytes.decode_s32(at + INFO + 8) * FX
+	out.box = out._box(at + INFO + 24)
 	out._read_nodes(at + NODES)
 	out._read_materials(at + bytes.decode_u32(at + 8))
 	out._read_shapes(at + bytes.decode_u32(at + 12))
 	return out
+
+
+func _box(at: int) -> AABB:
+	var unit: float = file.decode_s32(at + 12) * FX * FX
+	var sides: Array = range(6).map(func(side: int) -> float: return file.decode_s16(at + side * 2) * unit)
+	return AABB(Vector3(sides[0], sides[1], sides[2]), Vector3(sides[3], sides[4], sides[5]))
 
 
 func _read_nodes(at: int) -> void:

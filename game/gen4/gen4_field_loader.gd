@@ -2,8 +2,9 @@ class_name Gen4FieldLoader
 extends RefCounted
 ## Puts the player on a map (`field_map_change.c`, `fieldmap.c`): by a warp, across a border, or from a save.
 
-const FOG: int = 0xE ## `OVERWORLD_WEATHER_*`
-const DARK: int = 0x10
+const FOG: Dictionary[StringName, int] = {&"diamond": 0xE, &"platinum": 0xE, &"heartgold": 9} ## `OVERWORLD_WEATHER_*`
+const DARK: Dictionary[StringName, int] = {&"diamond": 0x10, &"platinum": 0x10, &"heartgold": 11}
+const LIT: Dictionary[StringName, int] = {&"diamond": 0, &"platinum": 0, &"heartgold": 12} ## A dark cave's, once Flash is used.
 const BORDER_FADE: int = 60
 const NO_WAY: int = -1 ## Came by a warp, facing nowhere.
 const HISTORY: int = 6 ## Squares of the great map that a marking map draws.
@@ -171,11 +172,13 @@ func _update(warped: bool) -> void: ## `FieldMapChange_UpdateGameData`
 
 
 func _weather() -> int:
-	var id: int = _field.clock.weather_of(_field.header.weather)
-	var state: Gen4State = _field.state
-	if id == FOG and state.flag(Gen4FieldFlags.DEFOG[_field.family]) or id == DARK and state.flag(Gen4FieldFlags.FLASH[_field.family]):
+	return cleared(_field.state, _field.family, _field.clock.weather_of(_field.header.weather))
+
+
+static func cleared(state: Gen4State, family: StringName, weather: int) -> int: ## What Defog and Flash leave of it.
+	if weather == FOG[family] and state.flag(Gen4FieldFlags.DEFOG[family]):
 		return 0
-	return id
+	return LIT[family] if weather == DARK[family] and state.flag(Gen4FieldFlags.FLASH[family]) else weather
 
 
 func _set_flags(warped: bool) -> void: ## `FieldSystem_InitFlagsWarp`, `FieldSystem_InitFlagsOnMapChange`

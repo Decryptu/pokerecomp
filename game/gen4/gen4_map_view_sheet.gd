@@ -9,7 +9,7 @@ extends RefCounted
 const END: int = 0xFFFF
 const HEARTGOLD_END: int = 0xFF
 const NO_KIND: int = 63
-const SHADOWS: Dictionary = {&"heartgold": [31, 32]} ## `kage` in `fldeff`, by a graphics id's kind of shadow less one.
+const SHADOWS: Dictionary = {&"heartgold": [31, 31]} ## `kage` in `fldeff`, by a graphics id's kind of shadow less one: the larger one there, 32, is never drawn.
 const SINNOH_SHADOWS: Array = [17, 17]
 const DIAMOND_BOARDS: int = 0x5B ## Its six signposts in a row, then `book` and `door2`.
 const DIAMOND_OTHERS: Dictionary = {0xB7: 79, 0xD1: 110}

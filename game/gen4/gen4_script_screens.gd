@@ -359,7 +359,7 @@ func _photo(which: String, values: PackedInt32Array) -> bool:
 	var photos: Array = state.extra.get(which, [])
 	var taken: bool = values[0] < photos.size() and not photos[values[0]].is_empty()
 	set_result(values[1], not taken)
-	return _show("photo", {"photo": photos[values[0]]}) if taken else true
+	return _show("photo", {"photo": photos[values[0]], "slot": values[0], "contest": which == "contest_photos"}) if taken else true
 
 
 func cmd_show_dress_up_photo(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

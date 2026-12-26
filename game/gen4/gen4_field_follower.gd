@@ -93,11 +93,15 @@ func refresh() -> void: ## `FollowMon_InitMapObject`, `FollowMon_ChangeMon`: aft
 	_dress(here, mon)
 
 
-func _dress(here: Gen4Object, mon: Dictionary) -> void: ## `FollowMon_SetObjectParams`
-	var species: int = int(mon.species)
-	var size: PackedByteArray = _field.files.member(&"tp_param", _model(species) + _form(_field.files, mon))
-	here.gfx = FIRST_PICTURE + picture(_field.data, mon)
-	here.data = PackedInt32Array([species, size[1] << 8 | size[2], int(Gen4Mon.is_shiny(mon))])
+func _dress(here: Gen4Object, mon: Dictionary) -> void:
+	wear(here, _field.files, {"species": mon.species, "form": mon.form, "gender": Gen4Mon.gender(_field.data, mon), "shiny": Gen4Mon.is_shiny(mon)})
+
+
+static func wear(who: Gen4Object, files: Gen4Files, seen: Dictionary) -> void: ## `FollowMon_SetObjectParams`, [param seen] as in a photo of [Gen4Photos].
+	var species: int = int(seen["species"])
+	var size: PackedByteArray = files.member(&"tp_param", files.member(&"table/follower_models").decode_u16(species * 2) + _form(files, seen))
+	who.gfx = FIRST_PICTURE + look(files, species, int(seen["form"]), int(seen["gender"]))
+	who.data = PackedInt32Array([species, size[1] << 8 | size[2], int(seen["shiny"])])
 
 
 static func _form(files: Gen4Files, mon: Dictionary) -> int:

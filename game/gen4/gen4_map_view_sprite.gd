@@ -16,6 +16,7 @@ var sheet: Gen4MapViewSheet
 var animation: int = 0
 var frame: float = 0.0 ## Along the whole sequence, not within the animation.
 var lift := Vector3.ZERO: set = set_lift ## A jump's height and the like, in DS units; the shadow stays on the ground.
+var shade_aside := Vector3.ZERO: set = set_shade_aside ## Where the shadow lies, from where it does most often.
 var tilt: float = 0.0: set = set_tilt ## Degrees its card is turned about its middle.
 var casts: bool = true: set = set_casts ## False hides the shadow: in tall grass or on water.
 var shiny: bool = false: set = set_shiny ## A following Pokémon in its other colours.
@@ -82,6 +83,11 @@ func place(at: Vector3) -> void: ## In tiles, half a tile in for the middle of o
 func set_lift(value: Vector3) -> void:
 	lift = value
 	_body.position = value + (sheet.offset if sheet != null else Vector3.ZERO)
+
+
+func set_shade_aside(value: Vector3) -> void:
+	shade_aside = value
+	_shade.position = SHADOW_AT + value
 
 
 func set_tilt(value: float) -> void: ## `player_rotation.nsbta` turns the picture on the card; here the card itself turns.

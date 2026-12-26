@@ -2,8 +2,8 @@ class_name Gen4MapViewLamp
 extends Gen4MapViewWeatherPart
 
 ## HeartGold's dark caves (`ov01_021ED710`): black fog hides the whole scene but for the pixels
-## under a round spot that stands a third of the way from the player to the camera, which take the
-## fog off as they darken towards its edge. Here the spot goes on black beyond that edge instead.
+## under a round spot that stands a third of the way from the player to the camera, facing it, which
+## take the fog off as they darken towards its edge. Here the spot goes on black beyond that edge instead.
 
 const MODEL: int = 106 ## `dun_spot` in `fldeff`.
 const LIT: float = 4.0 ## How much larger Flash makes it, in [constant STEPS] steps after a white flash.
@@ -28,6 +28,7 @@ var _screen: Gen4Surface
 var _spot := MeshInstance3D.new()
 var _size: float = 1.0
 var _at: int = 0
+var _aside: Vector3 ## From the player. It keeps to where the camera was at first (`ov01_02203EA0`).
 
 
 func _init(view: Gen4MapView, screen: Gen4Surface, lit: bool) -> void:
@@ -38,6 +39,7 @@ func _init(view: Gen4MapView, screen: Gen4Surface, lit: bool) -> void:
 	_spot.mesh = _mesh(NdsModel.parse(file), _material(NdsTexture.open(file)))
 	_spot.custom_aabb = AABB(Vector3.ONE * -FAR, Vector3.ONE * FAR * 2.0)
 	view.add_child(_spot)
+	_aside = (view.camera.position - view.watched) / 3.0
 	_place()
 
 
@@ -91,8 +93,7 @@ static func _mesh(model: NdsModel, material: ShaderMaterial) -> ArrayMesh:
 
 
 func _place() -> void:
-	_spot.position = _view.watched + (_view.camera.position - _view.watched) / 3.0
-	_spot.scale = Vector3.ONE * _size
+	_spot.transform = Transform3D(_view.camera.basis * _size, _view.watched + _aside)
 
 
 func leave(_keep_fog: bool) -> void:

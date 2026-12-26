@@ -11,8 +11,6 @@ const ROCK: int = 0x55
 const TREE: int = 0x56
 const SNOWBALL: int = 0x76
 const MUD_TURNS: int = 5
-const FOG: int = 0xE
-const DARK: int = 0x10
 const HOLES_ROW: int = 10
 const BOULDER_FELL: int = 10015 ## HeartGold's Ice Path.
 ## The script a move runs, by family, given the slot of who knows it; and the badge it wants, -1 for none.
@@ -354,9 +352,9 @@ func _travel_refusal(move: int, partner: bool) -> int:
 			if not Gen4FieldWarps.is_cave(_field.header) or not _field.header.escape_rope:
 				return Refusal.PLACE
 		Id.DEFOG:
-			return Refusal.NONE if _field.weather == FOG else Refusal.PLACE
+			return Refusal.NONE if _field.weather == Gen4FieldLoader.FOG[_field.family] else Refusal.PLACE
 		Id.FLASH:
-			return Refusal.NONE if _field.weather == DARK or _field.features.waiting_chamber() == &"flash" else Refusal.PLACE
+			return Refusal.NONE if _field.weather == Gen4FieldLoader.DARK[_field.family] or _field.features.waiting_chamber() == &"flash" else Refusal.PLACE
 		Id.SWEET_SCENT:
 			return Refusal.PLACE if state.flag(Gen4FieldFlags.PARKS[_field.family]) else Refusal.NONE
 		Id.CHATTER:

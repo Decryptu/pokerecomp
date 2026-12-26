@@ -249,7 +249,12 @@ func on_choose(row: Dictionary) -> void:
 	if not row.get("touch", false) or not Gen4HeartGoldLowerMenuChoice.fits((row["rows"] as Array).size()):
 		_page().words.on_choose(row)
 		return
-	_ask(func() -> void: choice.choose(row["rows"], row.get("cancel", true)))
+	_ask(func() -> void: choice.choose(row["rows"], row.get("cancel", true), _help.bind(row.get("helps", []))))
+
+
+func _help(at: int, helps: Array) -> void: ## `ov01_021EEF9C`: what the script says of an answer.
+	if at < helps.size() and helps[at] != "":
+		_page().talk.say(helps[at], {"instant": true})
 
 
 func _ask(question: Callable) -> void:

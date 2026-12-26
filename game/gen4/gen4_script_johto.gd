@@ -455,3 +455,27 @@ func cmd_rock_smash_item_check(_context: Gen4ScriptContext, values: PackedInt32A
 	set_result(values[1], true)
 	set_result(values[2], field.files.member(ROCK_TABLES[row.decode_u16(2)]).decode_u16(place * 2))
 	return true
+
+
+# --- Cameron's photos ------------------------------------------------------------------------------------------
+
+func cmd_cameron_photo(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## `FieldSystem_TakePhoto`
+	if not Gen4Photos.full(state):
+		var posed: Dictionary = Gen4Photos.pose(field.data, state, values[0], field.player.ride, field.clock.now.call())
+		field.run_task(func() -> void: await field.ask({"kind": "screen", "screen": "shoot", "photo": posed}))
+	return true
+
+
+func cmd_count_saved_photos(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[0], Gen4Photos.all(state).size())
+	return false
+
+
+func cmd_photo_album_is_full(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[0], Gen4Photos.full(state))
+	return false
+
+
+func cmd_open_photo_album(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.run_task(func() -> void: await field.ask({"kind": "screen", "screen": "album"}))
+	return true

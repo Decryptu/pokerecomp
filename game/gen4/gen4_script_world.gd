@@ -72,7 +72,7 @@ func cmd_play_hm_cut_in(_context: Gen4ScriptContext, values: PackedInt32Array) -
 
 
 func cmd_do_flash_transition(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _set_weather(0)
+	return _set_weather(Gen4FieldLoader.LIT[field.family])
 
 
 func cmd_do_defog_transition(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:

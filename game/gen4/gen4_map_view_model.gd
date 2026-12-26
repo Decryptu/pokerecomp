@@ -117,3 +117,9 @@ func step(hour: int) -> void: ## [param hour] is the part of the day, see [metho
 		for index: int in player.tracks.size():
 			player.tracks[index].running = index == mini(hour, 3)
 	player.step()
+
+
+func rewind() -> void: ## `MapPropAnimation_GoToFirstFrame`, for what runs.
+	for index: int in player.tracks.size() if player != null else 0:
+		if player.tracks[index].running:
+			player.restart(index)

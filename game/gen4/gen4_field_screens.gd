@@ -382,3 +382,15 @@ func _show_scratch_cards(_row: Dictionary) -> void:
 
 func _show_poffins(_row: Dictionary) -> void: ## Alone: a group needs other games.
 	_show(Gen4PoffinHousePage.new(_page().data, _page().state))
+
+
+func _show_photo(row: Dictionary) -> void:
+	_show(Gen4PortraitPage.new(_page().data, row["photo"], Gen4PortraitPage.Kind.CONTEST if row["contest"] else Gen4PortraitPage.Kind.DRESS_UP, row["slot"]))
+
+
+func _show_shoot(row: Dictionary) -> void:
+	_show(Gen4HeartGoldShootPage.new(_page().data, _page().state, row["photo"], _page().field.clock.now))
+
+
+func _show_album(_row: Dictionary) -> void:
+	_show(Gen4HeartGoldAlbumPage.new(_page().data, _page().state))
