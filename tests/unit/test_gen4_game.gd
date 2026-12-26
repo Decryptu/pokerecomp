@@ -13,6 +13,19 @@ class Page extends Gen4Page:
 			finish({"out": true})
 
 
+class Part extends RefCounted:
+	var page: Gen4Page
+
+	func _init(on: Gen4Page) -> void:
+		page = on
+
+
+class PageWithParts extends Page:
+	var part := Part.new(self)
+	var parts: Array[Part] = [Part.new(self)]
+	var then: Callable = func() -> void: finish({})
+
+
 func _game() -> Gen4Game:
 	var data := GameData.new()
 	data.id = RomRegistry.PLATINUM
@@ -42,6 +55,15 @@ func test_a_page_answers_whoever_opened_it() -> void:
 	game.push(null, func(answer: Dictionary) -> void: answers.append(answer))
 	assert_eq(answers[1], {})
 	game.close()
+
+
+func test_a_closed_page_is_freed_though_its_parts_hold_it() -> void:
+	var game: Gen4Game = _game()
+	game.push(PageWithParts.new())
+	var seen: WeakRef = weakref(game.page())
+	assert_not_null(seen.get_ref())
+	game.close()
+	assert_null(seen.get_ref())
 
 
 func test_play_time_counts_thirty_steps_a_second_once_it_runs() -> void:

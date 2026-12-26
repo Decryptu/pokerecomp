@@ -8,6 +8,7 @@ const STEPS_PER_SECOND: int = 30
 const DARK: int = -16
 const WHITE: int = 16
 const UNAVAILABLE: StringName = &"poketch" ## Sinnoh's bottom screen, whenever the Pokétch cannot be there.
+const OUTLIVE: Array[String] = ["data", "files", "state", "result"] ## Of a closed page: they do not hold it.
 enum Unavailable { TILES = 10, MAP = 11, COLOURS = 12 }
 
 var data: GameData
@@ -156,3 +157,18 @@ func close() -> void: ## Its surfaces and scenes are nodes, which nothing else f
 			(node as Node).queue_free()
 	for row: Array in opened:
 		(row[0] as Gen4Page).close()
+	_release_parts()
+
+
+func _release_parts() -> void: ## A page and its parts hold each other, so that neither would ever be freed.
+	for property: Dictionary in get_property_list():
+		var name: String = property["name"]
+		if not int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE or name in OUTLIVE:
+			continue
+		var held: Variant = get(name)
+		if held is RefCounted:
+			set(name, null)
+		elif held is Callable:
+			set(name, Callable())
+		elif held is Array:
+			set(name, (held as Array).slice(0, 0))
