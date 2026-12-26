@@ -173,4 +173,3 @@ func _cheer() -> void: ## Again and again, with a rest between.
 		if _rest >= CHEER_REST:
 			_rest = 0
 			sprite.play(5, true)
-

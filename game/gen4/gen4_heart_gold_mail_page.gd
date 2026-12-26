@@ -63,4 +63,3 @@ func _press(pad: Gen4Pad) -> void:
 			else:
 				_ask_stop()
 			return
-
