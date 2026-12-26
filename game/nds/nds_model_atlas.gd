@@ -70,13 +70,26 @@ func _materials(jointed: bool, nearer: bool) -> Array[ShaderMaterial]:
 	for kind: int in NdsModelMesh.KINDS:
 		var made := ShaderMaterial.new()
 		made.shader = NdsModelShader.program(kind, jointed, nearer)
-		made.set_shader_parameter(&"atlas", _texel_texture)
-		made.set_shader_parameter(&"palettes", _colour_texture)
-		made.set_shader_parameter(&"rows", _row_texture)
-		for name: StringName in _parameters:
-			made.set_shader_parameter(name, _parameters[name])
+		_dress(made)
 		out.append(made)
 	return out
+
+
+func _dress(made: ShaderMaterial) -> void:
+	made.set_shader_parameter(&"atlas", _texel_texture)
+	made.set_shader_parameter(&"palettes", _colour_texture)
+	made.set_shader_parameter(&"rows", _row_texture)
+	for name: StringName in _parameters:
+		made.set_shader_parameter(name, _parameters[name])
+
+
+func stand_over_nothing() -> void: ## For a scene with no picture behind it: see [method NdsModelShader.beneath].
+	var whole := ShaderMaterial.new()
+	whole.shader = NdsModelShader.beneath()
+	whole.render_priority = Material.RENDER_PRIORITY_MIN + 1
+	_dress(whole)
+	_others.append(weakref(whole))
+	materials[NdsModelMesh.BLENDED].next_pass = whole
 
 
 ## A set of its own for something with moving joints, which holds its `bones`, or for something

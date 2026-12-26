@@ -118,6 +118,10 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * seen;
 	POSITION.z = (PROJECTION_MATRIX * (seen + vec4(0.0, 0.0, nearer, 0.0))).z;
 #endif
+#ifdef BENEATH
+	POSITION = PROJECTION_MATRIX * seen;
+	POSITION.z = POSITION.w * -0.99999;
+#endif
 	if ((code & 1) != 0) {
 		normal = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * normal;
 		shade = widened(lit(normal, -INV_VIEW_MATRIX[2].xyz, row, style.z & 15));
@@ -206,12 +210,17 @@ void fragment() {
 	}
 #endif
 	ALBEDO = OUTPUT_IS_SRGB ? exact(mixed) : linear(mixed);
+#ifdef BENEATH
+	ALPHA = 1.0;
+#endif
 }
 """
 ## The DS never blends a polygon over another translucent one of the same number, so shadows that
 ## meet stay even. Scenery has number 0 throughout, and what is drawn [code]nearer[/code] another one.
 const ONCE: String = "stencil_mode read, write, compare_not_equal, %d"
 const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n#define QUIET %d\n" % NdsEdgeLines.QUIET]
+
+const BENEATH: int = 16 ## Among the numbers of the programs.
 
 static var _made: Dictionary = {}
 
@@ -227,18 +236,31 @@ static func program(kind: int, jointed: bool = false, nearer: bool = false) -> S
 	return _made[key]
 
 
+## The DS blends nothing with an empty pixel: what is translucent is whole there. So it is drawn once whole behind all else,
+## after [NdsEdgeLines] has looked at what is empty, and then as it is.
+static func beneath() -> Shader:
+	if not _made.has(BENEATH):
+		var out := Shader.new()
+		out.code = (CODE % [", depth_draw_never", EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", WAYS[NdsModelMesh.BLENDED] + "#define BENEATH\nrender_mode")
+		_made[BENEATH] = out
+	return _made[BENEATH]
+
+
 ## Something invisible to put in front of the camera for a frame while the screen is dark: it draws
 ## with every program once, so that none has to be compiled in the middle of a walk.
 static func rehearsal() -> MeshInstance3D:
 	var points := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	var mesh := ArrayMesh.new()
+	var programs: Array[Shader] = [beneath()]
 	for key: int in WAYS.size() * 3:
+		programs.append(program(key % WAYS.size(), key / WAYS.size() == 1, key / WAYS.size() == 2))
+	for key: int in programs.size():
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var material := ShaderMaterial.new()
-		material.shader = program(key % WAYS.size(), key / WAYS.size() == 1, key / WAYS.size() == 2)
+		material.shader = programs[key]
 		mesh.surface_set_material(key, material)
 	var out := MeshInstance3D.new()
 	out.mesh = mesh

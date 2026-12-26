@@ -70,6 +70,7 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	header = Gen4MapHeader.parse(_id, _headers, number)
 	matrix = from if from != null else Gen4Matrix.parse(files.member(&"map_matrix", header["matrix"]))
 	atlas = NdsModelAtlas.new()
+	atlas.stand_over_nothing()
 	_backing = atlas.more_materials(false)[NdsModelMesh.CUTOUT]
 	_backing.set_shader_parameter(&"nearer", -BEHIND)
 	_backing.render_priority = 1
