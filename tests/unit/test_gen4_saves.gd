@@ -145,7 +145,25 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 		state.party[1]["aprijuice"] = [104, -127, 0, 33, -1]
 	if game == RomRegistry.HEARTGOLD:
 		state.extra.merge(_athletics())
+	else:
+		state.extra["underground"] = _underground()
 	return state
+
+
+func _underground() -> Dictionary: ## What [Gen4SramUnderground] moves.
+	var goods: Array = range(Gen4SecretBase.MOST_GOODS).map(func(index: int) -> Variant: return [7 + index, 10 + index % 12, 20, 199 - index] if index != 3 else null)
+	var boulders: Array = range(Gen4SecretBase.MOST_BOULDERS).map(func(index: int) -> Variant: return [20, 12 + index % 6 * 2] if index % 5 != 0 else null)
+	return {
+		"goods": range(1, 1 + Gen4Underground.PC_SLOTS).map(func(slot: int) -> int: return slot % 138 + 1), "bag": [7, 20], "traps": range(1, 1 + Gen4Underground.SLOTS), "treasures": [11, 59],
+		"spheres": [[1, 99], [5, 3]], "spots": range(Gen4Underground.MOST_SPOTS).map(func(index: int) -> Array: return [33 + index, 478 - index]), "spawned": [[31, 478, 65], [1, 256, 255]],
+		"laid": range(Gen4Underground.MOST_LAID).map(func(index: int) -> Array: return [33 - index, 255 + index, 256 - index]), "buried": [[5, 300, 100, 99, 0], [1, 33, 478, 1, 99]],
+		"flag_owners": [{"name": "Rémi", "id": 0xFEDCBA98, "language": 3, "game": 12}, {"name": "Zoé", "id": 1, "language": 2, "game": 10}], "plates": 0x8001, "steps": 99, "seed": 0xCAFEBABE, "spawn": false, "mined": true,
+		"record": {
+			"score": 0, "people_met": 1, "gifts_given": 2, "flags_stolen": 3, "spheres_dug": 999999, "fossils_dug": 5, "others_dug": 6, "traps_hit": 7, "traps_triggered": 8, "helped": 9,
+			"gifts_received": 10, "flags_lost": 11, "flags_recovered": 12, "base_moved": 13, "flags_captured": 50,
+		},
+		"base": {"active": true, "x": 300, "z": 261, "way": 3, "goods": goods, "boulders": boulders},
+	}
 
 
 func _athletics() -> Dictionary: ## What [Gen4SramAthletics] moves.
@@ -177,6 +195,10 @@ func _johto() -> Dictionary: ## What [Gen4SramJohto] moves.
 		},
 		"pots": {"pots": range(4).map(func(number: int) -> Dictionary: return pot if number == 3 else Gen4BerryGrowth.bare()), "since": 1798325999},
 		"picked_trees": [0, 30],
+		"safari": {
+			"waiting": 3, "since": 60000, "unlocked": 4, "levels": range(244, 256), "news": [11, 0],
+			"areas": range(6).map(func(place: int) -> Dictionary: return {"area": 11 - place, "objects": range(place * 6).map(func(index: int) -> Array: return [index % 24, index, 16, 31 - index])}),
+		},
 	}
 
 
@@ -271,6 +293,9 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 				assert_eq_deep(played.extra[key], state.extra[key])
 			for key: String in _athletics():
 				assert_eq_deep(played.extra[key], state.extra[key])
+		else:
+			for key: String in _underground():
+				assert_eq_deep(played.extra["underground"][key], _underground()[key])
 		var frontier: Dictionary = played.extra["frontier"]
 		for key: String in ["rooms", "flags", "trophies", "trophies_tried", "seed"]:
 			assert_eq_deep(frontier[key], state.extra["frontier"][key])
@@ -358,6 +383,9 @@ func test_people_saved_with_a_map_stay_only_for_the_very_game_they_were_saved_wi
 		var lift: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
 		assert_eq([lift.decode_s32(special), lift.decode_s32(special + 4)], [LIFT, 0], "In the way out of the lift,")
 		assert_eq([lift.decode_s32(special - 0x28), lift.decode_s32(special - 0x24)], [TOWN, 5], "which leads where it did.")
+		state.set_flag(Gen4FieldFlags.CLUB)
+		var rests: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), base, data)["raw"]
+		assert_eq([rests.decode_s32(special), rests.decode_s32(special + 4)], [TOWN, 5], "A challenge goes on where it said.")
 
 
 func test_what_only_a_mod_has_cannot_go_to_a_cartridge() -> void:
@@ -371,7 +399,7 @@ func test_what_a_game_in_johto_does_not_know_of_stays_on_the_cartridge() -> void
 	var data: GameData = _data(RomRegistry.HEARTGOLD)
 	var state: Gen4State = _state(data.id, data)
 	var full: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), _image(data.id, [_whole(7)]), data)["raw"]
-	for key: String in ["juice", "pots", "picked_trees"]:
+	for key: String in ["juice", "pots", "picked_trees", "safari"]:
 		state.extra.erase(key)
 	state.extra["gear"] = {"cards": 6, "maps": 1, "numbers": [0], "triggers": {}}
 	var raw: PackedByteArray = Gen2SramAdapter.export_bytes(_slot(state, data), full, data)["raw"]
@@ -408,3 +436,32 @@ func test_the_editor_edits_a_slot_the_cartridge_takes() -> void:
 		assert_eq([played.party.size(), int(played.boxes[0][0]["species"]), played.boxes[17][29], played.coins, played.badges & 0x81, played.place["map"]], [3, 133, {}, 50000, 0x80, 0], game)
 		assert_eq([played.bag[Gen4Bag.Pocket.KEY_ITEMS], played.bag[Gen4Bag.Pocket.MACHINES], played.bag[Gen4Bag.Pocket.MEDICINE]], [[[KEY, 1]], [[MACHINE, 99]], [[POTION, 2]]], game)
 		assert_true(played.dex_caught.has(133))
+
+
+func test_the_underground_lies_where_the_cartridge_looks_for_it() -> void:
+	var bytes: PackedByteArray = _blank(0x1000)
+	bytes.fill(0x5A)
+	bytes[Gen4SramUnderground.NEXT_OWNER_AT] = 1
+	var block := Gen4SramBlock.new(_data(RomRegistry.PLATINUM), bytes, true)
+	Gen4SramUnderground.new(block, 0).run({"underground": _underground()})
+	assert_eq(block.bytes.slice(0, 3), PackedByteArray([10, 20, 7]), "a good is its square, then what it is")
+	assert_eq([block.bytes.decode_u16(140), block.bytes.decode_u16(142), block.bytes[144], block.bytes[145]], [300, 261, 3, 0x5B], "only the lowest bit says so")
+	assert_eq(block.bytes.decode_u32(80 + 4 * 4) & 0xFFFFF, 999999)
+	assert_eq(block.bytes.slice(335, 338), PackedByteArray([478 & 0xFF, 1, 65]), "a place's high bits share a byte")
+	assert_eq(block.bytes.decode_u32(160), 0xFEDCBA98, "the last flag is before the next one's place")
+	assert_eq(block.bytes.decode_u32(160 + 4 * 4), 1, "all the way round")
+	assert_eq(block.bytes.slice(2064, 2066), PackedByteArray([2, 3]))
+	assert_eq(block.bytes[2464], 200, "counted from 1")
+	assert_eq([block.bytes[2479], block.bytes[2480]], [99, 0x5A & 0xEE | 0x10])
+	assert_eq([block.bytes[152], block.bytes[1356], block.bytes[1972], block.bytes[2484]], [0x5A, 0x5A, 0x5A, 0x5A], "the gifts, the unused bytes and what comes after")
+
+
+func test_what_a_slot_never_knew_of_the_underground_stays_on_the_cartridge() -> void:
+	var bytes: PackedByteArray = _blank(0x1000)
+	bytes.fill(0x5A)
+	var block := Gen4SramBlock.new(_data(RomRegistry.DIAMOND), bytes.duplicate(), true)
+	Gen4SramUnderground.new(block, 0).run({})
+	assert_eq(block.bytes, bytes)
+	Gen4SramUnderground.new(block, 0).run({"underground": {"goods": [7]}})
+	assert_eq(block.bytes.slice(2064, 2064 + Gen4Underground.PC_SLOTS).count(0), Gen4Underground.PC_SLOTS - 1)
+	assert_eq(block.bytes.slice(0, 2064), bytes.slice(0, 2064))
