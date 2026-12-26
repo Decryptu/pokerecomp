@@ -1117,6 +1117,31 @@ func test_replacing_a_mod_does_not_keep_a_file_the_new_version_dropped() -> void
 	assert_false(FileAccess.file_exists("%s/packaged/extra/notes.txt" % ROOT))
 
 
+func test_a_mod_replaced_while_it_runs_is_loaded_from_its_new_files() -> void: # Issues 982 and 983.
+	var zip: String = "%s/updated.zip" % ROOT
+	for version: String in ["1.0.0", "2.0.0"]:
+		var manifest: Dictionary = _packaged_manifest()
+		manifest["version"] = version
+		_write_zip(zip, {
+			"mod.json": JSON.stringify(manifest),
+			"mod.gd": """extends RefCounted
+const Part := preload("part.gd")
+func register(_host, _manifest) -> void:
+	pass
+func parts() -> Array:
+	return ["%s", Part.new().version()]
+""" % version,
+			"part.gd": "extends RefCounted\nstatic var kept: int = 0\nfunc version() -> String:\n\treturn \"%s\"\n" % version,
+		})
+		var installed: Dictionary = Gen2ModInstaller.install_zip(zip, true, &"", ROOT)
+		assert_true(installed["ok"], str(installed))
+		Gen2ModHost.reset()
+		var host: Gen2ModHost = Gen2ModHost.instance()
+		host.discover(ROOT)
+		host.load_discovered()
+		assert_eq(host.mod_entry(StringName(installed["id"])).call("parts"), [version, version])
+
+
 func test_an_expected_id_refuses_an_archive_for_a_different_mod() -> void:
 	var archive: String = "%s/import.zip" % ROOT
 	DirAccess.make_dir_recursive_absolute(ROOT)

@@ -266,6 +266,8 @@ static func _remove_tree(path: String) -> void:
 		if directory.current_is_dir():
 			_remove_tree(child)
 		else:
+			if ResourceLoader.has_cached(child):
+				load(child).resource_path = "" # A script holds itself, so the next load of its path would answer the file removed here.
 			DirAccess.remove_absolute(child)
 		name = directory.get_next()
 	directory.list_dir_end()
