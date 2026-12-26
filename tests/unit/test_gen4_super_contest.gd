@@ -484,3 +484,76 @@ func test_the_fashion_case_turns_to_pages_that_hold_something() -> void:
 	assert_false(tray.sliding)
 	assert_eq([first.shown, last.shown], [false, true])
 	assert_true(Gen4DressUpTray.TRAY.encloses(last.rect()), "it comes to rest on the page")
+
+
+# --- The board of the results ----------------------------------------------------------------------------------
+
+func test_each_parts_bar_begins_where_the_last_one_ends() -> void:
+	var scores: Array[PackedInt32Array] = [PackedInt32Array([10, 5, 0, 10]), PackedInt32Array([4, 8, 8, 2]), PackedInt32Array([1, 1, 2, 2])]
+	var results := Gen4ContestResults.new(scores, _random())
+	for contestant: int in 4:
+		assert_eq(results.before(contestant, 0), 0)
+		assert_eq(results.before(contestant, 2) + results.bars[2][contestant], results.lengths[contestant])
+
+
+func test_a_bar_is_made_of_whole_pieces_and_a_last_one() -> void:
+	assert_eq([Gen4ContestBoard.picture_of(0, 1), Gen4ContestBoard.picture_of(0, 16), Gen4ContestBoard.picture_of(1, 1), Gen4ContestBoard.picture_of(2, 16)], [1, 16, 17, 48])
+
+
+func test_the_player_has_the_last_row() -> void:
+	assert_eq(range(4).map(Gen4ContestBoard.row_of), [3, 2, 1, 0])
+
+
+# --- The cartridge's save --------------------------------------------------------------------------------------
+
+func _clips(bytes: PackedByteArray, writing: bool, extra: Dictionary) -> PackedByteArray:
+	var block := Gen4SramBlock.new(null, bytes.duplicate(), writing)
+	Gen4SramClips.new(block, 8).run(extra)
+	return block.bytes
+
+
+func _empty_clips() -> PackedByteArray:
+	var bytes := PackedByteArray()
+	bytes.resize(8 + Gen4SramClips.CASE_AT + 64)
+	bytes.fill(0xEE)
+	return _clips(bytes, true, {})
+
+
+func _shot(worn: int) -> Dictionary:
+	var out := Gen4ContestPhoto.new()
+	out.mon = {"species": 25, "form": 1, "personality": 0x89ABCDEF, "ot_id": 7, "nickname": "AB"}
+	out.at = Vector2i(128, 150)
+	out.depth = -4
+	out.trainer = "XY"
+	out.gender = 1
+	out.backdrop = 9
+	for index: int in worn:
+		out.worn.append({"id": index + 3, "x": 100 + index, "y": 90, "depth": -3 - index})
+	return out.to_dict()
+
+
+func test_an_empty_save_has_no_photos_and_nothing_to_wear() -> void:
+	var back: Dictionary = {}
+	_clips(_empty_clips(), false, back)
+	assert_eq(back, {})
+
+
+func test_photos_and_the_fashion_case_come_back_from_a_save() -> void:
+	var contest: Dictionary = _shot(12)
+	contest["rank"] = 3
+	var titled: Dictionary = _shot(2)
+	titled["title"] = 0x123
+	var extra: Dictionary = {
+		"contest_photos": [{}, contest, {}, {}, {}], "dress_up_photos": [titled], "accessories": {0: 9, 1: 2, 60: 5, 61: 1, 99: 1}, "backdrops": {17: 0, 2: 1},
+	}
+	var bytes: PackedByteArray = _clips(_empty_clips(), true, extra)
+	var back: Dictionary = {}
+	_clips(bytes, false, back)
+	assert_eq(back["contest_photos"], extra["contest_photos"])
+	assert_eq(back["dress_up_photos"][0], titled)
+	assert_eq(back["dress_up_photos"].size(), 11)
+	assert_eq(back["accessories"], extra["accessories"])
+	assert_eq(back["backdrops"], extra["backdrops"])
+	assert_eq(_clips(bytes, true, back), bytes, "what has not changed stays as it is")
+	back["contest_photos"][1] = {}
+	assert_eq(_clips(bytes, true, back).decode_u32(8 + 11 * 116 + 152), Gen4SramClips.EMPTY)

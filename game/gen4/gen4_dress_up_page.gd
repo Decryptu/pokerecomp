@@ -70,7 +70,7 @@ func _run(first: bool) -> void: ## `ov22_02255E50`
 		await _go_back()
 	if kept:
 		_photograph()
-	leave({"kept": kept})
+	wipe_in_turn(true, bottom, top, Vector2i.ZERO, finish.bind({"kept": kept}))
 
 
 func _look_at_it() -> void: ## `ov22_02256C70`

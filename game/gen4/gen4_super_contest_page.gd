@@ -25,8 +25,6 @@ func step(_pad: Gen4Pad) -> void:
 		return
 	if _contest.single():
 		_contest.close_single()
-	else:
-		_contest.close_full()
 	finish()
 
 
@@ -38,4 +36,4 @@ static func _rounds(of: Competition) -> Array[GDScript]:
 			return [Gen4ContestDancePage]
 		Competition.PRACTICE_VISUAL, Competition.VISUAL:
 			return [Gen4ContestDressPage, Gen4ContestVisualPage]
-	return [Gen4ContestDressPage, Gen4ContestVisualPage, Gen4ContestDancePage, Gen4ContestActingPage]
+	return [Gen4ContestDressPage, Gen4ContestVisualPage, Gen4ContestDancePage, Gen4ContestActingPage, Gen4ContestResultsPage]

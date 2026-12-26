@@ -15,6 +15,8 @@ func _init(block: Gen4SramBlock, entries: Dictionary) -> void:
 
 func run(extra: Dictionary) -> void:
 	_poffins(extra, _entries["poffins"])
+	if _entries.has("clips"):
+		Gen4SramClips.new(_block, _entries["clips"]).run(extra)
 
 
 func _poffins(extra: Dictionary, at: int) -> void: ## Each its type, five flavours and smoothness, a byte apiece.

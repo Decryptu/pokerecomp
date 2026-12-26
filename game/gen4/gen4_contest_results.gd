@@ -26,6 +26,13 @@ func _init(scores: Array[PackedInt32Array], random: Gen3Random) -> void:
 	_rank(random)
 
 
+func before(contestant: int, part: int) -> int: ## The bars of the parts that came before.
+	var out: int = 0
+	for index: int in part:
+		out += bars[index][contestant]
+	return out
+
+
 static func _best(of: PackedInt32Array) -> int:
 	return Array(of).max()
 

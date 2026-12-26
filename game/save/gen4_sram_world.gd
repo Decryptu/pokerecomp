@@ -4,8 +4,8 @@ extends RefCounted
 ## entries' places are those of `SaveData.pageInfo` in the running games; what the row has no name for stays.
 
 const ENTRIES: Dictionary = {
-	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "poffins": 0x5050, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "wild": 0x72D0, "frontier": 0x65BC},
-	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "poffins": 0x52E8, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "wild": 0x7F24, "frontier": 0x68E0},
+	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "poffins": 0x5050, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "wild": 0x72D0, "frontier": 0x65BC},
+	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "poffins": 0x52E8, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "wild": 0x7F24, "frontier": 0x68E0},
 	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "gear": 0xBAE0, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C},
 }
 const NAME_LENGTH: int = 8
