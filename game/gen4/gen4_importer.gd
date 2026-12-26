@@ -105,7 +105,7 @@ static func _pack(rom: RomFile, directory: String, on_progress: Callable, yield_
 	for path: String in cartridge.files:
 		done += 1
 		var name: StringName = Gen4Layout.archive_name(rom.id, path, cartridge.files)
-		if name != &"":
+		if name != &"" and name not in Gen4Layout.UNUSED:
 			writer.add(name, _split(cartridge.file(path)))
 		if on_progress.is_valid():
 			on_progress.call("files", done, cartridge.files.size())
