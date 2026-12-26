@@ -55,7 +55,7 @@ func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {})
 	dial = Gen4BagDial.new(self, pockets)
 	view.show_pocket(pocket)
 	view.frame_pocket(pocket)
-	dial.draw(pocket)
+	dial.draw()
 	_open_list(true)
 	view.pocket_frame.visible = mode != Mode.BERRY and mode != Mode.BERRY_LINK
 	if how.has("poffins"):

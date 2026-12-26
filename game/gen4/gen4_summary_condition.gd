@@ -51,7 +51,7 @@ func hide() -> void:
 func show_mon(contest: Array, afresh: bool) -> void: ## [param afresh] when the page opens: the graph grows from its middle.
 	_shown = true
 	_contest = contest
-	graph.show_mon(contest, afresh)
+	graph.grow(contest, afresh)
 	_most = Gen4SummaryRules.sheen_stars(int(contest[Gen4SummaryRules.FLAVORS]))
 	_sheen = Sheen.WAIT
 	_clock = 0

@@ -28,6 +28,8 @@ func _cook(answer: Dictionary) -> void:
 	if answer.get("action", &"") == &"use":
 		Gen4Bag.remove(data, state, answer["item"], 1)
 		open(Gen4PoffinKitchenPage.new(data, state, {"item": answer["item"]}), _go_on)
+	elif answer.get("action", &"") == &"tag":
+		open(Gen4BerryTagPage.new(data, state, answer["item"], 2), func(_shown: Dictionary) -> void: _idle = true)
 	else:
 		_go_on({"again": not answer.is_empty()})
 

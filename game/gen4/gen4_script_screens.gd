@@ -124,7 +124,7 @@ func cmd_get_move_selection(_context: Gen4ScriptContext, values: PackedInt32Arra
 	return false
 
 
-func cmd_open_bag(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## 0 to give something away, 1 for the berries alone.
+func cmd_open_bag(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## For a soft patch: 0 for mulch, 1 for a Berry.
 	return _open({"kind": "bag", "berries": values[0] != 0}, func(told: Variant) -> void: _item = _whole(told, 0))
 
 

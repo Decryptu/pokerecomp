@@ -64,13 +64,13 @@ func _init(owner: Gen4Page, shown: Array) -> void:
 	_wave.visible = false
 
 
-func draw(current: int) -> void: ## `DrawTouchScreenButtons`
+func draw() -> void: ## `DrawTouchScreenButtons`
 	for index: int in pockets.size():
-		pocket_button(index, 1 if index == current else 0)
+		pocket_button(index, 0)
 	_dial_button(0)
 
 
-func pocket_button(index: int, picture: int) -> void: ## 0 at rest, 1 for the open pocket, 2 pressed.
+func pocket_button(index: int, picture: int) -> void: ## 0 at rest, 1 for the pocket just touched open, 2 pressed.
 	if pockets.size() == 1:
 		return
 	var type: int = pockets[index]

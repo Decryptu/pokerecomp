@@ -283,7 +283,12 @@ func _after_bag(answer: Dictionary) -> void:
 	if answer.get("action", &"") == &"write_mail":
 		_write(answer, _give_letter)
 		return
-	var shown: Gen4Page = _page().screens.over_bag(answer["item"]) if answer.get("action", &"") == &"use" else null
+	var shown: Gen4Page = null
+	match answer.get("action", &""):
+		&"use":
+			shown = _page().screens.over_bag(answer["item"])
+		&"tag":
+			shown = Gen4BerryTagPage.new(_page().data, _page().state, answer["item"])
 	if shown != null:
 		_page().open(shown, func(_result: Dictionary) -> void: _bag({}))
 	elif answer.get("action", &"") == &"use":
