@@ -1,4 +1,4 @@
-@abstract class_name Gen4TransitionEffect
+class_name Gen4TransitionEffect
 extends RefCounted
 
 ## What the pictures before a battle are made of (`overlay005/encounter_effect.c`). An effect is a
@@ -72,7 +72,8 @@ func _init(over: Gen4Page, setup: Dictionary) -> void:
 	put(curtain)
 
 
-@abstract func play(kind: int) -> void ## To the frame in which the task tells the field it is done.
+func play(_kind: int) -> void: ## To the frame in which the task tells the field it is done.
+	pass
 
 
 func start(kind: int) -> void: ## The first turn of its task, which is nobody's [method step].
