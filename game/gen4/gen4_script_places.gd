@@ -260,25 +260,22 @@ func cmd_use_vista_lighthouse_binoculars(_context: Gen4ScriptContext, _values: P
 
 
 func cmd_set_clear_in_catching_show_flag(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	field.features.catching_show(values[0] == 0)
+	field.park.act(values[0] as Gen4FieldPark.Act)
 	return false
 
 
 func cmd_check_has_enough_mon_for_catching_show(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Six brought over from the Game Boy Advance's cartridges.
-	set_result(values[0], state.extra.get("migrants", []).size() == Gen4State.MOST_PARTY)
+	set_result(values[0], field.park.migrants().size() == Gen4FieldPark.MONS)
 	return false
 
 
 func cmd_move_catching_show_mons_to_pc_boxes(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	for mon: Dictionary in state.extra.get("migrants", []):
-		state.keep(mon)
-		field.own(mon)
-	state.extra["migrants"] = []
+	field.park.settle()
 	return false
 
 
 func cmd_calc_catching_show_points(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], field.features.show_points(values[0]))
+	set_result(values[1], field.park.points(values[0]))
 	return false
 
 

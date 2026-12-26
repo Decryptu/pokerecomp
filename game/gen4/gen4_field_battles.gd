@@ -16,7 +16,7 @@ const CENTER_SCRIPT: int = 2021
 const GOLD_SCRIPTS: Array[int] = [2012, 2013]
 const NEWS: Dictionary[StringName, Array] = {&"diamond": [328, 4, 3], &"platinum": [373, 4, 3], &"heartgold": [203, 4, 3]} ## The bank, and the words for home and a Center.
 const LAST_FADE: int = 20
-const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls"} ## Where the field keeps how many are left.
+const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls", &"pal_park": "park_balls"} ## Where the field keeps how many are left.
 const ON_TELEVISION: Array[StringName] = [&"wild", &"roamer", &"wild_with_partner"]
 
 var results: Dictionary = {} ## Of the last battle.
@@ -99,11 +99,11 @@ func _take_in(setup: Dictionary) -> void: ## What the battle changed besides the
 	for mon: Dictionary in results.get("seen", []):
 		Gen4PokedexRecords.meet(_field.data, state, mon)
 	var caught: Dictionary = results.get("caught", {})
-	if not caught.is_empty():
+	if not caught.is_empty() and int(setup.type) & Gen4BattleSetup.TYPE.pal_park == 0:
 		caught.met_location = int(_field.header.label)
 		_field.own(caught)
 		if results.get("to_box", false):
-			state.keep(caught)
+			state.extra.get_or_add("storage", {})["current"] = int(state.keep(caught).get("box", state.open_box())) # `PCStorage_SetActiveBox`
 		_field.rings.caught()
 	for kind: StringName in BALLS:
 		if int(setup.type) & Gen4BattleSetup.TYPE[kind] != 0:

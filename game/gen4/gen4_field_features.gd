@@ -114,14 +114,6 @@ func tram_is_at(stop: int) -> int:
 	return TRAM_THERE if is_in(&"tram") and int(record["kept"].get("at", -1)) == stop else TRAM_AWAY
 
 
-func catching_show(_begins: bool) -> void:
-	pass
-
-
-func show_points(_kind: int) -> int:
-	return 0
-
-
 func enter() -> void: ## `PersistedMapFeatures_Init`: a warp leaves the last map's behind.
 	_forget()
 	record.clear()

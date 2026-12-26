@@ -55,6 +55,8 @@ func kind_here() -> int: ## `GetTileEncounterRateAndType`: -1 where nobody lives
 
 func on_step() -> bool: ## `WildEncounters_TryWildEncounter`
 	_field.berries.look_around()
+	if _field.park.on():
+		return _field.park.on_step()
 	_count_turns()
 	var tile: Vector3i = _field.player.body.tile
 	if _field.state.party.is_empty():

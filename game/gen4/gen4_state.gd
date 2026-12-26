@@ -84,19 +84,32 @@ func keep(mon: Dictionary) -> Dictionary: ## In the party or the first free plac
 	if party.size() < MOST_PARTY:
 		party.append(mon)
 		return {"destination": &"party"}
+	return store(mon)
+
+
+func store(mon: Dictionary) -> Dictionary: ## The same without the party.
+	var number: int = free_box()
+	if number < 0:
+		return {}
 	while boxes.size() < BOXES:
 		boxes.append([])
-	var first: int = clampi(int((extra.get("storage", {}) as Dictionary).get("current", 0)), 0, BOXES - 1)
+	var box: Array = boxes[number]
+	while box.size() < BOX_SLOTS:
+		box.append({})
+	box[box.find({})] = mon
+	return {"destination": &"box", "box": number}
+
+
+func open_box() -> int: ## The one the PC shows first.
+	return clampi(int((extra.get("storage", {}) as Dictionary).get("current", 0)), 0, BOXES - 1)
+
+
+func free_box() -> int: ## `PCStorage_FindFirstBoxWithEmptySlot`: from the open one on, -1 when all are full.
 	for turn: int in BOXES:
-		var number: int = (first + turn) % BOXES
-		var box: Array = boxes[number]
-		while box.size() < BOX_SLOTS:
-			box.append({})
-		var slot: int = box.find({})
-		if slot >= 0:
-			box[slot] = mon
-			return {"destination": &"box", "box": number}
-	return {}
+		var number: int = (open_box() + turn) % BOXES
+		if number >= boxes.size() or boxes[number].size() < BOX_SLOTS or boxes[number].has({}):
+			return number
+	return -1
 
 
 func to_dict() -> Dictionary:

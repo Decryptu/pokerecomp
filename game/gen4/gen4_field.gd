@@ -15,7 +15,7 @@ const SEEN_LEVEL: int = 50
 const CLOCK_EVERY: int = 30 ## Frames between two looks at the clock.
 const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
-	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "battles", "journal", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
+	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "park", "battles", "journal", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
 ]
 
 var data: GameData
@@ -42,6 +42,7 @@ var roamers: Gen4FieldRoamers
 var berries: Gen4FieldBerries
 var honey: Gen4FieldHoney
 var contest: Gen4FieldBugContest
+var park: Gen4FieldPark
 var ambience: Gen4FieldAmbience
 var battles: Gen4FieldBattles
 var journal: Gen4FieldJournal
@@ -94,6 +95,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	berries = Gen4FieldBerries.new(self)
 	honey = Gen4FieldHoney.new(self)
 	contest = Gen4FieldBugContest.new(self)
+	park = Gen4FieldPark.new(self)
 	ambience = Gen4FieldAmbience.new(self)
 	battles = Gen4FieldBattles.new(self)
 	journal = Gen4FieldJournal.new(self)
@@ -368,7 +370,7 @@ func knower_of(move: int) -> int: ## `Party_HasMonWithMove`: a party slot, or -1
 
 
 func has_room() -> bool: ## For one more Pokémon, in the party or a box.
-	return state.party.size() < Gen4State.MOST_PARTY or state.boxes.is_empty() or state.boxes.any(func(box: Array) -> bool: return box.has({}) or box.size() < Gen4State.BOX_SLOTS)
+	return state.party.size() < Gen4State.MOST_PARTY or state.free_box() >= 0
 
 
 func dex() -> Dictionary: ## `{obtained, national, letters}`, the last being the Unown caught.
