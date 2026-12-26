@@ -12,6 +12,8 @@ static func validate(save: Gen2SaveData, data: GameData) -> Dictionary:
 		return header
 	if data.generation == RomRegistry.GEN3:
 		return Gen3SaveState.validate(save.gen3, data)
+	if data.generation == RomRegistry.GEN4:
+		return Gen4State.validate(save.gen4, data)
 	var world_result: Dictionary = _validate_world(save.world, data)
 	if not world_result["ok"]:
 		return world_result
@@ -33,7 +35,7 @@ static func _validate_header(save: Gen2SaveData, data: GameData) -> Dictionary:
 		return _failure("save slot %d is out of range" % save.slot)
 	if save.player_name.is_empty():
 		return _failure("the player name is empty")
-	if data.generation != RomRegistry.GEN3 and Gen2Text.encoded_length(save.player_name) > Gen2SaveData.MAX_PLAYER_NAME:
+	if not RomRegistry.keeps_own_state(data.generation) and Gen2Text.encoded_length(save.player_name) > Gen2SaveData.MAX_PLAYER_NAME:
 		return _failure("the player name is too long")
 	if save.label.length() > Gen2SaveData.MAX_LABEL:
 		return _failure("the slot name is too long")

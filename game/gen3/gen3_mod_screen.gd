@@ -10,17 +10,16 @@ const ARROWS: Dictionary = {"up": Vector2i(216, 16), "down": Vector2i(216, 151)}
 
 var list: Gen3ListMenu
 var rows: Array = [] # As `label`, `value`, `detail`, `icon` and what choosing one needs.
+var menu: PokeModMenu # Null for the moves.
 var _mode: StringName
 var _title: String = ""
-var _path: Array[String] = [] # The categories above this level.
-var _mod: StringName = &"" # Whose settings are up.
-var _places: Array[Vector2i] = [] # Each level's place, kept for the way back.
 var _clock: int = 0
 
 
 func _init(game_data: GameData, event_data: Gen3EventData, screen_options: Dictionary = {}) -> void:
 	super(game_data, event_data, screen_options)
 	_mode = StringName(options.get("mode", &"mods"))
+	menu = null if _mode == &"moves" else PokeModMenu.new(StringName(options.get("page", &"")) if _mode == &"page" else &"")
 	open(&"list", AREA)
 	_show_level(Vector2i.ZERO)
 	fade_in(_run)
@@ -38,10 +37,6 @@ func draw_over(canvas: Gen3Canvas) -> void:
 			canvas.draw(arrow, (ARROWS[name] as Vector2i) - arrow.get_size() / 2 + Vector2i(0, sway if name == "up" else -sway))
 
 
-func _host() -> Gen2ModHost:
-	return Gen2ModHost.instance()
-
-
 func _tall() -> bool:
 	return _mode == &"page"
 
@@ -53,34 +48,12 @@ func _show_level(place: Vector2i) -> void:
 
 
 func _read() -> void:
-	match _mode:
-		&"page":
-			var page: StringName = StringName(options.get("page", &""))
-			_title = String(_host().page(page).get("title", ""))
-			rows = _host().page_rows(page)
-		&"moves":
-			_title = "MOVES"
-			rows = Gen3FieldMoves.offers(data, events).map(func(offer: Dictionary) -> Dictionary: return offer.merged({"label": String(data.move(int(offer["move"]))["name"]), "value": data.item_name(int(offer["item"]))}))
-		_: _read_mods()
-
-
-func _read_mods() -> void:
-	if _mod != &"":
-		rows = _host().options(_mod)
-		for row: Dictionary in rows:
-			row["value"] = _value(row)
+	if menu != null:
+		_title = menu.title
+		rows = menu.rows
 		return
-	_title = _path.back() if not _path.is_empty() else "MODS"
-	rows = _host().option_menu(_path)
-	if _path.is_empty() and _host().view_ids().size() > 1:
-		rows.push_front({"kind": &"view", "label": "VIEW", "value": _host().view_label(_host().selected_view())})
-
-
-static func _value(row: Dictionary) -> String:
-	match StringName(row["kind"]):
-		Gen2ModHost.OPTION_BUTTON: return String(row["press_label"])
-		Gen2ModHost.OPTION_NUMBER: return str(int(row["value"]))
-	return String(row["labels"][int(row["index"])])
+	_title = "MOVES"
+	rows = Gen3FieldMoves.offers(data, events).map(func(offer: Dictionary) -> Dictionary: return offer.merged({"label": String(data.move(int(offer["move"]))["name"]), "value": data.item_name(int(offer["item"]))}))
 
 
 func _draw_list() -> void:
@@ -133,47 +106,27 @@ func _steer() -> void:
 
 
 func _turned(by: int) -> bool: # A page has no values, so it turns by a windowful.
-	var row: Dictionary = rows[list.at()]
-	if StringName(row.get("kind", &"")) == &"view":
-		_turn_view(by)
-	elif _mod != &"":
-		if row["kind"] == Gen2ModHost.OPTION_BUTTON or not bool(_host().adjust_option(_mod, StringName(row["key"]), by).get("ok", false)):
-			return false
-	else:
-		return _tall() and range(list.shown).any(func(_row: int) -> bool: return list.move(by))
+	if _tall():
+		return range(list.shown).any(func(_row: int) -> bool: return list.move(by))
+	if menu == null or not menu.turn(rows[list.at()], by):
+		return false
 	_read()
 	return true
 
 
-func _turn_view(by: int) -> void:
-	var ids: Array[StringName] = _host().view_ids()
-	_host().select_view(ids[posmod(ids.find(_host().selected_view()) + by, ids.size())])
-
-
 func _pick(row: Dictionary) -> void:
-	if _mode == &"moves":
+	if menu == null:
 		leave({"action": "item_move", "move": int(row["move"])})
-	elif _mod != &"":
-		if row["kind"] == Gen2ModHost.OPTION_BUTTON:
-			_host().press_option(_mod, StringName(row["key"]))
-			_read()
-			_draw_list()
-	elif _mode == &"mods" and row["kind"] != &"view":
-		_places.append(list.place())
-		if row["kind"] == &"category":
-			_path.append(String(row["label"]))
-		else:
-			_mod = StringName(row["id"])
-			_title = String(row["label"])
+	elif menu.pick(row, list.place()):
 		_show_level(Vector2i.ZERO)
+	else:
+		_read()
+		_draw_list()
 
 
 func _go_back() -> void:
-	if _places.is_empty():
+	var place: Variant = menu.back() if menu != null else null
+	if place == null:
 		leave({})
-		return
-	if _mod != &"":
-		_mod = &""
 	else:
-		_path.pop_back()
-	_show_level(_places.pop_back())
+		_show_level(place)

@@ -68,8 +68,8 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## 67 trainer classes) would not. The cost: [Gen2SramAdapter] exports party
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
-const FIRST_GEN3_MOD_NUMBER: int = 1024 # Generation 3's own numbers are halfwords and end below 512.
-const GEN3_KINDS: Array[StringName] = [KIND_ITEM, KIND_MOVE] # What [method define] adds to a Generation 3 game: the rest is drawn and run from tables no row can stand in for.
+const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE], RomRegistry.GEN4: [KIND_ITEM, KIND_MOVE]} # What [method define] adds to a later game: the rest is drawn and run from tables no row can stand in for.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
 ## What an omitted field gets, per kind. The field lists are the importer's own
@@ -161,6 +161,12 @@ const GEN3_ITEM: Dictionary = { # What an item defined on Generation 3 has besid
 	"hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4, "battle_usage": 0, "secondary_id": 0, "field_use": &"none",
 	"icon": 0, # The cartridge item whose picture stands for it.
 }
+const GEN4_ITEM: Dictionary = { # The same for Generation 4: `ItemData`'s columns, but that a mod's price and pocket are its own.
+	"unused": false, "hold_effect": 0, "hold_effect_parameter": 0, "pluck_effect": 0, "fling_effect": 0, "fling_power": 0, "natural_gift_power": 0, "natural_gift_type": 31,
+	"importance": 0, "registrability": 0, "battle_pocket": 0, "type": 0, "battle_usage": 0, "party_use": 0, "use": "", "icon": 0,
+}
+const GEN4_STONE: Dictionary = {"type": 20, "party_use": 1, "use": "0008000000000000000000000000000000000000"} # What an `evolution` makes of it: `ITEM_USE_FUNC_EVO_STONE`, and the bit that evolves.
+const GEN4_POCKETS: Dictionary = {&"items": 0, &"key": 7, &"balls": 2, &"machines": 3}
 const UNKNOWN_GEN3_ITEM: Dictionary = { # `SanitizeItemId`'s item 0, which a mod's item is once its mod is gone.
 	"name": "????????", "description": "????????", "price": 0, "pocket": 0, "hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4,
 	"battle_usage": 0, "secondary_id": 0, "field_use": &"none", "evolution": {}, "field_move": 0, "icon": 0,
@@ -174,6 +180,11 @@ const UNKNOWN_GEN3_MOVE: Dictionary = { # What a Pokémon still knows of a mod's
 	"name": "????????", "description": "????????", "effect": 0, "power": 0, "type": 0, "accuracy": 0, "pp": 0, "effect_chance": 0, "target": 0, "priority": 0,
 	"flags": 0, "animation": 1,
 }
+
+const GEN4_MOVE: Dictionary = { # `MoveTable`'s columns; what [constant GEN3_MOVE] says of a move holds here too.
+	"class": 0, "flags": 0x72, "contest_effect": 5, "contest_type": 0,
+}
+const UNKNOWN_GEN4_MOVE: Dictionary = {"class": 0, "flags": 0x40, "contest_effect": 5, "contest_type": 0}
 
 static var _shared: Gen2ContentOverlay = null
 
@@ -215,7 +226,7 @@ func is_empty() -> bool:
 
 
 static func first_mod_number(generation: int) -> int:
-	return FIRST_GEN3_MOD_NUMBER if generation == RomRegistry.GEN3 else FIRST_MOD_NUMBER
+	return FIRST_GEN3_MOD_NUMBER if generation >= RomRegistry.GEN3 else FIRST_MOD_NUMBER
 
 
 func _generation() -> int:
@@ -228,7 +239,7 @@ func _generation() -> int:
 func define(kind: StringName, id: StringName, number: int, row: Dictionary) -> Dictionary:
 	if not KINDS.has(kind):
 		return {"ok": false, "reason": &"unknown_content_kind", "detail": String(kind)}
-	if TABLE_KINDS.has(kind) or _generation() == RomRegistry.GEN3 and not GEN3_KINDS.has(kind):
+	if TABLE_KINDS.has(kind) or not DEFINED_KINDS.get(_generation(), KINDS).has(kind):
 		return {"ok": false, "reason": &"content_kind_is_patch_only", "detail": String(kind)}
 	if number < first_mod_number(_generation()):
 		return {
@@ -319,10 +330,10 @@ func defines(kind: StringName, number: int) -> bool:
 
 
 ## One map's table under one method, or -1 for a coordinate that cannot exist.
-## Group and number are a byte each, so the three parts pack without colliding.
-static func encounter_number(method: StringName, group: int, number: int, variant: int = 0) -> int:
+## Group and number are a byte each and pack without colliding; Generation 4's maps have no group and [param wide] numbers.
+static func encounter_number(method: StringName, group: int, number: int, variant: int = 0, wide: bool = false) -> int:
 	var at: int = ENCOUNTER_METHODS.find(method)
-	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > 0xFF or variant < 0 or variant > 0xFF:
+	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > (0xFFFF if wide and group == 0 else 0xFF) or variant < 0 or variant > 0xFF:
 		return -1
 	return variant << 24 | at * 0x10000 + group * 0x100 + number
 
@@ -404,12 +415,16 @@ func _claim(kind: StringName, id: StringName, number: int) -> Dictionary:
 ## written last so a row cannot disagree with the key it is stored under.
 func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
-	if kind == KIND_MOVE and _generation() == RomRegistry.GEN3:
-		out = _merged(_merged(DEFAULTS[kind], GEN3_MOVE), row)
+	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
+		var columns: Dictionary = _merged(GEN3_MOVE, GEN4_MOVE) if _generation() == RomRegistry.GEN4 else GEN3_MOVE
+		out = _merged(_merged(DEFAULTS[kind], columns), row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:
 			out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
+		elif _generation() == RomRegistry.GEN4:
+			var stone: Dictionary = GEN4_STONE if not (out["evolution"] as Dictionary).is_empty() else {}
+			out = _merged(_merged(_merged(GEN4_ITEM, stone), {"importance": int(int(out["pocket"]) == GEN4_POCKETS[&"key"])}), out)
 	out["number"] = number
 	return out
 
@@ -418,6 +433,8 @@ func _pocket(value: Variant) -> Variant: # Generation 3's pockets have other num
 	var name: Variant = POCKETS.find_key(int(value)) if value is int or value is float else StringName(value)
 	if _generation() == RomRegistry.GEN3:
 		return name if name != null else &"items"
+	if _generation() == RomRegistry.GEN4:
+		return GEN4_POCKETS.get(name, 0)
 	return POCKETS[name] if name != null else int(value)
 
 
@@ -473,7 +490,10 @@ func _validate_item(fields: Dictionary) -> Dictionary:
 	if not (pocket is int or pocket is float) and not POCKETS.has(StringName(pocket)):
 		return _invalid(&"invalid_content_pocket", str(pocket))
 	var move: int = int(fields.get("field_move", 0))
-	if move != 0 and not (move in Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.is_hm_field_move(move)):
+	var known: Array = Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.HM_FIELD_MOVES
+	if _generation() == RomRegistry.GEN4:
+		known = Gen4Code.of(&"gen4/gen4_field_moves").OFFERED
+	if move != 0 and move not in known:
 		return _invalid(&"invalid_content_field_move", "move %d" % move)
 	if not fields.has("evolution"):
 		return {"ok": true}

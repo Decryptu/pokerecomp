@@ -10,6 +10,7 @@ extends RefCounted
 ## profile is open. A field this cannot answer is LEFT OUT rather than zeroed.
 
 const FRONTIER_SYMBOLS := Vector2i(0x8C4, 14) # Emerald's `FLAG_SYS_TOWER_SILVER` and the thirteen after it.
+const GEN4_RED: int = 260 # HeartGold's `TRAINER_PKMN_TRAINER_RED_RED`.
 
 ## The live run: [param world] for everything the world owns and [param save] for
 ## the party, the boxes and the play timer, which are the save's.
@@ -34,6 +35,8 @@ static func of_save(save: Gen2SaveData, data: GameData = null) -> Dictionary:
 		var events := Gen3EventData.new(save.game_id)
 		events.from_row(data, save.gen3.get("events", {}))
 		return of_events(events, Gen3Dex.regional(data) if data != null else {})
+	if save != null and not save.gen4.is_empty():
+		return of_gen4(Gen4State.from_dict(save.gen4), data)
 	if save != null and save.world != null and save.world.world_state != null:
 		## The save's own cartridge picks the badge table: a Gold or Silver slot
 		## read with no `data` (a `save_activated` mod has none) would go through
@@ -75,24 +78,46 @@ static func _gen3_starter(events: Gen3EventData, engine: StringName) -> int:
 	return int(Gen3PartySpecials.STARTERS[engine][index]) if index < 3 else 0
 
 
+static func of_gen4(state: Gen4State, data: GameData = null) -> Dictionary: # A Generation 4 run, live or off its save.
+	var flags: GDScript = Gen4Code.of(&"gen4/gen4_field_flags")
+	var caught: Array = state.dex_caught.keys()
+	caught.sort()
+	var out: Dictionary = {
+		&"badges": state.badges, &"badge_count": state.badge_count(), &"hall_of_fame": state.flag(flags.CLEARED),
+		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught, &"starter_species": state.variable(flags.VAR_STARTER),
+		&"national_dex": bool(state.extra.get("dex", {}).get("national", false)), &"money": state.money, &"coins": state.coins,
+		&"play_hours": state.play_seconds / 3600, &"play_minutes": state.play_seconds / 60 % 60,
+	}
+	if Gen4Layout.family(state.game) == &"heartgold":
+		out[&"beat_red"] = Gen4Code.of(&"gen4/gen4_field_sight").beaten(state, GEN4_RED)
+	if data != null:
+		out[&"regional_caught_count"] = Gen4Code.of(&"gen4/gen4_field_records").count(data.gen4_files(), state.dex_caught, true)
+	_read_mons(out, state.party, state.boxes, Gen4State.BOXES * Gen4State.BOX_SLOTS, Gen4Mon.is_shiny)
+	return out
+
+
 static func _read_kept(out: Dictionary, events: Gen3EventData) -> void:
-	var kept: Array = events.party.duplicate()
-	var free: int = Gen3Storage.BOXES * Gen3Storage.SLOTS
-	for box: Array in events.storage.boxes if events.storage != null else []:
-		for mon: Dictionary in box:
-			if not mon.is_empty():
-				kept.append(mon)
-				free -= 1
+	_read_mons(out, events.party, events.storage.boxes if events.storage != null else [], Gen3Storage.BOXES * Gen3Storage.SLOTS, Gen3Mon.is_shiny)
+
+
+static func _read_mons(out: Dictionary, party: Array, boxes: Array, room: int, is_shiny: Callable) -> void: # Of mon records, an empty one being an empty place.
+	var kept: Array = party.duplicate()
+	for box: Array in boxes:
+		kept.append_array(box.filter(func(mon: Dictionary) -> bool: return not mon.is_empty()))
 	var highest: int = 0
 	var shiny: int = 0
 	for mon: Dictionary in kept:
 		highest = maxi(highest, int(mon["level"]))
-		shiny += int(Gen3Mon.is_shiny(mon))
-	out.merge({&"party_count": events.party.size(), &"box_free_space": free, &"kept_count": kept.size(), &"highest_level": highest, &"shiny_count": shiny})
+		shiny += int(is_shiny.call(mon))
+	out.merge({&"party_count": party.size(), &"box_free_space": room - kept.size() + party.size(), &"kept_count": kept.size(), &"highest_level": highest, &"shiny_count": shiny})
 
 
 static func party_of_events(events: Gen3EventData) -> Array: # [method party_of]'s rows.
-	return events.party.map(func(mon: Dictionary) -> Dictionary:
+	return party_of_mons(events.party)
+
+
+static func party_of_mons(party: Array) -> Array: # The same of a list of mon records.
+	return party.map(func(mon: Dictionary) -> Dictionary:
 		var row: Dictionary = {&"species": int(mon["species"]), &"level": int(mon["level"]), &"is_egg": bool(mon["egg"])}
 		if not bool(mon["egg"]):
 			row[&"happiness"] = int(mon["friendship"])

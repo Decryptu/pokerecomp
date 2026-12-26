@@ -20,6 +20,7 @@ const CROSS_ARM: float = 0.36
 const MOUSE_TOUCH_INDEX: int = -1
 
 @export var shoulders: bool = false # A Game Boy Advance game has L and R.
+@export var dual: bool = false # A Nintendo DS game has X and Y as well.
 
 var _layout: PokeTouchLayout = PokeTouchLayout.new()
 ## Whether a caller handed one over. The settings preview edits the live layout
@@ -127,7 +128,7 @@ func orientation() -> StringName:
 ## Which button a point in the pad's own coordinates would press. Public so a
 ## test can ask without a touchscreen.
 func button_at(point: Vector2) -> int:
-	return _layout.button_at(point / Gen2LauncherUI.point_scale(self), area(), orientation(), _shows_shoulders())
+	return _layout.button_at(point / Gen2LauncherUI.point_scale(self), area(), orientation(), _extra())
 
 
 ## The action a point presses: one of the eight, or a mod's own button, or an
@@ -290,10 +291,10 @@ func _draw() -> void:
 	var alpha: float = _layout.opacity
 	var placing: StringName = orientation()
 	_draw_cross(_layout.group_rect(PokeTouchLayout.GROUP_PAD, rect, placing), alpha)
-	var rects: Dictionary = _layout.button_rects(rect, placing, _shows_shoulders())
-	for button: int in [PokeButton.A, PokeButton.B]:
+	var rects: Dictionary = _layout.button_rects(rect, placing, _extra())
+	for button: int in [PokeButton.A, PokeButton.B] + _extra().values().filter(func(extra: int) -> bool: return extra in [PokeButton.X, PokeButton.Y]):
 		_draw_round(rects[button], PokeButton.label(button), alpha, _is_held(button))
-	for button: int in [PokeButton.SELECT, PokeButton.START] + (PokeTouchLayout.SHOULDERS.values() if _shows_shoulders() else []):
+	for button: int in [PokeButton.SELECT, PokeButton.START] + _extra().values().filter(func(extra: int) -> bool: return extra in [PokeButton.L, PokeButton.R]):
 		_draw_pill(rects[button], PokeButton.label(button), alpha, _is_held(button))
 	var mod_rects: Dictionary = _layout.mod_button_rects(rect, placing)
 	for action: StringName in mod_rects:
@@ -398,13 +399,15 @@ func _is_held(button: int) -> bool:
 ## the player has them switched on.
 func _placeable_groups() -> Array[StringName]:
 	var groups: Array[StringName] = PokeTouchLayout.GROUPS.duplicate()
-	groups.append_array(PokeTouchLayout.SHOULDERS.keys())
+	groups.append_array(_extra().keys())
 	groups.append_array(_layout.mod_groups())
 	return groups
 
 
-func _shows_shoulders() -> bool: # The arranging page serves every game.
-	return shoulders or _edit_mode
+func _extra() -> Dictionary: # The arranging page serves every game on the shelf.
+	if dual:
+		return PokeTouchLayout.DUAL
+	return PokeTouchLayout.SHOULDERS if shoulders or _edit_mode else {}
 
 
 static func _tint(colour: Color, alpha: float) -> Color:

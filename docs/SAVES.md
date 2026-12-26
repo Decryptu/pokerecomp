@@ -32,26 +32,28 @@ The authoritative model, versions and validation live in
 | Red, Blue, Yellow | Player, party, twelve boxes, Day-Care, bag/PC items, currency, Pokédex, map/position, supported flags and progress, Hall of Fame; Yellow's Pikachu/minigame fields |
 | Gold, Silver, Crystal | Player and party only; no world or PC-box transfer |
 | Ruby, Sapphire, FireRed, LeafGreen, Emerald | The whole game, but for what the paragraph below lists |
+| Diamond, Pearl, Platinum, HeartGold, SoulSilver | The whole game, but for what the paragraph below lists |
 
-The save screen's Export .sav patches a chosen valid SRAM image into a new file:
-supported fields change, other bytes stay, and no whole save is built from
-project state. Mod-only species/items/moves are refused, never truncated to
-cartridge bytes. Keep the original image if you write over it.
+The save screen's Export .sav patches a chosen valid SRAM image into a new file: supported fields change,
+other bytes stay, and no whole save is built from project state. Mod-only species/items/moves are refused,
+never truncated to cartridge bytes. Keep the original image if you write over it.
 
 Generation 2 accepts 32 KiB plus optional trailing emulator RTC data, validates
 markers/checksums and selects primary then backup. Export repairs and updates
 both save copies. Crystal gender is outside those copies; only bit 0 changes.
 
-Generation 1 has one main-data checksum and no backup. Before the first CHANGE BOX,
-only the current box is initialized; the import honors that flag. Continue faces
-down, matching the cartridge. Options, transient buffers and fields the cartridge
-clears on entry stay in the base SRAM, not mapped into project state.
+Generation 1 has one main-data checksum and no backup. Before the first CHANGE BOX, only the current box is
+initialized; the import honors that flag. Continue faces down, matching the cartridge. Options, transient
+buffers and fields the cartridge clears on entry stay in the base SRAM.
 
-Generation 3 accepts 128 KiB plus an optional RTC trailer, takes the newer sound
-slot and exports over the older. Not mapped: television, the Lilycove lady, the
-Mauville men, apprentices, other players' records and the Enigma Berry. An import
-starts them afresh; an export keeps the base image's. Another game's save is refused
-by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
+Generation 3 accepts 128 KiB plus an optional RTC trailer, takes the newer sound slot and exports over the
+older. Not mapped: television, the Lilycove lady, the Mauville men, apprentices, other players' records and
+the Enigma Berry. An import starts them afresh; an export keeps the base image's. Another game's save is
+refused by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
+
+Generation 4 accepts 512 KiB, takes the newer sound copy of either block and exports the save that would follow.
+Wireless records stay in the base image, and a Vs. Recorder battle fought here is not exported. A save made in the
+Distortion World goes on from its first floor. A save of another of the three families is refused by name.
 
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
 and values the project cannot represent, such as Generation 1's duplicate item stacks.
@@ -59,5 +61,5 @@ Export also refuses unsupported world state, naming the field.
 
 For exact layouts, mapped fields and refusal rules, use
 [sram_adapter.gd](../game/save/sram_adapter.gd), `gen1_sram_adapter.gd`,
-`gen3_sram_adapter.gd` and the `sram_*` helpers beside them. Original layouts are in the
+`gen3_sram_adapter.gd`, `gen4_sram_adapter.gd` and the `sram_*` helpers beside them. Original layouts are in the
 pinned sources' `ram/sram.asm` and `include/save.h`; see [reference setup](REFERENCES.md).

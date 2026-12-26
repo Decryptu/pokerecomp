@@ -5,7 +5,7 @@ extends Control
 ## launcher's own shell. Original SRAM bytes enter through [Gen2SramAdapter] and
 ## slots are written through [Gen2SaveStore], so no control knows an offset.
 
-const GEN3_SCENE: String = "res://game/gen3/gen3_game_screen.tscn"
+const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
 
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
@@ -30,6 +30,7 @@ var _name_input: LineEdit = null
 var _export_dialog: Gen2LauncherFilePicker = null
 var _slot_import_dialog: Gen2LauncherFilePicker = null
 var _file_dialog: Gen2LauncherFilePicker = null
+var _card_dialog: Gen2LauncherFilePicker = null
 var _sav_base_dialog: Gen2LauncherFilePicker = null
 var _sav_export_dialog: Gen2LauncherFilePicker = null
 ## `MysteryGift`'s own screen, a main-menu row on the cartridge: the exchange
@@ -122,7 +123,7 @@ func create_new_game(label: String = "", challenge: StringName = &"") -> bool:
 		else _new_game_challenge
 	GameRuntime.begin_new_game(_data.id, _selected_slot, trimmed, chosen)
 	_new_game_visible = false
-	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/intro_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/intro_screen.tscn"))
 	return true
 
 
@@ -232,8 +233,8 @@ func save_screen_snapshot() -> Dictionary:
 	}
 
 
-func _is_gen3() -> bool: # Whose saves the party screen, Mystery Gift and the challenge modes do not read.
-	return _data != null and _data.generation == RomRegistry.GEN3
+func _keeps_own_state() -> bool: # Whose saves the party screen, Mystery Gift and the challenge modes do not read.
+	return _data != null and RomRegistry.keeps_own_state(_data.generation)
 
 
 func _resolve_data() -> GameData:
@@ -292,6 +293,8 @@ func _build_ui() -> void:
 		PackedStringArray(["*.sav; Cartridge save", "*; All files"]),
 	)
 	_file_dialog.file_selected.connect(_on_file_selected)
+	_card_dialog = _picker("Choose a Wonder Card", FileDialog.FILE_MODE_OPEN_FILE, PackedStringArray(["*.pcd, *.wc4, *.pgt; Wonder Card", "*; All files"]))
+	_card_dialog.file_selected.connect(receive_card)
 	_export_dialog = _picker(
 		"Export this save slot",
 		FileDialog.FILE_MODE_SAVE_FILE,
@@ -435,7 +438,7 @@ func _refresh_details() -> void:
 	var save: Gen2SaveData = _load_selected_save()
 	if save != null:
 		body.add_child(Gen2LauncherUI.muted(_palette, "Player: %s" % save.player_name))
-		if not _is_gen3():
+		if not _keeps_own_state():
 			body.add_child(Gen2LauncherUI.muted(_palette, "Mode: %s" % _challenge_title(save)))
 		## What a shiny hunt costs, and a number the cartridge could not keep.
 		body.add_child(Gen2LauncherUI.muted(_palette, "Resets: %d" % save.reset_count))
@@ -448,10 +451,16 @@ func _refresh_details() -> void:
 			save_actions.add_child(_action(
 				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
 			))
-		if _is_gen3():
+		if _keeps_own_state():
+			if _data.generation == RomRegistry.GEN4 and Gen4Code.of(&"gen4/gen4_pokedex_records").is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
+				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
+				if Gen4Layout.family(_data.id) != &"heartgold":
+					save_actions.add_child(_action("GBA slot", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_lower_slot))
+			if _data.generation == RomRegistry.GEN4:
+				save_actions.add_child(_action("Wonder Card", Gen2LauncherButton.Variant.NEUTRAL, &"", _card_dialog.show_picker.bind(Vector2i(900, 600))))
 			save_actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 			save_actions.add_child(_action("Replace", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_new_game))
-			_add_gen3_summary(body, save)
+			_add_state_summary(body, save)
 			_add_slot_management(body)
 			return
 		save_actions.add_child(_action("Party", Gen2LauncherButton.Variant.NEUTRAL, &"", _open_party))
@@ -635,7 +644,7 @@ func _build_new_game_form(body: VBoxContainer) -> void:
 	_name_input.custom_minimum_size = Vector2(0, 42)
 	body.add_child(Gen2LauncherUI.caption(_palette, "Save name"))
 	body.add_child(_name_input)
-	if not _is_gen3():
+	if not _keeps_own_state():
 		_build_challenge_field(body)
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
@@ -710,10 +719,13 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	body.add_child(Gen2LauncherUI.muted(_palette, ", ".join(names)))
 
 
-func _add_gen3_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
+func _add_state_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	var time: PokeGameTime = save.game_time
-	body.add_child(Gen2LauncherUI.muted(_palette, "Time: %d:%02d" % [time.hours, time.minutes]))
-	var names: Array = save.gen3["events"].get("party", []).map(func(mon: Dictionary) -> String:
+	var heading: String = "Time: %d:%02d" % [time.hours, time.minutes]
+	if _data.generation == RomRegistry.GEN4:
+		heading += "   Badges: %d   %s" % [Gen4State.from_dict(save.gen4).badge_count(), String(_data.world_map_header(0, int(save.gen4["place"]["map"])).get("name", ""))]
+	body.add_child(Gen2LauncherUI.muted(_palette, heading))
+	var names: Array = (save.gen4 if _data.generation == RomRegistry.GEN4 else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
 		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
 	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))
 
@@ -799,6 +811,66 @@ func cancel_new_game() -> void:
 	_refresh_details()
 
 
+func _request_migration() -> void: # MIGRATE FROM: any Generation 3 slot may stand in for the Game Boy Advance's cartridge.
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Migrate Pokémon from")
+	var found: bool = false
+	for id: StringName in RomRegistry.ids_of_generation(RomRegistry.GEN3):
+		var from: GameData = GameData.open(id)
+		for row: Dictionary in Gen2SaveStore.slots_for(id, from.sha1, from) if from != null else []:
+			if not bool(row["valid"]):
+				continue
+			found = true
+			var name: String = "%s: slot %d, %s" % [RomRegistry.title_for(id), int(row["slot"]) + 1, String(row["label"]) if String(row["label"]) != "" else String(row["player_name"])]
+			sheet.body().add_child(_action(name, Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+				sheet.close()
+				migrate_from(id, int(row["slot"]))))
+	if found:
+		sheet.open(self)
+	else:
+		sheet.free()
+		_set_status(&"error", "Nobody can migrate.", "There is no Generation 3 save to take Pokémon from.")
+
+
+func _request_lower_slot() -> void: # What a Game Boy Advance cartridge in the DS does to Sinnoh's wild Pokémon.
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Game Boy Advance slot")
+	var now: StringName = StringName(str(_load_selected_save().gen4["extra"].get("gba", "")))
+	var games: Array[StringName] = RomRegistry.ids_of_generation(RomRegistry.GEN3).filter(func(id: StringName) -> bool: return GameData.open(id) != null)
+	for id: StringName in [&""] + games:
+		var title: String = "Nothing" if id == &"" else RomRegistry.title_for(id)
+		sheet.body().add_child(_action(title, Gen2LauncherButton.Variant.PRIMARY if id == now else Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+			sheet.close()
+			put_in_lower_slot(id)))
+	sheet.open(self)
+
+
+func put_in_lower_slot(game_id: StringName) -> void:
+	var save: Gen2SaveData = _load_selected_save()
+	save.gen4["extra"]["gba"] = String(game_id)
+	Gen2SaveStore.save(save, _data)
+	GameRuntime.reload_selected_save()
+	_set_status(&"success", "Game Boy Advance slot", "%s is in it." % ("Nothing" if game_id == &"" else RomRegistry.title_for(game_id)))
+
+
+func receive_card(path: String) -> void: # The file stands for what a cartridge got over the air; a mart's delivery man has the gift.
+	var save: Gen2SaveData = _load_selected_save()
+	if save == null:
+		return
+	var gifts: RefCounted = Gen4Code.of(&"gen4/gen4_gifts").new(_data, save.gen4["extra"])
+	var refusal: int = gifts.receive(FileAccess.get_file_as_bytes(path), floori(Time.get_unix_time_from_system() - Gen4Migration.EPOCH) / Gen4Migration.DAY)
+	if gifts.REFUSALS.has(refusal):
+		_set_status(&"error", "No gift was received.", gifts.REFUSALS[refusal])
+		return
+	gifts.keep(save.gen4["extra"])
+	Gen2SaveStore.save(save, _data)
+	GameRuntime.reload_selected_save()
+	_set_status(&"success", "A gift was received.", "The delivery man in any Poké Mart has it.")
+
+
+func migrate_from(game_id: StringName, slot: int) -> void:
+	Gen2GameRuntime.instance().pending_migration = {"game": game_id, "slot": slot}
+	_continue_selected()
+
+
 func _continue_selected() -> void:
 	var save: Gen2SaveData = _load_selected_save()
 	if _data == null or save == null:
@@ -817,7 +889,7 @@ func _continue_selected() -> void:
 		return
 	Gen2LauncherAudio.play(&"power")
 	await _shell.flash(false)
-	get_tree().change_scene_to_file.call_deferred(GEN3_SCENE if _is_gen3() else "res://game/world/world_screen.tscn")
+	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/world_screen.tscn"))
 
 
 ## `MainMenu_MysteryGift`: `UpdateTime`, the day countdown, and then the

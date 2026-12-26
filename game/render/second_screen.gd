@@ -40,6 +40,19 @@ signal page_changed(kind: StringName)
 ## Emitted after the drawn surface has been rebuilt, for a host that copies a
 ## still picture only when it changes.
 signal redrawn()
+## A finger on a [member guest]'s picture, in its own pixels; [constant NO_PEN] as it leaves.
+signal pen_moved(at: Vector2i)
+
+const NO_PEN := Vector2i(-1, -1)
+
+## A game that has a lower screen of its own, whose picture takes the whole panel.
+var guest: SubViewport = null:
+	set(value):
+		guest = value
+		var shown := get_node_or_null(^"Shown") as TextureRect
+		if shown != null and _viewport != null:
+			shown.texture = (guest if guest != null else _viewport).get_texture()
+		redrawn.emit()
 
 ## The whole drawn surface, in hardware pixels, never smaller than
 ## [constant CANVAS_MIN]: the page is a fixed 160x144 and the tab row has to hold
@@ -188,6 +201,9 @@ func tab_at(at: Vector2) -> StringName:
 ## A touch on the tab row, in canvas pixels. Answers whether it opened a page,
 ## and is the only input this screen takes: there is no path into a page.
 func touch(at: Vector2) -> bool:
+	if guest != null:
+		pen_moved.emit(Vector2i(at))
+		return true
 	var kind: StringName = tab_at(at)
 	if kind.is_empty() or kind == _tabs.selected_kind():
 		return false
@@ -195,6 +211,16 @@ func touch(at: Vector2) -> bool:
 		return false
 	_build_page()
 	return true
+
+
+func drag(at: Vector2) -> void:
+	if guest != null:
+		pen_moved.emit(Vector2i(at))
+
+
+func lift() -> void:
+	if guest != null:
+		pen_moved.emit(NO_PEN)
 
 
 ## Opens [param kind], answering whether that tab exists. For a preview or a
@@ -217,7 +243,7 @@ func selected_kind() -> StringName:
 func frame() -> Image:
 	if _viewport == null:
 		return null
-	var texture: ViewportTexture = _viewport.get_texture()
+	var texture: ViewportTexture = (guest if guest != null else _viewport).get_texture()
 	return texture.get_image() if texture != null else null
 
 
@@ -289,7 +315,7 @@ func idle() -> bool:
 ## Whether what is drawn changes by itself. Every page the cartridge owns has
 ## something moving on it, and the launcher's own page has nothing.
 func animated() -> bool:
-	return not idle()
+	return guest != null or not idle()
 
 
 func _relayout() -> void:
@@ -775,6 +801,9 @@ func _build_trainer_card() -> Node:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if guest != null:
+		_draw_on_guest(event)
+		return
 	var pressed: Vector2 = Vector2.INF
 	var touched := event as InputEventScreenTouch
 	if touched != null and touched.pressed:
@@ -789,3 +818,14 @@ func _gui_input(event: InputEvent) -> void:
 		pressed.x * float(canvas_size.x) / size.x,
 		pressed.y * float(canvas_size.y) / size.y
 	))
+
+
+func _draw_on_guest(event: InputEvent) -> void: # The mouse is the pen where the panel is a desktop window.
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
+		lift()
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT or event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		var drawn: float = minf(size.x / guest.size.x, size.y / guest.size.y)
+		var at: Vector2 = ((event as InputEventMouse).position - (size - Vector2(guest.size) * drawn) * 0.5) / drawn
+		if Rect2(Vector2.ZERO, guest.size).has_point(at):
+			drag(at)

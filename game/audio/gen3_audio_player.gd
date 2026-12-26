@@ -1,14 +1,9 @@
 class_name Gen3AudioPlayer
-extends Node # [Gen3Sound] in real time: a thread of its own renders it into a generator stream, so a long game frame is not heard.
+extends RenderedOutput # [Gen3Sound] in real time, a frame to a step.
 
-const BUFFER_SECONDS: float = 0.1 # The generator's depth; [member _target_frames] is how much of it is kept filled.
-const TARGET_FRAMES_MIN: int = 3 # 50 ms from a request to its sound, raised each time the output runs dry.
-const TARGET_FRAMES_MAX: int = 7
-const SERVICE_MSEC: int = 4
+const STEPS_MIN: int = 3 # 50 ms from a request to its sound.
+const STEPS_MAX: int = 7
 const FRAME_USEC: int = 16743
-const STARVED_USEC: int = 100000 # How long the output may take nothing before the model runs on unheard, so that no wait on it hangs.
-const STALL_USEC: int = 500000 # And before the output is rebuilt.
-const RESUME_GRACE_USEC: int = 100000
 
 var game_options: Dictionary = {} # The running game's own OPTION choices, which come before the launcher's.
 var volume_scale: float = 1.0: # Over the player's own settings.
@@ -18,54 +13,27 @@ var volume_scale: float = 1.0: # Over the player's own settings.
 
 var _sound := Gen3Sound.new(Gen3SoundBank.new(), &"emerald")
 var _data: GameData = null
-var _lock := Mutex.new() # Over everything below, and `_sound`.
-var _thread: Thread = null
-var _running: bool = false
-var _held: bool = false
-var _driven: bool = false
-var _player: AudioStreamPlayer = null
-var _playback: AudioStreamGeneratorPlayback = null
+var _lock := Mutex.new() # Over `_sound` and `_data`.
 var _buffer := PackedVector2Array()
-var _silence := PackedVector2Array()
-var _target_frames: int = TARGET_FRAMES_MIN
-var _capacity: int = 0 # The generator's depth in samples, which Godot rounds: the most that has been free.
-var _fed: bool = false
-var _taken_at: int = 0 # When the output last took a frame, and the starved model's own clock.
-var _ticked_at: int = 0
-var _underruns: int = 0
-var _restarts: int = 0
 
 
 func _init() -> void:
 	_buffer.resize(Gen3SoundEngine.SAMPLES_PER_FRAME)
 	_silence.resize(Gen3SoundEngine.SAMPLES_PER_FRAME)
+	_room = Gen3SoundEngine.SAMPLES_PER_FRAME
+	_step_usec = FRAME_USEC
+	_steps = STEPS_MIN
+	_steps_max = STEPS_MAX
 
 
 func _ready() -> void:
 	_apply_settings()
-	_start_output()
+	super()
 
 
-func _exit_tree() -> void:
-	_stop_output()
-
-
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_apply_settings()
-	if _running and not _driven and Time.get_ticks_usec() - _taken_at >= STALL_USEC:
-		_restarts += 1
-		_stop_output()
-		_start_output()
-
-
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_APPLICATION_PAUSED:
-			_stop_output()
-		NOTIFICATION_APPLICATION_RESUMED:
-			_start_output()
-		NOTIFICATION_APPLICATION_FOCUS_IN:
-			_taken_at = mini(_taken_at, Time.get_ticks_usec() - STALL_USEC + RESUME_GRACE_USEC)
+	super(delta)
 
 
 func open(data: GameData) -> bool: # False, and silent from then on, when the cache has no sound.
@@ -191,20 +159,16 @@ func cry_playing() -> bool:
 
 
 func pause() -> void: # Everything stands where it is, unheard, until [method resume].
-	_held = true
+	held = true
 
 
 func resume() -> void:
-	_held = false
+	held = false
 
 
 func advance_frame() -> void: # A frame on the clock of a caller that spends its own; the output then stands aside for good.
-	_driven = true
+	driven = true
 	_do(_sound.frame)
-
-
-func status() -> Dictionary:
-	return {"target_frames": _target_frames, "underruns": _underruns, "restarts": _restarts, "running": _running}
 
 
 func _do(action: Callable) -> Variant:
@@ -224,69 +188,12 @@ func _apply_settings() -> void:
 		_do(engine.set.bind(&"stereo", stereo))
 
 
-func _start_output() -> void:
-	if _running or not is_inside_tree():
-		return
-	var generator := AudioStreamGenerator.new()
-	generator.mix_rate = Gen3SoundEngine.MIX_RATE
-	generator.buffer_length = BUFFER_SECONDS
-	_player = AudioStreamPlayer.new()
-	_player.stream = generator
-	add_child(_player)
-	_player.play()
-	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
-	_capacity = 0
-	_fed = false
-	_taken_at = Time.get_ticks_usec()
-	_ticked_at = _taken_at
-	_running = true
-	_thread = Thread.new()
-	_thread.start(_run, Thread.PRIORITY_HIGH)
+func _prepare() -> float:
+	return Gen3SoundEngine.MIX_RATE
 
 
-func _stop_output() -> void:
-	if not _running:
-		return
-	_running = false
-	_thread.wait_to_finish()
-	_thread = null
-	_playback = null
-	_player.stop()
-	_player.stream = null
-	remove_child(_player)
-	_player.queue_free()
-	_player = null
-
-
-func _run() -> void:
-	while _running:
-		if not _driven:
-			_service()
-		OS.delay_msec(SERVICE_MSEC)
-
-
-func _service() -> void: # Fills the generator to [member _target_frames]: the output's own clock is the driver's.
-	var now: int = Time.get_ticks_usec()
-	var free: int = _playback.get_frames_available() if _playback != null else 0
-	if _fed and free >= _capacity:
-		_underruns += 1
-		_target_frames = mini(_target_frames + 1, TARGET_FRAMES_MAX)
-	_capacity = maxi(_capacity, free)
-	var target: int = mini(_target_frames * Gen3SoundEngine.SAMPLES_PER_FRAME, _capacity)
-	while free >= Gen3SoundEngine.SAMPLES_PER_FRAME and _capacity - free < target:
-		if not _held:
-			_step(_buffer)
-		_playback.push_buffer(_silence if _held else _buffer)
-		free = _playback.get_frames_available()
-		_fed = true
-		_taken_at = now
-		_ticked_at = now
-	while not _held and now - _ticked_at >= STARVED_USEC + FRAME_USEC:
-		_ticked_at += FRAME_USEC
-		_step(PackedVector2Array())
-
-
-func _step(out: PackedVector2Array) -> void: # Reaches `_sound` under the lock, for [method open] replaces it.
+func _render(heard: bool) -> PackedVector2Array: # Reaches `_sound` under the lock, for [method open] replaces it.
 	_lock.lock()
-	_sound.frame(out)
+	_sound.frame(_buffer if heard else PackedVector2Array())
 	_lock.unlock()
+	return _buffer

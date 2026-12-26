@@ -1,11 +1,9 @@
 class_name Gen3ScriptFlow
-extends RefCounted # Every path through the scripts a map can start: what is certain at each command, for [Gen3WorldCatalog] to read what it hands out and sets.
+extends PokeScriptPaths # Every path through the scripts a map can start: what is certain at each command, for [Gen3WorldCatalog] to read what it hands out and sets.
 
 const PLAYER: int = 0xFF
 const RESULT: int = Gen3ScriptServices.VAR_RESULT
 const LAST_TALKED: int = 0x800F
-const VARS_START: int = 0x4000
-const SPECIAL_VARS: int = 0x8000
 const TEMP_FLAGS: int = 0x20
 const TEMP_VARS: int = 0x4010
 const DEPTH: int = 8
@@ -15,18 +13,14 @@ const ANSWERERS: Array[String] = ["checkitemspace", "checkitemtype", "additem", 
 	"random", "getpartysize", "checkplayergender", "checkpartymove", "checkmoney", "checkcoins", "addcoins", "removecoins", "gettime", "checkdecor", "checkdecorspace", "adddecoration", "removedecoration",
 	"special", "getpokenewsactive", "checkmodernfatefulencounter", "getbraillestringwidth"]
 
-enum Mark { VALUE, AT, MEANS } # What is known of a var: its value and the command that wrote it, or the condition it is 1 under.
-
 var _data: GameData
 var _engine: StringName
 var _rows: Dictionary = {}
 var _entries: Dictionary = {} # The walk's nodes, by [method _key], to what is certain there.
 var _nodes: Dictionary = {}
-var _links: Dictionary = {}
 var _queue: Array = []
 var _stacks: Array = [[]]
 var _stack_ids: Dictionary = {}
-var _root: Dictionary = {}
 
 
 func _init(data: GameData) -> void:
@@ -67,7 +61,7 @@ func flag(id: int, map: Vector2i) -> String: # A temporary one belongs to its ma
 	return "e:%d" % id if id >= TEMP_FLAGS else "e:%d@%d.%d" % [id, map.x, map.y]
 
 
-static func variable(id: int, map: Vector2i) -> String:
+func variable(id: int, map: Vector2i) -> String:
 	return "v:%d" % id if id >= TEMP_VARS else "v:%d@%d.%d" % [id, map.x, map.y]
 
 
@@ -96,28 +90,6 @@ func walk(root: Dictionary) -> Array[Dictionary]: # Each command [param root] ca
 	return out
 
 
-func settles(nodes: Array[Dictionary], resolving: Callable) -> Dictionary: # The nodes some path leads from to a command [param resolving] names.
-	var before: Dictionary = {}
-	for from: int in _links:
-		for to: int in _links[from]:
-			before.get_or_add(to, []).append(from)
-	var out: Dictionary = {}
-	var pending: Array = nodes.filter(func(node: Dictionary) -> bool: return resolving.call(node)).map(func(node: Dictionary) -> int: return node["node"])
-	while not pending.is_empty():
-		var node: int = pending.pop_back()
-		if not out.has(node):
-			out[node] = true
-			pending.append_array(before.get(node, []))
-	return out
-
-
-static func _set_of(conds: Array) -> Dictionary:
-	var out: Dictionary = {}
-	for condition: String in conds:
-		out[condition] = true
-	return out
-
-
 func _reach(at: int, stack: Array, known: Dictionary, from: int) -> void:
 	var name: String = str(stack)
 	if not _stack_ids.has(name):
@@ -135,27 +107,10 @@ func _reach(at: int, stack: Array, known: Dictionary, from: int) -> void:
 		_queue.append(node)
 
 
-func _meet(held: Dictionary, other: Dictionary) -> bool: # Keeps in [param held] what both paths agree on; whether anything went.
-	var changed: bool = false
-	for part: String in ["c", "v", "f", "space", "gave"]:
-		for key: Variant in (held[part] as Dictionary).keys():
-			if (other[part] as Dictionary).get(key) != held[part][key]:
-				held[part].erase(key)
-				changed = true
-	if held["k"] != other["k"] and not (held["k"] as Array).is_empty():
-		held["k"] = []
-		changed = true
-	for part: String in ["coins", "money", "moved"]:
-		if held[part] != other[part] and held[part]:
-			held[part] = {"coins": 0, "money": false, "moved": Vector2i.ZERO}[part]
-			changed = true
-	return changed
-
-
 func _step(node: int) -> void:
 	var at: int = _nodes[node][0]
 	var stack: Array = _nodes[node][1]
-	var now: Dictionary = (_entries[node] as Dictionary).duplicate(true)
+	var now: Dictionary = _fork(_entries[node])
 	var command: Dictionary = row(at)
 	if command.is_empty():
 		return
@@ -181,7 +136,7 @@ func _step(node: int) -> void:
 				_reach(next, stack, passed, node)
 		"trainerbattle":
 			for target: int in (command["script_offsets"] as Array).slice(1):
-				_reach(target, stack, now.duplicate(true), node)
+				_reach(target, stack, _fork(now), node)
 		_:
 			_run(command, at, now)
 			if bool(command.get("fallthrough", true)):
@@ -193,60 +148,6 @@ func _call(target: int, next: int, stack: Array, now: Dictionary, node: int) -> 
 		_reach(next, stack, now, node)
 		return
 	_reach(target, stack + [next], now, node)
-
-
-func _past(now: Dictionary, outcomes: Array) -> Dictionary: # What is certain once the last comparison came out as one of [param outcomes]; empty where it cannot.
-	var asked: Array = now["k"]
-	var out: Dictionary = now.duplicate(true)
-	if asked.is_empty():
-		return out
-	if asked[0] == &"flag":
-		return _past_flag(out, int(asked[1]), [0, 1].filter(func(set_or_not: int) -> bool: return set_or_not in outcomes))
-	var about: Dictionary = (now["v"] as Dictionary).get(int(asked[1]), {})
-	var against: int = int(asked[2])
-	if about.has(Mark.VALUE):
-		return out if _compare(int(about[Mark.VALUE]), against) in outcomes else {}
-	if about.has(Mark.MEANS):
-		return _past_meaning(out, String(about[Mark.MEANS]), against, outcomes)
-	if int(asked[1]) < SPECIAL_VARS:
-		out["c"][variable(int(asked[1]), _root["map"]) + _told(outcomes, against)] = true
-		if outcomes == [1]:
-			out["v"][int(asked[1])] = {Mark.VALUE: against, Mark.AT: -1}
-	return out
-
-
-func _past_flag(out: Dictionary, id: int, ways: Array) -> Dictionary:
-	if (out["f"] as Dictionary).has(id):
-		return out if int(out["f"][id]) in ways else {}
-	if ways.size() == 1:
-		out["f"][id] = ways[0] == 1
-		out["c"][("" if ways[0] == 1 else "!") + flag(id, _root["map"])] = true
-	return out if not ways.is_empty() else {}
-
-
-static func _past_meaning(out: Dictionary, condition: String, against: int, outcomes: Array) -> Dictionary:
-	if condition == "owned":
-		if not 0 in outcomes:
-			out["c"]["o:%d" % against] = true
-		return out
-	var ways: Array = [0, 1].filter(func(answer: int) -> bool: return _compare(answer, against) in outcomes)
-	if ways.size() == 1:
-		out["c"][condition if ways[0] == 1 else Gen2WorldStory.negate(condition)] = true
-	return out if not ways.is_empty() else {}
-
-
-static func _compare(left: int, right: int) -> int:
-	return signi(left - right) + 1
-
-
-static func _told(outcomes: Array, against: int) -> String:
-	match outcomes:
-		[0]: return "<%d" % against
-		[1]: return "=%d" % against
-		[2]: return ">%d" % against
-		[0, 1]: return "<%d" % (against + 1)
-		[1, 2]: return ">%d" % (against - 1)
-	return "!%d" % against
 
 
 func _run(command: Dictionary, at: int, now: Dictionary) -> void:
@@ -288,26 +189,6 @@ func walked(movement: int) -> Vector2i: # How far a movement carries whoever mak
 			if family[2] == Gen3ObjectEvents.Motion.WALK and action >= family[column] and action < family[column] + 4:
 				out += Gen3FieldCamera.DIRECTIONS[action - int(family[column]) + 1]
 	return out
-
-
-static func value_of(vars: Dictionary, operand: int) -> int: # `VarGet` as far as the walk knows, or -1.
-	return operand if operand < VARS_START else int(vars.get(operand, {}).get(Mark.VALUE, -1))
-
-
-static func _copy(vars: Dictionary, to: int, from: int, at: int) -> void:
-	if from < VARS_START:
-		vars[to] = {Mark.VALUE: from, Mark.AT: at}
-	elif vars.has(from):
-		vars[to] = vars[from]
-	else:
-		vars.erase(to)
-
-
-static func _shift(vars: Dictionary, id: int, by: int) -> void:
-	if vars.get(id, {}).has(Mark.VALUE):
-		vars[id] = {Mark.VALUE: int(vars[id][Mark.VALUE]) + by, Mark.AT: -1}
-	else:
-		vars.erase(id)
 
 
 func _answer(vars: Dictionary, special: String) -> Dictionary:

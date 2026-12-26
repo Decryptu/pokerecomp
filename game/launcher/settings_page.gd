@@ -1,12 +1,13 @@
 class_name Gen2SettingsPage
 extends BoxContainer
 
-## Edits [Gen2Options] in five sections, every change written immediately. One
+## Edits [Gen2Options] in six sections, every change written immediately. One
 ## section shows at a time, from a rail beside the rows on a wide window and a
 ## strip above them on a narrow one: every card in one pane was forty focus
 ## stops from the first row to the last.
 
 signal appearance_changed
+signal cartridges_changed
 
 ## Label, then the values in the order the source cycles them.
 const TEXT_SPEEDS: Array[String] = ["Fast", "Mid", "Slow"]
@@ -30,6 +31,7 @@ const SECTIONS: Array[Dictionary] = [
 	{"id": &"controls", "label": "Controls", "glyph": &"pad"},
 	{"id": &"rules", "label": "Gameplay", "glyph": &"sparkle"},
 	{"id": &"game", "label": "In game", "glyph": &"text"},
+	{"id": &"advanced", "label": "Advanced", "glyph": &"settings"},
 ]
 const RAIL_WIDTH: float = 210.0
 const ROWS_WIDTH: float = 760.0
@@ -103,6 +105,7 @@ func _build() -> void:
 	_build_controls(_panes[&"controls"])
 	_build_rules(_panes[&"rules"])
 	_build_game(_panes[&"game"])
+	_build_advanced(_panes[&"advanced"])
 	for pane: StringName in _panes:
 		(_panes[pane] as VBoxContainer).add_child(Gen2LauncherUI.bottom_safe_space())
 	_apply_rail()
@@ -248,6 +251,8 @@ func _build_app(pane: VBoxContainer) -> void:
 		+ "only once the START menu would have offered it. Window opens the same "
 		+ "panel in a desktop window instead."
 	))
+	if _options.dev_cartridges:
+		_add_dual_rows(pane)
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"speed", "Game speed", _titles(Gen2Options.GAME_SPEEDS),
 		maxi(Gen2Options.GAME_SPEEDS.find(_options.game_speed), 0),
@@ -388,6 +393,22 @@ func _build_game(pane: VBoxContainer) -> void:
 	))
 
 
+func _build_advanced(pane: VBoxContainer) -> void:
+	pane.add_child(Gen2LauncherUI.switch(
+		_theme, &"bug", "Dev cartridges", _options.dev_cartridges,
+		func(on: bool) -> void:
+			_options.dev_cartridges = on
+			_persist()
+			cartridges_changed.emit()
+	))
+	pane.add_child(Gen2LauncherUI.muted(
+		_theme,
+		"Puts the cartridges still being built on the shelf: %s. They import and "
+		% RomRegistry.titles_of(RomRegistry.dev_ids())
+		+ "start, and are not finished."
+	))
+
+
 ## Test and screen seam: what the Bugs row says and what the sheet lists, from
 ## one place so the two cannot disagree. `mode` is what the flags describe rather
 ## than what was last pressed, which is `custom` once one has been moved.
@@ -464,6 +485,31 @@ func _open_touch_layout() -> void:
 	var sheet: Gen2TouchLayoutSheet = Gen2TouchLayoutSheet.create(_theme, _options)
 	sheet.closed.connect(_persist)
 	sheet.open(_host if _host != null else self)
+
+
+func _add_dual_rows(pane: Control) -> void:
+	pane.add_child(Gen2LauncherUI.choice(
+		_theme, &"display", "DS screens", _titles(Gen2Options.DUAL_LAYOUTS),
+		maxi(Gen2Options.DUAL_LAYOUTS.find(_options.dual_layout), 0),
+		func(index: int) -> void:
+			_options.dual_layout = Gen2Options.DUAL_LAYOUTS[index]
+			_persist(),
+		_host
+	))
+	pane.add_child(Gen2LauncherUI.choice(
+		_theme, &"display", "DS 3D", _titles(Gen2Options.DUAL_DETAILS),
+		maxi(Gen2Options.DUAL_DETAILS.find(_options.dual_detail), 0),
+		func(index: int) -> void:
+			_options.dual_detail = Gen2Options.DUAL_DETAILS[index]
+			_persist(),
+		_host
+	))
+	pane.add_child(Gen2LauncherUI.muted(
+		_theme,
+		"How a game with two screens shows them in one window, and whether its "
+		+ "3D is drawn at the hardware's 256 by 192 or as finely as the window. "
+		+ "A second panel always takes the lower screen, pen included."
+	))
 
 
 func _titles(values: Array) -> Array[String]:

@@ -24,6 +24,9 @@ var pending_new_game_label: String = ""
 ## read back out of the installation's settings once the intro is over.
 var pending_new_game_challenge: StringName = Gen2Rules.CHALLENGE_VANILLA
 
+## `{game, slot}` of the Generation 3 save the next Generation 4 session takes Pokémon from, once.
+var pending_migration: Dictionary = {}
+
 ## This port's title screen, where a console reset lands and CONTINUE is.
 const SAVE_SCENE: String = "res://game/save/save_screen.tscn"
 
@@ -84,6 +87,12 @@ func take_pending_new_game() -> Dictionary:
 	pending_new_game_slot = -1
 	pending_new_game_label = ""
 	pending_new_game_challenge = Gen2Rules.CHALLENGE_VANILLA
+	return out
+
+
+func take_pending_migration() -> Dictionary:
+	var out: Dictionary = pending_migration
+	pending_migration = {}
 	return out
 
 var _save: Gen2SaveData = null

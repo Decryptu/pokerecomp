@@ -61,6 +61,10 @@ const FPS_CHOICES: Array[int] = [0, 30, 60, 120, 144]
 ## window as well, which is how the panel is looked at on a machine that has no
 ## such hardware; `off` never builds one.
 const SECOND_SCREENS: Array[StringName] = [&"auto", &"window", &"off"]
+## How a game with two screens of its own shows them in one window, and whether its 3D is drawn at
+## the hardware's 256 by 192 or as finely as the window shows it.
+const DUAL_LAYOUTS: Array[StringName] = [&"auto", &"stacked", &"side_by_side", &"large_top"]
+const DUAL_DETAILS: Array[StringName] = [&"hardware", &"sharp"]
 const UI_THEMES: Array[StringName] = [&"light", &"dark"]
 ## `auto` shows the on-screen controller while the player is using the
 ## touchscreen and hides it the moment they press a key or a pad. `never` is for
@@ -100,8 +104,11 @@ var zoom_step: int = 0
 var max_fps: int = 0
 ## See [constant SECOND_SCREENS] and [Gen2SecondScreenHost].
 var second_screen: StringName = &"auto"
+var dual_layout: StringName = &"auto"
+var dual_detail: StringName = &"hardware"
 var game_speed: StringName = &"normal"
 var ui_theme: StringName = &"light"
+var dev_cartridges: bool = false
 ## What the engine does where this project and the cartridge disagree, and the
 ## difficulty. Its own object because it belongs to a run rather than to this
 ## installation: see [Gen2Rules] and [member Gen2SaveData.run_rules].
@@ -124,6 +131,14 @@ var touch_layout: PokeTouchLayout = PokeTouchLayout.new()
 ## chord belongs to the machine: see [method Gen2InputRuntime.reset_chord_held].
 var soft_reset_acknowledged: bool = false
 var last_played: StringName = &""
+
+
+func offered_cartridges() -> Array[StringName]:
+	return RomRegistry.offered(dev_cartridges)
+
+
+func offered_buttons() -> Array[int]: # Only a Nintendo DS game has X and Y.
+	return PokeButton.DUAL if dev_cartridges else PokeButton.ADVANCE
 
 
 ## The cartridge block as the bytes the hardware kept, `DefaultOptions` order.
@@ -225,8 +240,11 @@ func to_dict() -> Dictionary:
 		"zoom_step": zoom_step,
 		"max_fps": max_fps,
 		"second_screen": String(second_screen),
+		"dual_layout": String(dual_layout),
+		"dual_detail": String(dual_detail),
 		"game_speed": String(game_speed),
 		"ui_theme": String(ui_theme),
+		"dev_cartridges": dev_cartridges,
 		"rules": rules.to_dict(),
 		"controls": PokeInputActions.to_dict(controls),
 		"mod_controls": mod_controls.duplicate(true),
@@ -266,12 +284,15 @@ static func parse(raw: Variant) -> Gen2Options:
 	options.zoom_step = clampi(int(row.get("zoom_step", 0)), -32, 32)
 	options.game_speed = _one_of(row.get("game_speed", ""), GAME_SPEEDS)
 	options.ui_theme = _one_of(row.get("ui_theme", ""), UI_THEMES)
+	options.dev_cartridges = bool(row.get("dev_cartridges", false))
 	var fps: int = int(row.get("max_fps", 0))
 	## The old default moves with the default; a rate the player picked stays.
 	if int(row.get("format_version", 1)) < 2 and fps == 60:
 		fps = 0
 	options.max_fps = fps if FPS_CHOICES.has(fps) else 0
 	options.second_screen = _one_of(row.get("second_screen", ""), SECOND_SCREENS)
+	options.dual_layout = _one_of(row.get("dual_layout", ""), DUAL_LAYOUTS)
+	options.dual_detail = _one_of(row.get("dual_detail", ""), DUAL_DETAILS)
 	options.rules = Gen2Rules.parse(row.get("rules"))
 	options.controls = PokeInputActions.sanitize(row.get("controls"))
 	options.mod_controls = PokeInputActions.sanitize_mod_controls(row.get("mod_controls"))

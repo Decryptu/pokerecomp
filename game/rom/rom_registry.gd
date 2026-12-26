@@ -8,16 +8,18 @@ extends RefCounted
 const GEN1: int = 1
 const GEN2: int = 2
 const GEN3: int = 3
+const GEN4: int = 4
 
 ## Dump size by generation: a pre-filter before hashing, which alone decides.
 const SIZES: Dictionary = {
 	GEN1: 1048576,
 	GEN2: 2097152,
 	GEN3: 16777216,
+	GEN4: 134217728,
 }
 
 ## Which files a picker, a drop or a folder scan offers to the hash gate.
-const EXTENSIONS: PackedStringArray = ["gb", "gbc", "gba"]
+const EXTENSIONS: PackedStringArray = ["gb", "gbc", "gba", "nds"]
 
 const RED: StringName = &"red"
 const BLUE: StringName = &"blue"
@@ -30,8 +32,13 @@ const SAPPHIRE: StringName = &"sapphire"
 const FIRERED: StringName = &"firered"
 const LEAFGREEN: StringName = &"leafgreen"
 const EMERALD: StringName = &"emerald"
+const DIAMOND: StringName = &"diamond"
+const PEARL: StringName = &"pearl"
+const PLATINUM: StringName = &"platinum"
+const HEARTGOLD: StringName = &"heartgold"
+const SOULSILVER: StringName = &"soulsilver"
 
-## sha1 (lowercase hex) -> { id, title, revision, generation, playable, dev }
+## sha1 (lowercase hex) -> { id, title, revision, generation, playable, dev, size }
 ## `playable` false offers no Play. A `dev` cartridge is offered only under the
 ## dev setting ([method offered]); every other one reaches its Hall of Fame.
 const BY_SHA1: Dictionary = {
@@ -112,11 +119,54 @@ const BY_SHA1: Dictionary = {
 		"generation": GEN3,
 		"playable": true,
 	},
+	"a46233d8b79a69ea87aa295a0efad5237d02841e": {
+		"id": DIAMOND,
+		"title": "Diamond",
+		"revision": "USA Rev 5",
+		"generation": GEN4,
+		"playable": true,
+		"dev": true,
+		"size": 67108864,
+	},
+	"99083bf15ec7c6b81b4ba241ee10abd9e80999ac": {
+		"id": PEARL,
+		"title": "Pearl",
+		"revision": "USA Rev 5",
+		"generation": GEN4,
+		"playable": true,
+		"dev": true,
+		"size": 67108864,
+	},
+	"0862ec35b24de5c7e2dcb88c9eea0873110d755c": {
+		"id": PLATINUM,
+		"title": "Platinum",
+		"revision": "USA Rev 1",
+		"generation": GEN4,
+		"playable": true,
+		"dev": true,
+	},
+	"4fcded0e2713dc03929845de631d0932ea2b5a37": {
+		"id": HEARTGOLD,
+		"title": "HeartGold",
+		"revision": "USA",
+		"generation": GEN4,
+		"playable": true,
+		"dev": true,
+	},
+	"f8dc38ea20c17541a43b58c5e6d18c1732c7e582": {
+		"id": SOULSILVER,
+		"title": "SoulSilver",
+		"revision": "USA",
+		"generation": GEN4,
+		"playable": true,
+		"dev": true,
+	},
 }
 
 ## Display order for the launcher shelf, oldest cartridge first.
 const ORDER: Array[StringName] = [
 	RED, BLUE, YELLOW, GOLD, SILVER, CRYSTAL, RUBY, SAPPHIRE, FIRERED, LEAFGREEN, EMERALD,
+	DIAMOND, PEARL, PLATINUM, HEARTGOLD, SOULSILVER,
 ]
 
 
@@ -156,9 +206,34 @@ static func is_generation(id: StringName, generation: int) -> bool:
 	return generation_for(id) == generation
 
 
+static func keeps_own_state(generation: int) -> bool: # A save slot holds the generation's own record whole, where the Game Boy games fill [Gen2SaveData]'s fields.
+	return generation >= GEN3
+
+
 ## Whether selecting this cartridge in the launcher can start a game.
 static func is_playable(id: StringName) -> bool:
 	return bool(row_for(id).get("playable", false))
+
+
+static func is_dev(id: StringName) -> bool:
+	return bool(row_for(id).get("dev", false))
+
+
+## What the shelf, the About list and the import gate offer, in [constant ORDER].
+static func offered(dev: bool) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in ORDER:
+		if dev or not is_dev(id):
+			out.append(id)
+	return out
+
+
+static func dev_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in ORDER:
+		if is_dev(id):
+			out.append(id)
+	return out
 
 
 static func titles_of(ids: Array[StringName]) -> String:
@@ -182,9 +257,13 @@ static func ids_of_generation(generation: int) -> Array[StringName]:
 
 
 static func size_for(id: StringName) -> int:
-	return int(SIZES.get(generation_for(id), 0))
+	var row: Dictionary = row_for(id)
+	return int(row.get("size", SIZES.get(int(row.get("generation", 0)), 0)))
 
 
 ## Whether a file of this length could be one of ours at all.
 static func is_known_size(size: int) -> bool:
-	return SIZES.values().has(size)
+	for id: StringName in ORDER:
+		if size_for(id) == size:
+			return true
+	return false

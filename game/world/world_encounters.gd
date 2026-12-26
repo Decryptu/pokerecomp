@@ -294,7 +294,7 @@ func _build_context() -> Dictionary:
 		"player": {"cell": _world.player_cell, "facing": _world.player_facing},
 		"run_seed": _world.random_seed,
 		"generation": _generation,
-	}.merged({"trainer_id": _world.trainer_id()} if _world.data.generation == RomRegistry.GEN3 else {})
+	}.merged({"trainer_id": _world.trainer_id()} if _world.data.generation >= RomRegistry.GEN3 else {})
 
 
 func _eligible_key() -> Array:
@@ -625,7 +625,7 @@ func _start_pulse(entry: Dictionary) -> void:
 		_pulsed[id] = _frame
 		_frame_commands = GEN1_PULSE_COMMANDS.duplicate(true)
 		return
-	if _world != null and _world.data.generation == RomRegistry.GEN3:
+	if _world != null and _world.data.generation >= RomRegistry.GEN3:
 		_pulsed[id] = _frame
 		_sparkles.append(id)
 		return

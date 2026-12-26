@@ -19,6 +19,9 @@ scratch in GDScript, not an emulator, static recompilation or disassembly. A use
 cartridge dump is SHA-1 verified, decoded once into a cache, then released. No game data
 ships here: bring your own ROM.
 
+Diamond, Pearl, Platinum, HeartGold and SoulSilver are in development and hidden:
+*Settings*, *Advanced*, *Dev cartridges* offers them.
+
 ## Download
 
 **[Latest release](https://github.com/Decryptu/pokerecomp/releases/latest)**: one file per platform, and `sha256sums.txt` for all.
@@ -87,10 +90,10 @@ They have no link or wireless play: their scripts answer as a cartridge with no 
 
 Play opens the save-slot screen. New Game runs the original opening; Continue
 restores the last save. Slots can be named, edited, imported and exported.
-Generation 1 and 3 `.sav` imports carry the whole game; Generation 2 imports carry
+Generation 1, 3 and 4 `.sav` imports carry the whole game; Generation 2 imports carry
 player and party only. See [save compatibility](docs/SAVES.md).
 
-Choose a mode when creating a slot; it is fixed for that run (Generation 3 is always Vanilla):
+Choose a mode when creating a slot; it is fixed for that run (Generations 3 and 4 are always Vanilla):
 
 | Mode | Rules |
 |---|---|
@@ -117,13 +120,10 @@ resets to the save screen without saving; the first reset asks for confirmation.
 
 ### Display and sound
 
-Settings > Application controls screen fill, zoom, window mode, scrolling,
-game speed and frame rate. Fill extends the map around the original 160x144
-interface; Framed keeps the hardware rectangle. Connected maps are scenery:
-only the current map runs gameplay. Use +/-, the wheel, or 0 to reset zoom.
-
-Smooth scrolling does not change game timing. Game speed does, and leaves the
-sound alone. Frame rate follows the panel; lower caps can save battery.
+Settings > Application controls screen fill, zoom, window mode, scrolling, game speed and frame rate.
+Fill extends the map around the original interface; Framed keeps the hardware rectangle. Connected maps
+are scenery: only the current one runs gameplay. +/- or the wheel zoom, 0 resets. Game speed changes
+timing and leaves the sound alone; scrolling does not. Lower frame rate caps can save battery.
 
 Settings > Second screen opens read-only party, bag, map, Pokédex and trainer
 pages on a second display or desktop window. Availability follows the same gates as the game's start menu.

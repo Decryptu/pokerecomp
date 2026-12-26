@@ -14,7 +14,7 @@ fail() {
 staged=$(git diff --cached --name-only --diff-filter=AM)
 [ -z "$staged" ] && exit 0
 
-blocked=$(printf '%s\n' "$staged" | grep -Ei '\.(gb|gbc|gba|sav|srm|rom|ips|bps|ups)$' || true)
+blocked=$(printf '%s\n' "$staged" | grep -Ei '\.(gb|gbc|gba|nds|sav|srm|rom|ips|bps|ups)$' || true)
 [ -n "$blocked" ] && fail "  blocked by extension:
 $(printf '%s\n' "$blocked" | sed 's/^/    /')"
 

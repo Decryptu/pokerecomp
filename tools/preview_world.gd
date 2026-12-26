@@ -4,6 +4,7 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/preview_world.gd -- gold 1 1 /tmp/w.png
 ## GBA: game group map path [frames [x y [weather [held_action [avatar_flags [species]]]]]]; an action or banner
 ## starts 120 frames into the fade in, flags 8 surf. `emerald 0 34 /tmp/w.png 128 20 100 5 11` walks right in rain.
+## DS, in a window: game 0 map path [steps [x z [way]]], such as `platinum 0 418 /tmp/w.png 30 180 850`.
 ##   Godot --path . -s res://tools/preview_world.gd -- crystal 26 2 /tmp/out.png \
 ##       live [kind] [x y] [WxH] [touch] [framed] [zoom=<n>] [view=<mod id>]
 
@@ -235,6 +236,9 @@ const CUP_MENU_FRAME_CAP: int = 1200
 
 const GBA_LIVE_CELL := Vector2i(5, 8)
 const GBA_LIVE_SCALE: int = 3
+const DS_SCREENS := Vector2i(256, 384)
+const DS_LIVE_SCALE: int = 2
+const DS_STEPS: int = 30
 const PREVIEW_BATTLE_SPECIES: int = 16 ## `preview_battle_request`'s PIDGEY.
 const SPLASH_MOVE: int = 150
 const LOSS_PRESSES: int = 8
@@ -275,6 +279,9 @@ func _initialize() -> void:
 		if data.generation == RomRegistry.GEN3:
 			_open_gba_live(data, args)
 			return
+		if data.generation == RomRegistry.GEN4:
+			_open_ds_live(data, args)
+			return
 		_output_path = args[3]
 		if not _read_live_options(args):
 			return
@@ -285,6 +292,9 @@ func _initialize() -> void:
 		return
 	if data != null and data.generation == RomRegistry.GEN3:
 		_preview_gba(data, args)
+		return
+	if data != null and data.generation == RomRegistry.GEN4:
+		_preview_ds(data, args)
 		return
 	var map: Gen2WorldMap = data.world_map(int(args[1]), int(args[2])) if data != null else null
 	var tileset: Gen2WorldTileset = data.world_tileset(map.tileset) if map != null else null
@@ -1871,6 +1881,53 @@ func _open_gba_live(data: GameData, args: PackedStringArray) -> void: # `<game> 
 	var view: Gen3GameScreen = load("res://game/gen3/gen3_game_screen.tscn").instantiate()
 	view.walk(field)
 	root.add_child(view)
+
+
+func _ds_game(data: GameData, map: int, at: Vector2i, way: int = Gen4Object.Way.SOUTH) -> Gen4Game: ## Without a square, the map's first warp.
+	if at.x < 0:
+		var header: Dictionary = data.world_map_header(0, map)
+		var warps: Array[Dictionary] = Gen4Events.parse(data.gen4_files().member(&"zone_event", int(header["events"])), PackedByteArray()).warps
+		at = Vector2i(warps[0]["x"], warps[0]["z"]) if not warps.is_empty() else Vector2i.ZERO
+	var state := Gen4State.new(data.id)
+	state.place = Gen4FieldPlaces.place(map, Gen4FieldPlaces.NO_WARP, at.x, at.y, way)
+	var game := Gen4Game.new(data, state)
+	game.enter_field()
+	return game
+
+
+func _open_ds_live(data: GameData, args: PackedStringArray) -> void: # `<game> 0 <map> <output.png> live <x> <z>` walks the field in a window.
+	DisplayServer.window_set_size(DS_SCREENS * DS_LIVE_SCALE)
+	var view: Gen4GameScreen = load("res://game/gen4/gen4_game_screen.tscn").instantiate()
+	root.add_child(view)
+	view.play(_ds_game(data, int(args[2]), Vector2i(int(args[5]), int(args[6])) if args.size() >= 7 else Vector2i(-1, -1)))
+
+
+func _preview_ds(data: GameData, args: PackedStringArray) -> void: # Both screens after some steps of 1/30 s. The field is drawn by the graphics card, hence a window.
+	if DisplayServer.get_name() == "headless" or int(args[2]) >= data.map_count():
+		push_error("A DS map wants a window (no --headless) and a number under %d." % data.map_count())
+		quit(1)
+		return
+	var at := Vector2i(int(args[5]), int(args[6])) if args.size() >= 7 else Vector2i(-1, -1)
+	var game: Gen4Game = _ds_game(data, int(args[2]), at, int(args[7]) if args.size() >= 8 else Gen4Object.Way.SOUTH)
+	var pad := Gen4Pad.new()
+	for step: int in int(args[4]) if args.size() >= 5 else DS_STEPS:
+		game.step(pad.step([], [], Gen4Pad.NO_TOUCH))
+	var display := Gen4Display.new()
+	display.size = DS_SCREENS
+	root.add_child(display)
+	display.show_page(game.page())
+	display.refresh()
+	for frame: int in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := Image.create_empty(DS_SCREENS.x, DS_SCREENS.y, false, Image.FORMAT_RGBA8)
+	for half: int in 2:
+		var part: Image = display.screen(half).get_texture().get_image()
+		part.convert(Image.FORMAT_RGBA8)
+		image.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(0, half * DS_SCREENS.y / 2))
+	var error: int = image.save_png(args[3])
+	game.close()
+	quit(0 if error == OK else 1)
 
 
 func _preview_gba(data: GameData, args: PackedStringArray) -> void:

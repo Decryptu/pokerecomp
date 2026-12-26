@@ -1,0 +1,56 @@
+class_name Gen4ScriptAway
+extends Gen4ScriptCommands
+## The script commands for other consoles, the Battle Frontier and contests between them: they do nothing but answer, so
+## that whoever offers them says that nobody was found, that nothing is recorded, or that the talk is over.
+
+const CANCELLED: int = 1 ## `COMM_CLUB_RET_CANCEL`
+const NOBODY: int = 0xFF
+## By command, what its result variables are set to in turn; with too few, the last goes on.
+const ANSWERS: Dictionary[String, Array] = {
+	"open_union_room_trainer_case": [], "start_wireless_trade": [], "try_start_gts_app": [0], "cmd_0b3": [0], "start_link_battle": [], "start_contest_comm_sync": [],
+	"wait_for_comm_sync_state": [], "cmd_135": [], "clear_received_temp_data_all_players": [], "get_union_room_teala_message": [0], "cmd_139": [], "cmd_13a": [], "cmd_13b": [],
+	"do_union_room_greeting": [], "init_comm_field_cmd": [], "cmd_13e": [], "get_union_room_message": [0], "cmd_140": [0], "cmd_141": [], "cmd_142": [], "cmd_143": [],
+	"cmd_144": [], "cmd_145": [], "cmd_146": [0], "end_communication": [], "field_comm_enter_battle_room": [], "cmd_153": [],
+	"warp_to_colosseum": [], "leave_colosseum": [], "get_cur_net_id": [0], "open_battle_regulation_menu": [0],
+	"check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0], "get_trainer_case_player_message": [0],
+	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_0ac": [], "cmd_0af": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2ba": [0], "cmd_2bb": [], "is_comm_game_code_platinum": [0], "cmd_2f6": [0], "cmd_2f7": [0],
+	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "open_frontier_wifi": [], "check_has_link_ruleset": [0],
+	"wait_for_link_contest_setup": [], "stop_h_blank": [], "start_h_blank": [], "show_link_contest_records": [], "lock_auto_scroll_for_link_contests": [], "lock_text_speed": [],
+	"battle_tower_send_comm_message": [0], "cmd_1e2": [], "get_battle_tower_match_indices": [0],
+	"battle_tower_check_has_match_list_data": [0], "check_battle_hall_partner_uses_different_species": [0],
+	"check_battle_castle_partner_uses_different_species": [0],
+	"check_battle_arcade_partner_uses_different_species": [0], "save_extra_data": [],
+	"check_is_misc_save_init": [1], "battle_tower_set_up_multi_battle": [],
+	"try_set_unused_collected_orb_flag": [],
+	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "hg_32f": [],
+	"set_bgm_fixed": [],
+	"reset_party_mon_move_slot_unused": [], "hg_1e6": [], "hg_1eb": [],
+	"hg_0e6": [], "hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_0a0": [], "hg_31f": [], "hg_320": [], "hg_323": [0],
+	"hg_325": [], "hg_336": [], "buffer_ruleset_name": [],
+	"check_safari_linked": [0], "buffer_safari_leader_name": [],
+	"get_party_mon_gender_unused": [0],
+}
+
+
+func answer(_context: Gen4ScriptContext, values: PackedInt32Array, results: PackedInt32Array, told: Array) -> bool:
+	for index: int in results.size():
+		if results[index] < values.size() and not told.is_empty():
+			set_result(values[results[index]], told[mini(index, told.size() - 1)])
+	return false
+
+
+func cmd_start_battle_client(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[3], CANCELLED)
+	return false
+
+
+func cmd_start_battle_server(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_start_battle_client(context, values)
+
+
+func cmd_hg_0e2(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_start_battle_client(context, values)
+
+
+func cmd_hg_0e3(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_start_battle_client(context, values)

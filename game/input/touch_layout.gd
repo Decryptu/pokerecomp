@@ -16,7 +16,10 @@ const GROUPS: Array[StringName] = [
 ]
 const GROUP_L: StringName = &"l"
 const GROUP_R: StringName = &"r"
-const SHOULDERS: Dictionary = {GROUP_L: PokeButton.L, GROUP_R: PokeButton.R} # Only a Game Boy Advance game shows them.
+const SHOULDERS: Dictionary = {GROUP_L: PokeButton.L, GROUP_R: PokeButton.R} # A Game Boy Advance game shows them.
+const GROUP_X: StringName = &"x"
+const GROUP_Y: StringName = &"y"
+const DUAL: Dictionary = {GROUP_L: PokeButton.L, GROUP_R: PokeButton.R, GROUP_X: PokeButton.X, GROUP_Y: PokeButton.Y} # And a Nintendo DS game these.
 
 ## The name A and B shared while they were one cluster on a fixed diagonal. Read
 ## on the way in and never written, so a layout arranged before they came apart
@@ -69,6 +72,8 @@ const DEFAULT_ANCHORS: Dictionary = {
 		GROUP_A: Vector2(0.68, 0.57),
 		GROUP_SELECT: Vector2(0.38, 0.88),
 		GROUP_START: Vector2(0.62, 0.88),
+		GROUP_X: Vector2(0.70, 0.31),
+		GROUP_Y: Vector2(0.52, 0.45),
 		GROUP_L: Vector2(0.24, 0.12),
 		GROUP_R: Vector2(0.76, 0.12),
 	},
@@ -78,6 +83,8 @@ const DEFAULT_ANCHORS: Dictionary = {
 		GROUP_A: Vector2(0.79, 0.62),
 		GROUP_SELECT: Vector2(0.12, 0.90),
 		GROUP_START: Vector2(0.88, 0.90),
+		GROUP_X: Vector2(0.86, 0.29),
+		GROUP_Y: Vector2(0.72, 0.43),
 		GROUP_L: Vector2(0.12, 0.12),
 		GROUP_R: Vector2(0.88, 0.12),
 	},
@@ -184,7 +191,7 @@ func mod_action_at(point: Vector2, area: Rect2, placing: StringName = &"") -> St
 ## the area, which is the only way an options screen can hand back a layout the
 ## player cannot press.
 func set_anchor(orientation: StringName, group: StringName, centre: Vector2, area: Vector2) -> void:
-	var placeable: bool = GROUPS.has(group) or SHOULDERS.has(group) or mod_groups().has(group)
+	var placeable: bool = GROUPS.has(group) or DUAL.has(group) or mod_groups().has(group)
 	if not ORIENTATIONS.has(orientation) or not placeable or area.x <= 0.0 or area.y <= 0.0:
 		return
 	var half: Vector2 = group_size(group) * 0.5
@@ -203,7 +210,7 @@ func group_size(group: StringName) -> Vector2:
 	match group:
 		GROUP_PAD:
 			return Vector2(PAD_SIZE, PAD_SIZE) * scale
-		GROUP_A, GROUP_B:
+		GROUP_A, GROUP_B, GROUP_X, GROUP_Y:
 			return Vector2(FACE_DIAMETER, FACE_DIAMETER) * scale
 		GROUP_START, GROUP_SELECT, GROUP_L, GROUP_R:
 			return MENU_SIZE * scale
@@ -235,9 +242,9 @@ func group_rect(group: StringName, area: Rect2, placing: StringName = &"") -> Re
 
 ## Every pressable rectangle, keyed by [PokeButton]. The d-pad is not in here:
 ## it is one control with four answers, which [method direction_at] resolves.
-func button_rects(area: Rect2, placing: StringName = &"", shoulders: bool = false) -> Dictionary:
+func button_rects(area: Rect2, placing: StringName = &"", extra: Dictionary = {}) -> Dictionary:
 	var rects: Dictionary = {}
-	var groups: Dictionary = GROUP_BUTTONS.merged(SHOULDERS) if shoulders else GROUP_BUTTONS
+	var groups: Dictionary = GROUP_BUTTONS.merged(extra)
 	for group: StringName in groups:
 		rects[groups[group]] = group_rect(group, area, placing)
 	return rects
@@ -246,11 +253,11 @@ func button_rects(area: Rect2, placing: StringName = &"", shoulders: bool = fals
 ## The button a point presses, or [constant PokeButton.NONE]. The d-pad is asked
 ## first, so a finger sliding off it onto an overlapping face button keeps
 ## walking rather than swapping to A halfway through a step.
-func button_at(point: Vector2, area: Rect2, placing: StringName = &"", shoulders: bool = false) -> int:
+func button_at(point: Vector2, area: Rect2, placing: StringName = &"", extra: Dictionary = {}) -> int:
 	var direction: int = direction_at(point, area, placing)
 	if direction != PokeButton.NONE:
 		return direction
-	var rects: Dictionary = button_rects(area, placing, shoulders)
+	var rects: Dictionary = button_rects(area, placing, extra)
 	for button: int in rects:
 		if (rects[button] as Rect2).has_point(point):
 			return button

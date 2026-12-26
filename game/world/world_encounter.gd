@@ -145,6 +145,9 @@ static func valid_mon(species: int, level: int, gen1: bool = false) -> bool:
 ## The patch field off the importer's shape, or empty: a short `slots` makes every
 ## roll past its end find nothing. [param generation] 0 takes either one's shape.
 static func patch_error(fields: Dictionary, method: StringName, generation: int) -> String:
+	if generation == RomRegistry.GEN4: # How many a map has is its own: [method Gen4EncounterTables._written] compares them.
+		var slots: Variant = fields.get("slots", [])
+		return "slots" if not slots is Array or not _fits(slots, Vector2i((slots as Array).size(), 0)) else ""
 	if fields.has("slots") and not _slot_shapes(method, generation).any(
 		func(shape: Vector2i) -> bool: return _fits(fields["slots"], shape)
 	):

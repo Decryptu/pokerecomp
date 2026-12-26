@@ -12,7 +12,7 @@ Copy an [example](../mods/examples/) into `user://mods/`. Each mod needs:
 ```json
 {
   "id": "example", "name": "Example", "version": "1.0.0",
-  "api_version": 62, "entry": "mod.gd"
+  "api_version": 63, "entry": "mod.gd"
 }
 ```
 
@@ -72,18 +72,16 @@ These runs use mod defaults without reading/writing player mod settings.
 
 ## API map
 
-[Gen2ModHost](../game/mods/mod_host.gd) is the authoritative registration and
-request contract: declarations document provider methods, dictionary fields,
-validation and refusals. Use this index to find the owning API instead of
-maintaining a second copy of every schema here.
+[Gen2ModHost](../game/mods/mod_host.gd) is the authoritative registration and request contract: declarations
+document provider methods, dictionary fields, validation and refusals. Use this index to find the owning API.
 
 | Task | Host API / owner |
 |---|---|
-| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generation 3 takes new moves and items, and patches of any row |
+| Add or patch species, moves, items, types | `register_content`, numbered from `first_content_number`, `patch_content`; [content overlay](../game/data/content_overlay.gd). Generations 3 and 4 take new moves and items, and patches of any row |
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
 | Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
-| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd) |
+| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd), [Generation 4's](../game/gen4/gen4_move_scripts.gd) |
 | Observe/annotate events | `subscribe`, `register_event_mutator`, `register_battle_info` |
 | Replace rendering | `register_world_renderer`, `register_battle_renderer`, `select_view` |
 | Add world sprites | `register_world_actor`; [actors](../game/world/world_actors.gd) |
@@ -99,18 +97,21 @@ maintaining a second copy of every schema here.
 | Settings and controls | `register_option`, `option`, `set_option`, `register_action`, `action_held`, `action_strength`, `action_axis`, `action_vector` |
 | Per-save state | `register_save_lifecycle`, `read_save_data`, `write_save_data` |
 
-Content IDs start at `first_content_number()`: 256, or 1024 on Generation 3.
+Content IDs start at `first_content_number()`: 256, or 1024 from Generation 3 on.
 Cartridge numbers remain unchanged. Patch encounter tables with their original
 slot count; do not substitute one generation's numbering or formats for another's.
 
 `GameData.text_runs()`, `text_names()` and `world_text_names()` list the names of
 texts. Generation 3's runs are `Gen3Assets` sections, its map texts are bank 0 at
 their ROM offset, and `<PLAYER>` or `<STR_VAR_1>` stands for what the game fills in.
+Generation 4 keeps every text in numbered banks: `patch_world_text(id, bank, entry, text)`.
+Its maps are group 0, and an encounter slot's `when` names the hour, radio, radar or Generation 3 game (in the DS's other slot) it waits for.
 
 A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
 name or a registered one, alone or in an array with its operands. An operand is a
 number, a label (`"again:"` in the list), a name of `Gen3BattleAssets.SCRIPTS`, or
-`"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`.
+`"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`. Generation 4 takes
+`Gen4BattleScript.COMMANDS`, with numbers, labels or `Gen4BattleIds` constants, and `"effect:0"` as a step.
 
 Placement validation models reachable gates, not a complete playthrough. It is
 conservative toward accepting a seed; verify a generated route's actual critical
@@ -126,16 +127,14 @@ World renderers implement `set_world`, `set_time_of_day`, `refresh` and
 `refresh_animation`. Battle renderers implement `set_battle_data`, `set_view`
 and `refresh`. Optional methods are listed by the host's `RENDERER_*` constants.
 
-A renderer defaults to the hardware viewport. Returning false from
-`uses_hardware_viewport()` selects a native-size surface; handle
-`set_native_size()` and use the supplied interface rectangles. Gameplay buttons
-are consumed before `handle_world_input`/`handle_battle_input`. Register named
-actions for rebindable controls instead of matching raw keys.
+A renderer defaults to the hardware viewport. Returning false from `uses_hardware_viewport()` selects a
+native-size surface; handle `set_native_size()` and use the supplied interface rectangles. Gameplay buttons
+are consumed before `handle_world_input`/`handle_battle_input`. Register named actions for rebindable
+controls instead of matching raw keys.
 
-Use the supplied draw list for resolved sprites and background edits. Connected
-maps use their own tilesets and contain read-only scenery. Actor and encounter
-providers describe poses as `RefCounted` objects, not scene nodes. The world owns
-collision, interactions, requests and cartridge sprite resolution.
+Use the supplied draw list for resolved sprites and background edits. Connected maps use their own tilesets
+and contain read-only scenery. Actor and encounter providers describe poses as `RefCounted` objects, not scene
+nodes. The world owns collision, interactions, requests and cartridge sprite resolution.
 
 Generation 3 hands a renderer its own classes for the same methods, and its hardware viewport is 240x160:
 
@@ -159,10 +158,9 @@ model. EXP uses pixels out of 64. The current view fields are:
 
 ## Settings and saved state
 
-Settings outside a run are installation defaults; an active slot owns its
-`run_options`. Saved values invalidated by a mod update fall back to defaults.
-Per-save dictionaries are deep-copied and limited to 64 KiB of UTF-8 JSON. Use
-the discovered manifest object as the capability; recreating its ID grants no
+Settings outside a run are installation defaults; an active slot owns its `run_options`. Saved values
+invalidated by a mod update fall back to defaults. Per-save dictionaries are deep-copied and limited to
+64 KiB of UTF-8 JSON. Use the discovered manifest object as the capability; recreating its ID grants no
 access. See [save semantics](SAVES.md).
 
 Actions support physical keys, pad buttons and signed pad axes. Defaults that
@@ -194,6 +192,7 @@ is defined by `PokeModManifest.MIN_API_VERSION` and `API_VERSION`; versions belo
 
 | Version | Added |
 |---|---|
+| 63 | Diamond, Pearl, Platinum, HeartGold and SoulSilver behind the seams above, bar the renderers, `request_gs_ball` and `catch_demo`; on its maps `PokeWorldAPI` counts cells over a whole matrix; `RomRegistry.GEN4` |
 | 62 | `patch_text()`, `patch_world_text()`, `register_move_effect()`, `register_effect_command()`, `register_battle_takeover()` and new moves on Generation 3; `animation` and `description` on its move rows |
 | 61 | Ruby, Sapphire, Emerald, FireRed and LeafGreen behind the seams above, bar those named for Generations 1 and 2. `PokeWorldAPI`, what a mod reads the live world through on every cartridge: `Gen2WorldAPI` and `Gen3WorldAPI` extend it, and `map_shift()`, `has_emote()`, `party_icon()`, `object_cells()` and `visible_encounter_cells()` are on both. `PokeWildIdentity`, what a wild is born with: a visible-encounter row and a substitute's answer carry `dvs`, or `personality` and `ivs` with `trainer_id` in the context, and a slot of Unown its `letter`. `first_content_number()`; a `pocket` by name; `icon`, the cartridge item whose picture a new one wears. `GameData.world_encounter_sites()`, the methods `land`, `rock_smash`, `old_rod`, `good_rod` and `super_rod` beside `surf` and `swarm_grass`, and `variant` on `patch_encounter()` for a map of several tables; `world_map_headers()` where `world_maps()` is the first two generations'; `GameData.gen3_type_chart()`. The catalog, `validate_placement()` and `reachable_checks()` over the five games, with `{move}` and `{var}` in `requires`. `national_dex`, `regional_caught_count` and `frontier_symbols` in `progress()`. `title` on a stats page and `area`, the cells it has; `right` on its text. `grid` and `move_marks_at` in the battle snapshot |
 | 60 | `field_move` on an item row: USE runs that HM field move, and the bag holding the item supplies the move wherever an HM would |

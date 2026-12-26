@@ -1,5 +1,5 @@
 class_name Gen3WorldCatalog
-extends Gen2WorldCatalog # Generation 3's sites, each with the script operands that carry it, and the story its scripts write.
+extends PokePathCatalog # Generation 3's sites, each with the script operands that carry it, and the story its scripts write.
 
 const STD_OBTAIN: int = 0
 const STD_FIND: int = 1
@@ -9,8 +9,6 @@ const TRANSFERRED: int = 0x4001 # `VAR_TEMP_TRANSFERRED_SPECIES`; the lab has an
 const TRICK_DOOR: int = 0x8C
 const BOULDER_SWITCH: int = 0x20 # What a boulder rolls onto starts the trigger there, whatever its var says.
 const DYNAMIC: int = 0x7F
-const TABLE_GROUP: int = 0xFF # The map group of a site that is a table's row.
-const HALF: int = 23 # A script offset's bits below the one that marks an event's id.
 const OAKS_LAB := Vector2i(4, 3)
 const BIKES: Dictionary = {&"ruby": {259: Gen3WorldReachability.MACH_BIKE, 272: Gen3WorldReachability.ACRO_BIKE}, &"emerald": {259: Gen3WorldReachability.MACH_BIKE, 272: Gen3WorldReachability.ACRO_BIKE}, &"firered": {}}
 const WARPS: Array[String] = ["warp", "warpsilent", "warpdoor", "warpteleport", "warpspinenter", "warpmossdeepgym", "warpwhitefade", "setwarp", "setdynamicwarp", "setholewarp", "setescapewarp", "warphole"]
@@ -23,12 +21,8 @@ const SAILS: Dictionary = { # Mr. Briney's boat, which the scripts row over the 
 
 var _flow: Gen3ScriptFlow
 var _engine: StringName
-var _found: Dictionary = {} # Sites by id, each path to one still apart.
 var _changes: Array[Dictionary] = [] # What scripts do to a map's cells: `{map, cell, shut, conds}`.
-var _given: Dictionary = {} # What the root being read hands out, by field and value, to its site.
-var _elsewhere: Dictionary = {} # The places a script stands an object in, by its own.
 var _moved: Dictionary = {} # Objects a script puts elsewhere for good, by map, to the conditions of each time.
-var _by_operand: Dictionary = {} # Script offset to `[id, field, operand]`s, of rows a mod may patch.
 var _marts: Dictionary = {}
 var _headers: Dictionary = {}
 var _ground: Gen3WorldReachability
@@ -105,13 +99,6 @@ func _read_naming(at: int, command: Dictionary) -> void:
 		_carry(id, named[0], {"at": at, "operand": named[1]})
 
 
-static func _written(operand: int, at: int, index: int, vars: Dictionary) -> Dictionary: # Where the value a command reads was written, `{value, at, operand}`; empty for one no script spells out.
-	if operand < Gen3ScriptFlow.VARS_START:
-		return {"value": operand, "at": at, "operand": index}
-	var known: Dictionary = vars.get(operand, {})
-	return {"value": int(known[Gen3ScriptFlow.Mark.VALUE]), "at": int(known[Gen3ScriptFlow.Mark.AT]), "operand": 1} if int(known.get(Gen3ScriptFlow.Mark.AT, -1)) >= 0 else {}
-
-
 func _read_standard(root: Dictionary, node: Dictionary, standard: int) -> void:
 	var vars: Dictionary = node["known"]["v"]
 	var item: Dictionary = _written(Gen3ScriptHost.VAR_0X8000, 0, 0, vars)
@@ -125,19 +112,6 @@ func _read_standard(root: Dictionary, node: Dictionary, standard: int) -> void:
 	_add_item(root, node, item, _written(Gen3ScriptHost.VAR_0X8001, 0, 0, vars))
 	if standard == STD_FIND and root["kind"] == &"object":
 		_set_facts(root, node["known"], [_hiding_flag(root, Gen3ScriptFlow.LAST_TALKED, vars)])
-
-
-func _add_item(root: Dictionary, node: Dictionary, item: Dictionary, count: Dictionary) -> void:
-	if item.is_empty() or int(item["value"]) <= 0 or bool(node["known"]["money"]):
-		return
-	var kind: StringName = KIND_PRIZE if int(node["known"]["coins"]) != 0 else KIND_ITEM
-	var id: int = _find(root, node, kind, item, "item")
-	_found[id]["fields"]["quantity"] = maxi(1, int(count.get("value", 1)))
-	if not count.is_empty():
-		_carry(id, "quantity", count)
-	var space: Dictionary = node["known"]["space"]
-	if int(space.get("item", 0)) == int(item["value"]):
-		_carry(id, "item", {"at": space["at"], "operand": 0})
 
 
 func _add_mon(root: Dictionary, node: Dictionary, kind: StringName, places: Dictionary) -> void:
@@ -156,24 +130,6 @@ func _add_mon(root: Dictionary, node: Dictionary, kind: StringName, places: Dict
 		if field != "species" and not written.is_empty():
 			_found[id]["fields"][field] = written["value"]
 			_carry(id, field, written)
-
-
-func _find(root: Dictionary, node: Dictionary, kind: StringName, written: Dictionary, field: String) -> int:
-	var id: int = site_id(kind, int(written["at"]))
-	if not _found.has(id):
-		_found[id] = {"kind": kind, "at": int(written["at"]), "fields": {field: int(written["value"])}, "operands": [], "paths": []}
-	_carry(id, field, written)
-	_given.get_or_add([field, int(written["value"])], id)
-	(_found[id]["paths"] as Array).append({"conds": (node["known"]["c"] as Dictionary).keys(), "map": root["map"], "cell": _cell_of(root)})
-	if int(node["known"]["coins"]) > 0:
-		_found[id]["fields"]["price"] = int(node["known"]["coins"])
-	return id
-
-
-func _carry(id: int, field: String, written: Dictionary) -> void:
-	var operand: Array = [field, int(written["at"]), int(written["operand"])]
-	if _found.has(id) and not (_found[id]["operands"] as Array).has(operand):
-		(_found[id]["operands"] as Array).append(operand)
 
 
 func _add_mart(root: Dictionary, node: Dictionary, at: int) -> void:
@@ -208,13 +164,6 @@ func _read_special(root: Dictionary, node: Dictionary, special: String) -> void:
 			var harbour: int = Gen3ScriptFlow.value_of(known["v"], Gen3ScriptHost.VAR_0X8006)
 			for row: Array in Gen3SeagallopScreen.HARBOURS if harbour < 0 else [Gen3SeagallopScreen.HARBOURS[mini(harbour, Gen3SeagallopScreen.HARBOURS.size() - 1)]]:
 				_story.links.append({"at": [_place(root)], "requires": (known["c"] as Dictionary).keys(), "to": row})
-
-
-func _add_table_row(root: Dictionary, node: Dictionary, kind: StringName, index: int, fields: Dictionary) -> void:
-	var id: int = pack_event_id(kind, TABLE_GROUP, index, 0)
-	if not _found.has(id):
-		_found[id] = {"kind": kind, "fields": fields, "operands": [], "paths": []}
-	(_found[id]["paths"] as Array).append({"conds": (node["known"]["c"] as Dictionary).keys(), "map": root["map"], "cell": _cell_of(root)})
 
 
 func _add_obstacle(root: Dictionary, move: int) -> void:
@@ -287,18 +236,6 @@ func _header(map: Vector2i) -> Dictionary:
 	return _headers[map]
 
 
-func _set_facts(root: Dictionary, known: Dictionary, facts: Array) -> void:
-	_story.add_setter(facts.filter(func(fact: String) -> bool: return not fact.is_empty()), (known["c"] as Dictionary).keys(), [_place(root)])
-
-
-static func _cell_of(root: Dictionary) -> Variant:
-	return root.get("cell", null)
-
-
-static func _place(root: Dictionary) -> Array:
-	return Gen2WorldStory.place(root["map"], _cell_of(root))
-
-
 func _landing(operands: Array) -> Array: # A warp's own numbers, or the warp event it names.
 	var map := Vector2i(int(operands[0]), int(operands[1]))
 	if operands.size() < 5:
@@ -346,29 +283,6 @@ func _link_rivals() -> void: # In Oak's lab each ball's script also names the on
 			for other: int in balls:
 				if other != id and int(written.get(Gen3ScriptFlow.Mark.AT, -1)) >= 0 and _data.gen3_species_number(int(written.get(Gen3ScriptFlow.Mark.VALUE, 0))) == int(_found[other]["fields"]["species"]):
 					_carry(other, "species", {"at": written[Gen3ScriptFlow.Mark.AT], "operand": 1})
-
-
-func _settle(id: int, found: Dictionary) -> void: # What every path to it asks for, and where it is when they all start in one place.
-	var out: Dictionary = {"id": id, "kind": found["kind"], "operands": found["operands"]}
-	out.merge(found["fields"])
-	if found.has("at"):
-		out.merge({"bank": int(found["at"]) >> HALF, "address": int(found["at"]) & (ID_EVENT_BIT - 1)})
-	if found.has("event_index"):
-		out["event_index"] = found["event_index"]
-	var paths: Array = found["paths"]
-	var conds: Array = paths[0]["conds"]
-	for path: Dictionary in paths:
-		conds = conds.filter(func(condition: String) -> bool: return (path["conds"] as Array).has(condition))
-	out["requires"] = _requirements_of(conds)
-	if paths.all(func(path: Dictionary) -> bool: return path["map"] == paths[0]["map"]):
-		out["map"] = paths[0]["map"]
-		if paths[0]["cell"] != null and not _elsewhere.has(Gen2WorldStory.place(paths[0]["map"], paths[0]["cell"])) and paths.all(func(path: Dictionary) -> bool: return path["cell"] == paths[0]["cell"]):
-			out["cell"] = paths[0]["cell"]
-	_store(out)
-
-
-func _plausible(_row: Dictionary) -> bool: # Every row was read by the command it belongs to.
-	return true
 
 
 func _shape_story() -> void:
@@ -438,17 +352,9 @@ func _shape_object(map: Vector2i, object: Dictionary) -> void: # One who never w
 		_story.add_gate(map, [cell], closing)
 
 
-static func site_id(kind: StringName, at: int) -> int:
-	return pack_id(kind, at >> HALF, at & (ID_EVENT_BIT - 1))
-
-
 func badge_for_engine_flag(flag: int) -> int:
 	var badge: int = flag - int(Gen3PartyScreen.BADGE_FLAGS[Gen3FieldInput.ENGINES[_data.id]])
 	return badge if badge >= 0 and badge < 8 else -1
-
-
-func badge_for_hm_item(_item: int) -> int: # A script asks for the badge itself.
-	return -1
 
 
 func badge_for_move(move: int) -> int:
@@ -479,11 +385,7 @@ func _machines() -> Array[int]:
 
 
 func rewritten(at: int, row: Dictionary) -> Dictionary: # A script command with what a mod's patches put in its operands.
-	if _by_operand.is_empty():
-		for id: int in _rows:
-			for operand: Array in _rows[id].get("operands", []):
-				_by_operand.get_or_add(int(operand[1]), []).append([id, String(operand[0]), int(operand[2])])
-	for site: Array in _by_operand.get(at, []):
+	for site: Array in _operands_at(at):
 		var value: Variant = check(site[0]).get(site[1])
 		if value == _rows[site[0]].get(site[1]) or value == null:
 			continue
@@ -492,13 +394,6 @@ func rewritten(at: int, row: Dictionary) -> Dictionary: # A script command with 
 			"badge": value = int(Gen3PartyScreen.BADGE_FLAGS[Gen3FieldInput.ENGINES[_data.id]]) + int(value)
 		row["operands"][site[2]] = int(value)
 	return row
-
-
-func site_of(kind: StringName, field: String, value: int) -> Dictionary: # The site the cartridge gives that value, as mods leave it.
-	for id: int in _by_kind.get(kind, []):
-		if int(_rows[id].get(field, -1)) == value:
-			return check(id)
-	return {}
 
 
 func stocked(at: int, row: Dictionary) -> Dictionary: # The same for a shop's shelf.

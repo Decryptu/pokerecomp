@@ -156,6 +156,14 @@ func _run_page(held: Array[int], pressed: Array[int]) -> void:
 		_pages.erase(row)
 		if (row[1] as Callable).is_valid():
 			(row[1] as Callable).call(shown.result)
+		Parts.release(shown)
+
+
+func close() -> void:
+	for row: Array in _pages:
+		Parts.release(row[0])
+	_pages.clear()
+	Parts.release(field)
 
 
 func push(shown: Gen3Screen, then: Callable = Callable()) -> void: # [param then] is given the page's result, or `{}` at once for a page this port lacks.

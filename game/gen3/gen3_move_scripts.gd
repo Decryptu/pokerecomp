@@ -1,65 +1,28 @@
 class_name Gen3MoveScripts
-extends RefCounted # The move effects mods write: battle scripts whose steps are [Gen3BattleCommands]' or a mod's own, at addresses no cartridge has. The form of a step is in `docs/MODS.md`.
+extends ModMoveScripts # Scripts whose steps are [Gen3BattleCommands]' or a mod's own, at addresses no cartridge has.
 
 const BASE: int = 0x0F000000
 const SPAN: int = 0x1000 # An address for each step of one effect.
 const EFFECTS: int = 0x100
-const OTHER_EFFECT: String = "effect:" # Before the number of the effect whose script an operand names.
-
-static var _lists: Dictionary = {} # Effect to rows of [command, operands].
-static var _commands: Array[StringName] = []
-static var _handlers: Array[Callable] = []
-static var _owners: Dictionary = {}
-
-
-static func reset() -> void:
-	_lists = {}
-	_commands = []
-	_handlers = []
-	_owners = {}
 
 
 static func register_command(id: StringName, command: StringName, handler: Callable) -> Dictionary:
-	if String(command).is_empty():
-		return {"ok": false, "reason": &"invalid_effect_command"}
-	if not handler.is_valid():
-		return {"ok": false, "reason": &"invalid_effect_handler", "detail": String(command)}
-	if _opcode(command) >= 0:
-		return {"ok": false, "reason": &"reserved_effect_command", "detail": String(command)}
-	if _is_taken(command, id):
-		return _taken(command, id)
-	if not _commands.has(command):
-		_commands.append(command)
-		_handlers.append(Callable())
-	_handlers[_commands.find(command)] = handler
-	return {"ok": true, "command": command}
+	return _add_command(id, command, handler, _opcode(command) >= 0)
 
 
 static func register_effect(id: StringName, effect: int, steps: Array, engine: StringName) -> Dictionary:
-	if effect < 0 or effect >= EFFECTS:
-		return {"ok": false, "reason": &"invalid_effect", "detail": str(effect)}
-	if steps.is_empty() or steps.size() >= SPAN:
-		return {"ok": false, "reason": &"empty_effect", "detail": str(effect)}
-	var labels: Dictionary = {}
-	var rows: Array = []
-	for step: Variant in steps:
-		if not step is Array and String(step).ends_with(":"):
-			labels[String(step).trim_suffix(":")] = BASE + effect * SPAN + rows.size()
-		else:
-			rows.append(step if step is Array else [step])
-	var list: Array = []
-	var unknown: PackedStringArray = []
-	for row: Array in rows:
-		var operands: Array = row.slice(1).map(func(operand: Variant) -> Variant: return labels.get(operand, operand))
+	var refusal: Dictionary = _refusal(effect, steps, EFFECTS, SPAN)
+	if not refusal.is_empty():
+		return refusal
+	var told: Dictionary = _parsed(steps)
+	var list: Array = [] # Rows of [command, operands].
+	var unknown: Array = []
+	for row: Array in told["rows"]:
+		var operands: Array = row.slice(1).map(func(operand: Variant) -> Variant: return BASE + effect * SPAN + int(told["labels"][operand]) if told["labels"].has(operand) else operand)
 		list.append([StringName(row[0]), operands])
 		if not _is_known(StringName(row[0]), operands, engine):
-			unknown.append(" ".join(row.map(func(word: Variant) -> String: return str(word))))
-	if not unknown.is_empty():
-		return {"ok": false, "reason": &"unknown_effect_command", "detail": "%d: %s" % [effect, ", ".join(unknown)]}
-	if _is_taken(effect, id):
-		return _taken(effect, id)
-	_lists[effect] = list
-	return {"ok": true, "effect": effect}
+			unknown.append(row)
+	return _keep(id, effect, list, unknown)
 
 
 static func address(effect: int) -> int: # Where a mod's script for [param effect] starts, 0 where the cartridge's own stands.
@@ -84,10 +47,6 @@ static func decode(at: int, battle: Gen3BattleScript, table: Array) -> Array: # 
 	return [table[opcode][0], args, at + 1]
 
 
-static func run(command: int, battle: Gen3BattleScript) -> void:
-	_handlers[command].call(battle)
-
-
 static func _opcode(command: StringName) -> int:
 	return Gen3BattleCommands.COMMANDS.find_custom(func(row: String) -> bool: return row.get_slice(":", 0) == command)
 
@@ -104,11 +63,3 @@ static func _names_a_script(name: String, engine: StringName) -> bool:
 	if name.begins_with(OTHER_EFFECT):
 		return name.trim_prefix(OTHER_EFFECT).is_valid_int()
 	return Gen3BattleAssets.SCRIPTS.has(name) and int(Gen3BattleAssets.SCRIPTS[name][Gen3BattleAssets.ENGINES.find(engine)]) != 0
-
-
-static func _is_taken(key: Variant, id: StringName) -> bool: # One effect or command, one mod, whatever order they load in.
-	return _owners.get_or_add(key, id) != id
-
-
-static func _taken(key: Variant, id: StringName) -> Dictionary:
-	return {"ok": false, "reason": &"duplicate_move_effect", "detail": "%s: %s and %s" % [key, _owners[key], id]}

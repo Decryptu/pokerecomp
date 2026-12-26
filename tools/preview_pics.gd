@@ -5,7 +5,7 @@ extends SceneTree
 ## The cache stores colour indices rather than pixels, with a palette applied at
 ## draw time so shiny is free; this applies one, which is the only way to tell a
 ## correct decode from a plausible wrong one. The font comes out folded to sixteen
-## tiles a row, the shape the charmap describes.
+## tiles a row, the shape the charmap describes. A DS cache draws front, back and trainers.
 
 const ATLASES: PackedStringArray = [
 	"front", "back", "unown_front", "unown_back", "trainers", "player_back",
@@ -19,6 +19,8 @@ const SHEETS: PackedStringArray = [
 
 ## Tiles per row when a strip is folded for viewing.
 const SHEET_COLUMNS: int = 16
+const DS_COLUMNS: int = 25
+const ONLY_FEMALE: int = 254 ## A `gender_ratio`.
 
 
 func _initialize() -> void:
@@ -55,7 +57,9 @@ func _initialize() -> void:
 	var sheets: Dictionary = _manifest.get("tiles", {})
 
 	var image: Image = null
-	if sheets.has(atlas_name):
+	if int(_manifest.get("generation", 0)) == RomRegistry.GEN4:
+		image = _render_ds(GameData.open_directory(directory), atlas_name, shiny)
+	elif sheets.has(atlas_name):
 		image = _render_sheet(directory, sheets[atlas_name], atlas_name)
 	elif atlases.has(atlas_name):
 		image = _render(directory, _manifest, atlases[atlas_name], atlas_name, shiny)
@@ -82,6 +86,34 @@ func _initialize() -> void:
 		image.get_width(), image.get_height(),
 	])
 	quit(0)
+
+
+## Every species' or trainer class's first frame in one sheet, on a DS cartridge.
+func _render_ds(data: GameData, name: String, shiny: bool) -> Image:
+	var shown: Array[Array] = []
+	match name:
+		"front", "back":
+			var face: Gen4Pics.Face = Gen4Pics.Face.FRONT if name == "front" else Gen4Pics.Face.BACK
+			for species: int in range(1, data.species_count() + 1):
+				var only_female: bool = int(data.species(species)["gender_ratio"]) == ONLY_FEMALE
+				shown.append(Gen4Pics.of(data, species, int(only_female), face, shiny))
+		"trainers":
+			for trainer_class: int in data.gen4_names(&"trainer_classes").size():
+				shown.append(Gen4Pics.trainer(data, trainer_class))
+		_:
+			push_error("A DS cache draws front, back or trainers.")
+			return null
+	var sheet := Image.create_empty(DS_COLUMNS * Gen4Pics.WIDTH, ceili(float(shown.size()) / DS_COLUMNS) * Gen4Pics.HEIGHT, false, Image.FORMAT_RGBA8)
+	for index: int in shown.size():
+		var indices: Image = (shown[index][0] as Gen4Cells).image(0)
+		var colours: PackedByteArray = shown[index][1]
+		var corner := Vector2i(index % DS_COLUMNS * Gen4Pics.WIDTH, index / DS_COLUMNS * Gen4Pics.HEIGHT)
+		for y: int in mini(indices.get_height(), Gen4Pics.HEIGHT) if indices != null else 0:
+			for x: int in mini(indices.get_width(), Gen4Pics.WIDTH):
+				var at: int = indices.get_pixel(x, y).r8 * 4
+				if at > 0:
+					sheet.set_pixel(corner.x + x, corner.y + y, Color8(colours[at], colours[at + 1], colours[at + 2]))
+	return sheet
 
 
 func _find_cache(game: StringName) -> String:

@@ -1,10 +1,8 @@
 # External source references
 
-The pret disassemblies are the authoritative reference for original game
-behaviour. Ports and other recompilations are secondary: read them for approach,
-settle behaviour against pret. All are comparison sources, never project
-content. Never copy a ROM, extracted cartridge data or a whole external checkout
-into the project history.
+The pret disassemblies are the authoritative reference for original game behaviour; ports and other
+recompilations are secondary. All are comparison sources, never project content: never copy a ROM,
+extracted cartridge data or a whole external checkout into the project history.
 
 ## Pinned repositories
 
@@ -21,19 +19,20 @@ checkouts the fetch and status scripts manage.
 | Ruby and Sapphire | [pret/pokeruby](https://github.com/pret/pokeruby) | `5784633ce4ef7ade1a7f2d2d0c288e3d5e6cdd7f` | Generation 3 source for Ruby and Sapphire; the registry's dumps are its `ruby_rev2` and `sapphire_rev2` builds |
 | FireRed and LeafGreen | [pret/pokefirered](https://github.com/pret/pokefirered) | `037335f4c725d7c9aecdac87066f2002b4bd7e14` | The same for FireRed and LeafGreen, from its `firered_rev1` and `leafgreen_rev1` builds |
 | Emerald | [pret/pokeemerald](https://github.com/pret/pokeemerald) | `731ad5bfd6e6f265508d0efcca0ba42f9dcf5881` | The same for Emerald |
+| Diamond and Pearl | [pret/pokediamond](https://github.com/pret/pokediamond) | `b623abef1b4dfe204ca50aab42447ac00c134290` | Generation 4 data, scripts and what differs from Platinum |
+| Platinum | [pret/pokeplatinum](https://github.com/pret/pokeplatinum) | `fe02bc64bbfbb05a09bc08f19827ef176240696c` | The fullest Generation 4 source; its `xmap` branch gives every symbol's address |
+| HeartGold and SoulSilver | [pret/pokeheartgold](https://github.com/pret/pokeheartgold) | `da82c9d3c31ead534cc587721d8ab383fc608006` | The same for HeartGold and SoulSilver, with an `xmap` branch |
 | Crystal, C port | [DanZC/suiCune](https://github.com/DanZC/suiCune) | `201d70028249b3297c441be195489e579bbf231a` | Secondary reference only: a C99 rewrite of pokecrystal, useful for how a routine reads once the GameBoy hardware assumptions are removed. Behavior is settled against pret, never against this port. |
 
 The lock file is the source of truth. The branch name recorded there is the
 upstream branch the revision was pinned from, never a substitute for the hash.
 
-Each pret checkout builds a ROM that is byte for byte the retail cartridge:
-the hashes in a checkout's `roms.sha1` (Generation 3: one `<build>.sha1` per
-build) are the ones [`RomRegistry`](../game/rom/rom_registry.gd) matches a dump
-against. A `.sym` file from such a build (Generation 3: the `.map` file)
-gives symbol addresses for `Gen1Layout`, `Gen2Layout` and `Gen3Layout`, which
-is stronger evidence than searching a dump for independently known bytes.
-Building one needs `rgbds` (Generation 3: `agbcc` and an ARM binutils) and writes into the
-checkout, so build a copy outside `.references/` and leave the checkout clean.
+Each pret checkout builds a ROM that is byte for byte the retail cartridge: the hashes in its `roms.sha1`
+(Generation 3: one `<build>.sha1` per build) are the ones [`RomRegistry`](../game/rom/rom_registry.gd)
+matches a dump against. The build's `.sym` file (Generation 3: `.map`) gives symbol addresses for the
+layouts, stronger evidence than searching a dump for known bytes. Building needs `rgbds` (Generation 3:
+`agbcc` and an ARM binutils) and writes into the checkout, so build a copy outside `.references/`.
+Generation 4 needs no build: `git show origin/xmap:<file>.xMAP` lists each symbol's module, address and size.
 
 A Generation 3 `.map` omits `static` tables; `arm-none-eabi-nm -S` on the
 build's `.elf` lists them, with every symbol's size. `agbcc` is
