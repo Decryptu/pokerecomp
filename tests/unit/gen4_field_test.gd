@@ -35,11 +35,12 @@ class Cartridge:
 		number = ROOM if number == Gen4Field.STARTS[&"platinum"][0][0] else number # A new game wakes up in the first room.
 		if number < 0 or number > YARD:
 			return {}
-		return {
+		var header: Dictionary = {
 			"area": 0, "models": 0, "matrix": number, "scripts": SCRIPTS + number - 1, "init_scripts": 0, "messages": 40 + number, "day_music": 1000 + number, "night_music": 1000 + number,
 			"encounters": homes, "events": number, "label": number, "label_window": 0, "weather": 0, "camera": 0, "type": 0, "battle_bg": 0, "bike": true, "running": true,
-			"escape_rope": false, "fly": false, "follow": Gen4FieldFollower.Mode.ANY, "kanto": false, "world_x": 0, "world_y": 0, "mom_call": 0, "calls_out": true, "calls_in": true, "radio": true,
+			"escape_rope": false, "fly": false, "follow": Gen4FieldFollower.Mode.ANY, "kanto": false, "mom_call": 0, "calls_out": true, "calls_in": true, "radio": true,
 		}
+		return header.merged({"world_x": 7, "world_y": 2}) if id == RomRegistry.HEARTGOLD else header
 
 
 static func bytes_of(words: Array, width: int = 2) -> PackedByteArray:

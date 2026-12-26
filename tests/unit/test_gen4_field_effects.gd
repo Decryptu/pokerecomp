@@ -163,3 +163,16 @@ func test_the_librarys_television_shows_for_eight_seconds_and_goes_by_itself() -
 		steps += 1
 	assert_between(steps, 240, 260)
 	page.close()
+
+
+func test_the_camera_counts_the_steps_of_whom_it_follows_and_never_jumps_to_them() -> void:
+	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["add_camera_override_object", 8, 8], ["end"]], [["add_free_camera", 8, 8], ["end"]]]))
+	var stand: Vector3i = on.crowd.watched_place()
+	for number: int in [1, 2]:
+		on.run_script(number)
+		run(on)
+		assert_eq(on.crowd.watched_place(), stand)
+		on.crowd.find(Gen4Object.CAMERA).position.x += Gen4Object.UNIT
+		assert_eq(on.crowd.watched_place().x - stand.x, 0 if number == 1 else Gen4Object.UNIT)
+		on.crowd.drop_marker()
+	on.close()

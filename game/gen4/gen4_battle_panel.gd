@@ -9,7 +9,7 @@ signal stepped
 enum Text {
 	WHAT_NOW = 921, WHAT_TO_THROW, FIGHT = 924, BAG, POKEMON, RUN, CANCEL_PARTNER, CANCEL_MOVES, CANCEL_TARGETS, BALL, BAIT, MUD, COUNT = 937, PP, YES = 940, NO,
 	MALE = 962, FEMALE, GENDERLESS, FORGET = 1181, KEEP, GIVE_UP = 1186, DO_NOT_GIVE_UP, SWITCH = 1215, STAY, NEXT = 1217, FLEE, WHAT_IN_PARK = 1222, PARK_BALL, PARK_RUN,
-	CONTEST_BALL = 1270, CONTEST_LEFT, CONTEST_MALE, CONTEST_FEMALE, CONTEST_LEVEL,
+	LESSON_BALL = 1226, CONTEST_BALL = 1270, CONTEST_LEFT, CONTEST_MALE, CONTEST_FEMALE, CONTEST_LEVEL,
 } ## Of `battle_strings`, the same in the three families but for the contest's, which only HeartGold has.
 const LABELS: Dictionary = { ## By the kind of battle: the action buttons, and what the engine calls them.
 	&"battle": [[Text.FIGHT, Text.BAG, Text.POKEMON, Text.RUN], ["fight", "bag", "pokemon", "run"]],
@@ -43,6 +43,8 @@ const ACTION_ICON_Y: int = 76
 const DIM: int = 7 ## Sixteenths of black the message box takes while the party or the bag is open.
 const FADE: int = 10
 const BOXED: int = 1174 ## Where the new Pokémon went.
+const LESSON: Dictionary[StringName, Array] = {&"action": [Vector2i(128, 60), 0], &"move": [Vector2i(64, 22), 0], &"bag": [Vector2i(40, 146), 1]} ## Where the finger comes down in the catching lesson, and on which button; HeartGold has it a pixel higher.
+const LESSON_REST: int = 61 ## Steps before it asks for the bag.
 const BOB_FROM: int = 180
 const BOB_STEP: int = 20
 const BOB_REACH: float = 1.5
@@ -63,6 +65,8 @@ var _idle: int = 0
 var _pointed: int = -1 ## The battler choosing.
 var _degrees: int = 0
 var _open: Gen4BattleSubScreen ## The party or the bag, in place of the menu.
+var _finger: Gen4BattleFinger ## Who chooses in the catching lesson.
+var _hit: bool = false ## The lesson's one move was chosen: the ball is next.
 
 
 func _init(over: Gen4BattlePage, engine: Gen4Battle, shown: Gen4BattleView) -> void:
@@ -75,6 +79,12 @@ func _init(over: Gen4BattlePage, engine: Gen4Battle, shown: Gen4BattleView) -> v
 			_kind = row[1]
 	menu = Gen4BattlePanelMenu.new(page, battle.battle_type & (Gen4BattleIds.BATTLE_TYPE_FRONTIER | Gen4BattleIds.BATTLE_TYPE_TRAINER_HOUSE) == Gen4BattleIds.BATTLE_TYPE_FRONTIER, int(battle.setup.get("background", 0)))
 	balls = Gen4BattlePanelBalls.new(page)
+	_call_finger()
+
+
+func _call_finger() -> void:
+	if battle.battle_type & Gen4BattleIds.BATTLE_TYPE_CATCH_TUTORIAL != 0:
+		_finger = Gen4BattleFinger.new(page)
 
 
 func idle_step(pad: Gen4Pad) -> void: ## While nothing is asked.
@@ -117,6 +127,8 @@ func _animate(pad: Gen4Pad) -> void:
 		return
 	menu.animate(view.talk.busy() and pad.touch != Gen4Pad.NO_TOUCH)
 	balls.step()
+	if _finger != null:
+		_finger.step()
 
 
 func _bobbing() -> bool:
@@ -148,6 +160,8 @@ func text(entry: int, slots: Dictionary = {}) -> String:
 
 
 func _pressed() -> int: ## Waits for a button of the menu.
+	if _finger != null:
+		return await _shown_how()
 	while true:
 		await stepped
 		if menu.name in [&"action", &"park"] and _pad.hit(PokeButton.START):
@@ -158,6 +172,25 @@ func _pressed() -> int: ## Waits for a button of the menu.
 		if button != Gen4BattlePanelMenu.NOTHING:
 			return button
 	return Gen4BattlePanelMenu.NOTHING
+
+
+func _shown_how() -> int: ## `GetCatchTutorialInput`
+	var nobody := Gen4Pad.new()
+	while menu.sliding():
+		await stepped
+		menu.step(nobody)
+	for count: int in LESSON_REST if _hit else 0:
+		await stepped
+	var press: Array = LESSON[&"bag" if _hit else menu.name]
+	_finger.show(press[0] - Vector2i(0, int(_heart_gold)))
+	while not _finger.pressed:
+		await stepped
+	menu.press(press[1])
+	var button: int = Gen4BattlePanelMenu.NOTHING
+	while button == Gen4BattlePanelMenu.NOTHING:
+		await stepped
+		button = menu.step(nobody)
+	return button
 
 
 func _place(kind: StringName) -> Vector2i: ## The cursor's, as this battler left it.
@@ -178,7 +211,12 @@ func _say_whose() -> void: ## What will it do?
 
 func _ask_action() -> void: ## `Task_PlayerSetCommandSelection`.
 	var battler: int = _asked["battler"]
-	_say_whose()
+	if _hit:
+		view.talk.say(text(Text.LESSON_BALL + int(battle.setup.get("player_gender", 0))), {"auto": true})
+		while view.talk.printing():
+			await stepped
+	else:
+		_say_whose()
 	_point(battler)
 	var texts: Array = (LABELS[_kind][0] as Array).map(func(entry: int) -> String: return text(entry))
 	if _asked["can_cancel_partner"]:
@@ -296,6 +334,7 @@ func _ask_move() -> void: ## `Task_PlayerShowMoveSelectMenu`.
 		balls.hide()
 		if not view.pairs:
 			_point(-1)
+	_hit = _finger != null
 	_given = {"slot": button if button != CANCEL else -1}
 
 
@@ -420,6 +459,7 @@ func _uncover(keys: bool) -> void:
 	_open = null
 	menu.enter(keys)
 	balls = Gen4BattlePanelBalls.new(page)
+	_call_finger()
 	for part: int in [-Gen4Page.DARK, -Gen4Page.DARK - FADE, 0]:
 		page.bottom.brightness = -part
 		view.talk.dim(clampi(DIM - FADE + part, 0, DIM) if part > 0 else 0)

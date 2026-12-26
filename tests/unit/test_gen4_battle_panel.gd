@@ -27,7 +27,7 @@ class Cartridge:
 		var maps: Array[PackedByteArray] = []
 		maps.resize(400)
 		maps.fill(map)
-		files = Gen4Files.from_members({&"batt_bg": maps, &"batt_obj": blank, &"font": blank, &"poke_icon": blank})
+		files = Gen4Files.from_members({&"batt_bg": maps, &"batt_obj": blank, &"font": blank, &"poke_icon": blank, &"ev_pokeselect": blank})
 
 	func gen4_files() -> Gen4Files:
 		return files
@@ -288,3 +288,16 @@ func test_a_saved_capsule_is_read_as_its_bytes() -> void:
 	assert_eq(Gen4Mon.seals_of({"capsule": 0, "seals": flat}), [], "Taken off its capsule.")
 	assert_eq(Gen4Mon.seals_of({"seals": [[3, 10, 20]]}), [[3, 10, 20]])
 	assert_eq(Gen4Mon.seals_of({}), [])
+
+
+func test_the_catching_lessons_finger_hops_and_then_comes_down_once() -> void:
+	var finger := Gen4BattleFinger.new(_page())
+	finger.show(Vector2i(128, 60))
+	var pressed_at: Array[int] = []
+	for count: int in range(1, 121):
+		finger.step()
+		if finger.pressed:
+			pressed_at.append(count)
+			assert_eq(finger._sprite.position, Vector2(128, 68))
+	assert_eq(pressed_at, [76] as Array[int], "the first whole hop after sixty steps, and four more")
+	assert_false(finger._sprite.visible)

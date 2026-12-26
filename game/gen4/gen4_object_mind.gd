@@ -59,9 +59,13 @@ func begin(who: Gen4Object) -> void:
 	elif who.movement == FOLLOW_PLAYER or is_scripted(who.movement):
 		who.solid = false
 	elif who.disguise >= 0:
-		who.jump.y = HIDDEN_DEPTH
-		who.no_shadow = true
+		cover(who)
 	who.stay()
+
+
+static func cover(who: Gen4Object) -> void:
+	who.jump.y = HIDDEN_DEPTH
+	who.no_shadow = true
 
 
 func _pick(from: Array) -> int:

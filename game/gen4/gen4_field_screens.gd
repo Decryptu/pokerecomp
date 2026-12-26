@@ -136,17 +136,14 @@ func _show_phone(_row: Dictionary) -> void:
 
 func _whereabouts() -> Dictionary:
 	var field: Gen4Field = _page().field
-	var outside: bool = field.header.matrix == 0
-	var out: Dictionary = field.places.whereabouts(outside, field.player.body.tile)
-	out["inside"] = Vector2i.ZERO if outside else Vector2i(field.header.world_x, field.header.world_y)
-	return out
+	return field.places.whereabouts(field.header, field.player.body.tile)
 
 
 func pokedex(left: Dictionary) -> Gen4Page: ## [param left] is what it last answered.
 	var field: Gen4Field = _page().field
 	var how: Dictionary = left.duplicate()
 	if field.is_heartgold():
-		how["block"] = field.places.whereabouts(field.header.matrix == 0, field.player.body.tile)["block"]
+		how["block"] = _whereabouts()["block"]
 	return Gen4PokedexPage.for_game(field.data, field.state, how)
 
 
@@ -357,6 +354,10 @@ func _show_super_contest(row: Dictionary) -> void:
 
 func _show_dress_up(row: Dictionary) -> void:
 	_show(Gen4DressUpPage.new(_page().data, _page().state, row["slot"], row["first"]), func(result: Dictionary) -> int: return int(result["kept"]))
+
+
+func _show_library_tv(_row: Dictionary) -> void:
+	_show(Gen4LibraryTv.new(_page().data))
 
 
 func _show_slots(row: Dictionary) -> void:

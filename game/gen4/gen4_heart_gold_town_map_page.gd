@@ -32,7 +32,7 @@ var _list: Gen4HeartGoldTouchList
 var _pulling: bool = false
 
 
-## [param where] is [method Gen4FieldPlaces.whereabouts], and `inside`: the block of the region a map without one of its own stands for.
+## [param where] is [method Gen4FieldPlaces.whereabouts].
 func _init(game_data: GameData, state: Gen4State, how: Gen4TownMapPage.Mode, where: Dictionary) -> void:
 	super(game_data)
 	_state = state

@@ -74,7 +74,7 @@ func wake() -> void: ## `FieldTask_LoadSavedGameMap`: everybody where they were.
 	_place_player(square, int(place.get("facing", Gen4Object.Way.SOUTH)))
 	if _field.memory.has("people"):
 		for row: Dictionary in _field.memory.people:
-			_field.crowd.adopt(Gen4Object.from_dict(row))
+			_field.crowd.take_back(row)
 	else:
 		_field.crowd.enter(_field.map, _field.events)
 	_field.follower.refresh()

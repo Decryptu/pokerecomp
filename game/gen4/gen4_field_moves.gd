@@ -77,7 +77,7 @@ func before_step(way: int) -> bool: ## `sub_021DFDE0`: whether something began i
 	if _ice.shove():
 		return true
 	if player.forced:
-		_smash_ahead(way)
+		_smash_ahead()
 		return false
 	if not player.can_start(way):
 		return false
@@ -93,11 +93,11 @@ func before_step(way: int) -> bool: ## `sub_021DFDE0`: whether something began i
 	return true
 
 
-func _smash_ahead(way: int) -> void: ## Snowpoint Gym's snowballs give way to a slide (`ov5_021E06A8`).
+func _smash_ahead() -> void: ## Snowpoint Gym's snowballs give way to a slide, whatever key is held (`ov5_021E06A8`).
 	var player: Gen4FieldPlayer = _field.player
-	if way < 0 or player.speed < 1 or not player.body.ready():
+	if player.speed < 1 or not player.body.ready():
 		return
-	var rock: Gen4Object = _field.crowd.at(player.body.ahead(way), player.body)
+	var rock: Gen4Object = _field.crowd.at(player.body.ahead(player.body.moving), player.body)
 	if rock != null and rock.gfx == SNOWBALL:
 		_field.put({"kind": "field_effect", "effect": "crumble", "object": rock, "x": rock.tile.x, "z": rock.tile.z})
 		_field.crowd.remove(rock)

@@ -123,7 +123,7 @@ func _show() -> void: ## The map, once the field has moved.
 	people.step()
 	effects.step()
 	view.set_time(field.clock.minute_number() % (24 * MINUTE))
-	view.follow(camera.target(tiles(_watched().position)))
+	view.follow(camera.target(tiles(field.crowd.watched_place())))
 	weather.step()
 	if _abyss != null:
 		_abyss.step()
@@ -132,11 +132,6 @@ func _show() -> void: ## The map, once the field has moved.
 
 func stands_free() -> bool: ## Nothing is open and the player may walk.
 	return not menus.open() and field.idle() and not fading()
-
-
-func _watched() -> Gen4Object: ## Whom the camera follows: a script's own marker while there is one.
-	var marker: Gen4Object = field.crowd.find(Gen4Object.CAMERA)
-	return marker if marker != null else field.player.body
 
 
 static func tiles(units: Vector3i) -> Vector3:
@@ -179,6 +174,7 @@ func until(told: Callable) -> void: ## [param told] is asked every step for the 
 
 
 func on_map(row: Dictionary) -> void:
+	field.crowd.aside = Vector3i.ZERO
 	if row.get("again", false) and int(row["map"]) == _map:
 		return
 	_map = row["map"]
@@ -191,7 +187,7 @@ func on_map(row: Dictionary) -> void:
 		part.call(&"close")
 	shows.trees.forget()
 	_props.clear()
-	view.open(data, _map, tiles(_watched().position), field.ground.drawn())
+	view.open(data, _map, tiles(field.crowd.watched_place()), field.ground.drawn())
 	if field.is_heartgold() and view.light.number == Gen4MapViewLight.LIGHTHOUSE_DARK and field.state.flag(Gen4FieldFlags.LIGHTHOUSE):
 		view.shine(Gen4MapViewLight.LIGHTHOUSE_LIT)
 	view.wait()

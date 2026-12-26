@@ -13,6 +13,8 @@ const SINKS: Dictionary[int, int] = { ## `MapObject_SinkIntoTerrain`, in units.
 
 var list: Array[Gen4Object] = []
 var player: Gen4Object = null
+var watched: Gen4Object = null ## Whom the camera follows instead of the player.
+var aside: Vector3i ## How far from that one, or from the player, the camera's target stays.
 var player_runs: bool = false
 var player_action: int = Gen4ObjectAction.NONE ## The last one the pad gave the player; those of scripts do not count.
 var paused: bool = false ## Everybody stands still, the player too.
@@ -112,9 +114,20 @@ func add(row: Dictionary, header: int) -> Gen4Object: ## `MapObjectMan_AddMapObj
 
 func add_marker(x: int, z: int, header: int) -> Gen4Object: ## An unseen body the camera follows while it is there.
 	var body: Gen4Object = add_unseen(Gen4Object.CAMERA, x, z, header)
+	_watch(body)
 	body.hidden = true
 	body.solid = false
 	return body
+
+
+func watched_place() -> Vector3i:
+	return (watched if watched != null else player).position + aside
+
+
+func _watch(who: Gen4Object) -> void: ## `Camera_TrackTarget`: from now on another one's steps count, and nothing jumps to where it stands.
+	var was: Vector3i = watched_place()
+	watched = who
+	aside += was - watched_place()
 
 
 func add_unseen(id: int, x: int, z: int, header: int) -> Gen4Object: ## `MapObjectMan_AddMapObject` with `OBJ_EVENT_GFX_INVISIBLE`: in the way for whatever is drawn there.
@@ -131,6 +144,7 @@ func add_unseen(id: int, x: int, z: int, header: int) -> Gen4Object: ## `MapObje
 
 
 func drop_marker() -> void:
+	_watch(null)
 	var body: Gen4Object = find(Gen4Object.CAMERA)
 	if body != null:
 		remove(body)
@@ -139,6 +153,16 @@ func drop_marker() -> void:
 func adopt(who: Gen4Object) -> void:
 	list.append(who)
 	_mind.begin(who)
+
+
+func take_back(row: Dictionary) -> void: ## `MapObject_LoadSave`: who comes out of a save goes on with its movement type and does not begin it again.
+	var who: Gen4Object = Gen4Object.from_dict(row)
+	if not row.has("mind"):
+		adopt(who)
+		return
+	list.append(who)
+	if who.disguise >= 0:
+		Gen4ObjectMind.cover(who)
 
 
 func set_movement(who: Gen4Object, type: int) -> void: ## `MapObject_SetMovementType`, which starts it afresh.

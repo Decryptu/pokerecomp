@@ -27,7 +27,7 @@ func cmd_wait_movement(context: Gen4ScriptContext, _values: PackedInt32Array) ->
 func cmd_lock_all(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `ScrCmd_LockLastTalked` when somebody was talked to: those in mid step finish it.
 	field.crowd.set_paused(true)
 	var late: Array[Gen4Object] = []
-	var follower: Gen4Object = field.crowd.find(Gen4Object.MATE)
+	var follower: Gen4Object = field.follower.body()
 	if follower != null and follower.walking:
 		late.append(follower)
 	if host.target != null:
@@ -98,8 +98,9 @@ func cmd_restore_camera(_context: Gen4ScriptContext, _values: PackedInt32Array) 
 	return false
 
 
-func cmd_add_camera_override_object(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return cmd_add_free_camera(context, values)
+func cmd_add_camera_override_object(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## It walks about, and the camera stays with the player.
+	field.crowd.add_unseen(Gen4Object.CAMERA, values[0], values[1], field.map)
+	return false
 
 
 func cmd_remove_camera_override_object(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:

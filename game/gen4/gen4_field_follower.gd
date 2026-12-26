@@ -39,8 +39,8 @@ func _init(field: Gen4Field) -> void:
 	_field = field
 
 
-func body() -> Gen4Object:
-	return _field.crowd.find(Gen4Object.MATE)
+func body() -> Gen4Object: ## In Platinum the punching bags of Veilstone's Gym have the same number.
+	return _field.crowd.find(Gen4Object.MATE) if _field.is_heartgold() else null
 
 
 func who_leads() -> Dictionary:

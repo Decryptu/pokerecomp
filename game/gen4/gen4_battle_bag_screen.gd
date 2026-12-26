@@ -61,6 +61,7 @@ const NAMES: Array = [[22, 23], [24, 25], [26], [27]] ## The lines of each pocke
 const POCKET_LABELS: Array[Vector2i] = [Vector2i(2, 4), Vector2i(2, 13), Vector2i(18, 5), Vector2i(18, 14)]
 const USE_LABEL: Dictionary = {&"heartgold": Rect2i(8, 20, 10, 3)}
 const USE_LABEL_ELSEWHERE := Rect2i(10, 20, 6, 3)
+const LESSON: Dictionary[StringName, Array] = {&"menu": [Vector2i(192, 24), Pocket.BALLS], &"pocket": [Vector2i(64, 16), 0], &"use": [Vector2i(104, 152), 0]} ## Where the finger comes down in the catching lesson, and on which button.
 const ICONS: Array[Vector2i] = [Vector2i(44, 45), Vector2i(172, 45), Vector2i(44, 93), Vector2i(172, 93), Vector2i(44, 141), Vector2i(172, 141)]
 
 var battle: Gen4Battle
@@ -70,6 +71,7 @@ var _items: Array[Array] = [[], [], [], []] ## `[item, count]` by pocket.
 var _memory: Dictionary
 var _texts: PackedStringArray
 var _screen: StringName
+var _finger: Gen4BattleFinger ## Who chooses in the catching lesson.
 
 
 func _init(over: Gen4BattlePage, engine: Gen4Battle, asked: int, keys: bool) -> void:
@@ -90,7 +92,21 @@ func _init(over: Gen4BattlePage, engine: Gen4Battle, asked: int, keys: bool) -> 
 	ground.load_map(files, ARCHIVE, Member.MAP)
 	surface.set_priority(Layer.BUTTONS, 3)
 	surface.colours.load(files, ARCHIVE, Member.COLOURS, 0, 12)
+	if battle.battle_type & Gen4BattleIds.BATTLE_TYPE_CATCH_TUTORIAL != 0:
+		_finger = Gen4BattleFinger.new(page)
 	_sort_items()
+
+
+func step(given: Gen4Pad) -> void:
+	super(given)
+	if _finger != null:
+		_finger.step()
+
+
+func _picked() -> int:
+	if _finger == null:
+		return super()
+	return LESSON[_screen][1] if _finger.pressed else NOTHING
 
 
 func _cursor_row() -> int:
@@ -98,14 +114,20 @@ func _cursor_row() -> int:
 
 
 func _sort_items() -> void: ## `BattleBag_Init`
-	for own: int in Gen4Bag.Pocket.values():
-		for row: Array in Gen4Bag.contents(state, own):
-			var bits: int = int(data.item(int(row[0])).get("battle_pocket", 0))
-			for bit: int in POCKET_OF_BIT.size():
-				if bits & 1 << bit != 0:
-					_items[POCKET_OF_BIT[bit]].append([int(row[0]), int(row[1])])
-	if _last()[0] != 0 and Gen4Bag.count(data, state, _last()[0]) == 0:
+	for row: Array in battle.setup.get("bag", _own_items()):
+		var bits: int = int(data.item(int(row[0])).get("battle_pocket", 0))
+		for bit: int in POCKET_OF_BIT.size():
+			if bits & 1 << bit != 0:
+				_items[POCKET_OF_BIT[bit]].append([int(row[0]), int(row[1])])
+	if not _items[_last()[1]].any(func(row: Array) -> bool: return row[0] == _last()[0]):
 		_memory.erase("last")
+
+
+func _own_items() -> Array:
+	var out: Array = []
+	for own: int in Gen4Bag.Pocket.values():
+		out.append_array(Gen4Bag.contents(state, own))
+	return out
 
 
 func _last() -> Array: ## The item used last and its pocket.
@@ -204,6 +226,8 @@ func _open(which: StringName, from: int = 0) -> void: ## `ChangeBattleBagScreen`
 	surface.layer(Layer.BUTTONS).scroll = origin * Nds2d.TILE
 	off = _dead_buttons()
 	show_buttons(row["buttons"], row["ways"], from)
+	if _finger != null:
+		_finger.show(LESSON[which][0])
 	call(StringName("_draw_" + String(which)))
 
 

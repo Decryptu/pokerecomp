@@ -35,7 +35,7 @@ func follow() -> void: ## The player walked.
 
 func _here() -> Vector2i: ## `PoketchMap_GetPlayerLocation`
 	var field: Gen4Field = watch.field()
-	return field.places.whereabouts(int(field.header.matrix) == 0, field.player.body.tile).block
+	return field.places.whereabouts(field.header, field.player.body.tile).block
 
 
 static func spot(block: Vector2i) -> Vector2i: ## `PoketchMap_GetPositionOnMap`

@@ -115,12 +115,16 @@ func pass_by(tile: Vector3i, way: int, warped: bool = false) -> void: ## `Overwo
 		memory["block"] = block
 
 
-func whereabouts(outside: bool, tile: Vector3i) -> Dictionary: ## For [Gen4TownMapPage]: the player's block, and those before it, the last first.
+## For [Gen4TownMapPage]: the player's block, those before it, the last first, and the one that a map of
+## its own stands for, which only HeartGold's headers tell.
+func whereabouts(header: Dictionary, tile: Vector3i) -> Dictionary:
+	var outside: bool = int(header.matrix) == 0
 	var here: Dictionary = {"x": tile.x, "z": tile.z} if outside else recall("exit")
 	var trail: Array[Vector2i] = []
 	for row: Array in (memory.get("trail", []) as Array).slice(0, -1):
 		trail.push_front(Vector2i(int(row[0]), int(row[1])))
-	return {"block": Vector2i(here.get("x", 0), here.get("z", 0)) / BLOCK, "trail": trail}
+	var inside := Vector2i.ZERO if outside else Vector2i(header.get("world_x", 0), header.get("world_y", 0))
+	return {"block": Vector2i(here.get("x", 0), here.get("z", 0)) / BLOCK, "trail": trail, "inside": inside}
 
 
 func arrive(map: int) -> void: ## `TryUnlockFlyLocationByMap`

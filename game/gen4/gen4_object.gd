@@ -267,6 +267,7 @@ func to_dict() -> Dictionary: ## `MapObject_Save`
 		"id": id, "map": map, "gfx": gfx, "movement": movement, "trainer": trainer, "flag": flag, "script_id": script_id, "data": Array(data),
 		"range_x": range_x, "range_z": range_z, "first_way": first_way, "first": [first.x, first.y, first.z], "tile": [tile.x, tile.y, tile.z],
 		"facing": facing, "hidden": hidden, "solid": solid, "persistent": persistent, "way_locked": way_locked, "on_bridge": on_bridge, "flies": flies, "gilt": gilt,
+		"mind": Array(mind), "watch": Array(watch), "disguise": disguise,
 	}
 
 
@@ -277,6 +278,9 @@ static func from_dict(row: Dictionary) -> Gen4Object:
 	for key: String in ["hidden", "solid", "persistent", "way_locked", "on_bridge", "flies", "gilt"]:
 		out.set(key, bool(row.get(key, false)))
 	out.data = PackedInt32Array(Array(row.get("data", [0, 0, 0])))
+	out.mind = PackedInt32Array(Array(row.get("mind", out.mind)))
+	out.watch = PackedInt32Array(Array(row.get("watch", out.watch)))
+	out.disguise = int(row.get("disguise", -1))
 	out.first = _square(row.get("first", []))
 	out.put(_square(row.get("tile", [])), int(row.get("facing", Way.SOUTH)))
 	out.no_ground = true

@@ -82,6 +82,28 @@ func test_a_block_on_rails_is_pushed_once_and_stays_there_in_the_save() -> void:
 	on.close()
 
 
+func test_a_slide_goes_through_a_snowball_though_no_key_is_held() -> void:
+	var on: Gen4Field = field(cartridge(RomRegistry.PLATINUM, [[["end"]]], [person(CLERK, Vector2i(6, 5), 1)]))
+	on.crowd.find(CLERK).gfx = Gen4FieldMoves.SNOWBALL
+	on.player.body.moving = Gen4Object.Way.EAST
+	on.player.forced = true
+	for speed: int in 2:
+		on.player.speed = speed
+		on.moves.before_step(-1)
+		assert_eq(on.crowd.find(CLERK) == null, speed == 1)
+	on.close()
+
+
+func test_a_punching_bag_is_nobody_who_walks_behind_the_player() -> void:
+	var on: Gen4Field = _open(_with(RomRegistry.PLATINUM, {
+		&"veilstone_tiles": _rows(32, 32, []), &"veilstone_stacks": PackedByteArray(), &"veilstone_bags": _rows(1, 8, [8, 0, 0, 0, 8, 0, 0, 0]),
+	}))
+	_begin(on, &"veilstone")
+	assert_not_null(on.crowd.find(Gen4Object.MATE))
+	assert_null(on.follower.body())
+	on.close()
+
+
 func test_a_platform_carries_whoever_steps_on_it_to_its_other_end() -> void:
 	var walls := PackedByteArray()
 	walls.resize(4 * 1024)

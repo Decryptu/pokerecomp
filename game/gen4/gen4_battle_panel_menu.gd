@@ -275,10 +275,18 @@ func step(pad: Gen4Pad) -> int: ## The button that has gone down, or [constant N
 	else:
 		button = _keys(pad)
 	if button != NOTHING and not button in absent and not button in mute:
-		page.sound(&"SEQ_SE_DP_DECIDE")
-		_down.assign([button] + (_together.filter(func(other: int) -> bool: return other != button) if button in _together else []))
-		_stage = 0
+		press(button)
 	return NOTHING
+
+
+func press(button: int) -> void:
+	page.sound(&"SEQ_SE_DP_DECIDE")
+	_down.assign([button] + (_together.filter(func(other: int) -> bool: return other != button) if button in _together else []))
+	_stage = 0
+
+
+func sliding() -> bool: ## Nothing can be pressed yet.
+	return _slide != NOTHING
 
 
 func _touch(pad: Gen4Pad) -> int:

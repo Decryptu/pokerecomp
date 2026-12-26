@@ -248,7 +248,7 @@ func cmd_start_catching_tutorial(_context: Gen4ScriptContext, _values: PackedInt
 	var foe: Dictionary = Gen4Mon.create(field.data, RATTATA if johto else BIDOOF, LESSON_LEVEL, state.random, {"no_shiny": true})
 	var gender: int = state.gender ^ 1
 	var names: Gen4ScriptNames = host.helper(Gen4ScriptNames)
-	var own: Dictionary = field.battles.own({"player": [mine], "player_name": names.of(&"counterpart", gender), "player_gender": gender, "balls": [[POKE_BALL, LESSON_BALLS]], "afoot": {0: 0} if johto else {}})
+	var own: Dictionary = field.battles.own({"player": [mine], "player_name": names.of(&"counterpart", gender), "player_gender": gender, "bag": [[POKE_BALL, LESSON_BALLS]], "afoot": {0: 0} if johto else {}})
 	return _started(Gen4BattleSetup.wild(own, foe, &"tutorial"), true)
 
 
