@@ -86,8 +86,8 @@ func on_party(row: Dictionary) -> void:
 
 
 func on_bag(row: Dictionary) -> void:
-	var mode: int = Gen4BagRules.Mode.BERRY if row["berries"] else Gen4BagRules.Mode.GIVE
-	_show(Gen4BagPage.for_game(_page().data, _page().state, {"mode": mode}), func(result: Dictionary) -> int: return int(result.get("item", 0)))
+	var pocket: int = Gen4Bag.Pocket.BERRIES if row["berries"] else Gen4Bag.Pocket.ITEMS
+	_show(Gen4BagPage.for_game(_page().data, _page().state, {"mode": Gen4BagRules.Mode.GARDEN, "pocket": pocket}), func(result: Dictionary) -> int: return int(result.get("item", 0)))
 
 
 func on_naming(row: Dictionary) -> void:
@@ -373,6 +373,10 @@ func _show_poffin_case(_row: Dictionary) -> void:
 
 func _show_seals(_row: Dictionary) -> void:
 	_show(Gen4SealsPage.for_game(_page().data, _page().state, _page().menus.party_how()))
+
+
+func _show_scratch_cards(_row: Dictionary) -> void:
+	_show(Gen4ScratchCardsPage.new(_page().data, _page().state), func(result: Dictionary) -> Array: return result.get("prizes", []))
 
 
 func _show_poffins(_row: Dictionary) -> void: ## Alone: a group needs other games.

@@ -145,6 +145,10 @@ func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_Dra
 	_indicators = int(Gen4Font.TEXT_COLOURS.get(Gen4Layout.family(data.id), Gen4Font.TEXT_COLOURS_ELSEWHERE)) - 1
 
 
+func recolour_frame(colours: Gen4Palette, number: int) -> void: ## With row [param number] of [param colours].
+	_frame.palette.put(colours.bytes, 0, Gen4Palette.ROW, number * Gen4Palette.ROW)
+
+
 func sign_frame(data: GameData, kind: int, picture: int) -> void: ## `Window_DrawSignpost`: [param kind] 0 shows a town's map and 1 a route's arrow; the others are a message box in wood or stone.
 	var files: Gen4Files = data.gen4_files()
 	var characters: PackedByteArray = Nds2d.characters(files.unpacked(&"field_board", 0))["pixels"]
