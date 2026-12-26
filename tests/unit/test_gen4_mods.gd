@@ -124,7 +124,7 @@ func test_a_patched_encounter_reaches_the_table_the_field_draws_from() -> void:
 	from.members[&"enc_data"] = [member]
 	from.homes = 0
 	from._overlay = Gen2ContentOverlay.shared()
-	assert_eq(from.world_encounter_sites().map(func(site: Dictionary) -> Array: return [site["method"], site["number"]]), [[&"grass", 0], [&"grass", 1], [&"grass", 2]])
+	assert_eq(from.world_encounter_sites().map(func(site: Dictionary) -> Array: return [site["method"], site["number"]]), [[&"grass", 0], [&"grass", 1], [&"grass", 2], [&"grass", 3]])
 	var slots: Array = from.world_encounter(&"grass", 0, 1)["slots"]
 	assert_eq([slots.size(), slots[12]["species"], slots[12]["when"], slots[12]["chance"]], [13, 90, &"night", 10])
 	slots = slots.duplicate(true)

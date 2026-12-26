@@ -185,3 +185,11 @@ func cmd_delete_active_battle_factory_streak(_context: Gen4ScriptContext, values
 
 func cmd_launch_battle_frontier_scene(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return ask(context, {"kind": "screen", "screen": "frontier", "room": values[0], "leaves": true})
+
+
+func cmd_open_frontier_records_app(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return ask(context, {"kind": "screen", "screen": "frontier_records", "mode": values[0], "hall": values[1], "species": values[2]})
+
+
+func cmd_open_battle_tower_records_app(context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## The list of leaders is never asked for: nothing was downloaded.
+	return ask(context, {"kind": "screen", "screen": "tower_records", "of": values[1]})

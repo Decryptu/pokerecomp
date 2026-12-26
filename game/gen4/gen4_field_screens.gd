@@ -321,6 +321,15 @@ func _show_frontier(row: Dictionary) -> void:
 		return 0)
 
 
+func _show_frontier_records(row: Dictionary) -> void:
+	var page: Gen4FieldPage = _page()
+	_show(Gen4FrontierRecordsPage.open_for(page.data, page.state, int(row["mode"]), int(row["hall"]), int(row["species"])))
+
+
+func _show_tower_records(row: Dictionary) -> void:
+	_show(Gen4TowerRecordsPage.open_kind(_page().data, _page().state, int(row["of"])))
+
+
 func _show_entry(row: Dictionary) -> void:
 	var party: Array = _page().state.party
 	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"],

@@ -8,8 +8,6 @@ signal stepped ## Another 30 Hz step has begun.
 
 const BACKGROUND: StringName = &"egg_data"
 enum Painted { TILES = 0, MAP = 1, COLOURS = 8 }
-const UNAVAILABLE: StringName = &"poketch" ## Sinnoh's bottom screen, whenever the Pokétch cannot be there.
-enum Unavailable { TILES = 10, MAP = 11, COLOURS = 12 }
 const TEXT_LAYER: int = 1
 const PAINTED_LAYER: int = 3
 const DARKEN_STEPS: int = 8 ## Two sixteenths each, as `PaletteData_StartFade` goes.
@@ -114,12 +112,6 @@ func paint_background(priority: int) -> void: ## The one evolving and hatching s
 	top.layer(PAINTED_LAYER).load_tiles(files, BACKGROUND, Painted.TILES)
 	top.layer(PAINTED_LAYER).load_map(files, BACKGROUND, Painted.MAP)
 	top.set_priority(PAINTED_LAYER, priority)
-
-
-func paint_unavailable() -> void:
-	bottom.colours.load(files, UNAVAILABLE, Unavailable.COLOURS)
-	bottom.layer(0).load_tiles(files, UNAVAILABLE, Unavailable.TILES)
-	bottom.layer(0).load_map(files, UNAVAILABLE, Unavailable.MAP)
 
 
 func add_mon(record: Dictionary, centre: Vector2i) -> Gen4BattleMon: ## Its face, without a shadow; [member Gen4BattleMon.picture_y] is not counted.

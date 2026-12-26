@@ -7,6 +7,8 @@ extends RefCounted
 const STEPS_PER_SECOND: int = 30
 const DARK: int = -16
 const WHITE: int = 16
+const UNAVAILABLE: StringName = &"poketch" ## Sinnoh's bottom screen, whenever the Pokétch cannot be there.
+enum Unavailable { TILES = 10, MAP = 11, COLOURS = 12 }
 
 var data: GameData
 var files: Gen4Files
@@ -107,6 +109,12 @@ func _show_fade() -> void:
 	for screen: Gen4Surface in _fade_screens:
 		screen.brightness = bright
 		screen.cover(parts, Color.WHITE if _fade.x + _fade.y > 0 else Color.BLACK)
+
+
+func paint_unavailable() -> void:
+	bottom.colours.load(files, UNAVAILABLE, Unavailable.COLOURS)
+	bottom.layer(0).load_tiles(files, UNAVAILABLE, Unavailable.TILES)
+	bottom.layer(0).load_map(files, UNAVAILABLE, Unavailable.MAP)
 
 
 func text_window(screen: Gen4Surface, layer: int, area: Rect2i) -> Gen4Window: ## In the text's own colours, [param area] in tiles.
