@@ -248,7 +248,7 @@ func settle_amount() -> void: ## Nothing is left to press; what was chosen stays
 
 func message(area: Rect2i) -> Gen4Window: ## Its frame takes the place of the tiles of the names it reaches into.
 	close_message()
-	_message = surface.window(0, area, TEXT_ROW)
+	_message = surface.window(0, area, MESSAGE_ROW)
 	_message.frame(_data, Gen4Window.Frame.MESSAGE, int(_goods.state.options.get("frame", 0)))
 	_message.fill(_message.paper)
 	if area == MESSAGE:
