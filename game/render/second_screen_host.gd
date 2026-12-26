@@ -8,12 +8,13 @@ extends Node
 ## hardware pixels: 148 KB a frame against the panel's 5.4 MB. Sharing a context
 ## would need a Vulkan swapchain per display and this renders through GL.
 
-## The Android plugin singleton. Its contract is four calls and three signals:
+## The Android plugin singleton. Its contract is four calls and five signals:
 ## `open() -> bool`, `close()`, `panel_size() -> PackedInt32Array` of two,
 ## `present(pixels, width, height)`, and `panel_connected(width, height)`,
 ## `panel_disconnected()`, `panel_released()`, and `panel_touched(x, y)` and
-## `panel_moved(x, y)` in the presented picture's own pixels. Not the screen's class name: a plugin singleton is a global
-## identifier and one that collided would shadow it on Android alone.
+## `panel_moved(x, y)` in the presented picture's own pixels. Not the screen's
+## class name: a plugin singleton is a global identifier and one that collided
+## would shadow it on Android alone.
 const PLUGIN: String = "Gen2SecondScreenPanel"
 
 ## The panel a `window` backend pretends to be, so a desktop shows the canvas a
