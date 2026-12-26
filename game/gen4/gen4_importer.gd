@@ -39,7 +39,7 @@ static func _fail(message: String) -> Dictionary:
 static func _members(cartridge: NdsRom, name: StringName) -> Array[PackedByteArray]:
 	for path: String in cartridge.files:
 		if Gen4Layout.archive_name(cartridge.rom.id, path, cartridge.files) == name:
-			return _split(cartridge.file(path))
+			return Gen4Keystream.undone(cartridge.rom.id, name, _split(cartridge.file(path)))
 	return []
 
 
@@ -106,7 +106,7 @@ static func _pack(rom: RomFile, directory: String, on_progress: Callable, yield_
 		done += 1
 		var name: StringName = Gen4Layout.archive_name(rom.id, path, cartridge.files)
 		if name != &"" and name not in Gen4Layout.UNUSED:
-			writer.add(name, _split(cartridge.file(path)))
+			writer.add(name, Gen4Keystream.undone(rom.id, name, _split(cartridge.file(path))))
 		if on_progress.is_valid():
 			on_progress.call("files", done, cartridge.files.size())
 		if yield_ms > 0 and Time.get_ticks_msec() - rested > yield_ms:

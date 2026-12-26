@@ -11,9 +11,6 @@ const PACKED_END: int = 0x1FF
 const NEWLINE: int = 0xE000
 const CLEAR: int = 0x25BC ## Waits for a button, then empties the window: `\r` in the String.
 const SCROLL: int = 0x25BD ## Waits for a button, then scrolls one line: `\f`.
-const KEY_START: int = 0x91BD3
-const KEY_STEP: int = 0x493D
-const ROW_KEY: int = 0x2FD
 const BREAKS: Dictionary = {NEWLINE: "\n", CLEAR: "\r", SCROLL: "\f"}
 const CONTROLS: Dictionary = {
 	0x0200: "YESNO", 0x0201: "PAUSE", 0x0202: "WAIT", 0x0203: "CURSOR_X", 0x0204: "CURSOR_Y", 0x0205: "ALN_CENTER", 0x0206: "ALN_RIGHT",
@@ -154,7 +151,7 @@ static func _control_words(token: String) -> PackedInt32Array:
 	return PackedInt32Array() if word < 0 else PackedInt32Array([CONTROL, word, values.size()]) + values
 
 
-## A message bank's texts. Each row and each character is XORed with a key its number starts.
+## A message bank's texts, which the import has unscrambled ([Gen4Keystream]).
 static func bank(data: PackedByteArray) -> PackedStringArray:
 	var out: PackedStringArray = []
 	if data.size() < 4:
@@ -167,16 +164,8 @@ static func bank(data: PackedByteArray) -> PackedStringArray:
 static func message(data: PackedByteArray, index: int) -> String:
 	if data.size() < 4 or index < 0 or index >= data.decode_u16(0):
 		return ""
-	var row_key: int = data.decode_u16(2) * ROW_KEY * (index + 1) & 0xFFFF
-	row_key |= row_key << 16
-	var from: int = data.decode_u32(4 + index * 8) ^ row_key
-	var length: int = data.decode_u32(8 + index * 8) ^ row_key
-	var words: PackedByteArray = data.slice(from, from + length * 2)
-	var key: int = (index + 1) * KEY_START & 0xFFFF
-	for at: int in range(0, words.size() - 1, 2):
-		words.encode_u16(at, words.decode_u16(at) ^ key)
-		key = key + KEY_STEP & 0xFFFF
-	return decode(words)
+	var from: int = data.decode_u32(4 + index * 8)
+	return decode(data.slice(from, from + data.decode_u32(8 + index * 8) * 2))
 
 
 ## `StringTemplate_Format`: each `{STRVAR_n kind,slot,...}` becomes the text in that slot.

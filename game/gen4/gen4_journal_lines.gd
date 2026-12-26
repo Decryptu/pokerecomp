@@ -128,10 +128,7 @@ func _trainer(row: Dictionary) -> String:
 
 func _stored_length(trainer: int) -> int: ## Most trainers' names are packed, and the games count the codes, not the letters.
 	var bank: PackedByteArray = data.gen4_files().member(&"msg", Gen4Records.bank_number(data.id, &"trainer_names"))
-	if trainer < 0 or bank.size() < 4 or trainer >= bank.decode_u16(0):
-		return 0
-	var key: int = bank.decode_u16(2) * Gen4Text.ROW_KEY * (trainer + 1) & 0xFFFF
-	return (bank.decode_u16(8 + trainer * 8) ^ key) - 1
+	return bank.decode_u32(8 + trainer * 8) - 1 if trainer >= 0 and bank.size() >= 4 and trainer < bank.decode_u16(0) else 0
 
 
 func _meeting(row: Dictionary) -> String:

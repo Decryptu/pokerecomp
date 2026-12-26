@@ -22,7 +22,7 @@ const DIGESTS: Dictionary = { ## By game and table.
 		"abilities": "d6ab5a1c4f1711ec9ebcdc3d887739c8e68a5943",
 		"matchups": "5b6af835d192aed208e1a0b6a71f27661ca68029",
 		"trainers": "6fe68e2fa76ef29a7133c47265d3e16ce4ecf4b6",
-		"world_maps": "80f12bad65e5a5d9e7d26a6e38d2c46b54e900a4",
+		"world_maps": "876301a51c6fd18eede0848da22cc145be896214",
 		"texts": "eac0fce52ddfa3a1d28040811cef111155976743",
 	},
 	&"platinum": {

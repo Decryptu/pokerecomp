@@ -8,7 +8,6 @@ signal stepped ## Another 30 Hz step has begun.
 signal ticked ## A vertical blank, [constant TICKS] to a step and after what the step does.
 
 const TICKS: int = 2 ## Vertical blanks to a step.
-const SCAN: int = 0x30 ## Where a trainer's scrambled picture starts in its file.
 
 var state: Gen4State
 var pad := Gen4Pad.new() ## This step's.
@@ -76,9 +75,8 @@ func stand(picture: Array, at: Vector2i, priority: int, order: int) -> Gen4Sprit
 static func player_picture(from: GameData, gender: int) -> Array: ## `[cells, colours]` of the player as a trainer: the first two classes.
 	var family: StringName = Gen4Layout.family(from.id)
 	var count: int = Gen4TransitionEffect.CLASS_FILES[family]
-	var scan: PackedByteArray = from.gen4_files().unpacked(&"trfgra", gender * count + (0 if family == &"diamond" else count - 1))
 	return [
-		Gen4Pics.frames(Nds2d.nibbles(Gen4Pics.decrypted(scan.slice(SCAN, SCAN + Gen4Pics.PIXELS / 2), family != &"platinum"))),
+		Gen4Pics.frames(Gen4Pics.pixels(from, &"trfgra", gender * count + (0 if family == &"diamond" else count - 1))),
 		Nds2d.palette(from.gen4_files().unpacked(&"trfgra", gender * count + 1)),
 	]
 

@@ -135,18 +135,14 @@ func test_the_stored_structure_reads_back_as_it_was() -> void:
 	assert_eq(Gen4MonCodec.decode(data, broken), {}, "its checksum fails")
 
 
-func _bank(rows: Array[String]) -> PackedByteArray: # A message bank whose first key is zero, which leaves every offset plain.
+func _bank(rows: Array[String]) -> PackedByteArray: # A message bank as the import leaves it.
 	var out := PackedByteArray()
 	out.resize(4 + rows.size() * 8)
 	out.encode_u16(0, rows.size())
 	for row: int in rows.size():
 		var words: PackedByteArray = Gen4Text.encode(rows[row])
-		var key: int = (row + 1) * Gen4Text.KEY_START & 0xFFFF
 		out.encode_u32(4 + row * 8, out.size())
 		out.encode_u32(8 + row * 8, words.size() / 2)
-		for at: int in range(0, words.size(), 2):
-			words.encode_u16(at, words.decode_u16(at) ^ key)
-			key = key + Gen4Text.KEY_STEP & 0xFFFF
 		out.append_array(words)
 	return out
 

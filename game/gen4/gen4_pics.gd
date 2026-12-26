@@ -73,9 +73,7 @@ static func pixels(data: GameData, archive: StringName, member: int) -> PackedBy
 	var file: PackedByteArray = data.gen4_files().unpacked(archive, member)
 	if file.size() < 0x30:
 		return PackedByteArray()
-	var family: StringName = Gen4Layout.family(data.id)
-	var backwards: bool = family == &"diamond" or family == &"heartgold" and archive == TRAINERS or String(archive).begins_with(OLDER)
-	return Nds2d.nibbles(decrypted(file.slice(0x30, 0x30 + PIXELS / 2), backwards))
+	return Nds2d.nibbles(file.slice(0x30, 0x30 + PIXELS / 2))
 
 
 static func height(data: GameData, mon: Dictionary, face: int = Face.FRONT, older: bool = false) -> int: ## Pixels its picture is drawn lower by.
@@ -99,17 +97,6 @@ static func stance(data: GameData, species: int) -> Vector3i: ## How high it hov
 
 static func _byte(bytes: PackedByteArray, at: int) -> int:
 	return bytes.decode_s8(at) if at < bytes.size() else 0
-
-
-static func decrypted(bytes: PackedByteArray, backwards: bool) -> PackedByteArray: ## `PokemonSprite_DecryptPt`, or `DecryptDP` from the end.
-	var out: PackedByteArray = bytes.duplicate()
-	var words: int = bytes.size() / 2
-	var key: int = bytes.decode_u16((words - 1) * 2 if backwards else 0)
-	for index: int in words:
-		var at: int = (words - 1 - index if backwards else index) * 2
-		out.encode_u16(at, bytes.decode_u16(at) ^ (key & 0xFFFF))
-		key = key * 0x41C64E6D + 0x6073 & 0xFFFFFFFF
-	return out
 
 
 static func picture(data: GameData, mon: Dictionary, face: int = Face.FRONT, older: bool = false) -> Array: ## `[cells with a picture for each frame, colours]` for a Pokémon record.

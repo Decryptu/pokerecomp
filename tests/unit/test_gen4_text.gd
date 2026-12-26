@@ -6,22 +6,43 @@ func test_a_text_survives_the_way_to_codes_and_back() -> void:
 		assert_eq(Gen4Text.decode(Gen4Text.encode(text)), text)
 
 
-func test_a_bank_row_is_read_through_its_own_key() -> void:
-	var words: PackedByteArray = Gen4Text.encode("AB")
-	var key: int = Gen4Text.KEY_START & 0xFFFF
-	for at: int in range(0, words.size(), 2):
-		words.encode_u16(at, words.decode_u16(at) ^ key)
-		key = key + Gen4Text.KEY_STEP & 0xFFFF
-	var seed_value: int = 0x1234
-	var row_key: int = seed_value * Gen4Text.ROW_KEY & 0xFFFF
-	row_key |= row_key << 16
+func _scramble(bytes: PackedByteArray, order: Array, key: int, times: int, plus: int) -> void: # Word by word, as the consoles do.
+	for at: int in order:
+		bytes.encode_u16(at, bytes.decode_u16(at) ^ key & 0xFFFF)
+		key = key * times + plus & 0xFFFFFFFF
+
+
+func test_the_import_unscrambles_a_bank_of_texts() -> void:
+	var texts: PackedStringArray = ["AB", "", "Pokémon"]
 	var bank := PackedByteArray()
-	bank.resize(12)
-	bank.encode_u16(0, 1)
-	bank.encode_u16(2, seed_value)
-	bank.encode_u32(4, 12 ^ row_key)
-	bank.encode_u32(8, 3 ^ row_key)
-	assert_eq(Gen4Text.bank(bank + words), PackedStringArray(["AB"]))
+	bank.resize(4 + texts.size() * 8)
+	bank.encode_u16(0, texts.size())
+	bank.encode_u16(2, 0x1234)
+	for index: int in texts.size():
+		var words: PackedByteArray = Gen4Text.encode(texts[index])
+		var key: int = 0x1234 * 0x2FD * (index + 1) & 0xFFFF
+		bank.encode_u32(4 + index * 8, bank.size() ^ (key | key << 16))
+		bank.encode_u32(8 + index * 8, words.size() / 2 ^ (key | key << 16))
+		_scramble(words, range(0, words.size(), 2), 0x91BD3 * (index + 1), 1, 0x493D)
+		bank.append_array(words)
+	assert_eq(Gen4Text.bank(Gen4Keystream.undone(&"diamond", &"msg", [bank] as Array[PackedByteArray])[0]), texts)
+
+
+func test_the_import_unscrambles_a_picture_from_either_end() -> void:
+	for backwards: bool in [false, true]:
+		var plain := PackedByteArray()
+		plain.resize(Gen4Pics.PIXELS / 2)
+		for at: int in plain.size():
+			plain[at] = at * 7 & 0xFF
+		plain.encode_u16(plain.size() - 2 if backwards else 0, 0) # The word the keys begin at is one with the first key.
+		var order: Array = range(0, plain.size(), 2)
+		if backwards:
+			order.reverse()
+		var picture: PackedByteArray = plain.duplicate()
+		_scramble(picture, order, 0xBEEF, 0x41C64E6D, 0x6073)
+		var head: PackedByteArray = "RGCN".to_ascii_buffer()
+		head.resize(Gen4Keystream.PICTURE_AT)
+		assert_eq(Gen4Keystream.of_pictures().picture(head + picture, backwards), head + plain, "Backwards: %s" % backwards)
 
 
 func test_slots_fill_a_template_and_a_list_drops_its_codes() -> void:
