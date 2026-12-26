@@ -188,3 +188,18 @@ func test_the_layers_program_has_all_it_adds() -> void:
 	var code: String = Gen4MoveGround.program().code
 	for part: String in [Gen4Layer.SUMMED, Gen4MoveGround.EXTRAS, Gen4MoveGround.CUT]:
 		assert_string_contains(code, part)
+
+
+func test_a_patch_is_drawn_into_the_tiles_it_is_seen_over() -> void: ## So that it fades and shakes with the battle's picture.
+	var layer: Gen4Layer = autofree(Gen4Layer.new())
+	layer.step = 0
+	layer.resize(32, 32)
+	layer.put_tiles(PackedByteArray(range(4 * Nds2d.TILE_PIXELS).map(func(_index: int) -> int: return 1)))
+	for index: int in 3:
+		layer.put_entry(index, 0, index + 1)
+	var source := PackedByteArray([5, 0, 6, 0])
+	var patch: Gen4Sprite = autofree(Gen4Sprite.new())
+	patch.show_cells(Gen4Cells.picture(source, 4, 1))
+	patch.position = Vector2(9, 3)
+	layer.stamp(patch, 0x70)
+	assert_eq(range(6, 12).map(func(x: int) -> int: return layer.pixel(Vector2i(x, 3))), [1, 0x75, 1, 0x76, 1, 1], "Over two tiles, nothing where it is clear.")
