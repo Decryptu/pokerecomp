@@ -405,6 +405,7 @@ func _people_zone(on_foot: bool) -> void:
 	Gen5Refuges.discover(files, state, zone)
 	host.zone_init()
 	sight.forget_rematches()
+	crowd.shadowless = zone in Gen5FieldLands.SHADOWLESS[family]
 	crowd.enter_zone(zone, events, on_foot)
 	funfest.enter_zone()
 

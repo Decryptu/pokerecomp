@@ -27,6 +27,7 @@ var _texels: int = 0
 var _blocks: int = 0
 var _block_palettes: int = 0
 var _colours: int = 0
+var _colour_count: int = 0
 
 
 static func open(file: PackedByteArray) -> NdsTexture: ## Null when the file has no textures.
@@ -39,6 +40,7 @@ static func open(file: PackedByteArray) -> NdsTexture: ## Null when the file has
 	out._blocks = at + file.decode_u32(at + 0x24)
 	out._block_palettes = at + file.decode_u32(at + 0x28)
 	out._colours = at + file.decode_u32(at + 0x38)
+	out._colour_count = file.decode_u16(at + 0x30) << 2
 	out.textures = NdsModelDict.read(file, at + 0x3C)
 	out.palettes = NdsModelDict.read(file, at + file.decode_u16(at + 0x34))
 	return out
@@ -133,8 +135,15 @@ static func _table(kind: int, words: PackedByteArray, clear: bool) -> PackedByte
 
 ## `TintPalette_CustomTone`: a palette of sixteen as greys, then times [param tone] in 256ths.
 func tint(palette: int, tone: Vector3i) -> void:
-	var at: int = _start(palette, COLOURS_16)
-	for index: int in 16:
+	_tint(_start(palette, COLOURS_16), 16, tone)
+
+
+func tint_all(tone: Vector3i) -> void:
+	_tint(_colours, _colour_count, tone)
+
+
+func _tint(at: int, count_of_them: int, tone: Vector3i) -> void:
+	for index: int in count_of_them:
 		var colour: int = _file.decode_u16(at + index * 2)
 		var grey: int = (76 * (colour & 31) + 151 * (colour >> 5 & 31) + 29 * (colour >> 10 & 31)) >> 8
 		var parts: Vector3i = (tone * grey / 256).clampi(0, 31)
