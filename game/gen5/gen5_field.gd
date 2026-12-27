@@ -1,8 +1,6 @@
 class_name Gen5Field
 extends NdsField
-## The overworld of the Unova games, without any drawing. A page calls [method step] thirty times a second, draws the
-## people of [member crowd] from [member camera], darkens its screens as [member fades] says and does what the rows of
-## [method take] say.
+## The overworld of the Unova games, without any drawing: a page calls [method step] thirty times a second and does what [method take] says.
 
 const NEEDS_FLASH: int = 1
 const LIT: int = 2
@@ -52,7 +50,7 @@ var uses: Gen5FieldUses
 var voices: Dictionary = {} ## The parts of the song the scripts let one hear.
 var saved: bool = false ## This journey is on the disk already.
 var host := Gen5FieldHost.new() ## Runs the scripts.
-var continued: bool = false ## A script asked to go on with the next one.
+var continued: bool = false ## A saved game goes on here (`FieldStatus_CheckContinueFlag`), until its zone is there.
 var weather: int = 0
 var dark: bool = false ## The zone needs Flash.
 var lit: bool = false ## And it has been used.
@@ -322,6 +320,8 @@ func slip_down(who: Gen5Actor) -> void: ## `EventRailSlipdown_Create`
 func set_weather(id: int, now: bool = false) -> void: ## Until the next zone.
 	weather = id
 	put({"kind": "weather", "id": id, "now": now})
+	if id == Gen5ZoneWeather.DIAMOND_DUST and family == Gen5Layout.SECOND:
+		Gen5Medals.give(state, Gen5Medals.DIAMOND_DUST)
 
 
 func set_lit(on: bool) -> void: ## `FieldStatus_SetFlashUsed`
@@ -340,8 +340,7 @@ func has_phenomenon(square: Vector3i) -> bool:
 	return encounters.phenomenon.is_at(square)
 
 
-## Takes the player to `{zone, at or rail, facing}`: `&"plain"`, `&"warp"`, `&"warp_pad"`, `&"quicksand"`, `&"fake"`,
-## `&"fly"` and `&"union"` differ in what is seen on the way.
+## To `{zone, at or rail, facing}`: `&"plain"`, `&"warp"`, `&"warp_pad"`, `&"quicksand"`, `&"fake"`, `&"fly"` or `&"union"`.
 func change_zone(kind: StringName, to: Dictionary) -> void:
 	await changes.change(kind, to)
 
@@ -365,13 +364,12 @@ func reload_matrix() -> void:
 	put({"kind": "land_changed"})
 
 
-## Puts the player down at `{zone}` and either the `warp` there and what they came `from`, as [method Gen5Events.weight]
-## says, or `at` or `rail` and `facing`.
-## A saved game goes on `again` with the people it had, and no script begins the zone anew (`EventFieldContinue_Callback`).
+## At `{zone}` and `{warp, from}`, or `{at or rail, facing}`; a saved game goes on `again` with the people it had (`EventFieldContinue_Callback`).
 func enter_zone(to: Dictionary) -> void:
 	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
 	Gen5Days.catch_up(self)
+	roamers.move()
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()
@@ -401,7 +399,9 @@ func enter_zone(to: Dictionary) -> void:
 	music.begin(zone)
 	camera.open(header.camera)
 	put({"kind": "zone", "zone": zone})
-	host.zone_loaded(false)
+	continued = again
+	host.zone_loaded(again)
+	continued = false
 
 
 func _begin_anew() -> void: ## What is forgotten in another zone.
@@ -453,6 +453,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	if next == zone or header_of(next).is_empty():
 		return
 	_load_zone(next)
+	roamers.move()
 	encounters.enter_zone()
 	state.set_flag(Gen5FieldPushing.STRONG, false)
 	if player.form() != Gen5FieldPlayer.Form.SURF:

@@ -153,25 +153,37 @@ func _show_party(row: Dictionary) -> void:
 		_show_entry(row)
 		return
 	var mode: Gen4PartyPage.Mode = Gen4PartyPage.Mode.CHOOSE_NO_EGG if row["mode"] == "select" else Gen4PartyPage.Mode.CHOOSE
-	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+	var how: Dictionary = {"mode": mode}
+	if row.has("moves"):
+		how["lessons"] = row["moves"]
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how), func(result: Dictionary) -> Array:
 		var slot: int = int(result.get("slot", NO_MON)) if result.get("action", &"") not in [&"none", &"closed"] else NO_MON
 		return [int(slot != NO_MON), maxi(slot, 0)])
 
 
-func _show_entry(row: Dictionary) -> void:
+func _show_entry(row: Dictionary) -> void: ## `rules` is the sheet, `list` who may be picked, `count` how many must be when the sheet does not say.
 	var page: Gen5FieldPage = _page()
-	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "regulation": Gen5Regulation.new(page.files, int(row["rules"]))}
-	if row.get("box", false):
-		how["party"] = page.state.extra.get("battle_box", [])
-	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how.merged(row)), func(result: Dictionary) -> Variant: return result.get("order"))
+	var rules := Gen5Regulation.new(page.files, int(row["rules"]))
+	var team: Array = page.state.extra.get("battle_box", []) if row.get("box", false) else page.state.party
+	var barred: Array = row.get("barred_moves", [])
+	var type: int = int(row.get("type", Gen5Tournament.ANY_TYPE))
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "regulation": rules, "list": row.get("list", team), "limit": rules.level_total,
+			"least": row.get("count", rules.fewest), "most": row.get("count", rules.most), "allowed": func(mon: Dictionary) -> bool:
+				return rules.bar(mon) == Gen5Regulation.Bar.NONE and (type == Gen5Tournament.ANY_TYPE or type in Gen5Mon.types(page.data, mon)) \
+						and not (mon["moves"] as Array).any(func(move: Variant) -> bool: return int(move) in barred)}
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how), func(result: Dictionary) -> Variant: return result.get("slots"))
 
 
 func _show_bag(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	var mode: Gen4BagRules.Mode = Gen4BagRules.Mode.BERRY if row["mode"] == "plant" else Gen4BagRules.Mode.GIVE
-	_show(func() -> Gen4Page: return Gen5BagPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+	_show(func() -> Gen4Page: return Gen5BagPage.new(page.data, page.state, {"mode": row["mode"]}), func(result: Dictionary) -> Array:
 		var item: int = int(result.get("item", 0))
 		return [int(item != 0), item])
+
+
+func _show_box(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5BoxPage.new(page.data, page.state, {"mode": int(row["mode"])}), func(_result: Dictionary) -> int: return 1)
 
 
 func _show_xtransceiver(row: Dictionary) -> void:
@@ -268,6 +280,8 @@ func _show_defeat(_row: Dictionary) -> void:
 func _show_save_after(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	var now: Dictionary = page.field.clock.now.call()
+	page.field.roamers.return_beaten()
+	page.field.memory[Gen5FieldStory.CROWNED] = page.field.clock.seconds()
 	Gen5EndingPage.crown(page.state, page.field.family, [now.year, now.month, now.day], row["league"])
 	_show_ending(Gen5EndingPage.Kind.SAVE)
 

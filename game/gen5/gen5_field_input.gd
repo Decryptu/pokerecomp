@@ -20,7 +20,7 @@ const MOVE_WATERFALL: int = 127
 const REACH: int = Gen4FieldGround.TILE ## How much higher or lower somebody may stand to be spoken to.
 const FAST: Array[int] = [0x58, 0x59, 0x5A, 0x5B, 0xA3, 0xA4, 0xA5, 0xA6] ## Running steps.
 
-var stepped: bool = false ## The player has just come to another square.
+var stepped: bool = false
 var walking: bool = false
 var _field: Gen5Field
 var _body: Gen5Actor

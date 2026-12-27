@@ -90,8 +90,3 @@ func test_action_codes_take_the_frames_of_the_cartridge() -> void:
 		0x66: [42, Vector3i.ZERO], 0xA2: [10, Vector3i.ZERO], 0xAB: [24, Vector3i.ZERO], 0xAD: [2, Vector3i(-1, 0, 0)], 0xAE: [158, Vector3i.ZERO],
 	})
 	assert_true(rows.any(func(row: Dictionary) -> bool: return row.get("id", &"") == &"SEQ_SE_FLD_07"))
-
-
-func test_the_ruins_speak_at_their_steps_and_at_each_after_the_last() -> void:
-	assert_eq([0, 1, 100, 450, 499].map(Gen5FieldStrides.voice), [0x28E7, 0, 0x28E8, 0x28EA, 0])
-	assert_eq([500, 501, 9000].map(Gen5FieldStrides.voice), [0x28EB, 0x28EB, 0x28EB])

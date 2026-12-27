@@ -1,7 +1,6 @@
 class_name Gen5ActorSprite
 extends Gen4ObjectSprite
-## The picture of a person or thing of the field, and its shadow. Its animations are the scripts of
-## [Gen5ActorMotions], a step of which stays as many thirtieths of a second as it says.
+## The picture of a person or thing of the field, and its shadow.
 
 const SHADOW_UP := Vector3(0.0, 1.0, 0.0)
 const ROUNDED: float = 0.625 ## Of a texel, that pictures upside down lie further up.

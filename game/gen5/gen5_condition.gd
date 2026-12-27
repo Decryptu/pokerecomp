@@ -1,8 +1,7 @@
 class_name Gen5Condition
 extends RefCounted
 
-## How long a condition lasts (`BattleCondition`), packed in one number, 0 being none: for good, for some
-## turns, for as long as another Pokémon stays, or for some turns of its stay.
+## How long a condition lasts (`BattleCondition`), packed in one number, 0 being none.
 
 enum { NONE, PERMANENT, TURNS, WITH_MON, WITH_MON_TURNS }
 

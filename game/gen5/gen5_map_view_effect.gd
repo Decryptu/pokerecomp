@@ -1,7 +1,6 @@
 class_name Gen5MapViewEffect
 extends Gen4MapViewEffect
-## One of the field's effects: a card with pictures of `fldeff` or a little model with its animations, and how long it lives
-## (`field/effect/effect_*.c`). What a kind looks like is in [method look_of]; the numbers are those of the sequels' archive.
+## One of the field's effects (`effect_*.c`), a card or a little model; the numbers are those of the sequels' archive.
 
 enum Sort {
 	BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS,

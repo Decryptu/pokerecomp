@@ -1,7 +1,6 @@
 class_name Gen5Terrain
 extends RefCounted
-## Heights and squares of the ground (`map_chunk_height.c`, `map_chunk_rd.c`). A square is one plane, or two that meet
-## on a diagonal; a plane is a normal and how far it lies from the middle of its block. All in the cartridge's numbers.
+## Heights and squares of the ground, in the cartridge's numbers (`map_chunk_height.c`): each square one plane, or two on a diagonal.
 
 const SQUARE: int = 0x10000
 const FLAT: int = 0
@@ -19,7 +18,6 @@ func _init(files: Gen4Files) -> void:
 	_offsets = Gen5Tables.of(files, &"terrain_offsets").to_int32_array()
 
 
-## Height and square at a place, counted from the corner of a block that is [param side] squares wide.
 func sample(ground: PackedByteArray, own_planes: bool, x: int, z: int, side: int) -> Vector2i:
 	var index: int = (z / SQUARE) * side + x / SQUARE
 	var row: int = 4 + index * (OWN_ROW if own_planes else 8)
@@ -42,7 +40,7 @@ func sample(ground: PackedByteArray, own_planes: bool, x: int, z: int, side: int
 	return Vector2i(_height(plane, x - side * SQUARE / 2, z - side * SQUARE / 2), last & 0x7FFFFFFF)
 
 
-static func _beyond(x: int, z: int, diagonal: int) -> int: ## Which half of a split square.
+static func _beyond(x: int, z: int, diagonal: int) -> int:
 	return 0 if (x > z if diagonal == 1 else x + z < SQUARE) else 1
 
 

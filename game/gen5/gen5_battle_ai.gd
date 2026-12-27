@@ -1,9 +1,7 @@
 class_name Gen5BattleAi
 extends Gen5BattleChoice
 
-## Runs the cartridge's `tr_ai` scripts, one for each bit of a trainer's flags: they score every move
-## of a Pokémon against one target (`ai_trainer_ai.c`). [constant AI_COMMANDS] gives the method and
-## the comparison of each command.
+## Runs the cartridge's `tr_ai` scripts, one for each bit of a trainer's flags, which score a move against a target (`ai_trainer_ai.c`).
 
 enum { IS_LESS, IS_MORE, IS_EQUAL, IS_OTHER, HAS_ANY, HAS_NONE }
 enum { AI_DEFENDER, AI_ATTACKER, AI_DEFENDER_PARTNER, AI_ATTACKER_PARTNER }
@@ -20,7 +18,8 @@ const AI_COMMANDS: Array = [
 	[&"if_party_ill", true], [&"load_weather"], [&"if_effect", IS_EQUAL], [&"if_effect", IS_OTHER],
 	[&"if_stage", IS_LESS], [&"if_stage", IS_MORE], [&"if_stage", IS_EQUAL], [&"if_stage", IS_OTHER], [&"if_kills", true], [&"if_kills", false],
 	[&"if_knows", true], [&"if_knows", false], [&"if_knows_effect", true], [&"if_knows_effect", false], [&"nothing"], [&"flee"], [&"nothing"], [&"nothing"],
-	[&"load_item"], [&"load_item_effect"], [&"load_gender"], [&"load_is_fresh"], [&"load_stockpile"], [&"load_style"], [&"load_battle_type"], [&"load_used_item"],
+	[&"load_item"], [&"load_item_effect"], [&"load_gender"], [&"load_is_fresh"], [&"load_stockpile"], [&"load_style"], [&"load_battle_type"],
+	[&"load_used_item"],
 	[&"nothing"], [&"load_power_of_loaded"], [&"load_effect_of_loaded"], [&"load_protect_chain"], [&"go_to"], [&"end"], [&"if_level"],
 	[&"if_taunted", true], [&"if_taunted", false], [&"if_ally"], [&"rate_type"], [&"rate_ability"], [&"if_flash_fire"], [&"if_item"], [&"if_field"],
 	[&"load_side"], [&"if_party_hurt"], [&"if_party_spent"], [&"load_fling_power"], [&"load_pp"], [&"if_last_resort"], [&"load_category"],
@@ -94,8 +93,7 @@ func look_at(place: int) -> void:
 	ai_foe = holder(place)
 
 
-## One of a rotation's three. The console starts over with another whenever its thinking takes longer
-## than a frame: after it reads a script or a species, or works out what a move does.
+## One of a rotation's three. The console starts over with another whenever its thinking takes longer than a frame.
 func look_at_any() -> void:
 	var foes: Array = range(PLACES).filter(func(at: int) -> bool: return at & 1 != ai_from & 1 and holder(at) != null and not holder(at).is_fainted())
 	look_at(foes[script_random.below(foes.size())])
@@ -111,7 +109,7 @@ func _ai_seen(place: int) -> Array:
 	return _ai_seen_moves.get_or_add(ai_own.id / PARTY_SIZE * PLACES + place, [])
 
 
-## What a move would do, with nobody's knowledge of an Illusion; [param rolls] false for the least.
+## With nobody's knowledge of an Illusion; [param rolls] false for the least.
 func ai_damage(attacker: Gen5Battler, target: Gen5Battler, number: int, rolls: bool) -> int:
 	if number == 0 or move(number).power == 0:
 		return 0

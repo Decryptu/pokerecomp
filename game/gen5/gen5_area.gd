@@ -1,7 +1,6 @@
 class_name Gen5Area
 extends RefCounted
-## One record of `area_data`: which props, textures, lights and colours a zone is drawn with. Outdoors each
-## season has a record of its own, one after the other.
+## One record of `area_data`: the props, textures, lights and colours of a zone. Outdoors each season has its own, one after the other.
 
 const ROW: int = 10
 const NONE: int = 0xFF

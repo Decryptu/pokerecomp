@@ -16,7 +16,7 @@ func _init(view: Gen5MapView) -> void:
 	_view = view
 
 
-func step() -> void: ## After each of the field's.
+func step() -> void:
 	var from: Gen5FieldProps = _view.field().props
 	for key: Vector3i in from.changed:
 		_change(_of_land(key), from.changed[key])

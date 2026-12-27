@@ -1,8 +1,7 @@
 class_name Gen5ZoneHeader
 extends RefCounted
 
-## `ZoneHeader`, 48 bytes a zone: what a zone is made of and what it allows, under the names
-## [Gen4MapHeader] gives the same things.
+## `ZoneHeader`, 48 bytes a zone, under the names that [Gen4MapHeader] gives the same things.
 
 const SIZE: int = 0x30
 const NO_ENCOUNTERS: int = 0x1FFF

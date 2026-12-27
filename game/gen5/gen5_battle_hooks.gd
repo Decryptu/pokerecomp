@@ -1,8 +1,7 @@
 class_name Gen5BattleHooks
 extends Gen5BattleState
 
-## Tells the rules at work in a battle what happens, highest first, so that they answer it
-## (`battle_event.c`). What a rule changes shows in the event, or it gives the battle an order.
+## Tells the rules at work in a battle what happens, highest first, so that they answer it (`battle_event.c`).
 
 const MOVE_HOOKS: int = 9 ## At most, of one Pokémon.
 const KEPT: int = 6 ## The place of [member Gen5BattleHook.work] that says a move's or an item's rule outlives it.
@@ -15,7 +14,7 @@ var _fresh: Array[Gen5BattleHook] = []
 var _depth: int = 0
 
 
-## Puts a rule to work, after those of the same level.
+## After those of the same level.
 func add_hook(factor: int, id: int, mon: int, answers: Dictionary, priority: int, sub_priority: int = 0) -> Gen5BattleHook:
 	var hook := Gen5BattleHook.new()
 	hook.factor = factor

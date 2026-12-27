@@ -1,7 +1,6 @@
 class_name Gen5MapViewDrops
 extends Gen4MapViewFalling
-## What falls from the sky of Unova (`weather_rain.c`, `weather_particles.c`, `weather_sandstorm.c`): at most 32 at
-## once, blown to the right.
+## What falls from the sky of Unova, blown to the right (`weather_rain.c`, `weather_particles.c`, `weather_sandstorm.c`).
 
 enum Kind { RAIN, STORM, GUSTS, FLAKES, BLIZZARD, FLUTTER, GLITTER, SAND }
 

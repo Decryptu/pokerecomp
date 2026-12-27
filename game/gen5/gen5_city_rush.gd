@@ -102,7 +102,7 @@ func _gather() -> void:
 		one.who.nudge.x = _below(ELBOW * 2 * Gen4Object.UNIT) - ELBOW * Gen4Object.UNIT
 		one.who.flies = true
 		one.who.dustless = true
-		one.who.passes_by = true
+		one.who.fleeting = true
 		one.who.hidden = true
 		_people.append(one)
 	for lane: Lane in _lanes:

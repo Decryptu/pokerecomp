@@ -1,8 +1,7 @@
 class_name Gen5MoveEffects
 extends Gen5BattleIds
 
-## The moves that do something of their own to whoever they hit or to their user: ailments, stats, HP, PP,
-## types and abilities (`hand_waza.c`). [Gen5MoveGoods] has those that move items about.
+## The moves that do something of their own to whoever they hit or to their user (`hand_waza.c`).
 
 const BIND_TEXTS: Dictionary = {
 	Move.WRAP: 0x32A, Move.BIND: 0x323, Move.FIRE_SPIN: 0x33B, Move.CLAMP: 0x331, Move.SAND_TOMB: 0x341, Move.MAGMA_STORM: 0x33E, Move.WHIRLPOOL: 0x338,
@@ -33,16 +32,19 @@ static func _made() -> Dictionary:
 		Move.NIGHTMARE: {ON_CHECK_NO_EFFECT_2: _only_asleep}, Move.CAPTIVATE: {ON_CHECK_NO_EFFECT_2: _only_other_gender},
 		Move.ATTRACT: {ON_CHECK_NO_EFFECT_2: _only_other_gender}, Move.TRI_ATTACK: {ON_CHECK_MOVE_ADD_CONDITION: _tri_attack},
 		Move.SECRET_POWER: {ON_MOVE_EXECUTE_START: _secret_power_shows, ON_DAMAGE_END_2: _secret_power}, Move.CHATTER: {ON_CHECK_MOVE_ADD_CONDITION: _chatter},
-		Move.LEECH_SEED: {ON_MOVE_CONDITION_CONTINUE: _leech_seed}, Move.PAY_DAY: {ON_DAMAGE_DETERMINE: _pay_day}, Move.RAPID_SPIN: {ON_AFTER_DAMAGE: _rapid_spin},
+		Move.LEECH_SEED: {ON_MOVE_CONDITION_CONTINUE: _leech_seed}, Move.PAY_DAY: {ON_DAMAGE_DETERMINE: _pay_day},
+		Move.RAPID_SPIN: {ON_AFTER_DAMAGE: _rapid_spin},
 		Move.REST: {ON_CHECK_MOVE_FAIL_LATE: _rest_fails, ON_UNCATEGORIZED_MOVE: _rest},
 		Move.MAGNET_RISE: {ON_CHECK_MOVE_FAIL_LATE: _magnet_rise_fails, ON_UNCATEGORIZED_MOVE: _magnet_rise},
-		Move.MINIMIZE: {ON_MOVE_EXECUTE_START: _flags_itself.bind(STAYS_MINIMIZED)}, Move.DEFENSE_CURL: {ON_MOVE_EXECUTE_START: _flags_itself.bind(STAYS_CURLED)},
+		Move.MINIMIZE: {ON_MOVE_EXECUTE_START: _flags_itself.bind(STAYS_MINIMIZED)},
+		Move.DEFENSE_CURL: {ON_MOVE_EXECUTE_START: _flags_itself.bind(STAYS_CURLED)},
 		Move.ROOST: {ON_MOVE_EXECUTE_EFFECTIVE: _roost}, Move.CLEAR_SMOG: {ON_DAMAGE_REACTION: _clear_smog}, Move.RELIC_SONG: {ON_DAMAGE_END_4: _relic_song},
 		Move.CIRCLE_THROW: {ON_DAMAGE_END_2: _throws_out.bind(CIRCLE_THROW_EFFECT)}, Move.DRAGON_TAIL: {ON_DAMAGE_END_2: _throws_out.bind(DRAGON_TAIL_EFFECT)},
 		Move.SMACK_DOWN: Gen5MovePowers.finds(STAYS_FLYING).merged({ON_DAMAGE_END_2: _smack_down}), Move.AUTOTOMIZE: {ON_MOVE_STAT_CHANGE_APPLIED: _autotomize},
 		Move.FLAME_BURST: {ON_DAMAGE_REACTION: _flame_burst}, Move.SYNCHRONOISE: {ON_CHECK_NO_EFFECT_2: _synchronoise},
 		Move.TELEKINESIS: {ON_CHECK_NO_EFFECT_3: _telekinesis_fails, ON_DECIDE_SPECIAL_MOVE_CONDITION: _telekinesis},
-		Move.FORESIGHT: {ON_MOVE_CONDITION_CONTINUE: _sees_through.bind(Type.GHOST)}, Move.ODOR_SLEUTH: {ON_MOVE_CONDITION_CONTINUE: _sees_through.bind(Type.GHOST)},
+		Move.FORESIGHT: {ON_MOVE_CONDITION_CONTINUE: _sees_through.bind(Type.GHOST)},
+		Move.ODOR_SLEUTH: {ON_MOVE_CONDITION_CONTINUE: _sees_through.bind(Type.GHOST)},
 		Move.MIRACLE_EYE: {ON_MOVE_CONDITION_CONTINUE: _sees_through.bind(Type.DARK)},
 		Move.STOCKPILE: {ON_CHECK_MOVE_FAIL_LATE: _store_full, ON_UNCATEGORIZED_MOVE: _stockpile},
 		Move.SPIT_UP: {ON_CHECK_MOVE_FAIL_LATE: _nothing_stored, ON_MOVE_BASE_POWER: _spit_up, ON_MOVE_EXECUTE_END: _spends_store},
@@ -60,7 +62,8 @@ static func _made() -> Dictionary:
 
 static func _on_uncategorized() -> Dictionary: ## Those with that one answer.
 	var answers: Dictionary = {
-		Move.CONVERSION: _conversion, Move.CONVERSION_2: _conversion_2, Move.MIMIC: _mimic, Move.SKETCH: _sketch, Move.REFRESH: _refresh, Move.SPIDER_WEB: _holds,
+		Move.CONVERSION: _conversion, Move.CONVERSION_2: _conversion_2, Move.MIMIC: _mimic, Move.SKETCH: _sketch, Move.REFRESH: _refresh,
+		Move.SPIDER_WEB: _holds,
 		Move.MEAN_LOOK: _holds, Move.BLOCK: _holds, Move.SPLASH: _splash, Move.FOCUS_ENERGY: _focus_energy, Move.AQUA_RING: _aqua_ring,
 		Move.PSYCHO_SHIFT: _psycho_shift, Move.PAIN_SPLIT: _pain_split, Move.BELLY_DRUM: _belly_drum, Move.ACUPRESSURE: _acupressure, Move.ENCORE: _encore,
 		Move.TAUNT: _taunt, Move.TORMENT: _torment, Move.DISABLE: _disable, Move.MEMENTO: _memento, Move.SPITE: _spite, Move.PSYCH_UP: _psych_up,
@@ -332,7 +335,7 @@ static func _rest(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5Battle
 	e.claim(&"flag", 0)
 
 
-static func _one_more(b: Gen5Battle, target: int, turns: int) -> int: ## When it has already acted.
+static func _one_more(b: Gen5Battle, target: int, turns: int) -> int:
 	return turns + int(b.mons[target].has_turn_flag(TURN_ACTED))
 
 

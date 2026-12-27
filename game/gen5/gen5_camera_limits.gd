@@ -1,7 +1,6 @@
 class_name Gen5CameraLimits
 extends RefCounted
-## How far the camera may go on one map (`field_camera_map_boundary`): neither what it looks at nor its own place
-## leaves a rectangle or a ring's part, or comes into a rectangle. Lengths are units, 16 to a tile.
+## Where the camera and what it looks at may be on a map (`field_camera_map_boundary`), in units, 16 to a tile.
 
 enum Shape { NONE, INSIDE, ROUND, OUTSIDE }
 

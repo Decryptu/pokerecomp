@@ -1,7 +1,6 @@
 class_name Gen5FieldCamera
 extends RefCounted
-## Where the zone is seen from (`src/field/camera`), how it leans on some maps, and what scripts and doors do with it.
-## Angles are 65536ths of a turn, lengths units, 16 to a tile. [member eye] and [member aim] are the outcome of a step.
+## Where the zone is seen from (`src/field/camera`). Angles are 65536ths of a turn, lengths units, 16 to a tile.
 
 enum Frame { BY_TARGET, BY_EYE, FIXED }
 
@@ -221,6 +220,10 @@ func move_to(to_pitch: int, to_yaw: int, to_distance: int, to_target: Vector3, f
 	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF, "distance": to_distance / FX, "target": to_target / FX}, LEANT, frames)
 
 
+func go(to: Dictionary, frames: int) -> void: ## To this much of a pose, the rest stays.
+	_go(to, PackedStringArray(to.keys()), frames)
+
+
 func turn_to(to_pitch: int, to_yaw: int, frames: int) -> void:
 	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF}, ["pitch", "yaw"], frames)
 
@@ -329,8 +332,7 @@ func _shaken() -> Vector3: ## `FieldCameraShakeTask_Callback`
 	return out
 
 
-## At a door (`camera_entrance_camera.c`): leaving, it goes at once; arriving, it is laid and waits for [method go_entrance].
-func start_entrance(transition: int, arriving: bool) -> void:
+func start_entrance(transition: int, arriving: bool) -> void: ## Arriving, it waits for [method go_entrance].
 	set_late(false)
 	_entrance = {}
 	var ahead := Vector3.ZERO

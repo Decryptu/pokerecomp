@@ -1,7 +1,6 @@
 class_name Gen5MapViewPerson
 extends Gen4MapViewPerson
-## One [Gen5Actor] on the map view: which animation its kind of motion plays for where it looks, as the camera sees it,
-## and for what it does (`FIELD_ACTOR_MAIN_VTABLES`).
+## One [Gen5Actor] on the map view: which animation it plays, for how it moves and looks (`FIELD_ACTOR_MAIN_VTABLES`).
 
 enum Motion {
 	NONE, WALKS, WALKS_TOO, STROLLS, TURNS, LEANS, TWO_POSES, THREE_POSES, ONE_POSE, ACTS, TROTS, STOMPS, MODEL, FISHES, STANDS, SITS, PATTERN,

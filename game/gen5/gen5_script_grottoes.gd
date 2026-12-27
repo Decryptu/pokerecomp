@@ -33,7 +33,7 @@ func do_hidden_hollow_create_events(_values: PackedInt32Array) -> void:
 	field.grottoes.lay_out()
 
 
-func do_hidden_hollow_set_period(_values: PackedInt32Array) -> void: ## How the light falls there.
+func do_hidden_hollow_set_period(_values: PackedInt32Array) -> void:
 	var hour: int = int(today().hour)
 	field.memory["grotto_period"] = Period.EVENING if hour in [15, 16] else Period.DAY if hour >= 6 and hour <= 14 else Period.NIGHT
 	if field.memory["grotto_period"] == Period.EVENING:

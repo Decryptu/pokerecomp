@@ -1,8 +1,7 @@
 class_name Gen4MapViewFalling
 extends Node2D
 
-## The sprites of a weather, flat on the screen: some dozens of them at most, each with a few numbers of its own. One
-## picture holds all their frames, so that they are drawn in one go.
+## The sprites of a weather, flat on the screen, all drawn in one go from one picture of their frames.
 
 const FIELDS: int = 10
 const EDGE: float = 64.0
@@ -99,7 +98,7 @@ func scatter(count: int, every: int, more: int) -> void: ## `ov5_021D7568`: as i
 			steps += more
 
 
-func scroll(by: Vector2) -> void: ## The camera moved this many pixels.
+func scroll(by: Vector2) -> void:
 	for slot: int in _living.size():
 		if _living[slot] != 0:
 			_put(slot, _places[slot] - by)
@@ -127,7 +126,7 @@ func _move(_slot: int, _at: int) -> void:
 	pass
 
 
-func hold() -> void: ## A step at full strength.
+func hold() -> void:
 	pass
 
 
@@ -135,5 +134,5 @@ func blown(count: int) -> int: ## How many fall at once then, where [param count
 	return count
 
 
-func leave() -> void: ## No more will come.
+func leave() -> void:
 	pass

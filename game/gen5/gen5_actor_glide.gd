@@ -37,7 +37,6 @@ static func leap(who: Gen5Actor, to: Vector3i) -> Gen5ActorGlide: ## `EventActor
 	return out
 
 
-## `FieldActorMoveTask_CreateAbs`: by [param height] in 20.12, or back from there with frames below 0.
 static func lift(who: Gen5Actor, height: int, frames: int) -> Gen5ActorGlide:
 	var out: Gen5ActorGlide = along(who, who.position + Vector3i(0, height, 0), absi(frames))
 	out._settles = false

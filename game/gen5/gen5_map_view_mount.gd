@@ -1,7 +1,6 @@
 class_name Gen5MapViewMount
 extends Gen4MapViewMount
-## The Pokémon that carries a player over the water of Unova, and the wake that grows behind it the further it swims one
-## way (`effect_surf_pokemon.c`).
+## The Pokémon under the player on water, and the wake that grows behind it (`effect_surf_pokemon.c`).
 
 const RIDER := Vector3(0.0, 1.0, 5.0)
 const RIDER_ON_RAIL := Vector3(0.0, 5.0, 7.0) ## Its last number is how far away from the camera's side.
@@ -19,7 +18,7 @@ const SPLASH_LOWER: Array[float] = [0.0, 0.0, 4.0, 0.0]
 
 var _wake: Gen4ObjectSprite
 var _spray: Gen4ObjectSprite
-var _sprays: int = -1 ## Which of [enum Gen5FieldMount.Splash].
+var _sprays: int = -1
 var _way: int = -1
 var _tail := Vector3.ZERO ## Where the wake begins.
 var _last := Vector3.ZERO
@@ -42,7 +41,7 @@ func drop() -> void:
 	_spray_with(-1)
 
 
-func follow(from: Gen5FieldMount) -> void: ## Once a step, while there is one.
+func follow(from: Gen5FieldMount) -> void:
 	var rides: Gen5FieldMount.Rides = from.rides()
 	if rides == Gen5FieldMount.Rides.WAITS:
 		_person.seat = Vector3.ZERO

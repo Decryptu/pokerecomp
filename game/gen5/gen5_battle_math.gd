@@ -1,8 +1,7 @@
 class_name Gen5BattleMath
 extends Gen5BattleShow
 
-## The figures of a battle (`btl_calc.c` and the `ServerEvent_*` of `server_flow.c`): what a move is for
-## whoever uses it, its accuracy, power and damage, speeds and weather, each open to the rules.
+## The figures of a battle, each open to its rules (`btl_calc.c`, the `ServerEvent_*` of `server_flow.c`).
 
 const CRITICAL_ODDS: Array[int] = [16, 8, 4, 3, 2] ## One chance in this, by stage.
 const HIT_ODDS: Array[int] = [0, 0, 35, 70, 85, 100] ## The roll below which a move that strikes two to five times strikes so many.
@@ -56,7 +55,7 @@ func _by(attacker: Gen5Battler, defender: Gen5Battler, act: Act) -> Gen5BattleEv
 	return out
 
 
-func ask(moment: int, event: Gen5BattleEvent, field_read: StringName = &"flag") -> int: ## Tells the rules and reads one answer.
+func ask(moment: int, event: Gen5BattleEvent, field_read: StringName = &"flag") -> int:
 	tell(moment, event)
 	return event.get(field_read)
 
@@ -78,7 +77,7 @@ static func weather_ratio(kind: int, move_type: int) -> int:
 	return X1_5 if (kind == SUN) == (move_type == Type.FIRE) else X0_5
 
 
-func chart(attacking: int, defending: int) -> int: ## One of [constant IMMUNE] and the others.
+func chart(attacking: int, defending: int) -> int:
 	if attacking >= Type.NONE or defending >= Type.NONE:
 		return NORMAL_DAMAGE
 	if _chart.is_empty():
@@ -227,8 +226,7 @@ func is_critical(attacker: Gen5Battler, target: Gen5Battler, number: int) -> boo
 	return spec.always_critical or random.below(CRITICAL_ODDS[mini(4, event.crit_stage)]) == 0
 
 
-## `[damage, whether it is a set amount]` of a blow. [param spread] is less than one when it strikes several, and
-## [param rolls] false for the lowest it can do.
+## `[damage, whether it is a set amount]`: [param spread] is less than one when it strikes several, [param rolls] false for the least.
 func damage_of(attacker: Gen5Battler, target: Gen5Battler, act: Act, effectiveness: int, spread: int, critical_hit: bool, rolls: bool = true) -> Array:
 	var event: Gen5BattleEvent = _by(attacker, target, act)
 	event.category = move(act.move).category

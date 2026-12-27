@@ -1,8 +1,7 @@
 class_name Gen5PlaceRules
 extends Gen5BattleIds
 
-## The rules of what is set on a side, on the field or on one place (`btl_side.c`, `btl_field.c`,
-## `btl_pos.c`). A side's are told of the side, a place's of the place, in the stead of a Pokémon.
+## The rules of what is set on a side, the field or a place, told of it in the stead of a Pokémon (`btl_side.c`, `btl_field.c`, `btl_pos.c`).
 
 enum { WISH, LUNAR_DANCE, HEALING_WISH, FUTURE_SIGHT, BATON } ## Effects of a place.
 
@@ -197,7 +196,7 @@ static func _restore(b: Gen5Battle, number: int, place: int, hook: Gen5BattleHoo
 	b.remove_hook(hook)
 
 
-static func _future_sight(b: Gen5Battle, e: Gen5BattleEvent, place: int, hook: Gen5BattleHook) -> void: ## [member Gen5BattleHook.work]: the turn, then the move.
+static func _future_sight(b: Gen5Battle, e: Gen5BattleEvent, place: int, hook: Gen5BattleHook) -> void: ## In its memory, the turn and the move.
 	if e.mon != NOBODY or b.is_over() or b.turn < hook.work[0]:
 		return
 	var target: int = b.holder_id(place)

@@ -1,7 +1,6 @@
 class_name Gen5MapViewGusts
 extends Gen4MapViewWeatherPart
-## The wind in a rain with gusts (`weather_rain.c`): it lulls, begins, blows and ends, and with it go the two pictures
-## of rain before the scene, the fog and what is heard.
+## The wind in a rain with gusts (`weather_rain.c`), with its pictures of rain, its fog and its sound.
 
 enum { OFF, LULL, BLOWING, BEGINS, ENDS }
 
@@ -66,7 +65,7 @@ func lets_fall() -> bool:
 	return _mode != OFF and not (_mode == BLOWING and randi() % 2 == 1)
 
 
-func way_of(chance: int) -> int: ## How a new drop goes.
+func way_of(chance: int) -> int:
 	match _mode:
 		LULL:
 			return Gen5MapViewDrops.STREAK

@@ -1,7 +1,6 @@
 class_name Gen5Land
 extends Gen4Land
-## A `land_data` member: a block's model, the props on it, and its ground, of which some blocks have two layers and
-## some none. [Gen5Terrain] knows what lies where on a layer.
+## A `land_data` member: a block's model, the props on it, and its ground in no, one or two layers for [Gen5Terrain].
 
 const GROUND: int = 0x4257 ## "WB"
 const TWO_GROUNDS: int = 0x4347 ## "GC"

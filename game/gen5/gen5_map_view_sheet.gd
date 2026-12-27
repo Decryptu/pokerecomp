@@ -1,7 +1,6 @@
 class_name Gen5MapViewSheet
 extends Gen4MapViewSheet
-## What a person's or thing's code looks like, for [Gen5ActorSprite]s to share: a card with one picture a frame of its
-## animations, in the colours that the area gives people, or a small model.
+## What the code of a person or thing looks like, shared by [Gen5ActorSprite]s: a card with a picture a frame, or a small model.
 
 enum Kind { NOTHING, CARD, MODEL }
 
@@ -21,7 +20,6 @@ var lead := Vector2(1.0, 0.0) ## Times that of people, and more.
 var _by_face := PackedInt32Array()
 
 
-## Null when it shows nothing.
 static func of(files: Gen4Files, record: Dictionary, motions_known: Gen5ActorMotions, colours: PackedByteArray) -> Gen5MapViewSheet:
 	var out := Gen5MapViewSheet.new()
 	out.looks = record
@@ -68,7 +66,6 @@ static func shade(files: Gen4Files) -> Gen5MapViewSheet: ## Everybody's shadow, 
 	return out
 
 
-## One of [enum Gen5MapViewEffect.Kind]; [param toward] is the way to the camera, which cards that lie are lit by.
 static func effect(files: Gen4Files, first: bool, kind: int, toward: Vector3) -> Gen5MapViewSheet:
 	var out := Gen5MapViewSheet.new()
 	var row: Dictionary = Gen5MapViewEffect.look_of(kind)

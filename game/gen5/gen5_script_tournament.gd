@@ -121,9 +121,9 @@ func get_tournament_get_entry_count(_values: PackedInt32Array) -> int:
 
 
 func cmd_tournament_call_mon_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	var row: Dictionary = {"level": games.rules().level, "type": games.type if games.is_expert() else Gen5Tournament.ANY_TYPE, "barred_move": games.barred_move()}
+	var row: Dictionary = {"type": games.type if games.is_expert() else Gen5Tournament.ANY_TYPE, "barred_moves": [games.barred_move()]}
 	if games.is_rental():
-		row["party"] = games.rentals
+		row["list"] = games.rentals
 	pick(games.rules_number(), games.from_box, row)
 	return hold(func() -> bool:
 		if not field.asking:
@@ -209,6 +209,10 @@ func get_tournament_get_slot_trainer_obj_codes(_values: PackedInt32Array) -> Arr
 	return range(3).map(func(place: int) -> int: return games.look_of(games.last(place)))
 
 
+func get_tournament_get_slot_trainer_obj_codes_31(values: PackedInt32Array) -> Array:
+	return get_tournament_get_slot_trainer_obj_codes(values)
+
+
 func get_world_tournament_is_trainer_beaten(values: PackedInt32Array) -> bool:
 	return games.has_met(values[0])
 
@@ -218,6 +222,10 @@ func cmd_tournament_show_win_record(_context: Gen5ScriptContext, values: PackedI
 
 
 # What a Mix tournament lends.
+
+
+func do_tournament_reset_picks(_values: PackedInt32Array) -> void:
+	games.reset_picks()
 
 
 func do_tournament_reset_picks_31(_values: PackedInt32Array) -> void:

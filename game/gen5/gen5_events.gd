@@ -1,7 +1,6 @@
 class_name Gen5Events
 extends RefCounted
-## What stands in a zone: a `zone_event` member. Every row lies on the grid, in tiles with its height in units, or,
-## where `rail` is on, on a rail as `{line, front, side}`. The rows belong to the session, whose scripts move them.
+## What stands in a zone: a `zone_event` member. Rows lie on the grid, or as `{line, front, side}` where `rail` is on.
 
 const SIGN_ROW: int = 20
 const PERSON_ROW: int = 36
@@ -202,8 +201,7 @@ func sign_at(at: Vector3i, rail: bool, way: int, family: StringName) -> int: ## 
 	return -1
 
 
-## Where in a wide warp somebody goes through it (`ZoneWarp_CalculationPositionWeightBits`): its way, its width and the
-## square, for [method arrival] at the other end.
+## Its way, its width and the square one goes through, for [method arrival] (`ZoneWarp_CalculationPositionWeightBits`).
 static func weight(warp: Dictionary, at: Vector3i) -> Vector3i:
 	var way: int = warp.way if warp.way >= 0 else Gen4Object.Way.SOUTH
 	if not warp.rail:

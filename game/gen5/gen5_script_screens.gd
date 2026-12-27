@@ -7,7 +7,7 @@ enum Asked { INTRODUCTION, AT_BEST, AT_WORST, WHEN_FIRST, WORD, TWO_WORDS }
 enum Diploma { REGIONAL, NATIONAL, SUBWAY_MAP, TUBE_BOARD }
 
 const DIPLOMAS: Array[String] = ["diploma", "national_diploma", "subway_map", "tube_board"]
-const BAG_MODES: Array[String] = ["give", "plant"]
+const BAG_MODES: Array[Gen4BagRules.Mode] = [Gen4BagRules.Mode.SELL, Gen4BagRules.Mode.GIVE]
 const GREETINGS: Dictionary[StringName, String] = {
 	&"call_greeting_phrase_input": "greeting", &"call_happy_phrase_input": "happy_phrase", &"call_thanks_phrase_input": "thanks_phrase",
 }
@@ -105,7 +105,7 @@ func cmd_call_word_mon_name_input(_context: Gen5ScriptContext, values: PackedInt
 
 
 func cmd_call_bag(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return show("bag", {"mode": BAG_MODES[values[0]] if values[0] < BAG_MODES.size() else "pick"}, [values[1], values[2]])
+	return show("bag", {"mode": BAG_MODES[values[0]] if values[0] < BAG_MODES.size() else Gen4BagRules.Mode.FIELD}, [values[1], values[2]])
 
 
 func cmd_call_pc(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:

@@ -1,7 +1,6 @@
 class_name Gen5BattleEntry
 extends RefCounted
-## How the field gives way to a battle and to which song (`effect_encounter_effect.c`): `{look, song}`, the look being a
-## row of `ENCOUNTER_EFFECT_CONTROLLERS`.
+## How the field gives way to a battle and to which song: `{look, song}`, the look a row of `ENCOUNTER_EFFECT_CONTROLLERS`.
 
 enum Look { GRASS, DARK_GRASS, WATER, CAVE, SAND, TRAINER, TRAINER_WATER, TRAINER_INSIDE, TRAINER_SAND, STRONG = 0x20, DRAGON, GENIE, SWORDS, ILLUSION }
 
