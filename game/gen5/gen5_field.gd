@@ -24,6 +24,7 @@ var story: Gen5FieldStory
 var battles: Gen5FieldBattles
 var scenes: Gen5FieldScenes
 var roamers: Gen5FieldRoamers
+var powers: Gen5PassPowers
 var puzzle: Gen5FieldPuzzle ## Null in most zones.
 var voices: Dictionary = {} ## The parts of the song the scripts let one hear.
 var saved: bool = false ## This journey is on the disk already.
@@ -49,6 +50,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	battles = Gen5FieldBattles.new(self)
 	scenes = Gen5FieldScenes.new(self)
 	roamers = Gen5FieldRoamers.new(self)
+	powers = Gen5PassPowers.new(files)
 	host = Gen5ScriptHost.new(self)
 
 
@@ -91,6 +93,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		host.step()
 	crowd.step_moves()
 	crowd.step()
+	powers.step()
 	if puzzle != null:
 		puzzle.step()
 	fades.step()
