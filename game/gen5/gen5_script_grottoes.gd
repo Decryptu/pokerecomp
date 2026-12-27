@@ -7,13 +7,11 @@ enum Period { DAY, EVENING, NIGHT }
 
 func cmd_hidden_hollow_call_warp_in(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	field.run_task(field.grottoes.enter.bind(values[0]))
-	host.leave()
 	return true
 
 
 func cmd_hidden_hollow_call_warp_out(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
 	field.run_task(field.grottoes.leave)
-	host.leave()
 	return true
 
 

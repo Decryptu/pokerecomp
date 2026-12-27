@@ -21,6 +21,7 @@ static var _quads := PackedInt32Array() ## Four texels of two bits as four bytes
 
 var textures: NdsModelDict = null
 var palettes: NdsModelDict = null
+var cards: bool = false ## Drawn by code that takes colour 0 for see-through whatever a texture says.
 var _file := PackedByteArray()
 var _texels: int = 0
 var _blocks: int = 0
@@ -57,7 +58,7 @@ func size(texture: int) -> Vector2i:
 
 
 func clear_zero(texture: int) -> bool: ## Whether colour 0 is see-through.
-	return _parameters(texture) >> 29 & 1 != 0
+	return cards or _parameters(texture) >> 29 & 1 != 0
 
 
 func indices(texture: int) -> PackedByteArray: ## One byte a texel, empty for the two formats without a palette of their own.
@@ -158,6 +159,12 @@ func image(texture: int, palette: int) -> Image:
 
 static func picture(kind: int, area: Vector2i, texels: PackedByteArray, words: PackedByteArray, clear: bool) -> Image: ## One with a palette, from its own bytes and not a `TEX0` block's.
 	return Image.create_from_data(area.x, area.y, false, Image.FORMAT_RGBA8, _coloured(_bytes(kind, texels), _table(kind, words, clear)))
+
+
+func by_place() -> PackedInt32Array: ## Its textures in the order of their texels, which is that of an animation's frames.
+	var out: Array = range(count())
+	out.sort_custom(func(one: int, other: int) -> bool: return _parameters(one) & 0xFFFF < _parameters(other) & 0xFFFF)
+	return PackedInt32Array(out)
 
 
 func texels_at() -> int: ## Where in the file the first texture's texels are,

@@ -54,19 +54,30 @@ const POCKET_ROW: int = 8 ## The colours of the first pocket's items.
 const BUTTON_ROWS: Dictionary = {&"pocket": 0, &"cancel": 2, &"previous": 2, &"next": 2}
 const USED_LAST_ROW: int = 3
 const INKS := Vector3i(3, 2, 1)
+const PLAIN_INKS := Vector3i(1, 2, 0)
 const NAME_ROW: int = 0
 const NOTE_ROW: int = 4
 const PLATES: Array[Rect2i] = [Rect2i(2, 35, 28, 4), Rect2i(2, 40, 28, 8)] ## Behind the item's name and what is said of it.
 const NAMES: Array = [[22, 23], [24, 25], [26], [27]] ## The lines of each pocket's.
 const POCKET_LABELS: Array[Vector2i] = [Vector2i(2, 4), Vector2i(2, 13), Vector2i(18, 5), Vector2i(18, 14)]
-const USE_LABEL: Dictionary = {&"heartgold": Rect2i(8, 20, 10, 3)}
-const USE_LABEL_ELSEWHERE := Rect2i(10, 20, 6, 3)
+const PLACES: Dictionary = { ## Icons in pixels, texts in tiles, and the line they begin on.
+	&"last": Vector2i(24, 178), &"last_label": Rect2i(5, 20, 20, 3), &"use_label": Rect2i(10, 20, 6, 3), &"pocket_line": 8, &"button_line": 6,
+	&"page": Rect2i(22, 20, 4, 3), &"count": Vector2i(4, 3),
+}
+const HEARTGOLD_USE := Rect2i(8, 20, 10, 3)
 const LESSON: Dictionary[StringName, Array] = {&"menu": [Vector2i(192, 24), Pocket.BALLS], &"pocket": [Vector2i(64, 16), 0], &"use": [Vector2i(104, 152), 0]} ## Where the finger comes down in the catching lesson, and on which button.
 const ICONS: Array[Vector2i] = [Vector2i(44, 45), Vector2i(172, 45), Vector2i(44, 93), Vector2i(172, 93), Vector2i(44, 141), Vector2i(172, 141)]
 
-var battle: Gen4Battle
+var battle: Gen4Battle ## None in another generation's.
 var battler: int
 var pocket: int = 0
+var screens: Dictionary = SCREENS
+var places: Dictionary = PLACES
+var icons: Array[Vector2i] = ICONS
+var inks: Array[Vector3i] = [INKS, PLAIN_INKS] ## On the buttons that lead somewhere, and elsewhere.
+var rows: Array[int] = [NAME_ROW, NOTE_ROW] ## Their colours.
+var names: Array = NAMES
+var labels: Array = NAMES ## The same on the menu.
 var _items: Array[Array] = [[], [], [], []] ## `[item, count]` by pocket.
 var _memory: Dictionary
 var _texts: PackedStringArray
@@ -74,27 +85,32 @@ var _screen: StringName
 var _finger: Gen4BattleFinger ## Who chooses in the catching lesson.
 
 
-func _init(over: Gen4BattlePage, engine: Gen4Battle, asked: int, keys: bool) -> void:
-	super(over, over.state, keys)
-	battle = engine
+func _init(over: Gen4Page, with: Gen4State, asked: int, keys: bool) -> void:
+	super(over, with, keys)
 	battler = asked
-	kinds = KINDS
-	if rise > 0:
-		kinds = KINDS.duplicate(true)
-		kinds[&"use"][Kind.LOOKS][Look.OFF] = DEAD_HEARTGOLD
 	_texts = data.gen4_names(&"battle_bag")
 	_memory = state.extra.get_or_add(MEMORY, {})
 	pocket = int(_memory.get("pocket", 0))
+	surface.layer(Layer.BUTTONS).resize(64, 64)
+	_join()
+	_sort_items()
+
+
+func _join() -> void: ## All that is this generation's.
+	battle = (page as Gen4BattlePage).battle
+	kinds = KINDS
+	if skin.rise > 0:
+		kinds = KINDS.duplicate(true)
+		kinds[&"use"][Kind.LOOKS][Look.OFF] = DEAD_HEARTGOLD
+		places = PLACES.merged({&"use_label": HEARTGOLD_USE}, true)
 	sheets.append(Nds2d.screen(files.unpacked(ARCHIVE, Member.SHEET)))
 	var ground: Gen4Layer = surface.layer(Layer.BUTTONS)
-	ground.resize(64, 64)
 	ground.load_tiles(files, ARCHIVE, Member.TILES)
 	ground.load_map(files, ARCHIVE, Member.MAP)
 	surface.set_priority(Layer.BUTTONS, 3)
 	surface.colours.load(files, ARCHIVE, Member.COLOURS, 0, 12)
 	if battle.battle_type & Gen4BattleIds.BATTLE_TYPE_CATCH_TUTORIAL != 0:
 		_finger = Gen4BattleFinger.new(page)
-	_sort_items()
 
 
 func step(given: Gen4Pad) -> void:
@@ -114,13 +130,17 @@ func _cursor_row() -> int:
 
 
 func _sort_items() -> void: ## `BattleBag_Init`
-	for row: Array in battle.setup.get("bag", _own_items()):
+	for row: Array in _carried():
 		var bits: int = int(data.item(int(row[0])).get("battle_pocket", 0))
 		for bit: int in POCKET_OF_BIT.size():
 			if bits & 1 << bit != 0:
 				_items[POCKET_OF_BIT[bit]].append([int(row[0]), int(row[1])])
 	if not _items[_last()[1]].any(func(row: Array) -> bool: return row[0] == _last()[0]):
 		_memory.erase("last")
+
+
+func _carried() -> Array:
+	return battle.setup.get("bag", _own_items())
 
 
 func _own_items() -> Array:
@@ -157,14 +177,14 @@ func for_pokemon() -> bool: ## Whether what was picked is for one of the party.
 
 
 func pick() -> int: ## For the engine's `item`: 0 for none. The party has still to be asked when it is [method for_pokemon].
-	var places: Dictionary = (_memory.get("places", {}) as Dictionary).duplicate(true)
+	var before: Dictionary = (_memory.get("places", {}) as Dictionary).duplicate(true)
 	_open(&"menu", pocket)
 	await fade(true)
 	var item: int = 0
 	while item == 0:
 		var button: int = await choose()
 		if button > LAST:
-			_memory["places"] = places
+			_memory["places"] = before
 			break
 		if button == LAST:
 			pocket = _last()[1]
@@ -204,24 +224,31 @@ func _browse() -> int: ## The pocket's items, until one is to be used or Cancel.
 			_open(&"pocket", _place().y)
 		elif button == PREVIOUS or button == NEXT:
 			_keep_place(Vector2i(posmod(_place().x + (1 if button == NEXT else -1), _pages()), 0))
-			_open(&"pocket", button)
+			_open(&"pocket", _after_turn(button))
 		else:
 			break
 	return 0
+
+
+func _after_turn(button: int) -> int: ## Where the cursor is on another page.
+	return button
 
 
 func _offer() -> int: ## The item, when it is used.
 	_open(&"use")
 	var item: int = _row(_place().y)[0]
 	while await choose() == 0:
-		var refusal: String = "" if for_pokemon() else battle.refusal_of(battler, item)
+		var refusal: String = _why_not(item)
 		if refusal == "":
 			return item
-		await tell(_refused(refusal))
+		await tell(refusal)
 	return 0
 
 
-func _refused(why: String) -> String:
+func _why_not(item: int) -> String: ## It cannot be used, in the game's words.
+	var why: String = "" if for_pokemon() else battle.refusal_of(battler, item)
+	if why == "":
+		return ""
 	if why == "not_now":
 		return Gen4ItemUse.refusal_text(data, state, Gen4ItemUse.Refusal.NOT_NOW)
 	return Gen4Text.filled(_texts[REFUSALS[why]], {0: battle.mons[battler].nickname, 1: Gen4Records.move_name(data, Gen4BattlePartyScreen.EMBARGO)})
@@ -229,7 +256,7 @@ func _refused(why: String) -> String:
 
 func _open(which: StringName, from: int = 0) -> void: ## `ChangeBattleBagScreen`
 	_screen = which
-	var row: Dictionary = SCREENS[which]
+	var row: Dictionary = screens[which]
 	origin = row["origin"]
 	surface.layer(Layer.BUTTONS).scroll = origin * Nds2d.TILE
 	off = _dead_buttons()
@@ -246,7 +273,7 @@ func _dead_buttons() -> Array:
 	return []
 
 
-func row_of(button: int) -> int: ## `sButtonPalettes`
+func row_of(button: int, _look: Look) -> int: ## `sButtonPalettes`
 	if button in off:
 		return DEAD_ROW
 	var kind: StringName = _buttons[button][Part.KIND]
@@ -263,7 +290,7 @@ func paint(button: int, look: Look) -> void:
 
 
 func _caption(button: int, text: String, area: Rect2i, y: int, side: int = 0) -> void:
-	line(button, text, area, INKS, side, Vector2i(0, y - rise), Gen4Font.BUTTONS, NAME_ROW)
+	line(button, text, area, inks[0], side, Vector2i(0, y - skin.rise), Gen4Font.BUTTONS, rows[0])
 
 
 func _put_item(button: int, item: int, at: Vector2i, row: int) -> void:
@@ -271,12 +298,12 @@ func _put_item(button: int, item: int, at: Vector2i, row: int) -> void:
 
 
 func _draw_menu() -> void:
-	for button: int in NAMES.size():
-		for number: int in NAMES[button].size():
-			_caption(button, _texts[NAMES[button][number]], Rect2i(POCKET_LABELS[button] + Vector2i(0, 2 * number), Vector2i(12, 3)), 8)
+	for button: int in labels.size():
+		for number: int in labels[button].size():
+			_caption(button, _texts[labels[button][number]], Rect2i(POCKET_LABELS[button] + Vector2i(0, 2 * number), Vector2i(12, 3)), places[&"pocket_line"])
 	if _last()[0] != 0:
-		_caption(LAST, _texts[Text.ITEM_USED_LAST], Rect2i(5, 20, 20, 3), 6, -1)
-		_put_item(LAST, _last()[0], Vector2i(24, 178), 0)
+		_caption(LAST, _texts[Text.ITEM_USED_LAST], places[&"last_label"], places[&"button_line"], -1)
+		_put_item(LAST, _last()[0], places[&"last"], 0)
 
 
 func _draw_pocket() -> void:
@@ -284,22 +311,30 @@ func _draw_pocket() -> void:
 		var row: Array = _row(place)
 		if row.is_empty():
 			continue
-		var corner: Vector2i = SCREENS[&"pocket"]["buttons"][place][Part.CORNER]
+		var corner: Vector2i = screens[&"pocket"]["buttons"][place][Part.CORNER]
 		_caption(place, Gen4Records.item_text(data, row[0]), Rect2i(corner + Vector2i(1, 0), Vector2i(14, 3)), 8)
-		line(place, "x%d" % row[1], Rect2i(corner + Vector2i(8, 3), Vector2i(4, 3)), PLAIN_INKS, -1, Vector2i(0, 4), Gen4Font.SYSTEM, NOTE_ROW)
-		_put_item(place, row[0], ICONS[place], place)
-	var name: Gen4Window = box(loose(), Rect2i(11, 19, 10, 5), NOTE_ROW)
-	for number: int in NAMES[pocket].size():
-		print_in(name, _texts[NAMES[pocket][number]], PLAIN_INKS, 0, Vector2i(0, 12 if NAMES[pocket].size() == 1 else 4 + 16 * number))
-	line(loose(), "%d/%d" % [_place().x + 1, _pages()], Rect2i(22, 20, 4, 3), PLAIN_INKS, 0, Vector2i(0, 4), Gen4Font.SYSTEM, NOTE_ROW)
+		line(place, "x%d" % row[1], Rect2i(corner + Vector2i(8, 3), places[&"count"]), inks[1], -1, Vector2i(0, 4), Gen4Font.SYSTEM, rows[1])
+		_put_item(place, row[0], icons[place], place)
+	var name: Gen4Window = box(loose(), Rect2i(11, 19, 10, 5), rows[1])
+	for number: int in names[pocket].size():
+		print_in(name, _texts[names[pocket][number]], inks[1], 0, Vector2i(0, 12 if names[pocket].size() == 1 else 4 + 16 * number))
+	line(loose(), "%d/%d" % [_place().x + 1, _pages()], places[&"page"], inks[1], 0, Vector2i(0, 4), Gen4Font.SYSTEM, rows[1])
 
 
 func _draw_use() -> void:
 	var row: Array = _row(_place().y)
+	_draw_plates()
+	line(loose(), Gen4Records.item_text(data, row[0]), Rect2i(7, 4, 12, 2), inks[1], -1, Vector2i.ZERO, Gen4Font.SYSTEM, rows[1])
+	line(loose(), "x%d" % row[1], Rect2i(20, 4, 4, 2), inks[1], -1, Vector2i.ZERO, Gen4Font.SYSTEM, rows[1])
+	line(loose(), Gen4Records.item_text(data, row[0], &"item_descriptions"), Rect2i(2, 9, 28, 6), inks[1], -1, Vector2i(4, 0), Gen4Font.SYSTEM, rows[1])
+	_caption(0, _use_text(), places[&"use_label"], places[&"button_line"])
+	_put_item(loose(), row[0], Vector2i(40, 44), 0)
+
+
+func _use_text() -> String:
+	return _texts[Text.USE]
+
+
+func _draw_plates() -> void:
 	for plate: Rect2i in PLATES:
 		surface.layer(Layer.BUTTONS).repaint(plate, POCKET_ROW + pocket)
-	line(loose(), Gen4Records.item_text(data, row[0]), Rect2i(7, 4, 12, 2), PLAIN_INKS, -1, Vector2i.ZERO, Gen4Font.SYSTEM, NOTE_ROW)
-	line(loose(), "x%d" % row[1], Rect2i(20, 4, 4, 2), PLAIN_INKS, -1, Vector2i.ZERO, Gen4Font.SYSTEM, NOTE_ROW)
-	line(loose(), Gen4Records.item_text(data, row[0], &"item_descriptions"), Rect2i(2, 9, 28, 6), PLAIN_INKS, -1, Vector2i(4, 0), Gen4Font.SYSTEM, NOTE_ROW)
-	_caption(0, _texts[Text.USE], USE_LABEL.get(Gen4Layout.family(data.id), USE_LABEL_ELSEWHERE), 6)
-	_put_item(loose(), row[0], Vector2i(40, 44), 0)

@@ -29,19 +29,26 @@ func take(row: Dictionary) -> bool:
 func step() -> void:
 	if _lamps.is_empty():
 		return
-	var rows := PackedVector4Array()
+	var spaces: Array[Transform3D] = []
 	for prop: Gen4MapViewProp in _view.props():
-		var space: Transform3D = _space_of(prop) if prop.shown and prop.number in _lamps else Transform3D(Basis.from_scale(Vector3.ZERO))
+		if prop.shown and prop.number in _lamps:
+			spaces.append(_space_of(prop))
+	light(_view.atlases(), spaces, _tip)
+
+
+static func light(atlases: Array[NdsModelAtlas], spaces: Array[Transform3D], tip: float) -> void: ## By the first [constant MOST] of those lamps.
+	var rows := PackedVector4Array()
+	for space: Transform3D in spaces:
 		if rows.size() < MOST * 3 and not is_zero_approx(space.basis.determinant()):
 			var back: Transform3D = space.affine_inverse()
 			for axis: int in 3:
 				rows.append(Vector4(back.basis.x[axis], back.basis.y[axis], back.basis.z[axis], back.origin[axis]))
 	var count: int = rows.size() / 3
 	rows.resize(MOST * 3)
-	for atlas: NdsModelAtlas in _view.atlases():
+	for atlas: NdsModelAtlas in atlases:
 		atlas.set_parameter(&"lamps", count)
 		atlas.set_parameter(&"lamp_rows", rows)
-		atlas.set_parameter(&"lamp_tip", _tip)
+		atlas.set_parameter(&"lamp_tip", tip)
 
 
 func _space_of(prop: Gen4MapViewProp) -> Transform3D: ## Where a card is a square of two by two, and a cone goes up from a circle of one to a height of one.
@@ -54,14 +61,18 @@ func _space_of(prop: Gen4MapViewProp) -> Transform3D: ## Where a card is a squar
 
 func _bounds_of(prop: Gen4MapViewProp) -> AABB:
 	if not _bounds.has(prop.number):
-		var out := AABB()
-		var begun: bool = false
-		for places: PackedVector3Array in prop.model.baked.places:
-			for place: Vector3 in places:
-				out = out.expand(place) if begun else AABB(place, Vector3.ZERO)
-				begun = true
-		_bounds[prop.number] = out
+		_bounds[prop.number] = bounds_of(prop.model.baked)
 	return _bounds[prop.number]
+
+
+static func bounds_of(mesh: NdsModelMesh) -> AABB:
+	var out := AABB()
+	var begun: bool = false
+	for places: PackedVector3Array in mesh.places:
+		for place: Vector3 in places:
+			out = out.expand(place) if begun else AABB(place, Vector3.ZERO)
+			begun = true
+	return out
 
 
 func close() -> void:

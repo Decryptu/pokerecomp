@@ -10,9 +10,10 @@ const CANCELLED := Vector2i(-1, 0)
 const GIVE_UP: int = 4 ## In place of a move's slot: the new one is not learned.
 const OPTION_AREA := Rect2i(2, 21, 22, 2)
 const EMBARGO: int = 373 ## The move.
+const FRAME_ACROSS: int = 16 ## Tiles from the frame of one that fights to the others'.
 const HEAL_SOUND: StringName = &"SEQ_SE_DP_KAIFUKU"
 
-var battle: Gen4Battle
+var battle: Gen4Battle ## None in another generation's.
 var battler: int
 var party: Array
 var order: Array ## The party's slots as the battle has them, whoever stands first.
@@ -21,6 +22,7 @@ var move: int = 0
 var item: int = 0
 var taught: int = 0
 var contest: bool = false ## Moves are told as contests have them.
+var screens: Dictionary = Gen4BattlePartyLayout.SCREENS
 var _pages: Gen4BattlePartyPages
 var _texts: PackedStringArray
 var _own: PackedByteArray
@@ -28,31 +30,43 @@ var _screen: StringName
 var _can_cancel: bool = true
 
 
-func _init(over: Gen4BattlePage, engine: Gen4Battle, asked: int, slots: Array, keys: bool) -> void:
-	super(over, over.state, keys)
-	battle = engine
+func _init(over: Gen4Page, with: Gen4State, asked: int, slots: Array, keys: bool) -> void:
+	super(over, with, keys)
 	battler = asked
-	party = battle.party_of(battler)
 	order = slots
-	kinds = Gen4BattlePartyLayout.KINDS
 	_texts = data.gen4_names(&"battle_party")
-	for sheet: int in [Gen4BattlePartyLayout.Member.FIRST_SHEET, Gen4BattlePartyLayout.Member.SECOND_SHEET]:
-		sheets.append(Nds2d.screen(files.unpacked(Gen4BattlePartyLayout.ARCHIVE, sheet)))
-	for layer: Array in [[Layer.BUTTONS, 2], [Layer.BACK, 3]]:
-		surface.layer(layer[0]).load_tiles(files, Gen4BattlePartyLayout.ARCHIVE, Gen4BattlePartyLayout.Member.TILES)
-		surface.set_priority(layer[0], layer[1])
+	_join()
+
+
+func _join() -> void: ## All that is this generation's.
+	battle = (page as Gen4BattlePage).battle
+	party = battle.party_of(battler)
+	kinds = Gen4BattlePartyLayout.KINDS
+	_load([Gen4BattlePartyLayout.Member.FIRST_SHEET, Gen4BattlePartyLayout.Member.SECOND_SHEET], Gen4BattlePartyLayout.Member.TILES)
 	_load_colours()
 	_pages = Gen4BattlePartyPages.new(self)
 
 
+func _load(cut: Array[int], tiles: int) -> void:
+	for sheet: int in cut:
+		sheets.append(Nds2d.screen(files.unpacked(Gen4BattlePartyLayout.ARCHIVE, sheet)))
+	for layer: Array in [[Layer.BUTTONS, 2], [Layer.BACK, 3]]:
+		surface.layer(layer[0]).load_tiles(files, Gen4BattlePartyLayout.ARCHIVE, tiles)
+		surface.set_priority(layer[0], layer[1])
+
+
 func _load_colours() -> void: ## `LoadGraphicsData`: text marks from the screen's own colours among the font's.
-	var own := Gen4Palette.new()
-	own.load(files, Gen4BattlePartyLayout.ARCHIVE, Gen4BattlePartyLayout.Member.COLOURS)
-	_own = own.bytes
+	_own = _own_colours(Gen4BattlePartyLayout.Member.COLOURS)
 	surface.colours.put(_own, 0, Gen4Palette.ROW * TEXT_ROW)
-	surface.colours.load(files, &"font", _font_member(), TEXT_ROW, 1)
+	surface.colours.load(files, &"font", Gen4BattleSkin.font_member(data), TEXT_ROW, 1)
 	for pair: Array in [[7, 10], [3, 12]]:
 		surface.colours.put(_own, TEXT_ROW * Gen4Palette.ROW + int(pair[0]), 2, Gen4BattlePartyPages.NAME_ROW * Gen4Palette.ROW + int(pair[1]))
+
+
+func _own_colours(member: int) -> PackedByteArray:
+	var own := Gen4Palette.new()
+	own.load(files, Gen4BattlePartyLayout.ARCHIVE, member)
+	return own.bytes
 
 
 func text(entry: int, slots: Dictionary = {}) -> String:
@@ -91,20 +105,24 @@ func option(entry: int) -> void: ## What is asked, at the bottom.
 
 func _open(which: StringName, from: int = 0) -> void: ## `ChangeBattlePartyScreen`.
 	_screen = which
-	var row: Dictionary = Gen4BattlePartyLayout.SCREENS[which]
+	var row: Dictionary = screens[which]
 	var maps: Array = Gen4BattlePartyLayout.CONTEST_MAPS[which] if contest else row["maps"]
 	for number: int in 2:
 		var map: Dictionary = Nds2d.screen(files.unpacked(Gen4BattlePartyLayout.ARCHIVE, maps[number]))
 		surface.layer([Layer.BUTTONS, Layer.BACK][number]).put_map(map["entries"], int(map["width"]))
-	surface.colours.put(_own, 12 * Gen4Palette.ROW, Gen4Palette.ROW, (13 if which == &"moves" else 12) * Gen4Palette.ROW)
+	_colour(which)
 	off = _dead_buttons(which)
-	absent = [row["buttons"].find(Gen4BattlePartyLayout.CONTEST)] if not state.flag(Gen4SummaryRules.CONTEST_HALL) or _heart_gold() else []
+	absent = [] if _tells_of_contests() else [row["buttons"].find(Gen4BattlePartyLayout.CONTEST)]
 	show_buttons(row["buttons"], row["ways"], from)
 	_pages.draw(which)
 
 
-func _heart_gold() -> bool:
-	return Gen4Layout.family(data.id) == &"heartgold"
+func _colour(which: StringName) -> void:
+	surface.colours.put(_own, 12 * Gen4Palette.ROW, Gen4Palette.ROW, (13 if which == &"moves" else 12) * Gen4Palette.ROW)
+
+
+func _tells_of_contests() -> bool:
+	return state.flag(Gen4SummaryRules.CONTEST_HALL) and Gen4Layout.family(data.id) != &"heartgold"
 
 
 func _dead_buttons(which: StringName) -> Array:
@@ -131,7 +149,7 @@ static func look_on(which: StringName, button: int, chosen: int, dead: Array) ->
 	return Look.OFF if button in dead else Look.UP
 
 
-func row_of(button: int) -> int: ## `GetPartyPokemonButtonPalette`.
+func row_of(button: int, _look: Look) -> int: ## `GetPartyPokemonButtonPalette`.
 	if _screen == &"party" and button < NONE and not button in off:
 		return 2 if int(mon_at(button)["hp"]) == 0 else NOTHING
 	return 10 if _screen == &"learn" and button == GIVE_UP else NOTHING
@@ -141,8 +159,8 @@ func retouch(button: int, spot: Vector2i) -> Vector2i: ## An egg's button has no
 	if _screen == &"party" and button < NONE and not button in off:
 		if bool(mon_at(button)["egg"]) and Rect2i(6, 2, 9, 2).has_point(spot):
 			spot.x = 5
-		if button == 1 and battle.shares_party(battler):
-			spot.x -= 16
+		if button > 0 and _is_out(button):
+			spot.x -= FRAME_ACROSS
 	return spot
 
 
@@ -195,11 +213,19 @@ func _refusal(request: Dictionary) -> String: ## `CheckCanSwitchPokemon`
 		return text(Text.EGG)
 	if order[at] in request["blocked"]:
 		return text(Text.ALREADY_CHOSEN, name)
+	return _held_back(request)
+
+
+func _held_back(request: Dictionary) -> String: ## The one on the field cannot go.
 	return text(Text.TRAPPED, {0: battle.mons[battler].nickname}) if bool(request.get("trapped", false)) else ""
 
 
 func _is_out(place: int) -> bool: ## On the field.
-	return place == 0 or place == 1 and battle.shares_party(battler)
+	return place == 0 or place == 1 and _shares_party()
+
+
+func _shares_party() -> bool:
+	return battle.shares_party(battler)
 
 
 func _other(way: int) -> int: ## The next Pokémon with pages, eggs passed over.
@@ -352,14 +378,18 @@ func forget(slot: int, new_move: int) -> int: ## For the engine's `forget_move`:
 	return move
 
 
+func _stays_known(which: int) -> bool:
+	return Gen4SummaryRules.is_hidden_move(data, which)
+
+
 func _agree() -> bool: ## Whether this one goes, or is not learned.
 	_open(&"confirm")
 	while true:
 		match await choose():
 			0:
-				if not Gen4SummaryRules.is_hidden_move(data, wanted()):
+				if not _stays_known(wanted()):
 					return true
-				_pages.refuse_hidden()
+				await _pages.refuse_hidden()
 			1:
 				contest = not contest
 				_open(&"confirm", 1)

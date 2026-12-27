@@ -168,7 +168,11 @@ func tint(towards: Vector4) -> void: ## Its textures' colours, by the last of th
 
 
 func pose(facing: Basis) -> void: ## As its files have it at [member frame]; [param facing] is the camera's, for the nodes that turn to it.
-	var draws: Array[Dictionary] = model.pose(joints.pose(model, frame) if joints != null else {}, place.basis.orthonormalized().inverse() * facing)
+	stand(joints.pose(model, frame) if joints != null else {}, facing)
+
+
+func stand(moved: Dictionary, facing: Basis) -> void: ## With those nodes as [method NdsModelJoints.pose] says.
+	var draws: Array[Dictionary] = model.pose(moved, place.basis.orthonormalized().inverse() * facing)
 	if sight != null:
 		_hide(draws)
 	for part: Part in parts:

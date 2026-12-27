@@ -55,6 +55,7 @@ uniform highp vec4 bones[192];
 #ifdef NEARER
 uniform highp float nearer = 4.0;
 uniform bool faces = false;
+uniform bool steady = false;
 #endif
 
 %s
@@ -117,7 +118,7 @@ void vertex() {
 #ifdef NEARER
 	if (faces) {
 		seen = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0) + vec4(mat3(MODEL_MATRIX) * VERTEX, 0.0);
-		normal = mat3(INV_VIEW_MATRIX) * normal;
+		normal = steady ? normal : mat3(INV_VIEW_MATRIX) * normal;
 	}
 #endif
 	seen.xy *= stretch;

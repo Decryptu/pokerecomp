@@ -8,7 +8,8 @@ extends RefCounted
 const WIDTH: int = 1024 ## Of a whole scene's atlas; one for a single thing can be narrower.
 const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights, fog and polygon number; texture matrix; its shift; the four colours.
 const FLOATS: int = CELLS * 4
-const FOG: int = 0x8000 ## In the polygon attribute word.
+const FOG: int = 0x8000 ## In the polygon attribute word,
+const FOGGED: int = 16 ## and beside a row's lights.
 const BACK: int = 0x40
 const FRONT: int = 0x80
 const FULL: int = 31
@@ -189,7 +190,7 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
 	var half_clear: bool = texture >= 0 and textures.format(texture) in [NdsTexture.A3I5, NdsTexture.A5I3]
 	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)), half_clear)
-	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (16 if attributes & FOG != 0 else 0) | number << 5
+	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (FOGGED if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
 	if material.has("cast"):
 		_rows[row * FLOATS + 5] = int(material["wrap"]) | NdsModelShader.CAST
@@ -274,6 +275,14 @@ func set_matrix(row: int, matrix: Transform2D) -> void:
 func set_alpha(row: int, alpha: int) -> void:
 	_lock.lock()
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
+	_dirty_rows = true
+	_lock.unlock()
+
+
+func set_fogged(row: int, on: bool) -> void:
+	_lock.lock()
+	var style: int = int(_rows[row * FLOATS + 7])
+	_rows[row * FLOATS + 7] = style | FOGGED if on else style & ~FOGGED
 	_dirty_rows = true
 	_lock.unlock()
 

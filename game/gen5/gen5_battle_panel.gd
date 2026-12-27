@@ -55,6 +55,7 @@ const ICON_DARK: int = 8
 const HOLES_AFTER: int = 4
 const AFTER_PRESS: int = 4
 const PALE: int = 2
+const ALL_ROWS: int = 0xFFFF
 const LEFT_OR_RIGHT: Array[Array] = [[2, 1], [0, NOWHERE], [NOWHERE, 0]] ## Who of three is in front, and who comes there by either button.
 const TURN_ZOOMS: Array[Array] = [[0x247, 0x246], [0x245, NOWHERE], [NOWHERE, 0x245]]
 const MOVES_ZOOM: int = 0x244
@@ -76,13 +77,19 @@ var _aimed: Dictionary[int, Vector2i] = {} ## The target's, with the move it was
 var _later: bool = false
 var _waits: bool = false
 var _moves: Array = []
+var _looks: bool = false ## The move pressed is only to be read about.
+var _open_screen: Gen4BattleSubScreen ## The party or the bag, in the panel's place.
 
 
 func _init(page: Gen4Page) -> void:
 	_page = page
 	_data = page.data
 	_view = (page as Gen5BattlePage).view
-	art = Gen5PanelArt.new(page.bottom, _data)
+	_dress()
+
+
+func _dress() -> void: ## At rest.
+	art = Gen5PanelArt.new(_page.bottom, _data)
 	art.hold_ball(Gen5PanelArt.SMALL, Gen5PanelArt.CLOSED_AT)
 	art.let_see(false, false, true)
 	art.fade(Gen5PanelArt.BALL_ROWS, Gen5PanelArt.DIM, Gen5PanelArt.DIM, 0, Gen5PanelArt.DARK)
@@ -90,7 +97,10 @@ func _init(page: Gen4Page) -> void:
 
 func tick(pad: Gen4Pad) -> void:
 	_pad = pad
-	art.tick()
+	if _open_screen != null:
+		_open_screen.step(pad)
+	else:
+		art.tick()
 
 
 func ask(request: Dictionary) -> Dictionary:
@@ -106,6 +116,12 @@ func ask(request: Dictionary) -> Dictionary:
 			return await _ask_target(request)
 		"yes_no":
 			return await _ask_yes_no(request)
+		"switch":
+			return await _ask_switch(request)
+		"item":
+			return await _ask_item(request)
+		"forget_move":
+			return await _ask_forget_move(request)
 	push_warning("Nothing asks for a %s." % request["kind"])
 	return {}
 
@@ -137,6 +153,22 @@ func _ask_action(request: Dictionary) -> Dictionary:
 
 
 func _ask_move(request: Dictionary) -> Dictionary:
+	var battle: Gen5Battle = (_page as Gen5BattlePage).battle
+	var out: Dictionary = await _pick_move(request)
+	while _looks:
+		await _look_at(battle.places[_asked], out["slot"])
+		out = await _pick_move(request)
+	return out
+
+
+func _look_at(slot: int, known: int) -> void: ## At the page about a move, and back.
+	var order: Array = (_page as Gen5BattlePage).battle.party_order()
+	await _cover()
+	await _open_party(order).look(order.find(slot), known)
+	await _uncover()
+
+
+func _pick_move(request: Dictionary) -> Dictionary:
 	_moves = request["moves"]
 	var shift: bool = request.get("can_shift", false)
 	if _screen != Screen.MOVES:
@@ -174,6 +206,10 @@ func _ask_turn(request: Dictionary) -> Dictionary: ## The moves of three, whoeve
 		for index: int in 4:
 			buttons.enabled[index] = struggle or mon["able"] and index < _moves.size() and int(_moves[index]["pp"]) != 0
 		var pressed: int = await _choose(buttons)
+		if _looks:
+			await _look_at(mon["slot"], pressed)
+			from = _screen
+			continue
 		if pressed <= Gen5PanelButtons.BACK:
 			return {"turned": mon["turned"], "slot": -1 if pressed == Gen5PanelButtons.BACK else 0 if struggle else pressed}
 		_page.sound(&"SEQ_SE_ROTATION_S")
@@ -205,6 +241,65 @@ func _ask_yes_no(request: Dictionary) -> Dictionary:
 	var pressed: int = await _choose(Gen5PanelButtons.answers(request.get("can_cancel", true)))
 	await rest()
 	return {"yes": pressed == 0}
+
+
+func _cover() -> void: ## The panel darkens and leaves the screen.
+	_waits = false
+	var from: int = Gen5PanelArt.DIM if _screen == Screen.REST else 0
+	for sprites: bool in [false, true]:
+		art.fade(ALL_ROWS, from, Gen5Fade.WHOLE, 1, Vector3i.ZERO, sprites)
+	await art.still()
+	_clear()
+	art.drop(_icons)
+	_icons.clear()
+	art.close()
+
+
+func _uncover() -> void: ## It is back at rest.
+	by_keys = _open_screen.cursor.shown
+	_open_screen = null
+	_screen = Screen.REST
+	_dress()
+	for level: int in range(Gen4Page.DARK, 1):
+		_page.bottom.brightness = level
+		await art.stepped
+
+
+func _open_party(order: Array) -> Gen5BattlePartyScreen:
+	var out := Gen5BattlePartyScreen.new(_page, (_page as Gen5BattlePage).state, _asked, order, by_keys)
+	_open_screen = out
+	return out
+
+
+func _ask_switch(request: Dictionary) -> Dictionary:
+	await _cover()
+	var chosen: int = await _open_party(request["order"]).pick(request)
+	await _uncover()
+	return {"party": chosen if chosen != Gen5BattlePartyScreen.NONE else -1}
+
+
+func _ask_item(request: Dictionary) -> Dictionary: ## Leaving the party leaves the bag as well.
+	await _cover()
+	var bag := Gen5BattleBagScreen.new(_page, (_page as Gen5BattlePage).state, request, by_keys)
+	_open_screen = bag
+	var item: int = await bag.pick()
+	var aim := Vector2i((_page as Gen5BattlePage).battle.places[_asked], 0)
+	if item != 0 and bag.aims(item):
+		by_keys = bag.cursor.shown
+		aim = await _open_party(request["order"]).use(item)
+	if aim == Gen5BattlePartyScreen.CANCELLED:
+		item = 0
+	elif item != 0:
+		bag.used(item)
+	await _uncover()
+	return {"item": item, "party": aim.x, "slot": aim.y}
+
+
+func _ask_forget_move(request: Dictionary) -> Dictionary:
+	await _cover()
+	var slot: int = await _open_party((_page as Gen5BattlePage).battle.party_order()).forget(request["slot"], request["move"])
+	await _uncover()
+	return {"slot": slot}
 
 
 func _position(battler: int) -> int:
@@ -508,6 +603,8 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 			at = 0
 			before = NOWHERE
 			_light_corners(buttons, at)
+			if _can_look(pressed):
+				return await _press(buttons, pressed)
 			if not buttons.enabled[pressed]:
 				if _screen in [Screen.MOVES, Screen.TURNS] and pressed < _moves.size():
 					_page.sound(&"SEQ_SE_BEEP")
@@ -521,7 +618,7 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 			at = _remembered(buttons)
 			_page.sound(&"SEQ_SE_SELECT1")
 		elif hit == PokeButton.A:
-			if buttons.enabled[buttons.stops[at].button]:
+			if buttons.enabled[buttons.stops[at].button] or _can_look(buttons.stops[at].button):
 				return await _press(buttons, buttons.stops[at].button)
 		elif hit == PokeButton.B:
 			return await _press(buttons, buttons.back)
@@ -533,6 +630,11 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 				at = to
 		_light_corners(buttons, at)
 	return NOWHERE
+
+
+func _can_look(button: int) -> bool: ## With L held, at a move of one that knows its own.
+	return _pad.down(PokeButton.L) and _screen in [Screen.MOVES, Screen.TURNS] and button < _moves.size() \
+			and int(_moves[button]["move"]) != STRUGGLE and not _view.facts[_position(_asked)].get("transformed", false)
 
 
 func _button_hit() -> int:
@@ -556,6 +658,7 @@ static func _led(buttons: Gen5PanelButtons, at: int, before: int, hit: int) -> i
 
 func _press(buttons: Gen5PanelButtons, button: int) -> int:
 	_waits = false
+	_looks = _can_look(button)
 	var leaves: bool = button == buttons.leaves
 	_page.sound(&"SEQ_SE_CANCEL2" if leaves or _screen == Screen.ANSWERS and button == buttons.back else &"SEQ_SE_DECIDE2")
 	if not leaves and button <= Gen5PanelButtons.BACK:

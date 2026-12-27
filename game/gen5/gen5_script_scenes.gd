@@ -150,16 +150,19 @@ func get_pass_power_pop_depleted_id(_values: PackedInt32Array) -> Array: ## And 
 # Who may take part.
 
 
-func cmd_check_party_regulation(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## 0 the party, 1 the Battle Box, 2 neither wanted, 3 none may.
-	var rules := Gen5Regulation.new(field.files, values[0])
-	var picks: bool = values[0] in PICKED
+func cmd_check_party_regulation(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	return choose_team(Gen5Regulation.new(field.files, values[0]), values[0] in PICKED, values[1])
+
+
+## Whether the party or the Battle Box enters, when both may: 0 the party, 1 the Battle Box, 2 neither wanted, 3 none may.
+func choose_team(rules: Gen5Regulation, picks: bool, into: int) -> bool:
 	var teams: Array = [state.party, state.extra.get("battle_box", [])]
 	var able: Array = teams.map(func(team: Array) -> bool:
 		return not team.is_empty() and (rules.can_pick(team) if picks else rules.party_fault(team) == Gen5Regulation.Fault.NONE))
 	if teams[1].is_empty() or able == [false, false]:
-		host.set_variable(values[1], 0 if able[0] else NOBODY)
+		host.set_variable(into, 0 if able[0] else NOBODY)
 		return false
-	return ask({"kind": "team_select", "able": able}, [values[1]])
+	return ask({"kind": "team_select", "able": able}, [into])
 
 
 func get_register_allowed_species(values: PackedInt32Array) -> int:
