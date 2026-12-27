@@ -133,7 +133,7 @@ func step(pad: Gen4Pad) -> void:
 	bottom.step_sprites()
 	if not _waits.is_empty():
 		view.bar.step(pad, false)
-		if not view.bar.flashing():
+		if not view.bar.flashing() and not fading():
 			leave(_waits)
 		return
 	if view.changing():

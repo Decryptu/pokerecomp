@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldStoragePanels
-extends RefCounted
+extends Gen4SlidingPanels
 
 ## All that slides over Johto's box screen: the party's panel, the one of the markings, the bands of the
 ## boxes and wallpapers, and the buttons. Each is a picture made once, of the cartridge's tiles and
@@ -7,8 +7,7 @@ extends RefCounted
 
 enum Board { BOXES, PAPERS, PARTY, MARKS, MENU, MENU_2, MENU_3, MENU_4, MENU_5, SEE_PARTY, SEE_LIST, BACK, CLOSE, BIG, CHANGE, SUMMARY }
 enum Word { WALLPAPER = 26, NAME, PARTY = 60, MOVE, RETURN, CHANGE_BOX, SORT_ITEMS, SUMMARY, HELD_ITEMS, MARKING, RELEASE, WITHDRAW, DEPOSIT, EXIT, CONFIRM, CANCEL, SWITCH, EXIT_LIST, EXIT_PARTY, BIG_CHANGE_BOX, BIG_WALLPAPER, BIG_DEPOSIT, BAG, GIVE }
-enum { LAYER, SIZE, SHOWN, AWAY }
-const PLACES: Array[Array] = [ ## The background, then in tiles the size and the two ends of the way.
+const PLACES: Array[Array] = [
 	[1, Vector2i(32, 6), Vector2i(0, 0), Vector2i(0, -6)],
 	[1, Vector2i(32, 7), Vector2i(0, 0), Vector2i(0, -7)],
 	[1, Vector2i(11, 18), Vector2i(2, 6), Vector2i(2, 24)],
@@ -48,63 +47,23 @@ const FOOT_TEXT_Y: int = 8
 const FOOT_INK: int = 0x19
 const MARK_SET: int = 43
 const MARK_UNSET: int = 11
-const PRESSED: int = 4
-const PRESSED_AFTER: int = 2
 
-var data: GameData
-var surface: Gen4Surface
-var clock: Gen4StorageClock
-var windows: Array[Gen4Window] = []
 var words: PackedStringArray
 var lower: Gen4Window ## The band as it opens over the party.
-var _tiles: PackedByteArray
-var _frame: PackedByteArray
 
 
 func _init(screen: Gen4Surface, game_data: GameData, ticker: Gen4StorageClock) -> void:
-	surface = screen
-	data = game_data
-	clock = ticker
+	super(screen, game_data, ticker)
+	frame_first = FRAME_FIRST
 	words = data.gen4_text(Gen4Storage.TEXTS[&"heartgold"])
 	_tiles = Nds2d.characters(data.gen4_files().unpacked(ARCHIVE, TILES))["pixels"]
 	_frame = Nds2d.characters(data.gen4_files().unpacked(ARCHIVE, FRAME))["pixels"]
-	for place: Array in PLACES:
-		windows.append(_window(place[LAYER], Rect2i(place[AWAY], place[SIZE])))
+	_make(PLACES)
 	for panel: Board in MAPS:
 		_put_map(windows[panel], MAPS[panel])
 	button(Board.CLOSE, Word.EXIT)
 	button(Board.CHANGE, Word.CHANGE_BOX)
 	_draw_summary()
-
-
-func _window(layer: int, area: Rect2i) -> Gen4Window:
-	var out: Gen4Window = surface.window(layer, area, 0)
-	out.fill(0)
-	return out
-
-
-func _put_map(window: Gen4Window, member: int) -> void:
-	var map: Dictionary = Nds2d.screen(data.gen4_files().unpacked(ARCHIVE, member))
-	var wide: int = map["width"]
-	var entries: PackedInt32Array = map["entries"]
-	for index: int in entries.size():
-		_put(window, entries[index], Vector2i(index % wide, index / wide))
-
-
-func _put(window: Gen4Window, entry: int, spot: Vector2i) -> void:
-	var number: int = entry & 0x3FF
-	var source: PackedByteArray = _tiles if number < FRAME_FIRST else _frame
-	var from: int = (number if number < FRAME_FIRST else number - FRAME_FIRST) * Nds2d.TILE_PIXELS
-	var pixels: PackedByteArray = source.slice(from, from + Nds2d.TILE_PIXELS)
-	for index: int in pixels.size():
-		if pixels[index] != 0:
-			pixels[index] |= entry >> 12 << 4
-	var tile: Image = Image.create_from_data(Nds2d.TILE, Nds2d.TILE, false, Image.FORMAT_R8, pixels)
-	if entry & 0x400 != 0:
-		tile.flip_x()
-	if entry & 0x800 != 0:
-		tile.flip_y()
-	window.put_image(tile, spot * Nds2d.TILE)
 
 
 func _write(window: Gen4Window, word: Word, area: Rect2i, y: int, ink: int, shadow: int) -> void: ## In the middle of [param area], in tiles.
@@ -122,12 +81,7 @@ func button(panel: Board, word: Word) -> void: ## `ov14_021F5950`
 	var window: Gen4Window = windows[panel]
 	var size: Vector2i = PLACES[panel][SIZE]
 	window.fill(0)
-	window.fill_rect(Rect2i(Vector2i.ONE * Nds2d.TILE, (size - Vector2i(2, 2)) * Nds2d.TILE), PLAIN << 4 | PAPER)
-	for y: int in size.y:
-		for x: int in size.x:
-			var part := Vector2i(int(x > 0) + int(x == size.x - 1), y if y == 0 else 3 if y == size.y - 1 else 1)
-			if part.x != 1 or part.y == 0 or part.y == 3:
-				_put(window, PLAIN << 12 | FRAME_FIRST + part.y * 3 + part.x, Vector2i(x, y))
+	_frame_button(window, Rect2i(Vector2i.ZERO, size), PLAIN, PAPER, 4)
 	_write(window, word, Rect2i(Vector2i.ZERO, size), (size.y * Nds2d.TILE - words[word].split("\n").size() * Gen4Font.HEIGHT) / 2, PLAIN << 4 | 14, PLAIN << 4 | 15)
 
 
@@ -181,51 +135,6 @@ func drop_menu() -> void: ## `ov14_021E83F4`: away at once.
 	for index: int in MENU_ROWS:
 		set_at((Board.MENU + index) as Board, PLACES[Board.MENU + index][AWAY])
 	set_at(Board.CLOSE, PLACES[Board.CLOSE][AWAY])
-
-
-func go(panel: Board, shown: bool, moved: Callable = Callable()) -> void:
-	slide(panel, PLACES[panel][SHOWN if shown else AWAY], moved)
-
-
-func slide(panel: Board, to: Vector2i, moved: Callable = Callable()) -> void: ## A tile a tick, [param moved] being told after each.
-	var window: Gen4Window = windows[panel]
-	var from: Vector2i = at(panel)
-	var way: Vector2i = to - from
-	var ticks: int = maxi(absi(way.x), absi(way.y))
-	if ticks > 0:
-		clock.play(ticks, func(tick: int) -> void:
-			window.position = (from + way * tick / ticks) * Nds2d.TILE
-			if moved.is_valid():
-				moved.call())
-
-
-func set_at(panel: Board, spot: Vector2i) -> void:
-	windows[panel].position = spot * Nds2d.TILE
-
-
-func at(panel: Board) -> Vector2i: ## In tiles.
-	return Vector2i(windows[panel].position) / Nds2d.TILE
-
-
-func is_shown(panel: Board) -> bool:
-	return at(panel) != PLACES[panel][AWAY]
-
-
-func press(panel: Board, part: Rect2i = Rect2i()) -> void: ## `ov14_021E5F4C`: it takes the colours of the row beside its own for a moment.
-	var area := Rect2i(part.position * Nds2d.TILE, part.size * Nds2d.TILE) if part.has_area() else Rect2i(Vector2i.ZERO, windows[panel].pixels.get_size())
-	_recolour(windows[panel], area)
-	await clock.steps(PRESSED / Gen4StorageClock.TICKS)
-	_recolour(windows[panel], area)
-	await clock.steps(PRESSED_AFTER / Gen4StorageClock.TICKS)
-
-
-func _recolour(window: Gen4Window, area: Rect2i) -> void:
-	var part: Image = window.pixels.get_region(area)
-	var pixels: PackedByteArray = part.get_data()
-	for index: int in pixels.size():
-		if pixels[index] != 0:
-			pixels[index] ^= 1 << 4
-	window.put_image(Image.create_from_data(area.size.x, area.size.y, false, Image.FORMAT_R8, pixels), area.position)
 
 
 func open_lower(open: bool) -> void: ## `ov14_021E96C8`: from its middle outwards, over the party.

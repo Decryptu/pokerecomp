@@ -194,7 +194,7 @@ func flush() -> void: ## For one with colours of its own.
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void: ## Without turning or scaling.
-	if cells == null or palette == null:
+	if cells == null or palette == null or modulate.a == 0.0 or scale == Vector2.ZERO:
 		return
 	var now: Dictionary = _current()
 	var image: Image = cells.image(now["cell"])
@@ -202,4 +202,4 @@ func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
 		return
 	var corner: Vector2i = cells.offset(now["cell"])
 	corner = Vector2i(-corner.x - image.get_width() if flip_x else corner.x, -corner.y - image.get_height() if flip_y else corner.y)
-	Gen4Picture.paint_indices(canvas, extent, image, palette, row * Gen4Palette.ROW, offset + Vector2i(position) + Vector2i(now["x"], now["y"]) + corner, flip_x, flip_y)
+	Gen4Picture.paint_indices(canvas, extent, image, palette, row * Gen4Palette.ROW, offset + Vector2i(position) + Vector2i(now["x"], now["y"]) + corner, flip_x, flip_y, parts)
