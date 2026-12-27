@@ -24,9 +24,7 @@ const NEW_TEXTS: Array[int] = [92, 152] ## Diamond and Pearl have no line for a 
 const ENGLISH: int = 2
 const LIMIT: int = 30 ## The highest level of a Union battle.
 const PAIR: int = 2
-const AI: int = 7
-const BACKGROUND: int = 6 ## `BACKGROUND_INDOORS_1`
-const TERRAIN: int = 9
+const RESULTS: Array[int] = [0, 1, 2] ## The journal's, by [method Gen4FieldBattles.linked].
 
 var _proposed: int = 0
 var _entered: Array = []
@@ -72,8 +70,17 @@ func cmd_cmd_143(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 
 
 func cmd_cmd_144(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], _proposed)
+	set_result(values[0], _proposed if _can(_proposed) else Do.DECLINE)
 	return true
+
+
+func _can(what: int) -> bool: ## Whether the other side has the Pokémon it takes.
+	var party: Array = _peer().state.party if _peer() != null else []
+	match what:
+		Do.BATTLE: return party.filter(fits).size() >= PAIR
+		Do.TRADE: return party.filter(func(mon: Dictionary) -> bool: return not mon.get("egg", false)).size() >= PAIR
+		Do.SPIN: return party.any(func(mon: Dictionary) -> bool: return mon.get("egg", false))
+	return _peer() != null
 
 
 func cmd_cmd_13e(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
@@ -91,7 +98,7 @@ func cmd_do_union_room_greeting(_context: Gen4ScriptContext, _values: PackedInt3
 	names.write(1, state.player_name)
 	var language: int = int(peer.state.extra.get("language", ENGLISH))
 	var greeting: int = LANGUAGES[language - 1] if language > 0 and language <= LANGUAGES.size() else GREETING
-	names.write(2, field.line(int(field.header.texts), _line(greeting)))
+	names.write(2, field.line(int(field.header.messages), _line(greeting)))
 	return false
 
 
@@ -127,6 +134,8 @@ func _open(context: Gen4ScriptContext, what: String) -> bool:
 
 
 func cmd_open_union_room_trainer_case(context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	if _peer() != null:
+		Gen4Journal.join(state, Gen4Journal.Meeting.GREETED, [_peer().state.player_name] as Array[String])
 	return _open(context, "peer_card")
 
 
@@ -170,7 +179,16 @@ func cmd_cmd_2ba(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 
 
 func cmd_start_link_battle(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	var own: Array = _entered.map(func(slot: int) -> Dictionary: return state.party[slot])
-	var theirs: Array = _peer().state.party.filter(fits).slice(0, PAIR)
-	field.run_task(field.battles.link.bind(_peer(), own, theirs if theirs.size() == PAIR else _peer().state.party.slice(0, PAIR)))
+	if _peer() != null:
+		field.run_task(_battle)
 	return true
+
+
+func cmd_hg_0e6(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	return cmd_start_link_battle(context, values)
+
+
+func _battle() -> void:
+	var peer: Gen4Peer = _peer()
+	await field.battles.link(peer, _entered.map(func(slot: int) -> Dictionary: return state.party[slot]), peer.state.party.filter(fits).slice(0, PAIR))
+	Gen4Journal.join(state, Gen4Journal.Meeting.UNION, [peer.state.player_name] as Array[String], RESULTS[field.battles.linked()] << 2)

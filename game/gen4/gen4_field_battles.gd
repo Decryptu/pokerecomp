@@ -155,12 +155,15 @@ func link(peer: Gen4Peer, mine: Array, theirs: Array, type: int = 0) -> void:
 	var look: int = Gen4ScriptNames.LOOK_CLASSES[Gen4ScriptNames.chosen_look(peer.state)]
 	var foe: Dictionary = {"class": look, "class_name": Gen4Records.texts(_field.data.id, _field.files, &"trainer_classes")[look], "name": peer.state.player_name, "ai_flags": LINK_AI, "items": []}
 	var setup: Dictionary = own({"background": LINK_BACKGROUND, "terrain": GROUNDS[LINK_BACKGROUND]}).merged({"type": LINK | type, "player": mine.duplicate(true),
-		"enemy": theirs.duplicate(true), "trainers": {1: foe, 3: foe}}, true)
+		"enemy": theirs.duplicate(true), "trainer_a": 0, "trainers": {1: foe, 3: foe}}, true)
 	setup.erase("afoot")
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[0])
 	await fight(setup, true)
-	var how: int = LINK_OUTCOMES.find(outcome())
-	Gen4FieldRecords.add(_field.state, LINK_RECORDS[how + 1] if how in [0, 1] else LINK_RECORDS[3])
+	Gen4FieldRecords.add(_field.state, LINK_RECORDS[linked() + 1])
+
+
+func linked() -> int: ## How a linked battle ended: 0 won, 1 lost, 2 neither.
+	return LINK_OUTCOMES.find(outcome()) if outcome() in LINK_OUTCOMES else 2
 
 
 func black_out() -> void: ## `FieldTask_BlackOutFromBattle`
