@@ -48,7 +48,7 @@ static func on(surface: Gen4Surface, priority: int) -> Gen4TitleView:
 	return out
 
 
-func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO, shared: bool = false) -> Gen4ModelBody: ## [param shared]: as in [method NdsModelAtlas.add_model].
+func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO, shared: bool = false, sheet: NdsTexture = null) -> Gen4ModelBody: ## [param shared]: as in [method NdsModelAtlas.add_model]. [param sheet] stands for its own textures.
 	var owner_name := StringName("%s %d" % [archive, member])
 	if _owners.has(owner_name):
 		owner_name = StringName("%s, %d" % [owner_name, bodies.size()])
@@ -57,7 +57,7 @@ func add(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 	for number: int in movements:
 		files_of.append(files.unpacked(archive, number))
 	var file: PackedByteArray = files.unpacked(archive, member)
-	var body := Gen4ModelBody.new(_atlas, NdsModel.parse(file), _atlas.add_set(NdsTexture.open(file)), files_of, owner_name, shared, _count)
+	var body := Gen4ModelBody.new(_atlas, NdsModel.parse(file), _atlas.add_set(sheet if sheet != null else NdsTexture.open(file)), files_of, owner_name, shared, _count)
 	_count += body.parts.size()
 	body.at = at
 	_room.add_child(body.place)
