@@ -1,7 +1,7 @@
 extends GutTest
 
 const STARTS: Array[String] = ["res://game/main/main.gd", "res://autoload/game_runtime.gd"]
-const MOST: int = 80 ## Of Generation 4's thousand scripts, for the launcher.
+const MOST: int = 80 ## Of the thousands of scripts of Generations 4 and 5, for the launcher.
 
 
 func _paths() -> Dictionary[String, String]: # By class.
@@ -11,7 +11,7 @@ func _paths() -> Dictionary[String, String]: # By class.
 	return out
 
 
-func test_the_launcher_compiles_little_of_generation_4_and_finds_the_rest() -> void:
+func test_the_launcher_compiles_little_of_the_ds_generations_and_finds_the_rest() -> void:
 	var paths: Dictionary[String, String] = _paths()
 	var names := RegEx.create_from_string("\\b[A-Z]\\w+\\b")
 	var asked := RegEx.create_from_string("Gen4Code\\.of\\(&\"([^\"]+)\"\\)")
@@ -30,6 +30,8 @@ func test_the_launcher_compiles_little_of_generation_4_and_finds_the_rest() -> v
 					next.append(to)
 			for found: RegExMatch in asked.search_all(code):
 				assert_true(ResourceLoader.exists("res://game/%s.gd" % found.get_string(1)), "%s asks for %s" % [path, found.get_string(1)])
-	assert_true(ResourceLoader.exists(Gen4Code.PATH % Gen2LauncherTitleBackdrop.GEN4_TITLE))
-	var later: Array = met.keys().filter(func(path: String) -> bool: return "gen4" in path or "/nds/" in path)
+	for part: Dictionary in Gen4Code.PARTS.values():
+		for file: StringName in part.values():
+			assert_true(ResourceLoader.exists(Gen4Code.PATH % file), file)
+	var later: Array = met.keys().filter(func(path: String) -> bool: return "gen4" in path or "gen5" in path or "/nds/" in path)
 	assert_between(later.size(), 1, MOST, "A class named where the launcher reaches it is compiled with all it names: ask Gen4Code for it.")

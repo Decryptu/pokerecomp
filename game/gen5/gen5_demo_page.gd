@@ -236,6 +236,8 @@ func _write(with: PackedInt32Array) -> void:
 	_window = Gen5Window.open(top, data, TEXT_LAYER, Rect2i(with[4], with[5], with[6], with[7]))
 	top.set_priority(TEXT_LAYER, 0)
 	_window.dress_up(data, Gen5Window.Edge.LIST)
+	_window.fill(Gen4Font.PAPER)
+	_window.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	_printer = Gen5Printer.new(_window, Gen5Font.of(data), Gen4Text.filled(data.gen4_text(with[0])[with[1] + with[2] * _value], {0: state.player_name}), Vector2i.ZERO)
 	_printer.by_touch = false
 	_window_left = _times(with[3]) / 2

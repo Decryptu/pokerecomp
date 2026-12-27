@@ -287,11 +287,59 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
 		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
 	},
+	&"castelia_tubes": { ## Castelia's tubes in the sequels: the curve, the way and the voice, what they are, from where and to where.
+		RomRegistry.BLACK2: [91, 0x021EF91C, 144, 0x10001000],
+		RomRegistry.WHITE2: [91, 0x021EF95C, 144, 0x10001000],
+	},
+	&"tournaments": { ## The sequels' cups: name (u16), record, category, kind, archives of teams, Battle Points by style.
+		RomRegistry.BLACK2: [36, 0x021D4920, 150, 0x02110004],
+		RomRegistry.WHITE2: [36, 0x021D4954, 150, 0x02110004],
+	},
+	&"tournament_lines": { ## First words of each of 78 trainers, usual and with rental Pokémon.
+		RomRegistry.BLACK2: [134, 0x021F0CCC, 312, 0x02700000],
+		RomRegistry.WHITE2: [134, 0x021F0D0C, 312, 0x02700000],
+	},
 	&"films": { ## The scenes of [Gen5DemoScene], with the pointers between their parts.
 		RomRegistry.BLACK: [203, 0x021BFCF8, 16032, 0x0066001B],
 		RomRegistry.WHITE: [203, 0x021BFD38, 16032, 0x0066001B],
 		RomRegistry.BLACK2: [293, 0x021A3F38, 29432, 0x00130017],
 		RomRegistry.WHITE2: [293, 0x021A3FB8, 29432, 0x00130017],
+	},
+	&"tower_manners": { ## Who waits in the Black Tower and the White Treehollow, 24 bytes each: how they move and watch, and their words about the boss.
+		RomRegistry.BLACK2: [127, 0x021F35B0, 504, 0x00010002],
+		RomRegistry.WHITE2: [127, 0x021F35F0, 504, 0x00010002],
+	},
+	&"tower_rooms": { ## Its 19 kinds of room: how many wait there, and who and where.
+		RomRegistry.BLACK2: [127, 0x021F3F78, 1064, 0x00000100],
+		RomRegistry.WHITE2: [127, 0x021F3FB8, 1064, 0x00000100],
+	},
+	&"tower_room_counts": { ## How many of each kind a floor has, by city, area and floor.
+		RomRegistry.BLACK2: [127, 0x021F37A8, 2000, 0x02000202],
+		RomRegistry.WHITE2: [127, 0x021F37E8, 2000, 0x02000202],
+	},
+	&"tower_challengers": { ## First and last area, version and kind of its 640 trainers.
+		RomRegistry.BLACK2: [127, 0x021F43A0, 2560, 0x00160000],
+		RomRegistry.WHITE2: [127, 0x021F43E0, 2560, 0x00160000],
+	},
+	&"tower_shares": { ## How many of each of 30 kinds a floor has, by city and area, the White one first.
+		RomRegistry.BLACK2: [127, 0x021F2DB8, 600, 0x00010200],
+		RomRegistry.WHITE2: [127, 0x021F2DF8, 600, 0x00010200],
+	},
+	&"tower_talkers": { ## What a trainer tells of by their look, and their way of speaking.
+		RomRegistry.BLACK2: [127, 0x021F2CC8, 240, 0x00000018],
+		RomRegistry.WHITE2: [127, 0x021F2D08, 240, 0x00000018],
+	},
+	&"tower_first_trainers": { ## Who waits on the first visits.
+		RomRegistry.BLACK2: [127, 0x021F23FC, 512, 0x02710038],
+		RomRegistry.WHITE2: [127, 0x021F243C, 512, 0x02710038],
+	},
+	&"tower_first_floors": { ## How those are laid out.
+		RomRegistry.BLACK2: [127, 0x021F25FC, 1536, 0x00000013],
+		RomRegistry.WHITE2: [127, 0x021F263C, 1536, 0x00000013],
+	},
+	&"tower_masters": { ## By city and area, the White one first: the master's trainer number and their look.
+		RomRegistry.BLACK2: [61, 0x021E6180, 176, 0x000000B7],
+		RomRegistry.WHITE2: [61, 0x021E61C0, 176, 0x000000B7],
 	},
 }
 

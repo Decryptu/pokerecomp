@@ -309,7 +309,7 @@ func _ask_stop() -> void:
 
 
 func _ask_forgotten() -> void:
-	_say(Entry.WHICH_FORGOTTEN, _page.leave_to.bind(Gen4SummaryPage.open_for.bind(_page.data, _page.state, {"list": _page.party, "at": _page.panels.at, "move": _move}), _forget), _move_name(_move))
+	_say(Entry.WHICH_FORGOTTEN, _page.leave_to.bind(_page.summary_page.bind({"list": _page.party, "at": _page.panels.at, "move": _move}), _forget), _move_name(_move))
 
 
 func _forget(answer: Dictionary) -> void:

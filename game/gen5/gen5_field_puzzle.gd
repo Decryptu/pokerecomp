@@ -4,36 +4,19 @@ extends NdsFieldPuzzle
 ## A script command that no helper knows is asked of the function of the same name here, with its operands, and waits
 ## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
 
-const SUBWAY: String = "res://game/gen5/gen5_field_puzzle_subway.gd"
-const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
+const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
-		5: "res://game/gen5/gen5_field_puzzle_mistralton.gd",
-		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
-		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
-		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
-		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
-		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
-		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
-		32: SUBWAY, 33: SUBWAY, 34: SUBWAY, 35: SUBWAY, 36: SUBWAY, 37: SUBWAY, 38: SUBWAY, 39: SUBWAY, 40: SUBWAY, 51: SUBWAY,
-		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
-		10: "res://game/gen5/gen5_field_puzzle_opelucid.gd",
-		46: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		47: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		48: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage", 9: &"icirrus",
+		10: &"opelucid", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway",
+		40: &"subway", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway",
 	},
 	Gen5Layout.SECOND: {
-		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
-		26: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		27: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		28: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		57: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		5: "res://game/gen5/gen5_field_puzzle_mistralton_wind.gd",
-		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
-		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
-		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
-		16: SUBWAY, 17: SUBWAY, 18: SUBWAY, 19: SUBWAY, 20: SUBWAY, 21: SUBWAY, 22: SUBWAY, 23: SUBWAY, 24: SUBWAY, 31: SUBWAY,
+		5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 16: &"subway", 17: &"subway", 18: &"subway",
+		19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition",
+		31: &"subway", 36: &"stadium", 37: &"virbank", 48: &"coaster", 57: &"apparition",
 	},
 }
+const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
 const LASTING_KEY: String = "gimmicks"
@@ -41,7 +24,8 @@ const JUMP: int = 0x34 ## `ACTION_COMMAND_JUMP_1`, up.
 
 var field: Gen5Field
 var number: int = -1
-var haze: Dictionary = {} ## `{offset, slope, frames}`: a fog of its own, empty for the zone's.
+var haze: Dictionary = {} ## `{offset, slope, table, colour}`, the last two if it has them: a fog of its own, empty for the zone's.
+var _clearing: Dictionary = {} ## `{from, to, frame, frames}`: a fog that becomes another.
 var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []
 
@@ -63,7 +47,7 @@ static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 		on.memory[KEY] = record
 	if not FILES[on.family].has(which):
 		return null
-	var out: Gen5FieldPuzzle = load(FILES[on.family][which]).new()
+	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % FILES[on.family][which])).new()
 	out.field = on
 	out.number = which
 	out.kept = record.kept
@@ -83,6 +67,8 @@ static func set_bit(record: Dictionary, name: String, index: int, on: bool = tru
 func step() -> void:
 	for thing: Gen5Thing in things:
 		thing.step()
+	if not _clearing.is_empty():
+		_drift()
 
 
 func lay(archive: StringName, index: int = 0) -> void: ## Its models, all at the origin until they are placed.
@@ -151,11 +137,24 @@ func shake(by: float, times: int) -> void:
 
 ## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
 func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
-	haze = {"offset": offset, "slope": slope, "frames": frames} if slope != 0 else {}
-	field.put({"kind": "fog", "frames": frames, "offset": offset, "slope": slope})
+	var own: Dictionary = Gen5ZoneWeather.fog(field.files, field.zone)
+	var to: Dictionary = {"offset": offset, "slope": slope} if slope != 0 else own
+	_clearing = {}
+	if frames > 0:
+		_clearing = {"from": own if haze.is_empty() else haze, "to": to, "frame": 0, "frames": frames}
+	else:
+		haze = to
 
 
-## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
+func _drift() -> void:
+	_clearing.frame += 1
+	var part: Callable = func(name: String) -> int:
+		return int(_clearing.from[name]) + (int(_clearing.to[name]) - int(_clearing.from[name])) * int(_clearing.frame) / int(_clearing.frames)
+	haze = {"offset": part.call("offset"), "slope": part.call("slope")}
+	if _clearing.frame == _clearing.frames:
+		_clearing = {}
+
+
 func hum(id: StringName, volume: int = NdsSound.NONE) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
@@ -166,6 +165,19 @@ func swell(id: StringName, volume: int) -> void: ## Of one that goes on.
 
 func hush(id: StringName) -> void:
 	field.put({"kind": "stop_ambience", "id": id})
+
+
+## The voices that a song has here, by number, and with [param volume] how loud they are all to be.
+func sing(song: StringName, voices: Dictionary, volume: int = NdsSound.NONE, frames: int = 0) -> void:
+	for which: int in voices:
+		if voices[which]:
+			field.voices[which] = true
+		else:
+			field.voices.erase(which)
+	var row: Dictionary = {"kind": "song_voices", "song": song, "on": voices}
+	if volume != NdsSound.NONE:
+		row.merge({"volume": volume, "frames": frames})
+	field.put(row)
 
 
 func set_height(who: Gen5Actor, units: float) -> void:

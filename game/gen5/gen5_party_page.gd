@@ -119,9 +119,20 @@ func step(pad: Gen4Pad) -> void:
 	super(pad)
 
 
-func leave(answer: Dictionary = {}, to: int = DARK, steps: int = 6, every: int = 1) -> void:
+func finish(answer: Dictionary = {}) -> void:
 	Gen5Shortcuts.put(state, Gen5Shortcuts.Kind.PARTY, _bar.checked)
-	super(answer, to, steps, every)
+	super(answer)
+
+
+func summary_page(options: Dictionary) -> Gen4Page:
+	return Gen5SummaryPage.new(data, state, options.merged({"menu": mode == Mode.FIELD and not options.has("move")}))
+
+
+func _summary_closed(answer: Dictionary) -> void:
+	if answer.get("action") == &"closed":
+		finish({"action": &"closed", "slot": -1})
+	else:
+		super(answer)
 
 
 func _bag_to_give() -> Gen4Page:
