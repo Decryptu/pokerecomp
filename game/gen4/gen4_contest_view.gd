@@ -21,7 +21,7 @@ func _furnish(_options: Dictionary) -> void:
 	stage = Gen4Stage.on(top, PLANE)
 
 
-func says_own(_battler: int) -> bool:
+func says_own(_battler: int, _mon: Dictionary) -> bool:
 	return performer == Gen4SuperContest.PLAYER
 
 

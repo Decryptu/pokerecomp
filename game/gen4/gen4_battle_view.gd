@@ -85,11 +85,11 @@ func sound(id: StringName, pan: int = 0) -> void:
 
 
 func cry(battler: int, mon: Dictionary, way: Gen4AudioCries.Way = Gen4AudioCries.Way.NORMAL, delay: int = 0) -> void:
-	page.sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon.get("form", 0)), "variation": way, "pan": pan_of(battler), "delay": delay, "own": says_own(battler)})
+	page.sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon.get("form", 0)), "variation": way, "pan": pan_of(battler), "delay": delay, "own": says_own(battler, mon)})
 
 
-func says_own(battler: int) -> bool:
-	return Gen4BattleSetup.says_own(setup, battler)
+func says_own(battler: int, mon: Dictionary) -> bool:
+	return Gen4BattleSetup.says_own(setup, battler) and not setup.get("seen_again", false) and not mon.get("transformed", false)
 
 
 func allow_two_cries(on: bool) -> void: ## So that those of a double battle do not cut each other short.

@@ -58,6 +58,7 @@ func again(who: Gen4State) -> Dictionary: ## The setup that [param who] sees the
 	var out: Dictionary = setup.duplicate(true)
 	out["options"] = who.options.merged(setup["options"], true)
 	out["caught"] = who.dex_caught
+	out["seen_again"] = true # Only how loud a Chatot's saying was is kept: `sub_0202FAFC`.
 	out["random"] = Gen3Random.new()
 	out["random"].value = random
 	return out

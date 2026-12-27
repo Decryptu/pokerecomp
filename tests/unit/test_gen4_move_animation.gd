@@ -203,3 +203,11 @@ func test_a_patch_is_drawn_into_the_tiles_it_is_seen_over() -> void: ## So that 
 	patch.position = Vector2(9, 3)
 	layer.stamp(patch, 0x70)
 	assert_eq(range(6, 12).map(func(x: int) -> int: return layer.pixel(Vector2i(x, 3))), [1, 0x75, 1, 0x76, 1, 1], "Over two tiles, nothing where it is clear.")
+
+
+func test_a_taught_chatot_speaks_as_itself_and_in_no_recording() -> void:
+	var view: Gen4BattleView = _view()
+	for case: Array in [[{}, {}, true], [{}, {"transformed": true}, false], [{"seen_again": true}, {}, false]]:
+		view.setup = case[0]
+		view.cry(0, {"species": Gen4ChatotCry.SPECIES}.merged(case[1]))
+		assert_eq(view.page.sounds.back()["own"], case[2])
