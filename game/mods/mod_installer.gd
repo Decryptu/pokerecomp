@@ -273,7 +273,7 @@ static func _remove_tree(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
-## A script with a static variable stays cached, so an update would run old code.
+## A script can outlive its mod in the cache, so an update would run the old code.
 static func _forget_cached(path: String) -> void:
 	var cached: Resource = ResourceLoader.get_cached_ref(path)
 	if cached != null:
