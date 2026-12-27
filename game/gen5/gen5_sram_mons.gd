@@ -7,6 +7,7 @@ const PAPERS_AT: int = 0x3C4
 const UNLOCKED_AT: int = 0x3DC
 const OPEN_AT: int = 0x3DD
 const FRONTS_AT: int = 0x530 ## Whom the summary shows from the front, a bit for each of the party.
+const JOINED_AT: int = 4
 const GUESTS: int = 2
 const GUEST: int = 0xE4 ## Whether somebody is there, the Pokémon and its steps.
 const EGG_AT: int = 0x1C8
@@ -34,7 +35,20 @@ func run(parts: Gen5SramParts, row: Dictionary) -> String:
 	for number: int in Gen5State.PC_BOXES:
 		refusal = refusal if refusal != "" else box(parts.numbered("boxes", number), 0, row, number)
 	refusal = refusal if refusal != "" else _battle_box(parts.block("battle_box"), extra)
-	return refusal if refusal != "" else _daycare(parts, extra)
+	refusal = refusal if refusal != "" else _daycare(parts, extra)
+	return refusal if refusal != "" or not parts.later else _joined(parts.block("city"), extra)
+
+
+func _joined(block: Gen5SramBlock, extra: Dictionary) -> String: ## The one that Kyurem took in.
+	if _writing:
+		put_boxed(block, JOINED_AT, extra.get(Gen5PartyItems.PARTNER, {}), _party_size())
+		return ""
+	var mon: Variant = boxed(block, JOINED_AT, _party_size())
+	if mon == null:
+		return DAMAGED
+	if not (mon as Dictionary).is_empty():
+		extra[Gen5PartyItems.PARTNER] = mon
+	return ""
 
 
 func _backs(block: Gen5SramBlock, extra: Dictionary, count: int) -> void:

@@ -38,6 +38,10 @@ func numbered(part: String, index: int) -> Gen5SramBlock: ## One of those that f
 	return _open[name]
 
 
+func beside(which: Gen5SramBeside.Which, size: int) -> Gen5SramBeside:
+	return Gen5SramBeside.new(_image, block("trainer"), family, which, size)
+
+
 func close() -> void: ## What was written goes into the image.
 	for name: String in _open:
 		_image.blocks[int(_open[name].get_meta(&"number"))] = _open[name].bytes
