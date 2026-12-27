@@ -12,6 +12,7 @@ const ECHO_SECONDS: float = 1024.0 / 16000.0
 var archive: NdsSoundArchive
 var driver: NdsSoundDriver
 var channel_masks := PackedInt32Array() ## By the archive's player: where its next sequence may sound.
+var most: Dictionary[int, int] = {} ## How many sequences a player may hold, where a game does not leave that to the archive.
 
 var _handles: Array[NdsSoundPlayer] = []
 var _volumes := PackedInt32Array()
@@ -57,7 +58,7 @@ func _allocate(group: int, priority: int) -> NdsSoundPlayer:
 	if group < 0 or group >= _volumes.size():
 		return null
 	var held: Array[NdsSoundPlayer] = _order.filter(func(player: NdsSoundPlayer) -> bool: return player.group == group)
-	if held.size() >= archive.most_sequences(group) and not _give_way(held[0], priority) \
+	if held.size() >= int(most.get(group, archive.most_sequences(group))) and not _give_way(held[0], priority) \
 			or _order.size() >= NdsSoundDriver.PLAYERS and not _give_way(_order[0], priority):
 		return null
 	for player: NdsSoundPlayer in driver.players:
@@ -176,6 +177,17 @@ func set_pan(handle: int, pan: int, tracks: int = EVERY_TRACK) -> void: ## -128 
 func set_pitch(handle: int, pitch: int, tracks: int = EVERY_TRACK) -> void: ## 64 is a semitone.
 	if _handles[handle] != null:
 		_handles[handle].each_track(tracks, func(track: NdsSoundTrack) -> void: track.outer_pitch = pitch)
+
+
+func set_track_volume(handle: int, volume: int, tracks: int = EVERY_TRACK) -> void: ## Over what the sequence itself gives them.
+	if _handles[handle] != null:
+		var level: int = NdsSoundTables.levels[clampi(volume, 0, NdsSoundPlayer.FULL)]
+		_handles[handle].each_track(tracks, func(track: NdsSoundTrack) -> void: track.outer_level = level)
+
+
+func set_wobble(handle: int, depth: int, speed: int, tracks: int = EVERY_TRACK) -> void: ## Until the sequence sets its own.
+	if _handles[handle] != null:
+		_handles[handle].each_track(tracks, func(track: NdsSoundTrack) -> void: track.wobble(depth, speed))
 
 
 func set_tempo(handle: int, ratio: int) -> void: ## 256 is the sequence's own.
