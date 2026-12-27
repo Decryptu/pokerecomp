@@ -3,6 +3,8 @@ extends RefCounted
 ## What a zone's machinery adds to its map: a body for each [Gen5Thing] of [member Gen5FieldPuzzle.things], as its
 ## animations have it that frame, and the fog that it has in place of the zone's.
 
+const PALETTE: String = "_pl" ## A texture's name ends so for its own.
+
 var haze: Dictionary = {} ## [member Gen5FieldPuzzle.haze], as last seen.
 var _view: Gen4MapView
 var _bodies: Dictionary[Gen5Thing, Body] = {}
@@ -21,6 +23,9 @@ class Body extends Gen4ModelBody:
 	var owner: StringName
 	var painted: Array[Gen5Thing.Motion] = [] ## Those that change its materials, in the order of the player's tracks.
 	var thin: bool = false ## It was see-through once.
+	var plates: Dictionary ## [member Gen5Thing.painted], as it was made.
+	var _sheet: int ## The atlas's number of its textures.
+	var _likes: Dictionary[String, String] = {}
 	var _moving: Dictionary[Gen5Thing.Motion, NdsModelJoints] = {}
 	var _seen: Array = []
 	var _alpha: int = FULL
@@ -35,6 +40,8 @@ class Body extends Gen4ModelBody:
 		thing = of_thing
 		owner = whose
 		thin = thing.alpha < FULL
+		plates = thing.painted
+		_sheet = textures
 		_own_atlas = atlas
 		_known = known
 		var movements: Array[PackedByteArray] = []
@@ -64,7 +71,7 @@ class Body extends Gen4ModelBody:
 
 	func is_stale() -> bool: ## Its materials are no longer changed by the same animations: only a new one has them as they were made.
 		var on: Array[Gen5Thing.Motion] = thing.motions.filter(func(motion: Gen5Thing.Motion) -> bool: return motion.on and not _moving.has(motion))
-		return on != painted or thing.alpha < FULL and not thin
+		return on != painted or thing.alpha < FULL and not thin or not is_same(plates, thing.painted)
 
 
 	static func _first(draws: Array[Dictionary]) -> Transform3D:
@@ -90,6 +97,19 @@ class Body extends Gen4ModelBody:
 		for material: Dictionary in model.materials:
 			for row: int in _own_atlas.rows_of(owner, material["name"]):
 				change.call(row, material)
+
+
+	func _colour_plates() -> void:
+		for name: String in plates:
+			var like: String = plates[name].get("like", name)
+			if _likes.get(name, name) == like:
+				continue
+			_likes[name] = like
+			var sheet: NdsTexture = _own_atlas.texture_set(_sheet)
+			for material: Dictionary in model.materials:
+				if material["texture"] == name:
+					var rows: Array = _own_atlas.rows_of(owner, material["name"])
+					_own_atlas.set_picture(rows, _sheet, sheet.textures.find(name), sheet.palettes.find(like + PALETTE))
 
 
 	static func _between(poses: Array[Dictionary]) -> Dictionary: ## Half of each when two animations move it (`NNSi_G3dAnmBlendJnt`).
@@ -124,6 +144,7 @@ class Body extends Gen4ModelBody:
 		if _clear != thing.clear:
 			_clear = thing.clear
 			_paint(func(row: int, material: Dictionary) -> void: _own_atlas.set_fogged(row, not _clear and material["attributes"] & NdsModelAtlas.FOG != 0))
+		_colour_plates()
 		var seen: Array = [now.basis, facing if model.faces_camera else null, sight.frame if sight != null else 0]
 		for motion: Gen5Thing.Motion in _moving:
 			if motion.on:
@@ -152,7 +173,7 @@ func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
 		if gone not in things:
 			_drop(gone)
 	for thing: Gen5Thing in things:
-		if _bodies.has(thing) and _bodies[thing].is_stale():
+		if _bodies.has(thing) and _bodies[thing] != null and _bodies[thing].is_stale():
 			_drop(thing)
 		if not _bodies.has(thing):
 			_bodies[thing] = _build(thing)
@@ -185,14 +206,23 @@ func _build(thing: Gen5Thing) -> Body:
 	if not _models.has(thing.model):
 		_models[thing.model] = NdsModel.parse(_view.files.member(thing.model[0], thing.model[1]), thing.model[2])
 	if not _sets.has(thing.texture):
-		var textures: NdsTexture = NdsTexture.open(_view.files.member(thing.texture[0], thing.texture[1]))
-		_sets[thing.texture] = _view.atlas.add_set(textures) if textures != null else -1
+		_sets[thing.texture] = _set_of(thing)
 	if _models[thing.model] == null:
 		return null
 	_made += 1
-	var out := Body.new(_view.atlas, thing, _models[thing.model], _sets[thing.texture], _view.files, StringName("thing:%d" % _made), _bounds)
+	var sheet: int = _sets[thing.texture] if thing.painted.is_empty() else _set_of(thing)
+	var out := Body.new(_view.atlas, thing, _models[thing.model], sheet, _view.files, StringName("thing:%d" % _made), _bounds)
 	_view.add_child(out.place)
 	return out
+
+
+func _set_of(thing: Gen5Thing) -> int: ## Its textures, with what is painted over them.
+	var textures: NdsTexture = NdsTexture.open(_view.files.member(thing.texture[0], thing.texture[1]))
+	if textures == null:
+		return -1
+	for name: String in thing.painted:
+		textures.paint(name, name + PALETTE, thing.painted[name].pixels, thing.painted[name].words)
+	return _view.atlas.add_set(textures)
 
 
 func _drop(thing: Gen5Thing) -> void:

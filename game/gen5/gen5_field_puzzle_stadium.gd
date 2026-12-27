@@ -15,6 +15,11 @@ const EAST := Vector3(768, 0, 256)
 const EAST_LIGHTS: Array[int] = [8, 10]
 const CROWDS: Array[Array] = [[11], [12], [11, 12, 13], [14]]
 const FACE_ON: Array[String] = ["wbt_v_kao1", "wbt_v_kao2"]
+const PORTRAIT_ACROSS: int = 32 ## Tiles.
+const PORTRAIT := Rect2i(28, 0, 4, 4)
+const PLATE_TILES: int = 16
+const MIDDLE: int = 31 ## Of a name among two,
+const MIDDLE_ALONE: int = 38 ## and of one alone.
 const NAME_ON: Array[String] = ["wbt_name01", "wbt_name02", "wbt_name03"]
 const FIRST_SCENE: int = 0x22
 const SCENE_FILES: int = 4
@@ -65,13 +70,19 @@ func tournament_set_name_plates(values: PackedInt32Array) -> void:
 		_faces[index] = both[index]["class"]
 		_names[index] = both[index]["name"]
 	if values[0] == Shown.BOTH:
-		things[Part.NAMES].painted = {NAME_ON[0]: {"text": _names[0]}, NAME_ON[1]: {"text": _names[1]}}
+		things[Part.NAMES].painted = {NAME_ON[0]: _plate(0, MIDDLE), NAME_ON[1]: _plate(1, MIDDLE)}
 	else:
-		things[Part.NAME].painted = {NAME_ON[2]: {"text": _names[0]}}
+		things[Part.NAME].painted = {NAME_ON[2]: _plate(0, MIDDLE_ALONE)}
+
+
+func _plate(index: int, middle: int) -> Dictionary:
+	var font: Gen4Font = Gen5Font.of(field.data)
+	var at := Vector2i(middle - font.text_width(_names[index]) / 2, 0)
+	return Gen5Plate.lettered(font, _names[index], PLATE_TILES, Vector2i(Gen4Font.INK, Gen4Font.SHADOW), at)
 
 
 func _portrait(index: int) -> Dictionary:
-	return {"archive": PORTRAITS, "tiles": _faces[index] * 2, "colors": _faces[index] * 2 + 1}
+	return Gen5Plate.pictured(field.files, PORTRAITS, Vector2i(_faces[index] * 2, _faces[index] * 2 + 1), PORTRAIT_ACROSS, PORTRAIT)
 
 
 func tournament_show_portraits(values: PackedInt32Array) -> void:
