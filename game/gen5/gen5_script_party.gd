@@ -193,7 +193,7 @@ func do_party_set_form(values: PackedInt32Array) -> void:
 	var mon: Dictionary = at(values[0])
 	if not mon.is_empty():
 		Gen5Mon.set_form(field.data, mon, values[1])
-		field.dex.see(mon.species)
+		field.dex.meet(mon)
 
 
 func do_party_change_rotom_form(values: PackedInt32Array) -> void: ## With the move of the appliance in a slot.
@@ -267,7 +267,7 @@ func receive(mon: Dictionary, ball: int) -> void:
 	var date: Dictionary = today()
 	Gen5Mon.set_catch_data(field.data, mon, state.owner(), ball, field.header.label, 0, [date.year, date.month, date.day])
 	state.keep(mon)
-	field.dex.own(mon.species)
+	field.dex.take(mon)
 
 
 func get_party_add_egg(values: PackedInt32Array) -> bool:

@@ -155,7 +155,7 @@ func cmd_field_trade_start(_context: Gen5ScriptContext, values: PackedInt32Array
 	var given: Dictionary = state.party[slot]
 	var got: Dictionary = traded(offer)
 	state.party[slot] = got
-	field.dex.own(got.species)
+	field.dex.take(got)
 	return ask({"kind": "screen", "screen": "trade", "given": given, "got": got, "trainer": got.ot_name, "gender": got.ot_gender})
 
 

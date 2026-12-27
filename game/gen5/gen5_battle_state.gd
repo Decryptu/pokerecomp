@@ -84,7 +84,7 @@ var sides: Array = [[], []]
 var fainted: Array = [] ## Those of this turn and of the ones before.
 var moves_used: Array[Dictionary] = [] ## `{move, turn, mon, worked}`, the oldest first.
 var results: Dictionary = { ## What the battle leaves behind, beside the Pokémon's own records.
-	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "appeared": [], "evolutions": [], "turns": 0,
+	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "met": [], "appeared": [], "evolutions": [], "turns": 0,
 }
 
 var bonus_money: int = 0 ## Scattered by Pay Day.
