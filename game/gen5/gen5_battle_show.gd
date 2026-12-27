@@ -27,7 +27,7 @@ const TAG_BANKS: Dictionary = {3: &"type_names", 6: &"ability_names", 7: &"move_
 var rows: Array[Dictionary] = []
 var events: Array[Dictionary] = [] ## What [method Gen5Battle.run] hands over.
 var shown_hp: Dictionary = {}
-var shown_abilities: Array[int] = [0, 0, 0, 0, 0, 0] ## The last one announced at each place, whoever stands there now.
+var shown_abilities: Array[int] = [0, 0, 0, 0, 0, 0] ## The last one announced at each place, whoever stands there now: all the AI knows.
 
 var _tags: Dictionary = {}
 
@@ -204,11 +204,22 @@ func show_effect(effect: int, from: int = NOWHERE, to: int = NOWHERE) -> void: #
 	put("effect", {"effect": effect, "from": from, "to": to})
 
 
+func reveal_ability(mon: Gen5Battler) -> void:
+	if place_held(mon.id) != NOWHERE:
+		shown_abilities[place_held(mon.id)] = mon.ability
+
+
+func forget_ability(place: int) -> void: ## Of one that falls; but for a single battle, the console empties the entry of another place.
+	if style != SINGLE:
+		place += 2
+	if place < shown_abilities.size():
+		shown_abilities[place] = 0
+
+
 func show_ability(mon: Gen5Battler, on: bool) -> void:
-	var place: int = place_held(mon.id)
-	if place != NOWHERE:
-		shown_abilities[place] = mon.ability
-	put("ability", {"battler": place, "number": mon.id, "ability": mon.ability, "on": on})
+	if on:
+		reveal_ability(mon)
+	put("ability", {"battler": place_held(mon.id), "number": mon.id, "ability": mon.ability, "on": on})
 
 
 func show_item(mon: Gen5Battler) -> void:

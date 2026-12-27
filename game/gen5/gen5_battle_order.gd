@@ -181,7 +181,7 @@ func _give_up_turn(mon: int) -> void:
 		act.done = true
 
 
-func usual_place(mon: Gen5Battler, number: int, by: Gen5Random = random) -> int: ## `DecideMoveTargetAuto`: where a move goes when nobody aims it.
+func usual_place(mon: Gen5Battler, number: int) -> int: ## `DecideMoveTargetAuto`: where a move goes when nobody aims it.
 	var place: int = place_held(mon.id)
 	var target: int = move(number).target
 	if number == Move.CURSE:
@@ -207,9 +207,16 @@ func usual_place(mon: Gen5Battler, number: int, by: Gen5Random = random) -> int:
 		return expand(kind, place)[0]
 	var able: Array[int] = standing(kind, place)
 	if not able.is_empty():
-		return place_held(able[by.below(able.size())])
+		return place_held(able[random.below(able.size())])
 	var around: Array[int] = expand(kind, place)
-	return NOWHERE if around.is_empty() else around[by.below(around.size())]
+	return NOWHERE if around.is_empty() else around[random.below(around.size())]
+
+
+func foreseen_place(mon: Gen5Battler, number: int) -> int: ## The same for one who only gives an order: the battle's dice stay as they were.
+	var before: int = random.value
+	var out: int = usual_place(mon, number)
+	random.value = before
+	return out
 
 
 func is_beyond(mon: Gen5Battler, target: Gen5Battler, number: int) -> bool: ## Too far away, in a triple battle.
@@ -255,6 +262,8 @@ func _aimed_alone(mon: Gen5Battler, act: Act, drawn: Gen5Battler) -> Array:
 func _aimed_among(mon: Gen5Battler, place: int, act: Act, drawn: Gen5Battler) -> Array:
 	var own: int = place_held(mon.id)
 	var foes: Array = expand(NEAR_FOES, own).map(holder)
+	if style == TRIPLE and not is_centre(own): # The one right across comes first.
+		foes.reverse()
 	var allies: Array = expand(NEAR_ALLIES, own).map(holder)
 	if act.move == Move.CURSE:
 		place = _curse_place(mon, act, own, place)

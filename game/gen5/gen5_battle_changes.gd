@@ -653,6 +653,7 @@ func check_fainted(mon: Gen5Battler) -> bool: ## `ServerControl_CheckFainted`: o
 	if struck != mon.id and not (setup.get("silent_faints", false) and mon.id >= PARTY_SIZE):
 		say([SET, 0, mon.id])
 	put("faint", {"battler": place_held(mon.id), "number": mon.id})
+	forget_ability(place_held(mon.id))
 	shown_hp.erase(mon.id)
 	break_ties(mon, false)
 	mon.leave(true)
