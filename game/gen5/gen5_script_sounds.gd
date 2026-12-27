@@ -140,14 +140,14 @@ func do_bgm_ambience_resume(_values: PackedInt32Array) -> void:
 
 
 func do_interactive_sound_switch_enable(values: PackedInt32Array) -> void: ## Another voice joins the song, as beside a street musician.
-	_voice(values[0], true)
+	voice(field, values[0], true)
 
 
 func do_interactive_sound_switch_disable(values: PackedInt32Array) -> void:
-	_voice(values[0], false)
+	voice(field, values[0], false)
 
 
-func _voice(which: int, on: bool) -> void:
+static func voice(field: Gen5Field, which: int, on: bool) -> void:
 	var heard: Dictionary = field.voices
 	if on:
 		heard[which] = true

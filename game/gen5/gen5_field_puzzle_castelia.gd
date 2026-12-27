@@ -155,7 +155,7 @@ func gym_insect_play_object(values: PackedInt32Array) -> void: ## A cocoon opens
 func gym_insect_show_effect(_values: PackedInt32Array) -> void: ## Threads wrap the player.
 	var burst: Gen5Thing = things[Thing.BURST]
 	var way: Vector2i = Gen4Object.STEPS[body().facing]
-	burst.at = Vector3(body().position) / Gen4Object.UNIT + Vector3(way.x, 0, way.y) * TILE * 2.0
+	burst.at = where(body()) + Vector3(way.x, 0, way.y) * TILE * 2.0
 	burst.turn = Basis(Vector3.UP, -way.x * TAU / 4.0)
 	burst.shown = true
 	burst.play_all()
