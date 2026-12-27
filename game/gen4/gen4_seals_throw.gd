@@ -26,7 +26,7 @@ func step(_pad: Gen4Pad) -> void:
 
 
 func show(mon: Dictionary, seals: Array) -> void: ## [param seals] as `[kind, x, y]`.
-	var number: int = Gen4HeartGoldSummaryMarks.ball_of(mon)
+	var number: int = Gen4Mon.ball_of(mon)
 	var ball := Gen4BallThrow.new(self, SPOT, number)
 	ball.let_go()
 	while not ball.opened:

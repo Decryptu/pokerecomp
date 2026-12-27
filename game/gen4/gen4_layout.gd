@@ -60,8 +60,8 @@ const LEFT_OUT: Array[String] = [
 const LEFT_OUT_KINDS: Array[String] = ["txt", "naix", "sdat"]
 ## Archives left out as well: what only play with others and the Pokéwalker show, HeartGold's second copies and its leftovers of Sinnoh.
 const UNUSED: Array[StringName] = [
-	&"balance_ball_gra", &"balloon_gra", &"bucket", &"codein_gra", &"email_gra", &"footprint_board", &"guru2", &"manene", &"tradelist",
-	&"unionobj2d_onlyfront", &"vs_demo_gra", &"wifi_unionobj", &"wifip2pmatch", &"wlmngm_tool", &"worldtimer", &"worldtrade", &"trial",
+	&"balance_ball_gra", &"balloon_gra", &"bucket", &"codein_gra", &"email_gra", &"footprint_board", &"manene",
+	&"unionobj2d_onlyfront", &"vs_demo_gra", &"wifi_unionobj", &"wifip2pmatch", &"wlmngm_tool", &"worldtimer", &"trial",
 	&"a/0/8/8", &"a/1/9/2", &"a/1/9/8", &"a/2/0/1", &"a/2/0/7", &"a/2/4/8", &"a/2/5/6", &"farm.dat",
 	&"bm_field", &"bm_room", &"a/0/9/3", &"a/1/3/9",
 	&"a/0/2/8", &"a/0/4/5", &"a/0/4/8", &"a/0/5/0", &"a/0/5/3", &"a/0/6/2", &"a/1/2/2", &"a/2/2/8",

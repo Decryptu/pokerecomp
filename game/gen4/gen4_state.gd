@@ -165,3 +165,11 @@ static func from_dict(saved: Dictionary) -> Gen4State:
 		out.dex_caught[int(number)] = true
 	out.random.value = int(row.get("seed", 0))
 	return out
+
+
+func put_back(row: Dictionary) -> void: ## What [method to_dict] gave, in this same state.
+	var from: Gen4State = Gen4State.from_dict(row)
+	random.value = from.random.value
+	for property: Dictionary in get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 and property["name"] != "random":
+			set(property["name"], from.get(property["name"]))

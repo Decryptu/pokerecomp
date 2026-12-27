@@ -14,6 +14,8 @@ const WORMADAM: int = 413
 const ROTOM: int = 479
 const GIRATINA: int = 487
 const SHAYMIN: int = 492
+const LAST_SINNOH_BALL: int = 16
+const JOHTO_BALL_ITEMS: int = 492
 const ARCEUS: int = 493
 const FORM_MEMBERS: Dictionary = {DEOXYS: [496, 3], WORMADAM: [499, 2], GIRATINA: [501, 1], SHAYMIN: [502, 1], ROTOM: [503, 5]} ## `Pokemon_GetFormNarcIndex`: the first form's file, and how many there are.
 const ROTOM_MOVES: Array[int] = [0, 315, 56, 59, 403, 437] ## Overheat, Hydro Pump, Blizzard, Air Slash, Leaf Storm.
@@ -419,10 +421,21 @@ static func give_held_item(data: GameData, mon: Dictionary, compound_eyes: bool,
 static func set_catch_data(data: GameData, mon: Dictionary, trainer: Dictionary, ball: int, location: int, terrain: int, date: Array = [0, 0, 0]) -> void:
 	for key: String in ["ot_id", "ot_name", "ot_gender"]:
 		mon[key] = trainer.get(key, mon.get(key))
-	mon.merge({"met_location": location, "met_level": int(mon["level"]), "met_date": date.duplicate(), "met_game": String(data.id), "ball": ball, "met_terrain": terrain}, true)
+	mon.merge({"met_location": location, "met_level": int(mon["level"]), "met_date": date.duplicate(), "met_game": String(data.id), "met_terrain": terrain}, true)
+	put_in_ball(mon, ball, Gen4Layout.family(data.id) == &"heartgold")
 	if ball == HEAL_BALL:
 		mon["hp"] = max_hp(mon)
 		mon["status"] = 0
+
+
+static func put_in_ball(mon: Dictionary, ball: int, johto: bool) -> void: ## Johto has a byte of its own, and Sinnoh is told of a Poké Ball for one it does not know.
+	var number: int = ball - JOHTO_BALL_ITEMS + LAST_SINNOH_BALL + 1 if ball >= JOHTO_BALL_ITEMS else ball
+	mon["ball_hgss"] = number if johto else 0
+	mon["ball"] = POKE_BALL if number > LAST_SINNOH_BALL else number
+
+
+static func ball_of(mon: Dictionary) -> int: ## `MON_DATA_POKEBALL`
+	return int(mon.get("ball_hgss", 0)) if int(mon.get("ball_hgss", 0)) != 0 else int(mon["ball"])
 
 
 static func apply_pokerus(party: Array, random: Gen3Random) -> bool: ## `Pokemon_ApplyPokerus`, after a battle: three chances in 65536.

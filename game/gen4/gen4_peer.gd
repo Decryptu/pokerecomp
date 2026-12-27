@@ -16,6 +16,19 @@ func _init(game_data: GameData, game_state: Gen4State, writer: Callable = Callab
 	keep = writer
 
 
+func settle(own: Gen4State, store: Callable, change: Callable) -> bool: ## [param change] in both saves and both written, this game's first; when a write fails, neither.
+	var before: Array[Dictionary] = [own.to_dict(), state.to_dict()]
+	change.call()
+	var kept: bool = store.call()
+	if kept and keep.call(state):
+		return true
+	own.put_back(before[0])
+	state.put_back(before[1])
+	if kept:
+		store.call()
+	return false
+
+
 static func others(own: Gen2SaveData, own_data: GameData) -> Array[Gen4Peer]: ## Every other slot of the five games, those of the same cartridge first.
 	var out: Array[Gen4Peer] = []
 	for id: StringName in [own.game_id] + RomRegistry.ids_of_generation(RomRegistry.GEN4).filter(func(game: StringName) -> bool: return game != own.game_id):

@@ -9,7 +9,7 @@ const KEYS: Dictionary[int, Array] = { ## The thing in the bag, and which of [co
 	Kind.MEMBER_CARD: [454, 0], Kind.OAKS_LETTER: [452, 1], Kind.AZURE_FLUTE: [455, 2], Kind.SECRET_KEY: [467, 3],
 }
 const ENIGMA_STONE: int = 536
-const VAR_ARCEUS: int = 0x4056
+const VAR_ARCEUS: Dictionary[StringName, int] = {&"diamond": 0x4056, &"platinum": 0x4056, &"heartgold": 0x404C}
 const VAR_SHAYMIN: int = 0x4057
 const ARCEUS: int = 493
 const MANAPHY: int = 490
@@ -125,8 +125,8 @@ func _join(mon: Dictionary, has_owner: bool) -> void: ## `GivePokemon`
 	Gen4Mon.calculate_stats(field.data, mon)
 	if not mon["egg"]:
 		mon["met_level"] = int(mon["level"])
-	if int(mon["species"]) == ARCEUS and state.variable(VAR_ARCEUS) == 0:
-		state.set_variable(VAR_ARCEUS, 1)
+	if int(mon["species"]) == ARCEUS and state.variable(VAR_ARCEUS[field.family]) == 0:
+		state.set_variable(VAR_ARCEUS[field.family], 1)
 	state.party.append(mon)
 	if not mon["egg"]:
 		field.own(mon)
