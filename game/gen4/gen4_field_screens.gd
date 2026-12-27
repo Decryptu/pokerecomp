@@ -438,7 +438,9 @@ func _show_pal_pad(_row: Dictionary) -> void:
 
 
 func _show_peer_card(row: Dictionary) -> void:
-	_show(Gen4TrainerCasePage.for_game((row["peer"] as Gen4Peer).data, (row["peer"] as Gen4Peer).state))
+	var card: Gen4TrainerCasePage = Gen4TrainerCasePage.for_game((row["peer"] as Gen4Peer).data, (row["peer"] as Gen4Peer).state)
+	card.mine = false
+	_show(card)
 
 
 func _show_trade_room(row: Dictionary) -> void:

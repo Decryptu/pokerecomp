@@ -76,6 +76,7 @@ var _pen := Gen4Pad.NO_TOUCH
 var _stroke := Vector2i.ZERO ## The way the pen went last.
 var _rub: int = 0
 var _clock: int = 0
+var mine: bool = true ## Another player's clock stands still and their badges take no polish.
 
 
 static func for_game(game_data: GameData, state: Gen4State) -> Gen4TrainerCasePage:
@@ -299,7 +300,7 @@ func _write_time() -> void:
 
 
 func _tick() -> void: ## The colon goes out for half of every second.
-	if not _back:
+	if mine and not _back:
 		if _clock == 15:
 			_write_time()
 		elif _clock == 0:
@@ -398,6 +399,8 @@ func _badge_at(spot: Vector2i) -> int: ## -1 for none, or beside one.
 
 
 func _rub_badge(pad: Gen4Pad) -> void: ## `TrainerCase_HandleBadgePolishing`.
+	if not mine:
+		return
 	var badge: int = _badge_at(pad.touch)
 	if pad.touched and badge >= 0:
 		sounds.append({"kind": "sound", "id": &"SEQ_SE_DP_BADGE_C", "pitch": CHIMES[badge] - 152 * (POLISH_LEVELS.size() - _level(badge))})
