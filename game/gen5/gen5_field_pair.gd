@@ -38,6 +38,7 @@ func end(script: int, moves: int) -> void: ## `ActorPairEnd`
 		who.script_id = script
 		_field.crowd.set_movement(who, moves)
 		who.persistent = false
+		who.solid = true
 		if not _with().get("stays", false):
 			who.id = int(_with().get("uid", who.id))
 	part()

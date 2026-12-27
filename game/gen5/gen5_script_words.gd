@@ -16,7 +16,7 @@ func do_word_player_name(values: PackedInt32Array) -> void:
 
 
 func do_word_load_rival_name(values: PackedInt32Array) -> void: ## Hugh, or as the player called them.
-	host.names[values[0]] = str(state.extra.get("rival", ""))
+	host.names[values[0]] = state.rival_name
 
 
 func do_word_item_name(values: PackedInt32Array) -> void:
