@@ -5,7 +5,7 @@ extends RefCounted
 
 const ROWS: Array = [ ## Tables with a row for each species: archive, member, bytes of a row, the species of the first.
 	[&"pokeanm", 0, 28, 0], [&"poke_data", 0, 89, 0], [&"a/1/8/0", 0, 89, 0], [&"poke_yofs", 0, 1, 0], [&"poke_shadow_ofx", 0, 1, 0], [&"poke_shadow", 0, 1, 0],
-	[&"zukan_data", 0, 4, 0], [&"zukan_data", 1, 4, 0], [&"zukan_data", 2, 1, 0], [&"zukan_data_gira", 0, 4, 0], [&"zukan_data_gira", 1, 4, 0], [&"a/0/7/5", 1, 1, 0],
+	[&"zukan_data", 0, 4, 0], [&"zukan_data", 1, 4, 0], [&"zukan_data", 2, 1, 0], [&"zukan_data_gira", 0, 4, 0], [&"zukan_data_gira", 1, 4, 0], [&"a/0/7/5", 1, 1, 0], [&"a/2/3/1", 0, 1, 1],
 	[&"table/footprints", 0, 4, 0], [&"table/performance_members", 0, 2, 0], [&"table/icon_palettes", 0, 1, 0],
 	[&"table/follower_models", 0, 2, 0], [&"table/follower_females", 0, 2, 1], [&"table/follower_forms", 0, 2, 1],
 ]

@@ -80,7 +80,7 @@ func _look_at_it() -> void: ## `ov02_0224F324`
 	_now = {
 		"held": NOTHING_HELD if item == 0 else POCKETS[mini(int(_field.data.item(item).get("pocket", 0)), POCKETS.size() - 1)],
 		"health": 1 + HEALTH.filter(func(least: int) -> bool: return share < least).size(), "status": 1 if ills.is_empty() else ills[0].y,
-		"types": Gen4Mon.types(_field.data, _mon).map(func(type: int) -> int: return TYPES[type]), "nature": NATURES[Gen4Mon.nature(_mon)],
+		"types": Gen4Mon.types(_field.data, _mon).map(func(type: int) -> int: return TYPES[_field.data.type_like(type)]), "nature": NATURES[Gen4Mon.nature(_mon)],
 		"gender": 1 if Gen4Mon.gender(_field.data, _mon) == 0 else 2, "friendship": int(_mon.get("friendship", 0)), "mood": int(_mon.get("mood", 0)),
 		"leaves": int(_mon.get("leaves", 0)), "size": _field.files.member(SIZES)[int(_mon.species) - 1], "athlete": _best_at(),
 	}

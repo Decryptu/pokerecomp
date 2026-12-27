@@ -15,7 +15,7 @@ enum Entry {
 const BANKS: Dictionary[StringName, int] = {&"diamond": 614, &"platinum": 697, &"heartgold": 802}
 const DIAMOND_LACKS: Array[Vector2i] = [Vector2i(101, 1), Vector2i(125, 11)] ## From an entry on, how much earlier Diamond and Pearl have it.
 const GIRATINA: int = 487
-const ACROSS: int = 38 ## Letters to a line of a mod's entry.
+const ACROSS: int = 32 ## Letters to a line of a mod's entry.
 const ALTERED_SIZE: Dictionary[StringName, Array] = {&"platinum": [710, 708], &"heartgold": [815, 813]} ## Banks of heights and weights.
 const ORDER: Array[int] = [2, 3, 5, 4, 7, 1] ## The languages of the buttons, the game's own first.
 const NAMES: Dictionary[StringName, Array] = {&"platinum": [712, 713, 714, 715, 716, 717], &"heartgold": [817, 818, 819, 820, 821, 822]} ## By [constant ORDER].
