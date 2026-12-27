@@ -77,6 +77,7 @@ var icons: Array[Vector2i] = ICONS
 var inks: Array[Vector3i] = [INKS, PLAIN_INKS] ## On the buttons that lead somewhere, and elsewhere.
 var rows: Array[int] = [NAME_ROW, NOTE_ROW] ## Their colours.
 var names: Array = NAMES
+var labels: Array = NAMES ## The same on the menu.
 var _items: Array[Array] = [[], [], [], []] ## `[item, count]` by pocket.
 var _memory: Dictionary
 var _texts: PackedStringArray
@@ -297,9 +298,9 @@ func _put_item(button: int, item: int, at: Vector2i, row: int) -> void:
 
 
 func _draw_menu() -> void:
-	for button: int in names.size():
-		for number: int in names[button].size():
-			_caption(button, _texts[names[button][number]], Rect2i(POCKET_LABELS[button] + Vector2i(0, 2 * number), Vector2i(12, 3)), places[&"pocket_line"])
+	for button: int in labels.size():
+		for number: int in labels[button].size():
+			_caption(button, _texts[labels[button][number]], Rect2i(POCKET_LABELS[button] + Vector2i(0, 2 * number), Vector2i(12, 3)), places[&"pocket_line"])
 	if _last()[0] != 0:
 		_caption(LAST, _texts[Text.ITEM_USED_LAST], places[&"last_label"], places[&"button_line"], -1)
 		_put_item(LAST, _last()[0], places[&"last"], 0)

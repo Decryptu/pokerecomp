@@ -222,7 +222,7 @@ func _when_free(what: Callable) -> void:
 
 
 func busy() -> bool:
-	return machine.running() or not _queue.is_empty() or not _blows.is_empty() or tasks > 0
+	return machine.running() and not machine.waits_outside() or not _queue.is_empty() or not _blows.is_empty() or tasks > 0
 
 
 func blow(position: int, physical: bool) -> void: ## `BattleViewEffect_StartDamage`

@@ -10,6 +10,7 @@ const CANCELLED := Vector2i(-1, 0)
 const GIVE_UP: int = 4 ## In place of a move's slot: the new one is not learned.
 const OPTION_AREA := Rect2i(2, 21, 22, 2)
 const EMBARGO: int = 373 ## The move.
+const FRAME_ACROSS: int = 16 ## Tiles from the frame of one that fights to the others'.
 const HEAL_SOUND: StringName = &"SEQ_SE_DP_KAIFUKU"
 
 var battle: Gen4Battle ## None in another generation's.
@@ -158,8 +159,8 @@ func retouch(button: int, spot: Vector2i) -> Vector2i: ## An egg's button has no
 	if _screen == &"party" and button < NONE and not button in off:
 		if bool(mon_at(button)["egg"]) and Rect2i(6, 2, 9, 2).has_point(spot):
 			spot.x = 5
-		if button == 1 and _shares_party():
-			spot.x -= 16
+		if button > 0 and _is_out(button):
+			spot.x -= FRAME_ACROSS
 	return spot
 
 
@@ -212,6 +213,10 @@ func _refusal(request: Dictionary) -> String: ## `CheckCanSwitchPokemon`
 		return text(Text.EGG)
 	if order[at] in request["blocked"]:
 		return text(Text.ALREADY_CHOSEN, name)
+	return _held_back(request)
+
+
+func _held_back(request: Dictionary) -> String: ## The one on the field cannot go.
 	return text(Text.TRAPPED, {0: battle.mons[battler].nickname}) if bool(request.get("trapped", false)) else ""
 
 
