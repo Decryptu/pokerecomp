@@ -64,7 +64,7 @@ func _open_lines(dragon: int) -> void:
 
 
 func _is_below() -> bool:
-	var at: Vector3 = Vector3(body().position) / Gen4Object.UNIT
+	var at: Vector3 = where(body())
 	return at.y <= CELLAR.y and at.x >= CELLAR.x and at.z >= CELLAR.z
 
 

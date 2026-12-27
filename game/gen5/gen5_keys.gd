@@ -79,4 +79,4 @@ static func city(state: Gen4State, id: StringName) -> City: ## The other one whe
 
 
 static func level_difference(state: Gen4State, header: Dictionary) -> int: ## `adjustPkmLvForChallengeKeys`: how much higher trainers' Pokémon are.
-	return (chosen(state, Setting.DIFFICULTY) - Difficulty.NORMAL) * int(header.get("steeper", 0))
+	return (chosen(state, Setting.DIFFICULTY) - Difficulty.NORMAL) * int(header.get("level_adjust", 0))
