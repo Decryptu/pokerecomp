@@ -56,8 +56,8 @@ Nothing is signed with a paid certificate, so each platform asks once:
   `pokerecomp` from the homebrew menu. It needs a console that already runs
   homebrew; nothing here installs one.
 
-The About page tells you when a newer release exists. It does not install it:
-download the new file and replace the old one. Saves live elsewhere and survive.
+The launcher shows an Update page when a newer release exists. On Windows, macOS and Linux it
+installs it and restarts; elsewhere, download the new file. Saves live elsewhere and survive.
 
 <p align="center">
   <img src="assets/brand/launcher.webp" alt="The launcher's Play page, a shelf of cartridges" width="820">
