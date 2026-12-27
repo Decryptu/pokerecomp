@@ -21,7 +21,10 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 	},
 }
 const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
-	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 241: &"abyss", 279: &"forest", 424: &"city"},
+	Gen5Layout.FIRST: {
+		0: &"city", 52: &"boat", 140: &"ascent", 141: &"ascent", 142: &"ascent", 143: &"ascent", 241: &"abyss",
+		279: &"forest", 424: &"city",
+	},
 	Gen5Layout.SECOND: {52: &"boat", 241: &"abyss", 279: &"forest", 490: &"avenue", 491: &"avenue"},
 }
 const FOREST: int = 279 ## The Entralink, before the nine maps of the forest.
