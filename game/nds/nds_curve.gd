@@ -36,8 +36,16 @@ func size() -> Vector3:
 	return _triple(0, Vector3.ONE)
 
 
-func _triple(part: int, otherwise: Vector3) -> Vector3:
+func place_at(when: int) -> Vector3: ## Round and round, whatever [member frame] is.
+	return _triple(2, Vector3.ZERO, posmod(when, frames))
+
+
+func turn_at(when: int) -> Vector3:
+	return _triple(1, Vector3.ZERO, posmod(when, frames))
+
+
+func _triple(part: int, otherwise: Vector3, when: int = frame) -> Vector3:
 	if _places[part] < 0 or frames == 0:
 		return otherwise
-	var at: int = HEADER + mini(frame, frames - 1) * _row + _places[part]
+	var at: int = HEADER + mini(when, frames - 1) * _row + _places[part]
 	return Vector3(_bytes.decode_float(at), _bytes.decode_float(at + 4), _bytes.decode_float(at + 8))
