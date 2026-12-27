@@ -222,16 +222,16 @@ func get_actor_get_rail_position(values: PackedInt32Array) -> Array:
 func _rail(body: Variant) -> Array:
 	if body == null:
 		return []
-	var place: Vector3i = field.rail_of(body)
+	var place: Vector3i = field.rails.counted(body)
 	return [place.x, place.y, place.z]
 
 
 func do_player_set_rail_position(values: PackedInt32Array) -> void:
-	field.put_on_rail(field.player.body, values[0], values[1], signed(values[2]))
+	field.put_on_rail(field.player.body, field.rails.from_counted(field.zone, values[0], values[1], values[2]))
 
 
 func do_actor_set_rail_position(values: PackedInt32Array) -> void:
-	field.put_on_rail(field.actor(values[0]), values[1], values[2], signed(values[3]))
+	field.put_on_rail(field.actor(values[0]), field.rails.from_counted(field.zone, values[1], values[2], values[3]))
 
 
 func cmd_actor_play_rail_slipdown(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:

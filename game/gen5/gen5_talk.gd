@@ -33,6 +33,7 @@ const CANCEL: int = Gen4List.CANCEL
 
 var page: Gen4Page
 var speed: int = 1 ## The option's.
+var text_x: int = TEXT_X
 var auto: bool = false ## Texts go past their own stops, at the middle speed.
 var speaker := Vector2(128, 96) ## Where the tail points to on the screen; to be kept up to date while the speaker or the camera moves.
 var answer: int = NOTHING ## A choice's, once made; [constant CANCEL] for B.
@@ -187,14 +188,14 @@ func yes_no(at: int = 0) -> void: ## Answers 0 for yes and 1 for no, [constant C
 
 
 ## [param rows] are `[text, value]`. [param how]: `x`, `y`, `right` when `x` is the right side, `at` the row to begin on,
-## `cancel`, `tall` for a script's 0x80, and `helps`, a text by row that the system message shows.
+## `cancel`, `area` in place of what the rows take, `tall` for a script's 0x80, and `helps`, a text by row that the system message shows.
 func choose(rows: Array, how: Dictionary = {}) -> void:
 	var line: int = Gen5List.TALL_LINE if how.get("tall", false) else Gen5List.LINE
 	var size := Vector2i(Gen5List.width_of(_font, rows), Gen5List.height_of(rows.size(), line))
 	var corner := Vector2i(int(how.get("x", 1)) - (size.x if how.get("right", false) else 0), int(how.get("y", 1)))
 	var at: int = clampi(int(how.get("at", 0)), 0, rows.size() - 1)
 	var from: int = clampi(at - Gen5List.ROWS + 1, 0, maxi(rows.size() - Gen5List.ROWS, 0))
-	_ask(rows, Rect2i(corner, size), Vector2i(from, at - from))
+	_ask(rows, how.get("area", Rect2i(corner, size)), Vector2i(from, at - from))
 	_list.line = line
 	_list.pager = Gen4List.Pager.PAD
 	_can_cancel = bool(how.get("cancel", true))
@@ -291,6 +292,10 @@ func printing() -> bool:
 	return _printer != null and not _printer.done or kind == Kind.BALLOON and _printer == null and _closing == 0
 
 
+func waiting() -> bool: ## The text has stopped for a button.
+	return _printer != null and not _printer.done and _printer.waiting()
+
+
 func busy() -> bool: ## Something opens, prints, closes or waits for a button.
 	return printing() or _closing > 0 or kind == Kind.SIGN or _marks >= 0 or _list != null
 
@@ -340,7 +345,7 @@ func _print(text: String) -> void:
 	_box.arrow(-1)
 	_box.fill(Gen4Font.PAPER)
 	_box.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
-	_printer = Gen5Printer.new(_box, _font, text, Vector2i(TEXT_X, 0))
+	_printer = Gen5Printer.new(_box, _font, text, Vector2i(text_x, 0))
 	_printer.by_touch = false
 	_printer.auto = auto
 	_printer.speed = 1 if auto else speed

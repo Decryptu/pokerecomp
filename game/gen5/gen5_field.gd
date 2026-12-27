@@ -137,6 +137,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	if _tasks == 0 and host.running():
 		host.step()
 	if idle() and not input.check():
+		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
 	sight.step()
 	crowd.step_moves()
@@ -233,11 +234,12 @@ static func _middle(square: Vector3) -> Vector3i:
 
 
 func rail_of(who: Gen5Actor) -> Vector3i: ## The line, how far along and how far aside.
-	return Vector3i(who.line, who.front, who.side)
+	return who.place
 
 
-func put_on_rail(who: Gen5Actor, on_line: int, front: int, side: int) -> void:
-	who.set_rail(on_line, front, side)
+func put_on_rail(who: Gen5Actor, place: Vector3i) -> void:
+	who.rails = rails.here
+	who.set_rail(place)
 
 
 func fade(out: bool, white: bool = false, quick: bool = false) -> void:
@@ -331,7 +333,7 @@ func enter_zone(to: Dictionary) -> void:
 		puzzle.enter()
 	encounters.enter_zone()
 	set_weather(Gen5ZoneWeather.of(self, zone), true)
-	music.change_to(zone, 0)
+	music.begin(zone)
 	camera.open(header.camera)
 	put({"kind": "zone", "zone": zone})
 	host.zone_loaded(false)
@@ -356,7 +358,7 @@ func _put_down(to: Dictionary) -> void:
 	body.rail = false
 	if place.get("rail") != null:
 		var rail: Vector3i = Gen5FieldChanges.spot(place.rail)
-		body.set_rail(rail.x, rail.y, rail.z)
+		body.set_rail(rail)
 		body.facing = int(place.facing)
 	else:
 		body.put_on_grid(Gen5FieldChanges.spot(place.at), int(place.facing))
@@ -380,7 +382,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	var body: Gen5Actor = player.body
 	if body.rail or ground.matrix == null:
 		return
-	var next: int = lands.zone_of((ground.matrix as Gen5Matrix).zone(body.tile.x / ground.side, body.tile.z / ground.side, zone))
+	var next: int = lands.zone_of(ground.matrix.header(body.tile.x / ground.side, body.tile.z / ground.side, zone))
 	if next == zone or header_of(next).is_empty():
 		return
 	_load_zone(next)

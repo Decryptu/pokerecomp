@@ -203,6 +203,20 @@ func remove(position_in_battle: int) -> void:
 		fighters[position_in_battle] = null
 
 
+func move(to: Dictionary[int, int]) -> void: ## Everyone at one of the keys goes to its value, as large as it is.
+	var going: Array[Gen5Fighter] = []
+	for from: int in to:
+		going.append(fighters[from])
+		fighters[from] = null
+	for index: int in going.size():
+		var there: int = to.values()[index]
+		fighters[there] = going[index]
+		if going[index] != null:
+			going[index].stand = there
+			going[index].home = home_of(there)
+			going[index].at = going[index].home
+
+
 func flatten(position_in_battle: int, on: bool) -> void:
 	var fighter: Gen5Fighter = fighters[position_in_battle]
 	if fighter != null:

@@ -28,7 +28,7 @@ func who(number: int) -> Dictionary:
 
 
 func line(number: int, which: int = 0) -> String:
-	return _texts(&"facility_lines")[number * 3 + which]
+	return _texts(&"facility_messages")[number * 3 + which]
 
 
 func foe(number: int, size: int, beside: Array = [], level: int = LEVEL) -> Dictionary: ## One who shares no species, nor item if it can be, with [param beside].

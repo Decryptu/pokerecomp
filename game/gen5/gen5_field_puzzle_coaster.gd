@@ -66,7 +66,6 @@ func enter() -> void:
 	for path: int in CARS * 2:
 		var file: Array = things[0].motions[path + 1].file
 		_joints.append(NdsModelJoints.parse(field.files.member(file[0], file[1]), file[2]))
-	hum(ROLLS, 0)
 
 
 func leave() -> void:

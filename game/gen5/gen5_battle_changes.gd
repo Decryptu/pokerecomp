@@ -336,6 +336,10 @@ func _asked_for(mon: Gen5Battler, condition: int) -> Array[int]: ## What of [par
 	return out
 
 
+func suffers(mon: Gen5Battler, condition: int) -> bool: ## Whether [method cure] would find something.
+	return not _asked_for(mon, condition).is_empty()
+
+
 ## Ends [param condition] for each of [param whom]; without a [param text], with the words of each condition.
 func cure(whom: Array, condition: int, popup: int = NOBODY, text: Array = []) -> bool:
 	var out: bool = false

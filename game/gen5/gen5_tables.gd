@@ -221,6 +221,28 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
+	&"ribbons": { ## By ribbon: what it is in a Pokémon, its picture and row of colours, name, description and class.
+		RomRegistry.BLACK: [131, 0x021DC2F8, 1280, 0x00000061],
+		RomRegistry.WHITE: [131, 0x021DC318, 1280, 0x00000061],
+		RomRegistry.BLACK2: [207, 0x021BB184, 1280, 0x00000061],
+		RomRegistry.WHITE2: [207, 0x021BB1C4, 1280, 0x00000061],
+	},
+	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
+		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
+		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
+	},
+	&"cannon_flights": { ## The cannons of Black and White's Mistralton Gym: where each shoots, four ways: the curve, the square and the view.
+		RomRegistry.BLACK: [41, 0x021F4320, 800, 0x00000009],
+		RomRegistry.WHITE: [41, 0x021F4340, 800, 0x00000009],
+	},
+	&"cannon_views": { ## Their fourteen views, pitch, yaw and frames, then where the ten stand.
+		RomRegistry.BLACK: [41, 0x021F4198, 232, 0x0BB81770],
+		RomRegistry.WHITE: [41, 0x021F41B8, 232, 0x0BB81770],
+	},
+	&"mistralton_grid": { ## What each square of the sequels' Mistralton Gym is, 23 to a row.
+		RomRegistry.BLACK2: [94, 0x021F05A4, 4692, 0x00000000],
+		RomRegistry.WHITE2: [94, 0x021F05E4, 4692, 0x00000000],
+	},
 	&"tower_people": { ## The look of a facility trainer of each class.
 		RomRegistry.BLACK: [10, 0x0217208C, 212, 0x000B0002],
 		RomRegistry.WHITE: [10, 0x021720AC, 212, 0x000B0002],
@@ -251,9 +273,19 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [50, 0x021E71A0, 1280, 0x0001000B],
 		RomRegistry.WHITE2: [50, 0x021E71E0, 1280, 0x0001000B],
 	},
-	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
-		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
-		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
+	&"icirrus_places": { ## Icirrus: where three switches and what each moves stand.
+		RomRegistry.BLACK: [45, 0x021F3B80, 72, 0x00128000],
+		RomRegistry.WHITE: [45, 0x021F3BA0, 72, 0x00128000],
+		RomRegistry.BLACK2: [98, 0x021EF140, 72, 0x00128000],
+		RomRegistry.WHITE2: [98, 0x021EF180, 72, 0x00128000],
+	},
+	&"opelucid_dragons": { ## The dragons of Black and White's Opelucid Gym: levers, bodies, the tail, how each turns from a pose to another, plus 5, and buttons.
+		RomRegistry.BLACK: [46, 0x021F4170, 220, 0x000C8000],
+		RomRegistry.WHITE: [46, 0x021F4190, 220, 0x000C8000],
+	},
+	&"opelucid_lines": { ## The rails over each dragon in each pose, the first two being the ones that lead on.
+		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
+		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
 	},
 }
 

@@ -148,6 +148,11 @@ func step_towards(way: int) -> void: ## The square changes at once: the picture 
 	tile += Vector3i(STEPS[way].x, 0, STEPS[way].y)
 
 
+func advance(ground: Gen4FieldGround, way: int, distance: int) -> void: ## A frame's part of a step.
+	position += Vector3i(STEPS[way].x, 0, STEPS[way].y) * distance
+	find_ground(ground)
+
+
 func stay() -> void: ## `MapObject_UpdateCoords`
 	before = tile
 
@@ -221,6 +226,10 @@ func on_sand(square: int) -> bool:
 
 func on_snow(square: int) -> bool:
 	return not on_bridge if Gen4FieldTiles.bridge_over_snow(square) else Gen4FieldTiles.snow(square)
+
+
+func at_home() -> bool: ## On the square of its event.
+	return tile.x == first.x and tile.z == first.z
 
 
 func outside_range(x: int, z: int) -> bool:

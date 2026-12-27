@@ -9,6 +9,7 @@ const HIDDEN_FLAGS: Array[int] = [
 	Gen5BattleIds.STAYS_FLYING, Gen5BattleIds.STAYS_DIGGING, Gen5BattleIds.STAYS_DIVING, Gen5BattleIds.STAYS_VANISHED,
 ]
 const NOT_HIDDEN: int = 0x10
+const GENDERLESS: int = 2
 const CONDITIONS: int = 36
 const LEVELS: int = 100
 const RECORD_TURNS: int = 3

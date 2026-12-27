@@ -7,15 +7,27 @@ extends NdsFieldPuzzle
 const SUBWAY: String = "res://game/gen5/gen5_field_puzzle_subway.gd"
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
 	Gen5Layout.FIRST: {
-		32: SUBWAY, 33: SUBWAY, 34: SUBWAY, 35: SUBWAY, 36: SUBWAY, 37: SUBWAY, 38: SUBWAY, 39: SUBWAY, 40: SUBWAY, 51: SUBWAY,
+		5: "res://game/gen5/gen5_field_puzzle_mistralton.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
 		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
 		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
 		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
+		32: SUBWAY, 33: SUBWAY, 34: SUBWAY, 35: SUBWAY, 36: SUBWAY, 37: SUBWAY, 38: SUBWAY, 39: SUBWAY, 40: SUBWAY, 51: SUBWAY,
+		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
+		10: "res://game/gen5/gen5_field_puzzle_opelucid.gd",
+		46: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		47: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		48: "res://game/gen5/gen5_field_puzzle_apparition.gd",
 	},
 	Gen5Layout.SECOND: {
+		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
+		26: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		27: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		28: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		57: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		5: "res://game/gen5/gen5_field_puzzle_mistralton_wind.gd",
 		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
@@ -144,7 +156,7 @@ func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
 
 
 ## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
-func hum(id: StringName, volume: int) -> void:
+func hum(id: StringName, volume: int = NdsSound.NONE) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
 
