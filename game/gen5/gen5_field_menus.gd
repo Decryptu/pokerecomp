@@ -91,5 +91,11 @@ func _after_bag(result: Dictionary) -> void:
 		_evolve(result, _bag)
 	elif result.get("action", &"") == &"use" and ITEM_USES.has(item):
 		_to_field({"use": ITEM_USES[item], "item": item})
+	elif result.get("action", &"") == &"use" and _calls(item):
+		_open(Gen5CallPage.new(_screen().field), func(_answer: Dictionary) -> void: _bag({}))
 	else:
 		_back({})
+
+
+func _calls(item: int) -> bool: ## In Black and White the Xtransceiver only reaches other consoles.
+	return Gen5Shortcuts.of_item(item) == Gen5Shortcuts.Kind.XTRANSCEIVER and Gen5Layout.family(_screen().page.data.id) == Gen5Layout.SECOND

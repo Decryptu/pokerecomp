@@ -17,7 +17,7 @@ const HOLD: int = 40
 const BLINK: int = 150
 const FIRST_BLINK: int = 75
 const LINGER: int = 70 ## The mouth goes on after the letters.
-const EDGES: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(0, 2), Vector2i(0, 0)] ## The name is written there before its place, in the colour around it.
+const EDGES: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(0, 2), Vector2i(0, 0)] ## Where the name is written first, in another colour.
 const AROUND: int = 15
 const SKY_OFFSET: float = 4.0
 
@@ -93,6 +93,13 @@ func _write(page: Gen4Page, at: Vector2i, name: String) -> void:
 
 func show_name(on: bool) -> void:
 	_name.visible = on
+
+
+func close() -> void:
+	for node: Node in _pictures + _sprites + [_name]:
+		node.queue_free()
+	if _sky != null:
+		_sky.queue_free()
 
 
 func take() -> void: ## The picture it wants by now is what [method turn] will show.

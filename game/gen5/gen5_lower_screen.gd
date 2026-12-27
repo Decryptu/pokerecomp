@@ -90,10 +90,14 @@ func _clear() -> void:
 func _rest() -> void:
 	_clear()
 	view = View.BLANK
-	var members: Array = BLANK[field.family]
-	page.bottom.colours.load(page.files, BLANK_ARCHIVE, members[2 + field.state.gender])
-	page.bottom.layer(BLANK_LAYER).load_tiles(page.files, BLANK_ARCHIVE, members[0])
-	page.bottom.layer(BLANK_LAYER).load_map(page.files, BLANK_ARCHIVE, members[1])
+	draw_plate(page, field.state.gender)
+
+
+static func draw_plate(on: Gen4Page, gender: int, number: int = BLANK_LAYER) -> void: ## The C-Gear's, with nothing on it.
+	var members: Array = BLANK[Gen5Layout.family(on.data.id)]
+	on.bottom.colours.load(on.files, BLANK_ARCHIVE, members[2 + gender])
+	on.bottom.layer(number).load_tiles(on.files, BLANK_ARCHIVE, members[0])
+	on.bottom.layer(number).load_map(on.files, BLANK_ARCHIVE, members[1])
 
 
 func _show_menu(rolls: bool) -> void:
