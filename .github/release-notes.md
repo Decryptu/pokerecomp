@@ -1,41 +1,17 @@
 <!-- Rewrite from the first release heading, `## Added`, `## Changed` or `## Fixed`, for each release. The text below
 the release changes is standing guidance with a {VERSION} placeholder. -->
 
-## Added
-
-- From this version on, PokeRecomp updates itself on Windows, macOS and Linux: an **Update** page appears when a newer release exists, and its button installs it and restarts. Android gets the download. **Settings > Advanced > Look for updates** turns the check off.
-- Support for [RecompLauncher](https://recomplauncher.com), not yet tried with RecompLauncher itself. The Windows and Linux `x86_64.zip` files are for it.
-- Mods can add species, types and trainers on Generations 3 and 4 (mod API 64).
-
-## Changed
-
-- **Import again** opens the folder your cartridge file last came from.
-
 ## Fixed
 
-- The window keeps its size when you change a setting.
-- Mod downloads no longer fail at random on macOS.
-- Android: importing opens one file picker instead of two, sound comes back at once after the app was in the background, swiping the app away is no longer reported as a crash, and a stylus presses the on-screen buttons.
+- [RecompLauncher](https://recomplauncher.com) finds the app in the macOS download. Everything else is the same as [0.1.95](https://github.com/Decryptu/pokerecomp/releases/tag/v0.1.95), which added the self-update.
 
-## Generation 4, still in progress
-
-Diamond, Pearl, Platinum, HeartGold and SoulSilver stay behind **Settings > Advanced > Dev cartridges**. Thanks to @mpr51.
-
-- The Union Room and the Colosseum work, with another of your save slots as the other player.
-- Chatot can learn a saying where a microphone is available, and the battle videos kept in a Platinum or HeartGold save can be played.
-- The touch screen takes touches and clicks, and the save editor opens saves whose PC was never used.
-- The launcher no longer stands still while it loads these games, and the first map and battle no longer freeze: that work is done behind a loading bar.
-- Many corrections to battles, trainers' choices, the Pokédex, the town map and exported saves.
-
-Black, White, Black 2 and White 2 also show up behind that switch, but cannot be played yet.
-
-Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. The Android changes were not tried on a real phone. Not there yet: link play between two devices and wireless.
+Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link play between two devices and wireless.
 
 ## Updating this release
 
-- Install this version by hand, as before. The ones after it can install themselves.
-- Reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. Coming from 0.1.90 or later, the other cartridges have nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
-- Mods that ran on 0.1.94 load as before.
+- 0.1.95 can install this version itself on Windows, macOS and Linux. From an older version, install it by hand.
+- Coming from 0.1.95, there is nothing to reimport. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Mods that ran on 0.1.95 load as before.
 
 ## Which file
 
