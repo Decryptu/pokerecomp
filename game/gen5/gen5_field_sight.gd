@@ -51,11 +51,11 @@ func check() -> bool: ## `EventTrainerEye_CheckAll`: starts their script when so
 	elif battle in BATTLES_OF_THREE:
 		if able < 3:
 			return false
-	elif able >= 2 or _field.companion() != 0:
+	elif able >= 2 or _field.pair.trainer() != 0:
 		var second: Dictionary = _find(first.object)
 		if not second.is_empty():
 			_seen.append(second)
-			_kind = Kind.WITH_PARTNER if _field.companion() != 0 else Kind.STRANGERS
+			_kind = Kind.WITH_PARTNER if _field.pair.trainer() != 0 else Kind.STRANGERS
 	_field.run_script(CHALLENGER_SCRIPT if first.object.script_id == CHALLENGER else SCRIPTS[_field.family], first.object as Gen5Actor)
 	return true
 

@@ -29,6 +29,7 @@ var dex: Gen5Dex
 var daycare: Gen5FieldDaycare
 var story: Gen5FieldStory
 var battles: Gen5FieldBattles
+var pair: Gen5FieldPair
 var scenes: Gen5FieldScenes
 var roamers: Gen5FieldRoamers
 var powers: Gen5PassPowers
@@ -72,6 +73,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	daycare = Gen5FieldDaycare.new(self)
 	story = Gen5FieldStory.new(self)
 	battles = Gen5FieldBattles.new(self)
+	pair = Gen5FieldPair.new(self)
 	scenes = Gen5FieldScenes.new(self)
 	roamers = Gen5FieldRoamers.new(self)
 	powers = Gen5PassPowers.new(files)
@@ -95,6 +97,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	daycare = null
 	story = null
 	battles = null
+	pair = null
 	scenes = null
 	camera = null
 	props = null
@@ -234,12 +237,9 @@ func song_of(there: Dictionary) -> int:
 	return MUSIC_SWAPS.get(song, song) if data.id in [RomRegistry.WHITE, RomRegistry.WHITE2] else song
 
 
-func companion() -> int: ## The trainer who fights beside the player and goes where they go, or 0.
-	return int(memory.get("companion", (memory.get("pair", {}) as Dictionary).get("trainer", 0)))
-
-
-func set_companion(trainer: int) -> void:
-	memory["companion"] = trainer
+func heal_party() -> void:
+	for mon: Dictionary in state.party:
+		Gen5Mon.heal(data, mon)
 
 
 func actor(id: int) -> Gen5Actor: ## The player for 0xFF, whoever follows them for 0xF2, or null.
@@ -442,7 +442,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	Gen5Refuges.discover(files, state, zone)
 	host.zone_init()
 	body.map = zone
-	crowd.enter_zone(zone, events)
+	crowd.enter_zone(zone, events, true)
 	put({"kind": "zone", "zone": zone, "walked": true})
 
 

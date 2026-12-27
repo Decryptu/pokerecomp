@@ -37,6 +37,7 @@ func black_out() -> void: ## To where the party was healed last.
 	var to: Dictionary = Gen5Refuges.way_to(_field.files, refuge())
 	_field.memory["way_out"] = _field.fly_place(Gen5Refuges.row(_field.files, refuge()).town)
 	_field.player.change(0)
+	_field.pair.part()
 	_field.voices.clear()
 	_field.enter_zone(to)
 	_field.run_script(AT_HOME if refuge() == Gen5Refuges.HOME else AT_CENTER)

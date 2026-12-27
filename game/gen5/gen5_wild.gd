@@ -56,7 +56,7 @@ func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool)
 	var party: Array = field.state.party
 	_first = party[0] if not party.is_empty() and not party[0].egg else {}
 	_ask_lead()
-	both = kind == Kind.DARK and field.able_mons() >= 2 and field.below(100) < 40 or field.companion() != 0
+	both = kind == Kind.DARK and field.able_mons() >= 2 and field.below(100) < 40 or field.pair.together()
 	for mon: Dictionary in party:
 		if int(mon.hp) > 0 and not mon.egg:
 			_strength = int(mon.level)

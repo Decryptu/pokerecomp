@@ -2,7 +2,8 @@ class_name Gen5Actors
 extends Gen4Objects
 ## Everybody in the zone, and what scripts make them do.
 
-const FOLLOWER: int = 0xF2
+const FOLLOWER: int = 0xF2 ## Whoever walks behind the player, for a script.
+const COMPANION: int = 0xFE ## Who goes along with them.
 const DEEP_SAND_SINKS: int = -7 * Gen4Object.UNIT
 enum Track { STEPS, WHEELS, SNOW, SNOW_WHEELS, DEEP_SAND }
 enum Grass { LIGHT, DARK, TALL, TALL_DARK, SNOWY, SNOWY_DARK, OTHER, OTHER_DARK }
@@ -37,13 +38,13 @@ func step() -> void: ## Followers copy whatever moves the player, a script too.
 	super()
 
 
-func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last zone's people and brings in those whose flag is off.
+func enter_zone(number: int, there: Gen5Events, walked: bool = false) -> void: ## Lets go of the last zone's people, or of most when [param walked] over its border, and brings in those whose flag is off.
 	zone = number
 	events = there
 	_moves.clear()
 	holes.clear()
 	for who: Gen4Object in list.duplicate():
-		if who != player and not who.persistent:
+		if who != player and not (walked and who.persistent):
 			list.erase(who)
 	for row: Dictionary in events.people:
 		if find(row.id) == null and not _state.flag(row.flag):
