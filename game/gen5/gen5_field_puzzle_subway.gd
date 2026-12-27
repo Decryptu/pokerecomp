@@ -57,10 +57,5 @@ func hide(on: bool) -> void:
 
 
 func _lay_train(model: int, at: Vector3) -> void:
-	var files: Array = [["fldeff", FIRST_MODEL + model]]
-	var motions: Array = []
-	for index: int in MOTIONS:
-		files.append(["fldeff", FIRST_MOTION[field.family] + index])
-		motions.append([index + 1, 0])
-	things = [Gen5Thing.from(field.files, {"files": files}, [0, 0, 0, motions])]
-	place(0, at)
+	things.clear()
+	build(&"fldeff", FIRST_MODEL + model, range(FIRST_MOTION[field.family], FIRST_MOTION[field.family] + MOTIONS)).at = at
