@@ -97,9 +97,12 @@ func _light(on: bool) -> void:
 	bar.sprite_of((TAB + page) as Gen5TouchBar.Round).row = TAB_ROW + (GLOW if on else 0)
 
 
-func step(pad: Gen4Pad) -> Gen5TouchBar.Round: ## As [method Gen5TouchBar.step].
+func glow() -> void: ## At every step.
 	if _glow != null:
 		_glow.step()
+
+
+func step(pad: Gen4Pad) -> Gen5TouchBar.Round: ## As [method Gen5TouchBar.step].
 	var done: Gen5TouchBar.Round = bar.step(pad)
 	if done == Gen5TouchBar.Round.NONE and not bar.pushing():
 		_repeat(pad)

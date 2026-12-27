@@ -39,11 +39,27 @@ func arrive() -> void: ## All of it is there.
 	pass
 
 
+func shade(_sixteenths: int) -> void: ## What has colours of its own, as the light comes and goes.
+	pass
+
+
+func busy() -> bool: ## The bar hears nothing meanwhile.
+	return false
+
+
+func suits(_species: int) -> bool: ## Whether the arrows stop at it.
+	return true
+
+
 func heed(_pad: Gen4Pad) -> void: ## What the bar has not heard.
 	pass
 
 
-func take(_button: Gen5TouchBar.Round) -> bool: ## Whether a button of the bar was its own.
+func press(_button: Gen5TouchBar.Round) -> void: ## One of the bar's has just gone down,
+	pass
+
+
+func take(_button: Gen5TouchBar.Round) -> bool: ## and has come up again: whether it is the page's own.
 	return false
 
 
