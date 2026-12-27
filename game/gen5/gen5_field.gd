@@ -205,7 +205,7 @@ func song_of(there: Dictionary) -> int:
 
 
 func companion() -> int: ## The trainer who fights beside the player and goes where they go, or 0.
-	return int(memory.get("companion", 0))
+	return int(memory.get("companion", (memory.get("pair", {}) as Dictionary).get("trainer", 0)))
 
 
 func set_companion(trainer: int) -> void:

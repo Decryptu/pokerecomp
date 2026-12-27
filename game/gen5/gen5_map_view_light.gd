@@ -24,12 +24,12 @@ var _back: int = NO_RETURN ## Frames that it takes from lightning to the light o
 var _own: int = 0
 
 
-static func of(files: Gen4Files, which: int, season: int) -> Gen5MapViewLight:
+static func of(files: Gen4Files, which: int, season: int, archive: StringName = &"lights_field") -> Gen5MapViewLight:
 	var out := Gen5MapViewLight.new()
 	out._files = files
 	out._own = which
 	out._hours = Gen5Tables.of(files, &"season_hours").slice(season * Gen5FieldClock.PARTS)
-	out._load(&"lights_field", which)
+	out._load(archive, which)
 	return out
 
 

@@ -122,6 +122,7 @@ func decide() -> String: ## `BattleMain_DetermineResult`.
 func close_battle() -> void:
 	outcome_is = decide()
 	results["outcome"] = outcome_is
+	results["result"] = Gen5BattleSetup.OUTCOMES.get(outcome_is, Gen5FieldBattles.Result.NONE)
 	match type:
 		TRAINER:
 			_leave_trainers()
@@ -183,7 +184,7 @@ func _leave_trainers() -> void:
 		if not bool(setup.get("no_blackout", false)):
 			_pay_for_losing(0x38)
 		return
-	put("music", {"id": int(setup.get("win_music", WIN_MUSIC))})
+	put("music", {"id": setup.get("win_music", WIN_MUSIC)})
 	var foes: Array[Client] = _foes()
 	say([STD, 0x2C + foes.size() - 1] + foes.map(func(client: Client) -> int: return client.id))
 	for client: Client in foes:
@@ -200,7 +201,7 @@ func _leave_trainers() -> void:
 
 func _leave_facility() -> void:
 	if outcome_is == VICTORY:
-		put("music", {"id": int(setup.get("win_music", WIN_MUSIC))})
+		put("music", {"id": setup.get("win_music", WIN_MUSIC)})
 	if outcome_is not in [VICTORY, DEFEAT]:
 		return
 	var foes: Array[Client] = _foes()
@@ -222,6 +223,7 @@ func _keep_party() -> void: ## `BattleMain_StorePartiesToSetup`, and how everyon
 	if type == TUTORIAL:
 		return
 	if type <= TRAINER:
+		_note_seen()
 		for mon: Gen5Battler in clients[0].party:
 			mon.write_back(true)
 			if mon.appeared:
@@ -230,10 +232,18 @@ func _keep_party() -> void: ## `BattleMain_StorePartiesToSetup`, and how everyon
 				_keep_item(mon)
 		if type == TRAINER and str(clients[1].trainer.get("group", "")) in ["leader", "elite", "champion"]:
 			for mon: Gen5Battler in clients[0].party:
-				Gen5Mon.adjust_friendship(data, mon.record, Gen5Mon.Friendship.BEAT_LEADER, int(setup.get("location", 0)), random)
+				befriend(mon, Gen5Mon.Friendship.BEAT_LEADER)
 	if type == WILD:
 		for mon: Gen5Battler in clients[1].party:
 			mon.write_back(true)
+
+
+func _note_seen() -> void: ## `RegisterDexMon`: whoever came out, but the player's own.
+	for mon: Gen5Battler in mons.slice(PARTY_SIZE):
+		var out: bool = mon != null and (mon.appeared or style == ROTATION and mon.id % PARTY_SIZE < HELD[ROTATION])
+		var species: int = int(mon.record["species"]) if out else 0
+		if species != 0 and species not in results["seen"]:
+			(results["seen"] as Array).append(species)
 
 
 func _keep_item(mon: Gen5Battler) -> void: ## What a trainer battle takes away comes back, unless it was eaten or used up.
