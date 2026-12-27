@@ -11,7 +11,7 @@ const RUNS: Array[String] = ["escape", "never", "forfeit"]
 const TRAPPED: int = 0x4A
 const SHIFTING: Array[int] = [0, 2] ## The slots a triple battle lets go to its middle.
 
-var client_random := Gen5Random.new() ## The screens and the AI draw from their own.
+var client_random := Gen5Random.new() ## The one of whoever chooses: neither the screens nor the AI draw from the battle's.
 
 var _picks: Array = [] ## By slot, the actions chosen for it; null before that.
 var _at: int = 0
@@ -135,6 +135,7 @@ func alert(text: Array) -> void: ## Waits for a button.
 
 
 func choose_acts() -> void: ## Asks for one Pokémon after the other; [member _given] is complete when nothing is asked any more.
+	client_random = clients[0].dice
 	_picks = []
 	_picks.resize(clients[0].cover)
 	_at = 0

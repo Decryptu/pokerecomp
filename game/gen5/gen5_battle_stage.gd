@@ -56,7 +56,7 @@ func _play_a_beast() -> void: ## A wild Zoroark takes after the legendary beasts
 		for mon: Gen5Battler in clients[0].party:
 			var at: int = BEASTS.find(mon.species)
 			if at >= 0:
-				foe.disguise = Gen5Mon.create(data, BEASTS[(at + 1) % BEASTS.size()], foe.level, client_random)
+				foe.disguise = Gen5Mon.create(data, BEASTS[(at + 1) % BEASTS.size()], foe.level, clients[0].dice)
 				break
 
 
