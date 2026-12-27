@@ -35,6 +35,8 @@ static func _look_after(b: Gen5Battle, party: Array) -> void:
 			_find(b, mon)
 	for slot: int in b.results["appeared"]:
 		_cloak(b, party[slot])
+		if int(party[slot]["species"]) == Gen5Mon.SHAYMIN: # One that froze is seen in its other form.
+			(b.results["met"] as Array).append(party[slot])
 	for mon: Dictionary in party:
 		if int(mon["ability"]) == Gen5BattleIds.Ability.NATURAL_CURE and not bool(mon["egg"]):
 			mon["status"] = 0

@@ -134,7 +134,7 @@ func _scaled(mon: Gen5Battler, amount: int, level: int) -> Array: ## `[experienc
 	out = mini(out, Gen5Mon.exp_for_level(data, mon.species, Gen5Battler.LEVELS))
 	var raised: bool = false
 	if not Gen5Mon.is_owned_by(mon.record, setup):
-		out = fixed_round(out, TRADED if int(mon.record.get("language", 0)) == int(setup.get("language", mon.record.get("language", 0))) else TRADED_ABROAD)
+		out = fixed_round(out, TRADED if mon.record.get("language", 0) == setup.get("language", mon.record.get("language", 0)) else TRADED_ABROAD)
 		raised = true
 	if mon.item == Item.LUCKY_EGG:
 		out = fixed_round(out, X1_5)
