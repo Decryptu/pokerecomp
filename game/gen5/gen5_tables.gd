@@ -287,6 +287,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
 		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
 	},
+	&"castelia_tubes": { ## Castelia's tubes in the sequels: the curve, the way and the voice, what they are, from where and to where.
+		RomRegistry.BLACK2: [91, 0x021EF91C, 144, 0x10001000],
+		RomRegistry.WHITE2: [91, 0x021EF95C, 144, 0x10001000],
+	},
 	&"films": { ## The scenes of [Gen5DemoScene], with the pointers between their parts.
 		RomRegistry.BLACK: [203, 0x021BFCF8, 16032, 0x0066001B],
 		RomRegistry.WHITE: [203, 0x021BFD38, 16032, 0x0066001B],
