@@ -203,6 +203,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
+	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
+		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
+		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
+	},
 }
 
 

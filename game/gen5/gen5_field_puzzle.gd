@@ -6,6 +6,8 @@ extends NdsFieldPuzzle
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
 	Gen5Layout.FIRST: {
+		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
+		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
 		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
 		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
@@ -24,6 +26,7 @@ const JUMP: int = 0x34 ## `ACTION_COMMAND_JUMP_1`, up.
 
 var field: Gen5Field
 var number: int = -1
+var haze: Dictionary = {} ## `{offset, slope, frames}`: a fog of its own, empty for the zone's.
 var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []
 
@@ -129,6 +132,12 @@ func shake(by: float, times: int) -> void:
 		by = -by
 		await field.go_on(2)
 	field.camera.nudge.y = 0.0
+
+
+## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
+func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
+	haze = {"offset": offset, "slope": slope, "frames": frames} if slope != 0 else {}
+	field.put({"kind": "fog", "frames": frames, "offset": offset, "slope": slope})
 
 
 ## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
