@@ -1,5 +1,5 @@
 class_name Gen4StoragePage
-extends Gen4Page
+extends Gen4SequencePage
 
 ## Sinnoh's PC boxes (`applications/pc_boxes`): the box on the upper screen, a hand that moves over
 ## it and over the party, and on the lower one the dials, or two Pokémon compared. What the hand
@@ -23,8 +23,6 @@ const SOUND_REFUSE: String = "SEQ_SE_DP_BOX03"
 
 var state: Gen4State
 var mode: Gen4Storage.Mode
-var pad := Gen4Pad.new()
-var clock := Gen4StorageClock.new()
 var storage: Gen4Storage
 var cursor: Gen4StorageCursor
 var icons: Gen4StorageIcons
@@ -38,9 +36,7 @@ var preview: Gen4StoragePreview ## Not when comparing.
 var dial: Gen4StorageDial ## Nor this.
 var compare: Gen4StorageCompare
 var deposit_box: int = 0 ## The one last chosen to store in.
-var _begun: bool = false
 var _left: bool = false
-var _answer: Variant = null
 
 
 ## [param how]: `mode`, a [enum Gen4Storage.Mode] as the scripts number them.
@@ -87,22 +83,13 @@ func _draw(mask: int) -> void: ## `BoxGraphics_ShowBoxScreen`
 
 
 func step(buttons: Gen4Pad) -> void:
-	pad = buttons
-	if not _begun:
-		_begun = true
-		_live()
-	clock.step()
+	super(buttons)
 	if preview != null:
 		preview.step()
 	if compare != null:
 		compare.step(pad)
 	top.step_sprites()
 	bottom.step_sprites()
-
-
-func close() -> void:
-	clock.stop()
-	super()
 
 
 func _live() -> void:
@@ -112,10 +99,6 @@ func _live() -> void:
 	while not _left:
 		await clock.stepped
 		await _hear()
-
-
-func _still() -> bool:
-	return not fading()
 
 
 func _hear() -> void: ## The buttons, while nothing else goes on (`CursorInBoxInputHandler` and its likes).
@@ -382,13 +365,6 @@ func pick_box(first: int, what: Gen4Storage.Says, accepts: Callable) -> int: ## 
 func darken() -> void: ## Before another page.
 	fade(0, DARK)
 	await clock.until(_still)
-
-
-func visit(page: Gen4Page) -> Dictionary: ## Its answer, once it closed; the screens are dark still.
-	_answer = null
-	open(page, func(told: Dictionary) -> void: _answer = told)
-	await clock.until(func() -> bool: return _answer != null)
-	return _answer
 
 
 func light_up() -> void: ## All is drawn anew.
