@@ -257,12 +257,14 @@ static func _icon(files: Gen4Files, row: Dictionary, map: PackedByteArray) -> Pa
 	return _filled(files.unpacked(&"poke_icon", Gen4Pics.ICON_FIRST + 1), pixels)
 
 
-static func _own_icon(indices: PackedByteArray) -> Array[Image]: ## Two of 32 by 32, or Generation 2's two of four tiles, twice as large.
+static func _own_icon(indices: PackedByteArray) -> Array[Image]: ## Two of 32 by 32, or Generation 2's strip of two by four tiles, twice as large.
 	var out: Array[Image] = []
-	var half: int = indices.size() / 2
+	var small: bool = indices.size() < ICON * ICON * 2
+	var whole: Image = Image.create_from_data(ICON * 2 if small else ICON, 8 if small else ICON * 2, false, Image.FORMAT_R8, indices)
 	for frame: int in 2:
-		var own: PackedByteArray = indices.slice(frame * half, (frame + 1) * half)
-		var image: Image = Nds2d.tiles_to_image(own, 2) if half < ICON * ICON else Image.create_from_data(ICON, ICON, false, Image.FORMAT_R8, own)
+		var image: Image = whole.get_region(Rect2i(0, frame * ICON, ICON, ICON)) if not small else Image.create(16, 16, false, Image.FORMAT_R8)
+		for tile: int in 4 if small else 0:
+			image.blit_rect(whole, Rect2i((frame * 4 + tile) * 8, 0, 8, 8), Vector2i(tile % 2, tile / 2) * 8)
 		image.resize(ICON, ICON, Image.INTERPOLATE_NEAREST)
 		out.append(image)
 	return out
