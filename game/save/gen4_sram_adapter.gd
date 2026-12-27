@@ -74,7 +74,7 @@ static func _mod_refusal(row: Dictionary) -> String: ## A mod's item leaves the 
 	var refusal: String = Gen3SramAdapter.mod_in(row["party"], row["boxes"], row["extra"].get("field", {}).get("daycare", {}).get("mons", []))
 	if refusal == "":
 		for victory: Dictionary in row["extra"].get("hall_of_fame", []):
-			victory["team"] = victory["team"].filter(func(mon: Dictionary) -> bool: return not _is_mods(mon.get("species", 0)))
+			victory["team"] = Gen3SramAdapter.without_mods(victory["team"])
 		for list: String in ["dex_seen", "dex_caught"]:
 			row[list] = row[list].filter(func(species: Variant) -> bool: return not _is_mods(species))
 		_forget(row["extra"])

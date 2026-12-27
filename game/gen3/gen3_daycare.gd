@@ -235,7 +235,7 @@ func _parents() -> Array: # `DetermineEggSpeciesAndParentSlots`: the mother or D
 static func base_species(data: GameData, species: int) -> int: # `GetEggSpecies`: down the evolution table to its first form.
 	for depth: int in 5:
 		var before: int = 0
-		for candidate: int in range(1, data.species_count() + 1):
+		for candidate: int in range(1, data.species_count() + 1) + data.mod_species_numbers():
 			if data.evolutions(candidate).any(func(row: Dictionary) -> bool: return int(row["target"]) == species):
 				before = candidate
 				break

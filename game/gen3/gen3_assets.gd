@@ -69,6 +69,10 @@ func own(name: String) -> PackedByteArray: # The run as the cartridge has it.
 	return _runs[name]
 
 
+func replace(name: String, run: PackedByteArray) -> void: # With one that has a mod's rows.
+	_runs[name] = run
+
+
 func base(name: String) -> int: # The ROM offset the run was read from, for data that points into itself.
 	return int(_index.get(name, [0, 0, 0])[2])
 

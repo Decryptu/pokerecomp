@@ -62,6 +62,32 @@ func test_a_form_with_stats_of_its_own_is_worked_out_from_them() -> void:
 	assert_eq(mon["stats"], [110, 100, 95, 185, 100, 95])
 
 
+func test_a_mods_species_has_rows_in_every_table_and_is_kept_whole_while_its_mod_is_gone() -> void:
+	Gen2ModHost.reset()
+	var data := GameData.new()
+	data.id = RomRegistry.EMERALD
+	data.generation = RomRegistry.GEN3
+	data._species = range(1, 41).map(func(number: int) -> Dictionary: return _data().species(number).merged({"dex": {"height": number, "pages": [""]}}))
+	data._tmhm_moves = [53, 87]
+	data._overlay = Gen2ContentOverlay.shared()
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
+	var own: int = host.first_content_number()
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, &"mod", own, {"name": "EMBERKIT", "like": 37, "teachable": [87], "egg_moves": [129], "learnset": [{"level": 1, "move": 52}],
+		"stats": {"hp": 45, "attack": 60, "defense": 40, "speed": 70, "sp_attack": 65, "sp_defense": 50}, "growth_rate": 0})["ok"])
+	assert_eq([data.gen3_species_id(own), data.gen3_species_number(440), data.species_like(own)], [440, own, 37])
+	data._gen3_assets[&"mon"] = Gen3Assets.from_runs(Gen3MenuFixture.new()._mon_runs())
+	data.gen3_added().lay(&"mon", data._gen3_assets[&"mon"])
+	assert_eq([Gen3Mon.can_learn_machine(data, own, 0), Gen3Mon.can_learn_machine(data, own, 1), Gen3Mon.egg_moves(data, own)], [false, true, [129]])
+	var mon: Dictionary = Gen3Mon.create(data, own, 20, Gen3Random.new())
+	assert_eq([mon["nickname"], mon["level"], mon["moves"]], ["EMBERKIT", 20, [52]])
+	var before: Dictionary = mon.duplicate(true)
+	Gen2ModHost.reset()
+	assert_eq([data.has_species(own), data.species(own)["name"], data.gen3_species_id(own)], [false, "????????", 440])
+	Gen3Mon.calculate_stats(data, mon)
+	assert_eq(mon, before)
+
+
 func test_a_new_pokemon_knows_the_last_four_moves_its_level_offers() -> void:
 	var data: Rows = _data()
 	data.rows[4] = {"learnset": [[1, 10], [1, 11], [4, 12], [7, 10], [9, 13], [12, 14], [30, 15]].map(func(row: Array) -> Dictionary: return {"level": row[0], "move": row[1]})}

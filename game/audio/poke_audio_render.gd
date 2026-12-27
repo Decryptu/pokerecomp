@@ -105,7 +105,7 @@ static func render_gen3(data: GameData, kind: StringName, id: String, frames: in
 	var sound := Gen3Sound.new(Gen3SoundBank.open(data.gen3_assets(&"audio")), game)
 	sound.engine.stereo = stereo
 	if kind == &"cry":
-		sound.play_cry(data.gen3_species_id(int(id)), id.get_slice(":", 1).to_int() if ":" in id else 0)
+		sound.play_cry(data.gen3_species_id(data.species_like(int(id))), id.get_slice(":", 1).to_int() if ":" in id else 0)
 	elif not sound.engine.start_song(id.to_int() if id.is_valid_int() else Gen3SoundNames.id(game, id)):
 		return {"ok": false, "reason": &"audio_record_unplayable"}
 	var block := PackedVector2Array()

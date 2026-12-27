@@ -47,6 +47,8 @@ var _matchups: Dictionary = {}
 var _foresight_matchups: Dictionary = {}
 var _atlases: Dictionary = {}
 var _gen3_assets: Dictionary = {}
+var _gen3_added: RefCounted = null
+var _gen3_added_at: int = -1 # [member Gen2ContentOverlay.revision] it was last looked over for.
 var _trainer_palettes: Array = []
 var _gen3_species_numbers: Dictionary = {}
 var _gen4_files: Gen4Files = null
@@ -544,10 +546,26 @@ func world_field_move_streaks(outdoors: bool) -> PackedByteArray:
 
 
 func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for one screen or subsystem, read once.
+	var added: Variant = gen3_added()
 	if not _gen3_assets.has(section):
 		_gen3_assets[section] = Gen3Assets.open(directory, section)
 		_gen3_assets[section].wording = Gen3Wording.new(id, section, _text_overlay)
+		if added != null:
+			added.lay(section, _gen3_assets[section])
 	return _gen3_assets[section]
+
+
+func gen3_added(number: int = 0) -> Variant: # `Gen3Added` once mods add a species, or a save has [param number] of one that did; null with neither.
+	if _overlay != null and _overlay.revision != _gen3_added_at:
+		_gen3_added_at = _overlay.revision
+		if _gen3_added != null or _overlay.adds(Gen2ContentOverlay.KIND_SPECIES):
+			_gen3_assets = {}
+			_gen3_added = Gen4Code.of(&"gen3/gen3_added").new(self, _overlay)
+	if number > 0:
+		if _gen3_added == null:
+			_gen3_added = Gen4Code.of(&"gen3/gen3_added").new(self, _overlay)
+		_gen3_added.reach(number, _gen3_assets)
+	return _gen3_added
 
 
 func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened once for each set of content mods add.
@@ -609,6 +627,8 @@ func gen3_species_number(internal: int) -> int: # `SpeciesToNationalPokedexNum`,
 	if _gen3_species_numbers.is_empty():
 		for number: int in range(1, species_count() + 1):
 			_gen3_species_numbers[int(species(number)["index"])] = number
+	if internal >= Gen3Layout.PIC_TABLE_COUNT and internal < 0xFFFF and gen3_added() != null:
+		return internal - Gen3Layout.PIC_TABLE_COUNT + Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	return int(_gen3_species_numbers.get(internal, internal if internal == Gen3Layout.SPECIES_EGG else 0))
 
 
@@ -1942,9 +1962,11 @@ func gen1_dex_of_index(index: int) -> int:
 ## One species by Pokédex number, or an empty Dictionary if there is no such number. Out of range is a
 ## question, not a crash: a mod may well ask.
 func species(number: int) -> Dictionary:
+	if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and generation == RomRegistry.GEN3:
+		return gen3_added(number).species(number)
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
 	if row.is_empty() and generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_GEN4_SPECIES
+		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES
 	return row
 
 
@@ -3965,6 +3987,8 @@ func tile_indices(name: String) -> PackedByteArray:
 ## the top-left of a cell. Generation 3 frame -1 selects the cartridge's native picture; nonnegative frames
 ## select stored data. Mod pictures carry their own pixels; see [method _supplied_pic].
 func species_pic(number: int, back: bool = false, frame: int = -1) -> Dictionary:
+	if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and generation == RomRegistry.GEN3:
+		return gen3_added(number).picture(number, back, frame)
 	var entry: Dictionary = species(number)
 	if entry.is_empty():
 		return {}

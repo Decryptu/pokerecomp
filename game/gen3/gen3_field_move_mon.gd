@@ -139,19 +139,11 @@ static func front_pic_tiles(data: GameData, number: int, personality: int) -> Pa
 	var pic: Dictionary = data.species_pic(number)
 	if number == Gen3Layout.UNOWN_SPECIES:
 		pic = data.unown_pic(Gen3Mon.unown_letter(personality))
+	var pixels: PackedByteArray = Gen3Pictures.cell(data, pic)
 	var out := PackedByteArray()
 	out.resize(PIC_SIZE.x * PIC_SIZE.y / 2)
-	var record: Dictionary = data.atlas(str(pic.get("atlas", "")))
-	if pic.is_empty() or record.is_empty():
-		return out
-	var indices: PackedByteArray = data.atlas_indices(pic["atlas"])
-	var cell: int = int(record["cell"])
-	var columns: int = int(record["columns"])
-	var corner: Vector2i = Vector2i(int(pic["slot"]) % columns, int(pic["slot"]) / columns) * cell
-	for y: int in mini(cell, PIC_SIZE.y):
-		for x: int in mini(cell, PIC_SIZE.x):
-			var index: int = indices[(corner.y + y) * int(record["width"]) + corner.x + x] & 15
-			out[_pixel_byte(x, y)] |= index << ((x % 2) * 4)
+	for at: int in pixels.size():
+		out[_pixel_byte(at % PIC_SIZE.x, at / PIC_SIZE.x)] |= pixels[at] << ((at % 2) * 4)
 	if int(data.species(number).get("index", 0)) == Gen3Layout.SPINDA:
 		_draw_spinda_spots(out, personality, data.world_spinda_spots())
 	return out

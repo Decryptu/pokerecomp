@@ -164,7 +164,7 @@ func give(request: Dictionary) -> Dictionary: # A Pokémon given with no script 
 	var game: Gen3Game = _game()
 	var species: int = int(request["species"])
 	var out: Dictionary = {"type": &"pokemon_gift", "species": species, "level": int(request["level"]), "tag": request.get("tag", &""), "id": request.get("id", &""), "ok": false}
-	if game.data.species(species).is_empty():
+	if not game.data.has_species(species):
 		return out.merged({"reason": &"invalid_pokemon_gift"})
 	var known: bool = game.events.dex_caught.has(species)
 	var mon: Dictionary = Gen3Mon.create(game.data, species, int(request["level"]), game.events.random, {"ot_id": game.events.trainer_id, "ot_name": game.events.player_name,
@@ -182,7 +182,7 @@ func _place_roamer(request: Dictionary) -> StringName: # This generation keeps o
 		return &"no_such_roam_slot"
 	if not game.events.roamer.is_empty():
 		return &"roam_slot_taken"
-	if game.data.species(int(request["species"])).is_empty():
+	if not game.data.has_species(int(request["species"])):
 		return &"unknown_wild_species"
 	Gen3Roamer.release(game.data, game.events, int(request["species"]), int(request["level"]))
 	return &""

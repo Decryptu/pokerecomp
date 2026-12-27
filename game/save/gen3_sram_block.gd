@@ -63,9 +63,13 @@ func text(row: Dictionary, name: String, at: int, length: int) -> void: # A name
 
 func species(row: Dictionary, name: String, at: int, size: int = 2) -> void: # The cartridge's own number beside the National one.
 	if writing:
-		put(at, size, data.gen3_species_id(int(row.get(name, 0))))
+		put(at, size, own_id(int(row.get(name, 0))))
 	else:
 		row[name] = data.gen3_species_number(peek(at, size))
+
+
+func own_id(number: int) -> int: # Nobody where records name a mod's species.
+	return data.gen3_species_id(number) if number < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else 0
 
 
 func flags(row: Dictionary, at: int, first: int, count: int) -> void: # A set of numbers as one bit each, [param first] in the lowest.

@@ -69,7 +69,6 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
-const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE, KIND_TYPE, KIND_TRAINER]} # What [method define] adds there: the rest is drawn and run from tables no row can stand in for.
 const WORDED_KINDS: Array[StringName] = [KIND_SPECIES, KIND_MOVE, KIND_TYPE] # Whose rows [PokeContentWords] reads.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
@@ -189,14 +188,14 @@ const GEN4_MOVE: Dictionary = { # `MoveTable`'s columns; what [constant GEN3_MOV
 	"class": 0, "flags": 0x72, "contest_effect": 5, "contest_type": 0,
 }
 const UNKNOWN_GEN4_MOVE: Dictionary = {"class": 0, "flags": 0x40, "contest_effect": 5, "contest_type": 0}
-const GEN4_DITTO: int = 132
-const GEN4_SPECIES: Dictionary = { # `SpeciesData`'s columns.
+const DITTO: int = 132
+const LATE_SPECIES: Dictionary = { # `SpeciesData`'s columns.
 	"items": [0, 0], "egg_cycles": 20, "friendship": 70, "ev_yield": {}, "abilities": [0, 0], "safari_flee_rate": 0, "body_color": 0, "no_flip": false, "tmhm": [],
 	"teachable": [], # The moves machines and tutors teach it.
-	"like": GEN4_DITTO, # The cartridge species whose cry, footprint, bearing and size it has where the row brings none.
+	"like": DITTO, # The cartridge species whose cry, footprint, bearing and size it has where the row brings none.
 	"dex": {"category": "", "height": 0, "weight": 0, "pages": []},
 }
-const UNKNOWN_GEN4_SPECIES: Dictionary = { # What a mod's Pokémon still is once its mod is gone.
+const UNKNOWN_LATE_SPECIES: Dictionary = { # What a mod's Pokémon still is once its mod is gone.
 	"name": "????????", "unknown": true, "stats": {"hp": 1, "attack": 1, "defense": 1, "speed": 1, "sp_attack": 1, "sp_defense": 1}, "types": [9, 9], "catch_rate": 255, "base_exp": 0,
 	"items": [0, 0], "gender_ratio": 255, "egg_cycles": 20, "friendship": 70, "growth_rate": 0, "egg_groups": [15, 15], "ev_yield": {}, "abilities": [0, 0], "safari_flee_rate": 0,
 	"body_color": 0, "no_flip": false, "tmhm": [], "teachable": [], "learnset": [], "evolutions": [], "egg_moves": [], "like": 0,
@@ -268,7 +267,7 @@ func _generation() -> int:
 func define(kind: StringName, id: StringName, number: int, row: Dictionary) -> Dictionary:
 	if not KINDS.has(kind):
 		return {"ok": false, "reason": &"unknown_content_kind", "detail": String(kind)}
-	if TABLE_KINDS.has(kind) or not DEFINED_KINDS.get(_generation(), KINDS).has(kind):
+	if TABLE_KINDS.has(kind):
 		return {"ok": false, "reason": &"content_kind_is_patch_only", "detail": String(kind)}
 	if number < first_mod_number(_generation()):
 		return {
@@ -450,8 +449,8 @@ func _claim(kind: StringName, id: StringName, number: int) -> Dictionary:
 ## written last so a row cannot disagree with the key it is stored under.
 func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
-	if _generation() == RomRegistry.GEN4 and kind == KIND_SPECIES:
-		out = _gen4_species(row)
+	if _generation() >= RomRegistry.GEN3 and kind == KIND_SPECIES:
+		out = _late_species(row)
 	elif _generation() >= RomRegistry.GEN3 and kind == KIND_TRAINER:
 		out = _late_trainer(number, row)
 	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
@@ -468,8 +467,8 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	return out
 
 
-func _gen4_species(row: Dictionary) -> Dictionary:
-	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_SPECIES], GEN4_SPECIES), row)
+func _late_species(row: Dictionary) -> Dictionary:
+	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_SPECIES], LATE_SPECIES), row)
 	for older: Array in [["held_items", "items"], ["hatch_cycles", "egg_cycles"]]:
 		if not row.has(older[1]):
 			out[older[1]] = out[older[0]]
@@ -482,7 +481,9 @@ func _gen4_species(row: Dictionary) -> Dictionary:
 		dex.merge({"height": "%d’%02d”" % [int(dex["height"]) / 100, int(dex["height"]) % 100], "decimetres": roundi(inches * CENTIMETRES_AN_INCH / 10)}, true)
 	if dex["weight"] is int or dex["weight"] is float:
 		dex.merge({"weight": "%.1f lbs." % (dex["weight"] / 10.0), "hectograms": roundi(dex["weight"] / 10.0 * HECTOGRAMS_A_POUND)}, true)
-	if "POK" not in String(dex["category"]).to_upper():
+	if _generation() == RomRegistry.GEN3:
+		dex.merge({"height": dex.get("decimetres", 0), "weight": dex.get("hectograms", 0), "category": String(dex["category"]).to_upper().trim_suffix(" POKÉMON")}, true)
+	elif "POK" not in String(dex["category"]).to_upper():
 		dex["category"] = "%s Pokémon" % String(dex["category"]).capitalize()
 	return out
 
@@ -560,7 +561,7 @@ func _validate_species(fields: Dictionary) -> Dictionary:
 	if not icon is Dictionary:
 		return _invalid(&"invalid_content_icon", "species icon")
 	var indices: Variant = (icon as Dictionary).get("indices", null)
-	if not _valid_indices(indices, 8 * PokeTiles.TILE_PIXELS) and not (_generation() == RomRegistry.GEN4 and _valid_indices(indices, 32 * PokeTiles.TILE_PIXELS, LATE_SHADES)):
+	if not _valid_indices(indices, 8 * PokeTiles.TILE_PIXELS) and not (_generation() >= RomRegistry.GEN3 and _valid_indices(indices, 32 * PokeTiles.TILE_PIXELS, LATE_SHADES)):
 		return _invalid(&"invalid_content_icon", "custom icon")
 	return {"ok": true}
 

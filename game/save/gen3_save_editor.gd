@@ -127,12 +127,11 @@ func remove_box_member(box_index: int, slot: int) -> Dictionary:
 
 
 func set_species(mon: Variant, species: int) -> Dictionary: # A nickname that was the species' own follows it.
-	var row: Dictionary = data.species(species)
-	if row.is_empty():
+	if not data.has_species(species):
 		return _refuse("species %d is not in this cartridge cache" % species)
 	var level: int = int(mon["level"])
 	if String(mon["nickname"]) == String(data.species(int(mon["species"])).get("name", "")):
-		mon["nickname"] = String(row.get("name", ""))
+		mon["nickname"] = String(data.species(species)["name"])
 	mon["species"] = species
 	mon["ability_num"] = int(mon["personality"]) & 1 if _abilities(species).size() > 1 else 0
 	_register_row(mon)
@@ -341,7 +340,7 @@ func dex_rows() -> Array[Dictionary]:
 
 
 func set_seen_species(species: int, seen: bool) -> Dictionary:
-	if data.species(species).is_empty():
+	if not data.has_species(species):
 		return _refuse("species %d is not in this cartridge cache" % species)
 	if seen:
 		_enter(species, false)
@@ -352,7 +351,7 @@ func set_seen_species(species: int, seen: bool) -> Dictionary:
 
 
 func set_caught_species(species: int) -> Dictionary:
-	if data.species(species).is_empty():
+	if not data.has_species(species):
 		return _refuse("species %d is not in this cartridge cache" % species)
 	_enter(species, true)
 	return _changed()
@@ -421,7 +420,7 @@ func _in_party(mon: Dictionary) -> bool: # Two rows with the same content are eq
 
 
 func _new_mon(species: int, level: int) -> Dictionary:
-	if data.species(species).is_empty():
+	if not data.has_species(species):
 		return {}
 	var at: Vector2i = position()["map"]
 	var mon: Dictionary = Gen3Mon.create(data, species, clampi(level, 1, Gen3Mon.MAX_LEVEL), events.random, {
