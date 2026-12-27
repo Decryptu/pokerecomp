@@ -6,6 +6,7 @@ extends NdsFieldPuzzle
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
 	Gen5Layout.FIRST: {
+		5: "res://game/gen5/gen5_field_puzzle_mistralton.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
 		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
@@ -14,6 +15,7 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; rea
 		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
 	},
 	Gen5Layout.SECOND: {
+		5: "res://game/gen5/gen5_field_puzzle_mistralton_wind.gd",
 		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
@@ -141,7 +143,7 @@ func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
 
 
 ## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
-func hum(id: StringName, volume: int) -> void:
+func hum(id: StringName, volume: int = NdsSound.NONE) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
 

@@ -87,6 +87,10 @@ func force_look(code: int) -> void: ## `FieldPlayer_ForceObjCode`, until [method
 	body.gfx = code
 
 
+func pose(look: Look) -> void: ## One of their own, until [method clear_look].
+	force_look(_sprites[look])
+
+
 func clear_look() -> void:
 	_custom = -1
 	body.gfx = _sprites[_form]

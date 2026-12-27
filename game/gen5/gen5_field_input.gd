@@ -46,6 +46,8 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 
 
 func _on_grid() -> bool:
+	if _field.puzzle != null and _field.puzzle.on_idle():
+		return true
 	if _begin(_field.host.scene_script()) or _field.sight.check():
 		return true
 	if walking:
