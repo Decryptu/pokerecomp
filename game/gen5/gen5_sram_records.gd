@@ -97,9 +97,8 @@ func _unity(extra: Dictionary) -> void:
 	block.fields(kept, OPINIONS, 0)
 	var moved: bool = _writing and HOME.keys().any(func(name: String) -> bool: return int(kept.get(name, 0)) != trainer.peek(HOME[name][0], 1))
 	trainer.fields(kept, HOME, 0)
-	if not _writing:
-		block.marks(kept, "countries", COUNTRIES_AT, COUNTRIES)
-	elif moved and int(kept.get("country", 0)) != 0:
+	block.marks(kept, "countries", COUNTRIES_AT, COUNTRIES)
+	if moved and int(kept.get("country", 0)) != 0:
 		var region: int = int(kept.get("region", 0))
 		block.bits({"own": OWN_REGION}, "own", REGIONS_AT + (int(kept["country"]) - 1) * COUNTRY_BYTES + region / 4, region % 4 * 2, 2, 1)
 
