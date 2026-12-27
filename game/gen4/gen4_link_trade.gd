@@ -35,7 +35,7 @@ static func move(data: GameData, state: Gen4State, peer: Gen4Peer, store: Callab
 		evolve_unseen(peer.data, peer.state, peer.state.party[other]))
 
 
-static func received(data: GameData, state: Gen4State, mon: Dictionary, from: Gen4State) -> Dictionary: ## [param mon] as it is from now on in [param state], which remembers it.
+static func handed(data: GameData, mon: Dictionary) -> Dictionary: ## [param mon] as it is once it has changed hands.
 	var out: Dictionary = mon.duplicate(true)
 	var family: StringName = Gen4Layout.family(data.id)
 	out.merge({"capsule": 0, "seals": []}, true)
@@ -48,6 +48,12 @@ static func received(data: GameData, state: Gen4State, mon: Dictionary, from: Ge
 		out["friendship"] = FRIENDSHIP
 		if family == &"heartgold":
 			out["mood"] = 0
+	return out
+
+
+static func received(data: GameData, state: Gen4State, mon: Dictionary, from: Gen4State) -> Dictionary: ## The same in [param state], which remembers it.
+	var out: Dictionary = handed(data, mon)
+	var family: StringName = Gen4Layout.family(data.id)
 	if int(out["species"]) == Gen4Mon.ARCEUS and family != &"diamond" and (bool(out["fateful"]) or int(out["met_location"]) == HALL_OF_ORIGIN):
 		state.set_variable(Gen4ScriptGifts.VAR_ARCEUS[family], maxi(state.variable(Gen4ScriptGifts.VAR_ARCEUS[family]), 1))
 	Gen4PokedexRecords.own(data, state, out)

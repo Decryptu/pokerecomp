@@ -109,3 +109,23 @@ func test_records_mixed_twice_are_kept_once() -> void:
 	assert_eq(Gen4Rankings.board(own[1], &"platinum", Gen4Rankings.Record.CAUGHT, false).map(func(row: Dictionary) -> String: return row["name"]), ["platinum", "diamond"])
 	assert_eq([television.segment_of(Gen4Television.Kind.RECORDS, 129), television.segment_of(Gen4Television.Kind.RECORDS, 130), television.segment_of(Gen4Television.Kind.RECORDS, 131)], [1, 1, 0])
 	assert_eq(television.who(Gen4Television.Kind.RECORDS, 129), "diamond")
+
+
+func test_eggs_spun_are_in_both_saves_or_in_neither() -> void:
+	for broken: String in ["platinum", "heartgold", ""]:
+		var own: Array = _console(&"platinum", [[1, 0], [HAUNTER, 0]])
+		var other: Array = _console(&"heartgold", [[ONIX, 0], [8, 0]])
+		own[1].party[1]["egg"] = true
+		other[1].party[0]["egg"] = true
+		var before: Array = [own[1].to_dict(), other[1].to_dict()]
+		_broken = broken
+		var slots := Vector2i(Gen4SpinTradePage.egg_of(own[1].party), Gen4SpinTradePage.egg_of(other[1].party))
+		assert_eq(slots, Vector2i(1, 0))
+		assert_eq(Gen4SpinTradePage.exchange(own[0], own[1], Gen4Peer.new(other[0], other[1], _keep), _keep.bind(own[1]), slots, [159, 0]), broken.is_empty())
+		if not broken.is_empty():
+			assert_eq([own[1].to_dict(), other[1].to_dict()], before)
+			continue
+		assert_eq([_species(own[1]), _species(other[1])], [[1, ONIX], [HAUNTER, 8]], "An egg does not evolve.")
+		assert_eq([own[1].party[1]["egg"], own[1].party[1]["met_location"]], [true, Gen4LinkTrade.EGG_PLACE])
+		assert_eq([own[1].item_counts(), other[1].item_counts()], [{159: 1}, {}])
+		assert_eq([Gen4FieldRecords.value(own[1], 119), Gen4FieldRecords.value(other[1], 120)], [1, 1])

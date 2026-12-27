@@ -448,5 +448,9 @@ func _show_record_mix(row: Dictionary) -> void:
 	_show(Gen4RecordMixPage.new(_page().data, _page().state, row["peer"], _store))
 
 
+func _show_spin_trade(row: Dictionary) -> void:
+	_show(Gen4SpinTradePage.new(_page().data, _page().state, row["peer"], _store))
+
+
 func _show_vs_recorder(_row: Dictionary) -> void:
 	_show(Gen4RecorderPage.new(_page().data, _page().state, _page().field.music.playing))
