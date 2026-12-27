@@ -6,9 +6,9 @@ extends Gen5ScriptCommands
 var picked: Array = [] ## Places in the party or the Battle Box, in the order of the fight.
 
 
-func pick(rules: int, from_box: bool) -> bool: ## Asks who enters: [member picked] stays empty when they gave up.
+func pick(rules: int, from_box: bool, more_rules: Dictionary = {}) -> bool: ## Asks who enters: [member picked] stays empty when they gave up.
 	picked = []
-	field.ask({"kind": "screen", "screen": "party", "mode": "enter", "rules": rules, "box": from_box}, func(answer: Variant) -> void:
+	field.ask({"kind": "screen", "screen": "party", "mode": "enter", "rules": rules, "box": from_box}.merged(more_rules), func(answer: Variant) -> void:
 		picked = answer if answer is Array else [])
 	return hold(func() -> bool: return not field.asking)
 
