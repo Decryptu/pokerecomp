@@ -25,3 +25,7 @@ static func of(state: Gen4State, id: int) -> int:
 
 static func add(family: StringName, state: Gen4State, id: int, value: int = 1) -> void:
 	(state.extra.get_or_add(KEY, {}) as Dictionary)[str(id)] = mini(of(state, id) + value, most(family, id))
+
+
+static func raise(family: StringName, state: Gen4State, id: int, value: int) -> void: ## A record that only a higher one replaces.
+	add(family, state, id, maxi(value - of(state, id), 0))

@@ -4,19 +4,24 @@ extends NdsFieldPuzzle
 ## A script command that no helper knows is asked of the function of the same name here, with its operands, and waits
 ## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
 
+const SUBWAY: String = "res://game/gen5/gen5_field_puzzle_subway.gd"
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
 	Gen5Layout.FIRST: {
+		5: "res://game/gen5/gen5_field_puzzle_mistralton.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
 		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
 		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
 		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
+		32: SUBWAY, 33: SUBWAY, 34: SUBWAY, 35: SUBWAY, 36: SUBWAY, 37: SUBWAY, 38: SUBWAY, 39: SUBWAY, 40: SUBWAY, 51: SUBWAY,
 	},
 	Gen5Layout.SECOND: {
+		5: "res://game/gen5/gen5_field_puzzle_mistralton_wind.gd",
 		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
+		16: SUBWAY, 17: SUBWAY, 18: SUBWAY, 19: SUBWAY, 20: SUBWAY, 21: SUBWAY, 22: SUBWAY, 23: SUBWAY, 24: SUBWAY, 31: SUBWAY,
 	},
 }
 const TILE: float = 16.0
@@ -141,7 +146,7 @@ func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
 
 
 ## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
-func hum(id: StringName, volume: int) -> void:
+func hum(id: StringName, volume: int = NdsSound.NONE) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
 

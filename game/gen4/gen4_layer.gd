@@ -15,6 +15,7 @@ uniform sampler2D colours : filter_nearest;
 uniform ivec2 scroll = ivec2(0);
 uniform ivec2 area = ivec2(32);
 uniform int step = 16;
+uniform ivec2 grain = ivec2(1);
 uniform float light = 0.0;
 #ifdef SUMMED
 uniform vec2 parts; // Of its own colours, and of what is under it.
@@ -30,7 +31,8 @@ void vertex() {
 
 void fragment() {
 	ivec2 whole = area * 8;
-	ivec2 spot = ivec2(floor(at)) + scroll;
+	ivec2 spot = ivec2(floor(at));
+	spot += scroll - spot % grain;
 	spot = ((spot % whole) + whole) % whole;
 	vec4 entry = texelFetch(map, spot / 8, 0);
 	int low = int(entry.r * 255.0 + 0.5);
@@ -90,6 +92,11 @@ var light: int = 0: ## `G2_SetBlendBrightness` on this background alone, as [mem
 		if light != value:
 			light = value
 			(material as ShaderMaterial).set_shader_parameter(&"light", value / float(WHOLE))
+var grain := Vector2i.ONE: ## The squares of a mosaic (`G2_SetBGMosaicSize`, which has one less).
+	set(value):
+		if grain != value:
+			grain = value
+			(material as ShaderMaterial).set_shader_parameter(&"grain", value)
 var size := Vector2i(32, 32) ## Of the map, in tiles.
 var entries := PackedInt32Array()
 var tiles := PackedByteArray() ## One index a pixel, tile after tile.
@@ -261,9 +268,9 @@ func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
 
 func _paint_part(canvas: PackedByteArray, extent: Vector2i, at: Vector2i, part: Rect2i) -> void:
 	for y: int in range(part.position.y, mini(extent.y, part.end.y)):
-		var spot_y: int = posmod(y - at.y + scroll.y, size.y * 8)
+		var spot_y: int = posmod(y - y % grain.y - at.y + scroll.y, size.y * 8)
 		for x: int in range(part.position.x, mini(extent.x, part.end.x)):
-			var spot_x: int = posmod(x - at.x + scroll.x, size.x * 8)
+			var spot_x: int = posmod(x - x % grain.x - at.x + scroll.x, size.x * 8)
 			var entry: int = entries[(spot_y >> 3) * size.x + (spot_x >> 3)]
 			var inside: int = (7 - (spot_y & 7) if entry & Nds2d.FLIP_Y else spot_y & 7) * 8 + (7 - (spot_x & 7) if entry & Nds2d.FLIP_X else spot_x & 7)
 			var pixel: int = (entry & 0x3FF) * 64 + inside

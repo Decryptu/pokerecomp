@@ -37,6 +37,7 @@ var _keys := Vector2i(-1, -1)
 var _sliding: bool = false
 var _teeter: int = 0
 var _steps := Gen5FieldSteps.new()
+var _slides := Gen5RailSlides.new()
 
 
 func _init(who: Gen5Actor, others: Gen5Actors, family: StringName, girl: bool) -> void:
@@ -87,6 +88,10 @@ func force_look(code: int) -> void: ## `FieldPlayer_ForceObjCode`, until [method
 	body.gfx = code
 
 
+func pose(look: Look) -> void: ## One of their own, until [method clear_look].
+	force_look(_sprites[look])
+
+
 func clear_look() -> void:
 	_custom = -1
 	body.gfx = _sprites[_form]
@@ -130,11 +135,15 @@ func way_from(pad: Gen4Pad) -> int: ## `FieldPlayerCore_GetMoveDirectionByKey`: 
 
 func move(pad: Gen4Pad, season: int = 0) -> void: ## `FieldPlayerGrid_UpdateMovement`
 	var way: int = way_from(pad)
+	_slides.step(body, way)
 	if not body.ready() and (way < 0 or state != State.BRAKE or way == body.facing):
 		return
 	if _will_slide() and _slide():
 		return
 	_let_go()
+	if _slides.sinks(self):
+		_carry(Gen4ObjectAction.WALK_SLOW + Gen4Object.Way.SOUTH)
+		return
 	_keys = Gen4FieldPlayer.way_held(pad)
 	runs = false
 	dropped = false
@@ -216,6 +225,8 @@ func _gait(way: int, wants_to_run: bool) -> int:
 
 
 func _climbs(way: int) -> bool: ## `FieldPlayerGrid_CompareHeightChange`
+	if body.rail:
+		return false
 	var step: Vector2i = Gen4Object.STEPS[way] * Gen4FieldGround.TILE
 	var there: int = _crowd.ground.height(body.position.y, body.position.x + step.x, body.position.z + step.y)
 	return there != Gen4FieldGround.NO_HEIGHT and body.position.y < there
@@ -247,7 +258,14 @@ func forget_move() -> void: ## Wherever they are now, they have just come there.
 	_be(State.IDLE, Gen4FieldPlayer.Move.NONE)
 
 
+func forget_ground() -> void: ## They have come from squares onto a rail, or back.
+	state = State.IDLE if state == State.BRAKE else state
+	body.feel(_crowd.ground)
+
+
 func square_ahead(way: int) -> int:
+	if body.rail and body.rails != null:
+		return body.rails.square(body.rails.next(body.place, Gen5Rails.WAYS[way]))
 	return (_crowd.ground as Gen5FieldGround).square(body.grid() + Vector3i(Gen4Object.STEPS[way].x, 0, Gen4Object.STEPS[way].y))
 
 
@@ -266,7 +284,7 @@ func collision(way: int) -> int: ## `PlayerMoveCollCheck`: a hole that a boulder
 
 
 func _will_slide() -> bool:
-	return not stands_on and Gen5FieldTiles.slides(body.under)
+	return not stands_on and (Gen5FieldTiles.slides(body.under) or body.rail and _slides.takes(body.under))
 
 
 func _slide() -> bool: ## `FieldPlayerGrid_ConstMoveUpdate_STRAIGHT`
@@ -274,18 +292,24 @@ func _slide() -> bool: ## `FieldPlayerGrid_ConstMoveUpdate_STRAIGHT`
 		stands_on = true
 		move_state = Gen4FieldPlayer.Move.NONE
 		return false
+	_slides.begin(body, _crowd.notes)
+	_carry(Gen4ObjectAction.WALK_FAST + body.moving)
+	return true
+
+
+func _carry(action: int) -> void: ## A step that their feet do not take.
 	_sliding = true
-	body.order(Gen4ObjectAction.WALK_FAST + body.moving)
+	body.order(action)
 	body.way_locked = true
 	body.frozen = true
 	_be(State.MOVE, Gen4FieldPlayer.Move.MOVING)
-	return true
 
 
 func _let_go() -> void:
 	if _sliding:
 		body.way_locked = false
 		body.frozen = false
+		_slides.end(body, _crowd.notes)
 	_sliding = false
 
 
@@ -352,7 +376,7 @@ func _come_down() -> void: ## `FieldPlayerGrid_UpdateNormalFall`
 
 
 func to_dict() -> Dictionary:
-	return {"form": _form, "look": _custom, "rail": [body.line, body.front, body.side] if body.rail else []}
+	return {"form": _form, "look": _custom, "rail": [body.place.x, body.place.y, body.place.z] if body.rail else []}
 
 
 func restore(row: Dictionary) -> void:

@@ -221,9 +221,57 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
+	&"ribbons": { ## By ribbon: what it is in a Pokémon, its picture and row of colours, name, description and class.
+		RomRegistry.BLACK: [131, 0x021DC2F8, 1280, 0x00000061],
+		RomRegistry.WHITE: [131, 0x021DC318, 1280, 0x00000061],
+		RomRegistry.BLACK2: [207, 0x021BB184, 1280, 0x00000061],
+		RomRegistry.WHITE2: [207, 0x021BB1C4, 1280, 0x00000061],
+	},
 	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
 		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
 		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
+	},
+	&"cannon_flights": { ## The cannons of Black and White's Mistralton Gym: where each shoots, four ways: the curve, the square and the view.
+		RomRegistry.BLACK: [41, 0x021F4320, 800, 0x00000009],
+		RomRegistry.WHITE: [41, 0x021F4340, 800, 0x00000009],
+	},
+	&"cannon_views": { ## Their fourteen views, pitch, yaw and frames, then where the ten stand.
+		RomRegistry.BLACK: [41, 0x021F4198, 232, 0x0BB81770],
+		RomRegistry.WHITE: [41, 0x021F41B8, 232, 0x0BB81770],
+	},
+	&"mistralton_grid": { ## What each square of the sequels' Mistralton Gym is, 23 to a row.
+		RomRegistry.BLACK2: [94, 0x021F05A4, 4692, 0x00000000],
+		RomRegistry.WHITE2: [94, 0x021F05E4, 4692, 0x00000000],
+	},
+	&"tower_people": { ## The look of a facility trainer of each class.
+		RomRegistry.BLACK: [10, 0x0217208C, 212, 0x000B0002],
+		RomRegistry.WHITE: [10, 0x021720AC, 212, 0x000B0002],
+		RomRegistry.BLACK2: [12, 0x0216D9B4, 212, 0x000B0002],
+		RomRegistry.WHITE2: [12, 0x0216D9F4, 212, 0x000B0002],
+	},
+	&"subway_points": { ## By line, normal and super, the Battle Points of each train beaten.
+		RomRegistry.BLACK: [21, 0x021DACDC, 70, 0x00030303],
+		RomRegistry.WHITE: [21, 0x021DACF4, 70, 0x00030303],
+		RomRegistry.BLACK2: [33, 0x0217C570, 70, 0x00030303],
+		RomRegistry.WHITE2: [33, 0x0217C5B0, 70, 0x00030303],
+	},
+	&"subway_pools": { ## First and last trainer by train: of the last car, 2 normal ones, of the others, 3 normal and 4 super ones, then the last car's 4.
+		RomRegistry.BLACK: [21, 0x021DB3D0, 52, 0x00450032],
+		RomRegistry.WHITE: [21, 0x021DB3E8, 52, 0x00450032],
+		RomRegistry.BLACK2: [33, 0x0217C5BC, 52, 0x00450032],
+		RomRegistry.WHITE2: [33, 0x0217C5FC, 52, 0x00450032],
+	},
+	&"subway_stages": { ## After how many trains passengers of each kind come.
+		RomRegistry.BLACK: [21, 0x021DADF8, 88, 0x00000001],
+		RomRegistry.WHITE: [21, 0x021DAE10, 88, 0x00000001],
+		RomRegistry.BLACK2: [50, 0x021E70DC, 88, 0x00000001],
+		RomRegistry.WHITE2: [50, 0x021E711C, 88, 0x00000001],
+	},
+	&"subway_passengers": { ## Look, kind of stage from 1, x, 0, z, message, the one after a gift, item.
+		RomRegistry.BLACK: [21, 0x021DAEBC, 1280, 0x0001000B],
+		RomRegistry.WHITE: [21, 0x021DAED4, 1280, 0x0001000B],
+		RomRegistry.BLACK2: [50, 0x021E71A0, 1280, 0x0001000B],
+		RomRegistry.WHITE2: [50, 0x021E71E0, 1280, 0x0001000B],
 	},
 }
 
