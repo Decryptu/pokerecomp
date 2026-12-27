@@ -1,0 +1,24 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "Decryptu/pokerecomp",
+  "start": { "program": ["pokerecomp.exe", "pokerecomp.app/Contents/MacOS/pokerecomp", "pokerecomp"] },
+  "games": [
+    { "id": "red", "name": "Pokémon Red", "console": "gb", "opens": "launcher" },
+    { "id": "blue", "name": "Pokémon Blue", "console": "gb", "opens": "launcher" },
+    { "id": "yellow", "name": "Pokémon Yellow", "console": "gb", "opens": "launcher" },
+    { "id": "gold", "name": "Pokémon Gold", "console": "gbc", "opens": "launcher" },
+    { "id": "silver", "name": "Pokémon Silver", "console": "gbc", "opens": "launcher" },
+    { "id": "crystal", "name": "Pokémon Crystal", "console": "gbc", "opens": "launcher" },
+    { "id": "ruby", "name": "Pokémon Ruby", "console": "gba", "opens": "launcher" },
+    { "id": "sapphire", "name": "Pokémon Sapphire", "console": "gba", "opens": "launcher" },
+    { "id": "firered", "name": "Pokémon FireRed", "console": "gba", "opens": "launcher" },
+    { "id": "leafgreen", "name": "Pokémon LeafGreen", "console": "gba", "opens": "launcher" },
+    { "id": "emerald", "name": "Pokémon Emerald", "console": "gba", "opens": "launcher" },
+    { "id": "diamond", "name": "Pokémon Diamond", "console": "ds", "opens": "launcher" },
+    { "id": "pearl", "name": "Pokémon Pearl", "console": "ds", "opens": "launcher" },
+    { "id": "platinum", "name": "Pokémon Platinum", "console": "ds", "opens": "launcher" },
+    { "id": "heartgold", "name": "Pokémon HeartGold", "console": "ds", "opens": "launcher" },
+    { "id": "soulsilver", "name": "Pokémon SoulSilver", "console": "ds", "opens": "launcher" }
+  ]
+}

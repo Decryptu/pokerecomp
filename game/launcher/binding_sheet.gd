@@ -176,7 +176,7 @@ func _finish_capture(binding: Dictionary) -> void:
 	_prompt.text = ""
 	var names: Array[String] = []
 	for other: int in taken:
-		if other in _options.offered_buttons():
+		if other in PokeButton.DUAL:
 			names.append(PokeButton.label(other))
 	if not names.is_empty():
 		# Not refused: one key doing two things is the player's call, and a

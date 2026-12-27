@@ -1,23 +1,22 @@
 <!-- Rewrite from the first release heading, `## Added`, `## Changed` or `## Fixed`, for each release. The text below
 the release changes is standing guidance with a {VERSION} placeholder. -->
 
-## Changed
+## Added
 
-- The launcher is redone, with the same cartridges, tabs and animated titles. Pages are plain rows with short texts, the shelf shows bigger cartridges with the game's name and your last save, and options slide in from the side, or from the bottom on a phone.
-- Controller: one outline glides from item to item, **B** in Settings goes back to the sections, and the mod list keeps your place when you come back from a mod. **Y** on an Xbox pad turns the selected mod on or off.
-- Touch: flick through the cartridges, scroll with momentum, and drag the volume bars.
-- Saves: your slots are listed beside the chosen save, with one big **Continue**.
+- Diamond, Pearl, Platinum, HeartGold and SoulSilver are on the shelf for everyone and import like the other eleven cartridges. Thanks to @mpr51.
+- The DS screen layout and the X and Y buttons are in Settings for everyone. **Settings > Advanced > Dev cartridges** now only shows Black, White, Black 2 and White 2, which cannot be played yet.
 
 ## Fixed
 
-- Back now closes the file picker for your own cartridge art.
+- [RecompLauncher](https://recomplauncher.com) finds the app in the macOS download.
 
-Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
+Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link play between two devices and wireless.
 
 ## Updating this release
 
-- Mods that ran on 0.1.93 load as before.
-- Coming from 0.1.90 or later, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- 0.1.95 can install this version itself on Windows, macOS and Linux. From an older version, install it by hand.
+- Coming from 0.1.95, there is nothing to reimport. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Mods that ran on 0.1.95 load as before.
 
 ## Which file
 
@@ -32,7 +31,7 @@ Nobody has played the Generation 3 and 4 games through by hand yet, so keep a se
 | iPhone or iPad | `pokerecomp-{VERSION}-ios.ipa` |
 | A Nintendo Switch running homebrew | `pokerecomp-{VERSION}-switch.zip` |
 
-Every download is one file. `sha256sums.txt` covers all of them.
+Every download is one file. `sha256sums.txt` covers all of them. The `windows-x86_64.zip` and `linux-x86_64.zip` hold the same program, packed for RecompLauncher.
 
 ## First launch
 
@@ -45,4 +44,4 @@ Every download is one file. `sha256sums.txt` covers all of them.
 
 ## Updating
 
-The launcher's about page tells you when a newer release exists. It does not install it: download the new file and replace the old one. **Your saves are kept separately and survive it**, on every platform.
+On Windows, macOS and Linux, the launcher shows an **Update** page when a newer release exists and installs it for you. Elsewhere, or if its folder is read-only, download the new file and replace the old one. **Your saves are kept separately and survive it**, on every platform.

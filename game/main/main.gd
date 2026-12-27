@@ -381,7 +381,7 @@ func _request_release() -> bool:
 
 ## Once a session, without a word unless there is a release to offer.
 func _look_for_update() -> void:
-	if _update_asked or not Gen2OptionsStore.current().check_updates \
+	if _update_asked or PokeUpdater.is_launcher_managed() or not Gen2OptionsStore.current().check_updates \
 		or not OS.has_feature("template") or not Gen2GameRuntime.is_player_launch():
 		return
 	_update_asked = true

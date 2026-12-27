@@ -44,7 +44,7 @@ func _build() -> void:
 	# The live layout, not a copy: a drag edits the options object directly, so
 	# there is nothing to write back when the editor closes.
 	_pad.set_layout(_options.touch_layout)
-	_pad.dual = _options.dev_cartridges
+	_pad.dual = true
 	_pad.set_edit_mode(true)
 	add_child(_pad)
 

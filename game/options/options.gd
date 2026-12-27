@@ -145,10 +145,6 @@ func dump_dir(game_id: StringName) -> String:
 	return dump_dirs.get(String(game_id), dump_dirs.get("", ""))
 
 
-func offered_buttons() -> Array[int]: # Only a Nintendo DS game has X and Y.
-	return PokeButton.DUAL if dev_cartridges else PokeButton.ADVANCE
-
-
 ## The cartridge block as the bytes the hardware kept, `DefaultOptions` order.
 func to_source_bytes() -> PackedByteArray:
 	var bytes: PackedByteArray = PackedByteArray()

@@ -287,8 +287,7 @@ func _build_app(pane: VBoxContainer) -> void:
 			_persist(),
 		_host
 	).with_note("Shows the map, team, pack and Pokédex on a lower panel or in a second window."))
-	if _options.dev_cartridges:
-		_add_dual_rows(pane)
+	_add_dual_rows(pane)
 	pane.add_child(Gen2LauncherUI.group(_theme, "Speed"))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"speed", "Game speed", _titles(Gen2Options.GAME_SPEEDS),
