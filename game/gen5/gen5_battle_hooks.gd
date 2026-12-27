@@ -51,6 +51,11 @@ func remove_hook(hook: Gen5BattleHook) -> void: ## One that is answering leaves 
 		_listened[moment] -= 1
 
 
+func remove_loose_hooks() -> void: ## Those that outlived who brought them.
+	for hook: Gen5BattleHook in hooks.filter(func(each: Gen5BattleHook) -> bool: return each.factor == OF_NOTHING):
+		remove_hook(hook)
+
+
 func silence_with(hook: Gen5BattleHook, silences: Callable) -> void: ## [param silences] says for which other hook and moment.
 	hook.silences = silences
 	if hook not in _silencers:

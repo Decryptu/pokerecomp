@@ -90,6 +90,11 @@ static func both(first: int, second: int) -> int:
 	return maxi(IMMUNE, TIERS.find(TIERS[first] * TIERS[second] / 4))
 
 
+func type_worth(attacking: int, own: Array) -> int: ## Against someone of these types, whatever else weighs on it.
+	var out: int = chart(attacking, own[0])
+	return out if own[0] == own[1] else both(out, chart(attacking, own[1]))
+
+
 static func with_effectiveness(damage: int, effectiveness: int) -> int:
 	return damage * TIERS[effectiveness] / 4
 
