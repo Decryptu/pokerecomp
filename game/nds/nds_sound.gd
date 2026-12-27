@@ -14,6 +14,7 @@ var driver: NdsSoundDriver
 var channel_masks := PackedInt32Array() ## By the archive's player: where its next sequence may sound.
 var most: Dictionary[int, int] = {} ## How many sequences a player may hold, where a game does not leave that to the archive.
 
+var recording: NdsSoundRecording ## The one played, if any.
 var _handles: Array[NdsSoundPlayer] = []
 var _volumes := PackedInt32Array()
 var _order: Array[NdsSoundPlayer] = [] ## Those playing, the first to give way first.
@@ -190,6 +191,13 @@ func set_wobble(handle: int, depth: int, speed: int, tracks: int = EVERY_TRACK) 
 		_handles[handle].each_track(tracks, func(track: NdsSoundTrack) -> void: track.wobble(depth, speed))
 
 
+func play_recording(id: int, gain: float) -> bool: ## `NNS_SndArcStrmStart`; [param gain] in decibels.
+	if recording != null:
+		recording.stop()
+	recording = NdsSoundRecording.open(archive.recording(id), driver.mixer, gain)
+	return recording != null
+
+
 func set_tempo(handle: int, ratio: int) -> void: ## 256 is the sequence's own.
 	if _handles[handle] != null:
 		_handles[handle].tempo_ratio = ratio
@@ -211,6 +219,8 @@ func set_echo(volume: int) -> void:
 
 ## `NNS_SndMain`, once a frame of the game's sound system.
 func frame() -> void:
+	if recording != null and not recording.frame():
+		recording = null
 	for player: NdsSoundPlayer in _order.duplicate():
 		if not player.active:
 			_forget(player)

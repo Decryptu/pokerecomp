@@ -152,7 +152,7 @@ func music(id: Variant) -> void:
 	sounds.append({"kind": "music", "id": id})
 
 
-func title_music(id: StringName) -> void: ## For the movie and the title: they share a scene, which has to be left to be entered again.
+func title_music(id: Variant) -> void: ## For the movie and the title: they share a scene, which has to be left to be entered again.
 	sounds.append({"kind": "scene", "scene": Gen4AudioEngine.Scene.NONE})
 	sounds.append({"kind": "music", "id": id, "scene": Gen4AudioEngine.Scene.TITLE})
 
