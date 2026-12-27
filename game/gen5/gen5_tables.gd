@@ -28,6 +28,49 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [12, 0x0216AF98, 600, 0x2AA22A85],
 		RomRegistry.WHITE2: [12, 0x0216AFD8, 600, 0x2AA22A85],
 	},
+	&"zone_swaps": { ## White's zones for Black's, each with the one it takes the place of first.
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A72C8, 8, 0x01A80000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A388, 12, 0x01A80000],
+	},
+	&"area_swaps": {
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A394, 12, 0x010A0032],
+	},
+	&"map_types": { ## 72 bytes a row: the side of a block, then how many are drawn around the player and by which rule.
+		RomRegistry.BLACK: [21, 0x021D3700, 1512, 0x00200000],
+		RomRegistry.WHITE: [21, 0x021D3718, 1512, 0x00200000],
+		RomRegistry.BLACK2: [36, 0x021CA01C, 2088, 0x00200000],
+		RomRegistry.WHITE2: [36, 0x021CA050, 2088, 0x00200000],
+	},
+	&"terrain_slopes": { ## `MAP_HEIGHT_SLOPE_TABLE`: the normals of the ground, three 4.12 numbers each.
+		RomRegistry.BLACK: [21, 0x021DB9A0, 1968, 0x0FFE0000],
+		RomRegistry.WHITE: [21, 0x021DB9B8, 1968, 0x0FFE0000],
+		RomRegistry.BLACK2: [36, 0x021D2A04, 1896, 0x0FFE0000],
+		RomRegistry.WHITE2: [36, 0x021D2A38, 1896, 0x0FFE0000],
+	},
+	&"terrain_offsets": { ## `MAP_HEIGHT_OFFSET_TABLE`: how far its planes lie from the middle of a block.
+		RomRegistry.BLACK: [21, 0x021DC158, 5256, 0x00000000],
+		RomRegistry.WHITE: [21, 0x021DC170, 5256, 0x00000000],
+		RomRegistry.BLACK2: [36, 0x021D3174, 5140, 0xFFFE0021],
+		RomRegistry.WHITE2: [36, 0x021D31A8, 5140, 0xFFFE0021],
+	},
+	&"zone_rails": { ## Two bytes for each zone with rails: its number, and in the five upper bits its place in `rail_headers`.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E026, 40, 0x58F9001C],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E03E, 40, 0x58F9001C],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020900E8, 56, 0x88F9081C],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090114, 56, 0x88F9081C],
+	},
+	&"zone_camera_areas": { ## The same for `camera_areas`.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DFC8, 10, 0x21A2003E],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DFE0, 10, 0x21A2003E],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020900AC, 18, 0x214631A2],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020900D8, 18, 0x214631A2],
+	},
+	&"hidden_items": { ## 10 bytes each, in the order of their scripts: a flag, whether it is outdoors, whether it comes back, the zone and the square.
+		RomRegistry.BLACK: [10, 0x02171534, 1770, 0x00010000],
+		RomRegistry.WHITE: [10, 0x02171554, 1770, 0x00010000],
+		RomRegistry.BLACK2: [12, 0x0216CE44, 2130, 0x00010000],
+		RomRegistry.WHITE2: [12, 0x0216CE84, 2130, 0x00010000],
+	},
 	&"season_hours": { ## By season, the hours morning, day, evening, night and midnight start at.
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DF10, 20, 0x14110A05],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DF28, 20, 0x14110A05],
@@ -63,6 +106,26 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A0254, 106, 0x03020100],
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
+	},
+	&"swarms": { ## 8 bytes each: a zone, a species, its form, its lowest and highest level.
+		RomRegistry.BLACK: [21, 0x021D8DE8, 136, 0x0053013D],
+		RomRegistry.WHITE: [21, 0x021D8E00, 136, 0x0053013D],
+		RomRegistry.BLACK2: [36, 0x021D01FC, 152, 0x0053013D],
+		RomRegistry.WHITE2: [36, 0x021D0230, 152, 0x0053013D],
+	},
+	&"n_mons": { ## N's old friends, 8 bytes each: a zone and how many from it, a species, a level, a nature, a sex and an ability.
+		RomRegistry.BLACK2: [36, 0x021D018C, 112, 0x01FD413F],
+		RomRegistry.WHITE2: [36, 0x021D01C0, 112, 0x01FD413F],
+	},
+	&"grotto_entrances": { ## 16 bytes each: a zone and the square before a Hidden Grotto.
+		RomRegistry.BLACK2: [12, 0x0216DE58, 320, 0x000001BD],
+		RomRegistry.WHITE2: [12, 0x0216DE98, 320, 0x000001BD],
+	},
+	&"square_terrains": { ## Pairs of a class of square and the ground of a battle there.
+		RomRegistry.BLACK: [21, 0x021D8EA0, 74, 0x02020400],
+		RomRegistry.WHITE: [21, 0x021D8EB8, 74, 0x02020400],
+		RomRegistry.BLACK2: [36, 0x021D0324, 80, 0x02020400],
+		RomRegistry.WHITE2: [36, 0x021D0358, 80, 0x02020400],
 	},
 	&"refuges": { ## Where one flies or wakes after a defeat, 20 bytes each: a flag, two bits, a zone, a square, then the town it belongs to twice.
 		RomRegistry.BLACK: [10, 0x02170FEC, 340, 0x000309B0],
