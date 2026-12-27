@@ -347,6 +347,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [61, 0x021E6180, 176, 0x000000B7],
 		RomRegistry.WHITE2: [61, 0x021E61C0, 176, 0x000000B7],
 	},
+	&"pickup": { ## Its nine chances, Honey Gather's ten from the tenth byte, eleven rare things and eighteen others.
+		RomRegistry.BLACK: [92, 0x021B9D44, 78, 0x3C32281E],
+		RomRegistry.WHITE: [92, 0x021B9D64, 78, 0x3C32281E],
+		RomRegistry.BLACK2: [166, 0x0219D650, 78, 0x3C32281E],
+		RomRegistry.WHITE2: [166, 0x0219D690, 78, 0x3C32281E],
+	},
+	&"burmy_cloaks": { ## Pairs of a battle's ground and a form.
+		RomRegistry.BLACK: [10, 0x02172554, 140, 0x00010000],
+		RomRegistry.WHITE: [10, 0x02172574, 140, 0x00010000],
+		RomRegistry.BLACK2: [12, 0x0216DC90, 140, 0x00010000],
+		RomRegistry.WHITE2: [12, 0x0216DCD0, 140, 0x00010000],
+	},
 }
 
 

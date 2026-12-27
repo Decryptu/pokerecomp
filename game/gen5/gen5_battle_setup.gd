@@ -86,7 +86,8 @@ static func place(field: Gen5Field) -> Dictionary: ## `SaveBattleFieldStatus`, w
 	var now: Dictionary = field.clock.now.call()
 	var out: Dictionary = {
 		"background": int(field.header.battle_bg), "terrain": field.encounters.terrain_of(field.player.body.under), "season": field.season(), "weather": weather,
-		"location": int(field.header.label), "night": field.clock.night(), "date": [int(now.year), int(now.month), int(now.day)],
+		"location": int(field.header.label), "night": field.clock.night(), "evolution_place": Gen5Mon.evolution_place(field.data, field.zone),
+		"date": [int(now.year), int(now.month), int(now.day)],
 	}
 	var seconds: int = int(now.hour) * 3600 + int(now.minute) * 60
 	var lights: Array[Vector3] = _lights(field, weather).colours_at(seconds)
