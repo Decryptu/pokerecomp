@@ -23,8 +23,8 @@ const ANSWERS: Dictionary[String, Array] = {
 	"unused_14f": [], "unused_19e": [], "unused_1f9": [], "unused_316": [], "unused_03f": [], "unused_06e": [], "unused_2c3": [], "unused_122": [], "hg_32f": [],
 	"set_bgm_fixed": [],
 	"reset_party_mon_move_slot_unused": [], "hg_1e6": [], "hg_1eb": [],
-	"hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], "hg_31f": [], "hg_320": [], "hg_323": [0],
-	"hg_325": [], "hg_336": [], "buffer_ruleset_name": [],
+	"hg_0e8": [], "hg_0e9": [], "hg_0ea": [], "hg_0eb": [], 
+	"hg_325": [], "hg_336": [],
 	"check_safari_linked": [0], "buffer_safari_leader_name": [],
 	"get_party_mon_gender_unused": [0],
 }

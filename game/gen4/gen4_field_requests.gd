@@ -41,7 +41,7 @@ const KEYS: Dictionary[String, String] = {
 	"wait_picture": "",
 	"close_picture": "",
 	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
-	"cup": "area lines", ## A Colosseum cup's rules, until a press.
+	"cup": "area lines", ## A Colosseum cup's rules, until `close_purse`.
 	"wait_press": "",
 	"athlete_data": "part", ## A third of the Pokéathlon's Data Cards, until a press.
 

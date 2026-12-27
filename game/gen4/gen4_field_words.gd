@@ -108,7 +108,7 @@ func on_purse(row: Dictionary) -> void:
 
 
 func on_close_purse(_row: Dictionary) -> void:
-	for kind: StringName in [&"money", &"coins", &"points", &"savings", &"athlete_points", &"floor"]:
+	for kind: StringName in [&"money", &"coins", &"points", &"savings", &"athlete_points", &"floor", &"cup"]:
 		talk.close_purse(kind)
 
 
@@ -180,11 +180,6 @@ func on_carving(row: Dictionary) -> void:
 
 func on_cup(row: Dictionary) -> void:
 	talk.note(&"cup", row["area"], row["lines"])
-	_page().until(func() -> Variant:
-		if not (_pad.hit(PokeButton.A) or _pad.hit(PokeButton.B)):
-			return null
-		talk.close_purse(&"cup")
-		return true)
 
 
 func on_wait_press(_row: Dictionary) -> void:

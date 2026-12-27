@@ -3,22 +3,22 @@ extends Gen4ScriptCommands
 ## The Colosseum's desk (`communication_club.c`, `battle_regulation_menu.c`): which rules, and who comes along. The player's
 ## other saves wait there with a group of their own, or join the player's.
 
-enum Mode { SINGLE = 1, DOUBLE, MIX, MULTI, FLAT = 37 }
+enum Mode { SINGLE = 1, DOUBLE, MIX, MULTI, FLAT = 37, FLAT_DOUBLE }
 enum Ruled { CUP = 1, LEFT, FREE }
-const MATES: Dictionary[int, int] = {Mode.SINGLE: 1, Mode.DOUBLE: 1, Mode.MIX: 1, Mode.MULTI: 3, Mode.FLAT: 1}
-const LEAST: Dictionary[int, int] = {Mode.SINGLE: 1, Mode.DOUBLE: 2, Mode.MIX: 3, Mode.MULTI: 3, Mode.FLAT: 1} ## Pokémon of each player.
+const MATES: Dictionary[int, int] = {Mode.SINGLE: 1, Mode.DOUBLE: 1, Mode.MIX: 1, Mode.MULTI: 3, Mode.FLAT: 1, Mode.FLAT_DOUBLE: 1}
+const LEAST: Dictionary[int, int] = {Mode.SINGLE: 1, Mode.DOUBLE: 2, Mode.MIX: 3, Mode.MULTI: 3, Mode.FLAT: 1, Mode.FLAT_DOUBLE: 2} ## Pokémon of each player.
 const GATHERED: int = 0
 const CANCELLED: int = 1
 const TEXTS: Dictionary[StringName, Dictionary] = { ## `leads`, `asks` and `joins` are by mode; what follows a name counts from the rows.
 	&"diamond": {"bank": 314, "leads": {1: 8, 2: 9, 3: 11, 4: 10}, "asks": {1: 17, 2: 18, 3: 19, 4: 20}, "joins": {1: 32, 2: 33, 3: 35, 4: 34}, "group": 23, "rest": 44, "rows": 49, "rules": 56},
 	&"platinum": {"bank": 353, "leads": {1: 8, 2: 9, 3: 11, 4: 10}, "asks": {1: 22, 2: 23, 3: 24, 4: 25}, "joins": {1: 41, 2: 42, 3: 44, 4: 43}, "group": 32, "rest": 58, "rows": 63, "rules": 70},
-	&"heartgold": {"bank": 182, "leads": {1: 8, 2: 9, 3: 11, 4: 10, 37: 12}, "asks": {1: 25, 2: 26, 3: 27, 4: 30, 37: 28}, "joins": {1: 49, 2: 50, 3: 52, 4: 51, 37: 53}, "group": 38, "rest": 70, "rows": 76, "rules": 83},
+	&"heartgold": {"bank": 182, "leads": {1: 8, 2: 9, 3: 11, 4: 10, 37: 12, 38: 12}, "asks": {1: 25, 2: 26, 3: 27, 4: 30, 37: 28, 38: 28}, "joins": {1: 49, 2: 50, 3: 52, 4: 51, 37: 53, 38: 53}, "group": 38, "rest": 70, "rows": 76, "rules": 83},
 }
 const RESPONSE: int = 1
 const AGREED: int = 4
 const NUMBERS: int = 2 ## From a row with a name to its ID No.
 const MOST_ROWS: int = 5
-const WHICH: int = 106 ## Of the desk's own bank; HeartGold's are [constant GOLD_LATER] further, this one a line less.
+const WHICH: int = 106 ## Of the desk's own bank, as what follows.
 const TOO_FEW: int = 107
 const CUP: int = 113
 const CANCEL: int = 114
@@ -26,9 +26,10 @@ const CONFIRM: int = 115
 const RULES: int = 116
 const TOO_HIGH: int = 121
 const NO_RULES: int = 123
-const GOLD_LATER: int = 15
 const LABELS: int = 5 ## The rules' names, from the cups'.
+const GOLD_CUPS: Array[int] = [0, 1, 2, 3, 4, 0, 0, 5, 6, 7, 8, 9] ## `sRulesetIndexes`: where each cup's name is; Sinnoh's are the first.
 const GOLD_MORE_CUPS: int = 5
+const SPECIAL_LIMIT: int = 22
 const PERMITTED: Array[int] = [16, 17] ## Yes and no, from the rules' names; items have a pair of their own.
 const ANY: int = 21
 const TITLE: int = 20
@@ -53,7 +54,7 @@ func _line(number: int, words: Dictionary = {}) -> String:
 
 
 func _desk(number: int, words: Dictionary = {}) -> String:
-	return Gen4Text.filled(field.line(_bank, number + (GOLD_LATER - int(number == WHICH) if field.is_heartgold() else 0)), words)
+	return Gen4Text.filled(field.line(_bank, number), words)
 
 
 func cmd_open_battle_regulation_menu(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
@@ -67,14 +68,14 @@ func _choose_rules(into: int) -> void:
 	var at: int = 0
 	while true:
 		await field.ask({"kind": "say", "text": _desk(WHICH)})
-		var rows: Array = [[_desk(NO_RULES), Gen4LinkRules.CUPS.size()]]
-		for cup: int in Gen4LinkRules.CUPS.size():
-			rows.append([_desk(CUP, {0: _name(cup)}).replace("\n", " "), cup])
+		var rows: Array = [[_desk(NO_RULES), Gen4LinkRules.SINNOH]]
+		for cup: int in Gen4LinkRules.SINNOH:
+			rows.append([_desk(CUP, {0: _name(cup)}), cup])
 		rows.append([_desk(CANCEL), Gen4List.CANCEL])
 		var wish: Variant = await field.ask({"kind": "choose", "rows": rows, "x": 1, "y": 1, "at": at, "cancel": true, "list": true})
-		if not wish is int or wish == Gen4List.CANCEL or wish == Gen4LinkRules.CUPS.size():
+		if not wish is int or wish == Gen4List.CANCEL or wish == Gen4LinkRules.SINNOH:
 			field.put({"kind": "close_box"})
-			set_result(into, Ruled.FREE if wish is int and wish == Gen4LinkRules.CUPS.size() else Ruled.LEFT)
+			set_result(into, Ruled.FREE if wish is int and wish == Gen4LinkRules.SINNOH else Ruled.LEFT)
 			return
 		at = int(wish) + 1
 		if await _agrees_to(wish):
@@ -85,7 +86,7 @@ func _choose_rules(into: int) -> void:
 
 
 func _name(cup: int) -> String:
-	return _line(int(_texts().rules) + cup)
+	return _line(int(_texts().rules) + (GOLD_CUPS[cup] if cup < GOLD_CUPS.size() else 0))
 
 
 func _agrees_to(cup: int) -> bool:
@@ -96,18 +97,61 @@ func _agrees_to(cup: int) -> bool:
 		var rules := Gen4LinkRules.new(field.data, cup)
 		if wish == 2:
 			field.put({"kind": "close_box"})
-			await field.ask({"kind": "cup", "area": WINDOW, "lines": _read_out(rules)})
+			_show(rules)
+			await field.ask({"kind": "wait_press"})
+			field.put({"kind": "close_purse", "what": "cup"})
 			await field.ask({"kind": "say", "text": _desk(WHICH)})
 			continue
 		var fault: Gen4LinkRules.Fault = rules.why_not(state.party)
 		if fault == Gen4LinkRules.Fault.NONE:
 			return true
-		var few: bool = fault == Gen4LinkRules.Fault.TOO_FEW
 		field.sound(&"SEQ_SE_DP_BOX03")
-		await field.ask({"kind": "say", "text": _desk(TOO_FEW if few else TOO_HIGH, {0: _name(cup), 1: str(rules.size if few else rules.value(Gen4LinkRules.Rule.TOTAL))})})
+		await field.ask({"kind": "say", "text": _desk(TOO_FEW if fault == Gen4LinkRules.Fault.TOO_FEW else TOO_HIGH, _lacking(rules, fault))})
 		await field.ask({"kind": "wait_press"})
 		return false
 	return false
+
+
+func _lacking(rules: Gen4LinkRules, fault: Gen4LinkRules.Fault) -> Dictionary: ## The words that say so.
+	return {0: _name(rules.cup), 1: str(rules.size if fault == Gen4LinkRules.Fault.TOO_FEW else rules.value(Gen4LinkRules.Rule.TOTAL))}
+
+
+func cmd_buffer_ruleset_name(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## HeartGold's desk makes its own menus.
+	host.names[0] = _name(values[0])
+	return false
+
+
+func cmd_hg_31f(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	host.names[0] = _name(state.variable(values[0]))
+	return false
+
+
+func cmd_hg_320(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	_cup = Gen4LinkRules.new(field.data, state.variable(values[0])).cup
+	return false
+
+
+func cmd_show_ruleset(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	_show(Gen4LinkRules.new(field.data, state.variable(values[0])))
+	return false
+
+
+func cmd_hide_ruleset(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	field.put({"kind": "close_purse", "what": "cup"})
+	return false
+
+
+func cmd_hg_323(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	var rules := Gen4LinkRules.new(field.data, state.variable(values[0]))
+	var fault: Gen4LinkRules.Fault = rules.why_not(state.party) if rules.cup != Gen4LinkRules.FREE else (Gen4LinkRules.Fault.NONE if state.party.size() >= LEAST[Mode.DOUBLE] else Gen4LinkRules.Fault.TOO_FEW)
+	if fault != Gen4LinkRules.Fault.NONE and rules.cup != Gen4LinkRules.FREE:
+		host.names.merge(_lacking(rules, fault), true)
+	set_result(values[1], fault)
+	return false
+
+
+func _show(rules: Gen4LinkRules) -> void:
+	field.put({"kind": "cup", "area": WINDOW, "lines": _read_out(rules)})
 
 
 func _read_out(rules: Gen4LinkRules) -> Array: ## `ShowBattleRegulationRules`
@@ -124,6 +168,8 @@ func _read_out(rules: Gen4LinkRules) -> Array: ## `ShowBattleRegulationRules`
 
 func _said(rules: Gen4LinkRules, rule: Gen4LinkRules.Rule, labels: int) -> String:
 	var value: int = rules.value(rule)
+	if rule == Gen4LinkRules.Rule.SPECIAL and value == Gen4LinkRules.LEGENDS:
+		return _line(labels + SPECIAL_LIMIT)
 	if rule >= Gen4LinkRules.Rule.EVOLVED:
 		return _line(labels + PERMITTED[int(value == 0)] + (2 if rule == Gen4LinkRules.Rule.SAME_ITEMS else 0))
 	if value == 0:
@@ -170,7 +216,7 @@ func _gather(how: Callable, values: PackedInt32Array) -> bool:
 func _around(mode: int) -> Array[Gen4Peer]: ## Those with a team for it.
 	var out: Array[Gen4Peer] = []
 	for peer: Gen4Peer in field.others():
-		if Gen4LinkRules.new(peer.data, _cup if mode in [Mode.SINGLE, Mode.DOUBLE] else Gen4LinkRules.FREE, LEAST[mode]).team_of(peer.state.party).size() >= LEAST[mode]:
+		if Gen4LinkRules.new(peer.data, _cup if mode not in [Mode.MIX, Mode.MULTI] else Gen4LinkRules.FREE, LEAST[mode]).team_of(peer.state.party).size() >= LEAST[mode]:
 			out.append(peer)
 	return out
 

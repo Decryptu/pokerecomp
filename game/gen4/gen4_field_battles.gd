@@ -19,6 +19,7 @@ const LAST_FADE: int = 20
 const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls", &"pal_park": "park_balls"} ## Where the field keeps how many are left.
 const ON_TELEVISION: Array[StringName] = [&"wild", &"roamer", &"wild_with_partner"]
 const LINK: int = Gen4BattleIds.BATTLE_TYPE_LINK | Gen4BattleIds.BATTLE_TYPE_TRAINER
+const OTHER_PLAYERS: Dictionary = {&"platinum": {&"diamond": 103}, &"heartgold": {&"diamond": 125, &"platinum": 127}} ## The classes of another game's hero, for the one seen from behind.
 const LINK_BACKGROUND: int = 6 ## `BACKGROUND_INDOORS_1`
 const LINK_AI: int = 7
 const LINK_RECORDS: Array[int] = [20, 21, 22, 23] ## Fought, won, lost and neither.
@@ -155,7 +156,7 @@ func link(foes: Array, mine: Array, teams: Array, type: int = 0, mate: Gen4Peer 
 	var setup: Dictionary = own({"background": LINK_BACKGROUND, "terrain": GROUNDS[LINK_BACKGROUND]}).merged({"type": LINK | type, "player": mine.duplicate(true),
 		"enemy": teams[0].duplicate(true), "trainer_a": 0, "trainers": {1: _as_trainer(foes[0]), 3: _as_trainer(foes[-1])}}, true)
 	if mate != null:
-		setup.trainers[2] = _as_trainer(mate)
+		setup.trainers[2] = _as_trainer(mate).merged({"female": mate.state.gender != 0, "class": mate.state.gender + int((OTHER_PLAYERS.get(_field.family, {}) as Dictionary).get(Gen4Layout.family(mate.data.id), 0))}, true)
 		setup.merge({"enemy_b": teams[1].duplicate(true), "partner": {"trainer": 0, "party": beside.duplicate(true)}}, true)
 	setup.erase("afoot")
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[0])

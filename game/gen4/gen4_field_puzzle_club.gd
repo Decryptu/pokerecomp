@@ -24,7 +24,7 @@ const FLAT_LEVEL: int = 50
 const PAUSE: int = 60
 const MEETINGS: Dictionary[int, Gen4Journal.Meeting] = {
 	Gen4ScriptClub.Mode.SINGLE: Gen4Journal.Meeting.SINGLE, Gen4ScriptClub.Mode.DOUBLE: Gen4Journal.Meeting.DOUBLE, Gen4ScriptClub.Mode.MIX: Gen4Journal.Meeting.MIX,
-	Gen4ScriptClub.Mode.MULTI: Gen4Journal.Meeting.MULTI, Gen4ScriptClub.Mode.FLAT: Gen4Journal.Meeting.SINGLE,
+	Gen4ScriptClub.Mode.MULTI: Gen4Journal.Meeting.MULTI, Gen4ScriptClub.Mode.FLAT: Gen4Journal.Meeting.SINGLE, Gen4ScriptClub.Mode.FLAT_DOUBLE: Gen4Journal.Meeting.DOUBLE,
 }
 
 var peers: Array[Gen4Peer] = []
@@ -93,7 +93,7 @@ func on_idle() -> bool:
 	if _at(field.player.body) not in all:
 		_fresh = true
 		return false
-	if not _fresh or not _people().all(func(who: Gen4Object) -> bool: return _at(who) in all and not who.walking):
+	if not _fresh or not _people().all(func(who: Gen4Object) -> bool: return _at(who) in all and who.facing == _inwards(_at(who))):
 		return false
 	_fresh = false
 	field.run_task(_meet)
@@ -128,8 +128,7 @@ func _look_at(peer: Gen4Peer) -> void:
 
 func _meet() -> void:
 	field.crowd.set_paused(true)
-	var body: Gen4Object = field.player.body
-	body.turn(_inwards(_at(body)))
+	field.player.stop(_inwards(_at(field.player.body)))
 	var mode: int = field.club.mode
 	var cup: int = field.club.cup
 	var threes: bool = mode == Gen4ScriptClub.Mode.MIX or mode == Gen4ScriptClub.Mode.MULTI
@@ -171,6 +170,8 @@ static func _refusal(team: Array, rules: Gen4LinkRules) -> int:
 		Gen4LinkRules.Fault.TOO_HIGH: return Gen4PartyPage.Entry.TOO_HIGH
 		Gen4LinkRules.Fault.SAME_POKEMON: return Gen4PartyPage.Entry.IDENTICAL
 		Gen4LinkRules.Fault.SAME_ITEMS: return Gen4PartyPage.Entry.SAME_ITEMS
+		Gen4LinkRules.Fault.LEGENDS: return Gen4PartyPage.Entry.LEGENDS
+		Gen4LinkRules.Fault.SOUL_DEW: return Gen4PartyPage.Entry.SOUL_DEW
 	return 0
 
 
@@ -197,7 +198,7 @@ func _mixed(mine: Array, theirs: Array) -> bool: ## Each side chooses one of the
 
 
 func _fight(mode: int, mine: Array, teams: Array) -> void:
-	if mode == Gen4ScriptClub.Mode.FLAT:
+	if mode >= Gen4ScriptClub.Mode.FLAT:
 		for mon: Dictionary in mine + teams[0]:
 			_flatten(mon)
 	var side: bool = field.player.body.tile.x < MIDDLE
@@ -212,7 +213,7 @@ func _fight(mode: int, mine: Array, teams: Array) -> void:
 	if mode == Gen4ScriptClub.Mode.MULTI:
 		await field.battles.link(against, mine, foes.map(func(index: int) -> Array: return teams[index]), Gen4BattleIds.BATTLE_TYPE_TRAINER_WITH_AI_PARTNER, peers[mate], teams[mate])
 	else:
-		await field.battles.link(against, mine, teams, Gen4BattleIds.BATTLE_TYPE_DOUBLES if mode == Gen4ScriptClub.Mode.DOUBLE else 0)
+		await field.battles.link(against, mine, teams, Gen4BattleIds.BATTLE_TYPE_DOUBLES if mode in [Gen4ScriptClub.Mode.DOUBLE, Gen4ScriptClub.Mode.FLAT_DOUBLE] else 0)
 	var names: Array[String] = []
 	names.assign(against.map(func(peer: Gen4Peer) -> String: return peer.state.player_name))
 	Gen4Journal.join(field.state, MEETINGS[mode], names, field.battles.linked() << 2)
