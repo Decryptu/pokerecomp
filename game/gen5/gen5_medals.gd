@@ -10,6 +10,7 @@ const ALL: int = 255
 const TYPE: int = 9 ## In a medal's entry of `medal_def`.
 const HINT: int = 10
 const FOR_ALL: int = 1
+const DIAMOND_DUST: int = 101
 const KINDS: Array[int] = [5, 10, 15, 20, 27] ## The first type after each of the five categories.
 const KIND_ORDER: Array[int] = [4, 3, 1, 2, 0]
 const RANKS: Array[int] = [50, 100, 150, 200, 201]

@@ -322,6 +322,8 @@ func slip_down(who: Gen5Actor) -> void: ## `EventRailSlipdown_Create`
 func set_weather(id: int, now: bool = false) -> void: ## Until the next zone.
 	weather = id
 	put({"kind": "weather", "id": id, "now": now})
+	if id == Gen5ZoneWeather.DIAMOND_DUST and family == Gen5Layout.SECOND:
+		Gen5Medals.give(state, Gen5Medals.DIAMOND_DUST)
 
 
 func set_lit(on: bool) -> void: ## `FieldStatus_SetFlashUsed`
@@ -402,7 +404,7 @@ func enter_zone(to: Dictionary) -> void:
 	music.begin(zone)
 	camera.open(header.camera)
 	put({"kind": "zone", "zone": zone})
-	host.zone_loaded(false)
+	host.zone_loaded(again)
 
 
 func _begin_anew() -> void: ## What is forgotten in another zone.

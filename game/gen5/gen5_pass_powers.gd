@@ -15,6 +15,10 @@ const EXPLORING: Array[int] = [10, 15, 20] ## Per cent more, by the power's leve
 const GROTTO: Array[int] = [10, 20, 30, 50]
 const EVERYTHING: int = 999
 const LUCKIEST: int = 3
+const SCRIPTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 10425, Gen5Layout.SECOND: 10435}
+const PASS_ORB: int = 575
+const LAST: int = 0x27
+const ALL_HEALED: int = 16 ## The words that the sequels have for [constant LAST].
 
 var active: Dictionary[int, Dictionary] = {} ## Effect to `{number, left, value}`; one with nothing left stays until [method take_spent].
 var _rows: PackedByteArray
@@ -43,6 +47,19 @@ func start(number: int) -> void:
 	active[power.effect] = {"number": number, "left": int(power.minutes) * STEPS_A_MINUTE, "value": power.value}
 	if OPPOSITES.has(power.effect):
 		active.erase(OPPOSITES[power.effect])
+
+
+func use(field: Gen5Field, number: int, bought: bool = true) -> void: ## `EventPassPowerActivate_Create`
+	start(number)
+	Gen5Counts.tally(field, Gen5Counts.Id.POWERS)
+	var power: Dictionary = row(number)
+	var healed: int = heal(field.data, field.state.party)
+	if bought:
+		Gen4Bag.remove(field.data, field.state, PASS_ORB, int(power.price))
+	field.run_script(SCRIPTS[field.family])
+	field.host.give([number, ALL_HEALED if number == LAST and field.family == Gen5Layout.SECOND else int(power.effect), int(bought)] as Array[int])
+	if healed >= 0:
+		field.host.names[1] = String(field.state.party[healed].nickname)
 
 
 func step() -> void:

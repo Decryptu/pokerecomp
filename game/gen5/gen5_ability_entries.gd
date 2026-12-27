@@ -1,8 +1,7 @@
 class_name Gen5AbilityEntries
 extends Gen5BattleIds
 
-## The abilities that act as their holder comes in, when the weather turns, and as a turn or a stay ends
-## (`hand_tokusei.c`).
+## The abilities that act as their holder comes in, when the weather turns, and as a turn or a stay ends (`hand_tokusei.c`).
 
 const CHERRIM: int = 421
 const CASTFORM: int = 351

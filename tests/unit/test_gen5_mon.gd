@@ -7,7 +7,8 @@ const FEMALE_RATIO: int = 127
 class Cartridge:
 	extends GameData
 
-	var members: Dictionary = {&"growtbl": [_growth()], &"table/friendship_changes": [PackedByteArray([5, 4, 3, 0, 0, 0, 5, 4, 3, 2, 2, 1, 255, 255, 255, 251, 251, 246, 4, 3, 2, 1, 1, 0])],
+	var members: Dictionary = {&"growtbl": [_growth()],
+		&"table/friendship_changes": [PackedByteArray([5, 4, 3, 0, 0, 0, 5, 4, 3, 2, 2, 1, 255, 255, 255, 251, 251, 246, 4, 3, 2, 1, 1, 0])],
 		&"table/evolution_zones": [PackedByteArray([203, 0, 155, 0, 195, 0, 196, 0, 197, 0])]}
 	var files: Gen4Files
 	var rows: Dictionary = {}
@@ -29,7 +30,8 @@ class Cartridge:
 		return files
 
 	func species(number: int) -> Dictionary:
-		return {"name": "MON%d" % number, "growth_rate": 0, "abilities": [1, 2], "hidden_ability": 3, "types": [0, 0], "gender_ratio": FEMALE_RATIO, "friendship": 70,
+		return {"name": "MON%d" % number, "growth_rate": 0, "abilities": [1, 2], "hidden_ability": 3, "types": [0, 0], "gender_ratio": FEMALE_RATIO,
+			"friendship": 70,
 			"stats": {"hp": 50, "attack": 50, "defense": 50, "speed": 50, "sp_attack": 50, "sp_defense": 50}, "learnset": [{"level": 1, "move": 1}], "tmhm": [],
 			"items": [0, 0, 0], "first_form": 0, "forms": 3}.merged(rows.get(number, {}), true)
 
@@ -59,7 +61,8 @@ func test_a_personality_is_made_to_order() -> void:
 	var data := Cartridge.new()
 	var random: Gen5Random = _random()
 	for turn: int in 64:
-		var wanted := {"gender": turn & 1, "ability_num": turn >> 1 & 1, "shiny": Gen5Mon.Shiny.ALWAYS if turn & 4 != 0 else Gen5Mon.Shiny.NEVER, "ot_id": 0x1234ABCD}
+		var wanted := {"gender": turn & 1, "ability_num": turn >> 1 & 1, "shiny": Gen5Mon.Shiny.ALWAYS if turn & 4 != 0 else Gen5Mon.Shiny.NEVER,
+			"ot_id": 0x1234ABCD}
 		var mon: Dictionary = Gen5Mon.create(data, 1, 5, random, wanted)
 		assert_eq([Gen5Mon.gender(data, mon), mon["ability_num"], mon["ability"]], [wanted["gender"], wanted["ability_num"], int(wanted["ability_num"]) + 1])
 		assert_eq(Gen5Mon.is_shiny(mon), turn & 4 != 0)
@@ -94,7 +97,8 @@ func test_friendship_reads_the_cartridge_and_the_place_it_was_met() -> void:
 
 func test_the_methods_from_seven_on_are_one_further() -> void:
 	var data := Cartridge.new()
-	data.evolution_rows = {588: [{"method": 7, "parameter": 0, "target": 589}], 1: [{"method": 8, "parameter": 80, "target": 2}], 4: [{"method": 26, "parameter": 0, "target": 5}]}
+	data.evolution_rows = {588: [{"method": 7, "parameter": 0, "target": 589}], 1: [{"method": 8, "parameter": 80, "target": 2}],
+		4: [{"method": 26, "parameter": 0, "target": 5}]}
 	var beetle: Dictionary = Gen5Mon.create(data, 588, 5, _random())
 	var snail: Dictionary = Gen5Mon.create(data, 616, 5, _random())
 	assert_eq([Gen5Mon.trade_evolution(data, beetle, snail), Gen5Mon.trade_evolution(data, beetle, beetle)], [589, NONE])
@@ -132,7 +136,8 @@ func test_forms_follow_items_moves_and_the_mirror() -> void:
 func test_a_trainers_gender_and_ability_carry_over() -> void:
 	var data := Cartridge.new()
 	var row := {"iv": 255, "level": 10, "species": 1, "form": 0, "gender": 2, "ability_slot": 2, "item": 0, "moves": []}
-	var party: Array[Dictionary] = Gen5Mon.trainer_party(data, 9, {"class": 3, "female": false, "name": "N", "party": [row, row.merged({"gender": 0, "ability_slot": 3}, true)]})
+	var party: Array[Dictionary] = Gen5Mon.trainer_party(data, 9,
+		{"class": 3, "female": false, "name": "N", "party": [row, row.merged({"gender": 0, "ability_slot": 3}, true)]})
 	assert_eq([Gen5Mon.gender(data, party[0]), party[0]["ability"], party[0]["ivs"], party[0]["friendship"]], [1, 2, [31, 31, 31, 31, 31, 31], 255])
 	assert_eq([Gen5Mon.gender(data, party[1]), party[1]["ability"]], [1, 3])
 	assert_eq(party[0]["nature"], (int(party[0]["personality"]) >> 8) % 25)
@@ -146,7 +151,8 @@ func test_it_comes_back_from_its_bytes() -> void:
 	var bytes: PackedByteArray = Gen5MonCodec.encode(data, mon)
 	var back: Dictionary = Gen5MonCodec.decode(data, bytes)
 	assert_eq(bytes.size(), 220)
-	for key: String in ["species", "nature", "hidden_ability", "of_n", "nickname", "ot_name", "ot_id", "status", "hp", "stats", "ability", "ability_num", "ball", "met_game", "level", "mail"]:
+	for key: String in ["species", "nature", "hidden_ability", "of_n", "nickname", "ot_name", "ot_id", "status", "hp", "stats", "ability", "ability_num",
+		"ball", "met_game", "level", "mail"]:
 		assert_eq(back[key], mon.get(key, ""), key)
 	assert_eq(Gen5MonCodec.encode(data, back), bytes)
 	assert_eq(Gen5MonCodec.decode(data, Gen5MonCodec.encode(data, mon, true))["hp"], mon["stats"][0])

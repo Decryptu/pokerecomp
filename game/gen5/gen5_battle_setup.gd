@@ -1,7 +1,6 @@
 class_name Gen5BattleSetup
 extends RefCounted
-## `battle_setup.c`: the dictionary a [Gen5Battle] is made from, for each way the field starts one, and what the field
-## hears of it afterwards. Every maker returns what [method player] knows with the kind of battle and the foes added.
+## `battle_setup.c`: the dictionary a [Gen5Battle] is made from, for each way the field starts one.
 
 enum Difficulty { EASY, NORMAL, CHALLENGE }
 
@@ -71,7 +70,6 @@ static func answer_of(battle: Gen5Battle) -> Dictionary: ## What such a request 
 	return battle.results
 
 
-## What every battle knows of the player; [param more] adds the place and the hour.
 static func player(data: GameData, state: Gen5State, more: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "gender": state.gender, "ot_id": state.trainer_id,
@@ -87,7 +85,8 @@ static func place(field: Gen5Field) -> Dictionary: ## `SaveBattleFieldStatus`, w
 	var weather: int = FALLS.get(Gen5ZoneWeather.in_battle(field.weather), 0)
 	var now: Dictionary = field.clock.now.call()
 	var out: Dictionary = {
-		"background": int(field.header.battle_bg), "terrain": field.encounters.terrain_of(field.player.body.under), "season": field.season(), "weather": weather,
+		"background": int(field.header.battle_bg), "terrain": field.encounters.terrain_of(field.player.body.under), "season": field.season(),
+		"weather": weather,
 		"location": int(field.header.label), "night": field.clock.night(), "evolution_place": Gen5Mon.evolution_place(field.data, field.zone),
 		"date": [int(now.year), int(now.month), int(now.day)],
 	}
@@ -115,10 +114,11 @@ static func wild(data: GameData, own: Dictionary, foes: Array, partner: int = 0)
 	return out
 
 
-## `BattleSetup_SetTrainerLocal`: one trainer in their own style of battle, or two of them, with or without a [param partner] at the player's side.
+## `BattleSetup_SetTrainerLocal`: one trainer in their own style of battle, or two, with or without a [param partner] at the player's side.
 static func trainers(data: GameData, own: Dictionary, first: int, second: int = 0, partner: int = 0) -> Dictionary:
 	var season: int = int(own.get("season", 0))
-	var out: Dictionary = own.merged({"type": Gen5BattleIds.TRAINER, "style": int(data.trainer(first).get("battle_type", 0)), "win_music": victory_of(data, first),
+	var out: Dictionary = own.merged({"type": Gen5BattleIds.TRAINER, "style": int(data.trainer(first).get("battle_type", 0)),
+		"win_music": victory_of(data, first),
 		"trainer_a": trainer(data, own, first), "enemy": party(data, first, season)}, true)
 	var two: bool = second != 0 and second != first
 	if two or partner != 0:
@@ -134,8 +134,6 @@ static func demonstration(own: Dictionary, team: Array, foes: Array) -> Dictiona
 	return own.merged({"type": Gen5BattleIds.TUTORIAL, "style": 0, "demo": true, "player": team, "enemy": foes, "terrain": GRASS, "background": MEADOW,
 		"win_music": WILD_VICTORY, "entry": {"look": Gen5BattleEntry.Look.GRASS, "song": Gen5BattleEntry.WILD}}, true)
 
-
-# --- Trainers ------------------------------------------------------------------------------------------------------
 
 static func trainer(data: GameData, own: Dictionary, number: int) -> Dictionary: ## As the battle knows them, the rival under the name the player gave.
 	var source: Dictionary = data.trainer(number)
@@ -188,12 +186,11 @@ static func entry_of(data: GameData, trainer_class: int) -> Dictionary: ## `{loo
 	return {"look": songs[count * 2 + int(row["index"])], "song": songs.decode_u16(int(row["group"]) * 2)}
 
 
-# --- What the field asks for ---------------------------------------------------------------------------------------
-
 static func _met(field: Gen5Field, own: Dictionary, asked: Dictionary) -> Dictionary: ## In the wild, or brought by a script.
 	var foes: Array = asked["wild"]
 	var flags: int = int(asked.get("flags", 0))
-	own.merge({"roaming": asked.has("roaming"), "of_n": asked.has("friend"), "legendary": flags & LEGENDARY != 0, "ambush": flags & (LEGENDARY | AMBUSH) == AMBUSH})
+	own.merge({"roaming": asked.has("roaming"), "of_n": asked.has("friend"), "legendary": flags & LEGENDARY != 0,
+		"ambush": flags & (LEGENDARY | AMBUSH) == AMBUSH})
 	for key: String in ["dark_grass", "phenomenon", "fishing"]:
 		own[key] = asked.get(key, false)
 	for flag: int in FLAGS:

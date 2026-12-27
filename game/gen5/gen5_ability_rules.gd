@@ -1,8 +1,7 @@
 class_name Gen5AbilityRules
 extends Gen5BattleIds
 
-## What each ability answers in battle, by [Gen5AbilityPowers], [Gen5AbilityGuards], [Gen5AbilityEntries] and
-## [Gen5AbilityReplies].
+## What each ability answers in battle.
 
 const USUAL: int = 5
 const PRIORITIES: Dictionary = {Ability.STALL: 7, Ability.POISON_TOUCH: 4}

@@ -26,6 +26,7 @@ func open(action: StringName) -> void: ## In the dark.
 	match action:
 		&"pokemon": _party({})
 		&"bag": _bag({})
+		&"pokedex": _pokedex(Gen5PokedexPage.Start.COVER)
 		_: _back({})
 
 
@@ -74,6 +75,12 @@ func _after_party(result: Dictionary) -> void:
 		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
 	else:
 		_back({})
+
+
+func _pokedex(start: Gen5PokedexPage.Start) -> void:
+	var field: Gen5Field = _screen().field
+	field.store()
+	_open(Gen5PokedexPage.new(_screen().page.data, field.state, {"start": start, "season": field.season()}), _back)
 
 
 func _bag(more: Dictionary) -> void:

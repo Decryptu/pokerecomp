@@ -1,13 +1,12 @@
 class_name Gen5BattleState
 extends Gen5BattleIds
 
-## Who fights in a battle and where, and what weighs on its places, sides and field (`BattleMain`,
-## `BattlePokemonCon`, `BattlePositionPokemon`, `BattleField`). [Gen5BattleHooks] gives it its rules.
+## Who fights in a battle and where, and what weighs on its places, sides and field.
 
 enum { SELF, NEAR_FOES, NEAR_OTHERS, NEAR_SIDE, NEAR_ALLIES, NEAR_ALL, ALL_FOES, ALL_SIDE, EVERYONE } ## [method expand].
 
 const PLACES: int = 6
-const FRONT: Array[int] = [1, 2, 3, 1] ## Places each side fights from, by style.
+const FRONT: Array[int] = [1, 2, 3, 1]
 const HELD: Array[int] = [1, 2, 3, 3] ## And that its party's first ones hold.
 const ROTATION_IN: Array[int] = [0, 0, 1, 2] ## The slot that comes to the front when it turns, and where the front one goes.
 const ROTATION_OUT: Array[int] = [0, 0, 2, 1]
@@ -37,7 +36,7 @@ class MonSet: ## The targets of a move, and what each has taken of it (`BattleMo
 	var mons: Array[Gen5Battler] = []
 	var most: int = 0
 	var aimed: int = 0
-	var lost: Dictionary = {} ## A number to the points it or its substitute took.
+	var lost: Dictionary = {}
 	var hurt: Dictionary = {} ## The same, its substitute's aside.
 
 	func add(mon: Gen5Battler) -> void:
@@ -86,7 +85,8 @@ var sides: Array = [[], []]
 var fainted: Array = [] ## Those of this turn and of the ones before.
 var moves_used: Array[Dictionary] = [] ## `{move, turn, mon, worked}`, the oldest first.
 var results: Dictionary = { ## What the battle leaves behind, beside the Pokémon's own records.
-	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "met": [], "appeared": [], "evolutions": [], "turns": 0,
+	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "met": [], "appeared": [],
+	"evolutions": [], "turns": 0,
 }
 
 var bonus_money: int = 0 ## Scattered by Pay Day.
@@ -137,8 +137,7 @@ func _seat() -> void: ## Gives every client its party and its places.
 			clients[id] = _client(id, parties[id])
 
 
-## The console makes every party twice, for the clients then for the rules, and draws each time; then
-## its dice start over.
+## The console makes every party twice and draws each time; then its dice start over.
 func _count_sleep() -> void:
 	var before: int = random.value
 	var seated: Array = clients.filter(func(client: Client) -> bool: return client != null)
@@ -152,7 +151,7 @@ func _count_sleep() -> void:
 	random.value = before
 
 
-func has_launcher() -> bool: ## The Wonder Launcher instead of the bag.
+func has_launcher() -> bool:
 	return bool(setup.get("launcher", false))
 
 
@@ -246,7 +245,7 @@ func slot_at(place: int) -> int: ## In its client's party.
 	return place_clients.slice(0, place).count(place_clients[place])
 
 
-func place_of(mon: int) -> int: ## Where it stands.
+func place_of(mon: int) -> int:
 	var place: int = places.find(mon) if mon != NOBODY else -1
 	return place if place >= 0 else NOWHERE
 
@@ -281,7 +280,7 @@ func empty_places(client: int) -> Array[int]:
 	return out
 
 
-func facing(place: int) -> int: ## The place right across.
+func facing(place: int) -> int:
 	return (FRONT[style] - 1 - (place >> 1)) * 2 + 1 - (place & 1) if style in [DOUBLES, TRIPLE] else 1 - (place & 1)
 
 
@@ -289,7 +288,6 @@ func is_centre(place: int) -> bool:
 	return place >> 1 == 1
 
 
-## The places seen from [param place]: one of [constant NEAR_FOES] and the others.
 func expand(kind: int, place: int) -> Array[int]:
 	if kind == SELF or place == NOWHERE:
 		return [place] if place != NOWHERE else []

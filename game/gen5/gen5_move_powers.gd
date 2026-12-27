@@ -1,10 +1,9 @@
 class_name Gen5MovePowers
 extends Gen5BattleIds
 
-## The moves whose power, type, damage or aim follows a rule of its own (`hand_waza.c`). What a move's record
-## says is the engine's; nothing here speaks for another Pokémon than the one that uses it.
+## The moves whose power, type, damage or aim follows a rule of its own (`hand_waza.c`).
 
-const NOT_THERE: int = -1 ## No Pokémon left for Beat Up.
+const NOT_THERE: int = -1
 const FLAIL: Array[Array] = [[1, 200], [4, 150], [9, 100], [16, 80], [32, 40], [48, 20]] ## In 48ths of its HP, and the power.
 const MAGNITUDES: Array[Array] = [[5, 10], [15, 30], [35, 50], [65, 70], [85, 90], [95, 110], [100, 150]] ## Of a hundred, and the power.
 const TRUMP: Array[int] = [200, 80, 60, 50, 40] ## By the PP left.
@@ -28,7 +27,8 @@ static var rules: Dictionary = _made()
 
 static func _made() -> Dictionary:
 	var out: Dictionary = {
-		Move.SUPER_FANG: {ON_FIXED_DAMAGE: _super_fang}, Move.DRAGON_RAGE: {ON_FIXED_DAMAGE: _fixed.bind(40)}, Move.SONIC_BOOM: {ON_FIXED_DAMAGE: _fixed.bind(20)},
+		Move.SUPER_FANG: {ON_FIXED_DAMAGE: _super_fang}, Move.DRAGON_RAGE: {ON_FIXED_DAMAGE: _fixed.bind(40)},
+		Move.SONIC_BOOM: {ON_FIXED_DAMAGE: _fixed.bind(20)},
 		Move.SEISMIC_TOSS: {ON_FIXED_DAMAGE: _by_level}, Move.NIGHT_SHADE: {ON_FIXED_DAMAGE: _by_level}, Move.PSYWAVE: {ON_FIXED_DAMAGE: _psywave},
 		Move.ENDEAVOR: {ON_CHECK_NO_EFFECT_2: _endeavor_fails, ON_FIXED_DAMAGE: _endeavor},
 		Move.TRIPLE_KICK: {ON_MOVE_BASE_POWER: _triple_kick, ON_CHECK_MULTIHIT_HITS: _each_hits},
@@ -41,24 +41,30 @@ static func _made() -> Dictionary:
 		Move.WAKE_UP_SLAP: {ON_MOVE_BASE_POWER: _against_ailing.bind(SLEEP), ON_DAMAGE_END_2: _heals.bind(SLEEP)},
 		Move.SMELLING_SALT: {ON_MOVE_BASE_POWER: _against_ailing.bind(PARALYSIS), ON_DAMAGE_END_2: _heals.bind(PARALYSIS)},
 		Move.PRESENT: {ON_CHECK_DAMAGE_TO_RECOVER: _present, ON_APPLY_DAMAGE_TO_RECOVER: _present_heals, ON_MOVE_BASE_POWER: _present_power},
-		Move.TRUMP_CARD: {ON_MOVE_BASE_POWER: _trump_card}, Move.PUNISHMENT: {ON_MOVE_BASE_POWER: _punishment}, Move.FURY_CUTTER: {ON_MOVE_BASE_POWER: _fury_cutter},
+		Move.TRUMP_CARD: {ON_MOVE_BASE_POWER: _trump_card}, Move.PUNISHMENT: {ON_MOVE_BASE_POWER: _punishment},
+		Move.FURY_CUTTER: {ON_MOVE_BASE_POWER: _fury_cutter},
 		Move.LOW_KICK: {ON_MOVE_BASE_POWER: _low_kick}, Move.GRASS_KNOT: {ON_MOVE_BASE_POWER: _low_kick},
 		Move.WEATHER_BALL: {ON_GET_MOVE_PARAM: _weather_ball, ON_MOVE_BASE_POWER: _weather_ball_power}, Move.TWISTER: finds(STAYS_FLYING, ON_MOVE_BASE_POWER),
-		Move.GUST: finds(STAYS_FLYING, ON_MOVE_BASE_POWER), Move.SKY_UPPERCUT: finds(STAYS_FLYING), Move.EARTHQUAKE: finds(STAYS_DIGGING, ON_CALCULATION_DAMAGE),
+		Move.GUST: finds(STAYS_FLYING, ON_MOVE_BASE_POWER), Move.SKY_UPPERCUT: finds(STAYS_FLYING),
+		Move.EARTHQUAKE: finds(STAYS_DIGGING, ON_CALCULATION_DAMAGE),
 		Move.SURF: finds(STAYS_DIVING, ON_CALCULATION_DAMAGE), Move.THUNDER: _storm(), Move.HURRICANE: _storm(),
 		Move.BLIZZARD: {ON_CHECK_ALWAYS_HIT: _sure_in.bind(HAIL)},
 		Move.MAGNITUDE: finds(STAYS_DIGGING, ON_CALCULATION_DAMAGE).merged({ON_MOVE_EXECUTE_START: _magnitude, ON_MOVE_BASE_POWER: _magnitude_power}),
-		Move.STOMP: {ON_CALCULATION_DAMAGE: _double_against.bind(STAYS_MINIMIZED)}, Move.STEAMROLLER: {ON_CALCULATION_DAMAGE: _double_against.bind(STAYS_MINIMIZED)},
+		Move.STOMP: {ON_CALCULATION_DAMAGE: _double_against.bind(STAYS_MINIMIZED)},
+		Move.STEAMROLLER: {ON_CALCULATION_DAMAGE: _double_against.bind(STAYS_MINIMIZED)},
 		Move.JUDGMENT: {ON_GET_MOVE_PARAM: _judgment}, Move.TECHNO_BLAST: {ON_GET_MOVE_PARAM: _techno_blast},
 		Move.HIDDEN_POWER: {ON_GET_MOVE_PARAM: _hidden_power, ON_MOVE_BASE_POWER: _hidden_power_power},
 		Move.BEAT_UP: {ON_CHECK_MULTIHIT_HITS: _beat_up, ON_MOVE_BASE_POWER: _beat_up_power},
 		Move.VENOSHOCK: {ON_MOVE_POWER: _venoshock}, Move.HEX: {ON_MOVE_BASE_POWER: _hex}, Move.ACROBATICS: {ON_MOVE_BASE_POWER: _acrobatics},
 		Move.STORED_POWER: {ON_MOVE_BASE_POWER: _stored_power}, Move.HEAVY_SLAM: {ON_MOVE_BASE_POWER: _heavy_slam},
 		Move.HEAT_CRASH: {ON_MOVE_BASE_POWER: _heavy_slam},
-		Move.ELECTRO_BALL: {ON_MOVE_BASE_POWER: _electro_ball}, Move.ECHOED_VOICE: {ON_MOVE_BASE_POWER: _echoed_voice}, Move.RETALIATE: {ON_MOVE_POWER: _retaliate},
-		Move.FOUL_PLAY: {ON_DECIDE_ATTACK_STAT: _foul_play}, Move.PSYSHOCK: {ON_DECIDE_DEFENSE_STAT: _psyshock}, Move.PSYSTRIKE: {ON_DECIDE_DEFENSE_STAT: _psyshock},
+		Move.ELECTRO_BALL: {ON_MOVE_BASE_POWER: _electro_ball}, Move.ECHOED_VOICE: {ON_MOVE_BASE_POWER: _echoed_voice},
+		Move.RETALIATE: {ON_MOVE_POWER: _retaliate},
+		Move.FOUL_PLAY: {ON_DECIDE_ATTACK_STAT: _foul_play}, Move.PSYSHOCK: {ON_DECIDE_DEFENSE_STAT: _psyshock},
+		Move.PSYSTRIKE: {ON_DECIDE_DEFENSE_STAT: _psyshock},
 		Move.SECRET_SWORD: {ON_DECIDE_DEFENSE_STAT: _psyshock}, Move.CHIP_AWAY: {ON_DECIDE_DEFENSE_STAT: _bare_defense, ON_CHECK_HIT: _bare_evasion},
-		Move.SACRED_SWORD: {ON_DECIDE_DEFENSE_STAT: _bare_defense, ON_CHECK_HIT: _bare_evasion}, Move.FUSION_FLARE: {ON_MOVE_POWER: _fusion.bind(Move.FUSION_BOLT)},
+		Move.SACRED_SWORD: {ON_DECIDE_DEFENSE_STAT: _bare_defense, ON_CHECK_HIT: _bare_evasion},
+		Move.FUSION_FLARE: {ON_MOVE_POWER: _fusion.bind(Move.FUSION_BOLT)},
 		Move.FUSION_BOLT: {ON_MOVE_POWER: _fusion.bind(Move.FUSION_FLARE)}, Move.FINAL_GAMBIT: {ON_FIXED_DAMAGE: _final_gambit, ON_DAMAGE_DETERMINE: _falls},
 		Move.EXPLOSION: _explosion(), Move.SELFDESTRUCT: _explosion(), Move.FALSE_SWIPE: {ON_CHECK_ENDURE: _false_swipe},
 		Move.THUNDER_WAVE: {ON_CHECK_TYPE_IMMUNITY_ENABLED: _thunder_wave},
@@ -126,7 +132,7 @@ static func _counter_aims(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Ge
 	if hit.is_empty():
 		return
 	var target: int = hit["attacker"]
-	if b.place_of(target) == NOWHERE:
+	if not b.is_active(target):
 		target = b.holder_id(hit["position"]) if hit["position"] != NOWHERE else NOBODY
 		if target == NOBODY:
 			var place: int = b.usual_place(b.mons[mon], Move.POUND)

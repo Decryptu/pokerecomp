@@ -1,8 +1,7 @@
 class_name Gen5BattleGear
 extends Gen5BattleChanges
 
-## What a Pokémon in battle holds, what it is, and what weighs on the places, the sides and the field. The
-## methods that end with [method done] are orders a rule can give, as in [Gen5BattleChanges].
+## What a Pokémon in battle holds and is, and what weighs on places, sides and field; orders are as in [Gen5BattleChanges].
 
 const MOVE_WEATHER_TURNS: int = 5
 const WEATHER_EFFECTS: Array[int] = [0x26B, 0x26B, 0x268, 0x269, 0x26A]
@@ -112,7 +111,7 @@ func _keeps_item(mon: Gen5Battler, offered: int) -> bool:
 	return out
 
 
-## Puts an item in somebody's hands, or nothing. [param forgets] are those whose last used item is forgotten.
+## [param forgets] are those whose last used item is forgotten.
 func set_item(by: int, mon: int, number: int, text: Array = [], popup: int = NOBODY, forgets: Array = []) -> bool:
 	var target: Gen5Battler = mons[mon]
 	if by != mon and _keeps_item(target, number):
@@ -181,7 +180,7 @@ func _after_losing(mon: Gen5Battler, had: int) -> void: ## Items it kept from be
 		unnerve_over(mon)
 
 
-func swap_abilities(first: Gen5Battler, second: Gen5Battler) -> bool: ## Skill Swap.
+func swap_abilities(first: Gen5Battler, second: Gen5Battler) -> bool:
 	var own: int = first.ability
 	var other: int = second.ability
 	if own == other or lists.has(&"skill_swap", own) or lists.has(&"skill_swap", other):

@@ -1,10 +1,7 @@
 class_name Gen5Battle
 extends Gen5BattleDemonstration
 
-## One battle of a Generation 5 cartridge, with nothing drawn: [method run] plays on to the next question or the
-## end and returns what happened as rows for a screen to show at its own pace; [method answer] replies to
-## [member request]. A `battler` in a row is a place, 0, 2 and 4 on the player's side and 1, 3 and 5 on the
-## foes'; a `number` is a Pokémon's, six times its client's plus its slot in the party it was given with.
+## One battle with nothing drawn: [method run] plays on to the next [member request] or the end and returns rows to show; [method answer] replies.
 
 const STAGE_LIMIT: int = 4000 ## Far more than any turn takes: reaching it means a battle that never ends.
 
