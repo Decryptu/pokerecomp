@@ -128,7 +128,7 @@ func _keep() -> void:
 		Gen4FieldRecords.add(state, RECORDS[_family])
 
 
-static func packed(picture: Image) -> PackedByteArray: ## `SignatureApp_ConvertSignature4BppTo1Bpp`: a bit a pixel, tile by tile, the leftmost lowest.
+static func packed(picture: Image, ink: int = INK) -> PackedByteArray: ## `SignatureApp_ConvertSignature4BppTo1Bpp`: a bit a pixel, tile by tile, the leftmost lowest.
 	var out := PackedByteArray()
 	var pixels: PackedByteArray = picture.get_data()
 	var stride: int = picture.get_width()
@@ -137,7 +137,7 @@ static func packed(picture: Image) -> PackedByteArray: ## `SignatureApp_ConvertS
 		for y: int in Nds2d.TILE:
 			var row: int = 0
 			for x: int in Nds2d.TILE:
-				row |= int(pixels[corner + y * stride + x] == INK) << x
+				row |= int(pixels[corner + y * stride + x] == ink) << x
 			out.append(row)
 	return out
 
