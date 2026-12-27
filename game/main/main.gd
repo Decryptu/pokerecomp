@@ -44,6 +44,10 @@ var _mod_dialog: Gen2LauncherFilePicker = null
 var _art_dialog: Gen2LauncherFilePicker = null
 var _preview_browse_dir: String = ""
 var _update_http: HTTPRequest = null
+## The newer release, kept for the session so that coming back from a game asks no more.
+static var _update: Dictionary = {}
+static var _update_asked: bool = false
+var _quiet_check: bool = false
 
 var _importing: bool = false
 var _selected_game_id: StringName = &""
@@ -63,6 +67,8 @@ func _ready() -> void:
 	_print_allowlist()
 	_refresh_games()
 	_report_previous_crash()
+	_finish_update()
+	_look_for_update()
 	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
 	if input != null and not input.back_requested.is_connected(_on_back_requested):
 		input.back_requested.connect(_on_back_requested)
@@ -109,6 +115,7 @@ func _build() -> void:
 	_about = Gen2AboutPage.create(_palette, self)
 	_about.update_check_requested.connect(check_for_updates)
 	_shell.add_page(&"about", "About", &"about", _about)
+	_add_update_page()
 
 	_shell.page_selected.connect(_on_page_selected)
 	_build_dialogs()
@@ -128,6 +135,7 @@ func _build_dialogs() -> void:
 		_dump_filters(),
 	)
 	_file_dialog.file_selected.connect(_on_file_selected)
+	_file_dialog.canceled.connect(func() -> void: _reimport_game_id = &"")
 
 	_mod_dialog = _picker("Choose a mod .zip", PackedStringArray(["*.zip; Mod archive"]))
 	_mod_dialog.file_selected.connect(func(path: String) -> void: import_mod_path(path))
@@ -138,8 +146,8 @@ func _build_dialogs() -> void:
 	)
 	_art_dialog.file_selected.connect(func(path: String) -> void: adopt_cartridge_art(path))
 
-	# Created once and reused. The check only ever runs from the button.
 	_update_http = HTTPRequest.new()
+	_update_http.timeout = 15.0
 	_update_http.request_completed.connect(_on_update_response)
 	add_child(_update_http)
 
@@ -356,22 +364,68 @@ func check_for_updates() -> void:
 		return
 	_about.set_update_result("Checking...", _palette.muted)
 	_set_status(&"busy", "Checking for updates...", PokeUpdateCheck.RELEASES_API)
-	var headers: PackedStringArray = PackedStringArray([
-		"Accept: application/vnd.github+json",
-	])
-	if _update_http.request(PokeUpdateCheck.RELEASES_API, headers) != OK:
+	# One still out from the start is this one, now with somebody waiting for it.
+	_update_http.cancel_request()
+	if not _request_release():
 		_set_status(&"error", "The update check could not start.", "No request was made.")
+
+
+func _request_release() -> bool:
+	return _update_http.request(PokeUpdateCheck.RELEASES_API, PackedStringArray([
+		"Accept: application/vnd.github+json",
+	])) == OK
+
+
+## Once a session, without a word unless there is a release to offer.
+func _look_for_update() -> void:
+	if _update_asked or not Gen2OptionsStore.current().check_updates \
+		or not OS.has_feature("template") or not Gen2GameRuntime.is_player_launch():
+		return
+	_update_asked = true
+	_quiet_check = true
+	_request_release()
+
+
+func _add_update_page() -> void:
+	if not _update.is_empty():
+		_shell.add_page(
+			&"update", "Update", &"download", Gen2UpdatePage.create(_palette, _update, self)
+		)
+
+
+## The first start of a build that replaced another.
+func _finish_update() -> void:
+	var build: String = PokeUpdater.target()
+	if build.is_empty() or not PokeUpdater.was_replaced(build):
+		return
+	_set_status(&"success", "Updated to %s." % PokeAppVersion.VERSION, "")
+	for attempt: int in 10:
+		if PokeUpdater.clear(build):
+			return
+		await get_tree().create_timer(1.0).timeout
 
 
 func _on_update_response(
 	result: int, code: int, _headers: PackedStringArray, body: PackedByteArray
 ) -> void:
+	var quiet: bool = _quiet_check
+	_quiet_check = false
+	var status: Dictionary = PokeUpdateCheck.status_for(code, body.get_string_from_utf8())
+	if int(status["status"]) == PokeUpdateCheck.Status.UPDATE_AVAILABLE:
+		var known: bool = not _update.is_empty()
+		_update = status
+		if not known:
+			_add_update_page()
+	if quiet:
+		if not _update.is_empty() and not _importing and _status["kind"] != &"error":
+			_set_status(&"info", "Version %s is out." % String(_update["version"]).lstrip("vV"),
+				"Update, at the top, installs it.")
+		return
 	if result != HTTPRequest.RESULT_SUCCESS:
 		var offline: String = "This build is %s." % PokeUpdateCheck.current_version()
 		_about.set_update_result("The check did not reach the network.", _palette.error)
 		_set_status(&"error", "The update check did not reach the network.", offline)
 		return
-	var status: Dictionary = PokeUpdateCheck.status_for(code, body.get_string_from_utf8())
 	var kind: StringName = &"info"
 	var colour: Color = _palette.muted
 	match int(status["status"]):
@@ -387,6 +441,8 @@ func _on_update_response(
 	var message: String = PokeUpdateCheck.describe(status)
 	_about.set_update_result(message, colour)
 	_set_status(kind, message, String(status.get("url", PokeUpdateCheck.RELEASES_PAGE)))
+	if int(status["status"]) == PokeUpdateCheck.Status.UPDATE_AVAILABLE:
+		select_page(&"update")
 
 
 func _open_manage_sheet(game_id: StringName) -> void:
@@ -480,7 +536,7 @@ func _reimport_action(
 	button.pressed.connect(func() -> void:
 		_reimport_game_id = game_id
 		sheet.close()
-		_show_import_picker()
+		_show_import_picker(game_id)
 	)
 	return button
 
@@ -755,6 +811,18 @@ func _remember_last_played(game_id: StringName) -> void:
 	Gen2OptionsStore.save(options)
 
 
+## Kept only where a folder has a path to return to, which a phone's picker does not give.
+func _remember_dump_dir(game_id: StringName, dir: String) -> void:
+	var options: Gen2Options = Gen2OptionsStore.current()
+	if not DirAccess.dir_exists_absolute(dir) or (
+		options.dump_dirs.get(String(game_id)) == dir and options.dump_dirs.get("") == dir
+	):
+		return
+	options.dump_dirs[String(game_id)] = dir
+	options.dump_dirs[""] = dir
+	Gen2OptionsStore.save(options)
+
+
 ## A cartridge this build cannot read was imported once; an empty bay was not.
 func _open_import_dialog(game_id: StringName = &"") -> void:
 	if _importing:
@@ -764,10 +832,10 @@ func _open_import_dialog(game_id: StringName = &"") -> void:
 	if needs_reimport(state):
 		_open_update_sheet(game_id, state)
 		return
-	_show_import_picker()
+	_show_import_picker(game_id)
 
 
-func _show_import_picker() -> void:
+func _show_import_picker(game_id: StringName) -> void:
 	if _importing:
 		return
 	_set_status(
@@ -775,7 +843,9 @@ func _show_import_picker() -> void:
 		"Choose a cartridge dump.",
 		"The importer identifies the cartridge by SHA-1, never by filename.",
 	)
-	_file_dialog.show_picker(Vector2i(920, 620))
+	_file_dialog.show_picker(
+		Vector2i(920, 620), Gen2OptionsStore.current().dump_dir(game_id)
+	)
 
 
 func _on_file_selected(path: String) -> void:
@@ -811,6 +881,7 @@ func _on_file_selected(path: String) -> void:
 		])
 		return
 	_reimport_game_id = &""
+	_remember_dump_dir(identity["id"], path.get_base_dir())
 
 	var rom: RomFile = RomFile.open_verified(path)
 	if rom == null:

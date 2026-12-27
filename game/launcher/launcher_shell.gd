@@ -20,6 +20,8 @@ const PAGE_SLIDE: float = 44.0
 const PAGE_SECONDS: float = 0.24
 const PHONE_LANDSCAPE_HEIGHT: float = 600.0
 const NAMED_TABS_WIDTH: float = 620.0
+## The same for the strip with an update in it.
+const NAMED_FIVE_WIDTH: float = 950.0
 
 var theme_palette: Gen2LauncherTheme = null
 var compact: bool = false
@@ -496,7 +498,7 @@ func _rebuild_tabs() -> void:
 		_buttons[id] = button
 	_apply_layout()
 	if not _current.is_empty():
-		select(_current)
+		select(_current, false)
 
 
 ## Moves [param delta] tabs along, wrapping. What the shoulders do.
@@ -634,7 +636,7 @@ static func names_tabs(viewport_size: Vector2, count: int) -> bool:
 		return false
 	if viewport_size.x > viewport_size.y and viewport_size.y < PHONE_LANDSCAPE_HEIGHT:
 		return false
-	return viewport_size.x >= NAMED_TABS_WIDTH
+	return viewport_size.x >= (NAMED_FIVE_WIDTH if count > 4 else NAMED_TABS_WIDTH)
 
 
 ## What the hint bar takes out of the bottom, before the home indicator. A page

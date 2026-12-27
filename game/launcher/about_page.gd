@@ -2,9 +2,7 @@ class_name Gen2AboutPage
 extends VBoxContainer
 
 ## What this build is, which cartridges it accepts, the release check, and the
-## project's links. The check reaches a third party and says this build exists,
-## so it runs from its button alone; nothing leaves the machine until a button
-## is pressed.
+## project's links.
 
 signal update_check_requested
 

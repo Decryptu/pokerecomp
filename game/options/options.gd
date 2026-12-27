@@ -131,10 +131,18 @@ var touch_layout: PokeTouchLayout = PokeTouchLayout.new()
 ## chord belongs to the machine: see [method Gen2InputRuntime.reset_chord_held].
 var soft_reset_acknowledged: bool = false
 var last_played: StringName = &""
+## The folder each cartridge's dump was last chosen from, by game id, and the latest of all under "".
+var dump_dirs: Dictionary = {}
+## Whether the launcher asks GitHub for a newer release when it opens.
+var check_updates: bool = true
 
 
 func offered_cartridges() -> Array[StringName]:
 	return RomRegistry.offered(dev_cartridges)
+
+
+func dump_dir(game_id: StringName) -> String:
+	return dump_dirs.get(String(game_id), dump_dirs.get("", ""))
 
 
 func offered_buttons() -> Array[int]: # Only a Nintendo DS game has X and Y.
@@ -253,6 +261,8 @@ func to_dict() -> Dictionary:
 		"touch_layout": touch_layout.to_dict(),
 		"soft_reset_acknowledged": soft_reset_acknowledged,
 		"last_played": String(last_played),
+		"dump_dirs": dump_dirs.duplicate(),
+		"check_updates": check_updates,
 	}
 
 
@@ -301,6 +311,10 @@ static func parse(raw: Variant) -> Gen2Options:
 	options.touch_layout = PokeTouchLayout.parse(row.get("touch_layout"))
 	options.soft_reset_acknowledged = bool(row.get("soft_reset_acknowledged", false))
 	options.last_played = StringName(String(row.get("last_played", "")))
+	if row.get("dump_dirs") is Dictionary:
+		for id: Variant in row["dump_dirs"]:
+			options.dump_dirs[String(id)] = String(row["dump_dirs"][id])
+	options.check_updates = bool(row.get("check_updates", true))
 	return options
 
 

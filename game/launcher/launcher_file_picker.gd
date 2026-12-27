@@ -57,7 +57,11 @@ func _can_browse_freely() -> bool:
 
 ## Asks for a file. [signal FileDialog.file_selected] carries the answer and
 ## [signal FileDialog.canceled] the refusal, whichever of the four presented it.
-func show_picker(fallback_size: Vector2i) -> void:
+## It opens in [param dir] if that is still there.
+func show_picker(fallback_size: Vector2i, dir: String = "") -> void:
+	if access == FileDialog.ACCESS_FILESYSTEM and DirAccess.dir_exists_absolute(dir):
+		current_dir = dir
+		_last_dir = dir
 	if _native == null:
 		if uses_browse_sheet() or not _popup_on_screen(fallback_size):
 			show_browse_sheet()
