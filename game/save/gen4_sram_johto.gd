@@ -27,6 +27,7 @@ const TRIGGERS: int = 13
 const NOBODY: int = 0xFF
 const RECENT_AT: int = 0x280 ## Of the block of odds and ends, as the next.
 const GREETING_AT: int = 0x2A0 ## `battleGreetingEC`
+const TOGEPI: Dictionary = {"togepi": [0x2D8, 4], "togepi_gender": [0x2DC, 1]} ## `togepiEggPersonality`
 const TREES: int = 31
 const TREE: int = 4
 const POTS_AT: int = 0x200
@@ -79,6 +80,7 @@ func run(extra: Dictionary) -> void: ## What [param extra] has no name for stays
 		_safari(extra.get_or_add("safari", {}), int(_entries["safari"]))
 	if _moves(extra, "battle_greeting"):
 		_greeting(extra, int(_entries["misc"]) + GREETING_AT)
+	_block.fields(extra, TOGEPI, int(_entries["misc"]))
 	if _moves(extra, "gear"):
 		var gear: Dictionary = extra.get_or_add("gear", {})
 		_gear(gear, _entries["gear"])

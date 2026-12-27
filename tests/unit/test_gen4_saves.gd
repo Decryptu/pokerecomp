@@ -201,6 +201,7 @@ func _johto() -> Dictionary: ## What [Gen4SramJohto] moves.
 		},
 		"pots": {"pots": range(4).map(func(number: int) -> Dictionary: return pot if number == 3 else Gen4BerryGrowth.bare()), "since": 1798325999},
 		"picked_trees": [0, 30],
+		"togepi": 0x9ABCDEF0, "togepi_gender": 1,
 		"battle_greeting": "0400050034120000",
 		"safari": {
 			"waiting": 3, "since": 60000, "unlocked": 4, "levels": range(244, 256), "news": [11, 0],
