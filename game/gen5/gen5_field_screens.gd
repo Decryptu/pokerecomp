@@ -220,6 +220,11 @@ func _show_mailbox(_row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5MailboxPage.new(page.data, page.state), func(result: Dictionary) -> int: return int(result.has("closed")))
 
 
+func _show_hall_of_fame(_row: Dictionary) -> void: ## The League's own.
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5ChampionPage.new(page.data, page.state))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
