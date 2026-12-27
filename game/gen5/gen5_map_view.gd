@@ -5,14 +5,13 @@ extends Gen4MapView
 
 const EDGES: int = 16 ## Bytes of eight colours.
 const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
-const FOG_ROW: int = 8
-const FOG_ZONES: int = 4
 
 var _field: Gen5Field
 var _wide := Vector2i.ONE ## Rings of blocks each way.
 var _wraps: bool = false
 var _season: int = 0
 var _fogs: Dictionary = {} ## The zone's fog, before the light colours it.
+var _machinery: Gen5MapViewMachinery
 
 
 func _make_camera() -> Gen4MapViewCamera:
@@ -53,12 +52,21 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	(camera as Gen5MapViewCamera).look(field.camera)
 	camera.mark_edges(atlas, _edges((_area_of(_area) as Gen5MapViewArea).data.edges))
 	set_lead(LEAD)
+	_machinery = Gen5MapViewMachinery.new(files, atlas, self)
+	_machinery.step(field.puzzle, camera.basis)
 	set_zone_fog(field.zone)
 	watched = _player()
 	_middle = _cell(watched / TILE)
 	_stream()
 	if is_inside_tree():
 		_rehearse()
+
+
+func close() -> void:
+	if _machinery != null:
+		_machinery.close()
+		_machinery = null
+	super()
 
 
 func _take_type(type: int) -> void: ## How many blocks the cartridge loads each way, and one ring at least: a window shows more.
@@ -115,8 +123,10 @@ func show_step() -> void: ## After each of the field's.
 	_stream()
 	_make_next()
 	_finish(1)
+	var haze: Dictionary = _machinery.haze
+	_machinery.step(_field.puzzle, camera.basis)
 	step()
-	if (light as Gen5MapViewLight).changed:
+	if (light as Gen5MapViewLight).changed or haze != _machinery.haze:
 		_colour()
 
 
@@ -133,19 +143,12 @@ func shine(number: int) -> void:
 func _colour() -> void: ## By the light: the fog, and what is behind everything.
 	var own := light as Gen5MapViewLight
 	camera.environment.background_color = own.behind()
-	if not _fogs.is_empty():
-		set_fog(_fogs.merged({"colour": own.fog_colour()}))
+	var fogs: Dictionary = _fogs if _machinery == null or _machinery.haze.is_empty() else _machinery.haze
+	set_fog({"table": plain_fog(), "colour": own.fog_colour()}.merged(fogs, true) if not fogs.is_empty() else {})
 
 
-func set_zone_fog(zone: int) -> void: ## `zone_fog`, whose last member says which zones have one.
-	var last: int = files.count(&"zone_fog") - 1
-	var zones: PackedByteArray = files.member(&"zone_fog", last)
-	_fogs = {}
-	for at: int in range(0, zones.size() - FOG_ZONES + 1, FOG_ZONES):
-		if zones.decode_u16(at) == zone:
-			var row: PackedByteArray = files.member(&"zone_fog", zones.decode_u16(at + 2))
-			_fogs = {"offset": row.decode_u32(0), "slope": row.decode_u32(4), "table": plain_fog()}
-	set_fog({})
+func set_zone_fog(zone: int) -> void:
+	_fogs = Gen5ZoneWeather.fog(files, zone)
 	_colour()
 
 

@@ -209,7 +209,6 @@ func cmd_elevator_change_map(_context: Gen5ScriptContext, values: PackedInt32Arr
 		return false
 	var to: PackedInt32Array = _floors[values[0]]
 	field.run_task(field.change_zone.bind(&"warp", {"zone": to[1], "at": Vector3i(to[2], to[3], to[4]), "facing": Gen4Object.Way.SOUTH}))
-	host.leave()
 	return true
 
 

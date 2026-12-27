@@ -28,6 +28,7 @@ var visible: bool = true:
 		visible = value
 		_show()
 var by_pen: bool = false
+var apart: Array[Round] = [] ## Those that the page itself hears, with [method touched] and [method flash].
 var _sprites: Dictionary[Round, Gen4Sprite] = {}
 var _areas: Dictionary[Round, Rect2i] = {}
 var _dead: Dictionary[Round, bool] = {}
@@ -48,6 +49,10 @@ func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, p
 static func of_menu(surface: Gen4Surface, data: GameData, row: int, priority: int = 0) -> Gen5TouchBar: ## The three buttons of what the field menu opens.
 	var places: Dictionary = {Round.CHECK: CHECK_SPOT, Round.CLOSE: CLOSE_SPOTS[Gen5Layout.family(data.id)], Round.RETURN: RETURN_SPOT}
 	return Gen5TouchBar.new(surface, data, row, places, priority)
+
+
+func cover(button: Round, area: Rect2i) -> void: ## Where the pen finds it, if not on its picture.
+	_areas[button] = area
 
 
 func show(button: Round, on: bool) -> void:
@@ -91,7 +96,7 @@ func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has
 		return done
 	for button: Round in _sprites:
 		var pen: bool = pad.touched_in(_areas[button])
-		if _live(button) and (pen or keys and pad.hit(KEYS[button])):
+		if button not in apart and _live(button) and (pen or keys and pad.hit(KEYS[button])):
 			by_pen = pen
 			return push(button)
 	return Round.NONE
@@ -111,6 +116,10 @@ func flash(button: Round) -> void: ## One whose motion nothing waits for.
 	_flashes = [button]
 	_show()
 	_sprites[button].play(button + PRESSED, true)
+
+
+func flashing() -> bool:
+	return not _flashes.is_empty()
 
 
 func _end_flashes() -> void:

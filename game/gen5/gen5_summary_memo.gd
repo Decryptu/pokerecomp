@@ -12,6 +12,7 @@ enum Place { TRANSFER = 30001, TRADE = 30002, KANTO = 30004, JOHTO, HOENN, SINNO
 const CHARACTER: Dictionary[StringName, int] = {Gen5Layout.FIRST: 53, Gen5Layout.SECOND: 54}
 const EGG_AFTER: int = 30 ## From there, the four entries of Eggs, then the four of what they do.
 const PLACES: Array = [[60001, &"giver_places"], [40001, &"event_places"], [30001, &"special_places"], [0, &"locations"]] ## The first number of each bank.
+const FAR_AWAY: int = 2 ## What a number that names nothing is called.
 const FROM_BEFORE: Dictionary = { ## By the game it was met in, a `VERSION_*` or the name of one of ours.
 	1: Place.HOENN, 2: Place.HOENN, 3: Place.HOENN, 4: Place.KANTO, 5: Place.KANTO, 7: Place.JOHTO, 8: Place.JOHTO, 10: Place.SINNOH, 11: Place.SINNOH,
 	12: Place.SINNOH, 15: Place.FAR_AWAY,
@@ -86,4 +87,4 @@ static func place_name(data: GameData, number: int) -> String:
 			if number - int(row[0]) < names.size():
 				return names[number - int(row[0])]
 			break
-	return data.gen4_names(&"locations")[0]
+	return data.gen4_names(&"locations")[FAR_AWAY]

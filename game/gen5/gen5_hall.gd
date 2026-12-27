@@ -51,7 +51,7 @@ func again(met: Dictionary, level: int = LEVEL) -> Dictionary: ## The same train
 ## The request for [method Gen5FieldBattles.fight]: [param own] fights as it is, whatever happens to it there.
 func battle(own: Array, against: Array, style: int, beside: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {"kind": Gen5FieldBattles.Kind.TRAINER, "foes": [], "style": style, "player": own, "enemy": against[0]["party"], "trainer_a": _named(against[0], THINKS),
-		"no_experience": true, "no_money": true, "facility": true}
+		"type": Gen5BattleIds.FACILITY, "no_experience": true, "no_bag": true, "no_money": true, "no_blackout": true}
 	if against.size() > 1:
 		out.merge({"enemy_b": against[1]["party"], "trainer_b": _named(against[1], THINKS)})
 	if not beside.is_empty():
@@ -59,12 +59,9 @@ func battle(own: Array, against: Array, style: int, beside: Dictionary = {}) -> 
 	return out
 
 
-func leveled(mon: Dictionary, level: int = LEVEL) -> Dictionary: ## A copy at that level, up or down.
-	var out: Dictionary = mon.duplicate(true)
-	if int(out["level"]) != level:
-		out["exp"] = Gen5Mon.exp_for_level(_data, int(out["species"]), level)
-		Gen5Mon.calculate_stats(_data, out)
-	return out
+func ready(team: Array, rules: int) -> Array: ## Copies at the level a regulation makes them fight at.
+	var sheet := Gen5Regulation.new(_files, rules)
+	return team.map(func(mon: Dictionary) -> Dictionary: return sheet.levelled(_data, mon))
 
 
 func looks_of(trainer_class: int, otherwise: int = STRANGER) -> int:
@@ -98,3 +95,10 @@ func _created(row: PackedByteArray, level: int, options: Dictionary) -> Dictiona
 	out["ability_num"] = int(out["personality"]) & 1 if int(both[1]) != 0 else 0
 	out["ability"] = int(both[out["ability_num"]])
 	return out
+
+
+func _seated(met: Dictionary, ai: int, won: String, lost: String) -> Dictionary: ## The battle's names of the same.
+	var out: Dictionary = super(met, ai, won, lost)
+	out.erase("won")
+	out.erase("lost")
+	return out.merged({"words_won": won, "words_lost": lost})

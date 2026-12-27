@@ -246,7 +246,7 @@ func cmd_call_script(context: Gen5ScriptContext, values: PackedInt32Array) -> bo
 
 
 func do_reserve_script(values: PackedInt32Array) -> void: ## The zone that comes next starts with it.
-	state.extra["reserved_script"] = values[0]
+	state.extra[Gen5ScriptHost.RESERVED] = values[0]
 
 
 func get_get_continue_flag(_values: PackedInt32Array) -> bool:
