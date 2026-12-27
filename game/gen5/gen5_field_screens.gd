@@ -172,6 +172,25 @@ func _show_xtransceiver(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5CallPage.new(field, true, other) if call < 0 else Gen5XtransceiverPage.new(field, call, other))
 
 
+func _show_diploma(row: Dictionary, is_national: bool = false) -> void: ## With a value it was given before.
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5DiplomaPage.new(page.data, page.state, is_national, int(row["value"]) == 0))
+
+
+func _show_national_diploma(row: Dictionary) -> void:
+	_show_diploma(row, true)
+
+
+func _show_subway_map(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5PlacardPage.new(page.data, page.state))
+
+
+func _show_tube_board(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5PlacardPage.new(page.data, page.state, int(row["value"])))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
