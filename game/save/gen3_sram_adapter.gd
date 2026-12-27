@@ -62,6 +62,8 @@ static func mod_in(party: Array, boxes: Array, boarders: Array) -> String: # Wha
 	var own: int = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	var boarding: Array = boarders.map(func(row: Dictionary) -> Dictionary: return row.get("mon", {}))
 	for mon: Variant in party + boarding + boxes.reduce(func(all: Array, box: Variant) -> Array: return all + (box if box is Array else []), []):
+		if mon is Dictionary and int((mon as Dictionary).get("species", 0)) >= own:
+			return "%s is a mod's species (%d) no cartridge has" % [mon.get("nickname", "a Pokemon"), int(mon["species"])]
 		if mon is Dictionary and int((mon as Dictionary).get("item", 0)) >= own:
 			return "%s holds a mod's item (%d) no cartridge has" % [mon.get("nickname", "a Pokemon"), int(mon["item"])]
 		if mon is Dictionary and ((mon as Dictionary).get("moves", []) as Array).any(func(move: Variant) -> bool: return int(move) >= own):

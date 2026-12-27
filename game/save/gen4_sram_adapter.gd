@@ -71,7 +71,26 @@ static func _mod_refusal(row: Dictionary) -> String: ## A mod's item leaves the 
 		for stack: int in range(pocket.size() - 1, -1, -1):
 			if int(pocket[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 				pocket.remove_at(stack)
-	return Gen3SramAdapter.mod_in(row["party"], row["boxes"], row["extra"].get("field", {}).get("daycare", {}).get("mons", []))
+	var refusal: String = Gen3SramAdapter.mod_in(row["party"], row["boxes"], row["extra"].get("field", {}).get("daycare", {}).get("mons", []))
+	if refusal == "":
+		for victory: Dictionary in row["extra"].get("hall_of_fame", []):
+			victory["team"] = victory["team"].filter(func(mon: Dictionary) -> bool: return not _is_mods(mon.get("species", 0)))
+		for list: String in ["dex_seen", "dex_caught"]:
+			row[list] = row[list].filter(func(species: Variant) -> bool: return not _is_mods(species))
+		_forget(row["extra"])
+	return refusal
+
+
+static func _is_mods(number: Variant) -> bool:
+	return (number is int or number is float) and int(number) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
+
+
+static func _forget(kept: Variant) -> void: # What photographs and records tell of a mod's species.
+	if kept is Dictionary and _is_mods(kept.get("species")):
+		kept["species"] = 0
+	for part: Variant in kept.values() if kept is Dictionary else kept:
+		if part is Dictionary or part is Array:
+			_forget(part)
 
 
 static func _gate(game_id: StringName, rom_sha1: String, slot: int, data: GameData) -> Dictionary:
