@@ -111,6 +111,16 @@ func test_apricorns_come_from_a_tree_and_go_to_kurt() -> void:
 	on.close()
 
 
+func test_a_crown_of_leaves_is_counted_beside_the_five() -> void:
+	var on: Gen4Field = _start([[
+		["get_shiny_leaf_count", 0, 0x4001], ["try_give_shiny_leaf_crown", 0], ["get_shiny_leaf_count", 0, 0x4002], ["end"],
+	]], [], RomRegistry.HEARTGOLD)
+	on.state.party = [{"species": 1, "leaves": 0b11111}]
+	run(on)
+	assert_eq([on.state.variable(0x4001), on.state.variable(0x4002)], [5, 6])
+	on.close()
+
+
 func test_every_row_that_is_sent_is_in_the_list_of_requests() -> void:
 	var sent := RegEx.create_from_string("\"kind\": \"([a-z_]+)\"")
 	var places: Array = Array(DirAccess.get_files_at("res://game/gen4")).filter(func(file: String) -> bool:

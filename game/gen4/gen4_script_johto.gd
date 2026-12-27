@@ -403,11 +403,11 @@ func cmd_get_shiny_leaf_count(_context: Gen4ScriptContext, values: PackedInt32Ar
 	return false
 
 
-func _leaves(mon: Dictionary) -> int:
+func _leaves(mon: Dictionary) -> int: ## The crown made of all five counts as a sixth.
 	var out: int = 0
 	for leaf: int in LEAVES:
 		out += int(mon.get("leaves", 0)) >> leaf & 1
-	return out
+	return out + int(out == LEAVES and int(mon.leaves) >> LEAVES & 1 == 1)
 
 
 func cmd_try_give_shiny_leaf_crown(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
