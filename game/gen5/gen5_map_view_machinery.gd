@@ -166,8 +166,11 @@ func _init(view: Gen4MapView) -> void:
 	_view = view
 
 
-func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
+func step(field: Gen5Field) -> void: ## After each of the field's.
+	var puzzle: Gen5FieldPuzzle = field.puzzle
 	var things: Array[Gen5Thing] = puzzle.things if puzzle != null else ([] as Array[Gen5Thing])
+	if field.flare.thing != null:
+		things = things + ([field.flare.thing] as Array[Gen5Thing])
 	var sides: Array[Plane] = _view.camera.get_frustum() if _view.camera.is_inside_tree() else ([] as Array[Plane])
 	for gone: Gen5Thing in _bodies.keys():
 		if gone not in things:
