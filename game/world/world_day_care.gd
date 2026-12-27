@@ -613,14 +613,7 @@ static func _low_bits(dvs: int) -> int:
 
 
 static func _can_learn_tm_hm(data: GameData, species: int, number: int) -> bool:
-	var flags: Variant = data.species(species).get("tmhm", [])
-	if not flags is Array:
-		return false
-	var bit: int = number - 1
-	var index: int = bit >> 3
-	if index >= (flags as Array).size():
-		return false
-	return int((flags as Array)[index]) & (1 << (bit & 7)) != 0
+	return Gen2WorldTMHM.can_learn(data, species, data.tmhm_move(number))
 
 
 ## `.day_care_lady`'s three `inc [hl]`: one point of experience, with the high

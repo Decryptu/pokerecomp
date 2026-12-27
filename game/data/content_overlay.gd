@@ -93,6 +93,7 @@ const DEFAULTS: Dictionary = {
 		# 15 is EGG_NONE, so a defined species does not breed until it says so.
 		"egg_groups": [15, 15],
 		"tmhm": [0, 0, 0, 0, 0, 0, 0, 0],
+		"teachable": [],
 		"evolutions": [],
 		"egg_moves": [],
 		"learnset": [],

@@ -77,7 +77,10 @@ static func can_learn(data: GameData, species: int, move: int) -> bool:
 		return false
 	## `BaseStats` keeps seven bytes for Generation 1's 55 machines and eight for
 	## Crystal's 57, so the run's own length is the bound.
-	var flags: Array = data.species(species).get("tmhm", [])
+	var row: Dictionary = data.species(species)
+	if move in row.get("teachable", []):
+		return true
+	var flags: Array = row.get("tmhm", [])
 	var index: int = number - 1
 	if (index >> 3) >= flags.size():
 		return false

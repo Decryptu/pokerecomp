@@ -190,11 +190,15 @@ static func types(data: GameData, mon: Dictionary) -> Array:
 
 
 static func calculate_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_CalcLevelAndStats`: the level follows the experience.
+	if _keeps(data, mon):
+		return
 	mon["level"] = level_for_exp(data, int(mon["species"]), int(mon["exp"]))
 	refresh_stats(data, mon)
 
 
 static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_CalcStats`: for the level it has, HP moving with its maximum.
+	if _keeps(data, mon):
+		return
 	var species: int = int(mon["species"])
 	var old_max: int = int(mon["stats"][0])
 	mon["stats"] = stats_of(mon, record(data, species, int(mon.get("form", 0))).get("stats", {}), int(mon["level"]))
@@ -202,6 +206,10 @@ static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_
 	if hp == 0 and old_max != 0:
 		return
 	mon["hp"] = 1 if species == SHEDINJA else (max_hp(mon) if hp == 0 else clampi(hp + max_hp(mon) - old_max, 1, max_hp(mon)))
+
+
+static func _keeps(data: GameData, mon: Dictionary) -> bool: # What it had stays as it was while its mod is gone.
+	return int(mon["species"]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(mon["stats"][0]) != 0 and not data.has_species(int(mon["species"]))
 
 
 static func gain_exp(data: GameData, mon: Dictionary, amount: int) -> int: ## Adds experience up to level 100's and recomputes; the levels gained.
@@ -356,7 +364,8 @@ static func has_nickname(data: GameData, mon: Dictionary) -> bool:
 
 
 static func can_learn_machine(data: GameData, species: int, machine: int, form: int = 0) -> bool: ## `CanPokemonFormLearnTM`, [param machine] 0 to 99.
-	return (record(data, species, form).get("tmhm", []) as Array).any(func(known: Variant) -> bool: return int(known) == machine)
+	var row: Dictionary = record(data, species, form)
+	return (row.get("tmhm", []) as Array).any(func(known: Variant) -> bool: return int(known) == machine) or data.tmhm_move(machine + 1) in row.get("teachable", [])
 
 
 static func relearner_moves(data: GameData, mon: Dictionary) -> Array: ## What its level has offered and it no longer knows.
