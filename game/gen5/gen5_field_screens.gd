@@ -6,6 +6,11 @@ extends RefCounted
 
 const NO_MON: int = -1
 const CRUISE: int = 1
+const WRITTEN: Dictionary[String, Gen5NamingPage.Kind] = {
+	"rival": Gen5NamingPage.Kind.RIVAL, "password": Gen5NamingPage.Kind.PASSWORD, "greeting": Gen5NamingPage.Kind.GREETING,
+	"thanks_phrase": Gen5NamingPage.Kind.THANKS, "happy_phrase": Gen5NamingPage.Kind.HAPPY_MESSAGE, "avenue_name": Gen5NamingPage.Kind.AVENUE,
+	"avenue_title": Gen5NamingPage.Kind.AVENUE_TITLE, "avenue_message1": Gen5NamingPage.Kind.PHRASE, "avenue_message2": Gen5NamingPage.Kind.IMPRESSED,
+}
 
 var _page_ref: WeakRef
 var _opening: Array = [] ## `[page, told]`, once the screens are dark.
@@ -113,30 +118,32 @@ func _show_season(row: Dictionary) -> void: ## Over the land, which is there alr
 
 func _show_naming(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	var kind: Gen5NamingPage.Kind = Gen5NamingPage.Kind.MON
+	var what: String = row["what"]
+	var kind: Gen5NamingPage.Kind = WRITTEN.get(what, Gen5NamingPage.Kind.MON)
 	var named: Dictionary = {}
 	var mon: Dictionary = {}
-	match String(row["what"]):
+	match what:
 		"mon":
 			mon = page.state.party[int(row["slot"])]
 			named["mon"] = mon
 		"word":
 			named["mon"] = {"species": row["species"], "form": row["form"], "nickname": "", "gender": 2}
 		"rival":
-			kind = Gen5NamingPage.Kind.RIVAL
 			named["text"] = page.state.rival_name
-		"password":
-			kind = Gen5NamingPage.Kind.PASSWORD
+		_:
+			named["text"] = row.get("text", "")
+			if row.has("most"):
+				named["length"] = row["most"]
 	_show(func() -> Gen4Page: return Gen5NamingPage.new(page.data, page.state, kind, named), func(result: Dictionary) -> Variant:
 		var name: String = String(result.get("name", ""))
-		match String(row["what"]):
-			"word", "password":
-				return name if name != "" else null
+		match what:
+			"mon":
+				if result.get("changed", false):
+					mon["nickname"] = name
 			"rival":
 				page.state.rival_name = name
 			_:
-				if result.get("changed", false):
-					mon["nickname"] = name
+				return name if name != "" else null
 		return int(bool(result.get("changed", false))))
 
 

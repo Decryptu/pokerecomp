@@ -21,7 +21,7 @@ func more() -> Dictionary:
 
 
 func _write(which: String, into: int) -> bool:
-	field.ask({"kind": "screen", "screen": "phrase", "phrase": which, "text": phrase(state, which)}, func(answer: Variant) -> void:
+	field.ask({"kind": "screen", "screen": "naming", "what": which, "text": phrase(state, which)}, func(answer: Variant) -> void:
 		host.set_variable(into, int(answer != null))
 		if answer != null:
 			(state.extra.get_or_add(PHRASES, {}) as Dictionary)[which] = str(answer))
