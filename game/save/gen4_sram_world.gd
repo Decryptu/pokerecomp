@@ -9,6 +9,7 @@ const ENTRIES: Dictionary = {
 	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "groups": 0x440C, "seals": 0x4D00, "clips": 0x3770, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "geonet": 0x8D40, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "chatot": 0x4E74, "athletics": 0xD9D4, "statues": 0xBA4C, "guests": 0xE714, "album": 0xC73C, "friends": 0x847C, "rankings": 0x75D8},
 }
 const NAME_LENGTH: int = 8
+const TABLET_LENGTH: int = 11 ## Shaymin's, behind the rival's.
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
 const OPTIONS: Dictionary = {"text_speed": [0, 4], "sound": [4, 2], "battle_style": [6, 1], "battle_scene": [7, 1], "button_mode": [8, 2], "frame": [10, 5]}
 const BADGES_AT: int = 0x1E
@@ -96,7 +97,10 @@ func _player(row: Dictionary) -> void:
 	var at: int = entries["player"]
 	block.packed(row.get_or_add("options", {}), OPTIONS, at)
 	block.text(row, "player_name", at + 4, NAME_LENGTH)
-	block.text(row, "rival_name", int(entries["misc"]) + int(RIVAL_AT[family]), NAME_LENGTH)
+	var rival: int = int(entries["misc"]) + int(RIVAL_AT[family])
+	block.text(row, "rival_name", rival, NAME_LENGTH)
+	if family != &"heartgold":
+		block.text(row.get_or_add("extra", {}), "tablet", rival + 2 * NAME_LENGTH, TABLET_LENGTH)
 	block.fields(row, PLAYER, at)
 	var kanto: int = KANTO_BADGES_AT if family == &"heartgold" else 0
 	if block.writing:

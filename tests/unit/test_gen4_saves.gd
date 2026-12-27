@@ -148,6 +148,7 @@ func _state(game: StringName, data: GameData) -> Gen4State:
 		state.extra.merge(_athletics())
 	else:
 		state.extra["underground"] = _underground()
+		state.extra["tablet"] = "GRACIDEA"
 		state.extra["television"] = _noise(0xB88 if game == RomRegistry.DIAMOND else 0xBC8)
 	return state
 
@@ -302,7 +303,7 @@ func test_a_game_exported_over_an_image_comes_back_and_the_save_it_followed_stay
 			for key: String in _athletics():
 				assert_eq_deep(played.extra[key], state.extra[key])
 		else:
-			assert_eq(played.extra["television"], state.extra["television"])
+			assert_eq([played.extra["television"], played.extra["tablet"]], [state.extra["television"], "GRACIDEA"])
 			for key: String in _underground():
 				assert_eq_deep(played.extra["underground"][key], _underground()[key])
 		var frontier: Dictionary = played.extra["frontier"]
