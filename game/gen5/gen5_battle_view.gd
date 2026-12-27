@@ -258,6 +258,12 @@ func set_idle(how: Idle) -> void:
 		keep_veils()
 
 
+func watch(how: Idle) -> void: ## `BattleViewEffect_RestartIdleEffect`: it moves only after another while.
+	stop()
+	idle = how
+	_idle_ticks = 0
+
+
 func stop_idle() -> void: ## The camera goes home.
 	if idle == Idle.NEVER:
 		return

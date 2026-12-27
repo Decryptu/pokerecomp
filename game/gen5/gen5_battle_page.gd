@@ -92,6 +92,8 @@ func _tick(pad: Gen4Pad) -> void:
 func _play() -> void:
 	while not battle.over:
 		_rows = battle.run()
+		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
+			await panel.rest()
 		if Gen5BattleEntrance.opens(_rows):
 			await Gen5BattleEntrance.new(self).play(_rows)
 		while not _rows.is_empty():
