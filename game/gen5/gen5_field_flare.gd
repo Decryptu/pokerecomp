@@ -37,7 +37,7 @@ func choose(from: int) -> void: ## `FieldLensFlare_DecideForZoneTransit`
 func _flare(from: int) -> int:
 	var weather: int = Gen5ZoneWeather.of(_field, _field.zone)
 	var clear: bool = weather == Gen5ZoneWeather.SUNNY or weather == Gen5ZoneWeather.NONE
-	if not clear or not _field.header.fly or not Gen5ZoneWeather.fog(_field.files, _field.zone).is_empty():
+	if not clear or not _field.header.fly or not Gen5ZoneWeather.fog(_field).is_empty():
 		return -1
 	var rows: PackedByteArray = _field.files.unpacked(TABLE)
 	for at: int in range(0, rows.size() - ROW + 1, ROW):
