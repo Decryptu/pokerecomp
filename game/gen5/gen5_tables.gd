@@ -363,6 +363,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [99, 0x021EFC14, 32, 0x0C080400],
 		RomRegistry.WHITE2: [99, 0x021EFC54, 32, 0x0C080400],
 	},
+	&"humilau_rides": { ## Humilau's Gym: `{x, z, way, how far}` a platform goes that waits before that square.
+		RomRegistry.BLACK2: [101, 0x021F05C0, 148, 0x03030A05],
+		RomRegistry.WHITE2: [101, 0x021F0600, 148, 0x03030A05],
+	},
 }
 
 
