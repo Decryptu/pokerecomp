@@ -398,6 +398,7 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [93, 0x021EFF94, 4, 0x01020406],
 		RomRegistry.BLACK2: [167, 0x021D6EB0, 4, 0x01020406],
 		RomRegistry.WHITE2: [167, 0x021D6EF0, 4, 0x01020406],
+	},
 	&"humilau_rides": { ## Humilau's Gym: `{x, z, way, how far}` a platform goes that waits before that square.
 		RomRegistry.BLACK2: [101, 0x021F05C0, 148, 0x03030A05],
 		RomRegistry.WHITE2: [101, 0x021F0600, 148, 0x03030A05],
@@ -437,6 +438,7 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [51, 0x021F3F00, 132, 0x00000008],
 		RomRegistry.BLACK2: [107, 0x021EF484, 132, 0x00000008],
 		RomRegistry.WHITE2: [107, 0x021EF4C4, 132, 0x00000008],
+	},
 	&"boat_guests": { ## Of [Gen5Boat]: five couples, each cabin's side and door, the trainers (in the sequels those before the League too), those alone.
 		RomRegistry.BLACK: [36, 0x021F3A98, 520, 0x00000034],
 		RomRegistry.WHITE: [36, 0x021F3AB8, 520, 0x00000034],

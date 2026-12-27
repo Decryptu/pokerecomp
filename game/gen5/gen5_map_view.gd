@@ -92,8 +92,6 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	people = Gen5MapViewPeople.new(self, field.crowd)
 	people.step()
 	effects = Gen5MapViewEffects.new(self, people)
-	if is_inside_tree():
-		_rehearse()
 
 
 func close() -> void:
