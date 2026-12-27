@@ -7,6 +7,10 @@ extends RefCounted
 const FX: float = 4096.0
 const UNIT: float = 256.0 ## What a place in the file counts a pixel for.
 const CELL: int = 48 ## Bytes of a cell: two rectangles of six numbers, the second being its eyes.
+const MARKED_HEAD: int = 4 ## The file of a Musical's Pokémon: only a count,
+const MARKS: int = 8 ## then in each cell the numbers of its marks,
+const MARK: int = 20 ## and last a row for each of them.
+const MARK_TURN: int = 0x800
 const NONE: int = 0xFF ## No animation to rest in.
 
 var sheet: Image ## R8.
@@ -17,13 +21,14 @@ var bodies: Array[Dictionary] = []
 var acts: Array[Dictionary] = [] ## The whole's.
 var size := Vector2i.ZERO
 var middle := Vector2i.ZERO ## Of the picture, from where it stands.
+var marks: Array[Array] = [] ## Of each cell, where a costume hangs on it: rows of `[kind, place, turn]`.
 var stops: int = 0 ## `stopCellFlags`: the parts some moves keep still.
 var resting: PackedInt32Array = [] ## The nodes that go on while the rest of it waits between two rounds.
 var rests: bool = false
 var _texture: ImageTexture
 
 
-static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, body: PackedByteArray, act: PackedByteArray, info: PackedByteArray, palette: PackedByteArray) -> Gen5Rig:
+static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, body: PackedByteArray, act: PackedByteArray, info: PackedByteArray, palette: PackedByteArray, marked: bool = false) -> Gen5Rig:
 	var out := Gen5Rig.new()
 	var drawn: Dictionary = Nds2d.characters(characters)
 	var wide: int = maxi(int(drawn["width"]), 1) * Nds2d.TILE
@@ -33,7 +38,10 @@ static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, bod
 	out.bodies = Nds2d.bodies(body)
 	out.acts = Nds2d.frames(act)
 	out.colours = Nds2d.palette(palette)
-	out._read(info)
+	if marked:
+		out._read_marked(info)
+	else:
+		out._read(info)
 	return out
 
 
@@ -50,12 +58,7 @@ func _read(info: PackedByteArray) -> void:
 	size = Vector2i(info.decode_u16(4), info.decode_u16(6))
 	middle = Vector2i(info.decode_s16(8), info.decode_s16(10))
 	for index: int in count:
-		var at: int = 12 + index * CELL
-		var list: Array = []
-		for part: int in [at + CELL / 2, at]:
-			if info.decode_s32(part + 8) != 0:
-				list.append(_part(info, part, part != at))
-		cells.append(list)
+		cells.append(_cell(info, 12 + index * CELL))
 	_make_room()
 	var tail: int = 12 + count * CELL
 	if tail + 1 < info.size():
@@ -63,6 +66,23 @@ func _read(info: PackedByteArray) -> void:
 		stops = info[tail + 1]
 		for at: int in range(tail + 2, mini(tail + 2 + info[tail], info.size()) if rests else 0):
 			resting.append(info[at])
+
+
+func _read_marked(info: PackedByteArray) -> void:
+	var count: int = info.decode_u32(0)
+	var table: int = MARKED_HEAD + count * (CELL + MARKS)
+	for index: int in count:
+		var at: int = MARKED_HEAD + index * (CELL + MARKS)
+		cells.append(_cell(info, at))
+		var numbers: Array = Array(info.slice(at + CELL, at + CELL + MARKS))
+		marks.append(numbers.slice(0, numbers.find(NONE) if NONE in numbers else MARKS).map(func(number: int) -> Array:
+			var row: int = table + number * MARK
+			return [info.decode_u32(row + 4), Vector2(info.decode_s32(row + 8), info.decode_s32(row + 12)), info.decode_u32(row + 16) * MARK_TURN]))
+	_make_room()
+
+
+static func _cell(info: PackedByteArray, at: int) -> Array:
+	return [at + CELL / 2, at].filter(func(part: int) -> bool: return info.decode_s32(part + 8) != 0).map(func(part: int) -> Array: return _part(info, part, part != at))
 
 
 func _make_room() -> void: ## Black's Hydreigon has a part that ends below its picture.

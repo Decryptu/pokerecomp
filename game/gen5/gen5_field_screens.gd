@@ -248,6 +248,15 @@ func _show_subway_records(_row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5SubwayRecordsPage.new(page.data))
 
 
+func _show_dress_up(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var record: Dictionary = page.state.extra.get(Gen5Musical.RECORD, {})
+	var first_visit: bool = not record.get("visited", false)
+	record["visited"] = true
+	_show(func() -> Gen4Page: return Gen5DressingRoomPage.new(page.data, page.state.party[int(row["slot"])], row, first_visit),
+			func(result: Dictionary) -> Array: return result["worn"])
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
