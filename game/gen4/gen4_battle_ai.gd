@@ -37,7 +37,7 @@ func _run_ai_script(_from: int) -> void:
 
 
 func _setup_ai() -> void:
-	ai_words = files.member(&"table/trainer_ai" if family == &"heartgold" else &"tr_ai_seq", 0).to_int32_array()
+	ai_words = (Gen4Tables.of(files, &"trainer_ai") if Gen4Tables.has(data.id, &"trainer_ai") else files.member(&"tr_ai_seq", 0)).to_int32_array()
 
 
 func _ai_start(battler: int) -> void: ## `TrainerAI_Init`, every move being worth the same at first.

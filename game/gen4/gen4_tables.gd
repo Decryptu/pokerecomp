@@ -142,7 +142,8 @@ const ROWS: Dictionary = {
 		RomRegistry.HEARTGOLD: [7, 0x0223738C, 1008, 0x00000001],
 		RomRegistry.SOULSILVER: [7, 0x0223738C, 1008, 0x00000001],
 	},
-	&"trainer_ai": { ## `gTrainerAITable`, a file of its own on the other three.
+	&"trainer_ai": { ## `gTrainerAITable`. Platinum's `tr_ai_seq` is Diamond's, left over.
+		RomRegistry.PLATINUM: [14, 0x022248A4, 42428, 0x00000020],
 		RomRegistry.HEARTGOLD: [10, 0x02220AAC, 42428, 0x00000020],
 		RomRegistry.SOULSILVER: [10, 0x02220AAC, 42428, 0x00000020],
 	},
