@@ -16,7 +16,9 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		27: &"apparition", 28: &"apparition", 31: &"subway", 35: &"tower", 36: &"stadium", 37: &"virbank", 48: &"coaster", 57: &"apparition",
 	},
 }
-const ZONES: Dictionary[StringName, Dictionary] = {Gen5Layout.FIRST: {0: &"city", 424: &"city"}, Gen5Layout.SECOND: {}} ## Without a number.
+const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
+	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 424: &"city"}, Gen5Layout.SECOND: {52: &"boat"},
+}
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].

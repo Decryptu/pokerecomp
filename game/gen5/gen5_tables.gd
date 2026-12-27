@@ -363,6 +363,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [99, 0x021EFC14, 32, 0x0C080400],
 		RomRegistry.WHITE2: [99, 0x021EFC54, 32, 0x0C080400],
 	},
+	&"boat_guests": { ## Of [Gen5Boat]: five couples, each cabin's side and door, the trainers (in the sequels those before the League too), those alone.
+		RomRegistry.BLACK: [36, 0x021F3A98, 520, 0x00000034],
+		RomRegistry.WHITE: [36, 0x021F3AB8, 520, 0x00000034],
+		RomRegistry.BLACK2: [89, 0x021EF070, 680, 0x00000034],
+		RomRegistry.WHITE2: [89, 0x021EF0B0, 680, 0x00000034],
+	},
 }
 
 

@@ -161,9 +161,10 @@ func _show_demo(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, int(row["demo"]), int(row.get("value", 0)), page.field.clock))
 
 
-func _show_royal_unova(_row: Dictionary) -> void:
+func _show_royal_unova(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, CRUISE, 0, page.field.clock), func(_result: Dictionary) -> int: return 0)
+	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, CRUISE, 0, page.field.clock, int(row["from"])), func(result: Dictionary) -> int:
+		return int(result["frame"]))
 
 
 func _show_credits(row: Dictionary) -> void:
