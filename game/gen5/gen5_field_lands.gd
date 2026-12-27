@@ -33,7 +33,7 @@ func matrix(number: int, season: int) -> Gen5Matrix:
 	return _matrix
 
 
-func forget() -> void: ## Something has been marked: it is read anew.
+func forget() -> void:
 	_shown = Vector2i(-1, -1)
 
 

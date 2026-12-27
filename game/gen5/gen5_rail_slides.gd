@@ -1,7 +1,6 @@
 class_name Gen5RailSlides
 extends RefCounted
-## Squares of the rails that carry the player along: Icirrus City's ramps, where they spin, and the currents of the
-## Abyssal Ruins, which take divers who stay still.
+## Squares of the rails that carry the player along: Icirrus City's ramps, and the Abyssal Ruins' currents, which take who stays still.
 
 const SPINS: Array[int] = [0xA5, 0xA4] ## Up a ramp and down.
 const SPIN_WAYS: Array[Array] = [[0, 2, 1, 3], [0, 3, 1, 2]]
@@ -23,7 +22,7 @@ func takes(square: int) -> bool:
 	return kind in SPINS or HOPS.has(kind) or kind == LAST
 
 
-func begin(body: Gen5Actor, notes: Array[Dictionary]) -> void: ## Another step of a slide.
+func begin(body: Gen5Actor, notes: Array[Dictionary]) -> void:
 	var kind: int = Gen5FieldTiles.kind(body.under)
 	var spin: int = SPINS.find(kind)
 	if spin != _spin:
@@ -35,7 +34,7 @@ func begin(body: Gen5Actor, notes: Array[Dictionary]) -> void: ## Another step o
 	_to_right = _to_right or kind == LAST
 
 
-func step(body: Gen5Actor, way: int) -> void: ## Every frame.
+func step(body: Gen5Actor, way: int) -> void:
 	_still = 0 if way >= 0 else mini(_still + 1, PATIENCE)
 	if _spin >= 0:
 		_turn = (_turn + 1) % 4

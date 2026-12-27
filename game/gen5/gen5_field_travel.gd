@@ -1,7 +1,6 @@
 class_name Gen5FieldTravel
 extends RefCounted
-## Leaving and arriving without walking (`effect_fade.c`): whirling up and down, falling, sinking into quicksand, and out
-## of a cave by a rope, a hole or a teleport.
+## Leaving and arriving without walking (`effect_fade.c`): whirls, falls, quicksand, ropes, holes, teleports and flights.
 
 const TURNS: Array[int] = [Gen4Object.Way.SOUTH, Gen4Object.Way.WEST, Gen4Object.Way.NORTH, Gen4Object.Way.EAST]
 const RISE: int = 150
@@ -122,8 +121,6 @@ func _struggle(body: Gen5Actor) -> void:
 		await _field.ticked
 
 
-## By a rope or a hole to where one came into the caves, or by a teleport to where one last rested: [param by] is
-## `&"rope"`, `&"dig"` or `&"teleport"`.
 func escape(by: StringName) -> void:
 	var to: Dictionary = _refuge() if by == &"teleport" else _field.memory.get("way_out", _refuge())
 	var body: Gen5Actor = _field.player.body

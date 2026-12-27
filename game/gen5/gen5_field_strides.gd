@@ -9,7 +9,7 @@ const REPEL_ENDS: int = 0x2792
 const REPEL_AGAIN: int = 0x27A0
 const GROTTO_EVERY: int = 256
 const DEEP: String = "ruins_steps" ## In [member Gen5Field.memory].
-const RUINS_ROW: int = 4 ## `{steps, script}`
+const RUINS_ROW: int = 4
 
 var _field: Gen5Field
 

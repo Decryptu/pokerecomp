@@ -1,7 +1,6 @@
 class_name Gen5Matrix
 extends Gen4Matrix
-## A `map_matrix` member with the changes that a `map_replace` row asks for: by season, by version, or once an event has
-## left its mark in a variable.
+## A `map_matrix` member with the changes that `map_replace` asks for: by season, by version, or after an event.
 
 const NO_CELL: int = 0xFFFFFFFF
 const ROW: int = 16
@@ -26,7 +25,6 @@ static func parse(bytes: PackedByteArray) -> Gen5Matrix:
 	return out
 
 
-## Matrix [param number] as [param state] and [param season] want it.
 static func of(files: Gen4Files, number: int, season: int, white: bool, state: Gen4State) -> Gen5Matrix:
 	var rows: PackedByteArray = files.member(&"map_replace", 0)
 	var swaps: Array[Vector2i] = []
@@ -67,6 +65,6 @@ static func mark(state: Gen4State, event: int, on: bool) -> void: ## `GameData_S
 		state.set_variable(EVENT_VARS + event, EVENT_MARKS[event] if on else 0)
 
 
-func header(block_x: int, block_z: int, otherwise: int) -> int: ## The zone a block belongs to.
+func header(block_x: int, block_z: int, otherwise: int) -> int:
 	var at: int = cell(block_x, block_z)
 	return headers[at] if at >= 0 and not headers.is_empty() and headers[at] != NO_CELL else otherwise

@@ -5,7 +5,7 @@ extends RefCounted
 const FILES: StringName = &"fld_faceup"
 const KINDS: int = 3
 const PLACES := Vector3i(0, 4, 8) ## The first colours, tiles and map; one of each a kind.
-const FACE := Vector2i(7, 11) ## The tiles and the map.
+const FACE := Vector2i(7, 11)
 const BEHIND_TEXT: int = 3
 const EYES := Rect2i(13, 8, 6, 2)
 const MOUTH := Rect2i(14, 11, 4, 2)
@@ -75,7 +75,7 @@ func _lay(order: int, tiles: int, map: int, colours: Gen4Palette) -> Gen4Layer:
 	return out
 
 
-func step() -> void: ## `FaceUp_Task`
+func step() -> void:
 	var scenes: Gen5FieldScenes = _page.field.scenes
 	var talk: Gen5Talk = _page.words.talk
 	if scenes.speaks and talk.printing() and not talk.waiting():

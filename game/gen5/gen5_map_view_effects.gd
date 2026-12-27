@@ -1,7 +1,6 @@
 class_name Gen5MapViewEffects
 extends RefCounted
-## What the field's rows show on the map view for a while: grass over the feet, tracks, dust, splashes, ripples, leaves, sparks,
-## bubbles over heads and the fishing line. A row waits for the next [method step], when whoever it is about is there.
+## What the field's rows show on the map view for a while; a row waits for the next [method step], when whoever it is about is there.
 
 const SIMPLE: Dictionary[String, int] = {"leaves": Gen5MapViewEffect.Sort.LEAVES, "sparks": Gen5MapViewEffect.Sort.SPARKS}
 const GRASS_AT := Vector3(8.0, 9.0, 6.0) ## From the corner of its square, on the ground.
@@ -34,7 +33,7 @@ var _due: Array[Array] = [] ## A row, and which way whoever it is about looked b
 var _live: Array[Gen4MapViewEffect] = []
 var _line: Gen4MapViewEffect
 var _mount: Gen5MapViewMount
-var _covers: Dictionary[Gen4Object, Gen5MapViewEffect] = {} ## What people hide under.
+var _covers: Dictionary[Gen4Object, Gen5MapViewEffect] = {}
 var _spot: Gen5MapViewEffect
 var _spotted: Dictionary = {} ## [member Gen5Phenomenon.spot], as [member _spot] shows it.
 var _since: int = BREATH_EVERY
@@ -105,7 +104,7 @@ func _hide_people() -> void: ## `HideTask_UpdatePosition`
 			_covers.erase(who)
 
 
-func _ground(person: Gen4MapViewPerson) -> Vector3: ## Under somebody, wherever their picture is.
+func _ground(person: Gen4MapViewPerson) -> Vector3:
 	var at: Vector3i = person.who.position
 	var height: int = _people.crowd.ground.height(at.y, at.x, at.z)
 	return Vector3(at.x, at.y if height == Gen4FieldGround.NO_HEIGHT else height, at.z) / Gen4MapViewPerson.UNITS

@@ -1,7 +1,6 @@
 class_name Gen5MapViewFlash
 extends MeshInstance3D
-## The dark of a cave but for what is near the player (`weather_flash.c`): a black tube from the camera's eye onwards, which
-## Flash makes wider.
+## The dark of a cave (`weather_flash.c`): a black tube from the camera's eye onwards, which Flash makes wider.
 
 const DARK: float = 3.0
 const LIT: float = 10.625

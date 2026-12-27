@@ -1,7 +1,6 @@
 class_name Gen5Wild
 extends RefCounted
-## One chance of meeting somebody in the wild (`encounter_pokemon_set.c`): which table is asked, what whoever leads the
-## party changes, and who comes.
+## One chance of meeting somebody in the wild (`encounter_pokemon_set.c`).
 
 enum Kind { GRASS, DARK, SHAKING, SURF, SURF_RARE, FISHING, FISHING_RARE }
 enum Lead { NONE, CHARMS, STEEL, ELECTRIC, STRONGER, SCARES, SYNCHRONIZES }
@@ -31,7 +30,7 @@ const CLEARED: int = 0x960 ## The flag of the story's end.
 const SWARM_CHANCE: int = 40
 
 var kind: Kind
-var both: bool = false ## Two at once.
+var both: bool = false
 var _field: Gen5Field
 var _table: PackedByteArray
 var _forced: bool
@@ -39,7 +38,7 @@ var _rate: float = 1.0
 var _lead: Lead = Lead.NONE
 var _sharp_eyes: bool = false
 var _first: Dictionary = {}
-var _strength: int = 0 ## The level of whoever would fight.
+var _strength: int = 0
 
 
 static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
@@ -88,7 +87,6 @@ func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 	return mini(_field.powers.wild_rate(out), 100)
 
 
-## Those who come: none, one, or two when [member both].
 func draw() -> Array[Dictionary]:
 	var slots: PackedByteArray = _swarm()
 	var odds: Array = [100] if not slots.is_empty() else ODDS[0 if kind < Kind.SURF else 1 if kind < Kind.FISHING else 2]
@@ -174,8 +172,7 @@ func meets(level: int) -> bool: ## One who roams, at that level.
 	return not _kept_away(level)
 
 
-## `FieldEncounter_CreateWildPkm`; [param wanted] may hold `gender`, `shiny`, `hidden_ability` and `no_item`.
-func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dictionary:
+func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dictionary: ## `FieldEncounter_CreateWildPkm`
 	var data: GameData = _field.data
 	var state: Gen4State = _field.state
 	var chosen: Dictionary = {}

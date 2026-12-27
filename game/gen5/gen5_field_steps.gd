@@ -1,7 +1,6 @@
 class_name Gen5FieldSteps
 extends RefCounted
-## The sounds that the ground makes under the player (`FieldPlayerGrid_UpdateTileSFX`): with every step on foot, but
-## only every second one of a run and every fourth of a ride.
+## The sounds of the ground under the player (`FieldPlayerGrid_UpdateTileSFX`): each step, every second of a run, every fourth of a ride.
 
 const RUN_EVERY: int = 2
 const RIDE_EVERY: int = 4
@@ -17,7 +16,7 @@ var _last: StringName = &""
 var _count: int = 0
 
 
-func listen(player: Gen5FieldPlayer, crowd: Gen5Actors, season: int) -> void: ## After a move has been chosen.
+func listen(player: Gen5FieldPlayer, crowd: Gen5Actors, season: int) -> void:
 	if player.move_state != Gen4FieldPlayer.Move.MOVING:
 		_last = &""
 		_count = 0

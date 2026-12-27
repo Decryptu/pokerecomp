@@ -1,7 +1,6 @@
 class_name Gen5FieldScenes
 extends RefCounted
-## The little scenes a script lets the map play: Surf, a waterfall, the healing machine, the PC, a dive. Those that lie over the picture
-## (`fld3d_ci.c`) go to the page in a row `scene`; it sets [member shown] until they are over, and without any page the story goes on.
+## The little scenes a script lets the map play; those over a still of it go to the page in a row `scene`, which ends [member shown].
 
 const BALL: int = 0x62 ## Among the things of the land.
 const BALLS_AT: Array[Vector3] = [Vector3(-4, 14, -3), Vector3(4, 14, -3), Vector3(9, 14, 4), Vector3(4, 14, 8), Vector3(-4, 14, 8), Vector3(-9, 14, 4)]

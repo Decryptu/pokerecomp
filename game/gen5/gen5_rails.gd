@@ -1,8 +1,6 @@
 class_name Gen5Rails
 extends RefCounted
-## The lines that people walk on where a zone has no squares, and what lies along them (`src/field/rail`). A spot is
-## `(line, along, aside)` in sixteenths of a step, its [i]aside[/i] counted from the middle of the line; a place, which
-## events and saves use, is the same in whole steps.
+## The lines that people walk on instead of squares. A spot is `(line, along, aside)` in sixteenths of a step, a place in whole steps.
 
 enum Way { NONE, UP, RIGHT, DOWN, LEFT }
 enum Bend { STRAIGHT, ROUND_FLAT, ROUND }
@@ -82,7 +80,7 @@ func square(place: Vector3i) -> int: ## What is there, as [Gen5FieldTiles] count
 	return (map.squares as PackedByteArray).decode_u32((across + map.width * place.y) * 4)
 
 
-func width_at(number: int, along: int) -> int: ## How far aside one can walk there.
+func width_at(number: int, along: int) -> int:
 	var line: Dictionary = lines[number]
 	var last: int = line.length - STEP
 	var here: int = last if along < 0 or along > last else along
@@ -99,7 +97,7 @@ static func spot(place: Vector3i) -> Vector3i:
 	return Vector3i(place.x, place.y * STEP, place.z * STEP)
 
 
-static func whole(at: Vector3i) -> Vector3i: ## The place that a spot belongs to.
+static func whole(at: Vector3i) -> Vector3i:
 	return Vector3i(at.x, at.y / STEP, at.z / STEP)
 
 
@@ -121,8 +119,7 @@ func _leaving(point: int, way: Way, open_only: bool = false) -> int: ## The line
 	return -1 if found < 0 or open_only and closed.has(found) else mini(found, lines.size() - 1)
 
 
-## One move of [param by] sixteenths that way (`RailUnit_MoveOnLine`): the new spot, or the same one where it is stopped.
-func moved(from: Vector3i, way: Way, by: int) -> Vector3i:
+func moved(from: Vector3i, way: Way, by: int) -> Vector3i: ## `RailUnit_MoveOnLine`
 	var line: Dictionary = lines[from.x]
 	if way == line.way or way == opposite(line.way):
 		return _moved_along(from, way, by)
@@ -165,15 +162,14 @@ func _from_point(at: Vector3i, end: bool) -> Vector2i: ## East and north of one 
 	return FACINGS[line.way] * (at.y - (line.length if end else 0)) + FACINGS[right_of(line.way)] * at.z
 
 
-func _spot_on(number: int, point: int, there: Vector2i) -> Vector3i: ## The other way round.
+func _spot_on(number: int, point: int, there: Vector2i) -> Vector3i:
 	var line: Dictionary = lines[number]
 	var along: Vector2i = FACINGS[line.way] * there
 	var aside: Vector2i = FACINGS[right_of(line.way)] * there
 	return Vector3i(number, along.x + along.y + (0 if line.a == point else int(line.length)), aside.x + aside.y)
 
 
-## Onto another line (`RailUnit_TryEnterLine`), and over a short one to the next. Its x is -1 where that does not go.
-func _into(number: int, point: int, there: Vector2i, way: Way) -> Vector3i:
+func _into(number: int, point: int, there: Vector2i, way: Way) -> Vector3i: ## `RailUnit_TryEnterLine`, its x -1 where that does not go.
 	var no := Vector3i(-1, 0, 0)
 	if number < 0:
 		return no
@@ -276,8 +272,7 @@ func facing(at: Vector3i, way: int) -> Vector3: ## Where somebody there looks wh
 	return Vector3(ahead.x, ahead.y * roundf(cos(angle)), ahead.z).rotated(Vector3.UP, angle).normalized()
 
 
-## The place on a line that a fall from one point to another meets first (`CalculateRailCurves`), its x -1 for none.
-func met(from: Vector3, to: Vector3) -> Vector3i:
+func met(from: Vector3, to: Vector3) -> Vector3i: ## Where a fall first meets a line (`CalculateRailCurves`), its x -1 for none.
 	var best := Vector3i(-1, 0, 0)
 	var nearest_yet: float = INF
 	for number: int in lines.size():

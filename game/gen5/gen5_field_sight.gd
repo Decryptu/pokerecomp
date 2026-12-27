@@ -1,7 +1,6 @@
 class_name Gen5FieldSight
 extends RefCounted
-## Trainers who see the player and walk up to them (`event_trainer_eye.c`). The field finds them and starts the script
-## that they share, which then asks for the walk, for who they are and for how they fight.
+## Trainers who see the player and walk up to them (`event_trainer_eye.c`); the script that they share asks for the rest.
 
 enum Kind { ALONE, STRANGERS, PAIR, WITH_PARTNER }
 
@@ -104,7 +103,7 @@ func distance_to_player(who: Gen4Object, way: int, reach: int) -> int: ## Straig
 	return distance
 
 
-func prepare(which: int) -> void: ## The walk of the first, or of the second.
+func prepare(which: int) -> void:
 	if which >= _seen.size():
 		return
 	var walk: Gen4FieldApproach = Gen4FieldApproach.from_sight(_seen[which], which, _kind == Kind.STRANGERS)
@@ -112,7 +111,7 @@ func prepare(which: int) -> void: ## The walk of the first, or of the second.
 	_walks.append(walk)
 
 
-func approach() -> void: ## Lets those prepared go.
+func approach() -> void:
 	for walk: Gen4FieldApproach in _walks:
 		walk.started = true
 

@@ -1,7 +1,6 @@
 class_name Gen5FieldRides
 extends RefCounted
-## What carries the player along besides their own feet: down a slippery slope (`player_slope_slip.c`)
-## and with a current (`player_water_current.c`).
+## What carries the player along: slippery slopes (`player_slope_slip.c`) and currents (`player_water_current.c`).
 
 const TURN_EVERY: int = 2
 const SOUND_SLIP: StringName = &"SEQ_SE_FLD_35"

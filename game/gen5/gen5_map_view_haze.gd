@@ -1,7 +1,6 @@
 class_name Gen5MapViewHaze
 extends Gen4MapViewWeatherPart
-## The fog of a weather and its light (`WeatherTask_ChangeFog`, `WeatherTask_FadeLight`): slope and offset go evenly
-## from what they are to what they should be.
+## The fog of a weather and its light (`WeatherTask_ChangeFog`, `WeatherTask_FadeLight`), on their way to what they should be.
 
 const WHITE: int = 0x7FDF ## Where the fog of one snow goes before that of the next comes.
 

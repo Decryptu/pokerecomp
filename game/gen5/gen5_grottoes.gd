@@ -17,7 +17,7 @@ const HIDDEN_AT: int = ITEMS_AT + 32
 const ZONE: int = 518
 const ARRIVAL := Vector3i(15, 0, 27)
 const MIDDLE := Vector3i(15, 0, 12)
-const BODY: int = 0xE0 ## Whoever waits there.
+const BODY: int = 0xE0
 const BALL: int = 110
 const NO_HIDDEN_ITEM: int = 0x97F ## A flag, on when there is one.
 const BALL_LIKE: Array[int] = [590, 591]
@@ -53,7 +53,7 @@ func put(which: int, slot: int, group: int, sex: int) -> void:
 	_kept()[str(which)] = {"slot": slot, "group": group, "sex": sex}
 
 
-func empty() -> void: ## What was there has been taken.
+func empty() -> void:
 	var guest: Dictionary = _field.funfest.places.grotto(here())
 	if guest.get("here", false):
 		_field.funfest.places.empty_grotto(guest)

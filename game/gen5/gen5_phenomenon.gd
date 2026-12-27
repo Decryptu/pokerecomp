@@ -1,7 +1,6 @@
 class_name Gen5Phenomenon
 extends RefCounted
-## Grass that rustles, dust in a cave, water that ripples and shadows on a bridge (`effect_phenomenon.c`): one spot at a
-## time, for a rare Pokémon or an item.
+## Rustling grass, dust, ripples and shadows on a bridge (`effect_phenomenon.c`): one spot at a time.
 
 enum Kind { GRASS, GRASS_B, GRASS_C, VERY_TALL, DUST, WATER, OPEN_WATER, SHADOW, NONE }
 
@@ -23,7 +22,7 @@ const STONES: Array[int] = [80, 81, 82, 83, 84, 85, 107, 108, 109, 110]
 const RED_SHARD: int = 72
 const SHARD_ZONES: Array[Vector2i] = [Vector2i(503, 505), Vector2i(531, 542)] ## Of the sequels: the Relic Passage and Reversal Mountain.
 
-var item: int = 0 ## The last one found.
+var item: int = 0
 var spot: Dictionary = {} ## `{kind, zone, at, height}`, saved with the field.
 var _field: Gen5Field
 var _steps: int = 0
@@ -117,7 +116,7 @@ func _look_for_one() -> void: ## `UpdatePhenomenon`
 	_show(true)
 
 
-func _area(pace: int) -> Rect2i: ## Around the player, on one side of them, and in their block of the land.
+func _area(pace: int) -> Rect2i:
 	var here := Vector2i(_field.player.body.tile.x, _field.player.body.tile.z)
 	var from := here - Vector2i(REACH, REACH)
 	var to := here + Vector2i(REACH, REACH)

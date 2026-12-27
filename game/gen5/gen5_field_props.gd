@@ -1,7 +1,6 @@
 class_name Gen5FieldProps
 extends RefCounted
-## The things of the land that scripts and doors move, known by a number each once they are held. Who draws the field
-## shows [member held] in place of the ones they stand for, and leaves out those of [member hidden].
+## The things of the land that scripts and doors move: [member held] stand in for the land's own, [member hidden] are left out.
 
 enum Play { FORWARD, BACKWARD, LOOP, HOLD }
 
