@@ -132,6 +132,17 @@ func test_a_lifts_floor_is_shown_until_the_script_empties_its_variable() -> void
 	on.close()
 
 
+func test_the_microphone_test_measures_every_buffer_until_it_is_closed() -> void:
+	var microphone := MadeUpSound.new()
+	var measured: Array[int] = []
+	microphone.filled.connect(func() -> void: measured.append(Gen4MicTestPage.loudness(microphone.heard)))
+	microphone.listen(Gen4MicTestPage.RATE, Gen4MicTestPage.SIZE, true)
+	microphone.close()
+	assert_eq(measured.size(), 15) # Of the 4,028 samples in half a second.
+	for loudness: int in measured:
+		assert_between(loudness, 210, 235) # Halfway between 128 + 128 and 128 + 64.
+
+
 func test_a_chatot_learns_what_it_hears_until_it_is_gone() -> void:
 	for there: bool in [false, true]:
 		var on: Gen4Field = _start([[

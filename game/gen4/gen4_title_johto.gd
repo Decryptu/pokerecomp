@@ -22,6 +22,7 @@ const GLOW_PAUSE: int = 20
 const GLOW_WHOLE: int = 160 ## Steps the glow would take to be all [constant GLOW_COLOUR].
 const GLOW_COLOUR: int = 12
 const GLOW_ROWS := Vector2i(8, 16)
+const MIC_TEST: Array[int] = [PokeButton.X, PokeButton.Y, PokeButton.DOWN]
 const FLASH := Vector2i(5, 12) ## Steps to white and back.
 
 ## Members of the archive: the sky's tiles and map, the logo's, the colours of both; the bird and what moves it, then its glitter's. Then where the camera goes in turn, and after how many seconds.
@@ -115,6 +116,16 @@ func _blink(on: bool) -> void:
 	elif _count == BLINK_ON:
 		bottom.layer(3).visible = false
 	_count = (_count + 1) % BLINK
+
+
+func _listen(pad: Gen4Pad) -> void:
+	if _held < HOLD or _chosen(pad) or not MIC_TEST.all(pad.down):
+		super(pad)
+		return
+	_action = &"mic_test"
+	_left = FADE_OUT # Neither the music nor the bird goes on with it.
+	_state = State.LEAVE
+	_close()
 
 
 func _chosen(pad: Gen4Pad) -> bool:
