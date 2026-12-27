@@ -50,7 +50,8 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 	var safari: bool = page.state.flag(Gen4FieldFlags.SAFARI)
 	var park: bool = page.state.flag(Gen4FieldFlags.PAL_PARK)
 	var square: bool = page.field.map == AMITY_SQUARE
-	if Gen4PokedexRecords.is_obtained(page.state):
+	var club: bool = page.field.features.is_in(&"club")
+	if Gen4PokedexRecords.is_obtained(page.state) and not club:
 		out.append(&"pokedex")
 	if not page.state.party.is_empty() and not square:
 		out.append(&"pokemon")
@@ -59,7 +60,7 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 	out.append(&"trainer")
 	if safari or park:
 		out.append(&"retire")
-	elif not page.field.features.is_in(&"union"):
+	elif not club and not page.field.features.is_in(&"union"):
 		out.append(&"save")
 	out.append_array([&"options", &"exit"] as Array[StringName])
 	return out

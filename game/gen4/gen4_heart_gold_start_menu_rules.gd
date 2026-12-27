@@ -5,7 +5,7 @@ extends RefCounted
 ## (`start_menu.c`, `overlay_27`). A menu is a list of actions by place: four rows of the first column,
 ## four of the second, then this project's own rows, `&""` where nothing stands.
 
-enum Kind { NORMAL, SAFARI, CONTEST, PARK, PARTNERS, UNION }
+enum Kind { NORMAL, SAFARI, CONTEST, PARK, PARTNERS, UNION, CLUB }
 
 const PLACES: Dictionary = {
 	Kind.NORMAL: [&"pokedex", &"pokemon", &"bag", &"pokegear", &"trainer", &"save", &"options"],
@@ -14,6 +14,7 @@ const PLACES: Dictionary = {
 	Kind.PARK: [&"retire", &"pokedex", &"pokemon", &"pokegear", &"trainer", &"options"],
 	Kind.PARTNERS: [&"pokemon", &"trainer", &"options"],
 	Kind.UNION: [&"pokedex", &"pokemon", &"bag", &"pokegear", &"trainer", &"options"],
+	Kind.CLUB: [&"pokemon", &"bag", &"pokegear", &"trainer", &"options"],
 }
 const GIVEN: Dictionary = { ## The flag each waits for (`FieldSystem_ShouldDrawStartMenuIcon`).
 	&"pokedex": 0x6B, &"pokemon": 0x6A, &"bag": 0x11B, &"pokegear": 0x9C, &"trainer": 0x11C, &"save": 0x11D, &"options": 0x11E,
@@ -27,6 +28,7 @@ const CHECKED_LOOKS: Array[Vector2i] = [ ## Sprites of things.
 const ANGLERS: Array[int] = [0xBC, 0xBD] ## The player's own look with a rod.
 const WATCHED: int = 3 ## The trainer type of what is only looked at.
 const CONTEST: int = 0x993 ## `FLAG_SYS_BUG_CONTEST_ACTIVE`
+const CLUBS: Array[int] = [4, 5] ## The Colosseum's rooms.
 const PARTNER_ROOM: int = 271 ## The Battle Tower's, among the maps.
 const ROWS: int = 4
 const OWN: int = 2 * ROWS ## The first place that is not the cartridge's.
@@ -42,6 +44,8 @@ static func kind(state: Gen4State, map: int) -> Kind: ## `ov27_0225BD50`
 		return Kind.PARK
 	if map == Gen4FieldPuzzleUnion.MAPS[&"heartgold"]:
 		return Kind.UNION
+	if map in CLUBS:
+		return Kind.CLUB
 	return Kind.PARTNERS if map == PARTNER_ROOM else Kind.NORMAL
 
 

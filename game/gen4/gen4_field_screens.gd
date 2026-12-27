@@ -440,5 +440,13 @@ func _show_peer_card(row: Dictionary) -> void:
 	_show(Gen4TrainerCasePage.for_game((row["peer"] as Gen4Peer).data, (row["peer"] as Gen4Peer).state))
 
 
+func _show_trade_room(row: Dictionary) -> void:
+	_show(Gen4TradeRoomPage.for_game(_page().data, _page().state, row["peer"], _store))
+
+
+func _show_record_mix(row: Dictionary) -> void:
+	_show(Gen4RecordMixPage.new(_page().data, _page().state, row["peer"], _store))
+
+
 func _show_vs_recorder(_row: Dictionary) -> void:
 	_show(Gen4RecorderPage.new(_page().data, _page().state, _page().field.music.playing))
