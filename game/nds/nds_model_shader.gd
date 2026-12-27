@@ -46,6 +46,7 @@ uniform highp vec2 stretch = vec2(1.0);
 uniform highp vec3 light_colours[4];
 uniform bool marked = false;
 uniform int lamps = 0;
+uniform highp vec4 tint = vec4(0.0);
 uniform highp vec4 lamp_rows[24];
 uniform highp float lamp_tip = -1.0;
 #ifdef JOINTED
@@ -199,7 +200,9 @@ void fragment() {
 	}
 	ALPHA = cover;
 #endif
-	highp vec3 mixed = floor(((widened(floor(colour.rgb * 31.0 + 0.5)) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
+	highp vec3 five = floor(colour.rgb * 31.0 + 0.5);
+	five += floor((tint.rgb - five) * tint.a);
+	highp vec3 mixed = floor(((widened(five) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
 	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
 		highp float amount = fogged(depth);
 		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {

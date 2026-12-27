@@ -11,9 +11,10 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"pocket_names": [55, 65], &"ability_names": [182, 374], &"ability_descriptions": [183, 375], &"type_names": [199, 398],
 	&"nature_names": [24, 27], &"stat_names": [180, 372], &"locations": [89, 109], &"trainer_names": [190, 382],
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
-	&"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0], &"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
-	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401], &"battle_choices": [233, 440],
-	&"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
+	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0],
+	&"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
+	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
+	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649
@@ -31,6 +32,12 @@ const TRAINER_MOVES: int = 1
 const TRAINER_ITEMS: int = 2
 
 
+<<<<<<< /private/tmp/claude-501/s/912446099038/scratchpad/battle/rec_mine.gd
+=======
+const EYE_SONG: int = 1114 ## Of a class Black and White name nowhere.
+
+
+>>>>>>> /private/tmp/claude-501/s/912446099038/scratchpad/battle/rec_theirs.gd
 static func bank_number(id: StringName, name: StringName) -> int:
 	return int(BANKS[name][int(Gen5Layout.family(id) == Gen5Layout.SECOND)]) if BANKS.has(name) else -1
 
@@ -39,6 +46,17 @@ static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedS
 	return Gen5Text.bank(files.member(&"msg", bank_number(id, name)))
 
 
+<<<<<<< /private/tmp/claude-501/s/912446099038/scratchpad/battle/rec_mine.gd
+=======
+static func eye_song(files: Gen4Files, trainer_class: int) -> int: ## Heard when one of the class sees the player.
+	var pairs: PackedByteArray = Gen5Tables.of(files, &"trainer_music")
+	for at: int in range(0, pairs.size(), 4):
+		if pairs.decode_u16(at) == trainer_class:
+			return pairs.decode_u16(at + 2)
+	return Gen5Tables.of(files, &"trainer_pictures").decode_u16(trainer_class * 4 + 2) if pairs.is_empty() else EYE_SONG
+
+
+>>>>>>> /private/tmp/claude-501/s/912446099038/scratchpad/battle/rec_theirs.gd
 static func species(id: StringName, files: Gen4Files) -> Array:
 	var names: PackedStringArray = texts(id, files, &"species_names")
 	var entries: PackedStringArray = texts(id, files, &"dex_entries")

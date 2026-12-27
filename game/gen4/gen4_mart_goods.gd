@@ -5,9 +5,9 @@ extends RefCounted
 ## number), `underground.goods` (the decorations in the PC), `battle_points`, `athlete_points`, and what the Pokéathlon Dome gave already:
 ## `athlete_prizes`, today's places in the list, and `data_cards`, both from 0.
 
-enum Kind { ITEMS, POINTS, DECORATIONS, SEALS, ATHLETE, DATA_CARDS }
+enum Kind { ITEMS, POINTS, DECORATIONS, SEALS, ATHLETE, DATA_CARDS, MOVES } ## The last is [Gen5MartGoods]'s.
 enum Refusal { NONE, TOO_POOR, SOLD_TODAY, ALREADY_OWNED }
-enum Spent { MONEY, PREMIER_BALLS }
+enum Spent { MONEY, PREMIER_BALLS, POINTS }
 const KINDS: Dictionary[String, Kind] = {
 	"items": Kind.ITEMS, "battle_points": Kind.POINTS, "goods": Kind.DECORATIONS, "seals": Kind.SEALS, "athlete": Kind.ATHLETE, "data_cards": Kind.DATA_CARDS,
 }
@@ -157,31 +157,37 @@ func buy(place: int, amount: int = 1) -> void:
 				_add("apricorns", item - FIRST_APRICORN, amount)
 			else:
 				Gen4Bag.add(data, state, item, amount)
-				if kind == Kind.ITEMS:
-					Gen4TelevisionNews.bought(state, item, amount)
+				_tell(item, amount)
 	if kind == Kind.ATHLETE:
 		(state.extra.get_or_add("athlete_prizes", []) as Array).append(place)
 	_pay(price(item) * amount)
 	bought = 2 if amount > 1 else mini(bought + 1, 2)
 
 
+func _tell(item: int, amount: int) -> void:
+	if kind == Kind.ITEMS:
+		Gen4TelevisionNews.bought(state, item, amount)
+
+
+func _record(what: Spent, amount: int = 1) -> void:
+	Gen4FieldRecords.add(state, Gen4FieldRecords.POINTS_SPENT[_family] if what == Spent.POINTS else RECORDS[_family][what], amount)
+
+
 func _pay(cost: int) -> void:
-	var record: int = RECORDS[_family][Spent.MONEY] ## Athlete Points too.
 	if kind == Kind.POINTS:
 		state.extra["battle_points"] = balance() - cost
-		record = Gen4FieldRecords.POINTS_SPENT[_family]
 	elif for_athletes():
 		state.extra["athlete_points"] = balance() - cost
 	else:
 		state.money -= cost
-	Gen4FieldRecords.add(state, record, cost)
+	_record(Spent.POINTS if kind == Kind.POINTS else Spent.MONEY, cost) # Athlete Points count as money.
 
 
 func finish(item: int, amount: int) -> bool: ## The end of a purchase, [param amount] being 0 when there was no room. True when ten Poké Balls brought a Premier Ball.
 	turns += 1
 	if not in_bag() or item != POKE_BALL or amount < FOR_PREMIER or not Gen4Bag.add(data, state, PREMIER_BALL):
 		return false
-	Gen4FieldRecords.add(state, RECORDS[_family][Spent.PREMIER_BALLS])
+	_record(Spent.PREMIER_BALLS)
 	return true
 
 

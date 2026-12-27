@@ -17,6 +17,7 @@ var eyes_shut: bool = false:
 		eyes_shut = value
 var ended := Callable() ## Called at the end of each round of the whole's motion; without one it starts again.
 var changed: bool = true ## Since [method pose].
+var rested: bool = false ## Between two rounds: see [method rest].
 var points := PackedVector2Array() ## Four corners a part from where it stands, in pixels, the part behind first,
 var texels := PackedVector2Array() ## and what they show of the sheet.
 var _whole := NdsTrack.new()
@@ -39,6 +40,13 @@ func play(act: int) -> void:
 
 func acts() -> int:
 	return rig.acts.size()
+
+
+func sway() -> Vector2: ## How far its motion has it from where it stands, which is where it turns about.
+	if _whole.sequence.is_empty():
+		return Vector2.ZERO
+	var now: Dictionary = _whole.frame()
+	return Vector2(now["x"], now["y"])
 
 
 func _start(act: int) -> void:
@@ -110,6 +118,7 @@ func _set_up(track: NdsTrack, node: Dictionary) -> void:
 
 
 func rest(on: bool) -> void: ## Only [member Gen5Rig.resting] moves, or all of it from the start.
+	rested = on
 	if not on:
 		play(0)
 	_whole.active = not on

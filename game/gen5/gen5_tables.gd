@@ -70,13 +70,71 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
 	},
+	&"refuges": { ## Where one flies or wakes after a defeat, 20 bytes each: a flag, two bits, a zone, a square, then the town it belongs to twice.
+		RomRegistry.BLACK: [10, 0x02170FEC, 340, 0x000309B0],
+		RomRegistry.WHITE: [10, 0x0217100C, 340, 0x000309B0],
+		RomRegistry.BLACK2: [12, 0x0216C33C, 1640, 0x000209A8],
+		RomRegistry.WHITE2: [12, 0x0216C37C, 1640, 0x000209A8],
+	},
+	&"trainer_music": { ## Pairs of a class and what is heard when it sees the player.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A75A8, 272, 0x045A0002],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A75C8, 272, 0x045A0002],
+	},
+	&"trainer_groups": { ## Classes of their own: in 7 bits, a group in 4 and a pedestal in 5, or in the sequels a byte each.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FEE4, 56, 0x88A68825],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FEFC, 56, 0x88A68825],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020922BC, 87, 0x74140073],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020922E8, 87, 0x74140073],
+	},
+	&"trainer_songs": { ## The battle music of each group, then a byte for each of those classes: the effect a battle opens with.
+		RomRegistry.BLACK: [21, 0x021DB7E0, 50, 0x046D046D],
+		RomRegistry.WHITE: [21, 0x021DB7F8, 50, 0x046D046D],
+		RomRegistry.BLACK2: [36, 0x021D28E4, 57, 0x046F046C],
+		RomRegistry.WHITE2: [36, 0x021D2918, 57, 0x046F046C],
+	},
 	&"trainer_sexes": {
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FF1C, 106, 0x01000100],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FF34, 106, 0x01000100],
 	},
+	&"habitat_pages": { ## Of the Habitat List: its number in the texts, the zone, the member and a byte.
+		RomRegistry.BLACK2: [36, 0x021D49B8, 342, 0x01AB09B8],
+		RomRegistry.WHITE2: [36, 0x021D49EC, 342, 0x01AB09B8],
+	},
 	&"trainer_backs": { ## The classes with a back of their own, and which.
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092340, 128, 0x00000000],
+	},
+	&"driftveil_pads": {
+		RomRegistry.BLACK2: [96, 0x021EFF98, 656, 0x00000000],
+		RomRegistry.WHITE2: [96, 0x021EFFD8, 656, 0x00000000],
+	},
+	&"shop_counts": {
+		RomRegistry.BLACK: [21, 0x021D95DE, 26, 0x110E0B02],
+		RomRegistry.WHITE: [21, 0x021D95F6, 26, 0x110E0B02],
+	},
+	&"shop_lists": {
+		RomRegistry.BLACK: [21, 0x021DE1A8, 104, 0x021D9438],
+		RomRegistry.WHITE: [21, 0x021DE1C8, 104, 0x021D9450],
+	},
+	&"shop_stock": {
+		RomRegistry.BLACK: [21, 0x021D9438, 680, 0x00110004],
+		RomRegistry.WHITE: [21, 0x021D9450, 680, 0x00110004],
+	},
+	&"shop_points": {
+		RomRegistry.BLACK: [21, 0x021D97A0, 304, 0x0000002E],
+		RomRegistry.WHITE: [21, 0x021D97B8, 304, 0x0000002E],
+		RomRegistry.BLACK2: [36, 0x021D0E08, 336, 0x0000002E],
+		RomRegistry.WHITE2: [36, 0x021D0E3C, 336, 0x0000002E],
+	},
+	&"shop_point_machines": {
+		RomRegistry.BLACK: [21, 0x021D9750, 80, 0x0000015E],
+		RomRegistry.WHITE: [21, 0x021D9768, 80, 0x0000015E],
+		RomRegistry.BLACK2: [36, 0x021D0AA8, 144, 0x00000158],
+		RomRegistry.WHITE2: [36, 0x021D0ADC, 144, 0x00000158],
+	},
+	&"shop_tutors": {
+		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
+		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
 }
 
