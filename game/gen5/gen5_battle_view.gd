@@ -35,6 +35,9 @@ var arena: Gen5Arena
 var backcloth: Gen5Backcloth
 var machine: Gen5EffectMachine
 var boxes: Gen5BattleBoxes
+var talk: Gen5BattleTalk
+var growth: Gen5GrowthWindow
+var banners: Array[Gen5AbilityBanner] = []
 var facts: Array[Dictionary] = [] ## By position: species, form, weight, shiny, floats, of_n, famous, ball, substitute, status, weak, physical.
 var trainer_classes: Array[int] = [0, 0, 0, 0]
 var multi: bool = false
@@ -61,6 +64,10 @@ func _init(shown_on: Gen4Page, style: int, place: Dictionary) -> void:
 		facts[index] = {}
 	machine = Gen5EffectMachine.new(self)
 	boxes = Gen5BattleBoxes.new(page, style)
+	talk = Gen5BattleTalk.new(page)
+	growth = Gen5GrowthWindow.new(page)
+	for side: int in 2:
+		banners.append(Gen5AbilityBanner.new(page, side))
 
 
 # --- Who is there ---------------------------------------------------------------------------------------------------
@@ -278,7 +285,7 @@ func show_layers(on: bool) -> void: ## The backgrounds before the scene.
 
 
 func clear_faded_message() -> void:
-	pass
+	talk.clear_if_hidden()
 
 
 func hush(from: int, to: int, ticks: int) -> void:
@@ -292,7 +299,10 @@ func sounding(id: int) -> bool:
 
 # --- Time -----------------------------------------------------------------------------------------------------------
 
-func tick() -> void: ## A sixtieth of a second, in the order the games go by.
+func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second, in the order the games go by.
+	talk.tick(pad)
+	for banner: Gen5AbilityBanner in banners:
+		banner.tick()
 	machine.emitters.tick()
 	machine.tick()
 	_step_idle()
