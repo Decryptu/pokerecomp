@@ -5,6 +5,7 @@ extends Gen4TitleView
 
 const LIGHT: float = 4095.0 / 4096.0
 const WAYS: Array[Vector3] = [Vector3(LIGHT, -LIGHT / 2.0, -LIGHT), Vector3.ONE * -LIGHT, Vector3.ONE * -LIGHT, Vector3.ONE * -LIGHT]
+const CROSSED: Array[Vector3] = [Vector3.ONE * -LIGHT, Vector3(LIGHT, -LIGHT, -LIGHT), Vector3.ONE * -LIGHT, Vector3.ONE * -LIGHT] ## The other scenes'.
 const FRAMES: int = 2 ## To a step.
 
 var curve: NdsCurve

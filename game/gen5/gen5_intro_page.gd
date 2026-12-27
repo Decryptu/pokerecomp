@@ -22,7 +22,6 @@ const FRIEND_Y: int = 72
 const MODELS: Dictionary = { ## The two in their frames: how they open, and how they turn to one or the other.
 	Gen5Layout.FIRST: [25, [27, 28], [23, 24, 26]], RomRegistry.BLACK2: [22, [12, 13], [16, 17, 18]], RomRegistry.WHITE2: [23, [14, 15], [19, 20, 21]],
 }
-const LIGHTS: Array[Vector3] = [-Vector3.ONE, Vector3(1.0, -1.0, -1.0), -Vector3.ONE, -Vector3.ONE]
 const HEIGHT: float = 12.0 ## Of what the models' camera sees.
 const EVEN: int = 60 ## The frame that favours neither,
 const NEAR_BOY: int = 50
@@ -121,7 +120,7 @@ func _tell() -> void:
 	await _say(16)
 	await _dim()
 	while true:
-		state.player_name = await _type(Gen4NamingPage.Kind.PLAYER, state.player_name)
+		state.player_name = await _type(Gen5NamingPage.Kind.PLAYER, state.player_name)
 		_set_up()
 		await _undim()
 		await _say(17 if state.gender == MALE else 18, _professor)
@@ -215,7 +214,7 @@ func _open_view() -> void:
 		return
 	_view = Gen5View.over(top, 1)
 	_view.camera.set_orthogonal(HEIGHT, 1.0, 1024.0)
-	_view.light(LIGHTS)
+	_view.light(Gen5View.CROSSED)
 	_view.see_from(Transform3D(Basis.IDENTITY, Vector3.BACK))
 	_view.still = true
 
@@ -287,7 +286,7 @@ func _ask_rival() -> void:
 	state.rival_name = _texts[25]
 	while true:
 		await _dim()
-		state.rival_name = await _type(Gen4NamingPage.Kind.RIVAL, state.rival_name)
+		state.rival_name = await _type(Gen5NamingPage.Kind.RIVAL, state.rival_name)
 		_set_up()
 		_professor.visible = false
 		cast = _cast()
@@ -417,9 +416,9 @@ func _show_through(who: Gen5Sprite, way: int) -> void: ## In or out by its polyg
 	who.modulate.a = 1.0
 
 
-func _type(kind: Gen4NamingPage.Kind, first: String) -> String:
+func _type(kind: Gen5NamingPage.Kind, first: String) -> String:
 	var answer: Array[String] = []
-	open(Gen5NamingPage.new(data, state, kind, first), func(given: Dictionary) -> void: answer.append(String(given.get("name", first))))
+	open(Gen5NamingPage.new(data, state, kind, {"text": first}), func(given: Dictionary) -> void: answer.append(String(given.get("name", first))))
 	while answer.is_empty():
 		await stepped
 	return answer[0]
