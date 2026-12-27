@@ -7,6 +7,7 @@ extends Node3D
 const UNDER := Vector3(0.2, -0.2, 0.0) ## How far the second ground is off, less than a pixel of the DS.
 
 var cell := Vector2i.ZERO
+var span: float = Gen4MapView.BLOCK
 var corner := Vector3.INF ## Where a floor's block begins instead, in DS units; it has no props.
 var seen_from: Transform3D ## The camera, were it over the middle.
 var land: Gen4Land
@@ -23,22 +24,31 @@ var _stale: bool = false
 ## [param areas] are the areas to try, the likeliest first: the ground of a zone nobody warped to is drawn with the textures of its own area.
 func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, areas: Callable) -> void:
 	_atlas = atlas
-	land = Gen4Land.parse(files.member(&"land_data", member))
+	land = _read(files.member(&"land_data", member))
 	var model: NdsModel = NdsModel.parse(land.model)
 	area = areas.call(model, cell)
-	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * Gen4MapView.BLOCK
+	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * span
 	position.y = altitude * Gen4MapView.STOREY
 	if is_floor():
 		position = corner + Vector3(0.5, 0.0, 0.5) * Gen4MapView.BLOCK
 	if model != null:
 		area.bake_land(model, _ground)
-	for index: int in 0 if is_floor() else land.props.size():
+	if not is_floor():
+		_lay_props()
+	_mesh = _gather()
+	_under = _ground.opaque().mesh(_atlas.materials)
+
+
+func _read(bytes: PackedByteArray) -> Gen4Land:
+	return Gen4Land.parse(bytes)
+
+
+func _lay_props() -> void:
+	for index: int in land.props.size():
 		var prop: Gen4MapViewProp = _prop(land.props[index])
 		if prop != null:
 			prop.index = index
 			props.append(prop)
-	_mesh = _gather()
-	_under = _ground.opaque().mesh(_atlas.materials)
 
 
 func is_floor() -> bool: ## One of [method Gen4MapView.add_floor]'s.
