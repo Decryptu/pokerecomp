@@ -55,7 +55,8 @@ static func _registers() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for level: int in range(FLOOR, 1):
 		var divisor: int = 3 if level < -240 else 2 if level < -120 else 1 if level < -60 else 0
-		out.append(mini(roundi(127.0 * pow(10.0, level / 200.0) * (1 << SHIFTS[divisor])), 127) | divisor << 8)
+		var share: int = roundi(128.0 * pow(10.0, level / 200.0) * (1 << SHIFTS[divisor]))
+		out.append(share - int(share > 126) | divisor << 8) # As [method _share] counts.
 	return out
 
 
