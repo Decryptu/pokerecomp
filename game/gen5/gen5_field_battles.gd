@@ -1,0 +1,92 @@
+class_name Gen5FieldBattles
+extends RefCounted
+## What the field does around a battle (`event_battle.c`). The page gets a row `battle` with a `setup` and answers what came of it:
+## `{result, money, seen, caught}`; the party's own records are changed by then.
+
+enum Result { DEFEAT, VICTORY, DRAW, FLED, FOE_FLED, CAUGHT, STOPPED, NONE }
+enum Kind { WILD, TRAINER, DEMO }
+enum Told { CAUGHT, NOT_BEATEN, BEATEN } ## What a script hears of a battle in the wild.
+
+const ALWAYS_BACK: int = 1 ## Of a trainer's battle: the story goes on after a defeat.
+const STRONGER: int = 4
+const SHOWN: Array[Array] = [[506, 5, [33, 43, 316]], [509, 2, [10, 45]]] ## The two of the capture demonstration, their levels and moves.
+const SHOWN_PLACE: int = 5
+const TALES: Array[Told] = [Told.NOT_BEATEN, Told.BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.CAUGHT, Told.CAUGHT, Told.NOT_BEATEN]
+
+var results: Dictionary = {} ## Of the last battle.
+var _field: Gen5Field
+var _busy: bool = false
+
+
+func _init(field: Gen5Field) -> void:
+	_field = field
+
+
+func busy() -> bool:
+	return _busy
+
+
+func won() -> bool: ## Anything but having to be carried away.
+	return _result() not in [Result.DEFEAT, Result.DRAW]
+
+
+func wild_result() -> Told:
+	return TALES[_result()]
+
+
+func _result() -> Result:
+	return int(results.get("result", Result.VICTORY)) as Result
+
+
+## [param how] is `{one, two, flags}` and `ally` or `traded`: trainers' numbers, 0 for none, and the place of the Pokémon one of them was given.
+func trainers(how: Dictionary) -> void:
+	var foes: Array = [how.one]
+	if how.two != 0:
+		foes.append(how.two)
+	fight({
+		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0), "stronger": how.flags & STRONGER != 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
+		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
+	})
+
+
+func wild(how: Dictionary) -> void: ## `{species, level, form, flags}`: the one a script brings.
+	var state: Gen4State = _field.state
+	var mon: Dictionary = Gen5Mon.create(_field.data, how.species, how.level, state.random, {"form": how.form})
+	fight({"kind": Kind.WILD, "wild": [mon], "flags": how.flags, "scripted": true})
+
+
+func show_catching() -> void:
+	var both: Array = []
+	for row: Array in SHOWN:
+		var mon: Dictionary = Gen5Mon.create(_field.data, row[0], row[1], _field.state.random)
+		mon.merge({"moves": [], "pp": [], "pp_ups": []}, true)
+		for move: int in row[2]:
+			Gen5Mon.add_move(_field.data, mon, move)
+		both.append(mon)
+	fight({"kind": Kind.DEMO, "party": [both[0]], "wild": [both[1]], "terrain": SHOWN_PLACE})
+
+
+func fight(setup: Dictionary) -> void:
+	_busy = true
+	_field.crowd.set_paused(true)
+	setup.merge({"party": _field.state.party, "zone": _field.zone, "season": _field.season(), "day_part": _field.day_part(), "weather": _field.weather})
+	_field.ask({"kind": "battle", "setup": setup, "leaves": true}, func(answer: Variant) -> void:
+		results = answer if answer is Dictionary else {}
+		_take_in()
+		_busy = false)
+
+
+func _take_in() -> void: ## What the battle changed besides the party itself.
+	var state: Gen4State = _field.state
+	state.money = clampi(state.money + int(results.get("money", 0)), 0, Gen5State.MOST_MONEY)
+	for species: int in results.get("seen", []):
+		_field.dex.see(species)
+	var caught: Dictionary = results.get("caught", {})
+	if not caught.is_empty():
+		_field.dex.own(caught.species)
+		state.keep(caught)
+
+
+func come_back() -> void:
+	_field.crowd.set_paused(false)
+	_field.fade(false)
