@@ -122,8 +122,9 @@ func _draw(objects: Array, start: int) -> Array:
 	return [Image.create_from_data(bounds.size.x, bounds.size.y, false, Image.FORMAT_R8, out), bounds.position]
 
 
-func objects(cell: int) -> Array: ## Where each is about the sprite's position, the one behind first.
-	var all: Array = cells[cell].filter(func(row: Dictionary) -> bool: return not row["hidden"]).map(func(row: Dictionary) -> Rect2i: return Rect2i(_corner(row), row["size"]))
+func objects(cell: int) -> Array: ## Where each is about the sprite's position, the one behind first; a mirrored one has a negative size.
+	var all: Array = cells[cell].filter(func(row: Dictionary) -> bool: return not row["hidden"]).map(func(row: Dictionary) -> Rect2i:
+		return Rect2i(_corner(row), row["size"] * Vector2i(-1 if row["flip_x"] else 1, -1 if row["flip_y"] else 1)))
 	all.reverse()
 	return all
 
