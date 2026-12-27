@@ -11,6 +11,10 @@ func _spelled(words: String, length: int) -> PackedByteArray:
 	return Gen5Text.name_bytes(words, length)
 
 
+func read(at: int, length: int) -> String:
+	return _said(bytes.slice(at, at + length * 2))
+
+
 func listed(row: Dictionary, name: String, at: int, count: int, size: int = 1) -> void: ## [method numbers] of a row with a text key for each that is not 0.
 	var kept: Dictionary = row.get_or_add(name, {})
 	for index: int in count:

@@ -75,7 +75,7 @@ func _badge_days(extra: Dictionary) -> void:
 		elif _writing and kept.has(str(badge)):
 			block.put(at, 4, int(kept[str(badge)][0]) % 100 | int(kept[str(badge)][1]) << 8 | int(kept[str(badge)][2]) << 16)
 	block.truth(extra, "look_seen", LOOK_SEEN_AT)
-	_parts.block("trainer").number(extra, "look", UNION_LOOK_AT)
+	_parts.block("trainer").fields(extra, {"look": [UNION_LOOK_AT, 1]}, 0)
 
 
 func _gifts(extra: Dictionary, owner: int) -> void:

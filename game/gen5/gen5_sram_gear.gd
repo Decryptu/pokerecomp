@@ -8,6 +8,8 @@ const NO_SHORTCUT: int = 0xFF
 const FIRST_SHORTCUTS: int = 25 ## Of Black and White, whose empty places hold this number: the sequels' without these three.
 const LATER: Array[int] = [Gen5Shortcuts.Kind.FUSING_SPLICERS, Gen5Shortcuts.Kind.PARTING_SPLICERS, Gen5Shortcuts.Kind.FREE_SPACE]
 const SENTENCES: int = 5 ## The first greets, and no script asks for it.
+const GEAR_NAME_AT: int = 0x80
+const GEAR_NAME: int = 9
 const POWERS_AT: int = 0x1A0
 const POWERS: int = 3
 const NO_POWER: int = 0x30
@@ -32,6 +34,7 @@ func run(row: Dictionary) -> void:
 	if _parts.later:
 		_shortcuts(extra, _parts.block("c_gear"), SHORTCUTS_AT, SHORTCUTS, NO_SHORTCUT)
 		_sentences(extra, _parts.block("c_gear"))
+		_parts.block("c_gear").text(extra.get_or_add(Gen5ScriptScreens.PHRASES, {}), "happy_phrase", GEAR_NAME_AT, GEAR_NAME)
 		_powers(extra, _parts.block("entralink"))
 		_funfest(extra.get_or_add(Gen5Funfest.RECORD, {}))
 	else:

@@ -60,8 +60,12 @@ static func sizes(family: StringName) -> Array:
 static func places(family: StringName) -> Array[int]: ## Where each block starts in a copy, then the table of their CRCs.
 	var out: Array[int] = [0]
 	for size: int in sizes(family):
-		out.append((out[-1] + size + 4 + PAGE - 1) / PAGE * PAGE)
+		out.append(out[-1] + closed_size(size))
 	return out
+
+
+static func closed_size(size: int) -> int: ## Of a block with its count and CRC, up to the next.
+	return (size + 4 + PAGE - 1) / PAGE * PAGE
 
 
 func place(part: String) -> int: ## The block's number.
