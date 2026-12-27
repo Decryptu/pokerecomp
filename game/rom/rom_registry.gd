@@ -9,6 +9,7 @@ const GEN1: int = 1
 const GEN2: int = 2
 const GEN3: int = 3
 const GEN4: int = 4
+const GEN5: int = 5
 
 ## Dump size by generation: a pre-filter before hashing, which alone decides.
 const SIZES: Dictionary = {
@@ -16,6 +17,7 @@ const SIZES: Dictionary = {
 	GEN2: 2097152,
 	GEN3: 16777216,
 	GEN4: 134217728,
+	GEN5: 268435456,
 }
 
 ## Which files a picker, a drop or a folder scan offers to the hash gate.
@@ -37,6 +39,10 @@ const PEARL: StringName = &"pearl"
 const PLATINUM: StringName = &"platinum"
 const HEARTGOLD: StringName = &"heartgold"
 const SOULSILVER: StringName = &"soulsilver"
+const BLACK: StringName = &"black"
+const WHITE: StringName = &"white"
+const BLACK2: StringName = &"black2"
+const WHITE2: StringName = &"white2"
 
 ## sha1 (lowercase hex) -> { id, title, revision, generation, playable, dev, size }
 ## `playable` false offers no Play. A `dev` cartridge is offered only under the
@@ -161,12 +167,46 @@ const BY_SHA1: Dictionary = {
 		"playable": true,
 		"dev": true,
 	},
+	"26ad0b9967aa279c4a266ee69f52b9b2332399a5": {
+		"id": BLACK,
+		"title": "Black",
+		"revision": "USA/Europe",
+		"generation": GEN5,
+		"playable": false,
+		"dev": true,
+	},
+	"bc696a0dfb448c7b3a8a206f0f8214411a039208": {
+		"id": WHITE,
+		"title": "White",
+		"revision": "USA/Europe",
+		"generation": GEN5,
+		"playable": false,
+		"dev": true,
+	},
+	"e51e6dfb8678a3d19dcd2a10691b96a569ca0abb": {
+		"id": BLACK2,
+		"title": "Black 2",
+		"revision": "USA/Europe",
+		"generation": GEN5,
+		"playable": false,
+		"dev": true,
+		"size": 536870912,
+	},
+	"b5d7490be7b415b8f1e672a53e978a9cc667e56a": {
+		"id": WHITE2,
+		"title": "White 2",
+		"revision": "USA/Europe",
+		"generation": GEN5,
+		"playable": false,
+		"dev": true,
+		"size": 536870912,
+	},
 }
 
 ## Display order for the launcher shelf, oldest cartridge first.
 const ORDER: Array[StringName] = [
 	RED, BLUE, YELLOW, GOLD, SILVER, CRYSTAL, RUBY, SAPPHIRE, FIRERED, LEAFGREEN, EMERALD,
-	DIAMOND, PEARL, PLATINUM, HEARTGOLD, SOULSILVER,
+	DIAMOND, PEARL, PLATINUM, HEARTGOLD, SOULSILVER, BLACK, WHITE, BLACK2, WHITE2,
 ]
 
 
