@@ -113,7 +113,7 @@ func test_a_battle_is_looked_at_and_deleted() -> void:
 		assert_false(page.swapped)
 		_tap(page, SIDES)
 		_tap(page, PLAY)
-		assert_eq([page.opened.size(), _heard(page, Gen4RecorderPage.REFUSE)], [0, true], "What the console recorded is not for this engine.")
+		assert_eq([page.opened.size(), _heard(page, Gen4RecorderPage.REFUSE)], [0, true], "There is no battle behind its title page.")
 		_tap(page, SIDES) # Only puts the message away.
 		_tap(page, EXIT, LONG)
 		assert_true(page.swapped)
