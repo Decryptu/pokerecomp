@@ -20,10 +20,11 @@ var after := Callable() ## Runs once everything has ended.
 var _slots: Array[Gen5ScriptContext] = []
 var _until := Callable()
 var _started: bool = false
+var _inside: bool = false
 var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
-	Gen5ScriptPastimes, Gen5ScriptScenes,
+	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
@@ -92,7 +93,7 @@ func _work(name: StringName, values: PackedInt32Array, busy: Array[bool]) -> voi
 
 
 func running() -> bool:
-	return _started
+	return _started or _inside
 
 
 func start(script: int, who: Gen5Actor = null) -> void:
@@ -128,8 +129,37 @@ func hold(until: Callable) -> void: ## Every script stands still meanwhile.
 
 func step() -> void:
 	_do_later()
-	if not _started:
-		return
+	if _started and not _inside:
+		_go_on()
+
+
+## Runs a script to its end for a task, or for a command of another script, that awaits it: neither goes on meanwhile.
+func within(script: int, who: Gen5Actor = null) -> void:
+	await field.passed
+	var outer: Array = [_slots, _until, _locals, names, _started, _inside, id, target, after]
+	_slots = _slots.duplicate()
+	_locals = _locals.duplicate()
+	names = {}
+	var busy: int = field.tasks()
+	start(script, who)
+	_inside = true
+	while _started:
+		if field.tasks() <= busy:
+			_go_on()
+		if _started:
+			await field.passed
+	_slots = outer[0]
+	_until = outer[1]
+	_locals = outer[2]
+	names = outer[3]
+	_started = outer[4]
+	_inside = outer[5]
+	id = outer[6]
+	target = outer[7]
+	after = outer[8]
+
+
+func _go_on() -> void:
 	if _until.is_valid():
 		if not _until.call():
 			return

@@ -19,6 +19,8 @@ const PIVOT: int = 0x8000 ## In a turn's number: it is one of the three values k
 const PIVOT_BYTES: int = 6
 const TURN_BYTES: int = 10
 
+const NOTHING_OWN: Dictionary = {"shift": Vector3.ZERO, "turn": Basis.IDENTITY, "scale": Vector3.ONE}
+
 var frames: int = 0
 var _file := PackedByteArray()
 var _at: int = 0
@@ -48,13 +50,17 @@ func pose(model: NdsModel, frame: int) -> Dictionary: ## Node number to `{shift,
 	return out
 
 
+func shift(node: int, frame: int) -> Vector3: ## Where one node goes, in the model's units.
+	return _node(_nodes[node], NOTHING_OWN, frame).shift
+
+
 func _node(at: int, own: Dictionary, frame: int) -> Dictionary:
 	var tag: int = _file.decode_u32(at)
 	var shift: Vector3 = own["shift"] if tag & OWN_SHIFT != 0 else Vector3.ZERO
 	var turn: Basis = own["turn"] if tag & OWN_TURN != 0 else Basis.IDENTITY
 	var stretch: Vector3 = own["scale"] if tag & OWN_SCALE != 0 else Vector3.ONE
 	if tag & STILL != 0:
-		return {"shift": Vector3.ZERO, "turn": Basis.IDENTITY, "scale": Vector3.ONE}
+		return NOTHING_OWN
 	at += 4
 	if tag & (NO_SHIFT | OWN_SHIFT) == 0:
 		for axis: int in 3:

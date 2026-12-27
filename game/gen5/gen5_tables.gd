@@ -34,6 +34,49 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [12, 0x0216AF98, 600, 0x2AA22A85],
 		RomRegistry.WHITE2: [12, 0x0216AFD8, 600, 0x2AA22A85],
 	},
+	&"zone_swaps": { ## White's zones for Black's, each with the one it takes the place of first.
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A72C8, 8, 0x01A80000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A388, 12, 0x01A80000],
+	},
+	&"area_swaps": {
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A394, 12, 0x010A0032],
+	},
+	&"map_types": { ## 72 bytes a row: the side of a block, then how many are drawn around the player and by which rule.
+		RomRegistry.BLACK: [21, 0x021D3700, 1512, 0x00200000],
+		RomRegistry.WHITE: [21, 0x021D3718, 1512, 0x00200000],
+		RomRegistry.BLACK2: [36, 0x021CA01C, 2088, 0x00200000],
+		RomRegistry.WHITE2: [36, 0x021CA050, 2088, 0x00200000],
+	},
+	&"terrain_slopes": { ## `MAP_HEIGHT_SLOPE_TABLE`: the normals of the ground, three 4.12 numbers each.
+		RomRegistry.BLACK: [21, 0x021DB9A0, 1968, 0x0FFE0000],
+		RomRegistry.WHITE: [21, 0x021DB9B8, 1968, 0x0FFE0000],
+		RomRegistry.BLACK2: [36, 0x021D2A04, 1896, 0x0FFE0000],
+		RomRegistry.WHITE2: [36, 0x021D2A38, 1896, 0x0FFE0000],
+	},
+	&"terrain_offsets": { ## `MAP_HEIGHT_OFFSET_TABLE`: how far its planes lie from the middle of a block.
+		RomRegistry.BLACK: [21, 0x021DC158, 5256, 0x00000000],
+		RomRegistry.WHITE: [21, 0x021DC170, 5256, 0x00000000],
+		RomRegistry.BLACK2: [36, 0x021D3174, 5140, 0xFFFE0021],
+		RomRegistry.WHITE2: [36, 0x021D31A8, 5140, 0xFFFE0021],
+	},
+	&"zone_rails": { ## Two bytes for each zone with rails: its number, and in the five upper bits its place in `rail_headers`.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E026, 40, 0x58F9001C],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E03E, 40, 0x58F9001C],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020900E8, 56, 0x88F9081C],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090114, 56, 0x88F9081C],
+	},
+	&"zone_camera_areas": { ## The same for `camera_areas`.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DFC8, 10, 0x21A2003E],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DFE0, 10, 0x21A2003E],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020900AC, 18, 0x214631A2],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020900D8, 18, 0x214631A2],
+	},
+	&"hidden_items": { ## 10 bytes each, in the order of their scripts: a flag, whether it is outdoors, whether it comes back, the zone and the square.
+		RomRegistry.BLACK: [10, 0x02171534, 1770, 0x00010000],
+		RomRegistry.WHITE: [10, 0x02171554, 1770, 0x00010000],
+		RomRegistry.BLACK2: [12, 0x0216CE44, 2130, 0x00010000],
+		RomRegistry.WHITE2: [12, 0x0216CE84, 2130, 0x00010000],
+	},
 	&"season_hours": { ## By season, the hours morning, day, evening, night and midnight start at.
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DF10, 20, 0x14110A05],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DF28, 20, 0x14110A05],
@@ -69,6 +112,26 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A0254, 106, 0x03020100],
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
+	},
+	&"swarms": { ## 8 bytes each: a zone, a species, its form, its lowest and highest level.
+		RomRegistry.BLACK: [21, 0x021D8DE8, 136, 0x0053013D],
+		RomRegistry.WHITE: [21, 0x021D8E00, 136, 0x0053013D],
+		RomRegistry.BLACK2: [36, 0x021D01FC, 152, 0x0053013D],
+		RomRegistry.WHITE2: [36, 0x021D0230, 152, 0x0053013D],
+	},
+	&"n_mons": { ## N's old friends, 8 bytes each: a zone and how many from it, a species, a level, a nature, a sex and an ability.
+		RomRegistry.BLACK2: [36, 0x021D018C, 112, 0x01FD413F],
+		RomRegistry.WHITE2: [36, 0x021D01C0, 112, 0x01FD413F],
+	},
+	&"grotto_entrances": { ## 16 bytes each: a zone and the square before a Hidden Grotto.
+		RomRegistry.BLACK2: [12, 0x0216DE58, 320, 0x000001BD],
+		RomRegistry.WHITE2: [12, 0x0216DE98, 320, 0x000001BD],
+	},
+	&"square_terrains": { ## Pairs of a class of square and the ground of a battle there.
+		RomRegistry.BLACK: [21, 0x021D8EA0, 74, 0x02020400],
+		RomRegistry.WHITE: [21, 0x021D8EB8, 74, 0x02020400],
+		RomRegistry.BLACK2: [36, 0x021D0324, 80, 0x02020400],
+		RomRegistry.WHITE2: [36, 0x021D0358, 80, 0x02020400],
 	},
 	&"refuges": { ## Where one flies or wakes after a defeat, 20 bytes each: a flag, two bits, a zone, a square, then the town it belongs to twice.
 		RomRegistry.BLACK: [10, 0x02170FEC, 340, 0x000309B0],
@@ -108,6 +171,28 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [96, 0x021EFF98, 656, 0x00000000],
 		RomRegistry.WHITE2: [96, 0x021EFFD8, 656, 0x00000000],
 	},
+	&"castelia_doors": { ## The wall that each of ten plates belongs to.
+		RomRegistry.BLACK: [38, 0x021F4632, 10, 0x01010000],
+		RomRegistry.WHITE: [38, 0x021F4652, 10, 0x01010000],
+	},
+	&"castelia_places": { ## Seven doors, eight switches and ten plates.
+		RomRegistry.BLACK: [38, 0x021F4694, 300, 0x00208000],
+		RomRegistry.WHITE: [38, 0x021F46B4, 300, 0x00208000],
+	},
+	&"castelia_switch_plates": { ## The two plates that a switch lights.
+		RomRegistry.BLACK: [37, 0x021F3840, 16, 0xFF01FF00],
+		RomRegistry.WHITE: [37, 0x021F3860, 16, 0xFF01FF00],
+	},
+	&"striaton_places": { ## Three curtains, room for six more, then nine buttons.
+		RomRegistry.BLACK: [42, 0x021F3A68, 216, 0x000C8000],
+		RomRegistry.WHITE: [42, 0x021F3A88, 216, 0x000C8000],
+	},
+	&"coaster": { ## Nimbasa's rides: a path's two stops, its curve's member, the squares one boards at, the cars' places, and a path's frames at its stops.
+		RomRegistry.BLACK: [39, 0x021F4C28, 400, 0x02010001],
+		RomRegistry.WHITE: [39, 0x021F4C48, 400, 0x02010001],
+		RomRegistry.BLACK2: [102, 0x021F01F8, 400, 0x02010001],
+		RomRegistry.WHITE2: [102, 0x021F0238, 400, 0x02010001],
+	},
 	&"shop_counts": {
 		RomRegistry.BLACK: [21, 0x021D95DE, 26, 0x110E0B02],
 		RomRegistry.WHITE: [21, 0x021D95F6, 26, 0x110E0B02],
@@ -135,6 +220,10 @@ const ROWS: Dictionary = {
 	&"shop_tutors": {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
+	},
+	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
+		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
+		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
 	},
 }
 
