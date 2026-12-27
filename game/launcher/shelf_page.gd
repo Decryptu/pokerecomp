@@ -19,6 +19,7 @@ const SHORT_PAGE: float = 330.0
 const PLATFORMS: Dictionary = {
 	RomRegistry.GEN1: "Game Boy", RomRegistry.GEN2: "Game Boy Color",
 	RomRegistry.GEN3: "Game Boy Advance", RomRegistry.GEN4: "Nintendo DS",
+	RomRegistry.GEN5: "Nintendo DS",
 }
 
 var _theme: Gen2LauncherTheme = null

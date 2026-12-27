@@ -19,6 +19,8 @@ static func verify_layout(rom: RomFile) -> Dictionary:
 			return Gen3Importer.verify_layout(rom)
 		RomRegistry.GEN4:
 			return Gen4Importer.verify_layout(rom)
+		RomRegistry.GEN5:
+			return Gen5Importer.verify_layout(rom)
 	return {"ok": false, "message": "No importer for %s." % rom.id}
 
 
@@ -35,6 +37,8 @@ static func import_rom(
 			return Gen3Importer.import_rom(rom, on_progress)
 		RomRegistry.GEN4:
 			return await Gen4Importer.import_rom(rom, on_progress, yield_ms)
+		RomRegistry.GEN5:
+			return Gen5Importer.import_rom(rom)
 	return {"ok": false, "message": "No importer for %s." % rom.id}
 
 
@@ -54,7 +58,7 @@ static func describe_header(rom: RomFile) -> PackedStringArray:
 		return PackedStringArray([gba.describe(), "header complement %s" % (
 			"ok" if gba.complement == GbaHeader.compute_complement(rom) else "MISMATCH"
 		)])
-	if _generation(rom) == RomRegistry.GEN4:
+	if _generation(rom) in [RomRegistry.GEN4, RomRegistry.GEN5]:
 		var nds: NdsRom = NdsRom.open(rom)
 		return PackedStringArray([nds.describe(), "header checksum %s" % ("ok" if nds.checksum_holds() else "MISMATCH")])
 	var header: RomHeader = RomHeader.parse(rom)
