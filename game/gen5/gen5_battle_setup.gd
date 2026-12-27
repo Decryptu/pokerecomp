@@ -72,7 +72,7 @@ static func player(data: GameData, state: Gen5State, more: Dictionary = {}) -> D
 	var out: Dictionary = {
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "gender": state.gender, "ot_id": state.trainer_id,
 		"badges": state.badge_count(), "money": state.money, "options": state.options, "caught": state.dex_caught.keys(), "random": state.random,
-		"storage_full": state.party.size() >= Gen4State.MOST_PARTY and state.free_box() < 0,
+		"storage_full": state.party.size() >= Gen4State.MOST_PARTY and state.free_box() < 0, "language": Gen4PokedexRecords.ENGLISH,
 	}
 	out.merge(more, true)
 	out["game"] = data.id
