@@ -56,12 +56,21 @@ func _read(info: PackedByteArray) -> void:
 			if info.decode_s32(part + 8) != 0:
 				list.append(_part(info, part, part != at))
 		cells.append(list)
+	_make_room()
 	var tail: int = 12 + count * CELL
 	if tail + 1 < info.size():
 		rests = info[tail] != NONE
 		stops = info[tail + 1]
 		for at: int in range(tail + 2, mini(tail + 2 + info[tail], info.size()) if rests else 0):
 			resting.append(info[at])
+
+
+func _make_room() -> void: ## Black's Hydreigon has a part that ends below its picture.
+	var tall: int = sheet.get_height()
+	for part: Array in cells.reduce(func(all: Array, list: Array) -> Array: return all + list, []):
+		tall = maxi(tall, ceili((part[1] as Rect2).end.y))
+	if tall > sheet.get_height():
+		sheet.crop(sheet.get_width(), tall)
 
 
 static func _part(info: PackedByteArray, at: int, eyes: bool) -> Array:

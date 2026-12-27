@@ -35,6 +35,8 @@ var page: Gen4Page
 var speed: int = 1 ## The option's.
 var ticks: int = 1 ## Of a text in a step: two on the pages that the games move at every vertical blank.
 var text_x: int = TEXT_X
+var by_touch: bool = false ## The pen turns pages too.
+var system_style: int = 0 ## The colours of the box around a system message.
 var auto: bool = false ## Texts go past their own stops, at the middle speed.
 var speaker := Vector2(128, 96) ## Where the tail points to on the screen; to be kept up to date while the speaker or the camera moves.
 var answer: int = NOTHING ## A choice's, once made; [constant CANCEL] for B.
@@ -115,7 +117,7 @@ func inform(text: String, at: Place = Place.AUTO, instant: bool = false) -> void
 		kind = Kind.SYSTEM
 		place = Place.BOTTOM if low else Place.TOP
 		_box = Gen5Window.open(page.top, page.data, SYSTEM_LAYER, BOTTOM_BOX if low else TOP_BOX, Gen5Font.Colours.WINDOW)
-		_box.dress_up(page.data, Gen5Window.Edge.LIST)
+		_box.dress_up(page.data, Gen5Window.Edge.LIST, system_style)
 		_box.glow()
 	_print(text)
 	if instant:
@@ -347,7 +349,7 @@ func _print(text: String) -> void:
 	_box.fill(Gen4Font.PAPER)
 	_box.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	_printer = Gen5Printer.new(_box, _font, text, Vector2i(text_x, 0))
-	_printer.by_touch = false
+	_printer.by_touch = by_touch
 	_printer.auto = auto
 	_printer.ticks = ticks
 	_printer.speed = 1 if auto else speed
