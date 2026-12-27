@@ -256,7 +256,8 @@ func _raw_damage(attacker: Gen5Battler, target: Gen5Battler, act: Act, effective
 		out = fixed_round(out, in_weather)
 	if critical_hit:
 		out *= 2
-	out = out * (100 - random.below(16) if rolls else LEAST_ROLL) / 100
+	if not setup.has("film"):
+		out = out * (100 - random.below(16) if rolls else LEAST_ROLL) / 100
 	if act.type != Type.NONE:
 		out = fixed_round(out, _same_type_ratio(attacker, act.type))
 	out = with_effectiveness(out, effectiveness)

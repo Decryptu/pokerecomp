@@ -7,7 +7,7 @@ extends Gen4Audio
 const OWN_HANDLERS: Dictionary = {
 	"music": &"_take_song", "push_music": &"_take_push", "pop_music": &"_take_pop", "music_volume": &"_take_songs_volume", "fade_music": &"_take_fade_out",
 	"fade_to_music": &"_take_change", "ambience": &"_take_ambience", "stop_ambience": &"_take_stop_ambience", "ambience_volume": &"_take_ambience_volume",
-	"song_voice": &"_take_voice", "song_voices": &"_take_voices",
+	"song_voice": &"_take_voice", "song_voices": &"_take_voices", "song_tracks": &"_take_tracks",
 	"listener": &"_take_listener", "song_place": &"_take_place", "sound": &"_take_effect", "stop_sound": &"_take_stop_effect",
 	"cry": &"_take_own_cry", "recording": &"_take_recording", "stop_recording": &"_take_stop_recording",
 }
@@ -97,6 +97,10 @@ func _take_voice(row: Dictionary) -> void:
 
 func _take_voices(row: Dictionary) -> void: ## Those of a song that may still have to begin.
 	_do(_unova().ensemble.wish.bind(row.merged({"song": _number(row["song"])}, true)))
+
+
+func _take_tracks(row: Dictionary) -> void:
+	_do(_unova().set_tracks.bind(int(row["tracks"]), int(row["volume"])))
 
 
 func _take_listener(row: Dictionary) -> void: ## Where the player stands, 16 to a square, and what the camera sees.

@@ -22,7 +22,7 @@ var view: View = View.NONE
 var _menu: Gen5FieldMenu
 var _menus: Gen5FieldMenus
 var _from: StringName = Gen5FieldMenu.NONE
-var _by_pen: bool = true
+var by_pen: bool = true ## The menu was last used with it.
 var _report: Gen5SaveReport
 var _question: Gen5SaveQuestion
 var _next := Callable() ## Draws the view that comes, once this one is dark.
@@ -69,7 +69,7 @@ func open_menu() -> void:
 	answer = null
 	_open = true
 	_from = Gen5FieldMenu.NONE
-	_by_pen = true
+	by_pen = true
 	_change(_show_menu.bind(true))
 
 
@@ -105,7 +105,7 @@ func _show_menu(rolls: bool) -> void:
 	view = View.MENU
 	_menu = Gen5FieldMenu.new(page, field.state, Gen5FieldMenu.listed(field.state, field.zone in Gen5FieldUses.HALLS), _from, rolls)
 	_menu.info.now = field.clock.now
-	_menu.by_pen = _by_pen
+	_menu.by_pen = by_pen
 
 
 func _show_report() -> void:
@@ -172,7 +172,7 @@ func _step_menu(pad: Gen4Pad) -> void:
 	if wish == Gen5FieldMenu.NONE:
 		return
 	_from = wish
-	_by_pen = _menu.by_pen
+	by_pen = _menu.by_pen
 	match wish:
 		Gen5FieldMenu.CLOSE:
 			_end()

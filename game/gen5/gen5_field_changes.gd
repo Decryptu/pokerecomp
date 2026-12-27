@@ -80,6 +80,7 @@ func _through(to: Dictionary, transition: int, new_season: bool) -> void: ## `Ev
 	_field.crowd.set_paused(true)
 	await _go_out(to, transition, turned >= 0)
 	arrive(to)
+	_field.flare.show()
 	await _come_in(from, _arrival_transition(to), turned)
 	_field.show_name()
 	_field.crowd.set_paused(false)
@@ -224,6 +225,9 @@ func cover(look: Look) -> void: ## `CallFieldMapEntranceOutTransition`
 
 func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTransition`
 	look = BY_FACING[_field.player.body.facing] if look == Look.FACING else look
+	if look == Look.SEASON or look == Look.DISSOLVE or look == Look.CIRCLE:
+		_field.flare.drop()
+	_field.flare.go()
 	if look == Look.SEASON:
 		await _field.ask({"kind": "screen", "screen": "season", "from": (season + 1) % 4, "to": _field.season()})
 		_field.fades.clear()
