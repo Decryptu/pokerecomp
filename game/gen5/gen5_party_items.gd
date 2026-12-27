@@ -10,6 +10,7 @@ const PARTNER: String = "kyurem_partner" ## In [member Gen4State.extra].
 const LATE_MACHINES: int = 618 ## TM93 to TM95, which the list of machines has after the hidden ones.
 const FIRST_LATE: int = 98
 const PLUS_X: Array[int] = [80, 72] ## With a gain of ten or more.
+const TAUGHT_AS_ONE: Array[Array] = [[307, 308, 338], [518, 519, 520]] ## A Pokémon has only one of each from its tutor.
 
 
 func _machine() -> int:
@@ -48,6 +49,18 @@ func use() -> void:
 		_part()
 	else:
 		super()
+
+
+func comment(mon: Dictionary) -> String: ## A tutor's `lessons` are the move for each slot, 0 for nothing.
+	if not _page.how.has("lessons"):
+		return super(mon)
+	var lessons: Array = _page.how["lessons"]
+	var move: int = int(lessons[_page.party.find(mon)])
+	var alike: int = TAUGHT_AS_ONE.find_custom(func(moves: Array) -> bool: return moves.any(func(one: int) -> bool: return one in lessons))
+	var known: Array = TAUGHT_AS_ONE[alike] if alike >= 0 else lessons
+	if (mon["moves"] as Array).any(func(one: int) -> bool: return one != 0 and one in known):
+		return _page.texts[Entry.HAS_LEARNED]
+	return _page.texts[Entry.ABLE if move != 0 else Entry.UNABLE]
 
 
 # --- The DNA Splicers ---------------------------------------------------------------------------------------
