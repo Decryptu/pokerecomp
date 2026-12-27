@@ -287,6 +287,14 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
 		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
 	},
+	&"tournaments": { ## The sequels' cups: name (u16), record, category, kind, archives of teams, Battle Points by style.
+		RomRegistry.BLACK2: [36, 0x021D4920, 150, 0x02110004],
+		RomRegistry.WHITE2: [36, 0x021D4954, 150, 0x02110004],
+	},
+	&"tournament_lines": { ## First words of each of 78 trainers, usual and with rental Pokémon.
+		RomRegistry.BLACK2: [134, 0x021F0CCC, 312, 0x02700000],
+		RomRegistry.WHITE2: [134, 0x021F0D0C, 312, 0x02700000],
+	},
 }
 
 

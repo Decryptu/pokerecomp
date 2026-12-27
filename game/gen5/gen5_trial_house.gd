@@ -54,8 +54,7 @@ func call_in(round_number: int) -> Dictionary: ## The opponent of that battle, f
 
 
 func setup() -> Dictionary:
-	var team: Array = own.map(func(mon: Dictionary) -> Dictionary: return leveled(mon))
-	return battle(team, [trainer], int(doubles)).merged({"tally": true})
+	return battle(ready(own, Gen5Subway.RULES[int(doubles)]), [trainer], int(doubles)).merged({"tally": true})
 
 
 func count(results: Dictionary) -> void: ## What the battle's answer says about how it was fought.
