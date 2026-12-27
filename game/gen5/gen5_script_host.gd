@@ -23,7 +23,7 @@ var _started: bool = false
 var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
-	Gen5ScriptPastimes, Gen5ScriptScenes,
+	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptSubway,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
@@ -193,7 +193,7 @@ func zone_init() -> void: ## Before the people of a zone are made.
 
 
 func zone_loaded(again: bool) -> void: ## With the map there, [param again] when the field only comes back.
-	_zone_run(Gen5Script.When.ZONE_RELOAD if again else Gen5Script.When.ZONE_LOAD, 1)
+	_zone_run(Gen5Script.When.COME_BACK if again else Gen5Script.When.ZONE_LOAD, 1)
 
 
 func scene_script() -> int: ## The one that the state of the story starts by itself, or -1.
@@ -202,8 +202,7 @@ func scene_script() -> int: ## The one that the state of the story starts by its
 
 
 func _zone_run(when: Gen5Script.When, level: int) -> void:
-	var script: int = Gen5Script.zone_script(_zone_scripts(), when)
-	if script != Gen5Script.NONE:
+	for script: int in Gen5Script.zone_scripts(_zone_scripts(), when):
 		run_whole(script, level)
 
 
