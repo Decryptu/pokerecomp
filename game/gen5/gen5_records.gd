@@ -15,6 +15,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
 	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
 	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
+	&"battle_input": [12, 21], &"battle_bag": [17, 1], &"battle_party": [18, 2],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649
@@ -88,7 +89,7 @@ static func personal(row: PackedByteArray) -> Dictionary:
 		"items": [row.decode_u16(12), row.decode_u16(14), row.decode_u16(16)], "gender_ratio": row[18], "egg_cycles": row[19], "friendship": row[20],
 		"growth_rate": row[21], "egg_groups": [row[22], row[23]], "abilities": [row[24], row[25]], "hidden_ability": row[26], "flee_rate": row[27],
 		"first_form": row.decode_u16(28), "form_pictures": row.decode_u16(30), "forms": row[32], "body_color": row[33] & 0x3F, "no_flip": row[33] & 0x40 != 0,
-		"palette_forms": row[33] & 0x80 != 0,
+		"palette_forms": row[33] & 0x80 != 0, "no_bounce": row.decode_u16(10) & 0x1000 != 0,
 		"base_exp": row.decode_u16(34), "height": row.decode_u16(36), "weight": row.decode_u16(38), "tmhm": machines, "tutors": tutors,
 	}
 

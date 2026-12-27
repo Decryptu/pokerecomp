@@ -36,6 +36,12 @@ func screens(out: bool, white: bool, quick: bool) -> void: ## `FieldFadeTCB_Star
 	start(MAIN_WHITE | SUB_WHITE if white else MAIN_BLACK | SUB_BLACK, 0 if out else FULL, FULL if out else 0, QUICK if quick else SLOW)
 
 
+func clear() -> void: ## At once.
+	_mode = 0
+	main = 0
+	sub = 0
+
+
 func running() -> bool:
 	return _mode != 0
 

@@ -62,7 +62,11 @@ class Emitter: ## What a game may change of one is what `SPLEmitter` has besides
 	var emitting: bool = true
 	var paused: bool = false
 	var hidden: bool = false
-	var moved: Callable ## Called with it before each step.
+	var moved: Callable ## Called with it before each step,
+	var followed: Callable ## and after it.
+	var aimed: bool = false ## What pulls its particles is at [member aim], not where the file has it.
+	var aim: Vector3
+	var spin_axis := Vector3.ZERO ## In place of the file's, unless zero.
 	var across: Vector3
 	var along: Vector3
 
@@ -188,6 +192,8 @@ func _step(emitter: Emitter) -> void:
 		_move(one, emitter, kind.child["follows"], kind.pulls if kind.child["pulled"] else ([] as Array[Dictionary]))
 		_grow_old(one, emitter.children, index)
 	emitter.age += 1
+	if emitter.followed.is_valid():
+		emitter.followed.call(emitter)
 
 
 func _grow_old(one: Particle, among: Array[Particle], index: int) -> void:
@@ -217,13 +223,13 @@ func _pull(one: Particle, emitter: Emitter, pull: Dictionary) -> Vector3: ## Wha
 				var by: Vector3 = pull["by"]
 				return Vector3(_either(by.x), _either(by.y), _either(by.z))
 		NdsParticleFile.Pull.MAGNET:
-			return (pull["target"] - one.at - one.speed) * pull["force"]
+			return ((emitter.aim if emitter.aimed else pull["target"]) - one.at - one.speed) * pull["force"]
 		NdsParticleFile.Pull.SPIN:
-			one.at = one.at.rotated(pull["axis"], pull["angle"])
+			one.at = one.at.rotated(pull["axis"] if emitter.spin_axis == Vector3.ZERO else emitter.spin_axis, pull["angle"])
 		NdsParticleFile.Pull.PLANE:
 			_meet(one, pull if emitter.plane == NO_PLANE else pull.merged({"y": emitter.plane}, true))
 		NdsParticleFile.Pull.CONVERGENCE:
-			one.at += (pull["target"] - one.at) * pull["force"]
+			one.at += ((emitter.aim if emitter.aimed else pull["target"]) - one.at) * pull["force"]
 	return Vector3.ZERO
 
 

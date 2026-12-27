@@ -61,7 +61,7 @@ wifi_list_count_friends:d net_connect_wifi_club net_connect_gts nop_351 net_conn
 net_connect_gts_negotiation musical_call:vb musical_call_dress_up:v musical_get_info:bvd musical_get_audience_gift:vbd musical_comm:vvvd
 musical_add_prop:v musical_clear_audience_gift:v musical_select_mon:dd - - - call_monolith - has_pass_power:d - is_funfest_mission_available:d -
 call_wild_battle:vvv call_wild_battle_end call_wild_lose wild_battle_is_victory:d wild_battle_get_result:d call_capture_demo gimmick_gate_view_board:v
-gimmick_set_nimbasa_flags:dd roller_coaster_call_switch:h roller_coaster_set_car_intro_seen:h - - - - - - - - driftveil_gym_prepare_freight
+gimmick_set_nimbasa_flags:vv roller_coaster_call_switch:h roller_coaster_set_car_intro_seen:h - - - - - - - - driftveil_gym_prepare_freight
 driftveil_lift_place_at_bottom:h - - - - driftveil_gym_call_elevator:hh driftveil_gym_call_freight:h driftveil_lift_call_move:h
 icirrus_gym_call_switch_anim:h icirrus_gym_call_flip_switch:h icirrus_gym_toggle_movement_at_place:h - - - - - c_gear_power_on:v
 field_subscreen_change:v field_subscreen_return c_gear_control_warning:h play_field_effect:v play_move_cut_in_effect:v play_alder_fly_effect:v - - -
@@ -122,17 +122,18 @@ musical_is_prop_owned:vd musical_get_owned_prop_count:d - set_one_shot_dr_obtain
 const FIRST: String = """
 0-232 tips_get_message:d 234-262 call_mon_select_first:ddv 264-306 castelia_center_turn_camera:v 308 castelia_rush_scene 310-342 subway_clear_work
 subway_create_work:hv subway_free_work subway_tool:hvvh 343-358 359-362 entralink_add_actors entralink_get_distance:d entralink_add_maps 366
-entralink_exit_sync:d 368 entralink_get_model:d 370 entralink_show_mission 372-377 rail_board_camera:v 379-381 flag_door_set_progress:v flag_door_set
-flag_door_get:d flag_door_event:h honey_wall_set_progress:v honey_wall_open_flagged:h honey_wall_switch:h honey_wall_open:h 390
-driftveil_lift_to_bottom plate_door_switch:d plate_door_plate:d plate_door_scripted:h gym_get_progress:dddddddd driftveil_call_lift:h
-driftveil_call_elevator:h driftveil_call_freight:h icirrus_gym_switch:h honey_wall_switch_again:h icirrus_gym_replace_player:h dragon_gym_reset
-dragon_gym_button:hh dragon_gym_hop:h dragon_gym_rotate:v dragon_gym_lever:vv 407-413 field_demo:v field_demo_camera:v field_demo_scene:v boat_create
-boat_free boat_get_info:hd boat_advance_clock:hh boat_get_room_value:vhvd boat_set_trainer_info:vhhv 418 boat_stop_clock 419-430 431-437
-transfer_call_multiboot_parent transfer_get_info:bd city_mark_person city_check_person city_get_value:vd city_set_person:v city_find_wanted:ddd
-city_add_points city_talk city_get_message:dv bridge_reset 449-452 dex_get_evaluation:vdd 454-461 geonet_count_countries:vd geonet_mark_partner:v
-geonet_is_partner_marked:vd geonet_set_rating:v geonet_fill_partners:vv geonet_get_sync_item:hd geonet_get_sync_header:vd geonet_get_greeting:vhd
-geonet_start_picker:vddd geonet_count_entries:d geonet_set_greetings:v geonet_get_greetings:d 465-476 pass_power_beacon:vv 478-552 save_flag_set
-554-555 arc_effect_player 557-577 arc_effect_start:vvvvvv arc_effect_show:vvv arc_effect_wait_end arc_effect_wait_peak bgm_fade_out_fixed:h 583-589
+entralink_exit_sync:d 368 entralink_get_model:d 370 entralink_show_mission 372-377 rail_board_camera:v 379-381 nacrene_gym_set_progress:v
+nacrene_gym_set_open nacrene_gym_is_open:d nacrene_gym_move:h striaton_gym_set_progress:v striaton_gym_press:h striaton_gym_draw_curtain:h
+striaton_gym_release:h 390 driftveil_lift_place_at_bottom castelia_gym_press_switch:v castelia_gym_light_plate:v castelia_gym_show_switch:h
+castelia_gym_restore:dddddddd driftveil_gym_call_elevator:h driftveil_gym_call_freight:h driftveil_lift_call_move:h icirrus_gym_switch:h
+striaton_gym_draw_curtain:h icirrus_gym_replace_player:h dragon_gym_reset dragon_gym_button:hh dragon_gym_hop:h dragon_gym_rotate:v
+dragon_gym_lever:vv 407-413 field_demo:v field_demo_camera:v field_demo_scene:v boat_create boat_free boat_get_info:hd boat_advance_clock:hh
+boat_get_room_value:vhvd boat_set_trainer_info:vhhv 418 boat_stop_clock 419-430 431-437 transfer_call_multiboot_parent transfer_get_info:bd
+city_mark_person city_check_person city_get_value:vd city_set_person:v city_find_wanted:ddd city_add_points city_talk city_get_message:dv bridge_reset
+449-452 dex_get_evaluation:vdd 454-461 geonet_count_countries:vd geonet_mark_partner:v geonet_is_partner_marked:vd geonet_set_rating:v
+geonet_fill_partners:vv geonet_get_sync_item:hd geonet_get_sync_header:vd geonet_get_greeting:vhd geonet_start_picker:vddd geonet_count_entries:d
+geonet_set_greetings:v geonet_get_greetings:d 465-476 pass_power_beacon:vv 478-552 save_flag_set 554-555 arc_effect_player 557-577
+arc_effect_start:vvvvvv arc_effect_show:vvv arc_effect_wait_end arc_effect_wait_peak bgm_fade_out_fixed:h 583-589
 """
 
 const PLUGINS: Array[Dictionary] = [

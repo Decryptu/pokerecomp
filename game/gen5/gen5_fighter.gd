@@ -99,13 +99,7 @@ var _tint := Vector4i.ZERO ## Its status', the last being how much of 16.
 var _tint_step: int = 0
 var _tint_level: int = 0
 var _tint_ticks: int = 0
-var _fade := Vector3i.ZERO ## What it goes to; how far it is, how far it goes, by how much and how often:
-var _fade_level: int = 0
-var _fade_goal: int = 0
-var _fade_step: int = 0
-var _fade_wait: int = 0
-var _fade_pause: int = 0
-var _fading: bool = false
+var _fade := Gen5Fade.new(func(_fade_now: Gen5Fade) -> void: _colour())
 var _asleep: bool = false
 var _rounds: int = 3 ## To its next rest at most.
 var _rest: int = -1
@@ -160,7 +154,7 @@ func near() -> bool: ## On the player's side.
 # --- What the effects do ------------------------------------------------------------------------------------------
 
 func busy() -> bool:
-	return _fading or not _tasks.is_empty()
+	return _fade.running or not _tasks.is_empty()
 
 
 func stop() -> void: ## Whatever an effect had begun.
@@ -291,59 +285,19 @@ func shut_eyes(on: bool) -> void: ## They stay shut in its sleep.
 		puppet.eyes_shut = on
 
 
-func fade(from: int, to: int, wait: int, towards: Vector3i) -> void: ## Of 16. With [param wait] below 0 by more than one a tick.
-	_fade = towards
-	_fade_level = from
-	_fade_goal = to
-	_fade_wait = maxi(wait, 0)
-	_fade_step = maxi(1 - wait, 1) * (-1 if from > to else 1)
-	_fade_pause = 0
-	_fading = true
-
-
-func _step_fade() -> void:
-	if not _fading:
-		return
-	if _fade_pause > 0:
-		_fade_pause -= 1
-		return
-	_fade_pause = _fade_wait
-	_colour()
-	if _fade_level == _fade_goal:
-		_fading = false
-		return
-	_fade_level += _fade_step
-	if (_fade_level - _fade_goal) * signi(_fade_step) >= 0:
-		_fade_level = _fade_goal
+func fade(from: int, to: int, wait: int, towards: Vector3i) -> void: ## See [method Gen5Fade.start].
+	_fade.start(from, to, wait, towards)
 
 
 func _colour() -> void:
-	colours = blended(puppet.rig.colours, Vector3i(_tint.x, _tint.y, _tint.z), _tint.w)
-	if _fading:
-		colours = blended(colours, _fade, _fade_level)
-	var shown := PackedVector3Array()
-	for index: int in 16:
-		shown.append(Vector3(colours[index * 4], colours[index * 4 + 1], colours[index * 4 + 2]) / 255.0 if index * 4 + 2 < colours.size() else Vector3.ZERO)
-	_paint.set_shader_parameter(&"colours", shown)
-
-
-static func blended(from: PackedByteArray, towards: Vector3i, level: int) -> PackedByteArray: ## `BlendColors`: [param level] of 16 towards a colour of five bits a part.
-	if level == 0:
-		return from
-	var out: PackedByteArray = from.duplicate()
-	for index: int in out.size():
-		if index & 3 != 3:
-			var five: int = out[index] >> 3
-			five += (towards[index & 3] - five) * level >> 4
-			out[index] = five << 3 | five >> 2
-	return out
+	colours = Gen5Fade.blended(puppet.rig.colours, Vector3i(_tint.x, _tint.y, _tint.z), _tint.w)
+	if _fade.running:
+		colours = _fade.blend(colours)
+	_paint.set_shader_parameter(&"colours", Gen5Fade.vectors(colours, 16))
 
 
 func shade_with(shades: PackedByteArray) -> void: ## The colours of every shadow.
-	var out := PackedVector3Array()
-	for index: int in 16:
-		out.append(Vector3(shades[index * 4], shades[index * 4 + 1], shades[index * 4 + 2]) / 255.0)
-	_shadow_paint.set_shader_parameter(&"colours", out)
+	_shadow_paint.set_shader_parameter(&"colours", Gen5Fade.vectors(shades, 16))
 
 
 # --- What it does by itself ----------------------------------------------------------------------------------------
@@ -354,7 +308,7 @@ func tick() -> void: ## One sixtieth of a second.
 		if running.call() and _tasks.get(task) == running:
 			_tasks.erase(task)
 	_step_rest()
-	_step_fade()
+	_fade.tick()
 	puppet.tick()
 
 

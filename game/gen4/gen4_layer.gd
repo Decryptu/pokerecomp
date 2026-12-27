@@ -56,6 +56,7 @@ const MODE: String = "render_mode unshaded"
 const SUMMED: String = "#define SUMMED\nrender_mode unshaded, blend_premul_alpha"
 const MIXED: String = "#define MIXED\nrender_mode unshaded"
 const WHOLE: int = 16
+const OPAQUE := Vector2i(WHOLE, 0)
 
 static var _shader: Shader
 static var _summed: Shader
@@ -69,6 +70,7 @@ var step: int = Gen4Palette.ROW: ## Colours a palette number counts: 16, 256 wit
 	set(value):
 		step = value
 		(material as ShaderMaterial).set_shader_parameter(&"step", value)
+var _blend := OPAQUE ## Sixteenths of its own colours and of what is under them.
 var scroll := Vector2i.ZERO: ## As the hardware's: what is at the screen's top left.
 	set(value):
 		if scroll != value:
@@ -111,7 +113,8 @@ func add_up(own: int, under: int) -> void: ## `G2_SetBlendAlpha`, this backgroun
 		_summed = Shader.new()
 		_summed.code = SHADER.replace(MODE, SUMMED)
 	(material as ShaderMaterial).shader = _summed
-	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)) / WHOLE)
+	_blend = Vector2i(mini(own, WHOLE), mini(under, WHOLE))
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(_blend) / WHOLE)
 
 
 func mix(own: int, under: int) -> void: ## The same to the last of the display's five bits. It reads the screen, so it is for one background a screen, with no 3D scene behind.
@@ -119,7 +122,8 @@ func mix(own: int, under: int) -> void: ## The same to the last of the display's
 		_mixed = Shader.new()
 		_mixed.code = SHADER.replace(MODE, MIXED)
 	(material as ShaderMaterial).shader = _mixed
-	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)))
+	_blend = Vector2i(mini(own, WHOLE), mini(under, WHOLE))
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(_blend))
 
 
 func resize(across: int, down: int) -> void: ## Empties the map.
@@ -265,4 +269,12 @@ func _paint_part(canvas: PackedByteArray, extent: Vector2i, at: Vector2i, part: 
 			var pixel: int = (entry & 0x3FF) * 64 + inside
 			var index: int = tiles[pixel] if pixel < tiles.size() else 0
 			if index != 0:
-				canvas.encode_u32((y * extent.x + x) * 4, palette.bytes.decode_u32((index + (entry >> 12) * step) * 4))
+				_put(canvas, (y * extent.x + x) * 4, (index + (entry >> 12) * step) * 4)
+
+
+func _put(canvas: PackedByteArray, to: int, from: int) -> void:
+	if _blend == OPAQUE:
+		canvas.encode_u32(to, palette.bytes.decode_u32(from))
+		return
+	for part: int in 3:
+		canvas[to + part] = mini((palette.bytes[from + part] * _blend.x + canvas[to + part] * _blend.y) / WHOLE, 0xFF)

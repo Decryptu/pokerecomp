@@ -83,16 +83,20 @@ func _init(on: Gen4PartyPage, shown: Array, with_partner: bool = false) -> void:
 	stage = on.stage
 	party = shown
 	multi = with_partner
+	_open_backgrounds()
+	_open_sprites()
+	_open_other_screen()
+	for slot: int in Gen4State.MOST_PARTY:
+		draw(slot)
+
+
+func _open_backgrounds() -> void:
 	stage.colours.load(page.files, ARCHIVE, Member.MENU_COLOURS)
 	_colours = stage.colours.bytes.duplicate()
 	stage.layer(3).load_tiles(page.files, ARCHIVE, Member.MENU)
 	stage.layer(3).load_map(page.files, ARCHIVE, Member.MENU_MAP)
 	stage.layer(PANEL_LAYER).load_tiles(page.files, ARCHIVE, Member.MENU)
 	_map = Nds2d.screen(page.files.unpacked(ARCHIVE, Member.PANELS))["entries"]
-	_open_sprites()
-	_open_other_screen()
-	for slot: int in Gen4State.MOST_PARTY:
-		draw(slot)
 
 
 func _cells(member: int, archive: StringName = ARCHIVE) -> Gen4Cells:
@@ -179,17 +183,27 @@ func draw(slot: int) -> void: ## All of a panel, from its Pokémon.
 	if has(slot):
 		hp[slot] = int(party[slot]["hp"])
 		_open_icon(slot)
+	elif is_instance_valid(_icons[slot]):
+		_icons[slot].visible = false
 	_draw_panel(slot)
 	if slot >= _texts.size():
-		_texts.append(stage.window(TEXT_LAYER, Rect2i(place(slot), PANEL), 0))
-		_bars.append(stage.window(TEXT_LAYER, Rect2i(place(slot) + BAR.position, BAR.size), FIRST_ROW + slot))
-	for shown: CanvasItem in [_balls[slot], _status[slot], _held[slot], _seals[slot], _texts[slot], _bars[slot]]:
+		_open_windows(slot)
+	for shown: CanvasItem in _parts(slot):
 		shown.visible = has(slot)
 	button(slot)
 	if has(slot):
 		write(slot)
 		recolour(slot)
 	_place(slot)
+
+
+func _parts(slot: int) -> Array: ## All that is seen of a panel but the Pokémon.
+	return [_balls[slot], _status[slot], _held[slot], _seals[slot], _texts[slot], _bars[slot]]
+
+
+func _open_windows(slot: int) -> void:
+	_texts.append(stage.window(TEXT_LAYER, Rect2i(place(slot), PANEL), 0))
+	_bars.append(stage.window(TEXT_LAYER, Rect2i(place(slot) + BAR.position, BAR.size), FIRST_ROW + slot))
 
 
 func _open_icon(slot: int) -> void:
@@ -237,7 +251,7 @@ func write(slot: int) -> void: ## Name, level, HP and marks.
 	_status[slot].play(status % Status.NONE)
 	var item: int = int(mon["item"])
 	_held[slot].visible = item != 0
-	_held[slot].play(Held.MAIL if Gen4Bag.pocket_of(page.data, item) == Gen4Bag.Pocket.MAIL else Held.ITEM)
+	_held[slot].play(Held.MAIL if Gen4Bag.is_mail(page.data, item) else Held.ITEM)
 	_seals[slot].visible = int(mon["capsule"]) != 0
 
 
@@ -245,9 +259,13 @@ func wear_capsule(slot: int) -> void:
 	_seals[slot].visible = true
 
 
-func _write_gender(text: Gen4Window, mon: Dictionary) -> void: ## A Nidoran named for its species has it in its name.
+static func shows_gender(data: GameData, mon: Dictionary) -> bool: ## A Nidoran named for its species has it in its name.
+	return Gen4Mon.gender(data, mon) != Gen4Mon.GENDERLESS and (int(mon["species"]) not in NIDORAN or Gen4Mon.has_nickname(data, mon))
+
+
+func _write_gender(text: Gen4Window, mon: Dictionary) -> void:
 	var gender: int = Gen4Mon.gender(page.data, mon)
-	if gender == Gen4Mon.GENDERLESS or int(mon["species"]) in NIDORAN and not Gen4Mon.has_nickname(page.data, mon):
+	if not shows_gender(page.data, mon):
 		return
 	var ink: Vector2i = MALE_INK if gender == Gen4Mon.GENDER_MALE else FEMALE_INK
 	text.colours(ink.x, ink.y, 0)
@@ -288,13 +306,21 @@ func move_to(slot: int) -> void: ## The cursor, to one of the six or off them al
 	cursor.visible = slot < Gen4State.MOST_PARTY
 	if cursor.visible:
 		cursor.position = Vector2(spot(slot))
-		cursor.play(1 if _leads(slot) else 0)
+		cursor.play(_frame_of(slot))
+
+
+func _frame_of(slot: int) -> int: ## The cursor's sequence there.
+	return int(_leads(slot))
 
 
 func comment(slot: int, text: String) -> void: ## In place of its HP; "" for that.
 	if comments[slot] != text:
 		comments[slot] = text
 		draw(slot)
+
+
+func rest(on: bool) -> void: ## Whether the cursor stands still under a menu or a message.
+	cursor.row = int(on)
 
 
 func hold(slots: Array[int]) -> void: ## Their icons are still while they cross the screen.
@@ -309,7 +335,7 @@ func start_switch(slot: int) -> void: ## Its panel is marked while the cursor go
 	_source.visible = slot >= 0
 	if slot >= 0:
 		_source.position = Vector2(spot(slot))
-		_source.play(3 if _leads(slot) else 2)
+		_source.play(_frame_of(slot) + 2)
 	recolour(maxi(before, 0))
 	move_to(at)
 
