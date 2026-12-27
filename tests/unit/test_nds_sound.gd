@@ -90,7 +90,7 @@ func test_the_tables_are_the_sdks() -> void:
 	assert_eq([NdsSoundTables.levels[64], NdsSoundTables.sine[32], NdsSoundTables.sine[96]], [-60, 127, -127])
 	assert_eq([-723, -722, -241, -240, -121, -61, -60, -2, 0].map(func(level: int) -> int: return NdsSoundTables.registers[level - NdsSoundTables.FLOOR]),
 		[0x300, 0x301, 0x37F, 0x220, 0x27E, 0x17E, 0x040, 0x07D, 0x07F])
-	assert_eq([NdsSoundTables.timer(1000, 768), NdsSoundTables.timer(1000, -768), NdsSoundTables.timer(16, 768)], [500, 2000, 16])
+	assert_eq([NdsSoundTables.timer(1000, 768), NdsSoundTables.timer(1000, -768), NdsSoundTables.timer(16, 768), NdsSoundTables.timer(1000, 19)], [500, 2000, 16, 983])
 
 
 func test_a_note_sounds_at_its_pitch_with_no_click_where_its_wave_loops() -> void:

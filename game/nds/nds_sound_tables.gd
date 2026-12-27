@@ -21,6 +21,7 @@ static var registers: PackedInt32Array = _registers() ## Level minus [constant F
 static var register_db: PackedFloat32Array = _register_db()
 static var left_db: PackedFloat32Array = _pan_db(true)
 static var right_db: PackedFloat32Array = _pan_db(false)
+static var _pitches: PackedInt32Array = _octave() ## `SVC_GetPitchTable`, with the whole over 16.
 
 
 static func attack(value: int) -> int: ## The share, in 256ths, of its attenuation a note keeps each tick.
@@ -34,7 +35,17 @@ static func decay(value: int) -> int: ## `CalcDecayCoeff`: 128ths of a level los
 
 
 static func timer(base: int, pitch: int) -> int: ## `SND_CalcTimer`.
-	return clampi(int(base * pow(2.0, -pitch / float(OCTAVE))), 0x10, 0xFFFF)
+	var down: int = posmod(-pitch, OCTAVE)
+	var shift: int = 16 + (pitch + down) / OCTAVE
+	var out: int = base * _pitches[down]
+	return clampi(out >> shift if shift >= 0 else out << -shift, 0x10, 0xFFFF)
+
+
+static func _octave() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for step: int in OCTAVE:
+		out.append(roundi(0x10000 * pow(2.0, step / float(OCTAVE))))
+	return out
 
 
 static func _levels(scale: float) -> PackedInt32Array:
