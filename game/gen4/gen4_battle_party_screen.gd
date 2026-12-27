@@ -112,7 +112,7 @@ func _open(which: StringName, from: int = 0) -> void: ## `ChangeBattlePartyScree
 		surface.layer([Layer.BUTTONS, Layer.BACK][number]).put_map(map["entries"], int(map["width"]))
 	_colour(which)
 	off = _dead_buttons(which)
-	absent = [] if _tells_of_contests() else [row["buttons"].find_custom(func(button: Array) -> bool: return button[Part.KIND] == &"contest")]
+	absent = [] if _tells_of_contests() else [Gen4BattlePartyLayout.contests_among(row["buttons"])]
 	show_buttons(row["buttons"], row["ways"], from)
 	_pages.draw(which)
 
