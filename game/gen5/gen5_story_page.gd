@@ -59,3 +59,14 @@ func paint(screen: Gen4Surface, number: int, archive: StringName, tiles: int, ma
 	layer.load_tiles(files, archive, tiles)
 	layer.load_map(files, archive, map)
 	return layer
+
+
+func read_out(window: Gen5Window, text: String, speed: int) -> void: ## At the player's pace, up to its last press.
+	var printer := Gen5Printer.new(window, Gen5Font.of(data), text)
+	printer.speed = clampi(speed, 0, Gen5Printer.FAST)
+	printer.ticks = 2
+	while not printer.done:
+		await stepped
+		printer.step(pad)
+		if printer.pressed:
+			sound(&"SEQ_SE_MESSAGE")
