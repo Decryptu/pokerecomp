@@ -57,7 +57,8 @@ static func _voice(mon: Dictionary) -> Gen4AudioCries.Way:
 
 
 static func _ball_colour(mon: Dictionary) -> Color:
-	var colour: Color = BALL_COLOURS[clampi(int(mon.get("ball", 0)), 0, BALL_COLOURS.size() - 1)]
+	var ball: int = int(mon.get("ball", 0))
+	var colour: Color = BALL_COLOURS[ball if ball < BALL_COLOURS.size() else Gen4Mon.POKE_BALL] ## Johto's are like it.
 	return Color(colour.r / 31.0, colour.g / 31.0, colour.b / 31.0)
 
 
