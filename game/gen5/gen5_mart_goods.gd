@@ -101,6 +101,10 @@ func description(item: int) -> String:
 	return String(data.move(item).get("description", "")) if kind == Kind.MOVES else super(item)
 
 
+func move_of(item: int) -> int:
+	return Gen5Bag.machine_move(data, item) if kind != Kind.MOVES else 0
+
+
 func pictured() -> bool:
 	return kind != Kind.MOVES
 

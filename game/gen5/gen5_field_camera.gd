@@ -257,6 +257,10 @@ func zoom(by: float, frames: int) -> void: ## Units further away.
 	_go({"distance": distance + by}, ["distance"], frames)
 
 
+func aside(by: Vector3, frames: int) -> void: ## Units that it looks away from where it did.
+	_go({"target": target + by}, ["target"], frames)
+
+
 func _animate() -> void:
 	if _to.is_empty():
 		return
