@@ -214,7 +214,7 @@ func _become() -> void:
 
 
 static func register(from: GameData, saved: Gen4State, one: Dictionary) -> void: ## In the Pokédex and among the records.
-	Gen5Dex.new(from.gen4_files(), saved).own(int(one["species"]))
+	Gen5Dex.new(from.gen4_files(), saved).take(one)
 	for record: int in [EVOLVED, EVOLVED_TOO]:
 		Gen5Counts.add(Gen5Layout.family(from.id), saved, record)
 

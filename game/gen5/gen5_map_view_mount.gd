@@ -72,7 +72,7 @@ func _carry(climbs: bool, from: Gen5FieldMount) -> void:
 	var at: Vector3 = _person.stand()
 	_sprite.rotation.y = atan2(ahead.x, ahead.z)
 	_sprite.position = at + Vector3(0.0, 0.0 if climbs else up - 1.0, 0.0)
-	_draw_out(who.facing, at, ahead, climbs or from.calm or _person.who.under >= 0 and Gen5FieldTiles.CURRENTS.has(Gen5FieldTiles.kind(who.under)))
+	_draw_out(who.facing, at, ahead, climbs or from.is_calm() or _person.who.under >= 0 and Gen5FieldTiles.CURRENTS.has(Gen5FieldTiles.kind(who.under)))
 
 
 static func _flat(way: Vector3) -> Vector3:

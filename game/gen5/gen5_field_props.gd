@@ -50,18 +50,22 @@ func door_at(at: Vector3i) -> int:
 	return _nearest(Gen5PropSet.DOOR, Vector2(at.x, at.z) / Gen4Object.UNIT)
 
 
-func _nearest(kind: int, at: Vector2) -> int:
+func around(kind: int, at: Vector3i, squares: int) -> int: ## The nearest so many squares away at most from somebody's place.
+	return _nearest(kind, Vector2(at.x, at.z) / Gen4Object.UNIT, Vector2.ONE * squares * 16.0)
+
+
+func _nearest(kind: int, at: Vector2, reach: Vector2 = REACH) -> int:
 	var best := Vector3i.ZERO
 	var nearest: float = INF
 	var span: float = _field.ground.side * 16.0
-	var first := Vector2i(((at - REACH) / span).floor())
-	var last := Vector2i(((at + REACH) / span).floor())
+	var first := Vector2i(((at - reach) / span).floor())
+	var last := Vector2i(((at + reach) / span).floor())
 	for z: int in range(maxi(first.y, 0), last.y + 1) if _field.ground.matrix != null else []:
 		for x: int in range(maxi(first.x, 0), last.x + 1):
 			var rows: Array = _of_block(Vector2i(x, z))
 			for number: int in rows.size():
 				var away: Vector2 = (Vector2(rows[number].at.x, rows[number].at.z) - at).abs()
-				if away.x > REACH.x or away.y > REACH.y or away.length() >= nearest or kind != 0 and things.kind(rows[number].index) != kind:
+				if away.x > reach.x or away.y > reach.y or away.length() >= nearest or kind != 0 and things.kind(rows[number].index) != kind:
 					continue
 				nearest = away.length()
 				best = Vector3i(x, z, number)

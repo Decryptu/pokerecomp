@@ -9,7 +9,6 @@ const SCENES: Dictionary[StringName, Dictionary] = { ## By the machinery's numbe
 }
 const SWORDS: int = 57
 const FLASH: int = 2 ## A thing: the light in which somebody changes.
-const HALF: float = 8.0 ## Units, as scripts count heights.
 const OPENS: Array[int] = [5, 34] ## Pictures, out of the Ball and back into it.
 const SWAPS: int = 15
 const CHANGES: int = 12
@@ -50,29 +49,22 @@ func _show(thing: Gen5Thing, at: Vector3, motions: Array = range(thing.motions.s
 		thing.motions[index].start()
 
 
-static func _spot(values: PackedInt32Array) -> Vector3:
-	return Vector3(values[1] * TILE + TILE / 2.0, values[2] * HALF, values[3] * TILE + TILE / 2.0)
-
-
 func special_mon_jump(values: PackedInt32Array) -> void: ## 0 from the player's hand, 1 back into it, then where, how high and for how long.
 	var hand: Vector3 = where(body())
 	var back: bool = values[0] != 0
-	var from: Vector3 = _spot(values) if back else hand
-	var to: Vector3 = hand if back else _spot(values)
+	var from: Vector3 = over(values[1], values[2], values[3]) if back else hand
+	var to: Vector3 = hand if back else over(values[1], values[2], values[3])
 	var ball: Gen5Thing = things[int(back)]
 	if not back:
 		field.sound(SOUND_THROWN)
 	_show(ball, from, [])
-	for frame: int in range(1, values[5] + 1):
-		var rises: int = frame if frame < (values[5] + 1) / 2 else values[5] - frame
-		ball.at = from.lerp(to, float(frame) / values[5]) + Vector3.UP * values[4] * HALF * rises / values[5]
-		await field.passed
+	await toss(ball, from, to, values[4] * HALF, values[5])
 	ball.shown = not back
 
 
 func special_mon_appear(values: PackedInt32Array) -> void:
 	field.sound(SOUND_IN if values[0] != 0 else SOUND_OUT)
-	_show(things[int(values[0] != 0)], _spot(values))
+	_show(things[int(values[0] != 0)], over(values[1], values[2], values[3]))
 
 
 func special_mon_wait_frame(values: PackedInt32Array) -> void:
@@ -102,7 +94,7 @@ func plugin16_start_chase(values: PackedInt32Array) -> void:
 	_chased = field.crowd.find(values[0]) as Gen5Actor
 	if _chased != null:
 		_chasing = true
-		field.run_task(_chase)
+		_chase()
 
 
 func plugin16_wait_chase(_values: PackedInt32Array) -> void:
@@ -131,7 +123,7 @@ func _chase() -> void: ## Through the air, changing its look on the way.
 
 
 func plugin16_drop_actor(_values: PackedInt32Array) -> void:
-	field.run_task(_drop)
+	_drop()
 
 
 func _drop() -> void: ## Down to the ground, a unit a frame.

@@ -197,10 +197,6 @@ func get_is_one_shot_dr_obtained_02_f2(values: PackedInt32Array) -> bool:
 	return get_is_one_shot_dr_obtained(values)
 
 
-func do_save_flag_set(_values: PackedInt32Array) -> void:
-	field.memory["may_save"] = true
-
-
 func cmd_c_gear_power_on(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
 	state.extra["c_gear"] = true
 	return ask({"kind": "c_gear"})

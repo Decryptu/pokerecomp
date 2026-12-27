@@ -119,7 +119,7 @@ func _break_through() -> void:
 	kept[BROKEN] = true
 	things[RUBBLE].play(0)
 	field.sound(SOUND_BREAKS)
-	field.run_task(_fall_silent)
+	_fall_silent()
 	field.sound(SOUND_STOPS)
 	await shake(-JOLTS[1], 4)
 	await field.go_on(STALLS)
