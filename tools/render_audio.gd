@@ -88,7 +88,7 @@ func _sweep_gen1(
 
 
 func _run_later(data: GameData, kind: StringName, id: String, frames: int, stereo: bool, prefix: String) -> int:
-	var on_ds: bool = data.generation == RomRegistry.GEN4
+	var on_ds: bool = data.generation >= RomRegistry.GEN4
 	var ids: Array = [id]
 	if id == "all" and kind == &"cry":
 		ids = range(1, data.species_count() + 1)
@@ -98,7 +98,7 @@ func _run_later(data: GameData, kind: StringName, id: String, frames: int, stere
 	elif id == "all":
 		ids = range(1, Gen3SoundBank.open(data.gen3_assets(&"audio")).song_count())
 	for each: Variant in ids:
-		var result: Dictionary = PokeAudioRender.render_gen4(data, kind, str(each), frames) if on_ds else PokeAudioRender.render_gen3(data, kind, str(each), frames, stereo)
+		var result: Dictionary = PokeAudioRender.render_ds(data, kind, str(each), frames) if on_ds else PokeAudioRender.render_gen3(data, kind, str(each), frames, stereo)
 		if not result["ok"]:
 			printerr("Render of %s %s failed: %s" % [kind, each, result["reason"]])
 			return 1

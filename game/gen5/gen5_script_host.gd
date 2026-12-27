@@ -24,7 +24,7 @@ var _inside: bool = false
 var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
-	Gen5ScriptPastimes,
+	Gen5ScriptPastimes, Gen5ScriptScenes,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []

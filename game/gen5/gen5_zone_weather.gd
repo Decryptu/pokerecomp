@@ -1,0 +1,35 @@
+class_name Gen5ZoneWeather
+extends RefCounted
+## Which weather a zone has (`zone_weather.c`): its own, that of a calendar for some, or one the story brings.
+
+enum { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDERSTORM, GUSTY_RAIN, DIAMOND_DUST, HAZE, ENTRALINK_WHITE, ENTRALINK_BLACK, OTHER_SANDSTORM }
+
+const NONE: int = 0xFFFF
+const DAYS: Array[int] = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335] ## Before each month, of a year with a 29th of February.
+const STORM_ZONE: int = 337
+const STORM_FLAG: int = 0x96D
+
+
+static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
+	if zone == STORM_ZONE and field.family == Gen5Layout.SECOND and field.state.flag(STORM_FLAG):
+		return GUSTY_RAIN if field.data.id == RomRegistry.BLACK2 else THUNDERSTORM
+	var today: Dictionary = field.clock.now.call()
+	var out: int = -1 if field.season() != field.clock.calendar() else by_calendar(field.files, zone, int(today.month), int(today.day))
+	return out if out >= 0 else int(field.header_of(zone).weather)
+
+
+static func by_calendar(files: Gen4Files, zone: int, month: int, day: int) -> int: ## -1 for a zone that has none.
+	var zones: PackedByteArray = files.member(&"weather_calendar", 1)
+	for at: int in range(2, zones.size() - 3, 4):
+		if zones.decode_u16(at) == zone:
+			return files.member(&"weather_calendar", 0)[zones.decode_u16(at + 2) + DAYS[month - 1] + day - 1]
+	return -1
+
+
+static func in_battle(weather: int) -> int: ## The number of what falls there too, or 0.
+	match weather:
+		RAIN, THUNDERSTORM, GUSTY_RAIN:
+			return RAIN
+		SANDSTORM, OTHER_SANDSTORM:
+			return SANDSTORM
+	return BLIZZARD if weather == BLIZZARD or weather == FLUTTER else SUNNY

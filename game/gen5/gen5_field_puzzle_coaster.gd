@@ -174,7 +174,7 @@ func _tell_near() -> void: ## The nearest car is heard.
 	var volume: int = _loudness(_speed(nearest), LOUD_OUTSIDE) if least < NEAR else 0
 	if volume != _volume:
 		_volume = volume
-		hum(ROLLS, volume)
+		swell(ROLLS, volume)
 
 
 func _carry() -> void:

@@ -136,6 +136,10 @@ func hum(id: StringName, volume: int) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
 
+func swell(id: StringName, volume: int) -> void: ## Of one that goes on.
+	field.put({"kind": "ambience_volume", "id": id, "volume": volume})
+
+
 func hush(id: StringName) -> void:
 	field.put({"kind": "stop_ambience", "id": id})
 

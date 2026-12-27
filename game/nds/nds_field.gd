@@ -110,3 +110,21 @@ func fading() -> bool:
 func wait_fade() -> void:
 	while fading():
 		await ticked
+
+
+func able_mons() -> int:
+	var out: int = 0
+	for mon: Dictionary in state.party:
+		out += 1 if int(mon.hp) > 0 and not mon.egg else 0
+	return out
+
+
+func knower_of(move: int) -> int: ## `Party_HasMonWithMove`: a party slot, or -1.
+	for slot: int in state.party.size():
+		if not state.party[slot].egg and move in state.party[slot].moves:
+			return slot
+	return -1
+
+
+func has_room() -> bool: ## For one more Pokémon, in the party or a box.
+	return state.party.size() < Gen4State.MOST_PARTY or state.free_box() >= 0

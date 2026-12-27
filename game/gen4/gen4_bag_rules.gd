@@ -182,6 +182,7 @@ static func use_here(data: GameData, state: Gen4State, item: int) -> Dictionary:
 		line = &"lingers"
 	else:
 		field["repel"] = int(data.item(item)["hold_effect_parameter"])
+		field["repel_item"] = item
 		line = &"repel"
 		out = {"spent": true, "sound": &"SEQ_SE_DP_CARD2"}
 	var entry: int = LINES[line][1 if is_heartgold(data) else 0]
