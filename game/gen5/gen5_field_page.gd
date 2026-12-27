@@ -29,8 +29,8 @@ func _init(session: Gen4Game) -> void:
 	_session = weakref(session)
 	state = session.state as Gen5State
 	scenes[0] = view
-	top.backdrop = false
 	view.surface = top
+	top.backdrop = false
 	words = Gen5FieldTalk.new(self, state.options)
 	words.spot_of = _tail_of
 	words.is_beyond = _is_beyond

@@ -184,6 +184,7 @@ func set_rail(at: Vector3i) -> void: ## `RailUnit_SetRailPosition`
 	rail = true
 	place = at
 	place_before = at
+	lost = true
 	lie_on(rails)
 
 

@@ -407,6 +407,7 @@ func _begin_anew() -> void: ## What is forgotten in another zone.
 	lit = light & LIT != 0 or dark and memory.get("lit", false)
 	memory["lit"] = lit and dark
 	state.set_flag(Gen5FieldPushing.STRONG, false)
+	strides.enter_zone()
 
 
 func _put_down(to: Dictionary) -> void:

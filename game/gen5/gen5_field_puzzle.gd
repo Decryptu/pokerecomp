@@ -21,10 +21,13 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 	},
 }
 const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
-	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 279: &"forest", 424: &"city"}, Gen5Layout.SECOND: {52: &"boat", 279: &"forest", 490: &"avenue", 491: &"avenue"},
+	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 241: &"abyss", 279: &"forest", 424: &"city"},
+	Gen5Layout.SECOND: {52: &"boat", 241: &"abyss", 279: &"forest", 490: &"avenue", 491: &"avenue"},
 }
 const FOREST: int = 279 ## The Entralink, before the nine maps of the forest.
 const FOREST_END: int = 289
+const ABYSS: int = 241 ## The Abyssal Ruins, under water and inside.
+const ABYSS_END: int = 249
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
@@ -62,7 +65,7 @@ static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 	if anew or int(record.get("zone", -1)) != on.zone:
 		record = {"zone": on.zone, "kept": {}}
 		on.memory[KEY] = record
-	var place: int = FOREST if on.zone in range(FOREST, FOREST_END) else on.zone
+	var place: int = FOREST if on.zone in range(FOREST, FOREST_END) else ABYSS if on.zone in range(ABYSS, ABYSS_END) else on.zone
 	var name: StringName = FILES[on.family].get(which, ZONES[on.family].get(place, &""))
 	if name.is_empty():
 		return null
