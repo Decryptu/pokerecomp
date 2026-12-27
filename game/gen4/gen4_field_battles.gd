@@ -154,14 +154,21 @@ func _after_wild(mon: Dictionary) -> void:
 ## `Encounter_NewVsLink`: copies fight, so that nothing they go through is kept. [param type] adds to a linked battle's.
 func link(foes: Array, mine: Array, teams: Array, type: int = 0, mate: Gen4Peer = null, beside: Array = []) -> void: ## Against one save or two of the player's, [param mate] at their side.
 	var setup: Dictionary = own({"background": LINK_BACKGROUND, "terrain": GROUNDS[LINK_BACKGROUND]}).merged({"type": LINK | type, "player": mine.duplicate(true),
-		"enemy": teams[0].duplicate(true), "trainer_a": 0, "trainers": {1: _as_trainer(foes[0]), 3: _as_trainer(foes[-1])}}, true)
+		"enemy": _healed(teams[0]), "trainer_a": 0, "trainers": {1: _as_trainer(foes[0]), 3: _as_trainer(foes[-1])}}, true)
 	if mate != null:
 		setup.trainers[2] = _as_trainer(mate).merged({"female": mate.state.gender != 0, "class": mate.state.gender + int((OTHER_PLAYERS.get(_field.family, {}) as Dictionary).get(Gen4Layout.family(mate.data.id), 0))}, true)
-		setup.merge({"enemy_b": teams[1].duplicate(true), "partner": {"trainer": 0, "party": beside.duplicate(true)}}, true)
+		setup.merge({"enemy_b": _healed(teams[1]), "partner": {"trainer": 0, "party": _healed(beside)}}, true)
 	setup.erase("afoot")
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[0])
 	await fight(setup, true)
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[linked() + 1])
+
+
+func _healed(party: Array) -> Array: ## As the attendant sends everybody in.
+	var out: Array = party.duplicate(true)
+	for mon: Dictionary in out:
+		Gen4Mon.heal(_field.data, mon)
+	return out
 
 
 func _as_trainer(peer: Gen4Peer) -> Dictionary:
