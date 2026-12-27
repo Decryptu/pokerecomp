@@ -285,7 +285,7 @@ func cure_bonds(mon: int) -> void: ## What lasts as long as [param mon] stays.
 func condition_param(condition: int) -> int: ## The move, or whom it hangs on.
 	var value: int = conditions[condition]
 	match Gen5Condition.kind(value):
-		Gen5Condition.TURNS:
+		Gen5Condition.PERMANENT, Gen5Condition.TURNS:
 			return Gen5Condition.param_of(value)
 		Gen5Condition.WITH_MON, Gen5Condition.WITH_MON_TURNS:
 			return Gen5Condition.mon_of(value)
