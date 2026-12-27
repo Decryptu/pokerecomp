@@ -22,6 +22,7 @@ class Client: ## Someone who gives orders: the player 0, their partner 2, their 
 	var trainer: Dictionary = {}
 	var human: bool = false
 	var items: Array[int] = [] ## Four, 0 for none, which its trainer may use.
+	var dice := Gen5Random.new() ## Its own, which begins as the battle's does.
 
 
 class Effect: ## Of a side or of the field.
@@ -67,6 +68,7 @@ class MonSet: ## The targets of a move, and what each has taken of it (`BattleMo
 var data: GameData
 var setup: Dictionary = {}
 var random := Gen5Random.new()
+var script_random := Gen5Random.new() ## What the AI's scripts draw from: the console's own there, not the battle's.
 var lists: Gen5BattleLists
 var style: int = SINGLE
 var type: int = WILD
@@ -99,6 +101,7 @@ func _init(source: GameData, given: Dictionary) -> void:
 	setup = given
 	lists = Gen5BattleLists.new(source.gen4_files())
 	random = given.get("random", random)
+	script_random.value = ~random.value
 	style = int(given.get("style", SINGLE))
 	type = int(given.get("type", WILD))
 	terrain = int(given.get("terrain", 0))
@@ -133,6 +136,10 @@ func _seat() -> void: ## Gives every client its party and its places.
 			clients[id] = _client(id, parties[id])
 
 
+func has_launcher() -> bool: ## The Wonder Launcher instead of the bag.
+	return bool(setup.get("launcher", false))
+
+
 func given_client(key: String, name: String) -> Dictionary:
 	var out: Dictionary = setup.get(key, {})
 	return out if name.is_empty() else out.get(name, {})
@@ -141,6 +148,7 @@ func given_client(key: String, name: String) -> Dictionary:
 func _client(id: int, party: Array) -> Client:
 	var out := Client.new()
 	out.id = id
+	out.dice.value = random.value
 	out.human = id == 0 and not setup.get("demo", false)
 	out.cover = 1 if style == ROTATION else mini(place_clients.count(id), party.size())
 	out.trainer = [{}, setup.get("trainer_a", {}), given_client("partner", "trainer"), setup.get("trainer_b", {})][id]

@@ -198,7 +198,7 @@ func _ai_go_to_by_effect() -> void:
 
 
 func _ai_if_random(op: int) -> void:
-	_ai_test(op, client_random.below(256), _ai_read())
+	_ai_test(op, script_random.below(256), _ai_read())
 
 
 func _ai_if_turn_random(op: int) -> void:
@@ -458,7 +458,7 @@ func _ai_guess_ability() -> int: ## `GuessAbility`: sure of its own side's, and 
 		return shown if shown != 0 else mon.ability
 	var kind: Dictionary = Gen5Mon.record(data, mon.species, mon.form)
 	var could: Array = ((kind["abilities"] as Array) + [kind["hidden_ability"]]).filter(func(one: Variant) -> bool: return int(one) != 0)
-	return int(could[client_random.below(could.size())])
+	return int(could[script_random.below(could.size())])
 
 
 func _ai_load_true_ability() -> void:

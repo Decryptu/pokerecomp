@@ -481,6 +481,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020900D0, 24, 0x00F9001C],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020900FC, 24, 0x00F9001C],
 	},
+	&"launcher_items": { ## The Wonder Launcher's, each with its cost.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A03C8, 184, 0x00010265],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A03E0, 184, 0x00010265],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092B3C, 184, 0x00010265],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092B68, 184, 0x00010265],
+	},
 }
 
 
