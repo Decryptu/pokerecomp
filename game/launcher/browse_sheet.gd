@@ -138,10 +138,9 @@ func _row_button(row: Dictionary) -> Gen2LauncherButton:
 	var button: Gen2LauncherButton = Gen2LauncherButton.create(
 		_theme,
 		String(row["name"]),
-		Gen2LauncherButton.Variant.QUIET,
+		Gen2LauncherButton.Variant.ROW,
 		&"folder" if folder else &"save",
 	)
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.clip_text = true
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var path: String = String(row["path"])

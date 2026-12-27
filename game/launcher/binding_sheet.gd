@@ -107,7 +107,7 @@ func _refresh() -> void:
 		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(description)
 		var remove: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-			_theme, &"trash", Gen2LauncherButton.Variant.DANGER, 36.0
+			_theme, &"trash", Gen2LauncherButton.Variant.DANGER, Gen2LauncherUI.TOUCH_TARGET
 		)
 		remove.tooltip_text = "Remove"
 		remove.set_disabled_state(_keeps_one() and bindings.size() <= 1)
@@ -136,7 +136,7 @@ func _start_capture() -> void:
 	_capturing = true
 	_pending = {}
 	_prompt.text = "Tap a key or a controller button. Hold one to cancel."
-	_prompt.add_theme_color_override("font_color", _theme.accent)
+	_prompt.add_theme_color_override("font_color", _theme.accent_ink)
 	set_process(true)
 
 

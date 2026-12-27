@@ -9,11 +9,9 @@ extends Button
 enum Variant {
 	## The one action a screen is about: a filled accent pill.
 	PRIMARY,
-	## A chip that fills with the accent when it is reached.
+	## A plate a step up from the page.
 	NEUTRAL,
-	## A hairline and nothing else until it is reached. The outline is what says
-	## a control rather than a caption: without one "Which bugs..." was read as
-	## the line of text above it.
+	## Bare until it is reached.
 	QUIET,
 	## Quiet, but standing on the toast's chip rather than on the page. The
 	## page's own muted ink is all but invisible against a surface that is the
@@ -26,6 +24,10 @@ enum Variant {
 	## One page in the top tab strip: a pill carrying a glyph, and its name too
 	## where the row is wide enough.
 	TAB,
+	## One line of a menu: as wide as its panel, its words against the left edge.
+	ROW,
+	## The line of a menu that destroys something.
+	ROW_DANGER,
 }
 
 const ICON_SIDE: float = 23.0
@@ -60,7 +62,7 @@ static func create(
 	button.variant = kind
 	button.text = label
 	button._glyph = glyph
-	button.custom_minimum_size = Vector2(0, 42)
+	button.custom_minimum_size = Vector2(0, 52.0 if button._is_row() else 44.0)
 	button.repaint()
 	return button
 
@@ -69,7 +71,7 @@ static func icon_only(
 	palette: Gen2LauncherTheme,
 	glyph: StringName,
 	kind: Variant = Variant.QUIET,
-	side: float = 42.0,
+	side: float = 44.0,
 ) -> Gen2LauncherButton:
 	var button: Gen2LauncherButton = create(palette, "", kind, glyph)
 	button.set_side(side)
@@ -114,7 +116,11 @@ func _init() -> void:
 	focus_entered.connect(_on_hover.bind(true))
 	focus_exited.connect(_on_hover.bind(false))
 	pressed.connect(func() -> void: Gen2LauncherAudio.play(sound))
-	resized.connect(_centre_pivot)
+	offset_transform_enabled = true
+	offset_transform_visual_only = true
+	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	button_down.connect(_squeeze.bind(true))
+	button_up.connect(_squeeze.bind(false))
 
 
 func set_glyph(glyph: StringName) -> void:
@@ -132,65 +138,63 @@ func set_active(active: bool) -> void:
 	repaint()
 
 
+func _is_row() -> bool:
+	return variant == Variant.ROW or variant == Variant.ROW_DANGER
+
+
 func _paint() -> Dictionary:
-	# Reached means hovered, focused or the current choice. The three look the
-	# same on purpose: a pad moving onto a control has to read exactly as a
-	# pointer resting on it.
+	# Hovered, focused and current look the same on purpose: a pad moving onto a
+	# control has to read exactly as a pointer resting on it.
 	var reached: bool = _lit or _active
-	var fill: Color = _theme.surface
-	var border: Color = Color(0, 0, 0, 0)
-	var ink: Color = _theme.on_surface
-	# Only enough room either side of the glyph to keep it off the edge: a button
-	# is mostly icon, which is what makes one readable at a glance and at a
-	# distance.
-	var pad_x: int = 0 if text.is_empty() else 20
-	var pad_y: int = 8
-	if variant == Variant.TAB:
-		return _tab_paint()
+	var tint: Color = _theme.text
+	var ink: Color = _theme.text
+	var idle: float = 0.0
+	var lit: float = 0.10
 	match variant:
 		Variant.PRIMARY:
-			fill = _theme.accent
+			tint = _theme.accent.lightened(0.10) if _lit else _theme.accent
 			ink = _theme.on_accent
-		Variant.QUIET:
-			fill = _theme.accent_wash(0.13) if _active else Color(0, 0, 0, 0)
-			border = _theme.accent_wash(0.45) if _active else _theme.line
-			ink = _theme.accent if _active else _theme.muted
-		Variant.ON_CHIP:
-			fill = _theme.with_alpha(_theme.on_surface, 0.16) if reached else Color(0, 0, 0, 0)
-			ink = _theme.with_alpha(_theme.on_surface, 1.0 if reached else 0.7)
-		Variant.DANGER:
-			fill = _theme.with_alpha(_theme.error, 0.12)
-			border = _theme.with_alpha(_theme.error, 0.40)
-			ink = _theme.error
-		# The chosen segment is a chip in its track, so which one is chosen reads
-		# from the fill rather than from a hairline around it.
-		Variant.SEGMENT:
-			fill = _theme.surface if _active else Color(0, 0, 0, 0)
-			ink = _theme.on_surface if _active else _theme.muted
-			pad_x = 14
-			pad_y = 7
-		# A plain chip: reaching it fills it with the accent.
+			idle = 1.0
+			lit = 1.0
 		Variant.NEUTRAL:
-			fill = _theme.accent if reached else _theme.surface
-			ink = _theme.on_accent if reached else _theme.on_surface
-	return {"fill": fill, "border": border, "ink": ink, "pad_x": pad_x, "pad_y": pad_y}
-
-
-## A tab says two things where the rest of the set says one, so being current and
-## being reached are drawn apart.
-func _tab_paint() -> Dictionary:
-	var fill: Color = Color(0, 0, 0, 0)
-	var ink: Color = _theme.muted
-	if _lit:
-		fill = _theme.accent
-		ink = _theme.on_accent
-	elif _active:
-		fill = _theme.surface
-		ink = _theme.on_surface
+			idle = 0.09
+			lit = 0.17
+		Variant.QUIET, Variant.SEGMENT:
+			lit = 0.12 if _active else 0.08
+			ink = _theme.text if reached else _theme.muted
+		Variant.ON_CHIP:
+			tint = _theme.on_surface
+			lit = 0.16
+			ink = _theme.with_alpha(tint, 1.0 if reached else 0.7)
+		Variant.DANGER:
+			tint = _theme.error
+			ink = tint
+			idle = 0.14
+			lit = 0.26
+		Variant.TAB:
+			return _tab_paint()
+		Variant.ROW_DANGER:
+			ink = _theme.error
 	return {
-		"fill": fill, "border": Color(0, 0, 0, 0), "ink": ink,
-		"pad_x": 10 if text.is_empty() else 18, "pad_y": 8,
+		"fill": _theme.with_alpha(tint, lit if reached else idle), "ink": ink,
+		"pad_x": _pad_x(), "pad_y": 8,
 	}
+
+
+## The strip draws the plate behind the current tab, so a tab fills only for a
+## pointer resting on another one.
+func _tab_paint() -> Dictionary:
+	var resting: Color = _theme.text if _lit else _theme.muted
+	return {
+		"fill": _theme.with_alpha(_theme.text, 0.10 if _lit and not _active else 0.0),
+		"ink": _theme.on_surface if _active else resting, "pad_x": _pad_x(), "pad_y": 8,
+	}
+
+
+func _pad_x() -> int:
+	if text.is_empty():
+		return 10 if variant == Variant.TAB else 0
+	return 16 if _is_row() or variant == Variant.SEGMENT else 20
 
 
 func repaint() -> void:
@@ -199,41 +203,35 @@ func repaint() -> void:
 	var radius: float = _radius()
 	var paint: Dictionary = _paint()
 	var fill: Color = paint["fill"]
-	var border: Color = paint["border"]
 	var ink: Color = paint["ink"]
 	var pad_x: int = paint["pad_x"]
 	var pad_y: int = paint["pad_y"]
 	var icon_side: float = ICON_SIDE
 
-	_style("normal", fill, border, radius, pad_x, pad_y)
-	_style("hover", _hovered(fill), _hovered(border), radius, pad_x, pad_y)
-	_style("pressed", _pressed_fill(fill), _hovered(border), radius, pad_x, pad_y)
-	_style("disabled", _theme.with_alpha(fill, 0.4), _theme.with_alpha(border, 0.4),
-		radius, pad_x, pad_y)
-	# Focus is not hover or the active value. A heavy accent ring standing clear
-	# of the button is always present, so keyboard and controller users can locate
-	# the cursor even on a filled primary button or the already-selected tab,
-	# where a flush ring would only read as a slightly larger button.
-	add_theme_stylebox_override(
-		"focus", _theme.padded(_theme.focus_ring(radius, 3), pad_x, pad_y)
-	)
+	_style("normal", fill, radius, pad_x, pad_y)
+	_style("hover", fill, radius, pad_x, pad_y)
+	_style("pressed", _pressed_fill(fill), radius, pad_x, pad_y)
+	_style("disabled", _theme.with_alpha(fill, fill.a * 0.4), radius, pad_x, pad_y)
+	# [Gen2FocusCursor] marks the control a pad is on.
+	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color",
 			"font_focus_color"]:
 		add_theme_color_override(state, ink)
 	add_theme_color_override("font_disabled_color", _theme.faint)
 	add_theme_constant_override("icon_max_width", int(icon_side))
-	if not _glyph.is_empty():
-		icon = PokeLauncherIcon.raster(
-			_glyph, icon_side, _theme.faint if disabled else ink
-		)
+	icon = null if _glyph.is_empty() else PokeLauncherIcon.raster(
+		_glyph, icon_side, _theme.faint if disabled else ink
+	)
 	# Godot gives the icon the left slot and the label the rest of the width, so
 	# a button with no label leaves its icon hard against the left edge. Centring
 	# the icon and dropping the separation is what puts it in the middle.
 	icon_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if not text.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
 	)
-	add_theme_constant_override("h_separation", 9 if not text.is_empty() else 0)
+	add_theme_constant_override("h_separation", (14 if _is_row() else 9) if not text.is_empty() else 0)
+	if _is_row() or variant == Variant.SEGMENT:
+		alignment = HORIZONTAL_ALIGNMENT_LEFT if not text.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
 
 
 func set_disabled_state(off: bool) -> void:
@@ -242,55 +240,43 @@ func set_disabled_state(off: bool) -> void:
 
 
 func _radius() -> float:
-	match variant:
-		Variant.TAB:
-			return Gen2LauncherTheme.RADIUS_PILL
-		Variant.SEGMENT:
-			return Gen2LauncherTheme.RADIUS_SM - 2.0
-	return Gen2LauncherTheme.RADIUS_MD
+	return Gen2LauncherTheme.RADIUS_PILL if variant == Variant.TAB else Gen2LauncherTheme.RADIUS_SM
 
 
 func _style(
-	state: String, fill: Color, border: Color, radius: float, pad_x: int, pad_y: int,
-	border_width: int = 1,
+	state: String, fill: Color, radius: float, pad_x: int, pad_y: int
 ) -> void:
 	add_theme_stylebox_override(
-		state, _theme.padded(_theme.box(fill, radius, border, border_width), pad_x, pad_y)
+		state, _theme.padded(_theme.box(fill, radius), pad_x, pad_y)
 	)
-
-
-func _hovered(colour: Color) -> Color:
-	if colour.a <= 0.0:
-		return _theme.accent_wash(0.10) if variant != Variant.PRIMARY else colour
-	return colour.lerp(_theme.text if variant == Variant.PRIMARY else _theme.accent, 0.14)
 
 
 func _pressed_fill(colour: Color) -> Color:
 	if colour.a <= 0.0:
-		return _theme.accent_wash(0.18)
-	return colour.darkened(0.10) if not _theme.is_dark() else colour.lightened(0.08)
+		return _theme.with_alpha(_theme.text, 0.14)
+	return colour.darkened(0.12) if colour.a >= 1.0 else Color(colour, minf(colour.a * 1.5, 1.0))
 
 
-func _centre_pivot() -> void:
-	pivot_offset = size * 0.5
+## A press is felt under a thumb that covers the button it is on.
+func _squeeze(down: bool) -> void:
+	if not is_inside_tree() or (down and disabled):
+		return
+	var tween: Tween = create_tween()
+	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(
+		self, "offset_transform_scale", Vector2.ONE * (0.96 if down else 1.0), 0.07 if down else 0.16
+	)
 
 
-## Only the tabs move: the strip is the launcher's one place where a pointer
-## wants to feel the target under it.
 func _on_hover(entered: bool) -> void:
 	if disabled:
 		return
 	# Focus and the pointer both count as reached, so a button the mouse has left
 	# stays lit while a pad is still on it.
 	var reached: bool = entered or has_focus() or is_hovered()
-	if reached != _lit:
-		_lit = reached
-		repaint()
+	if reached == _lit:
+		return
+	_lit = reached
+	repaint()
 	if entered:
 		Gen2LauncherAudio.play(&"hover")
-	if variant != Variant.TAB or not is_inside_tree():
-		return
-	_centre_pivot()
-	var tween: Tween = create_tween()
-	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(self, "scale", Vector2.ONE * (1.07 if entered else 1.0), 0.18)

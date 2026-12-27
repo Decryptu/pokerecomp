@@ -7,6 +7,12 @@ extends Control
 
 const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
 
+## The slots stand beside what is in them until the window is narrower than this.
+const PANES_WIDTH: float = 700.0
+const SLOTS_WIDTH: float = 330.0
+const PLAY_HEIGHT: float = 56.0
+const SLOT: StringName = &"slot"
+
 var _palette: Gen2LauncherTheme = null
 var _data: GameData = null
 var _data_override: GameData = null
@@ -22,7 +28,11 @@ var _pending_sav_base: String = ""
 
 var _shell: Gen2LauncherShell = null
 var _page: VBoxContainer = null
-var _slots_container: HFlowContainer = null
+var _slots_container: VBoxContainer = null
+var _slots_pane: Gen2LauncherScroll = null
+var _panes: BoxContainer = null
+var _play: Gen2LauncherButton = null
+var _start: Gen2LauncherButton = null
 var _details_box: VBoxContainer = null
 var _status_title: String = ""
 var _status_detail: String = ""
@@ -77,8 +87,7 @@ func open_new_game(slot: int = -1) -> bool:
 		return false
 	if slot < 0 and _selected_slot < 0 and not open_new_slot():
 		return false
-	_new_game_visible = true
-	_refresh_details()
+	_open_form()
 	return true
 
 
@@ -92,9 +101,17 @@ func open_new_slot() -> bool:
 		_set_status(&"error", "No new slot is available.", "Delete a save to free one.")
 		return false
 	_selected_slot = slot
-	_new_game_visible = true
-	_refresh_details()
+	_open_form()
 	return true
+
+
+func _open_form() -> void:
+	_new_game_visible = true
+	_dress_cards()
+	_refresh_details()
+	if is_instance_valid(_start) and _start.is_inside_tree() \
+			and not PokeInputDevice.is_pointer(Gen2InputRuntime.instance().device()):
+		_start.grab_focus()
 
 
 ## Starts a new game in the selected slot by running the cartridge's own intro.
@@ -248,17 +265,11 @@ func _build_ui() -> void:
 	_shell = Gen2LauncherShell.create(_palette)
 	add_child(_shell)
 
-	var back: Gen2LauncherButton = Gen2LauncherButton.create(
-		_palette, "Shelf", Gen2LauncherButton.Variant.QUIET, &"back"
-	)
-	back.pressed.connect(_back_to_launcher)
-	_shell.add_action(back)
-
-	_page = Gen2LauncherUI.column(Gen2LauncherUI.GAP_LG)
+	_page = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
 	var head: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
 	_page.add_child(head)
 	var save_title: Label = Gen2LauncherUI.title(
-		_palette, "Save data", Gen2LauncherTheme.FONT_DISPLAY
+		_palette, "Saves"
 	)
 	save_title.name = "SaveScreenTitle"
 	head.add_child(save_title)
@@ -273,17 +284,23 @@ func _build_ui() -> void:
 	game_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(game_title)
 
-	_slots_container = HFlowContainer.new()
-	_slots_container.add_theme_constant_override("h_separation", Gen2LauncherUI.GAP_MD)
-	_slots_container.add_theme_constant_override("v_separation", Gen2LauncherUI.GAP_MD)
+	_panes = BoxContainer.new()
+	_panes.add_theme_constant_override("separation", Gen2LauncherUI.GAP_LG)
+	_panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page.add_child(_panes)
+	_slots_pane = Gen2LauncherScroll.create()
+	_panes.add_child(_slots_pane)
+	_slots_container = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_slots_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_page.add_child(_slots_container)
+	_slots_pane.content().add_child(_slots_container)
 
 	var details: Gen2LauncherScroll = Gen2LauncherScroll.create()
-	_page.add_child(details)
-	_details_box = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-	_details_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.content().add_child(_details_box)
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panes.add_child(details)
+	_details_box = Gen2LauncherUI.page_column(details)
+	_page.resized.connect(_shape)
+	_slots_container.minimum_size_changed.connect(_shape)
+	_shape()
 
 	_shell.add_page(&"saves", "Saves", &"save", _page)
 
@@ -325,6 +342,24 @@ func _build_ui() -> void:
 	_sav_export_dialog.handed_off.connect(_on_export_handed_off)
 
 
+func _shape() -> void:
+	var beside: bool = _page.size.x >= PANES_WIDTH
+	_panes.vertical = not beside
+	_slots_pane.size_flags_horizontal = Control.SIZE_FILL if beside else Control.SIZE_EXPAND_FILL
+	_slots_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL if beside else Control.SIZE_FILL
+	_slots_pane.custom_minimum_size = Vector2(SLOTS_WIDTH, 0.0) if beside else Vector2(0.0, minf(
+		_slots_pane.content().get_combined_minimum_size().y, _page.size.y * 0.36
+	))
+
+
+func _show_hints() -> void:
+	_shell.set_hints([
+		{"action": &"ui_cancel", "label": "Cancel", "run": cancel_new_game}
+			if _new_game_visible else
+		{"action": &"ui_cancel", "label": "Shelf", "run": _back_to_launcher},
+	])
+
+
 func _picker(
 	title: String, mode: FileDialog.FileMode, filters: PackedStringArray
 ) -> Gen2LauncherFilePicker:
@@ -351,58 +386,97 @@ func _refresh() -> void:
 
 
 func _refresh_slot_cards() -> void:
+	var held: Control = get_viewport().gui_get_focus_owner()
+	var refocus: bool = held != null and _slots_container.is_ancestor_of(held)
 	Gen2LauncherUI.clear(_slots_container)
-	_slots_container.visible = not _new_game_visible
-
 	for row: Dictionary in _slots:
-		_slots_container.add_child(_slot_card(row))
+		var card: Gen2LauncherCard = _slot_card(row)
+		_slots_container.add_child(card)
+		if refocus and int(row["slot"]) == _selected_slot:
+			card.grab_focus()
 
 	var add: Gen2LauncherButton = Gen2LauncherButton.create(
-		_palette, "New slot", Gen2LauncherButton.Variant.NEUTRAL, &"plus"
+		_palette, "New slot", Gen2LauncherButton.Variant.ROW, &"plus"
 	)
-	add.custom_minimum_size = Vector2(160, 92)
 	add.pressed.connect(func() -> void: open_new_slot())
 	_slots_container.add_child(add)
 
 
-func _slot_card(row: Dictionary) -> Control:
+func _slot_card(row: Dictionary) -> Gen2LauncherCard:
 	var slot: int = int(row["slot"])
-	var selected: bool = slot == _selected_slot
-	var card: Gen2LauncherCard = (
-		Gen2LauncherCard.selected(_palette, Gen2LauncherTheme.RADIUS_MD, 16) if selected
-		else Gen2LauncherCard.create(_palette, Gen2LauncherTheme.RADIUS_MD, 16)
+	var card: Gen2LauncherCard = Gen2LauncherCard.create(
+		_palette, Gen2LauncherTheme.RADIUS_SM, 16, 10
 	)
-	card.custom_minimum_size = Vector2(216, 92)
-	var button := Button.new()
-	button.flat = true
-	button.focus_mode = Control.FOCUS_ALL
-	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.pressed.connect(select_slot.bind(slot))
-	card.add_child(button)
+	card.make_focusable()
+	card.set_meta(SLOT, slot)
+	card.activated.connect(_on_slot_pressed.bind(slot))
+	card.focus_entered.connect(_show_slot.bind(slot))
 
 	var column: VBoxContainer = Gen2LauncherUI.column(2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(column)
 	var top: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_SM)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(top)
-	var heading: Label = Gen2LauncherUI.body(_palette, "Slot %d" % (slot + 1))
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(heading)
-	var state: Label = Gen2LauncherUI.caption(_palette, _slot_state(row))
-	state.add_theme_color_override("font_color", _slot_state_color(row))
-	top.add_child(state)
 	var label: String = String(row.get("label", ""))
+	var heading: Label = Gen2LauncherUI.body(
+		_palette, label if not label.is_empty() else "Slot %d" % (slot + 1)
+	)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.clip_text = true
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(heading)
+	if not bool(row["valid"]):
+		var state: Label = Gen2LauncherUI.caption(_palette, _slot_state(row))
+		state.add_theme_color_override("font_color", _slot_state_color(row))
+		top.add_child(state)
 	column.add_child(Gen2LauncherUI.muted(
-		_palette, label if not label.is_empty() else _slot_message(row)
+		_palette, _slot_message(row) if label.is_empty()
+			else "Slot %d  ·  %s" % [slot + 1, _slot_message(row)]
 	))
+	_dress(card)
 	return card
+
+
+func _dress_cards() -> void:
+	for child: Node in _slots_container.get_children():
+		if child is Gen2LauncherCard:
+			_dress(child)
+
+
+func _dress(card: Gen2LauncherCard) -> void:
+	var here: bool = int(card.get_meta(SLOT)) == _selected_slot
+	card.add_theme_stylebox_override("panel", _palette.padded(_palette.box(
+		_palette.accent_wash(0.20) if here else _palette.with_alpha(_palette.text, 0.05),
+		Gen2LauncherTheme.RADIUS_SM, _palette.accent if here else Color(0, 0, 0, 0)
+	), 16, 10))
+
+
+## Standing on a slot shows it. The cards are kept, since the ring is on one.
+func _show_slot(slot: int) -> void:
+	if slot == _selected_slot and not _new_game_visible:
+		return
+	_selected_slot = slot
+	_new_game_visible = false
+	_dress_cards()
+	_refresh_details()
+
+
+func _on_slot_pressed(slot: int) -> void:
+	_show_slot(slot)
+	if is_instance_valid(_play) and not PokeInputDevice.is_pointer(
+		Gen2InputRuntime.instance().device()
+	):
+		_play.grab_focus()
 
 
 func _refresh_details() -> void:
 	if _details_box == null:
 		return
-	_slots_container.visible = not _new_game_visible
+	_show_hints()
 	Gen2LauncherUI.clear(_details_box)
+	_play = null
+	_start = null
 	# The pane's own controls go with it. A detached child is deleted at the end
 	# of the frame rather than here, so a reference kept past the rebuild would
 	# still answer `is_instance_valid` and report a form that is off screen.
@@ -416,10 +490,9 @@ func _refresh_details() -> void:
 	if row.is_empty():
 		row = Gen2SaveStore.empty_slot_row(_selected_slot)
 
-	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_palette, Gen2LauncherTheme.RADIUS_MD, 22)
-	_details_box.add_child(panel)
 	var body: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-	panel.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details_box.add_child(body)
 
 	var head: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
 	body.add_child(head)
@@ -429,6 +502,7 @@ func _refresh_details() -> void:
 	var state: Label = Gen2LauncherUI.caption(_palette, _slot_state(row))
 	state.add_theme_color_override("font_color", _slot_state_color(row))
 	state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	state.visible = not bool(row["valid"])
 	head.add_child(state)
 
 	if _new_game_visible:
@@ -437,20 +511,18 @@ func _refresh_details() -> void:
 
 	var save: Gen2SaveData = _load_selected_save()
 	if save != null:
-		body.add_child(Gen2LauncherUI.muted(_palette, "Player: %s" % save.player_name))
-		if not _keeps_own_state():
-			body.add_child(Gen2LauncherUI.muted(_palette, "Mode: %s" % _challenge_title(save)))
-		## What a shiny hunt costs, and a number the cartridge could not keep.
-		body.add_child(Gen2LauncherUI.muted(_palette, "Resets: %d" % save.reset_count))
+		body.add_child(Gen2LauncherUI.muted(_palette, _facts(save)))
 		var over: bool = Gen2Nuzlocke.run_over(save.nuzlocke)
-		var save_actions: HFlowContainer = Gen2LauncherUI.actions()
-		body.add_child(save_actions)
 		## A Nuzlocke that lost its last Pokemon is finished. The slot is still a
 		## file to look at, export or delete; it is not a game to walk back into.
 		if not over:
-			save_actions.add_child(_action(
-				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"play", _continue_selected
-			))
+			_play = _action(
+				"Continue", Gen2LauncherButton.Variant.PRIMARY, &"", _continue_selected
+			)
+			_play.custom_minimum_size.y = PLAY_HEIGHT
+			body.add_child(_play)
+		var save_actions: HFlowContainer = Gen2LauncherUI.actions()
+		body.add_child(save_actions)
 		if _keeps_own_state():
 			if _data.generation == RomRegistry.GEN4 and Gen4Code.of(&"gen4/gen4_pokedex_records").is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
 				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
@@ -491,9 +563,21 @@ func _refresh_details() -> void:
 		_add_slot_management(body)
 
 
+## Who is playing, under what, for how long. The resets are what a shiny hunt
+## costs, and a number the cartridge could not keep.
+func _facts(save: Gen2SaveData) -> String:
+	var facts := PackedStringArray([save.player_name])
+	facts.append("%d:%02d played" % [save.game_time.hours, save.game_time.minutes])
+	if not _keeps_own_state():
+		facts.append(_challenge_title(save))
+	if save.reset_count > 0:
+		facts.append("%d reset%s" % [save.reset_count, "" if save.reset_count == 1 else "s"])
+	return "  ·  ".join(facts)
+
+
 ## Naming, export, deletion and the editor: the slot as a file, kept below the play actions.
 func _add_slot_management(body: VBoxContainer) -> void:
-	body.add_child(Gen2LauncherUI.caption(_palette, "This slot as a file"))
+	body.add_child(Gen2LauncherUI.caption(_palette, "Manage this slot"))
 	var name_row: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(name_row)
 	var name_input := LineEdit.new()
@@ -555,16 +639,20 @@ func _request_delete() -> void:
 		"This cannot be undone.",
 		"Delete",
 		_delete_selected_slot,
+		true,
 	)
 
 
 ## A modal card rather than an OS dialog, so a confirmation looks the same on
 ## every platform the launcher runs on.
-func _confirm(title: String, message: String, action: String, handler: Callable) -> void:
-	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, title)
+func _confirm(
+	title: String, message: String, action: String, handler: Callable, destroys: bool = false
+) -> void:
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(_palette, title)
 	sheet.body().add_child(Gen2LauncherUI.muted(_palette, message))
 	var confirm: Gen2LauncherButton = Gen2LauncherButton.create(
-		_palette, action, Gen2LauncherButton.Variant.PRIMARY
+		_palette, action, Gen2LauncherButton.Variant.DANGER if destroys
+			else Gen2LauncherButton.Variant.PRIMARY
 	)
 	confirm.pressed.connect(func() -> void:
 		sheet.close()
@@ -641,14 +729,15 @@ func _build_new_game_form(body: VBoxContainer) -> void:
 	_name_input = LineEdit.new()
 	_name_input.placeholder_text = "Slot name (optional)"
 	_name_input.max_length = Gen2SaveData.MAX_LABEL
-	_name_input.custom_minimum_size = Vector2(0, 42)
+	_name_input.custom_minimum_size = Vector2(0, Gen2LauncherUI.TOUCH_TARGET)
 	body.add_child(Gen2LauncherUI.caption(_palette, "Save name"))
 	body.add_child(_name_input)
 	if not _keeps_own_state():
 		_build_challenge_field(body)
 	var actions: HFlowContainer = Gen2LauncherUI.actions()
 	body.add_child(actions)
-	actions.add_child(_action("Start game", Gen2LauncherButton.Variant.PRIMARY, &"check", _create_from_form))
+	_start = _action("Start game", Gen2LauncherButton.Variant.PRIMARY, &"check", _create_from_form)
+	actions.add_child(_start)
 	actions.add_child(_action("Import .sav", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_import))
 	actions.add_child(_action("Cancel", Gen2LauncherButton.Variant.NEUTRAL, &"", cancel_new_game))
 
@@ -720,11 +809,9 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 
 
 func _add_state_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
-	var time: PokeGameTime = save.game_time
-	var heading: String = "Time: %d:%02d" % [time.hours, time.minutes]
 	if _data.generation == RomRegistry.GEN4:
-		heading += "   Badges: %d   %s" % [Gen4State.from_dict(save.gen4).badge_count(), String(_data.world_map_header(0, int(save.gen4["place"]["map"])).get("name", ""))]
-	body.add_child(Gen2LauncherUI.muted(_palette, heading))
+		var heading: String = "%d badges  ·  %s" % [Gen4State.from_dict(save.gen4).badge_count(), String(_data.world_map_header(0, int(save.gen4["place"]["map"])).get("name", ""))]
+		body.add_child(Gen2LauncherUI.muted(_palette, heading))
 	var names: Array = (save.gen4 if _data.generation == RomRegistry.GEN4 else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
 		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
 	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))
@@ -736,23 +823,22 @@ func _add_party_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 	grid.add_theme_constant_override("h_separation", Gen2LauncherUI.GAP_SM)
 	grid.add_theme_constant_override("v_separation", Gen2LauncherUI.GAP_SM)
 	body.add_child(grid)
-	for index: int in Gen2SaveData.MAX_PARTY:
-		var cell: Gen2LauncherCard = Gen2LauncherCard.well(_palette, Gen2LauncherTheme.RADIUS_SM, 12)
+	for index: int in save.party.size():
+		var mon: Gen2SaveMon = save.party[index]
+		var cell: Gen2LauncherCard = Gen2LauncherCard.well(
+			_palette, Gen2LauncherTheme.RADIUS_SM, 12
+		)
 		cell.custom_minimum_size = Vector2(196, 0)
 		grid.add_child(cell)
 		var column: VBoxContainer = Gen2LauncherUI.column(1)
 		cell.add_child(column)
-		if index >= save.party.size():
-			column.add_child(Gen2LauncherUI.muted(_palette, "%d. Empty" % (index + 1)))
-			continue
-		var mon: Gen2SaveMon = save.party[index]
 		var battle_mon: Gen2BattleMon = Gen2SaveBattleAdapter.to_battle_mon(_data, mon)
-		column.add_child(Gen2LauncherUI.body(
-			_palette, "%d. %s" % [index + 1, Gen2SaveMon.display_name(mon, _data)]
-		))
+		column.add_child(Gen2LauncherUI.body(_palette, Gen2SaveMon.display_name(mon, _data)))
 		column.add_child(Gen2LauncherUI.muted(_palette, "Lv.%d   HP %d/%d   %s" % [
 			mon.level, mon.hp, battle_mon.max_hp(), _status_name(mon.status)
 		]))
+	if save.party.is_empty():
+		grid.add_child(Gen2LauncherUI.tag(_palette, "No Pokémon yet"))
 
 
 func _request_new_game() -> void:
@@ -764,6 +850,7 @@ func _request_new_game() -> void:
 			"The save in it is overwritten by a new game.",
 			"Replace",
 			_on_replace_confirmed,
+			true,
 		)
 		return
 	open_new_game()
@@ -782,6 +869,7 @@ func _on_file_selected(path: String) -> void:
 			"The save in it is overwritten by this cartridge save.",
 			"Replace",
 			_on_replace_confirmed,
+			true,
 		)
 		return
 	import_sav_path(path)
@@ -821,7 +909,7 @@ func _request_migration() -> void: # MIGRATE FROM: any Generation 3 slot may sta
 				continue
 			found = true
 			var name: String = "%s: slot %d, %s" % [RomRegistry.title_for(id), int(row["slot"]) + 1, String(row["label"]) if String(row["label"]) != "" else String(row["player_name"])]
-			sheet.body().add_child(_action(name, Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+			sheet.body().add_child(_action(name, Gen2LauncherButton.Variant.ROW, &"", func() -> void:
 				sheet.close()
 				migrate_from(id, int(row["slot"]))))
 	if found:
@@ -837,7 +925,7 @@ func _request_lower_slot() -> void: # What a Game Boy Advance cartridge in the D
 	var games: Array[StringName] = RomRegistry.ids_of_generation(RomRegistry.GEN3).filter(func(id: StringName) -> bool: return GameData.open(id) != null)
 	for id: StringName in [&""] + games:
 		var title: String = "Nothing" if id == &"" else RomRegistry.title_for(id)
-		sheet.body().add_child(_action(title, Gen2LauncherButton.Variant.PRIMARY if id == now else Gen2LauncherButton.Variant.NEUTRAL, &"", func() -> void:
+		sheet.body().add_child(_action(title, Gen2LauncherButton.Variant.ROW, &"check" if id == now else &"", func() -> void:
 			sheet.close()
 			put_in_lower_slot(id)))
 	sheet.open(self)
@@ -997,9 +1085,17 @@ func _open_party() -> void:
 
 
 func _on_back_requested() -> void:
+	for node: Node in find_children("", "Gen2LauncherFilePicker", true, false):
+		var picker := node as Gen2LauncherFilePicker
+		if picker.visible:
+			picker.hide()
+			return
 	var sheets: Array[Node] = find_children("", "Gen2LauncherSheet", true, false)
 	if not sheets.is_empty():
 		(sheets[sheets.size() - 1] as Gen2LauncherSheet).close()
+		return
+	if _new_game_visible:
+		cancel_new_game()
 		return
 	_back_to_launcher()
 
@@ -1051,7 +1147,7 @@ func _slot_message(row: Dictionary) -> String:
 		return String(row["message"])
 	if bool(row.get("run_over", false)):
 		return "This Nuzlocke ended."
-	return "Ready to continue."
+	return String(row["player_name"])
 
 
 func _slot_state_color(row: Dictionary) -> Color:

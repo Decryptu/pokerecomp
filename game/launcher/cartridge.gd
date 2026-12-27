@@ -56,8 +56,7 @@ uniform float side = 0.0;
 // COLOR arrives already equal to texture(TEXTURE, UV) * MODULATE, so the sample
 // is never read again: multiplying by it would square the artwork and darken it.
 void fragment() {
-	float inward = side < 0.0 ? UV.x : 1.0 - UV.x;
-	COLOR.a *= mix(1.0, mix(0.25, 1.0, inward), clamp(abs(side), 0.0, 1.0));
+	COLOR.a *= mix(1.0, 0.5, clamp(abs(side), 0.0, 1.0));
 }
 """
 
@@ -81,9 +80,7 @@ var _bay_note: Label = null
 var _hover: bool = false
 var _side_fade: ShaderMaterial = null
 var _bay_side_fade: ShaderMaterial = null
-## Whether the stage is being driven by a keyboard or a pad and this is the
-## cartridge it is on. A pointer needs no ring; a pad has nothing else to go on.
-var _highlighted: bool = false
+static var _shade: GradientTexture2D = null
 ## The resting height the stage assigns. Animations move the cartridge relative
 ## to it, so a hop and a layout pass never fight over [member Control.position].
 var _rest: float = 0.0
@@ -117,6 +114,9 @@ func _build() -> void:
 	# stops delivering to a control that is no longer drawn.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_place)
+	offset_transform_enabled = true
+	offset_transform_visual_only = true
+	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	var fade_shader := Shader.new()
 	fade_shader.code = SIDE_FADE_SHADER
 	_side_fade = ShaderMaterial.new()
@@ -147,14 +147,14 @@ func _build() -> void:
 	_bay_icon = PokeLauncherIcon.create(&"download", BAY_ICON_SIDE, _theme.faint)
 	_bay_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	invitation.add_child(_bay_icon)
-	_bay_label = Gen2LauncherUI.muted(_theme, RomRegistry.title_for(game_id))
-	_bay_label.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_TITLE)
+	_bay_label = Gen2LauncherUI.muted(_theme, "Empty")
+	_bay_label.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_BODY)
 	_bay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bay_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	invitation.add_child(_bay_label)
 	_bay_note = Gen2LauncherUI.tag(_theme, "")
 	_bay_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bay_note.add_theme_color_override("font_color", _theme.accent)
+	_bay_note.add_theme_color_override("font_color", _theme.accent_ink)
 	invitation.add_child(_bay_note)
 
 	_art = TextureRect.new()
@@ -197,7 +197,6 @@ func set_cache_state(state: StringName, note: String = "") -> void:
 
 func set_depth(distance: int) -> void:
 	depth = distance
-	_bay_label.visible = distance == 0
 	_paint_bay()
 	queue_redraw()
 
@@ -209,13 +208,13 @@ func _paint_bay() -> void:
 	_bay_icon.set_glyph(
 		&"refresh" if wants_file else &"download",
 		BAY_ICON_SIDE if depth == 0 else FAR_BAY_ICON_SIDE,
-		_theme.accent if wants_file else _theme.faint,
+		_theme.accent_ink if wants_file else _theme.faint,
 	)
 	_bay_note.visible = wants_file and depth == 0 and not _bay_note.text.is_empty()
+	_bay_label.visible = depth == 0 and not wants_file
 
 
-## The selected cartridge is untouched. A left neighbour fades from 100% at its
-## inner edge to 25% at its outer edge; a right neighbour mirrors that ramp.
+## A neighbour stands back; the selected cartridge is untouched.
 func set_side_fade(slot: float) -> void:
 	if _side_fade == null:
 		return
@@ -224,13 +223,6 @@ func set_side_fade(slot: float) -> void:
 	# so detaching it could only reintroduce a seam mid-slide.
 	_side_fade.set_shader_parameter("side", side)
 	_bay_side_fade.set_shader_parameter("side", side)
-
-
-func set_highlighted(state: bool) -> void:
-	if _highlighted == state:
-		return
-	_highlighted = state
-	queue_redraw()
 
 
 func _place() -> void:
@@ -249,17 +241,32 @@ func rest_y() -> float:
 	return _rest
 
 
-## The ring that says a keyboard or a pad is on this cartridge. Nothing else is
-## drawn here: the cartridge casts no shadow, so the row reads as a carousel of
-## flat art rather than as objects standing on a shelf.
+## The pool of shade a seated cartridge stands in.
 func _draw() -> void:
-	if size.x <= 0.0 or not _highlighted:
+	if size.x <= 0.0 or not imported:
 		return
-	var pad: float = size.x * 0.05
-	draw_style_box(
-		_theme.box(Color(0, 0, 0, 0), size.x * 0.09, _theme.accent, 6),
-		_in_box(Rect2(0, 0, 1, 1), size).grow(pad),
+	if _shade == null:
+		_shade = soft_disc()
+	var whole: Rect2 = _in_box(Rect2(0, 0, 1, 1), size)
+	var pool := Rect2(
+		whole.position.x - size.x * 0.06, whole.end.y - size.x * 0.09, size.x * 1.12, size.x * 0.20
 	)
+	draw_texture_rect(_shade, pool, false, Color(0, 0, 0, 0.62 if _theme.is_dark() else 0.34))
+
+
+## White at the centre and nothing at the edge, for whatever tints it.
+static func soft_disc() -> GradientTexture2D:
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	ramp.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.38), Color(1, 1, 1, 0)])
+	var made := GradientTexture2D.new()
+	made.gradient = ramp
+	made.fill = GradientTexture2D.FILL_RADIAL
+	made.fill_from = Vector2(0.5, 0.5)
+	made.fill_to = Vector2(1.0, 0.5)
+	made.width = 128
+	made.height = 128
+	return made
 
 
 func _shell() -> Dictionary:
@@ -281,7 +288,7 @@ func _in_box(part: Rect2, box: Vector2) -> Rect2:
 func _draw_bay() -> void:
 	if _bay.size.x <= 0.0:
 		return
-	var edge: Color = _theme.accent if _hover else _theme.with_alpha(_theme.faint, 0.7)
+	var edge: Color = _theme.accent_ink if _hover else _theme.with_alpha(_theme.faint, 0.7)
 	var fill: Color = (
 		_theme.accent_wash(0.08) if _hover
 		else _theme.with_alpha(_theme.panel, 0.30 if _theme.is_dark() else 0.55)

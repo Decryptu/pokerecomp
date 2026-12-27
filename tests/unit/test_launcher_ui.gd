@@ -343,14 +343,14 @@ func test_a_mod_icon_keeps_its_square_whether_or_not_the_mod_has_a_picture() -> 
 	drawn.free()
 
 
-func test_launcher_buttons_always_draw_a_coloured_focus_ring() -> void:
+func test_a_ring_is_drawn_once_by_the_cursor_and_never_by_the_control() -> void:
 	for variant: Gen2LauncherButton.Variant in Gen2LauncherButton.Variant.values():
 		var button: Gen2LauncherButton = Gen2LauncherButton.create(_light, "Focus", variant)
-		var ring: StyleBoxFlat = button.get_theme_stylebox("focus") as StyleBoxFlat
-		assert_not_null(ring)
-		assert_eq(ring.border_color, _light.accent)
-		assert_gte(ring.border_width_left, 3)
+		assert_is(button.get_theme_stylebox("focus"), StyleBoxEmpty)
 		button.free()
+	var ring: StyleBoxFlat = _light.focus_ring(Gen2LauncherTheme.RADIUS_SM, Gen2FocusCursor.WIDTH)
+	assert_eq(ring.border_color, _light.accent_ink)
+	assert_gte(ring.border_width_left, 3)
 
 
 func test_a_card_pads_its_child_and_carries_no_shadow_unless_it_floats() -> void:
@@ -903,7 +903,6 @@ func test_the_screen_furniture_is_taken_out_of_the_room_a_page_is_given() -> voi
 func test_a_mod_row_fits_a_phone_rather_than_running_off_its_card() -> void:
 	var page: Gen2ModsPage = Gen2ModsPage.create(_light, null)
 	add_child_autofree(page)
-	page.set_compact(true)
 	await get_tree().process_frame
 	var width: float = 390.0 - 32.0
 	for card: Node in _cards_under(page):
@@ -923,8 +922,7 @@ func test_a_mod_row_fits_a_phone_rather_than_running_off_its_card() -> void:
 		"update": PokeModIndex.UNKNOWN,
 	}) as Gen2LauncherCard
 	page.add_child(download_card)
-	var stack: VBoxContainer = download_card.get_child(0) as VBoxContainer
-	assert_eq(stack.get_child_count(), 2, "the download takes the second row too")
+	assert_lte(download_card.get_combined_minimum_size().x, width, "nor with a download on it")
 
 
 ## Every card in [param root]'s subtree.

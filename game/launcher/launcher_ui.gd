@@ -11,7 +11,7 @@ const GAP_LG: int = 22
 ## A whole multiple of a mod icon's native 32, so its pixels stay square.
 const MOD_ICON_SIDE: float = 64.0
 ## Room around the hint bar before the page may put its final control underneath.
-const BAR_VERTICAL_PADDING: float = 24.0
+const BAR_VERTICAL_PADDING: float = 14.0
 
 ## The smallest square a finger can be asked to hit, in launcher units. Apple
 ## and Google both name 44 and 48 device-independent points; the larger is used
@@ -171,12 +171,14 @@ static func bottom_reserve(window: Window) -> float:
 
 
 static func bar_padding(viewport_size: Vector2) -> float:
-	return 12.0 if viewport_size.x > viewport_size.y and viewport_size.y < 600.0 \
+	return 4.0 if viewport_size.x > viewport_size.y and viewport_size.y < 600.0 \
 		else BAR_VERTICAL_PADDING
 
 
 static func title(theme: Gen2LauncherTheme, text: String, size: int = Gen2LauncherTheme.FONT_TITLE) -> Label:
-	return _label(text, size, theme.text)
+	var label: Label = _label(text, size, theme.text)
+	label.add_theme_font_override("font", Gen2LauncherTheme.display_font())
+	return label
 
 
 static func body(theme: Gen2LauncherTheme, text: String) -> Label:
@@ -248,14 +250,29 @@ static func spacer() -> Control:
 	return gap
 
 
+## The column a page's rows are written in, as wide as the pane it scrolls in.
+static func page_column(scroll: Gen2LauncherScroll) -> VBoxContainer:
+	var made: VBoxContainer = column(0)
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.content().add_child(made)
+	return made
+
+
+## The heading over a group of rows, on the line their names start at.
+static func group(theme: Gen2LauncherTheme, text: String) -> Control:
+	var holder := MarginContainer.new()
+	holder.add_theme_constant_override("margin_left", int(SettingRow.PAD_X))
+	holder.add_theme_constant_override("margin_top", GAP_LG)
+	holder.add_theme_constant_override("margin_bottom", GAP_XS)
+	holder.add_child(caption(theme, text))
+	return holder
+
+
+## The tail of a scrolling page: its last row stops short of the bar.
 static func bottom_safe_space() -> Control:
 	var gap := Control.new()
-	gap.custom_minimum_size.y = TOUCH_TARGET + BAR_VERTICAL_PADDING
+	gap.custom_minimum_size.y = GAP_LG
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The home indicator's height is only knowable once there is a window to ask.
-	gap.tree_entered.connect(
-		func() -> void: gap.custom_minimum_size.y = bottom_reserve(gap.get_window())
-	)
 	return gap
 
 
@@ -266,21 +283,29 @@ static func stacked(theme: Gen2LauncherTheme, text: String, control: Control) ->
 	return line
 
 
-## One setting as a full-width row: a glyph, the name over its value, and the
-## chevron that opens the choices. It replaced a label beside a segmented track,
-## a focus stop per choice and wider than a phone held upright.
+## One setting as a full-width line: its name on the left, its value on the right.
 static func choice(
-	theme: Gen2LauncherTheme, glyph: StringName, label: String, choices: Array,
+	theme: Gen2LauncherTheme, _glyph: StringName, label: String, choices: Array,
 	selected: int, handler: Callable, host: Control = null
 ) -> SettingRow:
-	return SettingRow.make(theme, glyph, label, choices, selected, handler, host)
+	return SettingRow.make(theme, label, choices, selected, handler, host)
+
+
+## A line that opens something: [param value] is what it says now.
+static func link(
+	theme: Gen2LauncherTheme, label: String, value: String, opened: Callable
+) -> SettingRow:
+	var made: SettingRow = SettingRow.make(theme, label, [value], 0, Callable())
+	made.show_link()
+	made.pressed.connect(opened)
+	return made
 
 
 static func switch(
-	theme: Gen2LauncherTheme, glyph: StringName, label: String, on: bool, handler: Callable
+	theme: Gen2LauncherTheme, _glyph: StringName, label: String, on: bool, handler: Callable
 ) -> SettingRow:
 	var made: SettingRow = SettingRow.make(
-		theme, glyph, label, ["Off", "On"], 1 if on else 0,
+		theme, label, ["Off", "On"], 1 if on else 0,
 		func(index: int) -> void: handler.call(index == 1)
 	)
 	made.cycles = true
@@ -289,7 +314,7 @@ static func switch(
 
 
 static func level(
-	theme: Gen2LauncherTheme, glyph: StringName, label: String, value: int,
+	theme: Gen2LauncherTheme, _glyph: StringName, label: String, value: int,
 	minimum: int, maximum: int, handler: Callable, format: Callable = Callable()
 ) -> SettingRow:
 	var choices: Array = []
@@ -298,17 +323,21 @@ static func level(
 	for step: int in range(minimum, maximum + 1):
 		choices.append(spell.call(step))
 	var made: SettingRow = SettingRow.make(
-		theme, glyph, label, choices, value - minimum,
+		theme, label, choices, value - minimum,
 		func(index: int) -> void: handler.call(index + minimum)
 	)
 	made.show_bar()
 	return made
 
 
-## See [method choice]. A [Button] so the ring, the sound and the keyboard come
-## for nothing; its contents are a row anchored over it, since a [Button] lays
-## out one icon and one label.
+## See [method choice]. A [Button] so the sound and the keyboard come for nothing;
+## its contents are a row anchored over it, since a [Button] lays out one icon and
+## one label. Left and right step the value, a press opens the list of them.
 class SettingRow extends Button:
+	const VALUE_WIDTH: float = 150.0
+	const PAD_X: float = 16.0
+	const PAD_Y: float = 9.0
+
 	## Whether a press cycles the value rather than opening the list.
 	var cycles: bool = false
 
@@ -317,15 +346,20 @@ class SettingRow extends Button:
 	var _at: int = 0
 	var _handler: Callable = Callable()
 	var _host: Control = null
+	var _stack: VBoxContainer = null
 	var _row: HBoxContainer = null
 	var _name: Label = null
+	var _note: Label = null
 	var _value: Label = null
 	var _bar: ProgressBar = null
-	var _chevron: PokeLauncherIcon = null
+	var _less: PokeLauncherIcon = null
+	var _more: PokeLauncherIcon = null
 	var _switch: Gen2LauncherToggle = null
+	var _opens: bool = false
+	var _sliding: bool = false
 
 	static func make(
-		palette: Gen2LauncherTheme, glyph: StringName, label: String, choices: Array,
+		palette: Gen2LauncherTheme, label: String, choices: Array,
 		selected: int, handler: Callable, host: Control = null
 	) -> SettingRow:
 		var made := SettingRow.new()
@@ -334,64 +368,108 @@ class SettingRow extends Button:
 		made._at = clampi(selected, 0, maxi(choices.size() - 1, 0))
 		made._handler = handler
 		made._host = host
-		made._build(glyph, label)
+		made._build(label)
 		return made
 
-	func _build(glyph: StringName, label: String) -> void:
+	func _build(label: String) -> void:
 		focus_mode = Control.FOCUS_ALL
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		_row = Gen2LauncherUI.row(GAP_MD)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_stack = Gen2LauncherUI.column(2)
+		_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+		_stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_stack.offset_left = PAD_X
+		_stack.offset_right = -PAD_X
+		_stack.offset_top = PAD_Y
+		_stack.offset_bottom = -PAD_Y
+		add_child(_stack)
+		_row = Gen2LauncherUI.row(GAP_SM)
 		_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(_row)
-		if not glyph.is_empty():
-			var mark: PokeLauncherIcon = PokeLauncherIcon.create(glyph, 22.0, _theme.muted)
-			mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			_row.add_child(mark)
-		var column: VBoxContainer = Gen2LauncherUI.column(1)
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_row.add_child(column)
-		_name = Gen2LauncherUI.tag(_theme, label)
-		column.add_child(_name)
-		_value = Gen2LauncherUI.title(_theme, "", Gen2LauncherTheme.FONT_TITLE)
-		column.add_child(_value)
+		_stack.add_child(_row)
+		_name = Gen2LauncherUI.body(_theme, label)
+		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_name.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_BODY + 1)
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_row.add_child(_name)
+		_note = Gen2LauncherUI.muted(_theme, "")
+		_note.visible = false
+		_stack.add_child(_note)
+
 		_bar = ProgressBar.new()
 		_bar.show_percentage = false
-		_bar.custom_minimum_size.y = 4.0
+		_bar.custom_minimum_size = Vector2(110.0, 8.0)
+		_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_bar.max_value = maxf(float(_choices.size() - 1), 1.0)
 		_bar.visible = false
-		column.add_child(_bar)
-		_chevron = PokeLauncherIcon.create(&"chevron", 20.0, _theme.muted)
-		_chevron.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_row.add_child(_chevron)
+		_row.add_child(_bar)
+		_less = _arrow(true)
+		_value = Gen2LauncherUI.body(_theme, "")
+		_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_value.custom_minimum_size.x = VALUE_WIDTH - 40.0
+		_value.clip_text = true
+		_value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_row.add_child(_value)
+		_more = _arrow(false)
 		pressed.connect(_on_pressed)
-		focus_entered.connect(_repaint)
-		focus_exited.connect(_repaint)
-		mouse_entered.connect(_repaint)
-		mouse_exited.connect(_repaint)
+		for changed: Signal in [focus_entered, focus_exited, mouse_entered, mouse_exited]:
+			changed.connect(_repaint)
 		tree_entered.connect(_measure)
-		_row.minimum_size_changed.connect(_measure)
+		_stack.minimum_size_changed.connect(_measure)
 		_repaint()
 
-	## Draws the value as a bar as well as a number, and takes the chevron away:
-	## the row is adjusted in place and opens nothing.
+	func _arrow(back: bool) -> PokeLauncherIcon:
+		var made: PokeLauncherIcon = PokeLauncherIcon.create(&"chevron", 18.0, _theme.text)
+		made.flip_h = back
+		made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_row.add_child(made)
+		return made
+
+	## One short sentence under the name.
+	func with_note(text: String) -> SettingRow:
+		_note.text = text
+		_note.visible = not text.is_empty()
+		return self
+
+	func set_value_text(text: String) -> void:
+		_choices = [text]
+		_at = 0
+		_repaint()
+
+	## Draws the value as a bar as well as a number: it is dragged, not listed.
 	func show_bar() -> void:
 		_bar.visible = true
-		_chevron.visible = false
+		_less.visible = false
+		_more.visible = false
+		_value.custom_minimum_size.x = 36.0
+		_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_repaint()
 
-	## Puts a switch where the chevron was. It is drawn rather than pressed: a
-	## stop inside a row is one a pad cannot leave.
+	## Puts a switch where the value was. It is drawn rather than pressed: a stop
+	## inside a row is one a pad cannot leave.
 	func show_switch() -> void:
-		_chevron.visible = false
-		_value.visible = false
+		for part: Control in [_value, _less, _more]:
+			part.visible = false
 		_switch = Gen2LauncherToggle.create(_theme, _at == 1)
 		_switch.focus_mode = Control.FOCUS_NONE
 		_switch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(_switch)
+		_repaint()
+
+	func show_link() -> void:
+		_opens = true
+		_less.visible = false
+		_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_value.custom_minimum_size.x = 0.0
+		_value.size_flags_stretch_ratio = 2.0
+		_value.clip_text = false
+		_value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		_value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_repaint()
 
 	func value_text() -> String:
@@ -419,6 +497,11 @@ class SettingRow extends Button:
 
 	## Left and right change the value; the guard sees what is left over.
 	func _gui_input(event: InputEvent) -> void:
+		if _bar.visible and _slide_by(event):
+			accept_event()
+			return
+		if _opens:
+			return
 		match PokeButton.direction_in(event):
 			PokeButton.LEFT:
 				accept_event()
@@ -427,11 +510,44 @@ class SettingRow extends Button:
 				accept_event()
 				step(1)
 
+	## A held direction repeats as an action, which the engine hands to no
+	## `_gui_input`.
+	func _unhandled_input(event: InputEvent) -> void:
+		if not has_focus() or _opens:
+			return
+		var way: int = PokeButton.direction_in(event)
+		if way == PokeButton.LEFT or way == PokeButton.RIGHT:
+			step(-1 if way == PokeButton.LEFT else 1)
+			get_viewport().set_input_as_handled()
+
+	func keeps_direction(button: int) -> bool:
+		return not _opens and (button == PokeButton.LEFT or button == PokeButton.RIGHT)
+
+	## A finger or a mouse on the bar carries the value with it.
+	func _slide_by(event: InputEvent) -> bool:
+		var press: bool = event is InputEventScreenTouch or (
+			event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)
+		if press and not event.pressed:
+			var was: bool = _sliding
+			_sliding = false
+			return was
+		var track: Rect2 = _bar.get_rect()
+		track.position += _stack.position + _row.position
+		if press:
+			_sliding = event.position.x >= track.position.x - 14.0
+		elif not (event is InputEventMouseMotion or event is InputEventScreenDrag):
+			return false
+		if not _sliding:
+			return false
+		var along: float = (event.position.x - track.position.x) / maxf(track.size.x, 1.0)
+		step(roundi(clampf(along, 0.0, 1.0) * float(_choices.size() - 1)) - _at)
+		return true
+
 	func _on_pressed() -> void:
 		Gen2LauncherAudio.play(&"click")
 		if _choices.size() <= 1:
 			return
-		if cycles or _bar.visible or _host == null:
+		if cycles or _bar.visible or _host == null or _choices.size() == 2:
 			set_index(posmod(_at + 1, _choices.size()))
 			return
 		_open_list()
@@ -440,7 +556,7 @@ class SettingRow extends Button:
 		var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_theme, _name.text)
 		for slot: int in _choices.size():
 			var pick: Gen2LauncherButton = Gen2LauncherButton.create(
-				_theme, String(_choices[slot]), Gen2LauncherButton.Variant.NEUTRAL,
+				_theme, String(_choices[slot]), Gen2LauncherButton.Variant.ROW,
 				&"check" if slot == _at else &""
 			)
 			pick.set_active(slot == _at)
@@ -449,6 +565,8 @@ class SettingRow extends Button:
 				sheet.close()
 			)
 			sheet.body().add_child(pick)
+			if slot == _at:
+				sheet.first = pick
 		sheet.open(_host)
 
 	func _repaint() -> void:
@@ -456,38 +574,42 @@ class SettingRow extends Button:
 			return
 		_value.text = "" if _choices.is_empty() else String(_choices[_at])
 		_bar.value = float(_at)
+		if _opens:
+			_value.visible = not _value.text.is_empty()
 		if _switch != null:
 			_switch.show_state(_at == 1)
 		var reached: bool = has_focus() or is_hovered()
-		_name.add_theme_color_override("font_color", _theme.muted)
 		_value.add_theme_color_override(
-			"font_color", _theme.accent if reached else _theme.text
+			"font_color", _theme.accent_ink if reached else _theme.muted
 		)
+		_more.modulate.a = 0.0
+		_less.modulate.a = 0.0
+		if _opens:
+			_more.modulate.a = 1.0 if reached else 0.45
+		elif _choices.size() > 1:
+			_less.modulate.a = (1.0 if _at > 0 else 0.25) if reached else 0.0
+			_more.modulate.a = (1.0 if _at < _choices.size() - 1 else 0.25) if reached else 0.0
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
-			add_theme_stylebox_override(state, _theme.padded(_theme.box(
-				_theme.accent_wash(0.08) if reached else _theme.panel,
-				Gen2LauncherTheme.RADIUS_MD, _theme.accent_wash(0.5) if reached else _theme.line
-			), 18, 12))
-		add_theme_stylebox_override("focus", _theme.padded(
-			_theme.focus_ring(Gen2LauncherTheme.RADIUS_MD, 3), 18, 12
-		))
+			add_theme_stylebox_override(state, _theme.box(
+				_theme.with_alpha(_theme.text, 0.08 if reached else 0.0),
+				Gen2LauncherTheme.RADIUS_SM
+			))
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		_measure()
+
+	func _draw() -> void:
+		if _theme == null or has_focus() or is_hovered():
+			return
+		draw_line(
+			Vector2(PAD_X, size.y - 0.5), Vector2(size.x - PAD_X, size.y - 0.5), _theme.line
+		)
 
 	## A [Button] answers its own minimum size in C++ and never calls a script's
 	## [method Control._get_minimum_size].
 	func _measure() -> void:
-		var chrome: StyleBox = get_theme_stylebox(&"normal")
-		var wanted: Vector2 = _row.get_combined_minimum_size()
-		if chrome == null:
-			return
-		wanted += chrome.get_minimum_size()
-		custom_minimum_size.y = maxf(wanted.y, TOUCH_TARGET + 12.0)
-		# The anchored row ignores the stylebox padding, so it is put back as
-		# offsets or the bar runs out past the card's own edge.
-		_row.offset_left = chrome.get_margin(SIDE_LEFT)
-		_row.offset_top = chrome.get_margin(SIDE_TOP)
-		_row.offset_right = -chrome.get_margin(SIDE_RIGHT)
-		_row.offset_bottom = -chrome.get_margin(SIDE_BOTTOM)
+		custom_minimum_size.y = maxf(
+			_stack.get_combined_minimum_size().y + PAD_Y * 2.0, TOUCH_TARGET + 8.0
+		)
 
 
 ## One whole number, typed or stepped. A slider is the wrong shape for a value

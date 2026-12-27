@@ -72,6 +72,8 @@ var text: Color
 var muted: Color
 var faint: Color
 var accent: Color
+## The accent as ink. The fill is too dark to be read on a dark page.
+var accent_ink: Color
 var on_accent: Color
 var success: Color
 var warning: Color
@@ -82,37 +84,39 @@ static func for_mode(wanted: StringName) -> Gen2LauncherTheme:
 	var theme := Gen2LauncherTheme.new()
 	theme.mode = wanted if MODES.has(wanted) else LIGHT
 	if theme.mode == DARK:
-		theme.backdrop_top = Color("#1c1c1e")
-		theme.backdrop_bottom = Color("#131314")
-		theme.surface = Color("#f2f2f2")
-		theme.on_surface = Color("#333333")
-		theme.panel = Color("#232324")
-		theme.surface_alt = Color("#1a1a1b")
-		theme.line = Color("#3a3a3c")
+		theme.backdrop_top = Color("#22242f")
+		theme.backdrop_bottom = Color("#0e0f15")
+		theme.surface = Color("#f2f3f7")
+		theme.on_surface = Color("#1b1d26")
+		theme.panel = Color("#1d1f29")
+		theme.surface_alt = Color("#14151c")
+		theme.line = Color("#333643")
 		theme.shadow = Color(0, 0, 0, 0.55)
-		theme.text = Color("#f2f2f2")
-		theme.muted = Color("#a3a3a5")
-		theme.faint = Color("#76767a")
+		theme.text = Color("#f4f5f8")
+		theme.muted = Color("#a7abba")
+		theme.faint = Color("#777b8e")
 		theme.on_accent = Color("#ffffff")
 		theme.success = Color("#43c98a")
 		theme.warning = Color("#e0a94f")
 		theme.error = Color("#ef7f79")
+		theme.accent_ink = Color("#98a3ff")
 	else:
-		theme.backdrop_top = Color("#f7f7f8")
-		theme.backdrop_bottom = Color("#eaeaec")
-		theme.surface = Color("#464445")
-		theme.on_surface = Color("#f2f2f2")
+		theme.backdrop_top = Color("#fbfbfd")
+		theme.backdrop_bottom = Color("#e3e6ef")
+		theme.surface = Color("#2b2e3b")
+		theme.on_surface = Color("#f4f5f8")
 		theme.panel = Color("#ffffff")
-		theme.surface_alt = Color("#eeeeef")
-		theme.line = Color("#dededf")
+		theme.surface_alt = Color("#e8eaf1")
+		theme.line = Color("#d3d7e2")
 		theme.shadow = Color(0.10, 0.10, 0.11, 0.16)
-		theme.text = Color("#252525")
-		theme.muted = Color("#5c5c5e")
-		theme.faint = Color("#909093")
+		theme.text = Color("#1c1e27")
+		theme.muted = Color("#555a6b")
+		theme.faint = Color("#868ba0")
 		theme.on_accent = Color("#ffffff")
 		theme.success = Color("#1c9b62")
 		theme.warning = Color("#b97c25")
 		theme.error = Color("#cf4a45")
+		theme.accent_ink = ACCENT
 	theme.accent = ACCENT
 	return theme
 
@@ -167,6 +171,18 @@ func on_chip(colour: Color) -> Color:
 	return colour.lerp(on_surface, 0.45)
 
 
+static var _heavy: FontVariation = null
+
+
+## The heading weight: the engine's own face, thickened.
+static func display_font() -> Font:
+	if _heavy == null:
+		_heavy = FontVariation.new()
+		_heavy.base_font = ThemeDB.fallback_font
+		_heavy.variation_embolden = 0.7
+	return _heavy
+
+
 func with_alpha(colour: Color, alpha: float) -> Color:
 	var out: Color = colour
 	out.a = alpha
@@ -191,14 +207,12 @@ func box(
 	return style
 
 
-## The ring that says a keyboard or a pad is on a control, drawn clear of it by
-## [constant FOCUS_GAP]. Expand margins draw outside the control's rect without
-## touching its layout, so nothing moves when focus arrives.
+## The ring [Gen2FocusCursor] draws, clear of the control by [constant FOCUS_GAP].
 func focus_ring(radius: float = RADIUS_SM, width: int = 2) -> StyleBoxFlat:
 	# A border is drawn inside its box, so the box has to clear the control by the
 	# gap and the stroke together for the gap to survive.
 	var reach: float = float(FOCUS_GAP + width)
-	var style: StyleBoxFlat = box(Color(0, 0, 0, 0), radius + reach, accent, width)
+	var style: StyleBoxFlat = box(Color(0, 0, 0, 0), radius + reach, accent_ink, width)
 	style.set_expand_margin_all(reach)
 	return style
 
@@ -230,7 +244,7 @@ func control_theme() -> Theme:
 
 	var field: StyleBoxFlat = padded(box(surface_alt, RADIUS_SM, line), 12, 9)
 	theme.set_stylebox("normal", "LineEdit", field)
-	theme.set_stylebox("focus", "LineEdit", padded(focus_ring(RADIUS_SM), 12, 9))
+	theme.set_stylebox("focus", "LineEdit", padded(box(surface_alt, RADIUS_SM, accent, 2), 12, 9))
 	theme.set_stylebox("read_only", "LineEdit", field)
 	theme.set_color("font_color", "LineEdit", text)
 	theme.set_color("font_placeholder_color", "LineEdit", faint)
@@ -243,13 +257,14 @@ func control_theme() -> Theme:
 			"hover", type, padded(box(panel.lerp(accent, 0.07), RADIUS_SM, accent_wash(0.4)), 14, 9)
 		)
 		theme.set_stylebox("pressed", type, padded(box(surface_alt, RADIUS_SM, line), 14, 9))
-		theme.set_stylebox("focus", type, padded(focus_ring(RADIUS_SM), 14, 9))
+		theme.set_stylebox("focus", type, StyleBoxEmpty.new())
 		theme.set_stylebox("disabled", type, padded(box(surface_alt, RADIUS_SM, line), 14, 9))
 		theme.set_color("font_color", type, text)
 		theme.set_color("font_hover_color", type, text)
 		theme.set_color("font_pressed_color", type, accent)
 		theme.set_color("font_disabled_color", type, faint)
 
+	theme.set_stylebox("focus", "ScrollContainer", StyleBoxEmpty.new())
 	theme.set_stylebox("panel", "PopupMenu", padded(floating(panel, RADIUS_SM, 18), 8))
 	theme.set_color("font_color", "PopupMenu", text)
 	theme.set_color("font_hover_color", "PopupMenu", accent)
@@ -276,7 +291,7 @@ func control_theme() -> Theme:
 		theme.set_stylebox("slider", type, padded(box(surface_alt, 3.0, line), 0, 3))
 		theme.set_stylebox("grabber_area", type, padded(box(accent, 3.0), 0, 3))
 		theme.set_stylebox("grabber_area_highlight", type, padded(box(accent, 3.0), 0, 3))
-		theme.set_stylebox("focus", type, padded(focus_ring(RADIUS_SM), 4, 4))
+		theme.set_stylebox("focus", type, StyleBoxEmpty.new())
 		theme.set_icon("grabber", type, _knob(accent))
 		theme.set_icon("grabber_highlight", type, _knob(accent.lightened(0.15)))
 		theme.set_icon("grabber_disabled", type, _knob(faint))

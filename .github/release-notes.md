@@ -1,24 +1,22 @@
 <!-- Rewrite from the first release heading, `## Added`, `## Changed` or `## Fixed`, for each release. The text below
 the release changes is standing guidance with a {VERSION} placeholder. -->
 
-## Added
+## Changed
 
-- Diamond, Pearl, Platinum, HeartGold and SoulSilver import and run from their opening to their credits. They are a work in progress and hidden: **Settings > Advanced > Dev cartridges** puts them on the shelf, in their own cartridge artwork. Thanks to @mpr51.
-- On those five, the save page can send six Pokémon from a Generation 3 slot to Pal Park, and take a Wonder Card file.
-- Mods can run on Generation 4 (mod API 63). Mods that ran on 0.1.92 load as before.
+- The launcher is redone, with the same cartridges, tabs and animated titles. Pages are plain rows with short texts, the shelf shows bigger cartridges with the game's name and your last save, and options slide in from the side, or from the bottom on a phone.
+- Controller: one outline glides from item to item, **B** in Settings goes back to the sections, and the mod list keeps your place when you come back from a mod. **Y** on an Xbox pad turns the selected mod on or off.
+- Touch: flick through the cartridges, scroll with momentum, and drag the volume bars.
+- Saves: your slots are listed beside the chosen save, with one big **Continue**.
 
 ## Fixed
 
-- Updating a mod from the launcher runs its new version at once. The old code used to stay loaded until the app was closed, which left Voxel 3D black and Overworld Encounters without Pokémon on Generation 3.
-- Wild Pokémon from Overworld Encounters no longer stay away after going back to the launcher and opening a save again.
-- A mod installed from a file loads at once, even when other mods are already running.
-- The Generation 3 games no longer keep every page they closed in memory.
+- Back now closes the file picker for your own cartridge art.
 
 Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
 
 ## Updating this release
 
-- Update PokeRecomp first, then the mods: the new versions of the mods need 0.1.93.
+- Mods that ran on 0.1.93 load as before.
 - Coming from 0.1.90 or later, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
 
 ## Which file

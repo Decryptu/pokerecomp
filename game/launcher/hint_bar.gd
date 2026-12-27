@@ -13,6 +13,7 @@ var _theme: Gen2LauncherTheme = null
 var _row: HBoxContainer = null
 var _handlers: Dictionary = {}
 var _hints: Dictionary = {}
+var _stretched: bool = false
 
 
 static func create(palette: Gen2LauncherTheme) -> Gen2LauncherHintBar:
@@ -49,6 +50,21 @@ func set_hints(entries: Array) -> void:
 		_row.add_child(hint)
 		_hints[action] = hint
 	visible = not entries.is_empty()
+	_arrange()
+
+
+## On an upright phone the chips share the width, under a thumb; anywhere else
+## they stand in the corner a console keeps them in.
+func set_stretched(on: bool) -> void:
+	_stretched = on
+	_arrange()
+
+
+func _arrange() -> void:
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER if _stretched else BoxContainer.ALIGNMENT_END
+	for hint: Gen2LauncherHint in _hints.values():
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _stretched \
+			else Control.SIZE_SHRINK_CENTER
 
 
 func hint_for(action: StringName) -> Gen2LauncherHint:

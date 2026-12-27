@@ -43,8 +43,6 @@ func _draw() -> void:
 	# switch is on, and the track is the same colour either way round the page.
 	draw_circle(centre, KNOB * 0.5, _theme.on_accent)
 	draw_circle(centre, KNOB * 0.5, _theme.with_alpha(_theme.line, 0.9), false, 1.0, true)
-	if has_focus():
-		draw_style_box(_theme.focus_ring(TRACK.y * 0.5), Rect2(Vector2.ZERO, TRACK))
 
 
 ## Moves the knob without a press or a sound, for a switch another control owns.
