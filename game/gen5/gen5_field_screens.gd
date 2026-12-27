@@ -1,0 +1,195 @@
+class_name Gen5FieldScreens
+extends RefCounted
+## What takes the overworld's place on both screens: the rows of [Gen5Field] that open a page or a battle, and the answer
+## each waits for. `screen` rows go to the method named after their screen. Where the scripts have not darkened the
+## screens themselves, they go dark here before the page and light up after it.
+
+const NO_MON: int = -1
+const CRUISE: int = 1
+
+var _page_ref: WeakRef
+var _opening: Array = [] ## `[page, told]`, once the screens are dark.
+var _card: Gen5SeasonCard
+var _lights: bool = false ## They light up again after it.
+
+
+func _init(page: Gen5FieldPage) -> void:
+	_page_ref = weakref(page)
+
+
+func _page() -> Gen5FieldPage:
+	return _page_ref.get_ref()
+
+
+func busy() -> bool:
+	return not _opening.is_empty() or _card != null
+
+
+func has_screens() -> bool: ## The brightness of both is its own.
+	return _card != null
+
+
+func close() -> void:
+	_opening = []
+	_card = null
+
+
+func step(pad: Gen4Pad) -> void:
+	if _card != null:
+		_card.step(pad)
+	if _opening.is_empty() or _page().field.fades.running():
+		return
+	var row: Array = _opening
+	_opening = []
+	_push(row[0].call(), row[1])
+
+
+func _show(made: Callable, told: Callable = Callable()) -> void: ## [param made] makes the page in the dark; [param told] turns its result into the answer.
+	var page: Gen5FieldPage = _page()
+	page.until(func() -> Variant: return null)
+	var fades: Gen5FieldFade = page.field.fades
+	_lights = fades.main == 0 and fades.sub == 0
+	if _lights:
+		page.field.fade(true)
+	_opening = [made, told]
+
+
+func _push(shown: Gen4Page, told: Callable) -> void:
+	var page: Gen5FieldPage = _page()
+	page.open(shown, func(result: Dictionary) -> void:
+		var answer: Variant = told.call(result) if told.is_valid() else null
+		if _lights:
+			page.field.fade(false)
+		page.answer(answer))
+
+
+func on_screen(row: Dictionary) -> void:
+	var name: String = "_show_" + String(row["screen"])
+	if has_method(name):
+		call(name, row)
+	else:
+		_page().lacks("screen:%s" % row["screen"])
+
+
+func on_battle(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var setup: Dictionary = Gen5BattleSetup.of_field(page.field, row)
+	page.until(func() -> Variant: return null)
+	var entry: Dictionary = setup.get("entry", {})
+	page.sounds.append({"kind": "push_music", "id": entry.get("song", Gen5BattleEntry.WILD)})
+	page.field.fade(true)
+	_lights = false
+	_opening = [
+		func() -> Gen4Page: return Gen5BattlePage.new(page.data, page.state, setup),
+		func(result: Dictionary) -> Variant:
+			page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
+			return result,
+	]
+
+
+func _show_season(row: Dictionary) -> void: ## Over the land, which is there already.
+	var page: Gen5FieldPage = _page()
+	_card = Gen5SeasonCard.new(page, posmod(int(row["from"]), Gen5SeasonCard.SEASONS), int(row["to"]))
+	page.until(func() -> Variant:
+		if not _card.done:
+			return null
+		_card = null
+		return true)
+
+
+func _show_naming(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var kind: Gen5NamingPage.Kind = Gen5NamingPage.Kind.MON
+	var named: Dictionary = {}
+	var mon: Dictionary = {}
+	match String(row["what"]):
+		"mon":
+			mon = page.state.party[int(row["slot"])]
+			named["mon"] = mon
+		"word":
+			named["mon"] = {"species": row["species"], "form": row["form"], "nickname": "", "gender": 2}
+		"rival":
+			kind = Gen5NamingPage.Kind.RIVAL
+			named["text"] = page.state.rival_name
+	_show(func() -> Gen4Page: return Gen5NamingPage.new(page.data, page.state, kind, named), func(result: Dictionary) -> Variant:
+		var name: String = String(result.get("name", ""))
+		match String(row["what"]):
+			"word":
+				return name if name != "" else null
+			"rival":
+				page.state.rival_name = name
+			_:
+				if result.get("changed", false):
+					mon["nickname"] = name
+		return int(bool(result.get("changed", false))))
+
+
+func _show_party(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	if row["mode"] == "enter":
+		_show_entry(row)
+		return
+	var mode: Gen4PartyPage.Mode = Gen4PartyPage.Mode.CHOOSE_NO_EGG if row["mode"] == "select" else Gen4PartyPage.Mode.CHOOSE
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+		var slot: int = int(result.get("slot", NO_MON)) if result.get("action", &"") not in [&"none", &"closed"] else NO_MON
+		return [int(slot != NO_MON), maxi(slot, 0)])
+
+
+func _show_entry(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "regulation": Gen5Regulation.new(page.files, int(row["rules"]))}
+	if row.get("box", false):
+		how["party"] = page.state.extra.get("battle_box", [])
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how.merged(row)), func(result: Dictionary) -> Variant: return result.get("order"))
+
+
+func _show_bag(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var mode: Gen4BagRules.Mode = Gen4BagRules.Mode.BERRY if row["mode"] == "plant" else Gen4BagRules.Mode.GIVE
+	_show(func() -> Gen4Page: return Gen5BagPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+		var item: int = int(result.get("item", 0))
+		return [int(item != 0), item])
+
+
+func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
+
+
+func _show_demo(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, int(row["demo"]), int(row.get("value", 0)), page.field.clock))
+
+
+func _show_royal_unova(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, CRUISE, 0, page.field.clock), func(_result: Dictionary) -> int: return 0)
+
+
+func _show_credits(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5CreditsPage.new(page.data, page.state, row["skippable"]))
+
+
+func _show_the_end(_row: Dictionary) -> void:
+	_show_ending(Gen5EndingPage.Kind.THE_END)
+
+
+func _show_defeat(_row: Dictionary) -> void:
+	_show_ending(Gen5EndingPage.Kind.DEFEAT)
+
+
+func _show_save_after(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var now: Dictionary = page.field.clock.now.call()
+	Gen5EndingPage.crown(page.state, page.field.family, [now.year, now.month, now.day], row["league"])
+	_show_ending(Gen5EndingPage.Kind.SAVE)
+
+
+func _show_ending(kind: Gen5EndingPage.Kind) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page:
+		var shown := Gen5EndingPage.new(page.data, page.state, kind)
+		shown.keep = page.store
+		shown.home = page.field.story.refuge() == Gen5Refuges.HOME
+		return shown)

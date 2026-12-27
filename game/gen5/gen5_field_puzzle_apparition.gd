@@ -55,7 +55,7 @@ static func _spot(values: PackedInt32Array) -> Vector3:
 
 
 func special_mon_jump(values: PackedInt32Array) -> void: ## 0 from the player's hand, 1 back into it, then where, how high and for how long.
-	var hand: Vector3 = Vector3(body().position) / Gen4Object.UNIT
+	var hand: Vector3 = where(body())
 	var back: bool = values[0] != 0
 	var from: Vector3 = _spot(values) if back else hand
 	var to: Vector3 = hand if back else _spot(values)
@@ -90,7 +90,7 @@ func start_swap_npc_event(values: PackedInt32Array) -> void: ## In a flash, some
 	if gone == null or things.size() <= FLASH:
 		return
 	var light: Gen5Thing = things[FLASH]
-	_show(light, Vector3(gone.position) / Gen4Object.UNIT)
+	_show(light, where(gone))
 	while light.motions[0].at < SWAPS:
 		await field.passed
 	field.crowd.remove(gone)
@@ -112,7 +112,7 @@ func plugin16_wait_chase(_values: PackedInt32Array) -> void:
 
 func _chase() -> void: ## Through the air, changing its look on the way.
 	var curve: NdsCurve = NdsCurve.new(field.files.member(CURVES, CHASE))
-	var from: Vector3 = Vector3(_chased.position) / Gen4Object.UNIT
+	var from: Vector3 = where(_chased)
 	var light: Gen5Thing = things[FLASH]
 	var look: int = _chased.gfx
 	_chased.flies = true

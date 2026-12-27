@@ -9,16 +9,21 @@ const CARD_LOOK: int = NdsEdgeLines.BESIDE.x << 24 | 0x1F8001 ## The first light
 const HALF: float = 7.0
 const BIG: Array[float] = [2.0, 1.0, 4.0] ## Times that, for pictures of 32, 16 and 64 texels.
 const SHADOW_MEMBER: int = 47 ## Of `fldeff`.
-const SHADOW_SIDE: float = 16.0
+const LYING: float = 16.0 ## The side of shadows and tracks.
 const SHADOW_LOOK: int = 0x02138001 ## Nineteen of 31, a polygon number of its own.
+const GRASS_LOOK: int = 0x001F8001
+const PAPER: Dictionary = {"ambient": 0x4210, "specular": 0x4210} ## What effects' cards are made of.
 
 var scripts: Array[PackedInt32Array] = []
 var looks: Dictionary = {} ## See [method Gen5ActorLooks.of].
 var stretch: float = 1.0 ## How big its card is, in [constant BIG].
+var lead := Vector2(1.0, 0.0) ## Times that of people, and more.
+var fades: bool = false ## Its card grows thinner before it goes.
 var _by_face := PackedInt32Array()
 
 
-static func of(files: Gen4Files, record: Dictionary, motions_known: Gen5ActorMotions, colours: PackedByteArray) -> Gen5MapViewSheet: ## Null when it shows nothing.
+## Null when it shows nothing.
+static func of(files: Gen4Files, record: Dictionary, motions_known: Gen5ActorMotions, colours: PackedByteArray) -> Gen5MapViewSheet:
 	var out := Gen5MapViewSheet.new()
 	out.looks = record
 	out.shadow = int(record.shadow)
@@ -60,10 +65,49 @@ static func shade(files: Gen4Files) -> Gen5MapViewSheet: ## Everybody's shadow, 
 	if textures == null:
 		return null
 	out.texture_set = out.atlas.add_set(textures)
-	out.model = NdsModelCard.new(Rect2(-SHADOW_SIDE / 2.0, -SHADOW_SIDE / 2.0, SHADOW_SIDE, SHADOW_SIDE), {
-		"texture": textures.textures.names[0], "palette": textures.palettes.names[0], "size": textures.size(0),
-		"attributes": SHADOW_LOOK | NdsModelAtlas.FRONT, "ambient": 0x4210,
-	}, Vector3.UP, true)
+	out._cut(textures, Vector2.ONE * LYING, SHADOW_LOOK, Vector3.UP, true)
+	return out
+
+
+## One of [enum Gen5MapViewEffect.Kind]; [param toward] is the way to the camera, which cards that lie are lit by.
+static func effect(files: Gen4Files, first: bool, kind: int, toward: Vector3) -> Gen5MapViewSheet:
+	var out := Gen5MapViewSheet.new()
+	var row: Dictionary = Gen5MapViewEffect.look_of(kind)
+	out.lead = row.get("lead", out.lead)
+	if row.has("model"):
+		for clip: int in row.get("clips", []):
+			out.clips.append(files.member(&"fldeff", Gen5MapViewEffect.member(clip, first)))
+		out.loops = row.get("loops", 1)
+		if not out._load_model(files, &"fldeff", Gen5MapViewEffect.member(row.model, first)):
+			return null
+		for material: Dictionary in out.model.materials if row.get("bright", false) else []:
+			material["attributes"] = int(material["attributes"]) & ~NdsModelAtlas.FOG
+		return out
+	var textures: NdsTexture = NdsTexture.open(files.member(&"fldeff", row.card))
+	if textures == null:
+		return null
+	textures.cards = true
+	out.flat = true
+	out.fades = row.get("fades", false)
+	out._by_face = textures.by_place()
+	out.texture_set = out.atlas.add_set(textures)
+	out.scripts = [row.script]
+	out._cut(textures, Vector2.ONE * float(row.side), CARD_LOOK if out.fades else GRASS_LOOK, toward if row.lies else Vector3.BACK, row.lies)
+	return out
+
+
+func _cut(textures: NdsTexture, size: Vector2, look: int, normal: Vector3, lies: bool) -> void: ## A card about its middle.
+	var first: int = _by_face[0] if not _by_face.is_empty() else 0
+	model = NdsModelCard.new(Rect2(-size / 2.0, size), {
+		"texture": textures.textures.names[first], "palette": textures.palettes.names[0], "size": textures.size(first), "attributes": look | NdsModelAtlas.FRONT,
+	}.merged(PAPER), normal, lies)
+	atlas.set_parameter(&"faces", not lies)
+
+
+func _rows(owner: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = super(owner)
+	if fades:
+		out[0] = out[0].merged({"kinds": PackedInt32Array([NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED])}, true)
 	return out
 
 

@@ -69,13 +69,19 @@ func _partner(who: Gen4Object) -> Gen4Object:
 
 func _find(but: Gen4Object) -> Dictionary:
 	for who: Gen4Object in _field.crowd.list:
-		if who == but or who == _field.player.body or not looks(who) or (_field.state as Gen5State).trainer_beaten(trainer_of(who)):
+		if who == but or who == _field.player.body or not looks(who) or _beaten(who):
 			continue
 		for way: int in [0, 1, 2, 3] if who.trainer == ALL_ROUND else [who.facing]:
 			var distance: int = distance_to_player(who, way, who.data[0])
 			if distance > 0:
 				return {"object": who, "distance": distance, "way": way}
 	return {}
+
+
+func _beaten(who: Gen4Object) -> bool:
+	if who.script_id == CHALLENGER and _field.family == Gen5Layout.SECOND:
+		return Gen5Tower.has_beaten(_field.state, who.id)
+	return (_field.state as Gen5State).trainer_beaten(trainer_of(who))
 
 
 func distance_to_player(who: Gen4Object, way: int, reach: int) -> int: ## Straight ahead, with nothing between, or -1.

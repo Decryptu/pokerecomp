@@ -1,0 +1,83 @@
+class_name Gen5FieldMenus
+extends RefCounted
+
+## The pages opened from the menu of the X button, one after another (`event_field_proclink.c`), until the
+## player is back at the menu, closes it all with X, or wants something of the field.
+
+const RETIRE_SCRIPT: int = 0x2A01
+const FLY: StringName = &"fly"
+const ITEM_USES: Dictionary[int, StringName] = {450: &"bike", 78: &"rope", 447: &"rod", 94: &"sweet_scent", 471: &"dowse"}
+const TOWN_MAP: int = 442
+const REFUSED: Array[int] = [0, 1, 3, 4] ## By [enum Gen5FieldUses.Answer]: places in [constant Gen4PartyPage.REFUSALS],
+const REFUSED_ITEMS: Array[int] = [0, 2, 1, 2] ## and what the bag says.
+
+var _lower: WeakRef
+
+
+func _init(lower: Gen5LowerScreen) -> void:
+	_lower = weakref(lower)
+
+
+func _screen() -> Gen5LowerScreen:
+	return _lower.get_ref()
+
+
+func open(action: StringName) -> void: ## In the dark.
+	match action:
+		&"pokemon": _party({})
+		&"bag": _bag({})
+		_: _back({})
+
+
+func _open(page: Gen4Page, then: Callable) -> void:
+	_screen().page.open(page, func(result: Dictionary) -> void:
+		if result.get("action", &"") == &"closed":
+			_screen().come_back(false)
+		else:
+			then.call(result))
+
+
+func _back(_result: Dictionary) -> void:
+	_screen().come_back(true)
+
+
+func _to_field(wish: Dictionary) -> void:
+	_screen().asked = wish
+	_screen().come_back(false)
+
+
+func party_how() -> Dictionary: ## What a party page has to know of the field.
+	var field: Gen5Field = _screen().field
+	return {
+		"field_move": func(move: int) -> int: return REFUSED[field.uses.can(Gen5FieldUses.MOVES[move])] if Gen5FieldUses.MOVES.has(move) else 1,
+		"location": int(field.header.get("label", 0)), "day": not field.clock.night(), "hour": int(field.clock.now.call()["hour"]), "season": field.season(),
+		"evolution_place": Gen5Mon.evolution_place(field.data, field.zone),
+	}
+
+
+func _party(more: Dictionary) -> void:
+	_open(Gen5PartyPage.new(_screen().page.data, _screen().field.state, party_how().merged(more)), _after_party)
+
+
+func _after_party(result: Dictionary) -> void:
+	if result.get("action", &"") == &"move":
+		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
+	else:
+		_back({})
+
+
+func _bag(more: Dictionary) -> void:
+	var field: Gen5Field = _screen().field
+	var how: Dictionary = {
+		"party": party_how(), "cycling": field.player.form() == Gen5FieldPlayer.Form.BIKE,
+		"use": func(item: int) -> int: return REFUSED_ITEMS[field.uses.can(ITEM_USES[item])] if ITEM_USES.has(item) else 0,
+	}
+	_open(Gen5BagPage.new(_screen().page.data, field.state, how.merged(more)), _after_bag)
+
+
+func _after_bag(result: Dictionary) -> void:
+	var item: int = int(result.get("item", 0))
+	if result.get("action", &"") == &"use" and ITEM_USES.has(item):
+		_to_field({"use": ITEM_USES[item], "item": item})
+	else:
+		_back({})

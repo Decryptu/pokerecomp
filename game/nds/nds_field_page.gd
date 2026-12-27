@@ -5,6 +5,7 @@ extends Gen4Page
 
 var unanswered: Dictionary = {} ## Kinds of rows met that nothing here shows, and how often.
 var _hands: Array[Object] = [] ## Who may have a method for a row.
+var _heeded: Dictionary = {} ## The row that is being taken.
 var _tasks: Array[Callable] = [] ## Asked every step until they answer true.
 var _until := Callable() ## What an asking row waits for; its value answers the field once it is not null.
 
@@ -25,6 +26,11 @@ func ask_reset(_then: Callable) -> void: ## The question before the first reset 
 	pass
 
 
+func heed(row: Dictionary) -> void: ## One that the field put.
+	_heeded = row
+	_take(row)
+
+
 func _take(row: Dictionary) -> void:
 	var kind: String = row["kind"]
 	if kind in _heard():
@@ -43,8 +49,9 @@ func lacks(what: String) -> void: ## Nothing here shows it: the field goes on wi
 		answer()
 
 
-func _waits() -> bool: ## The field asks, and nobody is at it yet: its people go on meanwhile and put rows of their own.
-	return _asker().asking and not _until.is_valid()
+func _waits() -> bool: ## The field asks by the row being taken, and nobody is at it yet: its people go on meanwhile and put rows of their own.
+	var asker: NdsField = _asker()
+	return asker.asking and not _until.is_valid() and (asker.question.is_empty() or is_same(asker.question, _heeded))
 
 
 func answer(value: Variant = null) -> void: ## Of the row the field asked last.

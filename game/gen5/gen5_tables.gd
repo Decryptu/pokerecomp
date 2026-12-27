@@ -358,6 +358,21 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [74, 0x021F5510, 520, 0x0000000D],
 		RomRegistry.BLACK2: [147, 0x021F5C70, 324, 0x0000000D],
 		RomRegistry.WHITE2: [147, 0x021F5CB0, 324, 0x0000000D],
+	&"opelucid_curves": { ## Opelucid's Gym: `{file, from, to}`, the frames of a path that go by in a move,
+		RomRegistry.BLACK2: [99, 0x021EFE7C, 384, 0x00000000],
+		RomRegistry.WHITE2: [99, 0x021EFEBC, 384, 0x00000000],
+	},
+	&"opelucid_moves": { ## the paths of everybody that a move carries, by floor, side and way,
+		RomRegistry.BLACK2: [99, 0x021EFFFC, 1152, 0x00000000],
+		RomRegistry.WHITE2: [99, 0x021F003C, 1152, 0x00000000],
+	},
+	&"opelucid_plates": { ## `{x, z, width, depth, height}` of the floors on the dragons,
+		RomRegistry.BLACK2: [99, 0x021EFCC0, 96, 0x03031710],
+		RomRegistry.WHITE2: [99, 0x021EFD00, 96, 0x03031710],
+	},
+	&"opelucid_fog": { ## and how thick the fog is.
+		RomRegistry.BLACK2: [99, 0x021EFC14, 32, 0x0C080400],
+		RomRegistry.WHITE2: [99, 0x021EFC54, 32, 0x0C080400],
 	},
 }
 
