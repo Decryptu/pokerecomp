@@ -431,6 +431,21 @@ func test_generation_3_takes_a_new_move_past_its_own_numbers() -> void:
 	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first, {"name": "STARFALL", "power": 60, "animation": 129})["ok"])
 	var row: Dictionary = Gen2ContentOverlay.shared().resolve(Gen2ContentOverlay.KIND_MOVE, first, {})
 	assert_eq([row["name"], row["power"], row["accuracy"], row["priority"], row["animation"]], ["STARFALL", 60, 100, 0, 129])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_TYPE, MOD, first, {"name": "PLASMA", "like": &"electric"})["ok"])
+
+
+func test_one_row_serves_each_generation_that_takes_it() -> void:
+	var types: Dictionary = {RomRegistry.RED: [20, 256], RomRegistry.CRYSTAL: [20, 256], RomRegistry.PLATINUM: [10, 1024]}
+	var methods: Dictionary = {RomRegistry.RED: Gen2Layout.EVOLVE_LEVEL, RomRegistry.CRYSTAL: Gen2Layout.EVOLVE_LEVEL, RomRegistry.PLATINUM: 4}
+	for game: StringName in types:
+		Gen2ModHost.reset()
+		var host: Gen2ModHost = Gen2ModHost.instance()
+		host.set_target_game(game)
+		var number: int = host.first_content_number()
+		assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, MOD, number, {"name": "EMBERKIT", "types": [&"fire", number], "like": 37, "evolutions": [{"method": &"level", "parameter": 16, "target": number + 1}]})["ok"], game)
+		var row: Dictionary = Gen2ContentOverlay.shared().resolve(Gen2ContentOverlay.KIND_SPECIES, number, {})
+		assert_eq([row["types"], row["evolutions"][0]["method"]], [types[game], methods[game]], game)
+		assert_eq(host.register_content(Gen2ContentOverlay.KIND_SPECIES, MOD, number + 1, {"types": [&"plasm", 0]})["reason"], &"unknown_content_word", game)
 
 
 ## `clear_owner` is what a save switch spends: everything one mod claimed goes,
