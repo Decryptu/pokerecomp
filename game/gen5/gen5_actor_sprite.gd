@@ -36,7 +36,7 @@ func seek(at: float) -> void:
 
 
 func progress() -> float:
-	return step
+	return float(_clip.tracks[0].frame) if _clip != null else float(step)
 
 
 func advance(_steps: float = 1.0) -> bool:

@@ -6,6 +6,9 @@ extends Gen4MapView
 const EDGES: int = 16 ## Bytes of eight colours.
 const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
 const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer than they are people are drawn, by the zone's `projection`.
+const ROWS: Array[String] = [ ## What the field tells the scene; of `zone`, only when the player walked there.
+	"weather", "zone", "flash", "land_changed", "phenomenon", "step", "field_effect", "emote", "emotion", "fishing_line",
+]
 
 var people: Gen5MapViewPeople
 var effects: Gen5MapViewEffects
@@ -127,29 +130,36 @@ func close() -> void:
 
 
 func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, from the next [method show_step] on; false when it is not for the scene.
-	if row["kind"] == "weather" and weather != null:
-		weather.set_weather(row["id"], row["now"])
-		return true
-	if row["kind"] == "zone" and row.get("walked", false) and _field != null:
-		_number = _field.zone # Its land, its textures and its light stay those of the place first entered.
-		header = _field.header
-		weather.set_weather(_field.weather)
-		return true
-	if row["kind"] == "flash" and _flash != null:
-		_flash.light(row["on"])
-		return true
-	if row["kind"] == "land_changed" and _field != null:
-		_change_land(_field.ground.matrix)
-		return true
-	return effects != null and effects.take(row)
+	if row["kind"] == "zone" and not row.get("walked", false) or not row["kind"] in ROWS:
+		return false
+	if _field == null or weather == null:
+		return true # [method open_field] reads it from the field.
+	match String(row["kind"]):
+		"weather":
+			weather.set_weather(row["id"], row["now"])
+		"zone":
+			_number = _field.zone # Its land, its textures and its light stay those of the place first entered.
+			header = _field.header
+			weather.set_weather(_field.weather)
+		"flash":
+			if _flash != null:
+				_flash.light(row["on"])
+		"land_changed":
+			_change_land(_field.ground.matrix)
+		_:
+			effects.take(row)
+	return true
 
 
 func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
 	if row.is_empty():
 		return super()
-	if row["kind"] == "flash":
-		return _flash != null and _flash.busy()
-	return weather.busy() if row["kind"] == "weather" else effects != null and effects.busy(row)
+	match String(row["kind"]):
+		"flash":
+			return _flash != null and _flash.busy()
+		"weather":
+			return weather != null and weather.busy()
+	return effects != null and effects.busy(row)
 
 
 func field() -> Gen5Field:

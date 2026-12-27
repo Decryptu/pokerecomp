@@ -3,7 +3,10 @@ extends Gen4MapViewEffect
 ## One of the field's effects: a card with pictures of `fldeff` or a little model with its animations, and how long it lives
 ## (`field/effect/effect_*.c`). What a kind looks like is in [method look_of]; the numbers are those of the sequels' archive.
 
-enum Sort { BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS }
+enum Sort {
+	BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS,
+	COVER, SPOT = COVER + 3,
+}
 
 const SEASONS: int = 4
 const LONG: Array[int] = [2, 3] ## The kinds of grass that shake longer, and end as soon as they are left.
@@ -26,7 +29,12 @@ const MODELS_OF: Dictionary[int, Dictionary] = {
 	Sort.LANDS: {"model": 55, "clips": [135, 112]}, Sort.FOOT: {"model": 58, "clips": [115, 103], "loops": NdsModelPlayer.FOREVER},
 	Sort.FALL: {"model": 57, "clips": [114, 102], "loops": NdsModelPlayer.FOREVER},
 	Sort.FOOT_ACROSS: {"model": 59, "clips": [116, 104], "loops": NdsModelPlayer.FOREVER},
+	Sort.COVER: {"model": 94, "clips": [109]}, Sort.COVER + 1: {"model": 93, "clips": [108]}, Sort.COVER + 2: {"model": 98, "clips": [134]},
 }
+## By [enum Gen5Phenomenon.Kind]: the model, how many it has by season or inside and outside, and its animations (`ENCOUNTER_EFFECT_SPECS`).
+const SPOTS: Array[Array] = [
+	[60, 4, 141], [64, 4, 145], [60, 1, 141], [68, 4, 149], [76, 1, 154, 123], [72, 2, 119], [74, 1, 121], [75, 1, 153, 139, 122],
+]
 const NEW_MODELS := Vector2i(96, 100) ## The first pair has not these, nor the three animations before the later ones.
 const LATER_CLIP: int = 135
 const RISE: float = 22.0
@@ -39,6 +47,10 @@ var _grass: int = -1
 static func look_of(sort: int) -> Dictionary:
 	if MODELS_OF.has(sort):
 		return MODELS_OF[sort]
+	if sort >= Sort.SPOT:
+		var spot: Array = SPOTS[(sort - Sort.SPOT) / SEASONS]
+		var face: int = (sort - Sort.SPOT) % SEASONS % int(spot[1])
+		return {"model": spot[0] + face, "clips": spot.slice(2).map(func(clip: int) -> int: return clip + face), "loops": NdsModelPlayer.FOREVER}
 	if sort >= Sort.GRASS:
 		var grass: int = (sort - Sort.GRASS) / SEASONS
 		var card_of: int = GRASS_CARDS[grass][(sort - Sort.GRASS) % SEASONS]
@@ -67,7 +79,7 @@ func _life_of(which: int) -> Life:
 		return Life.SPRING
 	if which == Sort.SPLASH:
 		return Life.CLING
-	if MODELS_OF.has(which):
+	if MODELS_OF.has(which) or which >= Sort.SPOT:
 		return Life.ONCE
 	return Life.RUSTLE if which >= Sort.GRASS else Life.FADE if which >= Sort.TRACKS else Life.ONCE
 
