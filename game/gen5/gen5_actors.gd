@@ -20,6 +20,23 @@ func _actions_of(family: StringName) -> Gen4ObjectAction:
 	return Gen5ActorAction.new(ground, notes, family)
 
 
+func _mind_of() -> Gen4ObjectMind:
+	return Gen5ActorMind.new(_state.random, actions, ground)
+
+
+func heed(pad: Gen4Pad, sees: Callable) -> void: ## Some people act on the player's buttons, or on seeing the player.
+	(_mind as Gen5ActorMind).pad = pad
+	(_mind as Gen5ActorMind).sees = sees
+
+
+func step() -> void: ## Followers copy whatever moves the player, a script too.
+	if player != null:
+		var uphill: bool = player.action >= Gen5ActorAction.RUN_UPHILL and player.action < Gen5ActorAction.RUN_UPHILL + 4
+		player_action = player.action - Gen5ActorAction.RUN_UPHILL + Gen5ActorAction.WALK_UPHILL if uphill else player.action
+		player_runs = uphill or player.action >= Gen4ObjectAction.RUN and player.action < Gen4ObjectAction.RUN + 4
+	super()
+
+
 func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last zone's people and brings in those whose flag is off.
 	zone = number
 	events = there
@@ -33,6 +50,27 @@ func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last 
 			var who: Gen5Actor = add_row(row)
 			if fallen.has(_name_of(who)):
 				_lay_down(who, Gen5FieldChanges.spot(fallen[_name_of(who)]))
+
+
+func to_rows() -> Array:
+	var out: Array = []
+	for who: Gen4Object in list:
+		if who != player:
+			out.append(who.to_dict().merged({"height": who.position.y}))
+	return out
+
+
+func come_back(number: int, there: Gen5Events, rows: Array) -> void: ## `ActorSave_Load`: a saved game's people, wherever they were.
+	zone = number
+	events = there
+	for row: Dictionary in rows:
+		var who: Gen5Actor = Gen5Actor.from_saved(row)
+		who.position.y = int(row.get("height", who.position.y))
+		who.size = looks.size_of(who.gfx) if looks != null else who.size
+		who.lie_on((ground as Gen5FieldGround).rails)
+		take_in(who)
+		if fallen.has(_name_of(who)):
+			holes.append(Vector2i(who.tile.x, who.tile.z))
 
 
 func _name_of(who: Gen5Actor) -> String:
@@ -113,7 +151,7 @@ func filled(tile: Vector3i) -> bool: ## A boulder lies in the hole there.
 
 func follower() -> Gen4Object: ## Whoever walks behind the player.
 	for who: Gen4Object in list:
-		if who.id == FOLLOWER or who.movement in FOLLOWS:
+		if who.movement == Gen4ObjectMind.FOLLOW_PLAYER:
 			return who
 	return null
 
