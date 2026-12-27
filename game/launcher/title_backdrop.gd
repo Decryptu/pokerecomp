@@ -8,11 +8,15 @@ extends Node
 ## [Gen1OpeningPage], [method Gen3TitleScreen.backdrop], or the legendary on the
 ## lower screen of [method Gen4TitlePage.backdrop], drawn by the renderer.
 
+signal arrived ## [method show_game] can show now what it could not.
+
 const FRAME_TIME: float = 1.0 / 60.0
 const MAX_STEPS_PER_TICK: int = 4
 ## The backdrop plays under an interface rather than as the game, so it takes
 ## half of whatever the app block's music volume is.
 const VOLUME_SCALE: float = 0.5
+
+const GEN4_TITLE: StringName = &"gen4/gen4_title_page"
 
 ## The copyright is the final tile row on every one of them.
 const COPYRIGHT_TOP: int = 136
@@ -35,6 +39,7 @@ var _gen3_audio: Gen3AudioPlayer = null
 var _gen4: Gen4Page = null # A `Gen4TitlePage`.
 var _gen4_screen: Gen4Display = null
 var _gen4_audio: Gen4Audio = null
+var _awaits_gen4: bool = false
 var _idle_frame: bool = false ## A DS page steps on every other hardware frame.
 
 
@@ -43,10 +48,13 @@ func _ready() -> void:
 
 
 ## Starts or resumes [param data]'s title. Answers the live texture the shell
-## should display, or null when this cache does not carry title-screen art.
+## should display, or null when this cache does not carry title-screen art, or
+## until [signal arrived].
 func show_game(data: GameData) -> Texture2D:
-	if data == null:
+	_awaits_gen4 = data != null and data.generation == RomRegistry.GEN4 and not Gen4Code.is_ready(GEN4_TITLE)
+	if data == null or _awaits_gen4:
 		hide_backdrop()
+		set_process(_awaits_gen4)
 		return null
 	if _data != data:
 		_data = data
@@ -75,6 +83,11 @@ func hide_backdrop() -> void:
 
 
 func _process(delta: float) -> void:
+	if _awaits_gen4:
+		if Gen4Code.is_ready(GEN4_TITLE):
+			_awaits_gen4 = false
+			arrived.emit()
+		return
 	if not _playing() or _texture == null:
 		return
 	_elapsed += delta
@@ -154,7 +167,7 @@ func _restart() -> void:
 ## Its picture is the renderer's own texture, so nothing is copied from one frame
 ## to the next.
 func _open_gen4() -> void:
-	_gen4 = Gen4Code.of(&"gen4/gen4_title_page").backdrop(_data)
+	_gen4 = Gen4Code.of(GEN4_TITLE).backdrop(_data)
 	_gen4_screen = Gen4Display.new()
 	_gen4_screen.visible = false
 	add_child(_gen4_screen)

@@ -85,7 +85,7 @@ static func of_gen4(state: Gen4State, data: GameData = null) -> Dictionary: # A 
 	var out: Dictionary = {
 		&"badges": state.badges, &"badge_count": state.badge_count(), &"hall_of_fame": state.flag(flags.CLEARED),
 		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught, &"starter_species": state.variable(flags.VAR_STARTER),
-		&"national_dex": bool(state.extra.get("dex", {}).get("national", false)), &"money": state.money, &"coins": state.coins,
+		&"national_dex": state.has_national_dex(), &"money": state.money, &"coins": state.coins,
 		&"play_hours": state.play_seconds / 3600, &"play_minutes": state.play_seconds / 60 % 60,
 	}
 	if Gen4Layout.family(state.game) == &"heartgold":

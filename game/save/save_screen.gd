@@ -6,6 +6,8 @@ extends Control
 ## slots are written through [Gen2SaveStore], so no control knows an offset.
 
 const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
+const WORLD: String = "res://game/world/world_screen.tscn"
+const LOADING: String = "Loading the game..."
 
 ## The slots stand beside what is in them until the window is narrower than this.
 const PANES_WIDTH: float = 700.0
@@ -48,11 +50,15 @@ var _sav_export_dialog: Gen2LauncherFilePicker = null
 var _mystery_gift: Gen2MysteryGiftScreen = null
 var _mystery_gift_hardware: Gen2Screen = null
 var _mystery_gift_clock := Gen2WorldAnimation.FrameClock.new()
+var _next_scene: String = "" ## Entered once it is loaded.
+var _next_flashes: bool = false
 
 
 func _ready() -> void:
 	_palette = Gen2LauncherTheme.active()
 	_data = _data_override if _data_override != null else _resolve_data()
+	if _data != null and _data_override == null:
+		ResourceLoader.load_threaded_request(SCENES.get(_data.generation, WORLD)) # While the player picks a slot: a phone takes seconds.
 	_build_ui()
 	_refresh()
 	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
@@ -140,7 +146,7 @@ func create_new_game(label: String = "", challenge: StringName = &"") -> bool:
 		else _new_game_challenge
 	GameRuntime.begin_new_game(_data.id, _selected_slot, trimmed, chosen)
 	_new_game_visible = false
-	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/intro_screen.tscn"))
+	_enter(SCENES.get(_data.generation, "res://game/world/intro_screen.tscn"))
 	return true
 
 
@@ -524,7 +530,7 @@ func _refresh_details() -> void:
 		var save_actions: HFlowContainer = Gen2LauncherUI.actions()
 		body.add_child(save_actions)
 		if _keeps_own_state():
-			if _data.generation == RomRegistry.GEN4 and Gen4Code.of(&"gen4/gen4_pokedex_records").is_national(Gen4State.from_dict(save.gen4)): # As the cartridge's own menu has it.
+			if _data.generation == RomRegistry.GEN4 and Gen4State.from_dict(save.gen4).has_national_dex(): # As the cartridge's own menu has it.
 				save_actions.add_child(_action("Migrate", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_migration))
 				if Gen4Layout.family(_data.id) != &"heartgold":
 					save_actions.add_child(_action("GBA slot", Gen2LauncherButton.Variant.NEUTRAL, &"", _request_lower_slot))
@@ -959,7 +965,26 @@ func migrate_from(game_id: StringName, slot: int) -> void:
 	_continue_selected()
 
 
+func _enter(scene: String, flashes: bool = false) -> void: ## Leaves for [param scene], after what is left of its loading.
+	ResourceLoader.load_threaded_request(scene)
+	_next_scene = scene
+	_next_flashes = flashes
+
+
+func _follow_loading() -> void:
+	if ResourceLoader.load_threaded_get_status(_next_scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if _status_title != LOADING:
+			_set_status(&"busy", LOADING, "")
+		return
+	set_process(false)
+	if _next_flashes:
+		await _shell.flash(false)
+	get_tree().change_scene_to_packed.call_deferred(ResourceLoader.load_threaded_get(_next_scene))
+
+
 func _continue_selected() -> void:
+	if not _next_scene.is_empty():
+		return
 	var save: Gen2SaveData = _load_selected_save()
 	if _data == null or save == null:
 		return
@@ -976,8 +1001,7 @@ func _continue_selected() -> void:
 		)
 		return
 	Gen2LauncherAudio.play(&"power")
-	await _shell.flash(false)
-	get_tree().change_scene_to_file.call_deferred(SCENES.get(_data.generation, "res://game/world/world_screen.tscn"))
+	_enter(SCENES.get(_data.generation, WORLD), true)
 
 
 ## `MainMenu_MysteryGift`: `UpdateTime`, the day countdown, and then the
@@ -1055,6 +1079,8 @@ func _close_mystery_gift(save: Gen2SaveData) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _next_scene.is_empty():
+		_follow_loading()
 	if _mystery_gift == null:
 		return
 	for _frame: int in _mystery_gift_clock.tick(delta):
