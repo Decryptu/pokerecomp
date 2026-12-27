@@ -1,15 +1,27 @@
 class_name Gen5FieldScenes
 extends RefCounted
-## The little scenes a script lets the map play: Surf, a waterfall, the healing machine. The page hears of each in a row `scene`; how long
-## one takes and where it leaves the player is told here, so that a story goes on without any page.
+## The little scenes a script lets the map play: Surf, a waterfall, the healing machine, the PC, a dive. Those that lie over the picture
+## (`fld3d_ci.c`) go to the page in a row `scene`; it sets [member shown] until they are over, and without any page the story goes on.
 
-const BALL_EVERY: int = 15 ## Frames of the healing machine (`event_pokemon_center.c`), the last its fanfare's.
+const BALL: int = 0x62 ## Among the things of the land.
+const BALLS_AT: Array[Vector3] = [Vector3(-4, 14, -3), Vector3(4, 14, -3), Vector3(9, 14, 4), Vector3(4, 14, 8), Vector3(-4, 14, 8), Vector3(-9, 14, 4)]
 const BALLS_REST: int = 10
-const HEALED: int = 0x514
-const LONG: Dictionary[StringName, int] = { ## Those that only show something.
-	&"hall_of_fame": 180, &"pc_open": 12, &"pc_idle": 1, &"pc_close": 12, &"cut_in": 70, &"dive": 32, &"surface": 32,
-}
+const BALL_LAID: StringName = &"SEQ_SE_BOWA1"
+const HEALED: StringName = &"SEQ_ME_ASA"
+const HEALS := Vector3i(3, 5, 15) ## The kind of thing, how many squares away it may be, and frames from ball to ball.
+const HONOURS := Vector3i(8, 5, 20)
+const PC := Vector2i(4, 1)
+enum Screen { LIGHTS_UP, GLOWS, GOES_OUT }
+const PC_ON: StringName = &"SEQ_SE_PC_ON"
+const PC_LOGIN: StringName = &"SEQ_SE_PC_LOGIN"
+const PC_LOGOFF: StringName = &"SEQ_SE_PC_LOGOFF"
+const DIVES: StringName = &"SEQ_SE_FLD_123"
+const SINK := Vector2i(-64 * Gen4Object.UNIT, 40)
+const SINK_WAIT: int = 8
+const RISE_WAIT: int = 24
+const RISE_SPINS: Array[Vector2i] = [Vector2i(20, 3), Vector2i(12, 3)] ## When one runs out of breath: frames and turns.
 
+var shown: bool = false
 var _field: Gen5Field
 var _going: int = 0
 
@@ -23,23 +35,131 @@ func busy() -> bool:
 
 
 func start(scene: StringName, how: Dictionary) -> void:
-	_field.put({"kind": "scene", "scene": scene}.merged(how))
 	_going += 1
 	match scene:
 		&"heal":
 			await _heal(how.balls)
+		&"hall_of_fame":
+			await _honour()
+		&"pc_open":
+			await _turn_on()
+		&"pc_idle":
+			_field.props.play(_near(PC), Screen.GLOWS, Gen5FieldProps.Play.LOOP)
+		&"pc_close":
+			await _turn_off(how.quiet)
 		&"surf":
 			await _field.mount.get_on()
 		&"waterfall":
 			await _field.mount.take_fall()
+		&"cut":
+			_fell()
+		&"dive":
+			await _dive()
+		&"surface":
+			await _surface(how.forced)
 		_:
-			await _field.go_on(LONG.get(scene, 0))
+			_field.put({"kind": "scene", "scene": scene}.merged(how))
+			await _field.go_on(1)
+			while shown:
+				await _field.passed
 	_going -= 1
 
 
-func _heal(balls: int) -> void:
-	await _field.go_on(BALL_EVERY * maxi(balls - 1, 0) + 1 + BALLS_REST)
+func _near(thing: Vector2i) -> int:
+	return _field.props.around(thing.x, _field.player.body.position, thing.y)
+
+
+func _heal(balls: int) -> void: ## `EventPokemonCenterHeal_Callback`
+	var machine: int = _near(Vector2i(HEALS.x, HEALS.y))
+	var laid: Array[int] = await _lay(machine, balls, HEALS.z)
+	for ball: int in laid:
+		_field.props.play(ball, 0)
+	_field.props.play(machine, 0)
 	_field.put({"kind": "fanfare", "id": HEALED})
 	await _field.go_on(1)
-	while _field.sounds(&"fanfare"):
+	while _field.sounds(&"fanfare") or laid.any(_field.props.playing):
 		await _field.passed
+	laid.map(_field.props.release)
+
+
+func _honour() -> void: ## `EventHallOfFameMachine_Callback`; its balls stay.
+	var team: Array = _field.state.party.filter(func(mon: Dictionary) -> bool: return not bool(mon["egg"]))
+	var machine: int = _near(Vector2i(HONOURS.x, HONOURS.y))
+	for ball: int in await _lay(machine, team.size(), HONOURS.z):
+		_field.props.play(ball, 0, Gen5FieldProps.Play.LOOP)
+	_field.props.play(machine, 0)
+	await _field.go_on(1)
+	while _field.props.playing(machine):
+		await _field.passed
+
+
+func _lay(machine: int, balls: int, every: int) -> Array[int]:
+	var out: Array[int] = []
+	for index: int in mini(balls, BALLS_AT.size()):
+		await _field.go_on(every if index > 0 else 0)
+		if machine != Gen5FieldProps.NONE:
+			out.append(_field.props.create(BALL, _field.props.held[machine].at + BALLS_AT[index]))
+		_field.sound(BALL_LAID)
+	await _field.go_on(1 + BALLS_REST)
+	return out
+
+
+func _turn_on() -> void: ## `pcEntrySound`
+	_field.sound(PC_ON)
+	_field.props.play(_near(PC), Screen.LIGHTS_UP)
+	await _heard_out()
+	_field.sound(PC_LOGIN)
+	_field.props.play(_near(PC), Screen.GLOWS, Gen5FieldProps.Play.LOOP)
+	await _field.go_on(1)
+
+
+func _turn_off(quiet: bool) -> void: ## `pcLogOffSound`
+	_field.props.play(_near(PC), Screen.GOES_OUT)
+	if not quiet:
+		_field.sound(PC_LOGOFF)
+		await _heard_out()
+
+
+func _heard_out() -> void:
+	await _field.go_on(1)
+	while _field.sounds(&"effect"):
+		await _field.passed
+
+
+func _fell() -> void: ## `FieldEffectCut_Start`
+	_field.put({"kind": "field_effect", "effect": "cut", "object": _field.player.body})
+
+
+func _dive() -> void: ## `EventDiveIn_Callback`
+	_sink()
+	await _field.go_on(SINK_WAIT)
+	_field.sound(DIVES)
+	await _heard_out()
+	_field.player.change(Gen5FieldPlayer.Form.DIVE)
+	await _field.changes.dive()
+	await _field.mount.act(Gen4ObjectAction.WALK + _field.player.body.facing)
+
+
+func _sink() -> void:
+	var body: Gen5Actor = _field.player.body
+	var here: int = _field.zone
+	for frame: int in SINK.y:
+		if _field.zone != here:
+			break
+		body.jump.y = SINK.x * (frame + 1) / SINK.y
+		await _field.passed
+	body.jump.y = 0
+
+
+func _surface(forced: bool) -> void: ## `EventDiveOut_Callback`
+	_field.sound(DIVES)
+	if forced:
+		_spin()
+	await _field.go_on(RISE_WAIT)
+	_field.player.change(Gen5FieldPlayer.Form.SURF)
+	await _field.changes.surface()
+
+
+func _spin() -> void:
+	for turns: Vector2i in RISE_SPINS:
+		await _field.travel.spin(_field.player.body, turns.x, turns.y, int(turns == RISE_SPINS[0]))
