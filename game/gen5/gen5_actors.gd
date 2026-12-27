@@ -9,6 +9,10 @@ var zone: int = -1
 var _moves: Array[Gen4ScriptMovement] = []
 
 
+func _actions_of(family: StringName) -> Gen4ObjectAction:
+	return Gen5ActorAction.new(ground, notes, family)
+
+
 func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last zone's people and brings in those whose flag is off.
 	zone = number
 	events = there
