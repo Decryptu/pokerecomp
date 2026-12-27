@@ -95,15 +95,19 @@ func step(now: Gen4Pad) -> void:
 	super(now)
 
 
-## A Champion's team goes to the Hall of Fame, and the first victory is remembered with its time.
+## A Champion's team goes to the Hall of Fame. The team that ends Black's and White's first adventure is no Champion's yet, and is kept apart.
 static func crown(state: Gen5State, family: StringName, date: Array, again: bool) -> void:
+	var team: Array = state.party.filter(func(mon: Dictionary) -> bool: return not mon.egg).map(func(mon: Dictionary) -> Dictionary: return mon.duplicate(true))
 	if not again:
-		state.extra["completed"] = date.duplicate()
 		var time: int = state.play_seconds / 3600 * 10000 + state.play_seconds / 60 % 60 * 100 + state.play_seconds % 60
 		Gen5Counts.raise(family, state, FIRST_TIME, time)
+		if family == Gen5Layout.FIRST:
+			state.extra["first_team"] = {"date": date.slice(0, 3), "team": team}
+			return
+	if Gen5Counts.of(state, VICTORIES) == 0:
+		state.extra["completed"] = date.duplicate()
 	Gen5Counts.add(family, state, VICTORIES)
 	var hall: Array = state.extra.get_or_add("hall_of_fame", [])
-	var team: Array = state.party.filter(func(mon: Dictionary) -> bool: return not mon.egg).map(func(mon: Dictionary) -> Dictionary: return mon.duplicate(true))
 	hall.append({"number": Gen5Counts.of(state, VICTORIES), "date": date.slice(0, 3), "team": team})
 	if hall.size() > TEAMS:
 		hall.pop_front()
