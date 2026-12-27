@@ -1,8 +1,9 @@
 class_name NdsModel
 extends RefCounted
 
-## An NSBMD: nodes, materials, shapes and the render commands (`SBC`) that put them together. Matrices are the DS' own, rows as [Basis] axes, so a
-## vector goes through them the same way. [method pose] walks the commands once and says which matrix each run of a shape is drawn with;
+## An NSBMD: nodes, materials, shapes and the render commands (`SBC`) that put them together.
+## Matrices are the DS' own, rows as [Basis] axes, so a vector goes through them the same way.
+## [method pose] walks the commands once and says which matrix each run of a shape is drawn with;
 ## [NdsModelMesh] turns the display lists into triangles.
 
 const BLOCK_MAGIC: String = "MDL0"
@@ -170,7 +171,8 @@ func _cast(area: Vector2, effect: int) -> Array[Vector4]:
 	return out
 
 
-## `texmtxCalc_flag_`, the Maya way every file of the five games uses: from texels to texels. [param turn] is the sine and the cosine.
+## `texmtxCalc_flag_`, the Maya way every file of the five games uses: from texels to texels.
+## [param turn] is the sine and the cosine.
 static func texture_matrix(area: Vector2, stretch: Vector2, turn: Vector2, shift: Vector2) -> Transform2D:
 	var aspect: float = area.y / maxf(area.x, 1.0)
 	var across := Vector2(stretch.x * turn.y, -stretch.y * turn.x * aspect)
@@ -187,8 +189,9 @@ func _read_shapes(at: int) -> void:
 		shapes.append({"name": records.names[index], "at": shape + file.decode_u32(shape + 8), "size": file.decode_u32(shape + 12)})
 
 
-## The rest pose: what a node's record says, or what [param joints] (node number to `{shift, turn, scale}`, see [NdsModelJoints]) puts in its place.
-## Each draw is `{material, shape, now, stack}`: [NdsModelPose] matrices, the current one and the 32 a display list can restore.
+## The rest pose: what a node's record says, or what [param joints] (node number to `{shift, turn,
+## scale}`, see [NdsModelJoints]) puts in its place. Each draw is `{material, shape, now, stack}`:
+## [NdsModelPose] matrices, the current one and the 32 a display list can restore.
 func pose(joints: Dictionary = {}, facing: Basis = Basis.IDENTITY) -> Array[Dictionary]:
 	var walk := NdsModelPose.new(self, joints, facing)
 	var out: Array[Dictionary] = walk.run(_commands, _scale, _binds)

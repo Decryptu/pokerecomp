@@ -1,7 +1,8 @@
 class_name NdsModelJoints
 extends RefCounted
 
-## An NSBCA: how the nodes of a model move, frame by frame at 30 Hz (`NNSi_G3dAnmCalcNsBca`). [method pose] gives what [method NdsModel.pose] takes.
+## An NSBCA: how the nodes of a model move, frame by frame at 30 Hz (`NNSi_G3dAnmCalcNsBca`).
+## [method pose] gives what [method NdsModel.pose] takes.
 
 const MAGIC: String = "JNT0"
 const STILL: int = 1 ## In a node's tag: nothing moves, nothing in its record.
@@ -96,7 +97,8 @@ func _turning(at: int, frame: int) -> Basis:
 	return Basis(across, up, across.cross(up))
 
 
-## `getRotDataByIdx_`: a pivot record, or five numbers whose low bits make a sixth; the third row is what the first two leave.
+## `getRotDataByIdx_`: a pivot record, or five numbers whose low bits make a sixth; the third row
+## is what the first two leave.
 func _turn(number: int) -> Basis:
 	if number & PIVOT != 0:
 		var record: int = _at + _file.decode_u32(_at + 12) + (number & PIVOT - 1) * PIVOT_BYTES

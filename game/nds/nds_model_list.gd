@@ -1,9 +1,10 @@
 class_name NdsModelList
 extends RefCounted
 
-## One shape's display list as triangles. Positions stay in the file's 1/4096 units and texture coordinates in sixteenths of a texel, so whole runs
-## can be moved by one matrix afterwards. A vertex's shade is four half floats in one integer: a normal or a colour from 0 to 31, then the material's
-## row doubled, plus one when the first three are a normal to light.
+## One shape's display list as triangles. Positions stay in the file's 1/4096 units and texture
+## coordinates in sixteenths of a texel, so whole runs can be moved by one matrix afterwards. A
+## vertex's shade is four half floats in one integer: a normal or a colour from 0 to 31, then the
+## material's row doubled, plus one when the first three are a normal to light.
 
 const RESTORE: int = 0x14
 const SCALE: int = 0x1B
@@ -59,7 +60,8 @@ static func prepare() -> void: ## Fills the shared tables; call it before thread
 	_shades = shades_made
 
 
-## [param turns] is one rotation a stack slot for the normals, the current matrix' last; empty when none turns.
+## [param turns] is one rotation a stack slot for the normals, the current matrix' last; empty
+## when none turns.
 func decode(file: PackedByteArray, at: int, size: int, row: int, colour: int, turns: Array[Basis] = []) -> void:
 	_file = file
 	_turns = turns

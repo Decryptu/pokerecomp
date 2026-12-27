@@ -1,12 +1,13 @@
 class_name NdsEdgeLines
 extends MeshInstance3D
 
-## `G3X_EdgeMarking`: a line where a polygon stands in front of one of another number, one DS pixel wide and half seen, as it is with the hardware's
-## smoothing on. What [NdsModelShader] draws opaque while its `marked` is on leaves the polygon number in the two bits of each channel that the DS has
-## no use for; this sheet before the camera reads them once all of that is there, draws the lines and cleans the colours, and what is translucent
-## comes over it. As on the hardware, a line lies on the near polygon's own pixels at its left and its top, and just beside it at its right and its
-## bottom. Any other opaque material of such a scene has to write [method code] with [constant MARK], or it is taken for number 0 or let alone: only
-## pixels with [constant STENCIL] are looked at.
+## `G3X_EdgeMarking`: a line where a polygon stands in front of one of another number, one DS pixel wide and half seen, as it is
+## with the hardware's smoothing on. What [NdsModelShader] draws opaque while its `marked` is on leaves the polygon number in
+## the two bits of each channel that the DS has no use for; this sheet before the camera reads them once all of that is
+## there, draws the lines and cleans the colours, and what is translucent comes over it. As on the hardware, a line lies on
+## the near polygon's own pixels at its left and its top, and just beside it at its right and its bottom.
+## Any other opaque material of such a scene has to write [method code] with [constant MARK], or it is taken for number 0
+## or let alone: only pixels with [constant STENCIL] are looked at.
 
 const DARK := Vector3i(4, 4, 4)
 const ALL_DARK: Array[Vector3i] = [DARK] ## What nearly every scene has: this, or black first.

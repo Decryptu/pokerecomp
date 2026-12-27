@@ -1,8 +1,9 @@
 class_name NdsSoundMixer
 extends RefCounted
 
-## The sixteen hardware channels, mixed by the engine's own native mixer: a polyphonic playback for each ear, called for one driver step's samples at
-## a time. A new voice starts at its full level, a change is drawn over the step, and a stopped voice fades out over it.
+## The sixteen hardware channels, mixed by the engine's own native mixer: a polyphonic playback
+## for each ear, called for one driver step's samples at a time. A new voice starts at its full
+## level, a change is drawn over the step, and a stopped voice fades out over it.
 
 const CHANNELS: int = 16
 const SLOTS: int = 64 ## A playback's voices: those sounding, and those stopped in the same step.
@@ -41,7 +42,8 @@ static func _open() -> AudioStreamPlaybackPolyphonic:
 	return out
 
 
-## [param register] is the channel's volume with its divisor above 8 bits, [param pan] 0 to 127, [param gain] decibels over them.
+## [param register] is the channel's volume with its divisor above 8 bits, [param pan] 0 to 127,
+## [param gain] decibels over them.
 func start(channel: int, wave: NdsSoundWave, register: int, pan: int, timer: int, gain: float) -> void:
 	stop(channel)
 	var speed: float = wave.speed(timer)
@@ -82,7 +84,8 @@ func is_sounding(channel: int) -> bool: ## False once a wave that does not loop 
 	return _left_voices[channel] != NO_VOICE and _left.is_stream_playing(_left_voices[channel])
 
 
-## Plays back what was heard [param seconds] ago at [param gain], which is heard again in its turn; no gain ends it.
+## Plays back what was heard [param seconds] ago at [param gain], which is heard again in its
+## turn; no gain ends it.
 func set_echo(seconds: float, gain: float) -> void:
 	_echo_gain = gain
 	_echo_at = 0

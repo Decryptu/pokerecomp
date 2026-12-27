@@ -50,7 +50,8 @@ uniform highp vec4 lamp_rows[24];
 uniform highp float lamp_tip = -1.0;
 #ifdef JOINTED
 uniform highp vec4 bones[192];
-# endif ifdef NEARER
+#endif
+#ifdef NEARER
 uniform highp float nearer = 4.0;
 uniform bool faces = false;
 #endif
@@ -122,7 +123,8 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * seen;
 #ifdef NEARER
 	POSITION.z = (PROJECTION_MATRIX * (seen + vec4(0.0, 0.0, nearer, 0.0))).z;
-# endif ifdef BENEATH
+#endif
+#ifdef BENEATH
 	POSITION.z = POSITION.w * -0.99999;
 #endif
 	if ((code & 1) != 0) {
@@ -189,7 +191,8 @@ void fragment() {
 	if (colour.a < 0.99) {
 		discard;
 	}
-# endif ifdef BLENDED
+#endif
+#ifdef BLENDED
 	highp float cover = colour.a * solid;
 	if (cover < 0.002 || cover > 0.99) {
 		discard;

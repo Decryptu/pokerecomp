@@ -1,10 +1,12 @@
 class_name Gen4MapView
 extends Node3D
 
-## The overworld as the DS games draw it (`overlay005`): land blocks around whoever the camera follows, their props, the light of the hour and the
-## ground's animations. The scene is in DS units, sixteen a tile, Y up; what callers give in tiles is multiplied here. [method follow] is the 30 Hz
-## step, and nothing moves without it. Blocks are made on a worker thread, one after the other: an operator on untyped values that two threads run for
-## the first time together crashes Godot, which keeps what it looked up in the script itself, without a lock.
+## The overworld as the DS games draw it (`overlay005`): land blocks around whoever the camera
+## follows, their props, the light of the hour and the ground's animations. The scene is in DS
+## units, sixteen a tile, Y up; what callers give in tiles is multiplied here. [method follow] is
+## the 30 Hz step, and nothing moves without it. Blocks are made on a worker thread, one after the
+## other: an operator on untyped values that two threads run for the first time together crashes
+## Godot, which keeps what it looked up in the script itself, without a lock.
 
 const JOINED: int = -1 ## In the place of the number of a task that was waited for.
 const QUEUED: int = -2 ## Of one not begun.
@@ -59,7 +61,8 @@ func _init() -> void:
 			each.set_parameter(&"stretch", camera.stretch))
 
 
-## Shows map [param number] with the camera on [param at], in tiles. [param from] is its matrix when the caller changed it, null for the header's own.
+## Shows map [param number] with the camera on [param at], in tiles. [param from] is its matrix
+## when the caller changed it, null for the header's own.
 func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> void:
 	close()
 	files = data.gen4_files()
