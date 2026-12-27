@@ -9,14 +9,21 @@ const CALLS: int = 5 ## Steps until its cry,
 const HEARD: int = 30 ## and how many it may take.
 const HUSH: int = 8
 
+const SCENT := Color(31.0 / 31.0, 10.0 / 31.0, 23.0 / 31.0)
+
 var _page: Gen5FieldPage
 var _scene: Gen5CutIn
 var _still: Gen5Still
 var _mon: Dictionary = {}
+var _scent := ColorRect.new()
 
 
 func _init(page: Gen5FieldPage) -> void:
 	_page = page
+	_scent.color = SCENT
+	_scent.size = Gen4Surface.SIZE
+	_scent.visible = false
+	page.top.add_child(_scent)
 
 
 func on_scene(row: Dictionary) -> void:
@@ -26,7 +33,17 @@ func on_scene(row: Dictionary) -> void:
 	_scene = Gen5CutIn.new(_page, _still, row.number, false, Callable() if _mon.is_empty() else _dress)
 
 
-func step() -> void: ## Once the field has let the picture be seen.
+func on_field_away(_row: Dictionary) -> void: ## Something else is shown for a while: the land stays loaded.
+	_page.answer()
+
+
+func step() -> void:
+	_scent.visible = _page.field.scenes.scent > 0
+	_scent.color.a = _page.field.scenes.scent / float(Gen5FieldFade.FULL)
+	_step_scene()
+
+
+func _step_scene() -> void: ## Once the field has let the picture be seen.
 	if _scene == null or _page.field.fades.running():
 		return
 	if _scene.done:

@@ -20,12 +20,18 @@ const PC_ON: StringName = &"SEQ_SE_PC_ON"
 const PC_LOGIN: StringName = &"SEQ_SE_PC_LOGIN"
 const PC_LOGOFF: StringName = &"SEQ_SE_PC_LOGOFF"
 const DIVES: StringName = &"SEQ_SE_FLD_123"
+const RAISES: int = 0x80 ## `FieldPlayer_SetSpecialSequence`: the player holds up the ball of whoever is to act,
+const RAISED: int = 0xA2
+const LOWERS: int = 8
+const SCENTED: StringName = &"SEQ_SE_FLD_18"
+const SCENT := Vector2i(8, 3) ## How thick it gets, in sixteenths, and frames to each.
 const SINK := Vector2i(-64 * Gen4Object.UNIT, 40)
 const SINK_WAIT: int = 8
 const RISE_WAIT: int = 24
 const RISE_SPINS: Array[Vector2i] = [Vector2i(20, 3), Vector2i(12, 3)] ## When one runs out of breath: frames and turns.
 
 var shown: bool = false
+var scent: int = 0 ## Sixteenths of the picture that a sweet scent fills.
 var _field: Gen5Field
 var _going: int = 0
 
@@ -63,6 +69,10 @@ func start(scene: StringName, how: Dictionary) -> void:
 			await _surface(how.forced)
 		&"cut_in":
 			await _over(POKEMON, {"mon": _field.state.party[how.slot]})
+		&"calls":
+			await _call_on(how.slot)
+		&"scent":
+			await _spread()
 		&"fly_off":
 			await _over(_flight().x, {}, _field.player.body)
 		&"fly_down":
@@ -73,6 +83,21 @@ func start(scene: StringName, how: Dictionary) -> void:
 		&"effect":
 			await _over(how.number)
 	_going -= 1
+
+
+func _call_on(slot: int) -> void:
+	_field.player.special(RAISES)
+	await _field.mount.act(RAISED)
+	await _over(POKEMON, {"mon": _field.state.party[slot]})
+	_field.player.special(LOWERS)
+
+
+func _spread() -> void: ## `EventSweetScent_FadeMain`
+	_field.sound(SCENTED)
+	for way: int in [1, -1]:
+		for level: int in SCENT.x:
+			await _field.go_on(SCENT.y)
+			scent += way
 
 
 func _flight() -> Vector2i:

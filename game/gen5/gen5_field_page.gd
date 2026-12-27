@@ -81,6 +81,8 @@ func step(pad: Gen4Pad) -> void:
 			if not fading() or screen not in _fade_screens:
 				screen.brightness = field.fades.main if screen == top else field.fades.sub
 	shows.step()
+	sounds.append_array(view.sounds)
+	view.sounds.clear()
 	top.step_sprites()
 	bottom.step_sprites()
 

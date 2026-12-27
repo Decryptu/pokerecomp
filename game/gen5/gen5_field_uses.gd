@@ -16,10 +16,8 @@ const TREE: int = 108
 const CARRIES: Array[StringName] = [&"surf", &"waterfall", &"fly", &"teleport", &"dig", &"dive", &"rope", &"bike", &"rod"] ## Not for two.
 const NO_SCENT: int = 0x2793
 const NO_SCENT_IN_RAIN: int = 0x2794
-const SCENT_FRAMES: int = 48
 const SOUND_FLASH: StringName = &"SEQ_SE_FLD_127"
 const FLASH_FRAMES: int = 16
-const SOUND_SCENT: StringName = &"SEQ_SE_FLD_18"
 const HALLS: Array[int] = [75, 76, 150, 151, 422] ## Zones for playing together, and the Battle Subway.
 const RUINS: Array[int] = [245, 246, 247, 248]
 const RUIN_ROCKS: Dictionary[StringName, Array] = { ## The zone, its rock, the flag that is on afterwards and the two scripts.
@@ -85,12 +83,12 @@ func _at_ruin(what: StringName) -> bool:
 	return row[1].x == _field.player.body.tile.x and absi(row[1].y - _field.player.body.tile.z) <= 1
 
 
-func use(what: StringName, slot: int = 0, zone: int = -1) -> void: ## With the Pokémon in that place of the party, and to that zone.
+func use(what: StringName, slot: int = -1, zone: int = -1) -> void: ## With the Pokémon in that place of the party, if any, and to that zone.
 	match what:
 		&"fly":
 			_field.run_task(_field.travel.fly.bind(zone))
 		&"sweet_scent":
-			_field.run_task(_scent)
+			_field.run_task(_scent.bind(slot))
 		&"bike":
 			toggle_bike()
 		&"rope":
@@ -122,14 +120,16 @@ func _light_up() -> void: ## `EventFlash_Callback`
 	await _field.go_on(FLASH_FRAMES)
 
 
-func _scent() -> void: ## `EventSweetScent_Callback`
+func _scent(slot: int) -> void: ## `EventSweetScent_Callback`
+	_field.crowd.set_paused(true)
+	if slot >= 0:
+		await _field.scenes.start(&"calls", {"slot": slot})
+	_field.crowd.set_paused(false)
 	if _field.weather != Gen5ZoneWeather.SUNNY:
 		_field.run_script(NO_SCENT_IN_RAIN)
 		return
 	_field.crowd.set_paused(true)
-	_field.sound(SOUND_SCENT)
-	_field.put({"kind": "scent", "frames": SCENT_FRAMES})
-	await _field.wait(SCENT_FRAMES)
+	await _field.scenes.start(&"scent", {})
 	_field.crowd.set_paused(false)
 	if not _field.encounters.meet(Gen5FieldEncounters.How.SWEET_SCENT):
 		_field.run_script(NO_SCENT)
@@ -155,4 +155,4 @@ func _ask(screen: StringName) -> void:
 	if wish.has("script"):
 		_field.run_script(int(wish.script))
 	elif wish.has("use"):
-		use(StringName(wish.use), int(wish.get("slot", 0)), int(wish.get("zone", -1)))
+		use(StringName(wish.use), int(wish.get("slot", -1)), int(wish.get("zone", -1)))
