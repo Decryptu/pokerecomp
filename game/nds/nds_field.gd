@@ -16,6 +16,7 @@ var family: StringName
 var pad := Gen4Pad.new()
 var frame: int = 0
 var asking: bool = false
+var question: Dictionary = {} ## The row [method ask] put; empty for a script that turned [member asking] on itself.
 var answered: Variant = null
 var sounding: Callable ## Asked whether `&"effect"`, `&"fanfare"` or `&"cry"` still plays.
 var _rows: Array[Dictionary] = []
@@ -46,6 +47,7 @@ func put(row: Dictionary) -> void:
 ## For tasks, which go on in the frame after the answer. Others give what to call with it, at once.
 func ask(row: Dictionary, then: Callable = Callable()) -> Variant:
 	put(row)
+	question = row
 	asking = true
 	_then = then
 	while asking and not then.is_valid():
@@ -55,6 +57,7 @@ func ask(row: Dictionary, then: Callable = Callable()) -> Variant:
 
 func answer(value: Variant = null) -> void: ## What the page found out, or null when it only had to finish.
 	answered = value
+	question = {}
 	asking = false
 	if _away:
 		_away = false

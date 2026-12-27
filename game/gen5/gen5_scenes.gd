@@ -55,6 +55,9 @@ static func _files(id: StringName, bytes: PackedByteArray, from: int, count: int
 	var out: Array = []
 	for at: int in range(from, from + count * FILE_ROW, FILE_ROW):
 		var archive: int = bytes.decode_u32(at)
+		if not out.is_empty() and bytes.slice(at, at + FILE_ROW).count(0) == FILE_ROW: # The black lift leaves its last one out.
+			out.append(["", 0])
+			continue
 		if archive == 0 or archive >= MOST_NUMBER or bytes.decode_u32(at + 4) >= MOST_NUMBER or bytes.decode_u32(at + 8) > 1:
 			return []
 		out.append([String(Gen5Layout.archive_name(id, "a/%d/%d/%d" % [archive / 100, archive / 10 % 10, archive % 10])), bytes.decode_u32(at + 4)])

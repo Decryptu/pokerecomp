@@ -8,6 +8,7 @@ extends RefCounted
 enum View { NONE, BLANK, MENU, REPORT }
 const BLANK_ARCHIVE: StringName = &"c_gear"
 const BLANK_LAYER: int = 2
+const BLANK: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [7, 3, 13, 6], Gen5Layout.SECOND: [2, 3, 0, 1]} ## Tiles, map, and the colours of a boy and a girl.
 const DARK_STEPS: int = 6 ## Around a page.
 
 var page: Gen4Page
@@ -82,9 +83,10 @@ func _clear() -> void:
 func _rest() -> void:
 	_clear()
 	view = View.BLANK
-	page.bottom.colours.load(page.files, BLANK_ARCHIVE, field.state.gender)
-	page.bottom.layer(BLANK_LAYER).load_tiles(page.files, BLANK_ARCHIVE, 2)
-	page.bottom.layer(BLANK_LAYER).load_map(page.files, BLANK_ARCHIVE, 3)
+	var members: Array = BLANK[field.family]
+	page.bottom.colours.load(page.files, BLANK_ARCHIVE, members[2 + field.state.gender])
+	page.bottom.layer(BLANK_LAYER).load_tiles(page.files, BLANK_ARCHIVE, members[0])
+	page.bottom.layer(BLANK_LAYER).load_map(page.files, BLANK_ARCHIVE, members[1])
 
 
 func _show_menu(rolls: bool) -> void:

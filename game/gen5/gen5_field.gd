@@ -7,6 +7,8 @@ extends NdsField
 const NEEDS_FLASH: int = 1
 const LIT: int = 2
 const MUSIC_SWAPS: Dictionary[int, int] = {0x409: 0x40A} ## White's songs for Black's.
+const OPENING := Vector2i(29, 30) ## The sequels' first two scripts, before the land is seen and after.
+const FIRST_ITEMS: Array[Array] = [[621, 437], [626, 437]] ## An Xtransceiver, by the player's gender, and a Pal Pad.
 const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
 
 var zone: int = -1
@@ -115,13 +117,26 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 	if place.is_empty():
 		host.run_at_once(Gen5ScriptHost.NEW_GAME)
 		enter_zone(fly_place(STARTS[family]))
-		run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
+		if family == Gen5Layout.SECOND:
+			_begin_unseen()
+		else:
+			run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
 	var at := Vector3i(int(place.x), int(place.y), int(place.z))
 	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
 	player.restore(memory.get("player", {}))
 	encounters.phenomenon.restore(memory.get("phenomenon", {}))
 	run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
+
+
+func _begin_unseen() -> void: ## `EventFieldFirst_Callback`: a script sets the scene in the dark, and another plays it.
+	for item: int in FIRST_ITEMS[state.gender]:
+		Gen4Bag.add(data, state, item)
+	player.body.hidden = true
+	run_script(OPENING.x)
+	host.after = run_task.bind(func() -> void:
+		await changes.uncover(Gen5FieldChanges.Look.BLACK)
+		run_script(OPENING.y))
 
 
 func _appear(look: Gen5FieldChanges.Look) -> void:
@@ -365,6 +380,7 @@ func _put_down(to: Dictionary) -> void:
 		place = Gen5Events.arrival(events.warps[int(to.warp)], Gen5FieldChanges.spot(to.get("from", Vector3i.ZERO)))
 	var body: Gen5Actor = player.body
 	body.rail = false
+	body.hidden = false
 	if place.get("rail") != null:
 		var rail: Vector3i = Gen5FieldChanges.spot(place.rail)
 		body.set_rail(rail)

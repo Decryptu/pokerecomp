@@ -29,7 +29,8 @@ var style: int = Gen4MapViewPerson.Style.PERSON ## How whoever wears it moves.
 var motions: Array[Vector3i] = [] ## First frame, last frame, 0 to loop or 1 to stop there.
 var tracks: int = 0 ## What it leaves on sand and snow: 1 for feet, 2 for wheels.
 var mirrored: bool = false ## Water shows it upside down.
-var clip := PackedByteArray() ## An effect's animation file, which each of them plays by itself.
+var clips: Array[PackedByteArray] = [] ## An effect's animation files, which each of them plays by itself.
+var loops: int = 1 ## How often.
 var mirror: NdsModel
 var _frames := PackedInt32Array() ## Of the frame sequence: when each picture starts.
 var _pictures := PackedInt32Array()
@@ -185,7 +186,7 @@ func _find_kind(files: Gen4Files, family: StringName, kind: int) -> bool: ## One
 		track = (kind - Gen4MapViewEffect.Kind.SAND_TRACKS) % Gen4MapViewEffect.TRACKS
 	var pair: Array = Gen4MapViewEffect.MODELS[kind - track].slice(2 if gold else 0)
 	if pair[1] >= 0:
-		clip = files.member(&"fldeff", pair[1] + (Gen4MapViewEffect.DIAMOND_ANIMATIONS if diamond else 0))
+		clips = [files.member(&"fldeff", pair[1] + (Gen4MapViewEffect.DIAMOND_ANIMATIONS if diamond else 0))]
 	return pair[0] >= 0 and _load_model(files, &"fldeff", pair[0] + track)
 
 
@@ -257,7 +258,15 @@ func mirrored_mesh(files: Gen4Files, member: int, owner: StringName) -> ArrayMes
 
 ## The model with material rows of [param owner]'s own.
 func mesh(owner: StringName) -> ArrayMesh:
+	return bake(owner).mesh(atlas.materials)
+
+
+func bake(owner: StringName, jointed: bool = false) -> NdsModelMesh:
 	var made := NdsModelMesh.new()
-	made.add(model, model.pose(), atlas.add_model(model, texture_set, owner, flat))
+	made.add(model, model.pose(), _rows(owner), jointed)
 	atlas.commit()
-	return made.mesh(atlas.materials)
+	return made
+
+
+func _rows(owner: StringName) -> Array[Dictionary]:
+	return atlas.add_model(model, texture_set, owner, flat)
