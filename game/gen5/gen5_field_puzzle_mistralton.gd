@@ -117,7 +117,7 @@ func _follow(barrel: Gen5Thing.Motion, shot: int, frames: int, view: int) -> voi
 	var from: Vector3 = camera.target
 	var left: int = maxi(end - frame, 1)
 	for index: int in left:
-		camera.target = from.lerp(Vector3(body().position) / Gen4Object.UNIT, (index + 1.0) / left)
+		camera.target = from.lerp(where(body()), (index + 1.0) / left)
 		await field.passed
 	camera.turn_from_here()
 	camera.rebind()

@@ -6,7 +6,6 @@ extends Gen5FieldPuzzleDriftveilCage
 const LIFTS: int = 6
 const FLOORS: int = 8 ## Pieces of ground that the land has not.
 const FLOOR_ROWS: int = 144 ## Where they are in the table.
-const HARD: int = 0x800000 ## What kind of square both are.
 const RUBBLE: int = 6 ## Things.
 const CAGE: int = 7
 const CAGE_AT := Vector3(248, 800, 408)
