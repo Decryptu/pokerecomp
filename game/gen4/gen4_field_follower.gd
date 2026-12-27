@@ -60,7 +60,7 @@ static func leader(party: Array) -> Dictionary: ## `GetFirstAliveMonInParty_Cras
 
 
 func allowed(species: int, map: int = _field.map) -> bool: ## `FollowMon_GetPermissionBySpeciesAndMap`
-	if species in DIGGERS and map in TOWER or not _field.data.has_species(species):
+	if species in DIGGERS and map in TOWER or _field.data.species(species).has("unknown"):
 		return false
 	match int(_field.header_of(map).follow):
 		Mode.NEVER:
