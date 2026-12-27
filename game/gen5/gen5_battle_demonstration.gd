@@ -1,8 +1,7 @@
 class_name Gen5BattleDemonstration
 extends Gen5BattleStage
 
-## The captures that are no battle: the demonstration (`BattleViewCore_CommandCaptureDemo`), whose rows `shown_choice` hold a question and the answer the
-## screen picks, and those of the Entree Forest (`entree_forest_capture_main.c`), where no ball fails.
+## The captures that are no battle: the demonstration (`BattleViewCore_CommandCaptureDemo`) and those of the Entree Forest (`entree_forest_capture_main.c`).
 
 const TACKLE: int = 33
 const GROWL: int = 45
