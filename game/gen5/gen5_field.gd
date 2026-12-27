@@ -110,14 +110,23 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 
 
 func begin() -> void: ## Where the state says; a new game's first scripts lead indoors.
+	fade_screens(Gen5FieldFade.MAIN_BLACK | Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, Gen5FieldFade.FULL, 0)
 	var place: Dictionary = state.place
 	if place.is_empty():
+		host.run_at_once(Gen5ScriptHost.NEW_GAME)
 		enter_zone(fly_place(STARTS[family]))
+		run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
 	var at := Vector3i(int(place.x), int(place.y), int(place.z))
 	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
 	player.restore(memory.get("player", {}))
 	encounters.phenomenon.restore(memory.get("phenomenon", {}))
+	run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
+
+
+func _appear(look: Gen5FieldChanges.Look) -> void:
+	await changes.uncover(look, season() - 1)
+	show_name()
 
 
 func store() -> void: ## Writes everything into [member state], ready to be saved.

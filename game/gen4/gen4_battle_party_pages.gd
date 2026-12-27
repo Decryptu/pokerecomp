@@ -28,6 +28,7 @@ const SUMMARY_LABELS: Array = [
 ]
 const STATS: Array[int] = [1, 2, 4, 5, 3] ## Of [constant Gen4Mon.STAT_KEYS], down the page.
 const STAT := Rect2i(28, 7, 3, 2)
+const ABILITY := Rect2i(1, 11, 18, 4)
 const EXP_BAR := Vector2i(10, 8)
 const EXP_TILES: int = 8
 const EXP_TILE: int = 22 ## The first of nine, empty to full.
@@ -48,6 +49,7 @@ var data: GameData
 var skin: Gen4BattleSkin
 var about: Dictionary = ABOUT
 var types_at: Array[Vector2i] = MOVE_TYPES
+var ability_at := ABILITY
 var told: Vector3i ## The inks of what is said of a move.
 var _figures: Array = [] ## What goes when a hidden machine's move cannot be forgotten: the category, the power and the accuracy.
 var _slots: Array[Gen4Window] = []
@@ -195,10 +197,14 @@ func _draw_select() -> void:
 	screen.print_in(window, _name_of(mon), skin.names, -1, Vector2i(from, 8 - skin.rise), Gen4Font.BUTTONS)
 	if not gender.is_empty():
 		screen.print_in(window, gender[0], gender[1], -1, Vector2i(from + wide + 8, 8))
-	_caption(0, screen.text(Text.SHIFT), Rect2i(11, 12, 10, 3))
+	_caption(0, _shift_label(), Rect2i(11, 12, 10, 3))
 	if not bool(mon["egg"]):
 		_caption(1, screen.text(Text.SUMMARY), Rect2i(1, 20, 11, 3))
 		_caption(2, screen.text(Text.CHECK_MOVES), Rect2i(14, 20, 11, 3))
+
+
+func _shift_label() -> String:
+	return screen.text(Text.SHIFT)
 
 
 # --- The pages about it ---------------------------------------------------------------------------------------
@@ -233,7 +239,7 @@ func _draw_summary() -> void:
 		screen.line(loose, str(mon["stats"][STATS[place]]), Rect2i(STAT.position + Vector2i(0, 2 * place), STAT.size), skin.plain, 1)
 	var ability: int = Gen4Mon.ability(data, mon)
 	screen.line(loose, data.gen4_names(&"ability_names")[ability], Rect2i(1, 9, 11, 2), skin.white)
-	screen.line(loose, data.gen4_names(&"ability_descriptions")[ability], Rect2i(1, 11, 18, 4), skin.plain)
+	screen.line(loose, data.gen4_names(&"ability_descriptions")[ability], ability_at, skin.plain)
 	var item: int = int(mon["item"])
 	screen.line(loose, screen.text(Text.NO_ITEM) if item == 0 else Gen4Records.item_text(data, item), Rect2i(4, 16, 12, 2), skin.white)
 	if item != 0:
@@ -340,12 +346,16 @@ func _describe(move: int, now: int, most: int) -> void:
 	_figures = [
 		_put_class(kind, about[&"class"]), screen.line(loose, _class_name(kind), about[&"kind"], told, -1 if skin.rise > 0 else 0),
 		screen.line(loose, _figure(int(row["power"]), 2), about[&"strength"], skin.plain, 1),
-		screen.line(loose, _figure(int(row["accuracy"]), 1), about[&"precision"], skin.plain, 1), screen.line(loose, row["description"], about[&"text"], told),
+		screen.line(loose, _figure(_accuracy(row), 1), about[&"precision"], skin.plain, 1), screen.line(loose, row["description"], about[&"text"], told),
 	]
 
 
 func _class_name(kind: int) -> String:
 	return screen.text([Text.PHYSICAL, Text.SPECIAL, Text.STATUS][kind])
+
+
+func _accuracy(row: Dictionary) -> int: ## 0 for a move that never misses.
+	return int(row["accuracy"])
 
 
 func _figure(value: int, least: int) -> String:

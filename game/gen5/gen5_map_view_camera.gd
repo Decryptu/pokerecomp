@@ -23,6 +23,14 @@ func look(from: Gen5FieldCamera) -> bool: ## True when what is seen near and far
 	return anew
 
 
+func turn() -> float: ## Around, 0 when it looks to the north.
+	return atan2(_off.x, _off.z)
+
+
+func flatness() -> float: ## The cosine of how steeply it looks down.
+	return Vector2(_off.x, _off.z).length() / maxf(_off.length(), 1.0)
+
+
 func away() -> Vector3:
 	return _off
 

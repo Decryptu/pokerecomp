@@ -364,11 +364,10 @@ func _play_recall(row: Dictionary) -> void:
 
 
 func _play_send_out(row: Dictionary) -> void:
-	for mon: Dictionary in row["mons"]:
-		var position: int = place(mon["battler"])
-		view.add(position, mon["mon"])
-		await effect(COMES_IN, position)
-		view.show_box(position, mon["panel"])
+	var position: int = place(row["battler"])
+	view.add(position, row["mon"])
+	await effect(COMES_IN, position)
+	view.show_box(position, row["panel"])
 
 
 func _play_party_gauge(row: Dictionary) -> void: ## Outside of a battle's beginning.
@@ -444,7 +443,8 @@ func _play_trainer(row: Dictionary) -> void: ## One speaks as they come.
 		await effect(TRAINER_OUT)
 
 
-func _play_music(row: Dictionary) -> void:
+func _play_music(row: Dictionary) -> void: ## The ball of one just caught has waited for its tune to end.
+	view.machine.go_on()
 	view.sing(row["id"])
 
 

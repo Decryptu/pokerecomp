@@ -96,7 +96,7 @@ var reset_count: int = 0
 ## `wSaveFileExists`: false for a New Game until its first `SaveGameData`.
 var save_file_exists: bool = true
 var gen3: Dictionary = {} # A Generation 3 slot's whole game, as [method Gen3SaveState.capture] wrote it; the fields above only head it.
-var gen4: Dictionary = {} # The same for a Generation 4 slot: [method Gen4State.to_dict].
+var gen4: Dictionary = {} # The same for a Nintendo DS slot, of either generation: [method Gen4State.to_dict].
 
 
 func _init() -> void:

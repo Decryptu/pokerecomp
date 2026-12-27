@@ -260,9 +260,10 @@ func _refresh_games() -> void:
 		var state: StringName = cache_state_for(game_id)
 		_shelf.set_slot_state(game_id, state, cache_state_note(state))
 	_shelf.set_busy(_importing)
-	if _offered().any(func(id: StringName) -> bool: return RomRegistry.is_generation(id, RomRegistry.GEN4) and _shelf.cartridge(id).imported):
-		load(Gen2GameRuntime.SAVE_SCENE) # Before that, as a script asked for meanwhile waits for all of it.
-		Gen4Code.is_ready(Gen2LauncherTitleBackdrop.GEN4_TITLE)
+	for generation: int in Gen4Code.PARTS[&"title"]:
+		if _offered().any(func(id: StringName) -> bool: return RomRegistry.is_generation(id, generation) and _shelf.cartridge(id).imported):
+			load(Gen2GameRuntime.SAVE_SCENE) # Before that, as a script asked for meanwhile waits for all of it.
+			Gen4Code.is_ready(Gen4Code.PARTS[&"title"][generation])
 	_refresh_backdrop()
 
 

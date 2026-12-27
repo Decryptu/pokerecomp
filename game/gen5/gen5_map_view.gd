@@ -5,8 +5,12 @@ extends Gen4MapView
 
 const EDGES: int = 16 ## Bytes of eight colours.
 const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
+const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer than they are people are drawn, by the zone's `projection`.
 
+var people: Gen5MapViewPeople
 var _field: Gen5Field
+var _looks: Gen5ActorLooks
+var _motions: Gen5ActorMotions
 var _wide := Vector2i.ONE ## Rings of blocks each way.
 var _wraps: bool = false
 var _season: int = 0
@@ -30,6 +34,22 @@ func _make_block() -> Gen4MapViewBlock:
 	return Gen5MapViewBlock.new()
 
 
+func _make_sheet(graphics: int) -> Gen4MapViewSheet:
+	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", (_area_of(_area) as Gen5MapViewArea).data.actor_colour))
+
+
+func _make_shadow(_kind: int) -> Gen4MapViewSheet:
+	return Gen5MapViewSheet.shade(files)
+
+
+func _shade_shadows() -> void:
+	pass
+
+
+func _lead_of(drawn_with: NdsModelAtlas) -> float: ## Half as much for what lies between the ground and the people.
+	return _lead if _living_sheets().any(func(each: Gen4MapViewSheet) -> bool: return each.atlas == drawn_with) else _lead / 2.0
+
+
 func _area_of_zone(zone: int) -> int:
 	return _field.header_of(zone).get("area", -1)
 
@@ -49,24 +69,53 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	_area = header.area
 	_take_time()
 	shine(_area_of(_area).light)
+	_looks = Gen5ActorLooks.new(files)
+	_motions = Gen5ActorMotions.new(files, _id)
 	(camera as Gen5MapViewCamera).look(field.camera)
 	camera.mark_edges(atlas, _edges((_area_of(_area) as Gen5MapViewArea).data.edges))
-	set_lead(LEAD)
-	_machinery = Gen5MapViewMachinery.new(files, atlas, self)
-	_machinery.step(field.puzzle, camera.basis)
+	set_lead(LEADS[int(header.projection == 1)])
+	_machinery = Gen5MapViewMachinery.new(self)
+	_machinery.step(field.puzzle)
 	set_zone_fog(field.zone)
 	watched = _player()
 	_middle = _cell(watched / TILE)
 	_stream()
+	people = Gen5MapViewPeople.new(self, field.crowd)
+	people.step()
 	if is_inside_tree():
 		_rehearse()
 
 
 func close() -> void:
+	if people != null:
+		people.close()
+		people = null
 	if _machinery != null:
 		_machinery.close()
 		_machinery = null
 	super()
+
+
+func field() -> Gen5Field:
+	return _field
+
+
+func turn() -> float: ## The camera's.
+	return (camera as Gen5MapViewCamera).turn()
+
+
+func flatness() -> float:
+	return (camera as Gen5MapViewCamera).flatness()
+
+
+func place_of(actor: int) -> Vector3: ## Where somebody of the zone stands, in units; the player for one who is not there.
+	var who: Gen4Object = _field.crowd.find(actor)
+	return Vector3((who if who != null else _field.player.body as Gen4Object).position) / Gen4MapViewCamera.UNITS
+
+
+func on_screen(at: Vector3) -> Vector2: ## A place in units, in the pixels of the top screen.
+	var seen: Vector2 = camera.unproject_position(at) / Vector2(camera.get_viewport().get_visible_rect().size)
+	return seen * Vector2(Gen4MapViewCamera.LINES * Gen4MapViewCamera.ASPECT, Gen4MapViewCamera.LINES)
 
 
 func _take_type(type: int) -> void: ## How many blocks the cartridge loads each way, and one ring at least: a window shows more.
@@ -123,8 +172,9 @@ func show_step() -> void: ## After each of the field's.
 	_stream()
 	_make_next()
 	_finish(1)
+	people.step()
 	var haze: Dictionary = _machinery.haze
-	_machinery.step(_field.puzzle, camera.basis)
+	_machinery.step(_field.puzzle)
 	step()
 	if (light as Gen5MapViewLight).changed or haze != _machinery.haze:
 		_colour()

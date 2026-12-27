@@ -4,17 +4,17 @@ extends RefCounted
 ## animations have it that frame, and the fog that it has in place of the zone's.
 
 var haze: Dictionary = {} ## [member Gen5FieldPuzzle.haze], as last seen.
-var _atlas: NdsModelAtlas
-var _files: Gen4Files
-var _parent: Node3D
+var _view: Gen4MapView
 var _bodies: Dictionary[Gen5Thing, Body] = {}
 var _models: Dictionary = {} ## By file and number.
 var _sets: Dictionary = {} ## Of textures, by file.
 var _made: int = 0
+var _lit: bool = false
 
 
 class Body extends Gen4ModelBody:
 	const FULL: int = NdsModelAtlas.FULL
+	const FAR: float = 480.0 ## No lamp is that wide.
 	var thing: Gen5Thing
 	var owner: StringName
 	var painted: Array[Gen5Thing.Motion] = [] ## Those that change its materials, in the order of the player's tracks.
@@ -23,6 +23,9 @@ class Body extends Gen4ModelBody:
 	var _seen: Array = []
 	var _alpha: int = FULL
 	var _own_atlas: NdsModelAtlas
+	var _clear: bool = false
+	var _foot := Transform3D.IDENTITY ## Of the cone that a lamp is, as [Gen4MapViewDark] has them.
+	var _light := Transform3D.IDENTITY
 
 
 	func _init(atlas: NdsModelAtlas, of_thing: Gen5Thing, of_model: NdsModel, textures: int, files: Gen4Files, whose: StringName) -> void:
@@ -43,6 +46,12 @@ class Body extends Gen4ModelBody:
 
 
 	func _over_time(rows: Array[Dictionary]) -> Array[Dictionary]:
+		if thing.lamp != Vector2.ZERO:
+			var mesh := NdsModelMesh.new()
+			mesh.add(model, model.pose(), rows)
+			var bounds: AABB = Gen4MapViewDark.bounds_of(mesh)
+			var wide := Vector3(bounds.size.x * thing.lamp.x / 2.0, bounds.size.y, bounds.size.z * thing.lamp.x / 2.0)
+			_foot = _first(model.pose()).affine_inverse() * Transform3D(Basis.from_scale(wide), bounds.get_center() - Vector3(0.0, bounds.size.y / 2.0, 0.0))
 		var out: Array[Dictionary] = super(rows)
 		if thin:
 			for index: int in out.size():
@@ -55,8 +64,22 @@ class Body extends Gen4ModelBody:
 		return on != painted or thing.alpha < FULL and not thin
 
 
-	func follow(facing: Basis) -> void:
-		place.visible = thing.shown and thing.alpha > 0
+	static func _first(draws: Array[Dictionary]) -> Transform3D:
+		return (draws[0]["now"] as NdsModelPose.Matrix).place
+
+
+	func space() -> Transform3D: ## What a lamp lights.
+		return place.transform * _light
+
+
+	func _paint(change: Callable) -> void:
+		for material: Dictionary in model.materials:
+			for row: int in _own_atlas.rows_of(owner, material["name"]):
+				change.call(row, material)
+
+
+	func follow(facing: Basis, around: Vector3) -> void:
+		place.visible = thing.shown and thing.alpha > 0 and (thing.lamp == Vector2.ZERO or thing.at.distance_squared_to(around) < FAR * FAR)
 		if not place.visible:
 			return
 		var now := Transform3D(thing.turn * Basis.from_scale(thing.size), thing.at)
@@ -67,9 +90,10 @@ class Body extends Gen4ModelBody:
 				player.seek(track, int(painted[track].at))
 		if thin and _alpha != thing.alpha:
 			_alpha = thing.alpha
-			for material: Dictionary in model.materials:
-				for row: int in _own_atlas.rows_of(owner, material["name"]):
-					_own_atlas.set_alpha(row, _alpha)
+			_paint(func(row: int, _material: Dictionary) -> void: _own_atlas.set_alpha(row, _alpha))
+		if _clear != thing.clear:
+			_clear = thing.clear
+			_paint(func(row: int, material: Dictionary) -> void: _own_atlas.set_fogged(row, not _clear and material["attributes"] & NdsModelAtlas.FOG != 0))
 		var moved: Dictionary = {}
 		var seen: Array = [now.basis, facing if model.faces_camera else null, sight.frame if sight != null else 0]
 		for motion: Gen5Thing.Motion in _moving:
@@ -82,15 +106,15 @@ class Body extends Gen4ModelBody:
 		for index: int in range(3, seen.size(), 2):
 			moved.merge(_moving[seen[index]].pose(model, seen[index + 1]), true)
 		stand(moved, facing)
+		if thing.lamp != Vector2.ZERO:
+			_light = _first(model.pose(moved)) * _foot
 
 
-func _init(files: Gen4Files, atlas: NdsModelAtlas, parent: Node3D) -> void:
-	_files = files
-	_atlas = atlas
-	_parent = parent
+func _init(view: Gen4MapView) -> void:
+	_view = view
 
 
-func step(puzzle: Gen5FieldPuzzle, facing: Basis) -> void: ## After each of the field's.
+func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
 	var things: Array[Gen5Thing] = puzzle.things if puzzle != null else ([] as Array[Gen5Thing])
 	for gone: Gen5Thing in _bodies.keys():
 		if gone not in things:
@@ -101,21 +125,38 @@ func step(puzzle: Gen5FieldPuzzle, facing: Basis) -> void: ## After each of the 
 		if not _bodies.has(thing):
 			_bodies[thing] = _build(thing)
 		if _bodies[thing] != null:
-			_bodies[thing].follow(facing)
+			_bodies[thing].follow(_view.camera.basis, _view.camera.target)
+	_shine()
 	haze = puzzle.haze if puzzle != null else {}
+
+
+func _shine() -> void: ## The lamps nearest to what the camera looks at.
+	var around: Vector3 = _view.camera.target
+	var lamps: Array[Transform3D] = []
+	var tip: float = 0.0
+	for body: Body in _bodies.values():
+		if body != null and body.thing.lamp != Vector2.ZERO and body.place.visible:
+			lamps.append(body.space())
+			tip = body.thing.lamp.y
+	if lamps.is_empty() and not _lit:
+		return
+	_lit = not lamps.is_empty()
+	lamps.sort_custom(func(first: Transform3D, second: Transform3D) -> bool:
+		return first.origin.distance_squared_to(around) < second.origin.distance_squared_to(around))
+	Gen4MapViewDark.light(_view.atlases(), lamps, tip)
 
 
 func _build(thing: Gen5Thing) -> Body:
 	if not _models.has(thing.model):
-		_models[thing.model] = NdsModel.parse(_files.member(thing.model[0], thing.model[1]), thing.model[2])
+		_models[thing.model] = NdsModel.parse(_view.files.member(thing.model[0], thing.model[1]), thing.model[2])
 	if not _sets.has(thing.texture):
-		var textures: NdsTexture = NdsTexture.open(_files.member(thing.texture[0], thing.texture[1]))
-		_sets[thing.texture] = _atlas.add_set(textures) if textures != null else -1
+		var textures: NdsTexture = NdsTexture.open(_view.files.member(thing.texture[0], thing.texture[1]))
+		_sets[thing.texture] = _view.atlas.add_set(textures) if textures != null else -1
 	if _models[thing.model] == null:
 		return null
 	_made += 1
-	var out := Body.new(_atlas, thing, _models[thing.model], _sets[thing.texture], _files, StringName("thing:%d" % _made))
-	_parent.add_child(out.place)
+	var out := Body.new(_view.atlas, thing, _models[thing.model], _sets[thing.texture], _view.files, StringName("thing:%d" % _made))
+	_view.add_child(out.place)
 	return out
 
 
@@ -124,9 +165,10 @@ func _drop(thing: Gen5Thing) -> void:
 	_bodies.erase(thing)
 	if body != null:
 		body.place.queue_free()
-		_atlas.forget_model(body.owner)
+		_view.atlas.forget_model(body.owner)
 
 
 func close() -> void:
 	for thing: Gen5Thing in _bodies.keys():
 		_drop(thing)
+	_shine()
