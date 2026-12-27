@@ -79,6 +79,8 @@ static func effect(files: Gen4Files, first: bool, kind: int, toward: Vector3) ->
 		out.loops = row.get("loops", 1)
 		if not out._load_model(files, &"fldeff", Gen5MapViewEffect.member(row.model, first)):
 			return null
+		for clip: PackedByteArray in out.clips:
+			out.model.expect(clip)
 		for material: Dictionary in out.model.materials if row.get("bright", false) else []:
 			material["attributes"] = int(material["attributes"]) & ~NdsModelAtlas.FOG
 		return out

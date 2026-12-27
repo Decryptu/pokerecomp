@@ -76,6 +76,7 @@ func cast() -> void: ## A task: the rod was used.
 	while _field.host.running():
 		_field.host.step()
 		await _field.passed
+	_pose(Pose.STILL)
 	await _special(PUT_AWAY)
 	_field.crowd.set_paused(false)
 	if script == SCRIPT_HOOKED:
@@ -98,7 +99,7 @@ func _pressed(frames: int) -> bool: ## A, before that many have passed.
 
 
 func _pose(pose: Pose) -> void:
-	_field.put({"kind": "pose", "object": _field.player.body, "pose": pose})
+	_field.player.body.set_pace(pose)
 
 
 func _special(sequence: int) -> void:

@@ -26,7 +26,7 @@ func _init(view: Gen4MapView, screen: Gen4Surface) -> void:
 func set_weather(number: int, at_once: bool = false) -> void: ## [param at_once] for a map just entered, `ov5_021D5F24`; else `ov5_021D5F7C`.
 	id = number
 	var kind: int = _kind_of(number)
-	var stays: bool = kind == _kind() and _next == null and (_now == null or _now.phase != Gen4MapViewStorm.Phase.SINKING)
+	var stays: bool = kind == _kind() and not _is_other(kind) and _next == null and (_now == null or _now.phase != Gen4MapViewStorm.Phase.SINKING)
 	if not at_once:
 		_after = -1 if stays else kind
 		return
@@ -94,6 +94,10 @@ func _change() -> void:
 	else:
 		_now = coming
 	coming.begin(mixed and not _view.fog().is_empty())
+
+
+func _is_other(_kind_now: int) -> bool: ## Whether a weather of the same number looks different here.
+	return false
 
 
 func _mixes(from: int, to: int) -> bool:

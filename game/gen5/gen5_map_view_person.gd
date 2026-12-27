@@ -158,10 +158,7 @@ func _stride(seen: int) -> bool: ## `RailActorAnim_Update`: a stop shows a step 
 
 
 func _seen_way() -> int:
-	var ahead := Vector3(Gen4Object.STEPS[who.facing].x, 0.0, Gen4Object.STEPS[who.facing].y)
-	var own := who as Gen5Actor
-	if own.rail and own.rails != null:
-		ahead = own.rails.facing(own.spot, who.facing)
+	var ahead: Vector3 = (who as Gen5Actor).looks(who.facing)
 	return SECTORS[posmod(roundi((atan2(ahead.x, ahead.z) - _view.turn()) / TAU * 0x10000), 0x10000) >> 12]
 
 

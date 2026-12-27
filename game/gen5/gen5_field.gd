@@ -43,6 +43,7 @@ var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
 var rides: Gen5FieldRides
+var mount: Gen5FieldMount
 var strides: Gen5FieldStrides
 var travel: Gen5FieldTravel
 var uses: Gen5FieldUses
@@ -87,6 +88,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	pushing = Gen5FieldPushing.new(self)
 	rails = Gen5FieldRails.new(self)
 	rides = Gen5FieldRides.new(self)
+	mount = Gen5FieldMount.new(self)
 	strides = Gen5FieldStrides.new(self)
 	travel = Gen5FieldTravel.new(self)
 	uses = Gen5FieldUses.new(self)
@@ -113,6 +115,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	pushing = null
 	rails = null
 	rides = null
+	mount = null
 	strides = null
 	travel = null
 	uses = null

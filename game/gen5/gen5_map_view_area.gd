@@ -35,6 +35,8 @@ func _open_model(which: int) -> Gen4MapViewModel:
 	out.by_hour = mover == Gen5PropSet.Mover.BY_HOUR
 	for index: int in mini(things.movements(which), things.together(which)) if mover == Gen5PropSet.Mover.ALWAYS else things.movements(which):
 		out.animations.append(things.movement(which, index))
+	for file: PackedByteArray in out.animations:
+		out.model.expect(file)
 	out.finish()
 	return out
 

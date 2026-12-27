@@ -9,12 +9,6 @@ const HEALED: int = 0x514
 const LONG: Dictionary[StringName, int] = { ## Those that only show something.
 	&"hall_of_fame": 180, &"pc_open": 12, &"pc_idle": 1, &"pc_close": 12, &"cut_in": 70, &"dive": 32, &"surface": 32,
 }
-const SURF_WAIT: int = 16 ## From here on `player_grid_event.c`.
-const HALF_WAY: int = 16
-const CLIMB: int = 6 ## Units a frame.
-const UP: StringName = &"SEQ_SE_FLD_81"
-const DOWN: StringName = &"SEQ_SE_FLD_82"
-const SPLASH: StringName = &"SEQ_SE_FLD_83"
 
 var _field: Gen5Field
 var _going: int = 0
@@ -35,9 +29,9 @@ func start(scene: StringName, how: Dictionary) -> void:
 		&"heal":
 			await _heal(how.balls)
 		&"surf":
-			await _surf()
+			await _field.mount.get_on()
 		&"waterfall":
-			await _waterfall()
+			await _field.mount.take_fall()
 		_:
 			await _field.go_on(LONG.get(scene, 0))
 	_going -= 1
@@ -48,33 +42,4 @@ func _heal(balls: int) -> void:
 	_field.put({"kind": "fanfare", "id": HEALED})
 	await _field.go_on(1)
 	while _field.sounds(&"fanfare"):
-		await _field.passed
-
-
-func _ahead(squares: int) -> Vector3i:
-	var body: Gen5Actor = _field.player.body
-	var way: Vector2i = Gen4Object.STEPS[body.facing]
-	return body.grid() + Vector3i(way.x, 0, way.y) * squares
-
-
-func _surf() -> void: ## Onto the back of one's Pokémon.
-	await _field.go_on(SURF_WAIT)
-	_field.leap(_field.player.body, Vector3(_ahead(1)))
-	await _arrived()
-	_field.player.change(Gen5FieldPlayer.Form.SURF)
-
-
-func _waterfall() -> void: ## Two squares on, up or down.
-	var body: Gen5Actor = _field.player.body
-	var to: Vector3i = _ahead(2)
-	var up: bool = Gen4Object.STEPS[body.facing].y < 0
-	_field.sound(UP if up else DOWN)
-	await _field.go_on(HALF_WAY)
-	_field.slide(body, Vector3(to), HALF_WAY)
-	await _arrived()
-	_field.sound(SPLASH)
-
-
-func _arrived() -> void:
-	while not _field.player.body.finished():
 		await _field.passed

@@ -41,6 +41,7 @@ const HUMS: Dictionary[int, StringName] = {
 }
 const ONLY_COMING: Array[int] = [Gen5ZoneWeather.SANDSTORM, Gen5ZoneWeather.OTHER_SANDSTORM, Gen5ZoneWeather.BLIZZARD, Gen5ZoneWeather.FLUTTER] ## Silent where they are there already.
 
+var place: Dictionary = {} ## The fog of the place, for clear weather.
 var _hum: StringName = &"" ## Heard now.
 
 
@@ -71,8 +72,8 @@ func _build(view: Gen4MapView, screen: Gen4Surface) -> void:
 
 func _haze(view: Gen5MapView) -> Gen5MapViewHaze:
 	if kind == Gen5ZoneWeather.SUNNY:
-		var fog: Dictionary = Gen5ZoneWeather.fog(view.files, view.field().zone)
-		return Gen5MapViewHaze.new(view, Vector2i(fog.slope, fog.offset), 0x7FFF, PackedInt32Array(ZONE_FOG)) if not fog.is_empty() else null
+		place = Gen5ZoneWeather.fog(view.files, view.field().zone)
+		return Gen5MapViewHaze.new(view, Vector2i(place.slope, place.offset), 0x7FFF, PackedInt32Array(ZONE_FOG)) if not place.is_empty() else null
 	if kind > LIGHTS.size():
 		return null
 	var row: Array = HAZES.get(kind, TINT)
