@@ -18,6 +18,11 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		37: &"virbank", 38: &"humilau", 44: &"badges", 48: &"coaster", 57: &"apparition",
 	},
 }
+const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
+	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 279: &"forest", 424: &"city"}, Gen5Layout.SECOND: {52: &"boat", 279: &"forest"},
+}
+const FOREST: int = 279 ## The Entralink, before the nine maps of the forest.
+const FOREST_END: int = 289
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
@@ -48,9 +53,11 @@ static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 	if anew or int(record.get("zone", -1)) != on.zone:
 		record = {"zone": on.zone, "kept": {}}
 		on.memory[KEY] = record
-	if not FILES[on.family].has(which):
+	var place: int = FOREST if on.zone in range(FOREST, FOREST_END) else on.zone
+	var name: StringName = FILES[on.family].get(which, ZONES[on.family].get(place, &""))
+	if name.is_empty():
 		return null
-	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % FILES[on.family][which])).new()
+	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % name)).new()
 	out.field = on
 	out.number = which
 	out.kept = record.kept

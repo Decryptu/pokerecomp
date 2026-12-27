@@ -91,7 +91,7 @@ func ask_for_places() -> void:
 			var empty: Array[int] = empty_places(client.id)
 			asked_places.append_array(empty)
 			if not empty.is_empty():
-				set_disguises(client)
+				set_disguises(client, bench_start(client.id))
 
 
 func run_switch(given: Array[Action]) -> int: ## Of one whose own move called it back; the turn then goes on.

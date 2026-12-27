@@ -86,6 +86,8 @@ func _take_in() -> void: ## What the battle changed besides the party itself.
 	if not caught.is_empty():
 		_field.dex.own(caught.species)
 		state.keep(caught)
+	if _field.pair.together() and won():
+		_field.heal_party()
 
 
 func come_back() -> void:

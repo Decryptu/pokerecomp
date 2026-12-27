@@ -26,7 +26,7 @@ var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
 	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptTournament, Gen5ScriptTower,
-	Gen5ScriptAlone,
+	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptAlone,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
@@ -78,10 +78,8 @@ func unknown(opcode: int) -> Callable: ## The zone's machinery may know it; if n
 
 func _ask_puzzle(context: Gen4ScriptContext, values: PackedInt32Array, name: StringName, answers: bool) -> bool:
 	if field.puzzle != null and field.puzzle.has_method(name):
-		if answers:
-			return _get_into(context, values, func(given: PackedInt32Array) -> Variant: return field.puzzle.call(name, given))
 		var busy: Array[bool] = [true]
-		_work(name, values, busy)
+		_work(name, values, busy, context.opcode if answers else -1)
 		if busy[0]:
 			hold(func() -> bool: return not busy[0])
 		return busy[0]
@@ -95,8 +93,10 @@ func answering(fixed: Array) -> Callable: ## A command that always answers the s
 	return _get_into.bind(func(_given: PackedInt32Array) -> Array: return fixed)
 
 
-func _work(name: StringName, values: PackedInt32Array, busy: Array[bool]) -> void:
-	await field.puzzle.call(name, values)
+func _work(name: StringName, values: PackedInt32Array, busy: Array[bool], opcode: int) -> void: ## [param opcode]: of a command that wants an answer, or -1.
+	var found: Variant = await field.puzzle.call(name, values)
+	if opcode >= 0:
+		_answer(opcode, values, found)
 	busy[0] = false
 
 

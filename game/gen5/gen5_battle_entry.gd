@@ -20,7 +20,14 @@ const OWN: Array[Array] = [ ## Species, a look and a song.
 ]
 
 
-static func wild(field: Gen5Field, setup: Dictionary) -> Dictionary: ## `EventBattleCall_DecideEnvWild`
+static func wild(field: Gen5Field, setup: Dictionary) -> Dictionary: ## `EventBattleCall_DecideEnvWild`; the first pair has one scene fewer before the last looks.
+	var out: Dictionary = _wild(field, setup)
+	if field.family == Gen5Layout.FIRST and int(out.look) >= Look.STRONG:
+		out.look -= 1
+	return out
+
+
+static func _wild(field: Gen5Field, setup: Dictionary) -> Dictionary:
 	var mon: Dictionary = setup.wild[0]
 	if int(mon.species) == KYUREM:
 		return {"look": Look.DRAGON, "song": KYUREM_SONGS[clampi(int(mon.get("form", 0)), 0, 2)]}

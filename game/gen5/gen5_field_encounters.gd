@@ -133,9 +133,9 @@ func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`
 
 func setup_of(wild: Gen5Wild) -> Dictionary: ## Whom a table gives, or `{}`.
 	var mons: Array[Dictionary] = wild.draw()
-	if mons.is_empty() or mons.size() < 2 and _field.companion() != 0:
+	if mons.is_empty() or mons.size() < 2 and _field.pair.together():
 		return {}
-	return {"wild": mons, "double": mons.size() > 1, "ally": _field.companion(), "dark_grass": wild.kind == Gen5Wild.Kind.DARK}
+	return {"wild": mons, "double": mons.size() > 1, "ally": _field.pair.trainer(), "dark_grass": wild.kind == Gen5Wild.Kind.DARK}
 
 
 func _guest(wild: Gen5Wild) -> Dictionary: ## One who roams, or one of N's old friends.

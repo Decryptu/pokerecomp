@@ -21,7 +21,7 @@ class Client: ## Someone who gives orders: the player 0, their partner 2, their 
 	var cover: int = 1 ## How many of its Pokémon fight at once.
 	var trainer: Dictionary = {}
 	var human: bool = false
-	var items: Array[int] = []
+	var items: Array[int] = [] ## Four, 0 for none, which its trainer may use.
 
 
 class Effect: ## Of a side or of the field.
@@ -84,7 +84,7 @@ var sides: Array = [[], []]
 var fainted: Array = [] ## Those of this turn and of the ones before.
 var moves_used: Array[Dictionary] = [] ## `{move, turn, mon, worked}`, the oldest first.
 var results: Dictionary = { ## What the battle leaves behind, beside the Pokémon's own records.
-	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "appeared": [], "turns": 0,
+	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "appeared": [], "evolutions": [], "turns": 0,
 }
 
 var bonus_money: int = 0 ## Scattered by Pay Day.
@@ -144,7 +144,7 @@ func _client(id: int, party: Array) -> Client:
 	out.human = id == 0 and not setup.get("demo", false)
 	out.cover = 1 if style == ROTATION else place_clients.count(id)
 	out.trainer = [{}, setup.get("trainer_a", {}), given_client("partner", "trainer"), setup.get("trainer_b", {})][id]
-	out.items.assign((out.trainer.get("items", []) as Array).filter(func(item: int) -> bool: return item != 0))
+	out.items.assign(out.trainer.get("items", []))
 	for slot: int in mini(party.size(), PARTY_SIZE):
 		var mon: Gen5Battler = Gen5Battler.made(data, id * PARTY_SIZE + slot, party[slot])
 		mon.room = has_field.bind(WONDER_ROOM)

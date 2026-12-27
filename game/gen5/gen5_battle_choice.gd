@@ -492,6 +492,8 @@ func is_leader(client: int) -> bool:
 
 
 func trainer_words(client: int, when: int) -> String:
+	if when == Gen5TrainerWords.When.LOST and clients[client].trainer.has("words_lost"):
+		return str(clients[client].trainer["words_lost"])
 	return Gen5TrainerWords.of(data.id, data.gen4_files(), int(clients[client].trainer.get("id", 0)), when)
 
 

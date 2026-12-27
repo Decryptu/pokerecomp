@@ -23,6 +23,7 @@ var scene_light: int = 0: ## `G2_SetBlendBrightness` of the 3D scene behind the 
 		if scene_light != value:
 			scene_light = value
 			queue_redraw()
+var drawn_brightness: int = 0 ## The one of the picture that is on the screen by now.
 var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 	set(value):
 		if brightness != value:
@@ -76,6 +77,7 @@ func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides 
 
 
 func _draw_shade() -> void:
+	drawn_brightness = brightness
 	if brightness != 0:
 		_shade.draw_rect(Rect2(Vector2.ZERO, SIZE), _light(brightness))
 	for part: Rect2i in _covered:

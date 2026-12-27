@@ -196,7 +196,7 @@ func _write_gender(text: Gen4Window, mon: Dictionary) -> void:
 func _write_numbers(slot: int, mon: Dictionary) -> void: ## A comment in their place says of an order, of a stone, or of a machine, which hides the level as well.
 	var text: Gen4Window = _texts[slot]
 	var numbers: Gen4Font = Gen5Font.of(page.data, Gen5Font.NUMBERS)
-	var teaches: bool = (page as Gen4PartyPage).mode == Gen4PartyPage.Mode.TEACH
+	var teaches: bool = (page as Gen4PartyPage).mode == Gen4PartyPage.Mode.TEACH or (page as Gen4PartyPage).how.has("lessons")
 	var status: int = Gen5Common.status_of(mon) if hp[slot] > 0 or int(mon["hp"]) == 0 else Gen5Common.Status.FAINTED
 	_status[slot].visible = status != Gen5Common.Status.NONE and not teaches
 	if _status[slot].visible:

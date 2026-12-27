@@ -145,6 +145,8 @@ func _enter_door(to: Dictionary, transition: int, look: Look) -> void: ## `Entra
 
 func _come_in(from: int, transition: int, turned: int) -> void: ## `EventWarpSequence_CreateIn`
 	var look: Look = Look.SEASON if turned >= 0 else _look(IN_LOOKS, from, _field.zone)
+	var plain: bool = transition in [Gen5Events.Transition.NONE, Gen5Events.Transition.MAT, Gen5Events.Transition.PAD, Gen5Events.Transition.GATE]
+	_field.pair.arrive(not plain and transition not in [Gen5Events.Transition.WALK_IN, Gen5Events.Transition.WALK_IN_TWICE])
 	match transition:
 		Gen5Events.Transition.PAD:
 			await _field.travel.come_down()
@@ -188,6 +190,7 @@ func walk() -> void: ## One square ahead, whatever is there.
 	var body: Gen5Actor = _field.player.body
 	body.drop_action()
 	body.paused = false
+	_field.pair.let_go(true)
 	body.order(Gen4ObjectAction.WALK + body.facing)
 	while not body.finished():
 		await _field.ticked

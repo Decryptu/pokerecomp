@@ -7,12 +7,18 @@ enum { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDERSTORM, GUSTY_RA
 const NONE: int = 0xFFFF
 const DAYS: Array[int] = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335] ## Before each month, of a year with a 29th of February.
 const STORM_ZONE: int = 337
-const STORM_FLAG: int = 0x96D
+const STORM_FLAG: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x96F, Gen5Layout.SECOND: 0x96D}
+const UNSEEN: int = 3 ## More for a place of the Entralink where the player was not yet.
 
 
 static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
-	if zone == STORM_ZONE and field.family == Gen5Layout.SECOND and field.state.flag(STORM_FLAG):
-		return GUSTY_RAIN if field.data.id == RomRegistry.BLACK2 else THUNDERSTORM
+	var dark: bool = field.data.id in [RomRegistry.BLACK, RomRegistry.BLACK2]
+	if zone == STORM_ZONE and field.state.flag(STORM_FLAG[field.family]):
+		return GUSTY_RAIN if dark else THUNDERSTORM
+	var places: PackedByteArray = Gen5Tables.of(field.files, &"entralink_flags")
+	for at: int in range(0, places.size(), 4):
+		if places.decode_u16(at) == zone:
+			return (ENTRALINK_BLACK if dark else ENTRALINK_WHITE) + (0 if field.state.flag(places.decode_u16(at + 2)) else UNSEEN)
 	var today: Dictionary = field.clock.now.call()
 	var out: int = -1 if field.season() != field.clock.calendar() else by_calendar(field.files, zone, int(today.month), int(today.day))
 	return out if out >= 0 else int(field.header_of(zone).weather)

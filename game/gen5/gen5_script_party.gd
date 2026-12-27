@@ -110,8 +110,7 @@ func param(mon: Dictionary, what: int) -> int:
 
 
 func do_party_recover_all(_values: PackedInt32Array) -> void:
-	for mon: Dictionary in state.party:
-		Gen5Mon.heal(field.data, mon)
+	field.heal_party()
 
 
 func get_party_is_full_hp(values: PackedInt32Array) -> bool:

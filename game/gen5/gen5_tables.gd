@@ -347,6 +347,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [61, 0x021E6180, 176, 0x000000B7],
 		RomRegistry.WHITE2: [61, 0x021E61C0, 176, 0x000000B7],
 	},
+	&"cutin_lists": { ## Of [Gen5CutIn]: what each scene lets hear and when the screens fade, and the tables of pointers to them.
+		RomRegistry.BLACK: [21, 0x021DA140, 1716, 0xFFFFFFFF],
+		RomRegistry.WHITE: [21, 0x021DA158, 1716, 0xFFFFFFFF],
+		RomRegistry.BLACK2: [36, 0x021D1784, 1932, 0xFFFFFFFF],
+		RomRegistry.WHITE2: [36, 0x021D17B8, 1932, 0xFFFFFFFF],
+	},
+	&"cutin_battles": { ## Of [Gen5CutInCast]: which scene comes before which battle, and who is in it.
+		RomRegistry.BLACK: [74, 0x021F54F0, 520, 0x0000000D],
+		RomRegistry.WHITE: [74, 0x021F5510, 520, 0x0000000D],
+		RomRegistry.BLACK2: [147, 0x021F5C70, 324, 0x0000000D],
+		RomRegistry.WHITE2: [147, 0x021F5CB0, 324, 0x0000000D],
+	},
 	&"opelucid_curves": { ## Opelucid's Gym: `{file, from, to}`, the frames of a path that go by in a move,
 		RomRegistry.BLACK2: [99, 0x021EFE7C, 384, 0x00000000],
 		RomRegistry.WHITE2: [99, 0x021EFEBC, 384, 0x00000000],
@@ -362,6 +374,30 @@ const ROWS: Dictionary = {
 	&"opelucid_fog": { ## and how thick the fog is.
 		RomRegistry.BLACK2: [99, 0x021EFC14, 32, 0x0C080400],
 		RomRegistry.WHITE2: [99, 0x021EFC54, 32, 0x0C080400],
+	},
+	&"pickup": { ## Its nine chances, Honey Gather's ten from the tenth byte, eleven rare things and eighteen others.
+		RomRegistry.BLACK: [92, 0x021B9D44, 78, 0x3C32281E],
+		RomRegistry.WHITE: [92, 0x021B9D64, 78, 0x3C32281E],
+		RomRegistry.BLACK2: [166, 0x0219D650, 78, 0x3C32281E],
+		RomRegistry.WHITE2: [166, 0x0219D690, 78, 0x3C32281E],
+	},
+	&"burmy_cloaks": { ## Pairs of a battle's ground and a form.
+		RomRegistry.BLACK: [10, 0x02172554, 140, 0x00010000],
+		RomRegistry.WHITE: [10, 0x02172574, 140, 0x00010000],
+		RomRegistry.BLACK2: [12, 0x0216DC90, 140, 0x00010000],
+		RomRegistry.WHITE2: [12, 0x0216DCD0, 140, 0x00010000],
+	},
+	&"ai_absorbers": { ## Four types, each with up to four abilities a trainer calls in against it.
+		RomRegistry.BLACK: [93, 0x021EFFC2, 40, 0x000B000A],
+		RomRegistry.WHITE: [93, 0x021EFFE2, 40, 0x000B000A],
+		RomRegistry.BLACK2: [167, 0x021D6F1C, 40, 0x000B000A],
+		RomRegistry.WHITE2: [167, 0x021D6F5C, 40, 0x000B000A],
+	},
+	&"ai_item_parties": { ## The most Pokémon a trainer may have to use each of its items.
+		RomRegistry.BLACK: [93, 0x021EFF74, 4, 0x01020406],
+		RomRegistry.WHITE: [93, 0x021EFF94, 4, 0x01020406],
+		RomRegistry.BLACK2: [167, 0x021D6EB0, 4, 0x01020406],
+		RomRegistry.WHITE2: [167, 0x021D6EF0, 4, 0x01020406],
 	},
 	&"humilau_rides": { ## Humilau's Gym: `{x, z, way, how far}` a platform goes that waits before that square.
 		RomRegistry.BLACK2: [101, 0x021F05C0, 148, 0x03030A05],
@@ -402,6 +438,24 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [51, 0x021F3F00, 132, 0x00000008],
 		RomRegistry.BLACK2: [107, 0x021EF484, 132, 0x00000008],
 		RomRegistry.WHITE2: [107, 0x021EF4C4, 132, 0x00000008],
+	},
+	&"boat_guests": { ## Of [Gen5Boat]: five couples, each cabin's side and door, the trainers (in the sequels those before the League too), those alone.
+		RomRegistry.BLACK: [36, 0x021F3A98, 520, 0x00000034],
+		RomRegistry.WHITE: [36, 0x021F3AB8, 520, 0x00000034],
+		RomRegistry.BLACK2: [89, 0x021EF070, 680, 0x00000034],
+		RomRegistry.WHITE2: [89, 0x021EF0B0, 680, 0x00000034],
+	},
+	&"flake_sway": { ## How far a flake of snow goes to the side, step by step.
+		RomRegistry.BLACK: [25, 0x021EF790, 337, 0x00000000],
+		RomRegistry.WHITE: [25, 0x021EF7B0, 337, 0x00000000],
+		RomRegistry.BLACK2: [75, 0x021EA110, 337, 0x00000000],
+		RomRegistry.WHITE2: [75, 0x021EA150, 337, 0x00000000],
+	},
+	&"entralink_flags": { ## The places of the Entralink, each with the flag of having been there.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FFF4, 100, 0x09B50121],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A000C, 100, 0x09B50121],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020927B0, 100, 0x09AD0121],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020927DC, 100, 0x09AD0121],
 	},
 }
 

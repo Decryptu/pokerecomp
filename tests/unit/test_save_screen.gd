@@ -236,6 +236,14 @@ func test_a_finished_nuzlocke_slot_is_never_continued() -> void:
 	)
 
 
+func test_the_game_is_still_entered_once_mystery_gift_was_closed() -> void:
+	_open_save_screen()
+	_screen._close_mystery_gift(_save())
+	_screen._enter("res://game/save/party_screen.tscn")
+	assert_true(_screen.is_processing())
+	_screen._next_scene = ""
+
+
 func test_a_save_name_past_its_own_limit_is_refused() -> void:
 	await _open_save_screen()
 	assert_false(_screen.create_new_game("x".repeat(Gen2SaveData.MAX_LABEL + 1)))

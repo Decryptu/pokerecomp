@@ -107,10 +107,6 @@ func cmd_call_geonet(_context: Gen5ScriptContext, _values: PackedInt32Array) -> 
 	return show("geonet")
 
 
-func cmd_call_royal_unova_view(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return show("royal_unova", {}, [values[0]])
-
-
 func cmd_musical_call_dress_up(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	return show("dress_up", {"slot": values[0]})
 

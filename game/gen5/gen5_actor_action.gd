@@ -32,6 +32,8 @@ const LATER: Array[Array] = [
 ]
 const DASH_WEST: int = 173 ## Two frames, without turning.
 const FAST_DRIFT: int = 121
+const WALK_UPHILL: int = 76 ## In six frames.
+const RUN_UPHILL: int = 163
 
 static var _later: Dictionary[int, Array] = {}
 
