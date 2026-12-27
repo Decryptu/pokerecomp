@@ -161,7 +161,7 @@ func _ask_action(request: Dictionary) -> Dictionary:
 	if String(request.get("text", "")) != "":
 		_view.talk.show(request["text"])
 	_view.boxes.sway([_position(_asked)])
-	_view.watch(Gen5BattleView.Idle.COMMAND)
+	_view.watch()
 	(_page as Gen5BattlePage).staging.zoom(_position(_asked))
 	await _show_command(bool(request.get("bag", true)))
 	var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
@@ -191,7 +191,7 @@ func _pick_move(request: Dictionary) -> Dictionary:
 	var shift: bool = request.get("can_shift", false)
 	if _screen != Screen.MOVES:
 		if ICONS_AT[_view.arena.style].size() > 0:
-			_view.watch(Gen5BattleView.Idle.COMMAND)
+			_view.watch()
 			_view.play(MOVES_ZOOM)
 		await _show_moves(shift)
 	var more: Array[int] = []
@@ -231,7 +231,7 @@ func _ask_turn(request: Dictionary) -> Dictionary: ## The moves of three, whoeve
 		if pressed <= Gen5PanelButtons.BACK:
 			return {"turned": mon["turned"], "slot": -1 if pressed == Gen5PanelButtons.BACK else 0 if struggle else pressed}
 		_page.sound(&"SEQ_SE_ROTATION_S")
-		_view.watch(Gen5BattleView.Idle.COMMAND)
+		_view.watch()
 		_view.play(TURN_ZOOMS[front][pressed - Gen5PanelButtons.TURN_LEFT])
 		front = LEFT_OR_RIGHT[front][pressed - Gen5PanelButtons.TURN_LEFT]
 		_last[Vector2i(_asked, Screen.TURNS)] = 0
