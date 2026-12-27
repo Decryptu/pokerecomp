@@ -481,6 +481,14 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D22D0, 124, 0x00000268],
 		RomRegistry.WHITE2: [36, 0x021D2304, 124, 0x00000268],
 	},
+	&"frigate_bridges": { ## `sPanelPlacements` and `sIndicatorPlacements`: `{VecFx32 at, int turn}` of the bridges' halves that slide, then of those that do not
+		RomRegistry.BLACK2: [117, 0x021EFFE4, 544, 0x00088000],
+		RomRegistry.WHITE2: [117, 0x021F0010, 544, 0x00088000],
+	},
+	&"frigate_floors": { ## `sAreasOn`, then `sAreasOff`: `{u8 x, z, width, depth}` of what each of the 16 that slide leaves to walk on
+		RomRegistry.BLACK2: [117, 0x021EFE1C, 128, 0x02012908],
+		RomRegistry.WHITE2: [117, 0x021EFE48, 128, 0x02012908],
+	},
 	&"rail_landings": { ## `ZONES_WITH_RAILS`: where one flies to or dives to a place on a rail.
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E010, 22, 0x00F9001C],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E028, 22, 0x00F9001C],

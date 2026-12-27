@@ -63,6 +63,7 @@ var _can_cancel: bool = true
 var _helps: Array = []
 var _pointed := Callable()
 var _windows: Dictionary = {}
+var _pens: Dictionary = {} ## Of the windows whose text is still being written.
 
 
 func _init(over: Gen4Page, options: Dictionary) -> void:
@@ -153,15 +154,18 @@ func plaque(text: String, corner: Vector2i) -> void: ## What is told of an exhib
 	_marks = 0
 
 
-func note(number: int, text: String, corner: Vector2i) -> void: ## One of the numbered windows, as large as its text.
+func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO) -> void: ## One of the numbered windows, as large as its text or being written.
 	close_window(number)
-	var size := Vector2i(ceili((_font.text_width(text) + NOTE_X) / 8.0), text.split("\n").size() * 2)
+	var size := Vector2i(ceili((_font.text_width(text) + NOTE_X) / 8.0), text.split("\n").size() * 2) if area == Vector2i.ZERO else area
 	corner.x = mini(corner.x, 31 - size.x)
 	var out: Gen5Window = Gen5Window.open(page.top, page.data, TALK_LAYER, Rect2i(corner, size))
 	out.fill(Gen4Font.PAPER)
 	out.dress_up(page.data, Gen5Window.Edge.TALK)
-	out.write(_font, text, NOTE_X)
 	_windows[number] = out
+	if area == Vector2i.ZERO:
+		out.write(_font, text, NOTE_X)
+	else:
+		_pens[number] = _pen(out, text, Vector2i(NOTE_X, 0))
 
 
 func panel(key: Variant, area: Rect2i, text: String) -> Gen5Window: ## A small box, such as the money's; the same call again changes the text.
@@ -177,6 +181,7 @@ func panel(key: Variant, area: Rect2i, text: String) -> Gen5Window: ## A small b
 func close_window(key: Variant) -> void:
 	Gen4Talk.drop(_windows.get(key))
 	_windows.erase(key)
+	_pens.erase(key)
 
 
 func close_notes() -> void: ## The numbered windows.
@@ -309,6 +314,8 @@ func busy() -> bool: ## Something opens, prints, closes or waits for a button.
 
 
 func step(pad: Gen4Pad) -> void:
+	for pen: Gen5Printer in _pens.values():
+		pen.step(pad)
 	if _dial >= 0:
 		_box.dial(_dial)
 		_dial += 1
@@ -353,11 +360,16 @@ func _print(text: String) -> void:
 	_box.arrow(-1)
 	_box.fill(Gen4Font.PAPER)
 	_box.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
-	_printer = Gen5Printer.new(_box, _font, text, Vector2i(text_x, 0))
-	_printer.by_touch = by_touch
-	_printer.auto = auto
-	_printer.ticks = ticks
-	_printer.speed = 1 if auto else speed
+	_printer = _pen(_box, text, Vector2i(text_x, 0))
+
+
+func _pen(window: Gen5Window, text: String, at: Vector2i) -> Gen5Printer:
+	var out := Gen5Printer.new(window, _font, text, at)
+	out.by_touch = by_touch
+	out.auto = auto
+	out.ticks = ticks
+	out.speed = 1 if auto else speed
+	return out
 
 
 func _step_text(pad: Gen4Pad) -> void:

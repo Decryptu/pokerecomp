@@ -51,8 +51,8 @@ func later(frames: int, what: Callable) -> void: ## Goes on beside the script.
 	_later.append([now() + frames, what])
 
 
-func value_of(number: int) -> int: ## Numbers below the variables stand for themselves.
-	return number if number < Gen4State.FIRST_VAR else variable(number)
+func value_of(number: int) -> int: ## Numbers below the variables stand for themselves, and those above.
+	return number if number < Gen4State.FIRST_VAR or number >= LOCAL + _locals.size() else variable(number)
 
 
 func variable(number: int) -> int:

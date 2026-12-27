@@ -15,6 +15,7 @@ var spot := Vector3i.ZERO
 var rails: Gen5Rails = null
 var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
+var passes_by: bool = false ## One of a [Gen5CityRush], whom no saved game keeps.
 var shadeless: bool = false ## Casts no shadow, wherever it is.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
 
