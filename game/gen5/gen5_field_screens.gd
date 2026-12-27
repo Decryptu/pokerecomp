@@ -215,6 +215,11 @@ func _show_tournament_wins(_row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5WinsPage.new(page.data, page.state), func(result: Dictionary) -> int: return int(result["choice"]))
 
 
+func _show_mailbox(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5MailboxPage.new(page.data, page.state), func(result: Dictionary) -> int: return int(result.has("closed")))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
