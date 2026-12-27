@@ -28,6 +28,7 @@ var _question: Gen5SaveQuestion
 var _next := Callable() ## Draws the view that comes, once this one is dark.
 var _open: bool = false ## The menu, or what it leads to.
 var _mart: Gen5Mart ## On the upper screen.
+var _team: Gen5TeamChoice
 
 
 func _init(over: Gen4Page, from: Gen5Field) -> void:
@@ -38,7 +39,7 @@ func _init(over: Gen4Page, from: Gen5Field) -> void:
 
 
 func busy() -> bool:
-	return _open or _question != null or _mart != null or _next.is_valid()
+	return _open or _question != null or _mart != null or _team != null or _next.is_valid()
 
 
 func closed() -> bool:
@@ -56,6 +57,8 @@ func take(row: Dictionary) -> bool: ## Whether [param row] is about this screen.
 		"shop":
 			_mart = Gen5Mart.new(page, row["goods"], field)
 			answer = null
+		"team_select":
+			_team = Gen5TeamChoice.new(page, field.state, row["able"])
 		_:
 			return false
 	return true
@@ -133,6 +136,8 @@ func step(pad: Gen4Pad) -> void:
 		return
 	if _mart != null:
 		_step_mart(pad)
+	if _team != null:
+		_step_team(pad)
 	if _report != null:
 		_report.step()
 	if _question != null:
@@ -149,6 +154,13 @@ func _step_mart(pad: Gen4Pad) -> void:
 		_mart.close()
 		_mart = null
 		answer = 0
+
+
+func _step_team(pad: Gen4Pad) -> void:
+	_team.step(pad)
+	if _team.answer != Gen4List.NOTHING:
+		answer = _team.answer
+		_team = null
 
 
 func _step_menu(pad: Gen4Pad) -> void:
@@ -214,6 +226,9 @@ func close() -> void:
 	if _mart != null:
 		_mart.close()
 	_mart = null
+	if _team != null:
+		_team.close()
+	_team = null
 	leave()
 	page = null
 	field = null

@@ -280,6 +280,8 @@ func _note_seen() -> void: ## `RegisterDexMon`: whoever came out, but the player
 		var species: int = int(mon.record["species"]) if out else 0
 		if species != 0 and species not in results["seen"]:
 			(results["seen"] as Array).append(species)
+		if species != 0:
+			(results["met"] as Array).append(mon.record)
 
 
 func _keep_item(mon: Gen5Battler) -> void: ## What a trainer battle takes away comes back, unless it was eaten or used up.
