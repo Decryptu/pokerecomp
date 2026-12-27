@@ -5,7 +5,7 @@ extends NdsFieldPage
 
 const SPEAKER: Array[String] = [
 	"sound", "stop_sound", "stop_sounds", "adjust_sound", "music", "push_music", "pop_music", "music_volume", "fade_music", "fade_out_music", "fade_in_music",
-	"fade_to_music", "stop_music", "fanfare", "cry", "two_cries", "stop_cry", "ambience", "stop_ambience", "ambience_volume", "song_voice", "song_place", "listener",
+	"fade_to_music", "stop_music", "fanfare", "cry", "two_cries", "stop_cry", "ambience", "stop_ambience", "ambience_volume", "song_voice", "song_voices", "song_place", "listener",
 ]
 const PLACES: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x75, Gen5Layout.SECOND: 154} ## How many have a name to announce.
 const PLAYER: int = 0xFF
