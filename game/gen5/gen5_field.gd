@@ -401,7 +401,7 @@ func enter_zone(to: Dictionary) -> void:
 	music.begin(zone)
 	camera.open(header.camera)
 	put({"kind": "zone", "zone": zone})
-	host.zone_loaded(false)
+	host.zone_loaded(again)
 
 
 func _begin_anew() -> void: ## What is forgotten in another zone.
