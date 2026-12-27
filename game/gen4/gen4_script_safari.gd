@@ -28,7 +28,7 @@ func cmd_safari_zone_action(_context: Gen4ScriptContext, values: PackedInt32Arra
 func cmd_check_safari_zone_challenge_completed(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	var gate: int = int(field.header_of(Gen4FieldSafari.MAP).get("label", 0))
 	set_result(values[1], state.party.any(func(mon: Dictionary) -> bool:
-		return not mon.egg and int(mon.ot_id) == state.trainer_id and int(mon.species) == WANTED[values[0]] and int(mon.met_location) == gate))
+		return not mon.egg and int(mon.ot_id) == state.trainer_id and int(mon.species) == WANTED[values[0]] and int(mon.met_location) == gate and int(mon.get("egg_location", 0)) == 0))
 	return false
 
 
