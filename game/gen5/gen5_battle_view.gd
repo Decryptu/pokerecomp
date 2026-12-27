@@ -34,6 +34,7 @@ var files: Gen4Files
 var arena: Gen5Arena
 var backcloth: Gen5Backcloth
 var machine: Gen5EffectMachine
+var boxes: Gen5BattleBoxes
 var facts: Array[Dictionary] = [] ## By position: species, form, weight, shiny, floats, of_n, famous, ball, substitute, status, weak, physical.
 var trainer_classes: Array[int] = [0, 0, 0, 0]
 var multi: bool = false
@@ -59,6 +60,7 @@ func _init(shown_on: Gen4Page, style: int, place: Dictionary) -> void:
 	for index: int in facts.size():
 		facts[index] = {}
 	machine = Gen5EffectMachine.new(self)
+	boxes = Gen5BattleBoxes.new(page, style)
 
 
 # --- Who is there ---------------------------------------------------------------------------------------------------
@@ -262,12 +264,12 @@ func _step_idle() -> void:
 
 # --- Boxes, message and sounds, for the scripts ----------------------------------------------------------------------
 
-func show_boxes(_on: bool) -> void:
-	pass
+func show_boxes(on: bool) -> void:
+	boxes.set_visible(on)
 
 
-func move_boxes(_mode: int, _whose: int) -> void:
-	pass
+func move_boxes(how: Gen5BattleBoxes.Move, whose: int) -> void:
+	boxes.move(how, machine.targets.several(Gen5BattleBoxes.WHOSE[whose]))
 
 
 func show_layers(on: bool) -> void: ## The backgrounds before the scene.
@@ -307,6 +309,7 @@ func tick() -> void: ## A sixtieth of a second, in the order the games go by.
 				fighter.live(facts[position].get("status", &""), facts[position].get("weak", false), acting)
 			fighter.tick()
 	arena.tick()
+	boxes.tick()
 
 
 func draw() -> void:

@@ -5,19 +5,22 @@ extends RefCounted
 ## levels of 16, and five bits a part.
 
 const WHOLE: int = 16
+const PALETTES: int = 2 ## The least that the fades of whole palettes, which show their first level at once, go by.
 
 var running: bool = false
 var level: int = 0
 var towards := Vector3i.ZERO
 var _show: Callable ## Called with it at each new level.
+var _least: int
 var _goal: int = 0
 var _pace: int = 0
 var _wait: int = 0
 var _pause: int = 0
 
 
-func _init(show: Callable) -> void:
+func _init(show: Callable, least: int = 1) -> void:
 	_show = show
+	_least = least
 
 
 static func colour_of(bits: int) -> Vector3i:
@@ -29,9 +32,12 @@ func start(from: int, to: int, wait: int, colour: Vector3i) -> void: ## With [pa
 	towards = colour
 	_goal = to
 	_wait = maxi(wait, 0)
-	_pace = maxi(1 - wait, 1) * (-1 if from > to else 1)
+	_pace = (_least - mini(wait, 0)) * (-1 if from > to else 1)
 	_pause = 0
 	running = true
+	if _least == PALETTES:
+		_pause = _wait
+		_go_on()
 
 
 func tick() -> void:
@@ -41,6 +47,10 @@ func tick() -> void:
 		_pause -= 1
 		return
 	_pause = _wait
+	_go_on()
+
+
+func _go_on() -> void:
 	_show.call(self)
 	if level == _goal:
 		running = false

@@ -82,7 +82,7 @@ var _drift: Gen5Drift
 var _pace := Vector3i.ZERO ## Of an endless scroll.
 var _left: int = -1
 var _wave: Dictionary = {}
-var _fade := Gen5Fade.new(func(_now: Gen5Fade) -> void: _colour())
+var _fade := Gen5Fade.new(func(_now: Gen5Fade) -> void: _colour(), Gen5Fade.PALETTES)
 var _shimmer: Dictionary = {}
 var _window: Dictionary = {}
 

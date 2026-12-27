@@ -28,7 +28,7 @@ class Actor:
 		colours = bytes
 		sprite.palette = Gen4Palette.new()
 		sprite.palette.put(colours)
-		fade = Gen5Fade.new(func(now: Gen5Fade) -> void: sprite.palette.put(now.blend(colours)))
+		fade = Gen5Fade.new(func(now: Gen5Fade) -> void: sprite.palette.put(now.blend(colours)), Gen5Fade.PALETTES)
 		at = Vector3i(there.x, there.y, 0) * NdsFixed.ONE
 
 
