@@ -287,6 +287,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
 		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
 	},
+	&"films": { ## The scenes of [Gen5DemoScene], with the pointers between their parts.
+		RomRegistry.BLACK: [203, 0x021BFCF8, 16032, 0x0066001B],
+		RomRegistry.WHITE: [203, 0x021BFD38, 16032, 0x0066001B],
+		RomRegistry.BLACK2: [293, 0x021A3F38, 29432, 0x00130017],
+		RomRegistry.WHITE2: [293, 0x021A3FB8, 29432, 0x00130017],
+	},
 }
 
 
