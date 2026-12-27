@@ -7,6 +7,7 @@ const MAIN_BLACK: int = 1
 const SUB_BLACK: int = 2
 const MAIN_WHITE: int = 4
 const SUB_WHITE: int = 8
+const BLACK: int = MAIN_BLACK | SUB_BLACK
 const FULL: int = 16
 const PACE: int = 2 ## The field counts two of the screen's frames at once.
 const SLOW: int = 4

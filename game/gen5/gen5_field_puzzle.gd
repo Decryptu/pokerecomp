@@ -7,15 +7,15 @@ extends NdsFieldPuzzle
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
 		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage",
-		9: &"icirrus", 10: &"opelucid", 25: &"stones", 26: &"stones", 27: &"stones", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway",
-		36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway", 40: &"subway", 46: &"apparition", 47: &"apparition", 48: &"apparition",
-		51: &"subway",
+		9: &"icirrus", 10: &"opelucid", 25: &"stones", 26: &"stones", 27: &"stones", 28: &"statue", 29: &"lift", 32: &"subway", 33: &"subway",
+		34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway", 40: &"subway", 46: &"apparition",
+		47: &"apparition", 48: &"apparition", 51: &"subway",
 	},
 	Gen5Layout.SECOND: {
 		2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons", 13: &"stones",
-		16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway",
-		26: &"apparition", 27: &"apparition", 28: &"apparition", 31: &"subway", 35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau",
-		48: &"coaster", 57: &"apparition",
+		14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway",
+		23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition", 31: &"subway", 35: &"tower", 36: &"stadium",
+		37: &"virbank", 38: &"humilau", 44: &"badges", 48: &"coaster", 57: &"apparition",
 	},
 }
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
@@ -102,6 +102,12 @@ static func spot(bytes: PackedByteArray, at: int) -> Vector3: ## A `VecFx32`, in
 
 func played(thing: Gen5Thing, motion: int = 0) -> void: ## Until that animation is over.
 	while thing.going(motion):
+		await field.passed
+
+
+func darken(on: bool, slowness: int = 2) -> void: ## Both screens, until it is over (`FieldFadeTask_Create`).
+	field.fade_screens(Gen5FieldFade.BLACK, 0 if on else Gen5FieldFade.FULL, Gen5FieldFade.FULL if on else 0, slowness)
+	while field.fading():
 		await field.passed
 
 
