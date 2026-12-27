@@ -19,8 +19,8 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 25: &"vehicles", 26: &"apparition", 27: &"apparition",
 		28: &"apparition", 31: &"subway", 32: &"nuvema", 35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal",
 		40: &"grimsley", 41: &"marshal", 42: &"caitlin", 43: &"frigate", 44: &"badges", 45: &"deck", 46: &"champion", 47: &"frigate_gates",
-		48: &"coaster", 50: &"marine", 52: &"chasm", 53: &"aspertia", 54: &"humilau_sea", 55: &"ruins", 56: &"league_center", 57: &"apparition",
-		58: &"dragon_stone",
+		48: &"coaster", 49: &"posters", 50: &"marine", 52: &"chasm", 53: &"aspertia", 54: &"humilau_sea", 55: &"ruins", 56: &"league_center",
+		57: &"apparition", 58: &"dragon_stone",
 	},
 }
 const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
