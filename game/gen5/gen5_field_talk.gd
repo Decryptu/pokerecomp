@@ -13,6 +13,8 @@ const MONEY: Array[int] = [158, 208] ## The bank with the money's wording, by pa
 const MONEY_ROW: int = 1
 const MONEY_SLOT: int = 2 ## the slot of the amount,
 const MONEY_DIGITS: int = 7 ## and what it is padded to.
+const TEAM_AT := Vector2i(1, 7) ## The list of a Mix tournament's team,
+const TEAM_WIDE: int = 11 ## and its tiles across.
 
 var talk: Gen5Talk
 var answer: Variant = null ## Of the last question: 0 for yes and 1 for no, a list's row or -1 for B, null for a text.
@@ -52,6 +54,8 @@ func put(row: Dictionary) -> bool: ## Whether [param row] is one of a text or a 
 			talk.panel(&"money", Rect2i(_purse_at, Gen5Talk.PURSE_SIZE), _sum(int(row["money"])))
 		&"close_money":
 			talk.close_window(&"money")
+		&"team_window":
+			_show_team(row["rows"])
 		&"yes_no":
 			_ask(&"yes_no")
 			talk.yes_no()
@@ -60,6 +64,16 @@ func put(row: Dictionary) -> bool: ## Whether [param row] is one of a text or a 
 		_:
 			return false
 	return true
+
+
+func _show_team(rows: Array) -> void: ## None closes it.
+	if rows.is_empty():
+		talk.close_window(&"team")
+		return
+	var high: int = ceili(rows.size() * Gen5List.LINE / float(Nds2d.TILE))
+	var window: Gen5Window = talk.panel(&"team", Rect2i(TEAM_AT, Vector2i(TEAM_WIDE, high)), "")
+	for index: int in rows.size():
+		Gen5Printer.new(window, Gen5Font.of(talk.page.data), rows[index], Vector2i(0, index * Gen5List.LINE)).finish()
 
 
 func _say(row: Dictionary) -> void:

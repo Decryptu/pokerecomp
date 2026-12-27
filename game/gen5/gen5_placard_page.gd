@@ -63,11 +63,4 @@ func _explain() -> void:
 	var window: Gen5Window = Gen5Window.open(bottom, data, 0, BOX, Gen5Font.Colours.TALK)
 	window.fill(Gen4Font.PAPER)
 	window.dress_up(data, Gen5Window.Edge.SYSTEM)
-	var printer := Gen5Printer.new(window, Gen5Font.of(data), data.gen4_text(BOARD_TEXTS)[_board])
-	printer.speed = clampi(int(_state.options.get("text_speed", 1)), 0, 2)
-	printer.ticks = 2
-	while not printer.done:
-		await stepped
-		printer.step(pad)
-		if printer.pressed:
-			sound(&"SEQ_SE_MESSAGE")
+	await read_out(window, data.gen4_text(BOARD_TEXTS)[_board], int(_state.options.get("text_speed", 1)))
