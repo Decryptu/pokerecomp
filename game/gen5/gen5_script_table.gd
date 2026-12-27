@@ -181,7 +181,7 @@ tournament_set_name_plates:v
 """},
 	{"zones": [490, 491], "commands": """
 avenue_start_talk avenue_end_talk avenue_get_value:vd avenue_get_script_value:vd avenue_show_records:vd avenue_make_data:hd avenue_recreate_people:v
-avenue_set_word:hvvh avenue_remove_person:vvv avenue_add_shop_experience:vvdd avenue_add_popularity:vdd avenue_start_talk_11 avenue_save_shop_id
+avenue_set_word:hvvh avenue_remove_person:vvv avenue_add_shop_experience:vvdd avenue_add_popularity:vdd avenue_open_shop:vvvddddd avenue_save_shop_id
 avenue_set_occupants_locked:v avenue_hide_actors:v avenue_raffle_shop_item:vdd avenue_set_friendship:vvd avenue_raise_level:vvd
 avenue_change_effort_value:vhvd avenue_shorten_egg_steps:vvd avenue_set_shop_flag avenue_pay_and_set_shop_flag:vv avenue_get_person_visit:vdddd
 avenue_name_entry:hh avenue_visit:vvdd avenue_check_rank100_unlock:d avenue_mark_raffled avenue_add_record_person:vd avenue_add_entry_or_record:vv

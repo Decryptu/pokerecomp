@@ -220,7 +220,7 @@ func picture() -> Image: ## The screen composed in software, for tests and captu
 
 
 func _paint_layer(drawn: Gen4Layer, canvas: PackedByteArray) -> void:
-	var flat: bool = drawn.transform.x == Vector2.RIGHT and drawn.transform.y == Vector2.DOWN
+	var flat: bool = drawn.transform == Transform2D.IDENTITY
 	var onto: PackedByteArray = canvas
 	if not flat:
 		onto = PackedByteArray()

@@ -11,7 +11,6 @@ const AFTER: int = 30 ## The sequels' line stays up a little, and closes with a 
 const HANG_UP: StringName = &"SEQ_SE_SYS_72"
 const FIRST_SCRIPT: int = 62 ## Members of `local_tvt`, from the call numbered 1 on.
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 191, Gen5Layout.SECOND: 384}
-const STRANGER: int = 8
 const BY_GENDER: Array[int] = [6, 9] ## The sequels' two strangers: these for a girl, and the next for a boy.
 const UNKNOWN_NAME: int = 8
 const NAMED: int = 9
@@ -56,10 +55,7 @@ func _tell() -> void:
 func _obey(command: int, face: int, value: int, texts: PackedStringArray) -> void:
 	match command:
 		TALK:
-			_screen.say(face, texts[value])
-			while _screen.talk.busy():
-				await stepped
-			_screen.quiet()
+			await _say(face, texts[value])
 		WAIT:
 			await wait(value)
 		SOUND:
@@ -67,6 +63,13 @@ func _obey(command: int, face: int, value: int, texts: PackedStringArray) -> voi
 		HUSH:
 			while playing(&"effect"):
 				await stepped
+
+
+func _say(face: int, text: String) -> void:
+	_screen.say(face, text)
+	while _screen.talk.busy():
+		await stepped
+	_screen.quiet()
 
 
 func _people(script: PackedByteArray) -> Array[Dictionary]:
@@ -79,12 +82,12 @@ func _people(script: PackedByteArray) -> Array[Dictionary]:
 			how.merge(Gen5CallPlace.of(_field, script.decode_u16(Gen5CallScreen.FACES + index * 2)))
 			if script[index] in BY_GENDER and _field.state.gender != 1:
 				how["person"] += 1
-			elif script[index] == STRANGER:
-				how["name"] = UNKNOWN_NAME if not _knows_stranger() else NAMED + int(_field.state.gender != 1)
+			elif script[index] == Gen5CallScreen.STRANGER:
+				how["name"] = _strangers_name()
 		out.append(how)
 	var is_pair: bool = script[2] == Gen5CallScreen.NOBODY and script[3] == Gen5CallScreen.NOBODY
 	return out.slice(0, Gen5CallScreen.PAIR) if is_pair else out
 
 
-func _knows_stranger() -> bool:
-	return ((_field.state.extra.get("hollow_rival", {}) as Dictionary).get("flags", {}) as Dictionary).has("5")
+func _strangers_name() -> int:
+	return NAMED + int(_field.state.gender != 1) if Gen5CallBook.knows(_field.state, Gen5CallBook.Person.STRANGER) else UNKNOWN_NAME

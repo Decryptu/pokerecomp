@@ -75,11 +75,7 @@ func _hover(id: int) -> void: ## For as long as it is there.
 func plugin14_shift_actor(values: PackedInt32Array) -> void: ## So many units beside where it stands.
 	var who: Gen5Actor = field.crowd.find(values[0]) as Gen5Actor
 	if who != null:
-		who.position += Vector3i(_signed(values[1]), 0, _signed(values[2])) * Gen4Object.UNIT
-
-
-static func _signed(value: int) -> int:
-	return value - 0x10000 if value >= 0x8000 else value
+		who.position += Vector3i(signed(values[1]), 0, signed(values[2])) * Gen4Object.UNIT
 
 
 func plugin14_reset_lcd_to_black(_values: PackedInt32Array) -> void: ## The land alone: what is said is read on it.

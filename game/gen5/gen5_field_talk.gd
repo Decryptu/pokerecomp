@@ -42,7 +42,7 @@ func put(row: Dictionary) -> bool: ## Whether [param row] is one of a text or a 
 		&"waiting_icon":
 			talk.wait_mark(bool(row["on"]))
 		&"note":
-			talk.note(int(row["slot"]), row["text"], row["at"])
+			talk.note(int(row["slot"]), row["text"], row["at"], row.get("size", Vector2i.ZERO))
 		&"close_note":
 			talk.close_window(int(row["slot"]))
 		&"close_notes":

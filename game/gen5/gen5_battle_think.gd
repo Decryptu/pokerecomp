@@ -62,7 +62,8 @@ func _turn_or_stay(client: Client, front: Gen5Battler) -> Array[Action]: ## Any 
 func _move_for(client: Client, mon: Gen5Battler) -> Action:
 	if mon.has(MOVE_LOCK):
 		var number: int = mon.condition_param(MOVE_LOCK)
-		return fight(mon, number, usual_place(mon, number, client_random))
+		client.dice.value = random.value # The console keeps the battle's there meanwhile.
+		return fight(mon, number, foreseen_place(mon, number))
 	var usable: Array[int] = selectable_slots(mon)
 	if usable.is_empty():
 		return struggle(mon)

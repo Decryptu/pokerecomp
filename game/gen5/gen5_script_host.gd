@@ -26,7 +26,7 @@ var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
 	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptTournament, Gen5ScriptTower,
-	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptMusical, Gen5ScriptStudio,
+	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptMusical, Gen5ScriptStudio, Gen5ScriptAvenue,
 	Gen5ScriptAlone,
 ]
 var _words: Dictionary = {}
@@ -95,7 +95,8 @@ func answering(fixed: Array) -> Callable: ## A command that always answers the s
 
 
 func _work(name: StringName, values: PackedInt32Array, busy: Array[bool], opcode: int) -> void: ## [param opcode]: of a command that wants an answer, or -1.
-	var found: Variant = await field.puzzle.call(name, values)
+	var puzzle: Gen5FieldPuzzle = field.puzzle
+	var found: Variant = await puzzle.call(name, values)
 	if opcode >= 0:
 		_answer(opcode, values, found)
 	busy[0] = false
@@ -184,7 +185,7 @@ func _go_on() -> void:
 
 
 func run_at_once(script: int) -> void:
-	run_whole(script, 0)
+	_run_apart(script, 0)
 
 
 func leave() -> void: ## Nothing of the script is left to do, but for what the field does by itself.
@@ -212,15 +213,20 @@ func finish_all() -> void: ## Closes the windows and gives back the camera and t
 
 
 func run_whole(script: int, level: int) -> void: ## Within the frame.
-	var held: PackedInt32Array = _locals.duplicate()
-	if level != 0 and not _started:
-		_locals.fill(0)
 	var context: Gen5ScriptContext = open(script)
 	context.level = level
 	while _run(context):
 		pass
-	if not _started:
-		_locals = held
+
+
+func _run_apart(script: int, level: int) -> void: ## A zone's own scripts neither see nor change the variables and words of one that goes on.
+	var held: PackedInt32Array = _locals.duplicate()
+	var words: Dictionary = names
+	_locals.fill(0)
+	names = {}
+	run_whole(script, level)
+	_locals = held
+	names = words
 
 
 func zone_init() -> void: ## Before the people of a zone are made.
@@ -247,7 +253,7 @@ func scene_script() -> int: ## The one that a script asked for beforehand or tha
 
 func _zone_run(when: Gen5Script.When, level: int) -> void:
 	for script: int in Gen5Script.zone_scripts(_zone_scripts(), when):
-		run_whole(script, level)
+		_run_apart(script, level)
 
 
 func _zone_scripts() -> PackedByteArray:
