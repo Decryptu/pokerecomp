@@ -221,6 +221,10 @@ func move_to(to_pitch: int, to_yaw: int, to_distance: int, to_target: Vector3, f
 	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF, "distance": to_distance / FX, "target": to_target / FX}, LEANT, frames)
 
 
+func go(to: Dictionary, frames: int) -> void: ## To this much of a pose, the rest stays.
+	_go(to, PackedStringArray(to.keys()), frames)
+
+
 func turn_to(to_pitch: int, to_yaw: int, frames: int) -> void:
 	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF}, ["pitch", "yaw"], frames)
 

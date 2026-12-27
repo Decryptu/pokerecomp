@@ -259,6 +259,8 @@ func _show_defeat(_row: Dictionary) -> void:
 func _show_save_after(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	var now: Dictionary = page.field.clock.now.call()
+	page.field.roamers.return_beaten()
+	page.field.memory[Gen5FieldStory.CROWNED] = page.field.clock.seconds()
 	Gen5EndingPage.crown(page.state, page.field.family, [now.year, now.month, now.day], row["league"])
 	_show_ending(Gen5EndingPage.Kind.SAVE)
 
