@@ -166,15 +166,18 @@ static func matchups(files: Gen4Files) -> Array: ## In tenths, as the older gene
 static func trainers(id: StringName, files: Gen4Files) -> Array:
 	var names: PackedStringArray = texts(id, files, &"trainer_names")
 	var classes: PackedStringArray = texts(id, files, &"trainer_classes")
+	var looks: PackedByteArray = Gen5Tables.of(files, &"trainer_looks") # Black and White's pictures go by class.
+	var sexes: PackedByteArray = Gen5Tables.of(files, &"trainer_sexes")
 	var out: Array = []
 	for number: int in range(1, files.count(&"trdata")):
 		var row: PackedByteArray = files.member(&"trdata", number)
+		var kind: int = row[1]
 		var held: Array = []
 		for slot: int in 4:
 			held.append(row.decode_u16(4 + slot * 2))
 		out.append({
-			"number": number, "name": names[number] if number < names.size() else "", "class": row[1], "class_name": classes[row[1]] if row[1] < classes.size() else "",
-			"type": row[0], "picture": row[1], "battle_type": row[2], "double_battle": row[2] != 0, "items": held, "ai_flags": row.decode_u32(12),
+			"number": number, "name": names[number] if number < names.size() else "", "class": kind, "class_name": classes[kind] if kind < classes.size() else "",
+			"type": row[0], "female": (sexes[kind] if looks.is_empty() else looks[kind * 4 + 1]) == 1, "picture": kind if looks.is_empty() else looks[kind * 4], "battle_type": row[2], "double_battle": row[2] != 0, "items": held, "ai_flags": row.decode_u32(12),
 			"heals": row[16] != 0, "money": row[17], "reward": row.decode_u16(18), "party": party(files.member(&"trpoke", number), row[0], row[3]),
 		})
 	return out
