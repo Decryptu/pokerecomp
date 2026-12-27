@@ -266,10 +266,18 @@ static func _remove_tree(path: String) -> void:
 		if directory.current_is_dir():
 			_remove_tree(child)
 		else:
+			_forget_cached(child)
 			DirAccess.remove_absolute(child)
 		name = directory.get_next()
 	directory.list_dir_end()
 	DirAccess.remove_absolute(path)
+
+
+## A script can outlive its mod in the cache, so an update would run the old code.
+static func _forget_cached(path: String) -> void:
+	var cached: Resource = ResourceLoader.get_cached_ref(path)
+	if cached != null:
+		cached.resource_path = ""
 
 
 static func _looks_like_zip(path: String) -> bool:

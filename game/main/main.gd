@@ -242,7 +242,7 @@ func import_rom_path(path: String) -> void:
 func import_mod_path(path: String, replace: bool = false) -> Dictionary:
 	var result: Dictionary = Gen2ModInstaller.install_zip(path, replace)
 	if bool(result.get("ok", false)):
-		GameRuntime.load_mods()
+		GameRuntime.reload_mods()
 		_mods.refresh()
 		_set_status(
 			&"success",

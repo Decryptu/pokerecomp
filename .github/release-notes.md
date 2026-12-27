@@ -3,24 +3,23 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Ruby, Sapphire, FireRed, LeafGreen and Emerald are on the shelf for everyone and import like the other six cartridges. The Dev cartridges switch is gone.
-- Choosing one of those five on the shelf plays its own title screen and theme behind the launcher.
-- Mods can change texts, add moves and move effects, and take over battles on Generation 3 (mod API 62). Mods that ran on 0.1.91 load as before.
-
-## Changed
-
-- The launcher opens faster when there are Generation 3 saves, and moving along the shelf no longer opens every cartridge it passes.
+- Diamond, Pearl, Platinum, HeartGold and SoulSilver import and run from their opening to their credits. They are a work in progress and hidden: **Settings > Advanced > Dev cartridges** puts them on the shelf, in their own cartridge artwork. Thanks to @mpr51.
+- On those five, the save page can send six Pokémon from a Generation 3 slot to Pal Park, and take a Wonder Card file.
+- Mods can run on Generation 4 (mod API 63). Mods that ran on 0.1.92 load as before.
 
 ## Fixed
 
-- The save editor no longer slows to a few frames a second while a long list, such as the Generation 3 items, is open. Every launcher page and list gets the same fix.
-- Feebas can be found on Route 119 in Ruby, Sapphire and Emerald.
+- Updating a mod from the launcher runs its new version at once. The old code used to stay loaded until the app was closed, which left Voxel 3D black and Overworld Encounters without Pokémon on Generation 3.
+- Wild Pokémon from Overworld Encounters no longer stay away after going back to the launcher and opening a save again.
+- A mod installed from a file loads at once, even when other mods are already running.
+- The Generation 3 games no longer keep every page they closed in memory.
 
-Nobody has played the five Generation 3 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
+Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
 
 ## Updating this release
 
-- Coming from 0.1.90 or 0.1.91, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge, Game Boy and Game Boy Color ones included. Saves are preserved.
+- Update PokeRecomp first, then the mods: the new versions of the mods need 0.1.93.
+- Coming from 0.1.90 or later, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
 
 ## Which file
 

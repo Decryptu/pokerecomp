@@ -39,9 +39,9 @@ const GBA_SHELL: Dictionary = {
 	"label": Rect2(0.13, 0.22, 0.74, 0.66),
 }
 const DS_SHELL: Dictionary = {
-	"aspect": 1058.0 / 1000.0,
-	"grip": Rect2(0.18, 0.034, 0.64, 0.116),
-	"label": Rect2(0.087, 0.19, 0.826, 0.65),
+	"aspect": 1058.0 / 1127.0,
+	"grip": Rect2(0.10, 0.062, 0.80, 0.13),
+	"label": Rect2(0.10, 0.215, 0.80, 0.65),
 }
 const SHELLS: Dictionary = {RomRegistry.GEN3: GBA_SHELL, RomRegistry.GEN4: DS_SHELL}
 
@@ -303,15 +303,19 @@ func _draw_bay() -> void:
 	)
 
 
-## A Game Boy shell's notch keys its top right corner; the wider shells step in
-## under both shoulders.
+## Keyed top right on a Game Boy, under both shoulders on a GBA, bottom left on a DS.
 func _silhouette(rect: Rect2) -> PackedVector2Array:
 	var box: Vector2 = rect.size
 	var radius: float = box.x * 0.07
 	var points := PackedVector2Array()
 	points.append_array(_corner(Vector2(radius, radius), radius, PI, PI * 1.5))
-	if _shell() != GB_SHELL:
-		var step := Vector2(box.x * 0.025, box.y * (0.19 if _shell() == GBA_SHELL else 0.75))
+	if _shell() == DS_SHELL:
+		points.append_array(_corner(Vector2(box.x - radius, radius), radius, PI * 1.5, TAU))
+		points.append_array(_corner(box - Vector2(radius, radius), radius, 0.0, PI * 0.5))
+		var cut: float = box.x * 0.12
+		points.append_array(_corner(Vector2(cut, box.y - cut), cut, PI * 0.5, PI))
+	elif _shell() == GBA_SHELL:
+		var step := Vector2(box.x * 0.025, box.y * 0.19)
 		points.append_array(_corner(Vector2(box.x - radius, radius), radius, PI * 1.5, TAU))
 		points.append(Vector2(box.x, step.y))
 		points.append(Vector2(box.x - step.x, step.y))

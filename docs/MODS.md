@@ -39,7 +39,7 @@ features a mod needs; check registration results and `host.failures()`.
 | `description` | Optional |
 | `icon`, `thumbnail` | Optional paths, when the art is not at a conventional name |
 | `dependencies` | Optional map of required mod ids to SemVer ranges |
-| `games` | Optional list of cartridge ids: `red`, `blue`, `yellow`, `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered`, `leafgreen` |
+| `games` | Optional list of cartridge ids: `red`, `blue`, `yellow`, `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered`, `leafgreen`, `diamond`, `pearl`, `platinum`, `heartgold`, `soulsilver` |
 | `menu_path` | Optional list of up to three category names, outermost first, placing the mod's row in the start menu's MODS entry. Each name is limited by `PokeModManifest.MENU_NAME_CELLS` |
 
 IDs address directories and registries. Entry and art paths must stay inside
