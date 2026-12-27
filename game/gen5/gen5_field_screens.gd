@@ -153,7 +153,10 @@ func _show_party(row: Dictionary) -> void:
 		_show_entry(row)
 		return
 	var mode: Gen4PartyPage.Mode = Gen4PartyPage.Mode.CHOOSE_NO_EGG if row["mode"] == "select" else Gen4PartyPage.Mode.CHOOSE
-	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+	var how: Dictionary = {"mode": mode}
+	if row.has("moves"):
+		how["lessons"] = row["moves"]
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how), func(result: Dictionary) -> Array:
 		var slot: int = int(result.get("slot", NO_MON)) if result.get("action", &"") not in [&"none", &"closed"] else NO_MON
 		return [int(slot != NO_MON), maxi(slot, 0)])
 
@@ -168,10 +171,14 @@ func _show_entry(row: Dictionary) -> void:
 
 func _show_bag(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	var mode: Gen4BagRules.Mode = Gen4BagRules.Mode.BERRY if row["mode"] == "plant" else Gen4BagRules.Mode.GIVE
-	_show(func() -> Gen4Page: return Gen5BagPage.new(page.data, page.state, {"mode": mode}), func(result: Dictionary) -> Array:
+	_show(func() -> Gen4Page: return Gen5BagPage.new(page.data, page.state, {"mode": row["mode"]}), func(result: Dictionary) -> Array:
 		var item: int = int(result.get("item", 0))
 		return [int(item != 0), item])
+
+
+func _show_box(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5BoxPage.new(page.data, page.state, {"mode": int(row["mode"])}), func(_result: Dictionary) -> int: return 1)
 
 
 func _show_xtransceiver(row: Dictionary) -> void:

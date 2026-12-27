@@ -80,11 +80,9 @@ func get_word_gym_victory_party(values: PackedInt32Array) -> int: ## Who won it,
 	return party.size()
 
 
-func do_dex_regist(values: PackedInt32Array) -> void:
+func do_dex_regist(values: PackedInt32Array) -> void: ## The cartridge does nothing for one caught.
 	if values[0] == Dex.SEEN:
 		field.dex.see(values[1])
-	else:
-		field.dex.own(values[1])
 
 
 func get_dex_is_regist(values: PackedInt32Array) -> bool:
