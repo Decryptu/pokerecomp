@@ -104,6 +104,10 @@ func do_field_set_weather(values: PackedInt32Array) -> void:
 	field.set_weather(values[0], values[1] != 0)
 
 
+func do_castelia_rush_init(_values: PackedInt32Array) -> void:
+	field.rush = Gen5CityRush.new(field)
+
+
 func get_prop_create_prop_by_tile(values: PackedInt32Array) -> int: ## A number for the building of that kind on a square.
 	return field.props.find(values[1], values[2], values[3])
 
