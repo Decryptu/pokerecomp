@@ -71,6 +71,8 @@ func _evolve(result: Dictionary, then: Callable) -> void: ## By an item, or by t
 func _after_party(result: Dictionary) -> void:
 	if result.get("action", &"") == &"evolve":
 		_evolve(result, _party)
+	elif result.get("action", &"") == &"move" and Gen5FieldUses.MOVES[int(result["move"])] == FLY:
+		_town_map(int(result["slot"]))
 	elif result.get("action", &"") == &"move":
 		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
 	else:
@@ -81,6 +83,18 @@ func _pokedex(start: Gen5PokedexPage.Start) -> void:
 	var field: Gen5Field = _screen().field
 	field.store()
 	_open(Gen5PokedexPage.new(_screen().page.data, field.state, {"start": start, "season": field.season()}), _back)
+
+
+func _town_map(flier: int = -1) -> void: ## To look at, from the bag, or for the Pokémon in that place of the party to fly with.
+	var field: Gen5Field = _screen().field
+	field.store()
+	_open(Gen5TownMapPage.new(_screen().page.data, field.state, {"fly": flier >= 0}), func(result: Dictionary) -> void:
+		if result["action"] == &"fly":
+			_to_field({"use": FLY, "slot": flier, "zone": int(result["zone"])})
+		elif flier >= 0:
+			_party({"slot": flier})
+		else:
+			_bag({}))
 
 
 func _bag(more: Dictionary) -> void:
@@ -98,6 +112,8 @@ func _after_bag(result: Dictionary) -> void:
 		_evolve(result, _bag)
 	elif result.get("action", &"") == &"use" and ITEM_USES.has(item):
 		_to_field({"use": ITEM_USES[item], "item": item})
+	elif result.get("action", &"") == &"use" and item == TOWN_MAP:
+		_town_map()
 	elif result.get("action", &"") == &"use" and _calls(item):
 		_open(Gen5CallPage.new(_screen().field), func(_answer: Dictionary) -> void: _bag({}))
 	else:
