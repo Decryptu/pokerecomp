@@ -121,14 +121,15 @@ func _may_shift() -> bool:
 
 
 func _send_replacements(theirs: Array[Action]) -> void:
-	match run_replacements(_given + theirs):
+	var orders: Array[Action] = _given + theirs
+	_given = []
+	match run_replacements(orders):
 		GOES_ON:
 			_stage = _choose
 		ASKS_REPLACEMENT:
 			_ask_to_replace()
 		OVER_NOW:
 			_stage = _close
-	_given = []
 
 
 func _close() -> void:

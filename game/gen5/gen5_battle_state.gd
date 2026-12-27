@@ -142,7 +142,7 @@ func _client(id: int, party: Array) -> Client:
 	var out := Client.new()
 	out.id = id
 	out.human = id == 0 and not setup.get("demo", false)
-	out.cover = 1 if style == ROTATION else place_clients.count(id)
+	out.cover = 1 if style == ROTATION else mini(place_clients.count(id), party.size())
 	out.trainer = [{}, setup.get("trainer_a", {}), given_client("partner", "trainer"), setup.get("trainer_b", {})][id]
 	out.items.assign(out.trainer.get("items", []))
 	for slot: int in mini(party.size(), PARTY_SIZE):

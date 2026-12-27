@@ -445,6 +445,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [89, 0x021EF070, 680, 0x00000034],
 		RomRegistry.WHITE2: [89, 0x021EF0B0, 680, 0x00000034],
 	},
+	&"musical_gifts": { ## `sProgramGiftProps`: seven lists of forty props of the Musical.
+		RomRegistry.BLACK: [10, 0x0216FF28, 280, 0x214B1A19],
+		RomRegistry.WHITE: [10, 0x0216FF48, 280, 0x214B1A19],
+		RomRegistry.BLACK2: [12, 0x0216AE1C, 280, 0x214B1A19],
+		RomRegistry.WHITE2: [12, 0x0216AE5C, 280, 0x214B1A19],
+	},
 	&"flake_sway": { ## How far a flake of snow goes to the side, step by step.
 		RomRegistry.BLACK: [25, 0x021EF790, 337, 0x00000000],
 		RomRegistry.WHITE: [25, 0x021EF7B0, 337, 0x00000000],
@@ -456,6 +462,18 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A000C, 100, 0x09B50121],
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020927B0, 100, 0x09AD0121],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020927DC, 100, 0x09AD0121],
+	},
+	&"film_openings": { ## The audience for each level of a star, the posters, then `sMovieUnlocks`: how each film opens, and the film or level asked for.
+		RomRegistry.BLACK2: [23, 0x0216F838, 164, 0x00000005],
+		RomRegistry.WHITE2: [23, 0x0216F878, 164, 0x00000005],
+	},
+	&"film_people": { ## From `sDirectorObjCodes` on: the directors' looks, the fans' gifts, and the look of each class of an actor.
+		RomRegistry.BLACK2: [62, 0x021E6868, 218, 0x0053001C],
+		RomRegistry.WHITE2: [62, 0x021E68A8, 218, 0x0053001C],
+	},
+	&"film_series": { ## The poster of each film, then thirteen series of films with their medals.
+		RomRegistry.BLACK2: [62, 0x021E69B4, 122, 0x010B0B00],
+		RomRegistry.WHITE2: [62, 0x021E69F4, 122, 0x010B0B00],
 	},
 }
 

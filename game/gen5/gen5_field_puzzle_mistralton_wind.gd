@@ -29,7 +29,6 @@ const PITCH_GAIN: int = 16
 const OPAQUE: int = 31
 const STARTED: String = "started"
 const FRAMES: String = "frames"
-const BUBBLE: int = 0x4B ## Actions.
 const MARCH: int = 0x24
 const FAR_PITCH: int = 0x20D8 ## The camera's, when the player leaves.
 const FAR: int = 0xD5000

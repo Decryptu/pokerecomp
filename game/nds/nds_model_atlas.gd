@@ -6,6 +6,7 @@ extends RefCounted
 ## [method commit] sends what changed and belongs to the main thread.
 
 const WIDTH: int = 1024 ## Of a whole scene's atlas; one for a single thing can be narrower.
+const FADING: Array[int] = [NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED]
 const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights, fog and polygon number; texture matrix; its shift; the four colours.
 const FLOATS: int = CELLS * 4
 const FOG: int = 0x8000 ## In the polygon attribute word,
@@ -200,9 +201,10 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	if shared:
 		_shared[row] = true
 	_write_colours(row, _scene_colours if shared else PackedInt32Array([material["diffuse"], material["ambient"], material["specular"], material["emission"]]))
+	var fades: bool = material.get("fades", false)
 	var out: Dictionary = {
-		"row": row, "kinds": _kinds(alpha, textures, texture), "double": attributes & BACK != 0 and attributes & FRONT != 0,
-		"hidden": alpha == 0, "colour": material["diffuse"],
+		"row": row, "kinds": FADING if fades else _kinds(alpha, textures, texture), "double": attributes & BACK != 0 and attributes & FRONT != 0,
+		"hidden": alpha == 0 and not fades, "colour": material["diffuse"],
 	}
 	_known[key] = out
 	var names: Dictionary = _named.get_or_add(owner, {})

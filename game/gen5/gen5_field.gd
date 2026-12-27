@@ -43,6 +43,7 @@ var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
 var rides: Gen5FieldRides
+var mount: Gen5FieldMount
 var strides: Gen5FieldStrides
 var travel: Gen5FieldTravel
 var uses: Gen5FieldUses
@@ -54,6 +55,7 @@ var weather: int = 0
 var dark: bool = false ## The zone needs Flash.
 var lit: bool = false ## And it has been used.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
+var _named: int = -1 ## The label shown last.
 var _texts: Dictionary[int, PackedStringArray] = {}
 
 
@@ -86,6 +88,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	pushing = Gen5FieldPushing.new(self)
 	rails = Gen5FieldRails.new(self)
 	rides = Gen5FieldRides.new(self)
+	mount = Gen5FieldMount.new(self)
 	strides = Gen5FieldStrides.new(self)
 	travel = Gen5FieldTravel.new(self)
 	uses = Gen5FieldUses.new(self)
@@ -112,6 +115,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	pushing = null
 	rails = null
 	rides = null
+	mount = null
 	strides = null
 	travel = null
 	uses = null
@@ -316,9 +320,10 @@ func set_lit(on: bool) -> void: ## `FieldStatus_SetFlashUsed`
 	put({"kind": "flash", "on": on})
 
 
-func show_name() -> void: ## `PlaceName_OnZoneChange`
-	if header.label_window in [1, 3]:
+func show_name(again: bool = false) -> void: ## `PlaceName_OnZoneChange`: a place's own that was shown last only when it is to be seen [param again].
+	if header.label_window in [1, 3] and (again or header.label != _named):
 		put({"kind": "place_name", "map": zone})
+	_named = header.label
 
 
 func has_phenomenon(square: Vector3i) -> bool:

@@ -44,6 +44,7 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 	if not before.call():
 		return false
 	player.stop()
+	_field.put({"kind": "hide_place_name"})
 	return true
 
 
@@ -250,7 +251,7 @@ func _leave_water() -> bool: ## `CheckSurfExitEvent`
 	for index: int in steps:
 		if _field.crowd.at(_body.tile + step * (index + 1), _body) != null:
 			return false
-	_field.run_task(_field.rides.come_ashore.bind(_held, steps == 2))
+	_field.run_task(_field.mount.come_ashore.bind(_held, steps == 2))
 	return true
 
 

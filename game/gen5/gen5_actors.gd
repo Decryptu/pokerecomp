@@ -4,6 +4,7 @@ extends Gen4Objects
 
 const FOLLOWER: int = 0xF2 ## Whoever walks behind the player, for a script.
 const COMPANION: int = 0xFE ## Who goes along with them.
+const BARRIER: int = 185 ## Nobody at all, as wide and deep as the zone's own row says.
 const DEEP_SAND_SINKS: int = -7 * Gen4Object.UNIT
 enum Track { STEPS, WHEELS, SNOW, SNOW_WHEELS, DEEP_SAND }
 enum Grass { LIGHT, DARK, TALL, TALL_DARK, SNOWY, SNOWY_DARK, OTHER, OTHER_DARK }
@@ -67,7 +68,7 @@ func come_back(number: int, there: Gen5Events, rows: Array) -> void: ## `ActorSa
 	for row: Dictionary in rows:
 		var who: Gen5Actor = Gen5Actor.from_saved(row)
 		who.position.y = int(row.get("height", who.position.y))
-		who.size = looks.size_of(who.gfx) if looks != null else who.size
+		_spread(who)
 		who.lie_on((ground as Gen5FieldGround).rails)
 		take_in(who)
 		if fallen.has(_name_of(who)):
@@ -110,10 +111,16 @@ func add_row(row: Dictionary) -> Gen5Actor: ## Someone as [Gen5Events] describes
 
 
 func adopt(who: Gen4Object) -> void:
-	if looks != null:
-		(who as Gen5Actor).size = looks.size_of(who.gfx)
+	_spread(who)
 	(who as Gen5Actor).lie_on((ground as Gen5FieldGround).rails)
 	super(who)
+
+
+func _spread(who: Gen5Actor) -> void: ## `LoadActorParamsByZoneNPC`
+	if who.gfx == BARRIER:
+		who.size = Vector2i(maxi(1, who.data[0]), maxi(1, who.data[1]))
+	elif looks != null:
+		who.size = looks.size_of(who.gfx)
 
 
 func add_from_zone(uid: int) -> Gen5Actor: ## `SpawnZoneNPCByUID`: null when its flag keeps it away.
@@ -238,7 +245,7 @@ static func _sink_in(who: Gen4Object) -> void:
 
 func _shade(who: Gen4Object) -> void:
 	var melted: bool = season != Gen5FieldClock.Season.WINTER or Gen5FieldTiles.kind(who.under) != Gen5FieldTiles.PUDDLE
-	who.no_shadow = shadowless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
+	who.no_shadow = shadowless or (who as Gen5Actor).shadeless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
 
 
 func _rustle(who: Gen4Object, still: bool) -> void:

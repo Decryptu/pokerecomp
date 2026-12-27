@@ -3,7 +3,7 @@ extends Gen4MapViewEffect
 ## One of the field's effects: a card with pictures of `fldeff` or a little model with its animations, and how long it lives
 ## (`field/effect/effect_*.c`). What a kind looks like is in [method look_of]; the numbers are those of the sequels' archive.
 
-enum Sort { BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26 }
+enum Sort { BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS }
 
 const SEASONS: int = 4
 const LONG: Array[int] = [2, 3] ## The kinds of grass that shake longer, and end as soon as they are left.
@@ -21,6 +21,11 @@ const MODELS_OF: Dictionary[int, Dictionary] = {
 	Sort.DUST: {"model": 48, "clips": [100]}, Sort.SPLASH: {"model": 95, "clips": [110], "loops": NdsModelPlayer.FOREVER},
 	Sort.LEAVES: {"model": 96, "clips": [132]}, Sort.SPARKS: {"model": 80, "clips": [106]},
 	Sort.LINE: {"model": 84, "clips": [107], "loops": NdsModelPlayer.FOREVER},
+	Sort.MOUNT: {"model": 49, "clips": []}, Sort.WAKE: {"model": 54, "clips": [111, 140], "loops": NdsModelPlayer.FOREVER},
+	Sort.BREATH: {"model": 83, "clips": [157, 138]},
+	Sort.LANDS: {"model": 55, "clips": [135, 112]}, Sort.FOOT: {"model": 58, "clips": [115, 103], "loops": NdsModelPlayer.FOREVER},
+	Sort.FALL: {"model": 57, "clips": [114, 102], "loops": NdsModelPlayer.FOREVER},
+	Sort.FOOT_ACROSS: {"model": 59, "clips": [116, 104], "loops": NdsModelPlayer.FOREVER},
 }
 const NEW_MODELS := Vector2i(96, 100) ## The first pair has not these, nor the three animations before the later ones.
 const LATER_CLIP: int = 135
@@ -32,6 +37,8 @@ var _grass: int = -1
 
 
 static func look_of(sort: int) -> Dictionary:
+	if MODELS_OF.has(sort):
+		return MODELS_OF[sort]
 	if sort >= Sort.GRASS:
 		var grass: int = (sort - Sort.GRASS) / SEASONS
 		var card_of: int = GRASS_CARDS[grass][(sort - Sort.GRASS) % SEASONS]
@@ -40,7 +47,7 @@ static func look_of(sort: int) -> Dictionary:
 		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2(0.5, 0.0), "script": PackedInt32Array([0x10000])}
 	if sort == Sort.RIPPLE:
 		return {"card": RIPPLE_CARD, "side": 14.0, "lies": true, "script": PackedInt32Array(RIPPLE_SCRIPT)}
-	return MODELS_OF[sort] if sort > Sort.RIPPLE else {"model": BUBBLE_MODELS + sort, "bright": true, "lead": Vector2(1.0, BUBBLE_LEAD)}
+	return {"model": BUBBLE_MODELS + sort, "bright": true, "lead": Vector2(1.0, BUBBLE_LEAD)}
 
 
 static func member(number: int, first: bool) -> int:
@@ -60,6 +67,8 @@ func _life_of(which: int) -> Life:
 		return Life.SPRING
 	if which == Sort.SPLASH:
 		return Life.CLING
+	if MODELS_OF.has(which):
+		return Life.ONCE
 	return Life.RUSTLE if which >= Sort.GRASS else Life.FADE if which >= Sort.TRACKS else Life.ONCE
 
 
@@ -68,7 +77,7 @@ func _make_sprite(view: Gen4MapView, which: int) -> Gen4ObjectSprite:
 
 
 func _play() -> bool:
-	return kind as int == Sort.LINE or not sprite.advance(1.0)
+	return not sprite.advance(1.0)
 
 
 func _is_wet() -> bool:

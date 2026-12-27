@@ -95,6 +95,13 @@ func _node(title: String, at: int) -> Dictionary:
 	return {"name": title, "shift": shift, "turn": turn, "scale": stretch}
 
 
+func expect(file: PackedByteArray) -> void: ## An animation that will show materials which are clear by themselves.
+	var animation: NdsModelAnimation = NdsModelAnimation.parse(file)
+	for material: Dictionary in materials if animation != null and animation.kind == NdsModelAnimation.COLOURS else []:
+		if animation.materials.has(material["name"]):
+			material["fades"] = true
+
+
 ## A rotation with a single one in it: its place, the two other values, and which are negated
 ## (bit 0 the one itself, bit 1 the second value's copy, bit 2 the first value's).
 static func pivot(place: int, first: float, second: float, signs: int) -> Basis:

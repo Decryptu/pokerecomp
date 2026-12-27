@@ -119,6 +119,11 @@ func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, f
 	if row["kind"] == "weather" and weather != null:
 		weather.set_weather(row["id"], row["now"])
 		return true
+	if row["kind"] == "zone" and row.get("walked", false) and _field != null:
+		_number = _field.zone # Its land, its textures and its light stay those of the place first entered.
+		header = _field.header
+		weather.set_weather(_field.weather)
+		return true
 	return effects != null and effects.take(row)
 
 
