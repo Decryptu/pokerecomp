@@ -1,27 +1,32 @@
 class_name Gen2LauncherSheet
 extends Control
 
-## A modal card over the launcher in place of an OS dialog, which opens a second
-## window mobile has no place for. Sized against the window, not its content: a
-## [CenterContainer] grants a card its minimum size, and a sheet taller than the
-## window hung its actions off the bottom edge. The body scrolls and the card is
-## capped.
+## A modal over the launcher in place of an OS dialog, which opens a second
+## window mobile has no place for. A menu slides in from the right edge, or up
+## from the bottom on a phone held upright; a [method question] stands in the
+## middle. Only the body scrolls, so the title and the ways out never leave.
 
 signal closed
 
-## The widest a sheet is drawn, and how much window is left around it when the
-## window is narrower or shorter than that.
-const MAX_WIDTH: float = 420.0
-const MARGIN: float = 24.0
+enum Place { SIDE, BOTTOM, MIDDLE }
+
+const SIDE_WIDTH: float = 420.0
+const QUESTION_WIDTH: float = 440.0
+const MARGIN: float = 20.0
+const PAD: int = 22
+## The most of an upright phone a sheet takes.
+const BOTTOM_SHARE: float = 0.88
+
+## Where the pad starts, when the first control is not the answer.
+var first: Control = null
 
 var _theme: Gen2LauncherTheme = null
+var _asks: bool = false
 var _body: VBoxContainer = null
 var _actions: VBoxContainer = null
 var _dismiss: Gen2LauncherHint = null
 var _card: Gen2LauncherCard = null
 var _scroll: Gen2LauncherScroll = null
-## The card's own chrome: the title row, the actions row and the padding, which
-## is what the body has to fit inside the window WITHOUT.
 var _column: VBoxContainer = null
 ## What had focus before the sheet opened, so closing puts it back rather than
 ## stranding a pad with nothing selected.
@@ -35,12 +40,21 @@ static func create(palette: Gen2LauncherTheme, title: String) -> Gen2LauncherShe
 	return sheet
 
 
+## One thing to say yes or no to.
+static func question(palette: Gen2LauncherTheme, title: String) -> Gen2LauncherSheet:
+	var sheet := Gen2LauncherSheet.new()
+	sheet._theme = palette
+	sheet._asks = true
+	sheet._build(title)
+	return sheet
+
+
 func _build(title: String) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.34 if not _theme.is_dark() else 0.55)
+	dim.color = Color(0.02, 0.02, 0.05, 0.62 if _theme.is_dark() else 0.42)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	dim.gui_input.connect(func(event: InputEvent) -> void:
@@ -48,66 +62,104 @@ func _build(title: String) -> void:
 			close()
 	)
 
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-
-	_card = Gen2LauncherCard.floating(_theme, Gen2LauncherTheme.RADIUS_LG, 26, 34)
-	centre.add_child(_card)
-
-	# Every boundary crossing the pane crosses its ring inset too, so the column
-	# is short by it and the one boundary below the pane adds it back.
-	_column = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD - Gen2LauncherScroll.RING_INSET)
+	_card = Gen2LauncherCard.floating(_theme, Gen2LauncherTheme.RADIUS_LG, PAD, 34)
+	_card.offset_transform_enabled = true
+	_card.offset_transform_visual_only = true
+	add_child(_card)
+	_column = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_card.add_child(_column)
 
-	var heading: Label = Gen2LauncherUI.title(_theme, title)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_column.add_child(heading)
+	var heading: Label = Gen2LauncherUI.title(_theme, title, 23)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_column.add_child(_inset(heading))
 
 	_scroll = Gen2LauncherScroll.create()
 	_column.add_child(_scroll)
-	_body = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
+	_body = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.content().add_child(_body)
 
 	# The body scrolls and so sits inside the pane's ring inset; the actions do
 	# not, and would otherwise be that much wider than every row above them.
-	_actions = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
+	_actions = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_column.add_child(_inset(_actions))
 
-	# A cross in the corner never says with what, which is the pad's question.
-	_dismiss = Gen2LauncherHint.create(_theme, &"ui_cancel", "Close")
+	_dismiss = Gen2LauncherHint.create(_theme, &"ui_cancel", "Cancel" if _asks else "Close")
 	_dismiss.set_focusable(true)
 	_dismiss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dismiss.pressed.connect(close)
-	var way_out: MarginContainer = _inset(_dismiss)
-	way_out.add_theme_constant_override("margin_top", Gen2LauncherScroll.RING_INSET)
-	_column.add_child(way_out)
+	_column.add_child(_inset(_dismiss))
 
-	## The window, and the rows themselves: a sheet is filled after it is built,
-	## so the fit is redone when the body grows rather than only when it opens.
+	## A sheet is filled after it is built, so the fit is redone when the body
+	## grows rather than only when it opens.
 	add_to_group(Gen2FocusGuard.MODAL_GROUP)
 	resized.connect(_fit)
+	_card.minimum_size_changed.connect(_fit)
 	_scroll.content().minimum_size_changed.connect(_fit)
 	_fit()
 
 
-## Fits the card inside the window: the width first, then whatever height is
-## left for the rows once the title and the actions have taken theirs. The scroll
-## pane asks for exactly its content while that fits, so a sheet small enough to
-## fit is drawn exactly as it was before it could scroll.
+func place() -> Place:
+	if _asks:
+		return Place.MIDDLE
+	return Place.BOTTOM if size.x < Gen2LauncherShell.NAMED_TABS_WIDTH and size.y > size.x \
+		else Place.SIDE
+
+
 func _fit() -> void:
 	if _card == null or _scroll == null or size == Vector2.ZERO:
 		return
-	var width: float = minf(MAX_WIDTH, size.x - MARGIN * 2.0)
+	var insets: Dictionary = Gen2LauncherUI.safe_area_insets(get_window())
+	var where: Place = place()
+	var width: float = size.x
+	var tallest: float = size.y
+	match where:
+		Place.MIDDLE:
+			width = minf(QUESTION_WIDTH, size.x - MARGIN * 2.0)
+			tallest = size.y - MARGIN - float(insets["top"]) - float(insets["bottom"])
+		Place.BOTTOM:
+			tallest = size.y * BOTTOM_SHARE
+		Place.SIDE:
+			width = minf(SIDE_WIDTH + float(insets["right"]), size.x)
+	_card.add_theme_stylebox_override("panel", _surface(where, insets))
 	_card.custom_minimum_size.x = maxf(width, 0.0)
 	var chrome: float = _card.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	var room: float = size.y - MARGIN * 2.0 - chrome
-	# The pane's content, not the rows: it keeps room for a ring around them, and
-	# measuring the rows alone left the pane short by it.
 	_scroll.custom_minimum_size.y = maxf(
-		minf(_scroll.content().get_combined_minimum_size().y, room), 0.0
+		minf(_scroll.content().get_combined_minimum_size().y, tallest - chrome), 0.0
 	)
+	var height: float = size.y if where == Place.SIDE \
+		else minf(chrome + _scroll.custom_minimum_size.y, tallest)
+	_card.size = Vector2(width, height)
+	match where:
+		Place.MIDDLE:
+			_card.position = ((size - _card.size) * 0.5).round()
+		Place.BOTTOM:
+			_card.position = Vector2(0.0, size.y - height)
+		Place.SIDE:
+			_card.position = Vector2(size.x - width, 0.0)
+
+
+func _surface(where: Place, insets: Dictionary) -> StyleBoxFlat:
+	var pad: int = 14 if size.y < Gen2LauncherShell.PHONE_LANDSCAPE_HEIGHT else PAD
+	var style: StyleBoxFlat = _theme.padded(
+		_theme.floating(_theme.panel, Gen2LauncherTheme.RADIUS_LG, 34), pad
+	)
+	style.border_color = _theme.line
+	match where:
+		Place.MIDDLE:
+			style.set_border_width_all(1)
+		Place.BOTTOM:
+			style.border_width_top = 1
+			style.corner_radius_bottom_left = 0
+			style.corner_radius_bottom_right = 0
+			style.content_margin_bottom = float(pad) + float(insets["bottom"])
+		Place.SIDE:
+			style.set_corner_radius_all(0)
+			style.border_width_left = 1
+			style.content_margin_top = float(pad) + float(insets["top"])
+			style.content_margin_bottom = maxf(float(pad) * 0.5, float(insets["bottom"]))
+			style.content_margin_right = float(pad) + float(insets["right"])
+	return style
 
 
 func _inset(control: Control) -> MarginContainer:
@@ -122,13 +174,20 @@ func body() -> VBoxContainer:
 	return _body
 
 
+## A button that destroys something is never the one a pad starts on.
 func add_action(button: Control) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, Gen2LauncherUI.TOUCH_TARGET)
 	_actions.add_child(button)
+	var pressed := button as Gen2LauncherButton
+	if pressed == null:
+		return
+	# Across a whole panel an icon sits at the edge and its word in the middle.
+	pressed.set_glyph(&"")
+	if pressed.variant == Gen2LauncherButton.Variant.DANGER:
+		first = _dismiss
 
 
-## Opens over [param host]. The card scales rather than moves, because the
-## [CenterContainer] holding it owns its position and would undo a slide.
 func open(host: Control) -> void:
 	var viewport: Viewport = host.get_viewport()
 	_restore_focus = viewport.gui_get_focus_owner() if viewport != null else null
@@ -137,23 +196,26 @@ func open(host: Control) -> void:
 	await get_tree().process_frame
 	# The sheet is modal, so focus goes into it whatever the player is using: a
 	# pad needs it to navigate and a keyboard needs it for the cancel below.
-	var first: Control = _first_focus()
-	if first != null:
-		first.grab_focus()
-	_card.pivot_offset = _card.size * 0.5
-	_card.scale = Vector2(0.96, 0.96)
+	var landing: Control = _first_focus()
+	if landing != null:
+		landing.grab_focus()
+	var from := Vector2(0.0, 24.0)
+	if place() == Place.SIDE:
+		from = Vector2(90.0, 0.0)
+	elif place() == Place.BOTTOM:
+		from = Vector2(0.0, 140.0)
 	var tween: Tween = create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(self, "modulate:a", 1.0, 0.14)
-	tween.tween_property(_card, "scale", Vector2.ONE, 0.22).set_ease(
-		Tween.EASE_OUT
-	).set_trans(Tween.TRANS_BACK)
+	tween.set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(self, "modulate:a", 1.0, 0.12)
+	tween.tween_property(
+		_card, "offset_transform_position", Vector2.ZERO, 0.22
+	).from(from)
 
 
 ## Where an opened sheet puts the pad. A subclass with a better answer than the
 ## first control on the card overrides this.
 func _first_focus() -> Control:
-	return Gen2FocusGuard.first_focusable(_card)
+	return first if first != null else Gen2FocusGuard.first_focusable(_card)
 
 
 func close() -> void:

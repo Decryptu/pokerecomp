@@ -16,11 +16,34 @@ var _pointer_down: bool = false
 var _pointer_from: Vector2 = Vector2.ZERO
 
 
+## A card a pad can stand on and press. What is inside takes a pointer only, since
+## a ring cannot step from a card onto something it holds.
+func make_focusable() -> void:
+	focus_mode = Control.FOCUS_ALL
+	for changed: Signal in [focus_entered, focus_exited, mouse_entered, mouse_exited]:
+		changed.connect(queue_redraw)
+
+
+func _draw() -> void:
+	if focus_mode != Control.FOCUS_ALL:
+		return
+	if has_focus() or Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+		var style := get_theme_stylebox("panel") as StyleBoxFlat
+		draw_style_box(palette.box(
+			palette.with_alpha(palette.text, 0.07), style.corner_radius_top_left
+		), Rect2(Vector2.ZERO, size))
+
+
 func cancel_press() -> void:
 	_pointer_down = false
 
 
 func _gui_input(event: InputEvent) -> void:
+	if focus_mode == Control.FOCUS_ALL and event.is_action_pressed("ui_accept"):
+		accept_event()
+		Gen2LauncherAudio.play(&"click")
+		activated.emit()
+		return
 	if not activated.has_connections() or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:

@@ -16,6 +16,10 @@ const TOUCH_DEADZONE: float = 12.0
 ## Room kept either side of the content: a ring is drawn outside the control it
 ## rings and a pane clips what leaves it.
 const RING_INSET: int = 8
+const FRICTION: float = 3.6
+const FLING_LEAST: float = 60.0
+## A finger that rested this long before lifting meant to stop there.
+const FLING_WINDOW_MSEC: int = 70
 const WAYS: Dictionary = {PokeButton.DOWN: 1, PokeButton.UP: -1}
 
 var _content: MarginContainer = null
@@ -25,6 +29,10 @@ var _touch_index: int = -1
 var _touch_from: Vector2 = Vector2.ZERO
 var _touch_travel: float = 0.0
 var _touch_dragging: bool = false
+## What a lifted finger leaves the pane moving at, in units a second.
+var _fling: float = 0.0
+var _carried: float = 0.0
+var _last_drag_msec: int = 0
 
 
 func content() -> MarginContainer:
@@ -53,6 +61,24 @@ func _ready() -> void:
 	get_v_scroll_bar().changed.connect(_refresh_focus_mode)
 	resized.connect(_refresh_focus_mode)
 	_refresh_focus_mode()
+
+
+func _process(delta: float) -> void:
+	if _touch_index != -1:
+		return
+	if absf(_fling) < FLING_LEAST:
+		_fling = 0.0
+		return
+	_carried += _fling * delta
+	_fling *= exp(-FRICTION * delta)
+	var whole: int = int(_carried)
+	if whole == 0:
+		return
+	_carried -= float(whole)
+	var at: int = scroll_vertical
+	scroll_vertical = at + whole
+	if scroll_vertical == at:
+		_fling = 0.0
 
 
 func _input(event: InputEvent) -> void:
@@ -89,6 +115,7 @@ func _scroll_by(event: InputEvent) -> bool:
 	var way: int = int(WAYS.get(PokeButton.direction_in(event), 0))
 	if way == 0:
 		return false
+	_fling = 0.0
 	var at: int = scroll_vertical
 	# A repeat is an InputEventAction; a press the player made is not.
 	var fraction: float = LINE if event is InputEventAction else PAGE
@@ -103,11 +130,16 @@ func _on_screen_touch(touch: InputEventScreenTouch) -> void:
 			# a button that saw the press keeps waiting for its own release, and
 			# _release_pressed_button has already taken the press away from it.
 			_touch_index = -1
+			if _touch_dragging and Time.get_ticks_msec() - _last_drag_msec > FLING_WINDOW_MSEC:
+				_fling = 0.0
 			_touch_dragging = false
 		return
 	if _touch_index != -1 or not _scrollable() or not _takes_touches(touch.position):
 		return
 	_touch_index = touch.index
+	_fling = 0.0
+	_carried = 0.0
+	_last_drag_msec = Time.get_ticks_msec()
 	_touch_from = touch.position
 	_touch_travel = 0.0
 	_touch_dragging = false
@@ -123,6 +155,14 @@ func _on_screen_drag(drag: InputEventScreenDrag) -> void:
 		_touch_dragging = true
 		_release_pressed_button()
 	scroll_vertical = int(float(scroll_vertical) - drag.relative.y)
+	# Timed here: the engine averages a drag's own velocity over a tenth of a
+	# second, which a quick flick is over before.
+	var now: int = Time.get_ticks_msec()
+	if now > _last_drag_msec:
+		_fling = lerpf(
+			_fling, -drag.relative.y * 1000.0 / float(now - _last_drag_msec), 0.6
+		)
+		_last_drag_msec = now
 	get_viewport().set_input_as_handled()
 
 

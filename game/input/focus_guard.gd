@@ -30,6 +30,8 @@ var preferred: Control = null
 ## rather than under it, so a long page's last control has nothing below it.
 var edge_targets: Dictionary = {}
 
+var cursor: Gen2FocusCursor = Gen2FocusCursor.new()
+
 var _root: Control = null
 
 
@@ -47,6 +49,10 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var button: int = PokeButton.direction_in(event)
 	if button == PokeButton.NONE:
+		return
+	# A repeat reaches the guard before the control it was meant for.
+	var held: Control = _root.get_viewport().gui_get_focus_owner()
+	if held != null and held.has_method(&"keeps_direction") and held.call(&"keeps_direction", button):
 		return
 	var direction := Vector2(PokeButton.vector(button))
 	if move_focus(direction):
@@ -69,6 +75,7 @@ static func attach(root: Control) -> Gen2FocusGuard:
 
 func _ready() -> void:
 	Gen2InputRuntime.instance().device_changed.connect(_on_device_changed)
+	add_child(cursor)
 	# One frame late: a screen built in code has nothing to focus yet.
 	refresh.call_deferred()
 
@@ -191,7 +198,7 @@ static func _neighbor(
 		if candidate == current:
 			continue
 		var there: Rect2 = candidate.get_global_rect()
-		if _gap_along(here, there, direction) <= 1.0:
+		if _gap_along(here, there, direction) <= -1.0:
 			continue
 		var delta: Vector2 = there.get_center() - origin
 		var sideways: float = absf(delta.cross(direction))
@@ -215,11 +222,11 @@ static func _neighbor(
 ## A pane taller than its window puts its last rows past its own bottom, so a
 ## button under the pane measured nearer than the next row.
 static func _shares_pane(current: Control, candidate: Control) -> bool:
-	var pane: ScrollContainer = _pane_of(current)
-	return pane == null or pane == _pane_of(candidate)
+	var pane: ScrollContainer = pane_of(current)
+	return pane == null or pane == pane_of(candidate)
 
 
-static func _pane_of(control: Control) -> ScrollContainer:
+static func pane_of(control: Control) -> ScrollContainer:
 	var walk: Node = control
 	while walk != null:
 		var pane := walk as ScrollContainer

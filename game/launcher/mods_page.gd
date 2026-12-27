@@ -14,12 +14,14 @@ signal hints_changed
 ## A feed and a mod archive are both small. This stops a hostile or broken server
 ## streaming forever into memory.
 const MAX_DOWNLOAD_BYTES: int = 96 * 1024 * 1024
+## Narrower than this the buttons go under the title.
+const HEAD_WIDTH: float = 560.0
+
+const ROW_ID: StringName = &"mod_id"
 
 var _theme: Gen2LauncherTheme = null
 var _host: Control = null
-## Whether the page is drawn for a narrow screen, where a row's controls go under
-## its name instead of beside it.
-var _compact: bool = false
+var _head: BoxContainer = null
 var _views: Control = null
 var _list_view: VBoxContainer = null
 var _list: VBoxContainer = null
@@ -32,6 +34,8 @@ var _http: HTTPRequest = null
 ## when the player asks for it.
 var _listings: Dictionary = {}
 var _pending: Dictionary = {}
+## The row a pad is standing on, which the menu button switches.
+var _held_row: Dictionary = {}
 var _busy: bool = false
 var _check_queue: Array[String] = []
 ## Feeds this page has already tried to read on its own, so a source whose
@@ -83,28 +87,26 @@ func _build() -> void:
 	_views.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_views)
 
-	_list_view = Gen2LauncherUI.column(Gen2LauncherUI.GAP_LG)
+	_list_view = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
 	_list_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_views.add_child(_list_view)
 
-	# Actions get their own row: three controls beside the title exceed a phone's
-	# width, while this stays compact on desktop and wraps nothing unpredictably.
-	var head: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
-	_list_view.add_child(head)
+	_head = BoxContainer.new()
+	_head.add_theme_constant_override("separation", Gen2LauncherUI.GAP_SM)
+	_list_view.add_child(_head)
 	var text: VBoxContainer = Gen2LauncherUI.column(2)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(text)
-	text.add_child(Gen2LauncherUI.title(_theme, "Mods", Gen2LauncherTheme.FONT_DISPLAY))
+	_head.add_child(text)
+	text.add_child(Gen2LauncherUI.title(_theme, "Mods"))
 	_note = Gen2LauncherUI.muted(_theme, "")
 	text.add_child(_note)
 
 	var actions: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_SM)
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(actions)
+	_head.add_child(actions)
+	resized.connect(func() -> void: _head.vertical = size.x < HEAD_WIDTH)
 	_check_updates_button = Gen2LauncherButton.icon_only(
-		_theme, &"refresh_all", Gen2LauncherButton.Variant.NEUTRAL, 42.0
+		_theme, &"refresh_all", Gen2LauncherButton.Variant.NEUTRAL, Gen2LauncherUI.TOUCH_TARGET
 	)
 	_check_updates_button.pressed.connect(_on_update_button)
 	actions.add_child(_check_updates_button)
@@ -115,15 +117,17 @@ func _build() -> void:
 	_install_button.tooltip_text = "Install a mod .zip"
 	_install_button.pressed.connect(func() -> void: install_requested.emit())
 	actions.add_child(_install_button)
+	_install_button.custom_minimum_size.y = Gen2LauncherUI.TOUCH_TARGET
 	var sources: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Sources", Gen2LauncherButton.Variant.NEUTRAL, &"download"
+		_theme, "Sources", Gen2LauncherButton.Variant.NEUTRAL
 	)
 	sources.pressed.connect(open_sources)
+	sources.custom_minimum_size.y = Gen2LauncherUI.TOUCH_TARGET
 	actions.add_child(sources)
 
 	var scroll: Gen2LauncherScroll = Gen2LauncherScroll.create()
 	_list_view.add_child(scroll)
-	_list = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
+	_list = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.content().add_child(_list)
 
@@ -182,6 +186,22 @@ func _read_unread_sources() -> void:
 
 
 func _relist() -> void:
+	# The list is drawn again under the ring after any change, so the ring is put
+	# back on the mod it was on.
+	var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var held_id: StringName = held.get_meta(ROW_ID) if held != null and held.has_meta(ROW_ID) \
+		else &""
+	_rebuild_list()
+	_stand_on(held_id)
+
+
+func _stand_on(id: StringName) -> void:
+	for card: Control in Gen2FocusGuard.focusable_controls(_list):
+		if card.has_meta(ROW_ID) and card.get_meta(ROW_ID) == id:
+			card.grab_focus()
+
+
+func _rebuild_list() -> void:
 	_icon_queue.clear()
 	_icon_targets.clear()
 	Gen2LauncherUI.clear(_list)
@@ -190,7 +210,8 @@ func _relist() -> void:
 		host.manifests(), PokeModIndex.followed(), _listings, host.present_ids()
 	)
 	var failures: Array = host.failures()
-	_note.text = "Loaded from %s" % Gen2ModHost.ROOT
+	_note.text = _count_line(host.manifests().size())
+	_note.add_theme_color_override("font_color", _theme.muted)
 	_sync_update_button()
 
 	if groups.is_empty() and failures.is_empty():
@@ -209,6 +230,14 @@ func _relist() -> void:
 	_fetch_next_icon()
 
 
+func _count_line(installed: int) -> String:
+	var line: String = "%d installed" % installed
+	var updates: int = available_update_count()
+	if updates > 0:
+		line += "  ·  %d update%s" % [updates, "" if updates == 1 else "s"]
+	return line
+
+
 func _empty_state() -> Control:
 	var panel: Gen2LauncherCard = Gen2LauncherCard.well(_theme, Gen2LauncherTheme.RADIUS_MD, 28)
 	var box: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
@@ -225,61 +254,48 @@ func _empty_state() -> Control:
 	return panel
 
 
-## One row: what it is, whether it is on, and its one action. Everything else is
-## on the mod's own page, which the row itself opens.
+## One mod: what it is, whether it is on, and the download it is waiting for.
+## The whole row opens its page, where everything else is.
 func _card(row: Dictionary) -> Control:
-	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_theme, Gen2LauncherTheme.RADIUS_MD, 18)
-	# A portrait phone leaves a name eleven characters wide beside the controls,
-	# so the controls take a row of their own and the name takes the width.
-	var stack: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
-	panel.add_child(stack)
+	var panel: Gen2LauncherCard = Gen2LauncherCard.create(
+		_theme, Gen2LauncherTheme.RADIUS_SM, 14, 10
+	)
+	panel.set_meta(ROW_ID, StringName(row["id"]))
+	panel.make_focusable()
+	panel.activated.connect(func() -> void: open_mod(StringName(row["id"])))
+	panel.focus_entered.connect(_on_row_focus.bind(row))
+	panel.focus_exited.connect(_on_row_focus.bind({}))
 	var line: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
-	stack.add_child(line)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(line)
 	line.add_child(_icon_square(row))
 
-	var text: VBoxContainer = Gen2LauncherUI.column(1)
+	var text: VBoxContainer = Gen2LauncherUI.column(2)
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(text)
 	# An id is one long word and will not wrap, so it is trimmed rather than
 	# allowed to set the width of every row on the page.
-	text.add_child(_clipped(Gen2LauncherUI.body(_theme, String(row["name"]))))
+	var title: Label = Gen2LauncherUI.body(_theme, String(row["name"]))
+	title.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_BODY + 1)
+	text.add_child(_clipped(title))
 	text.add_child(_clipped(Gen2LauncherUI.muted(_theme, _version_line(row))))
 
-	var controls: HBoxContainer = line
-	if _compact:
-		controls = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
-		controls.alignment = BoxContainer.ALIGNMENT_END
-		stack.add_child(controls)
-
+	for button: Control in _action_buttons(row):
+		line.add_child(button)
 	if bool(row["installed"]):
 		var switch: Gen2LauncherToggle = Gen2LauncherToggle.create(_theme, bool(row["enabled"]))
 		switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		switch.focus_mode = Control.FOCUS_NONE
 		switch.toggled.connect(func(on: bool) -> void: set_enabled(row, on))
-		controls.add_child(switch)
-
-	for button: Control in _action_buttons(row):
-		controls.add_child(button)
-
-	var open: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-		_theme, &"chevron", Gen2LauncherButton.Variant.QUIET, 40.0
-	)
-	open.tooltip_text = "Open %s" % row["name"]
-	open.pressed.connect(func() -> void: open_mod(StringName(row["id"])))
-	controls.add_child(open)
-	# Pressing the row is the same as pressing its chevron. The toggle and the
-	# action are buttons of their own and take their own press first.
-	panel.activated.connect(func() -> void: open_mod(StringName(row["id"])))
+		line.add_child(switch)
 	return panel
 
 
-## Redrawn for the width the page is being given. Rebuilding is how every
-## launcher pane changes shape, since each is built in code from its state.
-func set_compact(on: bool) -> void:
-	if on == _compact:
-		return
-	_compact = on
-	refresh()
+func _on_row_focus(row: Dictionary) -> void:
+	_held_row = row
+	hints_changed.emit()
 
 
 ## A label that gives up its width rather than pushing the row wider than the
@@ -292,30 +308,19 @@ static func _clipped(label: Label) -> Label:
 	return label
 
 
-## What a row can do: download, update, replace a copy this host would not
-## load, and remove whatever is on disk. The first three are the same press,
-## since the installer replaces what was there. The remove button follows
-## `present` rather than `installed`, or a refused copy has no button that works.
+## What a row offers beside its switch: the copy a source has and this device
+## does not, whether that is a first one, a newer one or one that will load.
 func _action_buttons(row: Dictionary) -> Array[Control]:
-	var out: Array[Control] = []
 	var action: StringName = Gen2ModCatalogue.action_for(row)
-	if action != &"remove" and bool(row["listed"]):
-		var get_it: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-			_theme, &"download", Gen2LauncherButton.Variant.PRIMARY, 40.0
-		)
-		get_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		get_it.tooltip_text = ACTION_TOOLTIPS[action] % row["name"]
-		get_it.pressed.connect(func() -> void: download(row))
-		out.append(get_it)
-	if not bool(row["present"]):
-		return out
-	var remove: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-		_theme, &"trash", Gen2LauncherButton.Variant.DANGER, 40.0
+	if action == &"remove" or not bool(row["listed"]):
+		return []
+	var get_it: Gen2LauncherButton = Gen2LauncherButton.icon_only(
+		_theme, &"download", Gen2LauncherButton.Variant.PRIMARY, Gen2LauncherUI.TOUCH_TARGET
 	)
-	remove.tooltip_text = "Remove %s" % row["name"]
-	remove.pressed.connect(func() -> void: remove_mod(row))
-	out.append(remove)
-	return out
+	get_it.focus_mode = Control.FOCUS_NONE
+	get_it.tooltip_text = ACTION_TOOLTIPS[action] % row["name"]
+	get_it.pressed.connect(func() -> void: download(row))
+	return [get_it]
 
 
 const ACTION_TOOLTIPS: Dictionary = {
@@ -328,21 +333,18 @@ const ACTION_TOOLTIPS: Dictionary = {
 ## The line under a name: the version in hand, and what a source is offering
 ## when that is something else.
 static func _version_line(row: Dictionary) -> String:
-	var line: String = String(row["id"])
 	var version: String = String(row["version"])
-	if not version.is_empty():
-		line += "  %s" % version
+	var line: String = "Version %s" % version if not version.is_empty() else String(row["id"])
+	if not bool(row["installed"]) and not bool(row["present"]):
+		var about: String = String(row.get("description", ""))
+		return about if not about.is_empty() else "%s  ·  Not installed" % line
 	if not bool(row["installed"]):
 		# A copy on disk the host refused is not the same as nothing installed,
 		# and the refusal card below the list says which one it was.
-		return "%s  %s" % [
-			line, "Installed, not loaded" if bool(row["present"]) else "Not installed"
-		]
+		return "%s  ·  Installed, not loaded" % line
 	match StringName(row["update"]):
 		PokeModIndex.UPDATE_AVAILABLE:
-			return "%s  %s available" % [line, row["listed_version"]]
-		PokeModIndex.INSTALLED_IS_NEWER:
-			return "%s  newer than this source" % line
+			return "%s  ·  %s available" % [line, row["listed_version"]]
 	return line
 
 
@@ -407,6 +409,12 @@ func open_sources() -> void:
 func hints() -> Array:
 	if current_view() != &"list":
 		return [{"action": &"ui_cancel", "label": "Mods", "run": show_list}]
+	if bool(_held_row.get("installed", false)):
+		var on: bool = bool(_held_row["enabled"])
+		return [{
+			"action": &"ui_menu", "label": "Turn off" if on else "Turn on",
+			"run": set_enabled.bind(_held_row, not on),
+		}]
 	return [{
 		"action": &"ui_menu", "label": "Install from file",
 		"run": func() -> void: install_requested.emit(),
@@ -416,6 +424,8 @@ func hints() -> Array:
 func show_list() -> void:
 	refresh()
 	_show(_list_view)
+	if _detail != null and is_inside_tree():
+		_stand_on(_detail.mod_id())
 
 
 func _show(view: Control) -> void:
@@ -467,7 +477,7 @@ func _check_next_source() -> void:
 			"%d mod update%s available. Choose its download button to install." % [
 				count, " is" if count == 1 else "s are",
 			] if count > 0 else "All installed mods are up to date.",
-			_theme.accent if count > 0 else _theme.muted,
+			_theme.accent_ink if count > 0 else _theme.muted,
 		)
 		return
 	var feed: String = _check_queue.pop_front()
@@ -522,7 +532,7 @@ func _download_next_update() -> void:
 		_status(
 			"Updated %d mod%s." % [count, "" if count == 1 else "s"] if count > 0
 				else "No mod update could be installed.",
-			_theme.accent if count > 0 else _theme.error,
+			_theme.accent_ink if count > 0 else _theme.error,
 		)
 		return
 	download(_update_queue.pop_front() as Dictionary, func(ok: bool) -> void:
@@ -652,7 +662,7 @@ func install_entry_bytes(row: Dictionary, body: PackedByteArray) -> Dictionary:
 		return installed
 	_reload()
 	refresh()
-	_status("Installed %s." % installed.get("name", row.get("name", "")), _theme.accent)
+	_status("Installed %s." % installed.get("name", row.get("name", "")), _theme.accent_ink)
 	return installed
 
 
@@ -674,7 +684,7 @@ func remove_mod(row: Dictionary) -> void:
 	if not Gen2ModCatalogue.removal_is_permanent(row):
 		_remove_now(row)
 		return
-	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_theme, "Delete mod")
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(_theme, "Delete this mod?")
 	sheet.body().add_child(Gen2LauncherUI.muted(
 		_theme,
 		"%s came from a file rather than a source, so deleting it cannot be undone."

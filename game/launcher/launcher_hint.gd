@@ -16,6 +16,11 @@ var _row: HBoxContainer = null
 var _badge: Gen2HintBadge = null
 var _label: Label = null
 var _lit: bool = false
+## Kept off a row with no room for it, whatever the device.
+var suppressed: bool = false:
+	set(value):
+		suppressed = value
+		refresh()
 
 
 ## [param bound] is an [InputMap] name; [param words] say what pressing it does.
@@ -103,39 +108,29 @@ func refresh() -> void:
 		else PokeInputActions.PAD_LAYOUT_AUTO
 	var printed: String = "" if PokeInputDevice.is_pointer(device) \
 		else PokeInputActions.action_badge(_action, device, layout)
-	_badge.set_badge(_theme, printed, _lit)
+	_badge.set_badge(_theme, printed)
 	# A wordless chip with nothing printed on it is no legend at all.
-	visible = not printed.is_empty() or not _label.text.is_empty()
-	_label.add_theme_color_override(
-		"font_color", _theme.on_surface if _lit else _theme.text
-	)
-	_label.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_SMALL)
-	var pad: int = int(BADGE_PAD_X) if printed.is_empty() else 10
-	add_theme_stylebox_override("normal", _chip(pad, false))
-	add_theme_stylebox_override("hover", _chip(pad, true))
-	add_theme_stylebox_override("pressed", _chip(pad, true))
-	add_theme_stylebox_override("disabled", _chip(pad, false))
-	# A chip a pad can rest on gets the ring every other control gets.
-	add_theme_stylebox_override("focus", _focus_chip(pad))
+	visible = not suppressed and (not printed.is_empty() or not _label.text.is_empty())
+	# With nothing printed on it the chip is the button itself, so it looks it.
+	var plate: bool = printed.is_empty() or focus_mode == Control.FOCUS_ALL
+	var main: bool = printed.is_empty() and _action == &"ui_accept"
+	_label.add_theme_color_override("font_color", _theme.on_accent if main else _theme.text)
+	_label.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_BODY)
+	var idle: Color = _theme.accent if main \
+		else _theme.with_alpha(_theme.text, 0.10 if plate else 0.0)
+	var reached: Color = _theme.accent.lightened(0.10) if main \
+		else _theme.with_alpha(_theme.text, 0.18)
+	for state: String in ["normal", "disabled"]:
+		add_theme_stylebox_override(state, _chip(reached if _lit else idle, plate))
+	add_theme_stylebox_override("hover", _chip(reached, plate))
+	add_theme_stylebox_override("pressed", _chip(reached.darkened(0.1), plate))
+	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_measure()
 
 
-## The ring goes over the filled chip, never instead of it: the ink is the
-## fill's, and a ring alone left light words on a light page.
-func _focus_chip(pad: int) -> StyleBoxFlat:
-	if focus_mode != Control.FOCUS_ALL:
-		return _chip(pad, _lit)
-	var style: StyleBoxFlat = _chip(pad, true)
-	style.border_color = _theme.accent
-	style.set_border_width_all(3)
-	style.set_expand_margin_all(float(Gen2LauncherTheme.FOCUS_GAP))
-	return style
-
-
-func _chip(pad: int, filled: bool) -> StyleBoxFlat:
-	var fill: Color = _theme.surface if filled else _theme.with_alpha(_theme.surface, 0.0)
+func _chip(fill: Color, plate: bool) -> StyleBoxFlat:
 	return _theme.padded(
-		_theme.box(fill, Gen2LauncherTheme.RADIUS_PILL), pad + 4, 6
+		_theme.box(fill, Gen2LauncherTheme.RADIUS_SM), 22 if plate else 8, 6
 	)
 
 
@@ -155,19 +150,17 @@ class Gen2HintBadge extends Label:
 		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_badge(palette: Gen2LauncherTheme, printed: String, lit: bool) -> void:
+	func set_badge(palette: Gen2LauncherTheme, printed: String) -> void:
 		text = printed
 		visible = not printed.is_empty()
 		if not visible:
 			custom_minimum_size = Vector2.ZERO
 			return
 		add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_SMALL)
-		add_theme_color_override(
-			"font_color", palette.surface if lit else palette.on_surface
-		)
-		var fill: Color = palette.on_surface if lit else palette.surface
+		add_theme_font_override("font", Gen2LauncherTheme.display_font())
+		add_theme_color_override("font_color", palette.on_surface)
 		add_theme_stylebox_override("normal", palette.padded(
-			palette.box(fill, Gen2LauncherHint.BADGE_MIN * 0.5),
+			palette.box(palette.surface, Gen2LauncherHint.BADGE_MIN * 0.5),
 			int(Gen2LauncherHint.BADGE_PAD_X), 0
 		))
 		# Never shorter than the square: two heights read as two kinds of thing.

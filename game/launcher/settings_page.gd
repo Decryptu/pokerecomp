@@ -3,11 +3,11 @@ extends BoxContainer
 
 ## Edits [Gen2Options] in six sections, every change written immediately. One
 ## section shows at a time, from a rail beside the rows on a wide window and a
-## strip above them on a narrow one: every card in one pane was forty focus
-## stops from the first row to the last.
+## strip above them on a narrow one, and moving along either turns it.
 
 signal appearance_changed
 signal cartridges_changed
+signal hints_changed
 
 ## Label, then the values in the order the source cycles them.
 const TEXT_SPEEDS: Array[String] = ["Fast", "Mid", "Slow"]
@@ -34,7 +34,8 @@ const SECTIONS: Array[Dictionary] = [
 	{"id": &"advanced", "label": "Advanced", "glyph": &"settings"},
 ]
 const RAIL_WIDTH: float = 210.0
-const ROWS_WIDTH: float = 760.0
+## What a strip across the top needs before its sections can be named.
+const NAMED_STRIP_WIDTH: float = 720.0
 
 var _theme: Gen2LauncherTheme = null
 var _options: Gen2Options = null
@@ -42,15 +43,17 @@ var _saved: Label = null
 ## Where a modal opens. The launcher root rather than this page, so a sheet
 ## covers the bars as well and is not clipped by the settings scroll.
 var _host: Control = null
-## The line under the Bugs row, which names the mode the flags actually describe.
-## Rewritten rather than rebuilt, because a mode press must not rebuild the row
-## the press came from.
-var _rules_summary: Label = null
+## The Bugs row, whose note names the mode the flags actually describe. Rewritten
+## rather than rebuilt, because the press came from it.
+var _rules_row: Gen2LauncherUI.SettingRow = null
+var _heading: Label = null
 var _rail: BoxContainer = null
 var _panes: Dictionary = {}
 var _tabs: Dictionary = {}
 var _current: StringName = &"look"
 var _compact: bool = false
+var _in_rows: bool = false
+var _left_tab: int = -1
 
 
 static func create(palette: Gen2LauncherTheme, host: Control = null) -> Gen2SettingsPage:
@@ -69,24 +72,28 @@ func _build() -> void:
 	_rail.custom_minimum_size.x = RAIL_WIDTH
 	add_child(_rail)
 
-	var body: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
+	var body: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(body)
-	_saved = Gen2LauncherUI.muted(_theme, "Changes are written as you make them.")
+	_heading = Gen2LauncherUI.title(_theme, "")
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override(
+		"margin_left", int(Gen2LauncherUI.SettingRow.PAD_X) + Gen2LauncherScroll.RING_INSET
+	)
+	indent.add_child(_heading)
+	body.add_child(indent)
+	_saved = Gen2LauncherUI.muted(_theme, "The options file could not be written.")
+	_saved.add_theme_color_override("font_color", _theme.error)
+	_saved.visible = false
 	body.add_child(_saved)
 	var scroll: Gen2LauncherScroll = Gen2LauncherScroll.create()
 	body.add_child(scroll)
-	var stack: MarginContainer = MarginContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.resized.connect(func() -> void: stack.add_theme_constant_override(
-		"margin_right", int(maxf(stack.size.x - ROWS_WIDTH, 0.0))
-	))
-	scroll.content().add_child(stack)
+	var stack: VBoxContainer = Gen2LauncherUI.page_column(scroll)
 
 	for section: Dictionary in SECTIONS:
 		var id := StringName(section["id"])
-		var pane: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
+		var pane: VBoxContainer = Gen2LauncherUI.column(0)
 		pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pane.visible = false
 		stack.add_child(pane)
@@ -97,6 +104,8 @@ func _build() -> void:
 		)
 		tab.custom_minimum_size.y = Gen2LauncherUI.TOUCH_TARGET
 		tab.pressed.connect(select_section.bind(id))
+		tab.focus_exited.connect(func() -> void: _left_tab = Engine.get_process_frames())
+		tab.focus_entered.connect(_on_tab_reached.bind(id))
 		_rail.add_child(tab)
 		_tabs[id] = tab
 
@@ -110,19 +119,70 @@ func _build() -> void:
 		(_panes[pane] as VBoxContainer).add_child(Gen2LauncherUI.bottom_safe_space())
 	_apply_rail()
 	select_section(_current)
+	resized.connect(_apply_rail)
+
+
+func _ready() -> void:
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _exit_tree() -> void:
+	if get_viewport().gui_focus_changed.is_connected(_on_focus_changed):
+		get_viewport().gui_focus_changed.disconnect(_on_focus_changed)
+
+
+## Out of the rows is a step back to the sections, and out of those to the shelf.
+func hints() -> Array:
+	if not _in_rows:
+		return []
+	return [{
+		"action": &"ui_cancel", "label": "Sections",
+		"run": func() -> void: (_tabs[_current] as Control).grab_focus(),
+	}]
+
+
+func _on_focus_changed(control: Control) -> void:
+	if not is_visible_in_tree():
+		return
+	var inside: bool = (_panes[_current] as Control).is_ancestor_of(control) \
+		and not PokeInputDevice.is_pointer(Gen2InputRuntime.instance().device())
+	if inside != _in_rows:
+		_in_rows = inside
+		hints_changed.emit()
 
 
 func focus_target() -> Control:
 	return _tabs[_current]
 
 
+## Moving along the rail turns the section. Coming back to it from the rows lands
+## on the section they belong to, whichever tab was nearest.
+func _on_tab_reached(id: StringName) -> void:
+	# A press takes focus on its way to selecting; moving it would drop the press.
+	if PokeInputDevice.is_pointer(Gen2InputRuntime.instance().device()):
+		return
+	if _left_tab == Engine.get_process_frames():
+		select_section(id)
+	elif id != _current:
+		(_tabs[_current] as Control).grab_focus.call_deferred()
+
+
 func select_section(id: StringName) -> void:
 	if not _panes.has(id):
 		return
+	if id != _current:
+		_scroll_to_top()
 	_current = id
+	_heading.text = _label_of(id)
 	for key: StringName in _panes:
 		(_panes[key] as Control).visible = key == id
 		(_tabs[key] as Gen2LauncherButton).set_active(key == id)
+
+
+func _scroll_to_top() -> void:
+	var pane: ScrollContainer = Gen2FocusGuard.pane_of(_panes[_current])
+	if pane != null:
+		pane.scroll_vertical = 0
 
 
 func current_section() -> StringName:
@@ -137,6 +197,8 @@ func set_compact(compact: bool) -> void:
 
 
 func _apply_rail() -> void:
+	var named: bool = size.x >= NAMED_STRIP_WIDTH
+	(_heading.get_parent() as Control).visible = not (_compact and named)
 	vertical = _compact
 	_rail.vertical = not _compact
 	_rail.custom_minimum_size.x = 0.0 if _compact else RAIL_WIDTH
@@ -147,7 +209,8 @@ func _apply_rail() -> void:
 		var tab := _tabs[id] as Gen2LauncherButton
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _compact \
 			else Control.SIZE_FILL
-		tab.text = "" if _compact else String(_label_of(id))
+		tab.text = "" if _compact and not named else _label_of(id)
+		tab.repaint()
 
 
 func _label_of(id: StringName) -> String:
@@ -175,16 +238,11 @@ func _build_look(pane: VBoxContainer) -> void:
 			_persist()
 			Gen2InputRuntime.instance().apply_options(_options),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Every button this launcher names is drawn with the letter your own pad "
-		+ "prints. Auto reads the pad that is plugged in; Nintendo puts A to the "
-		+ "right, and Xbox puts it at the bottom."
-	))
+	).with_note("Auto uses the letters printed on the pad you plug in."))
 
 
 func _build_app(pane: VBoxContainer) -> void:
+	pane.add_child(Gen2LauncherUI.group(_theme, "Sound"))
 	pane.add_child(Gen2LauncherUI.level(
 		_theme, &"volume", "Music volume", _options.music_volume, 0, Gen2Options.MAX_VOLUME,
 		func(value: int) -> void:
@@ -197,6 +255,7 @@ func _build_app(pane: VBoxContainer) -> void:
 			_options.sfx_volume = value
 			_persist()
 	))
+	pane.add_child(Gen2LauncherUI.group(_theme, "Display"))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"display", "Window", _titles(Gen2Options.VIDEO_MODES),
 		maxi(Gen2Options.VIDEO_MODES.find(_options.video_mode), 0),
@@ -211,14 +270,7 @@ func _build_app(pane: VBoxContainer) -> void:
 			_options.screen_fill = index == 1
 			_persist(),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Fill gives every screen the whole window instead of black bars. The "
-		+ "overworld draws the connected maps around this one; every other screen "
-		+ "carries its own background out to the edge. Menus and boxes stay where "
-		+ "the hardware put them. Zoom with + and - while walking."
-	))
+	).with_note("Fill uses the whole window instead of black bars. Zoom with + and - while walking."))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"display", "Scrolling", ["Hardware", "Smooth"],
 		1 if _options.smooth_scroll else 0,
@@ -226,15 +278,7 @@ func _build_app(pane: VBoxContainer) -> void:
 			_options.smooth_scroll = index == 1
 			_persist(),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"The overworld moves two pixels at a time, once every two frames, which "
-		+ "is what a Game Boy did and what its screen smeared over. Smooth draws "
-		+ "the frame in between, so the map moves a pixel a frame and lands on "
-		+ "the same pixel the hardware did. Nothing in the game is timed "
-		+ "differently either way."
-	))
+	).with_note("Smooth draws the frame between two steps. The game's timing stays the same."))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"display", "Second screen", _titles(Gen2Options.SECOND_SCREENS),
 		maxi(Gen2Options.SECOND_SCREENS.find(_options.second_screen), 0),
@@ -242,17 +286,10 @@ func _build_app(pane: VBoxContainer) -> void:
 			_options.second_screen = Gen2Options.SECOND_SCREENS[index]
 			_persist(),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"A handheld with a lower panel gets the map, the team, the pack, the "
-		+ "Pokedex and the trainer card on it, with a row of tabs to pick between "
-		+ "them. It is a view: nothing on it takes a button, and a page appears "
-		+ "only once the START menu would have offered it. Window opens the same "
-		+ "panel in a desktop window instead."
-	))
+	).with_note("Shows the map, team, pack and Pokédex on a lower panel or in a second window."))
 	if _options.dev_cartridges:
 		_add_dual_rows(pane)
+	pane.add_child(Gen2LauncherUI.group(_theme, "Speed"))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"speed", "Game speed", _titles(Gen2Options.GAME_SPEEDS),
 		maxi(Gen2Options.GAME_SPEEDS.find(_options.game_speed), 0),
@@ -271,15 +308,7 @@ func _build_app(pane: VBoxContainer) -> void:
 			_options.max_fps = Gen2Options.FPS_CHOICES[index]
 			_persist(),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Display draws one frame per refresh, which is the only setting whose "
-		+ "frames each reach the panel once. A number below the panel's own rate "
-		+ "is a sleep and not a refresh, so the same picture is shown for one "
-		+ "refresh, then three, then two, and walking stutters however even the "
-		+ "game is underneath. Pick one only to save battery."
-	))
+	).with_note("Display follows your screen and is the smoothest. A lower number saves battery."))
 
 
 func _build_controls(pane: VBoxContainer) -> void:
@@ -295,46 +324,40 @@ func _build_controls(pane: VBoxContainer) -> void:
 
 
 func _build_rules(pane: VBoxContainer) -> void:
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Generation II shipped with bugs, and this port can play them either way. "
-		+ "A run keeps the rules it was created with, so changing these affects "
-		+ "the next new game rather than a save already in progress."
-	))
-	pane.add_child(Gen2LauncherUI.choice(
+	_rules_row = Gen2LauncherUI.choice(
 		_theme, &"bug", "Bugs", RULE_MODES, maxi(Gen2Rules.MODES.find(_options.rules.mode), 0),
 		func(index: int) -> void:
 			_options.rules.set_mode(Gen2Rules.MODES[index])
 			_refresh_rules()
 			_persist(),
 		_host
-	))
-	_rules_summary = Gen2LauncherUI.muted(_theme, "")
-	pane.add_child(_rules_summary)
-	var listing: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Which bugs...", Gen2LauncherButton.Variant.QUIET
 	)
-	# Wide as its own words, not as the pane: a secondary action stretched from
-	# edge to edge reads as a field to type in rather than something to press.
-	listing.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	listing.pressed.connect(_open_rules_sheet)
-	pane.add_child(listing)
+	pane.add_child(_rules_row)
+	pane.add_child(Gen2LauncherUI.link(
+		_theme, "Choose bug by bug", "", _open_rules_sheet
+	))
 	_refresh_rules()
 	## Vanilla, Hard and Nuzlocke are NOT here. A challenge decides what a run
 	## did rather than how this machine plays it, and one that could be switched
 	## off after a death would not be a challenge: it is chosen once, on the
 	## save screen, when the game is created.
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Vanilla, Hard and Nuzlocke are picked when you start a new game, on the "
-		+ "save screen. A run keeps the one it was created with for good."
+	pane.add_child(_footnote(
+		"A game keeps the rules it was started with, so this is for your next new game. "
+		+ "Hard and Nuzlocke are chosen when you start one."
 	))
+
+
+## A sentence about the whole section, under its rows.
+func _footnote(text: String) -> Control:
+	var holder := MarginContainer.new()
+	holder.add_theme_constant_override("margin_left", int(Gen2LauncherUI.SettingRow.PAD_X))
+	holder.add_theme_constant_override("margin_right", int(Gen2LauncherUI.SettingRow.PAD_X))
+	holder.add_theme_constant_override("margin_top", Gen2LauncherUI.GAP_MD)
+	holder.add_child(Gen2LauncherUI.muted(_theme, text))
+	return holder
 
 
 func _build_game(pane: VBoxContainer) -> void:
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme, "These are the cartridge's own OPTION menu, kept as the same bytes."
-	))
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"text", "Text speed", TEXT_SPEEDS, _options.text_speed,
 		func(index: int) -> void:
@@ -375,22 +398,14 @@ func _build_game(pane: VBoxContainer) -> void:
 			_options.menu_account = on
 			_persist()
 	))
+	# The cartridge's own PRINT byte, kept because the block is kept whole.
 	pane.add_child(Gen2LauncherUI.choice(
 		_theme, &"display", "Print", PRINTER_LABELS, _options.printer_brightness,
 		func(index: int) -> void:
 			_options.printer_brightness = index
 			_persist(),
 		_host
-	))
-	## The one row here that changes nothing you can see. It is the cartridge's
-	## own PRINT byte and is kept because the block is kept whole; the Game Boy
-	## Printer is a real peripheral with no path to a modern device, so the
-	## Pokedex's own PRINT does nothing, exactly as `.Print` does without one.
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Print sets the Game Boy Printer's darkness. Nothing here can print, so "
-		+ "this only keeps the byte the cartridge stored."
-	))
+	).with_note("The Game Boy Printer's darkness. Nothing here prints; the value is kept in your save."))
 
 
 func _build_advanced(pane: VBoxContainer) -> void:
@@ -400,12 +415,8 @@ func _build_advanced(pane: VBoxContainer) -> void:
 			_options.dev_cartridges = on
 			_persist()
 			cartridges_changed.emit()
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Puts the cartridges still being built on the shelf: %s. They import and "
-		% RomRegistry.titles_of(RomRegistry.dev_ids())
-		+ "start, and are not finished."
+	).with_note(
+		"Adds the unfinished ones to the shelf: %s." % RomRegistry.titles_of(RomRegistry.dev_ids())
 	))
 
 
@@ -437,9 +448,8 @@ func rules_snapshot() -> Dictionary:
 
 
 func _refresh_rules() -> void:
-	if _rules_summary == null:
-		return
-	_rules_summary.text = String(rules_snapshot()["summary"])
+	if _rules_row != null:
+		_rules_row.with_note(String(rules_snapshot()["summary"]))
 
 
 func _set_rule_flag(flag: StringName, reproduce_hardware: bool) -> void:
@@ -448,7 +458,7 @@ func _set_rule_flag(flag: StringName, reproduce_hardware: bool) -> void:
 	_persist()
 
 
-## The five bugs themselves, each with what the cartridge does and a switch. The
+## The bugs themselves, each with what the cartridge does and a switch. The
 ## model has carried per-flag overrides and a `custom` mode since it was written
 ## and nothing reached them, so a player could pick an end of the table and not
 ## see what was in it.
@@ -465,8 +475,7 @@ func _open_rules_sheet() -> void:
 		entry.add_child(Gen2LauncherUI.switch(
 			_theme, &"bug", String(row["title"]), bool(row["on"]),
 			func(on: bool) -> void: _set_rule_flag(flag, on)
-		))
-		entry.add_child(Gen2LauncherUI.muted(_theme, String(row["detail"])))
+		).with_note(String(row["detail"])))
 	var reset: Gen2LauncherButton = Gen2LauncherButton.create(
 		_theme, "Back to %s" % String(rules.mode).capitalize(),
 		Gen2LauncherButton.Variant.QUIET
@@ -503,13 +512,7 @@ func _add_dual_rows(pane: Control) -> void:
 			_options.dual_detail = Gen2Options.DUAL_DETAILS[index]
 			_persist(),
 		_host
-	))
-	pane.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"How a game with two screens shows them in one window, and whether its "
-		+ "3D is drawn at the hardware's 256 by 192 or as finely as the window. "
-		+ "A second panel always takes the lower screen, pen included."
-	))
+	).with_note("The console's own 256 by 192, or as fine as the window."))
 
 
 func _titles(values: Array) -> Array[String]:
@@ -521,8 +524,4 @@ func _titles(values: Array) -> Array[String]:
 
 func _persist() -> void:
 	Gen2GameRuntime.apply_display_options(_options)
-	var ok: bool = Gen2OptionsStore.save(_options)
-	_saved.text = (
-		"Saved." if ok else "The options file could not be written."
-	)
-	_saved.add_theme_color_override("font_color", _theme.muted if ok else _theme.error)
+	_saved.visible = not Gen2OptionsStore.save(_options)

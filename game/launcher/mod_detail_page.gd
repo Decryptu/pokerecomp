@@ -35,12 +35,12 @@ static func create(
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", Gen2LauncherUI.GAP_LG)
+	add_theme_constant_override("separation", Gen2LauncherUI.GAP_MD)
 
 	var head: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
 	add_child(head)
 	var back: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-		_theme, &"back", Gen2LauncherButton.Variant.QUIET, 42.0
+		_theme, &"back", Gen2LauncherButton.Variant.NEUTRAL, Gen2LauncherUI.TOUCH_TARGET
 	)
 	back.tooltip_text = "Back to the mod list"
 	back.pressed.connect(func() -> void: closed.emit())
@@ -51,16 +51,14 @@ func _build() -> void:
 	var text: VBoxContainer = Gen2LauncherUI.column(2)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(text)
-	_title = Gen2LauncherUI.title(_theme, "", Gen2LauncherTheme.FONT_TITLE)
+	_title = Gen2LauncherUI.title(_theme, "", 23)
 	text.add_child(_title)
 	_subtitle = Gen2LauncherUI.muted(_theme, "")
 	text.add_child(_subtitle)
 
 	var scroll: Gen2LauncherScroll = Gen2LauncherScroll.create()
 	add_child(scroll)
-	_body = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.content().add_child(_body)
+	_body = Gen2LauncherUI.page_column(scroll)
 
 	_status = Gen2LauncherUI.muted(_theme, "")
 	add_child(_status)
@@ -80,75 +78,64 @@ func set_row(row: Dictionary) -> void:
 	_row = row.duplicate(true)
 	_draw_icon(row)
 	_title.text = String(row["name"])
-	_subtitle.text = "%s  %s" % [row["id"], row["source_label"]]
+	_subtitle.text = "%s  ·  %s" % [row["source_label"], _version_text(row)]
 	Gen2LauncherUI.clear(_body)
 
-	_body.add_child(_summary(row))
 	var description: String = String(row["description"])
 	if not description.is_empty():
-		var detail: Label = Gen2LauncherUI.muted(_theme, description)
-		_body.add_child(detail)
-
-	if bool(row["installed"]):
-		var view: Control = _view_field(mod_id())
-		if view != null:
-			_body.add_child(Gen2LauncherUI.caption(_theme, "View"))
-			var view_panel: Gen2LauncherCard = Gen2LauncherCard.create(
-				_theme, Gen2LauncherTheme.RADIUS_MD, 18
-			)
-			view_panel.add_child(view)
-			_body.add_child(view_panel)
-
-	var options: Array = Gen2ModHost.instance().options(mod_id())
-	if bool(row["installed"]) and not options.is_empty():
-		_body.add_child(Gen2LauncherUI.caption(_theme, "Settings"))
-		var panel: Gen2LauncherCard = Gen2LauncherCard.create(
-			_theme, Gen2LauncherTheme.RADIUS_MD, 18
-		)
-		var fields: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-		panel.add_child(fields)
-		for option: Dictionary in options:
-			fields.add_child(_option_field(mod_id(), option))
-		_body.add_child(panel)
-	_body.add_child(Gen2LauncherUI.bottom_safe_space())
-
-
-## The strip of facts and the buttons that act on them: what is installed, what
-## the source offers, which cartridges it is for, and one row of actions.
-func _summary(row: Dictionary) -> Control:
-	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_theme, Gen2LauncherTheme.RADIUS_MD, 18)
-	var column: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-	panel.add_child(column)
-
-	var installed: String = String(row["installed_version"])
-	if installed.is_empty():
-		# A copy this host refused has no version to name and is still on disk.
-		installed = "installed, not loaded" if bool(row["present"]) else "Not installed"
-	column.add_child(Gen2LauncherUI.stacked(_theme, "Installed", _value(installed)))
-	var listed: String = String(row["listed_version"])
-	if bool(row["listed"]):
-		column.add_child(Gen2LauncherUI.stacked(
-			_theme, "Offered", _value(listed if not listed.is_empty() else "no version given")
-		))
+		_add_prose(description)
 	# What it is for, so a player reads it before pressing Play rather than after
-	# the mod refused to load. A mod that declares nothing is for every cartridge
-	# and says nothing here.
+	# the mod refused to load. One that declares nothing is for every cartridge.
 	var manifest: PokeModManifest = row["manifest"]
 	var titles: Array[String] = manifest.game_titles() if manifest != null \
 		else PokeModManifest.titles_for(row.get("listed_games", []))
 	if not titles.is_empty():
-		column.add_child(Gen2LauncherUI.stacked(_theme, "For", _value(", ".join(titles))))
+		_add_prose("For %s" % ", ".join(titles))
+	_body.add_child(_actions(row))
 
-	var actions: HFlowContainer = Gen2LauncherUI.actions()
-	column.add_child(actions)
 	if bool(row["installed"]):
-		var switch: Gen2LauncherToggle = Gen2LauncherToggle.create(_theme, bool(row["enabled"]))
-		switch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		switch.toggled.connect(func(on: bool) -> void: enabled_changed.emit(_row, on))
-		actions.add_child(switch)
+		_body.add_child(Gen2LauncherUI.switch(
+			_theme, &"mods", "Enabled", bool(row["enabled"]),
+			func(on: bool) -> void: enabled_changed.emit(_row, on)
+		))
+		var view: Control = _view_field(mod_id())
+		if view != null:
+			_body.add_child(view)
+
+	var options: Array = Gen2ModHost.instance().options(mod_id())
+	if bool(row["installed"]) and not options.is_empty():
+		_body.add_child(Gen2LauncherUI.group(_theme, "Settings"))
+		for option: Dictionary in options:
+			_body.add_child(_option_field(mod_id(), option))
+	_body.add_child(Gen2LauncherUI.bottom_safe_space())
+
+
+func _add_prose(text: String) -> void:
+	var line: Label = Gen2LauncherUI.muted(_theme, text)
+	line.add_theme_font_size_override("font_size", Gen2LauncherTheme.FONT_BODY)
+	_body.add_child(line)
+
+
+static func _version_text(row: Dictionary) -> String:
+	var installed: String = String(row["installed_version"])
+	if not installed.is_empty():
+		return "Version %s" % installed
+	# A copy this host refused has no version to name and is still on disk.
+	return "Installed, not loaded" if bool(row["present"]) else "Not installed"
+
+
+func _actions(row: Dictionary) -> Control:
+	var holder := MarginContainer.new()
+	holder.add_theme_constant_override("margin_top", Gen2LauncherUI.GAP_MD)
+	holder.add_theme_constant_override("margin_bottom", Gen2LauncherUI.GAP_MD)
+	var actions: HFlowContainer = Gen2LauncherUI.actions()
+	holder.add_child(actions)
 	if bool(row["listed"]):
+		var action: StringName = Gen2ModCatalogue.action_for(row)
 		var get_it: Gen2LauncherButton = Gen2LauncherButton.create(
-			_theme, _download_label(row), Gen2LauncherButton.Variant.PRIMARY, &"download"
+			_theme, _download_label(row), Gen2LauncherButton.Variant.PRIMARY
+				if action in [&"download", &"update", &"replace"]
+				else Gen2LauncherButton.Variant.NEUTRAL, &"download"
 		)
 		get_it.pressed.connect(func() -> void: download_requested.emit(_row))
 		actions.add_child(get_it)
@@ -161,7 +148,7 @@ func _summary(row: Dictionary) -> Control:
 		)
 		remove.pressed.connect(func() -> void: remove_requested.emit(_row))
 		actions.add_child(remove)
-	return panel
+	return holder
 
 
 ## The mod's own icon beside its name, from the installed copy or from whatever
@@ -181,15 +168,6 @@ func _draw_icon(row: Dictionary) -> void:
 	_head.remove_child(_icon)
 	_icon.queue_free()
 	_icon = art
-
-
-## A field's right-hand side. Wrapping is off, because a label given the room
-## its text asks for is a value and one squeezed against the field name is a
-## column of single letters.
-func _value(text: String) -> Label:
-	var label: Label = Gen2LauncherUI.muted(_theme, text)
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	return label
 
 
 static func _download_label(row: Dictionary) -> String:

@@ -14,6 +14,7 @@ signal arrange_requested()
 var _theme: Gen2LauncherTheme = null
 var _options: Gen2Options = null
 var _host: Control = null
+## A button, or a mod action's name, to the row that names its bindings.
 var _rows: Dictionary = {}
 
 
@@ -29,17 +30,17 @@ static func create(
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", Gen2LauncherUI.GAP_MD)
-	add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Keyboard, controller and the on-screen buttons all press the same ones. "
-		+ ("Only Game Boy Advance and Nintendo DS games answer L and R, and only the latter X and Y."
-			if _options.dev_cartridges else "Only Game Boy Advance games answer L and R.")
-	))
+	add_theme_constant_override("separation", 0)
+	add_child(Gen2LauncherUI.group(_theme, "Buttons"))
 	for button: int in _options.offered_buttons():
-		add_child(_binding_row(button))
+		_rows[button] = Gen2LauncherUI.link(
+			_theme, PokeButton.label(button), "", _open_editor.bind(button)
+		)
+		add_child(_rows[button])
+		_refresh_row(button)
 	_build_mod_actions()
 
+	add_child(Gen2LauncherUI.group(_theme, "Touchscreen"))
 	add_child(Gen2LauncherUI.choice(
 		_theme, &"touch", "On-screen buttons", ["Automatic", "Always", "Never"],
 		maxi(Gen2Options.TOUCH_MODES.find(_options.touch_mode), 0),
@@ -47,78 +48,41 @@ func _build() -> void:
 			_options.touch_mode = Gen2Options.TOUCH_MODES[index]
 			changed.emit(),
 		_host
+	).with_note("Tap the game three times quickly to bring them back."))
+	add_child(Gen2LauncherUI.link(
+		_theme, "Arrange on-screen buttons", "", func() -> void: arrange_requested.emit()
 	))
-	add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Automatic shows them while you are using the touchscreen. If you turn "
-		+ "them off and need them back, tap the game screen three times quickly."
-	))
-
-	var actions: HFlowContainer = Gen2LauncherUI.actions()
-	add_child(actions)
-	var arrange: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Arrange on-screen buttons", Gen2LauncherButton.Variant.NEUTRAL, &"settings"
-	)
-	arrange.pressed.connect(func() -> void: arrange_requested.emit())
-	actions.add_child(arrange)
-	var reset: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Reset controls", Gen2LauncherButton.Variant.QUIET
-	)
-	reset.pressed.connect(_reset)
-	actions.add_child(reset)
+	add_child(Gen2LauncherUI.link(_theme, "Reset all controls", "", _confirm_reset))
 
 
 func _build_mod_actions() -> void:
 	var actions: Array = Gen2ModHost.instance().actions()
 	if actions.is_empty():
 		return
-	add_child(Gen2LauncherUI.muted(
-		_theme, "Mods add their own controls. These are bound the same way."
-	))
+	add_child(Gen2LauncherUI.group(_theme, "Added by mods"))
 	for action: Dictionary in actions:
-		add_child(_mod_row(action))
+		var action_name: StringName = action["name"]
+		_rows[action_name] = Gen2LauncherUI.link(
+			_theme, String(action["label"]), "", _open_mod_editor.bind(action)
+		)
+		add_child(_rows[action_name])
+		_refresh_mod_row(action_name)
 	add_child(Gen2LauncherUI.switch(
 		_theme, &"touch", "Mod buttons on screen", _options.touch_layout.mod_buttons_shown,
 		func(on: bool) -> void:
 			_options.touch_layout.mod_buttons_shown = on
 			changed.emit()
 	))
-	add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Off by default so a mod cannot cover the screen. Switch them on and "
-		+ "arrange them beside A and B."
-	))
 
 
-func _mod_row(action: Dictionary) -> HBoxContainer:
-	var action_name: StringName = action["name"]
-	var value: Label = _bindings_label()
-	var edit: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Change", Gen2LauncherButton.Variant.QUIET
-	)
-	edit.pressed.connect(func() -> void: _open_mod_editor(action))
-	var row: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_SM)
-	# Wider than the eight's column: a mod names a control in words rather than
-	# with a letter, so "Raise the camera" has to fit beside them.
-	var label: Label = Gen2LauncherUI.body(_theme, String(action["label"]))
-	label.custom_minimum_size = Vector2(160, 0)
-	row.add_child(label)
-	row.add_child(value)
-	row.add_child(edit)
-	_rows[action_name] = value
-	_refresh_mod_row(action_name)
-	return row
-
-
+## What is actually bound, which is the mod's own default until the player
+## overrides it. Reading only the override would say "Unbound" for every mod
+## control nobody has touched.
 func _refresh_mod_row(action_name: StringName) -> void:
-	var label: Label = _rows.get(action_name)
-	if label == null:
-		return
-	# What is actually bound, which is the mod's own default until the player
-	# overrides it. Reading only the override would say "Unbound" for every mod
-	# control nobody has touched.
-	label.text = describe(_mod_bindings(action_name))
-	label.add_theme_color_override("font_color", _theme.muted)
+	if _rows.has(action_name):
+		(_rows[action_name] as Gen2LauncherUI.SettingRow).set_value_text(
+			describe(_mod_bindings(action_name))
+		)
 
 
 func _mod_bindings(action_name: StringName) -> Array:
@@ -142,45 +106,11 @@ func _open_mod_editor(action: Dictionary) -> void:
 	sheet.open(_host)
 
 
-func _binding_row(button: int) -> HBoxContainer:
-	var value: Label = _bindings_label()
-	var edit: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Change", Gen2LauncherButton.Variant.QUIET
-	)
-	edit.pressed.connect(func() -> void: _open_editor(button))
-	var row: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_SM)
-	row.add_child(_label_for(button))
-	row.add_child(value)
-	row.add_child(edit)
-	_rows[button] = value
-	_refresh_row(button)
-	return row
-
-
-## What a control is bound to, which is the one part of a row with no bound on
-## its length: a button with three bindings names them all. It wraps rather than
-## widening the row, because the page it sits in scrolls vertically only and a
-## row wider than the window loses its Change button off the right edge.
-func _bindings_label() -> Label:
-	var value: Label = Gen2LauncherUI.body(_theme, "")
-	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	value.custom_minimum_size = Vector2(60, 0)
-	return value
-
-
-func _label_for(button: int) -> Label:
-	var label: Label = Gen2LauncherUI.body(_theme, PokeButton.label(button))
-	label.custom_minimum_size = Vector2(90, 0)
-	return label
-
-
 func _refresh_row(button: int) -> void:
-	var label: Label = _rows.get(button)
-	if label == null:
-		return
-	label.text = describe(_options.controls.get(button, []))
-	label.add_theme_color_override("font_color", _theme.muted)
+	if _rows.has(button):
+		(_rows[button] as Gen2LauncherUI.SettingRow).set_value_text(
+			describe(_options.controls.get(button, []))
+		)
 
 
 ## What one button's bindings read as, keyboard first. Static so a test can
@@ -208,6 +138,22 @@ func _open_editor(button: int) -> void:
 		_refresh_row(button)
 		changed.emit()
 	)
+	sheet.open(_host)
+
+
+func _confirm_reset() -> void:
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(_theme, "Reset all controls?")
+	sheet.body().add_child(Gen2LauncherUI.muted(
+		_theme, "Every key, pad button and on-screen button goes back to where it started."
+	))
+	var reset: Gen2LauncherButton = Gen2LauncherButton.create(
+		_theme, "Reset", Gen2LauncherButton.Variant.DANGER
+	)
+	reset.pressed.connect(func() -> void:
+		_reset()
+		sheet.close()
+	)
+	sheet.add_action(reset)
 	sheet.open(_host)
 
 

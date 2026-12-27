@@ -8,8 +8,11 @@ extends VBoxContainer
 
 signal update_check_requested
 
+const HASH_WIDTH: float = 700.0
+
 var _theme: Gen2LauncherTheme = null
 var _result: Label = null
+var _hashes: Array[Label] = []
 ## The report sheet's own answer line, rebuilt with the sheet.
 var _report_result: Label = null
 ## What a sheet opens over. The page itself is swapped out with the tab, so a
@@ -26,75 +29,70 @@ static func create(palette: Gen2LauncherTheme, host: Control = null) -> Gen2Abou
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", Gen2LauncherUI.GAP_LG)
-	add_child(Gen2LauncherUI.title(_theme, "About", Gen2LauncherTheme.FONT_DISPLAY))
-
 	var scroll: Gen2LauncherScroll = Gen2LauncherScroll.create()
 	add_child(scroll)
-	var column: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_LG)
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.content().add_child(column)
+	var column: VBoxContainer = Gen2LauncherUI.page_column(scroll)
 
-	var build: VBoxContainer = _card(column, "This build")
-	build.add_child(Gen2LauncherUI.body(
-		_theme, "pokerecomp %s" % PokeAppVersion.display()
+	column.add_child(Gen2LauncherUI.title(_theme, "pokerecomp", Gen2LauncherTheme.FONT_HERO))
+	var version: Label = Gen2LauncherUI.body(_theme, "Version %s" % PokeAppVersion.display())
+	version.add_theme_color_override("font_color", _theme.accent_ink)
+	column.add_child(version)
+	column.add_child(Gen2LauncherUI.muted(
+		_theme, "Plays Pokémon games from cartridges you dumped yourself."
 	))
-	build.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"A Godot reimplementation of six Pokémon cartridges for Game Boy and Game Boy Color. "
-		+ "It plays data decoded from cartridges you dump yourself.",
-	))
-	var check: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Check for updates", Gen2LauncherButton.Variant.NEUTRAL, &"restart"
-	)
-	check.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	check.pressed.connect(func() -> void: update_check_requested.emit())
-	build.add_child(check)
 	_result = Gen2LauncherUI.muted(_theme, "")
-	build.add_child(_result)
+	_result.visible = false
+	column.add_child(_result)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = Gen2LauncherUI.GAP_MD
+	column.add_child(gap)
 
-	var report: VBoxContainer = _card(column, "Something wrong?")
-	report.add_child(Gen2LauncherUI.muted(
-		_theme,
-		"Open a GitHub issue with steps to reproduce the bug.",
-	))
-	var bug: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Report a bug", Gen2LauncherButton.Variant.PRIMARY, &"bug"
-	)
-	bug.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var check: Gen2LauncherButton = _row("Check for updates", &"restart")
+	check.pressed.connect(func() -> void: update_check_requested.emit())
+	column.add_child(check)
+	var bug: Gen2LauncherButton = _row("Report a bug", &"bug")
 	bug.pressed.connect(open_report_sheet)
-	report.add_child(bug)
-
-	var project: VBoxContainer = _card(column, "The project")
-	var links: HFlowContainer = Gen2LauncherUI.actions()
-	project.add_child(links)
-	links.add_child(_link_button(
-		"GitHub", &"github", PokeAppVersion.REPOSITORY, Gen2LauncherButton.Variant.NEUTRAL
+	column.add_child(bug)
+	column.add_child(_link_button(
+		"Project page on GitHub", &"github", PokeAppVersion.REPOSITORY,
+		Gen2LauncherButton.Variant.ROW
 	))
-	links.add_child(Gen2LauncherUI.spacer())
 
-	var accepted: VBoxContainer = _card(column, "Cartridges this build accepts")
-	accepted.add_child(Gen2LauncherUI.muted(
-		_theme, "A dump is matched by its SHA-1 hash, never by its filename."
-	))
+	column.add_child(Gen2LauncherUI.group(_theme, "Cartridges this build accepts"))
 	for game_id: StringName in Gen2OptionsStore.current().offered_cartridges():
-		var sha1: String = RomRegistry.sha1_for(game_id)
-		var row: Dictionary = RomRegistry.lookup(sha1)
-		var line: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
-		accepted.add_child(line)
-		var title: Label = Gen2LauncherUI.body(_theme, RomRegistry.title_for(game_id))
-		title.custom_minimum_size = Vector2(96, 0)
-		line.add_child(title)
-		var revision: Label = Gen2LauncherUI.muted(
-			_theme, String(row.get("revision", "Supported"))
-		)
-		revision.custom_minimum_size = Vector2(150, 0)
-		line.add_child(revision)
-		var hash_label: Label = Gen2LauncherUI.muted(_theme, sha1)
-		hash_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hash_label.add_theme_color_override("font_color", _theme.faint)
-		line.add_child(hash_label)
+		column.add_child(_cartridge_line(game_id))
 	column.add_child(Gen2LauncherUI.bottom_safe_space())
+	resized.connect(func() -> void:
+		for line: Label in _hashes:
+			line.visible = size.x >= HASH_WIDTH
+	)
+
+
+func _row(label: String, glyph: StringName) -> Gen2LauncherButton:
+	return Gen2LauncherButton.create(_theme, label, Gen2LauncherButton.Variant.ROW, glyph)
+
+
+## A dump is matched by its SHA-1, so that is what is printed where it fits.
+func _cartridge_line(game_id: StringName) -> Control:
+	var sha1: String = RomRegistry.sha1_for(game_id)
+	var holder := MarginContainer.new()
+	holder.add_theme_constant_override("margin_left", int(Gen2LauncherUI.SettingRow.PAD_X))
+	holder.add_theme_constant_override("margin_bottom", Gen2LauncherUI.GAP_SM)
+	var line: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
+	holder.add_child(line)
+	var title: Label = Gen2LauncherUI.body(_theme, RomRegistry.title_for(game_id))
+	title.custom_minimum_size.x = 110.0
+	line.add_child(title)
+	var revision: Label = Gen2LauncherUI.muted(
+		_theme, String(RomRegistry.lookup(sha1).get("revision", "Supported"))
+	)
+	revision.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(revision)
+	var printed: Label = Gen2LauncherUI.tag(_theme, sha1)
+	printed.add_theme_color_override("font_color", _theme.faint)
+	line.add_child(printed)
+	_hashes.append(printed)
+	return holder
 
 
 func hints() -> Array:
@@ -125,18 +123,12 @@ func open_report_sheet() -> void:
 		+ "you have installed and the last few session logs. No save data and "
 		+ "nothing else from your computer.",
 	))
-	var actions: HFlowContainer = Gen2LauncherUI.actions()
-	body.add_child(actions)
-	var save: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Save a report file", Gen2LauncherButton.Variant.NEUTRAL, &"save"
-	)
+	var save: Gen2LauncherButton = _row("Save a report file", &"save")
 	save.pressed.connect(_save_report_file)
-	actions.add_child(save)
-	var copy: Gen2LauncherButton = Gen2LauncherButton.create(
-		_theme, "Copy the details", Gen2LauncherButton.Variant.NEUTRAL
-	)
+	body.add_child(save)
+	var copy: Gen2LauncherButton = _row("Copy the details", &"text")
 	copy.pressed.connect(_copy_report_summary)
-	actions.add_child(copy)
+	body.add_child(copy)
 	_report_result = Gen2LauncherUI.muted(_theme, "")
 	body.add_child(_report_result)
 	sheet.closed.connect(func() -> void: _report_result = null)
@@ -190,7 +182,7 @@ func _link_button(
 	sheet: Gen2LauncherSheet = null,
 ) -> Gen2LauncherButton:
 	var button: Gen2LauncherButton = Gen2LauncherButton.create(_theme, label, kind, glyph)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.tooltip_text = url
 	button.pressed.connect(func() -> void:
 		if sheet != null:
@@ -202,13 +194,5 @@ func _link_button(
 
 func set_update_result(message: String, colour: Color) -> void:
 	_result.text = message
+	_result.visible = not message.is_empty()
 	_result.add_theme_color_override("font_color", colour)
-
-
-func _card(host: VBoxContainer, title: String) -> VBoxContainer:
-	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_theme, Gen2LauncherTheme.RADIUS_MD, 22)
-	host.add_child(panel)
-	var column: VBoxContainer = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
-	panel.add_child(column)
-	column.add_child(Gen2LauncherUI.caption(_theme, title))
-	return column

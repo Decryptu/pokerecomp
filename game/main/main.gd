@@ -52,6 +52,8 @@ var _selected_game_id: StringName = &""
 var _reimport_game_id: StringName = &""
 ## The cartridge whose picture the open art dialog will replace.
 var _art_game_id: StringName = &""
+## What the shelf says of each cartridge, read once: a save is parsed whole.
+var _played: Dictionary = {}
 var _status: Dictionary = {"kind": &"info", "title": "", "detail": ""}
 
 
@@ -205,6 +207,7 @@ func _refresh_backdrop() -> void:
 		_shell.set_backdrop_art(null)
 		return
 	var data: GameData = GameData.open(game_id)
+	_shelf.set_played(game_id, _played_line(data))
 	var title_texture: Texture2D = _title_backdrop.show_game(data)
 	if title_texture != null:
 		_shell.set_backdrop_art(title_texture, true)
@@ -212,6 +215,35 @@ func _refresh_backdrop() -> void:
 		# A legacy cache without imported title art gets the neutral page rather
 		# than carrying a second set of authored background images in the build.
 		_shell.set_backdrop_art(null)
+
+
+## Whose game was last written, and how long it has been played.
+func _played_line(data: GameData) -> String:
+	if data == null:
+		return ""
+	if _played.has(data.id):
+		return _played[data.id]
+	var slots: Array[int] = Gen2SaveStore.occupied_slots(data.id, data.sha1)
+	var line: String = "New game"
+	var latest: int = -1
+	var newest: int = -1
+	for slot: int in slots:
+		var written: int = FileAccess.get_modified_time(
+			Gen2SaveStore.path_for(data.id, data.sha1, slot)
+		)
+		if written > newest:
+			newest = written
+			latest = slot
+	if latest >= 0:
+		line = "%d save%s" % [slots.size(), "" if slots.size() == 1 else "s"]
+		var loaded: Dictionary = Gen2SaveStore.load_result(data.id, data.sha1, latest, data)
+		if bool(loaded["ok"]):
+			var save: Gen2SaveData = loaded["save"]
+			line = "%s  ·  %d:%02d played" % [
+				save.player_name, save.game_time.hours, save.game_time.minutes
+			]
+	_played[data.id] = line
+	return line
 
 
 func _refresh_games() -> void:
@@ -258,9 +290,9 @@ func import_mod_path(path: String, replace: bool = false) -> Dictionary:
 
 
 func _confirm_mod_replace(path: String, mod_name: String) -> void:
-	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Replace mod")
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(_palette, "Replace this mod?")
 	sheet.body().add_child(Gen2LauncherUI.muted(
-		_palette, "%s is already installed. Replace it with this archive?" % mod_name
+		_palette, "%s is already installed. This archive takes its place." % mod_name
 	))
 	var replace: Gen2LauncherButton = Gen2LauncherButton.create(
 		_palette, "Replace", Gen2LauncherButton.Variant.PRIMARY
@@ -285,7 +317,7 @@ func _on_back_requested() -> void:
 
 
 func _close_top_layer() -> bool:
-	var pickers: Array[Gen2LauncherFilePicker] = [_file_dialog, _mod_dialog]
+	var pickers: Array[Gen2LauncherFilePicker] = [_file_dialog, _mod_dialog, _art_dialog]
 	for picker: Gen2LauncherFilePicker in pickers:
 		if picker != null and picker.visible:
 			picker.hide()
@@ -299,9 +331,9 @@ func _close_top_layer() -> bool:
 
 
 func _confirm_quit() -> void:
-	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, "Quit pokerecomp")
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(_palette, "Quit pokerecomp?")
 	sheet.body().add_child(Gen2LauncherUI.muted(
-		_palette, "Close the app? Nothing is running, so there is nothing to lose."
+		_palette, "No game is running, so nothing is lost."
 	))
 	var quit: Gen2LauncherButton = Gen2LauncherButton.create(
 		_palette, "Quit", Gen2LauncherButton.Variant.DANGER, &"power"
@@ -369,50 +401,60 @@ func _open_manage_sheet(game_id: StringName) -> void:
 	body.add_child(Gen2LauncherUI.muted(_palette, cache_state_text(state)))
 	if needs_reimport(state):
 		body.add_child(Gen2LauncherUI.muted(_palette, SAVES_ARE_SAFE))
-	var directory: Label = Gen2LauncherUI.muted(_palette, path)
-	directory.add_theme_color_override("font_color", _palette.faint)
-	body.add_child(directory)
-
+	body.add_child(_menu_row(
+		"Use your own art", &"gallery", func() -> void:
+			_art_game_id = game_id
+			sheet.close()
+			_art_dialog.show_picker(Vector2i(920, 620))
+	))
+	if PokeCartridgeArt.has_custom_art(game_id):
+		body.add_child(_menu_row("Use the default art", &"refresh", func() -> void:
+			sheet.close()
+			revert_cartridge_art(game_id)
+		))
 	# Off the state rather than off the data: a stale or half-written cache is
 	# exactly the one worth opening or deleting, and neither can be read.
 	if state != RomCache.STATE_MISSING:
-		var open_folder: Gen2LauncherButton = Gen2LauncherButton.create(
-			_palette, "Open cache folder", Gen2LauncherButton.Variant.NEUTRAL, &"folder"
-		)
-		open_folder.pressed.connect(func() -> void: _open_cache_folder(game_id))
-		body.add_child(open_folder)
-		var delete: Gen2LauncherButton = Gen2LauncherButton.create(
-			_palette, "Delete cache", Gen2LauncherButton.Variant.DANGER, &"trash"
-		)
-		delete.pressed.connect(func() -> void:
+		body.add_child(_menu_row(
+			"Open cache folder", &"folder", _open_cache_folder.bind(game_id)
+		))
+		var delete: Gen2LauncherButton = _menu_row("Delete cache", &"trash", func() -> void:
 			sheet.close()
-			_delete_cache(game_id)
+			_confirm_delete_cache(game_id)
 		)
+		delete.variant = Gen2LauncherButton.Variant.ROW_DANGER
+		delete.repaint()
 		body.add_child(delete)
-
-	var art: Gen2LauncherButton = Gen2LauncherButton.create(
-		_palette, "Use your own art", Gen2LauncherButton.Variant.NEUTRAL, &"gallery"
-	)
-	art.tooltip_text = "Replace this cartridge's picture with an image of your own"
-	art.pressed.connect(func() -> void:
-		_art_game_id = game_id
-		sheet.close()
-		_art_dialog.show_picker(Vector2i(920, 620))
-	)
-	body.add_child(art)
-	if PokeCartridgeArt.has_custom_art(game_id):
-		var default_art: Gen2LauncherButton = Gen2LauncherButton.create(
-			_palette, "Use the default art", Gen2LauncherButton.Variant.NEUTRAL, &"refresh"
-		)
-		default_art.pressed.connect(func() -> void:
-			sheet.close()
-			revert_cartridge_art(game_id)
-		)
-		body.add_child(default_art)
 
 	sheet.add_action(_reimport_action(
 		sheet, game_id, "Re-import" if state != RomCache.STATE_MISSING else "Import"
 	))
+	sheet.open(self)
+
+
+func _menu_row(label: String, glyph: StringName, chosen: Callable) -> Gen2LauncherButton:
+	var button: Gen2LauncherButton = Gen2LauncherButton.create(
+		_palette, label, Gen2LauncherButton.Variant.ROW, glyph
+	)
+	button.pressed.connect(chosen)
+	return button
+
+
+func _confirm_delete_cache(game_id: StringName) -> void:
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.question(
+		_palette, "Delete %s's cache?" % RomRegistry.title_for(game_id)
+	)
+	sheet.body().add_child(Gen2LauncherUI.muted(
+		_palette, "You will need its file again to play. %s" % SAVES_ARE_SAFE
+	))
+	var delete: Gen2LauncherButton = Gen2LauncherButton.create(
+		_palette, "Delete", Gen2LauncherButton.Variant.DANGER, &"trash"
+	)
+	delete.pressed.connect(func() -> void:
+		sheet.close()
+		_delete_cache(game_id)
+	)
+	sheet.add_action(delete)
 	sheet.open(self)
 
 

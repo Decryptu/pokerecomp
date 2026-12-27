@@ -768,10 +768,8 @@ func _pick_from(title: String, options: Dictionary, current: int, handler: Calla
 	var here: Button = null
 	for number: int in options:
 		var row: Gen2LauncherButton = Gen2LauncherButton.create(
-			_palette, options[number], Gen2LauncherButton.Variant.QUIET
+			_palette, options[number], Gen2LauncherButton.Variant.ROW
 		)
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.pressed.connect(func() -> void:
 			sheet.close()
 			handler.call(number)

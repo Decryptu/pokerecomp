@@ -37,8 +37,12 @@ static func _mixture() -> Dictionary:
 	out[String(RomRegistry.CRYSTAL)] = "incomplete"
 	return out
 
+## Past the longest tween a page or its title picture arrives on.
+const SETTLED_MSEC: int = 1600
+
 var _output: String = ""
 var _frames: int = 0
+var _since: int = 0
 var _launcher: Control = null
 var _mode: String = "light"
 var _page: String = "shelf"
@@ -89,6 +93,7 @@ func _initialize() -> void:
 	root.size = Vector2i(width, height)
 
 	_mode = mode
+	Gen2OptionsStore.current().ui_theme = StringName(mode)
 	_page = page
 	_state = state
 	# Photographing a dev cartridge needs it on the shelf; nothing is saved.
@@ -104,6 +109,7 @@ func _process(_delta: float) -> bool:
 	# A node added during _initialize is not ready until the first frame, so the
 	# seams are driven here rather than beside the instantiation.
 	if _frames == 1:
+		_since = Time.get_ticks_msec()
 		_launcher.preview_theme(StringName(_mode))
 		if STATES.has(_state):
 			_launcher.preview_slot_states(STATES[_state])
@@ -142,7 +148,7 @@ func _process(_delta: float) -> bool:
 	# actually leaving.
 	if _frames == 24 and _fade > 0:
 		_launcher.preview_fade_step(_fade)
-	if _frames < 26:
+	if _frames < 26 or Time.get_ticks_msec() - _since < SETTLED_MSEC:
 		return false
 	var image: Image = PokeToolPath.capture(root)
 	if image == null:

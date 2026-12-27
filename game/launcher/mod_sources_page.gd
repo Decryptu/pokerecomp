@@ -27,12 +27,12 @@ static func create(palette: Gen2LauncherTheme) -> Gen2ModSourcesPage:
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", Gen2LauncherUI.GAP_LG)
+	add_theme_constant_override("separation", Gen2LauncherUI.GAP_MD)
 
 	var head: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
 	add_child(head)
 	var back: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-		_theme, &"back", Gen2LauncherButton.Variant.QUIET, 42.0
+		_theme, &"back", Gen2LauncherButton.Variant.NEUTRAL, Gen2LauncherUI.TOUCH_TARGET
 	)
 	back.tooltip_text = "Back to the mod list"
 	back.pressed.connect(func() -> void: closed.emit())
@@ -40,11 +40,10 @@ func _build() -> void:
 	var text: VBoxContainer = Gen2LauncherUI.column(2)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(text)
-	text.add_child(Gen2LauncherUI.title(_theme, "Sources", Gen2LauncherTheme.FONT_TITLE))
+	text.add_child(Gen2LauncherUI.title(_theme, "Sources", 23))
 	text.add_child(Gen2LauncherUI.muted(
 		_theme,
-		"A source lists mods hosted by their authors. Following one is trusting"
-			+ " whoever publishes it.",
+		"Lists of mods kept by other people. Only follow ones you trust.",
 	))
 
 	var add_row: HFlowContainer = Gen2LauncherUI.actions()
@@ -63,7 +62,7 @@ func _build() -> void:
 
 	var scroll: Gen2LauncherScroll = Gen2LauncherScroll.create()
 	add_child(scroll)
-	_list = Gen2LauncherUI.column(Gen2LauncherUI.GAP_MD)
+	_list = Gen2LauncherUI.column(Gen2LauncherUI.GAP_SM)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.content().add_child(_list)
 
@@ -81,7 +80,7 @@ func refresh() -> void:
 
 func _card(source: Dictionary) -> Control:
 	var feed: String = String(source["feed"])
-	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_theme, Gen2LauncherTheme.RADIUS_MD, 18)
+	var panel: Gen2LauncherCard = Gen2LauncherCard.create(_theme, Gen2LauncherTheme.RADIUS_SM, 16, 10)
 	var line: HBoxContainer = Gen2LauncherUI.row(Gen2LauncherUI.GAP_MD)
 	panel.add_child(line)
 	var text: VBoxContainer = Gen2LauncherUI.column(1)
@@ -96,7 +95,7 @@ func _card(source: Dictionary) -> Control:
 	text.add_child(Gen2LauncherUI.muted(_theme, _listing_line(feed)))
 
 	var update: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-		_theme, &"refresh", Gen2LauncherButton.Variant.NEUTRAL, 40.0
+		_theme, &"refresh", Gen2LauncherButton.Variant.NEUTRAL, Gen2LauncherUI.TOUCH_TARGET
 	)
 	update.tooltip_text = "Read this source again"
 	update.pressed.connect(func() -> void: refresh_requested.emit(feed))
@@ -105,7 +104,7 @@ func _card(source: Dictionary) -> Control:
 	# The built-in one is part of the build, so there is no button to drop it.
 	if not PokeModIndex.is_built_in_source(feed):
 		var forget: Gen2LauncherButton = Gen2LauncherButton.icon_only(
-			_theme, &"trash", Gen2LauncherButton.Variant.DANGER, 40.0
+			_theme, &"trash", Gen2LauncherButton.Variant.DANGER, Gen2LauncherUI.TOUCH_TARGET
 		)
 		forget.tooltip_text = "Stop following this source"
 		forget.pressed.connect(func() -> void: _unfollow(feed))
@@ -120,7 +119,7 @@ static func _listing_line(feed: String) -> String:
 	if not bool(cached.get("ok", false)):
 		return "Not read yet"
 	var entries: Array = cached["entries"]
-	return "%d mod%s  read %s ago" % [
+	return "%d mod%s  ·  read %s ago" % [
 		entries.size(), "" if entries.size() == 1 else "s",
 		PokeModIndex.age_text(int(cached.get("age", 0))),
 	]
