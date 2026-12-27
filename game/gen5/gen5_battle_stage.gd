@@ -1,0 +1,239 @@
+class_name Gen5BattleStage
+extends Gen5BattleThink
+
+## How a battle opens and closes: who appears and is sent out, who won, what that is worth, and what
+## the party keeps of it (`battle_main.c`, the client's exits).
+
+const VICTORY: String = "won"
+const DEFEAT: String = "lost"
+const DRAW: String = "draw"
+const FLED: String = "fled"
+const FOE_FLED: String = "foe_fled"
+const CAPTURE: String = "caught"
+const FLAGS: Dictionary = {"legendary": 6, "roaming": 3, "of_n": 200, "ambush": 4, "dream": 5} ## The message each kind of meeting opens with.
+const WON_AGAINST: int = 1 ## Occasions of a trainer's words.
+const FACILITY_LINES: int = 3
+const WIN_MUSIC: int = 1149 ## `SEQ_BGM_WIN2`.
+const MOST_MONEY: int = 99999
+const LOSS_BY_BADGE: Array[int] = [2, 4, 6, 9, 12, 16, 20, 25, 30]
+const MOST_CAN_CHANGE_HANDS: int = 9999999
+
+var brought: Array[int] = [] ## The items the player's Pokémon came with, by slot.
+var outcome_is: String = ""
+
+
+func is_trainer_battle() -> bool:
+	return type in [TRAINER, FACILITY, LINK]
+
+
+func open_battle() -> void: ## Everything until the first choice.
+	for mon: Gen5Battler in clients[0].party:
+		brought.append(0)
+	for mon: Gen5Battler in clients[0].party:
+		brought[mon.id] = mon.item
+	for client: Client in clients:
+		if client != null:
+			set_disguises(client)
+			for mon: Gen5Battler in standing_of(client):
+				shown_hp[mon.id] = mon.hp
+	if is_trainer_battle():
+		_trainers_appear()
+	else:
+		_wild_appear()
+	_send_all_out()
+	start_battle()
+
+
+func standing_of(client: Client) -> Array[Gen5Battler]: ## Those a battle begins with.
+	return client.party.slice(0, bench_start(client.id)).filter(func(mon: Gen5Battler) -> bool: return mon.can_battle())
+
+
+func _numbers(some: Array[Gen5Battler]) -> Array:
+	return some.map(func(mon: Gen5Battler) -> int: return mon.id)
+
+
+func _wild_appear() -> void:
+	var foes: Array[Gen5Battler] = standing_of(clients[1])
+	put("encounter", {"mons": foes.map(shown_at)})
+	var entry: int = 1 if foes.size() == 1 else 2
+	for flag: String in FLAGS:
+		if entry == 1 and bool(setup.get(flag, false)):
+			entry = FLAGS[flag]
+			break
+	say([STD, entry] + _numbers(foes))
+
+
+func _foes() -> Array[Client]:
+	return clients.filter(func(client: Client) -> bool: return client != null and client.id & 1 != 0)
+
+
+func _trainers_appear() -> void:
+	var foes: Array[Client] = _foes()
+	var ids: Array = foes.map(func(client: Client) -> int: return client.id)
+	put("trainers", {"clients": ids, "classes": foes.map(func(client: Client) -> int: return int(client.trainer.get("class", 0)))})
+	say([STD, (8 if type == LINK else 7) + (2 if foes.size() > 1 else 0)] + ids)
+	for client: Client in foes:
+		put("party_gauge", {"client": client.id, "shown": true, "balls": balls(client.id)})
+	for client: Client in foes:
+		_send_first(client)
+	for client: Client in foes:
+		put("party_gauge", {"client": client.id, "shown": false})
+
+
+func _send_all_out() -> void:
+	if is_trainer_battle():
+		put("party_gauge", {"client": 0, "shown": true, "balls": balls(0)})
+	if clients[2] != null:
+		_send_first(clients[2])
+	_send_first(clients[0])
+	if is_trainer_battle():
+		put("party_gauge", {"client": 0, "shown": false})
+
+
+func _send_first(client: Client) -> void:
+	var out: Array[Gen5Battler] = standing_of(client)
+	if client.id == 0:
+		say([STD, 10 + out.size()] + _numbers(out))
+	else:
+		say([STD, (17 if type == LINK else 14) + out.size() - 1, client.id] + _numbers(out))
+	put_out(client.id, out, true)
+
+
+func decide() -> String: ## `BattleMain_DetermineResult`.
+	if result == CAUGHT:
+		return CAPTURE
+	if not ran.is_empty():
+		var sides_gone: Array = [0, 1].filter(func(side: int) -> bool: return ran.any(func(client: int) -> bool: return client & 1 == side))
+		if sides_gone.size() == 2:
+			return FLED if type <= TRAINER else DRAW
+		return FLED if sides_gone[0] == 0 else FOE_FLED
+	var left: Array[int] = [0, 0]
+	for client: Client in clients:
+		if client != null:
+			left[client.id & 1] += able_count(client.id)
+	return DRAW if left[0] == 0 and left[1] == 0 else DEFEAT if left[0] == 0 else VICTORY
+
+
+func close_battle() -> void:
+	outcome_is = decide()
+	results["outcome"] = outcome_is
+	match type:
+		TRAINER:
+			_leave_trainers()
+		FACILITY, LINK:
+			_leave_facility()
+		WILD:
+			_leave_wild()
+	_keep_party()
+	put("end", {"outcome": outcome_is})
+
+
+func _leave_wild() -> void:
+	if outcome_is == VICTORY:
+		if not bool(setup.get("silent_faints", false)):
+			_give_bonus()
+	elif outcome_is in [DEFEAT, DRAW]:
+		_pay_for_losing(0x37)
+
+
+func _pay_for_losing(entry: int) -> void:
+	say([STD, 0x36, 0])
+	var lost: int = _loss()
+	if lost != 0:
+		say([STD, entry, 0, lost])
+		results["money"] = -lost
+		results["money_lost"] = lost
+	say([STD, 0x39, 0])
+	put("blackout")
+
+
+func _loss() -> int:
+	var highest: int = 0
+	for mon: Gen5Battler in clients[0].party:
+		highest = maxi(highest, mon.level)
+	return mini(highest * 4 * LOSS_BY_BADGE[clampi(int(setup.get("badges", 0)), 0, LOSS_BY_BADGE.size() - 1)], int(setup.get("money", 0)))
+
+
+func _give_bonus() -> void:
+	var bonus: int = bonus_money
+	if money_doubled:
+		bonus = mini(MOST_MONEY, bonus * 2)
+	if bonus != 0:
+		results["money"] = int(results["money"]) + bonus
+		say([STD, 0x3B, 0, bonus])
+
+
+func _prize() -> int:
+	var out: int = 0
+	for client: Client in _foes():
+		var last: Gen5Battler = mons[client.id * PARTY_SIZE + client.party.size() - 1]
+		out += last.level * int(client.trainer.get("money", 0)) * 4
+	if money_doubled:
+		out *= 2
+	return out * int(setup.get("prize_power", 100)) / 100
+
+
+func _leave_trainers() -> void:
+	if outcome_is != VICTORY:
+		if not bool(setup.get("no_blackout", false)):
+			_pay_for_losing(0x38)
+		return
+	put("music", {"id": int(setup.get("win_music", WIN_MUSIC))})
+	var foes: Array[Client] = _foes()
+	say([STD, 0x2C + foes.size() - 1] + foes.map(func(client: Client) -> int: return client.id))
+	for client: Client in foes:
+		slide_trainer(client.id, true)
+		say_words(client.id, WON_AGAINST)
+		if client != foes.back():
+			slide_trainer(client.id, false)
+	var prize: int = _prize()
+	if prize != 0:
+		results["money"] = prize
+		say([STD, 0x3A, 0, prize])
+	_give_bonus()
+
+
+func _leave_facility() -> void:
+	if outcome_is == VICTORY:
+		put("music", {"id": int(setup.get("win_music", WIN_MUSIC))})
+	if outcome_is not in [VICTORY, DEFEAT]:
+		return
+	var foes: Array[Client] = _foes()
+	for client: Client in foes:
+		slide_trainer(client.id, true)
+		var line: String = str(client.trainer.get("words_lost" if outcome_is == VICTORY else "words_won", ""))
+		if line.is_empty():
+			var entry: int = (int(client.trainer.get("id", 1)) - 1) * FACILITY_LINES + (2 if outcome_is == VICTORY else 1)
+			var lines: PackedStringArray = data.gen4_names(&"facility_messages")
+			line = lines[entry] if entry in range(lines.size()) else ""
+		if not line.is_empty():
+			put("message", {"text": line, "trainer": client.id})
+		if client != foes.back():
+			slide_trainer(client.id, false)
+
+
+func _keep_party() -> void: ## `BattleMain_StorePartiesToSetup`, and how everyone came out of it.
+	results["turns"] = turn
+	if type == TUTORIAL:
+		return
+	if type <= TRAINER:
+		for mon: Gen5Battler in clients[0].party:
+			mon.write_back(true)
+			if mon.appeared:
+				(results["appeared"] as Array).append(mon.id)
+			if type == TRAINER:
+				_keep_item(mon)
+		if type == TRAINER and str(clients[1].trainer.get("group", "")) in ["leader", "elite", "champion"]:
+			for mon: Gen5Battler in clients[0].party:
+				Gen5Mon.adjust_friendship(data, mon.record, Gen5Mon.Friendship.BEAT_LEADER, int(setup.get("location", 0)), random)
+	if type == WILD:
+		for mon: Gen5Battler in clients[1].party:
+			mon.write_back(true)
+
+
+func _keep_item(mon: Gen5Battler) -> void: ## What a trainer battle takes away comes back, unless it was eaten or used up.
+	var had: int = brought[mon.id]
+	if had == 0 or not bool(item(had).get("consumable", false)):
+		mon.record["item"] = had
+	elif mon.item != had:
+		mon.record["item"] = 0
