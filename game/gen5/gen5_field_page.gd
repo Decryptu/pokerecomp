@@ -18,6 +18,7 @@ var words: Gen5FieldTalk
 var screens: Gen5FieldScreens
 var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
+var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 
 
@@ -73,9 +74,10 @@ func step(pad: Gen4Pad) -> void:
 	_step_tasks()
 	banner.step()
 	view.show_step()
-	if not screens.has_screens() and not fading():
-		top.brightness = field.fades.main
-		bottom.brightness = field.fades.sub
+	if not screens.has_screens():
+		for screen: Gen4Surface in [top, bottom]:
+			if not fading() or screen not in _fade_screens:
+				screen.brightness = field.fades.main if screen == top else field.fades.sub
 	top.step_sprites()
 	bottom.step_sprites()
 
@@ -137,6 +139,21 @@ func on_place_name(row: Dictionary) -> void:
 		return
 	var text: String = data.gen4_names(&"locations")[place]
 	banner.show(text, int(field.header.icon), field.season())
+
+
+func on_fade(row: Dictionary) -> void: ## The lower screen has a fade of its own.
+	wipe(row.out, row.type, row.steps, row.frames, row.white, Callable(), [top] as Array[Gen4Surface])
+
+
+func on_hold_picture(_row: Dictionary) -> void:
+	_left = Gen5Dissolve.new(top)
+	add_task(_left.step)
+
+
+func on_dissolve(row: Dictionary) -> void:
+	if _left != null:
+		_left.let_go(row.frames)
+	_left = null
 
 
 func on_step(_row: Dictionary) -> void:

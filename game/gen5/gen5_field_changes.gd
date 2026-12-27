@@ -219,6 +219,7 @@ func cover(look: Look) -> void: ## `CallFieldMapEntranceOutTransition`
 	if WIPES.has(look):
 		_field.start_fade(true, WIPE_STEPS, 1, WIPES[look].x)
 		await _field.wait(WIPE_STEPS + 1)
+		_field.fades.main = -Gen5FieldFade.FULL
 	await _faded()
 
 
@@ -228,6 +229,8 @@ func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTr
 		await _field.ask({"kind": "screen", "screen": "season", "from": (season + 1) % 4, "to": _field.season()})
 		_field.fades.clear()
 		return
+	if look == Look.DISSOLVE or look == Look.CIRCLE or WIPES.has(look):
+		_field.fades.main = 0
 	if look == Look.DISSOLVE or look == Look.CIRCLE:
 		_field.fade_screens(Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, 0, -1)
 		_field.put({"kind": "dissolve", "frames": DISSOLVE_FRAMES})
