@@ -241,7 +241,7 @@ func _present(index: int) -> void: ## `RegisterHallOfFame_ShowMon_LeftSide`, and
 func _enliven(mon: Dictionary, part: Part) -> void: ## `Task_RegisterHallOfFame_IndivMonAnimAndCry`
 	var motion := Gen4PicFrames.new(data, int(mon["species"]), _parts[part], part == Part.BACK)
 	_motions.append(motion)
-	sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon["form"]), "delay": motion.cry_delay})
+	sounds.append(Gen4ChatotCry.row_for(mon, motion.cry_delay))
 
 
 func _show_front(side: int, way: int) -> void:

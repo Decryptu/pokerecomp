@@ -1,9 +1,8 @@
 class_name Gen4AudioCries
 extends RefCounted
 
-## Pokémon cries: one sequence, played with the instruments of the species' own bank, and the
-## fifteen ways the games bend it (`Sound_PlayPokemonCryEx`). Two of those play the sample
-## backwards on a hardware channel, with no sequence.
+## Pokémon cries: one sequence with the instruments of the species' own bank, and the fifteen ways the games bend it
+## (`Sound_PlayPokemonCryEx`). Two of those play the sample backwards on a hardware channel, with no sequence.
 
 enum Way { ## `PokemonCryMod`.
 	NORMAL, HALF, FIELD_EVENT, MID_MOVE, HYPER_VOICE_1, FAINT, HYPER_VOICE_2, HOWL_1, HOWL_2, UPROAR_1, UPROAR_2, PINCH, PINCH_HALF, CHORUS, POKEDEX,
@@ -19,7 +18,9 @@ const QUIETER: int = 30
 const ARCHIVE_VOLUME: int = -1 ## The sequence's own, 120, as `Sound_PlayPokemonCry` leaves it.
 const SLOTS: int = 2
 const BACKWARDS_RATE: float = 13379.0
-const BACKWARDS_CHANNELS: Array[int] = [14, 15]
+const WAVE_CHANNELS: Array[int] = [14, 15] ## Of a wave with no sequence.
+const TAUGHT: Array[int] = [Way.NORMAL, Way.HALF, Way.FAINT, Way.PINCH, Way.PINCH_HALF] ## `Sound_CanPlayChatotCry`
+const TAUGHT_VARIANCE: float = 0.25 ## Over its own speed, at most.
 const WAYS: Dictionary = { ## Frames before the cut, pitch in 64ths of a semitone, and the second voice's; or the speed of a backwards one.
 	Way.HALF: {"frames": 20},
 	Way.FIELD_EVENT: {"pitch": 64, "second": 20},
@@ -40,7 +41,8 @@ var two_at_once: bool = false ## `Sound_Set2PokemonCriesAllowed`, for a double b
 
 var _engine: WeakRef
 var _frames: int = 0
-var _backwards: int = 0 ## Channels held for it.
+var _taught: NdsSoundWave = null
+var _held: int = 0 ## Channels a wave with no sequence plays on.
 var _waiting: Array[Dictionary] = [{}, {}]
 var _slot: int = 0
 
@@ -53,10 +55,17 @@ func _sound() -> NdsSound:
 	return (_engine.get_ref() as Gen4AudioEngine).sound
 
 
-## [param pan] is -128 left to 127 right, [param delay] frames before it starts.
-func play(species: int, form: int = 0, way: Way = Way.NORMAL, volume: int = ARCHIVE_VOLUME, pan: int = 0, delay: int = 0) -> void:
+func teach(samples: PackedByteArray) -> void: ## What the player's Chatot says from now on; nothing, and it has its own cry again.
+	_taught = NdsSoundWave.once(samples) if not samples.is_empty() else null
+
+
+## [param pan] is -128 left to 127 right, [param delay] frames before it starts, which what an [param own] Chatot was taught knows nothing of.
+func play(species: int, form: int = 0, way: Way = Way.NORMAL, volume: int = ARCHIVE_VOLUME, pan: int = 0, delay: int = 0, own: bool = true) -> void:
 	var bank: int = _bank(species, form)
-	if delay > 0:
+	if own and species == Gen4ChatotCry.SPECIES and _taught != null and way in TAUGHT:
+		stop()
+		_play_wave(0, _taught, Gen4ChatotCry.RATE * (1.0 + randf() * TAUGHT_VARIANCE), volume, pan)
+	elif delay > 0:
 		_waiting[_slot] = {"delay": delay, "bank": bank, "way": way, "volume": volume, "pan": pan}
 		_slot = (_slot + int(two_at_once)) % SLOTS
 	else:
@@ -70,7 +79,7 @@ func _bank(species: int, form: int) -> int:
 
 
 func _play(bank: int, way: Way, volume: int, pan: int) -> void:
-	stop_backwards()
+	stop_waves()
 	var bent: Dictionary = WAYS.get(way, {})
 	if bent.has("speed"):
 		_play_backwards(bank, volume, pan, bent)
@@ -113,36 +122,42 @@ func _play_backwards(bank: int, volume: int, pan: int, bent: Dictionary) -> void
 	var stored: PackedByteArray = engine.sound.archive.wave_bytes(bank)
 	if stored.is_empty():
 		return
-	var wave := NdsSoundWave.backwards(stored)
-	var timer: int = int(NdsSoundTables.CLOCK / (BACKWARDS_RATE * float(bent["speed"])))
-	var gain: float = engine.gain_of(Gen4AudioEngine.Player.CRY)
+	stored = stored.slice(NdsSoundWave.HEADER)
+	stored.reverse()
+	var wave := NdsSoundWave.once(stored)
 	for voice: int in int(bent["voices"]):
-		var channel: int = BACKWARDS_CHANNELS[voice]
-		engine.sound.driver.lock(1 << channel)
-		var level: int = (volume if volume != ARCHIVE_VOLUME else NdsSoundPlayer.FULL) if voice == 0 else _quieter(volume)
-		engine.sound.driver.mixer.start(channel, wave, level, clampi(NdsSoundMixer.MONO + pan / 2, 0, 127), timer, gain)
-		_backwards |= 1 << channel
+		_play_wave(voice, wave, BACKWARDS_RATE * float(bent["speed"]), volume if voice == 0 else _quieter(volume), pan)
+
+
+func _play_wave(voice: int, wave: NdsSoundWave, rate: float, volume: int, pan: int) -> void: ## `Sound_PlayWaveOut`
+	var channel: int = WAVE_CHANNELS[voice]
+	var driver: NdsSoundDriver = _sound().driver
+	driver.lock(1 << channel)
+	var level: int = volume if volume != ARCHIVE_VOLUME else NdsSoundPlayer.FULL
+	var gain: float = (_engine.get_ref() as Gen4AudioEngine).gain_of(Gen4AudioEngine.Player.CRY)
+	driver.mixer.start(channel, wave, level, clampi(NdsSoundMixer.MONO + pan / 2, 0, 127), int(NdsSoundTables.CLOCK / rate), gain)
+	_held |= 1 << channel
 
 
 func stop(frames: int = 0) -> void: ## `Sound_StopPokemonCries`, and those still to come.
 	_sound().stop(Gen4AudioEngine.Handle.CRY, frames)
 	_sound().stop(Gen4AudioEngine.Handle.ECHO, frames)
-	stop_backwards()
+	stop_waves()
 	_waiting = [{}, {}]
 	_frames = 0
 
 
-func stop_backwards() -> void:
-	for channel: int in BACKWARDS_CHANNELS:
-		if _backwards >> channel & 1:
+func stop_waves() -> void:
+	for channel: int in WAVE_CHANNELS:
+		if _held >> channel & 1:
 			_sound().driver.mixer.stop(channel)
-	_sound().driver.unlock(_backwards)
-	_backwards = 0
+	_sound().driver.unlock(_held)
+	_held = 0
 
 
 func is_playing() -> bool: ## `Sound_IsPokemonCryPlaying`; a cry still waiting does not count.
-	if _backwards != 0:
-		return _sound().driver.mixer.is_sounding(BACKWARDS_CHANNELS[0])
+	if _held != 0:
+		return _sound().driver.mixer.is_sounding(WAVE_CHANNELS[0])
 	return _sound().count(Gen4AudioEngine.Player.CRY) > 0
 
 
@@ -152,6 +167,8 @@ func is_waiting() -> bool:
 
 func frame() -> void:
 	_step_cut()
+	if _held != 0 and not is_playing(): # `Sound_UpdateChatotCry`
+		stop_waves()
 	for slot: int in SLOTS:
 		var cry: Dictionary = _waiting[slot]
 		if cry.is_empty():

@@ -21,6 +21,7 @@ static func player(data: GameData, state: Gen4State, more: Dictionary = {}) -> D
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "ot_id": state.trainer_id, "rival_name": state.rival_name,
 		"badges": state.badges, "money": state.money, "options": state.options, "caught": state.dex_caught, "random": state.random,
 		"storage_full": state.free_box() < 0, "box": state.open_box(), "free_box": state.free_box(), "box_names": Gen4Storage.names(data, state),
+		"chatter": Gen4ChatotCry.loudness(state),
 	}
 	out.merge(more, true)
 	out["game"] = data.id
@@ -62,6 +63,10 @@ static func afoot(setup: Dictionary, battler: int) -> int:
 		return NOBODY
 	var seat: int = battler & 1 if pairs and type & Gen4BattleIds.BATTLE_TYPE_2VS2 == 0 else battler
 	return int((setup.get("afoot", {}) as Dictionary).get(seat, NOBODY))
+
+
+static func says_own(setup: Dictionary, battler: int) -> bool: ## `BattleSystem_GetChatotCry`: whether a Chatot there says what the player's was taught.
+	return battler == 0 or battler == 2 and int(setup.get("type", 0)) & Gen4BattleIds.BATTLE_TYPE_2VS2 == 0
 
 
 static func trainer(data: GameData, own: Dictionary, number: int) -> Dictionary: ## A trainer's record as the battle shows it, the rival under the name the player gave.

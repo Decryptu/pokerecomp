@@ -4,9 +4,9 @@ extends RefCounted
 ## entries' places are those of `SaveData.pageInfo` in the running games; what the row has no name for stays.
 
 const ENTRIES: Dictionary = {
-	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "groups": 0x5374, "television": 0x74E0, "poffins": 0x5050, "seals": 0x6058, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "underground": 0x39D8, "wild": 0x72D0, "ribbons": 0x72C0, "geonet": 0x96D4, "frontier": 0x65BC, "friends": 0x8F10, "rankings": 0x806C},
-	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "groups": 0x5610, "television": 0x8180, "poffins": 0x52E8, "seals": 0x6374, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "underground": 0x3C60, "wild": 0x7F24, "ribbons": 0x7F10, "geonet": 0xA4C0, "frontier": 0x68E0, "friends": 0x9BF8, "rankings": 0x8D50},
-	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "groups": 0x440C, "seals": 0x4D00, "clips": 0x3770, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "geonet": 0x8D40, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "athletics": 0xD9D4, "statues": 0xBA4C, "guests": 0xE714, "album": 0xC73C, "friends": 0x847C, "rankings": 0x75D8},
+	&"diamond": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x624, "vars": 0xD9C, "place": 0x1238, "poketch": 0x114C, "dex": 0x12DC, "misc": 0x1E84, "objects": 0x25D4, "case": 0x58E4, "journal": 0x5480, "groups": 0x5374, "television": 0x74E0, "poffins": 0x5050, "seals": 0x6058, "clips": 0x43B4, "records": 0x5F08, "mailbox": 0x4BEC, "words": 0xC0E0, "daycare": 0x141C, "underground": 0x39D8, "wild": 0x72D0, "ribbons": 0x72C0, "geonet": 0x96D4, "frontier": 0x65BC, "chatot": 0x61CC, "friends": 0x8F10, "rankings": 0x806C},
+	&"platinum": {"system": 0, "player": 0x64, "party": 0x98, "bag": 0x630, "vars": 0xDAC, "place": 0x1280, "poketch": 0x1160, "dex": 0x1328, "misc": 0x20C4, "objects": 0x2858, "case": 0x5B88, "journal": 0x5720, "groups": 0x5610, "television": 0x8180, "poffins": 0x52E8, "seals": 0x6374, "clips": 0x4644, "records": 0x61B0, "mailbox": 0x4E80, "words": 0xCEB0, "daycare": 0x1654, "underground": 0x3C60, "wild": 0x7F24, "ribbons": 0x7F10, "geonet": 0xA4C0, "frontier": 0x68E0, "chatot": 0x64EC, "friends": 0x9BF8, "rankings": 0x8D50},
+	&"heartgold": {"system": 0, "player": 0x60, "party": 0x90, "bag": 0x644, "vars": 0xDE4, "place": 0x1234, "dex": 0x12B8, "misc": 0x2064, "objects": 0x2348, "case": 0x4518, "groups": 0x440C, "seals": 0x4D00, "clips": 0x3770, "records": 0x4B3C, "mailbox": 0x3FA8, "words": 0xBA78, "daycare": 0x15FC, "wild": 0x68A4, "ribbons": 0x6890, "geonet": 0x8D40, "gear": 0xBAE0, "safari": 0xC13C, "apricorns": 0xE558, "frontier": 0x5264, "chatot": 0x4E74, "athletics": 0xD9D4, "statues": 0xBA4C, "guests": 0xE714, "album": 0xC73C, "friends": 0x847C, "rankings": 0x75D8},
 }
 const NAME_LENGTH: int = 8
 const PLAYER: Dictionary = {"trainer_id": [0x14, 4], "money": [0x18, 4], "gender": [0x1C, 1], "coins": [0x24, 2]}
@@ -80,6 +80,7 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 		_television(extra)
 	_raw(extra, Gen4RecordGroups.KEY, "groups", Gen4RecordGroups.SIZE * Gen4RecordGroups.Entry.size())
 	_friends(extra)
+	_chatot(extra)
 	_rankings(extra)
 	Gen4SramSayings.new(block, entries, family).run(extra)
 	if entries.has("guests"):
@@ -150,7 +151,10 @@ func _mailbox(extra: Dictionary) -> void:
 
 
 func _raw(extra: Dictionary, key: String, entry: String, size: int) -> void: ## What stays as the cartridge has it.
-	var at: int = entries[entry]
+	_raw_at(extra, key, entries[entry], size)
+
+
+func _raw_at(extra: Dictionary, key: String, at: int, size: int) -> void:
 	if not block.writing:
 		extra[key] = Marshalls.raw_to_base64(block.bytes.slice(at, at + size))
 	elif extra.has(key):
@@ -170,6 +174,14 @@ func _friends(extra: Dictionary) -> void: ## `WiFiList`, once there is something
 		_raw(extra, Gen4Friends.KEY, "friends", size)
 		for index: int in account.size():
 			block.bytes[at + index] = account[index]
+
+
+func _chatot(extra: Dictionary) -> void: ## `ChatotCry`, once there is one.
+	var at: int = entries["chatot"]
+	if block.writing:
+		block.put(at, 4, int(extra.has(Gen4ChatotCry.KEY)))
+	if block.peek(at, 4) != 0:
+		_raw_at(extra, Gen4ChatotCry.KEY, at + 4, Gen4ChatotCry.SIZE)
 
 
 func _guests(extra: Dictionary) -> void: ## `TrainerHouse`, once somebody is in it.

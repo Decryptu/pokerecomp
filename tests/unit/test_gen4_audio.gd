@@ -141,6 +141,20 @@ func test_a_cry_is_bent_doubled_cut_or_turned_around() -> void:
 	assert_false(_audio.is_cry_playing())
 
 
+func test_the_players_chatot_says_what_it_was_taught() -> void:
+	var state := Gen4State.new(RomRegistry.PLATINUM)
+	Gen4ChatotCry.store(state, PackedByteArray([100, 100, 156, 156]))
+	_audio.chatot_cry = state.extra[Gen4ChatotCry.KEY]
+	_audio.take({"kind": "cry", "species": Gen4ChatotCry.SPECIES, "variation": Gen4AudioCries.Way.FAINT})
+	assert_eq(_engine.sound.driver._locked, 0x4000)
+	assert_between(_frames_while(_audio.is_cry_playing), 23, 31)
+	_frames(1)
+	assert_eq(_engine.sound.driver._locked, 0)
+	for other: Dictionary in [{"own": false}, {"variation": Gen4AudioCries.Way.POKEDEX}]:
+		_audio.take({"kind": "cry", "species": Gen4ChatotCry.SPECIES}.merged(other))
+		assert_eq(_engine.sound.driver._locked, 0)
+
+
 func test_two_cries_sound_together_while_a_battle_opens() -> void:
 	for together: bool in [false, true]:
 		_audio.take({"kind": "two_cries", "on": together})

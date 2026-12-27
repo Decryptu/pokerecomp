@@ -116,7 +116,7 @@ const KEYS: Dictionary[String, String] = {
 	"move_volume": "volume frames id?",
 	"adjust_sound": "id volume",
 	"player_volume": "player volume",
-	"cry": "species form? variation?",
+	"cry": "species form? variation? own?",
 	"fanfare": "id",
 	"music": "id",
 	"scene": "scene id",

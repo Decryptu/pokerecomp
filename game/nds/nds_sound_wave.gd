@@ -52,11 +52,8 @@ static func decode(bytes: PackedByteArray) -> NdsSoundWave: ## An SWAV's header 
 	return out
 
 
-static func backwards(bytes: PackedByteArray) -> NdsSoundWave: ## A PCM8 wave played once from its end, for two of the cries.
+static func once(samples: PackedByteArray) -> NdsSoundWave: ## Of PCM8 samples, for what no sequence plays.
 	var out := NdsSoundWave.new()
-	out.timer = bytes.decode_u16(4)
-	var samples: PackedByteArray = bytes.slice(HEADER)
-	samples.reverse()
 	out._draw(samples, 1, LEAD)
 	return out
 

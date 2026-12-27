@@ -222,6 +222,7 @@ func _show_trade(row: Dictionary) -> void:
 
 func _show_storage(row: Dictionary) -> void:
 	_show(Gen4StoragePage.for_game(_page().data, _page().state, {"mode": row["mode"]}), func(result: Dictionary) -> Variant:
+		Gen4ChatotCry.forget(_page().state)
 		if result.get("used", false):
 			_page().field.journal.note(Gen4Journal.Place.USED_PC)
 		return null)

@@ -127,7 +127,7 @@ func _look_at(which: int) -> void: ## `PCHallOfFame_HighlightCurrentPokemon`
 
 
 func _cry() -> void:
-	sounds.append({"kind": "cry", "species": int(team()[mon]["species"]), "form": int(team()[mon]["form"])})
+	sounds.append({"kind": "cry", "species": int(team()[mon]["species"]), "form": int(team()[mon]["form"]), "own": false})
 
 
 func _draw_team() -> void: ## Which of them was in front stays so for the next team.

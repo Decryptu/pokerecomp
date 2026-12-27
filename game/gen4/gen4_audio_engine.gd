@@ -350,7 +350,7 @@ func is_cry_playing() -> bool: ## Or waiting for its delay.
 
 func silence() -> void: ## `Sound_StopWaveOutAndSequences`.
 	sound.stop_all()
-	cries.stop_backwards()
+	cries.stop_waves()
 	_state = State.IDLE
 
 

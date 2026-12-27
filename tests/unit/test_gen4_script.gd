@@ -1,6 +1,22 @@
 extends Gen4FieldTest
 
 
+class MadeUpSound extends NdsMicrophone: ## Half a second of a square wave, or a system that refuses.
+	var there: bool = true
+
+	func _open() -> Error:
+		if there:
+			state = State.OPEN
+			var frames := PackedVector2Array()
+			for index: int in 24000:
+				frames.append(Vector2.ONE * (-0.5 if index % 480 < 240 else 0.125))
+			hear(frames, 48000.0)
+		return OK if there else ERR_UNAVAILABLE
+
+	func _step() -> void:
+		pass
+
+
 func _said(rows: Array[Dictionary]) -> Array:
 	return rows.filter(func(row: Dictionary) -> bool: return row.kind == "say").map(func(row: Dictionary) -> String: return row.text)
 
@@ -114,3 +130,27 @@ func test_a_lifts_floor_is_shown_until_the_script_empties_its_variable() -> void
 	var seen: Array = kinds(run(on)).filter(func(kind: String) -> bool: return kind in ["floor", "say", "close_purse", "close_box"])
 	assert_eq(seen, ["floor", "say", "say", "close_purse", "close_box"])
 	on.close()
+
+
+func test_a_chatot_learns_what_it_hears_until_it_is_gone() -> void:
+	for there: bool in [false, true]:
+		var on: Gen4Field = _start([[
+			["try_record_chatot_cry", 0x4001], ["compare_var_to_value", 0x4001, 0], ["go_to_if", 1, "over"], ["stop_recording_chatot_cry"], ["store_recorded_chatot_cry"],
+			["over:"], ["check_recorded_chatot_cry_is_playable", 0x4002], ["end"],
+		]])
+		var sounds := on.scripts.helper(Gen4ScriptSounds) as Gen4ScriptSounds
+		sounds.microphone = MadeUpSound.new()
+		(sounds.microphone as MadeUpSound).there = there
+		run(on)
+		assert_eq([on.state.variable(0x4001), on.state.variable(0x4002), Gen4ChatotCry.loudness(on.state)], [int(there), int(there), 1 if there else 0])
+		assert_eq(sounds.microphone.state, NdsMicrophone.State.SHUT)
+		if there:
+			var said: PackedByteArray = Gen4ChatotCry.samples_of(on.state.extra[Gen4ChatotCry.KEY])
+			assert_eq([said.size(), said.decode_s8(0), said.decode_s8(10), said.decode_s8(1500)], [2000, -128, 64, 0])
+			on.state.party = [{"species": Gen4ChatotCry.SPECIES}]
+			Gen4ChatotCry.forget(on.state)
+			assert_true(on.state.extra.has(Gen4ChatotCry.KEY))
+			on.state.party = []
+			Gen4ChatotCry.forget(on.state)
+			assert_false(on.state.extra.has(Gen4ChatotCry.KEY))
+		on.close()

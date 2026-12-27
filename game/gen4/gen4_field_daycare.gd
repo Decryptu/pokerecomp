@@ -156,6 +156,7 @@ func deposit(slot: int) -> void: ## `Daycare_MoveToEmptySlotFromParty`
 		Gen4Mon.set_form(_field.data, mon, 0)
 	mon["mood"] = 0
 	_field.state.party.remove_at(slot)
+	Gen4ChatotCry.forget(_field.state)
 	record.mons.append({"mon": mon, "steps": 0})
 	Gen4FieldDeeds.did(_field.state, _field.family, Gen4FieldDeeds.Deed.DAY_CARE)
 
