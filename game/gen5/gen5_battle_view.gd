@@ -2,8 +2,8 @@ class_name Gen5BattleView
 extends RefCounted
 
 ## What a battle of Generation 5 shows on its upper screen: the arena and who fights there, whatever
-## [Gen5EffectMachine] plays, the blinks, changes and turns the games do without a script, and an idle
-## camera (`btlv_effect.c`).
+## [Gen5EffectMachine] plays, the blinks of whoever is hit, an idle camera and the song of a battle that
+## goes badly (`btlv_effect.c`).
 
 signal stepped
 
@@ -18,15 +18,10 @@ const BLOW_BLINKS: int = 3
 const BLOW_TICKS: int = 3
 const BLOWN: Dictionary[bool, Vector3i] = {true: Vector3i(2, 2, 2), false: Vector3i(24, 24, 24)} ## By whether the move was physical.
 const PALE := Vector3i(31, 31, 31)
-const CHANGE_CLEAR: int = 16
-const CHANGE_COARSE: int = 8
-const CHANGE_TICKS: int = 8
-const CHANGE_BEGINS: int = 0x253
-const CHANGE_ENDS: int = 0x254
-const DOLL_LEAVES: int = 0x264
-const DOLL_COMES: int = 0x265
-const DOLL_COLOURS: int = 0
-const PLAYER_VOLUME: StringName = &"move_volume"
+const DANGER: StringName = &"SEQ_BGM_BATTLEPINCH"
+const DANGER_COMES: int = 8 ## Ticks the song takes to give way,
+const DANGER_ENDS: int = 24 ## and to come back.
+const CONDITIONS: Array[StringName] = [&"", &"paralysis", &"sleep", &"freeze", &"burn", &"poison", &"poison"]
 
 var page: Gen4Page
 var data: GameData
@@ -41,10 +36,13 @@ var banners: Array[Gen5AbilityBanner] = []
 var facts: Array[Dictionary] = [] ## By position: species, form, weight, shiny, floats, of_n, famous, ball, substitute, status, weak, physical.
 var trainer_classes: Array[int] = [0, 0, 0, 0]
 var multi: bool = false
+var wild: bool = false
 var idle: Idle = Idle.NEVER
+var tasks: int = 0 ## What [Gen5BattleStaging] is about.
+var calm: bool = false ## The song is no longer the battle's.
 var _queue: Array[Callable] = [] ## Effects asked for while another was shown.
 var _blows: Dictionary[int, int] = {} ## By position, ticks since.
-var _turns: bool = false
+var _endangered: bool = false
 var _idle_ticks: int = 0
 var _idle_last: int = -1
 var _acting: Dictionary[int, bool] = {} ## The trainers whose motion has not come to its end.
@@ -89,18 +87,26 @@ func fact(position: int, name: StringName) -> int:
 
 
 func add(position: int, looks: Dictionary) -> void: ## [param looks]: species, form, gender, shiny, personality, ball and what else [member facts] has.
-	var species: int = looks["species"]
-	var record: Dictionary = data.species(species)
-	facts[position] = looks.duplicate()
-	facts[position]["weight"] = record.get("weight", 0)
-	facts[position]["floats"] = record.get("no_bounce", false)
-	var fighter: Gen5Fighter = arena.put(position, _rig(position), species)
+	know(position, looks)
+	var fighter: Gen5Fighter = arena.put(position, rig(position), looks["species"])
 	fighter.flat = true
 	if looks.get("substitute", false):
 		set_doll(position, true, true)
+	if looks.get("hidden", false):
+		fighter.visible = false
 
 
-func _rig(position: int) -> Gen5Rig:
+func know(position: int, looks: Dictionary) -> void:
+	var record: Dictionary = data.species(looks["species"])
+	facts[position] = looks.merged({"weight": record.get("weight", 0), "floats": record.get("no_bounce", false)}, true)
+
+
+func set_condition(position: int, condition: int) -> void: ## As [method Gen5BattleBox.set_condition].
+	if standing(position) != null:
+		facts[position]["status"] = CONDITIONS[condition]
+
+
+func rig(position: int) -> Gen5Rig:
 	var looks: Dictionary = facts[position]
 	return Gen5Pics.rig_of(data, looks["species"], looks.get("gender", 0), position & 1 == 0, looks.get("shiny", false), looks.get("form", 0), looks.get("personality", 0))
 
@@ -112,7 +118,7 @@ func remove(position: int) -> void:
 
 
 func set_doll(position: int, on: bool, remember: bool) -> void:
-	standing(position).show_rig(Gen5Pics.doll(data, position & 1 == 0) if on else _rig(position))
+	standing(position).show_rig(Gen5Pics.doll(data, position & 1 == 0) if on else rig(position))
 	if remember:
 		facts[position]["substitute"] = on
 
@@ -122,7 +128,7 @@ func transform(position: int, into: int) -> void:
 		return
 	for name: String in ["species", "form", "gender", "shiny", "personality", "weight", "floats"]:
 		facts[position][name] = facts[into].get(name, 0)
-	standing(position).show_rig(_rig(position))
+	standing(position).show_rig(rig(position))
 
 
 func put_trainer(position: int, trainer_class: int, at: Vector3i = Vector3i.ZERO) -> void:
@@ -191,6 +197,17 @@ func veil_all() -> void:
 			facts[position]["veiled"] = false
 
 
+func show_box(position: int, panel: Dictionary) -> void: ## Without one, it goes.
+	var box: Gen5BattleBox = boxes.of(position)
+	if box == null:
+		return
+	if panel.is_empty():
+		box.hide()
+	else:
+		box.show_panel(panel, wild)
+	set_condition(position, panel.get("condition", 0))
+
+
 # --- What it plays --------------------------------------------------------------------------------------------------
 
 func play(number: int, from: int = NOBODY, to: int = NOBODY, with: Dictionary[Gen5EffectMachine.Has, int] = {}) -> void:
@@ -205,7 +222,7 @@ func _when_free(what: Callable) -> void:
 
 
 func busy() -> bool:
-	return machine.running() or not _queue.is_empty() or not _blows.is_empty() or _turns
+	return machine.running() or not _queue.is_empty() or not _blows.is_empty() or tasks > 0
 
 
 func blow(position: int, physical: bool) -> void: ## `BattleViewEffect_StartDamage`
@@ -289,8 +306,30 @@ func clear_faded_message() -> void:
 
 
 func hush(from: int, to: int, ticks: int) -> void:
-	page.sounds.append({"kind": PLAYER_VOLUME, "volume": from, "frames": 0})
-	page.sounds.append({"kind": PLAYER_VOLUME, "volume": to, "frames": ticks / 2})
+	page.sounds.append({"kind": "music_volume", "volume": from, "frames": 0})
+	page.sounds.append({"kind": "music_volume", "volume": to, "frames": ticks})
+
+
+func sing(id: Variant) -> void: ## From the top, and whatever the danger.
+	_leave_danger(0)
+	calm = true
+	page.sounds.append({"kind": "music", "id": id})
+
+
+func _step_danger() -> void:
+	if _endangered == boxes.in_danger() or calm or boxes.busy():
+		return
+	if _endangered:
+		_leave_danger(DANGER_ENDS)
+	else:
+		_endangered = true
+		page.sounds.append({"kind": "push_music", "id": DANGER, "frames": DANGER_COMES})
+
+
+func _leave_danger(ticks: int) -> void:
+	if _endangered:
+		_endangered = false
+		page.sounds.append({"kind": "pop_music", "out": mini(ticks, DANGER_COMES), "in": ticks})
 
 
 func sounding(id: int) -> bool:
@@ -320,8 +359,14 @@ func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second, in the order the gam
 			fighter.tick()
 	arena.tick()
 	boxes.tick()
+	_step_danger()
+	stepped.emit()
 
 
 func draw() -> void:
 	arena.flush()
 	machine.emitters.draw(arena.camera.sight(), arena.camera.transform)
+
+
+func close() -> void:
+	Parts.release(self)

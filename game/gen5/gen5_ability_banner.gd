@@ -74,6 +74,10 @@ func hide_banner() -> void:
 	visible = false
 
 
+func tells(whose: int) -> bool:
+	return phase != Phase.HIDDEN and mon == whose
+
+
 func busy() -> bool:
 	return phase not in [Phase.HIDDEN, Phase.SHOWN]
 
