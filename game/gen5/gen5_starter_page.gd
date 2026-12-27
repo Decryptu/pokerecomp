@@ -390,5 +390,4 @@ func _take() -> void:
 	shade(0, WHITE, 2)
 	await _go(_zoom[Zoom.FADE], _zoom[Zoom.OVER])
 	await shaded()
-	result = {"choice": _choice}
-	finish()
+	finish({"choice": _choice})
