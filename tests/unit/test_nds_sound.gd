@@ -276,3 +276,15 @@ func test_an_echo_comes_back_softer_and_keeps_its_channels() -> void:
 	assert_almost_eq(_loudest(samples.slice(delay, delay + 2000)), struck / 2.0, 0.01)
 	sound.set_echo(0)
 	assert_eq(sound.driver._locked, 0)
+
+
+func test_the_output_comes_back_from_a_pause_of_the_application() -> void:
+	var holder := Node.new()
+	var output := RenderedOutput.new()
+	holder.add_child(output)
+	add_child_autofree(holder)
+	holder.propagate_notification(NOTIFICATION_APPLICATION_PAUSED) # As Android tells every node, none of which may gain a child meanwhile.
+	assert_false(output.status()["running"])
+	holder.propagate_notification(NOTIFICATION_APPLICATION_RESUMED)
+	assert_true(output.status()["running"] and output._player.playing)
+	assert_not_null(output._playback)
