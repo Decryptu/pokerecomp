@@ -138,6 +138,9 @@ func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, f
 	if row["kind"] == "flash" and _flash != null:
 		_flash.light(row["on"])
 		return true
+	if row["kind"] == "land_changed" and _field != null:
+		_change_land(_field.ground.matrix)
+		return true
 	return effects != null and effects.take(row)
 
 
@@ -205,6 +208,24 @@ func _is_near(cell: Vector2i, further: int = 0) -> bool:
 
 func _land_of(cell: Vector2i) -> int:
 	return matrix.land(posmod(cell.x, matrix.width), posmod(cell.y, matrix.height)) if _wraps else super(cell)
+
+
+func _change_land(to: Gen4Matrix) -> void: ## At once: the blocks that have another land now.
+	wait()
+	var before: Dictionary[Vector2i, Vector2i] = {}
+	for cell: Vector2i in _blocks:
+		before[cell] = _on(cell)
+	matrix = to
+	for cell: Vector2i in before:
+		if before[cell] != _on(cell):
+			(_blocks[cell] as Gen4MapViewBlock).leave()
+			_blocks.erase(cell)
+	_stream()
+	wait()
+
+
+func _on(cell: Vector2i) -> Vector2i: ## A block's land and how high it lies.
+	return Vector2i(_land_of(cell), matrix.altitude(cell.x, cell.y))
 
 
 func _stream() -> void:
