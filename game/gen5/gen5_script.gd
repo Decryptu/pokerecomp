@@ -3,8 +3,9 @@ extends NdsScript
 ## The commands that the scripts of a zone know, and which `scr_seq` member and text bank a script number belongs to.
 
 const RANGE: int = 10 ## Bytes of a row of `script_ranges`.
-const GO_ON: PackedStringArray = ["call", "call_if", "jump_if"]
-const STOP: PackedStringArray = ["end", "return", "end_script", "jump"]
+const ZONE_ROW: int = 6 ## Bytes of a row of an `init_scripts` member.
+const NONE: int = 0xFFFF
+enum When { SCENE = 1, ZONE_INIT = 2, ZONE_LOAD = 3, ZONE_RELOAD = 4 }
 
 static var _known: Dictionary = {}
 
@@ -31,3 +32,30 @@ static func located(files: Gen4Files, script: int, zone: Dictionary) -> PackedIn
 		if script >= rows.decode_u16(at):
 			return PackedInt32Array([rows.decode_u16(at + 4), rows.decode_u16(at + 8), script - rows.decode_u16(at)])
 	return PackedInt32Array([zone.get("scripts", 0), zone.get("messages", 0), script - 1])
+
+
+static func zone_script(bytes: PackedByteArray, when: When) -> int: ## The script of an `init_scripts` member for that moment, or NONE.
+	var at: int = _row(bytes, when)
+	return bytes.decode_u16(at + 2) if at >= 0 else NONE
+
+
+## The scene that a variable's value starts, or NONE: rows of a variable, a value and a script.
+static func scene_script(bytes: PackedByteArray, variable: Callable) -> int:
+	var at: int = _row(bytes, When.SCENE)
+	if at < 0 or bytes.decode_u32(at + 2) == 0:
+		return NONE
+	at += ZONE_ROW + bytes.decode_u32(at + 2)
+	while at + ZONE_ROW <= bytes.size() and bytes.decode_u16(at) != 0:
+		if variable.call(bytes.decode_u16(at)) == bytes.decode_u16(at + 2):
+			return bytes.decode_u16(at + 4)
+		at += ZONE_ROW
+	return NONE
+
+
+static func _row(bytes: PackedByteArray, when: When) -> int:
+	var at: int = 0
+	while at + ZONE_ROW <= bytes.size() and bytes.decode_u16(at) != 0:
+		if bytes.decode_u16(at) == when:
+			return at
+		at += ZONE_ROW
+	return -1

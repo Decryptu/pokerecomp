@@ -29,6 +29,14 @@ func play(_prop: int, _animation: int, _how: Play = Play.FORWARD, _with_sound: b
 	pass
 
 
+func pause(_prop: int, _on: bool) -> void:
+	pass
+
+
+func to_end(_prop: int, _animation: int) -> void: ## At its last picture, where it stays.
+	pass
+
+
 func playing(_prop: int) -> bool:
 	return false
 
