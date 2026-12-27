@@ -1,0 +1,160 @@
+class_name Gen5MapViewEffects
+extends RefCounted
+## What the field's rows show on the map view for a while: grass over the feet, tracks, dust, splashes, ripples, leaves, sparks,
+## bubbles over heads and the fishing line. A row waits for the next [method step], when whoever it is about is there.
+
+const NOTHING_TO_SEE: Array[String] = ["pose", "step"]
+const SIMPLE: Dictionary[String, int] = {"leaves": Gen5MapViewEffect.Sort.LEAVES, "sparks": Gen5MapViewEffect.Sort.SPARKS}
+const GRASS_AT := Vector3(8.0, 9.0, 6.0) ## From the corner of its square, on the ground.
+const GRASS_ON_RAIL := Vector3(0.0, 7.0, -2.0)
+const RIPPLE_AT := Vector3(0.0, -8.0, -5.0) ## From the middle.
+const MUD_RIPPLE_AT := Vector3(0.0, -14.0, -10.0)
+const SPLASH_AT := Vector3(0.0, 0.0, 8.0)
+const DUST_AWAY: float = 6.0 ## Towards the camera.
+const LEAF_TURNS: Array[float] = [-PI / 2.0, PI / 2.0, 0.0, PI]
+const LINE_ASIDE: float = 3.0 ## When it is cast across, at one's own height.
+const BENDS: Array[Array] = [[4, 4, 9, 8], [4, 4, 7, 6], [6, 8, 5, 5], [7, 9, 5, 5]] ## Of wheels, by the way before and the way now.
+const SNOW: int = 10 ## Where its pictures start, those of wheels in it, and those of deep sand.
+const SNOW_BENDS: int = 10
+const DEEP_BENDS: int = 16
+
+var _view: Gen5MapView
+var _people: Gen5MapViewPeople
+var _due: Array[Array] = [] ## A row, and which way whoever it is about looked before.
+var _live: Array[Gen4MapViewEffect] = []
+var _line: Gen4MapViewEffect
+
+
+func _init(view: Gen5MapView, people: Gen5MapViewPeople) -> void:
+	_view = view
+	_people = people
+
+
+func take(row: Dictionary) -> bool:
+	if not row.kind in ["field_effect", "emote", "emotion", "fishing_line"]:
+		return row.kind in NOTHING_TO_SEE
+	var person: Gen4MapViewPerson = _people.person_of(row.get("object"))
+	_due.append([row, person.way if person != null else -1])
+	return true
+
+
+func busy(row: Dictionary) -> bool:
+	return _due.any(func(other: Array) -> bool: return is_same(other[0], row)) \
+			or _live.any(func(effect: Gen4MapViewEffect) -> bool: return is_same(effect.row, row))
+
+
+func step() -> void:
+	for effect: Gen4MapViewEffect in _live.duplicate():
+		if not effect.step():
+			effect.drop()
+			_live.erase(effect)
+	for next: Array in _due:
+		_begin(next[0], next[1])
+	_due.clear()
+
+
+func close() -> void:
+	for effect: Gen4MapViewEffect in _live:
+		effect.drop()
+	_live.clear()
+	_due.clear()
+
+
+func _begin(row: Dictionary, way: int) -> void:
+	if row.kind == "fishing_line":
+		_cast(row)
+		return
+	var person: Gen4MapViewPerson = _people.person_of(row.object)
+	if person == null:
+		return
+	match String(row.kind):
+		"emote":
+			_add(row, int(row.emote), person.stand(), person)
+		"emotion":
+			_add(row, int(row.icon), person.stand(), person)
+		"field_effect":
+			_stir(row, person, way)
+
+
+func _add(row: Dictionary, sort: int, at: Vector3, person: Gen4MapViewPerson = null) -> Gen5MapViewEffect:
+	var effect := Gen5MapViewEffect.new(_view, sort, at, person)
+	effect.row = row
+	_live.append(effect)
+	effect.step()
+	return effect
+
+
+func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
+	var who: Gen4Object = person.who
+	var foot: Vector3 = person.stand()
+	match String(row.effect):
+		"grass":
+			_grow(row, person)
+		"tracks":
+			_mark(row, person, way)
+		"dust":
+			var yaw: float = _view.turn()
+			_add(row, Gen5MapViewEffect.Sort.DUST, foot + Vector3(sin(yaw) * DUST_AWAY, 1.0, cos(yaw) * DUST_AWAY))
+		"splash":
+			if not _live.any(func(old: Gen4MapViewEffect) -> bool: return old.who == who and old.life == Gen4MapViewEffect.Life.CLING):
+				_add(row, Gen5MapViewEffect.Sort.SPLASH, foot + SPLASH_AT, person)
+		"ripple":
+			var at: Vector3i = row.at
+			_add(row, Gen5MapViewEffect.Sort.RIPPLE, _middle(at.x, at.z, foot.y) + (MUD_RIPPLE_AT if row.get("swamp", false) else RIPPLE_AT))
+		var other when SIMPLE.has(other):
+			var effect: Gen5MapViewEffect = _add(row, SIMPLE[other], _middle(row.x, row.z, foot.y) if other == "leaves" else foot)
+			effect.sprite.rotation.y = LEAF_TURNS[who.facing] if other == "leaves" else 0.0
+
+
+static func _middle(x: int, z: int, height: float) -> Vector3:
+	return Vector3(x * Gen4MapView.TILE + 8.0, height, z * Gen4MapView.TILE + 8.0)
+
+
+func _grow(row: Dictionary, person: Gen4MapViewPerson) -> void:
+	var who: Gen4Object = person.who
+	var at: Vector3 = person.stand() + GRASS_ON_RAIL
+	if not (who as Gen5Actor).rail:
+		var ground: int = _people.crowd.ground.height(who.position.y, who.position.x, who.position.z)
+		var height: int = who.position.y if ground == Gen4FieldGround.NO_HEIGHT else ground
+		at = Vector3(row.x * Gen4MapView.TILE, height / Gen4MapViewPerson.UNITS, row.z * Gen4MapView.TILE) + GRASS_AT
+	var effect: Gen5MapViewEffect = _add(row, Gen5MapViewEffect.Sort.GRASS + int(row.grass) * Gen5MapViewEffect.SEASONS + _view.field().season(), at, person)
+	if row.still:
+		effect.settle()
+
+
+func _mark(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void: ## `FieldEffectFootmark_Start`
+	var feet: int = person.sprite.sheet.tracks if person.sprite.sheet != null else 0
+	if feet == 0:
+		return
+	var facing: int = person.who.facing
+	var bend: int = BENDS[way if way >= 0 else facing][facing]
+	var across: bool = facing >= Gen4Object.Way.WEST
+	var at: Vector3 = _middle(row.from_x, row.from_z, person.stand().y)
+	var picture: int = facing
+	match int(row.track):
+		Gen5Actors.Track.STEPS:
+			at.z -= 2.0 if across else 0.0
+		Gen5Actors.Track.WHEELS:
+			picture = bend
+		Gen5Actors.Track.SNOW:
+			picture = SNOW + facing
+		Gen5Actors.Track.SNOW_WHEELS:
+			picture = SNOW_BENDS + bend
+		Gen5Actors.Track.DEEP_SAND:
+			picture = DEEP_BENDS + bend
+			at += Vector3(0.0, -2.0, -2.0 if across else 0.0)
+	_add(row, Gen5MapViewEffect.Sort.TRACKS + picture, at)
+
+
+func _cast(row: Dictionary) -> void:
+	if _line != null:
+		_live.erase(_line)
+		_line.drop()
+		_line = null
+	if not row.on:
+		return
+	var at: Vector3i = row.at
+	var place: Vector3 = _middle(at.x, at.z, row.height / Gen4MapViewPerson.UNITS)
+	var level: bool = _people.crowd.player.position.y == int(row.height)
+	place.z += LINE_ASIDE if level and row.way >= Gen4Object.Way.WEST else 0.0
+	_line = _add(row, Gen5MapViewEffect.Sort.LINE, place)

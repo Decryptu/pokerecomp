@@ -69,18 +69,26 @@ static func look(of: int) -> int: ## As a graphics id for [method Gen4MapView.sh
 
 func _init(view: Gen4MapView, which: Kind, at: Vector3, owner: Gen4MapViewPerson = null) -> void: ## [param at] in DS units.
 	kind = which
-	life = LIVES.get(which, Life.ONCE)
-	if which >= Kind.SAND_TRACKS:
-		life = Life.FADE if which < Kind.FEELING else Life.SPRING
+	life = _life_of(which)
 	_person = owner
 	if owner != null:
 		who = owner.who
 		_tile = who.tile
 		_gfx = who.gfx
 		_shy = view.family == &"heartgold" and (life in [Life.RUSTLE, Life.CLING] or which == Kind.RIPPLE)
-	sprite = Gen4ObjectSprite.new(view, look(which))
+	sprite = _make_sprite(view, which)
 	sprite.position = at
 	view.add_child(sprite)
+
+
+func _life_of(which: int) -> Life:
+	if which >= Kind.SAND_TRACKS:
+		return Life.FADE if which < Kind.FEELING else Life.SPRING
+	return LIVES.get(which, Life.ONCE)
+
+
+func _make_sprite(view: Gen4MapView, which: int) -> Gen4ObjectSprite:
+	return Gen4ObjectSprite.new(view, look(which))
 
 
 func settle() -> void: ## Grass somebody already stands in.
@@ -108,12 +116,18 @@ func step() -> bool: ## False once it is over.
 			sprite.position = _person.stand() + SPLASH_AT
 			if sprite.advance(1.0):
 				sprite.seek(0.0)
-			return who.under == Gen4FieldTiles.SHALLOW_WATER
+			return _is_wet()
 		Life.SPRING:
 			return _spring()
-	if kind == Kind.SPARKLE:
-		return _sparkle()
-	return not sprite.advance(1.0)
+	return _play()
+
+
+func _play() -> bool:
+	return _sparkle() if kind == Kind.SPARKLE else not sprite.advance(1.0)
+
+
+func _is_wet() -> bool:
+	return who.under == Gen4FieldTiles.SHALLOW_WATER
 
 
 func _rustle() -> bool:
@@ -132,8 +146,12 @@ func _spring() -> bool: ## `ov5_021F5E58`: it leaps over the head, then waits a 
 		if kind >= Kind.FEELING:
 			sprite.seek((FELT.bsearch(_step) + 1) * 4.0)
 		_step += 1
-	sprite.position = _person.head() + EMOTE_AT + Vector3(0.0, _height, 0.0)
+	sprite.position = _above(_height)
 	return _step <= (EMOTE_REST if kind < Kind.FEELING else FELT[-1]) and not _person.gone
+
+
+func _above(height: float) -> Vector3:
+	return _person.head() + EMOTE_AT + Vector3(0.0, height, 0.0)
 
 
 func _sparkle() -> bool:
