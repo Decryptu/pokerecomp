@@ -1,9 +1,8 @@
 class_name Gen4ItemUse
 extends RefCounted
 
-## What an item does when it is used from the bag, or by the button it is registered to
-## (`item_use_functions.c`, HeartGold's `field_use_item.c`). The field says where the player stands and
-## does what the row [method use] gives it says.
+## What an item does when it is used from the bag, or by the button it is registered to (`item_use_functions.c`, HeartGold's `field_use_item.c`). The
+## field says where the player stands and does what the row [method use] gives it says.
 
 enum Refusal { NOT_NOW = -1, NONE = 0, CANNOT_DISMOUNT = 1, WITH_SOMEONE = 2, NOT_HERE = 3 } ## `ItemUseCheckResult`: Rowan's (or Oak's) words, or a line of the bag's own.
 
@@ -50,14 +49,12 @@ static func kind(data: GameData, item: int) -> StringName:
 	return kinds[type] if type < kinds.size() else &"none"
 
 
-## Whether the item can be used where the player is. [param place] has what the field knows of it, everything
-## missing being false or 0: `partner` (someone walks along), `costume` (HeartGold's Rocket uniform), `cycling`, `surfing`,
-## `locked` (the bike cannot be left: a gate's rule, Cycling Road, a bridge for bikes), `cycling_road`, `closed` (a Safari
-## Game or Pal Park), `under` and `ahead` (behaviours of the player's square and the next), `water` (the next can be surfed
-## on), `elevated` (on a bridge above it), `header` (the map's [Gen4MapHeader] record), `occupied` (an event lies on
-## the player's square), `distortion` (the Distortion World), `patch` ([Array] of `&"empty"`, `&"berry"` and `&"mulch"` for the
-## berry patch ahead), `flute` (the Azure Flute is heard here) and `alph` (`&"escape_rope"` or `&"water_stone"`, in the
-## chamber that waits for it).
+## Whether the item can be used where the player is. [param place] has what the field knows of it, everything missing being false or 0: `partner`
+## (someone walks along), `costume` (HeartGold's Rocket uniform), `cycling`, `surfing`, `locked` (the bike cannot be left: a gate's rule, Cycling
+## Road, a bridge for bikes), `cycling_road`, `closed` (a Safari Game or Pal Park), `under` and `ahead` (behaviours of the player's square and the
+## next), `water` (the next can be surfed on), `elevated` (on a bridge above it), `header` (the map's [Gen4MapHeader] record), `occupied` (an event
+## lies on the player's square), `distortion` (the Distortion World), `patch` ([Array] of `&"empty"`, `&"berry"` and `&"mulch"` for the berry patch
+## ahead), `flute` (the Azure Flute is heard here) and `alph` (`&"escape_rope"` or `&"water_stone"`, in the chamber that waits for it).
 static func refusal(data: GameData, item: int, place: Dictionary) -> Refusal:
 	var what: StringName = kind(data, item)
 	match what:
@@ -145,12 +142,11 @@ static func _total(state: Gen4State, what: String) -> int: ## `state.extra` coun
 	return (state.extra.get(what, {}) as Dictionary).values().reduce(func(sum: int, count: Variant) -> int: return sum + int(count), 0)
 
 
-## What follows from using it, or with [param button] from the button it is registered to. The Honey and the Escape Rope
-## have left the bag by then; what a script or a Pokémon uses up, they take. A row has the `item` and an `action`:
-## `nothing`, `message` (`text`), `party` ([Gen4PartyPage] with its `how`), `script` (with `values` as its parameters),
-## `fish` (`rod`, 0 to 2), `bicycle` (on or off), `honey` (as Sweet Scent), `escape_rope`, `poke_radar`, `gb_sounds` (`on` and
-## `text`), or a screen: `town_map`, `journal`, `poffin_case`, `pal_pad`, `vs_recorder`, `apricorn_box`, `berry_pots`,
-## `unown_report`, `read_mail`, `explorer_kit`, `dowsing_machine`.
+## What follows from using it, or with [param button] from the button it is registered to. The Honey and the Escape Rope have left the bag by then;
+## what a script or a Pokémon uses up, they take. A row has the `item` and an `action`: `nothing`, `message` (`text`), `party` ([Gen4PartyPage] with
+## its `how`), `script` (with `values` as its parameters), `fish` (`rod`, 0 to 2), `bicycle` (on or off), `honey` (as Sweet Scent), `escape_rope`,
+## `poke_radar`, `gb_sounds` (`on` and `text`), or a screen: `town_map`, `journal`, `poffin_case`, `pal_pad`, `vs_recorder`, `apricorn_box`,
+## `berry_pots`, `unown_report`, `read_mail`, `explorer_kit`, `dowsing_machine`.
 static func use(data: GameData, state: Gen4State, item: int, place: Dictionary = {}, button: bool = false) -> Dictionary:
 	var what: StringName = kind(data, item)
 	if button and what in BAG_ONLY:

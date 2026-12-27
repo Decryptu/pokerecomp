@@ -1,12 +1,10 @@
 class_name Gen4IntroPage
 extends Gen4RoutinePage
 
-## A professor's talk before a new game opens. It fills in the state's name, gender, rival and
-## trainer ID. [method _run] is that talk written from top to bottom: it waits with `await`, and
-## each step of the page resumes it. What a helper here waits is what its source's states take.
-## [method _dim], [method _mix], [method _speak], [method _read], [method _bring_text] and
-## [method _take_text] come back on the step the source's own call answers on, for what it does
-## there and then; the others on the one after, its next state's.
+## A professor's talk before a new game opens. It fills in the state's name, gender, rival and trainer ID. [method _run] is that talk written from top
+## to bottom: it waits with `await`, and each step of the page resumes it. What a helper here waits is what its source's states take. [method _dim],
+## [method _mix], [method _speak], [method _read], [method _bring_text] and [method _take_text] come back on the step the source's own call answers
+## on, for what it does there and then; the others on the one after, its next state's.
 
 enum { NO, YES }
 const BOX := Rect2i(2, 19, 27, 4)
