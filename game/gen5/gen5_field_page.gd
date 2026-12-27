@@ -20,6 +20,7 @@ var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
+var _shaded: bool = false ## Only the land is, as [member Gen5FieldFade.land_only] says.
 
 
 func _init(session: Gen4Game) -> void:
@@ -77,9 +78,16 @@ func step(pad: Gen4Pad) -> void:
 	if not screens.has_screens():
 		for screen: Gen4Surface in [top, bottom]:
 			if not fading() or screen not in _fade_screens:
-				screen.brightness = field.fades.main if screen == top else field.fades.sub
+				screen.brightness = field.fades.sub if screen == bottom else field.fades.main if not field.fades.land_only else 0
+		_shade_land()
 	top.step_sprites()
 	bottom.step_sprites()
+
+
+func _shade_land() -> void:
+	if _shaded or field.fades.land_only:
+		top.scene_light = field.fades.main if field.fades.land_only else 0
+	_shaded = field.fades.land_only
 
 
 func _take(row: Dictionary) -> void:
@@ -129,6 +137,7 @@ func _is_beyond(actor: int) -> bool:
 
 func on_zone(row: Dictionary) -> void:
 	if not row.get("walked", false):
+		top.drop(Gen5PlaceName.LAYER)
 		view.open_field(field)
 		view.wait()
 
@@ -139,6 +148,13 @@ func on_place_name(row: Dictionary) -> void:
 		return
 	var text: String = data.gen4_names(&"locations")[place]
 	banner.show(text, int(field.header.icon), field.season())
+
+
+func on_strip(row: Dictionary) -> void: ## Two bars over the land, until another is seen.
+	top.colours.load(files, row.archive, row.colours, 0, 1)
+	var bars: Gen4Layer = top.layer(Gen5PlaceName.LAYER)
+	bars.load_tiles(files, row.archive, row.tiles)
+	bars.load_map(files, row.archive, row.map)
 
 
 func on_hide_place_name(_row: Dictionary) -> void:

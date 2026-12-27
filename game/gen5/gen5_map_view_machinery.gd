@@ -11,6 +11,7 @@ var _sets: Dictionary = {} ## Of textures, by file.
 var _bounds: Dictionary = {} ## By file and number too.
 var _made: int = 0
 var _lit: bool = false
+var _glow: int = -1
 
 
 class Body extends Gen4ModelBody:
@@ -159,6 +160,9 @@ func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
 			_bodies[thing].follow(_view.camera.basis, sides)
 	_shine()
 	haze = puzzle.haze if puzzle != null else {}
+	if puzzle != null and puzzle.glow != _glow:
+		_glow = puzzle.glow
+		(_view as Gen5MapView).field_light().strike(_glow, 1)
 
 
 func _shine() -> void: ## The lamps nearest to what the camera looks at.
