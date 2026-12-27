@@ -1,7 +1,6 @@
 class_name Gen5FieldTiles
 extends RefCounted
-## What the squares of the ground are (`map_attribute.c`): a class in the low half of a number, and above it whether it
-## stops people, holds water, hides Pokémon, keeps tracks, rustles, mirrors, or takes a shadow, a second kind under roofs.
+## What the squares of the ground are (`map_attribute.c`): a class in the low half of a number, and flags above it.
 
 enum Flag { WALL = 1, WATER = 2, WILD = 4, TRACKS = 8, RUSTLES = 0x20, MIRRORS = 0x40, SHADOWS = 0x80, SHADED = 0x100 }
 

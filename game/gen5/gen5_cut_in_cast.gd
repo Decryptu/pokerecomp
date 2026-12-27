@@ -15,12 +15,10 @@ const HEROES: Array = [[[0x2F, 0x48], [0x32, 0x4A]], [[0x30, 0x49], [0x33, 0x4B]
 const FIRST_HEROES: Array = [[0, 0x16], [1, 0x17]]
 const RIVALS_SCENE: int = 13 ## Of Black and White: its lower name keeps to the right.
 const PLAYER: int = 0 ## Among the names.
-const PALETTE: int = 0x28 ## Where a palette file has its colours.
-const PALETTE_BYTES: int = 32
 const INK: int = 0x7FFF
 const RIGHT: int = 60
 const FACE := Vector2i(16, 16) ## Tiles.
-const PLATE := Vector2i(16, 2)
+const PLATE: int = 16
 
 var number: int
 var _data: GameData
@@ -91,11 +89,9 @@ func _draw(sheet: NdsTexture, texture: String, picture: int, palette: int, row: 
 
 ## [param size] in tiles; [param from]: how many a row of the picture has, and the first to take.
 func _put(sheet: NdsTexture, texture: String, palette: String, picture: int, colours: int, row: int, size: Vector2i, from: Vector2i) -> void:
-	var archive: StringName = PICTURES[_family]
-	var whole: Image = Nds2d.tiles_to_image(Nds2d.characters(_files.unpacked(archive, picture))["pixels"], from.x)
-	var part := Rect2i(Vector2i(from.y % from.x, from.y / from.x) * Nds2d.TILE, size * Nds2d.TILE)
-	var words: PackedByteArray = _files.unpacked(archive, colours).slice(PALETTE + row * PALETTE_BYTES, PALETTE + (row + 1) * PALETTE_BYTES)
-	sheet.paint(texture, palette, whole.get_region(part), words)
+	var part := Rect2i(Vector2i(from.y % from.x, from.y / from.x), size)
+	var drawn: Dictionary = Gen5Plate.pictured(_files, PICTURES[_family], Vector2i(picture, colours), from.x, part, row)
+	sheet.paint(texture, palette, drawn.pixels, drawn.words)
 
 
 func _write(sheet: NdsTexture, texture: String, entry: int, to_right: bool = false, shade: int = 0) -> void:
@@ -103,11 +99,8 @@ func _write(sheet: NdsTexture, texture: String, entry: int, to_right: bool = fal
 	if text.contains("{"):
 		text = String(_setup.get("player_name" if entry == PLAYER else "rival_name", ""))
 	var font: Gen4Font = Gen5Font.of(_data)
-	var plate := Gen4Window.new(PLATE)
-	plate.colours(1, 2, 0)
-	plate.write(font, text, maxi(RIGHT - font.text_width(text), 0) if to_right else 0)
-	var words: PackedByteArray = _files.unpacked(&"font", Gen5Font.Colours.TALK).slice(PALETTE, PALETTE + PALETTE_BYTES)
+	var words: PackedByteArray = _files.unpacked(&"font", Gen5Font.Colours.TALK).slice(Gen5Plate.PALETTE, Gen5Plate.PALETTE + Gen5Plate.PALETTE_BYTES)
 	words.encode_u16(2, INK)
 	words.encode_u16(4, shade)
-	sheet.paint(texture, texture + "_pl", plate.pixels, words)
-	plate.free()
+	var left: int = maxi(RIGHT - font.text_width(text), 0) if to_right else 0
+	sheet.paint(texture, texture + "_pl", Gen5Plate.lettered(font, text, PLATE, Vector2i(1, 2), Vector2i(left, 0)).pixels, words)

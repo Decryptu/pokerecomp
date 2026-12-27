@@ -46,7 +46,7 @@ func rate_of(kind: Gen5Wild.Kind) -> int:
 	return table[kind] if kind < table.size() else 0
 
 
-func pace() -> int: ## Of phenomena.
+func pace() -> int:
 	return table[PACE_AT] if not table.is_empty() and table[PACE_AT] < Gen5Phenomenon.PACES.size() else 0
 
 
@@ -131,7 +131,7 @@ func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`
 	return true
 
 
-func setup_of(wild: Gen5Wild) -> Dictionary: ## Whom a table gives, or `{}`.
+func setup_of(wild: Gen5Wild) -> Dictionary:
 	var mons: Array[Dictionary] = wild.draw()
 	if mons.is_empty() or mons.size() < 2 and _field.pair.together():
 		return {}
@@ -139,7 +139,7 @@ func setup_of(wild: Gen5Wild) -> Dictionary: ## Whom a table gives, or `{}`.
 
 
 func _guest(wild: Gen5Wild) -> Dictionary: ## One who roams, or one of N's old friends.
-	var roaming: Dictionary = _field.roamers.met(wild) if _field.roamers.has_method(&"met") else {}
+	var roaming: Dictionary = _field.roamers.met(wild)
 	if not roaming.is_empty():
 		return {"wild": [roaming.mon], "roaming": roaming.number}
 	var which: int = _friend_of_n(wild)
@@ -205,7 +205,7 @@ func has_repel() -> bool:
 	return Gen4Bag.count(_field.data, _field.state, int(_field.memory.get("repel_item", 0))) > 0
 
 
-func use_repel_again() -> int: ## Another of the one that has just worn off: which.
+func use_repel_again() -> int:
 	var item: int = int(_field.memory.get("repel_item", 0))
 	if not Gen4Bag.remove(_field.data, _field.state, item):
 		return 0

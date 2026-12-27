@@ -1,7 +1,6 @@
 class_name Gen5FieldShows
 extends RefCounted
-## What lies over the field of Unova for a while (`fld3d_ci.c`): somebody's flight, an item held up, or the Pokémon that uses a move, over a still of the
-## map. [Gen5FieldScenes] asks for them in rows `scene` and waits.
+## What lies over a still of the map for a while (`fld3d_ci.c`): flights, items held up, Pokémon that use a move, N's face.
 
 const CARD := Vector2i(128, 128) ## The texture that a Pokémon's picture goes into the middle of.
 const FACE: Array[String] = ["poke_ci", "poke_ci_pl"]
@@ -16,6 +15,7 @@ var _scene: Gen5CutIn
 var _still: Gen5Still
 var _mon: Dictionary = {}
 var _scent := ColorRect.new()
+var _face: Gen5CloseUp
 
 
 func _init(page: Gen5FieldPage) -> void:
@@ -40,7 +40,20 @@ func on_field_away(_row: Dictionary) -> void: ## Something else is shown for a w
 func step() -> void:
 	_scent.visible = _page.field.scenes.scent > 0
 	_scent.color.a = _page.field.scenes.scent / float(Gen5FieldFade.FULL)
+	_step_face()
 	_step_scene()
+
+
+func _step_face() -> void:
+	var kind: int = _page.field.scenes.face
+	if kind < 0:
+		if _face != null:
+			_face.close()
+		_face = null
+		return
+	if _face == null:
+		_face = Gen5CloseUp.new(_page, kind)
+	_face.step()
 
 
 func _step_scene() -> void: ## Once the field has let the picture be seen.

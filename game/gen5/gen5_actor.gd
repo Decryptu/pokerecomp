@@ -1,7 +1,6 @@
 class_name Gen5Actor
 extends Gen4Object
-## One person or thing of a zone, the player included. As Generation 4's, whose `tile.y` counts halves of a tile, with
-## a place on the rails of the zones that have some.
+## One person or thing of a zone, the player included, whose `tile.y` counts halves of a tile; on a rail in zones that have some.
 
 const RAIL_MINDS: Dictionary[int, int] = { ## Movement types on rails, and the same ones on squares.
 	69: 0, 70: 2, 71: 6, 72: 7, 73: 8, 74: 9, 75: 10, 76: 11, 77: 12, 78: 13, 79: 45, 80: 46, 81: 3, 82: 4, 83: 4, 84: 20,
@@ -15,7 +14,7 @@ var spot := Vector3i.ZERO
 var rails: Gen5Rails = null
 var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
-var passes_by: bool = false ## One of a [Gen5CityRush], whom no saved game keeps.
+var fleeting: bool = false ## No saved game keeps it, since its place puts it there again.
 var shadeless: bool = false ## Casts no shadow, wherever it is.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
 

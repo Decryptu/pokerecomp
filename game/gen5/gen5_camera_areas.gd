@@ -1,7 +1,6 @@
 class_name Gen5CameraAreas
 extends RefCounted
-## Parts of a map where the camera leans as one walks through (`camera_scene_area.c`): across a rectangle from one
-## pose to another, or around a point.
+## Parts of a map where the camera leans as one walks through (`camera_scene_area.c`), across a rectangle or around a point.
 
 enum Does { AIM_AT_CENTRE, STAND_STILL, LEAN, LEAN_AT_ONCE, LEAN_AND_LAG, LEAN_WHOLE, LEAN_WHOLE_AT_ONCE, LEAN_WHOLE_AND_LAG }
 

@@ -1,7 +1,6 @@
 class_name Gen5PropSet
 extends RefCounted
-## The things that stand on the land of an area (`map_build_model.c`): a bundle of `prop_out` or `prop_in` holds their
-## models, what kind of thing each is, how it moves and which door belongs to it.
+## The things that stand on the land of an area (`map_build_model.c`): a bundle of `prop_out` or `prop_in`.
 
 enum Mover { NONE, ALWAYS, ON_DEMAND, BY_HOUR }
 
@@ -20,7 +19,7 @@ const INFO: int = 16 ## Bytes before the movements' header.
 const HEADER: int = 4
 
 var outside: bool = false
-var number: int = 0 ## Of the bundle, and of its textures.
+var number: int = 0
 var count: int = 0
 var _bytes: PackedByteArray
 var _index: Dictionary[int, int] = {}
@@ -43,7 +42,7 @@ func textures() -> StringName:
 	return &"prop_tex_out" if outside else &"prop_tex_in"
 
 
-func index_of(id: int) -> int: ## The place of a thing's model here.
+func index_of(id: int) -> int:
 	return _index.get(id if id < MOST_IDS else 0, _index.get(UNKNOWN[int(outside)], 0))
 
 
@@ -97,7 +96,7 @@ func _file(at: int) -> PackedByteArray: ## A DS file says its own size.
 	return _bytes.slice(at, at + _bytes.decode_u32(at + 8))
 
 
-func length(index: int, which: int) -> int: ## Pictures of a movement.
+func length(index: int, which: int) -> int:
 	var key := Vector2i(index, which)
 	if not _lengths.has(key):
 		var bytes: PackedByteArray = movement(index, which)
@@ -105,7 +104,6 @@ func length(index: int, which: int) -> int: ## Pictures of a movement.
 	return _lengths[key]
 
 
-## Everything that a block's list puts there, doors included, as `{index, at, turn}`: [param from] is the block's middle, in units.
 func lay(land: Gen5Land, from: Vector3) -> Array[Dictionary]: ## `FieldPropSystem_InstantiateProps`
 	var out: Array[Dictionary] = []
 	for row: Dictionary in land.props:

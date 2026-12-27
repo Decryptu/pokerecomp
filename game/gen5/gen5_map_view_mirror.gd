@@ -1,7 +1,6 @@
 class_name Gen5MapViewMirror
 extends Gen4MapViewMirror
-## Somebody upside down in water or in a shining floor (`effect_reflect.c`): the card they wear, turned over below the
-## ground, which waves in water.
+## Somebody upside down in water or in a shining floor (`effect_reflect.c`).
 
 const DOWN: Dictionary[StringName, float] = {&"water": 33.0, &"mirror": 25.0}
 const TOWARDS: Array[float] = [12.0, 6.0, 25.0] ## By the size of the picture.

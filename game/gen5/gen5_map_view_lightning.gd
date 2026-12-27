@@ -1,7 +1,6 @@
 class_name Gen5MapViewLightning
 extends Gen4MapViewWeatherPart
-## The lightning of a thunderstorm (`weather_rain.c`): one strike before it begins, then the light goes down and comes
-## back all at once, with thunder after it.
+## The lightning of a thunderstorm (`weather_rain.c`): the light goes down and comes back all at once, with thunder after it.
 
 const DIM: int = 0x28C6 ## Before the first,
 const DIM_AT: int = 93

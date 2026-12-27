@@ -43,14 +43,24 @@ func printing() -> bool:
 
 func say(text: String, instant: bool = false) -> void: ## Stays until [method close].
 	if _box == null:
-		_box = _surface.window(_layer, BOX)
-		_box.palette.put(Gen4Font.battle_colours(_data))
-		_box.frame(_data, Gen4Window.Frame.MESSAGE, int(_options.get("frame", 0)))
+		_box = _open_box()
 	_box.fill(Gen4Font.PAPER)
-	_printer = Gen4Printer.new(_box, Gen4Font.of(_data, Gen4Font.MESSAGE), text, home)
-	_printer.speed = Gen4Printer.SPEEDS[clampi(int(_options.get("text_speed", 1)), 0, 2)]
+	_printer = _print(text)
 	if instant:
 		_printer.finish()
+
+
+func _open_box() -> Gen4Window:
+	var out: Gen4Window = _surface.window(_layer, BOX)
+	out.palette.put(Gen4Font.battle_colours(_data))
+	out.frame(_data, Gen4Window.Frame.MESSAGE, int(_options.get("frame", 0)))
+	return out
+
+
+func _print(text: String) -> Gen4Printer:
+	var out := Gen4Printer.new(_box, Gen4Font.of(_data, Gen4Font.MESSAGE), text, home)
+	out.speed = Gen4Printer.SPEEDS[clampi(int(_options.get("text_speed", 1)), 0, 2)]
+	return out
 
 
 func tell(text: String, then: Callable, instant: bool = false) -> void: ## [param then] follows a press.

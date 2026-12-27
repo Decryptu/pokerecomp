@@ -23,10 +23,11 @@ var state: Gen4State
 var party_how: Dictionary
 var view: Gen4HeartGoldMailboxView
 var turned: int = 0 ## The page of names.
+var pace: int = 1 ## Of what is pressed.
 var at: int = 0
 var _doing := Callable() ## Given the pad on every step.
 var _talk: Gen4MailTalk
-var _menu: Gen4HeartGoldTouchList
+var _menu: RefCounted ## [Gen4HeartGoldTouchList], or what does as much.
 var _choices: Array[int] = []
 var _from: int = 0 ## The place chosen last, where the cursor is when this page is seen again.
 var _above: int = CANCEL - 1 ## Where the cursor goes back up to from CANCEL.
@@ -37,12 +38,16 @@ func _init(game_data: GameData, game_state: Gen4State, how: Dictionary = {}) -> 
 	super(game_data)
 	state = game_state
 	party_how = how
-	view = Gen4HeartGoldMailboxView.new(data, state, top, bottom)
-	_talk = Gen4MailTalk.new(data, bottom, MENU_LAYER, state.options, PROMPT)
+	_make()
 	for screen: Gen4Surface in [top, bottom]:
 		screen.brightness = DARK
 	_start()
 	_appear(_browse)
+
+
+func _make() -> void:
+	view = Gen4HeartGoldMailboxView.new(data, state, top, bottom)
+	_talk = Gen4MailTalk.new(data, bottom, MENU_LAYER, state.options, PROMPT)
 
 
 func _start() -> void: ## As when it is opened, on the page and the place it was left at.
@@ -88,7 +93,7 @@ func _blink(light: Callable, then: Callable, heard: StringName = CHOSEN) -> void
 			light.call(clock[0] == 0)
 		if clock[0] == BLINK_STEPS:
 			then.call()
-		clock[0] += 1
+		clock[0] += pace
 
 
 func _blink_part(part: Gen4HeartGoldMailboxView.Part, then: Callable, heard: StringName = CHOSEN) -> void:
@@ -99,10 +104,8 @@ func _blink_part(part: Gen4HeartGoldMailboxView.Part, then: Callable, heard: Str
 
 
 func _browse(pad: Gen4Pad) -> void:
-	for way: int in TURNS.size():
-		if pad.touched_in(TURNS[way]):
-			_turn(way)
-			return
+	if _hear_bar(pad):
+		return
 	if pad.touched:
 		_press(pad)
 	elif pad.hit(PokeButton.A):
@@ -119,9 +122,18 @@ func _press(pad: Gen4Pad) -> void:
 			_point(place)
 			_choose(place)
 			return
+
+
+func _hear_bar(pad: Gen4Pad) -> bool:
+	for way: int in TURNS.size():
+		if pad.touched_in(TURNS[way]):
+			_turn(way)
+			return true
 	if pad.touched_in(LEAVES):
 		_point(CANCEL)
 		_choose(CANCEL)
+		return true
+	return false
 
 
 func _move(pad: Gen4Pad) -> void:
@@ -165,7 +177,7 @@ func _choose(place: int) -> void:
 
 
 func _letter() -> Gen4Mail:
-	return Gen4Mail.in_box(state, _slot)
+	return view.letter_in(_slot)
 
 
 func _text(entry: Gen4HeartGoldMailboxView.Text) -> String:
@@ -181,12 +193,17 @@ func _ask_what() -> void:
 
 func _open_menu() -> void:
 	_choices.assign([Choice.READ, Choice.CANCEL] if state.party.is_empty() else range(Choice.size()))
+	_menu = _make_menu()
+	_doing = _hear_menu
+
+
+func _make_menu() -> RefCounted:
 	var names := PackedStringArray()
 	for choice: int in _choices:
 		names.append(_padded(view.texts[Gen4HeartGoldMailboxView.Text.READ + choice]))
-	_menu = Gen4HeartGoldTouchList.new(bottom, data, MENU_LAYER, SHORT_MENU_AT if state.party.is_empty() else MENU_AT, MENU_ROW, names)
-	sound(_menu.heard)
-	_doing = _hear_menu
+	var out := Gen4HeartGoldTouchList.new(bottom, data, MENU_LAYER, SHORT_MENU_AT if state.party.is_empty() else MENU_AT, MENU_ROW, names)
+	sound(out.heard)
+	return out
 
 
 func _padded(text: String) -> String: ## As wide as the buttons are.
@@ -235,8 +252,12 @@ func _read() -> void:
 	_doing = _hear_reader
 
 
+func _leaves() -> Rect2i:
+	return LEAVES
+
+
 func _hear_reader(pad: Gen4Pad) -> void:
-	if pad.touched_in(LEAVES) or pad.hit(PokeButton.A) or pad.hit(PokeButton.B):
+	if pad.touched_in(_leaves()) or pad.hit(PokeButton.A) or pad.hit(PokeButton.B):
 		_blink_part(Gen4HeartGoldMailboxView.Part.CANCEL, func() -> void:
 			view.close_letter()
 			view.name_leave(Gen4HeartGoldMailboxView.Text.CANCEL)
@@ -255,6 +276,10 @@ func _return() -> void:
 
 func _party(how: Dictionary) -> Gen4Page:
 	return Gen4PartyPage.for_game(data, state, party_how.merged({"mode": Gen4PartyPage.Mode.GIVE}, true).merged(how, true))
+
+
+func _writer(how: Dictionary) -> Gen4Page:
+	return Gen4MailPage.for_game(data, state, how)
 
 
 # A letter that is erased leaves its paper, for the bag or for a new one.
@@ -292,7 +317,7 @@ func _give_paper(paper: int, fits: bool) -> void:
 
 
 func _write(paper: int, mon: int, fits: bool) -> void: ## Both this and the party page take a paper from the bag, as the cartridge's do.
-	open(Gen4MailPage.for_game(data, state, {"item": paper, "slot": mon}), func(answer: Dictionary) -> void:
+	open(_writer({"item": paper, "slot": mon}), func(answer: Dictionary) -> void:
 		if answer.has("letter"):
 			Gen4Bag.remove(data, state, paper)
 			open(_party({"item": paper, "at": mon, "letter": answer["letter"]}), func(_answer: Dictionary) -> void: _return())

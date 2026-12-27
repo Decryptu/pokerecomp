@@ -1,7 +1,6 @@
 class_name Gen5ScriptScenes
 extends Gen5ScriptCommands
-## The commands of the cutscenes: somebody who walks along with the player, people carried along a path, close-ups, and what they change on the
-## lower screen. The page plays the rows `drama` and `lower_screen`.
+## The commands of the cutscenes: somebody at the player's side, people carried along a path, and rows `lower_screen` for the page.
 
 const KEEPS_SHADOW: Array[int] = [0, 5] ## Paths after which it shows again.
 const NO_POWER: int = 0x30
@@ -79,19 +78,7 @@ func do_actor_animation_free(_values: PackedInt32Array) -> void:
 	_path = null
 
 
-# Close-ups and the lower screen.
-
-
-func cmd_drama_start(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return ask({"kind": "drama", "do": "start", "scene": values[0], "black": values[2] != 0})
-
-
-func do_drama_ready_talk_motion(_values: PackedInt32Array) -> void:
-	field.put({"kind": "drama", "do": "talk"})
-
-
-func cmd_drama_end(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask({"kind": "drama", "do": "end"})
+# The lower screen.
 
 
 func cmd_field_subscreen_change(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
@@ -111,10 +98,6 @@ func do_c_gear_control_warning(values: PackedInt32Array) -> void:
 
 
 # Pass Powers.
-
-
-func cmd_call_pass_power_flash(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask({"kind": "drama", "do": "power"})
 
 
 func get_has_pass_power(_values: PackedInt32Array) -> bool:

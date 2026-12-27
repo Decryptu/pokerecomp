@@ -5,6 +5,8 @@ extends RefCounted
 const AT_HOME: int = 2 ## The scripts after a defeat: whoever waits at home, and a Pokémon Center's nurse.
 const AT_CENTER: int = 2001
 const AFTER_HALL: int = 9601
+const CROWNED: String = "crowned" ## In [member Gen5Field.memory]: when, and for how many seconds the boards tell of it.
+const CELEBRATED: int = 86400
 const ENDING: int = 0x9F8 ## The flag that is on meanwhile.
 const HEARD_OF: Array[int] = [0x56, 0x5A]
 const ONE_TYPE: Array[int] = [236, 242, 245, 243, 244, 248, 247, 249, 252, 237, 238, 240, 239, 246, 241, 250, 251] ## The medals, by type.

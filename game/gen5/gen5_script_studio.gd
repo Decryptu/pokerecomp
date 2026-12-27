@@ -6,7 +6,7 @@ extends Gen5ScriptCommands
 const NO_FILM: int = 41
 const DEMONSTRATION: int = 40 ## The film everyone sees on the first visit.
 const REGULATION: int = 5
-const TRANSFORM: int = 144
+const BARRED: Array[int] = [118, 259, 144] ## Metronome, Torment and Transform.
 const INDOORS: int = 9
 const TERRAIN: int = 14
 const SONG: StringName = &"SEQ_BGM_PW_FILMING"
@@ -54,7 +54,7 @@ func do_studio_set_use_player_cast(values: PackedInt32Array) -> void:
 
 func cmd_studio_select_cast(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	field.ask({"kind": "screen", "screen": "party", "mode": "enter", "rules": REGULATION, "box": false, "count": _shoot(_film).cast_size(),
-			"barred_move": TRANSFORM}, func(answer: Variant) -> void:
+			"barred_moves": BARRED}, func(answer: Variant) -> void:
 		_picked = answer if answer is Array else []
 		host.set_variable(values[0], int(not _picked.is_empty())))
 	return hold(func() -> bool: return not field.asking)

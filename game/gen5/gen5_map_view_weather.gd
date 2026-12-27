@@ -13,7 +13,7 @@ func _made(kind: int) -> Gen4MapViewStorm:
 	return Gen5MapViewStorm.new(_view, _screen, kind)
 
 
-func _is_other(kind_now: int) -> bool: ## The fog of the next place.
+func _is_other(kind_now: int) -> bool:
 	return kind_now == 0 and _now != null and (_now as Gen5MapViewStorm).place != Gen5ZoneWeather.fog(_view.files, (_view as Gen5MapView).field().zone)
 
 
@@ -21,5 +21,5 @@ func _mixes(from: int, to: int) -> bool:
 	return from in FALLEN_SNOW and to in FALLEN_SNOW
 
 
-func _lift_fog() -> void: ## Its parts did.
+func _lift_fog() -> void:
 	pass

@@ -1,8 +1,6 @@
 class_name Gen5MapViewLight
 extends Gen4MapViewLight
-## The light of the field (`weather_light.c`): rows that end at an hour of the season, four lights each, the colour of
-## the fog and of what lies behind everything. One goes over into the next in two seconds; the weather puts others in
-## their place, and lightning turns all of it to one colour for a moment.
+## The light of the field (`weather_light.c`): rows by hour and season, unless a weather or lightning puts others in their place.
 
 const ROW: int = 0x34
 const LIGHTS: int = 4
@@ -11,7 +9,7 @@ const FOG: int = 4 ## Of the colours, after the materials' four, which no model 
 const BEHIND: int = 5
 const NO_RETURN: int = 0xFFFF
 
-var changed: bool = false ## In the last step.
+var changed: bool = false
 var _files: Gen4Files
 var _hours := PackedByteArray() ## Of the season, by part of the day.
 var _rows: Array[Dictionary] = [] ## `{until, ways, colours, others}`, lights that are off have neither way nor colour.
@@ -65,7 +63,7 @@ func template_at(seconds: int) -> int:
 	return 0
 
 
-func colours_at(seconds: int) -> Array[Vector3]: ## The lights' alone.
+func colours_at(seconds: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if not _rows.is_empty():
 		out.assign(Array(_rows[template_at(seconds)]["colours"]))
@@ -164,7 +162,7 @@ func strike(colour: int, frames: int, back: int = NO_RETURN) -> void: ## `FieldL
 	_back = back
 
 
-func is_struck() -> bool: ## Whether lightning still shows.
+func is_struck() -> bool:
 	return _went < _frames or _back != NO_RETURN
 
 

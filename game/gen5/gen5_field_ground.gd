@@ -1,7 +1,6 @@
 class_name Gen5FieldGround
 extends Gen4FieldGround
-## The ground of the zone being walked. A place may have several layers, one above the other: of what lies there, the
-## nearest to the height one asks from counts. Heights are the cartridge's 20.12 numbers, 16 units a tile.
+## The ground of the zone, in one layer or more, the nearest of which counts. Heights are in 20.12, 16 units a tile.
 
 const TYPE_ROW: int = 72
 const EXACT: int = 0xFFF000 ## No layer further away than this is found.
@@ -91,8 +90,7 @@ func height(y: int, x: int, z: int) -> int:
 	return feel(Vector3i(x, y, z)).x
 
 
-## Whether the ground keeps somebody [param size] squares large at [param from], in 20.12, from a step that way
-## (`ActorRouteCollCheckCore`), as the bits of [method Gen4Object.collision].
+## `ActorRouteCollCheckCore`, as the bits of [method Gen4Object.collision].
 func stops(from: Vector3i, way: int, size: Vector2i = Vector2i.ONE) -> int:
 	var step: Vector2i = Gen4Object.STEPS[way] * TILE
 	var to := Vector3i(centre(from.x >> 16) + step.x, from.y, centre(from.z >> 16) + step.y)

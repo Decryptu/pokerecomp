@@ -1,7 +1,6 @@
 class_name Gen5FieldPlayer
 extends RefCounted
-## The player in the field (`field_player.c`, `field_player_core.c`, `field_player_grid.c`): what they ride, and where
-## the pad takes them from square to square.
+## The player in the field (`field_player_grid.c`): what they ride, and where the pad takes them from square to square.
 
 enum Form { WALK, BIKE, SURF, DIVE }
 enum Look { WALK, BIKE, SURF, DIVE, POSE_4, POSE_5, POSE_6, TEETERS, POSE_8, POSE_9 } ## The places of [constant LOOKS].
@@ -311,8 +310,7 @@ func _let_go() -> void:
 	_sliding = false
 
 
-## On a beam (`FieldPlayerGrid_DecideCommandCatwalk`): whoever stands still for long, or steps aside, falls.
-func _balance(way: int) -> void:
+func _balance(way: int) -> void: ## `FieldPlayerGrid_DecideCommandCatwalk`
 	if way < 0 and state in [State.IDLE, State.TEETER, State.MOVE, State.TURN]:
 		if _teeter == 0:
 			body.gfx = _sprites[Look.TEETERS]

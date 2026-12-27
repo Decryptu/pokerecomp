@@ -1,7 +1,6 @@
 class_name Gen5FieldUses
 extends RefCounted
-## What the menus do to the field: moves outside of battle (`event_hm_event.c`), the bicycle, ropes, rods and whatever
-## else a button is tied to (`event_item_use_event.c`).
+## What the menus do to the field: moves (`event_hm_event.c`), the bicycle, ropes, rods and the like (`event_item_use_event.c`).
 
 enum Answer { ALLOWED, NOT_HERE, WITH_PARTNER, ALREADY }
 

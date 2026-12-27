@@ -1,7 +1,6 @@
 class_name Gen5FieldScenes
 extends RefCounted
-## The little scenes a script lets the map play: Surf, a waterfall, the healing machine, the PC, a dive. Those that lie over the picture
-## (`fld3d_ci.c`) go to the page in a row `scene`; it sets [member shown] until they are over, and without any page the story goes on.
+## The little scenes a script lets the map play; those over a still of it go to the page in a row `scene`, which ends [member shown].
 
 const BALL: int = 0x62 ## Among the things of the land.
 const BALLS_AT: Array[Vector3] = [Vector3(-4, 14, -3), Vector3(4, 14, -3), Vector3(9, 14, 4), Vector3(4, 14, 8), Vector3(-4, 14, 8), Vector3(-9, 14, 4)]
@@ -25,6 +24,10 @@ const RAISED: int = 0xA2
 const LOWERS: int = 8
 const SCENTED: StringName = &"SEQ_SE_FLD_18"
 const SCENT := Vector2i(8, 3) ## How thick it gets, in sixteenths, and frames to each.
+const FACE_FRAMES: int = 30 ## Until N is there,
+const FACE_LEAVES: int = -8 ## and how fast the picture goes to black for good.
+const POWER: StringName = &"SEQ_SE_W295_01"
+const POWER_FADES: Array[Vector3i] = [Vector3i(10, 16, 4), Vector3i(16, 0, 8)]
 const SINK := Vector2i(-64 * Gen4Object.UNIT, 40)
 const SINK_WAIT: int = 8
 const RISE_WAIT: int = 24
@@ -32,6 +35,9 @@ const RISE_SPINS: Array[Vector2i] = [Vector2i(20, 3), Vector2i(12, 3)] ## When o
 
 var shown: bool = false
 var scent: int = 0 ## Sixteenths of the picture that a sweet scent fills.
+var face: int = -1 ## The place before which N fills the picture ([Gen5CloseUp]),
+var face_seen: int = 0 ## how many sixteenths of him are there,
+var speaks: bool = false ## and whether the next text is his.
 var _field: Gen5Field
 var _going: int = 0
 
@@ -82,7 +88,37 @@ func start(scene: StringName, how: Dictionary) -> void:
 			_field.crowd.remove(how.who)
 		&"effect":
 			await _over(how.number)
+		&"face_up":
+			await _face_up(how.kind)
+		&"face_away":
+			await _face_away(how.black)
+		&"power":
+			await _flash()
 	_going -= 1
+
+
+func _face_up(kind: int) -> void: ## `EventFaceUpStart_Callback`
+	await _fade(Gen5FieldFade.MAIN_BLACK, 0, Gen5FieldFade.FULL, 0)
+	face = kind
+	face_seen = 0
+	speaks = true
+	await _fade(Gen5FieldFade.MAIN_BLACK, Gen5FieldFade.FULL, 0, 0)
+	for frame: int in range(1, FACE_FRAMES + 1):
+		await _field.go_on(1)
+		face_seen = frame * Gen5FieldFade.FULL / FACE_FRAMES
+
+
+func _face_away(black: bool) -> void: ## `EventFaceUpEnd_Callback`
+	await _fade(Gen5FieldFade.BLACK if black else Gen5FieldFade.MAIN_BLACK, 0, Gen5FieldFade.FULL, FACE_LEAVES if black else 0)
+	face = -1
+	if not black:
+		await _fade(Gen5FieldFade.MAIN_BLACK, Gen5FieldFade.FULL, 0, 0)
+
+
+func _flash() -> void: ## `EventPassPowerFlash_Callback`
+	_field.sound(POWER)
+	for fade: Vector3i in POWER_FADES:
+		await _fade(Gen5FieldFade.MAIN_WHITE, fade.x, fade.y, fade.z)
 
 
 func _call_on(slot: int) -> void:

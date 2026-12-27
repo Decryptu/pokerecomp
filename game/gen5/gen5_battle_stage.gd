@@ -1,8 +1,7 @@
 class_name Gen5BattleStage
 extends Gen5BattleThink
 
-## How a battle opens and closes: who appears and is sent out, who won, what that is worth, and what
-## the party keeps of it (`battle_main.c`, the client's exits).
+## How a battle opens and closes, what it is worth, and what the party keeps of it (`battle_main.c`).
 
 const VICTORY: String = "won"
 const DEFEAT: String = "lost"
@@ -266,7 +265,8 @@ func _tally() -> Dictionary: ## `BattleMain_StoreResultStats`: how well the play
 	var foes: Array = _foes().map(func(client: Client) -> int: return client.party.size() - able_count(client.id))
 	return {
 		"turns": turn + 1, "switches": called_back[0], "no_effect": worths[0], "super_effective": worths[1], "not_very_effective": worths[2],
-		"foe_no_effect": worths[3], "foe_not_very_effective": worths[5], "foes_fainted": foes.reduce(func(so_far: int, one: int) -> int: return so_far + one, 0),
+		"foe_no_effect": worths[3], "foe_not_very_effective": worths[5],
+		"foes_fainted": foes.reduce(func(so_far: int, one: int) -> int: return so_far + one, 0),
 		"own_fainted": own.size() - able_count(0), "moves_used": sum.call(func(mon: Gen5Battler) -> int: return mon.kinds_used),
 		"health": sum.call(func(mon: Gen5Battler) -> int: return mon.hp) * 100 / maxi(1, sum.call(func(mon: Gen5Battler) -> int: return mon.max_hp)),
 	}

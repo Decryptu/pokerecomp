@@ -1,8 +1,7 @@
 class_name Gen5BattleShow
 extends Gen5BattleHooks
 
-## Makes the rows a battle shows, each played to its end before the next one starts, and words its
-## messages (`battle_string.c`). A message is `[STD or SET, entry, arguments...]`.
+## Makes the rows a battle shows one after the other, and words its messages: `[STD or SET, entry, arguments...]` (`battle_string.c`).
 
 enum { STD = 1, SET = 2 } ## The bank of plain messages, and the one with a wording for each side.
 
@@ -113,7 +112,7 @@ func _tags_of(text: String) -> Array[Vector2i]: ## What each hole is for, and it
 	return _tags[text]
 
 
-## The row of a message of one of [constant Gen5Records.BANKS] with its holes filled.
+## Of one of [constant Gen5Records.BANKS], with its holes filled.
 func worded(bank: StringName, entry: int, with: Array, true_names: bool = false) -> Dictionary:
 	var text: String = data.gen4_names(bank)[entry]
 	var words: Dictionary = {}
@@ -148,7 +147,7 @@ func trainer_name(client: int) -> String:
 	return str(setup.get("player_name", "")) if client == 0 else str(clients[client].trainer.get("name", ""))
 
 
-func say_move(mon: int, number: int) -> void: ## "Used" it.
+func say_move(mon: int, number: int) -> void:
 	rows.append(worded(&"battle_moves", number * 3 + _wording(mon), [mon]))
 
 
@@ -163,7 +162,7 @@ func look(mon: Gen5Battler) -> Dictionary: ## What the screen needs to draw one.
 	}
 
 
-static func is_weak(mon: Gen5Battler) -> bool: ## Its bar is red.
+static func is_weak(mon: Gen5Battler) -> bool:
 	return mon.hp * 48 / mon.max_hp <= 9 and mon.hp != 0
 
 
@@ -185,7 +184,7 @@ func has_caught(species: int) -> bool:
 	return species in (setup.get("caught", []) as Array)
 
 
-func show_hp(mon: Gen5Battler) -> void: ## Moves its gauge to where it is.
+func show_hp(mon: Gen5Battler) -> void:
 	if is_out(mon.id) and int(shown_hp.get(mon.id, -1)) != mon.hp:
 		put("hp", _hp_row(mon))
 
@@ -200,7 +199,7 @@ func show_hit(hit: Array[Gen5Battler], strength: int, number: int) -> void: ## E
 	put("hit", {"targets": hit.map(_hp_row), "strength": strength, "move": number})
 
 
-func show_effect(effect: int, from: int = NOWHERE, to: int = NOWHERE) -> void: ## One of the view's own animations.
+func show_effect(effect: int, from: int = NOWHERE, to: int = NOWHERE) -> void:
 	put("effect", {"effect": effect, "from": from, "to": to})
 
 
