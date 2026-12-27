@@ -16,6 +16,7 @@ var rails: Gen5Rails = null
 var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
 var shadeless: bool = false ## Casts no shadow, wherever it is.
+var passing: bool = false ## One of a crowd, which no saved game keeps.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
 
 

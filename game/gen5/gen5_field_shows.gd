@@ -9,6 +9,7 @@ const CALLS: int = 5 ## Steps until its cry,
 const HEARD: int = 30 ## and how many it may take.
 const HUSH: int = 8
 
+const NOTE := Vector2i(8, 2) ## Tiles.
 const SCENT := Color(31.0 / 31.0, 10.0 / 31.0, 23.0 / 31.0)
 
 var _page: Gen5FieldPage
@@ -35,6 +36,14 @@ func on_scene(row: Dictionary) -> void:
 
 func on_field_away(_row: Dictionary) -> void: ## Something else is shown for a while: the land stays loaded.
 	_page.answer()
+
+
+func on_chatter(row: Dictionary) -> void: ## A small window of what a crowd says.
+	var key: Array = [row.kind, row.number]
+	if row.text == "":
+		_page.words.talk.close_window(key)
+	else:
+		_page.words.talk.panel(key, Rect2i(row.at, NOTE), row.text)
 
 
 func step() -> void:
