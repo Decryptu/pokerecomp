@@ -46,6 +46,10 @@ func _init(pointing: Gen4StorageCursor, box: Gen4StorageView, panel: Gen4Storage
 	var cells: Gen4Cells = Gen4Cells.open(view.icons.files, Gen4StorageView.ARCHIVE, 12, 13, 14).one_row()
 	at = target()
 	_priority = 1 if cursor.at == Gen4StorageCursor.At.PARTY else 2
+	var ground := BackBufferCopy.new() ## What a faint icon is mixed with: the hand's shadow is not.
+	ground.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	ground.z_index = Gen4Surface.depth(2, 43)
+	view.surface.add_child(ground)
 	_shadow = view.surface.sprite(cells, Pose.SHADOW, at + Vector2i(0, SHADOW), 2, 42)
 	for side: int in ARROWS.size():
 		_arrows.append(view.surface.sprite(cells, Pose.LEFT + side, ARROWS[side] + Vector2i(view.offset, 0), 2, 43))
