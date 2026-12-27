@@ -30,6 +30,7 @@ const GROTTO_GRASS: int = 0x24
 const LEAVES: int = 0x25
 const RAIL_SWITCHES: Array[int] = [0x28, 0xA3]
 const SPARKS: int = 0x30
+const CHARGED_ROCK: int = 0x32
 const STILL_WATER: int = 0x3D
 const WATERFALL: int = 0x40
 const SURF_EDGES: Array[int] = [0x41, 0x44]

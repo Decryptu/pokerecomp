@@ -141,9 +141,7 @@ func tournament_load_portrait_scene(values: PackedInt32Array) -> void: ## Of a l
 
 
 func _add_scene(first: int, motions: int, side: int) -> void:
-	var files: Array = range(first, first + motions + 1).map(func(member: int) -> Array: return [MODELS, member])
-	things.append(Gen5Thing.from(field.files, {"files": files}, [0, 0, 0, range(1, motions + 1).map(func(file: int) -> Array: return [file, 0])]))
-	things.back().at = EAST if side == 1 else WEST
+	build(MODELS, first, range(first + 1, first + motions + 1)).at = EAST if side == 1 else WEST
 
 
 func _go_on() -> void:

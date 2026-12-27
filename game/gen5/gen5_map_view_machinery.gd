@@ -8,13 +8,14 @@ var _view: Gen4MapView
 var _bodies: Dictionary[Gen5Thing, Body] = {}
 var _models: Dictionary = {} ## By file and number.
 var _sets: Dictionary = {} ## Of textures, by file.
+var _bounds: Dictionary = {} ## By file and number too.
 var _made: int = 0
 var _lit: bool = false
 
 
 class Body extends Gen4ModelBody:
 	const FULL: int = NdsModelAtlas.FULL
-	const FAR: float = 480.0 ## No lamp is that wide.
+	const SLACK: float = 64.0 ## What its animations may move it by, besides as much again as it is wide.
 	var thing: Gen5Thing
 	var owner: StringName
 	var painted: Array[Gen5Thing.Motion] = [] ## Those that change its materials, in the order of the player's tracks.
@@ -23,16 +24,18 @@ class Body extends Gen4ModelBody:
 	var _seen: Array = []
 	var _alpha: int = FULL
 	var _own_atlas: NdsModelAtlas
+	var _known: Dictionary ## The bounds of every model so far.
 	var _clear: bool = false
-	var _foot := Transform3D.IDENTITY ## Of the cone that a lamp is, as [Gen4MapViewDark] has them.
+	var _bounds := AABB() ## Without its animations.
 	var _light := Transform3D.IDENTITY
 
 
-	func _init(atlas: NdsModelAtlas, of_thing: Gen5Thing, of_model: NdsModel, textures: int, files: Gen4Files, whose: StringName) -> void:
+	func _init(atlas: NdsModelAtlas, of_thing: Gen5Thing, of_model: NdsModel, textures: int, files: Gen4Files, whose: StringName, known: Dictionary) -> void:
 		thing = of_thing
 		owner = whose
 		thin = thing.alpha < FULL
 		_own_atlas = atlas
+		_known = known
 		var movements: Array[PackedByteArray] = []
 		for motion: Gen5Thing.Motion in thing.motions:
 			var bytes: PackedByteArray = files.member(motion.file[0], motion.file[1])
@@ -46,12 +49,11 @@ class Body extends Gen4ModelBody:
 
 
 	func _over_time(rows: Array[Dictionary]) -> Array[Dictionary]:
-		if thing.lamp != Vector2.ZERO:
+		if not _known.has(thing.model):
 			var mesh := NdsModelMesh.new()
 			mesh.add(model, model.pose(), rows)
-			var bounds: AABB = Gen4MapViewDark.bounds_of(mesh)
-			var wide := Vector3(bounds.size.x * thing.lamp.x / 2.0, bounds.size.y, bounds.size.z * thing.lamp.x / 2.0)
-			_foot = _first(model.pose()).affine_inverse() * Transform3D(Basis.from_scale(wide), bounds.get_center() - Vector3(0.0, bounds.size.y / 2.0, 0.0))
+			_known[thing.model] = Gen4MapViewDark.bounds_of(mesh)
+		_bounds = _known[thing.model]
 		var out: Array[Dictionary] = super(rows)
 		if thin:
 			for index: int in out.size():
@@ -72,17 +74,44 @@ class Body extends Gen4ModelBody:
 		return place.transform * _light
 
 
+	func _foot() -> Transform3D: ## Of the cone that it is, as [Gen4MapViewDark] has them.
+		var wide := Vector3(_bounds.size.x * thing.lamp.x / 2.0, _bounds.size.y, _bounds.size.z * thing.lamp.x / 2.0)
+		return Transform3D(Basis.from_scale(wide), _bounds.get_center() - Vector3(0.0, _bounds.size.y / 2.0, 0.0))
+
+
+	func _is_seen(now: Transform3D, sides: Array[Plane]) -> bool:
+		var reach: float = _bounds.size.length() * now.basis.get_scale().abs()[now.basis.get_scale().abs().max_axis_index()] + SLACK
+		var middle: Vector3 = now * _bounds.get_center()
+		return not sides.any(func(side: Plane) -> bool: return side.distance_to(middle) > reach)
+
+
 	func _paint(change: Callable) -> void:
 		for material: Dictionary in model.materials:
 			for row: int in _own_atlas.rows_of(owner, material["name"]):
 				change.call(row, material)
 
 
-	func follow(facing: Basis, around: Vector3) -> void:
-		place.visible = thing.shown and thing.alpha > 0 and (thing.lamp == Vector2.ZERO or thing.at.distance_squared_to(around) < FAR * FAR)
+	static func _between(poses: Array[Dictionary]) -> Dictionary: ## Half of each when two animations move it (`NNSi_G3dAnmBlendJnt`).
+		if poses.size() < 2:
+			return poses[0] if poses.size() == 1 else {}
+		var out: Dictionary = {}
+		for node: int in poses[0]:
+			var sum: Dictionary = {"shift": Vector3.ZERO, "scale": Vector3.ZERO, "x": Vector3.ZERO, "y": Vector3.ZERO}
+			for pose_of: Dictionary in poses:
+				var one: Dictionary = pose_of[node]
+				sum.shift += one["shift"] / poses.size()
+				sum.scale += one["scale"] / poses.size()
+				sum.x += one["turn"].x
+				sum.y += one["turn"].y
+			out[node] = {"shift": sum.shift, "turn": Basis(sum.x, sum.y, sum.x.cross(sum.y)).orthonormalized(), "scale": sum.scale}
+		return out
+
+
+	func follow(facing: Basis, sides: Array[Plane]) -> void: ## [param sides]: of what the camera sees.
+		var now := Transform3D(thing.turn * Basis.from_scale(thing.size), thing.at)
+		place.visible = thing.shown and thing.alpha > 0 and _is_seen(now, sides)
 		if not place.visible:
 			return
-		var now := Transform3D(thing.turn * Basis.from_scale(thing.size), thing.at)
 		if now != place.transform:
 			place.transform = now
 		for track: int in painted.size():
@@ -94,7 +123,6 @@ class Body extends Gen4ModelBody:
 		if _clear != thing.clear:
 			_clear = thing.clear
 			_paint(func(row: int, material: Dictionary) -> void: _own_atlas.set_fogged(row, not _clear and material["attributes"] & NdsModelAtlas.FOG != 0))
-		var moved: Dictionary = {}
 		var seen: Array = [now.basis, facing if model.faces_camera else null, sight.frame if sight != null else 0]
 		for motion: Gen5Thing.Motion in _moving:
 			if motion.on:
@@ -103,11 +131,13 @@ class Body extends Gen4ModelBody:
 		if seen == _seen:
 			return
 		_seen = seen
+		var poses: Array[Dictionary] = []
 		for index: int in range(3, seen.size(), 2):
-			moved.merge(_moving[seen[index]].pose(model, seen[index + 1]), true)
+			poses.append(_moving[seen[index]].pose(model, seen[index + 1]))
+		var moved: Dictionary = _between(poses)
 		stand(moved, facing)
 		if thing.lamp != Vector2.ZERO:
-			_light = _first(model.pose(moved)) * _foot
+			_light = _first(model.pose(moved)) * _first(model.pose()).affine_inverse() * _foot()
 
 
 func _init(view: Gen4MapView) -> void:
@@ -116,6 +146,7 @@ func _init(view: Gen4MapView) -> void:
 
 func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
 	var things: Array[Gen5Thing] = puzzle.things if puzzle != null else ([] as Array[Gen5Thing])
+	var sides: Array[Plane] = _view.camera.get_frustum() if _view.camera.is_inside_tree() else ([] as Array[Plane])
 	for gone: Gen5Thing in _bodies.keys():
 		if gone not in things:
 			_drop(gone)
@@ -125,7 +156,7 @@ func step(puzzle: Gen5FieldPuzzle) -> void: ## After each of the field's.
 		if not _bodies.has(thing):
 			_bodies[thing] = _build(thing)
 		if _bodies[thing] != null:
-			_bodies[thing].follow(_view.camera.basis, _view.camera.target)
+			_bodies[thing].follow(_view.camera.basis, sides)
 	_shine()
 	haze = puzzle.haze if puzzle != null else {}
 
@@ -155,7 +186,7 @@ func _build(thing: Gen5Thing) -> Body:
 	if _models[thing.model] == null:
 		return null
 	_made += 1
-	var out := Body.new(_view.atlas, thing, _models[thing.model], _sets[thing.texture], _view.files, StringName("thing:%d" % _made))
+	var out := Body.new(_view.atlas, thing, _models[thing.model], _sets[thing.texture], _view.files, StringName("thing:%d" % _made), _bounds)
 	_view.add_child(out.place)
 	return out
 
