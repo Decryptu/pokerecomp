@@ -96,7 +96,7 @@ func step() -> void:
 		_drift()
 
 
-func lay(archive: StringName, index: int = 0) -> void: ## Its models, all at the origin until they are placed.
+func lay(archive: StringName, index: int = 0) -> void:
 	var scene: Dictionary = Gen5Scenes.of(field.files, archive, index)
 	for row: Array in scene.things:
 		things.append(Gen5Thing.from(field.files, scene, row))
@@ -141,7 +141,7 @@ func narrow() -> void: ## The picture to a strip between two bars, for as long a
 	field.put(STRIP.merged({"colours": STRIP_COLOURS[int(field.data.id == RomRegistry.WHITE2)]}))
 
 
-func played(thing: Gen5Thing, motion: int = 0) -> void: ## Until that animation is over.
+func played(thing: Gen5Thing, motion: int = 0) -> void:
 	while thing.going(motion):
 		await field.passed
 
@@ -262,7 +262,7 @@ func set_height(who: Gen5Actor, units: float) -> void:
 	who.stand_at(Vector3i(who.position.x, int(units * Gen4Object.UNIT), who.position.z), false)
 
 
-static func where(who: Gen5Actor) -> Vector3: ## In units.
+static func where(who: Gen5Actor) -> Vector3:
 	return Vector3(who.position) / Gen4Object.UNIT
 
 

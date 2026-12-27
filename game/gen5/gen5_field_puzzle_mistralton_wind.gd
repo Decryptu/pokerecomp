@@ -237,7 +237,7 @@ func _whirl(who: Gen5Actor, row: int, frames: int) -> void: ## Down the hall to 
 	who.flies = false
 
 
-func _hold_on() -> void: ## Behind a wall.
+func _hold_on() -> void:
 	var began: int = field.frame
 	await _get_scared()
 	field.player.pose(Gen5FieldPlayer.Look.POSE_5)
@@ -275,7 +275,7 @@ func _blow_out() -> void:
 	await field.changes.take_warp(field.events.warp_at(body().position))
 
 
-func _open_doors() -> void: ## Each as the player comes through.
+func _open_doors() -> void:
 	for index: int in DOORS:
 		while body().position.z < DOORS[index] * TILE * Gen4Object.UNIT:
 			await field.passed

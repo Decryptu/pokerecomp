@@ -166,7 +166,7 @@ static func _loudness(speed: float, levels: Array[int]) -> int:
 	return 0
 
 
-func _tell_near() -> void: ## The nearest car is heard.
+func _tell_near() -> void:
 	var at: Vector3 = where(body())
 	var nearest: int = 0
 	var least: float = INF
@@ -275,7 +275,7 @@ func _be_refused() -> void:
 	await field.host.within(_script(4))
 
 
-func _ride() -> void: ## Round and round, until the button down is held at a stop.
+func _ride() -> void:
 	await _open_bar(0)
 	body().hidden = true
 	_let_go()

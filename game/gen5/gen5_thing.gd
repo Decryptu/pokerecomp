@@ -45,13 +45,13 @@ class Motion extends RefCounted:
 		at = 0.0 if speed >= 0.0 else float(frames - 1)
 
 
-	func rest(picture: float = 0.0) -> void: ## Stands still on one.
+	func rest(picture: float = 0.0) -> void:
 		on = true
 		paused = true
 		at = picture
 
 
-	func finish() -> void: ## Stands on its last.
+	func finish() -> void:
 		rest(frames - 1)
 		ended = true
 

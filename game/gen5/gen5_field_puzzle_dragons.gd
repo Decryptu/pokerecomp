@@ -78,7 +78,7 @@ func _stand() -> void:
 	things[HEAD].motions[STAND].rest(_state())
 
 
-func opelucid_gym_call_button(values: PackedInt32Array) -> void: ## That floor's goes down.
+func opelucid_gym_call_button(values: PackedInt32Array) -> void:
 	field.sound(StringName(SOUND % 7))
 	var press: Gen5Thing.Motion = things[HEAD].motions[STAND]
 	things[HEAD].motions[MOVE].on = false
@@ -89,7 +89,7 @@ func opelucid_gym_call_button(values: PackedInt32Array) -> void: ## That floor's
 	_stand()
 
 
-func opelucid_gym_call_move(values: PackedInt32Array) -> void: ## That way.
+func opelucid_gym_call_move(values: PackedInt32Array) -> void:
 	var way: int = values[0]
 	var moves: PackedByteArray = table(&"opelucid_moves")
 	var row: int = ((_floor() * 3 + _side()) * 4 + way) * MOVE_ROW

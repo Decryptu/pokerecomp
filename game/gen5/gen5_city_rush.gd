@@ -192,7 +192,7 @@ func _way_around(one: Passer, other: Gen4Object) -> int: ## Never out of the lan
 	return out if to >= one.lane.left and to <= one.lane.right else Gen4Object.opposite(out)
 
 
-func _is_ahead(one: Passer, other: Gen4Object, least: int, most: int) -> bool: ## Or leaves a square there.
+func _is_ahead(one: Passer, other: Gen4Object, least: int, most: int) -> bool:
 	return [other.tile, other.before].any(func(there: Vector3i) -> bool:
 		var far: int = (there.z - one.who.tile.z) * Gen4Object.STEPS[one.lane.way].y
 		return there.x == one.who.tile.x and far >= least and far <= most)

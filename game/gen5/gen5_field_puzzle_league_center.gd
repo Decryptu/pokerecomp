@@ -21,7 +21,7 @@ func plugin14_start_league_center_animations(_values: PackedInt32Array) -> void:
 	things[0].play_all(true)
 
 
-func plugin14_fade_out_sequence(values: PackedInt32Array) -> void: ## A sound.
+func plugin14_fade_out_sequence(values: PackedInt32Array) -> void:
 	_die_away(values[0])
 
 

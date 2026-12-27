@@ -101,7 +101,7 @@ func plugin16_wait_chase(_values: PackedInt32Array) -> void:
 		await field.passed
 
 
-func _chase() -> void: ## Through the air, changing its look on the way.
+func _chase() -> void:
 	var curve: NdsCurve = NdsCurve.new(field.files.member(CURVES, CHASE))
 	var from: Vector3 = where(_chased)
 	var light: Gen5Thing = things[FLASH]
@@ -135,7 +135,7 @@ func _drop() -> void: ## Down to the ground, a unit a frame.
 	_chased.flies = false
 
 
-func plugin16_call_form_event(_values: PackedInt32Array) -> void: ## Three swords come one by one, and go together.
+func plugin16_call_form_event(_values: PackedInt32Array) -> void:
 	_show(things[FLASH], things[FLASH].at)
 	field.sound(&"SEQ_SE_SW_KERTIO_FORM_01")
 	await field.go_on(60)

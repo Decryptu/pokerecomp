@@ -144,7 +144,7 @@ func _sit(curve: NdsCurve, frame: int, by: int) -> void:
 	silk.shown = silk.size.x + silk.size.y + silk.size.z > 0.0
 
 
-func gym_insect_play_object(values: PackedInt32Array) -> void: ## A cocoon opens.
+func gym_insect_play_object(values: PackedInt32Array) -> void:
 	things[values[0]].play_all()
 
 

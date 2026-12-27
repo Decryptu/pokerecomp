@@ -180,7 +180,7 @@ func _strain(action: int) -> void:
 		await act(action)
 
 
-func _throw_back(motion: Gen5Thing.Motion, from: Vector3i, step: int) -> void: ## Faster and faster.
+func _throw_back(motion: Gen5Thing.Motion, from: Vector3i, step: int) -> void:
 	var speed: int = 0
 	var heard: bool = false
 	while body().position.z != from.z:

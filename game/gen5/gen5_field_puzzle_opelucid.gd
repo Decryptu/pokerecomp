@@ -120,7 +120,7 @@ func dragon_gym_rotate(values: PackedInt32Array) -> void:
 	_open_lines(dragon)
 
 
-func dragon_gym_hop(values: PackedInt32Array) -> void: ## Down onto a button, a square to that side.
+func dragon_gym_hop(values: PackedInt32Array) -> void:
 	var from: Vector3i = body().position
 	var step_x: int = 2 * Gen4Object.STEPS[values[0]].x
 	field.sound(&"SEQ_SE_DANSA")
