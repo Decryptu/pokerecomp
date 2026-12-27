@@ -56,7 +56,7 @@ func _play_a_beast() -> void: ## A wild Zoroark takes after the legendary beasts
 		for mon: Gen5Battler in clients[0].party:
 			var at: int = BEASTS.find(mon.species)
 			if at >= 0:
-				foe.disguise = Gen5Mon.create(data, BEASTS[(at + 1) % BEASTS.size()], foe.level, client_random)
+				foe.disguise = Gen5Mon.create(data, BEASTS[(at + 1) % BEASTS.size()], foe.level, clients[0].dice)
 				break
 
 
@@ -280,6 +280,8 @@ func _note_seen() -> void: ## `RegisterDexMon`: whoever came out, but the player
 		var species: int = int(mon.record["species"]) if out else 0
 		if species != 0 and species not in results["seen"]:
 			(results["seen"] as Array).append(species)
+		if species != 0:
+			(results["met"] as Array).append(mon.record)
 
 
 func _keep_item(mon: Gen5Battler) -> void: ## What a trainer battle takes away comes back, unless it was eaten or used up.

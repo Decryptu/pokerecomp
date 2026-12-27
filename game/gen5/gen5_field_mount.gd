@@ -34,6 +34,10 @@ func rides() -> Rides:
 	return _rides if _rides != Rides.NOBODY else Rides.CARRIES if _field.player.in_water() else Rides.NOBODY
 
 
+func is_calm() -> bool: ## No wake is drawn behind it.
+	return calm or _field.player.form() == Gen5FieldPlayer.Form.DIVE
+
+
 func get_on() -> void:
 	var body: Gen5Actor = _field.player.body
 	var far: bool = Gen5FieldTiles.SURF_EDGES.has(Gen5FieldTiles.kind(_field.player.square_ahead(body.facing)))

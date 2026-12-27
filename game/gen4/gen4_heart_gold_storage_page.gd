@@ -1,5 +1,5 @@
 class_name Gen4HeartGoldStoragePage
-extends Gen4Page
+extends Gen4SequencePage
 
 ## Johto's PC boxes (pokeheartgold's overlay 14): the box and the party on the touch screen, moved by
 ## the pen or by a hand, and on the upper one who is looked at. What is chosen there is done by
@@ -32,8 +32,6 @@ const SOUND_BACK: int = 1587
 
 var state: Gen4State
 var mode: Gen4Storage.Mode
-var pad := Gen4Pad.new()
-var clock := Gen4StorageClock.new()
 var storage: Gen4Storage
 var grid: Gen4HeartGoldStorageGrid
 var panels: Gen4HeartGoldStoragePanels
@@ -46,9 +44,7 @@ var chosen: int = NOBODY ## Whose menu is open.
 var item: Gen4Sprite ## The one it holds, while items are moved.
 var _arrows: Array[Gen4Sprite] = []
 var _message: Gen4Window
-var _begun: bool = false
 var _left: bool = false
-var _answer: Variant = null
 
 
 func _init(game_data: GameData, game_state: Gen4State, how: Dictionary = {}) -> void:
@@ -146,18 +142,9 @@ func show_arrows(shown: bool) -> void:
 
 
 func step(buttons: Gen4Pad) -> void:
-	pad = buttons
-	if not _begun:
-		_begun = true
-		_live()
-	clock.step()
+	super(buttons)
 	top.step_sprites()
 	bottom.step_sprites()
-
-
-func close() -> void:
-	clock.stop()
-	super()
 
 
 func _live() -> void:
@@ -170,10 +157,6 @@ func _live() -> void:
 			await Gen4HeartGoldStorageLists.new(self).hear()
 		else:
 			await _hear()
-
-
-func _still() -> bool:
-	return not fading()
 
 
 # Pen and buttons.
@@ -478,10 +461,7 @@ func ask(what: int, name: String = "", on_no: bool = false) -> bool:
 func visit(page: Gen4Page) -> Dictionary: ## Its answer. All is drawn anew behind it, and the screens are dark still.
 	fade(0, DARK)
 	await clock.until(_still)
-	_answer = null
-	open(page, func(told: Dictionary) -> void: _answer = told)
-	await clock.until(func() -> bool: return _answer != null)
-	return _answer
+	return await super(page)
 
 
 func redraw(menu: bool = true) -> void: ## After [method visit], as [member screen] and [member chosen] have it, but for the chosen one's [param menu].

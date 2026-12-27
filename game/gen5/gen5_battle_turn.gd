@@ -249,7 +249,7 @@ func _check_conditions() -> bool:
 		if condition == 0:
 			break
 		for mon: Gen5Battler in _checked:
-			if mon.is_fainted() or not mon.has(condition):
+			if mon.is_fainted() or not mon.has(condition) or condition in [SLEEP, CONFUSION]: # They count as it acts.
 				continue
 			var was: int = mon.conditions[condition]
 			var before: int = open()

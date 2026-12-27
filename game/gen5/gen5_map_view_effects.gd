@@ -22,6 +22,11 @@ const BREATH_EVERY: int = 120
 const BREATH_TURNS: int = 5 ## Or as often as somebody under water has set off or stopped so many times.
 const BREATH_AWAY := Vector2(14.0, 4.0) ## Before the mouth, to the north and else.
 const BREATH_UP: float = 7.0
+const COVER_SOUNDS: Array[StringName] = [&"SEQ_SE_TB_START", &"SEQ_SE_FLD_149", &"SEQ_SE_OCHIBA_01"]
+const SPOT_SOUNDS: Array[StringName] = [ ## By [enum Gen5Phenomenon.Kind].
+	&"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_73", &"SEQ_SE_FLD_71", &"SEQ_SE_FLD_71", &"SEQ_SE_FLD_72",
+]
+const SPOT_VOLUMES: Array[int] = [127, 90, 60, 40] ## One less every five squares.
 
 var _view: Gen5MapView
 var _people: Gen5MapViewPeople
@@ -29,6 +34,9 @@ var _due: Array[Array] = [] ## A row, and which way whoever it is about looked b
 var _live: Array[Gen4MapViewEffect] = []
 var _line: Gen4MapViewEffect
 var _mount: Gen5MapViewMount
+var _covers: Dictionary[Gen4Object, Gen5MapViewEffect] = {} ## What people hide under.
+var _spot: Gen5MapViewEffect
+var _spotted: Dictionary = {} ## [member Gen5Phenomenon.spot], as [member _spot] shows it.
 var _since: int = BREATH_EVERY
 var _turns: int = BREATH_TURNS
 var _rested: bool = false
@@ -39,12 +47,10 @@ func _init(view: Gen5MapView, people: Gen5MapViewPeople) -> void:
 	_people = people
 
 
-func take(row: Dictionary) -> bool:
-	if not row.kind in ["field_effect", "emote", "emotion", "fishing_line"]:
-		return row.kind == "step"
-	var person: Gen4MapViewPerson = _people.person_of(row.get("object"))
-	_due.append([row, person.way if person != null else -1])
-	return true
+func take(row: Dictionary) -> void:
+	if row.kind in ["field_effect", "emote", "emotion", "fishing_line"]:
+		var person: Gen4MapViewPerson = _people.person_of(row.get("object"))
+		_due.append([row, person.way if person != null else -1])
 
 
 func busy(row: Dictionary) -> bool:
@@ -63,6 +69,8 @@ func step() -> void:
 	for next: Array in _due:
 		_begin(next[0], next[1])
 	_due.clear()
+	_hide_people()
+	_rustle()
 	var person: Gen4MapViewPerson = _people.person_of(_people.crowd.player)
 	_ride(person)
 	if person != null and _view.field().player.form() == Gen5FieldPlayer.Form.DIVE:
@@ -77,9 +85,64 @@ func close() -> void:
 		effect.drop()
 	_live.clear()
 	_due.clear()
+	for cover: Gen5MapViewEffect in _covers.values():
+		cover.drop()
+	_covers.clear()
+	_leave_spot()
 	if _mount != null:
 		_mount.drop()
 		_mount = null
+
+
+func _hide_people() -> void: ## `HideTask_UpdatePosition`
+	for person: Gen4MapViewPerson in _people.everybody():
+		var who: Gen4Object = person.who
+		if who.disguise >= 0 and not _covers.has(who):
+			_covers[who] = Gen5MapViewEffect.new(_view, Gen5MapViewEffect.Sort.COVER + who.disguise, _ground(person))
+	for who: Gen4Object in _covers.keys():
+		if who.disguise < 0 or _people.person_of(who) == null:
+			_covers[who].drop()
+			_covers.erase(who)
+
+
+func _ground(person: Gen4MapViewPerson) -> Vector3: ## Under somebody, wherever their picture is.
+	var at: Vector3i = person.who.position
+	var height: int = _people.crowd.ground.height(at.y, at.x, at.z)
+	return Vector3(at.x, at.y if height == Gen4FieldGround.NO_HEIGHT else height, at.z) / Gen4MapViewPerson.UNITS
+
+
+func _uncover(row: Dictionary, who: Gen4Object) -> void:
+	if _covers.has(who):
+		var cover: Gen5MapViewEffect = _covers[who]
+		_covers.erase(who)
+		cover.row = row
+		_live.append(cover)
+		_view.sounds.append({"kind": "sound", "id": COVER_SOUNDS[cover.kind - Gen5MapViewEffect.Sort.COVER]})
+
+
+func _rustle() -> void: ## `EncounterTask_Update`
+	var from: Dictionary = _view.field().encounters.phenomenon.spot
+	if not is_same(from, _spotted):
+		_leave_spot()
+		_spotted = from
+		if not from.is_empty():
+			var face: int = int(_view.area().data.outside) if from.kind == Gen5Phenomenon.Kind.WATER else _view.field().season()
+			var place: Vector3 = _middle(from.at.x, from.at.z, from.height / Gen4MapViewPerson.UNITS)
+			_spot = Gen5MapViewEffect.new(_view, Gen5MapViewEffect.Sort.SPOT + from.kind * Gen5MapViewEffect.SEASONS + face, place)
+	if _spot == null:
+		return
+	if is_zero_approx(_spot.sprite.progress()):
+		var here: Vector3i = _people.crowd.player.tile
+		var away: int = maxi(absi(from.at.x - here.x), absi(from.at.z - here.z)) / Gen5Phenomenon.REACH
+		_view.sounds.append({"kind": "ambience", "id": SPOT_SOUNDS[from.kind], "volume": SPOT_VOLUMES[mini(away, SPOT_VOLUMES.size() - 1)]})
+	_spot.step()
+
+
+func _leave_spot() -> void:
+	if _spot != null:
+		_spot.drop()
+	_spot = null
+	_spotted = {}
 
 
 func _ride(person: Gen4MapViewPerson) -> void:
@@ -141,10 +204,14 @@ func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
 	var who: Gen4Object = person.who
 	var foot: Vector3 = person.stand()
 	match String(row.effect):
+		"reveal":
+			_uncover(row, who)
 		"grass":
 			_grow(row, person)
 		"tracks":
 			_mark(row, person, way)
+		"cut":
+			_add(row, Gen5MapViewEffect.Sort.TREE, foot + (who as Gen5Actor).looks(who.facing) * Gen4MapView.TILE)
 		"dust":
 			var yaw: float = _view.turn()
 			_add(row, Gen5MapViewEffect.Sort.DUST, foot + Vector3(sin(yaw) * DUST_AWAY, 1.0, cos(yaw) * DUST_AWAY))

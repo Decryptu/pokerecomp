@@ -338,7 +338,7 @@ func change_zone(kind: StringName, to: Dictionary) -> void:
 
 func fly_place(number: int) -> Dictionary: ## `LoadZoneSpawnInfoCheckRail`
 	var at: Array = header_of(number).fly_to
-	return {"zone": number, "at": Vector3i(at[0], at[1], at[2]), "facing": Gen4Object.Way.SOUTH}
+	return {"zone": number, "rail" if Gen5FieldRails.lands_on(files, number) else "at": Vector3i(at[0], at[1], at[2]), "facing": Gen4Object.Way.SOUTH}
 
 
 func set_replaced(event: int, on: bool) -> void: ## Changes the map for good; seen after [method reload_matrix].

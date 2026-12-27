@@ -7,6 +7,7 @@ const PARTS: Dictionary[StringName, Dictionary] = { ## What each generation has 
 	&"title": {RomRegistry.GEN4: &"gen4/gen4_title_page", RomRegistry.GEN5: &"gen5/gen5_title_page"},
 	&"audio": {RomRegistry.GEN4: &"gen4/gen4_audio", RomRegistry.GEN5: &"gen5/gen5_audio"},
 	&"state": {RomRegistry.GEN4: &"gen4/gen4_state", RomRegistry.GEN5: &"gen5/gen5_state"},
+	&"rehearsal": {RomRegistry.GEN4: &"gen4/gen4_rehearsal", RomRegistry.GEN5: &"gen5/gen5_rehearsal"},
 }
 
 static var _loaded: Dictionary[StringName, GDScript] = {} # Held, or each would be compiled anew.

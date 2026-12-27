@@ -41,7 +41,7 @@ func open(mon: Dictionary) -> void:
 	for label: Array in LABELS:
 		_view.write(_view.below, _view.texts[label[0]], label[1], Gen5SummaryView.LABEL)
 	_view.show_types(mon, false)
-	var number: int = _dex_number(int(mon["species"]))
+	var number: int = dex_number(_view.data, _state, int(mon["species"]))
 	_view.write(_view.below, _view.texts[Entry.UNKNOWN] if number < 0 else "%03d" % number, Vector2i(VALUE_X, DEX_Y),
 			SHINY_INKS if Gen4Mon.is_shiny(mon) else Gen5SummaryView.INK)
 	_view.write(_view.below, _view.data.species(int(mon["species"]))["name"], Vector2i(VALUE_X, SPECIES_Y))
@@ -55,8 +55,8 @@ func close() -> void:
 	_view.hide_types()
 
 
-func _dex_number(species: int) -> int:
-	return species if _state.has_national_dex() else Gen5Dex.new(_view.data.gen4_files(), _state).place(species)
+static func dex_number(data: GameData, state: Gen4State, species: int) -> int: ## As the player's Pokédex counts, -1 for none.
+	return species if state.has_national_dex() else Gen5Dex.new(data.gen4_files(), state).place(species)
 
 
 func _write_experience(mon: Dictionary) -> void:

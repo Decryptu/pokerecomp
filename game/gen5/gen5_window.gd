@@ -52,7 +52,7 @@ static func open(screen: Gen4Surface, data: GameData, number: int, area: Rect2i,
 	return out
 
 
-func dress_up(data: GameData, edge: Edge, style: int = 0) -> void: ## [param style] is a signpost's.
+func dress_up(data: GameData, edge: Edge, style: int = 0) -> void: ## [param style] is a row of its colours.
 	var files: Gen4Files = data.gen4_files()
 	var own := Gen4Palette.new(Gen4Palette.ROW)
 	own.load(files, &"winframe", FRAMES[edge].y, 0, 1, style)
@@ -185,7 +185,7 @@ func glow(by: Vector2i = GLOW) -> void: ## What is behind the window shines thro
 		_glowing = Shader.new()
 		_glowing.code = Gen4Palette.INDEXED.replace("render_mode unshaded;", "render_mode unshaded, blend_premul_alpha;\nuniform vec2 glow;").replace(
 				"COLOR.a = index == 0 ? 0.0 : COLOR.a;", "COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * glow.x, 1.0 - glow.y);")
-	for picture: Gen4Picture in [self, _frame]:
+	for picture: Gen4Picture in [self, _frame] if _frame != null else [self]:
 		var lit := picture.material as ShaderMaterial
 		if lit == null or lit.shader != _glowing:
 			lit = ShaderMaterial.new()
