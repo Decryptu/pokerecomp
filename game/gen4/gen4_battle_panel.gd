@@ -383,9 +383,8 @@ static func pp_inks(now: int, most: int) -> Vector3i: ## `GetPPTextColor`.
 
 func _ask_target() -> void: ## `Task_PlayerShowTargetSelectMenu`.
 	var layout: int = Gen4BattlePanelTargets.layout_of(_asked["range"], _asked["battler"])
-	var present: Array = (Gen4BattlePanelTargets.PLACES[layout] as Array).filter(func(battler: int) -> bool: return battle.switching_mask & 1 << battler == 0)
 	_point(_asked["battler"])
-	_open_targets(layout, present)
+	_open_targets(layout, _asked["choices"])
 	var button: int = await _pressed()
 	if button == CANCEL:
 		_given = {"target": -1}
@@ -393,8 +392,7 @@ func _ask_target() -> void: ## `Task_PlayerShowTargetSelectMenu`.
 	_keep_place(&"target", menu.spot_of(button))
 	_keep_place(&"layout", layout)
 	_point(-1)
-	var choices: Array = _asked["choices"]
-	_given = {"target": button if button in choices or choices.is_empty() else choices[0]}
+	_given = {"target": button}
 
 
 func _open_targets(layout: int, present: Array) -> void:
