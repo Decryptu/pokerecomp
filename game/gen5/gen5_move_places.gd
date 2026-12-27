@@ -230,10 +230,10 @@ static func _quash(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5Battl
 
 
 static func _ally_switch(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5BattleHook) -> void:
-	if e.attacker != mon or b.style not in [DOUBLE, TRIPLE]:
+	if e.attacker != mon or b.style not in [DOUBLES, TRIPLE]:
 		return
 	var place: int = b.place_held(mon)
-	var is_alone: bool = b.style == DOUBLE and b.ally_client(mon / PARTY_SIZE) != -1
+	var is_alone: bool = b.style == DOUBLES and b.ally_client(mon / PARTY_SIZE) != -1
 	if is_alone or b.style == TRIPLE and place / 2 == 1:
 		return
 	var other: int = b.holder_id((place & 1) + 2 * (b.FRONT[b.style] - 1 - place / 2))
