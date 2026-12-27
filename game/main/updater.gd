@@ -8,6 +8,10 @@ extends RefCounted
 const WORK: String = ".pokerecomp-update"
 
 
+static func is_launcher_managed() -> bool:
+	return OS.get_environment("RECOMPLAUNCHER") == "1"
+
+
 ## What a release replaces: the executable, or the app around it on macOS. Empty
 ## for a run from source and wherever a system installs its own packages.
 static func target() -> String:

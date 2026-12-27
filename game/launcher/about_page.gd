@@ -45,9 +45,10 @@ func _build() -> void:
 	gap.custom_minimum_size.y = Gen2LauncherUI.GAP_MD
 	column.add_child(gap)
 
-	var check: Gen2LauncherButton = _row("Check for updates", &"restart")
-	check.pressed.connect(func() -> void: update_check_requested.emit())
-	column.add_child(check)
+	if not PokeUpdater.is_launcher_managed():
+		var check: Gen2LauncherButton = _row("Check for updates", &"restart")
+		check.pressed.connect(func() -> void: update_check_requested.emit())
+		column.add_child(check)
 	var bug: Gen2LauncherButton = _row("Report a bug", &"bug")
 	bug.pressed.connect(open_report_sheet)
 	column.add_child(bug)

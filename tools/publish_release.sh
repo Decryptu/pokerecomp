@@ -15,6 +15,16 @@ for file in linux-x86_64 linux-arm64 windows-x86_64.exe windows-arm64.exe \
 	[ -s "$staged/pokerecomp-$v-$file" ] || fail "pokerecomp-$v-$file is missing"
 done
 chmod +x "$staged/pokerecomp-$v-linux-x86_64" "$staged/pokerecomp-$v-linux-arm64"
+
+# RecompLauncher needs a zip; the in-app updater downloads the bare files by name.
+pack="$(mktemp -d)"
+cp -p "$staged/pokerecomp-$v-windows-x86_64.exe" "$pack/pokerecomp.exe"
+cp -p "$staged/pokerecomp-$v-linux-x86_64" "$pack/pokerecomp"
+zip -qj "$staged/pokerecomp-$v-windows-x86_64.zip" "$pack/pokerecomp.exe" recomplauncher.json
+zip -qj "$staged/pokerecomp-$v-linux-x86_64.zip" "$pack/pokerecomp" recomplauncher.json
+zip -qj "$staged/pokerecomp-$v-macos.zip" recomplauncher.json
+rm -rf "$pack"
+
 ( cd "$staged" && sha256sum pokerecomp-* > sha256sums.txt && cat sha256sums.txt )
 
 # Keep the template's HTML editing note out of the published body.
