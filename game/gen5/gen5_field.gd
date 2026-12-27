@@ -324,6 +324,7 @@ func reload_matrix() -> void:
 ## says, or `at` or `rail` and `facing`.
 func enter_zone(to: Dictionary) -> void:
 	clock.season = clock.calendar()
+	Gen5Days.catch_up(self)
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()

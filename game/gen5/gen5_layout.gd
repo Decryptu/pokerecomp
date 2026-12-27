@@ -59,7 +59,7 @@ const NAMES: Array[StringName] = [
 ## What to add to Black's number for Black 2's, from the first number of each run; members the two share give it.
 const SHIFTS: Array = [[0, 0], [31, -1], [101, 1], [135, 0], [150, -1], [154, -2], [180, -3], [217, -4], [220, -5], [226, -4]]
 const FIRST_ONLY: Dictionary = { ## Black's archives that Black 2 dropped or moved.
-	30: &"c_gear", 107: &"roller_coaster", 134: &"opening_frames", 150: &"gym_shift_model", 154: &"camera_scripts_first",
+	30: &"c_gear", 107: &"roller_coaster", 134: &"opening_frames", 150: &"gym_shift_model", 154: &"city_people",
 	180: &"research_sheet", 217: &"bridge_model", 219: &"gimmick_dragonspiral_tower_9",
 }
 const UNUSED: Array[StringName] = [&"error_window"] ## Shown only by a broken cartridge.
