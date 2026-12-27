@@ -6,11 +6,13 @@ extends NdsFieldPuzzle
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
 	Gen5Layout.FIRST: {
+		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
 		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
 		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
 	},
 	Gen5Layout.SECOND: {
+		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
 	},
@@ -127,6 +129,15 @@ func shake(by: float, times: int) -> void:
 		by = -by
 		await field.go_on(2)
 	field.camera.nudge.y = 0.0
+
+
+## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
+func hum(id: StringName, volume: int) -> void:
+	field.put({"kind": "ambience", "id": id, "volume": volume})
+
+
+func hush(id: StringName) -> void:
+	field.put({"kind": "stop_ambience", "id": id})
 
 
 func set_height(who: Gen5Actor, units: float) -> void:

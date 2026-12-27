@@ -149,6 +149,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [42, 0x021F3A68, 216, 0x000C8000],
 		RomRegistry.WHITE: [42, 0x021F3A88, 216, 0x000C8000],
 	},
+	&"coaster": { ## Nimbasa's rides: a path's two stops, its curve's member, the squares one boards at, the cars' places, and a path's frames at its stops.
+		RomRegistry.BLACK: [39, 0x021F4C28, 400, 0x02010001],
+		RomRegistry.WHITE: [39, 0x021F4C48, 400, 0x02010001],
+		RomRegistry.BLACK2: [102, 0x021F01F8, 400, 0x02010001],
+		RomRegistry.WHITE2: [102, 0x021F0238, 400, 0x02010001],
+	},
 }
 
 

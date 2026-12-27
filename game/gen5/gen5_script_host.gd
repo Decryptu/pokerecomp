@@ -93,7 +93,7 @@ func _work(name: StringName, values: PackedInt32Array, busy: Array[bool]) -> voi
 
 
 func running() -> bool:
-	return _started
+	return _started or _inside
 
 
 func start(script: int, who: Gen5Actor = null) -> void:
@@ -146,7 +146,8 @@ func within(script: int, who: Gen5Actor = null) -> void:
 	while _started:
 		if field.tasks() <= busy:
 			_go_on()
-		await field.passed
+		if _started:
+			await field.passed
 	_slots = outer[0]
 	_until = outer[1]
 	_locals = outer[2]
