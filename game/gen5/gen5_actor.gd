@@ -46,6 +46,12 @@ func looks(which: int) -> Vector3: ## Where a way leads from here: rails wind.
 	return rails.facing(spot, which) if rail and rails != null else Vector3(STEPS[which].x, 0.0, STEPS[which].y)
 
 
+func square_ahead(ground: Gen5FieldGround, way: int) -> int: ## `FieldActor_GetTileTypeInDirection`
+	if rail and rails != null:
+		return rails.square(rails.next(place, Gen5Rails.WAYS[way]))
+	return ground.square(grid() + Vector3i(STEPS[way].x, 0, STEPS[way].y))
+
+
 func put_on_grid(square: Vector3i, way: int) -> void:
 	put(Vector3i(square.x, square.y * 2, square.z), way)
 	no_ground = true
