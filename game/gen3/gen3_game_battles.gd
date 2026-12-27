@@ -102,7 +102,7 @@ func _evolve(slots: Array, then: Callable) -> void: # `TryEvolvePokemon`, one af
 func _return(outcome: int) -> void:
 	var host: Gen3ScriptHost = game.field.host
 	var trainer: bool = _request["kind"] == "trainer_battle"
-	var rows: Array = host.finish_battle(outcome) if trainer else host.finish_wild_battle(outcome)
+	var rows: Array = host.finish_battle(outcome) if trainer and not _request.has("mod_tag") else host.finish_wild_battle(outcome)
 	if not rows.is_empty():
 		for row: Dictionary in rows:
 			game.take(row)
