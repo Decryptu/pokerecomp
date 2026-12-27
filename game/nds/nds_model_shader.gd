@@ -254,25 +254,3 @@ static func beneath() -> Shader:
 		out.code = (CODE % [", depth_draw_never", EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", WAYS[NdsModelMesh.BLENDED] + "#define BENEATH\nrender_mode")
 		_made[BENEATH] = out
 	return _made[BENEATH]
-
-
-## Something invisible to put in front of the camera for a frame while the screen is dark: it draws
-## with every program once, so that none has to be compiled in the middle of a walk.
-static func rehearsal() -> MeshInstance3D:
-	var points := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
-	var mesh := ArrayMesh.new()
-	var programs: Array[Shader] = [beneath()]
-	for key: int in WAYS.size() * 3:
-		programs.append(program(key % WAYS.size(), key / WAYS.size() == 1, key / WAYS.size() == 2))
-	for key: int in programs.size():
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var material := ShaderMaterial.new()
-		material.shader = programs[key]
-		mesh.surface_set_material(key, material)
-	var out := MeshInstance3D.new()
-	out.mesh = mesh
-	out.custom_aabb = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
-	return out

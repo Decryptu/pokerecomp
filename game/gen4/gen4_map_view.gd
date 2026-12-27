@@ -17,11 +17,9 @@ const BEHIND: float = 1.0
 const LEAD: float = 4.0 ## How much nearer than they are people are drawn, so that they do not sink in the ground.
 const HEARTGOLD_LEAD: float = 8.0
 const EFFECTS_WIDE: int = 256
-const REHEARSAL: float = 0.2 ## Seconds.
 const SHADOW: StringName = &"shadow" ## Who owns the material rows of [method shadow_mesh].
 const DOOR := Rect2i(-1, -1, 3, 1) ## Where a door's prop may stand, from the tile walked into.
 
-static var _rehearsed: bool = false
 
 var camera := Gen4MapViewCamera.new()
 var atlas: NdsModelAtlas
@@ -82,8 +80,6 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	set_lead(HEARTGOLD_LEAD if family == &"heartgold" else LEAD)
 	set_fog(_fog)
 	jump(at)
-	if is_inside_tree():
-		_rehearse()
 
 
 func shine(number: int) -> void: ## By that file of light, another than the area's own for a scene.
@@ -188,15 +184,6 @@ func step() -> void: ## What [method follow] does besides moving: animations and
 	atlas.commit()
 	if _effects != null:
 		_effects.commit()
-
-
-func _rehearse() -> void: ## See [method NdsModelShader.rehearsal]; once in a session is enough.
-	if not _rehearsed:
-		_rehearsed = true
-		var actor: MeshInstance3D = NdsModelShader.rehearsal()
-		actor.position = Vector3(0.0, 0.0, -camera.distance)
-		camera.add_child(actor)
-		get_tree().create_timer(REHEARSAL).timeout.connect(actor.queue_free)
 
 
 static func _cell(at: Vector3) -> Vector2i:
