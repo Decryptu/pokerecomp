@@ -127,9 +127,7 @@ func add_from_zone(uid: int) -> Gen5Actor: ## `SpawnZoneNPCByUID`: null when its
 	var row: Dictionary = events.person(uid)
 	if row.is_empty() or _state.flag(row.flag):
 		return null
-	var out: Gen5Actor = add_row(row)
-	out.paused = true
-	return out
+	return add_row(row)
 
 
 func spawn(x: int, z: int, way: int, uid: int, model: int, move_code: int) -> Gen5Actor: ## `CreateNewActorByParam`
@@ -143,7 +141,6 @@ func spawn(x: int, z: int, way: int, uid: int, model: int, move_code: int) -> Ge
 	out.put_on_grid(out.first, way)
 	out.lost = true
 	adopt(out)
-	out.paused = true
 	return out
 
 
