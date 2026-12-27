@@ -504,7 +504,7 @@ func _ask_forget_move() -> void: ## `Task_ForgetMove`
 	await _cover(false)
 	var party: Gen4BattlePartyScreen = _open_party(false)
 	var slot: int = await party.forget(_asked["slot"], _asked["move"])
-	await _uncover(party.cursor.shown)
+	await _uncover(false)
 	_given = {"slot": slot} if slot != Gen4BattlePartyScreen.GIVE_UP else {"cancel": true}
 
 
