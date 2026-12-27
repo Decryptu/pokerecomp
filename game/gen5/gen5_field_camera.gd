@@ -64,6 +64,7 @@ func open(number: int) -> void: ## A zone was entered: its setup, nothing left o
 	taken = false
 	nudge = Vector3.ZERO
 	areas.on = true
+	areas.open(_field.rails.camera_areas())
 	set_setup(number)
 	set_late(true)
 	step()
@@ -109,8 +110,30 @@ func _followed() -> Vector3:
 	return Vector3(_field.player.body.position) / FX
 
 
+func slide_with(was: Array[Vector3], frames: int) -> void: ## From an eye and what it looked at to how it stands now.
+	areas.on = false
+	_lay_on_rail()
+	step()
+	var to: Dictionary = {"_stood": eye, "target": aim}
+	stand(was[0], was[1])
+	offset = Vector3.ZERO
+	bound = false
+	_from = {"_stood": was[0], "target": was[1]}
+	_to = to
+	_frames = frames
+	_went = 0
+
+
+func _lay_on_rail() -> void:
+	var body: Gen5Actor = _field.player.body
+	if body.rail and body.rails != null:
+		Gen5RailCamera.lay(self, body.rails, body.spot)
+
+
 func step() -> void: ## Once a frame, when everybody has moved.
 	areas.step(_followed())
+	if areas.on:
+		_lay_on_rail()
 	_animate()
 	if bound:
 		target = _followed()
