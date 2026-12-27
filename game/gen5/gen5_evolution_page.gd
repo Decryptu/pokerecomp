@@ -26,6 +26,8 @@ var state: Gen4State
 var _view: Gen5EvolutionView
 var _talk: Gen5Talk
 var _choices: Gen5TwoChoices
+var _party: Gen5BattlePartyScreen
+var _still_pad := Gen4Pad.new() ## For a second tick of the step: nothing has just been pressed.
 var _texts: PackedStringArray
 var _learning: PackedStringArray
 var _answers: PackedStringArray
@@ -55,10 +57,12 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	_view.came_together.connect(_on_together)
 	_view.darkens.connect(func() -> void: _counts = not _view.stopped)
 	_talk = Gen5Talk.new(self, state.options)
+	_talk.ticks = Gen5View.FRAMES
 	top.set_priority(Gen5Talk.TALK_LAYER, 0)
 
 
-static func after_battle(over: Gen4Page, game_state: Gen4State, rows: Array, then: Callable) -> void: ## `evolutions` of a battle's results, one after another over a page that is dark by now, and then [param then].
+## The `evolutions` of a battle's results, one after another over a page that is dark by now, and then [param then].
+static func after_battle(over: Gen4Page, game_state: Gen4State, rows: Array, then: Callable) -> void:
 	if rows.is_empty():
 		then.call()
 		return
@@ -74,10 +78,20 @@ func step(now: Gen4Pad) -> void:
 	_talk.step(now)
 	if _choices != null:
 		_choices.step(now)
+	if _party != null:
+		_step_party(now)
 	if can_stop and _moving and not _view.stopped and now.hit(PokeButton.B):
 		_view.stop()
 	_view.step()
 	super(now)
+
+
+func _step_party(now: Gen4Pad) -> void:
+	_party.step(now)
+	_still_pad.held = now.held
+	_still_pad.touch = now.touch
+	if _party != null:
+		_party.step(_still_pad)
 
 
 func _tell() -> void:
@@ -183,7 +197,8 @@ func _ask(entries: Array[Choice], move: String) -> bool: ## The first one.
 
 func _become() -> void:
 	var before: String = mon["nickname"]
-	var shell: bool = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool: return Gen4Mon.evolution_method(data, row) == Gen4Mon.Evolve.SHEDINJA)
+	var shell: bool = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool:
+		return Gen4Mon.evolution_method(data, row) == Gen4Mon.Evolve.SHEDINJA)
 	Gen4Mon.spend_evolution_item(data, mon, into)
 	Gen4Mon.evolve(data, mon, into)
 	register(data, state, mon)
@@ -244,7 +259,8 @@ func _forget_in_summary(move: int) -> int:
 	shade(0, DARK, 0)
 	await shaded()
 	var answers: Array[Dictionary] = []
-	open(Gen5SummaryPage.new(data, state, {"list": [mon], "at": 0, "page": 1, "locked": true, "move": move}), func(answer: Dictionary) -> void: answers.append(answer))
+	var how: Dictionary = {"list": [mon], "at": 0, "page": 1, "locked": true, "move": move}
+	open(Gen5SummaryPage.new(data, state, how), func(answer: Dictionary) -> void: answers.append(answer))
 	while answers.is_empty():
 		await stepped
 	shade(DARK, 0, 0)
@@ -253,7 +269,15 @@ func _forget_in_summary(move: int) -> int:
 
 
 func _forget_in_party(move: int) -> int:
-	return await _forget_in_summary(move)
+	shade(0, DARK, 0, [bottom])
+	await shaded()
+	_party = Gen5BattlePartyScreen.new(self, state, 0, range(state.party.size()), not _by_pen)
+	var slot: int = await _party.forget(state.party.find(mon), move)
+	_by_pen = not _party.cursor.shown
+	_party = null
+	bottom.clear()
+	bottom.brightness = 0
+	return slot
 
 
 func close() -> void:

@@ -78,7 +78,8 @@ func show_pieces(pieces: Gen5EvolutionPieces) -> void:
 	if pieces.rows < Gen5EvolutionPieces.SIDE:
 		var top: float = REST_TOPS[pieces.rows] / 4096.0
 		var from: float = float(REST_DOTS[pieces.rows]) / DOTS
-		_put(shown, Vector3(0.0, (top - 0.5) / 2.0 * Gen5EvolutionPieces.WIDTH, 0.0), Vector2(1.0, top + 0.5) * Gen5EvolutionPieces.WIDTH, Rect2(0.0, from, 0.5, 1.0 - from))
+		var middle := Vector3(0.0, (top - 0.5) / 2.0 * Gen5EvolutionPieces.WIDTH, 0.0)
+		_put(shown, middle, Vector2(1.0, top + 0.5) * Gen5EvolutionPieces.WIDTH, Rect2(0.0, from, 0.5, 1.0 - from))
 		shown += 1
 	multimesh.visible_instance_count = shown
 	multimesh.buffer = _numbers
