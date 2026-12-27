@@ -72,6 +72,9 @@ func _live() -> void:
 
 
 func _part_of(which: Gen5PokedexTabs.Page) -> Gen5PokedexPart:
+	match which:
+		Gen5PokedexTabs.Page.CRY:
+			return Gen5PokedexCryPart.new(self)
 	return Gen5PokedexInfoPart.new(self)
 
 

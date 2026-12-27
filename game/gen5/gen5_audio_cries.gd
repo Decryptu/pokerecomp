@@ -40,12 +40,12 @@ func cry(species: int, form: int, bent: Dictionary) -> void:
 		_put_off.append([int(bent["delay"]), cry.bind(species, form, later)])
 		return
 	var number: int = species if species >= FIRST_SPECIES and species <= LAST_KNOWN else FIRST_SPECIES
-	var volume: int = _files.member(VOLUMES, number).decode_u16(2) if _files.count(VOLUMES) > number else NdsSoundPlayer.FULL
+	var volume: int = volume_of(_files, number)
 	var speed: float = 1.0 + int(bent.get("speed", 0)) / AS_RECORDED
 	if number == Gen4ChatotCry.SPECIES and _taught != null and bent.get("chatter", false):
 		_sing(_taught, Gen4ChatotCry.RATE, speed + randi_range(0, TAUGHT_FASTER - 1) / AS_RECORDED, TAUGHT_VOLUME, bent)
 		return
-	var stored: PackedByteArray = _sound().archive.wave_bytes(_wave_of(number, form))
+	var stored: PackedByteArray = _sound().archive.wave_bytes(wave_of((_engine.get_ref() as Gen4AudioEngine).family, number, form))
 	if stored.size() <= NdsSoundWave.HEADER:
 		return
 	var samples: PackedByteArray = stored.slice(NdsSoundWave.HEADER)
@@ -54,8 +54,12 @@ func cry(species: int, form: int, bent: Dictionary) -> void:
 	_sing(NdsSoundWave.once(samples), NdsSoundTables.CLOCK / float(stored.decode_u16(4)), speed, volume, bent)
 
 
-func _wave_of(species: int, form: int) -> int:
-	var strangers: Dictionary = STRANGERS[(_engine.get_ref() as Gen4AudioEngine).family]
+static func volume_of(files: Gen4Files, species: int) -> int:
+	return files.member(VOLUMES, species).decode_u16(2) if files.count(VOLUMES) > species else NdsSoundPlayer.FULL
+
+
+static func wave_of(family: StringName, species: int, form: int) -> int:
+	var strangers: Dictionary = STRANGERS[family]
 	return (strangers.get(species, {}) as Dictionary).get(form, species)
 
 
