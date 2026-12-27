@@ -356,6 +356,7 @@ func reload_matrix() -> void:
 func enter_zone(to: Dictionary) -> void:
 	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
+	Gen5Days.catch_up(self)
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()

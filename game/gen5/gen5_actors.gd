@@ -97,6 +97,11 @@ func forget_boulders() -> void: ## Those of this zone are back where they were o
 			fallen.erase(key)
 
 
+static func row_of(id: int, look: int, script: int, at: Vector2i) -> Dictionary: ## Of somebody no zone's file has.
+	return {"id": id, "gfx": look, "movement": 0, "trainer": 0, "flag": 0, "script": script, "facing": 0, "data": PackedInt32Array([0, 0, 0]),
+		"range_x": 0, "range_z": 0, "rail": false, "x": at.x, "y": 0, "z": at.y}
+
+
 func add_row(row: Dictionary) -> Gen5Actor: ## Someone as [Gen5Events] describes them.
 	var out: Gen5Actor = Gen5Actor.from_row(row, zone)
 	out.gfx = graphics(out.gfx)

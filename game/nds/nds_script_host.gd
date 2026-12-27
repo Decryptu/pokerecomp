@@ -129,13 +129,16 @@ func _do(_context: Gen4ScriptContext, values: PackedInt32Array, what: Callable) 
 
 
 func _get_into(context: Gen4ScriptContext, values: PackedInt32Array, what: Callable) -> bool:
-	var found: Variant = what.call(values)
+	_answer(context.opcode, values, what.call(values))
+	return false
+
+
+func _answer(opcode: int, values: PackedInt32Array, found: Variant) -> void: ## Into the command's variables, in their order.
 	var answers: Array = found if found is Array else [found]
-	var kinds: String = decoder.kinds(context.opcode, values[0])
+	var kinds: String = decoder.kinds(opcode, values[0])
 	var next: int = 0
 	for index: int in values.size():
 		if kinds[index] == "d" and next < answers.size():
 			if answers[next] != null: # Left as it is.
 				set_variable(values[index], int(answers[next]))
 			next += 1
-	return false
