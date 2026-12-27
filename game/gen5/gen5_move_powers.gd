@@ -126,7 +126,7 @@ static func _counter_aims(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Ge
 	if hit.is_empty():
 		return
 	var target: int = hit["attacker"]
-	if b.place_of(target) == NOWHERE:
+	if not b.is_active(target):
 		target = b.holder_id(hit["position"]) if hit["position"] != NOWHERE else NOBODY
 		if target == NOBODY:
 			var place: int = b.usual_place(b.mons[mon], Move.POUND)

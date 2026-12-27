@@ -389,7 +389,7 @@ static func _bide_target(b: Gen5Battle, mon: int) -> int: ## The last to have hu
 		var hit: Dictionary = b.mons[mon].last_hit(turns_ago)
 		if hit.is_empty():
 			continue
-		if b.place_of(hit["attacker"]) != NOWHERE:
+		if b.is_active(hit["attacker"]):
 			return hit["attacker"]
 		var foes: Array[int] = b.standing(Gen5BattleState.NEAR_FOES, b.place_held(mon))
 		return NOBODY if foes.is_empty() else foes[b.roll(foes.size())]
@@ -617,7 +617,7 @@ static func _lets_go(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5Bat
 	if e.attacker != mon:
 		return
 	var target: int = b.carried_by(b.mons[mon])
-	if target == NOBODY or b.place_of(target) == NOWHERE:
+	if target == NOBODY or not b.is_active(target):
 		e.claim(&"fail")
 	b.let_go(b.mons[mon], false)
 
