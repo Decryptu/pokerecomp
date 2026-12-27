@@ -221,6 +221,8 @@ func cover(look: Look) -> void: ## `CallFieldMapEntranceOutTransition`
 
 func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTransition`
 	look = BY_FACING[_field.player.body.facing] if look == Look.FACING else look
+	if look != Look.DISSOLVE:
+		_field.put({"kind": "dissolve", "frames": 0})
 	if look == Look.SEASON:
 		await _field.ask({"kind": "screen", "screen": "season", "from": (season + 1) % 4, "to": _field.season()})
 		_field.fades.clear()

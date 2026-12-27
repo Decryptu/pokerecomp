@@ -9,7 +9,9 @@ const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer 
 
 var people: Gen5MapViewPeople
 var effects: Gen5MapViewEffects
+var things: Gen5MapViewProps
 var _flash: Gen5MapViewFlash ## Only where it is dark.
+var _picture: Gen5MapViewPicture
 var weather: Gen5MapViewWeather
 var surface: Gen4Surface ## The top screen's, for what lies over the picture; whoever owns the view gives it before [method open_field].
 var sounds: Array[Dictionary] = [] ## Rows that the scene itself asks for; whoever plays them empties it.
@@ -43,7 +45,7 @@ func _make_block() -> Gen4MapViewBlock:
 func _make_sheet(graphics: int) -> Gen4MapViewSheet:
 	if graphics < 0:
 		return Gen5MapViewSheet.effect(files, family == Gen5Layout.FIRST, Gen4MapViewEffect.look(graphics), camera.global_basis.z)
-	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", (_area_of(_area) as Gen5MapViewArea).data.actor_colour))
+	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", area().data.actor_colour))
 
 
 func _make_shadow(_kind: int) -> Gen4MapViewSheet:
@@ -80,11 +82,11 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	_begin_atlas()
 	_area = header.area
 	_take_time()
-	shine(_area_of(_area).light)
+	shine(area().light)
 	_looks = Gen5ActorLooks.new(files)
 	_motions = Gen5ActorMotions.new(files, _id)
 	(camera as Gen5MapViewCamera).look(field.camera)
-	camera.mark_edges(atlas, _edges((_area_of(_area) as Gen5MapViewArea).data.edges))
+	camera.mark_edges(atlas, _edges(area().data.edges))
 	set_lead(LEADS[int(header.projection == 1)])
 	_machinery = Gen5MapViewMachinery.new(self)
 	_machinery.step(field.puzzle)
@@ -97,6 +99,7 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	people = Gen5MapViewPeople.new(self, field.crowd)
 	people.step()
 	effects = Gen5MapViewEffects.new(self, people)
+	things = Gen5MapViewProps.new(self)
 	if field.dark:
 		_flash = Gen5MapViewFlash.new(self, field.lit)
 	if is_inside_tree():
@@ -104,6 +107,9 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 
 
 func close() -> void:
+	if things != null:
+		things.close()
+		things = null
 	if _flash != null:
 		_flash.queue_free()
 		_flash = null
@@ -135,12 +141,35 @@ func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, f
 	if row["kind"] == "flash" and _flash != null:
 		_flash.light(row["on"])
 		return true
+	if row["kind"] == "hold_picture":
+		_hold_picture()
+		return true
+	if row["kind"] == "dissolve":
+		if _picture != null:
+			_picture.dissolve(row["frames"])
+		return true
 	return effects != null and effects.take(row)
+
+
+func _hold_picture() -> void: ## Of what the last frame showed.
+	_drop_picture()
+	var seen: Image = get_viewport().get_texture().get_image() if is_inside_tree() else null
+	if seen != null and not seen.is_empty():
+		_picture = Gen5MapViewPicture.new(seen)
+		add_child(_picture)
+
+
+func _drop_picture() -> void:
+	if _picture != null:
+		_picture.queue_free()
+		_picture = null
 
 
 func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
 	if row.is_empty():
 		return super()
+	if row["kind"] == "dissolve":
+		return _picture != null
 	if row["kind"] == "flash":
 		return _flash != null and _flash.busy()
 	return weather.busy() if row["kind"] == "weather" else effects != null and effects.busy(row)
@@ -148,6 +177,10 @@ func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still se
 
 func field() -> Gen5Field:
 	return _field
+
+
+func area() -> Gen5MapViewArea: ## Whose things and textures are seen.
+	return _area_of(_area) as Gen5MapViewArea
 
 
 func turn() -> float: ## The camera's.
@@ -222,11 +255,14 @@ func show_step() -> void: ## After each of the field's.
 	_stream()
 	_make_next()
 	_finish(1)
+	things.step()
 	people.step()
 	effects.step()
 	weather.step()
 	if _flash != null:
 		_flash.step()
+	if _picture != null and not _picture.step():
+		_drop_picture()
 	sounds.append_array(weather.take_sounds())
 	var haze: Dictionary = _machinery.haze
 	_machinery.step(_field.puzzle)
