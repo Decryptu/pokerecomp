@@ -9,6 +9,7 @@ const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer 
 
 var people: Gen5MapViewPeople
 var effects: Gen5MapViewEffects
+var _flash: Gen5MapViewFlash ## Only where it is dark.
 var weather: Gen5MapViewWeather
 var surface: Gen4Surface ## The top screen's, for what lies over the picture; whoever owns the view gives it before [method open_field].
 var sounds: Array[Dictionary] = [] ## Rows that the scene itself asks for; whoever plays them empties it.
@@ -96,11 +97,16 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	people = Gen5MapViewPeople.new(self, field.crowd)
 	people.step()
 	effects = Gen5MapViewEffects.new(self, people)
+	if field.dark:
+		_flash = Gen5MapViewFlash.new(self, field.lit)
 	if is_inside_tree():
 		_rehearse()
 
 
 func close() -> void:
+	if _flash != null:
+		_flash.queue_free()
+		_flash = null
 	if weather != null:
 		weather.close()
 		sounds.append_array(weather.take_sounds())
@@ -126,12 +132,17 @@ func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, f
 		header = _field.header
 		weather.set_weather(_field.weather)
 		return true
+	if row["kind"] == "flash" and _flash != null:
+		_flash.light(row["on"])
+		return true
 	return effects != null and effects.take(row)
 
 
 func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
 	if row.is_empty():
 		return super()
+	if row["kind"] == "flash":
+		return _flash != null and _flash.busy()
 	return weather.busy() if row["kind"] == "weather" else effects != null and effects.busy(row)
 
 
@@ -214,6 +225,8 @@ func show_step() -> void: ## After each of the field's.
 	people.step()
 	effects.step()
 	weather.step()
+	if _flash != null:
+		_flash.step()
 	sounds.append_array(weather.take_sounds())
 	var haze: Dictionary = _machinery.haze
 	_machinery.step(_field.puzzle)

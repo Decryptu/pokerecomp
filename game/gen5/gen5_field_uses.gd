@@ -17,6 +17,8 @@ const CARRIES: Array[StringName] = [&"surf", &"waterfall", &"fly", &"teleport", 
 const NO_SCENT: int = 0x2793
 const NO_SCENT_IN_RAIN: int = 0x2794
 const SCENT_FRAMES: int = 48
+const SOUND_FLASH: StringName = &"SEQ_SE_FLD_127"
+const FLASH_FRAMES: int = 16
 const SOUND_SCENT: StringName = &"SEQ_SE_FLD_18"
 const HALLS: Array[int] = [75, 76, 150, 151, 422] ## Zones for playing together, and the Battle Subway.
 const RUINS: Array[int] = [245, 246, 247, 248]
@@ -107,9 +109,17 @@ func _by_script(what: StringName, slot: int) -> void:
 	if ruin:
 		_field.host.after = _field.run_script.bind(int(RUIN_ROCKS[what][4]))
 	elif what == &"flash":
-		_field.host.after = _field.set_lit.bind(true)
+		_field.host.after = func() -> void: _field.run_task(_light_up)
 	elif what == &"teleport" or what == &"dig":
 		_field.host.after = func() -> void: _field.run_task(_field.travel.escape.bind(what))
+
+
+func _light_up() -> void: ## `EventFlash_Callback`
+	if _field.lit:
+		return
+	_field.set_lit(true)
+	_field.sound(SOUND_FLASH)
+	await _field.go_on(FLASH_FRAMES)
 
 
 func _scent() -> void: ## `EventSweetScent_Callback`
