@@ -6,6 +6,7 @@ extends Gen4State
 
 const BAG_POCKETS: int = 5 ## Items, Medicine, TMs and HMs, Berries, Key Items; the free space is only a way to see them.
 const PC_BOXES: int = 24
+const BOXES_AT_ONCE: int = 8 ## Open in a new game, and with each unlocking.
 const MOST_MONEY: int = 9999999
 const TRAINER_FLAGS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 1420, Gen5Layout.SECOND: 1520} ## The first trainer's.
 
@@ -21,6 +22,24 @@ func pocket_total() -> int:
 
 func box_total() -> int:
 	return PC_BOXES
+
+
+func open_box_total() -> int:
+	return int((extra.get("storage", {}) as Dictionary).get("open", BOXES_AT_ONCE))
+
+
+func open_boxes() -> void: ## `BoxSaveAccessor_UnlockMoreBoxes`
+	(extra.get_or_add("storage", {}) as Dictionary)["open"] = mini(open_box_total() + BOXES_AT_ONCE, PC_BOXES)
+
+
+func free_box() -> int: ## `BoxSaveAccessor_GetNextFreeBoxSlot`: with every open box full, more of them open.
+	var open: int = open_box_total()
+	for turn: int in open:
+		var number: int = (open_box() + turn) % open
+		if number >= boxes.size() or boxes[number].size() < BOX_SLOTS or boxes[number].has({}):
+			return number
+	open_boxes()
+	return open if open < PC_BOXES else -1
 
 
 func trainer_beaten(trainer: int) -> bool:

@@ -53,13 +53,21 @@ const GROW: int = 20
 var data: GameData
 var storage: Gen4Storage
 var surface: Gen4Surface
-var panels: Gen4HeartGoldStoragePanels
+var panels: Gen4SlidingPanels
 var clock: Gen4StorageClock
+var party_panel: int = Gen4HeartGoldStoragePanels.Board.PARTY ## What the party stands on, among the panels.
+var paper_members := Vector3i(PAPER_MAP, PAPER_TILES, PAPER_COLOURS) ## In the archive: the wallpapers' map, and their first tiles and colours.
+var paper_rows: Array[int] = PAPER_ROWS
+var first_tiles: Array[int] = FIRST_TILES
+var ring_row: int = RING_ROW
+var touch_member: Array[Rect2i] = TOUCH_MEMBER
+var party_size := Vector2i(11, 18) ## Of its panel, in tiles.
 var pictures: Array[Gen4Sprite] = []
 var holders: bool = false ## While items are moved, whoever holds none is dim.
 var dim: Array[bool] = [false, false] ## The whole box, the whole party.
 var clear: int = NOBODY ## Who is not, all the same.
 var stripped: int = NOBODY ## Whose item is being carried.
+var carried: Array = [] ## `[record, picture]` of who is in the hand rather than in a slot.
 var _files: Gen4Files
 var _ring: Array[Gen4Sprite] = []
 var _ringed: Gen4Sprite
@@ -68,13 +76,20 @@ var _side: int = 0
 var _column: int = 0
 
 
-func _init(page: Gen4Page, boxes: Gen4Storage, sliding: Gen4HeartGoldStoragePanels) -> void:
+func _init(page: Gen4Page, boxes: Gen4Storage, sliding: Gen4SlidingPanels) -> void:
 	data = page.data
 	storage = boxes
 	surface = page.bottom
 	panels = sliding
 	clock = sliding.clock
 	_files = data.gen4_files()
+	_load()
+	pictures.resize(SLOTS)
+	_paper(storage.current)
+	fill_in()
+
+
+func _load() -> void: ## All that never changes.
 	surface.colours.load(_files, ARCHIVE, COLOURS, 0, 4)
 	surface.colours.put(Gen4Font.battle_colours(data), FONT_ROW * Gen4Palette.ROW, Gen4Palette.ROW)
 	surface.colours.load(_files, ARCHIVE, FRAME_COLOURS, FRAME_ROW, 2)
@@ -84,9 +99,6 @@ func _init(page: Gen4Page, boxes: Gen4Storage, sliding: Gen4HeartGoldStoragePane
 	surface.layer(2).load_map(_files, ARCHIVE, FRAME_MAP)
 	surface.layer(3).resize(MAP.x, MAP.y)
 	surface.layer(3).load_map(_files, ARCHIVE, GROUND_MAP)
-	pictures.resize(SLOTS)
-	_paper(storage.current)
-	fill_in()
 
 
 func place_of(slot: int) -> Vector2i: ## For [Gen4Storage].
@@ -103,7 +115,7 @@ func mon(slot: int) -> Dictionary:
 
 func spot(slot: int) -> Vector2i:
 	if slot >= FIRST_MEMBER:
-		return panels.at(Gen4HeartGoldStoragePanels.Board.PARTY) * Nds2d.TILE + MEMBERS[slot - FIRST_MEMBER]
+		return panels.at(party_panel) * Nds2d.TILE + MEMBERS[slot - FIRST_MEMBER]
 	return GRID + Vector2i(slot % Gen4Storage.COLUMNS, slot / Gen4Storage.COLUMNS) * CELL
 
 
@@ -116,16 +128,24 @@ static func depth(slot: int) -> int:
 
 func _paper(box: int) -> void:
 	var number: int = storage.wallpaper(box)
-	surface.colours.load(_files, ARCHIVE, PAPER_COLOURS + number, PAPER_ROWS[_side], 1)
-	var tiles: PackedByteArray = Nds2d.characters(_files.unpacked(ARCHIVE, PAPER_TILES + number))["pixels"].duplicate()
+	surface.colours.load(_files, ARCHIVE, paper_members.z + number, paper_rows[_side], 1)
+	var tiles: PackedByteArray = Nds2d.characters(_files.unpacked(ARCHIVE, paper_members.y + number))["pixels"].duplicate()
 	tiles.resize(TILE_COUNT * Nds2d.TILE_PIXELS)
-	Gen4StorageView.write_name(tiles, storage.name_of(box), Vector2i(PAPER.x * Nds2d.TILE / 2, NAME_Y), data)
-	surface.layer(3).put_tiles(tiles, FIRST_TILES[_side])
-	var map: PackedInt32Array = Nds2d.screen(_files.unpacked(ARCHIVE, PAPER_MAP))["entries"]
+	_name(box, tiles)
+	surface.layer(3).put_tiles(tiles, first_tiles[_side])
+	var map: PackedInt32Array = Nds2d.screen(_files.unpacked(ARCHIVE, paper_members.x))["entries"]
 	for x: int in ACROSS:
 		for y: int in PAPER.y:
-			var entry: int = (map[y * PAPER.x + x] & 0xFFF) + FIRST_TILES[_side] | PAPER_ROWS[_side] << 12 if x < PAPER.x else BARE
+			var entry: int = (map[y * PAPER.x + x] & 0xFFF) + first_tiles[_side] | paper_rows[_side] << 12 if x < PAPER.x else _bare(y)
 			surface.layer(3).put_entry((_column + x) % MAP.x, PAPER_TOP + y, entry)
+
+
+func _name(box: int, tiles: PackedByteArray) -> void: ## Written into the wallpaper itself.
+	Gen4StorageView.write_name(tiles, storage.name_of(box), Vector2i(PAPER.x * Nds2d.TILE / 2, NAME_Y), data)
+
+
+func _bare(_row: int) -> int: ## Between two wallpapers.
+	return BARE
 
 
 func repaint() -> void: ## After its wallpaper or its name changed.
@@ -139,9 +159,9 @@ func whiten(change: Callable) -> void: ## `ov14_021ED9AC`: the wallpaper goes wh
 
 
 func _bleach(from: int, to: int) -> void:
-	var first: int = PAPER_ROWS[_side] * Gen4Palette.ROW
+	var first: int = paper_rows[_side] * Gen4Palette.ROW
 	var own := Gen4Palette.new()
-	own.load(_files, ARCHIVE, PAPER_COLOURS + storage.wallpaper(storage.current), PAPER_ROWS[_side], 1)
+	own.load(_files, ARCHIVE, paper_members.z + storage.wallpaper(storage.current), paper_rows[_side], 1)
 	surface.colours.blend(first, Gen4Palette.ROW, Color.WHITE, from, own.bytes)
 	clock.play(BLEACH, func(tick: int) -> void: surface.colours.blend(first, Gen4Palette.ROW, Color.WHITE, from + (to - from) * tick / BLEACH, own.bytes))
 	await clock.settled()
@@ -187,11 +207,17 @@ func refresh(slot: int) -> void:
 	var row: Dictionary = mon(slot)
 	if row.is_empty():
 		return
-	var sprite: Gen4Sprite = surface.sprite(Gen4Pics.icon(data, row["species"], row["form"], row["egg"]).one_row(), 0, spot(slot))
-	sprite.row = ICON_ROW + Gen4Pics.icon_row(data, row["species"], row["form"], row["egg"])
+	var sprite: Gen4Sprite = _icon(row)
+	sprite.position = spot(slot)
 	sprite.z_index = depth(slot)
 	pictures[slot] = sprite
 	_shade(slot)
+
+
+func _icon(row: Dictionary) -> Gen4Sprite:
+	var out: Gen4Sprite = surface.sprite(Gen4Pics.icon(data, row["species"], row["form"], row["egg"]).one_row(), 0, Vector2i.ZERO)
+	out.row = ICON_ROW + Gen4Pics.icon_row(data, row["species"], row["form"], row["egg"])
+	return out
 
 
 func _shade(slot: int) -> void:
@@ -219,7 +245,7 @@ func follow() -> void: ## The party, after its panel has moved.
 	for slot: int in range(FIRST_MEMBER, SLOTS):
 		if pictures[slot] != null:
 			pictures[slot].position = spot(slot)
-	_follow_ring()
+	follow_ring()
 
 
 func lift(slot: int) -> Gen4Sprite: ## Over all the others, until it is put somewhere.
@@ -260,12 +286,12 @@ func ring_around(sprite: Gen4Sprite) -> void:
 		_ringed = sprite
 		for by: Vector2i in RING:
 			_ring.append(surface.sprite(sprite.cells, sprite.sequence, Vector2i.ZERO))
-	_follow_ring()
+	follow_ring()
 
 
-func _follow_ring() -> void:
+func follow_ring() -> void:
 	for index: int in _ring.size():
-		_ring[index].row = RING_ROW
+		_ring[index].row = ring_row
 		_ring[index].z_index = _ringed.z_index - 1
 		_ring[index].position = _ringed.position + Vector2(RING[index])
 
@@ -277,11 +303,11 @@ func unring() -> void:
 	_ringed = null
 
 
-static func item_sprite(screen: Gen4Surface, game_data: GameData, item: int, row: int, at: Vector2i, priority: int, order: int) -> Gen4Sprite:
+static func item_sprite(screen: Gen4Surface, game_data: GameData, item: int, row: int, at: Vector2i, priority: int, order: int, cells: int = ITEM_CELLS) -> Gen4Sprite: ## [param cells] and the sequences after them are in the boxes' archive.
 	var files: Gen4Files = game_data.gen4_files()
 	var record: Dictionary = game_data.item(item)
 	screen.sprite_colours.load(files, &"item_icon", record["icon_palette"], row, 1)
-	var out: Gen4Sprite = screen.sprite(Gen4Cells.from_bytes(files.unpacked(&"item_icon", record["icon"]), files.unpacked(ARCHIVE, ITEM_CELLS), files.unpacked(ARCHIVE, ITEM_CELLS + 1)).one_row(), 0, at, priority, order)
+	var out: Gen4Sprite = screen.sprite(Gen4Cells.from_bytes(files.unpacked(&"item_icon", record["icon"]), files.unpacked(ARCHIVE, cells), files.unpacked(ARCHIVE, cells + 1)).one_row(), 0, at, priority, order)
 	out.row = row
 	return out
 
@@ -289,6 +315,10 @@ static func item_sprite(screen: Gen4Surface, game_data: GameData, item: int, row
 func rearrange(change: Callable, gone_to: Vector2i = NOWHERE) -> void: ## [param change] moves Pokémon about in [member storage]; their pictures follow all at once, one that left the box and the party to [param gone_to].
 	var before: Array = range(SLOTS).map(mon)
 	var old: Array[Gen4Sprite] = pictures.duplicate()
+	if not carried.is_empty():
+		before.append(carried[0])
+		old.append(carried[1])
+		carried = []
 	change.call()
 	var ways: Array[Array] = []
 	for slot: int in SLOTS:
@@ -314,9 +344,9 @@ func rearrange(change: Callable, gone_to: Vector2i = NOWHERE) -> void: ## [param
 
 func slot_at(point: Vector2i) -> int: ## The slot under the pen, taken or not; the party's lies over the box.
 	for slot: int in range(SLOTS - 1, -1, -1):
-		var area := Rect2i(-TOUCH, Vector2i.ONE * CELL) if slot < FIRST_MEMBER else TOUCH_MEMBER[slot % 2]
+		var area := Rect2i(-TOUCH, Vector2i.ONE * CELL) if slot < FIRST_MEMBER else touch_member[slot % 2]
 		if area.has_point(point - spot(slot)):
 			return slot
-		if slot == FIRST_MEMBER and Rect2i(panels.at(Gen4HeartGoldStoragePanels.Board.PARTY) * Nds2d.TILE, Vector2i(11, 18) * Nds2d.TILE).has_point(point):
+		if slot == FIRST_MEMBER and Rect2i(panels.at(party_panel) * Nds2d.TILE, party_size * Nds2d.TILE).has_point(point):
 			return NOBODY
 	return NOBODY
