@@ -41,8 +41,16 @@ func _init(id: StringName = &"") -> void:
 	game = id
 	flags.resize(FLAGS / 8)
 	vars.resize(VARS)
-	for pocket: int in POCKETS:
+	for pocket: int in pocket_total():
 		bag.append([])
+
+
+func pocket_total() -> int: ## What Generation 5 has another number of, as [method box_total].
+	return POCKETS
+
+
+func box_total() -> int:
+	return BOXES
 
 
 func flag(id: int) -> bool:
@@ -95,7 +103,7 @@ func store(mon: Dictionary) -> Dictionary: ## The same without the party.
 	var number: int = free_box()
 	if number < 0:
 		return {}
-	while boxes.size() < BOXES:
+	while boxes.size() < box_total():
 		boxes.append([])
 	var box: Array = boxes[number]
 	while box.size() < BOX_SLOTS:
@@ -105,12 +113,12 @@ func store(mon: Dictionary) -> Dictionary: ## The same without the party.
 
 
 func open_box() -> int: ## The one the PC shows first.
-	return clampi(int((extra.get("storage", {}) as Dictionary).get("current", 0)), 0, BOXES - 1)
+	return clampi(int((extra.get("storage", {}) as Dictionary).get("current", 0)), 0, box_total() - 1)
 
 
 func free_box() -> int: ## `PCStorage_FindFirstBoxWithEmptySlot`: from the open one on, -1 when all are full.
-	for turn: int in BOXES:
-		var number: int = (open_box() + turn) % BOXES
+	for turn: int in box_total():
+		var number: int = (open_box() + turn) % box_total()
 		if number >= boxes.size() or boxes[number].size() < BOX_SLOTS or boxes[number].has({}):
 			return number
 	return -1
@@ -145,8 +153,12 @@ static func validate(row: Dictionary, data: GameData) -> Dictionary: ## Whether 
 
 
 static func from_dict(saved: Dictionary) -> Gen4State:
+	return Gen4State.new(StringName(saved.get("game", ""))).filled(saved)
+
+
+func filled(saved: Dictionary) -> Gen4State: ## This new state with what [method to_dict] gave put in.
 	var row: Dictionary = Gen3Mon.integers(saved)
-	var out := Gen4State.new(StringName(row.get("game", "")))
+	var out: Gen4State = self
 	for key: String in ["player_name", "rival_name"]:
 		out.set(key, String(row.get(key, "")))
 	for key: String in ["gender", "trainer_id", "money", "coins", "badges", "play_seconds"]:
@@ -172,7 +184,7 @@ static func from_dict(saved: Dictionary) -> Gen4State:
 
 
 func put_back(row: Dictionary) -> void: ## What [method to_dict] gave, in this same state.
-	var from: Gen4State = Gen4State.from_dict(row)
+	var from: Gen4State = (get_script() as GDScript).new(game).filled(row)
 	random.value = from.random.value
 	for property: Dictionary in get_property_list():
 		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 and property["name"] != "random":
