@@ -13,7 +13,7 @@ const RUNS: Array[Array] = [ ## For [method Gen4PartyPage.rearranged], by pair.
 		Vector3i(119, 123, 89), Vector3i(124, 128, 95), Vector3i(131, 131, 100), Vector3i(138, 138, 107), Vector3i(145, 152, 108), Vector3i(154, 155, 117),
 		Vector3i(160, 161, 123), Vector3i(167, 179, 129), Vector3i(180, 181, 140), Vector3i(182, 184, 144), Vector3i(185, 193, 149),
 		Vector3i(194, 194, 41), Vector3i(196, 196, 159), Vector3i(197, 197, 163), Vector3i(198, 198, 162), Vector3i(200, 200, 165),
-		Vector3i(202, 202, 166),
+		Vector3i(201, 201, 148), Vector3i(202, 202, 166),
 	],
 	[
 		Vector3i(0, 1, 0), Vector3i(29, 29, 9), Vector3i(30, 33, 11), Vector3i(36, 36, 17), Vector3i(37, 38, 19), Vector3i(39, 39, 19),
@@ -22,12 +22,13 @@ const RUNS: Array[Array] = [ ## For [method Gen4PartyPage.rearranged], by pair.
 		Vector3i(118, 118, 92), Vector3i(119, 123, 99), Vector3i(124, 128, 105), Vector3i(131, 131, 110), Vector3i(138, 138, 117), Vector3i(145, 152, 118),
 		Vector3i(154, 155, 127), Vector3i(160, 161, 133), Vector3i(167, 181, 141), Vector3i(182, 184, 156), Vector3i(185, 193, 161),
 		Vector3i(194, 194, 42), Vector3i(196, 196, 171), Vector3i(197, 197, 175), Vector3i(198, 198, 174), Vector3i(200, 200, 177),
-		Vector3i(202, 204, 178), Vector3i(210, 211, 139), Vector3i(212, 215, 93), Vector3i(216, 216, 18), Vector3i(217, 221, 83),
+		Vector3i(201, 201, 160), Vector3i(202, 204, 178), Vector3i(210, 211, 139), Vector3i(212, 215, 93), Vector3i(216, 216, 18), Vector3i(217, 221, 83),
 	],
 ]
 enum More {
 	MOVE_ITEM = 210, MOVE_MAIL, SWAPPED, ORB_NOT_TO, ORB_NOT_FROM, EGG_HOLDS_NOTHING, FUSE_WITH, NOT_FAINTED, NO_ROOM, NOT_THAT, NOT_THAT_FAINTED, NO_EGG,
 } ## The sequels' own texts, after [enum Gen4PartyPage.Entry].
+const SOMEONE_MISSING: Entry = Entry.SAME_KIND ## Its place, for who must enter.
 const YES: Array[int] = [177, 189] ## And no after it.
 const FIELD_MOVES_HERE: Array[int] = [15, 19, 57, 70, 127, 148, 100, 91, 230, 448, 291, 208, 135] ## `sFieldMoves`.
 const SHORT_HERE := Rect2i(1, 21, 21, 2)
@@ -316,6 +317,35 @@ func _act(chosen: int) -> void:
 		say(text(Gen4PartyItems.Entry.HOLDS_NOTHING, {0: mon()["nickname"]}), prompt)
 	else:
 		_pick_place(Entry.MOVE_WHERE, _choose_other.bind((_items as Gen5PartyItems).move_held))
+
+
+func _enter() -> void: ## A twin is turned away at once.
+	match _rules().fault((_entered + [panels.at]).map(func(slot: int) -> Dictionary: return party[slot])):
+		Gen5Regulation.Fault.SAME_SPECIES: _turn_away(Entry.IDENTICAL)
+		Gen5Regulation.Fault.SAME_ITEM: _turn_away(Entry.SAME_ITEMS)
+		_: super()
+
+
+func _turn_away(why: Entry) -> void:
+	close_menu()
+	sound(REFUSED)
+	say(texts[why], prompt)
+
+
+func _confirm() -> void:
+	var fault: Gen5Regulation.Fault = _rules().fault(_entered.map(func(slot: int) -> Dictionary: return party[slot]))
+	var least: int = int(how["least"])
+	if _entered.size() < least:
+		_turn_away(Entry.CHOOSE if least < 2 else Entry.TWO_NEEDED if least == 2 else Entry.THREE_NEEDED + least - 3)
+	elif fault == Gen5Regulation.Fault.REQUIRED:
+		_turn_away(SOMEONE_MISSING)
+	else:
+		how["check"] = func(_slots: Array) -> int: return Entry.TOO_HIGH if fault == Gen5Regulation.Fault.LEVEL_TOTAL else 0
+		super()
+
+
+func _rules() -> Gen5Regulation:
+	return how["regulation"]
 
 
 func pick_partner(then: Callable) -> void: ## For the Kyurem under the cursor.
