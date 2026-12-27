@@ -96,8 +96,8 @@ func _download() -> void:
 	_sheet.body().add_child(_line)
 	_sheet.closed.connect(_on_sheet_closed)
 	PokeUpdater.prepare(_build_path)
+	# Not on a thread, as on the Mods page.
 	_http = HTTPRequest.new()
-	_http.use_threads = true
 	_http.download_chunk_size = 1 << 20
 	_http.download_file = PokeUpdater.download_path(_build_path)
 	_http.request_completed.connect(_on_downloaded)

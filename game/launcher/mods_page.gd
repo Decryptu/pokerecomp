@@ -72,8 +72,9 @@ static func create(palette: Gen2LauncherTheme, host: Control = null) -> Gen2Mods
 
 func _build() -> void:
 	add_theme_constant_override("separation", Gen2LauncherUI.GAP_LG)
+	# Not on a thread: macOS then loses one connection in three to github.com.
 	_http = HTTPRequest.new()
-	_http.use_threads = true
+	_http.download_chunk_size = 1 << 20
 	_http.body_size_limit = MAX_DOWNLOAD_BYTES
 	add_child(_http)
 	_icons = HTTPRequest.new()
