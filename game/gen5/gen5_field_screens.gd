@@ -231,6 +231,11 @@ func _show_records(row: Dictionary) -> void:
 		func(result: Dictionary) -> int: return int(result.has("closed")))
 
 
+func _show_subway_records(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5SubwayRecordsPage.new(page.data))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))
