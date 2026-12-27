@@ -119,6 +119,14 @@ func forms(species: int) -> int:
 	return FORMS.get(species, later)
 
 
+func entry_of(species: int, form: int) -> int: ## Where a form is in what the Pokédex says of each: the species first, then their other forms.
+	var links: PackedByteArray = files.unpacked(&"zukan_data", 0)
+	var at: int = species
+	for step: int in form:
+		at = links.decode_u16(at * 2)
+	return at if at != 0 else species
+
+
 func shown(species: int) -> Dictionary: ## `PokemonDex_GetShownSexRareForm`: `{species, gender, shiny, form, personality}`, as [Gen5Pics] asks for one.
 	var row: Array = _row(species)
 	return variant(species, row[Row.SHOWN_KIND], row[Row.SHOWN_FORM])

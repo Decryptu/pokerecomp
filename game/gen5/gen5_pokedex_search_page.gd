@@ -86,7 +86,7 @@ func _open_top() -> void:
 func _open_bottom() -> void:
 	bottom.colours.load(files, ARCHIVE, member(75), 0, 6)
 	bottom.colours.put(Gen5Font.colours_of(data, Gen5Font.Colours.TALK), TEXT_ROW * Gen4Palette.ROW)
-	_blinking = _blink(bottom.colours, 75)
+	_blinking = blink(bottom.colours, 75)
 	put(bottom, BACK, 81, 97)
 	Gen5Common.load_bar(bottom, data, BAR, BAR_ROW)
 	bottom.layer(MIDDLE).load_tiles(files, ARCHIVE, member(TILES))

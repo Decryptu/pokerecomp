@@ -85,7 +85,7 @@ func _open_bottom() -> void:
 	put(bottom, BACK, 58, 64)
 	Gen5Common.load_bar(bottom, data, BAR, BAR_ROW)
 	bottom.sprite_colours.load(files, ARCHIVE, member(53))
-	_glow = _blink(bottom.sprite_colours, 53, GLOW, GLOW)
+	_glow = blink(bottom.sprite_colours, 53, Vector2i(GLOW, GLOW + 1), GLOW)
 	bottom.sprite_colours.put(Gen5Pics.icon_colours(data), ICON_ROW * Gen4Palette.ROW)
 	var round_ones: Dictionary = {
 		Gen5TouchBar.Round.RETURN: Vector2i(232, 168), Gen5TouchBar.Round.CLOSE: Vector2i(208, 168),
@@ -149,7 +149,7 @@ func _open_list() -> void:
 		"upper": share_at,
 		"draw": _draw_row, "moved": _show_picture, "riders": _ride, "pushed": LIT - 1,
 	})
-	list.blink = _blink(bottom.colours, 49)
+	list.blink = blink(bottom.colours, 49)
 	list.by_pen = by_pen
 	list.open(maxi(0, found.find(dex.last())))
 	_show_arrows()

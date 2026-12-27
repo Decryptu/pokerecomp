@@ -35,7 +35,10 @@ var low: int = 0: ## Dots that the whole bar is under its place.
 		low = value
 var apart: Array[Round] = [] ## Those that the page itself hears, with [method touched] and [method flash].
 var _sprites: Dictionary[Round, Gen4Sprite] = {}
+var _looks: Dictionary[Round, Vector3i] = {} ## Sequences as it is, pushed, and doing nothing.
 var _areas: Dictionary[Round, Rect2i] = {}
+var _keys: Dictionary[Round, int] = {}
+var _sounds: Dictionary[Round, StringName] = {}
 var _dead: Dictionary[Round, bool] = {}
 var pushed: Round = Round.NONE ## The one in motion
 var _flashes: Array[Round] = []
@@ -45,15 +48,39 @@ func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, p
 	Gen5Common.load_colours(data, surface.sprite_colours, Gen5Common.Icons.TOUCH, row)
 	var cells: Gen4Cells = Gen5Common.cells(data, Gen5Common.Icons.TOUCH)
 	for button: Round in places:
-		_sprites[button] = surface.sprite(cells, button, places[button], priority, 0)
-		_sprites[button].row = row
-		_sprites[button].speed = Gen4Sprite.SPEED
-		_areas[button] = Rect2i(Vector2i((places[button] as Vector2i).x, TOP), AREA)
+		var sprite: Gen4Sprite = surface.sprite(cells, button, places[button], priority, 0)
+		sprite.row = row
+		add(button, sprite, Vector3i(button, button + PRESSED, button + DEAD), AREA.x, KEYS[button], SOUNDS[button])
 
 
 static func of_menu(surface: Gen4Surface, data: GameData, row: int, priority: int = 0) -> Gen5TouchBar: ## The three buttons of what the field menu opens.
 	var places: Dictionary = {Round.CHECK: CHECK_SPOT, Round.CLOSE: CLOSE_SPOTS[Gen5Layout.family(data.id)], Round.RETURN: RETURN_SPOT}
 	return Gen5TouchBar.new(surface, data, row, places, priority)
+
+
+func add(button: Round, sprite: Gen4Sprite, looks: Vector3i, wide: int, key: int, noise: StringName) -> void: ## One more, which can be a number that [enum Round] does not have.
+	sprite.speed = Gen4Sprite.SPEED
+	sprite.position.y += low
+	_sprites[button] = sprite
+	_looks[button] = looks
+	_areas[button] = Rect2i(Vector2i(int(sprite.position.x), TOP), Vector2i(wide, AREA.y))
+	_keys[button] = key
+	_sounds[button] = noise
+	_show()
+
+
+func close() -> void:
+	for button: Round in _sprites:
+		Gen4Talk.drop(_sprites[button])
+	_sprites.clear()
+
+
+func sprite_of(button: Round) -> Gen4Sprite:
+	return _sprites[button]
+
+
+func is_live(button: Round) -> bool:
+	return visible and _sprites.has(button) and _sprites[button].visible and not _dead.get(button, false)
 
 
 func cover(button: Round, area: Rect2i) -> void: ## Where the pen finds it, if not on its picture.
@@ -75,10 +102,6 @@ func enable_all(on: bool) -> void:
 	_show()
 
 
-func _live(button: Round) -> bool:
-	return visible and _sprites.has(button) and _sprites[button].visible and not _dead.get(button, false)
-
-
 func _show() -> void:
 	for button: Round in _sprites:
 		var sprite: Gen4Sprite = _sprites[button]
@@ -86,7 +109,7 @@ func _show() -> void:
 		if button == Round.CHECK:
 			sprite.play(button + int(checked) + (CHECK_DEAD if _dead.get(button, false) else 0))
 		elif button != pushed and button not in _flashes:
-			sprite.play(button + (DEAD if _dead.get(button, false) else 0))
+			sprite.play(_looks[button].z if _dead.get(button, false) else _looks[button].x)
 
 
 func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has just ended; [constant Round.CHECK] turns at once.
@@ -101,26 +124,26 @@ func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has
 		return done
 	for button: Round in _sprites:
 		var pen: bool = pad.touched_in(_areas[button])
-		if button not in apart and _live(button) and (pen or keys and pad.hit(KEYS[button])):
+		if button not in apart and is_live(button) and (pen or keys and pad.hit(_keys[button])):
 			by_pen = pen
 			return push(button)
 	return Round.NONE
 
 
 func push(button: Round) -> Round:
-	heard = SOUNDS[button]
+	heard = _sounds[button]
 	if button == Round.CHECK:
 		checked = not checked
 		return button
 	pushed = button
-	_sprites[button].play(button + PRESSED, true)
+	_sprites[button].play(_looks[button].y, true)
 	return Round.NONE
 
 
 func flash(button: Round) -> void: ## One whose motion nothing waits for.
 	_flashes = [button]
 	_show()
-	_sprites[button].play(button + PRESSED, true)
+	_sprites[button].play(_looks[button].y, true)
 
 
 func flashing() -> bool:
@@ -134,7 +157,7 @@ func _end_flashes() -> void:
 
 
 func touched(pad: Gen4Pad, button: Round) -> bool:
-	return _live(button) and pad.touched_in(_areas[button])
+	return is_live(button) and pad.touched_in(_areas[button])
 
 
 func pushing() -> bool:
