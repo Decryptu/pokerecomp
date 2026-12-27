@@ -107,7 +107,7 @@ func _beside(block: Gen4SramBlock, storage: Dictionary, store: Dictionary) -> vo
 
 func _read(block: Gen4SramBlock, at: int, size: int) -> Variant: ## A record, `{}` where nobody is, null for a broken one.
 	var bytes: PackedByteArray = block.bytes.slice(at, at + size)
-	if bytes == _nothing.slice(0, size):
+	if bytes == _nothing.slice(0, size) or bytes.count(0) == size:
 		return {}
 	var mon: Dictionary = Gen4MonCodec.decode(_data, bytes)
 	if not mon.is_empty():

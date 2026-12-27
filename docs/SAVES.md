@@ -51,7 +51,7 @@ older. Not mapped: television, the Lilycove lady, the Mauville men, apprentices,
 the Enigma Berry. An import starts them afresh; an export keeps the base image's. Another game's save is
 refused by name, but Ruby's and Sapphire's read alike, as do FireRed's and LeafGreen's.
 
-Generation 4 accepts 512 KiB, takes the newer sound copy of either block and exports the save that would follow. Wireless records stay in the base image, and a Vs. Recorder battle fought here is not exported.
+Generation 4 accepts 512 KiB, takes the newer sound copy of either block and exports the save that would follow. A game begun here takes nothing from another player's base image but its wireless records. A cartridge's Vs. Recorder battles play here; one fought here is not exported.
 A save made in the Distortion World goes on from its first floor. A save of another of the three families is refused by name. The Union Room and the Pokémon Center's upper desks find the player's other Generation 4 slots:
 a trade, a spin of Eggs or a mix of records writes both slots or neither, and battles leave them alone. CHAT, Wi-Fi and the Pokéwalker have nobody at the other end and are left out.
 

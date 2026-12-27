@@ -83,7 +83,9 @@ func _day(extra: Dictionary, name: String, offset: int, parts: int) -> void: ## 
 			extra[name] = known
 		return
 	var wanted: Array = extra.get(name, known)
-	if wanted != known and wanted.size() == parts:
+	if wanted.is_empty():
+		_block.bytes.encode_s64(at, 0)
+	elif wanted != known and wanted.size() == parts:
 		var clock: Array = wanted + [0, 0]
 		_block.bytes.encode_s64(at, Time.get_unix_time_from_datetime_dict({
 			"year": 2000 + int(clock[0]), "month": int(clock[1]), "day": int(clock[2]), "hour": int(clock[3]), "minute": int(clock[4]), "second": 0}) - EPOCH)
