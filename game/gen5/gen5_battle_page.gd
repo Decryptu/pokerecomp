@@ -176,7 +176,7 @@ func _with_scenes() -> bool: ## The option: only what cannot be told without one
 # --- The rows --------------------------------------------------------------------------------------------------------
 
 func _play_message(row: Dictionary) -> void:
-	await tell(row["text"], PATIENCE, int(row.get("sound", 0)))
+	await tell(row["text"], int(row.get("frames", PATIENCE)), int(row.get("sound", 0)))
 	while playing(&"fanfare"):
 		await view.stepped
 	if row.get("alert", false):
@@ -443,9 +443,17 @@ func _play_trainer(row: Dictionary) -> void: ## One speaks as they come.
 		await effect(TRAINER_OUT)
 
 
+func _play_shown_choice(row: Dictionary) -> void:
+	await panel.show_how(row["request"])
+	if _rows[0]["kind"] != "shown_choice":
+		await panel.rest()
+
+
 func _play_music(row: Dictionary) -> void: ## The ball of one just caught has waited for its tune to end.
 	view.machine.go_on()
 	view.sing(row["id"])
+	while battle.type == Gen5BattleIds.TUTORIAL and playing(&"music"):
+		await view.stepped
 
 
 func _play_bag(row: Dictionary) -> void:
