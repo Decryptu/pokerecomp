@@ -555,6 +555,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FB58, 510, 0x00000201],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FB84, 510, 0x00000201],
 	},
+	&"key_words": { ## What the sequels' Key System is hidden with: 2 cities, 3 difficulties, 3 chambers, 5 keys won and the 5 that work.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208F9F8, 72, 0x00034525],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FA24, 72, 0x00034525],
+	},
 	&"boulders": { ## Those that a save can keep where they fell: a zone, a number there and a place in the list.
 		RomRegistry.BLACK: [10, 0x02172A70, 208, 0x0002013F],
 		RomRegistry.WHITE: [10, 0x02172A90, 208, 0x0002013F],

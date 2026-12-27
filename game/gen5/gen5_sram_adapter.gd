@@ -30,5 +30,7 @@ func move(row: Dictionary, image: NdsSramImage, data: GameData, writing: bool) -
 		Gen5SramGear.new(parts).run(row)
 		Gen5SramDex.new(parts).run(row)
 		Gen5SramRecords.new(parts).run(row)
+		Gen5SramHalls.new(parts).run(row)
+		Gen5SramShows.new(parts).run(row)
 		parts.close()
 	return refusal
