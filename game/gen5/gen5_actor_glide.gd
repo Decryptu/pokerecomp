@@ -9,6 +9,7 @@ const SOUND_LEAP: StringName = &"SEQ_SE_DANSA"
 const SOUND_LAND: StringName = &"SEQ_SE_FLD_10"
 
 var over: bool = false
+var dust_every: int = 0 ## It slides: so often it raises some.
 var landed: bool = false ## The jump ended in this step: there is dust.
 var _who: Gen5Actor
 var _from: Vector3i
@@ -44,6 +45,14 @@ static func lift(who: Gen5Actor, height: int, frames: int) -> Gen5ActorGlide:
 		out._from.y += height
 		out._by.y = -height
 	return out
+
+
+func length() -> int:
+	return _frames
+
+
+func raises_dust() -> bool:
+	return landed or dust_every > 0 and not over and _at % dust_every == 0
 
 
 func step() -> void:

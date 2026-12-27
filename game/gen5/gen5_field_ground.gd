@@ -7,6 +7,7 @@ const TYPE_ROW: int = 72
 const EXACT: int = 0xFFF000 ## No layer further away than this is found.
 
 var side: int = SIDE ## Squares of a block.
+var rails: Gen5Rails = null ## Those of the zone, for whoever walks on them.
 var slabs: Array[Dictionary] = [] ## `{on, area, height, square}`: ground that a mechanism puts there (`HeightEx`), in tiles and 20.12.
 var _types: PackedByteArray
 var _terrain: Gen5Terrain

@@ -68,6 +68,7 @@ func _add_row(row: Dictionary) -> Gen5Actor:
 func adopt(who: Gen4Object) -> void:
 	if looks != null:
 		(who as Gen5Actor).size = looks.size_of(who.gfx)
+	(who as Gen5Actor).lie_on((ground as Gen5FieldGround).rails)
 	super(who)
 
 
@@ -140,8 +141,9 @@ func _step(who: Gen4Object) -> void:
 		super(who)
 		return
 	glide.step()
-	if glide.landed:
+	if glide.raises_dust():
 		_effect(who, "dust", {})
+	if glide.landed:
 		notes.append({"kind": "sound", "id": Gen5ActorGlide.SOUND_LAND})
 	if glide.over:
 		(who as Gen5Actor).glide = null
