@@ -136,15 +136,14 @@ func _slide(tube: int, fades: bool) -> void:
 
 ## The player and the silk around them, and the sound higher the faster they go.
 func _sit(curve: NdsCurve, frame: int, by: int) -> void:
-	curve.frame = clampi(frame + by, 0, curve.frames - 1)
-	var next: Vector3 = curve.place()
+	var here: Vector3 = curve.place_at(frame)
+	var next: Vector3 = curve.place_at(clampi(frame + by, 0, curve.frames - 1))
 	curve.frame = frame
-	var here: Vector3 = curve.place()
 	body().stand_at(Vector3i((here + CENTRE) * Gen4Object.UNIT), false)
 	field.put({"kind": "adjust_sound", "id": SOUND_SLIDE, "pitch": int((here.distance_to(next) - 5.0) * 70.0)})
 	var silk: Gen5Thing = things[Thing.SILK]
 	silk.at = here + CENTRE
-	silk.turn = Basis.from_euler(curve.turn() * TAU / 360.0, EULER_ORDER_ZYX)
+	silk.turn = Basis.from_euler(curve.turn_at(frame) * TAU / 360.0, EULER_ORDER_ZYX)
 	silk.size = curve.size()
 	silk.shown = silk.size.x + silk.size.y + silk.size.z > 0.0
 
