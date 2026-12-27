@@ -475,6 +475,28 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [62, 0x021E69B4, 122, 0x010B0B00],
 		RomRegistry.WHITE2: [62, 0x021E69F4, 122, 0x010B0B00],
 	},
+	&"avenue_places": { ## Where a shop's keeper stands, by its look: `x, z, facing, 0`.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092DCC, 384, 0x00030002],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092DF8, 384, 0x00030002],
+	},
+	&"avenue_signs": { ## And its sign.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092D0C, 192, 0x00020000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092D38, 192, 0x00020000],
+	},
+	&"avenue_office": { ## Where each assistant stands.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092CEC, 32, 0x0005000D],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092D18, 32, 0x0005000D],
+	},
+	&"avenue_kinds": { ## Seven orders of the kinds of shop, by a trainer's number.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092CA0, 49, 0x04070200],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092CCC, 49, 0x04070200],
+	},
+	&"union_looks": { ## The looks a player may have among others: `look`, then two bytes, `class, class name`.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FB18, 64, 0x0202000B],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FB30, 64, 0x0202000B],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02091DB4, 64, 0x0202000B],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02091DE0, 64, 0x0202000B],
+	},
 }
 
 

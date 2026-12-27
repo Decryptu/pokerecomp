@@ -9,14 +9,27 @@ const BAG_MODES: Array[String] = ["give", "plant"]
 const GREETINGS: Dictionary[StringName, String] = {
 	&"call_greeting_phrase_input": "greeting", &"call_happy_phrase_input": "happy_phrase", &"call_thanks_phrase_input": "thanks_phrase",
 }
+const PHRASES: String = "phrases" ## In [member Gen4State.extra].
 
 
 func more() -> Dictionary:
 	var out: Dictionary = {}
 	for name: StringName in GREETINGS:
 		out[name] = func(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-			return show("phrase", {"phrase": GREETINGS[name]}, [values[0]])
+			return _write(GREETINGS[name], values[0])
 	return out
+
+
+func _write(which: String, into: int) -> bool:
+	field.ask({"kind": "screen", "screen": "phrase", "phrase": which, "text": phrase(state, which)}, func(answer: Variant) -> void:
+		host.set_variable(into, int(answer != null))
+		if answer != null:
+			(state.extra.get_or_add(PHRASES, {}) as Dictionary)[which] = str(answer))
+	return hold(func() -> bool: return not field.asking)
+
+
+static func phrase(of: Gen4State, which: String) -> String: ## What the player wrote for others to read, or nothing.
+	return of.extra.get(PHRASES, {}).get(which, "")
 
 
 func show(screen: String, with: Dictionary = {}, into: Array[int] = []) -> bool:
