@@ -159,18 +159,19 @@ func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> 
 	_lay(number, Vector2(back.x, 0.0), Vector2(0.0, back.y), about)
 
 
-func turn(number: int, degrees: int, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
+## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise, with the background's [param about] at [param there] on the screen.
+func turn(number: int, degrees: int, about: Vector2 = Vector2(SIZE) / 2.0, there: Vector2 = about) -> void:
 	var angle: int = 0xffff * posmod(degrees, 360) / 360
 	var side := Vector2(NdsFixed.cosine(angle), NdsFixed.sine(angle))
-	_lay(number, side, Vector2(-side.y, side.x), about)
+	_lay(number, side, Vector2(-side.y, side.x), about, there)
 
 
-func _lay(number: int, across: Vector2, down: Vector2, about: Vector2) -> void: ## `G2_SetBG3Affine`: from screen to background, the matrix in 4096ths and the registers in 256ths.
-	var from: Vector2 = ((about * NdsFixed.ONE - Vector2(across.dot(about), down.dot(about))) / 16.0).floor() + HALF_DOT
+func _lay(number: int, across: Vector2, down: Vector2, about: Vector2, there: Vector2 = about) -> void: ## `G2_SetBG3Affine`: from screen to background, the matrix in 4096ths and the registers in 256ths.
+	var from: Vector2 = ((about * NdsFixed.ONE - Vector2(across.dot(there), down.dot(there))) / 16.0).floor() + HALF_DOT
 	across = (across / 16.0).floor()
 	down = (down / 16.0).floor()
 	var back := Transform2D(Vector2(across.x, down.x), Vector2(across.y, down.y), from - Vector2(across.dot(HALF_DOT), down.dot(HALF_DOT)))
-	layer(number).transform = back.affine_inverse().scaled_local(Vector2.ONE * 256.0) if across != Vector2(256.0, 0.0) or down != Vector2(0.0, 256.0) else Transform2D.IDENTITY
+	layer(number).transform = back.affine_inverse().scaled_local(Vector2.ONE * 256.0) if about != there or across != Vector2(256.0, 0.0) or down != Vector2(0.0, 256.0) else Transform2D.IDENTITY
 
 
 func step_sprites() -> void:
