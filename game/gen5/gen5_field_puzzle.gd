@@ -221,7 +221,7 @@ func shake(by: float, times: int) -> void:
 
 ## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
 func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
-	var own: Dictionary = Gen5ZoneWeather.fog(field.files, field.zone)
+	var own: Dictionary = Gen5ZoneWeather.fog(field)
 	var to: Dictionary = {"offset": offset, "slope": slope} if slope != 0 else own
 	_clearing = {}
 	if frames > 0:
