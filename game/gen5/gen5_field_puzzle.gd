@@ -4,33 +4,17 @@ extends NdsFieldPuzzle
 ## A script command that no helper knows is asked of the function of the same name here, with its operands, and waits
 ## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
 
-const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
+const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
-		5: "res://game/gen5/gen5_field_puzzle_mistralton.gd",
-		7: "res://game/gen5/gen5_field_puzzle_driftveil_mine.gd",
-		8: "res://game/gen5/gen5_field_puzzle_driftveil_cage.gd",
-		2: "res://game/gen5/gen5_field_puzzle_coaster.gd",
-		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
-		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
-		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
-		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
-		10: "res://game/gen5/gen5_field_puzzle_opelucid.gd",
-		46: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		47: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		48: "res://game/gen5/gen5_field_puzzle_apparition.gd",
+		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage", 9: &"icirrus",
+		10: &"opelucid", 46: &"apparition", 47: &"apparition", 48: &"apparition",
 	},
 	Gen5Layout.SECOND: {
-		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
-		26: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		27: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		28: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		57: "res://game/gen5/gen5_field_puzzle_apparition.gd",
-		5: "res://game/gen5/gen5_field_puzzle_mistralton_wind.gd",
-		48: "res://game/gen5/gen5_field_puzzle_coaster.gd",
-		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
-		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
+		5: &"mistralton_wind", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 26: &"apparition", 27: &"apparition", 28: &"apparition",
+		37: &"virbank", 48: &"coaster", 57: &"apparition",
 	},
 }
+const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
 const LASTING_KEY: String = "gimmicks"
@@ -60,7 +44,7 @@ static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 		on.memory[KEY] = record
 	if not FILES[on.family].has(which):
 		return null
-	var out: Gen5FieldPuzzle = load(FILES[on.family][which]).new()
+	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % FILES[on.family][which])).new()
 	out.field = on
 	out.number = which
 	out.kept = record.kept
@@ -163,6 +147,19 @@ func swell(id: StringName, volume: int) -> void: ## Of one that goes on.
 
 func hush(id: StringName) -> void:
 	field.put({"kind": "stop_ambience", "id": id})
+
+
+## The voices that a song has here, by number, and with [param volume] how loud they are all to be.
+func sing(song: StringName, voices: Dictionary, volume: int = NdsSound.NONE, frames: int = 0) -> void:
+	for which: int in voices:
+		if voices[which]:
+			field.voices[which] = true
+		else:
+			field.voices.erase(which)
+	var row: Dictionary = {"kind": "song_voices", "song": song, "on": voices}
+	if volume != NdsSound.NONE:
+		row.merge({"volume": volume, "frames": frames})
+	field.put(row)
 
 
 func set_height(who: Gen5Actor, units: float) -> void:
