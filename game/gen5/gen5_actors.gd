@@ -30,7 +30,7 @@ func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last 
 			list.erase(who)
 	for row: Dictionary in events.people:
 		if find(row.id) == null and not _state.flag(row.flag):
-			var who: Gen5Actor = _add_row(row)
+			var who: Gen5Actor = add_row(row)
 			if fallen.has(_name_of(who)):
 				_lay_down(who, Gen5FieldChanges.spot(fallen[_name_of(who)]))
 
@@ -58,7 +58,7 @@ func forget_boulders() -> void: ## Those of this zone are back where they were o
 			fallen.erase(key)
 
 
-func _add_row(row: Dictionary) -> Gen5Actor:
+func add_row(row: Dictionary) -> Gen5Actor: ## Someone as [Gen5Events] describes them.
 	var out: Gen5Actor = Gen5Actor.from_row(row, zone)
 	out.gfx = graphics(out.gfx)
 	adopt(out)
@@ -76,7 +76,7 @@ func add_from_zone(uid: int) -> Gen5Actor: ## `SpawnZoneNPCByUID`: null when its
 	var row: Dictionary = events.person(uid)
 	if row.is_empty() or _state.flag(row.flag):
 		return null
-	var out: Gen5Actor = _add_row(row)
+	var out: Gen5Actor = add_row(row)
 	out.paused = true
 	return out
 

@@ -90,7 +90,7 @@ class Body extends Gen4ModelBody:
 				player.seek(track, int(painted[track].at))
 		if thin and _alpha != thing.alpha:
 			_alpha = thing.alpha
-			_paint(func(row: int, _material: Dictionary) -> void: _own_atlas.set_alpha(row, _alpha))
+			_paint(func(row: int, material: Dictionary) -> void: _own_atlas.set_alpha(row, (material["attributes"] >> 16 & FULL) * _alpha / FULL))
 		if _clear != thing.clear:
 			_clear = thing.clear
 			_paint(func(row: int, material: Dictionary) -> void: _own_atlas.set_fogged(row, not _clear and material["attributes"] & NdsModelAtlas.FOG != 0))

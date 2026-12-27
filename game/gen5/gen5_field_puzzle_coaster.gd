@@ -162,7 +162,7 @@ static func _loudness(speed: float, levels: Array[int]) -> int:
 
 
 func _tell_near() -> void: ## The nearest car is heard.
-	var at: Vector3 = Vector3(body().position) / Gen4Object.UNIT
+	var at: Vector3 = where(body())
 	var nearest: int = 0
 	var least: float = INF
 	for car: int in CARS:

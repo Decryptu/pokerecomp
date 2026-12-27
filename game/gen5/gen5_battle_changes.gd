@@ -658,7 +658,7 @@ func check_fainted(mon: Gen5Battler) -> bool: ## `ServerControl_CheckFainted`: o
 	mon.leave(true)
 	if mon.id < PARTY_SIZE and type <= TRAINER:
 		var gap: bool = mon.level + 30 <= _strongest_foe()
-		Gen5Mon.adjust_friendship(data, mon.record, Gen4Mon.Friendship.BATTLE_FAINT_STRONG if gap else Gen4Mon.Friendship.BATTLE_FAINT, _here(), random)
+		befriend(mon, Gen5Mon.Friendship.BATTLE_FAINT_STRONG if gap else Gen5Mon.Friendship.BATTLE_FAINT)
 	take_away(mon.id)
 	return true
 
@@ -754,3 +754,10 @@ func come_down(mon: int, flag: int, text: Array = []) -> bool: ## Out of its two
 
 func _give_up_turn(_mon: int) -> void:
 	pass
+
+
+func befriend(mon: Gen5Battler, event: Gen5Mon.Friendship) -> void: ## With what a Pass Power adds to every step forward.
+	var before: int = int(mon.record["friendship"])
+	Gen5Mon.adjust_friendship(data, mon.record, event, _here(), random)
+	if int(mon.record["friendship"]) > before:
+		mon.record["friendship"] = mini(int(mon.record["friendship"]) + int(setup.get("friendship_power", 0)), Gen5Mon.MAX_FRIENDSHIP)

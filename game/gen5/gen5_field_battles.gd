@@ -46,6 +46,7 @@ func trainers(how: Dictionary) -> void:
 	fight({
 		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0), "stronger": how.flags & STRONGER != 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
+		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
 	})
 
 

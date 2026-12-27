@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://game/gen4/gen4_game_screen.tscn" id="1"]
+[ext_resource type="Script" path="res://game/gen5/gen5_game_screen.gd" id="2"]
+
+[node name="Gen5GameScreen" instance=ExtResource("1")]
+script = ExtResource("2")
