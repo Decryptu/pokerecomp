@@ -1,8 +1,6 @@
 class_name Gen5Scenes
 extends RefCounted
-## The lists of models that the machinery of gyms and the like is made of (`G3DSceneSetup`). They lie in the code of
-## each of those places, where the import knows them by their shape: `{the first file's archive: [{files, things}]}`,
-## with files as `[archive, member]` and things as `[file, model, texture file, [[file, animation], ...]]`.
+## The models of the machinery (`G3DSceneSetup`), found by their shape in the code: things are `[file, model, texture file, [[file, animation]]]`.
 
 const NAME: StringName = &"table/scenes"
 const OVERLAYS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(38, 66), Gen5Layout.SECOND: Vector2i(91, 138)}

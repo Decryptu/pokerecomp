@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleCastelia
 extends Gen5FieldPuzzle
-## The sequels' Castelia Gym (`gym_insect.c`): tubes of silk that swallow whoever walks against them and carry them
-## along a curve, two of them once their cocoon is open. Two lead to the leader's room, which has the same number.
+## The sequels' Castelia Gym (`gym_insect.c`): tubes of silk that carry whoever walks against them, two of them once their cocoon is open.
 
 const ARCHIVE: StringName = &"gym_insect"
 const ROOM: int = 488
@@ -55,8 +54,7 @@ func _square(at: int) -> Vector3i:
 	return Vector3i(_tubes[at], _tubes[at + 1], _tubes[at + 2])
 
 
-## The tube whose mouth is there, two squares ahead or one in the leader's room, as where it begins in the table.
-func _tube_ahead(way: int) -> int:
+func _tube_ahead(way: int) -> int: ## As where it begins in the table.
 	var room: bool = field.zone == ROOM
 	var mouth: Vector3i = body().grid() + Vector3i(Gen4Object.STEPS[way].x, 0, Gen4Object.STEPS[way].y) * (1 if room else 2)
 	for at: int in range(0, _tubes.size(), TUBE):
@@ -133,7 +131,6 @@ func _slide(tube: int, fades: bool) -> void:
 	things[Thing.SILK].shown = false
 
 
-## The player and the silk around them, and the sound higher the faster they go.
 func _sit(curve: NdsCurve, frame: int, by: int) -> void:
 	var here: Vector3 = curve.place_at(frame)
 	var next: Vector3 = curve.place_at(clampi(frame + by, 0, curve.frames - 1))

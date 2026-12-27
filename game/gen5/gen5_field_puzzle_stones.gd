@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleStones
 extends Gen5FieldPuzzle
-## Chargestone Cave: stones that float above the ground and fly off, when pushed, to a charged rock that lies that way;
-## there they stay until the player comes back to the cave. Small lights on the ground shake off their dust when walked into.
+## Chargestone Cave: stones that fly off, when pushed, to a charged rock that lies that way, and small lights that shake off their dust.
 
 const STONE: int = 0xFD ## `STONE_ACTOR_ID`
 const ROW: int = 12

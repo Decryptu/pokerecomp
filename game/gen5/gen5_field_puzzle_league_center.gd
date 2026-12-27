@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleLeagueCenter
 extends Gen5FieldPuzzle
-## The middle of the League when the player of Black 2 and White 2 has become its Champion: fireworks in the night, seen
-## on a strip of the screen, whose noise dies away as the Elite Four come.
+## The middle of the sequels' League when the player has become its Champion: fireworks in the night, seen on a strip.
 
 const ARCHIVE: StringName = &"gimmick"
 const PLACE := Vector3(512, 768, -256)

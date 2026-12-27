@@ -1,7 +1,6 @@
 class_name Gen5CityRush
 extends RefCounted
-## The crowds of Castelia City's streets and of Tubeline Bridge: passers-by hurry down their lanes one after another and
-## around whoever stands there, some of them stop to talk to the player, and words are overheard from all sides.
+## The crowds of Castelia City's streets and of Tubeline Bridge: they hurry around the player, some stop to talk, and words are overheard.
 
 const FILE: StringName = &"castelia_rush"
 const ZONES: int = 5 ## The members that say whose the first ones are, and what each kind of person has to say.

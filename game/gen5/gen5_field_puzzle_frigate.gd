@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleFrigate
 extends Gen5FieldPuzzleFrigateGates
-## The Plasma Frigate's hold in Black 2 and White 2: four switches to stand on, each between four halves of bridges that
-## slide out or in at once. Two that meet carry the player over; one that is in leaves the way below it free.
+## The Plasma Frigate's hold: four switches to stand on slide halves of bridges; one that is in leaves the way below it free.
 
 const BRIDGES: int = 16
 const FLOOR_SWITCHES: Array[Vector3] = [Vector3(136, 0, 712), Vector3(136, 0, 824), Vector3(360, 0, 712), Vector3(360, 0, 824)]

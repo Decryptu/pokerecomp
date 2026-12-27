@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleApparition
 extends Gen5FieldPuzzle
-## Where a Pokémon given at an event comes out of its Ball before somebody (`sp_poke_gimmick`): the Ball on its way, the
-## light it opens with and the one it goes back in, and what each of the four places has of its own besides.
+## Where a Pokémon given at an event comes out of its Ball before somebody (`sp_poke_gimmick`), and goes back in.
 
 const ACTORS: StringName = &"sp_poke_actors"
 const SCENES: Dictionary[StringName, Dictionary] = { ## By the machinery's number.

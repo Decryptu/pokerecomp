@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDragons
 extends Gen5FieldPuzzle
-## Opelucid's Gym in Black 2 and White 2: two dragons whose heads carry the player up, down and across a floor at a time,
-## and with the player the trainers who wait on the other one. Beating a floor's trainers opens the way up.
+## Opelucid's Gym in Black 2 and White 2: two dragons carry the player, and the trainers of the other one, from floor to floor.
 
 enum Side { LEFT, RIGHT, MIDDLE }
 const HEAD: int = 0 ## Of the things: the dragon that the player rides.

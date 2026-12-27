@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleMistraltonWind
 extends Gen5FieldPuzzle
-## The sequels' Mistralton Gym: fans at the end of a hall that blow harder and harder, then throw whoever stands in the
-## open back down it, until a wall or somebody stops them. The last square before the leader blows them out of the hall.
+## The sequels' Mistralton Gym: fans that blow harder and harder, then throw whoever stands in the open back down the hall.
 
 enum Square { OPEN, WALL, START, GUST, CALM }
 enum Wind { WEAK, FRESH, STRONG }

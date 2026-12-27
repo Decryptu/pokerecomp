@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleCasteliaDoors
 extends Gen5FieldPuzzle
-## The Castelia Gym of Black and White: switches that light the plates beside the walls of honey, and the walls that
-## one can push through once both of theirs are lit.
+## The Castelia Gym of Black and White: walls of honey that one can push through once both of their switches are lit.
 
 const SWITCHES: int = 8
 const PLATES: int = 10

@@ -1,8 +1,6 @@
 class_name Gen5FieldPuzzle
 extends NdsFieldPuzzle
-## The machinery of one zone (`GIMMICK_OVERLAY_INFO`): the archive `gimmick_table` names it, and it goes with the zone.
-## A script command that no helper knows is asked of the function of the same name here, with its operands, and waits
-## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
+## The machinery of one zone (`GIMMICK_OVERLAY_INFO`): a script command that no helper knows is asked of the function of the same name here.
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
@@ -64,8 +62,7 @@ static func number_of(files: Gen4Files, zone: int) -> int:
 	return -1
 
 
-## Null for a zone without. What it kept is there again when a game goes on, and gone when the zone is entered anew.
-static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
+static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle: ## Null for a zone without; what it kept goes when the zone is entered anew.
 	var which: int = number_of(on.files, on.zone)
 	var record: Dictionary = on.memory.get(KEY, {})
 	if anew or int(record.get("zone", -1)) != on.zone:
@@ -198,8 +195,7 @@ func jump_ahead() -> void:
 	await act(Gen4ObjectAction.towards(body().facing, JUMP))
 
 
-## Carries whoever stands on a thing up or down, [param speed] units a frame, below 0 for down.
-func carry(thing: Gen5Thing, riders: Array[Gen5Actor], to: float, speed: float) -> void:
+func carry(thing: Gen5Thing, riders: Array[Gen5Actor], to: float, speed: float) -> void: ## Units a frame, below 0 for down.
 	for rider: Gen5Actor in riders:
 		rider.flies = true
 	while thing.at.y != to:
@@ -211,7 +207,6 @@ func carry(thing: Gen5Thing, riders: Array[Gen5Actor], to: float, speed: float) 
 		rider.flies = false
 
 
-## The camera jumps up and down, [param by] units at first (`DriftveilGym_InitShake` and its like).
 func shake(by: float, times: int) -> void:
 	for turn: int in times * 2:
 		field.camera.nudge.y += by
@@ -220,8 +215,7 @@ func shake(by: float, times: int) -> void:
 	field.camera.nudge.y = 0.0
 
 
-## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
-func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
+func fog(frames: int, offset: int = 0, slope: int = 0) -> void: ## The zone's own when told nothing.
 	var own: Dictionary = Gen5ZoneWeather.fog(field.files, field.zone)
 	var to: Dictionary = {"offset": offset, "slope": slope} if slope != 0 else own
 	_clearing = {}
@@ -252,8 +246,7 @@ func hush(id: StringName) -> void:
 	field.put({"kind": "stop_ambience", "id": id})
 
 
-## The voices that a song has here, by number, and with [param volume] how loud they are all to be.
-func sing(song: StringName, voices: Dictionary, volume: int = NdsSound.NONE, frames: int = 0) -> void:
+func sing(song: StringName, voices: Dictionary, volume: int = NdsSound.NONE, frames: int = 0) -> void: ## By number.
 	for which: int in voices:
 		if voices[which]:
 			field.voices[which] = true
