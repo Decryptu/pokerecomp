@@ -81,6 +81,26 @@ func knows(group: String) -> bool: ## `RecordMixedRNG_DoesCollectionContainGroup
 	return group != "" and range(Entry.size()).any(func(entry: int) -> bool: return name_of(entry) == group)
 
 
+func _entry(entry: int) -> PackedByteArray:
+	return bytes.slice(entry * SIZE, (entry + 1) * SIZE)
+
+
+func seed_of(entry: int) -> int:
+	return bytes.decode_u32(entry * SIZE + SEED_AT)
+
+
+func receive(from: Gen4RecordGroups) -> void: ## `ov59_021D2AC4`: the group another player is in now goes before those of the others met.
+	var met: PackedByteArray = from._entry(Entry.CURRENT)
+	var is_met: Callable = func(entry: int) -> bool: return _entry(entry).slice(0, NUMBER_AT) == met.slice(0, NUMBER_AT)
+	if not from.exists(Entry.CURRENT) or is_met.call(Entry.OWN):
+		return
+	for entry: int in range(Entry.QUEUE_1, Entry.size()):
+		if not is_met.call(entry):
+			met.append_array(_entry(entry))
+	bytes = bytes.slice(0, Entry.QUEUE_1 * SIZE) + met.slice(0, bytes.size() - Entry.QUEUE_1 * SIZE)
+	_keep()
+
+
 func rename(group: String) -> void: ## The one the player is about to found.
 	Gen4Television.write_name(bytes, Entry.OWN * SIZE, group, LETTERS)
 	_keep()

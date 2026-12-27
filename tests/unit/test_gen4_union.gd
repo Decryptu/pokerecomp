@@ -88,3 +88,24 @@ func test_what_the_other_player_receives_evolves_unseen() -> void:
 		assert_eq([got["species"], got["item"], got["nickname"]], [row[2], row[3], "MON%d" % row[2]])
 		assert_eq([own[1].party[1]["species"], own[1].party[1]["item"]], [ONIX, METAL_COAT])
 		assert_eq((other[1] as Gen4State).dex_caught.keys(), [row[0], row[2]] if row[0] != row[2] else [row[0]])
+
+
+func test_records_mixed_twice_are_kept_once() -> void:
+	var own: Array = _console(&"platinum", [[1, 0]])
+	var other: Array = _console(&"diamond", [[7, 0]])
+	var peer := Gen4Peer.new(other[0], other[1], _keep)
+	_broken = ""
+	for one: Array in [own, other]:
+		Gen4RecordGroups.new(one[1]).rename("OF " + String(one[1].game).left(4))
+		Gen4RecordGroups.new(one[1]).found()
+		one[1].extra["dress_up_photos"] = [{"trainer": one[1].player_name}]
+	for time: int in 2:
+		Gen4Television.new(other[1]).tell(Gen4Television.Kind.RECORDS, 1, PackedByteArray([time]))
+		assert_true(Gen4RecordMixPage.exchange(own[0], own[1], peer, _keep.bind(own[1])))
+	var groups := Gen4RecordGroups.new(own[1])
+	var television := Gen4Television.new(own[1])
+	assert_eq([groups.name_of(Gen4RecordGroups.Entry.QUEUE_1), groups.exists(Gen4RecordGroups.Entry.QUEUE_2)], ["OF diam", false])
+	assert_eq(own[1].extra["dress_up_photos"], [{"trainer": "platinum"}, {"trainer": "diamond"}])
+	assert_eq(Gen4Rankings.board(own[1], &"platinum", Gen4Rankings.Record.CAUGHT, false).map(func(row: Dictionary) -> String: return row["name"]), ["platinum", "diamond"])
+	assert_eq([television.segment_of(Gen4Television.Kind.RECORDS, 129), television.segment_of(Gen4Television.Kind.RECORDS, 130), television.segment_of(Gen4Television.Kind.RECORDS, 131)], [1, 1, 0])
+	assert_eq(television.who(Gen4Television.Kind.RECORDS, 129), "diamond")

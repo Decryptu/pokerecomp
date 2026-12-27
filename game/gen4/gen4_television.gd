@@ -24,6 +24,11 @@ const BODY: int = 40
 const EPISODE: int = 72 ## `TVWifiEpisode`: who it was, then the same.
 const EPISODE_RECORD_AT: int = 24
 const STALE: int = 3 ## Shown so often, a segment makes room.
+const SHARED: Dictionary[int, Array] = { ## What a player met may tell, to Platinum and to the first two.
+	Kind.SIGHTINGS: [[1, 2, 3, 4, 6, 7, 8, 10, 13, 15, 16, 18, 19, 20, 21, 22, 23, 25, 26], [1, 2, 3, 4, 6, 10, 13, 15, 17, 18, 19, 20, 21, 22, 23]],
+	Kind.RECORDS: [[1, 3, 4, 5, 8, 9, 10, 11], [1, 3, 4, 6, 8, 9]],
+	Kind.INTERVIEWS: [[2, 4, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19], [2, 4, 6, 7, 9, 10, 11, 13]],
+}
 const OTHERS: int = 0x80 ## Added to the number of another player's.
 
 const CONTEST_AT: int = 0xB4C ## What the reporters ask about; the first byte of each says that there is something to ask.
@@ -173,6 +178,32 @@ func segment_of(kind: Kind, number: int) -> int:
 func body_of(kind: Kind, number: int) -> PackedByteArray:
 	var at: int = _record(kind, number) + BODY_AT
 	return bytes.slice(at, at + BODY)
+
+
+func receive(from: Gen4Television) -> void: ## `ov59_021D2E60` and `sub_0202E2EC`: what the other player did, where there is room; what this one did is told now.
+	var version: int = int(Gen4Layout.family(state.game) == &"diamond")
+	for kind: int in OTHERS_AT:
+		for number: int in range(1, OWN + 1):
+			var at: int = _room_for_another(kind)
+			if from.segment_of(kind, number) in SHARED[kind][version] and at >= 0:
+				_blank(at, EPISODE)
+				bytes.encode_u32(at, from.state.trainer_id)
+				put(at + 4, PackedByteArray([from.state.gender, Gen4MonCodec.GAMES[from.state.game], Gen4RecordGroups.ENGLISH]))
+				write_name(bytes, at + 8, from.state.player_name, 8)
+				put(at + EPISODE_RECORD_AT, from.bytes.slice(from._record(kind, number), from._record(kind, number) + RECORD))
+				bytes[at + EPISODE_RECORD_AT + TIMES_AT] = 0
+		_blank(OWN_AT[kind], OWN * RECORD)
+	_blank(0, PLAYED)
+	bytes[OVER_AT] = 0
+	keep()
+
+
+func _room_for_another(kind: Kind) -> int:
+	for free: Callable in [func(at: int) -> bool: return bytes[at] == 0, func(at: int) -> bool: return bytes[at + TIMES_AT] >= STALE]:
+		for number: int in range(OTHERS + 1, OTHERS + OTHERS_AT[kind].y + 1):
+			if free.call(_record(kind, number)):
+				return _episode(kind, number)
+	return -1
 
 
 func who(kind: Kind, number: int) -> String: ## Whose doing it was.

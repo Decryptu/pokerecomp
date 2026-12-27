@@ -69,15 +69,60 @@ static func board(state: Gen4State, family: StringName, record: Record, group: b
 	return rows.slice(0, PLACES)
 
 
+static func entries(state: Gen4State) -> PackedByteArray: ## `SaveData_GetRankingEntries`: the player's own, for others to keep.
+	var out: PackedByteArray = []
+	out.resize(Record.size() * ENTRY)
+	for record: Record in Record.size():
+		out.encode_u32(record * ENTRY, Gen4RecordGroups.new(state).seed_of(Gen4RecordGroups.Entry.CURRENT))
+		out.encode_u32(record * ENTRY + VALUE_AT, own(state, Gen4Layout.family(state.game), record))
+		Gen4Television.write_name(out, record * ENTRY + NAME_AT, state.player_name, (ENTRY - NAME_AT) / 2)
+	return out
+
+
+static func receive(state: Gen4State, met: PackedByteArray) -> void: ## `SaveData_UpdateRankings`, with another player's [method entries].
+	var kept: PackedByteArray = _kept(state)
+	var out: PackedByteArray = []
+	var group: int = Gen4RecordGroups.new(state).seed_of(Gen4RecordGroups.Entry.CURRENT)
+	for list: int in Record.size() * 2:
+		var grouped: bool = list >= Record.size()
+		var entry: PackedByteArray = met.slice(list % Record.size() * ENTRY, (list % Record.size() + 1) * ENTRY)
+		var rows: Array[PackedByteArray] = [entry]
+		for place: int in PLACES:
+			var row: PackedByteArray = kept.slice((list * PLACES + place) * ENTRY, (list * PLACES + place + 1) * ENTRY)
+			if _is_taken(row, 0) and not (row.decode_u32(0) == entry.decode_u32(0) and row.slice(NAME_AT) == entry.slice(NAME_AT)):
+				rows.append(row)
+		if grouped:
+			rows = rows.filter(func(row: PackedByteArray) -> bool: return group != 0 and row.decode_u32(0) == group)
+		out.append_array(_best(rows))
+	state.extra[KEY] = Marshalls.raw_to_base64(out)
+
+
+static func _best(rows: Array[PackedByteArray]) -> PackedByteArray: ## In the games' own order of equals.
+	var out: PackedByteArray = []
+	for first: int in rows.size():
+		for other: int in range(rows.size() - 1, first, -1):
+			if rows[first].decode_u32(VALUE_AT) < rows[other].decode_u32(VALUE_AT):
+				var better: PackedByteArray = rows[other]
+				rows[other] = rows[first]
+				rows[first] = better
+	for place: int in PLACES:
+		out.append_array(rows[place] if place < rows.size() else _nobody())
+	return out
+
+
+static func _nobody() -> PackedByteArray:
+	var out: PackedByteArray = []
+	out.resize(ENTRY)
+	for index: int in range(NAME_AT, ENTRY):
+		out[index] = 0xFF
+	return out
+
+
 static func remove(state: Gen4State, record: Record, group: bool, place: int) -> void: ## `Rankings_RemoveEntry`: those after move up.
 	var kept: PackedByteArray = _kept(state)
 	var first: int = _entry(record, group, place)
 	var last: int = _entry(record, group, PLACES - 1)
-	var empty: PackedByteArray = []
-	empty.resize(ENTRY)
-	for index: int in range(NAME_AT, ENTRY):
-		empty[index] = 0xFF
-	state.extra[KEY] = Marshalls.raw_to_base64(kept.slice(0, first) + kept.slice(first + ENTRY, last + ENTRY) + empty + kept.slice(last + ENTRY))
+	state.extra[KEY] = Marshalls.raw_to_base64(kept.slice(0, first) + kept.slice(first + ENTRY, last + ENTRY) + _nobody() + kept.slice(last + ENTRY))
 
 
 static func _kept(state: Gen4State) -> PackedByteArray:
