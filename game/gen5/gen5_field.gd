@@ -441,7 +441,8 @@ func _put_down(to: Dictionary) -> void:
 
 func _load_zone(number: int) -> void:
 	zone = number
-	header = header_of(zone)
+	header = header_of(zone).duplicate()
+	header.area = lands.area_of(zone, header.area)
 	events = Gen5Events.parse(files.member(&"zone_event", header.events))
 	events.state = state
 	player.shoes = header.running

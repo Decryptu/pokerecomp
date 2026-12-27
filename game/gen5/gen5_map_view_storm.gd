@@ -70,7 +70,7 @@ func _build(view: Gen4MapView, screen: Gen4Surface) -> void:
 
 func _haze(view: Gen5MapView) -> Gen5MapViewHaze:
 	if kind == Gen5ZoneWeather.SUNNY:
-		place = Gen5ZoneWeather.fog(view.files, view.field().zone)
+		place = Gen5ZoneWeather.fog(view.field())
 		return Gen5MapViewHaze.new(view, Vector2i(place.slope, place.offset), 0x7FFF, PackedInt32Array(ZONE_FOG)) if not place.is_empty() else null
 	if kind > LIGHTS.size():
 		return null

@@ -38,9 +38,6 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A72C8, 8, 0x01A80000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A388, 12, 0x01A80000],
 	},
-	&"area_swaps": {
-		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A394, 12, 0x010A0032],
-	},
 	&"map_types": { ## 72 bytes a row: the side of a block, then how many are drawn around the player and by which rule.
 		RomRegistry.BLACK: [21, 0x021D3700, 1512, 0x00200000],
 		RomRegistry.WHITE: [21, 0x021D3718, 1512, 0x00200000],
