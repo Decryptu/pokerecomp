@@ -12,7 +12,6 @@ const OUTCOMES: Array[Array] = [ ## Up to which difference in kilograms; how fas
 	[15, 768, 0, 0, 0], [30, 768, 0, 0, -4], [50, 1024, 0, 0, -8], [75, 1024, 0, 0, -12], [105, 1280, 0, 0, -14], [155, 1280, 0, 0, -18], [235, 1536, 0, 0, -21], [350, 1792, 0, 0, -24], [0x7FFFFFFF, 2048, 0, 0, -24],
 ]
 const TILT: int = 0xA00 ## The most the arm gives way, in the hardware's circle of 65536.
-const ARM: float = 56.0
 const STAND: int = -16 ## Who stands on a plate, from its middle.
 const FROM: int = -120 ## Where they fall from.
 const GONE: int = -552 ## So far up nobody comes back.
@@ -83,8 +82,7 @@ func _step_throw() -> void: ## `ov18_021F555C`; the lightest beside the heaviest
 
 
 func end_of(side: int) -> Vector2i: ## The middle of that plate from the arm's.
-	var out: Vector2 = Vector2.from_angle(angle * TAU / 65536.0) * ARM
-	return Vector2i((out if side == Who.PLAYER else -out).round())
+	return Gen4PokedexMeasures.arm_end(angle, side)
 
 
 func on(side: int) -> Vector2i: ## The same of who stands there.

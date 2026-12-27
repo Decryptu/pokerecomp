@@ -12,8 +12,9 @@ const PLACES: Array[int] = [10, 9]
 const GIRL: int = -2
 const WHOLE: float = 256.0
 const PLAYER_WEIGHTS: Array[int] = [380, 340] ## Tenths of a kilogram.
+const SIDE: int = 80 ## Of a picture.
 const DEGREE: int = 182 ## In the hardware's circle of 65536.
-const ARM: float = 56.0
+const ARM: int = 56
 const REST: int = 7 ## Rows from which on the arm no longer swings first.
 const OUTCOMES: Array[Array] = [ ## Up to which difference, how fast the arm goes, how far, and the push that makes the lighter one jump.
 	[0, 128, 0, 0], [10, 128, 728, 0], [20, 128, 546, 0], [30, 128, 728, 0], [40, 128, 910, 0], [50, 128, 1092, 0], [60, 128, 1274, 0], [70, 128, 1456, 0], [150, 128, 2730, 0],
@@ -55,15 +56,36 @@ static func place(files: Gen4Files, species: int, side: Who, girl: bool) -> Vect
 	return Vector2(place_at.decode_s16(species * 2), WHOLE / maxi(scale.decode_s16(species * 2), 1))
 
 
-static func resized(cells: Gen4Cells, sequence: int, by: float) -> Array: ## `[cells, offset]`: the first cell of a sequence stretched, and how far its middle is from where the sprite stands.
-	var cell: int = cells.sequences[sequence]["frames"][0]["cell"] if sequence < cells.sequences.size() else 0
+static func figure(cells: Gen4Cells, sequence: int, by: float) -> Gen4Cells: ## `Sprite_SetAffineScaleEx` of its first cell: the hardware makes each object smaller by itself.
+	if sequence >= cells.sequences.size():
+		return cells
+	var cell: int = cells.sequences[sequence]["frames"][0]["cell"]
 	var image: Image = cells.image(cell)
-	if image == null:
-		return [Gen4Cells.new(), Vector2i.ZERO]
-	var out: Image = image.duplicate()
-	out.resize(maxi(roundi(image.get_width() * by), 1), maxi(roundi(image.get_height() * by), 1), Image.INTERPOLATE_NEAREST)
-	var middle: Vector2 = Vector2(cells.offset(cell)) + Vector2(image.get_size()) / 2.0
-	return [Gen4Cells.picture(out.get_data(), out.get_width(), out.get_height()), Vector2i((middle * by).round())]
+	var pace: int = roundi(WHOLE / by)
+	var out := Image.create_empty(image.get_width(), image.get_height(), false, image.get_format())
+	for object: Dictionary in cells.cells[cell]:
+		var half: Vector2i = object["size"] / 2
+		var middle := Vector2i(object["x"], object["y"]) + half - cells.offset(cell)
+		var to: Vector2i = Vector2i((Vector2(middle + cells.offset(cell)) * by).floor()) - cells.offset(cell)
+		for y: int in range(-half.y, half.y):
+			for x: int in range(-half.x, half.x):
+				var from := Vector2i((Vector2(x, y) * pace / WHOLE).floor())
+				if Rect2i(-half, half * 2).has_point(from):
+					out.set_pixelv(to + Vector2i(x, y), image.get_pixelv(middle + from))
+	return Gen4Cells.picture(out.get_data(), out.get_width(), out.get_height())
+
+
+static func shade(picture: Gen4Sprite, columns: PackedInt32Array, rows: PackedInt32Array, sixteenths: int) -> void: ## Leaves a species' shadow of it: which column and row of the picture each of its own shows.
+	var image: Image = picture.cells.image(0)
+	var out := Image.create_empty(columns.size(), rows.size(), false, image.get_format())
+	for y: int in rows.size():
+		for x: int in columns.size():
+			var from := Vector2i(columns[x], rows[y])
+			if Rect2i(Vector2i.ZERO, image.get_size()).has_point(from):
+				out.set_pixel(x, y, image.get_pixelv(from))
+	picture.show_cells(Gen4Cells.picture(out.get_data(), columns.size(), rows.size()))
+	picture.playing = false
+	picture.palette.blend(0, Gen4Palette.ROW, Color.BLACK, sixteenths, picture.palette.bytes.duplicate())
 
 
 # The scales.
@@ -97,9 +119,13 @@ func _jump() -> void: ## `ov21_021E82C8`: up, down, and a shake.
 		_push = 0
 
 
+static func arm_end(turned: int, side: Who) -> Vector2i:
+	var at: int = turned if side == Who.PLAYER else turned + 0x8000
+	return Vector2i(NdsFixed.cosine(at) * ARM >> NdsFixed.SHIFT, NdsFixed.sine(at) * ARM >> NdsFixed.SHIFT)
+
+
 func end_of(side: Who) -> Vector2i: ## Where that end of the arm is from its middle.
-	var out: Vector2 = Vector2.from_angle(angle * TAU / 65536.0) * ARM
-	return Vector2i(out if side == Who.PLAYER else -out)
+	return arm_end(angle, side)
 
 
 func on(side: Who) -> Vector2i: ## The same of the one who stands there.

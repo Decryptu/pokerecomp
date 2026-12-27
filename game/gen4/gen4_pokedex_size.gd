@@ -23,7 +23,6 @@ const BUTTONS: Array[Vector2i] = [Vector2i(68, 120), Vector2i(188, 120)]
 const TOUCHED := Vector2i(120, 112)
 const OUTLINE := Vector2i(104, 96)
 const NEAREST: int = 0
-const SHADOW: int = -0x1000000 ## Opaque black, four bytes a colour.
 const FIRST_ROW: int = 4
 
 var _by_weight: bool = false
@@ -64,16 +63,12 @@ func _put_beside(species: int) -> void: ## Both as shadows, one of them made sma
 	var girl: bool = state.gender != 0
 	var how: Vector2 = Gen4PokedexMeasures.place(data.gen4_files(), species, Gen4PokedexMeasures.Who.PLAYER, girl)
 	var icons: Gen4Cells = top.cells(Gen4PokedexArt.SIZE_ICONS)
-	var figure: Array = Gen4PokedexMeasures.resized(icons, Icon.FIGURE + int(girl), how.y)
-	var player: Gen4Sprite = top.surface.sprite(figure[0], 0, RIGHT + Vector2i(0, int(how.x)) + figure[1], NEAREST, 31)
+	var player: Gen4Sprite = top.surface.sprite(Gen4PokedexMeasures.figure(icons, Icon.FIGURE + int(girl), how.y), 0, RIGHT + Vector2i(0, int(how.x)), NEAREST, 31)
 	player.palette = top.colours(Colours.ICONS)
 	how = Gen4PokedexMeasures.place(data.gen4_files(), species, Gen4PokedexMeasures.Who.MON, girl)
-	var shadow: Gen4Sprite = top.picture(species, Vector2i.ZERO, Gen4PokedexArt.shown_as(data, state, species), 10)
-	var shape: Array = Gen4PokedexMeasures.resized(shadow.cells, 0, how.y)
-	shadow.show_cells(shape[0])
-	shadow.playing = false
-	shadow.position = LEFT + Vector2i(0, int(how.x)) + shape[1]
-	shadow.palette.put(PackedInt32Array(range(Gen4Palette.ROW).map(func(_index: int) -> int: return SHADOW)).to_byte_array())
+	var size: int = Gen4PokedexMeasures.SIDE * (roundi(how.y * NdsFixed.ONE) >> 4) >> 8
+	var from := PackedInt32Array(range(size).map(func(dot: int) -> int: return dot * Gen4PokedexMeasures.SIDE / size))
+	Gen4PokedexMeasures.shade(top.picture(species, LEFT + Vector2i(0, int(how.x)), Gen4PokedexArt.shown_as(data, state, species), 10), from, from, 15)
 
 
 func _put_on_scales(species: int, form: int) -> void:
@@ -84,10 +79,11 @@ func _put_on_scales(species: int, form: int) -> void:
 	icon.palette = Gen4Palette.new()
 	icon.palette.put(Gen4Pics.icon_colours(data))
 	icon.row = Gen4Pics.icon_row(data, species, form)
-	_riders = [icon, _icon(Icon.HEAD + girl), _icon(Icon.PLATE), _icon(Icon.PLATE)]
+	_riders = [icon, _icon(Icon.HEAD + girl), _icon(Icon.PLATE, 3), _icon(Icon.PLATE, 3)]
 	_icon(Icon.FOOT, 1).position = FOOT
-	_beam = top.surface.sprite(top.whole(Member.BEAM, BEAM_SIZE), 0, BEAM, NEAREST, 40)
+	_beam = top.surface.sprite(top.whole(Member.BEAM, BEAM_SIZE), 0, BEAM, 2, 40)
 	_beam.palette = top.colours(Colours.SCENE)
+	_beam.position += Vector2(0.45, 0.45) # Turned in 3D, where a dot shows what is at its corner.
 	_stand()
 
 
