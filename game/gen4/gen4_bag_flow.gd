@@ -41,14 +41,21 @@ func _init(game_data: GameData, game_state: Gen4State, request: Dictionary = {})
 	how = request
 	mode = how.get("mode", Gen4BagRules.Mode.FIELD)
 	_slot = how.get("slot", 0)
-	texts = Gen4ItemUse.bag_texts(data)
+	texts = _read_texts()
 	_heartgold = Gen4BagRules.is_heartgold(data)
 	_memory = state.extra.get_or_add("bag", {})
 
 
+func _read_texts() -> PackedStringArray:
+	return Gen4ItemUse.bag_texts(data)
+
+
+func _first_later() -> Array[int]: ## Before each of these the texts have a line that Sinnoh's lack.
+	return FIRST_LATER if _heartgold else [] as Array[int]
+
+
 func line(entry: Entry, slots: Dictionary = {}) -> String:
-	var later: int = FIRST_LATER.filter(func(first: int) -> bool: return entry >= first).size() if _heartgold else 0
-	return Gen4Text.filled(texts[entry + later], slots)
+	return Gen4Text.filled(texts[entry + _first_later().filter(func(first: int) -> bool: return entry >= first).size()], slots)
 
 
 func verb(action: StringName) -> int: ## Its entry.
@@ -107,10 +114,15 @@ func _close_bag() -> void:
 
 
 func _say(text: String, then: Callable) -> void: ## [param then] takes the pad once it is all there.
-	_printer = Gen4Printer.new(_message_box(), Gen4Font.of(data, Gen4Font.MESSAGE), text)
-	_printer.speed = Gen4Printer.SPEEDS[clampi(int(state.options.get("text_speed", 1)), 0, 2)]
+	_printer = _open_printer(text)
 	_said = then
 	_doing = _print
+
+
+func _open_printer(text: String) -> Gen4Printer:
+	var out := Gen4Printer.new(_message_box(), Gen4Font.of(data, Gen4Font.MESSAGE), text)
+	out.speed = Gen4Printer.SPEEDS[clampi(int(state.options.get("text_speed", 1)), 0, 2)]
+	return out
 
 
 func _print(pad: Gen4Pad) -> void:
@@ -186,7 +198,12 @@ func _give_to_party() -> void:
 
 
 func _open_party(request: Dictionary) -> void:
-	_disappear(func() -> void: open(Gen4PartyPage.for_game(data, state, (how.get("party", {}) as Dictionary).merged(request, true)), _party_left.bind(request.has("at"))))
+	var whole: Dictionary = (how.get("party", {}) as Dictionary).merged(request, true)
+	_disappear(func() -> void: open(_party_page(whole), _party_left.bind(request.has("at"))))
+
+
+func _party_page(request: Dictionary) -> Gen4Page:
+	return Gen4PartyPage.for_game(data, state, request)
 
 
 func _party_left(answer: Dictionary, used: bool) -> void:
@@ -222,8 +239,12 @@ func _sell() -> void: ## `ResolveSale`
 	_say(line(Entry.TURNED_OVER, {0: _name(_count), 1: str(Gen4BagRules.price(data, item) * _count)}), _handed_over)
 
 
+func _sold_sound() -> StringName:
+	return SOLD
+
+
 func _handed_over(_pad: Gen4Pad) -> void:
-	sound(SOLD)
+	sound(_sold_sound())
 	Gen4BagRules.sell(data, state, item, _count)
 	_sold = mini(_sold + _count, 2)
 	_doing = _await_press.bind(_back_to_list)

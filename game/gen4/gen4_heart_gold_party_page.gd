@@ -5,7 +5,7 @@ extends Gen4PartyPage
 ## pen chooses them, and menus and questions made of buttons.
 
 const BANK: int = 300
-const TEXTS: Array[Vector3i] = [ ## The first and the last of Sinnoh's entries, and where the first is here.
+const TEXTS: Array[Vector3i] = [ ## For [method Gen4PartyPage.rearranged].
 	Vector3i(0, 1, 0), Vector3i(29, 29, 29), Vector3i(30, 91, 31), Vector3i(100, 100, 99), Vector3i(102, 102, 100), Vector3i(104, 105, 101), Vector3i(107, 107, 103),
 	Vector3i(110, 112, 104), Vector3i(118, 138, 107), Vector3i(145, 161, 128), Vector3i(166, 173, 149), Vector3i(175, 177, 158), Vector3i(178, 179, 161), Vector3i(182, 184, 165),
 	Vector3i(185, 190, 169), Vector3i(192, 195, 176), Vector3i(196, 196, 180), Vector3i(197, 197, 184), Vector3i(198, 198, 183), Vector3i(200, 201, 186), Vector3i(202, 203, 188), Vector3i(204, 204, 181),
@@ -18,7 +18,6 @@ const ORDER_AREAS: Array[Rect2i] = [Rect2i(200, 160, 56, 16), Rect2i(200, 176, 5
 const QUESTION := Vector2i(25, 10)
 const QUESTION_TILE: int = 0x260
 const QUESTION_ROW: int = 11
-const VEIL := Gen4Surface.HALF_LIGHT ## `G2_SetBlendBrightness(30, 8)`: all but the menus halfway to white.
 const FLASH_STEPS: int = 2
 const SHUTTER: int = 8 ## `FADE_TYPE_CAMERA_SHUTTER_CLOSE`
 const DOWNWARD: int = 3 ## `FADE_TYPE_DOWNWARD_IN`
@@ -26,7 +25,6 @@ const CANCELLED: StringName = &"SEQ_SE_GS_GEARCANCEL"
 
 var _buttons: Gen4HeartGoldPartyMenu
 var _question: Gen4YesNoPrompt
-var _veil := Node2D.new()
 var _closing: bool = false
 
 
@@ -37,18 +35,10 @@ func _set_up() -> void:
 	most_choices = Gen4HeartGoldPartyMenu.PLACES.size() - Gen4HeartGoldPartyMenu.RIGHT_ROWS
 	fanfare = &"SEQ_ME_LVUP"
 	panels = Gen4HeartGoldPartyPanels.new(self, party, bool(how.get("with_partner", false)))
-	_veil.z_index = Gen4Surface.plane(0, 0) - 1
-	_veil.visible = false
-	_veil.draw.connect(func() -> void: _veil.draw_rect(Rect2(Vector2.ZERO, Gen4Surface.SIZE), VEIL))
-	stage.add_child(_veil)
 
 
-static func arranged(bank: PackedStringArray) -> PackedStringArray: ## HeartGold's texts where [enum Gen4PartyPage.Entry] and [enum Gen4PartyItems.Entry] look for them.
-	var out := PackedStringArray()
-	out.resize(TEXTS[-1].y + 1)
-	for run: Vector3i in TEXTS:
-		for entry: int in range(run.x, run.y + 1):
-			out[entry] = bank[run.z + entry - run.x]
+static func arranged(bank: PackedStringArray) -> PackedStringArray: ## HeartGold's texts where Sinnoh's program looks for them.
+	var out: PackedStringArray = rearranged(bank, TEXTS)
 	out[Gen4PartyItems.Entry.INCREASE] = "%s %s" % [bank[INCREASE], bank[INCREASE + 1]]
 	return out
 
@@ -96,7 +86,7 @@ func _wait(pad: Gen4Pad) -> void:
 
 func _open_answer(yes: Callable, no: Callable) -> void:
 	_question = Gen4YesNoPrompt.new(stage, data, MESSAGE_LAYER, QUESTION, QUESTION_TILE, QUESTION_ROW)
-	_veil.visible = true
+	stage.veil(true)
 	_now = _answer.bind(yes, no)
 
 
@@ -107,7 +97,7 @@ func _answer(pad: Gen4Pad, yes: Callable, no: Callable) -> void:
 	if chosen != Gen4List.NOTHING:
 		_question.close()
 		_question = null
-		_veil.visible = false
+		stage.veil(false)
 		(yes if chosen == Gen4YesNoPrompt.YES else no).call()
 
 
@@ -180,7 +170,7 @@ func _choices() -> Array: ## The field moves come last.
 
 func _open_choices(rows: Array, _from: int, second: bool = false) -> void:
 	close_menu()
-	panels.cursor.row = 1
+	panels.rest(true)
 	if not rows.any(func(row: Array) -> bool: return row[1] == Entry.CANCEL):
 		rows = rows + [[texts[Entry.CANCEL], Gen4List.CANCEL]]
 	_buttons = Gen4HeartGoldPartyMenu.new(stage, data, MESSAGE_LAYER, rows, second)
@@ -189,7 +179,7 @@ func _open_choices(rows: Array, _from: int, second: bool = false) -> void:
 
 
 func _show_under_menu(clear: bool) -> void:
-	_veil.visible = not clear
+	stage.veil(not clear)
 	_exits[0].visible = clear and mode == Mode.ENTER
 	_exits[1].visible = clear and _can_leave()
 

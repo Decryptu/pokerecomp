@@ -29,10 +29,24 @@ var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 			brightness = value
 			_shade.queue_redraw()
 var _layers: Array[Gen4Layer] = [null, null, null, null]
+var _veil: Veil
 var _shade := Node2D.new() ## Over everything, a 3D scene included.
 var _covered: Array[Rect2i] = []
 var _cover := Color.BLACK
 var _behind := Color.BLACK ## Colour 0 as it was last drawn.
+
+
+
+class Veil:
+	extends Node2D
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, SIZE), HALF_LIGHT)
+
+	func paint(canvas: PackedByteArray, _extent: Vector2i, _offset: Vector2i) -> void:
+		for at: int in canvas.size():
+			if at & 3 != 3:
+				canvas[at] = (canvas[at] + HALF_LIGHT.r8) / 2
 
 
 func _init() -> void:
@@ -74,6 +88,7 @@ func clear() -> void: ## Everything a page put here, for the next one.
 			remove_child(child)
 			child.queue_free()
 	_layers = [null, null, null, null]
+	_veil = null
 	colours = Gen4Palette.new()
 	sprite_colours = Gen4Palette.new()
 	queue_redraw()
@@ -94,6 +109,14 @@ func drop(number: int) -> void: ## Background [param number] with its windows; t
 		remove_child(_layers[number])
 		_layers[number].queue_free()
 		_layers[number] = null
+
+
+func veil(on: bool, priority: int = 0) -> void: ## `G2_SetBlendBrightness` of 8 on all that is behind background [param priority], where a menu opens.
+	if _veil == null:
+		_veil = Veil.new()
+		add_child(_veil)
+	_veil.z_index = plane(priority, 0) - 1
+	_veil.visible = on
 
 
 static func plane(priority: int, within: int) -> int:
