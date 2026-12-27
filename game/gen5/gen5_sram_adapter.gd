@@ -1,0 +1,30 @@
+class_name Gen5SramAdapter
+extends NdsSramAdapter
+## A Generation 5 cartridge's flash save.
+
+
+func _generation() -> int:
+	return RomRegistry.GEN5
+
+
+func _opened(raw: PackedByteArray, game_id: StringName) -> NdsSramImage:
+	return Gen5SramImage.new(raw, Gen5Layout.family(game_id))
+
+
+func _state(row: Dictionary) -> Gen4State:
+	return Gen5State.from_dict(row)
+
+
+func _boarders(extra: Dictionary) -> Array:
+	return super(extra) + (extra.get("battle_box", []) as Array).map(func(mon: Dictionary) -> Dictionary: return {"mon": mon})
+
+
+func move(row: Dictionary, image: NdsSramImage, data: GameData, writing: bool) -> String:
+	var parts := Gen5SramParts.new(image as Gen5SramImage, data, writing)
+	var refusal: String = Gen5SramJourney.new(parts).run(row)
+	if refusal == "":
+		refusal = Gen5SramMons.new(data, parts.family, writing).run(parts, row)
+	if refusal == "":
+		Gen5SramPlace.new(parts).run(row)
+		parts.close()
+	return refusal

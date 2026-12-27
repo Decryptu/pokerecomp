@@ -127,17 +127,21 @@ func _bag(row: Dictionary) -> String:
 		var slots: Array = pockets[pocket] if pocket < pockets.size() else []
 		if slots.size() > size:
 			return "pocket %d of the bag holds more than a cartridge's" % (pocket + 1)
-		for slot: int in size:
-			var here: int = at + slot * 4
-			if block.writing:
-				block.put(here, 2, int(slots[slot][0]) if slot < slots.size() else 0)
-				block.put(here + 2, 2, int(slots[slot][1]) if slot < slots.size() else 0)
-			elif block.peek(here, 2) != 0 and block.peek(here + 2, 2) != 0:
-				slots.append([block.peek(here, 2), block.peek(here + 2, 2)])
+		pocket_at(block, at, size, slots)
 		at += size * 4
 	row["bag"] = pockets
 	block.numbers(row, "registered", at, 2, 2)
 	return ""
+
+
+static func pocket_at(of: Gen4SramBlock, at: int, size: int, slots: Array) -> void: ## `{item, count}` in each of [param size] places.
+	for slot: int in size:
+		var here: int = at + slot * 4
+		if of.writing:
+			of.put(here, 2, int(slots[slot][0]) if slot < slots.size() else 0)
+			of.put(here + 2, 2, int(slots[slot][1]) if slot < slots.size() else 0)
+		elif of.peek(here, 2) != 0 and of.peek(here + 2, 2) != 0:
+			slots.append([of.peek(here, 2), of.peek(here + 2, 2)])
 
 
 func _mailbox(extra: Dictionary) -> void:

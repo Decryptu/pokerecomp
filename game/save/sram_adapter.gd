@@ -133,8 +133,8 @@ static func import_bytes(
 		return Gen1SramAdapter.import_bytes(game_id, rom_sha1, slot, raw, data)
 	if RomRegistry.generation_for(game_id) == RomRegistry.GEN3:
 		return Gen3SramAdapter.import_bytes(game_id, rom_sha1, slot, raw, data)
-	if RomRegistry.generation_for(game_id) == RomRegistry.GEN4:
-		return Gen4Code.of(&"save/gen4_sram_adapter").import_bytes(game_id, rom_sha1, slot, raw, data)
+	if RomRegistry.is_ds(RomRegistry.generation_for(game_id)):
+		return Gen4Code.part(&"sram", RomRegistry.generation_for(game_id)).new().take(game_id, rom_sha1, slot, raw, data)
 	var layout: Dictionary = _layout_for(game_id)
 	var gate: Dictionary = _validate_request(game_id, rom_sha1, slot, raw, layout)
 	if not gate["ok"]:
@@ -184,8 +184,8 @@ static func export_bytes(
 		return Gen1SramAdapter.export_bytes(save, raw, data)
 	if RomRegistry.generation_for(save.game_id) == RomRegistry.GEN3:
 		return Gen3SramAdapter.export_bytes(save, raw, data)
-	if RomRegistry.generation_for(save.game_id) == RomRegistry.GEN4:
-		return Gen4Code.of(&"save/gen4_sram_adapter").export_bytes(save, raw, data)
+	if RomRegistry.is_ds(RomRegistry.generation_for(save.game_id)):
+		return Gen4Code.part(&"sram", RomRegistry.generation_for(save.game_id)).new().give(save, raw, data)
 	var layout: Dictionary = _layout_for(save.game_id)
 	var gate: Dictionary = _validate_request(save.game_id, save.rom_sha1, save.slot, raw, layout)
 	if not gate["ok"]:

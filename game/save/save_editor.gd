@@ -29,7 +29,7 @@ static func open(source: Gen2SaveData, game_data: GameData) -> Gen2SaveEditor:
 	var editor: Gen2SaveEditor
 	match game_data.generation:
 		RomRegistry.GEN3: editor = Gen3SaveEditor.new()
-		RomRegistry.GEN4: editor = Gen4Code.of(&"save/gen4_save_editor").new()
+		RomRegistry.GEN4, RomRegistry.GEN5: editor = Gen4Code.part(&"save_editor", game_data.generation).new()
 		_: editor = Gen2SaveEditor.new()
 	editor.data = game_data
 	editor.save = copy
