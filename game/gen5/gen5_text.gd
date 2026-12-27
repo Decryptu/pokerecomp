@@ -12,10 +12,13 @@ const PACKED: int = 0xF100 ## Nine-bit characters follow, packed with no gap bet
 const PACKED_END: int = 0x1FF
 const KEY_STEP: int = 0x2983
 const FIRST_KEY: int = 3 ## The key of message 0 is three steps in.
-const CLEAR: int = 0xBE00 ## Waits for a button, then empties the window.
-const SCROLL: int = 0xBE01 ## Waits for a button, then scrolls one line.
+const SCROLL: int = 0xBE00 ## Waits for a button, then scrolls one line.
+const CLEAR: int = 0xBE01 ## Waits for a button, then empties the window.
 const TEMPLATE_GROUPS: Array[int] = [0x01, 0x02, 0x03, 0x05, 0x06] ## A word or number put in a slot.
-const CONTROLS: Dictionary = {0xFF00: "COLOR", 0xBD00: "COLOR_BACK", 0xBE02: "PAUSE", 0xBE05: "SPEED", 0xBE06: "SPEED_BACK"}
+const CONTROLS: Dictionary = {
+	0xFF00: "COLOR", 0xBD00: "INKS", 0xBD01: "INKS_BACK", 0xBD02: "ALN_CENTER", 0xBD03: "ALN_RIGHT", 0xBD04: "CURSOR_BY", 0xBD05: "CURSOR_X",
+	0xBE02: "PAUSE", 0xBE03: "DELAY", 0xBE04: "DELAY_BACK", 0xBE05: "WAIT", 0xBE06: "EVENT", 0xBE07: "EVENT_BACK", 0xBE08: "EMPTY", 0xBE09: "SPEED",
+}
 
 
 static func bank(data: PackedByteArray) -> PackedStringArray:
