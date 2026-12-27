@@ -17,12 +17,21 @@ const BENDS: Array[Array] = [[4, 4, 9, 8], [4, 4, 7, 6], [6, 8, 5, 5], [7, 9, 5,
 const SNOW: int = 10 ## Where its pictures start, those of wheels in it, and those of deep sand.
 const SNOW_BENDS: int = 10
 const DEEP_BENDS: int = 16
+const BREATHS: int = 6
+const BREATH_EVERY: int = 120
+const BREATH_TURNS: int = 5 ## Or as often as somebody under water has set off or stopped so many times.
+const BREATH_AWAY := Vector2(14.0, 4.0) ## Before the mouth, to the north and else.
+const BREATH_UP: float = 7.0
 
 var _view: Gen5MapView
 var _people: Gen5MapViewPeople
 var _due: Array[Array] = [] ## A row, and which way whoever it is about looked before.
 var _live: Array[Gen4MapViewEffect] = []
 var _line: Gen4MapViewEffect
+var _mount: Gen5MapViewMount
+var _since: int = BREATH_EVERY
+var _turns: int = BREATH_TURNS
+var _rested: bool = false
 
 
 func _init(view: Gen5MapView, people: Gen5MapViewPeople) -> void:
@@ -51,6 +60,13 @@ func step() -> void:
 	for next: Array in _due:
 		_begin(next[0], next[1])
 	_due.clear()
+	var person: Gen4MapViewPerson = _people.person_of(_people.crowd.player)
+	_ride(person)
+	if person != null and _view.field().player.form() == Gen5FieldPlayer.Form.DIVE:
+		_breathe(person)
+	else:
+		_since = BREATH_EVERY
+		_turns = BREATH_TURNS
 
 
 func close() -> void:
@@ -58,6 +74,40 @@ func close() -> void:
 		effect.drop()
 	_live.clear()
 	_due.clear()
+	if _mount != null:
+		_mount.drop()
+		_mount = null
+
+
+func _ride(person: Gen4MapViewPerson) -> void:
+	var from: Gen5FieldMount = _view.field().mount
+	var wanted: bool = person != null and from.rides() != Gen5FieldMount.Rides.NOBODY
+	if _mount != null and not wanted:
+		_mount.drop()
+		_mount = null
+	elif _mount == null and wanted:
+		_mount = Gen5MapViewMount.new(_view, person)
+	if _mount != null:
+		_mount.follow(from)
+
+
+func _breathe(person: Gen4MapViewPerson) -> void: ## `FieldEffectBubble_Update`
+	var rests: bool = person.who.finished()
+	if _since == BREATH_EVERY:
+		_rested = rests
+	_since += 1
+	_turns += int(rests != _rested)
+	_rested = rests
+	var due: bool = _since >= BREATH_EVERY or _turns >= BREATH_TURNS
+	if _since >= BREATH_EVERY:
+		_since = 0
+	if _turns >= BREATH_TURNS:
+		_turns = 0
+	if not due or _live.filter(func(old: Gen4MapViewEffect) -> bool: return old.kind as int == Gen5MapViewEffect.Sort.BREATH).size() >= BREATHS:
+		return
+	var way: Vector3 = ((person.who as Gen5Actor).looks(person.who.facing) * Vector3(1.0, 0.0, 1.0)).normalized() \
+			* (BREATH_AWAY.x if person.who.facing == Gen4Object.Way.NORTH else BREATH_AWAY.y)
+	_add({}, Gen5MapViewEffect.Sort.BREATH, person.stand() + way + Vector3(0.0, BREATH_UP, 0.0))
 
 
 func _begin(row: Dictionary, way: int) -> void:

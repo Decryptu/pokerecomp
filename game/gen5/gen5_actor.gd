@@ -41,6 +41,10 @@ func grid() -> Vector3i: ## As scripts count: whole tiles upwards too.
 	return Vector3i(tile.x, position.y >> 16, tile.z)
 
 
+func looks(which: int) -> Vector3: ## Where a way leads from here: rails wind.
+	return rails.facing(spot, which) if rail and rails != null else Vector3(STEPS[which].x, 0.0, STEPS[which].y)
+
+
 func put_on_grid(square: Vector3i, way: int) -> void:
 	put(Vector3i(square.x, square.y * 2, square.z), way)
 	no_ground = true
