@@ -60,6 +60,8 @@ static func of_field(field: Gen5Field, row: Dictionary) -> Dictionary: ## From t
 	match int(asked["kind"]):
 		Gen5FieldBattles.Kind.WILD:
 			return _met(field, own, asked)
+		Gen5FieldBattles.Kind.TRAINER when asked.has("enemy"):
+			return _made_ready(field, own, asked)
 		Gen5FieldBattles.Kind.TRAINER:
 			return _challenged(field, own, asked)
 	return demonstration(own, asked["party"], asked["wild"])
@@ -248,6 +250,14 @@ static func _once_given(data: GameData, given: Dictionary, random: Gen3Random) -
 	level = GIVEN_LEVELS.x if level < GIVEN_LEVELS.x else mini(level + GIVEN_LEVELS.y, GIVEN_LEVELS.z)
 	var out: Dictionary = Gen5Mon.create(data, int(given["species"]), level, random, {"personality": given["personality"], "ot_id": given["ot_id"]})
 	out.merge({"ability": given["ability"], "nickname": given["nickname"]}, true)
+	return out
+
+
+static func _made_ready(field: Gen5Field, own: Dictionary, asked: Dictionary) -> Dictionary: ## Black Tower's trainers, against the party itself.
+	var out: Dictionary = own.merged(asked, true)
+	out.merge({"type": Gen5BattleIds.TRAINER, "style": Gen5BattleIds.SINGLE, "no_blackout": true})
+	_adjust(out, int(field.state.extra.get("difficulty", Difficulty.NORMAL)), int(field.header.get("level_adjust", 0)))
+	out.merge({"weather": own["weather"], "entry": {"look": Gen5BattleEntry.trainer(field)["look"], "song": asked["music"]}}, true)
 	return out
 
 

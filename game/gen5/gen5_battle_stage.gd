@@ -11,6 +11,9 @@ const FLED: String = "fled"
 const FOE_FLED: String = "foe_fled"
 const CAPTURE: String = "caught"
 const FLAGS: Dictionary = {"legendary": 6, "roaming": 3, "of_n": 200, "ambush": 4, "dream": 5} ## The message each kind of meeting opens with.
+const PLAIN_LINES: Dictionary[StringName, int] = {&"black": 200, &"black2": 201} ## How many openings and such there are.
+const ZOROARK: int = 571
+const BEASTS: Array[int] = [243, 244, 245] ## Each stands for the next.
 const WON_AGAINST: int = 1 ## Occasions of a trainer's words.
 const FACILITY_LINES: int = 3
 const WIN_MUSIC: int = 1149 ## `SEQ_BGM_WIN2`.
@@ -33,15 +36,28 @@ func open_battle() -> void: ## Everything until the first choice.
 		brought[mon.id] = mon.item
 	for client: Client in clients:
 		if client != null:
-			set_disguises(client)
+			set_disguises(client, 0)
 			for mon: Gen5Battler in standing_of(client):
 				shown_hp[mon.id] = mon.hp
+	if type == WILD:
+		_play_a_beast()
 	if is_trainer_battle():
 		_trainers_appear()
 	else:
 		_wild_appear()
 	_send_ours()
 	start_battle()
+
+
+func _play_a_beast() -> void: ## A wild Zoroark takes after the legendary beasts it smells on the player.
+	for foe: Gen5Battler in clients[1].party:
+		if foe.species != ZOROARK or foe.active_ability() != Ability.ILLUSION:
+			continue
+		for mon: Gen5Battler in clients[0].party:
+			var at: int = BEASTS.find(mon.species)
+			if at >= 0:
+				foe.disguise = Gen5Mon.create(data, BEASTS[(at + 1) % BEASTS.size()], foe.level, client_random)
+				break
 
 
 func standing_of(client: Client) -> Array[Gen5Battler]: ## Those a battle begins with.
@@ -60,7 +76,7 @@ func _wild_appear() -> void:
 	var foes: Array[Gen5Battler] = standing_of(clients[1])
 	var entry: int = 1 if foes.size() == 1 else 2
 	for flag: String in FLAGS:
-		if entry == 1 and bool(setup.get(flag, false)):
+		if entry == 1 and FLAGS[flag] < PLAIN_LINES[Gen5Layout.family(data.id)] and bool(setup.get(flag, false)):
 			entry = FLAGS[flag]
 			break
 	put("wild_appears", {"mons": _shown(foes), "text": _named(entry, [], foes)["text"]})
@@ -237,9 +253,28 @@ func _keep_party() -> void: ## `BattleMain_StorePartiesToSetup`, and how everyon
 	if type == WILD:
 		for mon: Gen5Battler in clients[1].party:
 			mon.write_back(true)
+	if type == FACILITY:
+		for mon: Gen5Battler in clients[0].party:
+			mon.record["hp"] = mon.hp
+	if bool(setup.get("tally", false)):
+		results["tally"] = _tally()
+
+
+func _tally() -> Dictionary: ## `BattleMain_StoreResultStats`: how well the player fought.
+	var own: Array[Gen5Battler] = clients[0].party
+	var sum: Callable = func(of: Callable) -> int: return own.map(of).reduce(func(so_far: int, one: int) -> int: return so_far + one, 0)
+	var foes: Array = _foes().map(func(client: Client) -> int: return client.party.size() - able_count(client.id))
+	return {
+		"turns": turn + 1, "switches": called_back[0], "no_effect": worths[0], "super_effective": worths[1], "not_very_effective": worths[2],
+		"foe_no_effect": worths[3], "foe_not_very_effective": worths[5], "foes_fainted": foes.reduce(func(so_far: int, one: int) -> int: return so_far + one, 0),
+		"own_fainted": own.size() - able_count(0), "moves_used": sum.call(func(mon: Gen5Battler) -> int: return mon.kinds_used),
+		"health": sum.call(func(mon: Gen5Battler) -> int: return mon.hp) * 100 / maxi(1, sum.call(func(mon: Gen5Battler) -> int: return mon.max_hp)),
+	}
 
 
 func _note_seen() -> void: ## `RegisterDexMon`: whoever came out, but the player's own.
+	if bool(setup.get("unregistered", false)):
+		return
 	for mon: Gen5Battler in mons.slice(PARTY_SIZE):
 		var out: bool = mon != null and (mon.appeared or style == ROTATION and mon.id % PARTY_SIZE < HELD[ROTATION])
 		var species: int = int(mon.record["species"]) if out else 0
