@@ -1,7 +1,6 @@
 class_name Gen5FieldFade
 extends RefCounted
-## How dark or bright both screens are (`graphics_fade.c`): from -16, black, to 16, white. A page draws
-## [member main] and [member sub] over its screens.
+## How dark or bright both screens are (`graphics_fade.c`): from -16, black, to 16, white.
 
 const MAIN_BLACK: int = 1
 const SUB_BLACK: int = 2

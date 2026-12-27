@@ -1,7 +1,6 @@
 class_name Gen5FieldPair
 extends RefCounted
-## Whoever goes along with the player: the scripts say who and until when, a door hides them until the player's next step, and any other way out of
-## a place parts them. The sequels' scripts read their flag and their number too.
+## Whoever goes along with the player for as long as the scripts say; a door hides them until the player's next step.
 
 const FLAG: int = 0x966
 const VARIABLE: int = 0x4043
@@ -50,7 +49,7 @@ func part() -> void: ## `ShutdownFollowWork`
 		_tell(NOBODY)
 
 
-func arrive(behind: bool) -> void: ## `TryRespawnFollowActor`: through a door on the player's heels, else out of sight.
+func arrive(behind: bool) -> void: ## `TryRespawnFollowActor`: on the player's heels where one walks in, else out of sight.
 	if not _with().get("stays", false):
 		part()
 		return

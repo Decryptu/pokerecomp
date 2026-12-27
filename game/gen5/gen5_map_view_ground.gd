@@ -1,7 +1,6 @@
 class_name Gen5MapViewGround
 extends Gen4MapViewGround
-## The ground's own animations (`map_ground_anim.c`): one file that moves the textures of every block, and a pack of
-## others that change their pictures.
+## The ground's own animations (`map_ground_anim.c`): one file moves the textures of every block, others change their pictures.
 
 
 class Pattern extends RefCounted:

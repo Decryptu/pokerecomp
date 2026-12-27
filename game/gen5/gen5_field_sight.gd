@@ -1,11 +1,11 @@
 class_name Gen5FieldSight
 extends RefCounted
-## Trainers who see the player and walk up to them (`event_trainer_eye.c`). The field finds them and starts the script
-## that they share, which then asks for the walk, for who they are and for how they fight.
+## Trainers who see the player and walk up to them (`event_trainer_eye.c`); the script that they share asks for the rest.
 
 enum Kind { ALONE, STRANGERS, PAIR, WITH_PARTNER }
 
 const SCRIPTS: Dictionary[StringName, int] = {&"black": 3616, &"black2": 3816}
+const REMATCHES: Array[int] = [95, 96, 183, 184, 185, 186, 296, 299, 302, 303, 333, 752] ## Of the sequels: they fight whoever comes back.
 const CHALLENGER: int = 0x29F9 ## In the sequels' towers the trainer is the body's own number.
 const CHALLENGER_SCRIPT: int = 0x29F8
 const SECOND_HALF: int = 5000
@@ -32,6 +32,12 @@ func trainer_of(who: Gen4Object) -> int:
 
 static func looks(who: Gen4Object) -> bool:
 	return who.trainer in FACES or who.trainer == ALL_ROUND
+
+
+func forget_rematches() -> void: ## `resetRebattleTrainers`
+	if _field.family == Gen5Layout.SECOND:
+		for trainer: int in REMATCHES:
+			_field.state.set_trainer_beaten(trainer, false)
 
 
 func check() -> bool: ## `EventTrainerEye_CheckAll`: starts their script when somebody sees the player.
@@ -104,7 +110,7 @@ func distance_to_player(who: Gen4Object, way: int, reach: int) -> int: ## Straig
 	return distance
 
 
-func prepare(which: int) -> void: ## The walk of the first, or of the second.
+func prepare(which: int) -> void:
 	if which >= _seen.size():
 		return
 	var walk: Gen4FieldApproach = Gen4FieldApproach.from_sight(_seen[which], which, _kind == Kind.STRANGERS)
@@ -112,7 +118,7 @@ func prepare(which: int) -> void: ## The walk of the first, or of the second.
 	_walks.append(walk)
 
 
-func approach() -> void: ## Lets those prepared go.
+func approach() -> void:
 	for walk: Gen4FieldApproach in _walks:
 		walk.started = true
 

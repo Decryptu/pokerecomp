@@ -1,7 +1,6 @@
 class_name Gen5FieldShows
 extends RefCounted
-## What lies over the field of Unova for a while (`fld3d_ci.c`): somebody's flight, an item held up, or the Pokémon that uses a move, over a still of the
-## map. [Gen5FieldScenes] asks for them in rows `scene` and waits.
+## What lies over a still of the map for a while (`fld3d_ci.c`): flights, items held up, Pokémon that use a move, N's face.
 
 const CARD := Vector2i(128, 128) ## The texture that a Pokémon's picture goes into the middle of.
 const FACE: Array[String] = ["poke_ci", "poke_ci_pl"]

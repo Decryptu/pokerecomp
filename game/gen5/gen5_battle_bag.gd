@@ -46,6 +46,8 @@ func use_bag_item(user: Gen5Battler, number: int, slot: int, place: int) -> bool
 			return true
 	else:
 		say([STD, 0x24, client.id, client.party[slot].id, number])
+		if client.id == 0:
+			tally(Count.LAUNCHED)
 	if slot in range(client.party.size()):
 		_treat(client, client.party[slot], number, place)
 	return false
@@ -216,7 +218,7 @@ func _try_ball(target: Gen5Battler, number: int) -> Dictionary: ## `CheckBallCap
 	if bool(setup.get("dark_grass", false)):
 		rate = fx_mul(rate, _by_caught(DARK_GRASS))
 	rate *= int(Gen5Mon.record(data, target.species, target.form)["catch_rate"])
-	rate = fx_mul(rate, _ball_rate(target, number)) / most
+	rate = (fx_mul(rate, _ball_rate(target, number)) & 0xFFFFFFFF) / most
 	match target.status():
 		SLEEP, FREEZE:
 			rate = fx_mul(rate, 0x2800)

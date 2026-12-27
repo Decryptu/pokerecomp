@@ -1,7 +1,6 @@
 class_name Gen5MapView
 extends Gen4MapView
-## The overworld of Generation 5, as [Gen5Field] has it: the blocks around the player with their things, the light of
-## the hour and the season, fog, the outlines' colours, and what machinery and scripts move.
+## The overworld of Generation 5, as [Gen5Field] has it.
 
 const EDGES: int = 16 ## Bytes of eight colours.
 const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
@@ -24,7 +23,7 @@ var _wide := Vector2i.ONE ## Rings of blocks each way.
 var _wraps: bool = false
 var _season: int = 0
 var _fogs: Dictionary = {} ## The weather's fog, before the light colours it.
-var _hazy: bool = false ## It is not the same any more.
+var _hazy: bool = false
 var _machinery: Gen5MapViewMachinery
 
 
@@ -70,7 +69,7 @@ func _area_of_zone(zone: int) -> int:
 	return _field.header_of(zone).get("area", -1)
 
 
-func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it drawn anew.
+func open_field(field: Gen5Field) -> void:
 	close()
 	_field = field
 	files = field.files
@@ -166,11 +165,11 @@ func field() -> Gen5Field:
 	return _field
 
 
-func area() -> Gen5MapViewArea: ## Whose things and textures are seen.
+func area() -> Gen5MapViewArea:
 	return _area_of(_area) as Gen5MapViewArea
 
 
-func turn() -> float: ## The camera's.
+func turn() -> float:
 	return (camera as Gen5MapViewCamera).turn()
 
 
@@ -234,7 +233,7 @@ func _change_land(to: Gen4Matrix) -> void: ## At once: the blocks that have anot
 	wait()
 
 
-func _on(cell: Vector2i) -> Vector2i: ## A block's land and how high it lies.
+func _on(cell: Vector2i) -> Vector2i:
 	return Vector2i(_land_of(cell), matrix.altitude(cell.x, cell.y))
 
 
@@ -248,7 +247,7 @@ func _part_of_day() -> int:
 	return _field.day_part()
 
 
-func show_step() -> void: ## After each of the field's.
+func show_step() -> void:
 	watched = _player()
 	if (camera as Gen5MapViewCamera).look(_field.camera):
 		set_fog(_fog)
@@ -284,7 +283,7 @@ func shine(number: int) -> void:
 	_colour()
 
 
-func _colour() -> void: ## By the light: the fog, and what is behind everything.
+func _colour() -> void:
 	_hazy = false
 	var own: Gen5MapViewLight = field_light()
 	camera.environment.background_color = own.behind()

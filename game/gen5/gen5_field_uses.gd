@@ -1,7 +1,6 @@
 class_name Gen5FieldUses
 extends RefCounted
-## What the menus do to the field: moves outside of battle (`event_hm_event.c`), the bicycle, ropes, rods and whatever
-## else a button is tied to (`event_item_use_event.c`).
+## What the menus do to the field: moves (`event_hm_event.c`), the bicycle, ropes, rods and the like (`event_item_use_event.c`).
 
 enum Answer { ALLOWED, NOT_HERE, WITH_PARTNER, ALREADY }
 
@@ -19,6 +18,7 @@ const NO_SCENT_IN_RAIN: int = 0x2794
 const SOUND_FLASH: StringName = &"SEQ_SE_FLD_127"
 const FLASH_FRAMES: int = 16
 const HALLS: Array[int] = [75, 76, 150, 151, 422] ## Zones for playing together, and the Battle Subway.
+const ENTRALINK := Vector2i(279, 316) ## The first and the last of its zones, its forest's and the gates' with it.
 const RUINS: Array[int] = [245, 246, 247, 248]
 const RUIN_ROCKS: Dictionary[StringName, Array] = { ## The zone, its rock, the flag that is on afterwards and the two scripts.
 	&"flash": [246, Vector2i(14, 26), 0xD7, 0x271D, 0x28EC], &"strength": [247, Vector2i(40, 26), 0xD6, 0x271E, 0x28ED],
@@ -46,7 +46,7 @@ func _is_here(what: StringName) -> bool:
 	var square: int = _field.player.square_ahead(body.facing)
 	if what == &"bike":
 		return _bike_fits(body.under)
-	if _field.zone in HALLS or _field.header.entralink:
+	if _field.zone in HALLS or _field.zone >= ENTRALINK.x and _field.zone <= ENTRALINK.y:
 		return false
 	match what:
 		&"cut":

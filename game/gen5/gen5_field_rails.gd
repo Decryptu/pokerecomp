@@ -1,7 +1,6 @@
 class_name Gen5FieldRails
 extends RefCounted
-## The rails of the zone where people are: where these begin and end, who stands on them, and the slides down their
-## edges (`map_no_grid_mapper.c`, `map_control_hybrid.c`, `gimmick_rail_slip_down.c`).
+## The rails of the zone: where one gets on and off, who stands on them, and the slides down their edges (`map_no_grid_mapper.c`).
 
 const JOINTS: Array[int] = [0x28, 0xA3] ## Squares from which one steps between the ground and a rail.
 const EDGES: Array[int] = [0xA0, 0xA1]
@@ -14,7 +13,7 @@ const SPEED: float = 8.0
 const DUST_EVERY: int = 2
 const SOUND_SLIDE: StringName = &"SEQ_SE_FLD_92"
 
-var here: Gen5Rails = null ## Null in most zones.
+var here: Gen5Rails = null
 var _field: Gen5Field
 
 
@@ -22,7 +21,6 @@ func _init(field: Gen5Field) -> void:
 	_field = field
 
 
-## The number that a table of zones, eleven bits each below its own five, gives to a zone, or -1.
 static func number_of(files: Gen4Files, table: StringName, zone: int) -> int:
 	var rows: PackedByteArray = files.member(table)
 	for at: int in range(0, rows.size() - 1, 2):
@@ -31,35 +29,35 @@ static func number_of(files: Gen4Files, table: StringName, zone: int) -> int:
 	return -1
 
 
-func of_zone(zone: int) -> Gen5Rails:
-	var header: PackedByteArray = _header(zone)
+static func of_zone(files: Gen4Files, zone: int) -> Gen5Rails:
+	var header: PackedByteArray = _header(files, zone)
 	if header.is_empty() or header.decode_u16(0) == NONE:
 		return null
 	var number: int = header.decode_u16(0)
-	return Gen5Rails.parse(_field.files.member(&"rail_data", number), _field.files.member(&"rail_data", number + _field.files.count(&"rail_data") / 2))
+	return Gen5Rails.parse(files.member(&"rail_data", number), files.member(&"rail_data", number + files.count(&"rail_data") / 2))
 
 
-func _header(zone: int) -> PackedByteArray:
-	var number: int = number_of(_field.files, &"table/zone_rails", zone)
-	return _field.files.member(&"rail_headers", number) if number >= 0 else PackedByteArray()
+static func _header(files: Gen4Files, zone: int) -> PackedByteArray:
+	var number: int = number_of(files, &"table/zone_rails", zone)
+	return files.member(&"rail_headers", number) if number >= 0 else PackedByteArray()
 
 
-static func lands_on(files: Gen4Files, zone: int) -> bool: ## Whether one arrives in a zone on a rail, by air or by water.
+static func lands_on(files: Gen4Files, zone: int) -> bool:
 	var zones: PackedByteArray = Gen5Tables.of(files, &"rail_landings")
 	return range(0, zones.size(), 2).any(func(at: int) -> bool: return zones.decode_u16(at) == zone)
 
 
 func enter_zone() -> void:
-	here = of_zone(_field.zone)
+	here = of_zone(_field.files, _field.zone)
 	_field.ground.rails = here
 	_field.player.body.rails = here
 
 
-func camera_areas() -> PackedByteArray: ## Of the zone, whether it has rails or not.
+func camera_areas() -> PackedByteArray:
 	var number: int = number_of(_field.files, &"table/zone_camera_areas", _field.zone)
 	if number >= 0:
 		return _field.files.member(&"camera_areas", number)
-	var header: PackedByteArray = _header(_field.zone)
+	var header: PackedByteArray = _header(_field.files, _field.zone)
 	if header.is_empty() or header.decode_u16(2) == NONE:
 		return PackedByteArray()
 	return _field.files.member(&"scene_areas", header.decode_u16(2))
@@ -92,11 +90,10 @@ func counted(who: Gen5Actor) -> Vector3i: ## As scripts count: from the left edg
 
 
 func from_counted(zone: int, line: int, along: int, aside: int) -> Vector3i:
-	var there: Gen5Rails = here if zone == _field.zone else of_zone(zone)
+	var there: Gen5Rails = here if zone == _field.zone else of_zone(_field.files, zone)
 	return there.by_edge(line, along, aside) if there != null else Vector3i(line, along, aside)
 
 
-## From a joint, the player walks on over the ground, or over a rail, where the other one ends.
 func change_over(way: int) -> void:
 	var body: Gen5Actor = _field.player.body
 	if here == null or way < 0 or not body.ready() or Gen5FieldTiles.kind(body.under) not in JOINTS or not Gen5FieldTiles.shut(_field.player.square_ahead(way)):

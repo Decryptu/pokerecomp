@@ -5,7 +5,7 @@ extends RefCounted
 const NOT_OF_LAND := Vector3i(-1, -1, -1)
 
 var key: Vector3i = NOT_OF_LAND ## The block and the place in its list of the one it stands for.
-var index: int = 0 ## In the [Gen5PropSet].
+var index: int = 0
 var at := Vector3.ZERO ## In units.
 var turn: int = 0
 var motions: Array[Gen5Thing.Motion] = []

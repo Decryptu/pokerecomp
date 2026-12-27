@@ -1,8 +1,8 @@
 class_name Gen5FieldScenes
 extends RefCounted
-## The little scenes a script lets the map play: Surf, a waterfall, the healing machine, the PC, a dive. Those that lie over the picture
-## (`fld3d_ci.c`) go to the page in a row `scene`; it sets [member shown] until they are over, and without any page the story goes on.
+## The little scenes a script lets the map play; those over a still of it go to the page in a row `scene`, which ends [member shown].
 
+const OVER_ALL: Array[StringName] = [&"cut_in", &"calls", &"fly_off", &"fly_down", &"fly_away", &"effect", &"face_up", &"face_away", &"power"] ## Seen over the land.
 const BALL: int = 0x62 ## Among the things of the land.
 const BALLS_AT: Array[Vector3] = [Vector3(-4, 14, -3), Vector3(4, 14, -3), Vector3(9, 14, 4), Vector3(4, 14, 8), Vector3(-4, 14, 8), Vector3(-9, 14, 4)]
 const BALLS_REST: int = 10
@@ -53,6 +53,37 @@ func busy() -> bool:
 
 func start(scene: StringName, how: Dictionary) -> void:
 	_going += 1
+	if scene in OVER_ALL:
+		await _play_over(scene, how)
+	else:
+		await _play_there(scene, how)
+	_going -= 1
+
+
+func _play_over(scene: StringName, how: Dictionary) -> void:
+	match scene:
+		&"cut_in":
+			await _over(POKEMON, {"mon": _field.state.party[how.slot]})
+		&"calls":
+			await _call_on(how.slot)
+		&"fly_off":
+			await _over(_flight().x, {}, _field.player.body)
+		&"fly_down":
+			await _land()
+		&"fly_away":
+			await _over(ALDERS[_field.family], {}, how.who)
+			_field.crowd.remove(how.who)
+		&"effect":
+			await _over(how.number)
+		&"face_up":
+			await _face_up(how.kind)
+		&"face_away":
+			await _face_away(how.black)
+		&"power":
+			await _flash()
+
+
+func _play_there(scene: StringName, how: Dictionary) -> void:
 	match scene:
 		&"heal":
 			await _heal(how.balls)
@@ -74,28 +105,8 @@ func start(scene: StringName, how: Dictionary) -> void:
 			await _dive()
 		&"surface":
 			await _surface(how.forced)
-		&"cut_in":
-			await _over(POKEMON, {"mon": _field.state.party[how.slot]})
-		&"calls":
-			await _call_on(how.slot)
 		&"scent":
 			await _spread()
-		&"fly_off":
-			await _over(_flight().x, {}, _field.player.body)
-		&"fly_down":
-			await _land()
-		&"fly_away":
-			await _over(ALDERS[_field.family], {}, how.who)
-			_field.crowd.remove(how.who)
-		&"effect":
-			await _over(how.number)
-		&"face_up":
-			await _face_up(how.kind)
-		&"face_away":
-			await _face_away(how.black)
-		&"power":
-			await _flash()
-	_going -= 1
 
 
 func _face_up(kind: int) -> void: ## `EventFaceUpStart_Callback`

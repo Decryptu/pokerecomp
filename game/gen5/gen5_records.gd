@@ -14,7 +14,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0],
 	&"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
 	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
-	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
+	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"dream_capture": [86, 106], &"facility_messages": [184, 376],
 	&"battle_input": [12, 21], &"battle_bag": [17, 1], &"battle_party": [18, 2],
 	&"special_places": [92, 112], &"event_places": [90, 110], &"giver_places": [91, 111], &"memo": [188, 380], &"ribbon_names": [170, 361],
 	&"facility_trainers": [11, 15], &"credits": [177, 369],
@@ -25,6 +25,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649
+const PROPS: Array[int] = [652, 684] ## The species that only films have.
 const EV_STATS: Array[String] = ["hp", "attack", "defense", "speed", "sp_attack", "sp_defense"]
 const EVOLUTIONS: int = 7
 const LEARNSET_END: int = 0xFFFF
@@ -37,9 +38,9 @@ const CHART_NEUTRAL: int = 4
 const NO_TYPE: int = 31
 const TRAINER_MOVES: int = 1
 const TRAINER_ITEMS: int = 2
-
-
 const EYE_SONG: int = 1114 ## Of a class Black and White name nowhere.
+
+static var _props: Dictionary = {}
 
 
 static func bank_number(id: StringName, name: StringName) -> int:
@@ -75,6 +76,18 @@ static func species(id: StringName, files: Gen4Files) -> Array:
 		})
 		out.append(row)
 	return out
+
+
+static func prop(id: StringName, files: Gen4Files, number: int) -> Dictionary:
+	if number < PROPS[0] or number > PROPS[1]:
+		return {}
+	var key := "%d/%d" % [files.get_instance_id(), number]
+	if not _props.has(key):
+		var names: PackedStringArray = texts(id, files, &"species_names")
+		_props[key] = {} if number >= names.size() else personal(files.member(&"personal", number)).merged({"number": number, "index": number,
+			"name": names[number], "learnset": learnset(files.member(&"wotbl", number)), "evolutions": [], "baby": number, "egg_moves": [],
+			"dex": {"category": "", "height": "", "weight": "", "pages": [""]}})
+	return _props[key]
 
 
 ## The species data; a form past the last species has a member of its own, found from `first_form`.

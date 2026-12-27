@@ -1,7 +1,6 @@
 class_name Gen5RailCamera
 extends RefCounted
-## How the camera stands to whoever walks on a rail: each line names one of twenty ways of it and its numbers
-## (`rail_function.c`).
+## How the camera stands to whoever walks on a rail (`rail_function.c`): one of twenty ways, and its numbers.
 
 enum Does {
 	STAND_OFF, TURNED, BLEND, FIXED, BLEND_FIXED, BLEND_ORBIT, ORBIT, ORBIT_MOVING, FROM_POINT, HEADING, HEADING_SLOPE, HEADING_MIDDLE,

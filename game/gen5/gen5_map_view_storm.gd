@@ -1,7 +1,6 @@
 class_name Gen5MapViewStorm
 extends Gen4MapViewStorm
-## One weather of Unova from its first drop to its last, made of the parts that its rows name. Clear weather is one too:
-## the fog that some places have of their own.
+## One weather of Unova from its first drop to its last; clear weather is one too, for the fog of some places.
 
 ## `[start, steady, end, at once]` as [Gen4MapViewShower] takes them, by what falls.
 const SHOWERS: Dictionary[int, Array] = {
@@ -33,8 +32,7 @@ const TINT: Array = [8, 0x7F5F, 0x7FDF, [90, 1, 60, 1]] ## Of the Entralink,
 const TINTS: Dictionary[int, Vector2i] = {10: Vector2i(1, 0), 24: Vector2i(4, 0x0A08), 26: Vector2i(8, 0x7F6F)} ## but for some of the cameras.
 const ZONE_FOG: Array[int] = [160, 1, 80, 1]
 const FIRST_STRIKE: int = 175 ## Steps until the one before a storm is over.
-## Of `lights_battle`, by weather from the first after clear weather.
-const LIGHTS: Array[int] = [8, 7, 9, 8, 8, 6, 0, 8, 1, 4, 2, 9, 5, 3]
+const LIGHTS: Array[int] = [8, 7, 9, 8, 8, 6, 0, 8, 1, 4, 2, 9, 5, 3] ## Of `lights_battle`, by weather from the first after clear weather.
 const HUMS: Dictionary[int, StringName] = {
 	Gen5ZoneWeather.RAIN: &"SEQ_SE_FLD_32", Gen5ZoneWeather.THUNDERSTORM: &"SEQ_SE_FLD_31", Gen5ZoneWeather.SANDSTORM: &"SEQ_SE_FLD_84",
 	Gen5ZoneWeather.OTHER_SANDSTORM: &"SEQ_SE_FLD_84", Gen5ZoneWeather.BLIZZARD: &"SEQ_SE_FLD_84", Gen5ZoneWeather.FLUTTER: &"SEQ_SE_FLD_85",
@@ -42,7 +40,7 @@ const HUMS: Dictionary[int, StringName] = {
 const ONLY_COMING: Array[int] = [Gen5ZoneWeather.SANDSTORM, Gen5ZoneWeather.OTHER_SANDSTORM, Gen5ZoneWeather.BLIZZARD, Gen5ZoneWeather.FLUTTER] ## Silent where they are there already.
 
 var place: Dictionary = {} ## The fog of the place, for clear weather.
-var _hum: StringName = &"" ## Heard now.
+var _hum: StringName = &""
 
 
 func _build(view: Gen4MapView, screen: Gen4Surface) -> void:
@@ -72,7 +70,7 @@ func _build(view: Gen4MapView, screen: Gen4Surface) -> void:
 
 func _haze(view: Gen5MapView) -> Gen5MapViewHaze:
 	if kind == Gen5ZoneWeather.SUNNY:
-		place = Gen5ZoneWeather.fog(view.files, view.field().zone)
+		place = Gen5ZoneWeather.fog(view.field())
 		return Gen5MapViewHaze.new(view, Vector2i(place.slope, place.offset), 0x7FFF, PackedInt32Array(ZONE_FOG)) if not place.is_empty() else null
 	if kind > LIGHTS.size():
 		return null
@@ -105,7 +103,7 @@ func step() -> void:
 	super()
 
 
-func hum(id: StringName) -> void: ## One at a time.
+func hum(id: StringName) -> void:
 	_quiet()
 	_hum = id
 	sounds.append({"kind": "ambience", "id": id})

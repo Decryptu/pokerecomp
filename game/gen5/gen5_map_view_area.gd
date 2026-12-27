@@ -41,7 +41,7 @@ func _open_model(which: int) -> Gen4MapViewModel:
 	return out
 
 
-func movements(which: int) -> Array[PackedByteArray]: ## All of a thing's.
+func movements(which: int) -> Array[PackedByteArray]:
 	var out: Array[PackedByteArray] = []
 	for index: int in things.movements(which):
 		out.append(things.movement(which, index))

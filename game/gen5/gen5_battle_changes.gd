@@ -654,6 +654,11 @@ func check_fainted(mon: Gen5Battler) -> bool: ## `ServerControl_CheckFainted`: o
 	if mon.id < PARTY_SIZE and type <= TRAINER:
 		var gap: bool = mon.level + 30 <= _strongest_foe()
 		befriend(mon, Gen5Mon.Friendship.BATTLE_FAINT_STRONG if gap else Gen5Mon.Friendship.BATTLE_FAINT)
+	if side_of(mon.id) == 1:
+		tally(Count.FOES_FAINTED)
+		tally(Count.FOES_TODAY)
+	elif mon.id < PARTY_SIZE:
+		tally(Count.FAINTED)
 	take_away(mon.id)
 	return true
 

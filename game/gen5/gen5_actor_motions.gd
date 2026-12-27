@@ -1,7 +1,6 @@
 class_name Gen5ActorMotions
 extends RefCounted
-## The animations of people's pictures, by the number of a set: steps of a picture and how long it stays, with a few
-## commands between them. The table came with the code, and its pointers with it.
+## The animations of people's pictures, by the number of a set: steps of a picture, thirtieths of a second, and commands.
 
 enum Command { GO_TO = 0x3FFC, REPEAT, CHANGE, STAY }
 

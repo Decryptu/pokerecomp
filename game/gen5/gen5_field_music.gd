@@ -20,7 +20,7 @@ const CHANGE: int = 60
 const MOUNT: int = 30
 
 var playing: Variant = null ## A number or a name.
-var mission: bool = false ## A Funfest mission is on.
+var mission: bool = false
 var _told: Dictionary = {}
 var _field: Gen5Field
 var _form: Gen5FieldPlayer.Form = Gen5FieldPlayer.Form.WALK
@@ -30,7 +30,7 @@ func _init(field: Gen5Field) -> void:
 	_field = field
 
 
-func of_zone(zone: int) -> Variant: ## What one hears there on foot.
+func of_zone(zone: int) -> Variant:
 	var other: StringName = _story(zone)
 	return other if other != &"" else _field.song_of(_field.header_of(zone))
 
@@ -48,7 +48,7 @@ func wanted(zone: int) -> Variant:
 	return RIDES[form] if rides else of_zone(zone)
 
 
-func begin(zone: int) -> void: ## The field opens there.
+func begin(zone: int) -> void:
 	_play(wanted(zone), 0, 0)
 
 
@@ -71,7 +71,7 @@ func _tell_place() -> void:
 		_field.put(row)
 
 
-func again() -> void: ## After something else was heard.
+func again() -> void:
 	playing = null
 	_play(wanted(_field.zone), 0, 0)
 

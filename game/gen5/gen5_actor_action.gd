@@ -1,7 +1,6 @@
 class_name Gen5ActorAction
 extends Gen4ObjectAction
-## The action commands (`actor_action_command.c`): Generation 4's up to 0x98, but for the poses that a sprite's own
-## animations took over, and those that came after. A pace is the cartridge's draw status.
+## The action commands that Generation 4 has not, or has otherwise (`actor_action_command.c`); a pace is the cartridge's draw status.
 
 enum Pace { STILL, SLOWER, SLOW, NORMAL, FAST, FASTER, SIX, THREE, SEVEN, TWELVE, POSE_A, POSE_B, POSE_C, POSE_D }
 enum More { STAY = 100, POSE, BOB, FLY_OFF, FLY_READY, DASH, REST }

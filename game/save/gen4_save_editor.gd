@@ -19,14 +19,18 @@ var state: Gen4State
 func _read() -> bool:
 	if not bool(Gen4State.validate(save.gen4, data)["ok"]):
 		return false
-	state = Gen4State.from_dict(save.gen4)
+	state = _state()
 	state.random.value = randi()
-	for index: int in range(state.boxes.size(), Gen4SramMons.BOXES):
+	for index: int in range(state.boxes.size(), state.box_total()):
 		state.boxes.append([])
 	for box: Array in state.boxes:
 		for slot: int in range(box.size(), Gen4SramMons.SLOTS):
 			box.append({})
 	return true
+
+
+func _state() -> Gen4State:
+	return Gen4State.from_dict(save.gen4)
 
 
 func _write() -> void:
@@ -92,10 +96,16 @@ func _reshape(mon: Dictionary, wanted: Dictionary) -> Dictionary:
 
 func choice_rows(mon: Variant) -> Array[Dictionary]:
 	var out: Array[Dictionary] = super(mon)
-	if int(mon["species"]) in FORM_SPECIES and not (Gen4Layout.family(data.id) == &"diamond" and int(mon["species"]) in Gen4Pics.PLATINUM_ONLY):
-		var names: Array = range(Gen4Mon.form_count(int(mon["species"]))).map(func(form: int) -> String: return str(form + 1))
+	var forms: int = _forms(int(mon["species"]))
+	if forms > 1:
+		var names: Array = range(forms).map(func(form: int) -> String: return str(form + 1))
 		out.append({"title": "Form", "names": names, "value": int(mon["form"]), "apply": func(form: int) -> Dictionary: return _set_form(mon, form)})
 	return out
+
+
+func _forms(species: int) -> int:
+	var has: bool = species in FORM_SPECIES and not (Gen4Layout.family(data.id) == &"diamond" and species in Gen4Pics.PLATINUM_ONLY)
+	return Gen4Mon.form_count(species) if has else 1
 
 
 func _set_form(mon: Dictionary, form: int) -> Dictionary:
@@ -121,11 +131,16 @@ func _calculate(mon: Dictionary) -> void:
 func _new_mon(species: int, level: int) -> Dictionary: ## Met today where the player stands.
 	if not data.has_species(species):
 		return {}
-	var mon: Dictionary = Gen4Mon.create(data, species, clampi(level, 1, Gen4Mon.MAX_LEVEL), state.random)
 	var today: Dictionary = Time.get_date_dict_from_system()
-	Gen4Mon.set_catch_data(data, mon, {"ot_id": state.trainer_id, "ot_name": state.player_name, "ot_gender": state.gender}, Gen4Mon.POKE_BALL,
-			int(_header(int(state.place["map"])).get("label", 0)), 0, [int(today["year"]) - 2000, today["month"], today["day"]])
+	var mon: Dictionary = _met(species, clampi(level, 1, Gen4Mon.MAX_LEVEL), int(_header(int(state.place["map"])).get("label", 0)),
+			[int(today["year"]) - 2000, today["month"], today["day"]])
 	_register_row(mon)
+	return mon
+
+
+func _met(species: int, level: int, label: int, date: Array) -> Dictionary:
+	var mon: Dictionary = Gen4Mon.create(data, species, level, state.random)
+	Gen4Mon.set_catch_data(data, mon, {"ot_id": state.trainer_id, "ot_name": state.player_name, "ot_gender": state.gender}, Gen4Mon.POKE_BALL, label, 0, date)
 	return mon
 
 
@@ -176,8 +191,12 @@ func money() -> int:
 	return state.money
 
 
+func _most_money() -> int:
+	return Gen4State.MAX_MONEY
+
+
 func set_money(_account: int, balance: int) -> Dictionary:
-	state.money = clampi(balance, 0, Gen4State.MAX_MONEY)
+	state.money = clampi(balance, 0, _most_money())
 	return _changed()
 
 
@@ -190,7 +209,7 @@ func most_coins() -> int:
 
 
 func set_coins(balance: int) -> Dictionary:
-	state.coins = clampi(balance, 0, Gen4State.MAX_COINS)
+	state.coins = clampi(balance, 0, most_coins())
 	return _changed()
 
 
@@ -203,12 +222,16 @@ func set_event_flag(flag: int, active: bool) -> Dictionary:
 
 func badge_flags() -> Array[int]: ## The bits of [member Gen4State.badges].
 	var out: Array[int] = []
-	out.assign(range((BADGES[Gen4Layout.family(data.id)] as Array).size()))
+	out.assign(range(_badges().size()))
 	return out
 
 
+func _badges() -> Array:
+	return BADGES[Gen4Layout.family(data.id)]
+
+
 func badge_name(index: int) -> String:
-	return BADGES[Gen4Layout.family(data.id)][index]
+	return _badges()[index]
 
 
 func has_badge(index: int) -> bool:
@@ -246,15 +269,23 @@ func set_player_position(map_id: Vector2i, cell: Vector2i) -> Dictionary: ## A m
 	var header: Dictionary = _header(map_id.y)
 	if header.is_empty():
 		return _refuse("map %d is not in this cartridge cache" % map_id.y)
-	var matrix: Gen4Matrix = Gen4Matrix.parse(data.gen4_files().member(&"map_matrix", int(header["matrix"])))
+	var matrix: Gen4Matrix = _matrix(int(header["matrix"]))
 	var block := Vector2i(cell.x >> 5, cell.y >> 5)
 	if matrix.land(block.x, block.y) < 0 or matrix.header(block.x, block.y, map_id.y) != map_id.y:
 		return _refuse("that cell is outside map %d" % map_id.y)
 	if position() != {"map": map_id, "cell": cell}:
 		state.place = {"map": map_id.y, "x": cell.x, "z": cell.y, "y": 0, "facing": Gen4Object.Way.SOUTH}
-		for key: String in OF_THE_MAP:
-			(state.extra.get("field", {}) as Dictionary).erase(key)
+		_leave_map()
 	return _changed()
+
+
+func _matrix(number: int) -> Gen4Matrix:
+	return Gen4Matrix.parse(data.gen4_files().member(&"map_matrix", number))
+
+
+func _leave_map() -> void:
+	for key: String in OF_THE_MAP:
+		(state.extra.get("field", {}) as Dictionary).erase(key)
 
 
 func has_clock() -> bool: ## The console's own.

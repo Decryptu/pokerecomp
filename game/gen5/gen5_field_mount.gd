@@ -1,7 +1,6 @@
 class_name Gen5FieldMount
 extends RefCounted
-## The Pokémon that carries the player over water: how they get on its back and off it, and how it climbs a waterfall or
-## goes down one (`player_grid_event.c`). The map view draws it from what is told here.
+## The Pokémon that carries the player over water, up a waterfall and down one (`player_grid_event.c`).
 
 enum Rides { NOBODY, WAITS, CARRIES, CLIMBS } ## It waits at [member at] before the leap onto it, and after the one off it.
 enum Splash { NONE = -1, LANDS, FOOT, FALL, FOOT_ACROSS }
@@ -34,7 +33,7 @@ func rides() -> Rides:
 	return _rides if _rides != Rides.NOBODY else Rides.CARRIES if _field.player.in_water() else Rides.NOBODY
 
 
-func is_calm() -> bool: ## No wake is drawn behind it.
+func is_calm() -> bool:
 	return calm or _field.player.form() == Gen5FieldPlayer.Form.DIVE
 
 

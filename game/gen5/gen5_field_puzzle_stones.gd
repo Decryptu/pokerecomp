@@ -28,6 +28,7 @@ func enter() -> void:
 	for at: Array in kept["stones"]:
 		var stone: Gen5Actor = field.crowd.spawn(int(at[0]), int(at[1]), Gen4Object.Way.NORTH, STONE, 0, 0)
 		stone.hidden = true
+		stone.fleeting = true
 		stone.find_ground(field.ground)
 		_stones.append(stone)
 		build(&"fldeff", MODEL, movements.slice(0, 2)).play(FLOATS, true)
