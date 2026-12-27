@@ -40,6 +40,7 @@ func count() -> bool: ## Whether a script began.
 	if _repel():
 		return true
 	_befriend()
+	_field.follower.calm()
 	return false
 
 

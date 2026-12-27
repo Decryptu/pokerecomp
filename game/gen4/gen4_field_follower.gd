@@ -36,6 +36,7 @@ var pops: bool = false ## `sub_02069E84`
 var _stays_in: bool = false ## Put away by a script, until one lets it out.
 var _out_at: int = 0 ## The frame its ball will have opened, 0 for none thrown.
 var _refused: bool = false ## The last map did not let it out.
+var _known := Vector2i.ZERO ## Species and personality of the last to follow (`FieldSystem_UnkSub108_Set`).
 
 
 func _init(field: Gen4Field) -> void:
@@ -76,6 +77,9 @@ func refresh() -> void: ## `FollowMon_InitMapObject`, `FollowMon_ChangeMon`: aft
 	var here: Gen4Object = body()
 	var refused: bool = _refused
 	_refused = not mon.is_empty() and not allowed(int(mon.species))
+	if not mon.is_empty() and _known != Vector2i(int(mon.species), int(mon.personality)):
+		_known = Vector2i(int(mon.species), int(mon.personality))
+		mon["mood"] = 0
 	if mon.is_empty() or _refused:
 		if here != null:
 			_field.crowd.remove(here)
@@ -238,6 +242,11 @@ func cheer(type: int) -> void: ## Before a move of its own; with more heart when
 func please(by: int) -> void: ## `FieldSystem_UnkSub108_AddMonMood`
 	var mon: Dictionary = who_leads()
 	mon["mood"] = clampi(int(mon.get("mood", 0)) + by, -MOOD, MOOD)
+
+
+func calm() -> void: ## `FieldSystem_UnkSub108_MoveMoodTowardsNeutral`, at each step it is seen to take.
+	if body() != null and not body().hidden:
+		please(-signi(int(who_leads().get("mood", 0))))
 
 
 func leap_ahead() -> void: ## `ov01_02205F00`: onto the player's square, from there into what lies ahead, and out of sight.

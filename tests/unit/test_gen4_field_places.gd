@@ -277,6 +277,31 @@ func test_shaymin_behind_the_player_is_out_of_form_once_its_flowers_close() -> v
 	on.close()
 
 
+func test_the_followers_mood_wears_off_and_starts_anew_with_another_one() -> void:
+	var from: Cartridge = cartridge(RomRegistry.HEARTGOLD, [[["end"]]])
+	from.members[&"tp_param"] = [PackedByteArray([0, 0, 0, 0]), PackedByteArray([0, 0, 0, 0])]
+	var state := Gen4State.new(from.id)
+	state.place = {"map": ROOM, "x": 5, "y": 0, "z": 5, "facing": Gen4Object.Way.SOUTH}
+	for own: int in [1, 2]:
+		state.party.append({"species": 1, "form": 0, "hp": 9, "egg": false, "personality": own, "ot_id": 2, "status": 0, "mood": 50})
+	var on: Gen4Field = field(from, Vector2i.ZERO, state)
+	assert_eq(state.party[0].mood, 0)
+	for mood: int in [2, -2]:
+		state.party[0].mood = mood
+		on.follower.body().hidden = false
+		on.steps.count()
+		assert_eq(state.party[0].mood, signi(mood))
+		on.follower.body().hidden = true
+		on.steps.count()
+		assert_eq(state.party[0].mood, signi(mood))
+	on.follower.refresh()
+	assert_eq(state.party[0].mood, -1)
+	state.party.reverse()
+	on.follower.refresh()
+	assert_eq(state.party[0].mood, 0)
+	on.close()
+
+
 func test_platinums_picture_holds_the_name_at_the_left() -> void: ## Its frame would be as wide as the name.
 	assert_eq([54, 80, 87].map(Gen4PlaceName.left_of), [13, 12, 12])
 
