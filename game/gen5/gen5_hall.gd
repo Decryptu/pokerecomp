@@ -40,10 +40,11 @@ func foe(number: int, size: int, beside: Array = [], level: int = LEVEL) -> Dict
 func again(met: Dictionary, level: int = LEVEL) -> Dictionary: ## The same trainer with the same Pokémon.
 	var party: Array = []
 	var known: Array = met.get("personalities", [])
+	var ivs: int = int(met.get("ivs", ivs_of(int(met["number"]))))
 	for index: int in met["sets"].size():
 		var row: PackedByteArray = _files.member(sets_from, int(met["sets"][index]))
 		var item: int = SPARES[index % SPARES.size()] if met["spares"] else row.decode_u16(12)
-		party.append(_mon(row, int(met["trainer_id"]), int(known[index]) if index < known.size() else 0, ivs_of(int(met["number"])), item, level))
+		party.append(_mon(row, int(met["trainer_id"]), int(known[index]) if index < known.size() else 0, ivs, item, level))
 	var personalities: Array = party.map(func(mon: Dictionary) -> int: return mon["personality"])
 	return met.merged({"party": party, "personalities": personalities}, true)
 

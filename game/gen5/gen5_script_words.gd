@@ -16,7 +16,7 @@ func do_word_player_name(values: PackedInt32Array) -> void:
 
 
 func do_word_load_rival_name(values: PackedInt32Array) -> void: ## Hugh, or as the player called them.
-	host.names[values[0]] = str(state.extra.get("rival", ""))
+	host.names[values[0]] = state.rival_name
 
 
 func do_word_item_name(values: PackedInt32Array) -> void:
@@ -31,8 +31,9 @@ func do_word_item_name_ex(values: PackedInt32Array) -> void:
 	_name(values[0], &"item_names_plural" if values[2] > 1 else &"item_names_with_articles" if values[3] != 0 else &"item_names", values[1])
 
 
-func do_word_item_pocket_name(values: PackedInt32Array) -> void:
-	_name(values[0], &"pocket_names", Gen4Bag.pocket_of(field.data, values[1]))
+func do_word_item_pocket_name(values: PackedInt32Array) -> void: ## Black and White say the pocket, the sequels the item.
+	var first: bool = Gen5Layout.family(field.data.id) == Gen5Layout.FIRST
+	_name(values[0], &"pocket_names", values[1] if first else Gen4Bag.pocket_of(field.data, values[1]))
 
 
 func do_word_tm_move_name(values: PackedInt32Array) -> void:

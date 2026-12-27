@@ -10,6 +10,8 @@ const CRUISE: int = 1
 var _page_ref: WeakRef
 var _opening: Array = [] ## `[page, told]`, once the screens are dark.
 var _card: Gen5SeasonCard
+var _transition: Gen4BattleTransition ## Into a battle,
+var _battle: Dictionary = {} ## which is made from this.
 var _lights: bool = false ## They light up again after it.
 
 
@@ -22,21 +24,25 @@ func _page() -> Gen5FieldPage:
 
 
 func busy() -> bool:
-	return not _opening.is_empty() or _card != null
+	return not _opening.is_empty() or has_screens()
 
 
 func has_screens() -> bool: ## The brightness of both is its own.
-	return _card != null
+	return _card != null or _transition != null
 
 
 func close() -> void:
 	_opening = []
 	_card = null
+	_transition = null
 
 
 func step(pad: Gen4Pad) -> void:
 	if _card != null:
 		_card.step(pad)
+		_page().top.brightness = 0
+	if _transition != null:
+		_step_transition()
 	if _opening.is_empty() or _page().field.fades.running():
 		return
 	var row: Array = _opening
@@ -73,18 +79,26 @@ func on_screen(row: Dictionary) -> void:
 
 func on_battle(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	var setup: Dictionary = Gen5BattleSetup.of_field(page.field, row)
 	page.until(func() -> Variant: return null)
-	var entry: Dictionary = setup.get("entry", {})
-	page.sounds.append({"kind": "push_music", "id": entry.get("song", Gen5BattleEntry.WILD)})
-	page.field.fade(true)
-	_lights = false
-	_opening = [
-		func() -> Gen4Page: return Gen5BattlePage.new(page.data, page.state, setup),
-		func(result: Dictionary) -> Variant:
-			page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
-			return result,
-	]
+	_battle = Gen5BattleSetup.of_field(page.field, row)
+	_transition = Gen4BattleTransition.new(page, _battle["entry"]["look"], _battle)
+
+
+func _step_transition() -> void:
+	_transition.step()
+	if not _transition.done:
+		return
+	_transition = null
+	var page: Gen5FieldPage = _page()
+	page.field.fades.hold(Gen4Page.DARK)
+	page.open(Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
+
+
+func _after_battle(result: Dictionary) -> void: ## With its screens dark still.
+	var page: Gen5FieldPage = _page()
+	Gen5EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), func() -> void:
+		page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
+		page.answer(result))
 
 
 func _show_season(row: Dictionary) -> void: ## Over the land, which is there already.
@@ -161,9 +175,10 @@ func _show_demo(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, int(row["demo"]), int(row.get("value", 0)), page.field.clock))
 
 
-func _show_royal_unova(_row: Dictionary) -> void:
+func _show_royal_unova(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, CRUISE, 0, page.field.clock), func(_result: Dictionary) -> int: return 0)
+	_show(func() -> Gen4Page: return Gen5DemoPage.new(page.data, page.state, CRUISE, 0, page.field.clock, int(row["from"])), func(result: Dictionary) -> int:
+		return int(result["frame"]))
 
 
 func _show_credits(row: Dictionary) -> void:

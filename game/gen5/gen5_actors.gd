@@ -2,7 +2,9 @@ class_name Gen5Actors
 extends Gen4Objects
 ## Everybody in the zone, and what scripts make them do.
 
-const FOLLOWER: int = 0xF2
+const FOLLOWER: int = 0xF2 ## Whoever walks behind the player, for a script.
+const COMPANION: int = 0xFE ## Who goes along with them.
+const BARRIER: int = 185 ## Nobody at all, as wide and deep as the zone's own row says.
 const DEEP_SAND_SINKS: int = -7 * Gen4Object.UNIT
 enum Track { STEPS, WHEELS, SNOW, SNOW_WHEELS, DEEP_SAND }
 enum Grass { LIGHT, DARK, TALL, TALL_DARK, SNOWY, SNOWY_DARK, OTHER, OTHER_DARK }
@@ -20,19 +22,57 @@ func _actions_of(family: StringName) -> Gen4ObjectAction:
 	return Gen5ActorAction.new(ground, notes, family)
 
 
-func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last zone's people and brings in those whose flag is off.
+func _mind_of() -> Gen4ObjectMind:
+	return Gen5ActorMind.new(_state.random, actions, ground)
+
+
+func heed(pad: Gen4Pad, sees: Callable) -> void: ## Some people act on the player's buttons, or on seeing the player.
+	(_mind as Gen5ActorMind).pad = pad
+	(_mind as Gen5ActorMind).sees = sees
+
+
+func step() -> void: ## Followers copy whatever moves the player, a script too.
+	if player != null:
+		var uphill: bool = player.action >= Gen5ActorAction.RUN_UPHILL and player.action < Gen5ActorAction.RUN_UPHILL + 4
+		player_action = player.action - Gen5ActorAction.RUN_UPHILL + Gen5ActorAction.WALK_UPHILL if uphill else player.action
+		player_runs = uphill or player.action >= Gen4ObjectAction.RUN and player.action < Gen4ObjectAction.RUN + 4
+	super()
+
+
+func enter_zone(number: int, there: Gen5Events, walked: bool = false) -> void: ## Lets go of the last zone's people, or of most when [param walked] over its border, and brings in those whose flag is off.
 	zone = number
 	events = there
 	_moves.clear()
 	holes.clear()
 	for who: Gen4Object in list.duplicate():
-		if who != player and not who.persistent:
+		if who != player and not (walked and who.persistent):
 			list.erase(who)
 	for row: Dictionary in events.people:
 		if find(row.id) == null and not _state.flag(row.flag):
-			var who: Gen5Actor = _add_row(row)
+			var who: Gen5Actor = add_row(row)
 			if fallen.has(_name_of(who)):
 				_lay_down(who, Gen5FieldChanges.spot(fallen[_name_of(who)]))
+
+
+func to_rows() -> Array:
+	var out: Array = []
+	for who: Gen4Object in list:
+		if who != player:
+			out.append(who.to_dict().merged({"height": who.position.y}))
+	return out
+
+
+func come_back(number: int, there: Gen5Events, rows: Array) -> void: ## `ActorSave_Load`: a saved game's people, wherever they were.
+	zone = number
+	events = there
+	for row: Dictionary in rows:
+		var who: Gen5Actor = Gen5Actor.from_saved(row)
+		who.position.y = int(row.get("height", who.position.y))
+		_spread(who)
+		who.lie_on((ground as Gen5FieldGround).rails)
+		take_in(who)
+		if fallen.has(_name_of(who)):
+			holes.append(Vector2i(who.tile.x, who.tile.z))
 
 
 func _name_of(who: Gen5Actor) -> String:
@@ -58,7 +98,12 @@ func forget_boulders() -> void: ## Those of this zone are back where they were o
 			fallen.erase(key)
 
 
-func _add_row(row: Dictionary) -> Gen5Actor:
+static func row_of(id: int, look: int, script: int, at: Vector2i) -> Dictionary: ## Of somebody no zone's file has.
+	return {"id": id, "gfx": look, "movement": 0, "trainer": 0, "flag": 0, "script": script, "facing": 0, "data": PackedInt32Array([0, 0, 0]),
+		"range_x": 0, "range_z": 0, "rail": false, "x": at.x, "y": 0, "z": at.y}
+
+
+func add_row(row: Dictionary) -> Gen5Actor: ## Someone as [Gen5Events] describes them.
 	var out: Gen5Actor = Gen5Actor.from_row(row, zone)
 	out.gfx = graphics(out.gfx)
 	adopt(out)
@@ -66,17 +111,23 @@ func _add_row(row: Dictionary) -> Gen5Actor:
 
 
 func adopt(who: Gen4Object) -> void:
-	if looks != null:
-		(who as Gen5Actor).size = looks.size_of(who.gfx)
+	_spread(who)
 	(who as Gen5Actor).lie_on((ground as Gen5FieldGround).rails)
 	super(who)
+
+
+func _spread(who: Gen5Actor) -> void: ## `LoadActorParamsByZoneNPC`
+	if who.gfx == BARRIER:
+		who.size = Vector2i(maxi(1, who.data[0]), maxi(1, who.data[1]))
+	elif looks != null:
+		who.size = looks.size_of(who.gfx)
 
 
 func add_from_zone(uid: int) -> Gen5Actor: ## `SpawnZoneNPCByUID`: null when its flag keeps it away.
 	var row: Dictionary = events.person(uid)
 	if row.is_empty() or _state.flag(row.flag):
 		return null
-	var out: Gen5Actor = _add_row(row)
+	var out: Gen5Actor = add_row(row)
 	out.paused = true
 	return out
 
@@ -113,7 +164,7 @@ func filled(tile: Vector3i) -> bool: ## A boulder lies in the hole there.
 
 func follower() -> Gen4Object: ## Whoever walks behind the player.
 	for who: Gen4Object in list:
-		if who.id == FOLLOWER or who.movement in FOLLOWS:
+		if who.movement == Gen4ObjectMind.FOLLOW_PLAYER:
 			return who
 	return null
 
@@ -194,7 +245,7 @@ static func _sink_in(who: Gen4Object) -> void:
 
 func _shade(who: Gen4Object) -> void:
 	var melted: bool = season != Gen5FieldClock.Season.WINTER or Gen5FieldTiles.kind(who.under) != Gen5FieldTiles.PUDDLE
-	who.no_shadow = shadowless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
+	who.no_shadow = shadowless or (who as Gen5Actor).shadeless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
 
 
 func _rustle(who: Gen4Object, still: bool) -> void:

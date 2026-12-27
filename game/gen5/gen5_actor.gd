@@ -15,6 +15,7 @@ var spot := Vector3i.ZERO
 var rails: Gen5Rails = null
 var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
+var shadeless: bool = false ## Casts no shadow, wherever it is.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
 
 
@@ -39,6 +40,10 @@ static func from_saved(row: Dictionary) -> Gen5Actor:
 
 func grid() -> Vector3i: ## As scripts count: whole tiles upwards too.
 	return Vector3i(tile.x, position.y >> 16, tile.z)
+
+
+func looks(which: int) -> Vector3: ## Where a way leads from here: rails wind.
+	return rails.facing(spot, which) if rail and rails != null else Vector3(STEPS[which].x, 0.0, STEPS[which].y)
 
 
 func put_on_grid(square: Vector3i, way: int) -> void:

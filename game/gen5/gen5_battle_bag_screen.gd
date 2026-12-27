@@ -52,6 +52,8 @@ const PLACES_HERE: Dictionary = {
 }
 const ICONS_HERE: Array[Vector2i] = [Vector2i(36, 45), Vector2i(164, 45), Vector2i(36, 93), Vector2i(164, 93), Vector2i(36, 141), Vector2i(164, 141)]
 const MESSAGE_HERE := Rect2i(1, 19, 30, 4)
+const LENT: Array = [4, 30] ## Poké Balls, for the lesson.
+const FINGER_ROW: int = 9
 const POCKETS: Array[int] = [Gen5Bag.Pocket.ITEMS, Gen5Bag.Pocket.MEDICINE, Gen5Bag.Pocket.BERRIES]
 
 var _fight: Gen5Battle
@@ -86,9 +88,19 @@ func _join() -> void:
 		surface.set_priority(layer[0], layer[2])
 	surface.colours.load(files, ARCHIVE, File.COLOURS + int(data.id == &"black2"), 0, OWN_ROWS)
 	surface.colours.put(Gen5Font.colours_of(data, Gen5Font.Colours.TALK), WORDS_ROW * Gen4Palette.ROW)
+	if _lesson():
+		_memory = {}
+		pocket = 0
+		_finger = Gen5BattleFinger.new(page, FINGER_ROW, Gen5BattleFinger.ON_BAG)
+
+
+func _lesson() -> bool:
+	return _fight.type == Gen5BattleIds.TUTORIAL
 
 
 func _carried() -> Array: ## All but what the others are about to use.
+	if _lesson():
+		return [LENT]
 	var out: Array = []
 	for from: int in POCKETS:
 		for row: Array in Gen4Bag.contents(state, from):
@@ -126,7 +138,7 @@ func _gets_away(item: int) -> bool:
 
 
 func _why_not(item: int) -> String: ## `BattleBagMain_CheckUse`
-	if pocket == Pocket.BALLS and _no_ball() >= 0:
+	if pocket == Pocket.BALLS and not _lesson() and _no_ball() >= 0:
 		return _texts[_no_ball()]
 	return _texts[Word.NOT_NOW] if _gets_away(item) and _fight.type != Gen5BattleIds.WILD else ""
 

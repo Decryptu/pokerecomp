@@ -46,6 +46,7 @@ func trainers(how: Dictionary) -> void:
 	fight({
 		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0), "stronger": how.flags & STRONGER != 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
+		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
 	})
 
 
@@ -85,6 +86,8 @@ func _take_in() -> void: ## What the battle changed besides the party itself.
 	if not caught.is_empty():
 		_field.dex.own(caught.species)
 		state.keep(caught)
+	if _field.pair.together() and won():
+		_field.heal_party()
 
 
 func come_back() -> void:

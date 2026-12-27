@@ -144,10 +144,15 @@ static func faces(warp: Dictionary, way: int) -> bool: ## One walks into it that
 	return warp.way >= 0 and Gen4Object.opposite(way) == warp.way
 
 
+static func _in_door(warp: Dictionary, at: Vector3i) -> bool: ## `CheckWarpPositionMatch`: to the unit, so that no step is cut short by a door.
+	var from: Vector3i = Vector3i(at.x >> 12, at.y >> 12, at.z >> 12) - Vector3i(warp.get("x", 0) << 4 | 8, warp.get("y", 0), warp.get("z", 0) << 4 | 8)
+	return (not warp.rail and absi(from.y) <= NEAR and from.x >= 0 and from.x <= warp.width - 1 << 4
+		and from.z >= 0 and from.z <= warp.length - 1 << 4)
+
+
 func warp_at(at: Vector3i, rail: bool = false) -> int: ## `GetWarpAtPosition`, -1 for none.
 	for index: int in warps.size():
-		var row: Dictionary = warps[index]
-		if _on(row, at) if rail else _above(row, at) and absi((at.y >> 12) - row.y) <= NEAR:
+		if _on(warps[index], at) if rail else _in_door(warps[index], at):
 			return index
 	return -1
 
@@ -157,7 +162,7 @@ func leads_out(at: Vector3i, way: int) -> bool: ## `GetWarpIDByPlayerPosition`: 
 	for row: Dictionary in warps:
 		var mat: bool = row.transition == Transition.MAT
 		var place: Vector3i = at if mat else ahead
-		if _above(row, place) and absi((place.y >> 12) - row.y) <= NEAR and (leads(row) if mat else faces(row, way)):
+		if _in_door(row, place) and (leads(row) if mat else faces(row, way)):
 			return true
 	return false
 

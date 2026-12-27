@@ -173,6 +173,7 @@ func get_save_data_get_status(_values: PackedInt32Array) -> Array: ## A save is 
 
 
 func cmd_save_data_write(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	(host.helper(Gen5ScriptStudio) as Gen5ScriptStudio).keep()
 	return ask({"kind": "save"}, [values[0]])
 
 

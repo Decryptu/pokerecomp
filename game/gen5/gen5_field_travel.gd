@@ -138,6 +138,7 @@ func escape(by: StringName) -> void:
 	_field.sound(Gen5FieldChanges.SOUND_STAIRS)
 	await _field.changes.cover(Gen5FieldChanges.Look.BLACK if by == &"teleport" else Gen5FieldChanges.Look.WHITE)
 	_field.crowd.forget_boulders()
+	_field.pair.part()
 	_field.changes.arrive(to)
 	_field.camera.zoom(100, 0)
 	_field.camera.zoom(-100, SPIN_DOWN.x)
@@ -160,11 +161,12 @@ func fly(slot: int, zone: int) -> void: ## `EventFly_CreateMapChangeEvent`
 	body.hidden = true
 	await _field.changes.cover(Gen5FieldChanges.Look.BLACK)
 	_field.player.change(Gen5FieldPlayer.Form.WALK)
+	_field.pair.part()
 	_field.changes.arrive(_field.fly_place(zone))
 	await _field.changes.uncover(Gen5FieldChanges.Look.BLACK)
 	await _field.scenes.start(&"fly_down", {})
 	body.hidden = false
-	_field.show_name()
+	_field.show_name(true)
 	_field.crowd.set_paused(false)
 
 

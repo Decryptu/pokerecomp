@@ -3,7 +3,6 @@ extends Gen5ScriptCommands
 ## The commands of the cutscenes: somebody who walks along with the player, people carried along a path, close-ups, and what they change on the
 ## lower screen. The page plays the rows `drama` and `lower_screen`.
 
-const WALKS_BEHIND: int = 48 ## `MOVE_CODE_FOLLOW_PLAYER`
 const KEEPS_SHADOW: Array[int] = [0, 5] ## Paths after which it shows again.
 const NO_POWER: int = 0x30
 const QUARTER: float = 90.0
@@ -21,36 +20,20 @@ var _path: NdsCurve = null
 
 func do_actor_pair_set(values: PackedInt32Array) -> void: ## Who, their number among such, whether they stay on other maps, the trainer they fight as, their script.
 	var who: Gen5Actor = field.actor(values[0])
-	if who == null:
-		return
-	field.memory["pair"] = {"uid": values[0], "index": values[1], "stays": values[2] == 1, "trainer": values[3], "gfx": who.gfx, "moves": who.movement}
-	who.script_id = values[4] if values[4] != 0 else who.script_id
-	field.crowd.set_movement(who, WALKS_BEHIND)
-	who.id = Gen5Actors.FOLLOWER
-	who.persistent = values[2] == 1
+	if who != null:
+		field.pair.begin(who, values[1], values[2] == 1, values[3], values[4])
 
 
 func do_actor_pair_end(values: PackedInt32Array) -> void: ## Their script and how they move from now on.
-	var who: Gen5Actor = field.actor(Gen5Actors.FOLLOWER)
-	var pair: Dictionary = field.memory.get("pair", {})
-	field.memory.erase("pair")
-	if who == null or pair.is_empty():
-		return
-	who.script_id = values[0]
-	field.crowd.set_movement(who, values[1])
-	who.persistent = false
-	if not pair.stays:
-		who.id = int(pair.uid)
+	field.pair.end(values[0], values[1])
 
 
 func get_actor_pair_get_trainer_id(_values: PackedInt32Array) -> int:
-	return int((field.memory.get("pair", {}) as Dictionary).get("trainer", 0))
+	return field.pair.trainer()
 
 
 func do_actor_pair_set_move_enable(values: PackedInt32Array) -> void:
-	var who: Gen5Actor = field.actor(Gen5Actors.FOLLOWER)
-	if who != null:
-		who.paused = values[0] == 0
+	field.pair.let_go(values[0] != 0)
 
 
 # Paths.

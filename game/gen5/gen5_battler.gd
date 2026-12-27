@@ -122,7 +122,7 @@ func _read(with_hp: bool, with_kind: bool) -> void:
 
 func _read_stats(with_types: bool) -> void:
 	if with_types:
-		types = Gen5Mon.types(data, record).duplicate()
+		types = Gen5Mon.types(data, record)
 	gender = Gen5Mon.gender(data, record)
 	var own: Array = record["stats"]
 	stats = [int(own[1]), int(own[2]), int(own[4]), int(own[5]), int(own[3])]

@@ -67,6 +67,7 @@ func hide() -> void:
 	_sprites.clear()
 	_halves.clear()
 	_targets.clear()
+	_next = []
 	if _state != IDLE:
 		_page.top.drop(LAYER)
 	_state = IDLE
@@ -86,10 +87,9 @@ func step() -> void:
 				_leave()
 		LEAVING:
 			if _frame > (GOES if _is_band() else SLIDES[2]):
+				var next: Array = _next
 				hide()
-				if not _next.is_empty():
-					var next: Array = _next
-					_next = []
+				if not next.is_empty():
 					show(next[0], next[1], next[2])
 				return
 	_place()

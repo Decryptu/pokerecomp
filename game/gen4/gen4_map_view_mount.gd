@@ -13,6 +13,7 @@ const TURNS: Array[float] = [PI, 0.0, -PI / 2.0, PI / 2.0] ## By the way faced.
 
 var over: bool = false
 var surf: bool = false
+var _view: Gen4MapView
 var _person: Gen4MapViewPerson
 var _sprite: Gen4ObjectSprite
 var _tile: Vector2i
@@ -23,14 +24,19 @@ var _swell: float = SWELL
 
 
 func _init(view: Gen4MapView, person: Gen4MapViewPerson, swims: bool, square: Vector2i, at: Vector3) -> void: ## [param at] in DS units.
+	_view = view
 	_person = person
 	surf = swims
 	_tile = square
 	_seat = HEARTGOLD_SEAT if view.family == &"heartgold" else SEAT
-	_sprite = Gen4ObjectSprite.new(view, Gen4MapViewEffect.look(Gen4MapViewEffect.Kind.SURF if swims else Gen4MapViewEffect.Kind.CLIMB))
+	_sprite = _make_sprite(view, swims)
 	_sprite.position = at
 	_sprite.rotation.y = TURNS[person.who.facing]
 	view.add_child(_sprite)
+
+
+func _make_sprite(view: Gen4MapView, swims: bool) -> Gen4ObjectSprite:
+	return Gen4ObjectSprite.new(view, Gen4MapViewEffect.look(Gen4MapViewEffect.Kind.SURF if swims else Gen4MapViewEffect.Kind.CLIMB))
 
 
 func drop() -> void:
@@ -54,11 +60,15 @@ func step(wanted: bool) -> void:
 		return
 	_tile = Vector2i(who.tile.x, who.tile.z)
 	if surf:
-		_height += _swell
-		if _height >= HIGHEST or _height <= LOWEST:
-			_height = clampf(_height, LOWEST, HIGHEST)
-			_swell = -_swell
+		_rock()
 	_sit()
+
+
+func _rock() -> void:
+	_height += _swell
+	if _height >= HIGHEST or _height <= LOWEST:
+		_height = clampf(_height, LOWEST, HIGHEST)
+		_swell = -_swell
 
 
 func _sit() -> void:
