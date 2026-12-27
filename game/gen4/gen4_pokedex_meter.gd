@@ -14,8 +14,9 @@ const WAVE := Rect2i(0, 119, 256, 64)
 const INK: int = 6
 const ROW: int = 9
 const ACROSS: int = 4 ## Columns drawn on a step.
-const EDGE: int = 248 ## Where they come in.
+const EDGE: int = 252 ## Where they come in.
 const TICKS: float = 100.0 * 48.0 / 60.0 / 30.0 ## Of the cry's sequence, on a step.
+const BEGUN: float = 0.67 ## A sequence ticks as it starts.
 const SAMPLES: int = 32 ## A tick.
 const SLOW: int = 8 ## The same when the ball lowers the cry.
 const LAST_SAMPLES: int = 100
@@ -59,7 +60,7 @@ func _init(art: Gen4PokedexArt, species: int) -> void:
 
 
 func begin() -> void:
-	_ticks = 0.0
+	_ticks = BEGUN
 
 
 func end() -> void:
@@ -75,8 +76,8 @@ func step(low: bool = false) -> void:
 	if _ticks >= 0.0:
 		_ticks += TICKS
 	var now: int = played(low)
+	var counts: PackedInt32Array = swings(_samples, _at) # The wave is a step ahead of the lamps and the ball.
 	_run(now)
-	var counts: PackedInt32Array = swings(_samples, now) if _ticks >= 0.0 else swings(PackedByteArray(), 0)
 	for column: int in COLUMNS:
 		_light(column, counts[column])
 	_at = now
@@ -89,7 +90,7 @@ func _run(now: int) -> void: ## `ov21_021E4A28`
 	_strip.fill_rect(Rect2i(EDGE, 0, ACROSS, WAVE.size.y), Color8(0, 0, 0))
 	for index: int in ACROSS:
 		var sample: int = _samples[clampi((now - _at) * index / ACROSS + _at, 0, _samples.size() - 1)] if now != _at else 0
-		var height: int = (sample - 255 if sample > 127 else sample) * 32 / 127
+		var height: int = floori((sample - 255 if sample > 127 else sample) * 32 / 127.0)
 		var from: int = mini(height, _height)
 		_strip.fill_rect(Rect2i(EDGE + index, WAVE.size.y / 2 + from, 1, maxi(height, _height) - from + 1), Color8(INK, 0, 0))
 		_height = height
