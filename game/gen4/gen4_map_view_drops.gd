@@ -1,15 +1,10 @@
 class_name Gen4MapViewDrops
-extends Node2D
+extends Gen4MapViewFalling
 
-## The sprites of a weather, flat on the screen: up to 48 or 64 of them, each with a few numbers
-## of its own as in the cartridge's `UnkStruct_ov5_021D6FA8`. One picture holds all their frames,
-## so that they are drawn in one go.
+## What falls from the sky of Generation 4: up to 48 or 64 of them, with the numbers of the cartridge's `UnkStruct_ov5_021D6FA8`.
 
 enum Kind { RAIN, POUR, FLAKES, SNOW, BLIZZARD, ASH, SAND, HAIL, ROCKS }
 
-const FIELDS: int = 10
-const SPAN := Vector2(319.0, 256.0) ## They come back on the other side: the screen and 64 more.
-const EDGE: float = 64.0
 const ARCHIVE: StringName = &"weather_sys"
 const LISTS: Vector4i = Vector4i(2, 1, 4, 3) ## The archive ends with its lists of characters, palettes, cells and animations, counted from the end.
 const LIST_ROW: int = 24
@@ -20,141 +15,70 @@ const GUSTS: Array[int] = [-4, -6, -8, -10] ## `Unk_ov5_021F8CDC`, then `Unk_ov5
 const GUST_FALLS: Array[int] = [2, 4, 2, 4]
 const SAND_GUSTS: Array[int] = [-3, -5, -5, -4, -5, -6, -10, -6]
 const SAND_FALLS: Array[int] = [2, 2, 2, 4, 4, 2, 2, 2]
+const POUR_STEPS: int = 300
+const STEADY_SAND: Array[int] = [3, 5, 5, 3, 5, 6, 10, 6] ## Sideways, by the clock; from 6 on twice as much falls.
 
-var ending: bool = false ## Flakes and ash then go where they are, one after another.
-var clock: int = 0 ## Of the gusts; who counts it depends on the weather.
+var gusty: bool = false ## Blows harder at times.
+var _clock: int = 0 ## Of the gusts; who counts it depends on the weather.
 var _kind: Kind
 var _sinnoh: bool = true
 var _still: bool = false
-var _again: bool = false ## The first flakes have reached the ground: a second row starts higher up.
-var _places := PackedVector2Array()
-var _frames := PackedInt32Array()
-var _living := PackedByteArray()
-var _data := PackedInt32Array()
-var _texture: ImageTexture
-var _parts: Array[Rect2] = []
-var _corners: Array[Vector2] = []
-var _make: Callable
-var _move: Callable
+var _maker: Callable
+var _mover: Callable
 
 
 ## [param from] is the line of the archive's lists to take pictures from.
 func _init(files: Gen4Files, family: StringName, kind: Kind, from: int) -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_kind = kind
 	_sinnoh = family == &"platinum"
+	super(48 if _sinnoh else 64)
+	_kind = kind
+	follows = kind != Kind.BLIZZARD
 	_still = family == &"heartgold"
-	var most: int = 48 if _sinnoh else 64
-	_places.resize(most)
-	_frames.resize(most)
-	_living.resize(most)
-	_data.resize(most * FIELDS)
-	_make = [_make_rain, _make_pour, _make_flake, _make_snow, _make_gust, _make_ash, _make_sand, _make_hail, _make_rock][kind]
-	_move = [_move_rain, _move_rain, _move_flake, _move_snow, _move_gust, _move_ash, _move_sand, _move_hail, _move_rock][kind]
-	_load(files, from)
+	_maker = [_make_rain, _make_pour, _make_flake, _make_snow, _make_gust, _make_ash, _make_sand, _make_hail, _make_rock][kind]
+	_mover = [_move_rain, _move_rain, _move_flake, _move_snow, _move_gust, _move_ash, _move_sand, _move_hail, _move_rock][kind]
+	_read(files, from)
 
 
-func _load(files: Gen4Files, from: int) -> void:
+func _read(files: Gen4Files, from: int) -> void:
 	var members := PackedInt32Array()
 	for back: int in [LISTS.x, LISTS.y, LISTS.z, LISTS.w]:
 		members.append(files.member(ARCHIVE, files.count(ARCHIVE) - back).decode_s32(4 + from * LIST_ROW + 4))
-	var cells: Gen4Cells = Gen4Cells.open(files, ARCHIVE, members[0], members[2], members[3])
-	var colours: PackedByteArray = Nds2d.palette(files.unpacked(ARCHIVE, members[1]))
-	var pictures: Array[Image] = []
-	var size := Vector2i.ZERO
-	for frame: Dictionary in cells.sequences[0]["frames"]:
-		var picture: Image = _coloured(cells.image(frame["cell"]), colours)
-		pictures.append(picture)
-		_parts.append(Rect2(Vector2(size.x, 0), picture.get_size()))
-		_corners.append(Vector2(cells.offset(frame["cell"])))
-		size = Vector2i(size.x + picture.get_width(), maxi(size.y, picture.get_height()))
-	var sheet: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
-	for index: int in pictures.size():
-		sheet.blit_rect(pictures[index], Rect2i(Vector2i.ZERO, pictures[index].get_size()), Vector2i(_parts[index].position))
-	_texture = ImageTexture.create_from_image(sheet)
+	_load(Gen4Cells.open(files, ARCHIVE, members[0], members[2], members[3]), Nds2d.palette(files.unpacked(ARCHIVE, members[1])))
 
 
-static func _coloured(source: Image, colours: PackedByteArray) -> Image:
-	var from: PackedByteArray = source.get_data()
-	var out := PackedByteArray()
-	out.resize(from.size() * 4)
-	for index: int in from.size():
-		if from[index] != 0:
-			out.encode_u32(index * 4, colours.decode_u32(from[index] * 4))
-	return Image.create_from_data(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8, out)
+func _start(slot: int, at: int, second: bool) -> void:
+	_maker.call(slot, at, second)
 
 
-func _draw() -> void:
-	for slot: int in _living.size():
-		if _living[slot] != 0:
-			var frame: int = _frames[slot]
-			draw_texture_rect_region(_texture, Rect2((_places[slot] + _corners[frame]).floor(), _parts[frame].size), _parts[frame])
+func _move(slot: int, at: int) -> void:
+	_mover.call(slot, at)
 
 
-func is_empty() -> bool:
-	return _living.count(1) == 0
+func hold() -> void:
+	if _kind == Kind.POUR:
+		_clock = (_clock + 1) % POUR_STEPS
 
 
-func spawn(count: int) -> void:
-	var all: int = _prepare(count)
-	for number: int in all:
-		var slot: int = _living.find(0)
-		if slot < 0:
-			return
-		_living[slot] = 1
-		for field: int in FIELDS:
-			_data[slot * FIELDS + field] = 0
-		_make.call(slot, slot * FIELDS, number * 2 >= all and _again)
+func blown(count: int) -> int:
+	if not gusty:
+		return count
+	return count * 2 if (STEADY_SAND[_clock / 40] >= 6 if _kind == Kind.SAND else GUSTS[_clock / 512] <= -8) else count
 
 
-func _prepare(count: int) -> int: ## How many [param count] makes, and the clocks that run once a call.
+func leave() -> void:
+	ending = _kind == Kind.ASH
+
+
+func _prepare(count: int) -> int:
 	match _kind:
 		Kind.FLAKES, Kind.ASH:
 			return count * 2 if _again else count
 		Kind.BLIZZARD:
-			clock = (clock + 1) % 2048
+			_clock = (_clock + 1) % 2048
 			return count * 4
 		Kind.SAND:
-			clock = (clock + 1) % 320
+			_clock = (_clock + 1) % 320
 	return count
-
-
-func step() -> void:
-	for slot: int in _living.size():
-		if _living[slot] != 0:
-			_move.call(slot, slot * FIELDS)
-	queue_redraw()
-
-
-func scatter(count: int, every: int, more: int) -> void: ## `ov5_021D7568`: as if it had been falling for a while.
-	spawn(count)
-	var steps: int = 0
-	for slot: int in mini(count, _living.size()):
-		for number: int in steps:
-			if _living[slot] != 0:
-				_move.call(slot, slot * FIELDS)
-		if slot >= every and slot % every == 0:
-			steps += more
-
-
-func scroll(by: Vector2) -> void: ## The camera moved this many pixels.
-	for slot: int in _living.size():
-		if _living[slot] != 0:
-			_put(slot, _places[slot] - by)
-
-
-func _put(slot: int, at: Vector2) -> void: ## `ov5_021D630C`.
-	_places[slot] = Vector2(_wrapped(at.x, SPAN.x), _wrapped(at.y, SPAN.y))
-
-
-static func _wrapped(value: float, span: float) -> float:
-	if value > span:
-		return fmod(value, span)
-	return value + span if value < -EDGE else value
-
-
-static func _any(count: int) -> int:
-	return randi() % count
 
 
 func _make_rain(slot: int, at: int, _second: bool) -> void:
@@ -169,7 +93,7 @@ func _make_rain(slot: int, at: int, _second: bool) -> void:
 
 func _make_pour(slot: int, at: int, _second: bool) -> void:
 	var size: int = _any(3)
-	var force: int = DOWNPOUR[clock / 60]
+	var force: int = DOWNPOUR[_clock / 60]
 	_frames[slot] = size
 	_data[at + 1] = _any(4) / force
 	_data[at + 2] = 24 * (size + 1) * force
@@ -257,13 +181,13 @@ func _move_ash(slot: int, at: int) -> void:
 
 
 func _make_snow(slot: int, at: int, _second: bool) -> void:
-	clock = (clock + 1) % 800
+	_clock = (_clock + 1) % 800
 	_data[at + 1] = 4 + _any(42)
 	var size: int = (_data[at + 1] - 4) / 15
 	_frames[slot] = size
 	_data[at + 2] = 2 * (size + 1)
 	_data[at + 4] = -(size + 1)
-	_data[at + 5] = SNOW_BENDS[clock / 200]
+	_data[at + 5] = SNOW_BENDS[_clock / 200]
 	_put(slot, Vector2(-20 + size * 20 + _any(420), -8))
 
 
@@ -276,9 +200,9 @@ func _make_gust(slot: int, at: int, _second: bool) -> void:
 	var reach: int = size + (2 if size == 3 else 1)
 	_frames[slot] = size
 	_data[at + 1] = 18 + _any(6)
-	_data[at + 2] = GUST_FALLS[clock / 512] * reach
-	_data[at + 4] = GUSTS[clock / 512] * reach
-	_data[at + 5] = GUSTS[clock / 512]
+	_data[at + 2] = GUST_FALLS[_clock / 512] * reach
+	_data[at + 4] = GUSTS[_clock / 512] * reach
+	_data[at + 5] = GUSTS[_clock / 512]
 	_put(slot, Vector2(256 + _any(24), -32 + _any(168)))
 
 
@@ -304,9 +228,9 @@ func _blow(slot: int, at: int, bend: int, more: int) -> void:
 func _make_sand(slot: int, at: int, _second: bool) -> void:
 	_data[at + 1] = 15 + _any(20)
 	var size: int = 3 - (_data[at + 1] - 15) / 6
-	_data[at + 2] = SAND_FALLS[clock / 40] * (size + 1)
-	_data[at + 4] = SAND_GUSTS[clock / 40] * (size + 1)
-	_data[at + 5] = SAND_GUSTS[clock / 40]
+	_data[at + 2] = SAND_FALLS[_clock / 40] * (size + 1)
+	_data[at + 4] = SAND_GUSTS[_clock / 40] * (size + 1)
+	_data[at + 5] = SAND_GUSTS[_clock / 40]
 	if _any(1000) == 777:
 		size = 4
 		_data[at + 2] += _data[at + 2] / 2

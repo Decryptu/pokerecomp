@@ -22,6 +22,7 @@ var _frames: int = 0
 var _went: int = 0
 var _back: int = NO_RETURN ## Frames that it takes from lightning to the light of the hour.
 var _own: int = 0
+var _pace: int = BLEND ## Steps that the next light takes to come.
 
 
 static func of(files: Gen4Files, which: int, season: int, archive: StringName = &"lights_field") -> Gen5MapViewLight:
@@ -81,7 +82,8 @@ func apply(atlases: Array[NdsModelAtlas], seconds: int, again: bool = false) -> 
 			_now = _rows[at]
 			changed = true
 		else:
-			_go(_rows[at], BLEND)
+			_go(_rows[at], _pace)
+			_pace = BLEND
 		_active = at
 	_blend(at)
 	if not changed:
@@ -149,7 +151,8 @@ func _colour(which: int) -> Color:
 	return Color(five.x, five.y, five.z)
 
 
-func become(which: int) -> void: ## A weather's own lights, or the area's again below 0.
+func become(which: int, frames: int = BLEND) -> void: ## A weather's own lights, or the area's again below 0.
+	_pace = frames
 	_load(&"lights_battle" if which >= 0 else &"lights_field", which if which >= 0 else _own)
 
 
@@ -159,6 +162,10 @@ func strike(colour: int, frames: int, back: int = NO_RETURN) -> void: ## `FieldL
 	all.fill(_five(colour))
 	_go({"ways": _now.ways, "colours": all.slice(0, LIGHTS), "others": all}, frames)
 	_back = back
+
+
+func is_struck() -> bool: ## Whether lightning still shows.
+	return _went < _frames or _back != NO_RETURN
 
 
 func step_shadow(_seconds: int, _at_once: bool = false) -> bool: ## Shadows look the same at any hour.

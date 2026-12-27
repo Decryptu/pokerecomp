@@ -6,14 +6,11 @@ extends Gen4MapViewWeatherPart
 
 const WIDTH: float = 256.0
 const LINES: float = 190.55 ## `ov5_021D7028`: 0xBE8D0 in 20.12, what it takes for the height of the screen.
-const POUR_STEPS: int = 300
-const STEADY_SAND: Array[int] = [3, 5, 5, 3, 5, 6, 10, 6] ## Sideways, by the clock; from 6 on twice as much falls.
 
-var drops: Gen4MapViewDrops
+var drops: Gen4MapViewFalling
+var wait: int = 0 ## Steps before the first of them.
 var _view: Gen4MapView
-var _kind: Gen4MapViewDrops.Kind
 var _curves: Array[PackedInt32Array] ## On the way up, at its height, on the way down, and what is there already at once.
-var _gusty: bool = false ## Blows harder at times.
 var _count: int = 0
 var _left: int = 0
 var _interval: int = 0
@@ -24,12 +21,10 @@ var _from := Vector3.ZERO
 
 
 ## [param curves] are the arguments of `ov5_021D7210`, twice, of `ov5_021D7238` and of `ov5_021D7568`.
-func _init(view: Gen4MapView, screen: Gen4Surface, kind: Gen4MapViewDrops.Kind, line: int, curves: Array[PackedInt32Array], gusty: bool) -> void:
+func _init(view: Gen4MapView, screen: Gen4Surface, falling: Gen4MapViewFalling, curves: Array[PackedInt32Array]) -> void:
 	_view = view
-	_kind = kind
 	_curves = curves
-	_gusty = gusty
-	drops = Gen4MapViewDrops.new(view.files, view.family, kind, line)
+	drops = falling
 	drops.z_index = -1
 	screen.add_child(drops)
 	_from = view.camera.target
@@ -55,28 +50,22 @@ func _follow(curve: PackedInt32Array) -> void:
 
 
 func rise() -> bool:
-	return _go_on()
+	wait -= 1
+	return wait < 0 and _go_on()
 
 
 func hold() -> void:
-	if _kind == Gen4MapViewDrops.Kind.POUR:
-		drops.clock = (drops.clock + 1) % POUR_STEPS
+	drops.hold()
 	_left -= 1
 	if _left < 0:
-		drops.spawn(_count * 2 if _gusty and _blows() else _count)
+		drops.spawn(drops.blown(_count))
 		_left = _interval
-
-
-func _blows() -> bool:
-	if _kind == Gen4MapViewDrops.Kind.SAND:
-		return STEADY_SAND[drops.clock / 40] >= 6
-	return Gen4MapViewDrops.GUSTS[drops.clock / 512] <= -8
 
 
 func leave(_keep_fog: bool) -> void:
 	var curve: PackedInt32Array = _curves[2]
 	_goal = Vector4i(curve[0], curve[1], curve[2], curve[3])
-	drops.ending = _kind == Gen4MapViewDrops.Kind.ASH
+	drops.leave()
 
 
 func sink() -> bool:
@@ -110,7 +99,7 @@ func _go_on() -> bool: ## `ov5_021D7244`: true at both goals.
 
 func pass_step() -> void:
 	drops.step()
-	if _kind != Gen4MapViewDrops.Kind.BLIZZARD:
+	if drops.follows:
 		drops.scroll(moved(_view, _from))
 		_from = _view.camera.target
 
