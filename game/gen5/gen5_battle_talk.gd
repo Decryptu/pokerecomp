@@ -19,8 +19,8 @@ var speed: int = 1 ## The option's.
 var _page: Gen4Page
 var _font: Gen4Font
 var _printer: Gen5Printer
-var _fade: Fade = Fade.SHOWN
-var _faded: int = FADE_TICKS
+var _fade: Fade = Fade.HIDDEN
+var _faded: int = 0
 var _left: int = 0
 var _hides: bool = false
 
@@ -35,7 +35,8 @@ func _init(page: Gen4Page) -> void:
 	window.surround(Nds2d.characters(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, FRAME.x)))["pixels"], window.palette, Gen5Window.ring_tile)
 	window.colours(INKS.x, INKS.y, INKS.z)
 	window.fill(INKS.z)
-	window.glow(LIT)
+	window.glow(GONE)
+	window.visible = false
 
 
 func say(text: String, wait: int = PATIENCE) -> void: ## [param wait] ticks at its end.
@@ -75,6 +76,10 @@ func clear_if_hidden() -> void:
 
 func busy() -> bool:
 	return _printer != null or _hides or _fade not in [Fade.HIDDEN, Fade.SHOWN]
+
+
+func printing() -> bool:
+	return _printer != null and not _printer.done
 
 
 func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second.
