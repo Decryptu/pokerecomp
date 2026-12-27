@@ -1,23 +1,41 @@
 <!-- Rewrite from the first release heading, `## Added`, `## Changed` or `## Fixed`, for each release. The text below
 the release changes is standing guidance with a {VERSION} placeholder. -->
 
+## Added
+
+- From this version on, PokeRecomp updates itself on Windows, macOS and Linux: an **Update** page appears when a newer release exists, and its button installs it and restarts. Android gets the download. **Settings > Advanced > Look for updates** turns the check off.
+- Support for [RecompLauncher](https://recomplauncher.com), not yet tried with RecompLauncher itself. The Windows and Linux `x86_64.zip` files are for it.
+- Mods can add species, types and trainers on Generations 3 and 4 (mod API 64).
+
 ## Changed
 
-- The launcher is redone, with the same cartridges, tabs and animated titles. Pages are plain rows with short texts, the shelf shows bigger cartridges with the game's name and your last save, and options slide in from the side, or from the bottom on a phone.
-- Controller: one outline glides from item to item, **B** in Settings goes back to the sections, and the mod list keeps your place when you come back from a mod. **Y** on an Xbox pad turns the selected mod on or off.
-- Touch: flick through the cartridges, scroll with momentum, and drag the volume bars.
-- Saves: your slots are listed beside the chosen save, with one big **Continue**.
+- **Import again** opens the folder your cartridge file last came from.
 
 ## Fixed
 
-- Back now closes the file picker for your own cartridge art.
+- The window keeps its size when you change a setting.
+- Mod downloads no longer fail at random on macOS.
+- Android: importing opens one file picker instead of two, sound comes back at once after the app was in the background, swiping the app away is no longer reported as a crash, and a stylus presses the on-screen buttons.
 
-Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link and wireless play.
+## Generation 4, still in progress
+
+Diamond, Pearl, Platinum, HeartGold and SoulSilver stay behind **Settings > Advanced > Dev cartridges**. Thanks to @mpr51.
+
+- The Union Room and the Colosseum work, with another of your save slots as the other player.
+- Chatot can learn a saying where a microphone is available, and the battle videos kept in a Platinum or HeartGold save can be played.
+- The touch screen takes touches and clicks, and the save editor opens saves whose PC was never used.
+- The launcher no longer stands still while it loads these games, and the first map and battle no longer freeze: that work is done behind a loading bar.
+- Many corrections to battles, trainers' choices, the Pokédex, the town map and exported saves.
+
+Black, White, Black 2 and White 2 also show up behind that switch, but cannot be played yet.
+
+Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. The Android changes were not tried on a real phone. Not there yet: link play between two devices and wireless.
 
 ## Updating this release
 
-- Mods that ran on 0.1.93 load as before.
-- Coming from 0.1.90 or later, there is nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Install this version by hand, as before. The ones after it can install themselves.
+- Reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. Coming from 0.1.90 or later, the other cartridges have nothing to reimport. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Mods that ran on 0.1.94 load as before.
 
 ## Which file
 
@@ -32,7 +50,7 @@ Nobody has played the Generation 3 and 4 games through by hand yet, so keep a se
 | iPhone or iPad | `pokerecomp-{VERSION}-ios.ipa` |
 | A Nintendo Switch running homebrew | `pokerecomp-{VERSION}-switch.zip` |
 
-Every download is one file. `sha256sums.txt` covers all of them.
+Every download is one file. `sha256sums.txt` covers all of them. The `windows-x86_64.zip` and `linux-x86_64.zip` hold the same program, packed for RecompLauncher.
 
 ## First launch
 
@@ -45,4 +63,4 @@ Every download is one file. `sha256sums.txt` covers all of them.
 
 ## Updating
 
-The launcher's about page tells you when a newer release exists. It does not install it: download the new file and replace the old one. **Your saves are kept separately and survive it**, on every platform.
+On Windows, macOS and Linux, the launcher shows an **Update** page when a newer release exists and installs it for you. Elsewhere, or if its folder is read-only, download the new file and replace the old one. **Your saves are kept separately and survive it**, on every platform.
