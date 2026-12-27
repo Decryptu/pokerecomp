@@ -71,3 +71,7 @@ static func stops_bikes(square: int) -> bool: ## `MapTile_IsBlocksCycling`
 
 static func slides(square: int) -> bool:
 	return kind(square) == ICE or kind(square) == MIRROR_ICE
+
+
+static func starts_surf(under: int, ahead: int) -> bool: ## `CheckSurfBeginTiles`
+	return not shut(under) and (has(ahead, Flag.WATER) and not shut(ahead) or SURF_EDGES.has(kind(ahead)))

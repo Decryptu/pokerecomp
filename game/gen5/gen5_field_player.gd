@@ -315,7 +315,7 @@ func _slip_off(way: int) -> void:
 	body.gfx = _sprites[_form]
 	body.flies = true
 	body.dustless = true
-	body.hides_shadow = true
+	body.no_shadow = true
 	body.order(Gen4ObjectAction.JUMP + way)
 	_be(State.SLIP_OFF, Gen4FieldPlayer.Move.NONE)
 
@@ -328,7 +328,7 @@ func _come_down() -> void: ## `FieldPlayerGrid_UpdateNormalFall`
 		return
 	body.flies = false
 	body.dustless = false
-	body.hides_shadow = false
+	body.no_shadow = false
 	body.stand_at(body.position, true)
 	dropped = true
 	_stand()

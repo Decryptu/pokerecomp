@@ -107,6 +107,26 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
 	},
+	&"swarms": { ## 8 bytes each: a zone, a species, its form, its lowest and highest level.
+		RomRegistry.BLACK: [21, 0x021D8DE8, 136, 0x0053013D],
+		RomRegistry.WHITE: [21, 0x021D8E00, 136, 0x0053013D],
+		RomRegistry.BLACK2: [36, 0x021D01FC, 152, 0x0053013D],
+		RomRegistry.WHITE2: [36, 0x021D0230, 152, 0x0053013D],
+	},
+	&"n_mons": { ## N's old friends, 8 bytes each: a zone and how many from it, a species, a level, a nature, a sex and an ability.
+		RomRegistry.BLACK2: [36, 0x021D018C, 112, 0x01FD413F],
+		RomRegistry.WHITE2: [36, 0x021D01C0, 112, 0x01FD413F],
+	},
+	&"grotto_entrances": { ## 16 bytes each: a zone and the square before a Hidden Grotto.
+		RomRegistry.BLACK2: [12, 0x0216DE58, 320, 0x000001BD],
+		RomRegistry.WHITE2: [12, 0x0216DE98, 320, 0x000001BD],
+	},
+	&"square_terrains": { ## Pairs of a class of square and the ground of a battle there.
+		RomRegistry.BLACK: [21, 0x021D8EA0, 74, 0x02020400],
+		RomRegistry.WHITE: [21, 0x021D8EB8, 74, 0x02020400],
+		RomRegistry.BLACK2: [36, 0x021D0324, 80, 0x02020400],
+		RomRegistry.WHITE2: [36, 0x021D0358, 80, 0x02020400],
+	},
 	&"refuges": { ## Where one flies or wakes after a defeat, 20 bytes each: a flag, two bits, a zone, a square, then the town it belongs to twice.
 		RomRegistry.BLACK: [10, 0x02170FEC, 340, 0x000309B0],
 		RomRegistry.WHITE: [10, 0x0217100C, 340, 0x000309B0],

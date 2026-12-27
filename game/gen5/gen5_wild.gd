@@ -1,0 +1,207 @@
+class_name Gen5Wild
+extends RefCounted
+## One chance of meeting somebody in the wild (`encounter_pokemon_set.c`): which table is asked, what whoever leads the
+## party changes, and who comes.
+
+enum Kind { GRASS, DARK, SHAKING, SURF, SURF_RARE, FISHING, FISHING_RARE }
+enum Lead { NONE, CHARMS, STEEL, ELECTRIC, STRONGER, SCARES, SYNCHRONIZES }
+enum Weather { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDER, GUSTY_RAIN, DIAMOND_DUST, LAST_SANDSTORM = 12 }
+
+const ROW: int = 4
+const FIRST_SLOTS: Array[int] = [0, 12, 24, 36, 41, 46, 51] ## By kind, after the table's eight numbers.
+const SLOTS_AT: int = 8
+const ODDS: Array[Array] = [[20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1], [60, 30, 5, 4, 1], [40, 40, 15, 4, 1]]
+const ITEM_ODDS: Array[Array] = [[50, 5, 0], [60, 20, 0], [50, 5, 1], [60, 20, 5]]
+const ANY_FORM: int = 31
+const STEEL: int = 8
+const ELECTRIC: int = 12
+const LOUD: Array[int] = [Gen4FieldWild.Ability.ILLUMINATE, Gen4FieldWild.Ability.ARENA_TRAP, Gen4FieldWild.Ability.NO_GUARD]
+const QUIET: Array[int] = [Gen4FieldWild.Ability.STENCH, Gen4FieldWild.Ability.WHITE_SMOKE, Gen4FieldWild.Ability.QUICK_FEET]
+const HOOKS: Array[int] = [Gen4FieldWild.Ability.STICKY_HOLD, Gen4FieldWild.Ability.SUCTION_CUPS]
+const SANDS: Array[int] = [Weather.SANDSTORM, Weather.LAST_SANDSTORM]
+const SNOWS: Array[int] = [Weather.FLAKES, Weather.BLIZZARD, Weather.FLUTTER]
+const HALF_THE_TIME: Dictionary[int, Lead] = {
+	Gen4FieldWild.Ability.MAGNET_PULL: Lead.STEEL, Gen4FieldWild.Ability.STATIC: Lead.ELECTRIC,
+	Gen4FieldWild.Ability.PRESSURE: Lead.STRONGER, Gen4FieldWild.Ability.HUSTLE: Lead.STRONGER, Gen4FieldWild.Ability.VITAL_SPIRIT: Lead.STRONGER,
+	Gen4FieldWild.Ability.INTIMIDATE: Lead.SCARES, Gen4FieldWild.Ability.KEEN_EYE: Lead.SCARES, Gen4FieldWild.Ability.SYNCHRONIZE: Lead.SYNCHRONIZES,
+}
+const CALMING: Array[int] = [224, 320] ## The Cleanse Tag and Pure Incense.
+const SHINY_CHARM: int = 632
+const CLEARED: int = 0x960 ## The flag of the story's end.
+const SWARM_CHANCE: int = 40
+
+var kind: Kind
+var both: bool = false ## Two at once.
+var _field: Gen5Field
+var _table: PackedByteArray
+var _forced: bool
+var _rate: float = 1.0
+var _lead: Lead = Lead.NONE
+var _sharp_eyes: bool = false
+var _first: Dictionary = {}
+var _strength: int = 0 ## The level of whoever would fight.
+
+
+static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
+	var out: PackedByteArray = files.member(&"enc_data", number) if number >= 0 else PackedByteArray()
+	var size: int = SLOTS_AT + (FIRST_SLOTS[Kind.FISHING_RARE] + 5) * ROW
+	return out.slice(season * size, (season + 1) * size) if out.size() >= size * 4 else out
+
+
+func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool) -> void: ## [param forced]: nothing keeps them away.
+	_field = field
+	_table = from
+	kind = of_kind
+	_forced = forced
+	var party: Array = field.state.party
+	_first = party[0] if not party.is_empty() and not party[0].egg else {}
+	_ask_lead()
+	both = kind == Kind.DARK and field.able_mons() >= 2 and field.below(100) < 40 or field.companion() != 0
+	for mon: Dictionary in party:
+		if int(mon.hp) > 0 and not mon.egg:
+			_strength = int(mon.level)
+			break
+
+
+func fishing() -> bool:
+	return kind >= Kind.FISHING
+
+
+func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
+	var ability: int = int(_first.get("ability", 0))
+	if ability in LOUD or fishing() and ability in HOOKS:
+		_rate = 2.0
+	elif ability in QUIET or ability == Gen4FieldWild.Ability.SAND_VEIL and _field.weather in SANDS \
+			or ability == Gen4FieldWild.Ability.SNOW_CLOAK and _field.weather in SNOWS:
+		_rate = 0.5
+	_sharp_eyes = ability == Gen4FieldWild.Ability.COMPOUND_EYES
+	if ability == Gen4FieldWild.Ability.CUTE_CHARM and _field.below(100) < 67:
+		_lead = Lead.CHARMS
+	elif HALF_THE_TIME.has(ability) and _field.below(100) >= 50:
+		_lead = HALF_THE_TIME[ability]
+
+
+func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
+	var out: int = int(base * _rate)
+	if not fishing() and int(_first.get("item", 0)) in CALMING:
+		out = base * 2 / 3
+	return mini(out, 100)
+
+
+## Those who come: none, one, or two when [member both].
+func draw() -> Array[Dictionary]:
+	var slots: PackedByteArray = _swarm()
+	var odds: Array = [100] if not slots.is_empty() else ODDS[0 if kind < Kind.SURF else 1 if kind < Kind.FISHING else 2]
+	if slots.is_empty():
+		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
+		slots = _table.slice(at, at + odds.size() * ROW)
+	var out: Array[Dictionary] = []
+	for turn: int in 2 if both else 1:
+		var row: Dictionary = _choose(slots, odds)
+		if row.species != 0 and not _kept_away(row.level):
+			out.append(create(row.species, row.level, row.form))
+	return out
+
+
+func _swarm() -> PackedByteArray: ## `createSwarm`, as one slot.
+	var where: Dictionary = swarm(_field)
+	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(100) > SWARM_CHANCE:
+		return PackedByteArray()
+	var out := PackedByteArray([0, 0, where.lowest, where.highest])
+	out.encode_u16(0, where.species | where.form << 11)
+	return out
+
+
+static func swarm(field: Gen5Field) -> Dictionary: ## Today's `{zone, species, form, lowest, highest}` once the story is over.
+	if not field.state.flag(CLEARED):
+		return {}
+	var rows: PackedByteArray = Gen5Tables.of(field.files, &"swarms")
+	var at: int = int(field.memory.get("swarm", 0)) * 8
+	at = at if at < rows.size() else 0
+	return {"zone": rows.decode_u16(at), "species": rows.decode_u16(at + 2), "form": rows[at + 4], "lowest": rows[at + 5], "highest": rows[at + 6]}
+
+
+func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncounter_GenWildPokemonParam`
+	var slot: int = _of_type(slots, STEEL) if _lead == Lead.STEEL else _of_type(slots, ELECTRIC) if _lead == Lead.ELECTRIC else -1
+	if slot < 0:
+		var roll: int = _field.below(100)
+		slot = 0
+		while slot < odds.size() - 1 and roll >= odds[slot]:
+			roll -= odds[slot]
+			slot += 1
+	var who: int = slots.decode_u16(slot * ROW)
+	var species: int = who & 0x7FF
+	var range_of: int = maxi(slots[slot * ROW + 3] - slots[slot * ROW + 2], 0)
+	var level: int = slots[slot * ROW + 2] + _field.below(100) % (range_of + 1)
+	var forms: int = maxi(int(_field.data.species(species).get("forms", 1)), 1) if species != 0 else 1
+	var form: int = who >> 11
+	form = _field.below(forms) if form == ANY_FORM else form if form < forms else 0
+	return {"species": species, "form": form, "level": _raised(slots, species, level) if _lead == Lead.STRONGER else level}
+
+
+func _of_type(slots: PackedByteArray, type: int) -> int:
+	var fitting: Array[int] = []
+	for slot: int in slots.size() / ROW:
+		var who: int = slots.decode_u16(slot * ROW)
+		if who & 0x7FF != 0 and who >> 11 != ANY_FORM and _is_of(who, type):
+			fitting.append(slot)
+	return fitting[_field.below(fitting.size())] if not fitting.is_empty() else -1
+
+
+func _is_of(who: int, type: int) -> bool:
+	return Gen5Mon.record(_field.data, who & 0x7FF, who >> 11).types.any(func(own: Variant) -> bool: return int(own) == type)
+
+
+static func _raised(slots: PackedByteArray, species: int, level: int) -> int: ## `FieldEncounter_CheckApplyHighLevelWilds`
+	var most: int = level
+	var ranges: bool = false
+	for at: int in range(0, slots.size(), ROW):
+		ranges = ranges or slots[at + 2] != slots[at + 3]
+		if slots.decode_u16(at) & 0x7FF == species:
+			most = maxi(most, slots[at + 3])
+	return level + 5 if ranges and level + 5 <= most else most
+
+
+func _kept_away(level: int) -> bool: ## `FieldEncounter_CheckLevelRepelled`
+	if _forced:
+		return false
+	if _lead == Lead.SCARES and _strength >= level + 5:
+		return true
+	return not fishing() and int(_field.memory.get("repel", 0)) > 0 and level < _strength
+
+
+func meets(level: int) -> bool: ## One who roams, at that level.
+	return not _kept_away(level)
+
+
+## `FieldEncounter_CreateWildPkm`; [param wanted] may hold `gender`, `shiny`, `hidden_ability` and `no_item`.
+func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dictionary:
+	var data: GameData = _field.data
+	var state: Gen4State = _field.state
+	var chosen: Dictionary = {}
+	if _lead == Lead.CHARMS and int(Gen5Mon.record(data, species, form).gender_ratio) not in [0, 254, 255]:
+		var other: int = {Gen4Mon.GENDER_MALE: Gen4Mon.GENDER_FEMALE, Gen4Mon.GENDER_FEMALE: Gen4Mon.GENDER_MALE}.get(Gen4Mon.gender(data, _first), -1)
+		if other >= 0:
+			chosen["gender"] = other
+	chosen.merge(wanted, true)
+	var rolls: int = 3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1
+	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false),
+		"personality": Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)}
+	if _lead == Lead.SYNCHRONIZES:
+		options["nature"] = int(_first.nature)
+	var mon: Dictionary = Gen5Mon.create(data, species, level, state.random, options)
+	if not wanted.get("no_item", false):
+		mon["item"] = _item_of(Gen5Mon.record(data, species, form).items)
+	return mon
+
+
+func _item_of(items: Array) -> int: ## `FieldEncounter_SetRandomHeldItem`
+	if items[0] == items[1]:
+		return items[0]
+	var odds: Array = ITEM_ODDS[int(kind == Kind.DARK) * 2 + int(_sharp_eyes)]
+	var roll: int = _field.below(100)
+	for index: int in odds.size():
+		roll -= odds[index]
+		if roll < 0:
+			return items[index]
+	return 0

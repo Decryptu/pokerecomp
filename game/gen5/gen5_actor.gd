@@ -64,9 +64,13 @@ func feel(ground: Gen4FieldGround) -> bool: ## `FieldActor_CacheTerrainInfo`
 
 
 func collision_at(ground: Gen4FieldGround, others: Array[Gen4Object], to: Vector3i, way: int) -> int: ## `ActorRouteCollCheck`
+	return stopped_at(ground, others, position, to, way)
+
+
+func stopped_at(ground: Gen4FieldGround, others: Array[Gen4Object], from: Vector3i, to: Vector3i, way: int) -> int: ## As if it stood there.
 	var land: Gen5FieldGround = ground
 	var bits: int = OUT_OF_RANGE if outside_range(to.x, to.z) else 0
-	bits |= land.stops(position, way, size)
+	bits |= land.stops(from, way, size)
 	var there: int = land.height(position.y, Gen4FieldGround.centre(to.x), Gen4FieldGround.centre(to.z))
 	var top: int = position.y if there == Gen4FieldGround.NO_HEIGHT else there
 	return bits | SOMEONE if meets(others, Vector3i(to.x, top >> 15, to.z)) else bits

@@ -12,6 +12,7 @@ var zone: int = -1
 var season: int = 0
 var looks: Gen5ActorLooks = null
 var holes: Array[Vector2i] = [] ## Those of the zone that boulders have filled.
+var fallen: Dictionary = {} ## Boulders lying in holes: `"zone:id"` to a position, saved with the field.
 var _moves: Array[Gen4ScriptMovement] = []
 
 
@@ -23,12 +24,38 @@ func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last 
 	zone = number
 	events = there
 	_moves.clear()
+	holes.clear()
 	for who: Gen4Object in list.duplicate():
 		if who != player and not who.persistent:
 			list.erase(who)
 	for row: Dictionary in events.people:
 		if find(row.id) == null and not _state.flag(row.flag):
-			_add_row(row)
+			var who: Gen5Actor = _add_row(row)
+			if fallen.has(_name_of(who)):
+				_lay_down(who, Gen5FieldChanges.spot(fallen[_name_of(who)]))
+
+
+func _name_of(who: Gen5Actor) -> String:
+	return "%d:%d" % [zone, who.id]
+
+
+func _lay_down(who: Gen5Actor, at: Vector3i) -> void:
+	who.stand_at(at, false)
+	who.flies = true
+	who.solid = false
+	holes.append(Vector2i(who.tile.x, who.tile.z))
+
+
+func fill_hole(boulder: Gen5Actor) -> void: ## `SaveActorStrengthRockPosition`: where it is now, for good.
+	var at: Vector3i = boulder.position
+	fallen[_name_of(boulder)] = [at.x, at.y, at.z]
+	_lay_down(boulder, at)
+
+
+func forget_boulders() -> void: ## Those of this zone are back where they were on the next visit.
+	for key: String in fallen.keys():
+		if key.begins_with("%d:" % zone):
+			fallen.erase(key)
 
 
 func _add_row(row: Dictionary) -> Gen5Actor:

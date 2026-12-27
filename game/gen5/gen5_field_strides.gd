@@ -1,0 +1,54 @@
+class_name Gen5FieldStrides
+extends RefCounted
+## What counts the player's steps (`CheckPerStepEvents`): phenomena, friendship, eggs, repels and Hidden Grottoes.
+
+const TOTAL_MOST: int = 9999
+const FRIENDSHIP_EVERY: int = 128
+const EGG: int = 0x8CA
+const REPEL_ENDS: int = 0x2792
+const REPEL_AGAIN: int = 0x27A0
+const GROTTO_EVERY: int = 256
+
+var _field: Gen5Field
+
+
+func _init(field: Gen5Field) -> void:
+	_field = field
+
+
+func step() -> bool: ## Whether a script or a battle began.
+	var memory: Dictionary = _field.memory
+	memory["steps"] = (int(memory.get("steps", 0)) + 1) % (TOTAL_MOST + 1)
+	_field.put({"kind": "step"})
+	if _field.encounters.phenomenon.step():
+		return true
+	_befriend()
+	if _field.daycare.step() or _field.daycare.hatching() >= 0:
+		_field.run_script(EGG)
+		return true
+	if _repel():
+		return true
+	if _field.family == Gen5Layout.SECOND and int(memory.steps) % GROTTO_EVERY == 0:
+		_field.grottoes.pass_steps()
+	return false
+
+
+func _befriend() -> void:
+	var memory: Dictionary = _field.memory
+	memory["friendship_steps"] = (int(memory.get("friendship_steps", 0)) + 1) % FRIENDSHIP_EVERY
+	if int(memory.friendship_steps) != 0:
+		return
+	for mon: Dictionary in _field.state.party:
+		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.zone, _field.state.random)
+
+
+func _repel() -> bool:
+	var left: int = int(_field.memory.get("repel", 0))
+	if left == 0:
+		return false
+	_field.memory["repel"] = left - 1
+	if left > 1:
+		return false
+	var another: bool = _field.family == Gen5Layout.SECOND and _field.encounters.has_repel()
+	_field.run_script(REPEL_AGAIN if another else REPEL_ENDS)
+	return true

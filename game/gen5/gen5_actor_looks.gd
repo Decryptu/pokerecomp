@@ -5,6 +5,7 @@ extends RefCounted
 const ROW: int = 28
 const FIRST: int = 4
 const NOBODY: int = 10 ## Whose record stands in for codes that have none.
+const ANY_SEX: int = 2
 
 enum Shape { WIDE = 11, DEEP = 12 }
 
@@ -40,3 +41,12 @@ func of(code: int) -> Dictionary:
 
 func _row(code: int) -> int:
 	return _at.get(code, FIRST + NOBODY * ROW)
+
+
+static func of_mon(files: Gen4Files, species: int, form: int, sex: int) -> int: ## The code of a Pokémon that walks about (`GetPokemonFieldOBJCODE`).
+	var rows: PackedInt32Array = files.member(&"walking_mons", 0).to_int32_array()
+	for at: int in range(0, rows.size() - 1, 2):
+		var for_sex: int = rows[at] >> 16
+		if rows[at] & 0xFFFF == species and (for_sex == ANY_SEX or for_sex == sex) and rows[at + 1] & 0xFFFF == form:
+			return rows[at + 1] >> 16 & 0xFFFF
+	return rows[1] >> 16 & 0xFFFF
