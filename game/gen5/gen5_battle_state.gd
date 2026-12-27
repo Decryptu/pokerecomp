@@ -112,6 +112,7 @@ func _init(source: GameData, given: Dictionary) -> void:
 	for turns_ago: int in KEPT_TURNS:
 		fainted.append([])
 	_seat()
+	_count_sleep()
 	places.resize(PLACES)
 	places.fill(NOBODY)
 	last_places.resize(mons.size())
@@ -134,6 +135,21 @@ func _seat() -> void: ## Gives every client its party and its places.
 	for id: int in CLIENTS:
 		if id in place_clients:
 			clients[id] = _client(id, parties[id])
+
+
+## The console makes every party twice, for the clients then for the rules, and draws each time; then
+## its dice start over.
+func _count_sleep() -> void:
+	var before: int = random.value
+	var seated: Array = clients.filter(func(client: Client) -> bool: return client != null)
+	var together: Array = [seated] if seated.size() == 2 else seated.map(func(client: Client) -> Array: return [client])
+	for party: Array in together:
+		for _copy: int in 2:
+			for client: Client in party:
+				for mon: Gen5Battler in client.party:
+					if mon.has(Gen5BattleIds.SLEEP):
+						mon.conditions[Gen5BattleIds.SLEEP] = Gen5Condition.turns(2 + random.below(3))
+	random.value = before
 
 
 func has_launcher() -> bool: ## The Wonder Launcher instead of the bag.

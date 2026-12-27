@@ -50,6 +50,8 @@ var ai_done: bool = false
 var ai_flees: bool = false
 var ai_turn_random: int = 0
 
+var _ai_slow: bool = false ## The console ran out of time over a command.
+var _ai_guessed: int = 0 ## The species whose abilities it read last.
 var _ai_methods: Array[Callable] = []
 var _ai_seen_moves: Dictionary = {} ## By client and place, the first four moves it saw there.
 
@@ -80,8 +82,23 @@ func _ai_run(slot: int) -> void:
 	ai_at = 0
 	ai_done = false
 	while not ai_done:
+		_ai_slow = ai_at == 0
 		ai_at += 2
 		_ai_methods[ai_script.decode_u16(ai_at - 2)].call()
+		if _ai_slow and style == ROTATION and not ai_done:
+			look_at_any()
+
+
+func look_at(place: int) -> void:
+	ai_to = place
+	ai_foe = holder(place)
+
+
+## One of a rotation's three. The console starts over with another whenever its thinking takes longer
+## than a frame: after it reads a script or a species, or works out what a move does.
+func look_at_any() -> void:
+	var foes: Array = range(PLACES).filter(func(at: int) -> bool: return at & 1 != ai_from & 1 and holder(at) != null and not holder(at).is_fainted())
+	look_at(foes[script_random.below(foes.size())])
 
 
 func _ai_remember_move() -> void:
@@ -96,7 +113,7 @@ func _ai_seen(place: int) -> Array:
 
 ## What a move would do, with nobody's knowledge of an Illusion; [param rolls] false for the least.
 func ai_damage(attacker: Gen5Battler, target: Gen5Battler, number: int, rolls: bool) -> int:
-	if number == 0 or move(number).category == STATUS:
+	if number == 0 or move(number).power == 0:
 		return 0
 	simulating += 1
 	var seen: Gen5Battler = seen_as(target)
@@ -411,6 +428,7 @@ func _ai_if_other_stronger() -> void:
 func _ai_rate_damage() -> void: ## 0 for none, 1 when another move does more, 2 for the best.
 	var rolls: bool = _ai_read() != 0
 	var damage: int = ai_damage(ai_own, ai_foe, ai_move, rolls)
+	_ai_slow = _ai_slow or move(ai_move).power != 0
 	ai_loaded = 0 if damage == 0 else 1 if _ai_has_stronger(ai_own, damage, rolls) else 2
 
 
@@ -457,6 +475,8 @@ func _ai_guess_ability() -> int: ## `GuessAbility`: sure of its own side's, and 
 	var shown: int = shown_abilities[place_held(mon.id)]
 	if shown != 0 or mon.ability in TELLTALE:
 		return shown if shown != 0 else mon.ability
+	_ai_slow = _ai_slow or mon.species != _ai_guessed
+	_ai_guessed = mon.species
 	var kind: Dictionary = Gen5Mon.record(data, mon.species, mon.form)
 	var could: Array = ((kind["abilities"] as Array) + [kind["hidden_ability"]]).filter(func(one: Variant) -> bool: return int(one) != 0)
 	return int(could[script_random.below(could.size())])
@@ -539,6 +559,7 @@ func _ai_load_item() -> void:
 
 
 func _ai_load_item_effect() -> void:
+	_ai_slow = true
 	ai_loaded = int(item(_ai_read_who().item).get("hold_effect", 0))
 
 

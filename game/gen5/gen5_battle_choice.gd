@@ -67,7 +67,7 @@ func why_unselectable(mon: Gen5Battler, number: int) -> Array: ## The message th
 	if mon.has(ENCORE) and mon.condition_param(ENCORE) != number:
 		return [STD, 0x64, mon.id, mon.condition_param(ENCORE)]
 	var reasons: Dictionary = {
-		0x23B: mon.has(TAUNT) and move(number).category == STATUS, 0x244: mon.has(TORMENT) and number == mon.last_used,
+		0x23B: mon.has(TAUNT) and move(number).power == 0, 0x244: mon.has(TORMENT) and number == mon.last_used,
 		0x253: mon.has(DISABLE) and number == mon.condition_param(DISABLE), 0x37A: mon.has(HEAL_BLOCK) and has_move_flag(number, HEALING),
 		0x24D: is_imprisoned(mon, number), 0x43E: has_field(GRAVITY) and has_move_flag(number, GRAVITY_BLOCKS),
 	}
@@ -90,7 +90,7 @@ func what_traps(mon: Gen5Battler) -> Array: ## `IsMonTrapped`: the message, empt
 		var ability: int = mons[number].active_ability()
 		if _is_caught_by(mon, ability):
 			return [SET, 0x365, number, ability]
-	return [STD, TRAPPED] if Gen5ConditionRules.is_trapped(mon) else []
+	return [STD, TRAPPED] if Gen5ConditionRules.is_trapped(mon) or mon.has(INGRAIN) else []
 
 
 func _is_caught_by(mon: Gen5Battler, ability: int) -> bool:
