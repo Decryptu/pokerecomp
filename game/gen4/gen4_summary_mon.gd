@@ -160,7 +160,7 @@ func show_moves(moves: Array, contest: bool = false) -> void: ## [param moves] b
 
 func _plate(sprite: Gen4Sprite, number: int) -> void:
 	sprite.show_cells(Gen4TypeIcons.type(data, number))
-	paint(sprite, TYPES_ROW + Gen4TypeIcons.TYPE_ROWS[number])
+	paint(sprite, TYPES_ROW + Gen4TypeIcons.row_of(data, number))
 
 
 func show_class(move: int) -> void: ## Physical, special or neither; none for no move.

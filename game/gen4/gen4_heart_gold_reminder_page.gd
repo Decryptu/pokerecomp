@@ -415,7 +415,7 @@ func _show_known() -> void: ## The upper screen: who it is about, and the moves 
 		var move: Dictionary = data.move(int(moves[place]))
 		_write_move(known, place, move, int(_mon["pp"][place]), Gen4Mon.slot_max_pp(data, _mon, place))
 		var plate: Gen4Sprite = top.sprite(Gen4TypeIcons.type(data, int(move["type"])), 0, KNOWN_PLATES_AT + Vector2i(0, LINE * place), TEXT_LAYER)
-		plate.row = Gen4TypeIcons.TYPE_ROWS[int(move["type"])]
+		plate.row = Gen4TypeIcons.row_of(data, int(move["type"]))
 	var look: Array = Gen4Pics.picture(data, _mon)
 	var picture: Gen4Sprite = top.sprite(look[0], 0, PICTURE_AT, TEXT_LAYER, 1)
 	picture.palette = Gen4Palette.new(Gen4Palette.ROW)
@@ -440,7 +440,7 @@ func _show_list() -> void:
 			var move: Dictionary = data.move(_moves[index])
 			_write_move(_names, row, move, int(move["pp"]), int(move["pp"]))
 			_plates[row].show_cells(Gen4TypeIcons.type(data, int(move["type"])))
-			_plates[row].row = PLATE_ROW + Gen4TypeIcons.TYPE_ROWS[int(move["type"])]
+			_plates[row].row = PLATE_ROW + Gen4TypeIcons.row_of(data, int(move["type"]))
 
 
 func _select(number: int) -> void: ## What move [param number] does, or nothing for 0.

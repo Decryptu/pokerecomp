@@ -55,7 +55,7 @@ func box_name(index: int) -> String:
 
 
 func set_species(mon: Variant, species: int) -> Dictionary: ## In its first form, but for one its held item gives it.
-	if not data.species(species).is_empty():
+	if data.has_species(species):
 		mon["form"] = 0
 	var result: Dictionary = super(mon, species)
 	return _settled(mon) if bool(result["ok"]) else result
@@ -120,7 +120,7 @@ func _calculate(mon: Dictionary) -> void:
 
 
 func _new_mon(species: int, level: int) -> Dictionary: ## Met today where the player stands.
-	if data.species(species).is_empty():
+	if not data.has_species(species):
 		return {}
 	var mon: Dictionary = Gen4Mon.create(data, species, clampi(level, 1, Gen4Mon.MAX_LEVEL), state.random)
 	var today: Dictionary = Time.get_date_dict_from_system()

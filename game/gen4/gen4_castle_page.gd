@@ -261,7 +261,7 @@ func _tell(entry: int, slots: Dictionary = {}) -> void: ## Until a button is pre
 
 
 func _species(slot: int) -> String:
-	return data.gen4_names(&"species_names")[int(mons[slot]["species"])]
+	return Gen4Records.species_name(data, int(mons[slot]["species"]))
 
 
 func _choose(entries: Array, corner: Vector2i, wide: int) -> int: ## `Menu_ProcessInput`: a row from 0, or [constant Gen4List.CANCEL].

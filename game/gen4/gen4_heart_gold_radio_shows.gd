@@ -175,7 +175,7 @@ func _talk() -> PackedStringArray: ## `RadioShow_PokemonTalk_Init`, `RadioShow_P
 
 
 func _species(number: int) -> String:
-	return _field.data.gen4_names(&"species_names")[number]
+	return Gen4Records.species_name(_field.data, number)
 
 
 func _about(text: int, label: int, species: int) -> String:

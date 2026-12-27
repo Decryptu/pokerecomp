@@ -125,7 +125,7 @@ static func render_gen4(data: GameData, kind: StringName, id: String, frames: in
 	var archive := NdsSoundArchive.new(data.gen4_files().member)
 	var engine := Gen4AudioEngine.new(archive, Gen4Layout.family(data.id), Gen4Tables.of(data.gen4_files(), &"gb_songs"))
 	if kind == &"cry":
-		engine.cries.play(id.to_int(), 0, id.get_slice(":", 1).to_int() if ":" in id else Gen4AudioCries.Way.NORMAL, Gen4AudioCries.ARCHIVE_VOLUME, 0, 0)
+		engine.cries.play(data.species_like(id.to_int()), 0, id.get_slice(":", 1).to_int() if ":" in id else Gen4AudioCries.Way.NORMAL, Gen4AudioCries.ARCHIVE_VOLUME, 0, 0)
 	else:
 		var number: int = id.to_int() if id.is_valid_int() else archive.id_of(id)
 		if not (engine.play_music(number) if kind == &"music" else engine.play_effect(number)):

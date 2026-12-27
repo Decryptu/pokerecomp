@@ -94,9 +94,8 @@ func cmd_get_battle_hall_record_keeper_stats(_context: Gen4ScriptContext, values
 func cmd_show_battle_hall_record_mon_selection_menu(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	var talk: Gen4ScriptTalk = host.helper(Gen4ScriptTalk)
 	talk.start_menu(Gen4ScriptTalk.MENU_TEXTS[field.family], PackedInt32Array([20, 1, 0, 1, values[2]]))
-	var names: PackedStringArray = field.data.gen4_names(&"species_names")
 	for species: int in Gen4PokedexOrder.members(field.data.gen4_files(), LETTERS + values[1]):
 		if _hall().record(values[0], species) > 0:
-			talk.add_row(names[species], species)
+			talk.add_row(Gen4Records.species_name(field.data, species), species)
 	talk.add_row(host.text(Gen4ScriptTalk.MENU_TEXTS[field.family], EXIT), Gen4ScriptTalk.CANCELLED)
 	return talk.show(context, {"list": true, "place": true, "top": host.variable(values[3]), "at": host.variable(values[4])}, PackedInt32Array([values[3], values[4]]))

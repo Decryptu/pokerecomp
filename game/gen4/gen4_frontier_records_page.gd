@@ -163,7 +163,7 @@ func _castle() -> Array[PackedStringArray]:
 func _species_streaks() -> Array[PackedStringArray]:
 	var rules := Gen4FrontierBattleHall.new(data, state)
 	var latest: bool = _halls.stat(Gen4FrontierBattleHall.place(mode, Gen4FrontierBattleHall.Stat.SPECIES)) == species
-	return [_row(Gen4Text.filled(word(Entry.SPECIES), {0: data.gen4_names(&"species_names")[species]})),
+	return [_row(Gen4Text.filled(word(Entry.SPECIES), {0: Gen4Records.species_name(data, species)})),
 		_row(word(Entry.PREV), _filled(Entry.STREAK, _halls.stat(Gen4FrontierBattleHall.place(mode, Gen4FrontierBattleHall.Stat.LATEST)) if latest else 0)),
 		_row(word(Entry.RECORD), _filled(Entry.STREAK, rules.record(mode, species)))]
 

@@ -306,7 +306,7 @@ func _show_facts(mon: Dictionary) -> void:
 		return
 	var species: int = int(mon["species"])
 	_facts.write(_font, String(mon["nickname"]), 8, 0)
-	_facts.write(_font, data.gen4_names(&"species_names")[species], 16, 16)
+	_facts.write(_font, Gen4Records.species_name(data, species), 16, 16)
 	if int(mon.get("item", 0)) != 0:
 		_facts.write(_font, Gen4Records.item_text(data, Gen4Migration.item_of(files, int(mon["item"]))), 152, 16)
 	_facts.write(_font, Gen4SummaryText.padded(Gen3Mon.level_for_exp(migration.from, species, int(mon["exp"])), 3), 100, 8)

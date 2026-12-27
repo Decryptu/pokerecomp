@@ -135,7 +135,7 @@ func show_info(areas: Array[Rect2i], mon: Dictionary, dex: int, side: Align) -> 
 	var level: int = int(mon["level"])
 	var left: int = Gen4Mon.exp_for_level(data, species, level + 1) - int(mon["exp"]) if level < Gen4Mon.MAX_LEVEL else 0
 	line(areas[0], str(dex).pad_zeros(3) if dex != 0 else entries[Entry.UNKNOWN], &"red" if Gen4Mon.is_shiny(mon) else &"black", Align.CENTRE)
-	line(areas[1], data.gen4_names(&"species_names")[species], &"black", Align.CENTRE)
+	line(areas[1], Gen4Records.species_name(data, species), &"black", Align.CENTRE)
 	line(areas[2], String(mon["ot_name"]), &"red" if int(mon["ot_gender"]) != 0 else &"blue", Align.CENTRE)
 	line(areas[3], str(int(mon["ot_id"]) & 0xFFFF).pad_zeros(5), &"black", Align.CENTRE)
 	line(areas[4], padded(int(mon["exp"]), 7), &"black", side)

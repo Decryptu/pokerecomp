@@ -72,7 +72,7 @@ func _draw_detail(index: int, y: int) -> void: ## What a page's row has besides 
 	_window.write(Gen4Font.of(data), String(row.get("detail", "")), _list.text_x, y + LINE)
 	_window.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	var species: int = int((row.get("icon", {}) as Dictionary).get("species", 0))
-	if species > 0 and not data.species(species).is_empty():
+	if species > 0 and data.has_species(species):
 		var icon: Gen4Sprite = top.sprite(Gen4Pics.icon(data, species), 0, ICON_AT + Vector2i(0, y))
 		icon.row = Gen4Pics.icon_row(data, species)
 		_icons.append(icon)

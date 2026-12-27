@@ -293,7 +293,7 @@ func _write(window: Gen4Window, mon: Dictionary) -> void:
 	if mon.is_empty():
 		return
 	window.colours(15, 2, 0)
-	window.write(Gen4Font.of(data), data.gen4_names(&"species_names")[int(mon["species"])], NAME_X)
+	window.write(Gen4Font.of(data), Gen4Records.species_name(data, int(mon["species"])), NAME_X)
 	var gender: int = Gen4Mon.gender(data, mon)
 	if gender < 2:
 		_tint(window, gender)

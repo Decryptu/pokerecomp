@@ -73,6 +73,8 @@ func rows(page: Dictionary) -> Dictionary[int, String]: ## By the line they stan
 
 
 func _name(names: StringName, index: int) -> String:
+	if Gen4Pics.is_added(index):
+		return Gen4Records.species_name(data, index) if names == &"species_names" else String(data.trainer(index).get("name", ""))
 	var all: PackedStringArray = data.gen4_names(names)
 	return all[index] if index >= 0 and index < all.size() else ""
 

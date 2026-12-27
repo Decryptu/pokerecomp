@@ -111,7 +111,7 @@ func encounter_reach_revision() -> int:
 
 
 func wild_species_available(species: int) -> bool:
-	return not data.species(species).is_empty()
+	return data.has_species(species)
 
 
 func wild_icon(entry: Dictionary) -> int: # A visible wild Pokémon's.

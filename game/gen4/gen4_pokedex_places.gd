@@ -54,6 +54,8 @@ func is_empty() -> bool:
 
 
 func _list(species: int, kind: int) -> PackedInt32Array: ## Up to the 0 that ends each.
+	if species >= SPECIES:
+		return []
 	var out: PackedInt32Array = _files.member(_archive, Member.LISTS + SPECIES * kind + species).to_int32_array()
 	return out.slice(0, maxi(out.size() - 1, 0))
 

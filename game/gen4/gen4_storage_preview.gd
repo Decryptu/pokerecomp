@@ -75,7 +75,7 @@ func show(mon: Dictionary) -> void: ## `{}` for nobody.
 	if mon.is_empty():
 		return
 	var font: Gen4Font = Gen4Font.of(data)
-	_species.write(font, mon["nickname"] if mon["egg"] else data.gen4_names(&"species_names")[mon["species"]], NAME_X)
+	_species.write(font, mon["nickname"] if mon["egg"] else Gen4Records.species_name(data, mon["species"]), NAME_X)
 	_draw_picture()
 	if mon["egg"]:
 		return
@@ -158,7 +158,7 @@ func _draw_page(page: Page, y: int) -> void:
 			var types: Array = Gen4Mon.types(data, _mon)
 			for index: int in 1 if types[0] == types[1] else 2:
 				var icon: Gen4Sprite = surface.sprite(Gen4TypeIcons.type(data, types[index]), 0, TYPE_AT + Vector2i(index * TYPE_APART, y), 3, 46)
-				icon.row = TYPE_ROW + Gen4TypeIcons.TYPE_ROWS[types[index]]
+				icon.row = TYPE_ROW + Gen4TypeIcons.row_of(data, types[index])
 				_types.append(icon)
 
 

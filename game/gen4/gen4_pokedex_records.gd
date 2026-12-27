@@ -21,7 +21,7 @@ const LATER_FORMS: Dictionary[StringName, Array] = {&"diamond": [], &"platinum":
 
 static func meet(data: GameData, state: Gen4State, mon: Dictionary) -> void: ## `Pokedex_Encounter`
 	var species: int = int(mon.get("species", 0))
-	if species <= 0 or species > Gen4FieldRecords.SPECIES:
+	if species <= 0 or not data.has_species(species):
 		return
 	_note_gender(data, state, mon)
 	if species == SPINDA and not state.dex_seen.has(species):
@@ -35,7 +35,7 @@ static func meet(data: GameData, state: Gen4State, mon: Dictionary) -> void: ## 
 
 static func own(data: GameData, state: Gen4State, mon: Dictionary) -> void: ## `SaveData_UpdateCatchRecords`: caught, hatched, traded for or given.
 	var species: int = int(mon.get("species", 0))
-	if bool(mon.get("egg", false)) or species <= 0 or species > Gen4FieldRecords.SPECIES:
+	if bool(mon.get("egg", false)) or species <= 0 or not data.has_species(species):
 		return
 	var family: StringName = Gen4Layout.family(data.id)
 	if not state.dex_caught.has(species):

@@ -150,8 +150,9 @@ static func liked_flavor(mon: Dictionary) -> int: ## [constant FLAVORS] for a na
 
 
 static func dex_number(data: GameData, state: Gen4State, species: int) -> int: ## The national number, or the region's until the player has the National Dex.
-	if bool((state.extra.get("dex", {}) as Dictionary).get("national", false)):
-		return species
+	var national: bool = bool((state.extra.get("dex", {}) as Dictionary).get("national", false))
+	if national or Gen4Pics.is_added(species):
+		return Gen4PokedexText.number(data, species, national)
 	var numbers: PackedByteArray = data.gen4_files().member(DEX_NUMBERS.get(Gen4Layout.family(data.id), DEX_NUMBERS_ELSEWHERE), 0)
 	return numbers.decode_u16(species * 2) if species * 2 + 1 < numbers.size() else 0
 

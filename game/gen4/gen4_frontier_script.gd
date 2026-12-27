@@ -490,11 +490,11 @@ func _do_buffer_move_name(values: Array[int]) -> void:
 
 
 func _do_buffer_type_name(values: Array[int]) -> void:
-	page.words[values[0]] = page.data.gen4_names(&"type_names")[values[1]]
+	page.words[values[0]] = Gen4Records.type_name(page.data, values[1])
 
 
 func _do_buffer_species_name(values: Array[int]) -> void:
-	page.words[values[0]] = page.data.gen4_names(&"species_names")[values[1]]
+	page.words[values[0]] = Gen4Records.species_name(page.data, values[1])
 
 
 func _do_get_link_broken(values: Array[int]) -> void:

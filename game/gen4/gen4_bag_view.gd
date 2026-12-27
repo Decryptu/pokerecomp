@@ -329,7 +329,7 @@ func machine(item: int) -> void: ## `BagUI_PrintTMHMMoveStats`, in place of the 
 	_move_value(int(move["accuracy"]), 0, 32)
 	_types.append(surface.sprite(Gen4TypeIcons.type(data, move["type"]), 0, Vector2i(64, 152)))
 	_types.append(surface.sprite(Gen4TypeIcons.class_of_move(data, move["class"]), 0, Vector2i(168, 152)))
-	_types[0].row = Row.TYPES + Gen4TypeIcons.TYPE_ROWS[move["type"]]
+	_types[0].row = Row.TYPES + Gen4TypeIcons.row_of(data, move["type"])
 	_types[1].row = Row.TYPES + Gen4TypeIcons.CLASS_ROWS[move["class"]]
 
 

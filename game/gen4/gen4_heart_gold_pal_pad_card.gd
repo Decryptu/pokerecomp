@@ -239,7 +239,7 @@ func _tell(window: Gen4Window, row: Array) -> void:
 	match entry:
 		SPECIES:
 			font = Gen4Font.of(page.data)
-			words = page.data.gen4_names(&"species_names")[page.friends.stat(friend, SPECIES_STAT)]
+			words = Gen4Records.species_name(page.data, page.friends.stat(friend, SPECIES_STAT))
 		ACTIVE: words = page.text(entry + int(page.friends.is_active(friend, what)))
 		GAME_TEXT: words = page.text(entry, {0: page.data.gen4_text(GAMES)[what]})
 		_: words = page.text(entry, {} if what == null else {0: _figures(what)})

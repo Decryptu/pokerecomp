@@ -32,6 +32,7 @@ var chatot_cry: String = "": ## What the player's Chatot was taught, as [Gen4Cha
 var _output := NdsSoundOutput.new()
 var _engine: Gen4AudioEngine = _open_engine(Gen4Files.new(), RomRegistry.PLATINUM) ## Silent until a game is opened.
 var _files: Gen4Files = null ## Which the archive reads.
+var _data: GameData = null
 var _lock := Mutex.new() ## Over `_engine`, which the output's thread steps.
 var _late: Array[Callable] = [] ## Asked while the thread was busy with a step; it runs them before the next.
 var _late_lock := Mutex.new()
@@ -56,6 +57,7 @@ func open(data: GameData) -> bool: ## False, and silent from then on, when the c
 	_run_late()
 	_engine = opened
 	_files = files
+	_data = data
 	_lock.unlock()
 	_ids.clear()
 	_answers.clear()
@@ -198,7 +200,7 @@ func play_cry(
 	species: int, form: int = 0, variation: Gen4AudioCries.Way = Gen4AudioCries.Way.NORMAL,
 	volume: int = Gen4AudioCries.ARCHIVE_VOLUME, pan: int = 0, delay: int = 0, own: bool = true
 ) -> void:
-	_do(_engine.cries.play.bind(species, form, variation, volume, pan, delay, own))
+	_do(_engine.cries.play.bind(_data.species_like(species) if _data != null else species, form, variation, volume, pan, delay, own))
 
 
 func stop_cry(frames: int = 0) -> void:
