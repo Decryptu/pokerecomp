@@ -78,6 +78,8 @@ func fight(setup: Dictionary) -> void:
 		results = answer if answer is Dictionary else {}
 		_take_in()
 		_count(setup)
+		if setup.kind == Kind.WILD:
+			_field.roamers.after_battle(setup, _result())
 		_field.funfest.after_battle(setup, results)
 		_busy = false)
 

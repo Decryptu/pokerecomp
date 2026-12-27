@@ -209,6 +209,10 @@ func get_tournament_get_slot_trainer_obj_codes(_values: PackedInt32Array) -> Arr
 	return range(3).map(func(place: int) -> int: return games.look_of(games.last(place)))
 
 
+func get_tournament_get_slot_trainer_obj_codes_31(values: PackedInt32Array) -> Array:
+	return get_tournament_get_slot_trainer_obj_codes(values)
+
+
 func get_world_tournament_is_trainer_beaten(values: PackedInt32Array) -> bool:
 	return games.has_met(values[0])
 
@@ -218,6 +222,10 @@ func cmd_tournament_show_win_record(_context: Gen5ScriptContext, values: PackedI
 
 
 # What a Mix tournament lends.
+
+
+func do_tournament_reset_picks(_values: PackedInt32Array) -> void:
+	games.reset_picks()
 
 
 func do_tournament_reset_picks_31(_values: PackedInt32Array) -> void:

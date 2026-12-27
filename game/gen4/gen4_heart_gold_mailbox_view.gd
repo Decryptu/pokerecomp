@@ -30,6 +30,11 @@ const ON_CANCEL: int = 4
 const FADED := Vector2i(4, 12) ## What is left of the names over what is behind them.
 const LETTER_COLOURS: int = 2 ## Rows.
 
+var archive: StringName = ARCHIVE
+var paper: StringName = Gen4MailPage.ARCHIVE ## The letters' own archive.
+var first: int = 0 ## Of [enum Member] in the archive.
+var bank: int = BANK
+var inks: Array[Vector2i] = NAME_INKS
 var slots: Array[int] = [] ## Those with a letter in them.
 var texts: PackedStringArray
 var _data: GameData
@@ -52,42 +57,71 @@ func _init(data: GameData, state: Gen4State, top: Gen4Surface, bottom: Gen4Surfa
 	_state = state
 	_top = top
 	_bottom = bottom
-	texts = data.gen4_text(BANK)
+	_set_up()
+	texts = data.gen4_text(bank)
 	_load()
 	_make_parts()
 	for place: int in PLACES + 1:
 		_buttons.append(_bottom.window(OVER if place == PLACES else NAMES, Rect2i(_corner(place) + NAME.position, NAME.size), ROW))
-	_numbers = _bottom.window(OVER, NUMBERS)
-	_numbers.palette.put(Gen4Font.text_colours(data))
-	_leave = _bottom.window(OVER, LEAVE)
-	_leave.palette.put(Gen4Font.text_colours(data))
-	var title: Gen4Window = _top.window(2, TITLE)
-	title.palette.put(Gen4Font.text_colours(data))
-	title.fill(0)
-	title.colours(1, 2, 0)
-	_write_centred(title, Gen4Font.of(data), texts[Text.TITLE])
+	_write_labels()
 	count()
 
 
+func _set_up() -> void: ## What is another game's own.
+	pass
+
+
+func _write_labels() -> void:
+	_numbers = _bottom.window(OVER, NUMBERS)
+	_numbers.palette.put(Gen4Font.text_colours(_data))
+	_leave = _bottom.window(OVER, LEAVE)
+	_leave.palette.put(Gen4Font.text_colours(_data))
+	_write_title(TITLE, Gen4Font.text_colours(_data))
+
+
+func _write_title(area: Rect2i, colours: PackedByteArray) -> void:
+	var title: Gen4Window = _top.window(2, area)
+	title.palette.put(colours)
+	title.fill(0)
+	title.colours(1, 2, 0)
+	_write_centred(title, _font(), texts[Text.TITLE])
+
+
+func _font() -> Gen4Font:
+	return Gen4Font.of(_data)
+
+
+func _name_font() -> Gen4Font:
+	return Gen4Font.of(_data, Gen4Font.BUTTONS_HEARTGOLD)
+
+
+func letter_in(slot: int) -> Gen4Mail:
+	return Gen4Mail.in_box(_state, slot)
+
+
 func _load() -> void:
-	_top.layer(3).load_tiles(_files, ARCHIVE, Member.TOP_TILES)
-	_top.layer(3).load_map(_files, ARCHIVE, Member.TOP_MAP)
-	_top.colours.load(_files, ARCHIVE, Member.TOP_COLOURS)
+	_top.layer(3).load_tiles(_files, archive, first + Member.TOP_TILES)
+	_top.layer(3).load_map(_files, archive, first + Member.TOP_MAP)
+	_top.colours.load(_files, archive, first + Member.TOP_COLOURS)
 	for layer: int in [OVER, NAMES, 3]:
-		_bottom.layer(layer).load_tiles(_files, ARCHIVE, Member.TILES)
-	_bottom.layer(3).load_map(_files, ARCHIVE, Member.MAP)
-	_bottom.colours.load(_files, ARCHIVE, Member.COLOURS)
-	_bottom.sprite_colours.load(_files, ARCHIVE, Member.SPRITE_COLOURS)
-	_button = Nds2d.screen(_files.unpacked(ARCHIVE, Member.BUTTON))
+		_bottom.layer(layer).load_tiles(_files, archive, first + Member.TILES)
+	_bottom.layer(3).load_map(_files, archive, first + Member.MAP)
+	_bottom.colours.load(_files, archive, first + Member.COLOURS)
+	_bottom.sprite_colours.load(_files, archive, first + Member.SPRITE_COLOURS)
+	_button = Nds2d.screen(_files.unpacked(archive, first + Member.BUTTON))
+	_behind = _name_back()
+
+
+func _name_back() -> Image:
 	var pixels := PackedByteArray()
 	for tile: int in NAME_TILES:
 		for index: int in NAME.size.x:
 			pixels.append_array(_bottom.layer(3).tiles.slice(tile * Nds2d.TILE_PIXELS, (tile + 1) * Nds2d.TILE_PIXELS))
-	_behind = Nds2d.tiles_to_image(pixels, NAME.size.x)
+	return Nds2d.tiles_to_image(pixels, NAME.size.x)
 
 
 func _make_parts() -> void:
-	var cells: Gen4Cells = Gen4Cells.open(_files, ARCHIVE, Member.SPRITE_TILES, Member.CELLS, Member.ANIMS)
+	var cells: Gen4Cells = Gen4Cells.open(_files, archive, first + Member.SPRITE_TILES, first + Member.CELLS, first + Member.ANIMS)
 	for part: int in SPOTS.size():
 		var sprite: Gen4Sprite = _bottom.sprite(cells, SEQUENCES[part], SPOTS[part], 1 if part == Part.CURSOR else 3, 1 if part == Part.CURSOR else 0)
 		sprite.speed = 1.0
@@ -114,11 +148,15 @@ func slot_at(page: int, place: int) -> int: ## -1 where there is no letter.
 
 
 func draw(page: int) -> void:
+	_show_turns(page)
+	for place: int in PLACES:
+		_draw_name(place, slot_at(page, place))
+
+
+func _show_turns(page: int) -> void:
 	_parts[Part.BACK].visible = page > 0
 	_parts[Part.ON].visible = page < last_page()
 	_draw_numbers(page)
-	for place: int in PLACES:
-		_draw_name(place, slot_at(page, place))
 
 
 func _draw_numbers(page: int) -> void:
@@ -142,14 +180,14 @@ func _draw_name(place: int, slot: int) -> void:
 	layer.fill(Rect2i(_corner(place), BUTTON), 0)
 	if slot < 0:
 		return
-	var letter: Gen4Mail = Gen4Mail.in_box(_state, slot)
-	var ink: Vector2i = NAME_INKS[mini(letter.gender, 1)]
+	var letter: Gen4Mail = letter_in(slot)
+	var ink: Vector2i = inks[mini(letter.gender, 1)]
 	layer.copy_map(_button["entries"], _button["width"], Rect2i(Vector2i.ZERO, BUTTON), _corner(place))
 	layer.fill(Rect2i(_corner(place) + NAME.position, NAME.size), 0)
 	window.fill(0)
 	window.put_image(_behind, Vector2i.ZERO)
 	window.colours(ink.x, ink.y, 0)
-	window.write(Gen4Font.of(_data, Gen4Font.BUTTONS_HEARTGOLD), letter.writer)
+	window.write(_name_font(), letter.writer)
 
 
 func light_name(place: int, lit: bool) -> void:
@@ -203,9 +241,13 @@ func _write_centred(window: Gen4Window, font: Gen4Font, text: String) -> void: #
 
 
 func open_letter(letter: Gen4Mail) -> void:
-	_top.colours.load(_files, Gen4MailPage.ARCHIVE, Gen4MailPage.Member.COLOURS + letter.type, 0, LETTER_COLOURS)
-	_top.layer(1).load_tiles(_files, Gen4MailPage.ARCHIVE, Gen4MailPage.Member.TILES + letter.type)
-	_top.layer(1).load_map(_files, Gen4MailPage.ARCHIVE, Gen4MailPage.Member.MAPS + letter.type)
+	_top.colours.load(_files, paper, Gen4MailPage.Member.COLOURS + letter.type, 0, LETTER_COLOURS)
+	_top.layer(1).load_tiles(_files, paper, Gen4MailPage.Member.TILES + letter.type)
+	_top.layer(1).load_map(_files, paper, Gen4MailPage.Member.MAPS + letter.type)
+	_write_letter(letter)
+
+
+func _write_letter(letter: Gen4Mail) -> void:
 	var font: Gen4Font = Gen4Font.of(_data, Gen4Font.MESSAGE)
 	for index: int in Gen4MailPage.LINES.size():
 		_paper_window(Gen4MailPage.LINES[index]).write(font, letter.sentences[index].text(_data))
