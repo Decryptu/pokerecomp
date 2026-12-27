@@ -64,8 +64,16 @@ func _print_header() -> void:
 		print(summary())
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED: # A phone ends an application from here on, and does not tell it.
+			_mark_session(true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			_mark_session(false)
+
+
 func _exit_tree() -> void:
-	_clear_marker()
+	_mark_session(true)
 	if _sink != null:
 		OS.remove_logger(_sink)
 		_sink = null
@@ -255,10 +263,7 @@ func record(level: String, message: String) -> void:
 ## Headless tools must not raise or clear a player crash marker when their process is killed.
 func _read_marker() -> void:
 	adopt_marker(FileAccess.get_file_as_string(MARKER))
-	if not Gen2GameRuntime.is_player_launch():
-		return
-	DirAccess.make_dir_recursive_absolute(DIRECTORY)
-	_write_marker(false)
+	_mark_session(false)
 
 
 ## Missing or unreadable markers are not evidence of a crash.
@@ -273,12 +278,10 @@ static func unclean_marker(stored: String) -> bool:
 	return raw is Dictionary and not bool((raw as Dictionary).get("clean", true))
 
 
-func _clear_marker() -> void:
-	if Gen2GameRuntime.is_player_launch():
-		_write_marker(true)
-
-
-func _write_marker(clean: bool) -> void:
+func _mark_session(clean: bool) -> void:
+	if not Gen2GameRuntime.is_player_launch():
+		return
+	DirAccess.make_dir_recursive_absolute(DIRECTORY)
 	var file: FileAccess = FileAccess.open(MARKER, FileAccess.WRITE)
 	if file == null:
 		return
