@@ -238,7 +238,7 @@ static func _sink_in(who: Gen4Object) -> void:
 
 func _shade(who: Gen4Object) -> void:
 	var melted: bool = season != Gen5FieldClock.Season.WINTER or Gen5FieldTiles.kind(who.under) != Gen5FieldTiles.PUDDLE
-	who.no_shadow = shadowless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
+	who.no_shadow = shadowless or (who as Gen5Actor).shadeless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
 
 
 func _rustle(who: Gen4Object, still: bool) -> void:
