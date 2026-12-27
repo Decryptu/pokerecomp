@@ -125,10 +125,12 @@ func _show_naming(row: Dictionary) -> void:
 		"rival":
 			kind = Gen5NamingPage.Kind.RIVAL
 			named["text"] = page.state.rival_name
+		"password":
+			kind = Gen5NamingPage.Kind.PASSWORD
 	_show(func() -> Gen4Page: return Gen5NamingPage.new(page.data, page.state, kind, named), func(result: Dictionary) -> Variant:
 		var name: String = String(result.get("name", ""))
 		match String(row["what"]):
-			"word":
+			"word", "password":
 				return name if name != "" else null
 			"rival":
 				page.state.rival_name = name
