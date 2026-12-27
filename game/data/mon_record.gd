@@ -84,8 +84,8 @@ static func slot_max_pp(data: GameData, mon: Dictionary, slot: int) -> int:
 	return max_pp(data, int(mon["moves"][slot]), int(mon["pp_ups"][slot]))
 
 
-static func nature(mon: Dictionary) -> int:
-	return int(mon["personality"]) % NATURES
+static func nature(mon: Dictionary) -> int: ## A value of its own from Generation 5 on.
+	return int(mon["nature"]) if mon.has("nature") else int(mon["personality"]) % NATURES
 
 
 static func nature_effect(nature_id: int, stat: int) -> int: ## `sNatureStatAffinities`: 1, -1 or 0 for [param stat] 1 to 5.

@@ -22,6 +22,56 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [167, 0x021D7500, 289, 0x04040404],
 		RomRegistry.WHITE2: [167, 0x021D7540, 289, 0x04040404],
 	},
+	&"script_ranges": { ## The shared scripts: first and last number, `scr_seq` member, 3 for `scr_msg`, bank; highest first.
+		RomRegistry.BLACK: [10, 0x021701A8, 460, 0x291C2918],
+		RomRegistry.WHITE: [10, 0x021701C8, 460, 0x291C2918],
+		RomRegistry.BLACK2: [12, 0x0216AF98, 600, 0x2AA22A85],
+		RomRegistry.WHITE2: [12, 0x0216AFD8, 600, 0x2AA22A85],
+	},
+	&"season_hours": { ## By season, the hours morning, day, evening, night and midnight start at.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DF10, 20, 0x14110A05],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DF28, 20, 0x14110A05],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FF84, 20, 0x14110A05],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FFB0, 20, 0x14110A05],
+	},
+	&"friendship_changes": { ## `sFriendshipDeltas`: a reason's three changes, below 100, below 200 and beyond.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E45C, 24, 0x00030405],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E474, 24, 0x00030405],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02090534, 24, 0x00030405],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090560, 24, 0x00030405],
+	},
+	&"evolution_zones": { ## Of the ice rock, of the moss rock, then three of the magnetic field.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A7320, 10, 0x009B00CB],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A7340, 10, 0x009B00CB],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0209A3E4, 10, 0x009B00CB],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A424, 10, 0x009B00CB],
+	},
+	&"icon_palettes": { ## A byte for each icon, the female's row in its high half.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E474, 808, 0x11111100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E48C, 808, 0x11111100],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0209054C, 848, 0x11111100],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090578, 848, 0x11111100],
+	},
+	&"spinda_spots": { ## The third, second, first and fourth, each a row of places that ends with 0xFFFF.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A0064, 468, 0x190F190E],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A007C, 468, 0x190F190E],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092820, 468, 0x190F190E],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209284C, 468, 0x190F190E],
+	},
+	&"trainer_pictures": { ## A class' picture: a byte, or in the sequels that, its sex and its music when it sees the player.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A023C, 106, 0x03020100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A0254, 106, 0x03020100],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
+	},
+	&"trainer_sexes": {
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FF1C, 106, 0x01000100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FF34, 106, 0x01000100],
+	},
+	&"trainer_backs": { ## The classes with a back of their own, and which.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092340, 128, 0x00000000],
+	},
 }
 
 

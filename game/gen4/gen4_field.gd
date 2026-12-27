@@ -1,11 +1,8 @@
 class_name Gen4Field
-extends RefCounted
+extends NdsField
 ## The overworld of one game, without any drawing. A page calls [method step] thirty times a second, draws the
 ## people of [member crowd] and does what the rows of [method take] say, which [Gen4FieldRequests] lists. While
 ## [member asking] is on, the last row of a kind that asks wants an [method answer].
-
-signal ticked ## Once a frame, for whatever goes on through several.
-signal passed ## Every frame, for what goes on beside scripts and tasks alike.
 
 const NEW_GAME: int = 9600 ## `SCRIPT_ID(INIT_NEW_GAME, 0)`
 const STARTS: Dictionary[StringName, Array] = { ## Where a game starts, and what lies outside: `[map, x, z, way]`.
@@ -13,15 +10,10 @@ const STARTS: Dictionary[StringName, Array] = { ## Where a game starts, and what
 }
 const SEEN_LEVEL: int = 50
 const CLOCK_EVERY: int = 30 ## Frames between two looks at the clock.
-const AWAY: Array[String] = ["screen", "party", "bag", "naming"] ## The field is taken down for these. [Gen4FieldBattles] sees to its own.
 const PARTS: Array[String] = [
 	"warps", "loader", "moves", "steps", "daycare", "encounters", "roamers", "berries", "honey", "contest", "park", "battles", "journal", "rings", "seeker", "features", "follower", "items", "input", "clock", "music", "ambience", "props",
 ]
 
-var data: GameData
-var state: Gen4State
-var files: Gen4Files
-var family: StringName
 var map: int = -1
 var header: Dictionary = {}
 var events := Gen4Events.new() ## The scripts of the map change its rows.
@@ -54,29 +46,17 @@ var items: Gen4FieldItems
 var input: Gen4FieldInput
 var scripts: Gen4ScriptHost
 var approaching: Array[Gen4FieldApproach] = [] ## Trainers walking up to the player.
-var pad := Gen4Pad.new()
 var saved: bool = true ## Whether a save of this game exists.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
 var watched: bool = false ## The pen is on the Pokétch, and the player looks at it.
 var weather: int = 0
 var camera: int = 0
-var frame: int = 0
-var asking: bool = false
-var answered: Variant = null
 var around := Callable() ## As [member Gen4Game.around].
 var club: Dictionary = {} ## Who came along to the Colosseum: `{mode, cup, peers, seat, map}`.
-var sounding: Callable ## Asked whether `&"effect"`, `&"fanfare"` or `&"cry"` still plays.
-var _rows: Array[Dictionary] = []
-var _tasks: int = 0
-var _fade: int = 0
-var _away: bool = false
 
 
 func _init(game: GameData, saved: Gen4State) -> void:
-	data = game
-	state = saved
-	files = game.gen4_files()
-	family = Gen4Layout.family(game.id)
+	super(game, saved, Gen4Layout.family(game.id))
 	memory = state.extra.get_or_add("field", {})
 	places = Gen4FieldPlaces.new(files, state, memory.get_or_add("places", {}), family)
 	clock = Gen4FieldClock.new(self)
@@ -206,60 +186,12 @@ func idle() -> bool: ## The player may walk.
 	return _tasks == 0 and not scripts.running() and not asking
 
 
-func take() -> Array[Dictionary]: ## The rows since the last call.
-	var out: Array[Dictionary] = _rows.duplicate()
-	_rows.clear()
-	return out
-
-
-func put(row: Dictionary) -> void:
-	_rows.append(row)
-	_away = _away or row.kind in AWAY or row.get("leaves", false)
-
-
-func ask(row: Dictionary) -> Variant: ## For tasks: goes on in the frame after the answer.
-	put(row)
-	asking = true
-	while asking:
-		await ticked
-	return answered
-
-
-func answer(value: Variant = null) -> void: ## What the page found out, or null when it only had to finish.
-	answered = value
-	asking = false
-	if _away:
-		_away = false
-		loader.come_back()
-
-
-func run_task(task: Callable) -> void: ## `FieldSystem_CreateTask`: starts with this frame's tasks, or the next one's.
-	_tasks += 1
-	await ticked
-	await task.call()
-	_tasks -= 1
-
-
-func wait(frames: int) -> void:
-	for left: int in frames:
-		await ticked
-
-
-func go_on(frames: int) -> void: ## As [method wait], beside whatever else runs.
-	for left: int in frames:
-		await passed
+func _come_back() -> void:
+	loader.come_back()
 
 
 func run_script(id: int, who: Gen4Object = null) -> void: ## `ScriptManager_Set`
 	scripts.start(id, who)
-
-
-func sound(id: Variant) -> void:
-	put({"kind": "sound", "id": id})
-
-
-func sounds(kind: StringName) -> bool:
-	return sounding.is_valid() and sounding.call(kind)
 
 
 func below(bound: int) -> int: ## `LCRNG_RandMod`, which divides, and HeartGold's `LCRandRange`, which does not.
@@ -267,20 +199,6 @@ func below(bound: int) -> int: ## `LCRNG_RandMod`, which divides, and HeartGold'
 		return 0
 	var drawn: int = state.random.next()
 	return drawn % bound if is_heartgold() else drawn / (0xFFFF / bound + 1)
-
-
-func start_fade(out: bool, count: int, frames: int, wipe: int, white: bool = false) -> void: ## `StartScreenFade`
-	_fade = Gen4Wipe.last(wipe, count) * frames + 1
-	put({"kind": "fade", "out": out, "steps": count, "frames": frames, "type": wipe, "white": white})
-
-
-func fading() -> bool:
-	return _fade > 0
-
-
-func wait_fade() -> void:
-	while fading():
-		await ticked
 
 
 func is_heartgold() -> bool:
