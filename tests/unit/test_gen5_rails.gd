@@ -65,6 +65,7 @@ func test_someone_on_a_rail_stands_where_the_line_passes() -> void:
 	assert_almost_eq(Vector3(who.position) / 4096.0, Vector3(16, 0, 112), Vector3.ONE * 0.1)
 	assert_eq(who.collision(null, [], Gen4Object.Way.EAST), Gen4Object.STEEP | Gen4Object.OUT_OF_RANGE)
 	who.set_rail(Vector3i(0, 3, -1))
+	assert_true(who.lost, "It has yet to feel what it stands on there.")
 	assert_eq(who.collision(null, [], Gen4Object.Way.NORTH) & Gen4Object.WALL, Gen4Object.WALL)
 	who.step_towards(Gen4Object.Way.SOUTH)
 	for frame: int in 8:
