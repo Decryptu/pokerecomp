@@ -18,6 +18,10 @@ func _init(image: Gen5SramImage, game: GameData, write: bool) -> void:
 	later = family == Gen5Layout.SECOND
 
 
+func shift() -> int: ## How much further the sequels keep what is behind their four more keyboards.
+	return 4 if later else 0
+
+
 func has(part: String) -> bool:
 	return _image.has(part)
 

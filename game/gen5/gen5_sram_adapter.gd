@@ -26,5 +26,9 @@ func move(row: Dictionary, image: NdsSramImage, data: GameData, writing: bool) -
 		refusal = Gen5SramMons.new(data, parts.family, writing).run(parts, row)
 	if refusal == "":
 		Gen5SramPlace.new(parts).run(row)
+		Gen5SramWild.new(parts).run(row)
+		Gen5SramGear.new(parts).run(row)
+		Gen5SramDex.new(parts).run(row)
+		Gen5SramRecords.new(parts).run(row)
 		parts.close()
 	return refusal

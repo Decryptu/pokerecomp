@@ -20,12 +20,12 @@ const SIZES: Dictionary[StringName, Array] = { ## Of the blocks behind the boxes
 }
 const NAMES: Dictionary[StringName, Dictionary] = { ## Where the blocks that hold something of a journey are.
 	Gen5Layout.FIRST: {
-		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "date": 37, "records": 38, "words": 39,
+		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "signature": 33, "date": 37, "records": 38, "words": 39,
 		"people": 41, "musical": 42, "city": 43, "events": 45, "gimmick": 48, "battle_box": 49, "daycare": 50, "boulders": 51, "misc": 52, "entralink": 53,
-		"dex": 55, "wild": 56, "subway_play": 57, "subway": 58, "entree": 61, "greetings": 62, "survey": 63, "trial_house": 65, "met": 68,
+		"shortcuts": 54, "dex": 55, "wild": 56, "subway_play": 57, "subway": 58, "entree": 61, "greetings": 62, "survey": 63, "trial_house": 65, "met": 68,
 	},
 	Gen5Layout.SECOND: {
-		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "date": 37, "records": 38, "words": 39,
+		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "signature": 33, "date": 37, "records": 38, "words": 39,
 		"people": 41, "musical": 42, "city": 43, "events": 45, "gimmick": 48, "battle_box": 49, "daycare": 50, "boulders": 51, "misc": 52, "entralink": 53,
 		"dex": 54, "wild": 55, "subway_play": 56, "subway": 57, "entree": 60, "survey": 61, "tower": 62, "trial_house": 63, "first_team": 64, "traded": 65, "met": 66,
 		"avenue": 67, "medals": 68, "keys": 69, "funfest": 70, "studio": 71,

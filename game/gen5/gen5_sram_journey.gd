@@ -117,7 +117,7 @@ func _events(row: Dictionary) -> void:
 
 func _misc(row: Dictionary, extra: Dictionary) -> void:
 	var block: Gen5SramBlock = _parts.block("misc")
-	var shift: int = BOARDS[_parts.family] - BOARDS[Gen5Layout.FIRST]
+	var shift: int = _parts.shift()
 	block.fields(row, {"money": [0, 4], "badges": [4, 4]}, 0)
 	block.fields(extra, {"thanked": [0x18, 4], "passersby": [0x1C, 4]}, shift)
 	block.listed(extra, "keyboards", BOARDS_AT, BOARDS[_parts.family])
