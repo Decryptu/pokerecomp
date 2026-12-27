@@ -6,6 +6,7 @@ extends RefCounted
 const PACE: int = 0x400 ## Of a turn of 0x10000, at each vertical blank.
 
 var turn: int = 0
+var pace: int = PACE
 var _palette: Gen4Palette
 var _first: int
 var _low: Array[Vector3i] = []
@@ -22,7 +23,7 @@ func _init(palette: Gen4Palette, first: int, low: PackedByteArray, high: PackedB
 
 
 func step(blanks: int = 2) -> void:
-	turn = (turn + PACE * blanks) & 0xFFFF
+	turn = (turn + pace * blanks) & 0xFFFF
 	var share: float = (cos(turn * TAU / 0x10000) + 1.0) / 2.0
 	for index: int in _low.size():
 		var bits: Vector3i = _low[index] + Vector3i((Vector3(_high[index] - _low[index]) * share).floor())

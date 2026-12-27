@@ -34,13 +34,11 @@ var shifted: bool = false
 var at := Vector2i.ZERO
 var _kept: Array[int] = FIRST_KEPT.duplicate() ## The columns gone back to.
 var _files: Gen4Files
-var _pages: Array[PackedByteArray] = []
+var _pages: Dictionary[int, PackedByteArray] = {}
 
 
 func _init(files: Gen4Files) -> void:
 	_files = files
-	for page: int in Board.size() + 1:
-		_pages.append(files.unpacked(ARCHIVE, page))
 
 
 func key(place: Vector2i) -> Cap:
@@ -57,7 +55,10 @@ func key(place: Vector2i) -> Cap:
 
 
 func character(place: Vector2i) -> String:
-	var page: PackedByteArray = _pages[board + int(shifted and board == Board.QWERTY)]
+	var number: int = board + int(shifted and board == Board.QWERTY)
+	if not _pages.has(number):
+		_pages[number] = _files.unpacked(ARCHIVE, number)
+	var page: PackedByteArray = _pages[number]
 	var column: int = place.x - int(board == Board.QWERTY and place.y == 2)
 	return " " if key(place) == Cap.SPACE else String.chr(page.decode_u16(4 + (place.y * page.decode_u16(0) + column) * 2))
 
