@@ -58,7 +58,7 @@ func _init(view: Gen4MapView, member: int, drift: Drift, at: int = 0) -> void:
 	var texture := NdsTexture.open(view.files.member(&"weather", member))
 	texture.cards = true
 	_size = texture.size(0)
-	_paint.shader = _program()
+	_paint.shader = program()
 	_paint.set_shader_parameter(&"picture", ImageTexture.create_from_image(texture.image(0, 0)))
 	_paint.set_shader_parameter(&"away", AWAY)
 	var sheet := QuadMesh.new()
@@ -70,7 +70,7 @@ func _init(view: Gen4MapView, member: int, drift: Drift, at: int = 0) -> void:
 	view.add_child(_shown)
 
 
-static func _program() -> Shader:
+static func program() -> Shader:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK, NdsEdgeLines.BESIDE.y]
