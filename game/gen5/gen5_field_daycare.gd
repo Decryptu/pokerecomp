@@ -281,3 +281,4 @@ func hatch(slot: int) -> void:
 	var born: Dictionary = _field.state.party[slot]
 	Gen5Mon.hatch(_field.data, born, (_field.state as Gen5State).owner(), _field.header.label, [today.year, today.month, today.day])
 	_field.dex.take(born)
+	_field.funfest.tell(Gen5Funfest.Event.HATCHED, born.species)

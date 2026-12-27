@@ -523,6 +523,54 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092B3C, 184, 0x00010265],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092B68, 184, 0x00010265],
 	},
+	&"funfest_people": { ## Of the missions: who has which task, how many there are, and what they want, sell, give and fight with.
+		RomRegistry.BLACK2: [25, 0x0216FFFC, 820, 0x00000049],
+		RomRegistry.WHITE2: [25, 0x0217003C, 820, 0x00000049],
+	},
+	&"funfest_sparkles": { ## How many there are by pattern and draw, then seventeen lists of items with their chances.
+		RomRegistry.BLACK2: [24, 0x0216FB98, 464, 0x00000000],
+		RomRegistry.WHITE2: [24, 0x0216FBD8, 464, 0x00000000],
+	},
+	&"funfest_grottoes": { ## The species and form of each variant.
+		RomRegistry.BLACK2: [26, 0x0216FA50, 108, 0x00000001],
+		RomRegistry.WHITE2: [26, 0x0216FA90, 108, 0x00000001],
+	},
+	&"funfest_twins": { ## Zones, each with the one whose draws it shares.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0209A350, 40, 0x02270146],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A390, 40, 0x02270146],
+	},
+	&"grotto_mission_levels": {
+		RomRegistry.BLACK2: [36, 0x021D48E0, 20, 0x1E19190F],
+		RomRegistry.WHITE2: [36, 0x021D4914, 20, 0x1E19190F],
+	},
+	&"survey_questions": { ## See [Gen5Survey].
+		RomRegistry.BLACK: [10, 0x021723BC, 329, 0xFFFF0001],
+		RomRegistry.WHITE: [10, 0x021723DC, 329, 0xFFFF0001],
+		RomRegistry.BLACK2: [12, 0x0216DAD0, 329, 0xFFFF0001],
+		RomRegistry.WHITE2: [12, 0x0216DB10, 329, 0xFFFF0001],
+	},
+	&"survey_answers": {
+		RomRegistry.BLACK: [10, 0x021721BC, 510, 0x00000201],
+		RomRegistry.WHITE: [10, 0x021721DC, 510, 0x00000201],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FB58, 510, 0x00000201],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FB84, 510, 0x00000201],
+	},
+	&"ruins_steps": { ## Under the sea: how many, and the script that plays then.
+		RomRegistry.BLACK: [21, 0x021DD6BC, 20, 0x28DD0000],
+		RomRegistry.WHITE: [21, 0x021DD6D4, 20, 0x28DD0000],
+		RomRegistry.BLACK2: [33, 0x0217C520, 20, 0x28E70000],
+		RomRegistry.WHITE2: [33, 0x0217C560, 20, 0x28E70000],
+	},
+	&"word_counts": { ## See [Gen5Words].
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209F792, 26, 0x0230028C],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209F7AA, 26, 0x0230028C],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020919A6, 26, 0x0230028C],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020919D2, 26, 0x0230028C],
+	},
+	&"medal_flags": { ## See [Gen5MedalRally].
+		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
+		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],
+	},
 }
 
 

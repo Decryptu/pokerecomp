@@ -6,6 +6,9 @@ extends Gen5ScriptCommands
 const OWN_ENTREE: int = 73 ## Of [Gen5Records]' `intrusion`.
 const ANSWERS: Dictionary[StringName, Array] = {
 	&"broadcast_game_beacon": [], &"game_comm_try_boot": [], &"game_comm_pause": [], &"game_comm_resume": [], &"set_soft_reset_blocked": [],
+	&"rally_get_match_state": [0], &"rally_set_match_in_progress": [], &"rally_clear_match_in_progress": [], &"rally_set_match_state": [],
+	&"rally_add_battle_points": [], &"pass_power_beacon": [], &"stadium_load_trainer_table": [], &"stadium_free_trainer_table": [],
+	&"elevator_get_mystery_entry_count": [0], &"elevator_register_birthday_entry": [],
 	&"game_comm_check_d_si_wifi": [0], &"game_comm_get_status": [0], &"game_comm_disconnect": [0],
 	&"wifi_list_has_valid_profile": [0], &"wifi_list_count_friends": [0],
 	&"net_connect_wifi_club": [], &"net_connect_gts": [], &"net_connect_wifi_battle": [], &"net_connect_battle_video": [], &"net_connect_gts_negotiation": [],
@@ -31,7 +34,3 @@ func more() -> Dictionary:
 func cmd_entralink_exit_sync(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Nobody but the player has an Entree here.
 	host.set_variable(values[0], 1)
 	return (host.helper(Gen5ScriptTalk) as Gen5ScriptTalk).say(&"system", host.word(&"intrusion", OWN_ENTREE) + "\r")
-
-
-func cmd_call_monolith(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask({"kind": "screen", "screen": "monolith"})

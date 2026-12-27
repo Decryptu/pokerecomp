@@ -71,8 +71,10 @@ func _taken() -> bool: ## `CreateRandomPhenomenonEvent`
 	var roll: int = _field.below(1000)
 	if spot.kind == Kind.SHADOW and roll >= 1000 - WING_CHANCE:
 		item = HEALTH_WING + _field.below(6) if _field.below(1000) < 900 else PRETTY_WING
+		_field.funfest.tell(Gen5Funfest.Event.WING, item)
 	elif spot.kind == Kind.DUST and roll >= 1000 - FIND_CHANCE:
 		item = _from_dust()
+		_field.funfest.tell(Gen5Funfest.Event.DUST, item)
 	else:
 		var begins: bool = _field.encounters.meet(Gen5FieldEncounters.How.PHENOMENON)
 		cancel()

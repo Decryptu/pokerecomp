@@ -112,6 +112,7 @@ func _write() -> void:
 	_report.begin()
 	_book = Gen5SaveBook.new(_page, _field.state.gender, _head.call() if _head.is_valid() else Vector2(Gen4Surface.SIZE) / 2.0)
 	_box.dial(0)
+	Gen5Counts.tally(_field, Gen5Counts.Id.SAVES)
 	Gen5SaveReport.stamp(_field.state, _field.clock.now.call())
 	_steps = 0
 	_state = State.FILL

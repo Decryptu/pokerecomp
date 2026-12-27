@@ -21,7 +21,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"tournament_names": [-1, 405], &"tournament_words": [-1, 407], &"tournament_trainers": [-1, 409], &"tournament_classes": [-1, 410],
 	&"tower_trainers": [-1, 53], &"tower_greetings": [-1, 51], &"tower_defeats": [-1, 50], &"intrusion": [45, -1], &"frigate_passwords": [-1, 48],
 	&"prop_names": [79, 93], &"prop_names_with_articles": [282, 484], &"musical_words": [75, 96], &"performer_owners": [76, 97],
-	&"performer_names": [77, 98], &"film_names": [-1, 180], &"film_titles": [-1, 354],
+	&"performer_names": [77, 98], &"film_names": [-1, 180], &"film_titles": [-1, 354], &"funfest_missions": [-1, 36],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649

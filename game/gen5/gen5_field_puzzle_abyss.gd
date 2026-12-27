@@ -18,4 +18,4 @@ func ruins_start_underwater_effect(_values: PackedInt32Array) -> void:
 
 
 func ruins_get_step_counter(_values: PackedInt32Array) -> int:
-	return field.strides.ruins_steps()
+	return field.strides.in_ruins()

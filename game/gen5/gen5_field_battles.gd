@@ -9,8 +9,10 @@ enum Told { CAUGHT, NOT_BEATEN, BEATEN } ## What a script hears of a battle in t
 
 const ALWAYS_BACK: int = 1 ## Of a trainer's battle: the story goes on after a defeat.
 const STRONGER: int = 4
+const DISGUISED: int = 0x400 ## Of a battle in the wild: they lay about like an item.
 const SHOWN: Array[Array] = [[506, 5, [33, 43, 316]], [509, 2, [10, 45]]] ## The two of the capture demonstration, their levels and moves.
 const SHOWN_PLACE: int = 5
+const STADIUMS: Array[int] = [82, 83, 84, 87, 88] ## In Nimbasa City.
 const TALES: Array[Told] = [Told.NOT_BEATEN, Told.BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.CAUGHT, Told.CAUGHT, Told.NOT_BEATEN]
 
 var results: Dictionary = {} ## Of the last battle.
@@ -44,7 +46,8 @@ func trainers(how: Dictionary) -> void:
 	if how.two != 0:
 		foes.append(how.two)
 	fight({
-		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0), "stronger": how.flags & STRONGER != 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
+		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0),
+		"stronger": _field.funfest.stronger() if how.flags & STRONGER != 0 else 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
 		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
 	})
@@ -74,6 +77,8 @@ func fight(setup: Dictionary) -> void:
 	_field.ask({"kind": "battle", "setup": setup, "leaves": true}, func(answer: Variant) -> void:
 		results = answer if answer is Dictionary else {}
 		_take_in()
+		_count(setup)
+		_field.funfest.after_battle(setup, results)
 		_busy = false)
 
 
@@ -88,6 +93,29 @@ func _take_in() -> void: ## What the battle changed besides the party itself.
 		state.keep(caught)
 	if _field.pair.together() and won():
 		_field.heal_party()
+
+
+func _count(setup: Dictionary) -> void: ## `records` has what the battle itself counted: how often, by the record.
+	var kind: Kind = setup.kind
+	if kind == Kind.DEMO:
+		return
+	var ids: Array[Gen5Counts.Id] = [Gen5Counts.Id.BATTLES]
+	if kind == Kind.WILD:
+		ids.append(Gen5Counts.Id.WILD)
+		if setup.get("phenomenon", false):
+			ids.append(Gen5Counts.Id.PHENOMENA)
+		if _result() == Result.FOE_FLED:
+			ids.append(Gen5Counts.Id.FLED_FROM)
+	elif not setup.has("style"):
+		ids.append_array([Gen5Counts.Id.TRAINERS, Gen5Counts.Id.TRAINERS_TODAY])
+		if _field.zone in STADIUMS:
+			ids.append(Gen5Counts.Id.STADIUMS)
+	if not (results.get("caught", {}) as Dictionary).is_empty():
+		ids.append_array([Gen5Counts.Id.CAUGHT, Gen5Counts.Id.CAUGHT_TODAY])
+	for id: Gen5Counts.Id in ids:
+		Gen5Counts.tally(_field, id)
+	for id: Variant in results.get("records", {}):
+		Gen5Counts.add(_field.family, _field.state, int(id), int(results.records[id]))
 
 
 func come_back() -> void:

@@ -54,7 +54,11 @@ func put(which: int, slot: int, group: int, sex: int) -> void:
 
 
 func empty() -> void: ## What was there has been taken.
-	_kept().erase(str(here()))
+	var guest: Dictionary = _field.funfest.places.grotto(here())
+	if guest.get("here", false):
+		_field.funfest.places.empty_grotto(guest)
+	else:
+		_kept().erase(str(here()))
 
 
 func here() -> int: ## The one entered last.
@@ -66,6 +70,9 @@ func _content() -> Dictionary:
 
 
 func find() -> Find:
+	var guest: Dictionary = _field.funfest.places.grotto(here())
+	if not guest.is_empty():
+		return Find.MON if guest.here else Find.EMPTY
 	var content: Dictionary = _content()
 	if content.is_empty():
 		return Find.EMPTY
@@ -77,6 +84,9 @@ func value(what: Value) -> int: ## `ScriptCommand_HiddenHollow_HiddenHollowGetPa
 		return here()
 	if what == Value.HAS_HIDDEN_ITEM:
 		return int(find() == Find.HIDDEN_ITEM)
+	var guest: Dictionary = _field.funfest.places.grotto(here())
+	if guest.get("here", false):
+		return _of_guest(guest, what)
 	var content: Dictionary = _content()
 	if content.is_empty():
 		return 0
@@ -97,6 +107,19 @@ func value(what: Value) -> int: ## `ScriptCommand_HiddenHollow_HiddenHollowGetPa
 		Value.ITEM:
 			return bytes.decode_u16(ITEMS_AT + ((slot - MONS) * GROUPS + group) * 2)
 	return bytes.decode_u16(HIDDEN_AT + ((slot - ITEMS) * GROUPS + group) * 2)
+
+
+func _of_guest(guest: Dictionary, what: Value) -> int: ## Of a Funfest Mission.
+	match what:
+		Value.SPECIES:
+			return guest.species
+		Value.LEVEL:
+			return Gen5Tables.of(_field.files, &"grotto_mission_levels")[here()]
+		Value.FORM:
+			return guest.form
+		Value.FEMALE:
+			return guest.female
+	return 0
 
 
 func enter(which: int) -> void: ## `EventHiddenHollowWarpIn_Callback`
