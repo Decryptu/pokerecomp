@@ -47,6 +47,12 @@ var _zone_frame: int = 0
 var _sets: Array[Dictionary] = []
 var _set: Dictionary = {}
 var _voices: Array[Dictionary] = []
+var _wished: Dictionary = {} ## What [method wish] was told before its song came.
+var _choir: int = FULL ## How loud all the voices are, and where that goes.
+var _choir_from: int = FULL
+var _choir_goal: int = FULL
+var _choir_frame: int = 0
+var _choir_frames: int = 0
 var _places: Dictionary[int, Dictionary] = {} ## By track.
 var _place_songs: Dictionary[int, int] = {}
 var _place_master: int = FULL
@@ -119,6 +125,22 @@ func enter(new_zone: int, with_season: int) -> void:
 func voice(which: int, on: bool) -> void:
 	if _kind == Kind.VOICES and which < _voices.size() and _voices[which]["on"] != on:
 		_voices[which] = {"on": on, "frame": 0}
+
+
+## The voices that a song has from the start, `{song, on, volume, frames}`: kept until it is heard
+## (`InteractiveSoundSwitch_RequestSwitchMuteStateChange`), and the volume of them all goes there in so many frames.
+func wish(wished: Dictionary) -> void:
+	if _kind != Kind.VOICES or wished["song"] != _song:
+		_wished = wished
+		return
+	_wished = {}
+	for which: int in wished["on"]:
+		_voices[which] = {"on": wished["on"][which], "frame": maxi(int(_set["frames"]) - 1, 0)}
+	if wished.has("volume"):
+		_choir_from = _choir
+		_choir_goal = wished["volume"]
+		_choir_frame = 0
+		_choir_frames = wished["frames"]
 
 
 func is_voice_on(which: int) -> bool:
@@ -286,17 +308,25 @@ func _take_up_voices(sound: Gen5AudioEngine) -> void:
 	for which: int in VOICES:
 		_voices.append({"on": which == 0, "frame": _set["frames"]})
 		sound.set_tracks(_set["tracks"][which], FULL if which == 0 else 0)
+	_choir = FULL
+	_choir_frames = 0
+	if not _wished.is_empty():
+		wish(_wished)
 
 
 func _step_voices(sound: Gen5AudioEngine) -> void:
 	var frames: int = _set["frames"]
+	var swells: bool = _choir_frame < _choir_frames
+	if swells:
+		_choir_frame += 1
+		_choir = _choir_from + (_choir_goal - _choir_from) * _choir_frame / _choir_frames
 	for which: int in _voices.size():
 		var row: Dictionary = _voices[which]
-		if row["frame"] >= frames:
+		if row["frame"] >= frames and not swells:
 			continue
-		row["frame"] += 1
-		var part: int = FULL * int(row["frame"]) / frames
-		sound.set_tracks(_set["tracks"][which], part if row["on"] else FULL - part)
+		row["frame"] = mini(row["frame"] + 1, frames)
+		var part: int = FULL * int(row["frame"]) / maxi(frames, 1)
+		sound.set_tracks(_set["tracks"][which], (part if row["on"] else FULL - part) * _choir / FULL)
 
 
 func _step_places(sound: Gen5AudioEngine) -> void:

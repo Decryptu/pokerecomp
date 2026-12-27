@@ -3,6 +3,7 @@ extends Gen5FieldHost
 ## Runs a zone's scripts (`field/script`): three at a time in slots, the ones that go through whole while a zone loads, and what a zone's `init_scripts`
 ## member starts by itself.
 
+const RESERVED: String = "reserved_script" ## In `state.extra`: what starts in the zone that comes next.
 const LOCALS: int = 95 ## Up to 0x805E.
 const RESULT: int = 0x8010
 const TALKED: int = 0x8011 ## The number of whom the script was started for.
@@ -24,7 +25,7 @@ var _inside: bool = false
 var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
-	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptAlone,
+	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptTournament, Gen5ScriptAlone,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
@@ -140,7 +141,7 @@ func step() -> void:
 
 
 ## Runs a script to its end for a task, or for a command of another script, that awaits it: neither goes on meanwhile.
-func within(script: int, who: Gen5Actor = null) -> void:
+func within(script: int, who: Gen5Actor = null, given: Array[int] = []) -> void:
 	await field.passed
 	var outer: Array = [_slots, _until, _locals, names, _started, _inside, id, target, after]
 	_slots = _slots.duplicate()
@@ -148,6 +149,7 @@ func within(script: int, who: Gen5Actor = null) -> void:
 	names = {}
 	var busy: int = field.tasks()
 	start(script, who)
+	give(given)
 	_inside = true
 	while _started:
 		if field.tasks() <= busy:
@@ -232,7 +234,11 @@ func zone_loaded(again: bool) -> void: ## With the map there, [param again] when
 	_zone_run(Gen5Script.When.COME_BACK if again else Gen5Script.When.ZONE_LOAD, 1)
 
 
-func scene_script() -> int: ## The one that the state of the story starts by itself, or -1.
+func scene_script() -> int: ## The one that a script asked for beforehand or that the state of the story starts by itself, or -1.
+	var reserved: int = int(field.state.extra.get(RESERVED, 0))
+	if reserved != 0:
+		field.state.extra.erase(RESERVED)
+		return reserved
 	var script: int = Gen5Script.scene_script(_zone_scripts(), variable)
 	return script if script != Gen5Script.NONE else -1
 

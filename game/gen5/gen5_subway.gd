@@ -192,7 +192,7 @@ func partner() -> Dictionary:
 
 
 func setup() -> Dictionary:
-	return battle(chosen().map(func(mon: Dictionary) -> Dictionary: return leveled(mon)), foes, int(kind(mode()) != 0), partner() if has_partner(mode()) else {})
+	return battle(ready(chosen(), RULES[kind(mode())]), foes, int(kind(mode()) != 0), partner() if has_partner(mode()) else {})
 
 
 func advance() -> int: ## The next car.

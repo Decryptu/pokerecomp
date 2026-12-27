@@ -5,7 +5,7 @@ extends Control
 ## launcher's own shell. Original SRAM bytes enter through [Gen2SramAdapter] and
 ## slots are written through [Gen2SaveStore], so no control knows an offset.
 
-const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn"} # Where one scene is the opening and the world.
+const SCENES: Dictionary = {RomRegistry.GEN3: "res://game/gen3/gen3_game_screen.tscn", RomRegistry.GEN4: "res://game/gen4/gen4_game_screen.tscn", RomRegistry.GEN5: "res://game/gen5/gen5_game_screen.tscn"} # Where one scene is the opening and the world.
 const WORLD: String = "res://game/world/world_screen.tscn"
 const LOADING: String = "Loading the game..."
 
@@ -815,10 +815,10 @@ func _add_nuzlocke_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
 
 
 func _add_state_summary(body: VBoxContainer, save: Gen2SaveData) -> void:
-	if _data.generation == RomRegistry.GEN4:
+	if RomRegistry.is_ds(_data.generation):
 		var heading: String = "%d badges  ·  %s" % [Gen4State.from_dict(save.gen4).badge_count(), String(_data.world_map_header(0, int(save.gen4["place"]["map"])).get("name", ""))]
 		body.add_child(Gen2LauncherUI.muted(_palette, heading))
-	var names: Array = (save.gen4 if _data.generation == RomRegistry.GEN4 else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
+	var names: Array = (save.gen4 if RomRegistry.is_ds(_data.generation) else save.gen3["events"] as Dictionary).get("party", []).map(func(mon: Dictionary) -> String:
 		return "Egg" if bool(mon["egg"]) else "%s Lv.%d" % [mon["nickname"], int(mon["level"])])
 	body.add_child(Gen2LauncherUI.muted(_palette, "No Pokémon yet" if names.is_empty() else ", ".join(names)))
 

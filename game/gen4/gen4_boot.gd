@@ -38,12 +38,16 @@ func _blank(brightness: int) -> void: ## It shows for a step between two of its 
 func _after_title(answer: Dictionary) -> void:
 	match answer.get("action"):
 		&"start":
-			open(Gen4IntroPage.of(data, _state), _after_intro)
+			_introduce()
 		&"mic_test":
 			_blank(DARK)
 			open(Gen4MicTestPage.new(data), func(_answer: Dictionary) -> void: _title(true))
 		_:
 			_movie()
+
+
+func _introduce() -> void:
+	open(Gen4IntroPage.of(data, _state), _after_intro)
 
 
 func _after_intro(answer: Dictionary) -> void:

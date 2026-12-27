@@ -250,7 +250,7 @@ func _ball_rate(target: Gen5Battler, number: int) -> int:
 		Item.NET_BALL:
 			return 0x3000 if target.is_type(Type.WATER) or target.is_type(Type.BUG) else ONE
 		Item.DIVE_BALL:
-			return 0x3800 if bool(setup.get("fishing", false)) or int(setup.get("terrain", 0)) == TERRAIN_WATER else ONE
+			return 0x3800 if bool(setup.get("fishing", false)) or terrain == TERRAIN_WATER else ONE
 		Item.NEST_BALL:
 			return (mini(41 - target.level, 40) << 12) / 10 if target.level < 30 else ONE
 		Item.REPEAT_BALL:
