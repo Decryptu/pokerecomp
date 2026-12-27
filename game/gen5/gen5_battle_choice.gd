@@ -12,8 +12,6 @@ const TRAPPED: int = 0x4A
 const LAUNCHER_MOST: int = 14
 const SHIFTING: Array[int] = [0, 2] ## The slots a triple battle lets go to its middle.
 
-var client_random := Gen5Random.new() ## The one of whoever chooses: neither the screens nor the AI draw from the battle's.
-
 var launcher_energy: int = 0
 var _spent: Array[int] = [0, 0, 0] ## By slot, the energy its item takes.
 
@@ -52,7 +50,7 @@ func forced_act(mon: Gen5Battler) -> Action: ## `AutoSelectAction`: null for one
 
 
 func struggle(mon: Gen5Battler) -> Action:
-	return fight(mon, Move.STRUGGLE, usual_place(mon, Move.STRUGGLE, client_random))
+	return fight(mon, Move.STRUGGLE, foreseen_place(mon, Move.STRUGGLE))
 
 
 func can_use_held(mon: Gen5Battler) -> bool:
@@ -139,7 +137,6 @@ func alert(text: Array) -> void: ## Waits for a button.
 
 
 func choose_acts() -> void: ## Asks for one Pokémon after the other; [member _given] is complete when nothing is asked any more.
-	client_random = clients[0].dice
 	if has_launcher():
 		launcher_energy = mini(LAUNCHER_MOST, launcher_energy + 1 + (_empty_places() if style == TRIPLE else 0))
 	_spent.fill(0)
