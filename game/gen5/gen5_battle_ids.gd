@@ -46,7 +46,7 @@ enum { ## Flags that last a turn.
 }
 enum { ## Flags that last while a Pokémon stays: the first says that it has acted.
 	STAYS_ACTED, STAYS_FLYING = 3, STAYS_DIVING, STAYS_DIGGING, STAYS_VANISHED, STAYS_MINIMIZED, STAYS_CURLED, STAYS_FOCUSED, STAYS_POWER_TRICK,
-	STAYS_RECHARGING = 12, STAYS_BATON_PASS = 14, STAYS_ITEM_LOST,
+	STAYS_RECHARGING = 12, STAYS_FLASH_FIRE, STAYS_BATON_PASS, STAYS_ITEM_LOST,
 }
 enum { NO_WEATHER, SUN, RAIN, HAIL, SANDSTORM }
 enum { ## Effects of a side.
