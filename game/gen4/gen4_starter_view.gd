@@ -39,6 +39,13 @@ func _init(nearest: float, farthest: float) -> void:
 	outline(NdsEdgeLines.ALL_DARK)
 
 
+static func program() -> Shader: ## Of the disc.
+	if _program == null:
+		_program = Shader.new()
+		_program.code = DISC % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK]
+	return _program
+
+
 func over(surface: Gen4Surface, priority: int) -> Gen4StarterView:
 	z_index = Gen4Surface.plane(priority, Gen4Surface.LAYERS - 1)
 	surface.add_child(self)
@@ -61,11 +68,8 @@ func look_down(angle: int, half_view: int, distance: float, target: Vector3) -> 
 
 
 func set_disc(pixels: PackedByteArray, side: int, colour: Color) -> void: ## A flat picture in front of all the models, with a line around it as they have.
-	if _program == null:
-		_program = Shader.new()
-		_program.code = DISC % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK]
 	var paint := ShaderMaterial.new()
-	paint.shader = _program
+	paint.shader = program()
 	paint.set_shader_parameter(&"disc", ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_R8, pixels)))
 	paint.set_shader_parameter(&"inside", Vector3(colour.r, colour.g, colour.b))
 	_disc = MeshInstance3D.new()
