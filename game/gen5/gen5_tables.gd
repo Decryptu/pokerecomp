@@ -369,6 +369,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [89, 0x021EF070, 680, 0x00000034],
 		RomRegistry.WHITE2: [89, 0x021EF0B0, 680, 0x00000034],
 	},
+	&"musical_gifts": { ## `sProgramGiftProps`: seven lists of forty props of the Musical.
+		RomRegistry.BLACK: [10, 0x0216FF28, 280, 0x214B1A19],
+		RomRegistry.WHITE: [10, 0x0216FF48, 280, 0x214B1A19],
+		RomRegistry.BLACK2: [12, 0x0216AE1C, 280, 0x214B1A19],
+		RomRegistry.WHITE2: [12, 0x0216AE5C, 280, 0x214B1A19],
+	},
 }
 
 
