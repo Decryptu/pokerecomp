@@ -18,6 +18,7 @@ var words: Gen5FieldTalk
 var screens: Gen5FieldScreens
 var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
+var shows: Gen5FieldShows
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 
@@ -38,7 +39,8 @@ func _init(session: Gen4Game) -> void:
 	lower = Gen5LowerScreen.new(self, field)
 	lower.keep = store
 	lower.head = func() -> Vector2: return view.on_screen(view.place_of(PLAYER) + HEAD)
-	_hands = [self, screens]
+	shows = Gen5FieldShows.new(self)
+	_hands = [self, screens, shows]
 	top.brightness = DARK
 	bottom.brightness = DARK
 	field.begin()
@@ -78,6 +80,7 @@ func step(pad: Gen4Pad) -> void:
 		for screen: Gen4Surface in [top, bottom]:
 			if not fading() or screen not in _fade_screens:
 				screen.brightness = field.fades.main if screen == top else field.fades.sub
+	shows.step()
 	top.step_sprites()
 	bottom.step_sprites()
 

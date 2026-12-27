@@ -88,7 +88,7 @@ func _at_ruin(what: StringName) -> bool:
 func use(what: StringName, slot: int = 0, zone: int = -1) -> void: ## With the Pokémon in that place of the party, and to that zone.
 	match what:
 		&"fly":
-			_field.run_task(_field.travel.fly.bind(slot, zone))
+			_field.run_task(_field.travel.fly.bind(zone))
 		&"sweet_scent":
 			_field.run_task(_scent)
 		&"bike":
