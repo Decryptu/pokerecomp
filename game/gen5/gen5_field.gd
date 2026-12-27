@@ -7,6 +7,9 @@ extends NdsField
 const NEEDS_FLASH: int = 1
 const LIT: int = 2
 const MUSIC_SWAPS: Dictionary[int, int] = {0x409: 0x40A} ## White's songs for Black's.
+const GOES_ON: Dictionary[StringName, int] = Gen5ScriptSubway.AWAY ## The next time, the game goes on where a script said.
+const AFTERWARDS: int = 0x4041 ## Set when a script then has more to tell.
+const GO_ON: int = 0x83B
 const OPENING := Vector2i(29, 30) ## The sequels' first two scripts, before the land is seen and after.
 const FIRST_ITEMS: Array[Array] = [[621, 437], [626, 437]] ## An Xtransceiver, by the player's gender, and a Pal Pad.
 const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
@@ -122,11 +125,21 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		else:
 			run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
-	var at := Vector3i(int(place.x), int(place.y), int(place.z))
-	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
-	player.restore(memory.get("player", {}))
-	encounters.phenomenon.restore(memory.get("phenomenon", {}))
-	run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
+	var elsewhere: Variant = state.extra.get(Gen5ScriptMaps.NEXT_ZONE)
+	var led: bool = state.flag(GOES_ON[family]) and elsewhere is Dictionary
+	state.set_flag(GOES_ON[family], false)
+	if led:
+		var at: Array = elsewhere.at
+		enter_zone({"zone": int(elsewhere.zone), "at": Vector3i(int(at[0]), int(at[1]), int(at[2])), "facing": int(elsewhere.facing)})
+		player.restore(memory.get("player", {}))
+	else:
+		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true})
+		player.restore(memory.get("player", {}))
+		encounters.phenomenon.restore(memory.get("phenomenon", {}))
+	if led and state.variable(AFTERWARDS) != 0:
+		run_script(GO_ON)
+	else:
+		run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
 
 
 func _begin_unseen() -> void: ## `EventFieldFirst_Callback`: a script sets the scene in the dark, and another plays it.
@@ -149,6 +162,7 @@ func store() -> void: ## Writes everything into [member state], ready to be save
 	state.place = {"map": zone, "x": at.x, "y": at.y, "z": at.z, "facing": player.body.facing}
 	memory["player"] = player.to_dict()
 	memory["phenomenon"] = encounters.phenomenon.to_dict()
+	memory["people"] = crowd.to_rows()
 
 
 func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
@@ -338,7 +352,9 @@ func reload_matrix() -> void:
 
 ## Puts the player down at `{zone}` and either the `warp` there and what they came `from`, as [method Gen5Events.weight]
 ## says, or `at` or `rail` and `facing`.
+## A saved game goes on `again` with the people it had, and no script begins the zone anew (`EventFieldContinue_Callback`).
 func enter_zone(to: Dictionary) -> void:
+	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
 	var last: int = zone
 	if puzzle != null:
@@ -351,9 +367,13 @@ func enter_zone(to: Dictionary) -> void:
 	_put_down(to)
 	puzzle = Gen5FieldPuzzle.of(self, not to.get("again", false))
 	ground.puzzle = puzzle
-	host.zone_init()
-	Gen5Refuges.discover(files, state, zone)
-	crowd.enter_zone(zone, events)
+	if again:
+		host.enter(zone)
+		crowd.come_back(zone, events, memory.people)
+	else:
+		host.zone_init()
+		Gen5Refuges.discover(files, state, zone)
+		crowd.enter_zone(zone, events)
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()

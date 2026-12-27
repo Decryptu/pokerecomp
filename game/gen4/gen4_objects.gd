@@ -173,6 +173,10 @@ func take_back(row: Dictionary) -> void: ## `MapObject_LoadSave`: who comes out 
 	if not row.has("mind"):
 		adopt(who)
 		return
+	take_in(who)
+
+
+func take_in(who: Gen4Object) -> void:
 	list.append(who)
 	if who.disguise >= 0:
 		Gen4ObjectMind.cover(who)

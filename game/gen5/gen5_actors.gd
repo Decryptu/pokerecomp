@@ -52,6 +52,27 @@ func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last 
 				_lay_down(who, Gen5FieldChanges.spot(fallen[_name_of(who)]))
 
 
+func to_rows() -> Array:
+	var out: Array = []
+	for who: Gen4Object in list:
+		if who != player:
+			out.append(who.to_dict().merged({"height": who.position.y}))
+	return out
+
+
+func come_back(number: int, there: Gen5Events, rows: Array) -> void: ## `ActorSave_Load`: a saved game's people, wherever they were.
+	zone = number
+	events = there
+	for row: Dictionary in rows:
+		var who: Gen5Actor = Gen5Actor.from_saved(row)
+		who.position.y = int(row.get("height", who.position.y))
+		who.size = looks.size_of(who.gfx) if looks != null else who.size
+		who.lie_on((ground as Gen5FieldGround).rails)
+		take_in(who)
+		if fallen.has(_name_of(who)):
+			holes.append(Vector2i(who.tile.x, who.tile.z))
+
+
 func _name_of(who: Gen5Actor) -> String:
 	return "%d:%d" % [zone, who.id]
 
