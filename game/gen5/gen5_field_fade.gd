@@ -37,9 +37,13 @@ func screens(out: bool, white: bool, quick: bool) -> void: ## `FieldFadeTCB_Star
 
 
 func clear() -> void: ## At once.
+	hold(0)
+
+
+func hold(level: int) -> void: ## Both screens, until the next fade.
 	_mode = 0
-	main = 0
-	sub = 0
+	main = level
+	sub = level
 
 
 func running() -> bool:

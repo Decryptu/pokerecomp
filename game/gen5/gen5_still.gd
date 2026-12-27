@@ -48,7 +48,7 @@ func _take(surface: Gen4Surface, share: float) -> void:
 	paint.set_shader_parameter(&"shown", surface.get_viewport().get_texture())
 	paint.set_shader_parameter(&"part", Vector4(spread.origin.x / whole.x, spread.origin.y / whole.y,
 			Gen4Surface.SIZE.x * spread.get_scale().x / whole.x, Gen4Surface.SIZE.y * spread.get_scale().y / whole.y))
-	paint.set_shader_parameter(&"veil", surface.brightness / float(Gen4Page.WHITE))
+	paint.set_shader_parameter(&"veil", surface.drawn_brightness / float(Gen4Page.WHITE))
 	paint.set_shader_parameter(&"share", share)
 	var sheet := ColorRect.new()
 	sheet.material = paint

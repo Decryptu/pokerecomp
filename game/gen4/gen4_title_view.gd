@@ -48,7 +48,9 @@ static func on(surface: Gen4Surface, priority: int) -> Gen4TitleView:
 	return out
 
 
-func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO, shared: bool = false, sheet: NdsTexture = null) -> Gen4ModelBody: ## [param shared]: as in [method NdsModelAtlas.add_model]. [param sheet] stands for its own textures.
+## [param shared]: as in [method NdsModelAtlas.add_model]. [param sheet] stands for its own textures.
+func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int],
+		at: Vector3 = Vector3.ZERO, shared: bool = false, sheet: NdsTexture = null) -> Gen4ModelBody:
 	var owner_name := StringName("%s %d" % [archive, member])
 	if _owners.has(owner_name):
 		owner_name = StringName("%s, %d" % [owner_name, bodies.size()])

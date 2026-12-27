@@ -14,7 +14,13 @@ const EVERY: Dictionary[Kind, int] = {Kind.RIPPLE: 8, Kind.DARK_RIPPLE: 2}
 const HEIGHTS: Dictionary[Kind, int] = {Kind.RIPPLE: 1024, Kind.DARK_RIPPLE: 1365}
 const CALM: Dictionary[Kind, int] = {Kind.RIPPLE: 0, Kind.DARK_RIPPLE: 45} ## Frames after the last drop.
 const FADES_AFTER: Dictionary[Kind, int] = {Kind.RIPPLE: 50, Kind.DARK_RIPPLE: 55}
-const RISE: String = "uniform highp sampler2D water : filter_nearest, repeat_disable;\n\nvoid vertex() {\n\tVERTEX.z = texelFetch(water, ivec2(UV * vec2(32.0, 24.0) + 0.5), 0).r;\n}"
+const RISE: String = """
+uniform highp sampler2D water : filter_nearest, repeat_disable;
+
+void vertex() {
+	VERTEX.z = texelFetch(water, ivec2(UV * vec2(32.0, 24.0) + 0.5), 0).r;
+}
+"""
 
 var _heights := PackedInt32Array() ## In 4096ths, as the speeds.
 var _speeds := PackedInt32Array()
