@@ -14,6 +14,11 @@
     { "id": "sapphire", "name": "Pokémon Sapphire", "console": "gba", "opens": "launcher" },
     { "id": "firered", "name": "Pokémon FireRed", "console": "gba", "opens": "launcher" },
     { "id": "leafgreen", "name": "Pokémon LeafGreen", "console": "gba", "opens": "launcher" },
-    { "id": "emerald", "name": "Pokémon Emerald", "console": "gba", "opens": "launcher" }
+    { "id": "emerald", "name": "Pokémon Emerald", "console": "gba", "opens": "launcher" },
+    { "id": "diamond", "name": "Pokémon Diamond", "console": "ds", "opens": "launcher" },
+    { "id": "pearl", "name": "Pokémon Pearl", "console": "ds", "opens": "launcher" },
+    { "id": "platinum", "name": "Pokémon Platinum", "console": "ds", "opens": "launcher" },
+    { "id": "heartgold", "name": "Pokémon HeartGold", "console": "ds", "opens": "launcher" },
+    { "id": "soulsilver", "name": "Pokémon SoulSilver", "console": "ds", "opens": "launcher" }
   ]
 }

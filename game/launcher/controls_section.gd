@@ -32,7 +32,7 @@ static func create(
 func _build() -> void:
 	add_theme_constant_override("separation", 0)
 	add_child(Gen2LauncherUI.group(_theme, "Buttons"))
-	for button: int in _options.offered_buttons():
+	for button: int in PokeButton.DUAL:
 		_rows[button] = Gen2LauncherUI.link(
 			_theme, PokeButton.label(button), "", _open_editor.bind(button)
 		)
@@ -163,7 +163,7 @@ func _reset() -> void:
 	# override means: the install falls through to the registered default.
 	_options.mod_controls = {}
 	_options.touch_layout = PokeTouchLayout.new()
-	for button: int in _options.offered_buttons():
+	for button: int in PokeButton.DUAL:
 		_refresh_row(button)
 	for action: Dictionary in Gen2ModHost.instance().actions():
 		_refresh_mod_row(action["name"])

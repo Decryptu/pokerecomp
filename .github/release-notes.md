@@ -1,9 +1,14 @@
 <!-- Rewrite from the first release heading, `## Added`, `## Changed` or `## Fixed`, for each release. The text below
 the release changes is standing guidance with a {VERSION} placeholder. -->
 
+## Added
+
+- Diamond, Pearl, Platinum, HeartGold and SoulSilver are on the shelf for everyone and import like the other eleven cartridges. Thanks to @mpr51.
+- The DS screen layout and the X and Y buttons are in Settings for everyone. **Settings > Advanced > Dev cartridges** now only shows Black, White, Black 2 and White 2, which cannot be played yet.
+
 ## Fixed
 
-- [RecompLauncher](https://recomplauncher.com) finds the app in the macOS download. Everything else is the same as [0.1.95](https://github.com/Decryptu/pokerecomp/releases/tag/v0.1.95), which added the self-update.
+- [RecompLauncher](https://recomplauncher.com) finds the app in the macOS download.
 
 Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link play between two devices and wireless.
 
