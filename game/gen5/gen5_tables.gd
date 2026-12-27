@@ -107,9 +107,23 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
 	},
+	&"refuges": { ## Where one flies or wakes after a defeat, 20 bytes each: a flag, two bits, a zone, a square, then the town it belongs to twice.
+		RomRegistry.BLACK: [10, 0x02170FEC, 340, 0x000309B0],
+		RomRegistry.WHITE: [10, 0x0217100C, 340, 0x000309B0],
+		RomRegistry.BLACK2: [12, 0x0216C33C, 1640, 0x000209A8],
+		RomRegistry.WHITE2: [12, 0x0216C37C, 1640, 0x000209A8],
+	},
+	&"trainer_music": { ## Pairs of a class and what is heard when it sees the player.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A75A8, 272, 0x045A0002],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A75C8, 272, 0x045A0002],
+	},
 	&"trainer_sexes": {
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FF1C, 106, 0x01000100],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FF34, 106, 0x01000100],
+	},
+	&"habitat_pages": { ## Of the Habitat List: its number in the texts, the zone, the member and a byte.
+		RomRegistry.BLACK2: [36, 0x021D49B8, 342, 0x01AB09B8],
+		RomRegistry.WHITE2: [36, 0x021D49EC, 342, 0x01AB09B8],
 	},
 	&"trainer_backs": { ## The classes with a back of their own, and which.
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],

@@ -135,6 +135,7 @@ func _get_into(context: Gen4ScriptContext, values: PackedInt32Array, what: Calla
 	var next: int = 0
 	for index: int in values.size():
 		if kinds[index] == "d" and next < answers.size():
-			set_variable(values[index], int(answers[next]))
+			if answers[next] != null: # Left as it is.
+				set_variable(values[index], int(answers[next]))
 			next += 1
 	return false

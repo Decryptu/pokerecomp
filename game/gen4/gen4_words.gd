@@ -29,7 +29,11 @@ var _listed: Dictionary = {}
 
 
 static func word(data: GameData, number: int) -> String: ## `EasyChatWord_ToString`
-	for bank: int in BANKS[Gen4Layout.family(data.id)] if number != NONE else []:
+	return of_banks(data, BANKS[Gen4Layout.family(data.id)], number)
+
+
+static func of_banks(data: GameData, banks: Array, number: int) -> String:
+	for bank: int in banks if number != NONE else []:
 		var lines: PackedStringArray = data.gen4_text(bank)
 		if number < lines.size():
 			return lines[number]
