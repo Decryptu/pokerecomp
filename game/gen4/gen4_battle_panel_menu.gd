@@ -69,7 +69,7 @@ func enter(keys: bool) -> void: ## The whole screen, as for the first time or af
 	for number: int in LOGO + 1:
 		surface.layer(number).load_tiles(page.files, Gen4BattlePanelScreens.ARCHIVE, screens.tiles)
 	var mix: Vector2i = SHADES_MIX[Gen4Layout.family(page.data.id)]
-	surface.layer(SHADES).add_up(mix.x, mix.y)
+	surface.layer(SHADES).mix(mix.x, mix.y)
 	surface.set_priority(TEXTS, 0)
 	surface.sprite_colours.load(page.files, SPRITES, TEXT_COLOURS.get(Gen4Layout.family(page.data.id), TEXT_COLOURS_ELSEWHERE), Row.TEXT, TEXT_ROWS)
 	surface.sprite_colours.put(Gen4Pics.icon_colours(page.data), Row.ICONS * Gen4Palette.ROW, Gen4Palette.ROW * 3)
