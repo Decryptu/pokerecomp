@@ -67,7 +67,7 @@ func dress_up(data: GameData, edge: Edge, style: int = 0) -> void: ## [param sty
 	surround(characters, own, tile_at, wide)
 
 
-func surround(characters: PackedByteArray, own: Gen4Palette, tile_at: Callable, wide: int = 1) -> void: ## [param tile_at] tells which of the tiles goes where, [param wide] at the sides.
+func surround(characters: PackedByteArray, own: Gen4Palette, tile_at: Callable, wide: int = 1) -> void: ## [param tile_at] says which goes where.
 	unframe()
 	_frame = Gen4Picture.new()
 	_frame.palette = own

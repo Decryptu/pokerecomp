@@ -134,3 +134,9 @@ func touched(pad: Gen4Pad, button: Round) -> bool:
 
 func pushing() -> bool:
 	return pushed != Round.NONE
+
+
+func close() -> void:
+	for sprite: Gen4Sprite in _sprites.values():
+		sprite.queue_free()
+	_sprites.clear()
