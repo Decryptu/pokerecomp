@@ -40,7 +40,7 @@ func open_battle() -> void: ## Everything until the first choice.
 		_trainers_appear()
 	else:
 		_wild_appear()
-	_send_all_out()
+	_send_ours()
 	start_battle()
 
 
@@ -48,55 +48,60 @@ func standing_of(client: Client) -> Array[Gen5Battler]: ## Those a battle begins
 	return client.party.slice(0, bench_start(client.id)).filter(func(mon: Gen5Battler) -> bool: return mon.can_battle())
 
 
-func _numbers(some: Array[Gen5Battler]) -> Array:
-	return some.map(func(mon: Gen5Battler) -> int: return mon.id)
+func _shown(some: Array[Gen5Battler]) -> Array:
+	return some.map(shown_at)
+
+
+func _named(entry: int, first: Array, out: Array[Gen5Battler]) -> Dictionary: ## A plain message about all of them.
+	return worded(&"battle_plain", entry, first + out.map(func(mon: Gen5Battler) -> int: return mon.id))
 
 
 func _wild_appear() -> void:
 	var foes: Array[Gen5Battler] = standing_of(clients[1])
-	put("encounter", {"mons": foes.map(shown_at)})
 	var entry: int = 1 if foes.size() == 1 else 2
 	for flag: String in FLAGS:
 		if entry == 1 and bool(setup.get(flag, false)):
 			entry = FLAGS[flag]
 			break
-	say([STD, entry] + _numbers(foes))
+	put("wild_appears", {"mons": _shown(foes), "text": _named(entry, [], foes)["text"]})
 
 
 func _foes() -> Array[Client]:
 	return clients.filter(func(client: Client) -> bool: return client != null and client.id & 1 != 0)
 
 
+func _sent(client: Client) -> String:
+	var out: Array[Gen5Battler] = standing_of(client)
+	return _named((17 if type == LINK else 14) + out.size() - 1, [client.id], out)["text"]
+
+
+func _side_balls(some: Array[Client]) -> Array: ## Two trainers show three each.
+	return balls(some[0].id) if some.size() == 1 else balls(some[0].id).slice(0, 3) + balls(some[1].id).slice(0, 3)
+
+
 func _trainers_appear() -> void:
 	var foes: Array[Client] = _foes()
 	var ids: Array = foes.map(func(client: Client) -> int: return client.id)
-	put("trainers", {"clients": ids, "classes": foes.map(func(client: Client) -> int: return int(client.trainer.get("class", 0)))})
-	say([STD, (8 if type == LINK else 7) + (2 if foes.size() > 1 else 0)] + ids)
+	var shown: Array = ids.map(func(id: int) -> Dictionary: return {"client": id, "class": int(clients[id].trainer.get("class", 0))})
+	var entry: int = (8 if type == LINK else 7) + (2 if foes.size() > 1 else 0)
+	put("trainers_appear", {"clients": shown, "balls": _side_balls(foes), "text": worded(&"battle_plain", entry, ids)["text"]})
+	var out: Array = []
 	for client: Client in foes:
-		put("party_gauge", {"client": client.id, "shown": true, "balls": balls(client.id)})
-	for client: Client in foes:
-		_send_first(client)
-	for client: Client in foes:
-		put("party_gauge", {"client": client.id, "shown": false})
+		out.append_array(_shown(standing_of(client)))
+	put("foes_sent", {"mons": out, "texts": foes.map(_sent)})
 
 
-func _send_all_out() -> void:
-	if is_trainer_battle():
-		put("party_gauge", {"client": 0, "shown": true, "balls": balls(0)})
+func _send_ours() -> void:
+	var ours: Array[Gen5Battler] = standing_of(clients[0])
+	var row: Dictionary = {"mons": _shown(ours), "text": _named(10 + ours.size(), [], ours)["text"]}
+	var side: Array[Client] = [clients[0]]
 	if clients[2] != null:
-		_send_first(clients[2])
-	_send_first(clients[0])
+		side.append(clients[2])
+		row["mons"] = row["mons"] + _shown(standing_of(clients[2]))
+		row["partner"] = {"class": int(clients[2].trainer.get("class", 0)), "text": _sent(clients[2])}
 	if is_trainer_battle():
-		put("party_gauge", {"client": 0, "shown": false})
-
-
-func _send_first(client: Client) -> void:
-	var out: Array[Gen5Battler] = standing_of(client)
-	if client.id == 0:
-		say([STD, 10 + out.size()] + _numbers(out))
-	else:
-		say([STD, (17 if type == LINK else 14) + out.size() - 1, client.id] + _numbers(out))
-	put_out(client.id, out, true)
+		row["balls"] = _side_balls(side)
+	put("mine_sent", row)
 
 
 func decide() -> String: ## `BattleMain_DetermineResult`.

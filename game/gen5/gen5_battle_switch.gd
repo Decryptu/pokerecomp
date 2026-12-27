@@ -57,12 +57,8 @@ func send_out(client: int, at: int, slot: int, says: bool) -> void:
 	shown_hp[mon.id] = mon.hp
 	if says:
 		_say_sent_out(mon)
-	put_out(client, [mon], false)
+	put("send_out", shown_at(mon))
 	remember_foe()
-
-
-func put_out(client: int, out: Array[Gen5Battler], at_start: bool) -> void: ## [param at_start]: their trainer, there to be seen, throws the balls and leaves.
-	put("send_out", {"client": client, "at_start": at_start, "mons": out.map(shown_at)})
 
 
 func shown_at(mon: Gen5Battler) -> Dictionary:
