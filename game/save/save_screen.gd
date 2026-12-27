@@ -969,6 +969,7 @@ func _enter(scene: String, flashes: bool = false) -> void: ## Leaves for [param 
 	ResourceLoader.load_threaded_request(scene)
 	_next_scene = scene
 	_next_flashes = flashes
+	set_process(true)
 
 
 func _follow_loading() -> void:
