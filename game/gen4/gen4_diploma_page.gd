@@ -23,7 +23,7 @@ const MAKER_AT := Vector2i(138, 144)
 const PAIR_AT: Array[Vector2i] = [Vector2i(116, 180), Vector2i(140, 180)] ## The feet of the player and of the Pokémon.
 const PLAYERS: Array[int] = [69, 70] ## In `mmodel`, as [constant FOLLOWERS].
 const FOLLOWERS: int = 297
-const PLAYER_PICTURE: int = 21
+const PLAYER_PICTURE: int = 27 ## The 21st in the file, whose list names some twice.
 const FOLLOWER_PICTURE: int = 2
 
 var state: Gen4State
