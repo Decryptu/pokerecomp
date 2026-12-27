@@ -50,7 +50,7 @@ func _block(block_x: int, block_z: int) -> Array:
 func feel(at: Vector3i) -> Vector2i: ## `FieldG3DMapper_GetTerrain`: the height and the square there, [constant NO_HEIGHT] for no ground.
 	if matrix == null:
 		return Vector2i(at.y, 0)
-	var best := Vector2i(NO_HEIGHT, Gen5FieldTiles.NONE)
+	var best := Vector2i(NO_HEIGHT, Gen5FieldTiles.NOWHERE)
 	var nearest: int = EXACT
 	for layer: Vector2i in layers(at.x, at.z):
 		var away: int = absi(layer.x - at.y)

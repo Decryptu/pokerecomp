@@ -16,7 +16,7 @@ var _rows: PackedByteArray
 
 static func of(files: Gen4Files, number: int) -> Gen5CameraLimits:
 	var out := Gen5CameraLimits.new()
-	if number < files.count(&"field_camera_map_boundary"):
+	if number >= 0 and number < files.count(&"field_camera_map_boundary"):
 		var bytes: PackedByteArray = files.member(&"field_camera_map_boundary", number)
 		out._rows = bytes.slice(4, 4 + bytes.decode_u32(0) * ROW)
 	return out

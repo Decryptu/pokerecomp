@@ -10,13 +10,24 @@ const HEARTGOLD_SIZES: Dictionary = {Pocket.BALLS: 24, Pocket.MACHINES: 101}
 const SORTED: Array[int] = [Pocket.MACHINES, Pocket.BERRIES]
 const MOST: int = 999
 const MOST_MACHINES: int = 99
+const UNOVA_SIZES: Array[int] = [310, 48, 109, 64, 83] ## Generation 5's: items, medicine, machines, berries and key items.
+const UNOVA_MACHINES: int = 2
+const MAIL_TYPE: int = 5 ## Of Generation 5's items, which has no pocket for it.
 
 
 static func pocket_of(data: GameData, item: int) -> int:
 	return int(data.item(item).get("pocket", Pocket.ITEMS))
 
 
+static func is_mail(data: GameData, item: int) -> bool:
+	if data.generation == RomRegistry.GEN5:
+		return int(data.item(item).get("type", 0)) == MAIL_TYPE
+	return item != 0 and pocket_of(data, item) == Pocket.MAIL
+
+
 static func size_of(data: GameData, pocket: int) -> int:
+	if data.generation == RomRegistry.GEN5:
+		return UNOVA_SIZES[pocket]
 	return HEARTGOLD_SIZES.get(pocket, SIZES[pocket]) if Gen4Layout.family(data.id) == &"heartgold" else SIZES[pocket]
 
 
@@ -36,9 +47,15 @@ static func _slot(pocket: Array, item: int) -> int:
 	return -1
 
 
+static func most_of(data: GameData, pocket: int) -> int: ## Of one item.
+	if data.generation == RomRegistry.GEN5:
+		return 1 if pocket == UNOVA_MACHINES else MOST
+	return MOST_MACHINES if pocket == Pocket.MACHINES else MOST
+
+
 static func can_add(data: GameData, state: Gen4State, item: int, amount: int = 1) -> bool:
 	var pocket: int = pocket_of(data, item)
-	var most: int = MOST_MACHINES if pocket == Pocket.MACHINES else MOST
+	var most: int = most_of(data, pocket)
 	return count(data, state, item) + amount <= most and (_slot(contents(state, pocket), item) >= 0 or contents(state, pocket).size() < size_of(data, pocket))
 
 
@@ -52,7 +69,7 @@ static func add(data: GameData, state: Gen4State, item: int, amount: int = 1) ->
 		pocket[slot][1] = int(pocket[slot][1]) + amount
 	else:
 		pocket.append([item, amount])
-	if number in SORTED:
+	if number in SORTED and data.generation != RomRegistry.GEN5:
 		pocket.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	return true
 

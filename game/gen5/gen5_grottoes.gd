@@ -6,6 +6,7 @@ enum Find { EMPTY, MON, ITEM, HIDDEN_ITEM }
 enum Value { SPECIES, LEVEL, FORM, FEMALE, ITEM, HIDDEN_ITEM, HAS_HIDDEN_ITEM, WHICH }
 
 const COUNT: int = 20
+const CHANCE: int = 5 ## In a hundred, that an empty one fills.
 const CHANCES: Array[int] = [1, 4, 15, 1, 4, 10, 25, 1, 4, 10] ## In a hundred, of each slot; the last slot has the rest.
 const MONS: int = 3
 const ITEMS: int = 7 ## The slots before are items that lie there.
@@ -34,7 +35,7 @@ func _kept() -> Dictionary:
 
 func pass_steps() -> void: ## Every 256 of them.
 	for which: int in COUNT:
-		if not _kept().has(str(which)) and _field.below(100) < 5:
+		if not _kept().has(str(which)) and _field.below(100) < _field.powers.grotto_chance(CHANCE):
 			fill(which)
 
 

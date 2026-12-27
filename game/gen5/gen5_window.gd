@@ -21,7 +21,7 @@ const ARROW: int = 11
 const CLEAR: int = -1
 const DIAL_SIZE := Vector2i(16, 16)
 const DIAL_FRAME: int = 17 ## Vertical blanks.
-const GLOW := Vector2(1.0, 0.25) ## `G2_SetBlendAlpha` of 16 and 4: what is behind shines through.
+const GLOW := Vector2i(16, 4) ## `G2_SetBlendAlpha`, in sixteenths: how much of the window and of what is behind it.
 
 static var _glowing: Shader
 
@@ -58,17 +58,26 @@ func dress_up(data: GameData, edge: Edge, style: int = 0) -> void: ## [param sty
 	own.load(files, &"winframe", FRAMES[edge].y, 0, 1, style)
 	_data = data
 	_edge = edge
-	unframe()
 	_dressed = true
-	_frame = Gen4Picture.new()
-	_frame.palette = own
 	var characters: PackedByteArray = _characters(FRAMES[edge].x)
-	var tile_at: Callable = _balloon_tile if BALLOONS.has(edge) else {Edge.LIST: _list_tile, Edge.SIGN: _sign_tile}.get(edge, _box_tile)
+	var tile_at: Callable = _balloon_tile if BALLOONS.has(edge) else {Edge.LIST: _list_tile, Edge.SIGN: _sign_tile}.get(edge, box_tile)
 	var wide: int = 2 if edge == Edge.SIGN else 1
 	if edge == Edge.SIGN:
 		palette.put(own.bytes)
+	surround(characters, own, tile_at, wide)
+
+
+func surround(characters: PackedByteArray, own: Gen4Palette, tile_at: Callable, wide: int = 1) -> void: ## [param tile_at] tells which of the tiles goes where, [param wide] at the sides.
+	unframe()
+	_frame = Gen4Picture.new()
+	_frame.palette = own
 	_frame.show_pixels(_edged(characters, tile_at, wide), Vector2i(-8 * wide, -8))
 	add_child(_frame)
+
+
+static func ring_tile(at: Vector2i, last: Vector2i) -> int: ## `BmpWindow_MakeFrameScreen`: three by three tiles without the middle one.
+	var tile: int = _side(at.y, last.y) * 3 + _side(at.x, last.x)
+	return tile - int(tile > 4)
 
 
 func _characters(member: int) -> PackedByteArray:
@@ -109,7 +118,7 @@ static func _side(at: int, last: int) -> int:
 	return 0 if at == 0 else 2 if at == last else 1
 
 
-static func _box_tile(at: Vector2i, last: Vector2i) -> int: ## Three by three tiles, the middle one twice as wide.
+static func box_tile(at: Vector2i, last: Vector2i) -> int: ## Three by three tiles, the middle one twice as wide.
 	return _side(at.y, last.y) * 3 + _side(at.x, last.x)
 
 
@@ -171,17 +180,20 @@ func dial(step: int) -> void: ## The turning mark in the same corner; -1 takes i
 		put_image(turning.get_region(Rect2i(Vector2i(0, step * 2 / DIAL_FRAME % 8 * DIAL_SIZE.y), DIAL_SIZE)), corner)
 
 
-func glow() -> void: ## What is behind the window shines through it, as through every one on the second background.
+func glow(by: Vector2i = GLOW) -> void: ## What is behind the window shines through it, as through every one on the second background.
 	if _glowing == null:
 		_glowing = Shader.new()
-		_glowing.code = Gen4Palette.INDEXED.replace("render_mode unshaded", "render_mode unshaded, blend_premul_alpha").replace(
-				"COLOR.a = index == 0 ? 0.0 : COLOR.a;", "COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * %f, 1.0 - %f);" % [GLOW.x, GLOW.y])
+		_glowing.code = Gen4Palette.INDEXED.replace("render_mode unshaded;", "render_mode unshaded, blend_premul_alpha;\nuniform vec2 glow;").replace(
+				"COLOR.a = index == 0 ? 0.0 : COLOR.a;", "COLOR = index == 0 ? vec4(0.0) : vec4(COLOR.rgb * glow.x, 1.0 - glow.y);")
 	for picture: Gen4Picture in [self, _frame]:
-		var lit := ShaderMaterial.new()
-		lit.shader = _glowing
-		lit.set_shader_parameter(&"colours", picture.palette.texture)
-		lit.set_shader_parameter(&"first", picture.row * Gen4Palette.ROW)
-		picture.material = lit
+		var lit := picture.material as ShaderMaterial
+		if lit == null or lit.shader != _glowing:
+			lit = ShaderMaterial.new()
+			lit.shader = _glowing
+			lit.set_shader_parameter(&"colours", picture.palette.texture)
+			lit.set_shader_parameter(&"first", picture.row * Gen4Palette.ROW)
+			picture.material = lit
+		lit.set_shader_parameter(&"glow", Vector2(by.clampi(0, 16)) / 16.0)
 
 
 func fill(colour: int) -> void:

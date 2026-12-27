@@ -46,17 +46,14 @@ func enter() -> void:
 	things[FREIGHT_WITH].play(0, true)
 	for index: int in range(FREIGHT + 1, things.size()):
 		things[index].shown = false
-	for index: Variant in _pressed():
-		_press(int(index), false)
+	for index: int in SWITCHES:
+		if bit(lasting, "pressed", index):
+			_press(index, false)
 
 
 func _come_upon(index: int) -> void:
-	if not _pressed().any(func(one: Variant) -> bool: return int(one) == index): # Numbers of a save are not whole ones.
+	if not bit(lasting, "pressed", index):
 		_press(index)
-
-
-func _pressed() -> Array:
-	return kept.get_or_add("pressed", [])
 
 
 func _middle(pad: int) -> Vector3:
@@ -65,7 +62,7 @@ func _middle(pad: int) -> Vector3:
 
 func _press(index: int, now: bool = true) -> void:
 	if now:
-		_pressed().append(index)
+		set_bit(lasting, "pressed", index)
 		field.sound(SOUND_SWITCH)
 	things[FIRST_SWITCH + index].shown = true
 	things[FIRST_SWITCH + index].play(0, true)
