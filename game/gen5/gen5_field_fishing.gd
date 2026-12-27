@@ -69,7 +69,10 @@ func cast() -> void: ## A task: the rod was used.
 	if bites and not early:
 		script = SCRIPT_HOOKED if await _bite() else SCRIPT_LATE
 	_field.put({"kind": "fishing_line", "on": false})
+	if script == SCRIPT_LATE:
+		Gen5Counts.tally(_field, Gen5Counts.Id.TOO_LATE)
 	if script == SCRIPT_HOOKED:
+		Gen5Counts.tally(_field, Gen5Counts.Id.HOOKED)
 		_field.funfest.tell(Gen5Funfest.Event.FISHED, setup.wild[0].species)
 	_pose(Pose.HOOKED if script == SCRIPT_HOOKED else Pose.PULLS_EMPTY)
 	if rare and script != SCRIPT_HOOKED:

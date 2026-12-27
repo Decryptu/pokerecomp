@@ -543,6 +543,34 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D48E0, 20, 0x1E19190F],
 		RomRegistry.WHITE2: [36, 0x021D4914, 20, 0x1E19190F],
 	},
+	&"survey_questions": { ## See [Gen5Survey].
+		RomRegistry.BLACK: [10, 0x021723BC, 329, 0xFFFF0001],
+		RomRegistry.WHITE: [10, 0x021723DC, 329, 0xFFFF0001],
+		RomRegistry.BLACK2: [12, 0x0216DAD0, 329, 0xFFFF0001],
+		RomRegistry.WHITE2: [12, 0x0216DB10, 329, 0xFFFF0001],
+	},
+	&"survey_answers": {
+		RomRegistry.BLACK: [10, 0x021721BC, 510, 0x00000201],
+		RomRegistry.WHITE: [10, 0x021721DC, 510, 0x00000201],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FB58, 510, 0x00000201],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FB84, 510, 0x00000201],
+	},
+	&"ruins_steps": { ## Under the sea: how many, and the script that plays then.
+		RomRegistry.BLACK: [21, 0x021DD6BC, 20, 0x28DD0000],
+		RomRegistry.WHITE: [21, 0x021DD6D4, 20, 0x28DD0000],
+		RomRegistry.BLACK2: [33, 0x0217C520, 20, 0x28E70000],
+		RomRegistry.WHITE2: [33, 0x0217C560, 20, 0x28E70000],
+	},
+	&"word_counts": { ## See [Gen5Words].
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209F792, 26, 0x0230028C],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209F7AA, 26, 0x0230028C],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020919A6, 26, 0x0230028C],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020919D2, 26, 0x0230028C],
+	},
+	&"medal_flags": { ## See [Gen5MedalRally].
+		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
+		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],
+	},
 }
 
 

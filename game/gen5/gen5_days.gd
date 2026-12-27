@@ -28,6 +28,7 @@ static func _pass(field: Gen5Field, days: int) -> void:
 	for flag: int in range(flags.x, flags.y + 1):
 		field.state.set_flag(flag, false)
 	Gen4Mon.age_pokerus(field.state.party, days)
+	Gen5Counts.end_day(field.family, field.state)
 	_draw_swarm(field)
 	_hide_items(field)
 	if field.family == Gen5Layout.FIRST:

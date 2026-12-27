@@ -9,4 +9,22 @@ const BANKS: Dictionary[StringName, Array] = {
 
 
 static func word(data: GameData, number: int) -> String:
-	return Gen4Words.of_banks(data, BANKS[Gen5Layout.family(data.id)], number)
+	var counts: PackedInt32Array = _counts(data)
+	for bank: int in counts.size():
+		if number < counts[bank]:
+			return data.gen4_text(BANKS[Gen5Layout.family(data.id)][bank])[number]
+		number -= counts[bank]
+	return ""
+
+
+static func number(data: GameData, bank: int, line: int) -> int:
+	var out: int = line
+	for count: int in _counts(data).slice(0, bank):
+		out += count
+	return out
+
+
+## How many lines of each bank are words: those of the species go on with other names.
+static func _counts(data: GameData) -> PackedInt32Array:
+	var table: PackedByteArray = Gen5Tables.of(data.gen4_files(), &"word_counts")
+	return PackedInt32Array(range(table.size() / 2).map(func(bank: int) -> int: return table.decode_u16(bank * 2)))

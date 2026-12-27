@@ -138,6 +138,8 @@ func _scent(slot: int) -> void: ## `EventSweetScent_Callback`
 func toggle_bike() -> void: ## `Field_ToggleCycling`
 	var form: Gen5FieldPlayer.Form = Gen5FieldPlayer.Form.WALK if _field.player.form() == Gen5FieldPlayer.Form.BIKE else Gen5FieldPlayer.Form.BIKE
 	_field.player.change(form)
+	if form == Gen5FieldPlayer.Form.BIKE:
+		Gen5Counts.tally(_field, Gen5Counts.Id.RIDES)
 
 
 ## `X` and `Y`: the screens answer nothing, or `{use, slot, zone}` for [method use], or `{script}`.
@@ -155,4 +157,6 @@ func _ask(screen: StringName) -> void:
 	if wish.has("script"):
 		_field.run_script(int(wish.script))
 	elif wish.has("use"):
+		if StringName(wish.use) == &"fly":
+			Gen5Counts.tally(_field, Gen5Counts.Id.FLIGHTS)
 		use(StringName(wish.use), int(wish.get("slot", -1)), int(wish.get("zone", -1)))

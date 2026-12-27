@@ -169,6 +169,10 @@ func do_spawn_move_mon_if_inactive(values: PackedInt32Array) -> void:
 	field.roamers.wake(values[0])
 
 
+func get_read_save_byte(values: PackedInt32Array) -> int: ## Whether one that wanders is asleep, about, beaten or caught.
+	return field.roamers.mood(values[0])
+
+
 func get_repel_rearm(_values: PackedInt32Array) -> Variant: ## Another one of the kind that ran out.
 	return field.encounters.use_repel_again()
 

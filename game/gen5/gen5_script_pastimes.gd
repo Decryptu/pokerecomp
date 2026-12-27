@@ -1,6 +1,6 @@
 class_name Gen5ScriptPastimes
 extends Gen5ScriptCommands
-## The commands of those who only have something to tell or to pass the time with: television, surveys, collectors, the stadiums' trainers, the lift.
+## The commands of those who only have something to tell or to pass the time with: television, collectors, the stadiums' trainers, the lift.
 
 enum Program { INTERVIEW, MOVES, HOROSCOPE }
 
@@ -17,6 +17,9 @@ const QUIZ: Array[int] = [ ## What answers each question.
 	599, 587, 595, 520, 511, 531, 563, 528, 555, 594, 518, 581, 618, 709, 1579,
 ]
 const EASY: int = 22
+const STUCK_FOR: int = 42 ## Frames in a pile of leaves,
+const SINKS: int = 10 << 12 ## and how deep
+const SINKS_BY: int = 5 << 12
 const BIRTHDAY: Array[int] = [52, 83]
 const TRAINS: Array[int] = [9, 1, 3, 5, 4, 2, 6, 8, 0, 7] ## In Anville Town, by the day's last figure.
 const TRAIN_MODELS: Array[int] = [117, 117, 118, 133, 248, 249, 250, 251, 252, 253, 254]
@@ -25,8 +28,6 @@ const RARE_DAYS: Array[Vector2i] = [Vector2i(10, 1), Vector2i(10, 14), Vector2i(
 const STADIUM_ROW: int = 8 ## `{group, day, model, trainer}`
 const FLOOR_ROW: int = 10 ## `{line, zone, x, y, z}`
 const NO_FLOOR: int = 0xFFFF
-const QUESTION_KIND: int = 2 ## People still have to answer.
-const MOST_RANK: int = 5
 const LINES: int = 52
 const FIRST_LINE: int = 80
 const SPECIALS: Dictionary[int, Dictionary] = { ## From a distribution: where they were met, whether they shine, the form, and a move that they must not know yet.
@@ -212,42 +213,6 @@ func cmd_elevator_change_map(_context: Gen5ScriptContext, values: PackedInt32Arr
 	return true
 
 
-func _survey() -> Dictionary:
-	return _own("survey", {"question": 0, "answers": [255, 255, 255], "rank": 0, "own": {}})
-
-
-func do_survey_start(values: PackedInt32Array) -> void:
-	_survey().merge({"question": values[0], "answers": [values[1], values[2], values[3]]}, true)
-
-
-func do_survey_clear(_values: PackedInt32Array) -> void:
-	_survey().merge({"question": 0, "answers": [255, 255, 255]}, true)
-
-
-func get_survey_get_rank(_values: PackedInt32Array) -> int:
-	return _survey().rank
-
-
-func do_survey_raise_rank(_values: PackedInt32Array) -> void:
-	_survey().rank = mini(int(_survey().rank) + 1, MOST_RANK)
-
-
-func do_survey_write_own_answer(values: PackedInt32Array) -> void:
-	_survey().own[str(values[0])] = values[1]
-
-
-func get_survey_get_question_state(_values: PackedInt32Array) -> int:
-	return QUESTION_KIND
-
-
-func get_survey_get_current_question_id(_values: PackedInt32Array) -> int:
-	return _survey().question
-
-
-func get_survey_get_current_answer_id(_values: PackedInt32Array) -> Array:
-	return _survey().answers
-
-
 func do_pedometer_start(_values: PackedInt32Array) -> void:
 	field.memory["pedometer"] = 0
 
@@ -326,3 +291,40 @@ func get_start_count_other_ot_ids_task(_values: PackedInt32Array) -> int: ## How
 			if not mon.is_empty() and int(mon.ot_id) != state.trainer_id:
 				seen[int(mon.ot_id)] = true
 	return seen.size()
+
+
+func get_ruins_get_step_counter(_values: PackedInt32Array) -> int:
+	return field.strides.in_ruins()
+
+
+func get_tips_get_message(_values: PackedInt32Array) -> int:
+	return field.strides.in_ruins()
+
+
+func do_ruins_start_underwater_effect(_values: PackedInt32Array) -> void:
+	field.put({"kind": "underwater"})
+
+
+func do_lens_flare_request(_values: PackedInt32Array) -> void: ## For the next place.
+	field.put({"kind": "lens_flare"})
+
+
+func cmd_call_leaf_pile_stuck(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool: ## `EventLeafPileStuck_Callback`
+	field.run_task(_sink_in_leaves)
+	return true
+
+
+func _sink_in_leaves() -> void:
+	var body: Gen5Actor = field.player.body
+	field.put({"kind": "field_effect", "effect": "leaves", "object": body, "x": body.tile.x, "z": body.tile.z})
+	for frame: int in STUCK_FOR:
+		body.nudge.y = maxi(-(frame + 1) * SINKS_BY, -SINKS)
+		var way: int = field.player.way_from(field.pad)
+		if way >= 0 and body.finished():
+			body.order(Gen4ObjectAction.SPOT_FAST + way)
+		await field.wait(1)
+	body.nudge.y = 0
+	body.order(Gen4ObjectAction.JUMP_ON_SPOT_FAST + body.facing)
+	while not body.finished():
+		await field.wait(1)
+	body.release()

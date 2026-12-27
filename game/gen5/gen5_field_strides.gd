@@ -8,6 +8,8 @@ const EGG: int = 0x8CA
 const REPEL_ENDS: int = 0x2792
 const REPEL_AGAIN: int = 0x27A0
 const GROTTO_EVERY: int = 256
+const DEEP: String = "ruins_steps" ## In [member Gen5Field.memory].
+const RUINS_ROW: int = 4 ## `{steps, script}`
 
 var _field: Gen5Field
 
@@ -20,9 +22,12 @@ func step() -> bool: ## Whether a script or a battle began.
 	var memory: Dictionary = _field.memory
 	memory["steps"] = (int(memory.get("steps", 0)) + 1) % (TOTAL_MOST + 1)
 	_field.put({"kind": "step"})
+	Gen5Counts.tally(_field, Gen5Counts.Id.STEPS)
 	if _field.encounters.phenomenon.step():
 		return true
 	_befriend()
+	if _echo():
+		return true
 	if _field.daycare.step() or _field.daycare.hatching() >= 0:
 		_field.run_script(EGG)
 		return true
@@ -30,6 +35,29 @@ func step() -> bool: ## Whether a script or a battle began.
 		return true
 	if _field.family == Gen5Layout.SECOND and int(memory.steps) % GROTTO_EVERY == 0:
 		_field.grottoes.pass_steps()
+	return false
+
+
+func enter_zone() -> void: ## Only the steps under the sea count, from the way in.
+	if _field.zone not in Gen5FieldUses.RUINS:
+		_field.memory.erase(DEEP)
+
+
+func in_ruins() -> int:
+	return int(_field.memory.get(DEEP, 0))
+
+
+func _echo() -> bool: ## `CheckAbyssalRuinsStepEvent`: sounds from afar, until the sea washes the player out.
+	if _field.zone not in Gen5FieldUses.RUINS:
+		return false
+	var steps: int = in_ruins()
+	_field.memory[DEEP] = steps + 1
+	var rows: PackedByteArray = Gen5Tables.of(_field.files, &"ruins_steps")
+	for at: int in range(0, rows.size(), RUINS_ROW):
+		var last: bool = at + RUINS_ROW == rows.size()
+		if steps == rows.decode_u16(at) or last and steps > rows.decode_u16(at):
+			_field.run_script(rows.decode_u16(at + 2))
+			return true
 	return false
 
 

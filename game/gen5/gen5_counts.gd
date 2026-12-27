@@ -2,7 +2,11 @@ class_name Gen5Counts
 extends RefCounted
 ## What the games count about a journey (`GameRecords`), each up to a number of its own.
 
+enum Id { STEPS, SAVES, RIDES = 3, BATTLES, WILD, TRAINERS, CAUGHT, HOOKED, NAMED = 0x1E, STADIUMS = 0x20, FLIGHTS = 0x2A, POWERS = 0x2D,
+	FLED_FROM = 0x4F, TOO_LATE, CAUGHT_TODAY = 0x54, TRAINERS_TODAY = 0x56, PHENOMENA = 0x70 }
+
 const KEY: String = "records"
+const BY_DAY: Array[Vector2i] = [Vector2i(26, 27), Vector2i(81, 82), Vector2i(83, 84), Vector2i(85, 86), Vector2i(87, 88)] ## The best day's and today's.
 const KINDS: Dictionary = { ## From which record on each limit holds.
 	Gen5Layout.FIRST: [0, 999999999, 2, 999999, 3, 999999999, 7, 999999, 10, 999999999, 28, 999999, 32, 999999999, 40, 999999, 71, 9999, 91, 65535,
 			111, 9999, 118, 65535, 119, 9999, 120, 999, 121, 9999, 123, 6, 124, 9999, 125, 65535, 167, 0],
@@ -29,3 +33,13 @@ static func add(family: StringName, state: Gen4State, id: int, value: int = 1) -
 
 static func raise(family: StringName, state: Gen4State, id: int, value: int) -> void: ## A record that only a higher one replaces.
 	add(family, state, id, maxi(value - of(state, id), 0))
+
+
+static func tally(field: Gen5Field, id: Id, value: int = 1) -> void:
+	add(field.family, field.state, id, value)
+
+
+static func end_day(family: StringName, state: Gen4State) -> void: ## `RecordFinishDay`
+	for pair: Vector2i in BY_DAY:
+		raise(family, state, pair.x, of(state, pair.y))
+		(state.extra.get(KEY, {}) as Dictionary).erase(str(pair.y))

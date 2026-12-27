@@ -9,6 +9,7 @@ const KEY: String = "medals"
 const ALL: int = 255
 const TYPE: int = 9 ## In a medal's entry of `medal_def`.
 const HINT: int = 10
+const FOR_ALL: int = 1
 const KINDS: Array[int] = [5, 10, 15, 20, 27] ## The first type after each of the five categories.
 const KIND_ORDER: Array[int] = [4, 3, 1, 2, 0]
 const RANKS: Array[int] = [50, 100, 150, 200, 201]
@@ -33,7 +34,7 @@ static func discover(state: Gen4State, medal: int) -> void:
 
 static func begin(state: Gen4State, files: Gen4Files, date: Dictionary) -> void: ## What everyone gets a hint about.
 	for medal: int in hintable(files):
-		if status(state, medal) == Status.UNKNOWN:
+		if status(state, medal) == Status.UNKNOWN and files.member(&"medal_def", medal)[HINT] == FOR_ALL:
 			set_status(state, medal, Status.HINTED, [date.year, date.month, date.day])
 
 
@@ -71,11 +72,15 @@ static func hintable(files: Gen4Files) -> Array[int]: ## Whose hint Mr. Medal ma
 	return out
 
 
+static func kind_of(type: int) -> int: ## Of the five categories.
+	return KINDS.bsearch(type, false)
+
+
 static func best_kind(state: Gen4State, files: Gen4Files) -> int: ## The category the player has most of, for its size.
 	var given := PackedInt32Array([0, 0, 0, 0, 0])
 	var all := PackedInt32Array([0, 0, 0, 0, 0])
 	for medal: int in files.count(&"medal_def"):
-		var kind: int = KINDS.bsearch(files.member(&"medal_def", medal)[TYPE], false)
+		var kind: int = kind_of(files.member(&"medal_def", medal)[TYPE])
 		all[kind] += 1
 		given[kind] += int(status(state, medal) == Status.OBTAINED)
 	var best: float = 0.0

@@ -384,6 +384,7 @@ func enter_zone(to: Dictionary) -> void:
 	_put_down(to)
 	puzzle = Gen5FieldPuzzle.of(self, not to.get("again", false))
 	ground.puzzle = puzzle
+	strides.enter_zone()
 	if again:
 		host.enter(zone)
 		crowd.come_back(zone, events, memory.people)
