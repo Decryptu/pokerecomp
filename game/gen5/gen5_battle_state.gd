@@ -76,6 +76,7 @@ var place_clients: Array[int] = []
 var places: Array[int] = [] ## Who stands on each, [constant NOBODY] once fainted.
 var last_places: Array[int] = []
 var turn: int = 0
+var terrain: int = 0 ## Of the place it is fought in, as `battle_bg_data` numbers them.
 var weather: int = NO_WEATHER
 var weather_turns: int = 0
 var field: Array[Effect] = []
@@ -100,6 +101,7 @@ func _init(source: GameData, given: Dictionary) -> void:
 	random = given.get("random", random)
 	style = int(given.get("style", SINGLE))
 	type = int(given.get("type", WILD))
+	terrain = int(given.get("terrain", 0))
 	mons.resize(CLIENTS * PARTY_SIZE)
 	field.resize(FIELD_EFFECTS)
 	for side: Array in sides:
@@ -423,6 +425,17 @@ func record_move(mon: int, number: int) -> void:
 
 func uses_of(number: int, on_turn: int) -> int:
 	return moves_used.filter(func(used: Dictionary) -> bool: return used["move"] == number and used["turn"] == on_turn).size()
+
+
+func last_that_worked() -> int: ## The last move of this turn that did something.
+	for index: int in range(moves_used.size() - 1, -1, -1):
+		if moves_used[index]["turn"] == turn and moves_used[index]["worked"]:
+			return moves_used[index]["move"]
+	return 0
+
+
+func can_use_item(mon: Gen5Battler) -> bool: ## What it holds, whatever that is.
+	return mon.active_ability() != Gen5Names.Ability.KLUTZ and not mon.has(EMBARGO) and not has_field(MAGIC_ROOM)
 
 
 func roll(limit: int) -> int:
