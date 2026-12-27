@@ -18,6 +18,8 @@ void fragment() {
 }
 """
 
+const LENS: Array[StringName] = [&"projection", &"size", &"near", &"far", &"frustum_offset", &"h_offset", &"v_offset", &"keep_aspect", &"environment", &"cull_mask"]
+
 static var _program: Shader
 
 
@@ -36,22 +38,46 @@ static func of(surface: Gen4Surface, dim: bool = false) -> Gen5Still: ## A child
 	return out
 
 
+static func behind(surface: Gen4Surface, camera: Camera3D, dim: bool = false) -> Gen5Still: ## What a scene shows, whatever lies over it, from the next frame on.
+	var out := Gen5Still.new()
+	surface.add_child(out)
+	var room := SubViewport.new()
+	room.handle_input_locally = false
+	room.world_3d = camera.get_world_3d()
+	room.size = camera.get_viewport().size
+	room.render_target_update_mode = UPDATE_ONCE
+	out.add_child(room)
+	var eye := Camera3D.new()
+	for part: StringName in LENS:
+		eye.set(part, camera.get(part))
+	room.add_child(eye)
+	eye.global_transform = camera.global_transform
+	out.size = room.size
+	out._copy(room.get_texture(), 0.5 if dim else 1.0)
+	return out
+
+
 func _take(surface: Gen4Surface, share: float) -> void:
-	if _program == null:
-		_program = Shader.new()
-		_program.code = COPY
 	var spread: Transform2D = surface.get_global_transform_with_canvas()
 	var whole: Vector2 = surface.get_viewport().get_visible_rect().size
 	size = Gen4Surface.SIZE * maxi(roundi(spread.get_scale().x), 1)
-	var paint := ShaderMaterial.new()
-	paint.shader = _program
-	paint.set_shader_parameter(&"shown", surface.get_viewport().get_texture())
+	var paint: ShaderMaterial = _copy(surface.get_viewport().get_texture(), share)
 	paint.set_shader_parameter(&"part", Vector4(spread.origin.x / whole.x, spread.origin.y / whole.y,
 			Gen4Surface.SIZE.x * spread.get_scale().x / whole.x, Gen4Surface.SIZE.y * spread.get_scale().y / whole.y))
 	paint.set_shader_parameter(&"veil", surface.drawn_brightness / float(Gen4Page.WHITE))
+
+
+func _copy(from: Texture2D, share: float) -> ShaderMaterial:
+	if _program == null:
+		_program = Shader.new()
+		_program.code = COPY
+	var paint := ShaderMaterial.new()
+	paint.shader = _program
+	paint.set_shader_parameter(&"shown", from)
 	paint.set_shader_parameter(&"share", share)
 	var sheet := ColorRect.new()
 	sheet.material = paint
 	sheet.size = size
 	add_child(sheet)
 	render_target_update_mode = UPDATE_ONCE
+	return paint

@@ -475,6 +475,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [62, 0x021E69B4, 122, 0x010B0B00],
 		RomRegistry.WHITE2: [62, 0x021E69F4, 122, 0x010B0B00],
 	},
+	&"item_scenes": { ## `FIELD_EFFECT_SCRIPT_ENTRIES`: an item, and the number of the scene that shows it.
+		RomRegistry.BLACK: [21, 0x021DAAE0, 68, 0x00000268],
+		RomRegistry.WHITE: [21, 0x021DAAF8, 68, 0x00000268],
+		RomRegistry.BLACK2: [36, 0x021D22D0, 124, 0x00000268],
+		RomRegistry.WHITE2: [36, 0x021D2304, 124, 0x00000268],
+	},
 	&"rail_landings": { ## `ZONES_WITH_RAILS`: where one flies to or dives to a place on a rail.
 		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E010, 22, 0x00F9001C],
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E028, 22, 0x00F9001C],

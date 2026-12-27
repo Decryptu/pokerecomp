@@ -27,6 +27,7 @@ const SOUND_SAND: StringName = &"SEQ_SE_FLD_15"
 const SOUND_SINK: StringName = &"SEQ_SE_FLD_147"
 const SOUND_DIG: StringName = &"SEQ_SE_FLD_80"
 const SOUND_TELEPORT: StringName = &"SEQ_SE_FLD_86"
+const FLIGHT_FRAMES: int = 10 ## The camera's, to somebody who flies.
 
 var _field: Gen5Field
 var _whirls: bool = false
@@ -153,21 +154,29 @@ func _refuge() -> Dictionary:
 	return Gen5Refuges.way_to(_field.files, _field.story.refuge())
 
 
-func fly(slot: int, zone: int) -> void: ## `EventFly_CreateMapChangeEvent`
-	var body: Gen5Actor = _field.player.body
+func fly(zone: int) -> void: ## `EventFly_Callback`
 	_field.crowd.set_paused(true)
-	await _field.scenes.start(&"cut_in", {"mon": _field.state.party[slot], "for": &"fly"})
+	await _glide(_field.camera.fly_over.bind(FLIGHT_FRAMES))
 	await _field.scenes.start(&"fly_off", {})
-	body.hidden = true
 	await _field.changes.cover(Gen5FieldChanges.Look.BLACK)
 	_field.player.change(Gen5FieldPlayer.Form.WALK)
 	_field.pair.part()
 	_field.changes.arrive(_field.fly_place(zone))
-	await _field.changes.uncover(Gen5FieldChanges.Look.BLACK)
+	_field.crowd.set_paused(true)
+	_field.player.body.hidden = true
+	await _glide(_field.camera.fly_over.bind(1))
 	await _field.scenes.start(&"fly_down", {})
-	body.hidden = false
+	_field.player.body.hidden = false
 	_field.show_name(true)
+	await _glide(_field.camera.go_back.bind(FLIGHT_FRAMES))
+	_field.camera.fly_on()
 	_field.crowd.set_paused(false)
+
+
+func _glide(way: Callable) -> void:
+	way.call()
+	while _field.camera.moving():
+		await _field.passed
 
 
 func _slow_down(body: Gen5Actor) -> void:
