@@ -180,9 +180,9 @@ godot --headless --path . --export-release "Linux" builds/linux/pokerecomp.x86_6
 
 [Release automation](.github/workflows/release.yml) builds all platforms from a
 `v*` tag. [Template builds](.github/workflows/export-templates.yml) own engine
-pins and platform setup. Android needs `tools/build_android_plugin.sh` and the
-Android build template. Switch uses its fork's template and pack wrapping rather
-than a stock editor preset. iOS releases are unsigned for sideloading.
+pins and platform setup. With no macOS machine free, `tools/release_from_mac.sh` finishes
+the release on a Mac. Android needs `tools/build_android_plugin.sh` and the Android build
+template, Switch its fork's template and pack wrapping. iOS releases are unsigned.
 
 ## Reporting a bug
 

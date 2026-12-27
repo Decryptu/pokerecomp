@@ -13,14 +13,14 @@ bundle=$(sed -n 's/^application\/bundle_identifier="\(.*\)"$/\1/p' "$root/export
 min_ios=$(sed -n 's/^application\/min_ios_version="\(.*\)"$/\1/p' "$root/export_presets.cfg" | head -1)
 
 description=$(cat <<'TXT'
-A native Godot 4 reimplementation of the Generation 1 and 2 games: Red, Blue, Yellow, Gold, Silver and Crystal. Written from scratch in GDScript, not an emulator, a static recompilation or a disassembly.
+A native Godot 4 reimplementation of the Generation 1 to 3 games: Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed and LeafGreen. Written from scratch in GDScript, not an emulator, a static recompilation or a disassembly.
 
 No game data ships with the app. You supply your own cartridge dump, which is SHA-1 verified, decoded once into a cache, and then released.
 
 Three challenge modes are built in, mods are supported, and the same save works on every platform pokerecomp runs on.
 TXT
 )
-subtitle="Red, Blue, Yellow, Gold, Silver and Crystal, rebuilt in Godot"
+subtitle="Pokémon Generations 1 to 3, rebuilt in Godot"
 
 gh api "repos/$repo/releases" --paginate --jq '.[]' \
   | jq -s \
