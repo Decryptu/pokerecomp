@@ -11,6 +11,7 @@ const GRASS_CARDS: Array[Array] = [
 	[1, 2, 3, 4], [6, 7, 8, 9], [11, 12, 13, 14], [15, 16, 17, 18], [5, 5, 5, 5], [10, 10, 10, 10], [1, 1, 1, 1], [6, 6, 6, 6],
 ]
 const TRACK_CARDS: Array[int] = [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 39, 40, 41, 42, 43, 44, 33, 34, 35, 36, 37, 38]
+const TRACKS_LOOK: int = 0x3F1E8001 ## A shade less than solid: no line is drawn around them.
 const RIPPLE_CARD: int = 46
 const RIPPLE_SCRIPT: Array[int] = [0x30000, 0x30001, 0x30002, 0x30003] ## A picture, and for how many steps.
 const SHAKES: Array[int] = [0x30000, 0x30001, 0x30002, 0x40003]
@@ -36,7 +37,7 @@ static func look_of(sort: int) -> Dictionary:
 		var card_of: int = GRASS_CARDS[grass][(sort - Sort.GRASS) % SEASONS]
 		return {"card": card_of, "side": 28.0, "lies": false, "script": PackedInt32Array(SHAKES_LONG if grass in LONG else SHAKES)}
 	if sort >= Sort.TRACKS:
-		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "fades": true, "lead": Vector2(0.5, 0.0), "script": PackedInt32Array([0x10000])}
+		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2(0.5, 0.0), "script": PackedInt32Array([0x10000])}
 	if sort == Sort.RIPPLE:
 		return {"card": RIPPLE_CARD, "side": 14.0, "lies": true, "script": PackedInt32Array(RIPPLE_SCRIPT)}
 	return MODELS_OF[sort] if sort > Sort.RIPPLE else {"model": BUBBLE_MODELS + sort, "bright": true, "lead": Vector2(1.0, BUBBLE_LEAD)}
