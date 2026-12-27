@@ -426,7 +426,7 @@ func _adopt(sheet_in: Gen4MapViewSheet, graphics: int = -1) -> void: ## Gives a 
 func _adopt_atlas(to: NdsModelAtlas, spared: bool = false) -> void:
 	light.light(to)
 	fog_to(to, spared)
-	to.set_parameter(&"nearer", _lead)
+	to.set_parameter(&"nearer", _lead_of(to))
 	to.set_parameter(&"marked", true)
 
 
@@ -436,7 +436,11 @@ func set_lead(value: float) -> void:
 	_lead = value * cos(camera.angles.x) if family == &"heartgold" else value
 	for each: NdsModelAtlas in atlases():
 		if each != atlas:
-			each.set_parameter(&"nearer", _lead)
+			each.set_parameter(&"nearer", _lead_of(each))
+
+
+func _lead_of(_drawn_with: NdsModelAtlas) -> float:
+	return _lead
 
 
 func shadow_mesh(kind: int) -> ArrayMesh: ## Shared by all: a shadow only differs by its size, which follows [member light].

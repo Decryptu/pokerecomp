@@ -11,6 +11,8 @@ var size := Vector3.ONE
 var shown: bool = true
 var alpha: int = 31
 var painted: Dictionary = {} ## By name of a texture of it, what is drawn over: `{text}` or `{archive, tiles, colors}`.
+var clear: bool = false ## Fog leaves it as it is,
+var lamp := Vector2.ZERO ## and what is seen through it: how wide a cone from its foot, and what share of that its top is.
 var motions: Array[Motion] = []
 
 

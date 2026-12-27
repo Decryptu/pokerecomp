@@ -38,7 +38,7 @@ func _init(view: Gen4MapView, id: int) -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.extra_cull_margin = MARGIN
 		add_child(part)
-	_shade.position = SHADOW_AT
+	set_shade_aside(shade_aside)
 	wear(id)
 
 

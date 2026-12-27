@@ -18,6 +18,7 @@ const FREIGHT: int = 82
 const LIFT_RIDERS: Array[int] = [83, 84] ## Unseen here: the bodies themselves are drawn in front.
 const FREIGHTS: Dictionary[int, Vector3] = {FREIGHT_WITH: Vector3(744, 0, 296), FREIGHT: Vector3(184, 0, 1400)}
 const UP: float = 80.0
+const LAMP := Vector2(0.95, 0.6)
 const LIFT_SWITCH: int = 30
 const LIFT_SQUARE := Vector2i(6, 63)
 const RIDER := Vector2i(46, 18)
@@ -39,6 +40,7 @@ func enter() -> void:
 		place(index, (ends[0] + ends[1]) / 2.0).motions[0].rest()
 	for index: int in SWITCHES:
 		place(FIRST_SWITCH + index, Vector3(10 * (index % COLUMNS) + 6.5, 0, 11 * (index / COLUMNS) + 7.5) * TILE, false).motions[0].rest()
+		things[FIRST_SWITCH + index].lamp = LAMP
 	for index: int in LIFTS.size():
 		place(FIRST_LIFT + index, LIFTS[index]).motions[0].rest()
 	for index: int in FREIGHTS:
@@ -114,12 +116,14 @@ func driftveil_gym_call_elevator(values: PackedInt32Array) -> void: ## Which, an
 	var lift: Gen5Thing = things[FIRST_LIFT + values[0]]
 	var down: bool = values[1] != 0
 	lift.at.y = UP if down else 0.0
+	lift.clear = true
 	if not down:
 		lift.play(0, true)
 	field.sound(&"SEQ_SE_FLD_59")
 	await carry(lift, [body()], 0.0 if down else UP, 3.0)
 	if down:
 		lift.motions[0].rest()
+	lift.clear = false
 	field.put({"kind": "stop_sound", "id": &"SEQ_SE_FLD_59"})
 
 
@@ -140,6 +144,7 @@ func _freight(up: bool, with_rider: bool) -> void:
 	if with_rider and who_stands(RIDER.x, RIDER.y) != null:
 		riders.append(who_stands(RIDER.x, RIDER.y))
 	lift.play(0, true)
+	lift.clear = with_rider
 	lift.at.y = 0.0 if up else UP
 	if up:
 		field.camera.unbind()

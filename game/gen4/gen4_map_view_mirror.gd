@@ -33,11 +33,15 @@ func _init(view: Gen4MapView, person: Gen4MapViewPerson, surface: StringName) ->
 	_owner = StringName("mirror:%d" % get_instance_id())
 	extra_cull_margin = MARGIN
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh = _sheet.mirrored_mesh(view.files, FOLLOWER_MODEL if person.follows() else int(MODELS.get(view.family, SINNOH_MODEL)), _owner)
-	if mesh != null:
-		_rows = _sheet.atlas.rows_of(_owner, _sheet.mirror.materials[0]["name"])
+	_paint(view)
 	view.add_child(self)
 	step()
+
+
+func _paint(view: Gen4MapView) -> void:
+	mesh = _sheet.mirrored_mesh(view.files, FOLLOWER_MODEL if _person.follows() else int(MODELS.get(view.family, SINNOH_MODEL)), _owner)
+	if mesh != null:
+		_rows = _sheet.atlas.rows_of(_owner, _sheet.mirror.materials[0]["name"])
 
 
 func _notification(what: int) -> void:
@@ -51,11 +55,7 @@ func serves(person: Gen4MapViewPerson) -> bool: ## False once they wear somethin
 
 func step() -> void:
 	visible = _person.sprite.visible
-	if kind != &"mirror":
-		_wide += _wave
-		if absf(_wide) >= WIDEST:
-			_wide = clampf(_wide, -WIDEST, WIDEST)
-			_wave = -_wave
+	_swing(WIDEST)
 	scale = Vector3(1.0 + _wide, 1.0, 1.0)
 	var jump: Vector3 = Vector3(_person.who.jump) / Gen4MapViewPerson.UNITS
 	var at := Vector3(jump.x, -(HEARTGOLD_DEEP if _heartgold else DEEP)[kind], BACK - jump.z)
@@ -63,6 +63,19 @@ func step() -> void:
 		at.y -= jump.y / 6.0
 		at.z = BACK + jump.z
 	position = _person.stand() + at
+	_show()
+
+
+func _swing(widest: float) -> void:
+	if kind == &"mirror":
+		return
+	_wide += _wave
+	if absf(_wide) >= widest:
+		_wide = clampf(_wide, -widest, widest)
+		_wave = -_wave
+
+
+func _show() -> void:
 	var now: Vector2i = _person.sprite.picture()
 	if now != _seen and not _rows.is_empty():
 		_seen = now
