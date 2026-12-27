@@ -12,6 +12,8 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"nature_names": [24, 27], &"stat_names": [180, 372], &"locations": [89, 109], &"trainer_names": [190, 382],
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
 	&"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0], &"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
+	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401], &"battle_choices": [233, 440],
+	&"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649
