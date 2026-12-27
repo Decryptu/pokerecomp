@@ -1,5 +1,5 @@
 class_name Gen5ScriptSubway
-extends Gen5ScriptCommands
+extends Gen5ScriptHall
 ## The Battle Subway's commands (`scrcmd_bsubway.c`): what the lobby, the platforms and the cars ask of [Gen5Subway].
 ## Nobody answers by wireless or Wi-Fi: every question about them is told no.
 
@@ -20,7 +20,6 @@ const TURNS: int = 2 ## `MOVE_CODE_TURN_RANDOM`
 const REFUSED: int = 1
 
 var subway: Gen5Subway
-var _picked: Array = []
 var _fought: bool = false
 var _sync: int = 0
 
@@ -46,7 +45,7 @@ func do_subway_free_work(_values: PackedInt32Array) -> void:
 	subway.close()
 
 
-func cmd_subway_tool(context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+func cmd_subway_tool(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	if values[0] >= RIDE and subway.run.is_empty():
 		return false
 	match values[0]:
@@ -55,16 +54,16 @@ func cmd_subway_tool(context: Gen5ScriptContext, values: PackedInt32Array) -> bo
 		Tool.YES_NO:
 			return ask({"kind": "yes_no", "at": int(values[1] == 1)}, [values[3]])
 		Tool.RECORDS:
-			return screens().show("subway_records")
+			return (host.helper(Gen5ScriptScreens) as Gen5ScriptScreens).show("subway_records")
 		Tool.PICK:
-			return _pick()
+			return pick(Gen5Subway.RULES[Gen5Subway.kind(subway.mode())], subway.run["box"])
 		Tool.FIGHT:
 			_fought = true
-			return trainers().fight(field.battles.fight.bind(subway.setup()))
+			return fight(subway.setup())
 		Tool.SAYS_ABOVE:
-			return _says(context, values, Gen5ScriptTalk.Place.TOP_RIGHT)
+			return says(_foe_line(values[1]), values[2], Gen5ScriptTalk.Place.TOP_RIGHT)
 		Tool.SAYS_BELOW:
-			return _says(context, values, Gen5ScriptTalk.Place.BOTTOM_RIGHT)
+			return says(_foe_line(values[1]), values[2], Gen5ScriptTalk.Place.BOTTOM_RIGHT)
 	var answer: Variant = _about_line(values[0], values[1])
 	if answer == null:
 		answer = _about_people(values[0], values[1], values[2])
@@ -75,24 +74,8 @@ func cmd_subway_tool(context: Gen5ScriptContext, values: PackedInt32Array) -> bo
 	return false
 
 
-func screens() -> Gen5ScriptScreens:
-	return host.helper(Gen5ScriptScreens)
-
-
-func trainers() -> Gen5ScriptTrainers:
-	return host.helper(Gen5ScriptTrainers)
-
-
-func _says(_context: Gen5ScriptContext, values: PackedInt32Array, place: Gen5ScriptTalk.Place) -> bool:
-	var who: Dictionary = subway.foes[mini(values[1], subway.foes.size() - 1)]
-	return (host.helper(Gen5ScriptTalk) as Gen5ScriptTalk).say(&"balloon", subway.line(int(who["number"])), {"actor": values[2], "place": place, "frame": Gen5ScriptTalk.Frame.NORMAL})
-
-
-func _pick() -> bool: ## The answer is their places in the order of the fight, or nothing.
-	_picked = []
-	field.ask({"kind": "screen", "screen": "party", "mode": "enter", "rules": Gen5Subway.RULES[Gen5Subway.kind(subway.mode())], "box": subway.run["box"]}, func(answer: Variant) -> void:
-		_picked = answer if answer is Array else [])
-	return hold(func() -> bool: return not field.asking)
+func _foe_line(place: int) -> String:
+	return subway.line(int(subway.foes[mini(place, subway.foes.size() - 1)]["number"]))
 
 
 func _about_line(tool: Tool, value: int) -> Variant: ## The record and where the player goes next.
@@ -195,7 +178,7 @@ func _own_look(gender: int) -> int:
 func _about_ride(tool: Tool, value: int) -> Variant:
 	match tool:
 		Tool.PICKED:
-			return subway.choose(_picked)
+			return subway.choose(picked)
 		Tool.IS_OVER:
 			return subway.is_over()
 		Tool.LOSE, Tool.WIN:
