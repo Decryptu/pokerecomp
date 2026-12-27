@@ -72,3 +72,17 @@ func test_shut_eyes_are_the_picture_below_and_drawn_over_the_part() -> void:
 	var drawn: Dictionary = {}
 	puppet.paint(func(x: int, y: int, index: int) -> void: drawn[Vector2i(x, y)] = index)
 	assert_eq(drawn, {Vector2i(6, -3): 1, Vector2i(7, -3): 2, Vector2i(6, -2): 3, Vector2i(7, -2): 4})
+
+
+func test_a_part_may_end_below_the_picture() -> void:
+	var info := PackedByteArray()
+	info.resize(12 + Gen5Rig.CELL)
+	info.encode_u32(0, 1)
+	for word: Array in [[8, 8], [12, 8], [16, 0], [20, 4]]:
+		info.encode_s32(12 + word[0], int(word[1] * Gen5Rig.FX))
+	var rig := Gen5Rig.new()
+	rig.sheet = Image.create_from_data(8, 8, false, Image.FORMAT_R8, PackedByteArray(range(64)))
+	rig._read(info)
+	assert_eq(rig.sheet.get_size(), Vector2i(8, 12))
+	assert_eq(rig.sheet.get_pixel(7, 7).r8, 63)
+	assert_eq(rig.sheet.get_pixel(0, 11).r8, 0)

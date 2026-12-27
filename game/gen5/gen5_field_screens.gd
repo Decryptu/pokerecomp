@@ -167,6 +167,11 @@ func _show_bag(row: Dictionary) -> void:
 		return [int(item != 0), item])
 
 
+func _show_xtransceiver(row: Dictionary) -> void:
+	var field: Gen5Field = _page().field
+	_show(func() -> Gen4Page: return Gen5XtransceiverPage.new(field, int(row["call"]), bool(row["other_colors"])))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))

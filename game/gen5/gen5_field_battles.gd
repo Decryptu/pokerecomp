@@ -80,11 +80,11 @@ func fight(setup: Dictionary) -> void:
 func _take_in() -> void: ## What the battle changed besides the party itself.
 	var state: Gen4State = _field.state
 	state.money = clampi(state.money + int(results.get("money", 0)), 0, Gen5State.MOST_MONEY)
-	for species: int in results.get("seen", []):
-		_field.dex.see(species)
+	for mon: Dictionary in results.get("met", []):
+		_field.dex.meet(mon)
 	var caught: Dictionary = results.get("caught", {})
 	if not caught.is_empty():
-		_field.dex.own(caught.species)
+		_field.dex.take(caught)
 		state.keep(caught)
 	if _field.pair.together() and won():
 		_field.heal_party()

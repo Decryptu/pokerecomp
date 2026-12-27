@@ -52,7 +52,7 @@ var _mystery_gift_hardware: Gen2Screen = null
 var _mystery_gift_clock := Gen2WorldAnimation.FrameClock.new()
 var _next_scene: String = "" ## Entered once it is loaded.
 var _next_flashes: bool = false
-var _rehearsal: Node = null ## A `Gen4Rehearsal`, which the next scene waits for.
+var _rehearsal: Node = null ## An `NdsRehearsal`, which the next scene waits for.
 var _to_rehearse: int = -1 ## How much there was of it, once it is known.
 
 
@@ -979,7 +979,7 @@ func _follow_loading() -> void:
 		if _status_title != LOADING:
 			_set_status(&"busy", LOADING, "")
 		return
-	if _data != null and _data.generation == RomRegistry.GEN4 and _rehearses():
+	if _data != null and RomRegistry.is_ds(_data.generation) and _rehearses():
 		return
 	set_process(false)
 	if _next_flashes:
@@ -987,9 +987,9 @@ func _follow_loading() -> void:
 	get_tree().change_scene_to_packed.call_deferred(ResourceLoader.load_threaded_get(_next_scene))
 
 
-func _rehearses() -> bool: ## Generation 4's 3D programs are compiled here, where a wait is expected.
+func _rehearses() -> bool: ## The 3D programs of a DS game are compiled here, where a wait is expected.
 	if _to_rehearse < 0:
-		_rehearsal = Gen4Code.of(&"gen4/gen4_rehearsal").for_game(_data.id, not _next_flashes)
+		_rehearsal = Gen4Code.part(&"rehearsal", _data.generation).for_game(_data.id, not _next_flashes)
 		_to_rehearse = _rehearsal.left() if _rehearsal != null else 0
 		if _rehearsal != null:
 			_set_status(&"busy", LOADING, "")

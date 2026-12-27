@@ -100,7 +100,7 @@ func withdraw(slot: int) -> void:
 	for level: int in range(before + 1, int(guest.level) + 1):
 		for move: int in Gen5Mon.moves_at_level(_field.data, guest.species, level, guest.form):
 			_learn(guest, move)
-	_field.dex.own(guest.species)
+	_field.dex.take(guest)
 	_field.state.party.append(guest)
 	(record.mons as Array).remove_at(slot)
 
@@ -280,4 +280,4 @@ func hatch(slot: int) -> void:
 	var today: Dictionary = _field.clock.now.call()
 	var born: Dictionary = _field.state.party[slot]
 	Gen5Mon.hatch(_field.data, born, (_field.state as Gen5State).owner(), _field.header.label, [today.year, today.month, today.day])
-	_field.dex.own(born.species)
+	_field.dex.take(born)

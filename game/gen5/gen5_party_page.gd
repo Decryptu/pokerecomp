@@ -140,7 +140,7 @@ func _bag_to_give() -> Gen4Page:
 
 
 func met(changed: Dictionary) -> void:
-	Gen5Dex.new(data.gen4_files(), state).see(int(changed["species"]))
+	Gen5Dex.new(data.gen4_files(), state).take(changed)
 
 
 # --- Messages -----------------------------------------------------------------------------------------------
