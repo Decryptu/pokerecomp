@@ -463,6 +463,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020927B0, 100, 0x09AD0121],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020927DC, 100, 0x09AD0121],
 	},
+	&"film_openings": { ## The audience for each level of a star, the posters, then `sMovieUnlocks`: how each film opens, and the film or level asked for.
+		RomRegistry.BLACK2: [23, 0x0216F838, 164, 0x00000005],
+		RomRegistry.WHITE2: [23, 0x0216F878, 164, 0x00000005],
+	},
+	&"film_people": { ## From `sDirectorObjCodes` on: the directors' looks, the fans' gifts, and the look of each class of an actor.
+		RomRegistry.BLACK2: [62, 0x021E6868, 218, 0x0053001C],
+		RomRegistry.WHITE2: [62, 0x021E68A8, 218, 0x0053001C],
+	},
+	&"film_series": { ## The poster of each film, then thirteen series of films with their medals.
+		RomRegistry.BLACK2: [62, 0x021E69B4, 122, 0x010B0B00],
+		RomRegistry.WHITE2: [62, 0x021E69F4, 122, 0x010B0B00],
+	},
 }
 
 
