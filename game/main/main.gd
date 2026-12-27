@@ -918,11 +918,13 @@ func _end_import() -> void:
 
 func _finish_import(imported: Dictionary[StringName, String], errors: Array[String]) -> void:
 	_end_import()
+	var game_id: StringName = &""
 	if not imported.is_empty():
-		var game_id: StringName = imported.keys().back()
+		game_id = imported.keys().back()
 		GameRuntime.select_game(game_id)
 		_selected_game_id = game_id
-		_refresh_games()
+	_refresh_games()
+	if not game_id.is_empty():
 		_shelf.focus_game(game_id)
 		var seated: Gen2Cartridge = _shelf.cartridge(game_id)
 		if seated != null:
