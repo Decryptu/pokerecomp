@@ -74,8 +74,8 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	(camera as Gen5MapViewCamera).look(field.camera)
 	camera.mark_edges(atlas, _edges((_area_of(_area) as Gen5MapViewArea).data.edges))
 	set_lead(LEADS[int(header.projection == 1)])
-	_machinery = Gen5MapViewMachinery.new(files, atlas, self)
-	_machinery.step(field.puzzle, camera.basis)
+	_machinery = Gen5MapViewMachinery.new(self)
+	_machinery.step(field.puzzle)
 	set_zone_fog(field.zone)
 	watched = _player()
 	_middle = _cell(watched / TILE)
@@ -174,7 +174,7 @@ func show_step() -> void: ## After each of the field's.
 	_finish(1)
 	people.step()
 	var haze: Dictionary = _machinery.haze
-	_machinery.step(_field.puzzle, camera.basis)
+	_machinery.step(_field.puzzle)
 	step()
 	if (light as Gen5MapViewLight).changed or haze != _machinery.haze:
 		_colour()
