@@ -6,6 +6,8 @@ extends MonRecord
 ## (`[year, month, day]`, the year from 2000), `met_terrain`, `fateful`, `language`, `capsule`, `seals`,
 ## `leaves`, `ball_hgss` and `mood`.
 
+const LAST_BALL_ITEM: int = 16 ## Balls are numbered as the items are, and go on from [constant JOHTO_BALL_ITEMS].
+const JOHTO_BALL_ITEMS: int = 492
 const HEAL_BALL: int = 14
 const GRISEOUS_ORB: int = 112
 const KADABRA: int = 64
@@ -435,20 +437,24 @@ static func set_catch_data(data: GameData, mon: Dictionary, trainer: Dictionary,
 		mon["status"] = 0
 
 
+static func ball_number(item: int) -> int:
+	return item - JOHTO_BALL_ITEMS + LAST_BALL_ITEM + 1 if item >= JOHTO_BALL_ITEMS else item
+
+
 static func put_in_ball(mon: Dictionary, ball: int, johto: bool) -> void: ## Johto has a byte of its own, and Sinnoh is told of a Poké Ball for one it does not know.
-	var number: int = Gen4BallSparks.ball_of(ball)
+	var number: int = ball_number(ball)
 	mon["ball_hgss"] = number if johto else 0
-	mon["ball"] = POKE_BALL if number > Gen4BallSparks.LAST_ITEM else number
+	mon["ball"] = POKE_BALL if number > LAST_BALL_ITEM else number
 
 
 static func ball_of(data: GameData, mon: Dictionary) -> int: ## `MON_DATA_POKEBALL`: Sinnoh does not look at Johto's byte.
 	var johto: int = int(mon.get("ball_hgss", 0)) if Gen4Layout.family(data.id) == &"heartgold" else 0
-	return johto if johto != 0 else Gen4BallSparks.ball_of(int(mon["ball"]))
+	return johto if johto != 0 else ball_number(int(mon["ball"]))
 
 
 static func ball_item(data: GameData, mon: Dictionary) -> int:
 	var ball: int = ball_of(data, mon)
-	return ball + Gen4BallSparks.JOHTO_ITEMS - Gen4BallSparks.LAST_ITEM - 1 if ball > Gen4BallSparks.LAST_ITEM else ball
+	return ball + JOHTO_BALL_ITEMS - LAST_BALL_ITEM - 1 if ball > LAST_BALL_ITEM else ball
 
 
 static func apply_pokerus(party: Array, random: Gen3Random) -> bool: ## `Pokemon_ApplyPokerus`, after a battle: three chances in 65536.

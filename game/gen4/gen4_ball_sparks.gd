@@ -9,8 +9,6 @@ const TABLE: StringName = &"ball_effects"
 const ROW_BYTES: int = 36
 const BALLS: int = 2 ## Columns before the captures, before the pictures.
 const CAPTURES: int = 5
-const LAST_ITEM: int = 16 ## Balls are numbered as the items are, and go on from [constant JOHTO_ITEMS].
-const JOHTO_ITEMS: int = 492
 const PARK: int = 0xFF + 17 ## Thrown things that are no item.
 const MUD: int = 0xFF + 18
 const BAIT: int = 0xFF + 19
@@ -38,10 +36,6 @@ static func row_of(files: Gen4Files, ball: int) -> int:
 
 static func last_row(files: Gen4Files) -> int: ## The white flash of a Pokémon called back.
 	return Gen4Tables.of(files, TABLE).size() / ROW_BYTES - 1
-
-
-static func ball_of(item: int) -> int:
-	return item - JOHTO_ITEMS + LAST_ITEM + 1 if item >= JOHTO_ITEMS else item
 
 
 static func _word(files: Gen4Files, group: int, row: int, width: int, column: int) -> int:

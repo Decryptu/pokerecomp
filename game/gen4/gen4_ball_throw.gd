@@ -234,7 +234,7 @@ static func capture(on: Gen4BattleView, thrown: Dictionary) -> void: ## `BattleS
 	var from: int = thrown["battler"]
 	var target: int = thrown["target"]
 	if on.balls[from] == null:
-		on.balls[from] = Gen4BallThrow.new(on, CATCHING[on.type_of(target)], Gen4BallSparks.ball_of(thrown["item"]), Flight.CATCH)
+		on.balls[from] = Gen4BallThrow.new(on, CATCHING[on.type_of(target)], Gen4Mon.ball_number(thrown["item"]), Flight.CATCH)
 		on.balls[from].let_go()
 		on.sound(&"SEQ_SE_DP_NAGERU")
 	var it: Gen4BallThrow = on.balls[from]

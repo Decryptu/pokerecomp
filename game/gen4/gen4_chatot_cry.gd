@@ -10,6 +10,7 @@ const RATE: float = 2000.0
 const LOUDNESS_AT: int = 15 ## The byte that stands for the whole.
 const LOUD: int = 30
 const SHOWN_VOLUME: int = 100 ## Where a page shows it.
+const OWN_VOLUME: int = -1 ## [constant Gen4AudioCries.ARCHIVE_VOLUME], whose class would bring the sound into the launcher.
 
 
 static func store(state: Gen4State, samples: PackedByteArray) -> void: ## `ChatotCry_StoreAudio`, of signed 8-bit samples.
@@ -44,5 +45,5 @@ static func forget(state: Gen4State) -> void: ## `ChatotCry_ResetStatus`, once a
 
 
 static func row_for(mon: Dictionary, delay: int) -> Dictionary: ## The cry of any [param mon] a page shows.
-	var volume: int = SHOWN_VOLUME if int(mon["species"]) == SPECIES else Gen4AudioCries.ARCHIVE_VOLUME
+	var volume: int = SHOWN_VOLUME if int(mon["species"]) == SPECIES else OWN_VOLUME
 	return {"kind": "cry", "species": int(mon["species"]), "form": int(mon["form"]), "delay": delay, "volume": volume}
