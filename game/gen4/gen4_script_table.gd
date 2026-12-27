@@ -1,9 +1,7 @@
 class_name Gen4ScriptTable
 extends RefCounted
 ## The script commands of the three families, in opcode order, as `name:operands`. Platinum's names are the canonical ones: a command that does the
-## same in another game has the same name. Operands: `b` byte, `h` halfword, `w` word, `v` halfword read through a variable, `d` number of the
-## variable that receives a result, `o` word counted from the end of the operand, `*` more operands follow that depend on the first one
-## (`Gen4Script.extra_operands`). Sources: gScrCmdFuncs (scrcmd.c), sScriptCmdTable (script_cmd_table.h), gScriptCmdTable (unk_02038C78.s).
+## same in another game has the same name. The letters are [NdsScript]'s. Sources: gScrCmdFuncs (scrcmd.c), sScriptCmdTable (script_cmd_table.h), gScriptCmdTable (unk_02038C78.s).
 
 const PLATINUM: String = """
 noop dummy end wait_time:hh unused_004:bb unused_005:bw unused_006:bw unused_007:wb unused_008:wb unused_009:bb

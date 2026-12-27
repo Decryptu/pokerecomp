@@ -7,6 +7,7 @@ const TRUTH: Array[Array] = [[true, false, false], [false, true, false], [false,
 
 var bytes: PackedByteArray
 var at: int = 0
+var opcode: int = 0 ## The command that runs.
 var member: int = 0
 var bank: int = 0 ## The texts its messages come from.
 var comparison: int = 0 ## 0 less, 1 equal, 2 more; a flag that is set counts as equal.

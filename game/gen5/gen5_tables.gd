@@ -22,6 +22,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [167, 0x021D7500, 289, 0x04040404],
 		RomRegistry.WHITE2: [167, 0x021D7540, 289, 0x04040404],
 	},
+	&"script_ranges": { ## The shared scripts: first and last number, `scr_seq` member, 3 for `scr_msg`, bank; highest first.
+		RomRegistry.BLACK: [10, 0x021701A8, 460, 0x291C2918],
+		RomRegistry.WHITE: [10, 0x021701C8, 460, 0x291C2918],
+		RomRegistry.BLACK2: [12, 0x0216AF98, 600, 0x2AA22A85],
+		RomRegistry.WHITE2: [12, 0x0216AFD8, 600, 0x2AA22A85],
+	},
 }
 
 
