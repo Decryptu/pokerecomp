@@ -572,8 +572,12 @@ func leave_to(page: Callable, then: Callable) -> void: ## Another screen over th
 		then.call(answer)))
 
 
+func summary_page(options: Dictionary) -> Gen4Page:
+	return Gen4SummaryPage.open_for(data, state, options)
+
+
 func open_summary() -> void:
-	leave_to(Gen4SummaryPage.open_for.bind(data, state, {"list": party, "at": panels.at}), _summary_closed)
+	leave_to(summary_page.bind({"list": party, "at": panels.at}), _summary_closed)
 
 
 func _summary_closed(answer: Dictionary) -> void:

@@ -37,6 +37,12 @@ func regional() -> Array[int]: ## In the order of the region's own numbers.
 	return _regional
 
 
+func place(species: int) -> int: ## Its number in the region, -1 for none.
+	var numbers: PackedByteArray = files.member(&"personal", files.count(&"personal") - 1)
+	var number: int = numbers.decode_u16(species * 2) if species * 2 + 1 < numbers.size() else NOWHERE
+	return -1 if number == NOWHERE else number
+
+
 func see(species: int) -> void:
 	state.dex_seen[species] = true
 
