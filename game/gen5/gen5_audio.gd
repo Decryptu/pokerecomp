@@ -8,7 +8,7 @@ const OWN_HANDLERS: Dictionary = {
 	"music": &"_take_song", "push_music": &"_take_push", "pop_music": &"_take_pop", "music_volume": &"_take_songs_volume", "fade_music": &"_take_fade_out",
 	"fade_to_music": &"_take_change", "ambience": &"_take_ambience", "stop_ambience": &"_take_stop_ambience", "ambience_volume": &"_take_ambience_volume",
 	"song_voice": &"_take_voice", "listener": &"_take_listener", "song_place": &"_take_place", "sound": &"_take_effect", "stop_sound": &"_take_stop_effect",
-	"cry": &"_take_own_cry",
+	"cry": &"_take_own_cry", "recording": &"_take_recording", "stop_recording": &"_take_stop_recording",
 }
 
 
@@ -34,6 +34,8 @@ func playing(channel: StringName) -> bool:
 			return _ask(&"is_song_playing")
 		&"fade":
 			return _ask(&"is_busy")
+		&"recording":
+			return _ask(&"is_recording_playing")
 	return super(channel)
 
 
@@ -56,6 +58,14 @@ func _take_push(row: Dictionary) -> void:
 
 func _take_pop(row: Dictionary) -> void:
 	_do(_unova().pop_music.bind(int(row.get("out", 0)), int(row.get("in", 0))))
+
+
+func _take_recording(row: Dictionary) -> void:
+	_do(_unova().play_recording.bind(int(row["id"])))
+
+
+func _take_stop_recording(row: Dictionary) -> void:
+	_do(_unova().stop_recording.bind(int(row.get("frames", 0))))
 
 
 func _take_songs_volume(row: Dictionary) -> void:

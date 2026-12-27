@@ -114,7 +114,8 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 	if place.is_empty():
 		enter_zone(fly_place(STARTS[family]))
 		return
-	enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing)})
+	var at := Vector3i(int(place.x), int(place.y), int(place.z))
+	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
 	player.restore(memory.get("player", {}))
 	encounters.phenomenon.restore(memory.get("phenomenon", {}))
 
@@ -323,10 +324,13 @@ func enter_zone(to: Dictionary) -> void:
 	if zone != last:
 		_begin_anew()
 	_put_down(to)
-	_enter_puzzle()
+	puzzle = Gen5FieldPuzzle.of(self, not to.get("again", false))
+	ground.puzzle = puzzle
 	host.zone_init()
 	Gen5Refuges.discover(files, state, zone)
 	crowd.enter_zone(zone, events)
+	if puzzle != null:
+		puzzle.enter()
 	encounters.enter_zone()
 	set_weather(Gen5ZoneWeather.of(self, zone), true)
 	music.begin(zone)
@@ -361,13 +365,6 @@ func _put_down(to: Dictionary) -> void:
 		body.position.y = int(place.get("height", body.position.y))
 	player.forget_move()
 	body.map = zone
-
-
-func _enter_puzzle() -> void:
-	puzzle = Gen5FieldPuzzle.of(self)
-	ground.puzzle = puzzle
-	if puzzle != null:
-		puzzle.enter()
 
 
 func _load_zone(number: int) -> void:

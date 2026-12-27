@@ -258,6 +258,11 @@ static func can_take_sky_form(mon: Dictionary, hour: int, season: int = 0) -> bo
 	return int(mon["species"]) == SHAYMIN and int(mon["form"]) == 0 and bool(mon.get("fateful", false)) and hour >= int(SKY_HOURS[season][0]) and hour < int(SKY_HOURS[season][1])
 
 
+static func is_owned_by(mon: Dictionary, who: Dictionary) -> bool: ## `PokeParty_IsMatchOT`, [param who] named as a battle's setup names the player.
+	return int(mon.get("ot_id", 0)) == int(who.get("ot_id", 0)) and int(mon.get("ot_gender", 0)) == int(who.get("player_gender", 0)) \
+		and String(mon.get("ot_name", "")) == String(who.get("player_name", ""))
+
+
 static func trainer_party(data: GameData, number: int, trainer: Dictionary = data.trainer(number)) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var low: int = 120 if bool(trainer.get("female", false)) else 136

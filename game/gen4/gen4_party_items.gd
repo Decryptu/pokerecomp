@@ -79,9 +79,8 @@ func comment(mon: Dictionary) -> String: ## What a panel says in place of its HP
 
 func use() -> void: ## `ApplyItemEffectOnPokemon`.
 	var mon: Dictionary = _page.mon()
-	_page.panels.cursor.row = 1
-	if _item == GRACIDEA and Gen4Mon.can_take_sky_form(mon, int(_page.how.get("hour", 12))):
-		Gen4Mon.set_form(_page.data, mon, 1)
+	_page.panels.rest(true)
+	if _changes_form(mon):
 		_change_form(_done)
 	elif bool(_does.get(&"pp_up", false)) or bool(_does.get(&"pp_max", false)):
 		_choose_move(41)
@@ -92,6 +91,13 @@ func use() -> void: ## `ApplyItemEffectOnPokemon`.
 	else:
 		Gen4Bag.remove(_page.data, _page.state, _item)
 		_apply()
+
+
+func _changes_form(mon: Dictionary) -> bool:
+	if _item != GRACIDEA or not Gen4Mon.can_take_sky_form(mon, int(_page.how.get("hour", 12))):
+		return false
+	Gen4Mon.set_form(_page.data, mon, 1)
+	return true
 
 
 func _apply() -> void:
@@ -182,7 +188,7 @@ func revive_next(from: int) -> void: ## `PartyMenuCB_HandleSacredAsh`: each fain
 		if int(mon["hp"]) == 0 and not bool(mon["egg"]):
 			Gen4MonItems.use(_page.data, mon, _item)
 			_page.move_cursor(slot)
-			_page.panels.cursor.row = 1
+			_page.panels.rest(true)
 			_page.panels.write(slot)
 			_page.panels.recolour(slot)
 			_page.sound(Gen4PartyPage.HEALED)
@@ -204,19 +210,23 @@ func _level_up() -> void:
 
 
 func _show_gains() -> void:
-	_stats = _page.framed(STATS, Gen4Window.Frame.SYSTEM)
-	_stats.palette.put(_page.stage.colours.bytes, 0, Gen4Palette.ROW)
+	_open_stats()
 	for line: int in STAT_ORDER.size():
 		var stat: int = STAT_ORDER[line]
-		_stats.write(Gen4Font.of(_page.data), _page.texts[Entry.STAT + line], 0, line * Gen4Font.HEIGHT)
-		_stats.write_right(Gen4Font.of(_page.data), _page.text(Entry.INCREASE, {0: str(int(_page.mon()["stats"][stat]) - int(_before[1][stat]))}), STATS_RIGHT, line * Gen4Font.HEIGHT)
+		_stats.write(_page.letters(), _page.texts[Entry.STAT + line], 0, line * Gen4Font.HEIGHT)
+		_stats.write_right(_page.letters(), _page.text(Entry.INCREASE, {0: str(int(_page.mon()["stats"][stat]) - int(_before[1][stat]))}), STATS_RIGHT, line * Gen4Font.HEIGHT)
 	_page.wait_press(_show_new_stats)
+
+
+func _open_stats() -> void:
+	_stats = _page.framed(STATS, Gen4Window.Frame.SYSTEM)
+	_stats.palette.put(_page.stage.colours.bytes, 0, Gen4Palette.ROW)
 
 
 func _show_new_stats() -> void:
 	_stats.fill_rect(NUMBERS, Gen4Font.PAPER)
 	for line: int in STAT_ORDER.size():
-		_stats.write_right(Gen4Font.of(_page.data), _page.text(Entry.NEW_VALUE, {0: str(int(_page.mon()["stats"][STAT_ORDER[line]]))}), STATS_RIGHT, line * Gen4Font.HEIGHT)
+		_stats.write_right(_page.letters(), _page.text(Entry.NEW_VALUE, {0: str(int(_page.mon()["stats"][STAT_ORDER[line]]))}), STATS_RIGHT, line * Gen4Font.HEIGHT)
 	_page.wait_press(_close_stats)
 
 
@@ -254,7 +264,11 @@ func _knows(mon: Dictionary) -> bool:
 
 
 func _can_learn(mon: Dictionary) -> bool:
-	return not bool(mon["egg"]) and Gen4Mon.can_learn_machine(_page.data, int(mon["species"]), _item - FIRST_MACHINE, int(mon["form"]))
+	return not bool(mon["egg"]) and Gen4Mon.can_learn_machine(_page.data, int(mon["species"]), _machine(), int(mon["form"]))
+
+
+func _machine() -> int:
+	return _item - FIRST_MACHINE
 
 
 func teach() -> void: ## `PartyMenuCB_TeachMove`.
@@ -273,9 +287,17 @@ func teach() -> void: ## `PartyMenuCB_TeachMove`.
 
 func _spend_machine() -> void:
 	if _page.mode == Gen4PartyPage.Mode.TEACH:
-		if _item < FIRST_HIDDEN_MACHINE:
+		if _spends():
 			Gen4Bag.remove(_page.data, _page.state, _item)
-		Gen4Mon.adjust_friendship(_page.data, _page.mon(), Gen4Mon.Friendship.LEARN_TMHM, int(_page.how.get("location", 0)), _page.state.random)
+		_befriend(Gen4Mon.Friendship.LEARN_TMHM)
+
+
+func _spends() -> bool: ## A machine is gone once it has taught.
+	return _item < FIRST_HIDDEN_MACHINE
+
+
+func _befriend(event: Gen4Mon.Friendship) -> void:
+	Gen4Mon.adjust_friendship(_page.data, _page.mon(), event, int(_page.how.get("location", 0)), _page.state.random)
 
 
 func _offer() -> void: ## It knows four moves: whether one makes way, and which.
@@ -320,8 +342,12 @@ func _hold(item: int, entry: int, then: Callable, thing: String = "", other: Str
 	mon["item"] = item
 	_show() # Still in its old form.
 	if not giratina or not bool(_page.how.get("distortion_world", false)):
-		Gen4Mon.update_held_form(_page.data, mon)
+		_update_form(mon)
 	_say(entry, _change_form.bind(then) if giratina and int(mon.get("form", 0)) != form else then, thing, other)
+
+
+func _update_form(mon: Dictionary) -> void:
+	Gen4Mon.update_held_form(_page.data, mon)
 
 
 func _change_form(then: Callable) -> void:
@@ -337,11 +363,11 @@ func give(item: int) -> void: ## `ProcessItemApplication`.
 		_from_mailbox(int(_page.how["from_box"]))
 	elif item == Gen4Mon.GRISEOUS_ORB and int(_page.mon()["species"]) != Gen4Mon.GIRATINA:
 		_say(Entry.CANNOT_HOLD, _after_holding, _item_name(item, true))
-	elif held != 0 and Gen4Bag.pocket_of(_page.data, held) == Gen4Bag.Pocket.MAIL:
+	elif Gen4Bag.is_mail(_page.data, held):
 		_say(Entry.REMOVE_MAIL, _after_holding)
 	elif held != 0:
 		_page.ask(_filled(Entry.SWITCH_ITEMS, _item_name(held, true)), _swap.bind(held), _after_holding)
-	elif Gen4Bag.pocket_of(_page.data, item) == Gen4Bag.Pocket.MAIL:
+	elif Gen4Bag.is_mail(_page.data, item):
 		_done(&"write_mail")
 	else:
 		Gen4Bag.remove(_page.data, _page.state, item)
@@ -351,11 +377,11 @@ func give(item: int) -> void: ## `ProcessItemApplication`.
 func _from_mailbox(slot: int) -> void: ## `PartyMenu_GiveMail`
 	if int(_page.mon()["item"]) != 0:
 		_say(Entry.HOLDS_SOMETHING, _done.bind(&"none"))
-		_page.panels.cursor.row = 0
+		_page.panels.rest(false)
 		return
 	Gen4Mail.from_box(_page.state, slot, _page.mon())
 	_hold(int(_page.mon()["item"]), Entry.FROM_MAILBOX, _done.bind(&"given"))
-	_page.panels.cursor.row = 0
+	_page.panels.rest(false)
 
 
 func hold_letter() -> void: ## The one just written, `letter` of [member Gen4PartyPage.how], on the item it was opened with.
@@ -372,7 +398,7 @@ func _swap(held: int) -> void: ## The one given leaves the bag first, which can 
 	if not Gen4Bag.add(_page.data, _page.state, held):
 		Gen4Bag.add(_page.data, _page.state, _item)
 		_say(Entry.BAG_FULL, _after_holding)
-	elif Gen4Bag.pocket_of(_page.data, _item) == Gen4Bag.Pocket.MAIL:
+	elif Gen4Bag.is_mail(_page.data, _item):
 		Gen4Bag.add(_page.data, _page.state, _item)
 		Gen4Bag.remove(_page.data, _page.state, held)
 		_done(&"write_mail")

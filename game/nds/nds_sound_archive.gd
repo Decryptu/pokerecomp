@@ -13,10 +13,12 @@ const INFO: StringName = &"sound_info"
 const SEQUENCE: StringName = &"sound_sequence"
 const BANK: StringName = &"sound_bank"
 const WAVE: StringName = &"sound_wave"
+const RECORDING: StringName = &"sound_recording" ## A song that is no sequence, as [NdsSoundRecording] plays it.
 const NONE: int = -1
 const BANK_ROW: int = 1 + NdsSoundBank.WAVE_ARCHIVES
 const PAIR: int = 2 ## A wave archive's first wave and count, or a player's most sequences and channel mask.
 const RECORD_KINDS: Array[int] = [0, 2, 3, 4] ## Where INFO lists each: 1 is sequence archives, 5 to 7 groups and streams.
+const RECORDING_KIND: int = 7
 const COMMANDS_AT: int = 0x18 ## Where an SSEQ says its commands start.
 const WAVES_KEPT: int = 8 << 20 ## Bytes of decoded samples; the least recently decoded go first.
 
@@ -107,6 +109,10 @@ func wave_bytes(archive: int) -> PackedByteArray: ## The first wave of [param ar
 	return _read.call(WAVE, _wave_archives[archive * PAIR]) if archive * PAIR < _wave_archives.size() else PackedByteArray()
 
 
+func recording(id: int) -> PackedByteArray:
+	return _read.call(RECORDING, id)
+
+
 func _keep(member: int, decoded: NdsSoundWave) -> void:
 	_waves[member] = decoded
 	_waves_size += decoded.size()
@@ -131,7 +137,11 @@ static func split(sdat: PackedByteArray) -> Dictionary:
 	var info: Array[PackedByteArray] = [
 		sequences.to_byte_array(), banks.to_byte_array(), archives.to_byte_array(), cut.players().to_byte_array(), cut.names().to_utf8_buffer(),
 	]
-	return {INFO: info, SEQUENCE: cut.members[SEQUENCE], BANK: cut.members[BANK], WAVE: cut.members[WAVE]}
+	var out: Dictionary = {INFO: info, SEQUENCE: cut.members[SEQUENCE], BANK: cut.members[BANK], WAVE: cut.members[WAVE]}
+	var recordings: Array[PackedByteArray] = cut.recordings()
+	if not recordings.is_empty():
+		out[RECORDING] = recordings
+	return out
 
 
 class Splitter extends RefCounted:
@@ -183,6 +193,12 @@ class Splitter extends RefCounted:
 		var out := PackedInt32Array()
 		for at: int in _list(_records, RECORD_KINDS[Info.PLAYERS]):
 			out.append_array([_bytes[at] if at != 0 else 0, _bytes.decode_u16(at + 2) if at != 0 else 0])
+		return out
+
+	func recordings() -> Array[PackedByteArray]:
+		var out: Array[PackedByteArray] = []
+		for at: int in _list(_records, RECORDING_KIND):
+			out.append(_file(_bytes.decode_u32(at) & 0xFFFFFF) if at != 0 else PackedByteArray())
 		return out
 
 	func names() -> String:

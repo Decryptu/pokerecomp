@@ -147,7 +147,9 @@ func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_Dra
 
 
 func dim(sixteenths: int) -> void: ## Text and frame, towards black.
-	var palettes: Array[Gen4Palette] = [palette, _frame.palette]
+	var palettes: Array[Gen4Palette] = [palette]
+	if _frame != null:
+		palettes.append(_frame.palette)
 	for index: int in palettes.size():
 		if _undimmed.size() < palettes.size():
 			_undimmed.append(palettes[index].bytes.duplicate())

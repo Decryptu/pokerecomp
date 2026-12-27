@@ -80,5 +80,18 @@ func play(index: int, loops: bool = false, pace: float = 1.0) -> void:
 	motions[index].start(loops, pace)
 
 
+func play_all(loops: bool = false, pace: float = 1.0) -> void:
+	for index: int in motions.size():
+		play(index, loops, pace)
+
+
+func rest(ended: bool = false) -> void: ## All its animations stand still, on their first picture or their last.
+	for motion: Motion in motions:
+		if ended:
+			motion.finish()
+		else:
+			motion.rest()
+
+
 func going(index: int = 0) -> bool:
 	return motions[index].going()
