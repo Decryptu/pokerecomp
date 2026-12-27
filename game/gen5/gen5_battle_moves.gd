@@ -429,6 +429,8 @@ func stop_charging(mon: Gen5Battler) -> void: ## `ServerControl_ClearChargeState
 
 
 func carry_out(mon: Gen5Battler, number: int, targets: MonSet) -> bool: ## `ServerControl_ExecuteMove`.
+	if mon.id < PARTY_SIZE and number in [Move.SPLASH, Move.STRUGGLE]:
+		tally(Count.SPLASHES if number == Move.SPLASH else Count.STRUGGLES)
 	if has_move_flag(number, CHARGE):
 		var charged: Array = _charge(mon, targets, number)
 		if not charged[0]:
@@ -528,6 +530,8 @@ func _drop_immune(mon: Gen5Battler, targets: MonSet) -> void:
 		if worth == IMMUNE:
 			targets.mons.erase(target)
 			count_worth(mon.id, target.id, worth)
+			if mon.id < PARTY_SIZE:
+				tally(Count.NO_EFFECT)
 
 
 func _drop_unaffected(mon: Gen5Battler, targets: MonSet) -> void: ## `ServerControl_RemoveNoEffectTargets`.

@@ -69,6 +69,10 @@ enum { ## A move's flags, by bit.
 }
 enum { IMMUNE, QUARTER, HALF, NORMAL_DAMAGE, DOUBLE, QUADRUPLE }
 enum { SINGLE, DOUBLES, TRIPLE, ROTATION }
+enum Count { ## Of the player's records, those only a battle knows of.
+	FOES_FAINTED = 0x19, EXPERIENCE = 0x1B, STRONG_BLOWS = 0x2F, SPLASHES = 0x49, STRUGGLES, NO_EFFECT, FAINTED, ALLIES_HIT, HELD_BACK, FOES_TODAY = 0x52,
+	LAUNCHED = 0x6F,
+}
 enum { WILD, TRAINER, FACILITY, LINK, TUTORIAL }
 
 const NOBODY: int = 31 ## No Pokémon's number.

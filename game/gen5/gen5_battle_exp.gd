@@ -128,7 +128,9 @@ func _shares(foe: Gen5Battler, level: int) -> Dictionary: ## What each earns bef
 func _scaled(mon: Gen5Battler, amount: int, level: int) -> Array: ## `[experience, whether something raises it]`, more for one below the foe's level.
 	var above: int = level * 2 + 10
 	var below: int = level + mon.level + 10
-	var out: int = amount * (fx_sqrt(above << 12) * above * above >> 12) / (fx_sqrt(below << 12) * below * below >> 12) + 1
+	var product: int = amount * (fx_sqrt(above << 12) * above * above >> 12)
+	var overflows: bool = Gen5Layout.family(data.id) == Gen5Layout.FIRST
+	var out: int = (product & 0xFFFFFFFF if overflows else product) / (fx_sqrt(below << 12) * below * below >> 12) + 1
 	out = mini(out, Gen5Mon.exp_for_level(data, mon.species, Gen5Battler.LEVELS))
 	var raised: bool = false
 	if not Gen5Mon.is_owned_by(mon.record, setup):
@@ -137,7 +139,9 @@ func _scaled(mon: Gen5Battler, amount: int, level: int) -> Array: ## `[experienc
 	if mon.item == Item.LUCKY_EGG:
 		out = fixed_round(out, X1_5)
 		raised = true
-	out = mini(out * int(setup.get("experience_power", 100)) / 100, MOST_EXP)
+	out = out * int(setup.get("experience_power", 100)) / 100
+	if not overflows:
+		out = mini(out, MOST_EXP)
 	return [maxi(int(out * Gen2ModHost.experience_scale()), 0), raised]
 
 
@@ -145,6 +149,7 @@ func _earn(mon: Gen5Battler, amount: int, raised: bool, bystander: bool) -> void
 	if amount == 0 or mon.level >= Gen5Battler.LEVELS:
 		return
 	say([STD, 0x2B if raised else 0x2A, mon.id, amount])
+	tally(Count.EXPERIENCE, amount)
 	put("exp_gained", {"slot": mon.id % PARTY_SIZE, "number": mon.id, "amount": amount, "exp": mon.experience + amount, "bystander": bystander})
 	next_steps([_rise.bind(mon, amount)])
 

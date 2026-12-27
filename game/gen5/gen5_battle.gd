@@ -1,5 +1,5 @@
 class_name Gen5Battle
-extends Gen5BattleDemonstration
+extends Gen5BattleShoot
 
 ## One battle with nothing drawn: [method run] plays on to the next [member request] or the end and returns rows to show; [method answer] replies.
 
@@ -28,7 +28,10 @@ func run() -> Array[Dictionary]: ## Everything up to the next [member request], 
 func answer(given: Dictionary) -> void:
 	if request.is_empty():
 		return
+	var asked: String = request["kind"]
 	request = {}
+	if shoot != null and asked != "line":
+		takes.append(given)
 	var then: Callable = _answered
 	_answered = Callable()
 	then.call(given)
@@ -37,12 +40,25 @@ func answer(given: Dictionary) -> void:
 func _open() -> void:
 	if type == TUTORIAL:
 		demonstrate()
+	elif setup.has("dream_ball"):
+		meet_dreamt()
 	else:
 		open_battle()
-	_stage = _close if type == TUTORIAL else _choose
+		enter_star()
+		_stage = _choose
+		return
+	_stage = _close
 
 
 func _choose() -> void:
+	if shoot == null:
+		_take_orders()
+	else:
+		before_take()
+		_stage = _take_orders
+
+
+func _take_orders() -> void:
 	if clients[0].human:
 		choose_acts()
 	else:
@@ -59,6 +75,8 @@ func _others(ask_them: Callable) -> Array[Action]: ## The orders of everyone but
 
 
 func _fight() -> void:
+	if shoot != null and not _given.is_empty():
+		shoot.first_move = _given[0].move
 	begin_turn(_given + _others(think))
 	_stage = _go_on
 

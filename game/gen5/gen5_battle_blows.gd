@@ -84,7 +84,10 @@ func _strike_all(act: Act, mon: Gen5Battler, targets: MonSet, worth: Dictionary,
 	var blows: Array = groups.map(func(group: Array) -> Array: return _blows(act, mon, group, worth, spread))
 	var row: int = reserve()
 	for group: Array in blows:
-		totals[0] += _land(act, mon, group, many)
+		var taken: int = _land(act, mon, group, many)
+		totals[0] += taken
+		if taken != 0 and mon.id < PARTY_SIZE and group == blows[0]:
+			tally(Count.ALLIES_HIT)
 	return row
 
 
@@ -139,6 +142,8 @@ func _blows(act: Act, mon: Gen5Battler, targets: Array, worth: Dictionary, sprea
 func count_worth(mon: int, target: int, worth: int) -> void:
 	if are_allies(mon, target) or worth == NORMAL_DAMAGE or mon / PARTY_SIZE != 0 and target / PARTY_SIZE != 0:
 		return
+	if mon < PARTY_SIZE and worth > NORMAL_DAMAGE:
+		tally(Count.STRONG_BLOWS)
 	worths[(0 if mon / PARTY_SIZE == 0 else 3) + (0 if worth == IMMUNE else 1 if worth > NORMAL_DAMAGE else 2)] += 1
 
 
