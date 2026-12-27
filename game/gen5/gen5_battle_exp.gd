@@ -76,7 +76,7 @@ func check_experience() -> bool: ## `ServerControl_CheckExpGain`: for those who 
 		paid += 1
 		if type == WILD and not _sang and is_over() and able_count(0) + (able_count(2) if clients[2] != null else 0) != 0:
 			_sang = true
-			put("music", {"id": int(setup.get("win_music", WILD_VICTORY))})
+			put("music", {"id": setup.get("win_music", WILD_VICTORY)})
 		if side_of(foe.id) == 1 and _earners(foe).any(func(mon: Gen5Battler) -> bool: return mon.level < Gen5Battler.LEVELS):
 			_steps.append(_share_out.bind(foe))
 			out = true
@@ -170,7 +170,7 @@ func _grow(mon: Gen5Battler, change: Dictionary, left: int) -> void:
 		put("panel", {"battler": place_held(mon.id), "panel": panel(mon)})
 		show_effect(EFFECT_LEVEL_UP, place_of(mon.id))
 	say_with_sound([STD, 0x3C, mon.id, mon.level], LEVEL_UP_TUNE)
-	Gen5Mon.adjust_friendship(data, mon.record, Gen5Mon.Friendship.LEVEL_UP, int(setup.get("location", 0)), random)
+	befriend(mon, Gen5Mon.Friendship.LEVEL_UP)
 	if mon.id % PARTY_SIZE not in results["leveled"]:
 		(results["leveled"] as Array).append(mon.id % PARTY_SIZE)
 	put("level_up", {

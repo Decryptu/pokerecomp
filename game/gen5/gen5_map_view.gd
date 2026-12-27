@@ -8,6 +8,9 @@ const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
 const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer than they are people are drawn, by the zone's `projection`.
 
 var people: Gen5MapViewPeople
+var effects: Gen5MapViewEffects
+var surface: Gen4Surface ## The top screen's, for what lies over the picture; whoever owns the view gives it before [method open_field].
+var sounds: Array[Dictionary] = [] ## Rows that the scene itself asks for; whoever plays them empties it.
 var _field: Gen5Field
 var _looks: Gen5ActorLooks
 var _motions: Gen5ActorMotions
@@ -35,6 +38,8 @@ func _make_block() -> Gen4MapViewBlock:
 
 
 func _make_sheet(graphics: int) -> Gen4MapViewSheet:
+	if graphics < 0:
+		return Gen5MapViewSheet.effect(files, family == Gen5Layout.FIRST, Gen4MapViewEffect.look(graphics), camera.global_basis.z)
 	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", (_area_of(_area) as Gen5MapViewArea).data.actor_colour))
 
 
@@ -47,7 +52,11 @@ func _shade_shadows() -> void:
 
 
 func _lead_of(drawn_with: NdsModelAtlas) -> float: ## Half as much for what lies between the ground and the people.
-	return _lead if _living_sheets().any(func(each: Gen4MapViewSheet) -> bool: return each.atlas == drawn_with) else _lead / 2.0
+	for each: Gen4MapViewSheet in _living_sheets():
+		if each.atlas == drawn_with:
+			var more: Vector2 = (each as Gen5MapViewSheet).lead
+			return _lead * more.x + more.y
+	return _lead / 2.0
 
 
 func _area_of_zone(zone: int) -> int:
@@ -82,11 +91,15 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	_stream()
 	people = Gen5MapViewPeople.new(self, field.crowd)
 	people.step()
+	effects = Gen5MapViewEffects.new(self, people)
 	if is_inside_tree():
 		_rehearse()
 
 
 func close() -> void:
+	if effects != null:
+		effects.close()
+		effects = null
 	if people != null:
 		people.close()
 		people = null
@@ -94,6 +107,14 @@ func close() -> void:
 		_machinery.close()
 		_machinery = null
 	super()
+
+
+func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, from the next [method show_step] on; false when it is not for the scene.
+	return effects != null and effects.take(row)
+
+
+func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
+	return super() if row.is_empty() else effects != null and effects.busy(row)
 
 
 func field() -> Gen5Field:
@@ -173,6 +194,7 @@ func show_step() -> void: ## After each of the field's.
 	_make_next()
 	_finish(1)
 	people.step()
+	effects.step()
 	var haze: Dictionary = _machinery.haze
 	_machinery.step(_field.puzzle)
 	step()
