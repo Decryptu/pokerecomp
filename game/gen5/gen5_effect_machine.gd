@@ -122,6 +122,9 @@ func play(script: int, from: int, to: int, with: Dictionary[Has, int] = {}) -> v
 	_last = Vector2i(script, from)
 	is_move = script < EFFECTS
 	_script = _file(script)
+	if _script.size() < FIRST_VARIANT: # A number that no file has.
+		_script = PackedByteArray()
+		return
 	if is_move:
 		if script not in BECOMES_ANOTHER:
 			view.show_boxes(false)
