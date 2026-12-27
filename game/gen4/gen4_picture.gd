@@ -60,7 +60,7 @@ func _draw() -> void:
 func paint(canvas: PackedByteArray, size: Vector2i, offset: Vector2i) -> void: ## The same picture into RGBA8 bytes, for whoever has no renderer.
 	if pixels == null or palette == null:
 		return
-	paint_indices(canvas, size, pixels, palette, row * Gen4Palette.ROW, offset + Vector2i(position) + origin, false, false)
+	paint_indices(canvas, size, pixels, palette, row * Gen4Palette.ROW, offset + Vector2i(position) + origin, false, false, parts)
 
 
 static func paint_indices(canvas: PackedByteArray, size: Vector2i, image: Image, colours: Gen4Palette, first: int, at: Vector2i, flip_x: bool, flip_y: bool, parts: Vector2i = Gen4Palette.SOLID) -> void: ## [param parts] as [member Gen4Sprite.parts].
