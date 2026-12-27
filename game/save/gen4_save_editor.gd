@@ -50,8 +50,7 @@ func _box(index: int) -> Array:
 
 
 func box_name(index: int) -> String:
-	var names: Array = state.extra.get("storage", {}).get("names", [])
-	return String(names[index]) if index < names.size() else super(index)
+	return Gen4Storage.names(data, state)[index]
 
 
 func set_species(mon: Variant, species: int) -> Dictionary: ## In its first form, but for one its held item gives it.
