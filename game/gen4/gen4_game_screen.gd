@@ -4,11 +4,13 @@ extends SessionScreen
 ## A Generation 4 slot in the window: [Gen4Game] on the pad, the pen, the speaker and the save store.
 
 const FRAMES_PER_STEP: int = 2 ## `NitroMain` waits for two of them a loop.
+const NO_FINGER: int = -1
 
 var game: Gen4Game
 var _owed: int = 0
 var _pad := Gen4Pad.new()
 var _pen := Gen4Pad.NO_TOUCH
+var _finger: int = NO_FINGER ## The one that is the pen, while others hold buttons.
 var _stick := Gen4StickPen.new()
 var _tapped: bool = false ## The pen has been down since the last step, however briefly.
 
@@ -158,10 +160,27 @@ func _step() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _queue_press(event, PokeButton.DUAL):
 		return
-	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventScreenTouch:
+		_touch(event)
+	elif event is InputEventScreenDrag:
+		if (event as InputEventScreenDrag).index == _finger:
+			_move_pen((event as InputEventScreenDrag).position, true)
+	elif event.device == InputEvent.DEVICE_ID_EMULATION: # The mouse made of the first finger, which may be on a button.
+		return
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_move_pen((event as InputEventMouseButton).position, (event as InputEventMouseButton).pressed)
 	elif event is InputEventMouseMotion and _pen != Gen4Pad.NO_TOUCH:
 		_move_pen((event as InputEventMouseMotion).position, true)
+
+
+func _touch(event: InputEventScreenTouch) -> void:
+	if not event.pressed:
+		if event.index == _finger:
+			_finger = NO_FINGER
+			_lift_pen()
+	elif _finger in [NO_FINGER, event.index] and (%Screen as Gen4Display).pen_at(event.position) != Gen4Pad.NO_TOUCH:
+		_finger = event.index
+		_move_pen(event.position, true)
 
 
 func _move_pen(point: Vector2, down: bool) -> void:

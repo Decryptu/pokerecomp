@@ -16,7 +16,7 @@ const BORDER_WIDTH: float = 2.0
 ## Of the d-pad's own width, for each arm of the cross.
 const CROSS_ARM: float = 0.36
 ## No touchscreen reports an index this low, so the mouse can share the touch
-## bookkeeping in edit mode without ever colliding with a finger.
+## bookkeeping without ever colliding with a finger.
 const MOUSE_TOUCH_INDEX: int = -1
 
 @export var shoulders: bool = false # A Game Boy Advance game has L and R.
@@ -179,10 +179,9 @@ func _input(event: InputEvent) -> void:
 		var drag: InputEventScreenDrag = make_input_local(event)
 		_pointer_moved(drag.index, drag.position)
 		return
-	# The mouse drives the layout editor, which is arranged on a desktop as
-	# often as on the device it is for. It never presses a button: outside edit
-	# mode a mouse means the player is not using the touchscreen at all.
-	if not _edit_mode:
+	# The mouse drives the layout editor, and Android sends a stylus as one. The
+	# mouse made of a finger would press what the finger already has.
+	if not _edit_mode and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventMouseButton:
 		var click: InputEventMouseButton = make_input_local(event)

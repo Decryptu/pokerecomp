@@ -33,10 +33,11 @@ func _game() -> Gen4Game:
 	return Gen4Game.new(data, Gen4State.new(data.id))
 
 
-func _screen(game: Gen4Game) -> Gen4GameScreen:
+func _screen(game: Gen4Game, window: Node = self) -> Gen4GameScreen:
 	var screen: Gen4GameScreen = load("res://game/gen4/gen4_game_screen.tscn").instantiate()
 	screen._data = game.data
-	add_child_autofree(screen)
+	window.add_child(screen)
+	autofree(screen)
 	screen.play(game)
 	screen.set_process(false)
 	return screen
@@ -100,6 +101,33 @@ func test_a_tap_between_two_steps_still_reaches_the_page() -> void:
 	screen._move_pen(display.get_global_transform_with_canvas() * areas[0].get_center(), true)
 	screen._step()
 	assert_eq(page.seen[2][1], Gen4Pad.NO_TOUCH, "the top screen feels nothing")
+
+
+func test_a_finger_is_the_pen_and_a_stylus_presses_the_buttons() -> void:
+	var game: Gen4Game = _game()
+	var page := Page.new()
+	game.push(page)
+	var window := SubViewport.new()
+	window.size = Vector2i(1200, 700)
+	add_child_autofree(window)
+	var screen: Gen4GameScreen = _screen(game, window)
+	var display: Gen4Display = screen.get_node("%Screen")
+	var finger := InputEventScreenTouch.new()
+	finger.index = 1
+	finger.pressed = true
+	finger.position = display.get_global_transform_with_canvas() * Gen4Display.fit(display.size, display.layout)[1].get_center()
+	window.push_input(finger, true)
+	screen._step()
+	assert_eq(page.seen[0][1], Vector2i(128, 96), "nothing in the scene keeps it")
+	var pad: Gen2TouchPad = screen.get_node("%TouchPad")
+	pad.show()
+	var stylus := InputEventMouseButton.new()
+	stylus.button_index = MOUSE_BUTTON_LEFT
+	stylus.pressed = true
+	stylus.position = pad.get_global_transform_with_canvas() * (pad.layout().button_rects(pad.area(), pad.orientation(), PokeTouchLayout.DUAL)[PokeButton.A].get_center() * Gen2LauncherUI.point_scale(pad))
+	window.push_input(stylus, true)
+	assert_true(pad._is_held(PokeButton.A))
+	pad.release_all()
 
 
 func test_both_screens_fit_any_window_at_a_whole_scale() -> void:
