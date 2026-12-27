@@ -2,7 +2,7 @@ class_name Gen5FieldInput
 extends RefCounted
 ## What the player's buttons and squares start, in the order the cartridge asks (`map_event.c`).
 
-const NO_SCRIPT: Array[int] = [-1, 0, 0xFFFF]
+const NO_SCRIPT: Array[int] = [-1, 0, 2000, 0xFFFF] ## `FieldScript_CheckSCRID`: one looks past whoever has none, at the sign there.
 const COUNTERS: int = Gen5FieldTiles.COUNTER
 const TV: int = 0xD8
 const TV_SCRIPTS: Dictionary[StringName, int] = {&"black": 0x2918, &"black2": 0x2922}
