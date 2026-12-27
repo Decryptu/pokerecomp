@@ -99,6 +99,7 @@ func cmd_do_union_room_greeting(_context: Gen4ScriptContext, _values: PackedInt3
 	var language: int = int(peer.state.extra.get("language", ENGLISH))
 	var greeting: int = LANGUAGES[language - 1] if language > 0 and language <= LANGUAGES.size() else GREETING
 	names.write(2, field.line(int(field.header.messages), _line(greeting)))
+	Gen4Words.teach_greeting(state, language)
 	return false
 
 

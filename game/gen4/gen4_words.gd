@@ -19,6 +19,7 @@ const GREETING_BANK: int = 6 ## Of [constant BANKS].
 const TOUGH_BANK: int = 9
 const TOUGH_WORDS: int = 32
 const FOREIGN: int = 6 ## Greetings, each of a language, that have to be taught.
+const LANGUAGES: Array[int] = [1, 2, 3, 4, 5, 7] ## Of the first greetings, in order.
 const HELLO: int = 1 ## The one an English game begins with.
 
 var groups: Array[PackedInt32Array] = []
@@ -93,6 +94,12 @@ func _known(state: Gen4State, group: Group, number: int) -> bool:
 			var greeting: int = number - first_of(_data, GREETING_BANK)
 			return greeting < 0 or greeting >= FOREIGN or _taught(state, "greetings", [HELLO], greeting)
 	return true
+
+
+static func teach_greeting(state: Gen4State, language: int) -> void: ## `EasyChatWords_UnlockGreeting`: whoever is met says it in their own [param language].
+	var word: int = LANGUAGES.find(language)
+	if word >= 0 and not _taught(state, "greetings", [HELLO], word):
+		state.extra["greetings"] = (state.extra.get("greetings", [HELLO]) as Array) + [word]
 
 
 static func _taught(state: Gen4State, kind: String, from_start: Array, word_of_kind: int) -> bool:
