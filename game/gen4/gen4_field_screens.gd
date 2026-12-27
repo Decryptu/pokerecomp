@@ -435,5 +435,9 @@ func _show_pal_pad(_row: Dictionary) -> void:
 	_show(Gen4PalPadPage.for_game(_page().data, _page().state))
 
 
+func _show_peer_card(row: Dictionary) -> void:
+	_show(Gen4TrainerCasePage.for_game((row["peer"] as Gen4Peer).data, (row["peer"] as Gen4Peer).state))
+
+
 func _show_vs_recorder(_row: Dictionary) -> void:
 	_show(Gen4RecorderPage.new(_page().data, _page().state, _page().field.music.playing))

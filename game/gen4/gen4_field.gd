@@ -63,6 +63,7 @@ var camera: int = 0
 var frame: int = 0
 var asking: bool = false
 var answered: Variant = null
+var around := Callable() ## As [member Gen4Game.around].
 var sounding: Callable ## Asked whether `&"effect"`, `&"fanfare"` or `&"cry"` still plays.
 var _rows: Array[Dictionary] = []
 var _tasks: int = 0
@@ -340,10 +341,14 @@ func connection(x: int, z: int) -> Dictionary: ## `Field_GetMapConnection`: wher
 		return {}
 	var gate: Dictionary = events.warps[number]
 	var to: Dictionary = Gen4FieldPlaces.place(gate.map, gate.warp)
-	if gate.warp == Gen4FieldPlaces.DYNAMIC:
+	if gate.warp == Gen4FieldPlaces.DYNAMIC or features.is_in(&"union"):
 		to = places.recall("special")
 	places.remember("entrance", Gen4FieldPlaces.place(map, number, x, z, player.body.facing))
 	return to
+
+
+func others() -> Array[Gen4Peer]: ## The consoles within reach.
+	return around.call() if around.is_valid() else ([] as Array[Gen4Peer])
 
 
 func remember_exit(to: int) -> void: ## Where an escape rope leads: the last square in the open.
