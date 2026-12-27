@@ -36,7 +36,10 @@ const MAX_MOOD: int = 127
 
 enum Evolve { NONE, FRIENDSHIP, FRIENDSHIP_DAY, FRIENDSHIP_NIGHT, LEVEL, TRADE, TRADE_ITEM, ITEM, ATTACK_ABOVE, EQUAL, ATTACK_BELOW, PERSONALITY_LOW, PERSONALITY_HIGH,
 	NINJASK, SHEDINJA, BEAUTY, ITEM_MALE, ITEM_FEMALE, HELD_ITEM_DAY, HELD_ITEM_NIGHT, KNOWS_MOVE, SPECIES_IN_PARTY, LEVEL_MALE, LEVEL_FEMALE, MAGNETIC_FIELD,
-	MOSS_ROCK, ICE_ROCK }
+	MOSS_ROCK, ICE_ROCK, TRADE_PARTNER }
+const PARTNER_METHOD: int = 7 ## Generation 5 put [constant Evolve.TRADE_PARTNER] here, and those from [constant Evolve.ITEM] on after it.
+const TRADE_PARTNERS: Dictionary = {588: 616, 616: 588} ## Karrablast and Shelmet, for each other.
+const GEN5_ABILITY_BIT: int = 16 ## Of the personality of one met in Generation 5; before, the lowest.
 const BY_LEVEL: Array[int] = [Evolve.LEVEL, Evolve.ATTACK_ABOVE, Evolve.EQUAL, Evolve.ATTACK_BELOW, Evolve.PERSONALITY_LOW, Evolve.PERSONALITY_HIGH, Evolve.NINJASK,
 	Evolve.LEVEL_MALE, Evolve.LEVEL_FEMALE]
 const FLAVOR_STATS: Array[int] = [1, 4, 3, 5, 2] ## The stat each flavor goes with: spicy, dry, sweet, bitter, sour.
@@ -49,26 +52,32 @@ static var _growth: Dictionary = {}
 ## `Pokemon_InitWith`. Options: `iv` fixes all six, `ivs`, `personality`, `ot_id`, `no_shiny` draws a trainer number until it is not shiny, `ot_name`,
 ## `ot_gender`, `moves`, `item`, `ball`, `form`, `met_location`, `egg_location`, `met_terrain`, `nickname`, `egg`, `friendship`.
 static func create(data: GameData, species: int, level: int, random: Gen3Random, options: Dictionary = {}) -> Dictionary:
-	var form: int = int(options.get("form", 0))
-	var row: Dictionary = record(data, species, form)
 	var personality: int = int(options["personality"]) if options.has("personality") else random_long(random)
 	var ot_id: int = int(options.get("ot_id", 0))
 	if bool(options.get("no_shiny", false)):
 		ot_id = random_long(random)
 		while shiny_pair(ot_id, personality):
 			ot_id = random_long(random)
+	var ivs: Array = Array(options["ivs"]).duplicate() if options.has("ivs") else _roll_ivs(random, int(options.get("iv", 32)))
+	return _made(data, species, level, {"personality": personality, "ot_id": ot_id, "ivs": ivs}, options)
+
+
+static func _made(data: GameData, species: int, level: int, own: Dictionary, options: Dictionary) -> Dictionary: ## [param own] is what was drawn for it.
+	var form: int = int(options.get("form", 0))
+	var row: Dictionary = record(data, species, form)
 	var mon: Dictionary = {
 		"species": species, "form": form, "nickname": String(options.get("nickname", row.get("name", ""))), "egg": bool(options.get("egg", false)),
-		"personality": personality, "ot_id": ot_id, "ot_name": String(options.get("ot_name", "")), "ot_gender": int(options.get("ot_gender", 0)),
+		"ot_name": String(options.get("ot_name", "")), "ot_gender": int(options.get("ot_gender", 0)),
 		"exp": exp_for_level(data, species, level), "level": level, "friendship": int(options.get("friendship", row.get("friendship", 0))), "item": int(options.get("item", 0)),
-		"ivs": Array(options["ivs"]).duplicate() if options.has("ivs") else _roll_ivs(random, int(options.get("iv", 32))), "evs": [0, 0, 0, 0, 0, 0], "contest": [0, 0, 0, 0, 0, 0],
+		"evs": [0, 0, 0, 0, 0, 0], "contest": [0, 0, 0, 0, 0, 0],
 		"ability_num": 0, "ability": 0, "ball": int(options.get("ball", POKE_BALL)), "met_location": int(options.get("met_location", 0)), "met_level": level,
 		"met_game": String(data.id), "egg_location": int(options.get("egg_location", 0)), "met_date": [0, 0, 0], "egg_date": [0, 0, 0],
 		"met_terrain": int(options.get("met_terrain", 0)), "fateful": bool(options.get("fateful", false)), "language": 2, "pokerus": 0, "markings": 0, "ribbons": {},
 		"capsule": 0, "seals": [], "leaves": 0, "mood": 0, "ball_hgss": 0, "status": 0, "hp": 0, "stats": [0, 0, 0, 0, 0, 0], "moves": [], "pp": [], "pp_ups": [],
 	}
+	mon.merge(own)
 	calculate_ability(data, mon)
-	if options.has("ability_num"):
+	if options.has("ability_num") and int(_abilities(row)[int(options["ability_num"])]) != 0:
 		mon["ability_num"] = int(options["ability_num"])
 		mon["ability"] = int(_abilities(row)[int(mon["ability_num"])])
 	var moves: Array = options.get("moves", [])
@@ -86,7 +95,8 @@ static func form_member(species: int, form: int) -> int: ## `Pokemon_GetFormNarc
 
 static func record(data: GameData, species: int, form: int = 0) -> Dictionary: ## A species' record with what the form changes in it.
 	var row: Dictionary = data.species(species)
-	var file: int = form_member(species, form)
+	var tells: bool = row.has("first_form") # From Generation 5 on.
+	var file: int = form_member(species, form) if not tells else species if form == 0 or form >= int(row["forms"]) or int(row["first_form"]) == 0 else int(row["first_form"]) + form - 1
 	if file == species:
 		return row
 	var files: Gen4Files = data.gen4_files()
@@ -95,8 +105,9 @@ static func record(data: GameData, species: int, form: int = 0) -> Dictionary: #
 		var own: PackedByteArray = files.member(&"personal", file)
 		var merged: Dictionary = row.duplicate()
 		if not own.is_empty():
-			merged.merge(Gen4Records.personal(own), true)
-			merged["learnset"] = Gen4Records.learnset(files.member(&"wotbl", file))
+			var records: Variant = Gen4Code.of(&"gen5/gen5_records") if tells else Gen4Records
+			merged.merge(records.personal(own), true)
+			merged["learnset"] = records.learnset(files.member(&"wotbl", file))
 		_forms[name] = merged
 	return _forms[name]
 
@@ -172,9 +183,11 @@ static func shiny_personality(ot_id: int, random: Gen3Random) -> int: ## `Pokemo
 
 
 static func calculate_ability(data: GameData, mon: Dictionary) -> void: ## `Pokemon_CalcAbility`.
-	var own: Array = _abilities(record(data, int(mon["species"]), int(mon.get("form", 0))))
-	mon["ability_num"] = int(mon["personality"]) & 1 if int(own[1]) != 0 else 0
-	mon["ability"] = int(own[int(mon["ability_num"])])
+	var row: Dictionary = record(data, int(mon["species"]), int(mon.get("form", 0)))
+	var own: Array = _abilities(row)
+	var bit: int = GEN5_ABILITY_BIT if RomRegistry.generation_for(StringName(str(mon.get("met_game", "")))) == RomRegistry.GEN5 else 0
+	mon["ability_num"] = int(mon["personality"]) >> bit & 1 if int(own[1]) != 0 else 0
+	mon["ability"] = int(row["hidden_ability"]) if bool(mon.get("hidden_ability", false)) else int(own[int(mon["ability_num"])])
 
 
 static func ability(data: GameData, mon: Dictionary) -> int:
@@ -205,7 +218,10 @@ static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_
 	var hp: int = int(mon["hp"])
 	if hp == 0 and old_max != 0:
 		return
-	mon["hp"] = 1 if species == SHEDINJA else (max_hp(mon) if hp == 0 else clampi(hp + max_hp(mon) - old_max, 1, max_hp(mon)))
+	var change: int = max_hp(mon) - old_max
+	if change < 0 and data.generation == RomRegistry.GEN5:
+		change = 0
+	mon["hp"] = 1 if species == SHEDINJA else (max_hp(mon) if hp == 0 else clampi(hp + change, 1, max_hp(mon)))
 
 
 static func gain_exp(data: GameData, mon: Dictionary, amount: int) -> int: ## Adds experience up to level 100's and recomputes; the levels gained.
@@ -270,13 +286,20 @@ static func level_evolution_row(data: GameData, mon: Dictionary, day: bool, part
 	if bool(mon["egg"]) or int(mon["species"]) != KADABRA and hold_effect(data, mon) == HOLD_NO_EVOLVE:
 		return {}
 	for row: Dictionary in data.evolutions(int(mon["species"])):
-		var method: int = int(row["method"])
+		var method: int = evolution_method(data, row)
 		if method in BY_LEVEL:
 			if int(row["parameter"]) <= int(mon["level"]) and _level_condition(data, mon, method):
 				return row
 		elif _other_condition(mon, method, int(row["parameter"]), day, party, place):
 			return row
 	return {}
+
+
+static func evolution_method(data: GameData, row: Dictionary) -> int: ## An [enum Evolve], whatever number the cartridge gives it.
+	var method: int = int(row["method"])
+	if data.generation != RomRegistry.GEN5 or method < PARTNER_METHOD:
+		return method
+	return Evolve.TRADE_PARTNER if method == PARTNER_METHOD else method - 1
 
 
 static func _level_condition(data: GameData, mon: Dictionary, method: int) -> bool:
@@ -314,24 +337,26 @@ static func item_evolution(data: GameData, mon: Dictionary, item: int) -> int: #
 	for row: Dictionary in data.evolutions(int(mon["species"])):
 		if int(row["parameter"]) != int(own.get("parameter", item)):
 			continue
-		var method: int = int(row["method"])
+		var method: int = evolution_method(data, row)
 		if method == Evolve.ITEM or method == Evolve.ITEM_MALE and gender(data, mon) == GENDER_MALE or method == Evolve.ITEM_FEMALE and gender(data, mon) == GENDER_FEMALE:
 			return int(row["target"])
 	return 0
 
 
-static func trade_evolution(data: GameData, mon: Dictionary) -> int: ## Its caller takes a held item it asked for with [method spend_evolution_item].
+static func trade_evolution(data: GameData, mon: Dictionary, partner: Dictionary = {}) -> int: ## Its caller takes a held item it asked for with [method spend_evolution_item]. [param partner] is who it goes against.
 	if int(mon["species"]) != KADABRA and hold_effect(data, mon) == HOLD_NO_EVOLVE:
 		return 0
 	for row: Dictionary in data.evolutions(int(mon["species"])):
-		if int(row["method"]) == Evolve.TRADE or int(row["method"]) == Evolve.TRADE_ITEM and int(row["parameter"]) == int(mon["item"]):
+		var method: int = evolution_method(data, row)
+		if method == Evolve.TRADE or method == Evolve.TRADE_ITEM and int(row["parameter"]) == int(mon["item"]) \
+				or method == Evolve.TRADE_PARTNER and int(partner.get("species", 0)) == int(TRADE_PARTNERS.get(int(mon["species"]), -1)) and hold_effect(data, partner) != HOLD_NO_EVOLVE:
 			return int(row["target"])
 	return 0
 
 
 static func spend_evolution_item(data: GameData, mon: Dictionary, target: int) -> void: ## The Metal Coat of a trade, the Razor Claw of a night: gone with the evolution.
 	for row: Dictionary in data.evolutions(int(mon["species"])):
-		if int(row["target"]) == target and int(row["method"]) in [Evolve.TRADE_ITEM, Evolve.HELD_ITEM_DAY, Evolve.HELD_ITEM_NIGHT] and int(row["parameter"]) == int(mon["item"]):
+		if int(row["target"]) == target and evolution_method(data, row) in [Evolve.TRADE_ITEM, Evolve.HELD_ITEM_DAY, Evolve.HELD_ITEM_NIGHT] and int(row["parameter"]) == int(mon["item"]):
 			mon["item"] = 0
 			return
 
