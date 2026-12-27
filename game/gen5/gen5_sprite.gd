@@ -42,9 +42,13 @@ func advance(time: float) -> void:
 
 func _draw() -> void:
 	puppet.pose()
+	var side := Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0) * enlarged
+	put_on(self, Transform2D(tilt * TAU / 65536.0, side, 0.0, Vector2.ZERO))
+
+
+func put_on(item: CanvasItem, lie: Transform2D) -> void: ## In the pose it has now.
 	if puppet.points.is_empty():
 		return
-	var side := Vector2(-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0) * enlarged
 	var order := PackedInt32Array()
 	var texels: PackedVector2Array = puppet.texels.duplicate()
 	var sheet: Vector2 = puppet.rig.sheet.get_size()
@@ -53,8 +57,9 @@ func _draw() -> void:
 			order.append(first + corner)
 	for index: int in texels.size():
 		texels[index] /= sheet
-	draw_set_transform(Vector2.ZERO, tilt * TAU / 65536.0, side)
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), order, puppet.points, PackedColorArray([Color.WHITE]), texels, PackedInt32Array(), PackedFloat32Array(), puppet.rig.texture().get_rid())
+	RenderingServer.canvas_item_add_triangle_array(
+		item.get_canvas_item(), order, lie * puppet.points, PackedColorArray([Color.WHITE]), texels, PackedInt32Array(), PackedFloat32Array(), puppet.rig.texture().get_rid()
+	)
 
 
 func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void: ## Without turning or scaling.

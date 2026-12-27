@@ -16,6 +16,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
 	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
 	&"battle_input": [12, 21], &"battle_bag": [17, 1], &"battle_party": [18, 2],
+	&"special_places": [92, 112], &"event_places": [90, 110], &"giver_places": [91, 111], &"memo": [188, 380], &"ribbon_names": [170, 361],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649

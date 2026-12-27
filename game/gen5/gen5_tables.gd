@@ -221,6 +221,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
+	&"ribbons": { ## By ribbon: what it is in a Pokémon, its picture and row of colours, name, description and class.
+		RomRegistry.BLACK: [131, 0x021DC2F8, 1280, 0x00000061],
+		RomRegistry.WHITE: [131, 0x021DC318, 1280, 0x00000061],
+		RomRegistry.BLACK2: [207, 0x021BB184, 1280, 0x00000061],
+		RomRegistry.WHITE2: [207, 0x021BB1C4, 1280, 0x00000061],
+	},
 	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
 		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
 		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
