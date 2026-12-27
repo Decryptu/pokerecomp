@@ -21,11 +21,9 @@ const UNDER: int = 3
 const INK_ROW: int = 15
 const OFFSET: int = 64 ## How far down it begins to come from.
 const PACE: int = 4
-const QUIET: int = 6
 const JINGLE: StringName = &"SEQ_ME_HYOUKA6"
 
 var _is_national: bool
-var _is_new: bool
 var _ribbon: Gen4Sprite
 var _lines: Array[Gen4Window] = []
 
@@ -33,7 +31,7 @@ var _lines: Array[Gen4Window] = []
 func _init(game_data: GameData, state: Gen4State, is_national: bool, is_new: bool) -> void:
 	super(game_data, state)
 	_is_national = is_national
-	_is_new = is_new
+	_jingle = JINGLE if is_new else &""
 
 
 func step(now: Gen4Pad) -> void:
@@ -63,7 +61,7 @@ func _draw_picture() -> void:
 	top.sprite_colours.load(files, ARCHIVE, 0)
 	_ribbon = top.sprite(Gen4Cells.open(files, ARCHIVE, RIBBON.x, RIBBON.y, RIBBON.z), 1 - sort, RIBBONS[sort], 1)
 	_ribbon.speed = Gen4Sprite.SPEED
-	_hang(OFFSET if _is_new else 0)
+	_hang(OFFSET if _jingle != &"" else 0)
 
 
 func _hang(above: int) -> void:
@@ -74,14 +72,7 @@ func _hang(above: int) -> void:
 	_ribbon.position = RIBBONS[int(_is_national)] - Vector2i(0, above)
 
 
-func _tell() -> void:
-	if _is_new:
-		sounds.append({"kind": "fade_out_music", "frames": QUIET})
-		await wait(QUIET)
-		sounds.append({"kind": "fanfare", "id": JINGLE})
-	await super()
-
-
 func _present() -> void:
-	while _is_new and (top.layer(PICTURE).scroll.y > 0 or playing(&"fanfare")):
+	while top.layer(PICTURE).scroll.y > 0:
 		await stepped
+	await super()

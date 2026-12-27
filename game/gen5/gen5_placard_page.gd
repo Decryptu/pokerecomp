@@ -1,8 +1,8 @@
 class_name Gen5PlacardPage
 extends Gen5StoryPage
 
-## A picture over the whole top screen, until A, B or the pen: the Battle Subway's map (`subway_map.c`) and the two boards of
-## the Marine Tube, which also say something on the lower screen (`marine_tube_board.c`).
+## A picture over the whole top screen, until A, B or the pen, maybe with a jingle first: the Battle Subway's map (`subway_map.c`) and
+## the two boards of the Marine Tube, which also say something on the lower screen (`marine_tube_board.c`).
 
 const PLATE: int = 2
 const PICTURE: int = 1
@@ -14,9 +14,11 @@ const BOARD_TILES: int = 2 ## The colours of the two boards come before, their m
 const BOARD_MAP: int = 4
 const BOARD_TEXTS: int = 75
 const BOX := Rect2i(1, 1, 30, 6)
+const QUIET: int = 6
 
 var _state: Gen4State
 var _board: int
+var _jingle: StringName = &""
 
 
 func _init(game_data: GameData, state: Gen4State, board: int = MAP) -> void:
@@ -28,6 +30,10 @@ func _init(game_data: GameData, state: Gen4State, board: int = MAP) -> void:
 func _tell() -> void:
 	Gen5LowerScreen.draw_plate(self, _state.gender, PLATE)
 	_draw_picture()
+	if _jingle != &"":
+		sounds.append({"kind": "fade_out_music", "frames": QUIET})
+		await wait(QUIET)
+		sounds.append({"kind": "fanfare", "id": _jingle})
 	shade(DARK, 0, 0)
 	await shaded()
 	await _present()
@@ -47,8 +53,13 @@ func _draw_picture() -> void:
 
 
 func _present() -> void: ## Before it can be left.
-	if _board == MAP:
-		return
+	while _jingle != &"" and playing(&"fanfare"):
+		await stepped
+	if _board != MAP:
+		await _explain()
+
+
+func _explain() -> void:
 	var window: Gen5Window = Gen5Window.open(bottom, data, 0, BOX, Gen5Font.Colours.TALK)
 	window.fill(Gen4Font.PAPER)
 	window.dress_up(data, Gen5Window.Edge.SYSTEM)
