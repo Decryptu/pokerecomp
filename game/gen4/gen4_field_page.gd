@@ -101,7 +101,7 @@ func step(pad: Gen4Pad) -> void:
 	mods.step()
 	for row: Dictionary in field.take():
 		mods.take(row)
-		_take(row)
+		heed(row)
 	words.step(pad)
 	_step_answer()
 	shows.step()
