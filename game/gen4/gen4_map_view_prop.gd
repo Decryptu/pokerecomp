@@ -35,6 +35,14 @@ func setup(atlas: NdsModelAtlas, which: int, made: Gen4MapViewModel) -> void:
 	model = made
 
 
+func become(which: int, made: Gen4MapViewModel) -> void: ## Another thing, once it stands alone.
+	rest()
+	setup(_atlas, which, made)
+	node.mesh = made.mesh()
+	node.custom_aabb = AROUND if made.moving else AABB()
+	update()
+
+
 func place() -> Transform3D:
 	if model != null and model.faces:
 		return Transform3D(_facing * Basis.from_scale(stretch), position + turn * (stretch * model.pivot)).translated_local(-model.pivot)
@@ -130,14 +138,14 @@ func end() -> void: ## As if it had played to its end.
 		_player.seek(number_of, 0 if track.reversed else track.last)
 
 
-func seek(frame: int) -> void:
-	if _player != null:
-		_player.seek(0, frame)
+func seek(frame: int, track: int = 0) -> void:
+	if _player != null and _player.tracks[track].frame != frame:
+		_player.seek(track, frame)
 
 
 func pause(paused: bool) -> void:
-	if _player != null:
-		_player.tracks[0].running = not paused
+	for track: NdsModelPlayer.Track in _player.tracks if _player != null else ([] as Array[NdsModelPlayer.Track]):
+		track.running = not paused
 
 
 func is_playing() -> bool:

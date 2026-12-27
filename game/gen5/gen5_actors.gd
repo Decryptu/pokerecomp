@@ -305,7 +305,7 @@ func reflection(who: Gen4Object) -> StringName: ## `ActorTerrainEffect_Reflectio
 		return &""
 	var square: int = who.under
 	if not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.MIRRORS):
-		square = (ground as Gen5FieldGround).square((who as Gen5Actor).grid() + Vector3i(0, 0, 1))
-	if not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.MIRRORS):
+		square = (who as Gen5Actor).square_ahead(ground, Gen4Object.Way.SOUTH)
+	if square == Gen5FieldTiles.NOWHERE or not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.MIRRORS):
 		return &""
 	return &"mirror" if Gen5FieldTiles.kind(square) in [Gen5FieldTiles.MIRROR_FLOOR, Gen5FieldTiles.MIRROR_ICE] else &"water"

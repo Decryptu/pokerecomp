@@ -44,6 +44,11 @@ func _header(zone: int) -> PackedByteArray:
 	return _field.files.member(&"rail_headers", number) if number >= 0 else PackedByteArray()
 
 
+static func lands_on(files: Gen4Files, zone: int) -> bool: ## Whether one arrives in a zone on a rail, by air or by water.
+	var zones: PackedByteArray = Gen5Tables.of(files, &"rail_landings")
+	return range(0, zones.size(), 2).any(func(at: int) -> bool: return zones.decode_u16(at) == zone)
+
+
 func enter_zone() -> void:
 	here = of_zone(_field.zone)
 	_field.ground.rails = here

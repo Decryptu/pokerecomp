@@ -264,9 +264,7 @@ func forget_ground() -> void: ## They have come from squares onto a rail, or bac
 
 
 func square_ahead(way: int) -> int:
-	if body.rail and body.rails != null:
-		return body.rails.square(body.rails.next(body.place, Gen5Rails.WAYS[way]))
-	return (_crowd.ground as Gen5FieldGround).square(body.grid() + Vector3i(Gen4Object.STEPS[way].x, 0, Gen4Object.STEPS[way].y))
+	return body.square_ahead(_crowd.ground, way)
 
 
 func collision(way: int) -> int: ## `PlayerMoveCollCheck`: a hole that a boulder fills can be walked on.
