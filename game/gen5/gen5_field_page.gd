@@ -31,7 +31,6 @@ func _init(session: Gen4Game) -> void:
 	scenes[0] = view
 	view.surface = top
 	top.backdrop = false
-	view.surface = top
 	words = Gen5FieldTalk.new(self, state.options)
 	words.spot_of = _tail_of
 	words.is_beyond = _is_beyond
