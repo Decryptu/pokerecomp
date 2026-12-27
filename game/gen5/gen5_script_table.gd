@@ -120,7 +120,7 @@ musical_is_prop_owned:vd musical_get_owned_prop_count:d - set_one_shot_dr_obtain
 """
 
 const FIRST: String = """
-0-232 tips_get_message:d 234-262 call_mon_select_first:ddv 264-306 castelia_center_turn_camera:v 308 castelia_rush_scene 310-342 subway_clear_work
+0-232 tips_get_message:d 234-262 call_mon_select_first:ddv 264-306 castelia_center_turn_camera:v 308 ruins_start_underwater_effect 310-342 subway_clear_work
 subway_create_work:hv subway_free_work subway_tool:hvvh 343-358 359-362 entralink_add_actors entralink_get_distance:d entralink_add_maps 366
 entralink_exit_sync:d 368 entralink_get_model:d 370 entralink_show_mission 372-377 rail_board_camera:v 379-381 nacrene_gym_set_progress:v
 nacrene_gym_set_open nacrene_gym_is_open:d nacrene_gym_move:h striaton_gym_set_progress:v striaton_gym_press:h striaton_gym_draw_curtain:h
