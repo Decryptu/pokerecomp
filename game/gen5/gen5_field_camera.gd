@@ -6,6 +6,7 @@ var pitch: int = 0
 var yaw: int = 0
 var distance: int = 0
 var target := Vector3i.ZERO ## Of whom it follows, or of nobody while it is not [member bound].
+var nudge := Vector3.ZERO ## Units that a quake moves it by.
 var bound: bool = true
 var taken: bool = false ## A script holds it.
 var _field: Gen5Field

@@ -66,7 +66,7 @@ func open(data: GameData) -> bool: ## False, and silent from then on, when the c
 	return opened.sound.archive.sequence_count() > 0
 
 
-static func _open_engine(files: Gen4Files, game: StringName) -> Gen4AudioEngine:
+func _open_engine(files: Gen4Files, game: StringName) -> Gen4AudioEngine:
 	var gb_songs: PackedByteArray = files.member(StringName(Gen4Tables.PREFIX + "gb_songs"))
 	return Gen4AudioEngine.new(NdsSoundArchive.new(files.member), Gen4Layout.family(game), gb_songs)
 

@@ -121,9 +121,13 @@ static func render_gen3(data: GameData, kind: StringName, id: String, frames: in
 	return {"ok": true, "pcm": pcm, "frames": rendered}
 
 
-static func render_gen4(data: GameData, kind: StringName, id: String, frames: int) -> Dictionary: # `music` and `sfx` take a sequence's number or name, `cry` a national species number and `:` its [enum Gen4AudioCries.Way].
+static func render_ds(data: GameData, kind: StringName, id: String, frames: int) -> Dictionary: # `music` and `sfx` take a sequence's number or name, `cry` a national species number and `:` its [enum Gen4AudioCries.Way].
 	var archive := NdsSoundArchive.new(data.gen4_files().member)
-	var engine := Gen4AudioEngine.new(archive, Gen4Layout.family(data.id), Gen4Tables.of(data.gen4_files(), &"gb_songs"))
+	var engine: Gen4AudioEngine
+	if data.generation == RomRegistry.GEN5:
+		engine = Gen4Code.of(&"gen5/gen5_audio_engine").new(archive, Gen4Code.of(&"gen5/gen5_layout").family(data.id), data.gen4_files())
+	else:
+		engine = Gen4AudioEngine.new(archive, Gen4Layout.family(data.id), Gen4Tables.of(data.gen4_files(), &"gb_songs"))
 	if kind == &"cry":
 		engine.cries.play(data.species_like(id.to_int()), 0, id.get_slice(":", 1).to_int() if ":" in id else Gen4AudioCries.Way.NORMAL, Gen4AudioCries.ARCHIVE_VOLUME, 0, 0)
 	else:

@@ -29,7 +29,15 @@ func play(_prop: int, _animation: int, _how: Play = Play.FORWARD, _with_sound: b
 	pass
 
 
-func playing(_prop: int) -> bool:
+func pause(_prop: int, _on: bool) -> void:
+	pass
+
+
+func to_end(_prop: int, _animation: int) -> void: ## Shows the last frame of it.
+	pass
+
+
+func playing(_prop: int) -> bool: ## False once a play forward or backward has ended.
 	return false
 
 

@@ -38,8 +38,12 @@ func _init(state: Gen4State, terrain: Gen4FieldGround, shared_notes: Array[Dicti
 
 func move_to_ground(terrain: Gen4FieldGround, family: StringName) -> void: ## Another matrix, for whoever is left.
 	ground = terrain
-	actions = Gen4ObjectAction.new(ground, notes, family)
+	actions = _actions_of(family)
 	_mind = Gen4ObjectMind.new(_state.random, actions, ground)
+
+
+func _actions_of(family: StringName) -> Gen4ObjectAction:
+	return Gen4ObjectAction.new(ground, notes, family)
 
 
 func find(id: int) -> Gen4Object: ## `MapObjMan_LocalMapObjByIndex`; stand-ins for a neighbour's people do not count.

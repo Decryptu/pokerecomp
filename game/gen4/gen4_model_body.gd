@@ -161,6 +161,12 @@ static func _program_that_changes(plain: Shader, kind: int) -> Shader:
 	return _changing[kind]
 
 
+func tint(towards: Vector4) -> void: ## Its textures' colours, by the last of the four; the others are of five bits.
+	for part: Part in parts:
+		for made: ShaderMaterial in part.materials:
+			made.set_shader_parameter(&"tint", towards)
+
+
 func pose(facing: Basis) -> void: ## As its files have it at [member frame]; [param facing] is the camera's, for the nodes that turn to it.
 	var draws: Array[Dictionary] = model.pose(joints.pose(model, frame) if joints != null else {}, place.basis.orthonormalized().inverse() * facing)
 	if sight != null:
