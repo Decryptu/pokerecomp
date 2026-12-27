@@ -32,8 +32,8 @@ const SIGNATURE := Rect2i(4, 14, 24, 8)
 const BUTTON := Rect2i(120, 152, 32, 32) ## Opens and closes the case.
 const BUTTON_MAP := Rect2i(14, 19, 4, 4)
 const BUTTON_TILE: int = 128
-const PUSHED: Array[int] = [1, 2] ## The button's pictures, one a step.
-const RELEASED: Array[int] = [1, 0]
+const PUSHED: Array[int] = [1, 2, 2] ## The button's pictures, one a step.
+const RELEASED: Array[int] = [1, 0, 0]
 const BADGE_X: Array[int] = [24, 80, 136, 192]
 const BADGE_WIDTHS: Array[int] = [40, 40, 32, 40]
 const BADGE_Y: Array[int] = [40, 96]
@@ -255,19 +255,18 @@ func _date(row: Array) -> String:
 
 func step(pad: Gen4Pad) -> void:
 	bottom.step_sprites()
+	if not fading():
+		match _doing:
+			State.SHOWN:
+				_listen(pad)
+				_tick()
+			State.TURNING:
+				_turn()
+			State.LID:
+				_press(pad)
+				_move_lid()
 	if not _button.is_empty():
 		_draw_button(_button.pop_front())
-	if fading():
-		return
-	match _doing:
-		State.SHOWN:
-			_listen(pad)
-			_tick()
-		State.TURNING:
-			_turn()
-		State.LID:
-			_press(pad)
-			_move_lid()
 
 
 func _listen(pad: Gen4Pad) -> void:
@@ -365,9 +364,8 @@ func _press(pad: Gen4Pad) -> void:
 		if _doing == State.SHOWN:
 			_flash.visible = true
 			_flash.play(CHIMES.size() + 2, true)
-			sound(&"SEQ_SE_DP_CARD11")
 			_doing = State.LID
-			_lid_step = 0
+			_lid_step = -1
 	elif _pressing and _button.is_empty() and not (pad.touch != Gen4Pad.NO_TOUCH and BUTTON.has_point(pad.touch)):
 		_pressing = false
 		_button = RELEASED.duplicate()
@@ -383,6 +381,10 @@ func _move_lid() -> void:
 	if _lid_step == LID_SPEEDS.size():
 		_open = not _open
 		_doing = State.SHOWN
+		return
+	if _lid_step < 0:
+		sound(&"SEQ_SE_DP_CARD11")
+		_lid_step = 0
 		return
 	_lid += (LID_SPEEDS[LID_SPEEDS.size() - 1 - _lid_step] if _open else -LID_SPEEDS[_lid_step]) / 64.0
 	_lid_step += 1

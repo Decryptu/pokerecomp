@@ -102,6 +102,8 @@ func _choose_action_alone() -> int:
 		var script: Array = DUDE_ACTIONS[_dude_script()]
 		_demonstrate("action", {"cursor": script[turn % script.size()]})
 		return script[turn % script.size()] if side == PLAYER else B_ACTION_USE_MOVE
+	if setup.has("lent"): # A mod's lesson: what it has caught may be too weak for the attacks before the ball.
+		turn += WALLY_TURNS.find(B_ACTION_WALLY_THROW)
 	return B_ACTION_USE_ITEM if engine == &"firered" else WALLY_TURNS[mini(turn, WALLY_TURNS.size() - 1)]
 
 

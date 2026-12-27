@@ -84,21 +84,33 @@ func test_play_time_counts_thirty_steps_a_second_once_it_runs() -> void:
 	assert_eq(game.state.play_seconds, Gen4Game.MOST_SECONDS)
 
 
+func _click(window: Viewport, at: Vector2, down: bool) -> void: # Its controls may take it first.
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	event.global_position = at
+	window.push_input(event)
+
+
 func test_a_tap_between_two_steps_still_reaches_the_page() -> void:
 	var game: Gen4Game = _game()
 	var page := Page.new()
 	game.push(page)
-	var screen: Gen4GameScreen = _screen(game)
+	var window := SubViewport.new() # Away from the test runner's own controls.
+	window.size = Vector2i(1280, 720)
+	add_child_autofree(window)
+	var screen: Gen4GameScreen = _screen(game, window)
 	var display: Gen4Display = screen.get_node("%Screen")
 	var areas: Array[Rect2] = Gen4Display.fit(display.size, display.layout)
 	var point: Vector2 = display.get_global_transform_with_canvas() * (areas[1].position + Vector2(50.5, 8.5) * areas[1].size / Vector2(Gen4Display.NATIVE))
-	screen._move_pen(point, true)
-	screen._move_pen(point, false)
+	_click(window, point, true)
+	_click(window, point, false)
 	screen._step()
 	screen._step()
 	assert_eq(page.seen[0].slice(1), [Vector2i(50, 8), true, false])
 	assert_eq(page.seen[1].slice(1), [Gen4Pad.NO_TOUCH, false, true])
-	screen._move_pen(display.get_global_transform_with_canvas() * areas[0].get_center(), true)
+	_click(window, display.get_global_transform_with_canvas() * areas[0].get_center(), true)
 	screen._step()
 	assert_eq(page.seen[2][1], Gen4Pad.NO_TOUCH, "the top screen feels nothing")
 

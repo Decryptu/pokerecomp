@@ -85,7 +85,7 @@ func _scared(target: int) -> Dictionary: # `setoutcomeonteleport` after Roar and
 static func ended(setup: Dictionary, outcome: int, tag: StringName = &"") -> Dictionary: # [constant Gen2Battle.ENDED], [param setup] being [method Gen3BattleSetup.build]'s.
 	var foe: Dictionary = (setup["enemy"] as Array)[0] if not (setup["enemy"] as Array).is_empty() else {}
 	return {"type": Gen2Battle.ENDED, "outcome": OUTCOMES.get(outcome, &"cancelled"), "result": outcome, "battle_kind": StringName(setup["kind"]), "battle_type": int(setup["flags"]),
-		"trainer_class": 0, "trainer_index": int(setup.get("trainer_a", 0)), "species": int(foe.get("species", 0)), "level": int(foe.get("level", 0)), "hp": int(foe.get("hp", 0)), "status": int(foe.get("status", 0)),
+		"trainer_class": 0, "trainer_index": int(setup.get("trainer_a", 0)) % GameData.PERSON, "species": int(foe.get("species", 0)), "level": int(foe.get("level", 0)), "hp": int(foe.get("hp", 0)), "status": int(foe.get("status", 0)),
 		"personality": int(foe.get("personality", 0)), "ivs": foe.get("ivs", []), "map_group": (setup["map"] as Vector2i).x, "map_number": (setup["map"] as Vector2i).y, "tag": tag}
 
 

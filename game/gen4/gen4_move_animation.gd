@@ -505,7 +505,7 @@ func delay_sound(id: int, at: int, steps: int) -> void:
 
 func cry(how: int, at: int, volume: int) -> void:
 	var look: Dictionary = mon(attacker).mon
-	view.page.sounds.append({"kind": "cry", "species": int(look["species"]), "form": int(look.get("form", 0)), "variation": how, "pan": at, "volume": volume, "own": view.says_own(attacker)})
+	view.page.sounds.append({"kind": "cry", "species": int(look["species"]), "form": int(look.get("form", 0)), "variation": how, "pan": at, "volume": volume, "own": view.says_own(attacker, look)})
 
 
 func flash(steps: int) -> void: ## HeartGold's: all but the Pokémon and the messages goes white and comes back.

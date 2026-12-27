@@ -439,7 +439,7 @@ func _entrant(entrant: Dictionary, party: Array, place: int) -> void: # `struct 
 	_first.number(entrant, "move", 0xEC0 + place * 2, 2)
 	var id: int = int(entrant["id"])
 	var mons: Array = party.map(func(mon: Dictionary) -> int: return int(mon["species"])) if id == DOME_HERO else entrant.get("mons", [])
-	var row: Dictionary = {"mons": mons.map(func(mon: int) -> int: return _data.gen3_species_id(mon) if id >= DOME_TITLED else mon)}
+	var row: Dictionary = {"mons": mons.map(func(mon: int) -> int: return _first.own_id(mon) if id >= DOME_TITLED else mon)}
 	_first.numbers(row, "mons", 0xD64 + place * Gen3Frontier.TEAM * 2, Gen3Frontier.TEAM, 2)
 	if not _writing:
 		entrant["mons"] = [] if id == DOME_HERO else (row["mons"] as Array).map(func(mon: int) -> int: return _data.gen3_species_number(mon) if id == DOME_TITLED else mon)

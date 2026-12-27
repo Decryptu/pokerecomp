@@ -84,6 +84,7 @@ func _build() -> void:
 	_shell = Gen2LauncherShell.create(_palette)
 	add_child(_shell)
 	_title_backdrop = Gen2LauncherTitleBackdrop.new()
+	_title_backdrop.arrived.connect(_refresh_backdrop)
 	add_child(_title_backdrop)
 	_backdrop_wait = Timer.new()
 	_backdrop_wait.one_shot = true
@@ -260,7 +261,8 @@ func _refresh_games() -> void:
 		_shelf.set_slot_state(game_id, state, cache_state_note(state))
 	_shelf.set_busy(_importing)
 	if _offered().any(func(id: StringName) -> bool: return RomRegistry.is_generation(id, RomRegistry.GEN4) and _shelf.cartridge(id).imported):
-		Gen4Code.of(&"gen4/gen4_title_page") # Here, so that the shelf does not stand still when it comes to one.
+		load(Gen2GameRuntime.SAVE_SCENE) # Before that, as a script asked for meanwhile waits for all of it.
+		Gen4Code.is_ready(Gen2LauncherTitleBackdrop.GEN4_TITLE)
 	_refresh_backdrop()
 
 

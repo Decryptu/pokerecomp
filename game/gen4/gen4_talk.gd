@@ -71,9 +71,11 @@ func open_box() -> void: ## The empty message box, ready for a text.
 	_box.fill(Gen4Font.PAPER)
 
 
-func dim(sixteenths: int) -> void: ## The message box with its text and frame, so much of the way to black.
+func dim(sixteenths: int) -> void: ## The message box with its text and frame, so much of the way to black; its mark no longer flashes.
 	if _box != null:
-		_box.modulate = Color.WHITE.lerp(Color.BLACK, sixteenths / 16.0)
+		if not _box.dimmed():
+			_blink.stop()
+		_box.dim(sixteenths)
 
 
 func say(text: String, how: Dictionary = {}) -> void: ## [param how]: `instant`, `delay` in ticks a letter, `font`, `auto` to go past its own stops and `fixed` where a button cannot hurry it.
@@ -249,7 +251,7 @@ func busy() -> bool: ## A text is being printed, a signpost moves or a choice is
 func step(pad: Gen4Pad) -> void:
 	if _sliding != 0:
 		_slide()
-	if _blink != null:
+	if _blink != null and not _box.dimmed():
 		_blink.step()
 	if _printer != null and not _printer.done:
 		if CALL_WAITS.has(_printer.call) and not call_sounds.is_empty() and page.playing(CALL_WAITS[_printer.call]):

@@ -31,6 +31,8 @@ var _restarts: int = 0
 
 
 func _ready() -> void:
+	_player = AudioStreamPlayer.new()
+	add_child(_player) # For good: a child can neither come nor go while the application is told of a pause.
 	_start_output()
 
 
@@ -73,9 +75,7 @@ func _start_output() -> void:
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate = _prepare()
 	generator.buffer_length = BUFFER_SECONDS
-	_player = AudioStreamPlayer.new()
 	_player.stream = generator
-	add_child(_player)
 	_player.play()
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	_capacity = 0
@@ -96,9 +96,6 @@ func _stop_output() -> void:
 	_playback = null
 	_player.stop()
 	_player.stream = null
-	remove_child(_player)
-	_player.queue_free()
-	_player = null
 
 
 func _run() -> void:

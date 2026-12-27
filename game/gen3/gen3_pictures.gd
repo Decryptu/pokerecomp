@@ -13,12 +13,12 @@ static func pixels(data: GameData, row: Dictionary, back: bool = false, frame: i
 	var species: int = int(row["species"])
 	var personality: int = int(row.get("personality", 0))
 	if bool(row.get("egg", false)):
-		return _unpack(data.gen3_assets(&"mon").bytes("egg_pic"))
+		return unpacked(data.gen3_assets(&"mon").bytes("egg_pic"))
 	if species == Gen3Layout.UNOWN_SPECIES:
-		return _cell(data, data.unown_pic(Gen3Mon.unown_letter(personality), back, frame))
+		return cell(data, data.unown_pic(Gen3Mon.unown_letter(personality), back, frame))
 	if data.gen3_species_id(species) == Gen3Layout.SPINDA and not back:
-		return _unpack(Gen3FieldMoveMon.front_pic_tiles(data, species, personality))
-	return _cell(data, data.species_pic(species, back, frame))
+		return unpacked(Gen3FieldMoveMon.front_pic_tiles(data, species, personality))
+	return cell(data, data.species_pic(species, back, frame))
 
 
 static func palette(data: GameData, row: Dictionary) -> PackedByteArray: # BGR555 halfwords.
@@ -49,7 +49,10 @@ static func mon(data: GameData, row: Dictionary, back: bool = false, frame: int 
 
 
 static func trainer_pixels(data: GameData, picture: int) -> PackedByteArray:
-	return _cell(data, {"atlas": "trainers", "slot": picture})
+	if picture >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		var row: Dictionary = data.trainer(picture)
+		return Gen4Code.of(&"data/content_art").square(row["pic"], bool(row["four_shades"]), SIDE).get_data()
+	return cell(data, {"atlas": "trainers", "slot": picture})
 
 
 static func trainer(data: GameData, picture: int) -> Image: # `gTrainerFrontPicTable`'s row [param picture].
@@ -118,6 +121,10 @@ static func icon_slot(data: GameData, row: Dictionary) -> int: # An internal spe
 	return slot
 
 
+static func forget() -> void:
+	_cache.clear()
+
+
 static func _cached(key: Array, make: Callable) -> Image:
 	if not _cache.has(key):
 		if _cache.size() >= CACHE_LIMIT:
@@ -126,9 +133,11 @@ static func _cached(key: Array, make: Callable) -> Image:
 	return _cache[key]
 
 
-static func _cell(data: GameData, pic: Dictionary) -> PackedByteArray:
+static func cell(data: GameData, pic: Dictionary) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(SIDE * SIDE)
+	if pic.has("indices"): # A mod's.
+		return pic["indices"]
 	var record: Dictionary = data.atlas(str(pic.get("atlas", "")))
 	if pic.is_empty() or record.is_empty():
 		return out
@@ -142,7 +151,7 @@ static func _cell(data: GameData, pic: Dictionary) -> PackedByteArray:
 	return out
 
 
-static func _unpack(tiles: PackedByteArray) -> PackedByteArray: # 4bpp tiles in 1D order, 64 pixels across.
+static func unpacked(tiles: PackedByteArray) -> PackedByteArray: # 4bpp tiles in 1D order, 64 pixels across.
 	var out := PackedByteArray()
 	out.resize(SIDE * SIDE)
 	for y: int in SIDE:

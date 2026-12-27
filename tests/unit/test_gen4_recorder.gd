@@ -113,7 +113,7 @@ func test_a_battle_is_looked_at_and_deleted() -> void:
 		assert_false(page.swapped)
 		_tap(page, SIDES)
 		_tap(page, PLAY)
-		assert_eq([page.opened.size(), _heard(page, Gen4RecorderPage.REFUSE)], [0, true], "What the console recorded is not for this engine.")
+		assert_eq([page.opened.size(), _heard(page, Gen4RecorderPage.REFUSE)], [0, true], "There is no battle behind its title page.")
 		_tap(page, SIDES) # Only puts the message away.
 		_tap(page, EXIT, LONG)
 		assert_true(page.swapped)
@@ -184,3 +184,50 @@ func test_a_recording_tells_who_fought_and_only_what_is_one_is_read() -> void:
 	var state: Gen4State = _state(&"platinum")
 	Gen4Recorder.new(state).record(recording, 14, 12345)
 	assert_eq(Gen4Recorder.new(state).video(0)["streak"], Gen4Recorder.MOST_STREAK)
+
+
+func _kept_by_a_cartridge(type: int, taps: Array) -> PackedByteArray: # Two of a kind against each other, as `UnkStruct_0202F298` has them.
+	var out := PackedByteArray()
+	out.resize(Gen4BattleVideo.SIZE + 2)
+	out.encode_u32(0, type)
+	out.encode_u32(Gen4BattleVideo.RANDOM_AT, 0x12345678)
+	for tap: int in taps.size():
+		out[Gen4BattleVideo.TAPS_AT + tap] = taps[tap]
+	for seat: int in 2:
+		var at: int = Gen4BattleVideo.PARTIES_AT + seat * Gen4BattleVideo.PARTY
+		out.encode_u32(at, 1 << 16 | Gen4State.MOST_PARTY)
+		at += 4
+		for field: Array in [[0, 4, 7 + seat], [6, 2, 1 + seat], [0xC, 4, 1 + seat], [0x10, 4, 125000], [0x15, 1, 1], [0x1C, 2, TACKLE], [0x24, 1, 35], [0x2C, 4, 31 << 5], [0x32, 2, Gen4Text.EOS],
+				[0x48, 2, Gen4Text.EOS], [0x58, 1, 4], [0x59, 1, 2], [0x60, 1, 50], [0x62, 2, 60]]:
+			for byte: int in field[1]:
+				out[at + field[0] + byte] = field[2] >> 8 * byte & 0xFF
+		for stat: int in 6:
+			out.encode_u16(at + 0x64 + stat * 2, 60 if stat == 0 else 100 - 40 * seat)
+	out.encode_u16(Gen4BattleVideo.PLAYER_AT, Gen4Text.EOS)
+	out.encode_u16(Gen4BattleVideo.MARK_AT, Gen4BattleVideo.MARK)
+	var sum: int = Gen4SramImage.crc(out, Gen4BattleVideo.SIZE)
+	out.encode_u16(Gen4BattleVideo.SIZE, sum)
+	Gen4MonCodec.crypt(out, 0, Gen4BattleVideo.SIZE, sum + ((sum ^ 0xFFFF) << 16))
+	var before := PackedByteArray()
+	before.resize(Gen4BattleVideo.AT)
+	return before + out
+
+
+func test_a_battle_that_a_cartridge_kept_is_fought_again_from_its_taps() -> void:
+	var taps: Array = []
+	for turn: int in 20:
+		taps.append_array([1, 1])
+	var bytes: PackedByteArray = _kept_by_a_cartridge(0, taps)
+	var kept: Gen4BattleRecording = Gen4BattleRecording.unpacked(Gen4BattleVideo.read(cartridge(), bytes).packed())
+	var foe_mon: Dictionary = kept.setup["enemy"][0]
+	assert_eq([kept.random, kept.team(false)[0], foe_mon["species"], foe_mon["level"], foe_mon["stats"], foe_mon["ivs"], foe_mon["moves"]], [0x12345678, [1, 0], 2, 50, [60, 60, 60, 60, 60, 60], [0, 31, 0, 0, 0, 0], [TACKLE]])
+	var again := Gen4Battle.new(cartridge(), kept.again(_state(&"platinum")))
+	_fight(again, func(asked: Dictionary) -> Dictionary:
+		assert_true(kept.answers_to(asked))
+		return kept.next())
+	assert_true(again.finished)
+	assert_gt(again.answers.size(), 2)
+	assert_eq([again.answers[0], again.answers[1]], [["action", 0, {"action": "fight"}], ["move", 0, {"slot": 0}]])
+	assert_null(Gen4BattleVideo.read(cartridge(), _kept_by_a_cartridge(Gen4BattleIds.BATTLE_TYPE_LINK, taps)), "Somebody else answered.")
+	bytes[Gen4BattleVideo.AT + 9] ^= 1
+	assert_null(Gen4BattleVideo.read(cartridge(), bytes), "It is broken.")

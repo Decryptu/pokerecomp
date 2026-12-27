@@ -25,6 +25,7 @@ var dress: Array[PackedByteArray] = [] ## The colours that a place has for its o
 var corners: int = 0 ## The colour of its own that a message box shows where it is clear (`ReplaceTransparentTiles`).
 var _frame: Gen4Picture
 var _arrow: Gen4Picture
+var _undimmed: Array[PackedByteArray] = [] ## The colours of [method dim], as they are.
 var _arrow_files: Array = []
 var _emptied: int = -1 ## The paper of a window emptied since it was last shown.
 var _indicators: int = -1 ## The `font` member with the marks of the two screens.
@@ -143,6 +144,20 @@ func frame(data: GameData, kind: Frame, number: int = 0) -> void: ## `Window_Dra
 	add_child(_frame)
 	_arrow_files = [files, characters, own]
 	_indicators = int(Gen4Font.TEXT_COLOURS.get(Gen4Layout.family(data.id), Gen4Font.TEXT_COLOURS_ELSEWHERE)) - 1
+
+
+func dim(sixteenths: int) -> void: ## Text and frame, towards black.
+	var palettes: Array[Gen4Palette] = [palette, _frame.palette]
+	for index: int in palettes.size():
+		if _undimmed.size() < palettes.size():
+			_undimmed.append(palettes[index].bytes.duplicate())
+		palettes[index].blend(0, Gen4Palette.ROW, Color.BLACK, sixteenths, _undimmed[index])
+	if sixteenths == 0:
+		_undimmed.clear()
+
+
+func dimmed() -> bool:
+	return not _undimmed.is_empty()
 
 
 func recolour_frame(colours: Gen4Palette, number: int) -> void: ## With row [param number] of [param colours].

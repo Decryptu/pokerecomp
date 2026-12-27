@@ -1,7 +1,7 @@
 class_name Gen4SramAdapter
 extends RefCounted
 ## A Generation 4 cartridge's flash save against [Gen4State]. Export writes the state over a sound image, as the
-## save that would follow it; what the state has no name for stays.
+## save that would follow it; what the state has no name for stays, unless it is somebody else's: [Gen4SramFresh].
 
 
 static func import_bytes(game_id: StringName, rom_sha1: String, slot: int, raw: PackedByteArray, data: GameData) -> Dictionary:
@@ -40,6 +40,7 @@ static func export_bytes(save: Gen2SaveData, raw: PackedByteArray, data: GameDat
 	var image := Gen4SramImage.new(raw, Gen4Layout.family(save.game_id))
 	if not image.refusal.is_empty():
 		return _failure("the cartridge image to patch: %s" % image.refusal)
+	Gen4SramFresh.fill(row, image, data)
 	var refusal: String = _move(row, image, data, true)
 	if refusal != "":
 		return _failure(refusal)
@@ -74,7 +75,7 @@ static func _mod_refusal(row: Dictionary) -> String: ## A mod's item leaves the 
 	var refusal: String = Gen3SramAdapter.mod_in(row["party"], row["boxes"], row["extra"].get("field", {}).get("daycare", {}).get("mons", []))
 	if refusal == "":
 		for victory: Dictionary in row["extra"].get("hall_of_fame", []):
-			victory["team"] = victory["team"].filter(func(mon: Dictionary) -> bool: return not _is_mods(mon.get("species", 0)))
+			victory["team"] = Gen3SramAdapter.without_mods(victory["team"])
 		for list: String in ["dex_seen", "dex_caught"]:
 			row[list] = row[list].filter(func(species: Variant) -> bool: return not _is_mods(species))
 		_forget(row["extra"])

@@ -287,7 +287,7 @@ func _cmd_try_future_sight() -> void:
 	who.future_turns = 3
 	who.future_move = move_cur
 	who.future_attacker = attacker
-	who.future_damage = _damage_variance(_calc_move_damage(move_cur, side.mask, field_mask, 0, 0, attacker, defender, 1))
+	who.future_damage = -_damage_variance(_calc_move_damage(move_cur, side.mask, field_mask, 0, 0, attacker, defender, 1))
 	if _user().turn.helping_hand:
 		who.future_damage = who.future_damage * 15 / 10
 

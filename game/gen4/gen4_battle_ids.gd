@@ -342,7 +342,7 @@ const RECORDS: Dictionary[StringName, Array] = { ## Of [Gen4FieldRecords]; the b
 
 enum {
 	PARAM_HP_STAGE = 18, PARAM_EVASION_STAGE = 25, PARAM_ABILITY = 26, PARAM_TYPE_1 = 27, PARAM_TYPE_2 = 28, PARAM_CUR_PP_1 = 31, PARAM_CUR_PP_4 = 34,
-	PARAM_MAX_PP_1 = 39, PARAM_MAX_PP_4 = 42, PARAM_FRIENDSHIP = 44, PARAM_CUR_HP = 47,
+	PARAM_MAX_PP_1 = 39, PARAM_MAX_PP_4 = 42, PARAM_FRIENDSHIP = 44, PARAM_CUR_HP = 47, PARAM_TEMP = 100, ## The last is the number that `BTLVAR_SCRIPT_TEMP` holds.
 }
 
 enum {

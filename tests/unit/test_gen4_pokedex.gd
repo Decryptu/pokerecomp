@@ -357,6 +357,13 @@ func test_sinnohs_pages_follow_one_another() -> void:
 		page.close()
 
 
+func test_the_first_key_after_the_pen_acts_on_diamond_alone() -> void:
+	var pad := Gen4Pad.new()
+	assert_eq(Gen4PokedexTabs.keys_after(pad.step([], [], Vector2i.ZERO), 2, &"diamond"), 0)
+	pad.step([PokeButton.RIGHT], [PokeButton.RIGHT])
+	assert_eq([&"diamond", &"platinum"].map(func(game: StringName) -> int: return Gen4PokedexTabs.keys_after(pad, 0, game)), [2, 1])
+
+
 func test_an_area_has_an_edge_all_around() -> void:
 	var cells := PackedByteArray()
 	cells.resize(Gen4PokedexPlaces.ACROSS * Gen4PokedexPlaces.ACROSS)

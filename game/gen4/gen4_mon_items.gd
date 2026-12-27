@@ -131,7 +131,7 @@ static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, locat
 		mon["hp"] = mini(int(mon["hp"]) + healed_hp(does[&"hp_restored"], most), most)
 		applied = true
 	if does[&"level_up"] and int(mon["level"]) < Gen4Mon.MAX_LEVEL:
-		mon["exp"] = Gen4Mon.exp_for_level(data, int(mon["species"]), int(mon["level"]) + 1)
+		mon["exp"] = maxi(int(mon["exp"]), Gen4Mon.exp_for_level(data, int(mon["species"]), int(mon["level"]) + 1))
 		Gen4Mon.calculate_stats(data, mon)
 		if fainted:
 			mon["hp"] = maxi(Gen4Mon.max_hp(mon) - most, 1)

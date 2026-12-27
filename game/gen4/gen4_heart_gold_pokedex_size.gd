@@ -24,6 +24,8 @@ const PLAYER_COLOURS: Array[int] = [108, 110]
 const MON_AT := Vector2i(72, 112)
 const PLAYER_AT := Vector2i(184, 112)
 const AXIS := Vector2i(128, 104)
+const HINGE := Vector2i(0, -4) ## What the beam turns about,
+const TURNED := Vector2i(192, 128) ## and the room it takes.
 const SCREEN: int = 192
 
 var _scales: Gen4HeartGoldPokedexScales
@@ -85,12 +87,36 @@ func _put_on_scales(form: int, girl: int) -> void:
 
 
 func _stand() -> void:
-	_beam.rotation = _scales.angle * TAU / 65536.0
+	_beam.show_cells(_turned(bottom.cells(Gen4HeartGoldPokedexArt.BUTTONS).one_row(), _scales.angle))
 	for side: int in 2:
 		_plates[side].position = AXIS + _scales.end_of(side)
 		_riders[side].position = AXIS + _scales.on(side)
 		_riders[side + 2].position = AXIS + _scales.on(side) + Vector2i(0, SCREEN)
 		_riders[side + 2].visible = _scales.end_of(side).y - _scales.on(side).y > AXIS.y
+
+
+func _turned(cells: Gen4Cells, angle: int) -> Gen4Cells: ## The beam: the hardware turns each object about its own middle, which goes round the hinge.
+	if Shape.BEAM >= cells.sequences.size():
+		return cells
+	var cell: int = cells.sequences[Shape.BEAM]["frames"][0]["cell"]
+	var image: Image = cells.image(cell)
+	var sine: int = NdsFixed.sine(angle)
+	var cosine: int = NdsFixed.cosine(angle)
+	var out: Image = Image.create_empty(TURNED.x, TURNED.y, false, image.get_format())
+	for object: Dictionary in cells.cells[cell]:
+		var size: Vector2i = object["size"]
+		var middle: Vector2i = Vector2i(object["x"], object["y"]) + size / 2
+		var arm: Vector2i = middle - HINGE
+		var to: Vector2i = TURNED / 2 + HINGE + Vector2i(arm.x * cosine - arm.y * sine >> NdsFixed.SHIFT, arm.x * sine + arm.y * cosine >> NdsFixed.SHIFT)
+		var way: int = -1 if object["flip_x"] else 1
+		for y: int in range(-size.y, size.y):
+			for x: int in range(-size.x, size.x):
+				var from := Vector2i((way * cosine >> 4) * x + (way * sine >> 4) * y >> 8, (-sine >> 4) * x + (cosine >> 4) * y >> 8)
+				if Rect2i(-size / 2, size).has_point(from):
+					var dot: Color = image.get_pixelv(middle - cells.offset(cell) + Vector2i(from.x if way > 0 else -1 - from.x, from.y))
+					if dot.r > 0.0:
+						out.set_pixelv(to + Vector2i(x, y), dot)
+	return Gen4Cells.picture(out.get_data(), TURNED.x, TURNED.y)
 
 
 func step(pad: Gen4Pad) -> void:

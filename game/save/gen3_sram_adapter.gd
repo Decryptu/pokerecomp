@@ -54,8 +54,13 @@ static func _mod_refusal(events: Dictionary) -> String: # A mod's item leaves th
 		for stack: int in range(slots.size() - 1, -1, -1):
 			if int(slots[stack][0]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 				slots.remove_at(stack)
+	events["hall_of_fame"] = (events.get("hall_of_fame", []) as Array).map(without_mods).filter(func(team: Array) -> bool: return not team.is_empty())
 	var daycare: Dictionary = events.get("daycare", {})
 	return mod_in(events.get("party", []), (events.get("storage", {}) as Dictionary).get("boxes", []), daycare.get("mons", []) + [daycare.get("route5", {})])
+
+
+static func without_mods(team: Array) -> Array:
+	return team.filter(func(mon: Dictionary) -> bool: return int(mon.get("species", 0)) < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER)
 
 
 static func mod_in(party: Array, boxes: Array, boarders: Array) -> String: # What of a mod's a Pokémon carries, or nothing.

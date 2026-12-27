@@ -241,17 +241,8 @@ func _shown_type(battler: int, slot: int) -> int: ## The move menu lists a move 
 
 func _target_choices(battler: int, in_range: int) -> Array[int]: ## Whom the target screen lets the player touch.
 	var out: Array[int] = []
-	for other: int in battler_count:
-		var ally: bool = _side(other) == _side(battler)
-		var fits: bool = other != battler
-		match in_range:
-			RANGE_USER_OR_ALLY: fits = ally
-			RANGE_ALLY: fits = ally and other != battler
-			RANGE_USER, RANGE_USER_SIDE, RANGE_SINGLE_TARGET_SPECIAL, RANGE_FIELD: fits = other == battler
-			RANGE_RANDOM_OPPONENT, RANGE_ADJACENT_OPPONENTS, RANGE_OPPONENT_SIDE, RANGE_SINGLE_TARGET_ME_FIRST: fits = not ally
-		if fits and switching_mask & 1 << other == 0:
-			out.append(other)
-	return out
+	out.assign(Gen4BattlePanelTargets.PLACES[Gen4BattlePanelTargets.layout_of(in_range, battler)])
+	return out.filter(func(other: int) -> bool: return switching_mask & 1 << other == 0)
 
 
 func _select_target(battler: int) -> void:

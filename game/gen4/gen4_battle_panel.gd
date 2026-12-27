@@ -79,6 +79,7 @@ func _init(over: Gen4BattlePage, engine: Gen4Battle, shown: Gen4BattleView) -> v
 			_kind = row[1]
 	menu = Gen4BattlePanelMenu.new(page, battle.battle_type & (Gen4BattleIds.BATTLE_TYPE_FRONTIER | Gen4BattleIds.BATTLE_TYPE_TRAINER_HOUSE) == Gen4BattleIds.BATTLE_TYPE_FRONTIER, int(battle.setup.get("background", 0)))
 	balls = Gen4BattlePanelBalls.new(page)
+	Gen4BattleBagScreen.forget(page.state)
 	_call_finger()
 
 
@@ -383,9 +384,8 @@ static func pp_inks(now: int, most: int) -> Vector3i: ## `GetPPTextColor`.
 
 func _ask_target() -> void: ## `Task_PlayerShowTargetSelectMenu`.
 	var layout: int = Gen4BattlePanelTargets.layout_of(_asked["range"], _asked["battler"])
-	var present: Array = (Gen4BattlePanelTargets.PLACES[layout] as Array).filter(func(battler: int) -> bool: return battle.switching_mask & 1 << battler == 0)
 	_point(_asked["battler"])
-	_open_targets(layout, present)
+	_open_targets(layout, _asked["choices"])
 	var button: int = await _pressed()
 	if button == CANCEL:
 		_given = {"target": -1}
@@ -393,8 +393,7 @@ func _ask_target() -> void: ## `Task_PlayerShowTargetSelectMenu`.
 	_keep_place(&"target", menu.spot_of(button))
 	_keep_place(&"layout", layout)
 	_point(-1)
-	var choices: Array = _asked["choices"]
-	_given = {"target": button if button in choices or choices.is_empty() else choices[0]}
+	_given = {"target": button}
 
 
 func _open_targets(layout: int, present: Array) -> void:
@@ -484,19 +483,19 @@ func _ask_switch() -> void: ## `Task_PlayerShowPartyMenu`
 func _ask_item() -> void: ## `Task_PlayerShowBagMenu`: an item for a Pokémon opens the party, and Cancel there the bag again.
 	var keys: bool = await _cover(true)
 	var item: int = 0
-	var aim := Vector2i(battle.mons[_asked["battler"]].party_slot, 0)
-	while true:
+	var aim := Gen4BattlePartyScreen.CANCELLED
+	while aim == Gen4BattlePartyScreen.CANCELLED:
+		aim = Vector2i(battle.mons[_asked["battler"]].party_slot, 0)
 		var bag := Gen4BattleBagScreen.new(page, battle, _asked["battler"], keys)
 		_open = bag
 		item = await bag.pick()
 		keys = bag.cursor.shown
-		if item == 0 or not bag.for_pokemon():
-			break
-		var party: Gen4BattlePartyScreen = _open_party(keys)
-		aim = await party.use(item)
-		keys = party.cursor.shown
-		if aim != Gen4BattlePartyScreen.CANCELLED:
-			break
+		if item != 0 and bag.for_pokemon():
+			var party: Gen4BattlePartyScreen = _open_party(keys)
+			aim = await party.use(item)
+			keys = party.cursor.shown
+		if item != 0 and aim != Gen4BattlePartyScreen.CANCELLED:
+			bag.used(item)
 	await _uncover(keys)
 	_given = {"item": item, "party": aim.x, "slot": aim.y}
 
@@ -505,7 +504,7 @@ func _ask_forget_move() -> void: ## `Task_ForgetMove`
 	await _cover(false)
 	var party: Gen4BattlePartyScreen = _open_party(false)
 	var slot: int = await party.forget(_asked["slot"], _asked["move"])
-	await _uncover(party.cursor.shown)
+	await _uncover(false)
 	_given = {"slot": slot} if slot != Gen4BattlePartyScreen.GIVE_UP else {"cancel": true}
 
 

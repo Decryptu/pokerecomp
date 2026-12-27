@@ -127,10 +127,12 @@ func _answer_actor(request: Dictionary) -> void:
 func _battle_row(request: Dictionary) -> Dictionary: # An actor's `battle` or `catch_demo` as the field asks for one.
 	var values: Dictionary = request["values"]
 	if values["kind"] == &"trainer":
-		return {"opponent_a": int(values["trainer_group"]), "opponent_b": 0, "defeat_a": 0, "defeat_b": 0, "victory": 0, "style": "", "mod_tag": values["mod_tag"]}
+		return {"opponent_a": _game().data.gen3_trainer(int(values["trainer_group"]), int(values["trainer_id"])), "opponent_b": 0, "defeat_a": 0, "defeat_b": 0, "victory": 0, "style": "", "mod_tag": values["mod_tag"]}
 	var out: Dictionary = values.merged({"species": int(values["pokemon"])})
 	if request["kind"] == Gen2WorldActors.REQUEST_CATCH_DEMO:
 		out["style"] = "old_man" if _game().field.host.avatar.frlg else "wally"
+		if out["style"] == "wally":
+			out["lent"] = [Gen3PartySpecials.wally_mon(_game().data, _game().events)] # Or the player's own would fight.
 	return out
 
 
@@ -162,7 +164,7 @@ func give(request: Dictionary) -> Dictionary: # A Pokémon given with no script 
 	var game: Gen3Game = _game()
 	var species: int = int(request["species"])
 	var out: Dictionary = {"type": &"pokemon_gift", "species": species, "level": int(request["level"]), "tag": request.get("tag", &""), "id": request.get("id", &""), "ok": false}
-	if game.data.species(species).is_empty():
+	if not game.data.has_species(species):
 		return out.merged({"reason": &"invalid_pokemon_gift"})
 	var known: bool = game.events.dex_caught.has(species)
 	var mon: Dictionary = Gen3Mon.create(game.data, species, int(request["level"]), game.events.random, {"ot_id": game.events.trainer_id, "ot_name": game.events.player_name,
@@ -180,7 +182,7 @@ func _place_roamer(request: Dictionary) -> StringName: # This generation keeps o
 		return &"no_such_roam_slot"
 	if not game.events.roamer.is_empty():
 		return &"roam_slot_taken"
-	if game.data.species(int(request["species"])).is_empty():
+	if not game.data.has_species(int(request["species"])):
 		return &"unknown_wild_species"
 	Gen3Roamer.release(game.data, game.events, int(request["species"]), int(request["level"]))
 	return &""

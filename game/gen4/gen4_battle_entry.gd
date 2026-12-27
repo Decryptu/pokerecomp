@@ -274,7 +274,7 @@ func _has_moved(battler: int) -> bool: ## `Battler_MovedThisTurn`.
 
 
 func _is_locked_onto(from: int, to: int) -> bool:
-	return mons[from].effects & MOVE_EFFECT_LOCK_ON != 0 and mons[from].fx.lock_on_target == to
+	return mons[to].effects & MOVE_EFFECT_LOCK_ON != 0 and mons[to].fx.lock_on_target == from
 
 
 func _is_identified(battler: int) -> bool:
@@ -347,28 +347,30 @@ func _replacement_after_ko(battler: int) -> int: ## `BattleAI_PostKOSwitchIn`: t
 		if _is_mon(party[slot]) and int(party[slot]["hp"]) != 0 and slot not in [mons[battler].party_slot, mons[partner].party_slot, mons[battler].ai_slot, mons[partner].ai_slot]:
 			left.append(slot)
 	var tried: Array[int] = left.duplicate()
+	var found := Vector2i.ZERO
 	while not tried.is_empty():
-		var best: int = _best_matchup(party, tried, foe)
-		if best == NO_SLOT:
+		found = _best_matchup(party, tried, foe)
+		if found.x == NO_SLOT:
 			break
-		if _hits_hard(party[best], foe):
-			return best
-		tried.erase(best)
-	return _hardest_hitter(party, left, battler, foe)
+		if _hits_hard(party[found.x], foe):
+			return found.x
+		tried.erase(found.x)
+	return _hardest_hitter(party, left, battler, foe, found.y)
 
 
-func _best_matchup(party: Array, slots: Array[int], foe: int) -> int:
+func _best_matchup(party: Array, slots: Array[int], foe: int) -> Vector2i: ## The slot, and the score that was worked out last.
 	var best: int = NO_SLOT
 	var most: int = 0
+	var score: int = 0
 	for slot: int in slots:
 		var types: Array = Gen4Mon.types(data, party[slot])
-		var score: int = 0
+		score = 0
 		for type: Variant in types:
 			score += _matchup(int(type), _type_of(foe, 0), _type_of(foe, 1)) # The sum lives in a byte and may wrap around.
 		if most < score & 0xFF:
 			most = score & 0xFF
 			best = slot
-	return best
+	return Vector2i(best, score & 0xFF)
 
 
 func _hits_hard(mon: Dictionary, foe: int) -> bool: ## Whether it knows a move the foe is weak to.
@@ -391,16 +393,15 @@ func _party_move_type(mon: Dictionary, move: int) -> int: ## `Move_CalcVariableT
 	return 0
 
 
-func _hardest_hitter(party: Array, slots: Array[int], battler: int, foe: int) -> int:
+func _hardest_hitter(party: Array, slots: Array[int], battler: int, foe: int, score: int) -> int: ## A move of no fixed power is given [param score], the one worked out before it.
 	var best: int = NO_SLOT
 	var most: int = 0
 	for slot: int in slots:
 		for move: Variant in party[slot]["moves"]:
-			if int(move) == 0 or _move(int(move)).power == 1:
-				continue
-			var hurt: int = _calc_move_damage(int(move), sides[_side(foe)].mask, field_mask, 0, 0, battler, foe, 1) & 0xFF # Damage lives in a byte too.
-			var found: Vector2i = _type_chart(int(move), _party_move_type(party[slot], int(move)), battler, foe, hurt, 0)
-			var score: int = 0 if found.y & MOVE_STATUS_IMMUNE != 0 else found.x & 0xFF
+			if int(move) != 0 and _move(int(move)).power != 1:
+				var hurt: int = _calc_move_damage(int(move), sides[_side(foe)].mask, field_mask, 0, 0, battler, foe, 1) & 0xFF # Damage lives in a byte too.
+				var found: Vector2i = _type_chart(int(move), _party_move_type(party[slot], int(move)), battler, foe, hurt, 0)
+				score = 0 if found.y & MOVE_STATUS_IMMUNE != 0 else found.x & 0xFF
 			if most < score:
 				most = score
 				best = slot

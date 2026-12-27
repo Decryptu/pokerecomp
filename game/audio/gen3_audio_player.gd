@@ -147,7 +147,7 @@ func fanfare_playing() -> bool:
 
 func play_cry(species: int, mode: int = Gen3Sound.Cry.NORMAL, options: Dictionary = {}) -> void: # [param species] is the national number; the rest is [method Gen3Sound.play_cry]'s.
 	if _data != null:
-		_do(_sound.play_cry.bind(_data.gen3_species_id(species), mode, options))
+		_do(_sound.play_cry.bind(_data.gen3_species_id(_data.species_like(species)), mode, options))
 
 
 func stop_cry() -> void:

@@ -11,7 +11,7 @@ const SPEED: float = 2.0 ## Of every sprite `Sprite_SetAnimateFlag` sets going, 
 const CORNER := Vector2(0.5, 0.5) ## The hardware turns and scales the corners of the pixels, not their middles,
 const WITHIN := Vector2(0.015625, 0.015625) ## and shows the texel that begins there.
 const PARTS := Vector2(256.0, 256.0) ## It steps through a scaled picture in parts of a texel,
-const SHORT := Vector2(0.001, 0.001) ## and places its middle on a pixel (`DoAffineTransforme_`), whatever a sum of floats is short of.
+const SHORT := Vector2(0.0001, 0.0001) ## and places its middle on a pixel (`DoAffineTransforme_`), whatever a sum of floats is short of.
 
 var cells: Gen4Cells
 var palette: Gen4Palette:
@@ -170,18 +170,21 @@ func _draw() -> void:
 		size = size.sign()
 		angle = 0
 	var turned: bool = angle != 0 or size.abs() != Vector2.ONE
-	if enlarged != Vector2.ONE and not turned:
-		_draw_enlarged(cell, Vector2(now["x"], now["y"]), size)
+	if angle == 0 and (enlarged != Vector2.ONE or turned):
+		var by := Vector2(now["x"], now["y"])
+		_draw_enlarged(cell, by, size.sign(), about if not turned else by, enlarged * size.abs())
 		return
 	draw_set_transform(Vector2(now["x"], now["y"]) + (CORNER if turned else Vector2.ZERO), angle * TAU / 65536.0, size)
 	draw_texture(_textures[cell], Vector2(cells.offset(cell)) - (WITHIN if turned else Vector2.ZERO))
 
 
-func _draw_enlarged(cell: int, by: Vector2, flips: Vector2) -> void: ## Each object of the cell is scaled about its own middle.
-	var size: Vector2 = PARTS / (PARTS / enlarged).floor()
+func _draw_enlarged(cell: int, by: Vector2, flips: Vector2, still: Vector2, times: Vector2) -> void: ## Each object of the cell is scaled about its own middle.
 	for object: Rect2i in cells.objects(cell):
+		var way: Vector2 = Vector2(object.size.sign()) * flips # A mirrored one steps through its texels backwards.
+		var size: Vector2 = PARTS / (((PARTS * 16.0 / times).round() * way / 16.0).floor() * way)
+		object.size = object.size.abs()
 		var own: Vector2 = (Vector2(object.position) + object.size / 2.0) * flips
-		draw_set_transform((about + (by + own - about) * enlarged + SHORT).floor() - own * size + CORNER - WITHIN / 8.0, 0.0, size * flips)
+		draw_set_transform((still + (by + own - still) * times + SHORT).floor() - own * size + CORNER - WITHIN / 8.0 * way, 0.0, size * flips)
 		draw_texture_rect_region(_textures[cell], object, Rect2i(object.position - cells.offset(cell), object.size))
 
 

@@ -40,6 +40,6 @@ func _render() -> Image:
 static func icon_image(data: GameData, asked: Dictionary) -> Image: # `badge` counts from 0, `species` is a national number.
 	if asked.has("badge"):
 		return Gen3TrainerCardScreen.badge_picture(data, clampi(int(asked["badge"]), 0, Gen3TrainerCard.BADGES - 1))
-	if asked.has("species") and not data.species(int(asked["species"])).is_empty():
+	if asked.has("species") and data.has_species(int(asked["species"])):
 		return Gen3Pictures.icon(data, {"species": int(asked["species"])})
 	return null

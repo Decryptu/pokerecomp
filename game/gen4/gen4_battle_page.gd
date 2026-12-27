@@ -201,9 +201,10 @@ func _play_healthbox(row: Dictionary) -> void:
 		await _wait(2) # `Task_SlideHealthBoxIn` hears of it, and ends.
 
 
-func _play_healthbox_refresh(row: Dictionary) -> void:
-	if view.boxes[row["battler"]] != null:
-		view.boxes[row["battler"]].show_panel(row["panel"])
+func _play_healthbox_refresh(row: Dictionary) -> void: ## All but the experience's gauge.
+	var box: Gen4HealthBox = view.boxes[row["battler"]]
+	if box != null:
+		box.show_panel((row["panel"] as Dictionary).merged({"exp": box.panel.get("exp", 0), "exp_next": box.panel.get("exp_next", 1)}, true))
 
 
 func _play_hp(row: Dictionary) -> void: ## `UpdateGauge`: a pixel a step, or a point where there are more of those.

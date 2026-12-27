@@ -133,4 +133,4 @@ static func is_obtained(state: Gen4State) -> bool:
 
 
 static func is_national(state: Gen4State) -> bool:
-	return bool(_asked(state).get("national", false))
+	return state.has_national_dex()

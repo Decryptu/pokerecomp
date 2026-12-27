@@ -36,6 +36,11 @@ func _open_kanto(registered: int) -> void: # `DexScreen_RegisterMonToPokedex` sh
 	if registered == 0:
 		return
 	_events.set_caught(registered, int((_options.get("mon", {}) as Dictionary).get("personality", -1)))
+	if registered >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER: # No habitat has it.
+		fade = FADE_FULL
+		page = Gen3DexData.new(self, registered, page, true)
+		run([fade_in, call_once((page as Gen3DexData).cry.bind(registered))])
+		return
 	var habitats := Gen3DexHabitats.holding(self, registered, null)
 	if habitats == null or not (dex.national_enabled() or dex.regional_numbers.has(registered)):
 		run([call_once(finish.bind({"action": "close"}))])

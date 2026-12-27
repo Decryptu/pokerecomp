@@ -434,8 +434,13 @@ func _last_surfer() -> void:
 
 
 func _wally() -> void:
-	events.party.assign([Gen3Mon.create(data, 263, 7, events.random, {"ot_id": events.trainer_id, "ot_name": events.player_name, "ot_gender": events.gender, "moves": [33]})])
-	events.party[0]["ability_num"] = 1
+	events.party.assign([wally_mon(data, events)])
+
+
+static func wally_mon(game_data: GameData, known: Gen3EventData) -> Dictionary:
+	var mon: Dictionary = Gen3Mon.create(game_data, 263, 7, known.random, {"ot_id": known.trainer_id, "ot_name": known.player_name, "ot_gender": known.gender, "moves": [33]})
+	mon["ability_num"] = 1
+	return mon
 
 
 func _massage() -> void:

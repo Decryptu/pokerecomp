@@ -15,13 +15,9 @@ const PICTURES: Array[StringName] = [&"pokegra", &"dp_pokegra"]
 const HEIGHTS: Array[StringName] = [&"height", &"dp_height"]
 const PIXELS_AT: int = 0x30 ## In a file of characters,
 const COLOURS_AT: int = 0x28 ## and in one of colours.
-const ICON: int = 32
-const ICON_ART := Vector2(30, 27)
 const FOLLOWERS: int = 0x1000 ## The first look of a mod's own, past the cartridge's.
 const FOLLOWER_FILES: int = 297
 const PAIR: int = 6
-const TWO_SHADES: int = 2 ## A palette of Generation 2 tells two colours; the others are white and black.
-const WHITE: int = 0x7FFF
 const LISTED: Array[int] = [11, 12] ## Lists of `zukan_data` in the order of numbers,
 const SORTED: Array[int] = [13, 14, 15, 16, 17] ## and by name, from the heaviest, the lightest, the tallest and the smallest.
 const LETTERS: Dictionary[StringName, int] = {&"heartgold": 93} ## The first of the lists of three letters each,
@@ -111,48 +107,24 @@ func _put(archive: StringName, member: int, at: int, value: int) -> void:
 
 
 func _draw(species: int, row: Dictionary) -> void:
-	var both: Array[PackedInt32Array] = [_colours(row["palette"]["normal"]), _colours(row["palette"]["shiny"])]
+	var both: Array[PackedInt32Array] = [PokeContentArt.colours(row["palette"]["normal"]), PokeContentArt.colours(row["palette"]["shiny"])]
 	for archive: StringName in PICTURES:
 		for index: int in 4 if _files.has(archive) else 0:
-			_laid[[archive, species * 6 + index]] = _sheet.bind(_art(row, index >= Gen4Pics.Face.FRONT), _has_shades(row))
+			_laid[[archive, species * 6 + index]] = _sheet.bind(PokeContentArt.art(row, index >= Gen4Pics.Face.FRONT), PokeContentArt.has_shades(row))
 		for shiny: int in 2 if _files.has(archive) else 0:
 			_laid[[archive, species * 6 + 4 + shiny]] = _palette.bind(both[shiny])
 	for archive: StringName in HEIGHTS:
 		for index: int in 4 if _files.has(archive) else 0:
 			_laid[[archive, species * 4 + index]] = PackedByteArray([0])
-	var icon: int = Gen4Pics.ICON_FIRST + species
-	var colours: PackedInt32Array = both[0]
-	if row["icon"] is Dictionary and (row["icon"]["indices"].size() as int) < ICON * ICON * 2:
-		colours = colours.slice(1) + PackedInt32Array([0])
-	var shared: PackedByteArray = _files.unpacked(&"poke_icon", 0).slice(COLOURS_AT)
-	var maps: Array = range(3).map(func(tried: int) -> Array: return _nearest(shared.slice(tried * 32, tried * 32 + 32), colours))
-	var best: int = range(3).reduce(func(one: int, other: int) -> int: return other if int(maps[other][1]) < int(maps[one][1]) else one)
-	(_laid[[&"table/icon_palettes", 0]] as PackedByteArray)[species] = best
-	_laid[[&"poke_icon", icon]] = _icon.bind(row, maps[best][0])
+	var chosen: Array = PokeContentArt.icon_inks(row, _files.unpacked(&"poke_icon", 0).slice(COLOURS_AT))
+	(_laid[[&"table/icon_palettes", 0]] as PackedByteArray)[species] = chosen[0]
+	_laid[[&"poke_icon", Gen4Pics.ICON_FIRST + species]] = _icon.bind(row, chosen[1])
 	if _family == &"heartgold":
 		_walk(species, row, both)
 
 
-static func _has_shades(row: Dictionary) -> bool:
-	var palette: Variant = row["palette"]
-	return ((palette["normal"] if palette is Dictionary else palette) as Array).size() <= TWO_SHADES
-
-
-static func _art(row: Dictionary, front: bool) -> Dictionary: ## The one picture there is stands for both.
-	var one: Dictionary = row["pics"]["front" if front else "back"]
-	return one if not one.is_empty() else row["pics"]["back" if front else "front"]
-
-
-static func _colours(told: Array) -> PackedInt32Array: ## Sixteen, the first of which is never seen.
-	var out := PackedInt32Array(told)
-	if told.size() <= TWO_SHADES:
-		out = PackedInt32Array([WHITE, WHITE]) + out
-	out.resize(16)
-	return out
-
-
 static func _sheet(files: Gen4Files, art: Dictionary, shades: bool) -> PackedByteArray: ## Two frames alike, side by side.
-	var frame: Image = _square(art, shades)
+	var frame: Image = PokeContentArt.square(art, shades, Gen4Pics.WIDTH)
 	var out: Image = Image.create_empty(Gen4Pics.WIDTH * 2, Gen4Pics.HEIGHT, false, Image.FORMAT_R8)
 	for index: int in 2:
 		out.blit_rect(frame, Rect2i(0, 0, Gen4Pics.WIDTH, Gen4Pics.HEIGHT), Vector2i(index * Gen4Pics.WIDTH, 0))
@@ -163,53 +135,8 @@ static func _palette(files: Gen4Files, colours: PackedInt32Array) -> PackedByteA
 	return _coloured(files.unpacked(&"pokegra", 4), colours)
 
 
-static func _square(art: Dictionary, shades: bool) -> Image: ## 80 by 80 indices, standing on the last line.
-	var wide: int = int(art["tiles"]) * Nds2d.TILE
-	var pixels := PackedByteArray(art["indices"])
-	var own: Image = Image.create_from_data(wide, wide, false, Image.FORMAT_R8, _cut_out(pixels, wide) if shades else pixels)
-	var used: Rect2i = _used(own)
-	var out: Image = Image.create_empty(Gen4Pics.WIDTH, Gen4Pics.HEIGHT, false, Image.FORMAT_R8)
-	out.blit_rect(own, used, Vector2i((Gen4Pics.WIDTH - wide) / 2 + used.position.x, Gen4Pics.HEIGHT - used.size.y))
-	return out
-
-
-static func _cut_out(pixels: PackedByteArray, wide: int) -> PackedByteArray: ## Four shades have none to see through: the white around the picture is it.
-	var out := PackedByteArray()
-	for shade: int in pixels:
-		out.append(shade + 1)
-	var open: Array[int] = []
-	for index: int in wide:
-		open.append_array([index, index * wide, index * wide + wide - 1, (wide - 1) * wide + index])
-	while not open.is_empty():
-		var at: int = open.pop_back()
-		if at < 0 or at >= out.size() or out[at] != 1:
-			continue
-		out[at] = 0
-		open.append_array([at - wide, at + wide])
-		if at % wide > 0:
-			open.append(at - 1)
-		if at % wide < wide - 1:
-			open.append(at + 1)
-	return out
-
-
-static func _used(image: Image) -> Rect2i:
-	var pixels: PackedByteArray = image.get_data()
-	var wide: int = image.get_width()
-	var least := Vector2i(wide, image.get_height())
-	var most := Vector2i(-1, -1)
-	for at: int in pixels.size():
-		if pixels[at] != 0:
-			least = least.min(Vector2i(at % wide, at / wide))
-			most = most.max(Vector2i(at % wide, at / wide))
-	return Rect2i(least, most - least + Vector2i.ONE) if most.x >= 0 else Rect2i()
-
-
 static func _filled(file: PackedByteArray, pixels: PackedByteArray, at: int = PIXELS_AT) -> PackedByteArray: ## [param file] with other characters of sixteen colours.
-	var out: PackedByteArray = file.duplicate()
-	for index: int in pixels.size() / 2:
-		out[at + index] = pixels[index * 2] | pixels[index * 2 + 1] << 4
-	return out
+	return file.slice(0, at) + PokeContentArt.packed(pixels) + file.slice(at + pixels.size() / 2)
 
 
 static func _coloured(file: PackedByteArray, colours: PackedInt32Array, at: int = COLOURS_AT) -> PackedByteArray:
@@ -219,72 +146,8 @@ static func _coloured(file: PackedByteArray, colours: PackedInt32Array, at: int 
 	return out
 
 
-static func _small(image: Image) -> Image: ## Shrunk into an icon, each pixel what most of those under it are.
-	var used: Rect2i = _used(image)
-	var by: float = maxf(maxf(used.size.x / ICON_ART.x, used.size.y / ICON_ART.y), 1.0)
-	var size := Vector2i((Vector2(used.size) / by).ceil())
-	var from: PackedByteArray = image.get_data()
-	var out := PackedByteArray()
-	out.resize(ICON * ICON)
-	for y: int in size.y:
-		for x: int in size.x:
-			var votes := PackedInt32Array()
-			votes.resize(16)
-			for down: int in range(int(y * by), mini(ceili((y + 1) * by), used.size.y)):
-				for right: int in range(int(x * by), mini(ceili((x + 1) * by), used.size.x)):
-					votes[from[(used.position.y + down) * image.get_width() + used.position.x + right]] += 1
-			out[(ICON - 2 - size.y + y) * ICON + (ICON - size.x) / 2 + x] = votes.find(Array(votes).max())
-	return Image.create_from_data(ICON, ICON, false, Image.FORMAT_R8, out)
-
-
-static func _raised(image: Image) -> Image: ## Its second step.
-	var out: Image = Image.create_empty(ICON, ICON, false, Image.FORMAT_R8)
-	out.blit_rect(image, Rect2i(0, 1, ICON, ICON - 1), Vector2i.ZERO)
-	return out
-
-
-static func _icon(files: Gen4Files, row: Dictionary, map: PackedByteArray) -> PackedByteArray:
-	var frames: Array[Image] = []
-	if row["icon"] is Dictionary:
-		frames = _own_icon(PackedByteArray(row["icon"]["indices"]))
-	else:
-		frames.append(_small(_square(_art(row, true), _has_shades(row))))
-		frames.append(_raised(frames[0]))
-	var pixels := PackedByteArray()
-	for frame: Image in frames:
-		for ink: int in Nds2d.image_to_tiles(frame):
-			pixels.append(map[ink])
-	return _filled(files.unpacked(&"poke_icon", Gen4Pics.ICON_FIRST + 1), pixels)
-
-
-static func _own_icon(indices: PackedByteArray) -> Array[Image]: ## Two of 32 by 32, or Generation 2's strip of two by four tiles, twice as large.
-	var out: Array[Image] = []
-	var small: bool = indices.size() < ICON * ICON * 2
-	var whole: Image = Image.create_from_data(ICON * 2 if small else ICON, 8 if small else ICON * 2, false, Image.FORMAT_R8, indices)
-	for frame: int in 2:
-		var image: Image = whole.get_region(Rect2i(0, frame * ICON, ICON, ICON)) if not small else Image.create(16, 16, false, Image.FORMAT_R8)
-		for tile: int in 4 if small else 0:
-			image.blit_rect(whole, Rect2i((frame * 4 + tile) * 8, 0, 8, 8), Vector2i(tile % 2, tile / 2) * 8)
-		image.resize(ICON, ICON, Image.INTERPOLATE_NEAREST)
-		out.append(image)
-	return out
-
-
-static func _nearest(shared: PackedByteArray, colours: PackedInt32Array) -> Array: ## `[index of each colour among those, how far off they are]`
-	var map := PackedByteArray([0])
-	var off: int = 0
-	for ink: int in range(1, colours.size()):
-		var apart: Array = range(1, 16).map(func(other: int) -> int: return _apart(colours[ink], shared.decode_u16(other * 2)))
-		map.append(apart.find(apart.min()) + 1)
-		off += int(apart.min())
-	return [map, off]
-
-
-static func _apart(one: int, other: int) -> int:
-	var out: int = 0
-	for channel: int in [0, 5, 10]:
-		out += ((one >> channel & 31) - (other >> channel & 31)) ** 2
-	return out
+static func _icon(files: Gen4Files, row: Dictionary, inks: PackedByteArray) -> PackedByteArray:
+	return _filled(files.unpacked(&"poke_icon", Gen4Pics.ICON_FIRST + 1), PokeContentArt.icon(row, inks))
 
 
 func _walk(species: int, row: Dictionary, both: Array[PackedInt32Array]) -> void: ## Its own look behind the player.
@@ -308,11 +171,11 @@ static func _steps(files: Gen4Files, row: Dictionary, both: Array[PackedInt32Arr
 	var file: PackedByteArray = files.member(&"mmodel", FOLLOWER_FILES)
 	var texture: NdsTexture = NdsTexture.open(file)
 	var pixels := PackedByteArray()
-	var front: Image = _small(_square(_art(row, true), _has_shades(row)))
+	var front: Image = PokeContentArt.small(PokeContentArt.face(row, true, Gen4Pics.WIDTH))
 	var right: Image = front.duplicate()
 	right.flip_x()
-	for frame: Image in [_small(_square(_art(row, false), _has_shades(row))), front, front, right]:
-		pixels.append_array(frame.get_data() + _raised(frame).get_data())
+	for frame: Image in [PokeContentArt.small(PokeContentArt.face(row, false, Gen4Pics.WIDTH)), front, front, right]:
+		pixels.append_array(frame.get_data() + PokeContentArt.raised(frame).get_data())
 	file = _filled(file, pixels, texture.texels_at())
 	for shiny: int in 2:
 		file = _coloured(file, both[shiny], texture.colours_at(shiny))
@@ -406,8 +269,8 @@ func _add_trainer(number: int, row: Dictionary) -> void:
 		for index: int in each:
 			_laid[[Gen4Pics.TRAINERS, number * each + index]] = _borrowed.bind(Gen4Pics.TRAINERS, int(row["like"]) * each + index)
 	else:
-		_laid[[Gen4Pics.TRAINERS, number * each]] = _sheet.bind(row["pic"], _has_shades(row))
-		_laid[[Gen4Pics.TRAINERS, number * each + 1]] = _palette.bind(_colours(row["palette"]))
+		_laid[[Gen4Pics.TRAINERS, number * each]] = _sheet.bind(row["pic"], PokeContentArt.has_shades(row))
+		_laid[[Gen4Pics.TRAINERS, number * each + 1]] = _palette.bind(PokeContentArt.colours(row["palette"]))
 	var reward: int = int(row["attributes"]["base_reward"])
 	if _family == &"heartgold":
 		_append(&"table/trainer_prizes", [number, reward])

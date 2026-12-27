@@ -203,8 +203,9 @@ func _drop_windows() -> void:
 	_windows.clear()
 
 
-func _play() -> void: ## `ov62_022366D4`. The console's own recordings are of another machine's inputs, and are not played.
-	var recording: Gen4BattleRecording = Gen4BattleRecording.unpacked(String(_page.recorder.video(_slot).get(Gen4Recorder.BATTLE, "")))
+func _play() -> void: ## `ov62_022366D4`
+	var video: Dictionary = _page.recorder.video(_slot)
+	var recording: Gen4BattleRecording = Gen4BattleRecording.unpacked(String(video.get(Gen4Recorder.BATTLE, video.get(Gen4Recorder.CARTRIDGE, ""))))
 	if recording == null:
 		await _refuse()
 		return

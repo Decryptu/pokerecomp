@@ -426,7 +426,6 @@ func test_generation_3_takes_a_new_move_past_its_own_numbers() -> void:
 	host.set_target_game(RomRegistry.EMERALD)
 	var first: int = Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 	assert_eq(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first - 1, {})["reason"], &"reserved_content_number")
-	assert_eq(host.register_content(Gen2ContentOverlay.KIND_SPECIES, MOD, first, {})["reason"], &"content_kind_is_patch_only")
 	assert_eq(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first, {"animation": 355})["reason"], &"invalid_content_animation")
 	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, MOD, first, {"name": "STARFALL", "power": 60, "animation": 129})["ok"])
 	var row: Dictionary = Gen2ContentOverlay.shared().resolve(Gen2ContentOverlay.KIND_MOVE, first, {})
@@ -435,8 +434,8 @@ func test_generation_3_takes_a_new_move_past_its_own_numbers() -> void:
 
 
 func test_one_row_serves_each_generation_that_takes_it() -> void:
-	var types: Dictionary = {RomRegistry.RED: [20, 256], RomRegistry.CRYSTAL: [20, 256], RomRegistry.PLATINUM: [10, 1024]}
-	var methods: Dictionary = {RomRegistry.RED: Gen2Layout.EVOLVE_LEVEL, RomRegistry.CRYSTAL: Gen2Layout.EVOLVE_LEVEL, RomRegistry.PLATINUM: 4}
+	var types: Dictionary = {RomRegistry.RED: [20, 256], RomRegistry.CRYSTAL: [20, 256], RomRegistry.EMERALD: [10, 1024], RomRegistry.PLATINUM: [10, 1024]}
+	var methods: Dictionary = {RomRegistry.RED: Gen2Layout.EVOLVE_LEVEL, RomRegistry.CRYSTAL: Gen2Layout.EVOLVE_LEVEL, RomRegistry.EMERALD: 4, RomRegistry.PLATINUM: 4}
 	for game: StringName in types:
 		Gen2ModHost.reset()
 		var host: Gen2ModHost = Gen2ModHost.instance()

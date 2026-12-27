@@ -127,12 +127,13 @@ func _raise_exp() -> void: # `Task_GiveExpToMon` and its kin: the bar goes no fu
 	var species: int = int(row["species"])
 	var level: int = int(row["level"])
 	var before: int = int(row["exp"])
-	var next: int = Gen3Mon.exp_for_level(data, species, level + 1)
+	var next: int = maxi(before, Gen3Mon.exp_for_level(data, species, level + 1))
 	level_reached = before + move_damage >= next
 	row["exp"] = next if level_reached else before + move_damage
 	_emit("exp", {"party_index": exp_getter, "battler": _shown_at(exp_getter) if not _is_double() else -1, "level": level, "from": before, "to": int(row["exp"]), "bystander": exp_aside,
 		"floor": Gen3Mon.exp_for_level(data, species, level), "next": next})
 	if level_reached:
+		row["level"] = level + 1
 		Gen3Mon.calculate_stats(data, row)
 		move_damage -= next - before
 

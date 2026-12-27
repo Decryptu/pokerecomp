@@ -59,7 +59,7 @@ static func revives(data: GameData, item: int) -> bool:
 
 func _apply(map_section: int, level_up_hp: int) -> bool:
 	if _row[3] & LEVEL_UP != 0 and int(_mon["level"]) < Gen3Mon.MAX_LEVEL:
-		_mon["exp"] = Gen3Mon.exp_for_level(_data, int(_mon["species"]), int(_mon["level"]) + 1)
+		_mon["exp"] = maxi(int(_mon["exp"]), Gen3Mon.exp_for_level(_data, int(_mon["species"]), int(_mon["level"]) + 1))
 		Gen3Mon.calculate_stats(_data, _mon)
 		_worked = true
 	for bit: int in CURES:

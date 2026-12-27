@@ -66,6 +66,7 @@ func open_top() -> void:
 
 func close() -> void:
 	_stop()
+	_colour_ball(false)
 	page.sounds.append({"kind": "fade_in_music", "frames": FADE})
 
 
@@ -74,7 +75,6 @@ func open_bottom() -> void:
 	var wheel: Gen4Layer = bottom.background(3, Member.WHEEL, Member.WHEEL_MAP, 3)
 	wheel.scroll = BALL_MOVED
 	wheel.shown = Rect2i(-BALL_MOVED, wheel.size * Nds2d.TILE)
-	_colour_ball(false)
 	_switch = _shape(Shape.TO_CHORUS, SWITCH, SWITCH_FRAMES)
 	_dial = _shape(Shape.DIAL, DIAL, 0)
 	_play = _shape(Shape.PLAY_OUT, PLAY, LAST_FRAME)

@@ -133,10 +133,11 @@ func _slide_in() -> void: ## Picture and name move from the list to their places
 
 
 func _show(tab: int) -> void:
-	if view != null:
+	var fresh: bool = view == null
+	if not fresh:
 		view.close()
 	view = _made(tab)
-	tabs.open(tab)
+	tabs.open(tab, fresh)
 	view.open_top()
 	view.open_bottom()
 

@@ -76,7 +76,7 @@ func show_picker(fallback_size: Vector2i, dir: String = "") -> void:
 
 ## The engine's browser fitted to the screen; false, unshown, when it cannot fit.
 func _popup_on_screen(wanted: Vector2i) -> bool:
-	if not is_embedded():
+	if use_native_dialog_here() or not is_embedded(): # The system's own is up by then, and has no size of ours.
 		popup_centered_clamped(wanted, 0.9)
 		return true
 	var room: Rect2i = Rect2i(get_parent().get_viewport().get_visible_rect())

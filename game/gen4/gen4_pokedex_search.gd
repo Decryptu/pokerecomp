@@ -113,7 +113,7 @@ func step(pad: Gen4Pad) -> void:
 
 
 func _step_asking(pad: Gen4Pad) -> void:
-	_by_keys = Gen4PokedexTabs.keys_after(pad, _by_keys)
+	_by_keys = Gen4PokedexTabs.keys_after(pad, _by_keys, page.data.id)
 	_panel.step(pad, _by_keys)
 	if _panel.asked == &"close":
 		asked = &"close"

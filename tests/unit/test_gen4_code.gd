@@ -30,5 +30,6 @@ func test_the_launcher_compiles_little_of_generation_4_and_finds_the_rest() -> v
 					next.append(to)
 			for found: RegExMatch in asked.search_all(code):
 				assert_true(ResourceLoader.exists("res://game/%s.gd" % found.get_string(1)), "%s asks for %s" % [path, found.get_string(1)])
+	assert_true(ResourceLoader.exists(Gen4Code.PATH % Gen2LauncherTitleBackdrop.GEN4_TITLE))
 	var later: Array = met.keys().filter(func(path: String) -> bool: return "gen4" in path or "/nds/" in path)
 	assert_between(later.size(), 1, MOST, "A class named where the launcher reaches it is compiled with all it names: ask Gen4Code for it.")

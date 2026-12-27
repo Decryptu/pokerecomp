@@ -74,6 +74,8 @@ static func ability(data: GameData, mon: Dictionary) -> int:
 
 
 static func calculate_stats(data: GameData, mon: Dictionary) -> void: # `CalculateMonStats`, with `GetDeoxysStat`: the level follows the experience, and HP moves with its maximum.
+	if _keeps(data, mon):
+		return
 	var species: int = int(mon["species"])
 	var level: int = level_for_exp(data, species, int(mon["exp"]))
 	var row: Dictionary = data.species(species)
@@ -198,6 +200,10 @@ static func tutor_count(data: GameData) -> int:
 	return data.gen3_assets(&"mon").bytes("tutor_moves").size() / 2
 
 
+static func tutor_row(data: GameData) -> int: # Bytes a species has in `tutor_learnsets`.
+	return (tutor_count(data) + 7) / 8
+
+
 static func tutor_move(data: GameData, tutor: int) -> int: # `GetTutorMove`.
 	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("tutor_moves")
 	if tutor * 2 < table.size():
@@ -221,7 +227,7 @@ static func can_learn_tutor(data: GameData, species: int, tutor: int) -> bool:
 	if STARTER_TUTORS.any(func(row: Array) -> bool: return row[0] == species and row[2] == tutor):
 		return true
 	var table: PackedByteArray = data.gen3_assets(&"mon").bytes("tutor_learnsets")
-	var row: int = table.size() / Gen3Layout.SPECIES_COUNT
+	var row: int = tutor_row(data)
 	var at: int = data.gen3_species_id(species) * row + (tutor >> 3)
 	return row > tutor >> 3 and at < table.size() and table[at] >> (tutor & 7) & 1 != 0
 

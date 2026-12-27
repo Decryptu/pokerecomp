@@ -132,7 +132,7 @@ func test_a_caught_one_joins_with_who_threw_the_ball() -> void:
 func test_a_trainer_picks_the_move_its_script_likes() -> void:
 	var data: Cartridge = cartridge()
 	var likes: Array = [Gen4BattleAiCommands.AI_COMMANDS.find([&"if_move", Gen4BattleAiCommands.OTHER]), QUICK_ATTACK, 2, Gen4BattleAiCommands.AI_COMMANDS.find([&"add_score"]), 5]
-	data.members[&"tr_ai_seq"] = [_ai_words(likes)]
+	data.members[&"table/trainer_ai"] = [_ai_words(likes)]
 	var other: Dictionary = foe({"moves": [TACKLE, 5, QUICK_ATTACK, 6], "pp": [10, 10, 10, 10], "pp_ups": [0, 0, 0, 0]})
 	var trainer: Dictionary = {"class": 5, "class_name": "Youngster", "name": "Joey", "ai_flags": 1, "items": [], "party": [other]}
 	var given: Gen4Battle = started([fighter()], [other], {"type": Gen4BattleIds.BATTLE_TYPE_TRAINER, "trainer_a": 5, "trainers": {1: trainer}}, data)

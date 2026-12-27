@@ -1,8 +1,8 @@
 class_name Gen4SramRecorder
 extends RefCounted
 ## What a cartridge keeps for the Vs. Recorder (`MiscSaveBlock`, `unk_0202F1D4.c`): its colour, the player's
-## favourite Pokémon, and four battles, the first their own. A battle is there for its own engine to play, so only its
-## title page is read; its bytes stay as they are until it is deleted here, or another takes its place.
+## favourite Pokémon, and four battles, the first their own. A battle is read to be seen here ([Gen4BattleVideo]); its
+## bytes stay as they are until it is deleted here, or another takes its place.
 
 const SETTINGS_AT: Dictionary[StringName, int] = {&"platinum": 0x74A, &"heartgold": 0x298}
 const FAVORITE: Dictionary = {"species": [0, 16], "form": [16, 7], "egg": [23, 1]} ## Shift and width.
@@ -64,6 +64,9 @@ func _videos() -> Dictionary: ## By slot, as [Gen4Recorder] has them.
 		var raw: PackedByteArray = _chunks.current(FIRST + slot)
 		if _sound(raw):
 			out[slot] = _video(Gen4SramBlock.new(_block.data, raw, false), slot != Gen4Recorder.OWN)
+			var battle: Gen4BattleRecording = Gen4BattleVideo.read(_block.data, raw)
+			if battle != null:
+				out[slot][Gen4Recorder.CARTRIDGE] = battle.packed()
 	return out
 
 

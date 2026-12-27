@@ -208,10 +208,6 @@ static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_
 	mon["hp"] = 1 if species == SHEDINJA else (max_hp(mon) if hp == 0 else clampi(hp + max_hp(mon) - old_max, 1, max_hp(mon)))
 
 
-static func _keeps(data: GameData, mon: Dictionary) -> bool: # What it had stays as it was while its mod is gone.
-	return int(mon["species"]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(mon["stats"][0]) != 0 and not data.has_species(int(mon["species"]))
-
-
 static func gain_exp(data: GameData, mon: Dictionary, amount: int) -> int: ## Adds experience up to level 100's and recomputes; the levels gained.
 	var species: int = int(mon["species"])
 	var before: int = int(mon["level"])

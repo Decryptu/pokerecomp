@@ -44,6 +44,10 @@ static func _roll_ivs(random: Gen3Random, fixed: int) -> Array:
 	return out
 
 
+static func _keeps(data: GameData, mon: Dictionary) -> bool: ## What it had stays as it was while its mod is gone.
+	return int(mon["species"]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(mon["stats"][0]) != 0 and not data.has_species(int(mon["species"]))
+
+
 static func add_move(data: GameData, mon: Dictionary, move: int) -> bool: ## False when four are known.
 	if (mon["moves"] as Array).size() >= MOVES:
 		return false

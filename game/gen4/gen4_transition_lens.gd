@@ -76,7 +76,7 @@ func straighten() -> void:
 
 func blend(fresh: int, old: int) -> void: ## In sixteenths. More than sixteen in all grows ever brighter, as the hardware's sum does.
 	visible = true
-	if _memory == null and is_inside_tree():
+	if _memory == null:
 		_remember()
 	(material as ShaderMaterial).set_shader_parameter(&"weights", Vector2i(fresh, old))
 
@@ -91,6 +91,8 @@ func show_kept(part: int) -> void: ## [param part] sixteenths of its light, in p
 
 
 func _remember() -> void:
+	if not is_inside_tree(): # Nobody is shown it.
+		return
 	_memory = SubViewport.new()
 	_memory.disable_3d = true
 	_memory.render_target_update_mode = SubViewport.UPDATE_DISABLED

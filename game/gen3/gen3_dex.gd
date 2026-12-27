@@ -63,7 +63,7 @@ func caught(national: int) -> bool:
 
 
 func number(national: int, in_national: bool) -> int:
-	return national if in_national else int(regional_numbers.get(national, 0))
+	return national if in_national else int(regional_numbers.get(national, 0 if national <= NATIONAL_COUNT else national))
 
 
 func entries(in_national: bool, order: Order = Order.NUMERICAL) -> Array[int]: # `CreatePokedexList`: numbers run to the last seen, gaps included; the measured orders hold caught species only.
@@ -75,7 +75,7 @@ func entries(in_national: bool, order: Order = Order.NUMERICAL) -> Array[int]: #
 		var national: int = table.decode_u16(index * 2)
 		if order == Order.TYPE:
 			national = _data.gen3_species_number(national)
-		if (in_national or regional_numbers.has(national)) and (seen(national) if order == Order.ALPHABETICAL else caught(national)):
+		if (in_national or regional_numbers.has(national) or national >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER) and (seen(national) if order == Order.ALPHABETICAL else caught(national)):
 			out.append(national)
 	if order in DESCENDING:
 		out.reverse()
@@ -84,7 +84,7 @@ func entries(in_national: bool, order: Order = Order.NUMERICAL) -> Array[int]: #
 
 func _numerical(in_national: bool) -> Array[int]: # Hoenn's national list also starts at the first seen.
 	var out: Array[int] = []
-	out.assign(range(1, NATIONAL_COUNT + 1) if in_national else _by_number)
+	out.assign((range(1, NATIONAL_COUNT + 1) if in_national else _by_number) + _data.mod_species_numbers())
 	while not out.is_empty() and not seen(out.back()):
 		out.pop_back()
 	while in_national and engine != &"firered" and not out.is_empty() and not seen(out.front()):

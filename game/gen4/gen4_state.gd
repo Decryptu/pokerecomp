@@ -73,6 +73,10 @@ func item_counts() -> Dictionary: ## How many of each item the bag holds, by num
 	return out
 
 
+func has_national_dex() -> bool:
+	return bool(extra.get("dex", {}).get("national", false))
+
+
 func badge_count() -> int:
 	var out: int = 0
 	for bit: int in 16:

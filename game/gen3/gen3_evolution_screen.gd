@@ -70,7 +70,7 @@ func _init(game_data: GameData, row: Dictionary, species: int, options: Dictiona
 	_songs = SONGS[engine]
 	_random = options.get("random", Gen3Random.new())
 	_before = int(mon["species"])
-	_doubted = engine == &"firered" and not bool(options.get("national_dex", true)) and target > 151
+	_doubted = engine == &"firered" and not bool(options.get("national_dex", true)) and target > 151 and target <= Gen3Dex.NATIONAL_COUNT
 	_speed = text_speed(options)
 	_ground.resize(32)
 	_ground.append_array(colors_of("ground_palette", _assets))

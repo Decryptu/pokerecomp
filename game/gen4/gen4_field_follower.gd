@@ -133,7 +133,7 @@ static func wear(who: Gen4Object, files: Gen4Files, seen: Dictionary) -> void: #
 
 
 static func _drawn(files: Gen4Files, species: int) -> int: # A mod's that is gone looks like a Ditto.
-	return species if species * 2 < files.member(&"table/follower_models").size() else Gen2ContentOverlay.GEN4_DITTO
+	return species if species * 2 < files.member(&"table/follower_models").size() else Gen2ContentOverlay.DITTO
 
 
 static func _form(files: Gen4Files, mon: Dictionary) -> int:

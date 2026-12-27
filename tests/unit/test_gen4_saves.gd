@@ -780,3 +780,22 @@ func test_what_a_slot_never_knew_of_the_underground_stays_on_the_cartridge() -> 
 	Gen4SramUnderground.new(block, 0).run({"underground": {"goods": [7]}})
 	assert_eq(block.bytes.slice(2064, 2064 + Gen4Underground.PC_SLOTS).count(0), Gen4Underground.PC_SLOTS - 1)
 	assert_eq(block.bytes.slice(0, 2064), bytes.slice(0, 2064))
+
+
+func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> void: # Until 0.1.86 its trainer card showed the other's day at the Pokémon League.
+	for game: StringName in [RomRegistry.DIAMOND, RomRegistry.PLATINUM, RomRegistry.HEARTGOLD]:
+		var data: GameData = _data(game)
+		var begun := Gen4State.new(game)
+		begun.player_name = "Ana"
+		begun.trainer_id = 1
+		begun.place = {"map": TOWN, "x": 40, "z": 9, "y": 0, "facing": 2}
+		begun.extra["started"] = [26, 1, 2]
+		var over: PackedByteArray = _image(game, [_whole(7)])
+		var others: PackedByteArray = _exported(game, data, _state(game, data), over)
+		var extra: Dictionary = _imported(game, data, _exported(game, data, begun, others))
+		var wanted: Dictionary = _imported(game, data, _exported(game, data, begun, over))
+		for kept: Dictionary in [extra, wanted]:
+			for drawn_or_wireless: String in [Gen4RecordGroups.KEY, Gen4TrainerHouse.KEY, "pots", "juice"]:
+				kept.erase(drawn_or_wireless)
+		assert_false(extra.has("completed"))
+		assert_eq_deep(extra, wanted)

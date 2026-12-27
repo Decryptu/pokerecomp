@@ -12,6 +12,7 @@ const RIGHT := Vector2i(168, 88)
 const AXIS := Vector2i(128, 64)
 const BEAM := Vector2i(128, 96)
 const BEAM_SIZE := Vector2i(128, 16)
+const TILTED := Rect2i(56, 64, 144, 64) ## Where it is seen.
 const FOOT := Vector2i(128, 106)
 const PLATE: int = 24 ## Under who stands on it.
 const NAMES := Vector2i(26, 146)
@@ -30,7 +31,8 @@ var _buttons: Array[Gen4PokedexButton] = []
 var _frames: Array[int] = [0, 0]
 var _scales: Gen4PokedexMeasures
 var _riders: Array[Gen4Sprite] = [] ## By [enum Gen4PokedexMeasures.Who], then their plates.
-var _beam: Gen4Sprite
+var _plank: Image
+var _beam: Gen4Picture ## It, turned.
 
 
 func open_top() -> void:
@@ -81,9 +83,11 @@ func _put_on_scales(species: int, form: int) -> void:
 	icon.row = Gen4Pics.icon_row(data, species, form)
 	_riders = [icon, _icon(Icon.HEAD + girl), _icon(Icon.PLATE, 3), _icon(Icon.PLATE, 3)]
 	_icon(Icon.FOOT, 1).position = FOOT
-	_beam = top.surface.sprite(top.whole(Member.BEAM, BEAM_SIZE), 0, BEAM, 2, 40)
+	_plank = top.whole(Member.BEAM, BEAM_SIZE).image(0)
+	_beam = Gen4Picture.new()
 	_beam.palette = top.colours(Colours.SCENE)
-	_beam.position += Vector2(0.45, 0.45) # Turned in 3D, where a dot shows what is at its corner.
+	_beam.z_index = Gen4Surface.depth(2, 40)
+	top.surface.add_child(_beam)
 	_stand()
 
 
@@ -92,10 +96,33 @@ func _icon(sequence: int, priority: int = NEAREST) -> Gen4Sprite:
 
 
 func _stand() -> void:
-	_beam.rotation = _scales.angle * TAU / 65536.0
+	_beam.show_pixels(_tilted(_scales.angle), TILTED.position)
 	for side: int in 2:
 		_riders[side].position = AXIS + _scales.on(side)
 		_riders[2 + side].position = AXIS + _scales.end_of(side) + Vector2i(0, PLATE)
+
+
+func _tilted(angle: int) -> Image: ## The plank as a 3D quad: its corners fall on sixteenths of a dot, and each line spreads it over the dots it has.
+	var out: Image = Image.create_empty(TILTED.size.x, TILTED.size.y, false, Image.FORMAT_R8)
+	var along := Vector2(NdsFixed.cosine(angle), NdsFixed.sine(angle)) / NdsFixed.ONE
+	var texels: Array[Vector2] = [Vector2.ZERO, Vector2(BEAM_SIZE.x, 0), Vector2(BEAM_SIZE), Vector2(0, BEAM_SIZE.y)]
+	var corners: Array = texels.map(func(at: Vector2) -> Vector2:
+		var from: Vector2 = at - BEAM_SIZE / 2.0
+		return ((along * from.x + along.orthogonal() * -from.y + Vector2(BEAM - TILTED.position)) * 16.0).floor() / 16.0)
+	for y: int in TILTED.size.y:
+		var ends: Array[Vector3] = [] ## The dot, and what of the plank it shows.
+		for side: int in 4:
+			var from: Vector2 = corners[side]
+			var to: Vector2 = corners[(side + 1) % 4]
+			if (from.y <= y) != (to.y <= y):
+				var part: float = (y - from.y) / (to.y - from.y)
+				var texel: Vector2 = texels[side].lerp(texels[(side + 1) % 4], part)
+				ends.append(Vector3(ceilf(lerpf(from.x, to.x, part)), texel.x, texel.y))
+		ends.sort()
+		for x: int in range(int(ends[0].x), int(ends[1].x)) if ends.size() == 2 else []:
+			var at: Vector3 = ends[0].lerp(ends[1], (x - ends[0].x) / (ends[1].x - ends[0].x))
+			out.set_pixel(x, y, _plank.get_pixel(mini(int(at.y), BEAM_SIZE.x - 1), mini(int(at.z), BEAM_SIZE.y - 1)))
+	return out
 
 
 # The touch screen.
