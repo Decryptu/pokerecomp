@@ -9,6 +9,7 @@ const KEY: String = "recorder"
 const COLOUR: String = "colour"
 const VIDEOS: String = "videos"
 const BATTLE: String = "battle" ## Of a video, for one that was fought here: a [Gen4BattleRecording].
+const CARTRIDGE: String = "cartridge" ## The same of one that a cartridge kept, whose own bytes stay in the save.
 const MOST_STREAK: int = 9999
 const SLOTS: int = 4
 const OWN: int = 0
