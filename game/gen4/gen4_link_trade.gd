@@ -22,6 +22,8 @@ static func stays(mon: Dictionary, to: GameData) -> bool: ## It is, or holds, wh
 	var form: int = int(mon.get("form", 0))
 	if form != 0 and (int(mon["species"]) == Gen4PokedexRecords.PICHU or int(mon["species"]) in LATER_FORMS and Gen4Layout.family(to.id) == &"diamond"):
 		return true
+	if to.species(int(mon["species"])).has("unknown"):
+		return true
 	var item: int = int(mon.get("item", 0))
 	var names: PackedStringArray = to.gen4_names(&"item_names")
 	return item != 0 and (item == Gen4Mon.GRISEOUS_ORB or item >= names.size() or names[item] == UNKNOWN)
