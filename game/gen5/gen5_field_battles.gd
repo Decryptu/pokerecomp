@@ -54,9 +54,17 @@ func trainers(how: Dictionary) -> void:
 
 
 func wild(how: Dictionary) -> void: ## `{species, level, form, flags}`: the one a script brings.
-	var state: Gen4State = _field.state
-	var mon: Dictionary = Gen5Mon.create(_field.data, how.species, how.level, state.random, {"form": how.form})
-	fight({"kind": Kind.WILD, "wild": [mon], "flags": how.flags, "scripted": true})
+	var maker := Gen5Wild.new(_field, PackedByteArray(), Gen5Wild.Kind.GRASS, true)
+	fight({"kind": Kind.WILD, "wild": [maker.create(how.species, how.level, how.form, _wanted(how.flags))], "flags": how.flags, "scripted": true})
+
+
+static func _wanted(flags: int) -> Dictionary: ## `EventWildBattleCall_CreateStatic`
+	var out: Dictionary = {"no_item": flags & 4 != 0, "hidden_ability": flags & 8 != 0}
+	if flags & 0x12 != 0:
+		out["shiny"] = Gen5Mon.Shiny.ALWAYS if flags & 2 != 0 else Gen5Mon.Shiny.NEVER
+	if flags & 0x60 != 0:
+		out["gender"] = Gen4Mon.GENDER_MALE if flags & 0x20 != 0 else Gen4Mon.GENDER_FEMALE
+	return out
 
 
 func show_catching() -> void:

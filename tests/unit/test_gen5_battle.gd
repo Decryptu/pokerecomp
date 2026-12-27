@@ -44,7 +44,7 @@ class Cartridge:
 	func species(number: int) -> Dictionary: ## The higher its number, the faster.
 		return {"name": "", "growth_rate": 0, "abilities": [0, 0], "hidden_ability": 0, "types": [0, 0], "gender_ratio": 255, "friendship": 70, "weight": 100,
 			"stats": {"hp": STAT, "attack": STAT, "defense": STAT, "speed": number * 10, "sp_attack": STAT, "sp_defense": STAT},
-			"learnset": [], "tmhm": [], "items": [0, 0, 0], "first_form": 0, "forms": 1}
+			"base_exp": 608, "learnset": [], "tmhm": [], "items": [0, 0, 0], "first_form": 0, "forms": 1}
 
 	func move(number: int) -> Dictionary:
 		var out: Dictionary = {"number": number, "pp": 35, "priority": int(number == QUICK_ATTACK), "condition": 0, "effect_chance": 0, "duration": 0,
@@ -60,8 +60,8 @@ class Cartridge:
 var _data := Cartridge.new()
 
 
-func _mon(species: int, move: int) -> Dictionary:
-	return Gen5Mon.create(_data, species, LEVEL, _dice(1), {"personality": 0, "nature": 0, "iv": 31, "moves": [move]})
+func _mon(species: int, move: int, level: int = LEVEL) -> Dictionary:
+	return Gen5Mon.create(_data, species, level, _dice(1), {"personality": 0, "nature": 0, "iv": 31, "moves": [move]})
 
 
 func _dice(value: int) -> Gen5Random:
@@ -151,3 +151,12 @@ func test_the_same_dice_make_the_same_battle() -> void:
 	var fights: Array = range(2).map(func(_time: int) -> Array:
 		return _play(_battle([_mon(4, TACKLE), _mon(5, FIRE)], [_mon(5, TACKLE), _mon(4, GRASS)], {"style": Gen5BattleIds.DOUBLES})))
 	assert_eq(str(fights[0]), str(fights[1]))
+
+
+func test_black_and_white_lose_the_top_of_a_great_experience() -> void:
+	var earned: Callable = func(id: StringName) -> int:
+		_data.id = id
+		var shown: Array[Dictionary] = _play(_battle([_mon(9, FIRE, 99)], [_mon(1, GHOST, 100)], {"no_experience": false}))
+		return shown.filter(func(row: Dictionary) -> bool: return row["kind"] == "exp_gained")[0]["amount"]
+	assert_between(earned.call(&"black"), 4000, 6000)
+	assert_between(earned.call(&"black2"), 18000, 19000)
