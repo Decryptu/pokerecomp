@@ -179,9 +179,17 @@ func pick() -> int: ## For the engine's `item`: 0 for none. The party has still 
 			_open(&"menu", pocket)
 	if item != 0:
 		_memory["pocket"] = pocket
-		_memory["last"] = [item, pocket]
 	await shut()
 	return item
+
+
+func used(item: int) -> void: ## `Bag_SetLastBattleItemUsed`
+	_memory["last"] = [item, pocket]
+
+
+static func forget(state: Gen4State) -> void: ## `BagCursor_ResetBattle`
+	for part: String in ["pocket", "places"]:
+		(state.extra.get(MEMORY, {}) as Dictionary).erase(part)
 
 
 func _browse() -> int: ## The pocket's items, until one is to be used or Cancel.
