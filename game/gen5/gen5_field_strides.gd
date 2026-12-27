@@ -39,7 +39,9 @@ func _befriend() -> void:
 	if int(memory.friendship_steps) != 0:
 		return
 	for mon: Dictionary in _field.state.party:
-		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.zone, _field.state.random)
+		var before: int = int(mon.friendship)
+		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random)
+		mon.friendship = mini(before + _field.powers.friendship(int(mon.friendship) - before), Gen5Mon.MAX_FRIENDSHIP)
 
 
 func _repel() -> bool:

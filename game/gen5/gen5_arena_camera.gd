@@ -23,6 +23,7 @@ var _pause: int = 0
 var _brake: int = 0
 var _shake: Gen5Drift
 var _shaken := Vector3i.ZERO
+var _angles: Array[int] = [] ## Up, around and how far, once it has been turned.
 
 
 func _init() -> void:
@@ -46,6 +47,7 @@ func busy() -> bool:
 func set_at(to_eye: Vector3i, to_aim: Vector3i) -> void:
 	eye = to_eye
 	aim = to_aim
+	_angles.clear()
 	look()
 
 
@@ -58,6 +60,19 @@ func go(to_eye: Vector3i, to_aim: Vector3i, frames: int, wait: int, brake: int) 
 	_wait = wait
 	_pause = wait
 	_moves = true
+
+
+func turned(pitch: int, yaw: int) -> Vector3i: ## Where it would be once turned about what it looks at, by its angles so far.
+	if _angles.is_empty():
+		var from: Vector3i = eye - aim
+		_angles = [NdsFixed.angle(Vector2i(from.z, from.y)), NdsFixed.angle(Vector2i(from.x, from.z)), roundi(Vector3(from).length())]
+	_angles[0] = _angles[0] + pitch & 0xFFFF
+	_angles[1] = _angles[1] + yaw & 0xFFFF
+	var level: int = NdsFixed.cosine(_angles[0])
+	var way := Vector3i(NdsFixed.times(NdsFixed.cosine(_angles[1]), level), NdsFixed.sine(_angles[0]), NdsFixed.times(NdsFixed.sine(_angles[1]), level))
+	for axis: int in 3:
+		way[axis] = NdsFixed.times(way[axis], _angles[2])
+	return aim + way
 
 
 func shake(across: bool, far: int, frames: int, wait: int, count: int) -> void:
@@ -92,6 +107,7 @@ func tick() -> void:
 		_shaken = _shake.tick(_shaken)
 		if _shake.done:
 			_shake = null
+	_angles.clear()
 	look()
 
 

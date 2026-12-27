@@ -55,7 +55,7 @@ func terrain_of(square: int) -> int: ## The ground of a battle fought there.
 
 
 func kind_at(square: int, how: How = How.WALKING) -> int: ## `FieldEncounter_DecideTypeByTerrain`, -1 for nobody.
-	if Gen5FieldTiles.shut(square) and Gen5FieldTiles.kind(square) == Gen5FieldTiles.NONE:
+	if Gen5FieldTiles.kind(square) in [Gen5FieldTiles.NONE, Gen5FieldTiles.NOWHERE & 0xFFFF]:
 		return -1
 	if how != How.PHENOMENON and not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.WILD):
 		return -1

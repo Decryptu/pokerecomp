@@ -13,6 +13,7 @@ const ARROW_PLACES: int = 3
 const AUTO_WAITS: Dictionary[State, int] = {State.WAIT_SCROLL: 8, State.WAIT_CLEAR: 50}
 
 var ticks: int = 1 ## In a step: two on a screen that the games move at every vertical blank.
+var patience: int = 0 ## At a break, the ticks after which the text goes on without a press; no arrow asks for one then.
 var _own_wait: int = 0 ## Negative for characters a step, as in [constant WAITS].
 var _begun: bool = false
 var _first_colours := Vector3i.ZERO ## Ink, shadow and paper.
@@ -82,6 +83,9 @@ func _passed(pad: Gen4Pad) -> bool:
 	_arrow_delay += 1
 	if auto:
 		return _arrow_delay >= AUTO_WAITS[_state]
+	if patience > 0:
+		pressed = _presses(pad) or _arrow_delay > patience
+		return pressed
 	window.arrow(_arrow_delay / ARROW_PACE % ARROW_PLACES)
 	pressed = _presses(pad)
 	return pressed

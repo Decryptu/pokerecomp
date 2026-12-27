@@ -99,9 +99,9 @@ func _look_for_one() -> void: ## `UpdatePhenomenon`
 		return
 	var pace: int = _field.encounters.pace()
 	_steps += 1
-	if _steps < PACES[pace].x:
+	if _steps < _field.powers.phenomenon_steps(PACES[pace].x):
 		return
-	if _field.below(100) >= PACES[pace].y:
+	if _field.below(100) >= _field.powers.phenomenon_chance(PACES[pace].y):
 		_steps = 0
 		return
 	var found: Array[Dictionary] = _places(_area(pace), land, water)
