@@ -56,3 +56,8 @@ static func status_of(mon: Dictionary) -> int:
 		if int(mon["status"]) & row.x != 0:
 			return row.y
 	return Status.NONE
+
+
+static func item_icon(data: GameData, item: int) -> Gen4Cells: ## In row `icon_palette` of its record.
+	var files: Gen4Files = data.gen4_files()
+	return Gen4Cells.from_bytes(files.unpacked(&"item_icon", int(data.item(item)["icon"])), files.unpacked(&"item_icon", 1), files.unpacked(&"item_icon", 0))

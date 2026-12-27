@@ -31,7 +31,7 @@ var by_pen: bool = false
 var _sprites: Dictionary[Round, Gen4Sprite] = {}
 var _areas: Dictionary[Round, Rect2i] = {}
 var _dead: Dictionary[Round, bool] = {}
-var _pushed: Round = Round.NONE
+var pushed: Round = Round.NONE ## The one in motion
 
 
 func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, priority: int = 0) -> void: ## [param places] has where each [enum Round] is.
@@ -45,7 +45,8 @@ func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, p
 
 
 static func of_menu(surface: Gen4Surface, data: GameData, row: int, priority: int = 0) -> Gen5TouchBar: ## The three buttons of what the field menu opens.
-	return Gen5TouchBar.new(surface, data, row, {Round.CHECK: CHECK_SPOT, Round.CLOSE: CLOSE_SPOTS[Gen5Layout.family(data.id)], Round.RETURN: RETURN_SPOT}, priority)
+	var places: Dictionary = {Round.CHECK: CHECK_SPOT, Round.CLOSE: CLOSE_SPOTS[Gen5Layout.family(data.id)], Round.RETURN: RETURN_SPOT}
+	return Gen5TouchBar.new(surface, data, row, places, priority)
 
 
 func show(button: Round, on: bool) -> void:
@@ -54,6 +55,12 @@ func show(button: Round, on: bool) -> void:
 
 func enable(button: Round, on: bool) -> void:
 	_dead[button] = not on
+	_show()
+
+
+func enable_all(on: bool) -> void:
+	for button: Round in _sprites:
+		_dead[button] = not on
 	_show()
 
 
@@ -67,17 +74,17 @@ func _show() -> void:
 		sprite.modulate.a = 1.0 if visible else 0.0
 		if button == Round.CHECK:
 			sprite.play(button + int(checked) + (CHECK_DEAD if _dead.get(button, false) else 0))
-		elif button != _pushed:
+		elif button != pushed:
 			sprite.play(button + (DEAD if _dead.get(button, false) else 0))
 
 
 func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has just ended; [constant Round.CHECK] turns at once.
 	heard = &""
-	if _pushed != Round.NONE:
-		if not _sprites[_pushed].finished():
+	if pushed != Round.NONE:
+		if not _sprites[pushed].finished():
 			return Round.NONE
-		var done: Round = _pushed
-		_pushed = Round.NONE
+		var done: Round = pushed
+		pushed = Round.NONE
 		_show()
 		return done
 	for button: Round in _sprites:
@@ -93,10 +100,10 @@ func push(button: Round) -> Round:
 	if button == Round.CHECK:
 		checked = not checked
 		return button
-	_pushed = button
+	pushed = button
 	_sprites[button].play(button + PRESSED, true)
 	return Round.NONE
 
 
 func pushing() -> bool:
-	return _pushed != Round.NONE
+	return pushed != Round.NONE

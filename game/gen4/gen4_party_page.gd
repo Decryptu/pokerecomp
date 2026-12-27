@@ -279,6 +279,14 @@ func close_menu() -> void:
 		_menu = null
 
 
+func _bag_to_give() -> Gen4Page:
+	return Gen4BagPage.for_game(data, state, {"mode": Gen4BagPage.Mode.GIVE})
+
+
+func met(changed: Dictionary) -> void: ## In a form that the Pokédex may not know yet.
+	Gen4PokedexRecords.meet(data, state, changed)
+
+
 static func rearranged(bank: PackedStringArray, runs: Array[Vector3i]) -> PackedStringArray: ## Another region's texts where [enum Entry] and [enum Gen4PartyItems.Entry]
 	## look for them, from the first and the last of these entries, and where the first is there.
 	var out := PackedStringArray()
@@ -486,7 +494,7 @@ func _act(chosen: int) -> void: ## By [enum Entry], or a move's or a mod's value
 		Entry.MAIL:
 			_open_sub_menu(Entry.DO_WHAT_MAIL, [Entry.READ, Entry.TAKE_MAIL, Entry.CANCEL])
 		Entry.GIVE:
-			leave_to(Gen4BagPage.for_game.bind(data, state, {"mode": Gen4BagPage.Mode.GIVE}), _given)
+			leave_to(_bag_to_give, _given)
 		Entry.TAKE:
 			close_menu()
 			_items.take()

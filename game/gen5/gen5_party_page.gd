@@ -87,7 +87,7 @@ func _open_exits() -> void:
 	_bar = Gen5TouchBar.of_menu(stage, data, Gen5PartyPanels.Row5.TOUCH, Gen5PartyPanels.TEXT_LAYER)
 	_show_menu_buttons(mode == Mode.FIELD)
 	_bar.show(Gen5TouchBar.Round.RETURN, _can_leave() and not order)
-	_bar.checked = bool(how.get("registered", false))
+	_bar.checked = Gen5Shortcuts.has(state, Gen5Shortcuts.Kind.PARTY)
 	if order:
 		_order.append(_order_button(Entry.CONFIRM_BUTTON, ORDER_CORNERS[int(_can_leave())]))
 		if _can_leave():
@@ -120,7 +120,16 @@ func step(pad: Gen4Pad) -> void:
 
 
 func leave(answer: Dictionary = {}, to: int = DARK, steps: int = 6, every: int = 1) -> void:
-	super(answer.merged({"registered": _bar.checked}), to, steps, every)
+	Gen5Shortcuts.put(state, Gen5Shortcuts.Kind.PARTY, _bar.checked)
+	super(answer, to, steps, every)
+
+
+func _bag_to_give() -> Gen4Page:
+	return Gen5BagPage.new(data, state, {"mode": Gen4BagRules.Mode.GIVE})
+
+
+func met(changed: Dictionary) -> void:
+	Gen5Dex.new(data.gen4_files(), state).see(int(changed["species"]))
 
 
 # --- Messages -----------------------------------------------------------------------------------------------

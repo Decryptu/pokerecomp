@@ -37,7 +37,8 @@ func _changes_form(mon: Dictionary) -> bool:
 
 func _change_form(then: Callable) -> void:
 	_page.close_box()
-	_page.run(Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, then)).step)
+	_changing = Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, then))
+	_page.run(_changing.step)
 
 
 func use() -> void:
@@ -82,13 +83,14 @@ func _fuse() -> void:
 	var white: bool = int(partner["species"]) == Gen5Mon.RESHIRAM
 	var change: Gen5PartyFormChange.Change = Gen5PartyFormChange.Change.WITH_RESHIRAM if white else Gen5PartyFormChange.Change.WITH_ZEKROM
 	_page.close_box()
-	_page.run(Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, _done), _page.panels.at, change, _join.bind(kyurem, partner)).step)
+	_changing = Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, _done), _page.panels.at, change, _join.bind(kyurem, partner))
+	_page.run(_changing.step)
 
 
 func _join(kyurem: Dictionary, partner: Dictionary) -> void:
 	_page.state.extra[PARTNER] = partner.duplicate(true)
 	Gen5Mon.set_kyurem_form(_page.data, kyurem, 1 if int(partner["species"]) == Gen5Mon.RESHIRAM else 2)
-	Gen4PokedexRecords.meet(_page.data, _page.state, kyurem)
+	_page.met(kyurem)
 	_page.party.remove_at(_page.panels.at)
 	_swap_splicers(Splicers.FUSE, Splicers.PART)
 	_page.panels.start_switch(-1)
@@ -105,7 +107,8 @@ func _part() -> void:
 		var zekrom: bool = int(_page.state.extra[PARTNER]["species"]) == Gen5Mon.ZEKROM
 		var change: Gen5PartyFormChange.Change = Gen5PartyFormChange.Change.WITHOUT_ZEKROM if zekrom else Gen5PartyFormChange.Change.WITHOUT_RESHIRAM
 		_page.close_box()
-		_page.run(Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, _done), -1, change, _separate).step)
+		_changing = Gen5PartyFormChange.new(_page, _say.bind(Entry.CHANGED_FORM, _done), -1, change, _separate)
+		_page.run(_changing.step)
 
 
 func _separate() -> void:
@@ -119,7 +122,7 @@ func _separate() -> void:
 func _swap_splicers(from: int, to: int) -> void:
 	Gen4Bag.remove(_page.data, _page.state, from)
 	Gen4Bag.add(_page.data, _page.state, to)
-	_page.state.registered = _page.state.registered.map(func(item: Variant) -> int: return to if int(item) == from else int(item))
+	Gen5Shortcuts.swap_splicers(_page.state)
 
 
 func _redraw(at: int) -> void:

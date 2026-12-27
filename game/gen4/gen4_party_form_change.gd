@@ -27,7 +27,7 @@ func _init(page: Gen4PartyPage, then: Callable) -> void: ## [param then] follows
 	_page = page
 	_then = then
 	_sparks = _sparks_of(page.mon())
-	Gen4PokedexRecords.meet(page.data, page.state, page.mon())
+	page.met(page.mon())
 
 
 func _sparks_of(mon: Dictionary) -> Array:

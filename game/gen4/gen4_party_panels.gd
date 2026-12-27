@@ -183,6 +183,8 @@ func draw(slot: int) -> void: ## All of a panel, from its Pokémon.
 	if has(slot):
 		hp[slot] = int(party[slot]["hp"])
 		_open_icon(slot)
+	elif is_instance_valid(_icons[slot]):
+		_icons[slot].visible = false
 	_draw_panel(slot)
 	if slot >= _texts.size():
 		_open_windows(slot)
