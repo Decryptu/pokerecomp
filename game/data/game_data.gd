@@ -581,13 +581,16 @@ func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened 
 	return _gen4_files
 
 
+const GEN5_SCRIPT_TEXTS: int = 1000 # Added to the number of a bank in Generation 5's second archive, its scripts'.
+
+
 func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number in the cartridge's `msg` archive.
 	if _text_overlay != null and _text_overlay.revision != _gen4_texts_at:
 		_gen4_texts_at = _text_overlay.revision
 		_gen4_texts = {}
 	if not _gen4_texts.has(bank):
 		var script: Variant = Gen4Code.of(&"gen5/gen5_text") if generation == RomRegistry.GEN5 else Gen4Text
-		var lines: PackedStringArray = script.bank(gen4_files().member(&"msg", bank))
+		var lines: PackedStringArray = script.bank(gen4_files().member(&"msg" if bank < GEN5_SCRIPT_TEXTS else &"scr_msg", bank % GEN5_SCRIPT_TEXTS))
 		for index: int in lines.size() if _text_overlay != null and not _text_overlay.wording(Gen2TextOverlay.RUN_WORLD).is_empty() else 0:
 			lines[index] = _text_overlay.resolve(Gen2TextOverlay.RUN_WORLD, Gen2TextOverlay.world_name(bank, index), lines[index])
 		_gen4_texts[bank] = lines

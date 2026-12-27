@@ -49,6 +49,7 @@ static func _archives(rom: RomFile, path: String, _paths: Dictionary) -> StringN
 static func _finish(cartridge: NdsRom, writer: Gen4Files.Writer) -> void:
 	NdsImport.add_sound(cartridge.file(Gen5Layout.SOUND[Gen5Layout.family(cartridge.rom.id)]), writer)
 	NdsCodeTables.pack(Gen5Tables.ROWS, cartridge, writer)
+	Gen5Scenes.pack(cartridge, writer)
 
 
 static func _records(id: StringName, directory: String, files: Gen4Files) -> Dictionary:

@@ -18,6 +18,15 @@ var camera: Gen5FieldCamera
 var props: Gen5FieldProps
 var clock: Gen5FieldClock
 var fades := Gen5FieldFade.new()
+var dex: Gen5Dex
+var daycare: Gen5FieldDaycare
+var story: Gen5FieldStory
+var battles: Gen5FieldBattles
+var scenes: Gen5FieldScenes
+var roamers: Gen5FieldRoamers
+var puzzle: Gen5FieldPuzzle ## Null in most zones.
+var voices: Dictionary = {} ## The parts of the song the scripts let one hear.
+var saved: bool = false ## This journey is on the disk already.
 var host := Gen5FieldHost.new() ## Runs the scripts.
 var continued: bool = false ## A script asked to go on with the next one.
 var weather: int = 0
@@ -34,13 +43,25 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	player = Gen5FieldPlayer.new(Gen5Actor.new(), crowd)
 	camera = Gen5FieldCamera.new(self)
 	props = Gen5FieldProps.new(self)
+	dex = Gen5Dex.new(files, state)
+	daycare = Gen5FieldDaycare.new(self)
+	story = Gen5FieldStory.new(self)
+	battles = Gen5FieldBattles.new(self)
+	scenes = Gen5FieldScenes.new(self)
+	roamers = Gen5FieldRoamers.new(self)
+	host = Gen5ScriptHost.new(self)
 
 
 func close() -> void: ## Lets go of the parts, which all hold the field.
 	host.close()
+	daycare = null
+	story = null
+	battles = null
+	scenes = null
 	camera = null
 	props = null
 	host = null
+	puzzle = null
 
 
 func begin() -> void: ## Where the state says; a new game's first scripts lead indoors.
@@ -70,6 +91,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		host.step()
 	crowd.step_moves()
 	crowd.step()
+	if puzzle != null:
+		puzzle.step()
 	fades.step()
 
 
@@ -93,6 +116,10 @@ func line(bank: int, index: int) -> String: ## Of the scripts' texts, with its c
 
 func below(limit: int) -> int:
 	return state.random.below(limit)
+
+
+func eye_song(trainer_class: int) -> int:
+	return Gen5Records.eye_song(files, trainer_class)
 
 
 func season() -> int:
@@ -191,6 +218,12 @@ func enter_zone(to: Dictionary) -> void:
 		player.body.rail = false
 		player.body.put_on_grid(to.at, to.facing)
 	player.body.map = zone
+	Gen5Refuges.discover(files, state, zone)
 	crowd.enter_zone(zone, events)
+	if puzzle != null:
+		puzzle.leave()
+	puzzle = Gen5FieldPuzzle.of(self)
+	if puzzle != null:
+		puzzle.enter()
 	put({"kind": "zone", "zone": zone})
 	host.zone_loaded(false)

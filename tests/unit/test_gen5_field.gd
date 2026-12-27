@@ -69,3 +69,24 @@ func test_the_part_of_the_day_follows_the_season() -> void:
 	assert_eq([clock.part_at(3), clock.part_at(4), clock.part_at(18), clock.part_at(20)], [4, 0, 1, 2])
 	clock.season = Gen5FieldClock.Season.WINTER
 	assert_eq([clock.part_at(6), clock.part_at(18), clock.part_at(19)], [4, 2, 3])
+
+
+func test_action_codes_take_the_frames_of_the_cartridge() -> void:
+	var rows: Array[Dictionary] = []
+	var crowd := Gen5Actors.new(Gen5State.new(), Gen5FieldGround.new(null, Gen4Matrix.new()), rows, &"black2")
+	var took: Dictionary = {}
+	for code: int in [0x04, 0x0C, 0x58, 0x4C, 0xA7, 0x34, 0x4B, 0x66, 0xA2, 0xAB, 0xAD, 0xAE]:
+		var who: Gen5Actor = crowd.spawn(40, 40, Gen4Object.Way.SOUTH, code, 11, 0)
+		who.order(code)
+		var frames: int = 0
+		while not who.finished():
+			crowd.step()
+			frames += 1
+		took[code] = [frames, who.grid() - Vector3i(40, 0, 40)]
+		crowd.remove(who)
+	var north := Vector3i(0, 0, -1)
+	assert_eq(took, {
+		0x04: [32, north], 0x0C: [8, north], 0x58: [4, north], 0x4C: [6, north], 0xA7: [12, north], 0x34: [8, north], 0x4B: [37, Vector3i.ZERO],
+		0x66: [42, Vector3i.ZERO], 0xA2: [10, Vector3i.ZERO], 0xAB: [24, Vector3i.ZERO], 0xAD: [2, Vector3i(-1, 0, 0)], 0xAE: [158, Vector3i.ZERO],
+	})
+	assert_true(rows.any(func(row: Dictionary) -> bool: return row.get("id", &"") == &"SEQ_SE_FLD_07"))

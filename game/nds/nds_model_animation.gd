@@ -31,6 +31,12 @@ static func parse(bytes: PackedByteArray, number: int = 0) -> NdsModelAnimation:
 	return null
 
 
+static func length(bytes: PackedByteArray, number: int = 0) -> int: ## In pictures, of a file of this kind or of joints.
+	var joints: NdsModelJoints = NdsModelJoints.parse(bytes, number)
+	var out: NdsModelAnimation = parse(bytes, number) if joints == null else null
+	return joints.frames if joints != null else (out.frames if out != null else 0)
+
+
 static func _read(bytes: PackedByteArray, which: int, at: int) -> NdsModelAnimation:
 	var out := NdsModelAnimation.new()
 	out._file = bytes
