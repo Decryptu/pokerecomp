@@ -5,7 +5,7 @@ extends RefCounted
 ## (`start_menu.c`, `overlay_27`). A menu is a list of actions by place: four rows of the first column,
 ## four of the second, then this project's own rows, `&""` where nothing stands.
 
-enum Kind { NORMAL, SAFARI, CONTEST, PARK, PARTNERS }
+enum Kind { NORMAL, SAFARI, CONTEST, PARK, PARTNERS, UNION }
 
 const PLACES: Dictionary = {
 	Kind.NORMAL: [&"pokedex", &"pokemon", &"bag", &"pokegear", &"trainer", &"save", &"options"],
@@ -13,6 +13,7 @@ const PLACES: Dictionary = {
 	Kind.CONTEST: [&"retire", &"pokedex", &"pokemon", &"pokegear", &"trainer", &"options"],
 	Kind.PARK: [&"retire", &"pokedex", &"pokemon", &"pokegear", &"trainer", &"options"],
 	Kind.PARTNERS: [&"pokemon", &"trainer", &"options"],
+	Kind.UNION: [&"pokedex", &"pokemon", &"bag", &"pokegear", &"trainer", &"options"],
 }
 const GIVEN: Dictionary = { ## The flag each waits for (`FieldSystem_ShouldDrawStartMenuIcon`).
 	&"pokedex": 0x6B, &"pokemon": 0x6A, &"bag": 0x11B, &"pokegear": 0x9C, &"trainer": 0x11C, &"save": 0x11D, &"options": 0x11E,
@@ -39,6 +40,8 @@ static func kind(state: Gen4State, map: int) -> Kind: ## `ov27_0225BD50`
 		return Kind.CONTEST
 	if state.flag(Gen4FieldFlags.PARKS[&"heartgold"]):
 		return Kind.PARK
+	if map == Gen4FieldPuzzleUnion.MAPS[&"heartgold"]:
+		return Kind.UNION
 	return Kind.PARTNERS if map == PARTNER_ROOM else Kind.NORMAL
 
 

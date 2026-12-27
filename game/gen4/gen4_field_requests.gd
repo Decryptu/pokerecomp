@@ -41,6 +41,8 @@ const KEYS: Dictionary[String, String] = {
 	"wait_picture": "",
 	"close_picture": "",
 	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
+	"cup": "area lines", ## A Colosseum cup's rules, until a press.
+	"wait_press": "",
 	"athlete_data": "part", ## A third of the Pokéathlon's Data Cards, until a press.
 
 	"fade": "out steps frames type white",
@@ -143,6 +145,8 @@ const ANSWERS: Dictionary[String, String] = {
 	"amount": "the sum, 0 for none",
 	"wait_picture": NOTHING,
 	"carving": NOTHING,
+	"cup": NOTHING,
+	"wait_press": NOTHING,
 	"athlete_data": NOTHING,
 	"cut_in": NOTHING,
 	"warp_effect": NOTHING,

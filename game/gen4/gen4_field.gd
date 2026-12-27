@@ -64,6 +64,7 @@ var frame: int = 0
 var asking: bool = false
 var answered: Variant = null
 var around := Callable() ## As [member Gen4Game.around].
+var club: Dictionary = {} ## Who came along to the Colosseum: `{mode, cup, peers, seat, map}`.
 var sounding: Callable ## Asked whether `&"effect"`, `&"fanfare"` or `&"cry"` still plays.
 var _rows: Array[Dictionary] = []
 var _tasks: int = 0
@@ -341,7 +342,7 @@ func connection(x: int, z: int) -> Dictionary: ## `Field_GetMapConnection`: wher
 		return {}
 	var gate: Dictionary = events.warps[number]
 	var to: Dictionary = Gen4FieldPlaces.place(gate.map, gate.warp)
-	if gate.warp == Gen4FieldPlaces.DYNAMIC or features.is_in(&"union"):
+	if gate.warp == Gen4FieldPlaces.DYNAMIC:
 		to = places.recall("special")
 	places.remember("entrance", Gen4FieldPlaces.place(map, number, x, z, player.body.facing))
 	return to

@@ -190,5 +190,5 @@ func cmd_hg_0e6(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 
 func _battle() -> void:
 	var peer: Gen4Peer = _peer()
-	await field.battles.link(peer, _entered.map(func(slot: int) -> Dictionary: return state.party[slot]), peer.state.party.filter(fits).slice(0, PAIR))
+	await field.battles.link([peer], _entered.map(func(slot: int) -> Dictionary: return state.party[slot]), [peer.state.party.filter(fits).slice(0, PAIR)])
 	Gen4Journal.join(state, Gen4Journal.Meeting.UNION, [peer.state.player_name] as Array[String], RESULTS[field.battles.linked()] << 2)

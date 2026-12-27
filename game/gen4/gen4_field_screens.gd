@@ -379,7 +379,7 @@ func _show_tower_records(row: Dictionary) -> void:
 
 func _show_entry(row: Dictionary) -> void:
 	var party: Array = _page().state.party
-	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"],
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"], "limit": row.get("limit", 0),
 		"check": func(slots: Array) -> int: return row["check"].call(slots.map(func(slot: int) -> Dictionary: return party[slot]))}
 	_show(Gen4PartyPage.for_game(_page().data, _page().state, how), func(result: Dictionary) -> Array: return result.get("slots", []))
 

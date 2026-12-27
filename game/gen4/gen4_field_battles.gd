@@ -151,15 +151,21 @@ func _after_wild(mon: Dictionary) -> void:
 
 
 ## `Encounter_NewVsLink`: copies fight, so that nothing they go through is kept. [param type] adds to a linked battle's.
-func link(peer: Gen4Peer, mine: Array, theirs: Array, type: int = 0) -> void:
-	var look: int = Gen4ScriptNames.LOOK_CLASSES[Gen4ScriptNames.chosen_look(peer.state)]
-	var foe: Dictionary = {"class": look, "class_name": Gen4Records.texts(_field.data.id, _field.files, &"trainer_classes")[look], "name": peer.state.player_name, "ai_flags": LINK_AI, "items": []}
+func link(foes: Array, mine: Array, teams: Array, type: int = 0, mate: Gen4Peer = null, beside: Array = []) -> void: ## Against one save or two of the player's, [param mate] at their side.
 	var setup: Dictionary = own({"background": LINK_BACKGROUND, "terrain": GROUNDS[LINK_BACKGROUND]}).merged({"type": LINK | type, "player": mine.duplicate(true),
-		"enemy": theirs.duplicate(true), "trainer_a": 0, "trainers": {1: foe, 3: foe}}, true)
+		"enemy": teams[0].duplicate(true), "trainer_a": 0, "trainers": {1: _as_trainer(foes[0]), 3: _as_trainer(foes[-1])}}, true)
+	if mate != null:
+		setup.trainers[2] = _as_trainer(mate)
+		setup.merge({"enemy_b": teams[1].duplicate(true), "partner": {"trainer": 0, "party": beside.duplicate(true)}}, true)
 	setup.erase("afoot")
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[0])
 	await fight(setup, true)
 	Gen4FieldRecords.add(_field.state, LINK_RECORDS[linked() + 1])
+
+
+func _as_trainer(peer: Gen4Peer) -> Dictionary:
+	var look: int = Gen4ScriptNames.LOOK_CLASSES[Gen4ScriptNames.chosen_look(peer.state)]
+	return {"class": look, "class_name": Gen4Records.texts(_field.data.id, _field.files, &"trainer_classes")[look], "name": peer.state.player_name, "ai_flags": LINK_AI, "items": []}
 
 
 func linked() -> int: ## How a linked battle ended: 0 won, 1 lost, 2 neither.

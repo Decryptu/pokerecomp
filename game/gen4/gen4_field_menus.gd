@@ -57,7 +57,10 @@ func _actions() -> Array[StringName]: ## `StartMenu_GetNormalHiddenOptions` and 
 	if page.state.flag(Gen4FieldFlags.BAG) and not park and not square:
 		out.append(&"bag")
 	out.append(&"trainer")
-	out.append(&"retire" if safari or park else &"save")
+	if safari or park:
+		out.append(&"retire")
+	elif not page.field.features.is_in(&"union"):
+		out.append(&"save")
 	out.append_array([&"options", &"exit"] as Array[StringName])
 	return out
 

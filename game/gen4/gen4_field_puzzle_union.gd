@@ -40,6 +40,14 @@ func leave_all() -> void: ## `sub_0205C2B0`: a talk is over, and everybody is lo
 	_wait = SEARCH
 
 
+func on_step() -> bool: ## `sub_020545EC`: the panel one came by.
+	var back: Dictionary = field.places.recall("special")
+	if field.player.body.under != Gen4FieldTiles.WARP_PANEL or back.is_empty():
+		return false
+	field.run_task(field.warps.step_through.bind(back))
+	return true
+
+
 func step() -> void:
 	for who: Gen4Object in _there():
 		if who.held and who.finished():

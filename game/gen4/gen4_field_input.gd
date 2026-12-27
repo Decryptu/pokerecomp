@@ -222,6 +222,8 @@ func _look() -> bool: ## `A`: somebody, something written, or the square itself.
 	if who != null:
 		if player.settled():
 			player.stop()
+		if _field.features.talks(who):
+			return true
 		_field.run_script(0 if who.trainer == 9 else who.script_id, who)
 		return true
 	for script: int in [_sign_ahead(player.body), _field.features.look(), _tile_script(tile_looked_at()), MOVES + 14 if at_tree() else NO_SCRIPT]:

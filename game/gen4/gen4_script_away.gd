@@ -3,7 +3,6 @@ extends Gen4ScriptCommands
 ## The script commands for other consoles, the Battle Frontier and contests between them: they do nothing but answer, so
 ## that whoever offers them says that nobody was found, that nothing is recorded, or that the talk is over.
 
-const CANCELLED: int = 1 ## `COMM_CLUB_RET_CANCEL`
 const NOBODY: int = 0xFF
 ## By command, what its result variables are set to in turn; with too few, the last goes on.
 const ANSWERS: Dictionary[String, Array] = {
@@ -11,7 +10,6 @@ const ANSWERS: Dictionary[String, Array] = {
 	"wait_for_comm_sync_state": [], "cmd_135": [], "clear_received_temp_data_all_players": [], "cmd_139": [], "cmd_13a": [], "cmd_13b": [],
 	"init_comm_field_cmd": [], "cmd_142": [],
 	"cmd_145": [], "end_communication": [], "field_comm_enter_battle_room": [],
-	"warp_to_colosseum": [], "leave_colosseum": [], "get_cur_net_id": [0], "open_battle_regulation_menu": [0],
 	"check_has_wifi_list_valid_login": [0], "get_wifi_list_valid_friends_count": [0], "check_is_mystery_gift_phrase": [0],
 	"set_sub_scene63": [], "cmd_0a2": [], "cmd_0a3": [], "cmd_2b0": [], "destroy_network_icon": [], "cmd_2bb": [], "cmd_2f6": [0], "cmd_2f7": [0],
 	"check_no_wifi_plaza_cooldown": [1], "log_link_info_in_wifi_history": [], "check_heap_memory": [], "check_has_link_ruleset": [0],
@@ -37,20 +35,3 @@ func answer(_context: Gen4ScriptContext, values: PackedInt32Array, results: Pack
 		if results[index] < values.size() and not told.is_empty():
 			set_result(values[results[index]], told[mini(index, told.size() - 1)])
 	return false
-
-
-func cmd_start_battle_client(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[3], CANCELLED)
-	return false
-
-
-func cmd_start_battle_server(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return cmd_start_battle_client(context, values)
-
-
-func cmd_hg_0e2(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return cmd_start_battle_client(context, values)
-
-
-func cmd_hg_0e3(context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	return cmd_start_battle_client(context, values)
