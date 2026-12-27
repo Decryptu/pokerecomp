@@ -197,8 +197,8 @@ func _a_button() -> bool:
 
 func somebody_at(tile: Vector3i) -> Gen5Actor:
 	for who: Gen5Actor in _field.crowd.list:
-		if who != _body and who.solid and who.covers(Vector3i(who.tile.x, 0, who.tile.z), Vector3i(tile.x, 0, tile.z)) and absi(who.position.y - _body.position.y) < REACH:
-			return who
+		if who != _body and who.covers(Vector3i(who.tile.x, 0, who.tile.z), Vector3i(tile.x, 0, tile.z)) and absi(who.position.y - _body.position.y) < REACH:
+			return who if who.solid else null
 	return null
 
 

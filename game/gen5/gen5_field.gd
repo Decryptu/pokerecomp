@@ -42,7 +42,6 @@ var grottoes: Gen5Grottoes
 var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
-var rush: Gen5FieldRush = null ## The crowd of a street that has one.
 var rides: Gen5FieldRides
 var mount: Gen5FieldMount
 var strides: Gen5FieldStrides
@@ -189,8 +188,6 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
 	sight.step()
-	if rush != null:
-		rush.step()
 	crowd.heed(pad, sight.is_seen_by)
 	crowd.step_moves()
 	crowd.step()
@@ -426,7 +423,6 @@ func _put_down(to: Dictionary) -> void:
 
 
 func _load_zone(number: int) -> void:
-	rush = null
 	zone = number
 	header = header_of(zone)
 	events = Gen5Events.parse(files.member(&"zone_event", header.events))

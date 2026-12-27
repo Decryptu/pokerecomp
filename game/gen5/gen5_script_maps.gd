@@ -97,7 +97,3 @@ func get_rt_get_zone_id(_values: PackedInt32Array) -> int:
 
 func get_rt_get_text_file(_values: PackedInt32Array) -> int:
 	return host.current.bank
-
-
-func do_castelia_rush_init(_values: PackedInt32Array) -> void:
-	field.rush = Gen5FieldRush.new(field)
