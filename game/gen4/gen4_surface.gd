@@ -10,6 +10,7 @@ const LAYERS: int = 4
 const PLANE: int = 100 ## `z_index` a priority is worth; within one, sprites are over backgrounds and background 0 over 3.
 const SPRITES: int = 50
 const NEAREST: int = 40
+const HALF_DOT := Vector2(0.5, 0.5)
 const HALF_DARK := Color(7.9 / 255.0, 7.9 / 255.0, 7.9 / 255.0, 0.5) ## Drawn over a picture, `G2_SetBlendBrightness` of -8 to the last of the five bits.
 const HALF_LIGHT := Color(247.2 / 255.0, 247.2 / 255.0, 247.2 / 255.0, 0.5) ## The same of 8.
 
@@ -129,12 +130,21 @@ func sprite(cells: Gen4Cells, sequence: int, at: Vector2i, priority: int = 0, or
 
 
 func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `Bg_SetAffineParams` without turning: background [param number] and its windows, [param about] staying in place.
-	layer(number).transform = Transform2D(0.0, by, 0.0, about - about * by)
+	var back: Vector2 = (Vector2.ONE * NdsFixed.ONE / by).round()
+	_lay(number, Vector2(back.x, 0.0), Vector2(0.0, back.y), about)
 
 
 func turn(number: int, degrees: float, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
-	var turned := Transform2D(deg_to_rad(degrees), Vector2.ZERO)
-	layer(number).transform = Transform2D(turned.x, turned.y, about - turned * about)
+	var side: Vector2 = (Vector2.from_angle(deg_to_rad(degrees)) * NdsFixed.ONE).round()
+	_lay(number, side, Vector2(-side.y, side.x), about)
+
+
+func _lay(number: int, across: Vector2, down: Vector2, about: Vector2) -> void: ## `G2_SetBG3Affine`: from screen to background, the matrix in 4096ths and the registers in 256ths.
+	var from: Vector2 = ((about * NdsFixed.ONE - Vector2(across.dot(about), down.dot(about))) / 16.0).floor() + HALF_DOT
+	across = (across / 16.0).floor()
+	down = (down / 16.0).floor()
+	var back := Transform2D(Vector2(across.x, down.x), Vector2(across.y, down.y), from - Vector2(across.dot(HALF_DOT), down.dot(HALF_DOT)))
+	layer(number).transform = back.affine_inverse().scaled_local(Vector2.ONE * 256.0) if across != Vector2(256.0, 0.0) or down != Vector2(0.0, 256.0) else Transform2D.IDENTITY
 
 
 func step_sprites() -> void:
