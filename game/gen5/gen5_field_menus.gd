@@ -59,8 +59,18 @@ func _party(more: Dictionary) -> void:
 	_open(Gen5PartyPage.new(_screen().page.data, _screen().field.state, party_how().merged(more)), _after_party)
 
 
+func _evolve(result: Dictionary, then: Callable) -> void: ## By an item, or by the level that a Rare Candy gave, which alone can be stopped.
+	var how: Dictionary = {"reason": &"item", "can_stop": result.has("method")}
+	var page: Gen4Page = _screen().page
+	var state: Gen4State = _screen().field.state
+	var scene := Gen5EvolutionPage.new(page.data, state, state.party[int(result["slot"])], int(result["species"]), how)
+	page.open(scene, func(_answer: Dictionary) -> void: then.call({}))
+
+
 func _after_party(result: Dictionary) -> void:
-	if result.get("action", &"") == &"move":
+	if result.get("action", &"") == &"evolve":
+		_evolve(result, _party)
+	elif result.get("action", &"") == &"move":
 		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
 	else:
 		_back({})
@@ -77,7 +87,9 @@ func _bag(more: Dictionary) -> void:
 
 func _after_bag(result: Dictionary) -> void:
 	var item: int = int(result.get("item", 0))
-	if result.get("action", &"") == &"use" and ITEM_USES.has(item):
+	if result.get("action", &"") == &"evolve":
+		_evolve(result, _bag)
+	elif result.get("action", &"") == &"use" and ITEM_USES.has(item):
 		_to_field({"use": ITEM_USES[item], "item": item})
 	else:
 		_back({})

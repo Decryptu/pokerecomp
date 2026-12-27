@@ -41,6 +41,13 @@ static func pose(body: Gen4ModelBody, frame: int) -> void:
 		body.player.seek(track, frame % maxi(body.player.tracks[track].animation.frames, 1))
 
 
+static func hold(body: Gen4ModelBody, frame: int) -> void: ## The same, each of its animations staying on its last frame.
+	if body.joints != null:
+		body.frame = mini(frame, body.joints.frames - 1)
+	for track: int in body.player.tracks.size():
+		body.player.seek(track, frame)
+
+
 static func length_of(body: Gen4ModelBody) -> int: ## Frames of its longest animation.
 	var out: int = body.joints.frames if body.joints != null else 0
 	for track: NdsModelPlayer.Track in body.player.tracks:

@@ -347,6 +347,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [61, 0x021E6180, 176, 0x000000B7],
 		RomRegistry.WHITE2: [61, 0x021E61C0, 176, 0x000000B7],
 	},
+	&"cutin_lists": { ## Of [Gen5CutIn]: what each scene lets hear and when the screens fade, and the tables of pointers to them.
+		RomRegistry.BLACK: [21, 0x021DA140, 1716, 0xFFFFFFFF],
+		RomRegistry.WHITE: [21, 0x021DA158, 1716, 0xFFFFFFFF],
+		RomRegistry.BLACK2: [36, 0x021D1784, 1932, 0xFFFFFFFF],
+		RomRegistry.WHITE2: [36, 0x021D17B8, 1932, 0xFFFFFFFF],
+	},
+	&"cutin_battles": { ## Of [Gen5CutInCast]: which scene comes before which battle, and who is in it.
+		RomRegistry.BLACK: [74, 0x021F54F0, 520, 0x0000000D],
+		RomRegistry.WHITE: [74, 0x021F5510, 520, 0x0000000D],
+		RomRegistry.BLACK2: [147, 0x021F5C70, 324, 0x0000000D],
+		RomRegistry.WHITE2: [147, 0x021F5CB0, 324, 0x0000000D],
+	},
 	&"opelucid_curves": { ## Opelucid's Gym: `{file, from, to}`, the frames of a path that go by in a move,
 		RomRegistry.BLACK2: [99, 0x021EFE7C, 384, 0x00000000],
 		RomRegistry.WHITE2: [99, 0x021EFEBC, 384, 0x00000000],

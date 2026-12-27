@@ -73,9 +73,7 @@ func step(pad: Gen4Pad) -> void:
 	_step_tasks()
 	banner.step()
 	view.show_step()
-	if screens.has_screens():
-		top.brightness = 0
-	elif not fading():
+	if not screens.has_screens() and not fading():
 		top.brightness = field.fades.main
 		bottom.brightness = field.fades.sub
 	top.step_sprites()
