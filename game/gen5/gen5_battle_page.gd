@@ -37,6 +37,7 @@ var battle: Gen5Battle
 var view: Gen5BattleView
 var staging: Gen5BattleStaging
 var panel: Gen5BattlePanel
+var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
 var _ticked: int = 0
 var _begun: bool = false
@@ -57,6 +58,7 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	view.talk.speed = int(setup.get("options", {}).get("text_speed", 1))
 	staging = Gen5BattleStaging.new(view)
 	panel = Gen5BattlePanel.new(self)
+	_entrance = Gen5BattleEntrance.new(self)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = WHITE if setup.get("white", false) else DARK
 
@@ -94,8 +96,6 @@ func _play() -> void:
 		_rows = battle.run()
 		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
 			await panel.rest()
-		if Gen5BattleEntrance.opens(_rows):
-			await Gen5BattleEntrance.new(self).play(_rows)
 		while not _rows.is_empty():
 			await _show(_rows.pop_front())
 		if not battle.request.is_empty():
@@ -104,9 +104,11 @@ func _play() -> void:
 
 
 func _show(row: Dictionary) -> void:
-	var how := StringName("_play_" + String(row["kind"]))
-	if has_method(how):
-		await call(how, row)
+	var how: String = "play_" + String(row["kind"])
+	if has_method("_" + how):
+		await call("_" + how, row)
+	elif _entrance.has_method(how):
+		await _entrance.call(how, row)
 	else:
 		push_warning("Nothing shows a %s." % row["kind"])
 

@@ -467,7 +467,7 @@ func _uncover(keys: bool) -> void:
 
 
 func _open_party(keys: bool) -> Gen4BattlePartyScreen:
-	var out := Gen4BattlePartyScreen.new(page, battle, _asked["battler"], _asked.get("order", range(battle.party_of(_asked["battler"]).size())), keys)
+	var out := Gen4BattlePartyScreen.new(page, page.state, _asked["battler"], _asked.get("order", range(battle.party_of(_asked["battler"]).size())), keys)
 	_open = out
 	return out
 
@@ -486,7 +486,7 @@ func _ask_item() -> void: ## `Task_PlayerShowBagMenu`: an item for a Pokémon op
 	var aim := Gen4BattlePartyScreen.CANCELLED
 	while aim == Gen4BattlePartyScreen.CANCELLED:
 		aim = Vector2i(battle.mons[_asked["battler"]].party_slot, 0)
-		var bag := Gen4BattleBagScreen.new(page, battle, _asked["battler"], keys)
+		var bag := Gen4BattleBagScreen.new(page, page.state, _asked["battler"], keys)
 		_open = bag
 		item = await bag.pick()
 		keys = bag.cursor.shown
