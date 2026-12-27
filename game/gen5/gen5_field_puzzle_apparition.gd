@@ -111,13 +111,13 @@ func plugin16_wait_chase(_values: PackedInt32Array) -> void:
 
 
 func _chase() -> void: ## Through the air, changing its look on the way.
-	var curve: Gen5Curve = Gen5Curve.parse(field.files.member(CURVES, CHASE))
+	var curve: NdsCurve = NdsCurve.new(field.files.member(CURVES, CHASE))
 	var from: Vector3 = Vector3(_chased.position) / Gen4Object.UNIT
 	var light: Gen5Thing = things[FLASH]
 	var look: int = _chased.gfx
 	_chased.flies = true
 	for frame: int in curve.frames:
-		var at: Vector3 = from + curve.place(frame)
+		var at: Vector3 = from + curve.place_at(frame)
 		_chased.stand_at(Vector3i(at * Gen4Object.UNIT), false)
 		light.at = at
 		if LOOKS.has(frame):

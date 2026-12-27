@@ -47,7 +47,7 @@ var _joints: Array[NdsModelJoints] = [] ## How each path goes.
 var _held: int = NOWHERE ## The car that waits for the player.
 var _taken: int = NOWHERE ## The one they ride, or look at.
 var _riding: bool = false
-var _curves: Dictionary[int, Gen5Curve] = {}
+var _curves: Dictionary[int, NdsCurve] = {}
 var _volume: int = 0
 
 
@@ -179,9 +179,9 @@ func _tell_near() -> void: ## The nearest car is heard.
 func _carry() -> void:
 	var path: int = _paths[_taken]
 	if not _curves.has(path):
-		_curves[path] = Gen5Curve.parse(field.files.member(ARCHIVE, _table.decode_u32(CURVES + path * 4)))
+		_curves[path] = NdsCurve.new(field.files.member(ARCHIVE, _table.decode_u32(CURVES + path * 4)))
 	var frame: int = int(_motion(_taken).at)
-	body().stand_at(Vector3i((things[_taken].at + _curves[path].place(frame)) * Gen4Object.UNIT), false)
+	body().stand_at(Vector3i((things[_taken].at + _curves[path].place_at(frame)) * Gen4Object.UNIT), false)
 	if _waits[_taken] == 0 and HEARD.has(path) and HEARD[path].has(frame):
 		if HEARD[path][frame] != SOUND_OUT:
 			_be_quiet()

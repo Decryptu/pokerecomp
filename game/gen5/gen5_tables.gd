@@ -294,6 +294,11 @@ const ROWS: Dictionary = {
 	&"tournament_lines": { ## First words of each of 78 trainers, usual and with rental Pokémon.
 		RomRegistry.BLACK2: [134, 0x021F0CCC, 312, 0x02700000],
 		RomRegistry.WHITE2: [134, 0x021F0D0C, 312, 0x02700000],
+	&"films": { ## The scenes of [Gen5DemoScene], with the pointers between their parts.
+		RomRegistry.BLACK: [203, 0x021BFCF8, 16032, 0x0066001B],
+		RomRegistry.WHITE: [203, 0x021BFD38, 16032, 0x0066001B],
+		RomRegistry.BLACK2: [293, 0x021A3F38, 29432, 0x00130017],
+		RomRegistry.WHITE2: [293, 0x021A3FB8, 29432, 0x00130017],
 	},
 }
 
