@@ -130,13 +130,16 @@ func _play_backwards(bank: int, volume: int, pan: int, bent: Dictionary) -> void
 
 
 func _play_wave(voice: int, wave: NdsSoundWave, rate: float, volume: int, pan: int) -> void: ## `Sound_PlayWaveOut`
-	var channel: int = WAVE_CHANNELS[voice]
+	_held |= 1 << WAVE_CHANNELS[voice]
+	_start_wave(WAVE_CHANNELS[voice], wave, rate, volume, pan)
+
+
+func _start_wave(channel: int, wave: NdsSoundWave, rate: float, volume: int, pan: int) -> void:
 	var driver: NdsSoundDriver = _sound().driver
 	driver.lock(1 << channel)
 	var level: int = volume if volume != ARCHIVE_VOLUME else NdsSoundPlayer.FULL
-	var gain: float = (_engine.get_ref() as Gen4AudioEngine).gain_of(Gen4AudioEngine.Player.CRY)
+	var gain: float = (_engine.get_ref() as Gen4AudioEngine).cry_gain()
 	driver.mixer.start(channel, wave, level, clampi(NdsSoundMixer.MONO + pan / 2, 0, 127), int(NdsSoundTables.CLOCK / rate), gain)
-	_held |= 1 << channel
 
 
 func stop(frames: int = 0) -> void: ## `Sound_StopPokemonCries`, and those still to come.
