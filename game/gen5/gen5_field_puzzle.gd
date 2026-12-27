@@ -11,7 +11,7 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		40: &"subway", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway",
 	},
 	Gen5Layout.SECOND: {
-		5: &"mistralton_wind", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 16: &"subway", 17: &"subway", 18: &"subway",
+		5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 16: &"subway", 17: &"subway", 18: &"subway",
 		19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition",
 		31: &"subway", 37: &"virbank", 48: &"coaster", 57: &"apparition",
 	},
@@ -24,7 +24,8 @@ const JUMP: int = 0x34 ## `ACTION_COMMAND_JUMP_1`, up.
 
 var field: Gen5Field
 var number: int = -1
-var haze: Dictionary = {} ## `{offset, slope, frames}`: a fog of its own, empty for the zone's.
+var haze: Dictionary = {} ## `{offset, slope, table, colour}`, the last two if it has them: a fog of its own, empty for the zone's.
+var _clearing: Dictionary = {} ## `{from, to, frame, frames}`: a fog that becomes another.
 var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []
 
@@ -66,6 +67,8 @@ static func set_bit(record: Dictionary, name: String, index: int, on: bool = tru
 func step() -> void:
 	for thing: Gen5Thing in things:
 		thing.step()
+	if not _clearing.is_empty():
+		_drift()
 
 
 func lay(archive: StringName, index: int = 0) -> void: ## Its models, all at the origin until they are placed.
@@ -134,11 +137,24 @@ func shake(by: float, times: int) -> void:
 
 ## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
 func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
-	haze = {"offset": offset, "slope": slope, "frames": frames} if slope != 0 else {}
-	field.put({"kind": "fog", "frames": frames, "offset": offset, "slope": slope})
+	var own: Dictionary = Gen5ZoneWeather.fog(field.files, field.zone)
+	var to: Dictionary = {"offset": offset, "slope": slope} if slope != 0 else own
+	_clearing = {}
+	if frames > 0:
+		_clearing = {"from": own if haze.is_empty() else haze, "to": to, "frame": 0, "frames": frames}
+	else:
+		haze = to
 
 
-## A sound that goes on by itself, as loud as told, until it is told to end (`FieldSound_PlayAmbience`).
+func _drift() -> void:
+	_clearing.frame += 1
+	var part: Callable = func(name: String) -> int:
+		return int(_clearing.from[name]) + (int(_clearing.to[name]) - int(_clearing.from[name])) * int(_clearing.frame) / int(_clearing.frames)
+	haze = {"offset": part.call("offset"), "slope": part.call("slope")}
+	if _clearing.frame == _clearing.frames:
+		_clearing = {}
+
+
 func hum(id: StringName, volume: int = NdsSound.NONE) -> void:
 	field.put({"kind": "ambience", "id": id, "volume": volume})
 
