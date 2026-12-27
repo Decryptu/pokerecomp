@@ -215,6 +215,10 @@ func _process(_delta: float) -> void:
 		_second_screen.refresh()
 
 
+## The window the player last chose. See [method apply_display_options].
+static var _video_mode: StringName = &""
+
+
 ## Puts the app block's window and frame-rate settings into the engine. The
 ## settings page calls it after every change and nothing else needs to. Refused on
 ## anything but a player's own launch, where a check would inherit the developer's
@@ -224,16 +228,23 @@ static func apply_display_options(options: Gen2Options) -> void:
 	if options == null or not is_player_launch():
 		return
 	Engine.max_fps = maxi(options.max_fps, 0)
-	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_WINDOWED
-	var borderless: bool = false
-	match options.video_mode:
-		&"fullscreen":
-			mode = DisplayServer.WINDOW_MODE_FULLSCREEN
-		&"borderless":
-			mode = DisplayServer.WINDOW_MODE_FULLSCREEN
-			borderless = true
-	DisplayServer.window_set_mode(mode)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, borderless)
+	if not takes_video_mode(options.video_mode):
+		return
+	var windowed: bool = options.video_mode == &"windowed"
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_WINDOWED if windowed else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
+	DisplayServer.window_set_flag(
+		DisplayServer.WINDOW_FLAG_BORDERLESS, options.video_mode == &"borderless"
+	)
+
+
+## Whether [param mode] is news. Asked for again with every other setting, "windowed"
+## would shrink a window the player has maximised.
+static func takes_video_mode(mode: StringName) -> bool:
+	var news: bool = mode != _video_mode
+	_video_mode = mode
+	return news
 
 
 ## Discovers and runs every mod under [constant Gen2ModHost.ROOT], returning the
