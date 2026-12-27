@@ -44,6 +44,7 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 	if not before.call():
 		return false
 	player.stop()
+	_field.put({"kind": "hide_place_name"})
 	return true
 
 

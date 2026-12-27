@@ -53,7 +53,7 @@ func do_call_season_banner(_values: PackedInt32Array) -> void:
 
 
 func do_call_place_name_display(_values: PackedInt32Array) -> void:
-	field.show_name()
+	field.show_name(true)
 
 
 func cmd_ev_camera_init(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:

@@ -166,7 +166,7 @@ func fly(slot: int, zone: int) -> void: ## `EventFly_CreateMapChangeEvent`
 	await _field.changes.uncover(Gen5FieldChanges.Look.BLACK)
 	await _field.scenes.start(&"fly_down", {})
 	body.hidden = false
-	_field.show_name()
+	_field.show_name(true)
 	_field.crowd.set_paused(false)
 
 

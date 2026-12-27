@@ -141,6 +141,10 @@ func on_place_name(row: Dictionary) -> void:
 	banner.show(text, int(field.header.icon), field.season())
 
 
+func on_hide_place_name(_row: Dictionary) -> void:
+	banner.hide()
+
+
 func on_fade(row: Dictionary) -> void: ## The lower screen has a fade of its own.
 	wipe(row.out, row.type, row.steps, row.frames, row.white, Callable(), [top] as Array[Gen4Surface])
 

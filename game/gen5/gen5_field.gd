@@ -54,6 +54,7 @@ var weather: int = 0
 var dark: bool = false ## The zone needs Flash.
 var lit: bool = false ## And it has been used.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
+var _named: int = -1 ## The label shown last.
 var _texts: Dictionary[int, PackedStringArray] = {}
 
 
@@ -316,9 +317,10 @@ func set_lit(on: bool) -> void: ## `FieldStatus_SetFlashUsed`
 	put({"kind": "flash", "on": on})
 
 
-func show_name() -> void: ## `PlaceName_OnZoneChange`
-	if header.label_window in [1, 3]:
+func show_name(again: bool = false) -> void: ## `PlaceName_OnZoneChange`: a place's own that was shown last only when it is to be seen [param again].
+	if header.label_window in [1, 3] and (again or header.label != _named):
 		put({"kind": "place_name", "map": zone})
+	_named = header.label
 
 
 func has_phenomenon(square: Vector3i) -> bool:
