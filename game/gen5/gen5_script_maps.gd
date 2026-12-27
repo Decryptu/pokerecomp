@@ -18,7 +18,7 @@ func _to(zone: int, at: Vector3i, facing: int) -> Dictionary:
 
 
 func _on_rail(values: PackedInt32Array) -> Dictionary:
-	return {"zone": values[0], "rail": Vector3i(values[1], values[2], signed(values[3])), "facing": values[4]}
+	return {"zone": values[0], "rail": field.rails.from_counted(values[0], values[1], values[2], values[3]), "facing": values[4]}
 
 
 func cmd_map_change_core(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:

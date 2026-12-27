@@ -177,7 +177,7 @@ static func _next_turn(way: int, round_way: int) -> int:
 func _pace_about(who: Gen4Object, crowd: Gen4Objects) -> void: ## `sub_02064C48`: `mind[1]` is the way back.
 	if who.mind[0] == 0:
 		_turn_unless_spinning(who, Gen4Object.opposite(who.first_way) if who.mind[1] == 1 else who.first_way)
-		if who.mind[1] == 1 and who.tile.x == who.first.x and who.tile.z == who.first.z:
+		if who.mind[1] == 1 and who.at_home():
 			_turn_unless_spinning(who, Gen4Object.opposite(who.moving))
 			who.mind[1] = 0
 		var way: int = who.moving

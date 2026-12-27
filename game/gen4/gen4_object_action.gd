@@ -277,9 +277,7 @@ func _go_on(who: Gen4Object, row: Array) -> bool:
 
 
 func _advance(who: Gen4Object, way: int, distance: int) -> void:
-	var by: Vector2i = Gen4Object.STEPS[way] * distance
-	who.position += Vector3i(by.x, 0, by.y)
-	who.find_ground(_ground)
+	who.advance(_ground, way, distance)
 
 
 func _count_down(who: Gen4Object, arrives: bool = true) -> bool:

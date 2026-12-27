@@ -3,10 +3,16 @@ extends Gen4Object
 ## One person or thing of a zone, the player included. As Generation 4's, whose `tile.y` counts halves of a tile, with
 ## a place on the rails of the zones that have some.
 
-var rail: bool = false ## [member line], [member front] and [member side] say where it is, the last two in sixteenths of a tile.
-var line: int = 0
-var front: int = 0
-var side: int = 0
+const RAIL_MINDS: Dictionary[int, int] = { ## Movement types on rails, and the same ones on squares.
+	69: 0, 70: 2, 71: 6, 72: 7, 73: 8, 74: 9, 75: 10, 76: 11, 77: 12, 78: 13, 79: 45, 80: 46, 81: 3, 82: 4, 83: 4, 84: 20,
+}
+const ELBOW: float = 8.0 ## Units that one keeps from the others on a rail.
+
+var rail: bool = false ## [member place] says where it is.
+var place := Vector3i.ZERO ## See [Gen5Rails].
+var place_before := Vector3i.ZERO
+var spot := Vector3i.ZERO
+var rails: Gen5Rails = null
 var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
@@ -16,7 +22,9 @@ static func from_row(row: Dictionary, zone: int) -> Gen5Actor:
 	var out := Gen5Actor.new()
 	out.read_event(row, zone)
 	if row.get("rail", false):
-		out.set_rail(row.line, row.front, row.side)
+		out.set_rail(Vector3i(row.line, row.front, row.side))
+		out.first = out.place
+		out.movement = RAIL_MINDS.get(out.movement, out.movement)
 	return out
 
 
@@ -25,7 +33,7 @@ static func from_saved(row: Dictionary) -> Gen5Actor:
 	out.restore(row)
 	var on: Array = row.get("rail", [])
 	if on.size() == 3:
-		out.set_rail(int(on[0]), int(on[1]), int(on[2]))
+		out.set_rail(Vector3i(int(on[0]), int(on[1]), int(on[2])))
 	return out
 
 
@@ -54,13 +62,81 @@ func find_ground(ground: Gen4FieldGround) -> bool: ## `CheckRecalcActorY`
 
 func feel(ground: Gen4FieldGround) -> bool: ## `FieldActor_CacheTerrainInfo`
 	if rail:
-		lost = false
-		return true
+		lost = rails == null
+		under_before = under
+		under = Gen5FieldTiles.NOWHERE if lost else rails.square(place)
+		return not lost
 	var here: Vector2i = (ground as Gen5FieldGround).feel(Vector3i(Gen4FieldGround.centre(tile.x), position.y, Gen4FieldGround.centre(tile.z)))
 	under_before = (ground as Gen5FieldGround).feel(Vector3i(Gen4FieldGround.centre(before.x), position.y, Gen4FieldGround.centre(before.z))).y
 	under = here.y
 	lost = here.x == Gen4FieldGround.NO_HEIGHT and not flies
 	return not lost
+
+
+func advance(ground: Gen4FieldGround, way: int, distance: int) -> void:
+	if not rail or rails == null:
+		super(ground, way, distance)
+		return
+	spot = rails.moved(spot, Gen5Rails.WAYS[way], distance / UNIT)
+	position = Vector3i(rails.position(spot) * UNIT)
+
+
+func step_towards(way: int) -> void:
+	if not rail or rails == null:
+		super(way)
+		return
+	place_before = place
+	place = rails.next(place, Gen5Rails.WAYS[way])
+	_note_tile()
+
+
+func stay() -> void:
+	if rail and rails != null and place != place_before:
+		place = Gen5Rails.whole(spot)
+		place_before = place
+		spot.y = Gen5Rails.spot(Vector3i(0, roundi(spot.y / float(Gen5Rails.STEP)), 0)).y
+		_note_tile()
+	super()
+
+
+func _note_tile() -> void:
+	before = tile
+	var at: Vector3i = Vector3i(rails.position(Gen5Rails.spot(place)) * UNIT)
+	tile = Vector3i(at.x >> 16, at.y >> 15, at.z >> 16)
+
+
+func collision(ground: Gen4FieldGround, others: Array[Gen4Object], way: int) -> int: ## `RailActor_GetHitBitsDirection`
+	if not rail or rails == null:
+		return super(ground, others, way)
+	var to: Vector3i = rails.next(place, Gen5Rails.WAYS[way])
+	if to == place or not rails.holds(place) or not rails.holds(to):
+		return STEEP if id == PLAYER else STEEP | OUT_OF_RANGE
+	var bits: int = OUT_OF_RANGE if id != PLAYER and (to.x != place.x or _strays(to)) else 0
+	if Gen5FieldTiles.has(rails.square(to), Gen5FieldTiles.Flag.WALL):
+		bits |= WALL
+	for other: Gen5Actor in others:
+		if other != self and other.near_on_rail(rails, to):
+			return bits | SOMEONE
+	return bits
+
+
+func _strays(to: Vector3i) -> bool: ## `RailActor_IsOutsideWalkArea`
+	return range_x >= 0 and absi(to.z - first.z) > range_x or range_z >= 0 and absi(to.y - first.y) > range_z
+
+
+func at_home() -> bool:
+	return place == first if rail else super()
+
+
+func near_on_rail(on: Gen5Rails, at: Vector3i) -> bool: ## `FieldRailSystem_IsPositionNear`: in the way of whoever stands there.
+	if not rail or not solid or on == null:
+		return false
+	var to: Vector3 = on.position(Gen5Rails.spot(at))
+	for mine: Vector3i in [place, place_before]:
+		var away: Vector3 = on.position(Gen5Rails.spot(mine)) - to
+		if absf(away.y) < ELBOW and Vector2(away.x, away.z).length() < ELBOW:
+			return true
+	return false
 
 
 func collision_at(ground: Gen4FieldGround, others: Array[Gen4Object], to: Vector3i, way: int) -> int: ## `ActorRouteCollCheck`
@@ -92,12 +168,22 @@ func finished() -> bool:
 	return glide == null and super()
 
 
-func set_rail(on_line: int, along: int, across: int) -> void:
+func set_rail(at: Vector3i) -> void: ## `RailUnit_SetRailPosition`
 	rail = true
-	line = on_line
-	front = along
-	side = across
+	place = at
+	place_before = at
+	lie_on(rails)
+
+
+func lie_on(on: Gen5Rails) -> void:
+	rails = on
+	if not rail or on == null or place.x >= on.lines.size():
+		return
+	spot = Gen5Rails.spot(Vector3i(place.x, mini(place.y, on.lines[place.x].length / Gen5Rails.STEP - 1), place.z))
+	position = Vector3i(on.position(spot) * UNIT)
+	_note_tile()
+	before = tile
 
 
 func to_dict() -> Dictionary:
-	return super().merged({"rail": [line, front, side] if rail else []})
+	return super().merged({"rail": [place.x, place.y, place.z] if rail else []})

@@ -263,7 +263,6 @@ func change(kind: StringName, to: Dictionary) -> void: ## [method Gen5Field.chan
 			arrive(to)
 			await _field.travel.come_down()
 		_:
-			_field.music.change_to(int(to.zone), 0)
 			arrive(to)
 
 
