@@ -28,6 +28,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [12, 0x0216AF98, 600, 0x2AA22A85],
 		RomRegistry.WHITE2: [12, 0x0216AFD8, 600, 0x2AA22A85],
 	},
+	&"season_hours": { ## By season, the hours morning, day, evening, night and midnight start at.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209DF10, 20, 0x14110A05],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209DF28, 20, 0x14110A05],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FF84, 20, 0x14110A05],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FFB0, 20, 0x14110A05],
+	},
 }
 
 
