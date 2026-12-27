@@ -74,3 +74,7 @@ const CURES: Dictionary = {
 	&"heal_sleep": Text.WOKE, &"heal_poison": Text.POISON, &"heal_burn": Text.BURN, &"heal_freeze": Text.THAWED, &"heal_paralysis": Text.PARALYSIS, &"heal_confusion": Text.CONFUSION,
 	&"heal_attract": Text.INFATUATION,
 }
+
+
+static func contests_among(buttons: Array) -> int: ## The one that tells of contests, or -1.
+	return buttons.find_custom(func(button: Array) -> bool: return button[Gen4BattleSubScreen.Part.KIND] == CONTEST[Gen4BattleSubScreen.Part.KIND])

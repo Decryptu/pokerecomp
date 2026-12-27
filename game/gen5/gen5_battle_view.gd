@@ -7,12 +7,10 @@ extends RefCounted
 
 signal stepped
 
-enum Idle { NEVER, COMMAND, MESSAGE, PLAYBACK } ## Who the camera moves by itself for.
 const NOBODY: int = Gen5EffectTargets.NONE
 const TRAINERS: int = 8
 const CAMERA_RESET: int = 0x236
 const IDLES: Array[int] = [0x235, 0x24C, 0x24D, 0x24E, 0x24F, 0x250]
-const IDLE_OVER: int = 0x252
 const IDLE_TICKS: int = 900
 const BLOW_BLINKS: int = 3
 const BLOW_TICKS: int = 3
@@ -37,7 +35,7 @@ var facts: Array[Dictionary] = [] ## By position: species, form, weight, shiny, 
 var trainer_classes: Array[int] = [0, 0, 0, 0]
 var multi: bool = false
 var wild: bool = false
-var idle: Idle = Idle.NEVER
+var idle: bool = false
 var tasks: int = 0 ## What [Gen5BattleStaging] is about.
 var calm: bool = false ## The song is no longer the battle's.
 var _queue: Array[Callable] = [] ## Effects asked for while another was shown.
@@ -185,18 +183,6 @@ func reset_fighters() -> void: ## Whoever a script has left out of its place is 
 		fighter.shaded = true
 
 
-func keep_veils() -> void:
-	for position: int in TRAINERS:
-		facts[position]["vanished"] = hidden(position)
-
-
-func veil_all() -> void:
-	for position: int in TRAINERS:
-		if standing(position) != null:
-			standing(position).visible = not facts[position].get("vanished", false)
-			facts[position]["veiled"] = false
-
-
 func show_box(position: int, panel: Dictionary) -> void: ## Without one, it goes.
 	var box: Gen5BattleBox = boxes.of(position)
 	if box == null:
@@ -250,26 +236,18 @@ func _step_blow(position: int) -> void:
 			fighter.fade(0, 0, 0, PALE)
 
 
-func set_idle(how: Idle) -> void:
-	idle = how
-	if how != Idle.COMMAND:
-		_idle_ticks = 0
-	if how == Idle.MESSAGE:
-		keep_veils()
-
-
-func watch(how: Idle) -> void: ## `BattleViewEffect_RestartIdleEffect`: it moves only after another while.
+func watch() -> void: ## `BattleViewEffect_RestartIdleEffect`: the camera moves by itself, but only after another while.
 	stop()
-	idle = how
+	idle = true
 	_idle_ticks = 0
 
 
 func stop_idle() -> void: ## The camera goes home.
-	if idle == Idle.NEVER:
+	if not idle:
 		return
 	stop()
 	machine.play(CAMERA_RESET, NOBODY, NOBODY)
-	idle = Idle.NEVER
+	idle = false
 
 
 func stop() -> void:
@@ -278,7 +256,7 @@ func stop() -> void:
 
 
 func _step_idle() -> void:
-	if idle == Idle.NEVER:
+	if not idle:
 		return
 	if _idle_ticks < IDLE_TICKS:
 		_idle_ticks += 1

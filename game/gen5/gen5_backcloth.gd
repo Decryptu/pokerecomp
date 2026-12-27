@@ -18,7 +18,6 @@ const ACROSS: int = 32
 const WHOLE := Vector4i(0, 0, 256, 192)
 const DURATIONS: int = 0x80 ## In a file of colour changes: numbers of palettes up to a mark, then from here how long each.
 const LAST_PALETTE: int = 0xFF
-const LAST_DURATION: int = 0xFF98
 const SOONER: int = 2
 const FIRST_WAIT: int = 0
 const CODE: String = """

@@ -59,6 +59,11 @@ const ALL_ROWS: int = 0xFFFF
 const LEFT_OR_RIGHT: Array[Array] = [[2, 1], [0, NOWHERE], [NOWHERE, 0]] ## Who of three is in front, and who comes there by either button.
 const TURN_ZOOMS: Array[Array] = [[0x247, 0x246], [0x245, NOWHERE], [NOWHERE, 0x245]]
 const MOVES_ZOOM: int = 0x244
+const FINGER_ROW: int = 11
+const LESSON: Dictionary[Screen, Array] = { ## Where the finger comes down, and on which button.
+	Screen.COMMAND: [Vector2i(128, 72), Gen5PanelButtons.FIGHT], Screen.MOVES: [Vector2i(64, 48), 0],
+}
+const BAG_LESSON: Array = [Vector2i(40, 152), Gen5PanelButtons.BAG]
 
 static var by_keys: bool = false ## The cursor was used last, in this battle or in the one before.
 
@@ -78,6 +83,8 @@ var _later: bool = false
 var _waits: bool = false
 var _moves: Array = []
 var _looks: bool = false ## The move pressed is only to be read about.
+var _finger: Gen5BattleFinger ## Who chooses in the lesson,
+var _shown: Array[Screen] = [] ## and on which screens it did.
 var _open_screen: Gen4BattleSubScreen ## The party or the bag, in the panel's place.
 
 
@@ -101,6 +108,17 @@ func tick(pad: Gen4Pad) -> void:
 		_open_screen.step(pad)
 	else:
 		art.tick()
+		if _finger != null:
+			_finger.step()
+
+
+func show_how(request: Dictionary) -> void: ## `FingerDemoMain`: asks, and a finger answers.
+	var keys: bool = by_keys
+	by_keys = false
+	if _finger == null:
+		_finger = Gen5BattleFinger.new(_page, FINGER_ROW, Gen5BattleFinger.ON_PANEL)
+	await ask(request)
+	by_keys = keys
 
 
 func ask(request: Dictionary) -> Dictionary:
@@ -143,7 +161,7 @@ func _ask_action(request: Dictionary) -> Dictionary:
 	if String(request.get("text", "")) != "":
 		_view.talk.show(request["text"])
 	_view.boxes.sway([_position(_asked)])
-	_view.watch(Gen5BattleView.Idle.COMMAND)
+	_view.watch()
 	(_page as Gen5BattlePage).staging.zoom(_position(_asked))
 	await _show_command(bool(request.get("bag", true)))
 	var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
@@ -173,7 +191,7 @@ func _pick_move(request: Dictionary) -> Dictionary:
 	var shift: bool = request.get("can_shift", false)
 	if _screen != Screen.MOVES:
 		if ICONS_AT[_view.arena.style].size() > 0:
-			_view.watch(Gen5BattleView.Idle.COMMAND)
+			_view.watch()
 			_view.play(MOVES_ZOOM)
 		await _show_moves(shift)
 	var more: Array[int] = []
@@ -213,7 +231,7 @@ func _ask_turn(request: Dictionary) -> Dictionary: ## The moves of three, whoeve
 		if pressed <= Gen5PanelButtons.BACK:
 			return {"turned": mon["turned"], "slot": -1 if pressed == Gen5PanelButtons.BACK else 0 if struggle else pressed}
 		_page.sound(&"SEQ_SE_ROTATION_S")
-		_view.watch(Gen5BattleView.Idle.COMMAND)
+		_view.watch()
 		_view.play(TURN_ZOOMS[front][pressed - Gen5PanelButtons.TURN_LEFT])
 		front = LEFT_OR_RIGHT[front][pressed - Gen5PanelButtons.TURN_LEFT]
 		_last[Vector2i(_asked, Screen.TURNS)] = 0
@@ -252,6 +270,7 @@ func _cover() -> void: ## The panel darkens and leaves the screen.
 	_clear()
 	art.drop(_icons)
 	_icons.clear()
+	_finger = null
 	art.close()
 
 
@@ -458,13 +477,13 @@ func _show_answers(texts: Array) -> void:
 
 
 func rest() -> void: ## The ball closes, once nothing more is asked.
-	if _screen == Screen.REST:
+	_view.boxes.sway([])
+	_view.stop_idle()
+	if _screen == Screen.REST: # The bag and the party leave it so.
 		return
 	var from: Screen = _screen
 	_screen = Screen.REST
 	_clear()
-	_view.boxes.sway([])
-	_view.stop_idle()
 	art.drop(_icons)
 	_icons.clear()
 	art.drop_balls()
@@ -584,6 +603,8 @@ func _write_struggle() -> void:
 # --- The pen and the cursor ------------------------------------------------------------------------------------------
 
 func _choose(buttons: Gen5PanelButtons) -> int:
+	if _finger != null:
+		return await _pointed_at()
 	var at: int = _remembered(buttons)
 	var before: int = NOWHERE
 	_light_corners(buttons, at)
@@ -654,6 +675,18 @@ static func _led(buttons: Gen5PanelButtons, at: int, before: int, hit: int) -> i
 	if to < 0:
 		return before if before != NOWHERE and before != -to else -to
 	return to
+
+
+func _pointed_at() -> int: ## The panel does not go down under it.
+	while art.fading() or _finger.busy():
+		await art.stepped
+	var press: Array = LESSON[_screen] if not _shown.has(_screen) else BAG_LESSON
+	_shown.append(_screen)
+	_finger.show(press[0])
+	while not _finger.pressed:
+		await art.stepped
+	_page.sound(&"SEQ_SE_DECIDE2")
+	return press[1]
 
 
 func _press(buttons: Gen5PanelButtons, button: int) -> int:

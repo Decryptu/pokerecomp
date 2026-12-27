@@ -19,7 +19,6 @@ const TURNING_AT: Array[int] = [10, -15]
 const SHADOW_COLOURS: int = 355
 const GROUND_AT: Array[int] = [0x572F, -0xCB7D]
 const GROUND_SIZE: Array[float] = [1.0, 1.2, 1.5, 1.0]
-const SHADOW_OF_ALL: int = 1
 const FIGHTERS: int = 14 ## Eight Pokémon and six trainers.
 const TRAINERS: int = 8
 const HOMES: Array[Array] = [
