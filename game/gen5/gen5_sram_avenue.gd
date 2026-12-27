@@ -17,6 +17,7 @@ const KEEPER_FIELDS: Dictionary = {
 	"shop": [0x2E, 2], "raffled": [0xA0, 2], "year": [0xA3, 1], "month": [0xA4, 1], "day": [0xA5, 1], "wish": [0xAB, 1], "seed": [0xC0, 4],
 }
 const STORE: Dictionary = {"level": [0xAD, 1], "points": [0xAE, 2], "sold": [0xB0, 4], "id": [0xB4, 2]}
+const NO_STORE: int = 0xFFFF
 const BLOCKED_AT: int = 0xA9
 const CUSTOMERS_AT: int = 0x62C
 const CUSTOMER: int = 0x60
@@ -29,6 +30,8 @@ const ASSISTANT_FIELDS: Dictionary = {
 	"role": [0x2E, 1], "year": [0x30, 1], "month": [0x31, 1], "day": [0x32, 1], "raffled": [0x33, 1], "seed": [0x54, 4],
 }
 const WORDS_AT: Dictionary[Gen5Avenue.Who, Array] = {Gen5Avenue.Who.KEEPER: [0x80, 0x90], Gen5Avenue.Who.CUSTOMER: [0x2C, 0x3C], Gen5Avenue.Who.ASSISTANT: [0x34, 0x44]}
+const VISITORS_AT: int = 8
+const VISITORS: int = 8
 const PLAYER_AT: int = 0x122C
 const ANSWERS_AT: int = PLAYER_AT + 0x60
 const INFO_AT: int = 0x12F4
@@ -40,6 +43,9 @@ const BITS: Dictionary[String, int] = {"filled": 0, "star_checked": 12, "mark": 
 const CLOSED: int = 1
 const UNLOCKED_BITS: Array[int] = [2, 3, 6, 4, 5, 14, 16, 18] ## By [enum Gen5Avenue.Unlock], from 1.
 const PENDING_BITS: Array[int] = [7, 8, 11, 9, 10, 15, 17, 19]
+const MET_AT: int = INFO_AT + 0x54
+const MET: int = 32
+const NOBODY: int = 0xFFFFFFFF
 const PROMOTION_AT: int = INFO_AT + 0xE8
 
 var _block: Gen5SramBlock
@@ -63,6 +69,26 @@ func run(extra: Dictionary) -> void:
 	_block.numbers(own, "answers", ANSWERS_AT, Gen5Avenue.ANSWERS)
 	_words(own, PLAYER_AT, Gen5Avenue.Who.KEEPER)
 	_info(kept)
+
+
+func clear(places: PackedStringArray) -> void: ## For somebody who was never there.
+	for at: int in range(8, _block.bytes.size()):
+		_block.bytes[at] = 0
+	for row: Array in [[VISITORS_AT, VISITORS], [KEEPERS_AT, Gen5Avenue.KEEPERS], [PLAYER_AT, 1]]:
+		for index: int in row[1]:
+			_empty(Gen5Avenue.Who.KEEPER, int(row[0]) + index * KEEPER, KEEPER)
+	_block.put(CUSTOMERS_AT - 4, 4, Gen5Avenue.CUSTOMERS)
+	for index: int in Gen5Avenue.CUSTOMERS:
+		_empty(Gen5Avenue.Who.CUSTOMER, CUSTOMERS_AT + index * CUSTOMER, CUSTOMER)
+	for index: int in Gen5Avenue.ASSISTANTS:
+		_empty(Gen5Avenue.Who.ASSISTANT, ASSISTANTS_AT + index * ASSISTANT, ASSISTANT)
+	for index: int in MET:
+		_block.put(MET_AT + index * 4, 4, NOBODY)
+	var info: Dictionary = {"name": places[Gen5Avenue.NAME] if places.size() > Gen5Avenue.NAME else "", "rank": 1, "seed": randi()}
+	_block.text(info, "name", INFO_AT, CALLED)
+	_block.put(INFO_AT + TITLE_AT, 2, Gen5Text.EOS)
+	_block.fields(info, INFO, INFO_AT)
+	_block.put(BITS_AT, 4, 1 << CLOSED)
 
 
 func _people(kept: Dictionary, list: String, who: Gen5Avenue.Who, from: int, size: int, fields: Dictionary, many: int) -> void:
@@ -117,8 +143,10 @@ func _seat(one: Dictionary, who: Gen5Avenue.Who, at: int, size: int, fields: Dic
 func _empty(who: Gen5Avenue.Who, at: int, size: int) -> void:
 	for index: int in size:
 		_block.bytes[at + index] = 0
-	for ending: int in [GREETING_AT] + WORDS_AT[who]:
+	for ending: int in [GREETING_AT] + WORDS_AT[who] if who != Gen5Avenue.Who.ASSISTANT else []:
 		_block.put(at + ending, 2, Gen5Text.EOS)
+	if who == Gen5Avenue.Who.KEEPER:
+		_block.put(at + int(STORE["id"][0]), 2, NO_STORE)
 
 
 func _info(kept: Dictionary) -> void:

@@ -77,7 +77,7 @@ func _subway(extra: Dictionary, boy: bool) -> void:
 
 func _play(kept: Dictionary, block: Gen5SramBlock) -> void:
 	block.switch(kept, "kept", 0, 1, 2)
-	if not kept["kept"]:
+	if not kept.get("kept", false):
 		return
 	block.packed(kept, PLAY, 0)
 	block.number(kept, "round", ROUND_AT)

@@ -2,6 +2,8 @@ class_name Gen5SramTown
 extends RefCounted
 ## Black City or White Forest in a Generation 5 save, and the teams of the Hall of Fame, which the flash keeps beside the journey.
 
+const FOREST_AT: int = 2
+const OWNER_AT: int = 4
 const RESIDENTS_AT: int = 8
 const GONE_AT: int = 0xF8
 const RESIDENT: int = 0x18
@@ -43,6 +45,9 @@ func run(row: Dictionary) -> void:
 
 func _city(kept: Dictionary, row: Dictionary) -> void:
 	var block: Gen5SramBlock = _parts.block("city")
+	if _writing:
+		block.put(FOREST_AT, 2, int(_parts.data.id == RomRegistry.WHITE))
+		block.put(OWNER_AT, 4, int(row["trainer_id"]))
 	_residents(block, kept, "people", RESIDENTS_AT, row)
 	_residents(block, kept, "gone", GONE_AT, row)
 	block.fields(kept, TALLY, 0)

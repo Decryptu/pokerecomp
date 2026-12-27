@@ -19,6 +19,10 @@ func _boarders(extra: Dictionary) -> Array:
 	return super(extra) + (extra.get("battle_box", []) as Array).map(func(mon: Dictionary) -> Dictionary: return {"mon": mon})
 
 
+func _begin(row: Dictionary, image: NdsSramImage, data: GameData) -> void:
+	Gen5SramFresh.fill(row, image as Gen5SramImage, data)
+
+
 func move(row: Dictionary, image: NdsSramImage, data: GameData, writing: bool) -> String:
 	var parts := Gen5SramParts.new(image as Gen5SramImage, data, writing)
 	var refusal: String = Gen5SramJourney.new(parts).run(row)

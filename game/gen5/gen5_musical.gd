@@ -29,9 +29,12 @@ func _init(files: Gen4Files, state: Gen4State) -> void:
 	_table = files.unpacked(&"musical_item", TABLE)
 	record = state.extra.get_or_add(RECORD, {})
 	if record.is_empty():
-		record.merge({"props": [], "fresh": [], "worn": [], "photo": {}, "gifts": _no_gifts(), "kinds": [0, 0, 0, 0],
-				"shows": 0, "wins": 0, "last": 0, "total": 0, "program": 0})
-		FIRST_PROPS.map(add)
+		record.merge(fresh())
+
+
+static func fresh() -> Dictionary:
+	return {"props": FIRST_PROPS.duplicate(), "fresh": FIRST_PROPS.duplicate(), "worn": [], "photo": {}, "gifts": _no_gifts(), "kinds": [0, 0, 0, 0],
+			"shows": 0, "wins": 0, "last": 0, "total": 0, "program": 0}
 
 
 static func _no_gifts() -> Array:

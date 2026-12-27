@@ -6,6 +6,7 @@ const NAME_AT: int = 4
 const NAME_LENGTH: int = 8
 const OPTIONS: Dictionary = {"text_speed": [0, 4], "sound": [4, 2], "battle_style": [6, 1], "battle_scene": [7, 1], "save_before_wireless": [9, 1]}
 const GEAR_BIT: int = 10
+const VERSION_AT: int = 0x1F
 const TIME_AT: int = 0x24
 const SAVED_AT: int = 0x28
 const SAVED: Array[Vector2i] = [Vector2i(0, 7), Vector2i(7, 4), Vector2i(11, 5), Vector2i(16, 5), Vector2i(21, 6)] ## The year from 2000, the month, day, hour and minute.
@@ -52,6 +53,7 @@ func _player(row: Dictionary, extra: Dictionary) -> void:
 	block.fields(row, {"trainer_id": [0x14, 4], "gender": [0x21, 1]}, 0)
 	block.switch(extra, "c_gear", 0, GEAR_BIT, 2)
 	if _writing:
+		block.put(VERSION_AT, 1, Gen5ScriptProgress.VERSIONS[_parts.data.id])
 		var seconds: int = mini(int(row["play_seconds"]), (Gen4SramWorld.MOST_HOURS + 1) * 3600 - 1)
 		block.put(TIME_AT, 2, seconds / 3600)
 		block.put(TIME_AT + 2, 1, seconds / 60 % 60)
