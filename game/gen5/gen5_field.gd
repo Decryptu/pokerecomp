@@ -388,10 +388,7 @@ func enter_zone(to: Dictionary) -> void:
 		crowd.come_back(zone, events, memory.people)
 		funfest.places.clear()
 	else:
-		host.zone_init()
-		Gen5Refuges.discover(files, state, zone)
-		crowd.enter_zone(zone, events)
-		funfest.enter_zone()
+		_people_zone(false)
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
@@ -402,6 +399,14 @@ func enter_zone(to: Dictionary) -> void:
 	continued = again
 	host.zone_loaded(again)
 	continued = false
+
+
+func _people_zone(on_foot: bool) -> void:
+	Gen5Refuges.discover(files, state, zone)
+	host.zone_init()
+	sight.forget_rematches()
+	crowd.enter_zone(zone, events, on_foot)
+	funfest.enter_zone()
 
 
 func _begin_anew() -> void: ## What is forgotten in another zone.
@@ -461,11 +466,8 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	set_weather(Gen5ZoneWeather.of(self, zone))
 	if idle():
 		show_name()
-	Gen5Refuges.discover(files, state, zone)
-	host.zone_init()
 	body.map = zone
-	crowd.enter_zone(zone, events, true)
-	funfest.enter_zone()
+	_people_zone(true)
 	put({"kind": "zone", "zone": zone, "walked": true})
 
 
