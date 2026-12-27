@@ -231,6 +231,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
 		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
 	},
+	&"cannon_flights": { ## The cannons of Black and White's Mistralton Gym: where each shoots, four ways: the curve, the square and the view.
+		RomRegistry.BLACK: [41, 0x021F4320, 800, 0x00000009],
+		RomRegistry.WHITE: [41, 0x021F4340, 800, 0x00000009],
+	},
+	&"cannon_views": { ## Their fourteen views, pitch, yaw and frames, then where the ten stand.
+		RomRegistry.BLACK: [41, 0x021F4198, 232, 0x0BB81770],
+		RomRegistry.WHITE: [41, 0x021F41B8, 232, 0x0BB81770],
+	},
+	&"mistralton_grid": { ## What each square of the sequels' Mistralton Gym is, 23 to a row.
+		RomRegistry.BLACK2: [94, 0x021F05A4, 4692, 0x00000000],
+		RomRegistry.WHITE2: [94, 0x021F05E4, 4692, 0x00000000],
+	},
 }
 
 

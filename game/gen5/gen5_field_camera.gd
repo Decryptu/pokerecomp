@@ -220,6 +220,18 @@ func move_to(to_pitch: int, to_yaw: int, to_distance: int, to_target: Vector3, f
 	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF, "distance": to_distance / FX, "target": to_target / FX}, LEANT, frames)
 
 
+func turn_to(to_pitch: int, to_yaw: int, frames: int) -> void:
+	_go({"pitch": to_pitch & 0xFFFF, "yaw": to_yaw & 0xFFFF}, ["pitch", "yaw"], frames)
+
+
+func turn_from_here() -> void: ## Its angles are again what counts, as it stands and looks now (`FieldCamera_SetMode`).
+	var away: Vector3 = _stood - target
+	distance = away.length()
+	pitch = int(asin(away.y / distance) / TAU * 0x10000) & 0xFFFF
+	yaw = int(atan2(away.x, away.z) / TAU * 0x10000) & 0xFFFF
+	frame = Frame.BY_TARGET
+
+
 func move_to_common(member: int, frames: int) -> void: ## One of `scrcmd_camera`.
 	var bytes: PackedByteArray = _field.files.member(&"scrcmd_camera", member)
 	var parts := PackedStringArray()
