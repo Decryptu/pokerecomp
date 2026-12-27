@@ -100,7 +100,9 @@ func _count(setup: Dictionary) -> void: ## `records` has what the battle itself 
 	if kind == Kind.DEMO:
 		return
 	var ids: Array[Gen5Counts.Id] = [Gen5Counts.Id.BATTLES]
-	if kind == Kind.WILD:
+	if setup.has("dream_ball"):
+		ids.clear()
+	elif kind == Kind.WILD:
 		ids.append(Gen5Counts.Id.WILD)
 		if setup.get("phenomenon", false):
 			ids.append(Gen5Counts.Id.PHENOMENA)

@@ -29,10 +29,7 @@ func is_trainer_battle() -> bool:
 
 
 func open_battle() -> void: ## Everything until the first choice.
-	for mon: Gen5Battler in clients[0].party:
-		brought.append(0)
-	for mon: Gen5Battler in clients[0].party:
-		brought[mon.id] = mon.item
+	note_items()
 	for client: Client in clients:
 		if client != null:
 			set_disguises(client, 0)
@@ -46,6 +43,12 @@ func open_battle() -> void: ## Everything until the first choice.
 		_wild_appear()
 	_send_ours()
 	start_battle()
+
+
+func note_items() -> void:
+	brought.resize(clients[0].party.size())
+	for mon: Gen5Battler in clients[0].party:
+		brought[mon.id] = mon.item
 
 
 func _play_a_beast() -> void: ## A wild Zoroark takes after the legendary beasts it smells on the player.
