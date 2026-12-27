@@ -12,15 +12,14 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-// Where a picked file is left for the caller to read. Swept on every pick, so
-// one import's copy is the only one on disk and nothing accumulates in a
-// player's storage.
+// Picker copies are swept before the next selection and on startup.
 static NSString *const kImportsDirectory = @"picked";
 
 @interface GodotDocumentPicker : NSObject <UIDocumentPickerDelegate>
 // Whether the picker on screen is the export sheet, whose answer is where a copy
 // went rather than a file to take in.
 @property(nonatomic) BOOL exporting;
+@property(nonatomic) BOOL selectingMultiple;
 + (void)cancel;
 + (void)sweep;
 @end
@@ -74,7 +73,7 @@ static NSString *const kImportsDirectory = @"picked";
 	[root presentViewController:picker animated:YES completion:nil];
 }
 
-- (void)presentWithTypes:(NSArray<UTType *> *)types {
+- (void)presentWithTypes:(NSArray<UTType *> *)types multiple:(BOOL)multiple {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		// asCopy leaves iOS to hand over a file the app already owns, in its own
 		// temporary directory. Without it the URL is security scoped, has to be
@@ -83,7 +82,8 @@ static NSString *const kImportsDirectory = @"picked";
 				[[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types
 																			asCopy:YES];
 		picker.delegate = self;
-		picker.allowsMultipleSelection = NO;
+		picker.allowsMultipleSelection = multiple;
+		self.selectingMultiple = multiple;
 		self.exporting = NO;
 		[self present:picker attempts:30];
 	});
@@ -134,21 +134,35 @@ static NSString *const kImportsDirectory = @"picked";
 		}
 		return;
 	}
-	NSURL *destination = [[self freshImportsDirectory] URLByAppendingPathComponent:picked.lastPathComponent];
-	NSError *error = nil;
-	// A move rather than a copy: the source is the app's own temporary copy, and
-	// iOS is free to reclaim that directory whenever it likes.
-	if (![[NSFileManager defaultManager] moveItemAtURL:picked toURL:destination error:&error]) {
-		if (![[NSFileManager defaultManager] copyItemAtURL:picked toURL:destination error:&error]) {
+	NSURL *directory = [self freshImportsDirectory];
+	PackedStringArray paths;
+	for (NSUInteger index = 0; index < urls.count; index++) {
+		NSURL *source = urls[index];
+		// Different providers can return files with the same name.
+		NSURL *folder = [directory URLByAppendingPathComponent:[@(index) stringValue]];
+		NSFileManager *files = [NSFileManager defaultManager];
+		[files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
+		NSURL *destination = [folder URLByAppendingPathComponent:source.lastPathComponent];
+		NSError *error = nil;
+		if (![files moveItemAtURL:source toURL:destination error:&error] &&
+				![files copyItemAtURL:source toURL:destination error:&error]) {
 			ERR_PRINT(vformat("Could not take the picked file: %s",
 					String::utf8(error.localizedDescription.UTF8String)));
-			[GodotDocumentPicker cancel];
-			return;
+			[files removeItemAtURL:destination error:nil];
+			if (!self.selectingMultiple) {
+				[GodotDocumentPicker cancel];
+				return;
+			}
 		}
+		paths.append(String::utf8(destination.path.UTF8String));
 	}
 	NativeFilePicker *picker = NativeFilePicker::get_singleton();
 	if (picker) {
-		picker->_deliver_file(String::utf8(destination.path.UTF8String));
+		if (self.selectingMultiple) {
+			picker->_deliver_files(paths);
+		} else {
+			picker->_deliver_file(paths[0]);
+		}
 	}
 }
 
@@ -173,7 +187,7 @@ NativeFilePicker *NativeFilePicker::get_singleton() {
 	return singleton;
 }
 
-Error NativeFilePicker::open_file(const String &p_title, const PackedStringArray &p_extensions) {
+static NSArray<UTType *> *document_types(const PackedStringArray &p_extensions) {
 	NSMutableArray<UTType *> *types = [NSMutableArray array];
 	for (int i = 0; i < p_extensions.size(); i++) {
 		String extension = p_extensions[i].trim_prefix("*").trim_prefix(".");
@@ -189,7 +203,16 @@ Error NativeFilePicker::open_file(const String &p_title, const PackedStringArray
 	// resolves to cannot be trusted to contain the player's own file. Data is
 	// always offered alongside, which is what keeps every file reachable.
 	[types addObject:UTTypeData];
-	[(GodotDocumentPicker *)delegate presentWithTypes:types];
+	return types;
+}
+
+Error NativeFilePicker::open_file(const String &p_title, const PackedStringArray &p_extensions) {
+	[(GodotDocumentPicker *)delegate presentWithTypes:document_types(p_extensions) multiple:NO];
+	return OK;
+}
+
+Error NativeFilePicker::open_files(const String &p_title, const PackedStringArray &p_extensions) {
+	[(GodotDocumentPicker *)delegate presentWithTypes:document_types(p_extensions) multiple:YES];
 	return OK;
 }
 
@@ -208,17 +231,23 @@ void NativeFilePicker::_deliver_file(const String &p_path) {
 	call_deferred(SNAME("emit_signal"), SNAME("file_selected"), p_path);
 }
 
+void NativeFilePicker::_deliver_files(const PackedStringArray &p_paths) {
+	call_deferred(SNAME("emit_signal"), SNAME("files_selected"), p_paths);
+}
+
 void NativeFilePicker::_deliver_cancelled() {
 	call_deferred(SNAME("emit_signal"), SNAME("canceled"));
 }
 
 void NativeFilePicker::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("open_file", "title", "extensions"), &NativeFilePicker::open_file);
+	ClassDB::bind_method(D_METHOD("open_files", "title", "extensions"), &NativeFilePicker::open_files);
 	ClassDB::bind_method(D_METHOD("export_file", "path"), &NativeFilePicker::export_file);
 
 	// Named for FileDialog's own, so the one seam that opens a picker can treat
 	// the two the same way round.
 	ADD_SIGNAL(MethodInfo("file_selected", PropertyInfo(Variant::STRING, "path")));
+	ADD_SIGNAL(MethodInfo("files_selected", PropertyInfo(Variant::PACKED_STRING_ARRAY, "paths")));
 	ADD_SIGNAL(MethodInfo("canceled"));
 }
 
