@@ -6,6 +6,7 @@ extends RefCounted
 enum Flag { WALL = 1, WATER = 2, WILD = 4, TRACKS = 8, RUSTLES = 0x20, MIRRORS = 0x40, SHADOWS = 0x80, SHADED = 0x100 }
 
 const NONE: int = 0xFF
+const NOWHERE: int = 0xFFFFFFFF ## Where no land is: a wall.
 const PUDDLE: int = 0x02
 const GRASS: Array[int] = [0x04, 0x05, 0x21]
 const DARK_GRASS: Array[int] = [0x06, 0x07, 0x22] ## Where two Pokémon come at once.

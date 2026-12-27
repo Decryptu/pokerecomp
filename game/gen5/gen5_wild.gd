@@ -85,7 +85,7 @@ func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 	var out: int = int(base * _rate)
 	if not fishing() and int(_first.get("item", 0)) in CALMING:
 		out = base * 2 / 3
-	return mini(out, 100)
+	return mini(_field.powers.wild_rate(out), 100)
 
 
 ## Those who come: none, one, or two when [member both].
@@ -184,7 +184,7 @@ func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dic
 		if other >= 0:
 			chosen["gender"] = other
 	chosen.merge(wanted, true)
-	var rolls: int = 3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1
+	var rolls: int = _field.powers.shiny_rolls(3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1)
 	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false),
 		"personality": Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)}
 	if _lead == Lead.SYNCHRONIZES:

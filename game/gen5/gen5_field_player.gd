@@ -174,13 +174,22 @@ func _be(now: State, moves: int) -> void:
 func _walk_on(way: int, wants_to_run: bool) -> void:
 	var ahead: int = square_ahead(way)
 	var stopped: int = collision(way)
-	if stopped & Gen4Object.WALL != 0 and not in_water() and Gen5FieldTiles.kind(ahead) == Gen5FieldTiles.LEDGES[way]:
+	if _jumps(way, ahead, stopped):
 		_step(Gen4ObjectAction.JUMP_FAR + way)
 	elif (stopped != 0 or Gen5FieldTiles.has(ahead, Gen5FieldTiles.Flag.WATER) != in_water()
 			or _form == Form.BIKE and Gen5FieldTiles.stops_bikes(ahead)):
 		_bump(way)
 	else:
 		_step(_gait(way, wants_to_run) + way)
+
+
+func _jumps(way: int, ahead: int, stopped: int) -> bool:
+	var there: Vector3i = body.ahead(way)
+	if _crowd.ground.puzzle != null and _crowd.ground.puzzle.jumps(there.x, there.z, way):
+		return true
+	if stopped & Gen4Object.WALL == 0 or in_water() or Gen5FieldTiles.kind(ahead) != Gen5FieldTiles.LEDGES[way]:
+		return false
+	return _crowd.ground.puzzle == null or not _crowd.ground.puzzle.refuses(there, way)
 
 
 func _step(action: int) -> void:
@@ -217,7 +226,8 @@ func _bump(way: int) -> void:
 		body.drop_action()
 	body.order(Gen4ObjectAction.SPOT_SLOW + way)
 	_be(State.BRAKE, Gen4FieldPlayer.Move.NONE)
-	if not _crowd.leads_out(body, way):
+	var there: Vector3i = body.ahead(way)
+	if not _crowd.leads_out(body, way) and (_crowd.ground.puzzle == null or not _crowd.ground.puzzle.bumps(there.x, there.z)):
 		_crowd.notes.append({"kind": "sound", "id": SOUND_WALL})
 
 
@@ -243,6 +253,13 @@ func square_ahead(way: int) -> int:
 
 func collision(way: int) -> int: ## `PlayerMoveCollCheck`: a hole that a boulder fills can be walked on.
 	var stopped: int = body.collision(_crowd.ground, _crowd.list, way)
+	if _crowd.ground.puzzle != null:
+		var there: Vector3i = body.ahead(way)
+		match _crowd.ground.puzzle.stops(there.x, there.z, body.position.y):
+			NdsFieldPuzzle.FREE:
+				stopped &= Gen4Object.SOMEONE
+			NdsFieldPuzzle.SHUT:
+				stopped |= Gen4Object.WALL
 	if stopped & Gen4Object.WALL != 0 and Gen5FieldTiles.kind(square_ahead(way)) == Gen5FieldTiles.HOLE and _crowd.filled(body.ahead(way)):
 		return stopped & ~Gen4Object.WALL
 	return stopped

@@ -46,7 +46,7 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 
 
 func _on_grid() -> bool:
-	if _begin(_field.host.scene_script()) or _field.sight.check():
+	if _begin(_field.host.scene_script()) or _field.sight.check() or _puzzle_begins():
 		return true
 	if walking:
 		_field.encounters.pass_step(stepped)
@@ -82,6 +82,11 @@ func _on_rail() -> bool:
 	if _pad_has(_body.facing) and _field.rails.stops(_body, _body.facing) and (_rail_warp(at, true) or _rail_warp(ahead, false, true)):
 		return true
 	return _field.rails.slip_down(_held) or _menus()
+
+
+func _puzzle_begins() -> bool:
+	var puzzle: NdsFieldPuzzle = _field.puzzle
+	return puzzle != null and (stepped and puzzle.on_step() or player_free() and puzzle.on_idle() or _held >= 0 and player_free() and puzzle.on_way(_held))
 
 
 func player_free() -> bool:
@@ -195,7 +200,11 @@ func somebody_at(tile: Vector3i) -> Gen5Actor:
 
 
 func _speak_to(who: Gen5Actor) -> bool:
-	if who == null or who.script_id in NO_SCRIPT:
+	if who == null:
+		return false
+	if _field.puzzle != null and _field.puzzle.talks(who):
+		return true
+	if who.script_id in NO_SCRIPT:
 		return false
 	_field.player.stop()
 	return _begin(who.script_id, who)
