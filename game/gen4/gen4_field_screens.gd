@@ -452,5 +452,9 @@ func _show_spin_trade(row: Dictionary) -> void:
 	_show(Gen4SpinTradePage.new(_page().data, _page().state, row["peer"], _store))
 
 
+func _show_union_draw(row: Dictionary) -> void:
+	_show(Gen4UnionDrawPage.new(_page().data, _page().state, row["peer"]))
+
+
 func _show_vs_recorder(_row: Dictionary) -> void:
 	_show(Gen4RecorderPage.new(_page().data, _page().state, _page().field.music.playing))
