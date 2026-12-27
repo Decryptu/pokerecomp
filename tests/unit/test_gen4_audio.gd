@@ -13,6 +13,7 @@ var _engine: Gen4AudioEngine
 func before_each() -> void:
 	var data := GameData.new()
 	data.id = RomRegistry.PLATINUM
+	data._species.resize(Gen4ChatotCry.SPECIES)
 	data._gen4_files = Gen4Files.from_members(NdsSoundArchive.split(Fixture.sdat([
 		{},
 		_row("SEQ_PV001", CUE, Gen4AudioEngine.Player.CRY),
