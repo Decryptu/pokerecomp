@@ -114,6 +114,8 @@ func _owner(place: Array) -> Object:
 
 func _mon_value(battler: int, param: int) -> int: ## `BattleMon_Get`.
 	var who: Gen4Battler = mons[battler]
+	if param == PARAM_TEMP:
+		param = script_temp
 	if param == PARAM_TYPE_1 or param == PARAM_TYPE_2:
 		return _type_of(battler, param - PARAM_TYPE_1)
 	if param >= PARAM_MAX_PP_1 and param <= PARAM_MAX_PP_4:
@@ -122,6 +124,8 @@ func _mon_value(battler: int, param: int) -> int: ## `BattleMon_Get`.
 
 
 func _set_mon_value(battler: int, param: int, value: int) -> void:
+	if param == PARAM_TEMP:
+		param = script_temp
 	if param == PARAM_ABILITY:
 		mons[battler].known_ability = value
 	mons[battler].write(param, value)

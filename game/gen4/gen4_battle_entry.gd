@@ -274,7 +274,7 @@ func _has_moved(battler: int) -> bool: ## `Battler_MovedThisTurn`.
 
 
 func _is_locked_onto(from: int, to: int) -> bool:
-	return mons[from].effects & MOVE_EFFECT_LOCK_ON != 0 and mons[from].fx.lock_on_target == to
+	return mons[to].effects & MOVE_EFFECT_LOCK_ON != 0 and mons[to].fx.lock_on_target == from
 
 
 func _is_identified(battler: int) -> bool:
