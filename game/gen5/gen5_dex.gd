@@ -23,12 +23,14 @@ const CHANGING: Array[int] = [351, 421, 555, 648] ## In battle: who has met one 
 
 var files: Gen4Files
 var state: Gen4State
+var family: StringName
 var _regional: Array[int] = []
 
 
 func _init(from: Gen4Files, saved: Gen4State) -> void:
 	files = from
 	state = saved
+	family = Gen5Layout.family(state.game)
 
 
 func has(number: int, caught: bool) -> bool:
@@ -107,16 +109,28 @@ func _row(species: int) -> Array:
 func _gender(mon: Dictionary) -> int:
 	if mon.has("gender"):
 		return mon["gender"]
-	var numbers: PackedByteArray = files.member(&"personal", int(mon["species"]))
-	var ratio: int = numbers[RATIO_AT] if numbers.size() > RATIO_AT else GENDERLESS
-	if ratio == GENDERLESS:
+	var share: int = ratio(int(mon["species"]))
+	if share == GENDERLESS:
 		return Gen4Mon.GENDERLESS
-	return Gen4Mon.GENDER_FEMALE if ratio == GENDERLESS - 1 or int(mon.get("personality", 0)) & 0xFF < ratio else Gen4Mon.GENDER_MALE
+	return Gen4Mon.GENDER_FEMALE if share == GENDERLESS - 1 or int(mon.get("personality", 0)) & 0xFF < share else Gen4Mon.GENDER_MALE
+
+
+func ratio(species: int) -> int: ## Of the genders, as [constant GENDERLESS], 254 for females only and 0 for males only.
+	var numbers: PackedByteArray = files.member(&"personal", species)
+	return numbers[RATIO_AT] if numbers.size() > RATIO_AT else GENDERLESS
 
 
 func forms(species: int) -> int:
-	var later: int = LATER_FORMS.get(species, 1) if Gen5Layout.family(state.game) == Gen5Layout.SECOND else 1
+	var later: int = LATER_FORMS.get(species, 1) if family == Gen5Layout.SECOND else 1
 	return FORMS.get(species, later)
+
+
+func entry_of(species: int, form: int) -> int: ## Where a form is in what the Pokédex says of each: the species first, then their other forms.
+	var links: PackedByteArray = files.unpacked(&"zukan_data", 0)
+	var at: int = species
+	for step: int in form:
+		at = links.decode_u16(at * 2)
+	return at if at != 0 else species
 
 
 func shown(species: int) -> Dictionary: ## `PokemonDex_GetShownSexRareForm`: `{species, gender, shiny, form, personality}`, as [Gen5Pics] asks for one.

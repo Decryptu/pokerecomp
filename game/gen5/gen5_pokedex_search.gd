@@ -6,10 +6,9 @@ extends RefCounted
 
 enum About { ORDER, NAME, TYPE, COLOUR, SHAPE }
 const ARCHIVE: StringName = &"zukan_data"
-const FORMS: int = 0 ## Members: for each entry of `SHAPES` the next one of its species,
-const INITIALS: int = 1
+const INITIALS: int = 1 ## Members,
 const SHAPES: int = 2
-const ORDERS: Array[int] = [4, 5, 8, 9, 6, 7] ## and the lists by number, name, weight and height.
+const ORDERS: Array[int] = [4, 5, 8, 9, 6, 7] ## the lists by number, name, weight and height.
 const MEASURED: int = 2 ## The first order that only knows what was caught.
 const LETTERS: int = 26
 const LISTED_SHAPES: Array[int] = [0, 13, 1, 7, 5, 12, 8, 4, 6, 3, 2, 9, 11, 10]
@@ -69,12 +68,4 @@ func _fits(data: GameData, dex: Gen5Dex, species: int, form: int) -> bool:
 		return false
 	if not chosen[About.COLOUR].is_empty() and int(record["body_color"]) != int(chosen[About.COLOUR][0]):
 		return false
-	return chosen[About.SHAPE].is_empty() or _shape_of(files, species, form) == LISTED_SHAPES[chosen[About.SHAPE][0]]
-
-
-static func _shape_of(files: Gen4Files, species: int, form: int) -> int:
-	var links: PackedByteArray = files.unpacked(ARCHIVE, FORMS)
-	var at: int = species
-	for step: int in form:
-		at = links.decode_u16(at * 2)
-	return files.unpacked(ARCHIVE, SHAPES)[at]
+	return chosen[About.SHAPE].is_empty() or int(files.unpacked(ARCHIVE, SHAPES)[dex.entry_of(species, form)]) == LISTED_SHAPES[chosen[About.SHAPE][0]]
