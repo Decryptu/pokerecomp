@@ -40,3 +40,32 @@ func test_the_partys_texts_are_found_where_sinnohs_are() -> void:
 		assert_eq(texts[Gen4PartyPage.Entry.SUMMARY], ["109", "119"][pair])
 		assert_eq(texts[Gen4PartyItems.Entry.LEVEL_UP], ["157", "169"][pair])
 		assert_eq(texts[Gen4PartyItems.Entry.FROM_MAILBOX], ["98", "108"][pair])
+
+
+func test_the_cursor_comes_back_from_a_button_to_the_key_it_left() -> void:
+	var keys := Gen5NamingKeys.new(null)
+	keys.at = Vector2i(8, 4)
+	keys.move(Vector2i.DOWN)
+	assert_eq(keys.key(keys.at), Gen5NamingKeys.Cap.DELETE)
+	keys.move(Vector2i.UP)
+	assert_eq(keys.at, Vector2i(8, 4))
+	keys.move(Vector2i.RIGHT * 5)
+	assert_eq(keys.at, Vector2i(0, 4), "round the edge")
+	keys.turn_to(Gen5NamingKeys.Board.QWERTY)
+	keys.at = Vector2i(9, 0)
+	keys.move(Vector2i.UP)
+	assert_eq(keys.key(keys.at), Gen5NamingKeys.Cap.SPACE)
+	keys.move(Vector2i.DOWN)
+	assert_eq(keys.at, Vector2i(9, 0))
+	keys.move(Vector2i.DOWN)
+	assert_eq(keys.at, Vector2i(8, 1), "the row below is one key shorter")
+
+
+func test_the_pen_finds_every_key_where_it_is_drawn() -> void:
+	var keys := Gen5NamingKeys.new(null)
+	for board: Gen5NamingKeys.Board in Gen5NamingKeys.Board.values():
+		keys.turn_to(board)
+		for cap: Gen5NamingKeys.Cap in [Gen5NamingKeys.Cap.DELETE, Gen5NamingKeys.Cap.OK, Gen5NamingKeys.Cap.QWERTY]:
+			var place: Vector2i = keys.find(cap)
+			assert_eq(keys.under(keys.area(place).get_center() * Nds2d.TILE), place)
+	assert_eq(keys.under(Vector2i(2, 2)), Vector2i(-1, -1))
