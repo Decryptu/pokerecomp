@@ -137,7 +137,8 @@ func do_give_running_shoes(_values: PackedInt32Array) -> void:
 
 
 func do_box_unlock_wallpapers(values: PackedInt32Array) -> void:
-	state.extra["wallpapers"] = int(state.extra.get("wallpapers", 0)) | values[0]
+	var storage: Dictionary = state.extra.get_or_add("storage", {})
+	storage["unlocked"] = int(storage.get("unlocked", 0)) | values[0]
 
 
 func do_start_menu_unlock_item(values: PackedInt32Array) -> void:
