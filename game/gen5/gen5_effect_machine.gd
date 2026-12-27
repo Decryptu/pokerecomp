@@ -492,8 +492,7 @@ func _shade(with: PackedInt32Array) -> void:
 
 
 func _veil(with: PackedInt32Array) -> void:
-	if with[1] == Veil.GIVE_ALL_BACK:
-		view.veil_all()
+	if with[1] == Veil.GIVE_ALL_BACK: # After waiting for another player only.
 		return
 	for position: int in targets.several(with[0]):
 		var fighter: Gen5Fighter = view.standing(position)

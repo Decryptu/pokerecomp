@@ -6,22 +6,33 @@ extends NdsFieldPuzzle
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
-		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage", 9: &"icirrus",
-		10: &"opelucid", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway",
-		40: &"subway", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway",
+		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage",
+		9: &"icirrus", 10: &"opelucid", 25: &"stones", 26: &"stones", 27: &"stones", 28: &"statue", 29: &"lift", 32: &"subway", 33: &"subway",
+		34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway", 40: &"subway", 46: &"apparition",
+		47: &"apparition", 48: &"apparition", 51: &"subway",
 	},
 	Gen5Layout.SECOND: {
-		2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons", 16: &"subway",
-		17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 26: &"apparition",
-		27: &"apparition", 28: &"apparition", 31: &"subway", 35: &"tower", 36: &"stadium", 37: &"virbank", 48: &"coaster", 57: &"apparition",
+		2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons", 13: &"stones",
+		14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway",
+		23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition", 31: &"subway", 35: &"tower", 36: &"stadium",
+		37: &"virbank", 38: &"humilau", 39: &"shauntal", 40: &"grimsley", 41: &"marshal", 42: &"caitlin", 44: &"badges", 46: &"champion",
+		48: &"coaster", 57: &"apparition",
 	},
 }
+const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
+	Gen5Layout.FIRST: {0: &"city", 52: &"boat", 279: &"forest", 424: &"city"}, Gen5Layout.SECOND: {52: &"boat", 279: &"forest"},
+}
+const FOREST: int = 279 ## The Entralink, before the nine maps of the forest.
+const FOREST_END: int = 289
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
 const LASTING_KEY: String = "gimmicks"
 const HARD: int = 0x800000 ## The kind of square of a floor that moves.
+const WIPE_STEPS: int = 6
+const FOG_ROWS: int = 32
 const JUMP: int = 0x34 ## `ACTION_COMMAND_JUMP_1`, up.
+const BUBBLE: int = 0x4B
 
 var field: Gen5Field
 var number: int = -1
@@ -46,9 +57,11 @@ static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 	if anew or int(record.get("zone", -1)) != on.zone:
 		record = {"zone": on.zone, "kept": {}}
 		on.memory[KEY] = record
-	if not FILES[on.family].has(which):
+	var place: int = FOREST if on.zone in range(FOREST, FOREST_END) else on.zone
+	var name: StringName = FILES[on.family].get(which, ZONES[on.family].get(place, &""))
+	if name.is_empty():
 		return null
-	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % FILES[on.family][which])).new()
+	var out: Gen5FieldPuzzle = Gen4Code.of(StringName(PATH % name)).new()
 	out.field = on
 	out.number = which
 	out.kept = record.kept
@@ -78,6 +91,12 @@ func lay(archive: StringName, index: int = 0) -> void: ## Its models, all at the
 		things.append(Gen5Thing.from(field.files, scene, row))
 
 
+func build(archive: StringName, model: int, movements: Array = []) -> Gen5Thing: ## One from single files, after those there are.
+	var files: Array = ([model] + movements).map(func(member: int) -> Array: return [archive, member])
+	things.append(Gen5Thing.from(field.files, {"files": files}, [0, 0, 0, range(1, files.size()).map(func(file: int) -> Array: return [file, 0])]))
+	return things.back()
+
+
 func place(index: int, at: Vector3, shown: bool = true) -> Gen5Thing: ## In units.
 	things[index].at = at
 	things[index].shown = shown
@@ -97,17 +116,49 @@ func played(thing: Gen5Thing, motion: int = 0) -> void: ## Until that animation 
 		await field.passed
 
 
+func darken(on: bool, slowness: int = 2) -> void: ## Both screens, until it is over (`FieldFadeTask_Create`).
+	field.fade_screens(Gen5FieldFade.BLACK, 0 if on else Gen5FieldFade.FULL, Gen5FieldFade.FULL if on else 0, slowness)
+	while field.fading():
+		await field.passed
+
+
+func come_round(thing: Gen5Thing, motion: int = 0) -> void: ## Until one that goes on and on is at its end.
+	while thing.motions[motion].at < thing.motions[motion].frames - 1:
+		await field.passed
+
+
+func only(index: int, which: Array, loops: bool = false) -> Gen5Thing: ## Shows it with these of its animations, from their start.
+	things[index].shown = true
+	for motion: int in things[index].motions.size():
+		things[index].motions[motion].on = false
+		if motion in which:
+			things[index].play(motion, loops)
+	return things[index]
+
+
+func wipe(out: bool) -> void: ## The upper screen alone (`GFL_WipeSet`).
+	field.start_fade(out, WIPE_STEPS, 1, 0 if out else 1)
+	while field.fading():
+		await field.passed
+
+
+static func clear_air() -> Dictionary: ## A [member haze] that is none, where the zone has one.
+	var none := PackedByteArray()
+	none.resize(FOG_ROWS)
+	return {"offset": 0, "slope": 0, "table": none}
+
+
 func body() -> Gen5Actor:
 	return field.player.body
 
 
-func act(action: int) -> void: ## The player does one of their movements to the end.
-	while not body().ready():
+func act(action: int, who: Gen5Actor = body()) -> void: ## The player or somebody else does one of their movements to the end.
+	while not who.ready():
 		await field.passed
-	body().order(action)
-	while not body().finished():
+	who.order(action)
+	while not who.finished():
 		await field.passed
-	body().drop_action()
+	who.drop_action()
 
 
 func jump_ahead() -> void:

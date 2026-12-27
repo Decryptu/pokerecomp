@@ -9,7 +9,7 @@ const Word := Gen5BattlePartyLayout.Word
 const COLOURED_ROWS: int = 15
 const FAINTED_ROW: int = 7 ## Of a plate, and the next one while it is pressed.
 
-var _fight: Gen5Battle
+var _fight: Gen5Battle ## None once it is over.
 var _asked: Dictionary = {}
 
 
@@ -18,8 +18,10 @@ func _dressed() -> Gen4BattleSkin:
 
 
 func _join() -> void:
-	_fight = (page as Gen5BattlePage).battle
-	party = _fight.mons.slice(0, Gen5BattleIds.PARTY_SIZE).map(func(mon: Gen5Battler) -> Dictionary: return {} if mon == null else as_it_is(mon))
+	_fight = (page as Gen5BattlePage).battle if page is Gen5BattlePage else null
+	party = state.party
+	if _fight != null:
+		party = _fight.mons.slice(0, Gen5BattleIds.PARTY_SIZE).map(func(mon: Gen5Battler) -> Dictionary: return {} if mon == null else as_it_is(mon))
 	kinds = Gen5BattlePartyLayout.kinds()
 	screens = Gen5BattlePartyLayout.screens()
 	_load([Member.FIRST_SHEET, Member.SECOND_SHEET] as Array[int], Member.TILES)
@@ -63,7 +65,7 @@ func row_of(button: int, look: Look) -> int:
 
 
 func fights(place: int) -> bool:
-	return place < _fight.clients[0].cover
+	return _fight != null and place < _fight.clients[0].cover
 
 
 func _is_out(place: int) -> bool:

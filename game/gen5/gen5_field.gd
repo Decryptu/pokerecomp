@@ -7,6 +7,9 @@ extends NdsField
 const NEEDS_FLASH: int = 1
 const LIT: int = 2
 const MUSIC_SWAPS: Dictionary[int, int] = {0x409: 0x40A} ## White's songs for Black's.
+const GOES_ON: Dictionary[StringName, int] = Gen5ScriptSubway.AWAY ## The next time, the game goes on where a script said.
+const AFTERWARDS: int = 0x4041 ## Set when a script then has more to tell.
+const GO_ON: int = 0x83B
 const OPENING := Vector2i(29, 30) ## The sequels' first two scripts, before the land is seen and after.
 const FIRST_ITEMS: Array[Array] = [[621, 437], [626, 437]] ## An Xtransceiver, by the player's gender, and a Pal Pad.
 const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
@@ -26,6 +29,7 @@ var dex: Gen5Dex
 var daycare: Gen5FieldDaycare
 var story: Gen5FieldStory
 var battles: Gen5FieldBattles
+var pair: Gen5FieldPair
 var scenes: Gen5FieldScenes
 var roamers: Gen5FieldRoamers
 var powers: Gen5PassPowers
@@ -51,6 +55,7 @@ var weather: int = 0
 var dark: bool = false ## The zone needs Flash.
 var lit: bool = false ## And it has been used.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
+var _named: int = -1 ## The label shown last.
 var _texts: Dictionary[int, PackedStringArray] = {}
 
 
@@ -70,6 +75,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	daycare = Gen5FieldDaycare.new(self)
 	story = Gen5FieldStory.new(self)
 	battles = Gen5FieldBattles.new(self)
+	pair = Gen5FieldPair.new(self)
 	scenes = Gen5FieldScenes.new(self)
 	roamers = Gen5FieldRoamers.new(self)
 	powers = Gen5PassPowers.new(files)
@@ -94,6 +100,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	daycare = null
 	story = null
 	battles = null
+	pair = null
 	scenes = null
 	camera = null
 	props = null
@@ -125,11 +132,21 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		else:
 			run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
-	var at := Vector3i(int(place.x), int(place.y), int(place.z))
-	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
-	player.restore(memory.get("player", {}))
-	encounters.phenomenon.restore(memory.get("phenomenon", {}))
-	run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
+	var elsewhere: Variant = state.extra.get(Gen5ScriptMaps.NEXT_ZONE)
+	var led: bool = state.flag(GOES_ON[family]) and elsewhere is Dictionary
+	state.set_flag(GOES_ON[family], false)
+	if led:
+		var at: Array = elsewhere.at
+		enter_zone({"zone": int(elsewhere.zone), "at": Vector3i(int(at[0]), int(at[1]), int(at[2])), "facing": int(elsewhere.facing)})
+		player.restore(memory.get("player", {}))
+	else:
+		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true})
+		player.restore(memory.get("player", {}))
+		encounters.phenomenon.restore(memory.get("phenomenon", {}))
+	if led and state.variable(AFTERWARDS) != 0:
+		run_script(GO_ON)
+	else:
+		run_task(_appear.bind(Gen5FieldChanges.Look.SEASON))
 
 
 func _begin_unseen() -> void: ## `EventFieldFirst_Callback`: a script sets the scene in the dark, and another plays it.
@@ -152,6 +169,7 @@ func store() -> void: ## Writes everything into [member state], ready to be save
 	state.place = {"map": zone, "x": at.x, "y": at.y, "z": at.z, "facing": player.body.facing}
 	memory["player"] = player.to_dict()
 	memory["phenomenon"] = encounters.phenomenon.to_dict()
+	memory["people"] = crowd.to_rows()
 
 
 func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
@@ -167,6 +185,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
 	sight.step()
+	crowd.heed(pad, sight.is_seen_by)
 	crowd.step_moves()
 	crowd.step()
 	_cross()
@@ -222,12 +241,9 @@ func song_of(there: Dictionary) -> int:
 	return MUSIC_SWAPS.get(song, song) if data.id in [RomRegistry.WHITE, RomRegistry.WHITE2] else song
 
 
-func companion() -> int: ## The trainer who fights beside the player and goes where they go, or 0.
-	return int(memory.get("companion", (memory.get("pair", {}) as Dictionary).get("trainer", 0)))
-
-
-func set_companion(trainer: int) -> void:
-	memory["companion"] = trainer
+func heal_party() -> void:
+	for mon: Dictionary in state.party:
+		Gen5Mon.heal(data, mon)
 
 
 func actor(id: int) -> Gen5Actor: ## The player for 0xFF, whoever follows them for 0xF2, or null.
@@ -304,9 +320,10 @@ func set_lit(on: bool) -> void: ## `FieldStatus_SetFlashUsed`
 	put({"kind": "flash", "on": on})
 
 
-func show_name() -> void: ## `PlaceName_OnZoneChange`
-	if header.label_window in [1, 3]:
+func show_name(again: bool = false) -> void: ## `PlaceName_OnZoneChange`: a place's own that was shown last only when it is to be seen [param again].
+	if header.label_window in [1, 3] and (again or header.label != _named):
 		put({"kind": "place_name", "map": zone})
+	_named = header.label
 
 
 func has_phenomenon(square: Vector3i) -> bool:
@@ -340,8 +357,11 @@ func reload_matrix() -> void:
 
 ## Puts the player down at `{zone}` and either the `warp` there and what they came `from`, as [method Gen5Events.weight]
 ## says, or `at` or `rail` and `facing`.
+## A saved game goes on `again` with the people it had, and no script begins the zone anew (`EventFieldContinue_Callback`).
 func enter_zone(to: Dictionary) -> void:
+	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
+	Gen5Days.catch_up(self)
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()
@@ -353,9 +373,13 @@ func enter_zone(to: Dictionary) -> void:
 	_put_down(to)
 	puzzle = Gen5FieldPuzzle.of(self, not to.get("again", false))
 	ground.puzzle = puzzle
-	host.zone_init()
-	Gen5Refuges.discover(files, state, zone)
-	crowd.enter_zone(zone, events)
+	if again:
+		host.enter(zone)
+		crowd.come_back(zone, events, memory.people)
+	else:
+		host.zone_init()
+		Gen5Refuges.discover(files, state, zone)
+		crowd.enter_zone(zone, events)
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
@@ -424,7 +448,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	Gen5Refuges.discover(files, state, zone)
 	host.zone_init()
 	body.map = zone
-	crowd.enter_zone(zone, events)
+	crowd.enter_zone(zone, events, true)
 	put({"kind": "zone", "zone": zone, "walked": true})
 
 

@@ -33,6 +33,7 @@ const CANCEL: int = Gen4List.CANCEL
 
 var page: Gen4Page
 var speed: int = 1 ## The option's.
+var ticks: int = 1 ## Of a text in a step: two on the pages that the games move at every vertical blank.
 var text_x: int = TEXT_X
 var auto: bool = false ## Texts go past their own stops, at the middle speed.
 var speaker := Vector2(128, 96) ## Where the tail points to on the screen; to be kept up to date while the speaker or the camera moves.
@@ -348,6 +349,7 @@ func _print(text: String) -> void:
 	_printer = Gen5Printer.new(_box, _font, text, Vector2i(text_x, 0))
 	_printer.by_touch = false
 	_printer.auto = auto
+	_printer.ticks = ticks
 	_printer.speed = 1 if auto else speed
 
 

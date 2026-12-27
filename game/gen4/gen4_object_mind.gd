@@ -176,6 +176,8 @@ static func _next_turn(way: int, round_way: int) -> int:
 
 func _pace_about(who: Gen4Object, crowd: Gen4Objects) -> void: ## `sub_02064C48`: `mind[1]` is the way back.
 	if who.mind[0] == 0:
+		if not _sets_off(who):
+			return
 		_turn_unless_spinning(who, Gen4Object.opposite(who.first_way) if who.mind[1] == 1 else who.first_way)
 		if who.mind[1] == 1 and who.at_home():
 			_turn_unless_spinning(who, Gen4Object.opposite(who.moving))
@@ -192,15 +194,35 @@ func _pace_about(who: Gen4Object, crowd: Gen4Objects) -> void: ## `sub_02064C48`
 
 func _turn_unless_spinning(who: Gen4Object, way: int) -> void:
 	who.moving = way
-	if not SPINNERS.has(who.trainer):
+	if _spin_of(who) < 0:
 		who.face(way)
 
 
+func _spin_of(who: Gen4Object) -> int: ## How a trainer turns round with every step: a row of [constant TURNS], or -1.
+	return SPINNERS.find(who.trainer)
+
+
+func _look_of(who: Gen4Object) -> int: ## How a trainer looks about after a few squares: 0 to both sides, else a row of [constant TURNS] and one, or -1.
+	return who.trainer - 4 if who.trainer >= 4 and who.trainer <= 6 else -1
+
+
+func _gait_of(_who: Gen4Object) -> int:
+	return Gen4ObjectAction.WALK
+
+
+func _look_frames(_who: Gen4Object) -> int:
+	return LOOK_FRAMES
+
+
+func _sets_off(_who: Gen4Object) -> bool: ## Nothing holds it back.
+	return true
+
+
 func _walk_or_mark_time(who: Gen4Object, way: int, stopped: int) -> void:
-	who.intend((Gen4ObjectAction.WALK if stopped == 0 else Gen4ObjectAction.SPOT) + way)
-	if SPINNERS.has(who.trainer):
+	who.intend((_gait_of(who) if stopped == 0 else Gen4ObjectAction.SPOT) + way)
+	if _spin_of(who) >= 0:
 		who.mind[4] = 1 if who.way_locked else 0
-		who.face(_next_turn(who.facing, who.trainer - SPINNERS[0]))
+		who.face(_next_turn(who.facing, _spin_of(who)))
 		who.way_locked = true
 	who.walking = true
 	who.mind[0] = 1
@@ -211,12 +233,14 @@ func _finish_walk(who: Gen4Object) -> void:
 		return
 	who.walking = false
 	who.mind[0] = 0
-	if SPINNERS.has(who.trainer) and who.mind[4] == 0:
+	if _spin_of(who) >= 0 and who.mind[4] == 0:
 		who.way_locked = false
 
 
 func _go_round(who: Gen4Object, crowd: Gen4Objects) -> void: ## `sub_02064EC8` and `sub_020650DC`: `mind[1]` is the side.
 	if who.mind[0] == 0:
+		if not _sets_off(who):
+			return
 		var home_x: bool = who.tile.x == who.first.x
 		var home_z: bool = who.tile.z == who.first.z
 		if who.mind[1] == 2 and (home_x if ALONG_X.has(who.movement) else home_z):
@@ -313,7 +337,7 @@ func _towards_runner(who: Gen4Object, crowd: Gen4Objects, ways: Array) -> int:
 ## Trainer types 4 to 6 stop after a few squares to look to both sides, or all round (`sub_020673C0`).
 ## `watch` holds the state, the squares walked, the way it came, the turn and its frames.
 func _looks_about(who: Gen4Object) -> bool:
-	if who.trainer < 4 or who.trainer > 6:
+	if _look_of(who) < 0:
 		return false
 	var moved: bool = who.tile.x != who.before.x or who.tile.z != who.before.z
 	if who.watch[0] == 0 and moved:
@@ -331,7 +355,7 @@ func _looks_about(who: Gen4Object) -> bool:
 			return true
 		who.watch[5] = 1
 	who.watch[4] += 1
-	if who.watch[4] < LOOK_FRAMES:
+	if who.watch[4] < _look_frames(who):
 		return true
 	who.watch[4] = 0
 	who.watch[3] += 1
@@ -345,10 +369,10 @@ func _looks_about(who: Gen4Object) -> bool:
 
 func _look_aside(who: Gen4Object) -> void:
 	var way: int = who.watch[2]
-	if who.trainer == 4:
+	if _look_of(who) == 0:
 		way = (0 if way >= 2 else 2) + who.watch[3] % 2
 	else:
 		for turn: int in who.watch[3] + 1:
-			way = _next_turn(way, who.trainer - 5)
+			way = _next_turn(way, _look_of(who) - 1)
 	who.watch[5] = 0
 	who.intend(Gen4ObjectAction.FACE + way)

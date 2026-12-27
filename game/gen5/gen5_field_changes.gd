@@ -145,6 +145,8 @@ func _enter_door(to: Dictionary, transition: int, look: Look) -> void: ## `Entra
 
 func _come_in(from: int, transition: int, turned: int) -> void: ## `EventWarpSequence_CreateIn`
 	var look: Look = Look.SEASON if turned >= 0 else _look(IN_LOOKS, from, _field.zone)
+	var plain: bool = transition in [Gen5Events.Transition.NONE, Gen5Events.Transition.MAT, Gen5Events.Transition.PAD, Gen5Events.Transition.GATE]
+	_field.pair.arrive(not plain and transition not in [Gen5Events.Transition.WALK_IN, Gen5Events.Transition.WALK_IN_TWICE])
 	match transition:
 		Gen5Events.Transition.PAD:
 			await _field.travel.come_down()
@@ -188,6 +190,7 @@ func walk() -> void: ## One square ahead, whatever is there.
 	var body: Gen5Actor = _field.player.body
 	body.drop_action()
 	body.paused = false
+	_field.pair.let_go(true)
 	body.order(Gen4ObjectAction.WALK + body.facing)
 	while not body.finished():
 		await _field.ticked
@@ -216,6 +219,7 @@ func cover(look: Look) -> void: ## `CallFieldMapEntranceOutTransition`
 	if WIPES.has(look):
 		_field.start_fade(true, WIPE_STEPS, 1, WIPES[look].x)
 		await _field.wait(WIPE_STEPS + 1)
+		_field.fades.main = -Gen5FieldFade.FULL
 	await _faded()
 
 
@@ -225,6 +229,8 @@ func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTr
 		await _field.ask({"kind": "screen", "screen": "season", "from": (season + 1) % 4, "to": _field.season()})
 		_field.fades.clear()
 		return
+	if look == Look.DISSOLVE or look == Look.CIRCLE or WIPES.has(look):
+		_field.fades.main = 0
 	if look == Look.DISSOLVE or look == Look.CIRCLE:
 		_field.fade_screens(Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, 0, -1)
 		_field.put({"kind": "dissolve", "frames": DISSOLVE_FRAMES})

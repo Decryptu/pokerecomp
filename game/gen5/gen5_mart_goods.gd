@@ -19,6 +19,7 @@ const COUNTED: Dictionary[Spent, int] = {Spent.MONEY: 22, Spent.PREMIER_BALLS: 3
 const PURCHASES: int = 21
 
 var shard: int = 0 ## What a tutor takes.
+var _dear: bool = false ## No Pass Power makes it cheaper.
 var _word: int = 0
 var _bits: Dictionary[int, int] = {} ## By move.
 var _powers: Gen5PassPowers
@@ -33,6 +34,11 @@ func _init(game_data: GameData, game_state: Gen5State, counter: int, powers: Gen
 		shard = TUTORS[counter][2]
 		_word = TUTORS[counter][3]
 		_lay_moves(Gen5Tables.of(data.gen4_files(), &"shop_tutors"), TUTORS[counter][0] * TUTOR_ROW, TUTORS[counter][1])
+	elif _family == Gen5Layout.FIRST and counter >= Counter.FIRST_CITY and counter <= Counter.LAST_CITY:
+		_dear = true
+		for row: Vector2i in Gen5City.new(data, state).goods(counter - Counter.FIRST_CITY):
+			items.append(row.x)
+			_prices[row.x] = row.y
 	elif counter == Counter.POINTS or counter == Counter.POINT_MACHINES:
 		kind = Kind.POINTS
 		_lay_points(Gen5Tables.of(data.gen4_files(), &"shop_points" if counter == Counter.POINTS else &"shop_point_machines"))
@@ -90,7 +96,7 @@ static func _list(files: Gen4Files, id: StringName, list: int) -> Array[int]:
 
 
 func price(item: int) -> int:
-	return _powers.share(Gen5PassPowers.Effect.BARGAIN, super(item)) if kind == Kind.ITEMS else super(item)
+	return _powers.share(Gen5PassPowers.Effect.BARGAIN, super(item)) if kind == Kind.ITEMS and not _dear else super(item)
 
 
 func name_of(item: int, count: int = 1) -> String:
@@ -99,6 +105,10 @@ func name_of(item: int, count: int = 1) -> String:
 
 func description(item: int) -> String:
 	return String(data.move(item).get("description", "")) if kind == Kind.MOVES else super(item)
+
+
+func move_of(item: int) -> int:
+	return Gen5Bag.machine_move(data, item) if kind != Kind.MOVES else 0
 
 
 func pictured() -> bool:

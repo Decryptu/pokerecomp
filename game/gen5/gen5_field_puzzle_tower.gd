@@ -21,7 +21,6 @@ const MACHINE_SOUND: StringName = &"SEQ_SE_SW_MDUN_BL_06"
 const LIFT_SOUND: int = 7
 const OPENS: Vector2i = Vector2i(0, 14) ## Pictures of a door's animation.
 const CLOSES: Vector2i = Vector2i(15, 29)
-const SCREENS: int = Gen5FieldFade.MAIN_BLACK | Gen5FieldFade.SUB_BLACK
 const FADE: int = 4
 const LIFT_VIEW: Array[int] = [0x1758, 0, 181] ## Pitch, yaw and distance.
 const LIFT_TARGET := Vector3(106, 17, 28)
@@ -141,8 +140,8 @@ func tower_call_lift_event(_values: PackedInt32Array) -> void:
 
 
 func _shut_eyes(shut: bool) -> void:
-	field.fade_screens(SCREENS, 0 if shut else Gen5FieldFade.FULL, Gen5FieldFade.FULL if shut else 0, FADE)
-	while field.fading() or field.camera.moving():
+	await darken(shut, FADE)
+	while field.camera.moving():
 		await field.passed
 
 

@@ -7,6 +7,7 @@ const MAIN_BLACK: int = 1
 const SUB_BLACK: int = 2
 const MAIN_WHITE: int = 4
 const SUB_WHITE: int = 8
+const BLACK: int = MAIN_BLACK | SUB_BLACK
 const FULL: int = 16
 const PACE: int = 2 ## The field counts two of the screen's frames at once.
 const SLOW: int = 4
@@ -37,9 +38,13 @@ func screens(out: bool, white: bool, quick: bool) -> void: ## `FieldFadeTCB_Star
 
 
 func clear() -> void: ## At once.
+	hold(0)
+
+
+func hold(level: int) -> void: ## Both screens, until the next fade.
 	_mode = 0
-	main = 0
-	sub = 0
+	main = level
+	sub = level
 
 
 func running() -> bool:

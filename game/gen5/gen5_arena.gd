@@ -19,7 +19,6 @@ const TURNING_AT: Array[int] = [10, -15]
 const SHADOW_COLOURS: int = 355
 const GROUND_AT: Array[int] = [0x572F, -0xCB7D]
 const GROUND_SIZE: Array[float] = [1.0, 1.2, 1.5, 1.0]
-const SHADOW_OF_ALL: int = 1
 const FIGHTERS: int = 14 ## Eight Pokémon and six trainers.
 const TRAINERS: int = 8
 const HOMES: Array[Array] = [
@@ -77,7 +76,7 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	fighters.resize(FIGHTERS)
 	_shades = Nds2d.palette(_files.unpacked(ARCHIVE, member(_sequel, SHADOW_COLOURS)))
 	add_child(camera)
-	var row: Dictionary = _place_row(int(place.get("background", 0)), int(place.get("terrain", 0)))
+	var row: Dictionary = place_row(_files, _sequel, int(place.get("background", 0)), int(place.get("terrain", 0)))
 	var season: int = int(place.get("season", 0)) if row["seasonal"] else 0
 	_light(place.get("light", Gen4TitleView.WHITE), place.has("light") and bool(row["lit"]))
 	_scenery = _stand_up(_field_files(int(place.get("scenery", row["field"])), int(place.get("variant", season))))
@@ -101,13 +100,14 @@ func _shape() -> Dictionary[StringName, int]:
 	return SECOND if _sequel else FIRST
 
 
-func _place_row(background: int, terrain: int) -> Dictionary:
-	var shape: Dictionary[StringName, int] = _shape()
-	var table: PackedByteArray = _files.member(TABLES, 0)
-	var at: int = mini(background, table.size() / (2 + shape[&"terrains"] * 2 + shape[&"padding"]) - 1) * (2 + shape[&"terrains"] * 2 + shape[&"padding"])
-	terrain = clampi(terrain, 0, shape[&"terrains"] - 1)
+static func place_row(files: Gen4Files, sequel: bool, background: int, terrain: int) -> Dictionary: ## What `battle_bg_data` says of a place.
+	var terrains: int = (SECOND if sequel else FIRST)[&"terrains"]
+	var size: int = 2 + terrains * 2 + (SECOND if sequel else FIRST)[&"padding"]
+	var table: PackedByteArray = files.member(TABLES, 0)
+	var at: int = mini(background, table.size() / size - 1) * size
+	terrain = clampi(terrain, 0, terrains - 1)
 	var field: int = table[at + 2 + terrain]
-	return {"lit": table[at] != 0, "seasonal": table[at + 1] != 0, "field": table[at + 2] if field == NOWHERE else field, "stage": table[at + 2 + shape[&"terrains"] + terrain]}
+	return {"lit": table[at] != 0, "seasonal": table[at + 1] != 0, "field": table[at + 2] if field == NOWHERE else field, "stage": table[at + 2 + terrains + terrain]}
 
 
 func _numbers(table: int, row: int, start: int, stride: int, column: int, per_row: int) -> PackedInt32Array: ## A model's and its animations'.

@@ -27,6 +27,7 @@ var _report: Gen5SaveReport
 var _question: Gen5SaveQuestion
 var _next := Callable() ## Draws the view that comes, once this one is dark.
 var _open: bool = false ## The menu, or what it leads to.
+var _mart: Gen5Mart ## On the upper screen.
 
 
 func _init(over: Gen4Page, from: Gen5Field) -> void:
@@ -37,7 +38,7 @@ func _init(over: Gen4Page, from: Gen5Field) -> void:
 
 
 func busy() -> bool:
-	return _open or _question != null or _next.is_valid()
+	return _open or _question != null or _mart != null or _next.is_valid()
 
 
 func closed() -> bool:
@@ -52,6 +53,9 @@ func take(row: Dictionary) -> bool: ## Whether [param row] is about this screen.
 			_change(_show_report if row.get("shows", "") == "report" else _rest)
 		"save":
 			_save_for_script()
+		"shop":
+			_mart = Gen5Mart.new(page, row["goods"], field)
+			answer = null
 		_:
 			return false
 	return true
@@ -127,6 +131,8 @@ func step(pad: Gen4Pad) -> void:
 		_next = Callable()
 		draw.call()
 		return
+	if _mart != null:
+		_step_mart(pad)
 	if _report != null:
 		_report.step()
 	if _question != null:
@@ -135,6 +141,14 @@ func step(pad: Gen4Pad) -> void:
 			_after_save(_question.told)
 	elif _menu != null:
 		_step_menu(pad)
+
+
+func _step_mart(pad: Gen4Pad) -> void:
+	_mart.step(pad)
+	if _mart.done:
+		_mart.close()
+		_mart = null
+		answer = 0
 
 
 func _step_menu(pad: Gen4Pad) -> void:
@@ -197,6 +211,9 @@ func leave() -> void: ## Before another page takes both screens; [method _rest] 
 
 
 func close() -> void:
+	if _mart != null:
+		_mart.close()
+	_mart = null
 	leave()
 	page = null
 	field = null

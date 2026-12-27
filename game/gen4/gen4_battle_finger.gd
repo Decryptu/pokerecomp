@@ -25,13 +25,17 @@ var _degrees: int = 0
 var _falling: int = 0
 
 
-func _init(page: Gen4Page) -> void:
-	var from: Array = PICTURES.get(Gen4Layout.family(page.data.id), PICTURES_ELSEWHERE)
-	page.bottom.sprite_colours.load(page.files, from[0], from[1] + 1, ROW, 1)
-	_sprite = page.bottom.sprite(Gen4Cells.open(page.files, from[0], from[1], from[1] + 2, from[1] + 3), 0, Vector2i.ZERO)
-	_sprite.row = ROW
+func _init(page: Gen4Page, row: int = ROW) -> void:
+	_sprite = page.bottom.sprite(_open(page, row), 0, Vector2i.ZERO)
+	_sprite.row = row
 	_sprite.speed = 1.0
 	_sprite.visible = false
+
+
+func _open(page: Gen4Page, row: int) -> Gen4Cells:
+	var from: Array = PICTURES.get(Gen4Layout.family(page.data.id), PICTURES_ELSEWHERE)
+	page.bottom.sprite_colours.load(page.files, from[0], from[1] + 1, row, 1)
+	return Gen4Cells.open(page.files, from[0], from[1], from[1] + 2, from[1] + 3)
 
 
 func show(place: Vector2i) -> void:

@@ -144,6 +144,10 @@ static func _iv_bits(mon: Dictionary, counts: Callable) -> int:
 	return out
 
 
+static func types(data: GameData, mon: Dictionary) -> Array: ## Whole numbers, which the cache's records do not hold.
+	return super(data, mon).map(func(type: Variant) -> int: return int(type))
+
+
 static func adjust_friendship(data: GameData, mon: Dictionary, event: Friendship, location: int, random: Gen3Random) -> void:
 	if event == Friendship.WALK_CYCLE and _below(random, 2) != 0 or bool(mon["egg"]) or not FRIENDSHIP_ROWS.has(event):
 		return

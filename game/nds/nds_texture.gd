@@ -161,6 +161,20 @@ static func picture(kind: int, area: Vector2i, texels: PackedByteArray, words: P
 	return Image.create_from_data(area.x, area.y, false, Image.FORMAT_RGBA8, _coloured(_bytes(kind, texels), _table(kind, words, clear)))
 
 
+func paint(texture: String, palette: String, picture: Image, words: PackedByteArray) -> void: ## Puts a picture of indices and its sixteen colours in the place of one that has as many.
+	var number: int = textures.find(texture)
+	var row: int = palettes.find(palette)
+	if number < 0 or row < 0:
+		return
+	var texels: PackedByteArray = picture.get_data()
+	var at: int = _texels + ((_parameters(number) & 0xFFFF) << 3)
+	for index: int in texels.size() / 2:
+		_file[at + index] = texels[index * 2] | texels[index * 2 + 1] << 4
+	at = _start(row, COLOURS_16)
+	for index: int in words.size():
+		_file[at + index] = words[index]
+
+
 func by_place() -> PackedInt32Array: ## Its textures in the order of their texels, which is that of an animation's frames.
 	var out: Array = range(count())
 	out.sort_custom(func(one: int, other: int) -> bool: return _parameters(one) & 0xFFFF < _parameters(other) & 0xFFFF)

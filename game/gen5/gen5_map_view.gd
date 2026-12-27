@@ -43,7 +43,7 @@ func _make_block() -> Gen4MapViewBlock:
 
 func _make_sheet(graphics: int) -> Gen4MapViewSheet:
 	if graphics < 0:
-		return Gen5MapViewSheet.effect(files, family == Gen5Layout.FIRST, Gen4MapViewEffect.look(graphics), camera.global_basis.z)
+		return Gen5MapViewSheet.effect(files, family == Gen5Layout.FIRST, Gen4MapViewEffect.look(graphics), camera.basis.z)
 	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", area().data.actor_colour))
 
 
@@ -101,8 +101,6 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	things = Gen5MapViewProps.new(self)
 	if field.dark:
 		_flash = Gen5MapViewFlash.new(self, field.lit)
-	if is_inside_tree():
-		_rehearse()
 
 
 func close() -> void:

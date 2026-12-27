@@ -38,7 +38,7 @@ func can(what: StringName) -> Answer: ## A move of [constant MOVES], `&"rope"`, 
 		return Answer.ALREADY
 	if not _is_here(what):
 		return Answer.NOT_HERE
-	return Answer.WITH_PARTNER if what in CARRIES and _field.companion() != 0 else Answer.ALLOWED
+	return Answer.WITH_PARTNER if what in CARRIES and _field.pair.together() else Answer.ALLOWED
 
 
 func _is_here(what: StringName) -> bool:
