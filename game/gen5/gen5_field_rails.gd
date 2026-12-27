@@ -96,6 +96,11 @@ func change_over(way: int) -> void:
 	var body: Gen5Actor = _field.player.body
 	if here == null or way < 0 or not body.ready() or Gen5FieldTiles.kind(body.under) not in JOINTS or not Gen5FieldTiles.shut(_field.player.square_ahead(way)):
 		return
+	change(way)
+
+
+func change(way: int) -> void: ## The same wherever they stand (`FieldMapControlHybrid_ReplacePlayer`).
+	var body: Gen5Actor = _field.player.body
 	if body.rail:
 		_step_off(body, way)
 		return

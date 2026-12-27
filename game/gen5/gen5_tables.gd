@@ -237,6 +237,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [94, 0x021F05A4, 4692, 0x00000000],
 		RomRegistry.WHITE2: [94, 0x021F05E4, 4692, 0x00000000],
 	},
+	&"icirrus_places": { ## Icirrus: where three switches and what each moves stand.
+		RomRegistry.BLACK: [45, 0x021F3B80, 72, 0x00128000],
+		RomRegistry.WHITE: [45, 0x021F3BA0, 72, 0x00128000],
+		RomRegistry.BLACK2: [98, 0x021EF140, 72, 0x00128000],
+		RomRegistry.WHITE2: [98, 0x021EF180, 72, 0x00128000],
+	},
 }
 
 
