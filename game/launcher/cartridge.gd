@@ -23,6 +23,10 @@ const ART: Dictionary = {
 	&"platinum": preload("res://assets/cartridges/platinum.webp"),
 	&"heartgold": preload("res://assets/cartridges/heartgold.webp"),
 	&"soulsilver": preload("res://assets/cartridges/soulsilver.webp"),
+	&"black": preload("res://assets/cartridges/black.webp"),
+	&"white": preload("res://assets/cartridges/white.webp"),
+	&"black2": preload("res://assets/cartridges/black2.webp"),
+	&"white2": preload("res://assets/cartridges/white2.webp"),
 }
 
 ## Every card is a Game Boy shell's box; a wider shell is centred across it.
@@ -43,7 +47,7 @@ const DS_SHELL: Dictionary = {
 	"grip": Rect2(0.10, 0.062, 0.80, 0.13),
 	"label": Rect2(0.10, 0.215, 0.80, 0.65),
 }
-const SHELLS: Dictionary = {RomRegistry.GEN3: GBA_SHELL, RomRegistry.GEN4: DS_SHELL}
+const SHELLS: Dictionary = {RomRegistry.GEN3: GBA_SHELL, RomRegistry.GEN4: DS_SHELL, RomRegistry.GEN5: DS_SHELL}
 
 const BAY_ICON_SIDE: float = 44.0
 const FAR_BAY_ICON_SIDE: float = 26.0

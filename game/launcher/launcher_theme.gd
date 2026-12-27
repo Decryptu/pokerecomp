@@ -50,6 +50,10 @@ const GAME_TINTS: Dictionary = {
 	&"platinum": Color("#8b8992"),
 	&"heartgold": Color("#c8912a"),
 	&"soulsilver": Color("#a9bccf"),
+	&"black": Color("#5b6068"),
+	&"white": Color("#d5d8dc"),
+	&"black2": Color("#1f8fd6"),
+	&"white2": Color("#f0a27c"),
 }
 
 var mode: StringName = LIGHT

@@ -1,14 +1,13 @@
 # External source references
 
-The pret disassemblies are the authoritative reference for original game behaviour; ports and other
-recompilations are secondary. All are comparison sources, never project content: never copy a ROM,
-extracted cartridge data or a whole external checkout into the project history.
+The pret disassemblies are the authority on original behaviour, and for Generation 5, which pret has not, the two
+matching decompilations below. Ports and other recompilations are secondary. All are comparison sources, never project
+content: never copy a ROM, extracted data, a whole checkout or `pokebw2`'s GPL-3.0 code into the project history.
 
 ## Pinned repositories
 
-The exact revisions used by the local workflow are recorded in
-[`references.lock`](../references.lock); its `sources` line lists which
-checkouts the fetch and status scripts manage.
+[`references.lock`](../references.lock) records the exact revisions and, on its `sources` line, the checkouts the
+fetch and status scripts manage.
 
 | Game | Repository | Pinned revision | Useful areas |
 | --- | --- | --- | --- |
@@ -22,10 +21,11 @@ checkouts the fetch and status scripts manage.
 | Diamond and Pearl | [pret/pokediamond](https://github.com/pret/pokediamond) | `b623abef1b4dfe204ca50aab42447ac00c134290` | Generation 4 data, scripts and what differs from Platinum |
 | Platinum | [pret/pokeplatinum](https://github.com/pret/pokeplatinum) | `fe02bc64bbfbb05a09bc08f19827ef176240696c` | The fullest Generation 4 source; its `xmap` branch gives every symbol's address |
 | HeartGold and SoulSilver | [pret/pokeheartgold](https://github.com/pret/pokeheartgold) | `da82c9d3c31ead534cc587721d8ab383fc608006` | The same for HeartGold and SoulSilver, with an `xmap` branch |
+| Black and White | [Project-Holon/aletheia](https://github.com/Project-Holon/aletheia) | `4f0f3bb3df49367537e40abdf4bc0d2ee8d46214` | Generation 5 C source in `src/game`; `docs/ASSETS.md` says which archive holds what |
+| Black 2 and White 2 | [fuddlesworth/pokebw2](https://github.com/fuddlesworth/pokebw2) | `0d9be105b563c48dbff260a1e8d2e127f91ae35b` | The same for the sequels, with names, the data as text in `res/` and its formats in `docs/data.md` |
 | Crystal, C port | [DanZC/suiCune](https://github.com/DanZC/suiCune) | `201d70028249b3297c441be195489e579bbf231a` | Secondary reference only: a C99 rewrite of pokecrystal, useful for how a routine reads once the GameBoy hardware assumptions are removed. Behavior is settled against pret, never against this port. |
 
-The lock file is the source of truth. The branch name recorded there is the
-upstream branch the revision was pinned from, never a substitute for the hash.
+The lock file is the source of truth; its branch names say where a revision was pinned from, never replace the hash.
 
 Each pret checkout builds a ROM that is byte for byte the retail cartridge: the hashes in its `roms.sha1`
 (Generation 3: one `<build>.sha1` per build) are the ones [`RomRegistry`](../game/rom/rom_registry.gd)
@@ -33,6 +33,7 @@ matches a dump against. The build's `.sym` file (Generation 3: `.map`) gives sym
 layouts, stronger evidence than searching a dump for known bytes. Building needs `rgbds` (Generation 3:
 `agbcc` and an ARM binutils) and writes into the checkout, so build a copy outside `.references/`.
 Generation 4 needs no build: `git show origin/xmap:<file>.xMAP` lists each symbol's module, address and size.
+Generation 5 needs none either: `config/<version>/arm9/**/symbols.txt` (pokebw2) and `layout/` (aletheia) list them.
 
 A Generation 3 `.map` omits `static` tables; `arm-none-eabi-nm -S` on the
 build's `.elf` lists them, with every symbol's size. `agbcc` is
@@ -68,8 +69,7 @@ GEN2_REFERENCE_ROOT=/path/to/reference-cache bash tools/fetch_reference_sources.
 bash tools/reference_status.sh /path/to/reference-cache
 ```
 
-Updating a pin is deliberate: inspect the changes, update `references.lock`, and
-record why.
+Updating a pin is deliberate: inspect the changes, update `references.lock`, and record why.
 
 ## Source lookup guide
 

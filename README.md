@@ -20,7 +20,7 @@ cartridge dump is SHA-1 verified, decoded once into a cache, then released. No g
 ships here: bring your own ROM.
 
 Diamond, Pearl, Platinum, HeartGold and SoulSilver are in development and hidden:
-*Settings*, *Advanced*, *Dev cartridges* offers them.
+*Settings*, *Advanced*, *Dev cartridges* offers them, and shows Black, White, Black 2 and White 2, which do not play yet.
 
 ## Download
 
