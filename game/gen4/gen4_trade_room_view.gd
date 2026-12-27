@@ -26,7 +26,8 @@ const CAPSULE_AT := Vector2i(28, 22)
 const MEET_X: Array[int] = [48, 176]
 const MEET_Y: Dictionary[StringName, int] = {&"heartgold": 32}
 const MEET_Y_ELSEWHERE: int = 48
-const NAME_Y: Dictionary[StringName, int] = {&"heartgold": 8}
+const MET_ROW: Dictionary[StringName, int] = {&"heartgold": 8}
+const MET_ROW_ELSEWHERE: int = 10
 const SLIDE: int = 20
 const BETWEEN_AT := Vector2i(96, 66)
 const PICTURE_AT: Array[Vector2i] = [Vector2i(63, 88), Vector2i(192, 88)]
@@ -76,7 +77,7 @@ func _init(game_data: GameData, both: Gen4Surface, details: Gen4Surface) -> void
 	for slot: int in QUIT:
 		_names.append(_window(grid, Layer.NAMES, Rect2i(SLOTS[slot] / 8 + Vector2i(0, 3), Vector2i(8, 2))))
 	for side: int in 2:
-		_met.append(_window(grid, Layer.NAMES, Rect2i(4 + 16 * side, 10, 8, 2)))
+		_met.append(_window(grid, Layer.NAMES, Rect2i(4 + 16 * side, MET_ROW.get(family, MET_ROW_ELSEWHERE), 8, 2)))
 		_cards[side] = [Rect2i(4, 1, 9, 2), Rect2i(4, 3, 8, 2), Rect2i(2, 19, 7, 2), Rect2i(2, 21, 12, 2)].map(func(area: Rect2i) -> Gen4Window:
 			return _window(cards, Layer.TALK, Rect2i(area.position + Vector2i(16 * side, 0), area.size)))
 
@@ -114,9 +115,12 @@ func _make_sprites() -> void:
 	var files: Gen4Files = data.gen4_files()
 	var things: Gen4Cells = Gen4Cells.open(files, ARCHIVE, Member.GRID_SPRITES, Member.GRID_SPRITES + 1, Member.GRID_SPRITES + 2)
 	var marks: Gen4Cells = Gen4Cells.open(files, ARCHIVE, Member.CARD_SPRITES, Member.CARD_SPRITES + 1, Member.CARD_SPRITES + 2)
+	var balls: Gen4Cells = marks
+	if family == &"heartgold":
+		balls = Gen4Cells.open(files, ARCHIVE, Member.CARD_SPRITES, Member.CARD_SPRITES + 1, Member.CARD_SPRITES + 2).one_row()
 	for whose: int in 2:
 		_cursors.append(_sprite(grid, things, CURSORS[whose][0], SLOTS[whose], 100 + whose))
-		_balls.append(_sprite(cards, marks, 0, BALL_AT[whose], 1))
+		_balls.append(_sprite(cards, balls, 0, BALL_AT[whose], 1))
 		_genders.append(_sprite(cards, marks, 0, GENDER_AT[whose], 1))
 	for slot: int in QUIT:
 		var at: Vector2i = SLOTS[slot] + ICON_AT
@@ -201,7 +205,7 @@ func slide(chosen: Array[int], step_now: int) -> void:
 
 func meet(chosen: Array[int]) -> void:
 	for side: int in 2:
-		_met[side].write_centred(_font, name_of(data, mons[chosen[side]]), NAME_Y.get(family, 1))
+		_met[side].write_centred(_font, name_of(data, mons[chosen[side]]), 1)
 	show_card(1, mons[chosen[1]])
 	_between.visible = true
 
@@ -218,7 +222,7 @@ func hide_card(side: int) -> void: ## `TradeRoom_HideMonDetailCard`
 func show_card(side: int, mon: Dictionary) -> void: ## `TradeRoom_ShowMonDetailCard`
 	hide_card(side)
 	_show_picture(side, mon)
-	_show_ball(side, Gen4Mon.ball_of(mon))
+	_show_ball(side, Gen4Mon.ball_of(data, mon))
 	var gender: int = Gen4Mon.gender(data, mon)
 	var named: bool = int(mon["species"]) not in Gen4PartyPanels.NIDORAN or Gen4Mon.has_nickname(data, mon)
 	_genders[side].visible = named and not bool(mon["egg"]) and gender in [Gen4Mon.GENDER_MALE, Gen4Mon.GENDER_FEMALE]

@@ -14,8 +14,6 @@ const WORMADAM: int = 413
 const ROTOM: int = 479
 const GIRATINA: int = 487
 const SHAYMIN: int = 492
-const LAST_SINNOH_BALL: int = 16
-const JOHTO_BALL_ITEMS: int = 492
 const ARCEUS: int = 493
 const FORM_MEMBERS: Dictionary = {DEOXYS: [496, 3], WORMADAM: [499, 2], GIRATINA: [501, 1], SHAYMIN: [502, 1], ROTOM: [503, 5]} ## `Pokemon_GetFormNarcIndex`: the first form's file, and how many there are.
 const ROTOM_MOVES: Array[int] = [0, 315, 56, 59, 403, 437] ## Overheat, Hydro Pump, Blizzard, Air Slash, Leaf Storm.
@@ -429,13 +427,19 @@ static func set_catch_data(data: GameData, mon: Dictionary, trainer: Dictionary,
 
 
 static func put_in_ball(mon: Dictionary, ball: int, johto: bool) -> void: ## Johto has a byte of its own, and Sinnoh is told of a Poké Ball for one it does not know.
-	var number: int = ball - JOHTO_BALL_ITEMS + LAST_SINNOH_BALL + 1 if ball >= JOHTO_BALL_ITEMS else ball
+	var number: int = Gen4BallSparks.ball_of(ball)
 	mon["ball_hgss"] = number if johto else 0
-	mon["ball"] = POKE_BALL if number > LAST_SINNOH_BALL else number
+	mon["ball"] = POKE_BALL if number > Gen4BallSparks.LAST_ITEM else number
 
 
-static func ball_of(mon: Dictionary) -> int: ## `MON_DATA_POKEBALL`
-	return int(mon.get("ball_hgss", 0)) if int(mon.get("ball_hgss", 0)) != 0 else int(mon["ball"])
+static func ball_of(data: GameData, mon: Dictionary) -> int: ## `MON_DATA_POKEBALL`: Sinnoh does not look at Johto's byte.
+	var johto: int = int(mon.get("ball_hgss", 0)) if Gen4Layout.family(data.id) == &"heartgold" else 0
+	return johto if johto != 0 else Gen4BallSparks.ball_of(int(mon["ball"]))
+
+
+static func ball_item(data: GameData, mon: Dictionary) -> int:
+	var ball: int = ball_of(data, mon)
+	return ball + Gen4BallSparks.JOHTO_ITEMS - Gen4BallSparks.LAST_ITEM - 1 if ball > Gen4BallSparks.LAST_ITEM else ball
 
 
 static func apply_pokerus(party: Array, random: Gen3Random) -> bool: ## `Pokemon_ApplyPokerus`, after a battle: three chances in 65536.

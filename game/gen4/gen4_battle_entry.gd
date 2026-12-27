@@ -44,7 +44,7 @@ func _place(battler: int, slot: int) -> void: ## `BattleSystem_InitBattleMon`: c
 	who.ot_id = int(mon["ot_id"])
 	who.ot_gender = int(mon["ot_gender"])
 	who.ot_name = String(mon["ot_name"])
-	who.ball = Gen4Mon.ball_of(mon)
+	who.ball = Gen4Mon.ball_of(data, mon)
 	who.weight = _weight(who.species, who.form)
 	who.nickname = String(mon["nickname"])
 	who.times_damaged = 0

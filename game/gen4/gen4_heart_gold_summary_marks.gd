@@ -76,7 +76,7 @@ func _ball_cells(ball: int) -> Gen4Cells:
 
 
 func show_mon(mon: Dictionary) -> void:
-	var ball: int = mini(Gen4Mon.ball_of(mon), BALL_ROWS.size() - 1)
+	var ball: int = mini(Gen4Mon.ball_of(data, mon), BALL_ROWS.size() - 1)
 	_ball.show_cells(_ball_cells(ball))
 	surface.sprite_colours.load(data.gen4_files(), OWN, Member.BALL_COLOURS + BALL_ROWS[ball], Row.BALL, 1)
 	_show_signs(mon)

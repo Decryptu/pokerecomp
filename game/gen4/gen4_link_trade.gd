@@ -40,7 +40,7 @@ static func received(data: GameData, state: Gen4State, mon: Dictionary, from: Ge
 	var family: StringName = Gen4Layout.family(data.id)
 	out.merge({"capsule": 0, "seals": []}, true)
 	out.erase("aprijuice")
-	if family != &"heartgold" and int(out["ball"]) > Gen4Mon.LAST_SINNOH_BALL:
+	if family != &"heartgold" and int(out["ball"]) > Gen4BallSparks.LAST_ITEM:
 		Gen4Mon.put_in_ball(out, int(out["ball"]), true)
 	if bool(out["egg"]):
 		out.merge({"met_location": EGG_PLACE, "met_date": Gen4Journal.today().slice(0, 3)}, true)

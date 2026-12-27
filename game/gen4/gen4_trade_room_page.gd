@@ -12,7 +12,7 @@ const MUSIC: Dictionary[StringName, Array] = {&"heartgold": [&"SEQ_GS_POKESEN", 
 const MUSIC_ELSEWHERE: Array = [&"SEQ_PC_01", &"SEQ_PC_02"] ## By day and by night.
 const TALK := Rect2i(2, 19, 27, 4)
 const CHOOSE := Rect2i(2, 21, 20, 2)
-const SELECTED := Rect2i(2, 19, 14, 4)
+const SELECTED: Array[Rect2i] = [Rect2i(2, 19, 14, 4), Rect2i(2, 21, 27, 2)] ## The other is Johto's.
 const MENUS: Array[Vector3i] = [Vector3i(20, 17, 11), Vector3i(20, 19, 11)] ## Whose: corner and width.
 const TOUCH_MENUS: Array[Vector3i] = [Vector3i(17, 9, 13), Vector3i(17, 12, 13)]
 const TOUCH_ROW: int = 13
@@ -218,7 +218,7 @@ func _show_other() -> void:
 
 
 func _choice(whose: int, may_trade: bool) -> Choice:
-	_tell(SELECTED, Gen4TradeRoomView.Entry.SELECTED, [view.mons[_chosen[whose]]])
+	_tell(SELECTED[int(_johto)], Gen4TradeRoomView.Entry.SELECTED, [view.mons[_chosen[whose]]])
 	var choices: Array = Choice.values()
 	if not may_trade:
 		choices.erase(Choice.TRADE)
