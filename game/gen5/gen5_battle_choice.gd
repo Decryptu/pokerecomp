@@ -126,7 +126,7 @@ func why_no_escape(client: Client) -> Array:
 
 
 func run_mode() -> String:
-	return RUNS[0 if type == WILD else 1 if type == TRAINER else 2]
+	return RUNS[0 if type in [WILD, TUTORIAL] else 1 if type == TRAINER else 2]
 
 
 func alert(text: Array) -> void: ## Waits for a button.
@@ -175,7 +175,7 @@ func _prompt(mon: Gen5Battler) -> Dictionary:
 
 
 func can_use_bag() -> bool:
-	return type in [WILD, TRAINER] and not bool(setup.get("no_bag", false)) or setup.has("launcher")
+	return type in [WILD, TRAINER, TUTORIAL] and not bool(setup.get("no_bag", false)) or setup.has("launcher")
 
 
 func _before_at() -> int: ## The Pokémon whose order can still be taken back, -1 for none.
