@@ -7,7 +7,8 @@ extends RefCounted
 ## [param how] has `count`, `visible`, `at` and `height` in tiles, `wide` the tiles of a row, `plane` its background,
 ## `lit` the colours under the cursor, `across` the pixels where the pen finds a row, `bar`, `up` and `down` the areas
 ## of the rest, `draw` (item, window) and `moved` (item), and for a list that goes on above `upper` (y), which
-## answers how much of a row there and of what is behind it is seen, in sixteenths.
+## answers how much of a row there and of what is behind it is seen, in sixteenths. `riders` (item, above) answers
+## the sprites that go with a row, each placed from the row's top, and `pushed` is `lit` while a page flashes it.
 
 enum Told { NONE, SHOWN, MOVED, SCROLLED, PAGED_UP, PAGED_DOWN, TOP, BOTTOM, FIRST, LAST, RAILED, DRAGGED, CHOSEN }
 enum State { READY, SCROLLING, RAIL, DRAG, RESTING }
@@ -38,6 +39,7 @@ var idle: bool = true ## The step began with nothing of its own to do: the page 
 var how: Dictionary
 var blink: Gen5Blink ## Of the colours under the cursor.
 var windows: Array[Dictionary] = [{}, {}] ## By item, on the lower screen and on the upper one.
+var riders: Array[Dictionary] = [{}, {}] ## The same, their sprites.
 var _page: Gen4Page
 var _state: State = State.READY
 var _after: State = State.READY
@@ -96,13 +98,40 @@ func item() -> int:
 
 
 func refresh() -> void: ## Every row drawn anew.
-	for shown: Dictionary in windows:
-		for number: int in shown:
-			(shown[number] as Node).free()
-		shown.clear()
+	for above: int in 2:
+		for number: int in windows[above].keys():
+			drop(number, above)
 	_place()
 	_light()
 	(how.moved as Callable).call(item())
+
+
+func refresh_riders() -> void:
+	for above: int in 2:
+		for number: int in windows[above]:
+			_drop_riders(number, above)
+			_mount(number, above)
+	_place()
+
+
+func drop(number: int, above: int) -> void:
+	(windows[above][number] as Node).free()
+	windows[above].erase(number)
+	_drop_riders(number, above)
+
+
+func _drop_riders(number: int, above: int) -> void:
+	for rider: Gen4Sprite in riders[above].get(number, []):
+		rider.free()
+	riders[above].erase(number)
+
+
+func _mount(number: int, above: int) -> void:
+	if how.has("riders"):
+		var own: Array = (how.riders as Callable).call(number, above == 1)
+		for rider: Gen4Sprite in own:
+			rider.set_meta(&"at", rider.position)
+		riders[above][number] = own
 
 
 func y_of(number: int, above: bool = false) -> int:
@@ -116,15 +145,19 @@ func _place() -> void:
 		var height: int = int(how.height) * Nds2d.TILE
 		for number: int in shown.keys():
 			if y_of(number, above == 1) <= -height or y_of(number, above == 1) >= Gen4Surface.SIZE.y:
-				(shown[number] as Node).free()
-				shown.erase(number)
+				drop(number, above)
 		var first: int = scroll - (Gen4Surface.SIZE.y / height + 1) * above - 1
 		for number: int in range(maxi(0, first), mini(how.count, first + Gen4Surface.SIZE.y / height + 3)):
 			var y: int = y_of(number, above == 1)
 			if y > -height and y < Gen4Surface.SIZE.y:
 				if not shown.has(number):
 					shown[number] = _window(number, above == 1)
+					_mount(number, above)
 				(shown[number] as Gen4Window).position = Vector2i((how.at as Vector2i).x * Nds2d.TILE, y)
+				for rider: Gen4Sprite in riders[above].get(number, []):
+					rider.position = Vector2i(rider.get_meta(&"at")) + Vector2i(0, y)
+					if above == 1:
+						rider.parts = how.upper.call(y)
 				if above == 1:
 					(shown[number] as Gen4Window).parts = how.upper.call(y)
 
@@ -143,7 +176,7 @@ func _window(number: int, above: bool) -> Gen4Window:
 func light(on: bool) -> void: ## `FrameList_SetRowPalette`, for a page that flashes the row of the cursor.
 	var window: Gen4Window = windows[0].get(item())
 	if window != null:
-		window.row = int(how.lit) if on else int(window.get_meta(&"row"))
+		window.row = int(how.get("pushed", how.lit)) if on else int(window.get_meta(&"row"))
 
 
 func _light() -> void: ## The row of the cursor alone, while there is one.

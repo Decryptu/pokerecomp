@@ -9,11 +9,16 @@ enum { WINDOWS, BAR, MIDDLE, BACK } ## The backgrounds of either screen, from th
 const TOUCH_ROW: int = 7
 const BAR_ROW: int = 14
 const TEXT_ROW: int = 15
+const LIT: int = 3 ## Colours of what is under the cursor, which come and go between the row before and their own.
+const SHARES: Array[int] = [4, 4, 4, 6, 8, 9, 10, 11] ## Sixteenths of a list's row, from line to line of the upper screen, over what is behind it.
+const WHOLE: int = 16
 const EXTRAS: Array[int] = [24, 50] ## Members that the first pair does not have.
 const SLIDE: int = 48
 const SLIDE_STEP: int = 16
+const DECIDED: StringName = &"SEQ_SE_DECIDE1"
 const DRIFT: int = 2 ## Steps.
 
+static var by_pen: bool = false ## What the last choice was made with, from one screen to the next.
 var state: Gen4State
 var dex: Gen5Dex
 var family: StringName
@@ -55,6 +60,18 @@ func window(screen: Gen4Surface, number: int, area: Rect2i, inks: Vector2i, row:
 	var out: Gen4Window = screen.window(number, area, row)
 	out.colours(inks.x, inks.y, 0)
 	return out
+
+
+func _blink(colours: Gen4Palette, number: int, low: int = LIT - 1, row: int = LIT) -> Gen5Blink: ## Of [param row], with rows [param low] and the next of a member.
+	var own := Gen4Palette.new()
+	own.load(files, ARCHIVE, member(number))
+	var wide: int = Gen4Palette.ROW * 4
+	return Gen5Blink.new(colours, row * Gen4Palette.ROW, own.bytes.slice(wide * low, wide * (low + 1)), own.bytes.slice(wide * (low + 1), wide * (low + 2)))
+
+
+static func share_at(y: int) -> Vector2i:
+	var own: int = SHARES[clampi((y + 12) / 24, 0, SHARES.size() - 1)]
+	return Vector2i(own, WHOLE - own)
 
 
 func step(buttons: Gen4Pad) -> void:

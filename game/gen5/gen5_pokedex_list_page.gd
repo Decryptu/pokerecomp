@@ -8,7 +8,6 @@ extends Gen5PokedexScreen
 const BANK: Array[int] = [276, 478]
 enum Line { REGIONAL, NATIONAL, SEEN, OBTAINED, RESULTS, UNKNOWN = 7, TO_NATIONAL = 9, TO_REGIONAL, TO_HABITATS }
 const ROWS: int = 7
-const LIT: int = 2 ## Colours of the list: of a row, and of the one under the cursor to and fro.
 const HEADINGS: Array[Rect2i] = [Rect2i(1, 0, 17, 3), Rect2i(2, 3, 13, 3), Rect2i(16, 3, 15, 3)]
 const ACROSS := Vector2i(128, 232)
 const ICONS := Rect2i(96, 0, 32, 168)
@@ -22,8 +21,6 @@ const ICON_ROW: int = 4
 const INK := Vector2i(14, 15)
 const COUNT_INK := Vector2i(12, 13)
 const BUTTON_INK := Vector2i(15, 2)
-const SHARES: Array[int] = [4, 4, 4, 6, 8, 9, 10, 11] ## Sixteenths of a row, from line to line of the upper screen, over what is behind it.
-const WHOLE: int = 16
 const NAME_AT := Vector2i(180, 4)
 const NUMBER_X: int = 152
 enum Look { START, SELECT, KNOB, RAIL, START_PUSHED, SELECT_PUSHED, FRAME, BUTTON = 13, BUTTON_ON, BUTTON_PUSHED = 42 }
@@ -37,13 +34,11 @@ const START_SPOTS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2
 const SELECT_SPOTS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(104, 180), Gen5Layout.SECOND: Vector2i(36, 180)}
 const START_ALONE: int = -32 ## The sequels' button without the other.
 const ARROWS: Array[Gen5TouchBar.Round] = [Gen5TouchBar.Round.LEFT, Gen5TouchBar.Round.RIGHT]
-const DECIDED: StringName = &"SEQ_SE_DECIDE1"
 
 var list: Gen5FrameList
 var found: Array[int] ## National numbers.
 var searched: bool
 var _frames: Array[Image] = [] ## Of a row: caught, seen and unknown.
-var _icons: Array[Dictionary] = [{}, {}]
 var _picture: Gen4Sprite
 var _unknown: Gen4Cells
 var _frame: Gen4Sprite
@@ -90,7 +85,7 @@ func _open_bottom() -> void:
 	put(bottom, BACK, 58, 64)
 	Gen5Common.load_bar(bottom, data, BAR, BAR_ROW)
 	bottom.sprite_colours.load(files, ARCHIVE, member(53))
-	_glow = _blink(bottom.sprite_colours, 53, GLOW)
+	_glow = _blink(bottom.sprite_colours, 53, GLOW, GLOW)
 	bottom.sprite_colours.put(Gen5Pics.icon_colours(data), ICON_ROW * Gen4Palette.ROW)
 	var round_ones: Dictionary = {
 		Gen5TouchBar.Round.RETURN: Vector2i(232, 168), Gen5TouchBar.Round.CLOSE: Vector2i(208, 168),
@@ -151,24 +146,13 @@ func _open_list() -> void:
 	list = Gen5FrameList.new(self, {
 		"count": found.size(), "visible": ROWS, "at": Vector2i(32 - wide, 0), "height": 3, "wide": wide, "plane": MIDDLE, "lit": LIT,
 		"across": ACROSS, "bar": RAIL, "up": Rect2i(136, 168, 24, 24), "down": Rect2i(160, 168, 24, 24),
-		"upper": func(y: int) -> Vector2i: return Vector2i(share_at(y), WHOLE - share_at(y)),
-		"draw": _draw_row, "moved": _show_picture,
+		"upper": share_at,
+		"draw": _draw_row, "moved": _show_picture, "riders": _ride, "pushed": LIT - 1,
 	})
-	list.blink = _blink(bottom.colours, 49, LIT)
+	list.blink = _blink(bottom.colours, 49)
+	list.by_pen = by_pen
 	list.open(maxi(0, found.find(dex.last())))
-	_show_icons()
 	_show_arrows()
-
-
-static func share_at(y: int) -> int:
-	return SHARES[clampi((y + 12) / 24, 0, SHARES.size() - 1)]
-
-
-func _blink(colours: Gen4Palette, number: int, first: int) -> Gen5Blink:
-	var own := Gen4Palette.new()
-	own.load(files, ARCHIVE, member(number))
-	var wide: int = Gen4Palette.ROW * 4
-	return Gen5Blink.new(colours, first * Gen4Palette.ROW, own.bytes.slice(wide * first, wide * (first + 1)), own.bytes.slice(wide * (first + 1), wide * (first + 2)))
 
 
 func _draw_row(number: int, row: Gen4Window) -> void:
@@ -198,29 +182,13 @@ func _show_picture(number: int) -> void:
 	_frame.visible = known
 
 
-func _show_icons() -> void: ## One rides on each row whose Pokémon is known.
-	for above: int in 2:
-		var shown: Dictionary = _icons[above]
-		var rows: Dictionary = list.windows[above]
-		for number: int in shown.keys():
-			if not rows.has(number):
-				(shown[number] as Node).free()
-				shown.erase(number)
-		for number: int in rows:
-			if dex.has(found[number], false):
-				if not shown.has(number):
-					shown[number] = _icon(found[number], top if above == 1 else bottom)
-				var icon: Gen4Sprite = shown[number]
-				var y: int = list.y_of(number, above == 1)
-				icon.position = Vector2i(ICON_X, y + 8)
-				icon.play(int(above == 0 and number == list.item()))
-				if above == 1:
-					icon.parts = Vector2i(share_at(y), WHOLE - share_at(y))
+func _ride(number: int, above: bool) -> Array[Gen4Sprite]: ## The icon of one that is known.
+	return [_icon(found[number], top if above else bottom)] if dex.has(found[number], false) else [] as Array[Gen4Sprite]
 
 
 func _icon(species: int, screen: Gen4Surface) -> Gen4Sprite:
 	var shown: Dictionary = dex.shown(species)
-	var out: Gen4Sprite = screen.sprite(Gen5Pics.icon(data, species, shown.gender, shown.form), 0, Vector2i.ZERO, MIDDLE, 0)
+	var out: Gen4Sprite = screen.sprite(Gen5Pics.icon(data, species, shown.gender, shown.form), 0, Vector2i(ICON_X, 8), MIDDLE, 0)
 	out.row = Gen5Pics.icon_row(data, species, shown.gender, shown.form) + (ICON_ROW if screen == bottom else 0)
 	out.speed = Gen4Sprite.SPEED
 	return out
@@ -245,13 +213,16 @@ func _live() -> void:
 func step(buttons: Gen4Pad) -> void:
 	super(buttons)
 	_glow.step()
-	_show_icons()
+	for number: int in list.riders[0]:
+		for icon: Gen4Sprite in list.riders[0][number]:
+			icon.play(int(number == list.item()))
 
 
 func _heed() -> void:
 	var done: Gen5TouchBar.Round = Gen5TouchBar.Round.NONE
 	if not bar.pushing():
 		var told: Gen5FrameList.Told = list.step(pad)
+		by_pen = list.by_pen
 		_show_arrows()
 		match told:
 			Gen5FrameList.Told.PAGED_UP, Gen5FrameList.Told.PAGED_DOWN, Gen5FrameList.Told.TOP, Gen5FrameList.Told.BOTTOM:
@@ -267,7 +238,8 @@ func _heed() -> void:
 	done = bar.step(pad)
 	if bar.heard != &"":
 		sound(bar.heard)
-		list.show_cursor(not bar.by_pen)
+		by_pen = bar.by_pen
+		list.show_cursor(not by_pen)
 	match done:
 		Gen5TouchBar.Round.CHECK:
 			Gen5Shortcuts.put(state, Gen5Shortcuts.Kind.POKEDEX, bar.checked)
@@ -331,10 +303,11 @@ func _push(button: Gen4Sprite, look: Look, to: StringName) -> bool:
 	return true
 
 
-func _choose(number: int, by_pen: bool = false) -> bool:
+func _choose(number: int, touched: bool = false) -> bool:
 	if not dex.has(found[number], false):
 		return false
-	if by_pen:
+	if touched:
+		by_pen = true
 		list.show_cursor(false)
 	sound(DECIDED)
 	clock.play(FLASH * FLASHES, func(tick: int) -> void: list.light((tick - 1) / FLASH % 2 == 1))
