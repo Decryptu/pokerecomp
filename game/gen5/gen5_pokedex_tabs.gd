@@ -55,10 +55,11 @@ func show_pages(at: Page) -> void:
 	select(at)
 
 
-func show_place() -> void:
+func show_place(visits: bool) -> void: ## [param visits] adds the button to who else lives there.
 	of_pages = false
-	_open({Gen5TouchBar.Round.RETURN: RETURN}, 6)
-	_add(PLACE, _screen.cells(16, 30, 47), PLACE_AT, Vector3i(6, 8, 7), 160, PokeButton.A, Gen5PokedexScreen.DECIDED)
+	_open({Gen5TouchBar.Round.RETURN: RETURN}, 6, false)
+	if visits:
+		_add(PLACE, _screen.cells(16, 30, 47), PLACE_AT, Vector3i(6, 8, 7), 160, PokeButton.A, Gen5PokedexScreen.DECIDED)
 
 
 func show_compare() -> void:
@@ -67,10 +68,10 @@ func show_compare() -> void:
 	_add(COMPARE, _screen.cells(13, 28, 45), COMPARE_AT, Vector3i(14, 20, 14), 48, PokeButton.A, Gen5PokedexScreen.DECIDED)
 
 
-func _open(places: Dictionary, colours: int) -> void:
+func _open(places: Dictionary, colours: int, species: bool = true) -> void:
 	if bar != null:
 		bar.close()
-	if _arrows:
+	if _arrows and species:
 		places[Gen5TouchBar.Round.DOWN] = DOWN
 		places[Gen5TouchBar.Round.UP] = UP
 	bar = Gen5TouchBar.new(_screen.bottom, _screen.data, ROW, places)

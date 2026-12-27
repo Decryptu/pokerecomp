@@ -24,6 +24,7 @@ var at: Gen5PokedexTabs.Page
 var tabs: Gen5PokedexTabs
 var part: Gen5PokedexPart
 var place: int = -1 ## The zone that the page of places was asked about.
+var season: int = Gen5FieldClock.Season.SPRING ## As the map shows it.
 var _title: Gen4Window
 var _nothing := Gen4Pad.new()
 var _lit: Array[PackedByteArray] = [] ## Colours as they are in full light.
@@ -75,6 +76,8 @@ func _live() -> void:
 
 func _part_of(which: Gen5PokedexTabs.Page) -> Gen5PokedexPart:
 	match which:
+		Gen5PokedexTabs.Page.AREA:
+			return Gen5PokedexAreaPart.new(self)
 		Gen5PokedexTabs.Page.CRY:
 			return Gen5PokedexCryPart.new(self)
 		Gen5PokedexTabs.Page.FORMS:
