@@ -66,7 +66,10 @@ func cmd_get_trainer_rematch_message_types(_context: Gen4ScriptContext, values: 
 	return false
 
 
-func words_of(trainer: int, kind: int) -> String: ## `Trainer_LoadMessage`
+func words_of(trainer: int, kind: int) -> String: ## `Trainer_LoadMessage`, unless a mod has them say something else.
+	var own: String = String(field.data.trainer(trainer).get("before" if kind in BEFORE else "after" if kind in AFTER else "", ""))
+	if not own.is_empty():
+		return own
 	var starts: PackedByteArray = field.files.member(&"trtblofs")
 	var rows: PackedByteArray = field.files.member(&"trtbl")
 	if trainer * 2 + 1 >= starts.size():
@@ -241,15 +244,19 @@ func cmd_try_headbutt_encounter(_context: Gen4ScriptContext, values: PackedInt32
 	return true
 
 
-func cmd_start_catching_tutorial(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool: ## `FieldBattleDTO_NewCatchingTutorial`: Lucas, Dawn, Ethan or Lyra shows how.
+func cmd_start_catching_tutorial(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	return _started(lesson(RATTATA if field.is_heartgold() else BIDOOF, LESSON_LEVEL), true)
+
+
+func lesson(species: int, level: int) -> Dictionary: ## `FieldBattleDTO_NewCatchingTutorial`: Lucas, Dawn, Ethan or Lyra shows how.
 	var johto: bool = field.is_heartgold()
 	var friend: int = MARILL if johto else Gen4ScriptParty.starter_beside(state.variable(Gen4FieldFlags.VAR_STARTER))
 	var mine: Dictionary = Gen4Mon.create(field.data, friend, COUNTERPART_LEVEL, state.random, {"no_shiny": true})
-	var foe: Dictionary = Gen4Mon.create(field.data, RATTATA if johto else BIDOOF, LESSON_LEVEL, state.random, {"no_shiny": true})
+	var foe: Dictionary = Gen4Mon.create(field.data, species, level, state.random, {"no_shiny": true})
 	var gender: int = state.gender ^ 1
 	var names: Gen4ScriptNames = host.helper(Gen4ScriptNames)
 	var own: Dictionary = field.battles.own({"player": [mine], "player_name": names.of(&"counterpart", gender), "player_gender": gender, "bag": [[POKE_BALL, LESSON_BALLS]], "afoot": {0: 0} if johto else {}})
-	return _started(Gen4BattleSetup.wild(own, foe, &"tutorial"), true)
+	return Gen4BattleSetup.wild(own, foe, &"tutorial")
 
 
 # --- How it ended ----------------------------------------------------------------------------------------------

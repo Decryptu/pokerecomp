@@ -43,6 +43,8 @@ static func of(field: Gen4Field, setup: Dictionary) -> Vector2i: ## The picture'
 	var song: int = table.decode_u16(row * 4 + 2)
 	if field.header.get("kanto", false) and field.state.flag(Gen4FieldFlags.FLY_POINTS + VERMILION):
 		song = KANTO_SONGS.get(song, song)
+	var own: int = int(field.data.trainer(int(setup.get("trainer_a", 0))).get("battle_music", -1)) ## A mod's.
+	song = own if own >= 0 else song
 	return Vector2i(_local(setup) if picture == LOCAL else picture, song)
 
 

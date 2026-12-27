@@ -10,6 +10,7 @@ const TAG_FORMATS: Array[String] = ["", "", "n", "m", "s", "i", "#", "#", "t", "
 	"im", "##", "tt", "tn", "ti", "t#", "kt", "nnm", "nna", "nni", "nmm", "nm#", "nan", "nam", "nai", "nas", "nay", "nac", "na#", "nin", "nim", "nis", "nic", "nbb",
 	"inf", "tnn", "ktn", "kti", "nanm", "nana", "nans", "nini", "tntn", "ktnn", "ktnt", "ktkt", "ktnktn"]
 const TRMSG_WIN: int = 100
+const OWN_LINES: Dictionary[int, String] = {TRMSG_WIN: "won", 1: "lost", 4: "lost"} ## `TRMSG_DEFEAT` and `TRMSG_DOUBLE_BATTLE_DEFEAT_1`
 const TRAINER_ROW: int = 4 ## `trtbl`: a trainer and a kind of message, in the order of the text bank.
 
 var _gaps: Dictionary = {} ## `strFormatter`, which nothing empties: "blacked out!" names nobody and shows the name of the line before.
@@ -61,7 +62,7 @@ func _gap(kind: String, value: int, digits: int = 0) -> String:
 		"t": return String(trainers[_seat(value & 3)].get("name", ""))
 		"k": return String(trainers[_seat(value & 3)].get("class_name", ""))
 		"a": return _name_in(&"ability_names", value)
-		"y": return _name_in(&"type_names", value)
+		"y": return Gen4Records.type_name(data, value) if value >= 0 else ""
 		"p": return String(data.species(int(_party_mon(value & 0xFF, value >> 8 & 0xFF).get("species", 0))).get("name", ""))
 		"b": return String((setup.get("box_names", []) as Array)[value]) if value < (setup.get("box_names", []) as Array).size() else ""
 		"f": return _name_in(&"flavor_names", value)
@@ -90,7 +91,13 @@ func _print_buffer() -> void: ## Shows what a check left in [member msg_buffer].
 	_message(int(msg_buffer["id"]), int(msg_buffer["tags"]), msg_buffer["params"])
 
 
+func _own_line(battler: int, kind: int) -> String: ## What a mod has the trainer say.
+	return String(trainers[_seat(battler)].get(OWN_LINES.get(kind, ""), ""))
+
+
 func _trainer_line(battler: int, kind: int) -> int: ## Where a trainer's message of `TRMSG_*` [param kind] stands in the bank, or -1.
+	if not _own_line(battler, kind).is_empty():
+		return 0
 	var trainer: int = trainer_ids[_seat(battler)]
 	var starts: PackedByteArray = files.member(&"trtblofs")
 	var rows: PackedByteArray = files.member(&"trtbl")
@@ -105,8 +112,9 @@ func _trainer_line(battler: int, kind: int) -> int: ## Where a trainer's message
 
 
 func _print_trainer_line(battler: int, kind: int) -> void: ## `BattleMessage_PrintTrainerMessage`; a facility's trainers bring their own words in the setup.
-	if battle_type & BATTLE_TYPE_FRONTIER != 0:
-		_emit("message", {"text": String(trainers[_seat(battler)]["won" if kind == TRMSG_WIN else "lost"]), "bank": -1, "entry": -1, "trainer": battler})
+	var own: String = String(trainers[_seat(battler)]["won" if kind == TRMSG_WIN else "lost"]) if battle_type & BATTLE_TYPE_FRONTIER != 0 else _own_line(battler, kind)
+	if battle_type & BATTLE_TYPE_FRONTIER != 0 or not own.is_empty():
+		_emit("message", {"text": own, "bank": -1, "entry": -1, "trainer": battler})
 		return
 	var line: int = _trainer_line(battler, kind)
 	var texts: PackedStringArray = data.gen4_names(&"trainer_messages")
