@@ -1,6 +1,6 @@
 class_name Gen5SramImage
 extends NdsSramImage
-## `backup_system.c`'s flash: every save writes both copies. Each block has its count and CRC behind it, and all the CRCs stand again in a table before the footer.
+## `backup_system.c`'s flash: two copies alike of blocks with their count and CRC, a table of all CRCs and a footer.
 
 const MAGIC: int = 0x31053527
 const COPY: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x24000, Gen5Layout.SECOND: 0x26000}

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleCity
 extends Gen5FieldPuzzle
-## Black City and White Forest as [Gen5City] has them today: the houses, who lives there, and in the forest's grass the
-## Pokémon that came with them.
+## Black City and White Forest as [Gen5City] has them today: the houses, who lives there and the forest's wild Pokémon.
 
 const VIEW: int = 24 ## The camera's setting, the same for any number of people.
 const WAYS: Dictionary[Gen5Wild.Kind, Gen5City.Way] = {

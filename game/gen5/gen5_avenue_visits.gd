@@ -1,7 +1,6 @@
 class_name Gen5AvenueVisits
 extends RefCounted
-## What the people of [Gen5Avenue] wish for (`resort_sys.c`): the player leads somebody to a shop that suits them, and somebody in high spirits
-## goes on to other shops of a full avenue.
+## What the people of [Gen5Avenue] wish for (`resort_sys.c`), and what comes of leading them to a shop.
 
 enum Mood { STAYS, GOES, IN_BETWEEN }
 enum Fit { KIND, GENDER }
@@ -98,8 +97,7 @@ func _meets(condition: int, value: int, keeper: Dictionary) -> bool: ## Only oth
 	return false
 
 
-## What comes of leading somebody to a shop: `{found, message, keeper_message, points}`.
-func visit(who: Dictionary, keeper: Dictionary) -> Dictionary:
+func visit(who: Dictionary, keeper: Dictionary) -> Dictionary: ## What comes of leading somebody to a shop: `{found, message, keeper_message, points}`.
 	var row: int = wish(who)
 	var match_at: Dictionary = fit(row, keeper)
 	var at: int = CONDITION + int(match_at.at) * CONDITION

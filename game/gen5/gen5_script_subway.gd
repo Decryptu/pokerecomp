@@ -1,7 +1,6 @@
 class_name Gen5ScriptSubway
 extends Gen5ScriptHall
-## The Battle Subway's commands (`scrcmd_bsubway.c`): what the lobby, the platforms and the cars ask of [Gen5Subway].
-## Nobody answers by wireless or Wi-Fi: every question about them is told no.
+## The Battle Subway's commands (`scrcmd_bsubway.c`). Every question about wireless or Wi-Fi is told no.
 
 enum Tool { LINE_HERE, SWITCH_OFF, FORGET_PLAY, IS_KEPT, STAY_HERE, BE_OFF, STREAK, GIVE_UP, CAR_KEPT, CAR = 11, OWN_LOOK, HIDE, IS_CLEARED, CLEAR, PARTNER_MET, MEET_PARTNER,
 	TRAIN, TRAIN_MOVES, TRAIN_HIDDEN, KEPT_LINE, IS_MULTI, SET_HEIGHT, ON_GROUND, IS_THERE, PASSENGER_SAYS, WIFI_RANK, STAGE = 30, PARTNER_LOOK, HAS_BOX, NO_TRAIN = 34, FACE, STAND_STILL,

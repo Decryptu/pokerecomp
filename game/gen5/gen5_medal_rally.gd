@@ -1,7 +1,6 @@
 class_name Gen5MedalRally
 extends RefCounted
-## What Mr. Medal looks for as he enters a Pokémon Center of Black 2 and White 2 (`PokemonCenter_CheckMedals`): the journey's
-## records, what the player owns and where they have been, medal by medal, and the medals one hears of on the way.
+## What Mr. Medal looks for as he enters a Pokémon Center (`PokemonCenter_CheckMedals`), and the medals one hears of on the way.
 
 enum Has { SIGNS = 10007, TYPES = 10009, BOXED = 10028, CAUGHT_IN_A_DAY, BOULDERS = 10031, PASSERSBY, GROTTOES, OF_N, SHINY, POKERUS, TRAINS = 10038,
 	BRIDGES = 10044, TOWNS, FIRST_KIND, LINK_BATTLES, SINGLE, DOUBLE, MULTI, EXPERIENCE_IN_A_DAY, SECOND_KIND = 10070, LINK_TRADES, PROPS = 10073, FRIENDS,
@@ -107,8 +106,7 @@ func _amount(what: int) -> int: ## -1 for a medal that somebody else gives.
 	return -1
 
 
-## Of the species that live in Unova: none of the type is missing.
-func _whole_type(type: int) -> bool:
+func _whole_type(type: int) -> bool: ## Of the species that live in Unova: none of the type is missing.
 	var rows: PackedByteArray = _field.files.member(&"medal_type_species", 0)
 	for at: int in range(0, rows.size(), SPECIES_ROW):
 		if rows[at + 4] == 1 and type in [rows[at + 2], rows[at + 3]] and not _state.dex_caught.has(int(rows.decode_u16(at))):
@@ -130,8 +128,7 @@ func _obtained(kind: int) -> int:
 		return Gen5Medals.status(_state, medal) == Gen5Medals.Status.OBTAINED and Gen5Medals.kind_of(type) == kind).size()
 
 
-## Whoever has half the medals of a rank hears of those up to the next, and of all those up to the highest that they have.
-func _hear_by_rank() -> void:
+func _hear_by_rank() -> void: ## Whoever has half the medals of a rank hears of those up to the next, and of all those up to the highest that they have.
 	var earned := PackedInt32Array()
 	var total := PackedInt32Array()
 	earned.resize(RANKS)

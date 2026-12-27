@@ -1,7 +1,6 @@
 class_name Gen5FunfestPlaces
 extends RefCounted
-## What a Funfest Mission lays out in the zones (`funfest_mission_people.c`, `funfest_mission_sparkle_place.c`,
-## `funfest_mission_hollow.c`): people to help, things that sparkle and Pokémon in Hidden Grottoes, all drawn from the mission's seed.
+## What a Funfest Mission lays out in the zones (`funfest_mission_*.c`): people, things that sparkle and Pokémon in Hidden Grottoes.
 
 enum Task { LOST_CHILD, WANTS_ITEM, EXCHANGE, SALE, JANKEN, QUIZ, BATTLE, GIFT, NAME }
 

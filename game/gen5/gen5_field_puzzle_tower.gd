@@ -1,8 +1,6 @@
 class_name Gen5FieldPuzzleTower
 extends Gen5FieldPuzzle
-## The Black Tower and the White Treehollow (`gimmick_infinity_dungeon_gimmick.c`): in the lobby the doors of the lifts
-## and the machine that opens the second one, in each room its walls, who waits there and, once the boss is beaten, the
-## lift. [Gen5Tower] tells what room it is.
+## The rooms of the Black Tower and the White Treehollow (`gimmick_infinity_dungeon_gimmick.c`): doors, walls, people and the lift.
 
 enum Part { DOOR, FAR_DOOR, MACHINE, LIFT }
 

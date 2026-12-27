@@ -1,8 +1,6 @@
 class_name Gen5Avenue
 extends RefCounted
-## Join Avenue of Black 2 and White 2 (`resort_*`): what a save keeps of it in [member Gen4State.extra], who runs a shop there, who passes
-## and who helps in the office, how it gains rank and what that opens. Without other players only the cartridge's own people come.
-## [Gen5AvenueVisits] tells what they want, [Gen5AvenueTalk] what they say, [Gen5AvenueShop] what they sell.
+## The sequels' Join Avenue (`resort_*`): who is there, how it gains rank and what that opens. Only the cartridge's own people come.
 
 enum Who { KEEPER, CUSTOMER, STRANGER, ASSISTANT }
 enum Table { SCRIPTS, SHOPS, GOODS, SLOTS, WISHES, LOCALS, ANSWERS, RANKS, PRIZES, PEOPLE, LOOK_POINTS, SHOP_POINTS, GROUPS }

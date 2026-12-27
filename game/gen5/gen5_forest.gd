@@ -1,8 +1,6 @@
 class_name Gen5Forest
 extends RefCounted
-## The Entree Forest (`symbol_map.c`, `symbol_save.c`): the Pokémon that came to it and the clearings it has grown to. They came
-## from the Dream World, so that it stays empty but for a journey that brings some along: `state.extra.entree` is
-## `{mons: {slot: [species, form, sex, move, way of moving]}, depth: 0 to 6, clearing: 0 or 1, area: where the player is}`.
+## The Entree Forest (`symbol_map.c`, `symbol_save.c`): the Pokémon that came to it from the Dream World and the clearings it has grown to.
 
 enum Kind { KEPT_LARGE, KEPT, FREE_LARGE, FREE }
 
@@ -20,7 +18,7 @@ const GROWS: int = 60 ## Slots that make it a row deeper, from the third on.
 const MOST_DEPTH: int = 6
 const EDGES: Array[Array] = [[1, 7, 2, 4], [1, 8, 3, 6]] ## Maps of the left and the right column: no way on, one back, one ahead, both.
 
-var record: Dictionary
+var record: Dictionary ## `{mons: {slot: [species, form, sex, move, way of moving]}, depth: 0 to 6, clearing: 0 or 1, area}`
 
 
 func _init(state: Gen4State) -> void:

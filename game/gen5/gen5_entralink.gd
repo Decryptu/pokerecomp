@@ -1,7 +1,6 @@
 class_name Gen5Entralink
 extends RefCounted
-## The way into the Entralink from wherever the C-Gear works, and back (`EventEntralinkWarpIn_Create`,
-## `EventEntralinkWarp_CreateOut`), for a player whom nobody visits.
+## The way into the Entralink from wherever the C-Gear works, and back, for a player whom nobody visits.
 
 const ZONE: int = 279
 const MIDDLE := Vector3i(511 >> 4, 32 >> 4, 584 >> 4)

@@ -1,7 +1,6 @@
 class_name Gen5ScriptStudio
 extends Gen5ScriptCommands
-## The commands of Pokéstar Studios (`script_command_pokestar.c`): choosing a film and who plays in it, the shoot, which is a battle,
-## and the theater. The save's part is [Gen5Studio].
+## The commands of Pokéstar Studios (`script_command_pokestar.c`): choosing a film and its cast, the shoot and the theater.
 
 const NO_FILM: int = 41
 const DEMONSTRATION: int = 40 ## The film everyone sees on the first visit.

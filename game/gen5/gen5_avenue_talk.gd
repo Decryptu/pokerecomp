@@ -1,6 +1,6 @@
 class_name Gen5AvenueTalk
 extends RefCounted
-## What the people of [Gen5Avenue] say (`JoinAvenueSystem_GetScriptValue`) and what their sentences name (`JoinAvenueSystem_SetScriptWord`).
+## What the people of [Gen5Avenue] say and what their sentences name (`JoinAvenueSystem_GetScriptValue`, `_SetScriptWord`).
 
 enum Word {
 	NAME, SHOP, PURPOSE, GREETING, TITLE, ARRIVAL, MESSAGE1, KIND, AVENUE, EXPERIENCE_LEFT, SHOP_RANK, RANK, RANK_TITLE, POINTS_LEFT, WANTED_SHOP,

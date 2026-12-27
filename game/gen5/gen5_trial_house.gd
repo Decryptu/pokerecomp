@@ -1,7 +1,6 @@
 class_name Gen5TrialHouse
 extends Gen5Hall
-## The Battle Test of the Battle Institute (`trial_house.c`): five battles in a row, judged by how they were fought, which
-## makes points and a rank. The last test stays in `state.extra.trial_house`; the records keep the best.
+## The Battle Test of the Battle Institute (`trial_house.c`): five battles in a row, judged by how they were fought.
 
 const BATTLES: int = 5
 const TIERS: Array[Array] = [[50, 20], [110, 50], [160, 20], [240, 30], [270, 30]] ## The first trainer of each battle and how many may come.

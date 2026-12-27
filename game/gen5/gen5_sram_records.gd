@@ -1,7 +1,6 @@
 class_name Gen5SramRecords
 extends RefCounted
-## What a Generation 5 save counts and dates: the records, the badges' days, the surveys, the gifts given once, the
-## countries met and the Entree Forest.
+## What a Generation 5 save counts and dates: records, badges, surveys, gifts given once, countries and the Entree Forest.
 
 const WORDS: int = 71
 const RECORDS: int = 167

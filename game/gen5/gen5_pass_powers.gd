@@ -1,7 +1,6 @@
 class_name Gen5PassPowers
 extends RefCounted
-## The Pass Powers at work, one for each effect, and what each does to the game's numbers. Like the cartridge's they
-## last some minutes of play and no save keeps them.
+## The Pass Powers at work, one for each effect. They last some minutes of play and no save keeps them.
 
 enum Effect {
 	MORE_WILD, FEWER_WILD, HATCH, BEFRIEND, BARGAIN, HEAL, RESTORE_PP, MORE_EXP, LESS_EXP, PRIZE_MONEY, CAPTURE, UNUSED_11, UNUSED_12, EXPLORING, GROTTO, LUCKY
@@ -117,8 +116,7 @@ func shiny_rolls(rolls: int) -> int:
 	return rolls + int(value(Effect.LUCKY) == LUCKIEST)
 
 
-## The healing powers are used up at once. Returns the place of the Pokémon they healed, or -1.
-func heal(data: GameData, party: Array[Dictionary]) -> int:
+func heal(data: GameData, party: Array[Dictionary]) -> int: ## The healing powers are used up at once. Returns the place of the Pokémon they healed, or -1.
 	var place: int = party.find_custom(func(mon: Dictionary) -> bool: return not mon.get("egg", false) and int(mon.hp) > 0)
 	if place < 0:
 		return -1

@@ -1,7 +1,6 @@
 class_name Gen5ScriptTower
 extends Gen5ScriptHall
-## The commands of the Black Tower and the White Treehollow (`script_facility_script_command_black_tower.c`) and of the
-## Key System. [Gen5Tower] has the rules; doors, walls and the lift are the zone's machinery's.
+## The commands of the Black Tower and the White Treehollow (`script_facility_script_command_black_tower.c`) and of the Key System.
 
 enum Info { FIRST_FLOOR, FLOORS, ROOM, TRAINERS, BEATEN, BELOW_GOAL, FLOOR_IN_AREA, PRIZE = 9, PRIZE_COUNT, NEWCOMER }
 
@@ -23,9 +22,6 @@ var tower: Gen5Tower
 func _init(on: Gen5ScriptHost) -> void:
 	super(on)
 	tower = Gen5Tower.new(on.field.data, on.field.state)
-
-
-# From room to room.
 
 
 func do_tower_start_run(_values: PackedInt32Array) -> void:
@@ -82,9 +78,6 @@ func _change_floor(to: int) -> void:
 	await _fade(true, ARRIVAL)
 	tower.memory.merge({"floor": to, "room": 0}, true)
 	await _arrive(_zone_here(), LIFT, Gen4Object.Way.SOUTH)
-
-
-# Who waits there.
 
 
 func _place_of(body: int) -> int:
@@ -158,9 +151,6 @@ func get_tower_get_area_value(_values: PackedInt32Array) -> int:
 	return tower.master().y
 
 
-# How the visit goes.
-
-
 func get_tower_get_version(_values: PackedInt32Array) -> int:
 	return Gen5TowerFloors.VERSIONS[tower.city()]
 
@@ -224,9 +214,6 @@ func get_tower_get_info(values: PackedInt32Array) -> Variant:
 		Info.NEWCOMER:
 			return int(tower.progress(Gen5Keys.City.BLACK) + tower.progress(Gen5Keys.City.WHITE) == 0)
 	return null
-
-
-# The Key System.
 
 
 func get_key_info_get_my_city_progress(_values: PackedInt32Array) -> int:
