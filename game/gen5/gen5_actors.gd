@@ -3,9 +3,15 @@ extends Gen4Objects
 ## Everybody in the zone, and what scripts make them do.
 
 const FOLLOWER: int = 0xF2
+const DEEP_SAND_SINKS: int = -7 * Gen4Object.UNIT
+enum Track { STEPS, WHEELS, SNOW, SNOW_WHEELS, DEEP_SAND }
+enum Grass { LIGHT, DARK, TALL, TALL_DARK, SNOWY, SNOWY_DARK, OTHER, OTHER_DARK }
 
 var events := Gen5Events.new()
 var zone: int = -1
+var season: int = 0
+var looks: Gen5ActorLooks = null
+var holes: Array[Vector2i] = [] ## Those of the zone that boulders have filled.
 var _moves: Array[Gen4ScriptMovement] = []
 
 
@@ -30,6 +36,12 @@ func _add_row(row: Dictionary) -> Gen5Actor:
 	out.gfx = graphics(out.gfx)
 	adopt(out)
 	return out
+
+
+func adopt(who: Gen4Object) -> void:
+	if looks != null:
+		(who as Gen5Actor).size = looks.size_of(who.gfx)
+	super(who)
 
 
 func add_from_zone(uid: int) -> Gen5Actor: ## `SpawnZoneNPCByUID`: null when its flag keeps it away.
@@ -61,6 +73,14 @@ func remove(who: Gen4Object, for_good: bool = false) -> void:
 	for index: int in range(_moves.size() - 1, -1, -1):
 		if _moves[index].who == who:
 			_moves.remove_at(index)
+
+
+func leads_out(who: Gen4Object, way: int) -> bool: ## Bumping there finds a way out, no wall.
+	return events.leads_out(who.position, way)
+
+
+func filled(tile: Vector3i) -> bool: ## A boulder lies in the hole there.
+	return holes.has(Vector2i(tile.x, tile.z))
 
 
 func follower() -> Gen4Object: ## Whoever walks behind the player.
@@ -98,3 +118,114 @@ func _step(who: Gen4Object) -> void:
 		notes.append({"kind": "sound", "id": Gen5ActorGlide.SOUND_LAND})
 	if glide.over:
 		(who as Gen5Actor).glide = null
+
+
+func _arrive_on_map(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyOnSet`
+	who.starts = false
+	who.leaps = false
+	if who.feel(ground):
+		_sink_in(who)
+		_shade(who)
+		_rustle(who, true)
+		_wade(who)
+
+
+func _set_off(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyJumpStart` for a leap, and `ActorTerrainEffect_ApplyAll`.
+	if not who.feel(ground) or who.leaps:
+		return
+	if who.moving != Gen4Object.Way.NORTH:
+		_rustle(who, false)
+	_leave_tracks(who)
+	if Gen5FieldTiles.kind(who.under_before) == Gen5FieldTiles.LEAVES:
+		_effect(who, "leaves", {})
+	_wade(who)
+	if Gen5FieldTiles.RIPPLES.has(Gen5FieldTiles.kind(who.under_before)):
+		_effect(who, "ripple", {"at": who.before})
+
+
+func _come_down(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyMoveEnd` and `ActorTerrainEffect_ApplyJumpEnd`
+	if not who.feel(ground):
+		return
+	_sink_in(who)
+	if who.lands or who.moving == Gen4Object.Way.NORTH:
+		_rustle(who, false)
+	if Gen5FieldTiles.RIPPLES.has(Gen5FieldTiles.kind(who.under)):
+		_effect(who, "ripple", {"at": who.tile})
+	_wade(who)
+	_shade(who)
+	if who.lands and not (who as Gen5Actor).dustless and not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.WATER):
+		_effect(who, "dust", {})
+	if Gen5FieldTiles.kind(who.under) == Gen5FieldTiles.SPARKS:
+		_effect(who, "sparks", {})
+
+
+static func _sink_in(who: Gen4Object) -> void:
+	who.sink = DEEP_SAND_SINKS if not who.dry_feet and Gen5FieldTiles.kind(who.under) == Gen5FieldTiles.DEEP_SAND else 0
+
+
+func _shade(who: Gen4Object) -> void:
+	var melted: bool = season != Gen5FieldClock.Season.WINTER or Gen5FieldTiles.kind(who.under) != Gen5FieldTiles.PUDDLE
+	who.no_shadow = shadowless or not melted or not Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADOWS)
+
+
+func _rustle(who: Gen4Object, still: bool) -> void:
+	if Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.RUSTLES):
+		_effect(who, "grass", {"grass": grass_of(who.under), "still": still})
+
+
+func grass_of(square: int) -> Grass: ## `ActorTerrainEffect_GetGrassKind`
+	var snow: int = Grass.SNOWY if season == Gen5FieldClock.Season.WINTER else Grass.LIGHT
+	match Gen5FieldTiles.kind(square):
+		0x21:
+			return Grass.OTHER
+		0x22:
+			return Grass.OTHER_DARK
+		0x05:
+			return snow as Grass
+		0x07:
+			return (snow + 1) as Grass
+		0x06:
+			return Grass.DARK
+		0x08:
+			return Grass.TALL
+		0x09:
+			return Grass.TALL_DARK
+	return Grass.LIGHT
+
+
+func _wade(who: Gen4Object) -> void:
+	match Gen5FieldTiles.kind(who.under):
+		Gen5FieldTiles.SPLASHES:
+			_effect(who, "splash", {})
+		Gen5FieldTiles.SWAMP:
+			_effect(who, "ripple", {"at": who.tile, "swamp": true})
+
+
+func _leave_tracks(who: Gen4Object) -> void: ## `ActorTerrainEffect_Footmark`
+	if not Gen5FieldTiles.has(who.under_before, Gen5FieldTiles.Flag.TRACKS):
+		return
+	var wheels: int = int(looks != null and looks.of(who.gfx).feet == 2)
+	match Gen5FieldTiles.kind(who.under_before):
+		Gen5FieldTiles.PUDDLE when season == Gen5FieldClock.Season.WINTER:
+			_effect(who, "tracks", {"track": Track.SNOW + wheels})
+		Gen5FieldTiles.MUD when season == Gen5FieldClock.Season.WINTER or season == Gen5FieldClock.Season.SPRING:
+			_effect(who, "tracks", {"track": Track.SNOW + wheels})
+		Gen5FieldTiles.PUDDLE, Gen5FieldTiles.MUD:
+			pass
+		Gen5FieldTiles.SNOW, Gen5FieldTiles.DEEP_SNOW:
+			_effect(who, "tracks", {"track": Track.SNOW + wheels})
+		Gen5FieldTiles.DEEP_SAND:
+			_effect(who, "tracks", {"track": Track.DEEP_SAND})
+		_:
+			_effect(who, "tracks", {"track": Track.STEPS + wheels})
+
+
+func reflection(who: Gen4Object) -> StringName: ## `ActorTerrainEffect_Reflection`: `&"water"`, `&"mirror"` or nothing.
+	if looks == null or not looks.of(who.gfx).mirrored:
+		return &""
+	var square: int = who.under
+	if not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.MIRRORS):
+		square = (ground as Gen5FieldGround).square((who as Gen5Actor).grid() + Vector3i(0, 0, 1))
+	if not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.MIRRORS):
+		return &""
+	return &"mirror" if Gen5FieldTiles.kind(square) in [Gen5FieldTiles.MIRROR_FLOOR, Gen5FieldTiles.MIRROR_ICE] else &"water"

@@ -6,7 +6,7 @@ extends NdsField
 
 const LEAVES: StringName = &"plain" ## The kind of [method change_zone] that shows nothing.
 const MUSIC_SWAPS: Dictionary[int, int] = {0x409: 0x40A} ## White's songs for Black's.
-const STARTS: Dictionary[StringName, int] = {&"black": 389, &"black2": 427} ## Nuvema Town and Aspertia City, where one flies to.
+const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
 
 var zone: int = -1
 var header: Dictionary = {}
@@ -17,6 +17,7 @@ var player: Gen5FieldPlayer
 var camera: Gen5FieldCamera
 var props: Gen5FieldProps
 var clock: Gen5FieldClock
+var lands: Gen5FieldLands
 var fades := Gen5FieldFade.new()
 var host := Gen5FieldHost.new() ## Runs the scripts.
 var continued: bool = false ## A script asked to go on with the next one.
@@ -30,8 +31,10 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	memory = state.extra.get_or_add("field", {})
 	clock = Gen5FieldClock.new(Gen5Tables.of(files, &"season_hours"))
 	ground = Gen5FieldGround.new(files, null)
+	lands = Gen5FieldLands.new(files, state, game.id)
 	crowd = Gen5Actors.new(state, ground, _rows, family)
-	player = Gen5FieldPlayer.new(Gen5Actor.new(), crowd)
+	crowd.looks = Gen5ActorLooks.new(files)
+	player = Gen5FieldPlayer.new(Gen5Actor.new(), crowd, family, state.gender == 1)
 	camera = Gen5FieldCamera.new(self)
 	props = Gen5FieldProps.new(self)
 
@@ -68,8 +71,12 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		ticked.emit()
 	if _tasks == 0 and host.running():
 		host.step()
+	if idle():
+		player.track()
+		player.move(pad, season())
 	crowd.step_moves()
 	crowd.step()
+	_cross()
 	fades.step()
 
 
@@ -177,11 +184,23 @@ func fly_place(number: int) -> Dictionary: ## `LoadZoneSpawnInfoCheckRail`
 	return {"zone": number, "at": Vector3i(at[0], at[1], at[2]), "facing": Gen4Object.Way.SOUTH}
 
 
+func set_replaced(event: int, on: bool) -> void: ## Changes the map for good; seen after [method reload_matrix].
+	lands.set_replaced(event, on)
+
+
+func is_replaced(event: int) -> bool:
+	return lands.is_replaced(event)
+
+
+func reload_matrix() -> void:
+	ground.enter(lands.matrix(header.matrix, season()), header.type)
+	put({"kind": "land_changed"})
+
+
 func enter_zone(to: Dictionary) -> void:
-	zone = to.zone
-	header = header_of(zone)
 	clock.season = clock.calendar()
-	events = Gen5Events.parse(files.member(&"zone_event", header.events))
+	_load_zone(lands.zone_of(int(to.zone)))
+	ground.enter(lands.matrix(header.matrix, season()), header.type)
 	host.zone_init()
 	if to.get("rail") != null:
 		var rail: Vector3i = to.rail
@@ -190,7 +209,31 @@ func enter_zone(to: Dictionary) -> void:
 	else:
 		player.body.rail = false
 		player.body.put_on_grid(to.at, to.facing)
+	player.forget_move()
 	player.body.map = zone
 	crowd.enter_zone(zone, events)
 	put({"kind": "zone", "zone": zone})
 	host.zone_loaded(false)
+
+
+func _load_zone(number: int) -> void:
+	zone = number
+	header = header_of(zone)
+	events = Gen5Events.parse(files.member(&"zone_event", header.events))
+	events.state = state
+	player.shoes = header.running
+	crowd.season = season()
+
+
+func _cross() -> void: ## Into the zone next door, when the player has walked over its border.
+	var body: Gen5Actor = player.body
+	if body.rail or ground.matrix == null:
+		return
+	var next: int = lands.zone_of((ground.matrix as Gen5Matrix).zone(body.tile.x / ground.side, body.tile.z / ground.side, zone))
+	if next == zone:
+		return
+	_load_zone(next)
+	host.zone_init()
+	body.map = zone
+	crowd.enter_zone(zone, events)
+	put({"kind": "zone", "zone": zone, "walked": true})
