@@ -134,8 +134,9 @@ func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> 
 	_lay(number, Vector2(back.x, 0.0), Vector2(0.0, back.y), about)
 
 
-func turn(number: int, degrees: float, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
-	var side: Vector2 = (Vector2.from_angle(deg_to_rad(degrees)) * NdsFixed.ONE).round()
+func turn(number: int, degrees: int, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
+	var angle: int = 0xffff * posmod(degrees, 360) / 360
+	var side := Vector2(NdsFixed.cosine(angle), NdsFixed.sine(angle))
 	_lay(number, side, Vector2(-side.y, side.x), about)
 
 

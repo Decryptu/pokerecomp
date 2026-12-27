@@ -62,7 +62,7 @@ func _answer(asked: StringName) -> void: ## What the list was asked for.
 	match asked:
 		&"open": _shut(_open_species, [bottom])
 		&"search": _shut(_open_search, [top, bottom])
-		&"switch": _shut(_turn_over, [], true)
+		&"switch": _shut(_turn_over, [top, bottom])
 		&"first": _shut(_jump.bind(1), [], true)
 		&"last": _shut(_jump.bind(-1), [], true)
 		&"quit": _quit()
@@ -78,7 +78,7 @@ func _shut(then: Callable, darkened: Array[Gen4Surface], within: bool = false) -
 
 func _quit() -> void:
 	if order.filtered:
-		_shut(_leave_results, [], true)
+		_shut(_leave_results, [top, bottom])
 		return
 	list.asked = &""
 	list.close()
@@ -93,11 +93,10 @@ func _jump(way: int) -> void: ## `ov21_021D5C9C`: to the first or the last one m
 
 
 func _turn_over() -> void:
-	var species: int = order.current()
 	order.national = not order.national
 	order.sort()
-	order.stand_on(species)
-	list.open(true)
+	order.at = 0
+	_reopen()
 
 
 func _leave_results() -> void:
@@ -105,7 +104,12 @@ func _leave_results() -> void:
 	order.clear_search()
 	order.sort()
 	order.stand_on(species)
-	list.open(true)
+	_reopen()
+
+
+func _reopen() -> void:
+	list.open()
+	fade(DARK, 0, STEPS)
 
 
 # The pages of a species.
@@ -212,5 +216,4 @@ func _go(way: int) -> void: ## To the species before or after, as far as they we
 func _to_list() -> void:
 	view.close()
 	view = null
-	list.open()
-	fade(DARK, 0, STEPS)
+	_reopen()
