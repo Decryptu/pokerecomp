@@ -9,12 +9,14 @@ const FADES: Dictionary = { ## Out of the picture, to white, and the quicker kin
 }
 
 var _taken: bool = false
+var _ends_black: bool = false
 
 
 func finish() -> void: ## No script leaves the camera on its own.
 	if _taken:
 		field.camera.give_back()
 	_taken = false
+	field.scenes.face = -1
 
 
 func more() -> Dictionary: ## Commands under names of a list, beside those of the functions.
@@ -191,6 +193,23 @@ func cmd_call_diving(_context: Gen5ScriptContext, values: PackedInt32Array) -> b
 
 func cmd_play_move_cut_in_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	return play(&"cut_in", {"slot": values[0]})
+
+
+func cmd_drama_start(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	_ends_black = values[2] != 0
+	return play(&"face_up", {"kind": values[0]})
+
+
+func do_drama_ready_talk_motion(_values: PackedInt32Array) -> void:
+	field.scenes.speaks = true
+
+
+func cmd_drama_end(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
+	return play(&"face_away", {"black": _ends_black})
+
+
+func cmd_call_pass_power_flash(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
+	return play(&"power")
 
 
 func cmd_play_field_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
