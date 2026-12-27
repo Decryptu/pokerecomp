@@ -22,7 +22,6 @@ const FLOORS: Array[Rect2i] = [
 ]
 const WALLED: int = 4 ## The first of them are what one bumps into, the rest a floor.
 const WALL: int = 0x01810001
-const FLOOR: int = 0x00800000
 const FLOOR_HEIGHT: int = 0x140000
 const FOG: Array[int] = [0x7EEF, 6]
 const FOG_TABLE: Array[int] = [ ## Thicker where the threads are.
@@ -35,7 +34,7 @@ var _tubes: PackedByteArray
 func enter() -> void:
 	_tubes = table(&"castelia_tubes")
 	for index: int in FLOORS.size():
-		field.ground.slabs.append({"on": true, "area": FLOORS[index], "height": FLOOR_HEIGHT, "square": WALL if index < WALLED else FLOOR})
+		field.ground.slabs.append({"on": true, "area": FLOORS[index], "height": FLOOR_HEIGHT, "square": WALL if index < WALLED else HARD})
 	if field.zone == ROOM:
 		return
 	lay(ARCHIVE)
