@@ -14,20 +14,16 @@ enum Kind { SIZE, SHEET, LOOKS, HOPS } ## Tiles, which of [member sheets], where
 const NOTHING: int = -1
 const HOPS: Array[int] = [-4, 2, 2]
 const TEXT_ROW: int = 13
-const MESSAGE_ROW: int = 15
 const MESSAGE_AREA := Rect2i(2, 19, 27, 4)
-const NAME_INKS := Vector3i(7, 8, 9)
-const PLAIN_INKS := Vector3i(1, 2, 0)
-const WHITE_INKS := Vector3i(15, 14, 0)
-const DECIDE: StringName = &"SEQ_SE_DP_DECIDE"
 const DARK: int = -16
-const FADE: int = 10
 
 var page: Gen4Page
 var data: GameData
 var files: Gen4Files
 var surface: Gen4Surface
 var cursor: Gen4BattleCursor
+var skin: Gen4BattleSkin
+var message_area := MESSAGE_AREA
 var pad := Gen4Pad.new()
 var kinds: Dictionary = {}
 var sheets: Array[Dictionary] = []
@@ -35,9 +31,6 @@ var origin := Vector2i.ZERO ## In tiles, what the screen's corner shows of the b
 var off: Array = [] ## Buttons that show and do not answer.
 var absent: Array = [] ## Buttons that are not there.
 var state: Gen4State
-var rise: int = 0 ## HeartGold writes on its buttons a pixel higher.
-var _speed: int
-var _frame: int
 var _buttons: Array = []
 var _neighbours: Array = []
 var _parts: Array[Array] = [] ## What moves with each button, and last what moves with none.
@@ -52,19 +45,16 @@ func _init(over: Gen4Page, with: Gen4State, keys: bool) -> void: ## [param keys]
 	state = with
 	data = page.data
 	files = page.files
-	rise = 1 if Gen4Layout.family(data.id) == &"heartgold" else 0
 	surface = page.bottom
 	surface.clear()
 	surface.brightness = DARK
-	_speed = Gen4Printer.SPEEDS[clampi(int(state.options.get("text_speed", 1)), 0, 2)]
-	_frame = int(state.options.get("frame", 0))
-	surface.colours.load(files, &"font", _font_member() + 1, MESSAGE_ROW, 1)
-	cursor = Gen4BattleCursor.new(page, _cursor_row(), 1, 0)
+	skin = _dressed()
+	cursor = skin.cursor(_cursor_row())
 	cursor.shown = keys
 
 
-func _font_member() -> int:
-	return Gen4Font.TEXT_COLOURS.get(Gen4Layout.family(data.id), Gen4Font.TEXT_COLOURS_ELSEWHERE)
+func _dressed() -> Gen4BattleSkin:
+	return Gen4BattleSkin.new(page, state)
 
 
 func _cursor_row() -> int:
@@ -94,7 +84,7 @@ func shut() -> void: ## Dark again, and nothing more to press.
 func fade(shown: bool) -> void: ## `PaletteData_StartFade` with a wait of -8.
 	var goal: int = 0 if shown else DARK
 	while surface.brightness != goal:
-		surface.brightness = move_toward(surface.brightness, goal, FADE)
+		surface.brightness = move_toward(surface.brightness, goal, skin.pace)
 		await stepped
 
 
@@ -121,7 +111,7 @@ func look_of(button: int) -> Look: ## While it is left alone.
 	return Look.OFF if button in off else Look.UP
 
 
-func row_of(_button: int) -> int: ## Its row of colours, or [constant NOTHING] for the sheet's own.
+func row_of(_button: int, _look: Look) -> int: ## Its row of colours, or [constant NOTHING] for the sheet's own.
 	return NOTHING
 
 
@@ -131,7 +121,7 @@ func paint(button: int, look: Look) -> void: ## `DrawButton`.
 	var from: Vector2i = kind[Kind.LOOKS][look]
 	var corner: Vector2i = origin + row[Part.CORNER]
 	var sheet: Dictionary = sheets[kind[Kind.SHEET]]
-	var colours: int = row_of(button)
+	var colours: int = row_of(button, look)
 	for y: int in kind[Kind.SIZE].y:
 		for x: int in kind[Kind.SIZE].x:
 			var spot: Vector2i = from + retouch(button, Vector2i(x, y))
@@ -162,7 +152,7 @@ func line(button: int, text: String, area: Rect2i, inks: Vector3i, side: int = -
 
 
 func print_in(window: Gen4Window, text: String, inks: Vector3i, side: int = -1, at := Vector2i.ZERO, font: int = Gen4Font.SYSTEM) -> void:
-	var letters: Gen4Font = Gen4Font.of(data, font)
+	var letters: Gen4Font = skin.letters(font)
 	var spare: int = window.tiles.x * Nds2d.TILE - at.x - letters.text_width(text)
 	window.colours(inks.x, inks.y, inks.z)
 	window.write(letters, text, at.x + (0 if side < 0 else spare / 2 if side == 0 else spare), at.y)
@@ -189,7 +179,7 @@ func choose() -> int: ## Waits for a button and for it to come back up.
 	while button == NOTHING or button in off:
 		await stepped
 		button = _picked()
-	page.sound(DECIDE)
+	page.sound(skin.sound_of(button == _buttons.size() - 1))
 	if not (kinds[_buttons[button][Part.KIND]][Kind.HOPS] as Array).is_empty():
 		_down = button
 		_step_press()
@@ -212,33 +202,35 @@ func _picked() -> int:
 		return cursor.at
 	elif pad.hit(PokeButton.B):
 		return _buttons.size() - 1
-	elif Gen4BattleCursor.way(pad) >= 0 and cursor.walk(_neighbours, Gen4BattleCursor.way(pad), absent):
+	elif Gen4BattleCursor.way(pad) >= 0:
+		if not cursor.walk(_neighbours, Gen4BattleCursor.way(pad), absent):
+			return past_edge(Gen4BattleCursor.way(pad))
 		_show_cursor()
+	return NOTHING
+
+
+func past_edge(_way: int) -> int: ## The button that is pressed when the cursor cannot go further.
 	return NOTHING
 
 
 func _show_cursor() -> void:
 	var row: Array = _buttons[cursor.at]
-	if row.size() > Part.CURSOR:
-		cursor.frame((row[Part.CURSOR] as Rect2i).grow(Gen4BattleCursor.INSET))
-	else:
-		cursor.frame(row[Part.TOUCH])
+	cursor.frame((row[Part.CURSOR] as Rect2i).grow(cursor.inset) if row.size() > Part.CURSOR else row[Part.TOUCH])
 
 
 func _step_press() -> void:
-	paint(_down, [Look.DOWN, Look.LOW, Look.UP][_stage])
+	paint(_down, skin.press[_stage])
+	var hops: Array = kinds[_buttons[_down][Part.KIND]][Kind.HOPS]
 	for part: Node2D in _parts[_down]:
-		part.position.y += kinds[_buttons[_down][Part.KIND]][Kind.HOPS][_stage]
+		part.position.y += hops[_stage] if _stage < hops.size() else 0
 	_stage += 1
-	if _stage == HOPS.size():
+	if _stage == skin.press.size():
 		_down = NOTHING
 		_stage = 0
 
 
 func tell(text: String, stays: bool = false) -> void: ## In the message box, until it is read.
-	var window: Gen4Window = message_box(MESSAGE_AREA)
-	var printer := Gen4Printer.new(window, Gen4Font.of(data, Gen4Font.MESSAGE), text)
-	printer.speed = _speed
+	var printer: Gen4Printer = skin.printer(message_box(message_area), text)
 	while not printer.done:
 		await stepped
 		printer.step(pad)
@@ -252,9 +244,7 @@ func tell(text: String, stays: bool = false) -> void: ## In the message box, unt
 
 func message_box(area: Rect2i) -> Gen4Window: ## There is one at a time.
 	drop_message()
-	_message = surface.window(Layer.MESSAGES, area, MESSAGE_ROW)
-	_message.fill(Gen4Font.PAPER)
-	_message.frame(data, Gen4Window.Frame.MESSAGE, _frame)
+	_message = skin.message(area)
 	_parts[loose()].append(_message)
 	return _message
 

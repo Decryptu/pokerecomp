@@ -52,7 +52,7 @@ func _show(who: Gen4Object) -> void:
 	var look: int = _look(who)
 	var person: Gen4MapViewPerson = _shown.get(who)
 	if person == null:
-		person = Gen4MapViewPerson.new(_view, who, look)
+		person = _make_person(who, look)
 		_shown[who] = person
 	elif crowd.paused:
 		return
@@ -60,6 +60,14 @@ func _show(who: Gen4Object) -> void:
 		changed.append(person)
 	person.step(look, who.no_ground and not who.on_plates and who != crowd.player)
 	_reflect(who, person)
+
+
+func _make_person(who: Gen4Object, look: int) -> Gen4MapViewPerson:
+	return Gen4MapViewPerson.new(_view, who, look)
+
+
+func _make_mirror(person: Gen4MapViewPerson, surface: StringName) -> Gen4MapViewMirror:
+	return Gen4MapViewMirror.new(_view, person, surface)
 
 
 func _look(who: Gen4Object) -> int: ## `BerryPatchGraphics_GetGraphicsResourceID` for a patch.
@@ -92,7 +100,7 @@ func _reflect(who: Gen4Object, person: Gen4MapViewPerson) -> void:
 	if mirror != null:
 		mirror.step()
 	elif surface != &"":
-		_mirrors[who] = Gen4MapViewMirror.new(_view, person, surface)
+		_mirrors[who] = _make_mirror(person, surface)
 
 
 func _part() -> void: ## Lets go of whoever left.

@@ -142,7 +142,7 @@ func step() -> void:
 
 
 ## Runs a script to its end for a task, or for a command of another script, that awaits it: neither goes on meanwhile.
-func within(script: int, who: Gen5Actor = null) -> void:
+func within(script: int, who: Gen5Actor = null, given: Array[int] = []) -> void:
 	await field.passed
 	var outer: Array = [_slots, _until, _locals, names, _started, _inside, id, target, after]
 	_slots = _slots.duplicate()
@@ -150,6 +150,7 @@ func within(script: int, who: Gen5Actor = null) -> void:
 	names = {}
 	var busy: int = field.tasks()
 	start(script, who)
+	give(given)
 	_inside = true
 	while _started:
 		if field.tasks() <= busy:

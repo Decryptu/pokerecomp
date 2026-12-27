@@ -18,6 +18,15 @@ static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
 	return out if out >= 0 else int(field.header_of(zone).weather)
 
 
+static func fog(files: Gen4Files, zone: int) -> Dictionary: ## `{offset, slope}`, or nothing: the last member of `zone_fog` says which zones have one.
+	var zones: PackedByteArray = files.member(&"zone_fog", files.count(&"zone_fog") - 1)
+	for at: int in range(0, zones.size() - 3, 4):
+		if zones.decode_u16(at) == zone:
+			var row: PackedByteArray = files.member(&"zone_fog", zones.decode_u16(at + 2))
+			return {"offset": row.decode_u32(0), "slope": row.decode_u32(4)}
+	return {}
+
+
 static func by_calendar(files: Gen4Files, zone: int, month: int, day: int) -> int: ## -1 for a zone that has none.
 	var zones: PackedByteArray = files.member(&"weather_calendar", 1)
 	for at: int in range(2, zones.size() - 3, 4):

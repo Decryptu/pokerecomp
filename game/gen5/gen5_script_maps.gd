@@ -7,7 +7,7 @@ const NEXT_ZONE: String = "next_zone" ## Where a new game or the Hall of Fame go
 const HERE: int = 0xFFFF
 
 
-func _go(kind: StringName, to: Dictionary) -> bool: ## The script goes on over there.
+func _go(kind: StringName, to: Dictionary) -> bool: ## The script goes on once they are there (`GameEvent_ChainNext`).
 	field.run_task(field.change_zone.bind(kind, to))
 	return true
 
