@@ -25,6 +25,8 @@ var story: Gen5FieldStory
 var battles: Gen5FieldBattles
 var scenes: Gen5FieldScenes
 var roamers: Gen5FieldRoamers
+var powers: Gen5PassPowers
+var puzzle: Gen5FieldPuzzle ## Null in most zones.
 var voices: Dictionary = {} ## The parts of the song the scripts let one hear.
 var saved: bool = false ## This journey is on the disk already.
 var host := Gen5FieldHost.new() ## Runs the scripts.
@@ -51,6 +53,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	battles = Gen5FieldBattles.new(self)
 	scenes = Gen5FieldScenes.new(self)
 	roamers = Gen5FieldRoamers.new(self)
+	powers = Gen5PassPowers.new(files)
 	host = Gen5ScriptHost.new(self)
 
 
@@ -63,6 +66,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	camera = null
 	props = null
 	host = null
+	puzzle = null
 
 
 func begin() -> void: ## Where the state says; a new game's first scripts lead indoors.
@@ -96,6 +100,9 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	crowd.step_moves()
 	crowd.step()
 	_cross()
+	powers.step()
+	if puzzle != null:
+		puzzle.step()
 	fades.step()
 
 
@@ -236,6 +243,11 @@ func enter_zone(to: Dictionary) -> void:
 	player.body.map = zone
 	Gen5Refuges.discover(files, state, zone)
 	crowd.enter_zone(zone, events)
+	if puzzle != null:
+		puzzle.leave()
+	puzzle = Gen5FieldPuzzle.of(self)
+	if puzzle != null:
+		puzzle.enter()
 	put({"kind": "zone", "zone": zone})
 	host.zone_loaded(false)
 

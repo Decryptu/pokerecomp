@@ -129,6 +129,38 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092340, 128, 0x00000000],
 	},
+	&"driftveil_pads": {
+		RomRegistry.BLACK2: [96, 0x021EFF98, 656, 0x00000000],
+		RomRegistry.WHITE2: [96, 0x021EFFD8, 656, 0x00000000],
+	},
+	&"shop_counts": {
+		RomRegistry.BLACK: [21, 0x021D95DE, 26, 0x110E0B02],
+		RomRegistry.WHITE: [21, 0x021D95F6, 26, 0x110E0B02],
+	},
+	&"shop_lists": {
+		RomRegistry.BLACK: [21, 0x021DE1A8, 104, 0x021D9438],
+		RomRegistry.WHITE: [21, 0x021DE1C8, 104, 0x021D9450],
+	},
+	&"shop_stock": {
+		RomRegistry.BLACK: [21, 0x021D9438, 680, 0x00110004],
+		RomRegistry.WHITE: [21, 0x021D9450, 680, 0x00110004],
+	},
+	&"shop_points": {
+		RomRegistry.BLACK: [21, 0x021D97A0, 304, 0x0000002E],
+		RomRegistry.WHITE: [21, 0x021D97B8, 304, 0x0000002E],
+		RomRegistry.BLACK2: [36, 0x021D0E08, 336, 0x0000002E],
+		RomRegistry.WHITE2: [36, 0x021D0E3C, 336, 0x0000002E],
+	},
+	&"shop_point_machines": {
+		RomRegistry.BLACK: [21, 0x021D9750, 80, 0x0000015E],
+		RomRegistry.WHITE: [21, 0x021D9768, 80, 0x0000015E],
+		RomRegistry.BLACK2: [36, 0x021D0AA8, 144, 0x00000158],
+		RomRegistry.WHITE2: [36, 0x021D0ADC, 144, 0x00000158],
+	},
+	&"shop_tutors": {
+		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
+		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
+	},
 }
 
 

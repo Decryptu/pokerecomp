@@ -72,7 +72,7 @@ func cmd_call_place_select(_context: Gen5ScriptContext, values: PackedInt32Array
 
 
 func cmd_call_friendly_shop_buy(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return ask({"kind": "shop", "shop": values[0]})
+	return ask({"kind": "shop", "goods": Gen5MartGoods.new(field.data, field.state, values[0], field.powers)}, [values[1]])
 
 
 func cmd_call_starter_choice(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
