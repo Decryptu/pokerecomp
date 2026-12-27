@@ -36,7 +36,8 @@ func _init(art: Gen4PokedexArt, order: Gen4PokedexOrder, state: Gen4State) -> vo
 	_state = state
 
 
-func open(chosen: int) -> void: ## Clears the screen; the page's own part comes after it.
+func open(chosen: int, fresh: bool) -> void: ## Clears the screen; the page's own part comes after it. Its colours stay but for the first page.
+	var before: PackedByteArray = _art.surface.colours.bytes
 	tab = chosen
 	_at = chosen
 	body = false
@@ -44,8 +45,11 @@ func open(chosen: int) -> void: ## Clears the screen; the page's own part comes 
 	_buttons.clear()
 	_corners.clear()
 	var colours: Gen4Palette = _art.surface.colours
-	colours.load(_art.files, Gen4PokedexArt.ARCHIVE, Colours.SINNOH)
-	if _order.national:
+	if fresh:
+		colours.load(_art.files, Gen4PokedexArt.ARCHIVE, Colours.SINNOH)
+	else:
+		colours.put(before)
+	if fresh and _order.national:
 		colours.load(_art.files, Gen4PokedexArt.ARCHIVE, Colours.NATIONAL, 0, 1)
 	_art.background(1, Member.TILES, Member.PANEL)
 	for index: int in X.size():
@@ -68,7 +72,7 @@ func allows(to: int) -> bool: ## Sizes are of what was caught.
 func step(pad: Gen4Pad) -> void:
 	asked = -1
 	refused = false
-	by_keys = keys_after(pad, by_keys)
+	by_keys = keys_after(pad, by_keys, _art.data.id)
 	if by_keys == 2:
 		_press(pad)
 	if pad.hit(PokeButton.B):
@@ -81,10 +85,12 @@ func step(pad: Gen4Pad) -> void:
 	_show_cursor()
 
 
-static func keys_after(pad: Gen4Pad, before: int) -> int: ## `ov21_021D3960`, the next [member by_keys].
+static func keys_after(pad: Gen4Pad, before: int, game: StringName) -> int: ## `ov21_021D3960`, the next [member by_keys]; on Diamond the first key acts.
 	if pad.touch != Gen4Pad.NO_TOUCH:
 		return 0
-	return before if pad.pressed.is_empty() else mini(before + 1, 2)
+	if pad.pressed.is_empty():
+		return before
+	return 2 if Gen4Layout.family(game) == &"diamond" else mini(before + 1, 2)
 
 
 func _press(pad: Gen4Pad) -> void:

@@ -176,13 +176,16 @@ func step(pad: Gen4Pad, by_keys: int) -> void:
 	if _step_fade():
 		return
 	var pressed: int = _step_keys(pad) if by_keys == 2 else -1
+	var follows: bool = Gen4Layout.family(_art.data.id) != &"diamond" # Its cursor stays where the keys left it.
 	for index: int in _right.size():
 		if _right[index].step(pad, index == pressed) or index == pressed:
-			_jump(index)
+			if follows:
+				_jump(index)
 			_take_right(index)
 	for index: int in _choices.size():
 		if _choices[index].step(pad, RIGHT.size() + index == pressed) or RIGHT.size() + index == pressed:
-			_jump(RIGHT.size() + index)
+			if follows:
+				_jump(RIGHT.size() + index)
 			_take(_values[index])
 	_light()
 	_show_cursor(by_keys != 0)
@@ -282,7 +285,9 @@ func _step_fade() -> bool:
 		_later = _next[1]
 		_next = []
 		_lay_out()
-		_jump(RIGHT.size() + _choices.size() - 1 if turned else Right.METHOD + method)
+		_at = Vector2i.ZERO
+		if not turned:
+			_jump(Right.METHOD + method)
 		_light()
 		_fading = FADE
 		changed = true

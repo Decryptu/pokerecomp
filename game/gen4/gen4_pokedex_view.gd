@@ -46,8 +46,9 @@ func went() -> void: ## To another species, before it is drawn.
 	pass
 
 
-func close() -> void: ## For another page.
-	pass
+func close() -> void: ## For another page, which keeps the colours.
+	for row: int in [4, 5]:
+		colour_button(0, row)
 
 
 func colour_button(frame: int, row: int) -> void:
