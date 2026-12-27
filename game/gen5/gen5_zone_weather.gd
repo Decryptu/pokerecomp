@@ -13,6 +13,9 @@ const UNSEEN: int = 3 ## More for a place of the Entralink where the player was 
 
 static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
 	var dark: bool = field.data.id in [RomRegistry.BLACK, RomRegistry.BLACK2]
+	var storm: int = field.roamers.storm_in(zone)
+	if storm >= 0:
+		return storm
 	if zone == STORM_ZONE and field.state.flag(STORM_FLAG[field.family]):
 		return GUSTY_RAIN if dark else THUNDERSTORM
 	var places: PackedByteArray = Gen5Tables.of(field.files, &"entralink_flags")

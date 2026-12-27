@@ -139,7 +139,7 @@ func setup_of(wild: Gen5Wild) -> Dictionary: ## Whom a table gives, or `{}`.
 
 
 func _guest(wild: Gen5Wild) -> Dictionary: ## One who roams, or one of N's old friends.
-	var roaming: Dictionary = _field.roamers.met(wild) if _field.roamers.has_method(&"met") else {}
+	var roaming: Dictionary = _field.roamers.met(wild)
 	if not roaming.is_empty():
 		return {"wild": [roaming.mon], "roaming": roaming.number}
 	var which: int = _friend_of_n(wild)

@@ -372,6 +372,7 @@ func enter_zone(to: Dictionary) -> void:
 	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
 	Gen5Days.catch_up(self)
+	roamers.move()
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()
@@ -453,6 +454,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	if next == zone or header_of(next).is_empty():
 		return
 	_load_zone(next)
+	roamers.move()
 	encounters.enter_zone()
 	state.set_flag(Gen5FieldPushing.STRONG, false)
 	if player.form() != Gen5FieldPlayer.Form.SURF:
