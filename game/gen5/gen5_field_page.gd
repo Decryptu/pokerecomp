@@ -95,9 +95,9 @@ func _take(row: Dictionary) -> void:
 				if not lower.busy():
 					answer(lower.answer)
 				return null)
-	elif view.has_method(&"take") and view.call(&"take", row):
+	elif view.take(row):
 		if _waits():
-			until(func() -> Variant: return null if view.call(&"busy", row) else true)
+			until(func() -> Variant: return null if view.busy(row) else true)
 	else:
 		super(row)
 

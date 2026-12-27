@@ -6,9 +6,13 @@ extends RefCounted
 enum When { BEFORE, LOST, AFTER, DOUBLE_BEFORE, DOUBLE_LOST, DOUBLE_AFTER, DOUBLE_ALONE, UNUSED, WON }
 
 const PAIR: int = 4
+const TOWER: int = 0x500 ## From here on, the trainers of the Black Tower and the White Treehollow.
+const TOWER_BANKS: Dictionary[When, StringName] = {When.BEFORE: &"tower_greetings", When.LOST: &"tower_defeats"}
 
 
 static func of(id: StringName, files: Gen4Files, trainer: int, when: int) -> String: ## Empty for a trainer without words for it.
+	if trainer >= TOWER:
+		return Gen5Records.texts(id, files, TOWER_BANKS[when])[trainer - TOWER] if TOWER_BANKS.has(when) else ""
 	var starts: PackedByteArray = files.member(&"trtblofs", 0)
 	if trainer * 2 + 2 > starts.size():
 		return ""
