@@ -1,9 +1,8 @@
 class_name Gen4MapViewStorm
 extends RefCounted
 
-## One weather from its first drop to its last (`UnkStruct_ov5_021DB4B8`), made of the parts its
-## row names. The numbers are Platinum's; Diamond and Pearl have the first 23 of them, HeartGold
-## fourteen of its own that [constant HEARTGOLD] translates.
+## One weather from its first drop to its last (`UnkStruct_ov5_021DB4B8`), made of the parts its row names. The numbers are Platinum's; Diamond and
+## Pearl have the first 23 of them, HeartGold fourteen of its own that [constant HEARTGOLD] translates.
 
 enum Phase { RISING, HOLDING, SINKING, OVER }
 
@@ -15,8 +14,7 @@ const LAMP_LIT: int = 32
 const HEARTGOLD: Array[int] = [0, RAIN, RAIN, RAIN, HEAVY_SNOW, HEAVY_SNOW, HEAVY_SNOW, 0, 11, 14, 14, LAMP, LAMP_LIT, 30]
 const HEARTGOLD_SNOW: int = 0x726F ## The offset of its fog.
 const HEARTGOLD_HUSH: int = 30 ## Steps before its rain is heard.
-## `[kind, line of the archive's lists, blows harder at times, start, steady, end, at once]`, the
-## last four as [Gen4MapViewShower] takes them.
+## `[kind, line of the archive's lists, blows harder at times, start, steady, end, at once]`, the last four as [Gen4MapViewShower] takes them.
 const FALLS: Dictionary[int, Array] = {
 	2: [Gen4MapViewDrops.Kind.RAIN, 0, false, [1, 8, 4, 0, -1, 1, 1], [4, 0, 4, 0, -1, 1, 1], [0, 8, 1, -1], [20, 10, 1]],
 	3: [Gen4MapViewDrops.Kind.POUR, 5, false, [1, 15, 10, 0, -3, 2, 1], [10, 0, 10, 0, -3, 2, 1], [0, 15, 3, -3], [20, 5, 1]],

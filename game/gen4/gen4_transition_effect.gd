@@ -1,9 +1,8 @@
 class_name Gen4TransitionEffect
 extends RefCounted
 
-## What the pictures before a battle are made of (`overlay005/encounter_effect.c`). An effect is a
-## coroutine that goes on at each [signal ticked], as its task does in every frame; those it starts
-## take their first turn a frame later, as tasks do. [signal settled] is the frame's end, where the
+## What the pictures before a battle are made of (`overlay005/encounter_effect.c`). An effect is a coroutine that goes on at each [signal ticked], as
+## its task does in every frame; those it starts take their first turn a frame later, as tasks do. [signal settled] is the frame's end, where the
 ## games touch the hardware, and what is started before it still hears it.
 
 signal ticked
@@ -311,9 +310,8 @@ func sweep(strip: Gen4TransitionBanner, steps: int) -> void: ## `ov5_021DED20`: 
 	gone = true
 
 
-## `ScreenScrollManager_ScrollX`: a wave of [param turns] on the screen, [param height] pixels each way, that runs down it until
-## the effect ends, [param speed] hundredths of a line a frame. [param paired] sends every other pair of lines the other way
-## (`ScreenShakeEffect_InvertBuffer`).
+## `ScreenScrollManager_ScrollX`: a wave of [param turns] on the screen, [param height] pixels each way, that runs down it until the effect ends,
+## [param speed] hundredths of a line a frame. [param paired] sends every other pair of lines the other way (`ScreenShakeEffect_InvertBuffer`).
 func wave(turns: int, height: int, paired: bool = false, speed: int = 800) -> void:
 	var table := PackedInt32Array()
 	for line: int in LINES:

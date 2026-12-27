@@ -1,9 +1,8 @@
 class_name Gen4MapViewPerson
 extends RefCounted
 
-## One [Gen4Object] on the map view: a [Gen4ObjectSprite] and the way it moves (`ov5_021EB1A0.c`;
-## HeartGold's `overlay_01_021F72DC.s` and `overlay_01_021F8D80.s`). [method step] is the thirtieth
-## of a second after the object's own.
+## One [Gen4Object] on the map view: a [Gen4ObjectSprite] and the way it moves (`ov5_021EB1A0.c`; HeartGold's `overlay_01_021F72DC.s` and
+## `overlay_01_021F8D80.s`). [method step] is the thirtieth of a second after the object's own.
 
 ## In the order of HeartGold's table of renderers, `ov01_02209A38`, then Sinnoh's others.
 enum Style {
@@ -182,8 +181,7 @@ func _walk(still: bool) -> void: ## `Unk_ov5_021FF3D4`, and the nurse's `Unk_ov5
 	_advance(still)
 
 
-## `Unk_ov5_021FF3F8`: out of a run the last picture stays for one more step, as the pace has
-## already changed by then.
+## `Unk_ov5_021FF3F8`: out of a run the last picture stays for one more step, as the pace has already changed by then.
 func _ride_or_walk(still: bool, running: bool) -> void:
 	if running:
 		_run(still)

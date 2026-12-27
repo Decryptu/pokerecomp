@@ -1,9 +1,8 @@
 class_name Gen4NamingPage
 extends Gen4Page
 
-## The naming screen (`naming_screen.c`): the keyboard on the bottom screen, by buttons or pen, and
-## what is asked on the top one. [member result] is `{"name": String}`, empty where nothing was
-## typed or changed; the player and the rival get one of the cartridge's own names instead.
+## The naming screen (`naming_screen.c`): the keyboard on the bottom screen, by buttons or pen, and what is asked on the top one. [member result] is
+## `{"name": String}`, empty where nothing was typed or changed; the player and the rival get one of the cartridge's own names instead.
 
 enum Kind { PLAYER, MON, BOX, RIVAL, GROUP, THANKS, FRIEND, CODE } ## The last only in Diamond and Pearl.
 enum State { OPEN, TYPE, SWITCH, MESSAGE, LEAVE }
@@ -84,9 +83,8 @@ var _buttons: Array[Gen4Sprite] = []
 var _lines: Array[Gen4Sprite] = []
 
 
-## [param named] may hold `mon`, the record a nickname is for; `gender` where the player's is not yet
-## the state's; `text`, what the name was before; and `message`, given the name and answering what is
-## said before the screen closes, as for a Pokémon that goes to a box.
+## [param named] may hold `mon`, the record a nickname is for; `gender` where the player's is not yet the state's; `text`, what the name was before;
+## and `message`, given the name and answering what is said before the screen closes, as for a Pokémon that goes to a box.
 func _init(game_data: GameData, game_state: Gen4State, of_kind: Kind, named: Dictionary = {}) -> void:
 	super(game_data)
 	state = game_state

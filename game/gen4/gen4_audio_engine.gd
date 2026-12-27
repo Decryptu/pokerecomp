@@ -1,9 +1,8 @@
 class_name Gen4AudioEngine
 extends RefCounted
 
-## What the games ask of their sound, over [NdsSound]: pret's `sound.c`, `sound_playback.c` and
-## `sound_system.c`, which Diamond, Pearl, HeartGold and SoulSilver share but for a few channels.
-## A frame here is one turn of the game's main loop, a thirtieth of a second.
+## What the games ask of their sound, over [NdsSound]: pret's `sound.c`, `sound_playback.c` and `sound_system.c`, which Diamond, Pearl, HeartGold and
+## SoulSilver share but for a few channels. A frame here is one turn of the game's main loop, a thirtieth of a second.
 
 enum Handle { FIELD, CRY, FANFARE, EFFECT_1, EFFECT_2, EFFECT_3, EFFECT_4, MUSIC, ECHO } ## `SoundHandleType`.
 enum Player { CRY, FIELD, FANFARE, EFFECT_1, EFFECT_2, EFFECT_3, EFFECT_4, MUSIC } ## The archive's.
@@ -93,8 +92,7 @@ func set_gains(of_music: float, of_effects: float) -> void:
 			_set_gain(player)
 
 
-## `Sound_PlayBGM`. A field song takes the instruments of [member field_music]; with
-## [param own_bank], `Sound_PlayBasicBGM`, every song keeps its own.
+## `Sound_PlayBGM`. A field song takes the instruments of [member field_music]; with [param own_bank], `Sound_PlayBasicBGM`, every song keeps its own.
 func play_music(id: int, own_bank: bool = false) -> bool:
 	var player: int = player_of(id)
 	if player == NdsSound.NONE or not own_bank and player not in MUSIC_PLAYERS:
@@ -117,8 +115,7 @@ func _field_bank() -> int:
 	return sound.archive.field(field_music, NdsSoundArchive.Row.BANK) if field_music != NONE else NdsSound.NONE
 
 
-## `Sound_SetSceneAndPlayBGM`: nothing when the game is in [param new_scene] already. A field
-## song a battle paused comes back where it was.
+## `Sound_SetSceneAndPlayBGM`: nothing when the game is in [param new_scene] already. A field song a battle paused comes back where it was.
 func enter_scene(new_scene: int, id: int = NONE) -> bool:
 	if new_scene >= Scene.SUB:
 		var changes: bool = sub_scene != new_scene

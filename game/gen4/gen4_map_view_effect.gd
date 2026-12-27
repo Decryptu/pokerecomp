@@ -1,22 +1,19 @@
 class_name Gen4MapViewEffect
 extends RefCounted
 
-## One of the field's effects: a card with pictures or a little model of `fldeff`, and how long it
-## lives (`ov5_021F1CC8.c` to `ov5_021F600C.c`; HeartGold's overlay 1 from `ov01_021FD41C` on).
-## Its [Gen4ObjectSprite] wears [method look] of its kind as if it were a graphics id.
+## One of the field's effects: a card with pictures or a little model of `fldeff`, and how long it lives (`ov5_021F1CC8.c` to `ov5_021F600C.c`;
+## HeartGold's overlay 1 from `ov01_021FD41C` on). Its [Gen4ObjectSprite] wears [method look] of its kind as if it were a graphics id.
 
 enum Kind {
 	GRASS, TALL_GRASS, MUD_GRASS, SPLASH, DUST, SMOKE, EMOTE, EMOTE_AGAIN, SPARKLE, PATCH_SHAKES, PATCH_SHIVERS, PATCH_SHINES, RIPPLE, MUD_RIPPLE,
 	SNOWBALL, EXIT, SURF, CLIMB, COVER_SNOW, COVER_SAND, COVER_ROCK, COVER_GRASS, SOIL_VERY_DRY, SOIL_DRY, SOIL_MOIST,
 	BALL, BURST, SAND_TRACKS, SNOW_TRACKS = SAND_TRACKS + 10, FEELING = SNOW_TRACKS + 10,
 }
-## Until its pictures are over; until the square is left; a while and then fading; while its owner
-## stands in shallow water; an emote's leap and rest.
+## Until its pictures are over; until the square is left; a while and then fading; while its owner stands in shallow water; an emote's leap and rest.
 enum Life { ONCE, RUSTLE, FADE, CLING, SPRING }
 
 const TRACKS: int = 10 ## Four of feet, then six of wheels.
-## The model, the NSBTX and the frame sequence in Platinum's `fldeff`, the same in HeartGold's, and
-## the last frame.
+## The model, the NSBTX and the frame sequence in Platinum's `fldeff`, the same in HeartGold's, and the last frame.
 const CARDS: Dictionary[int, Array] = {
 	Kind.GRASS: [83, 0, 170, 126, 25, 140, 12], Kind.TALL_GRASS: [89, 8, 176, 122, 21, 146, 12], Kind.MUD_GRASS: [90, 9, 177, 123, 22, 147, 2],
 	Kind.SPLASH: [86, 5, 174, 119, 18, 144, 12], Kind.DUST: [88, 7, 175, 121, 20, 145, 9], Kind.SMOKE: [107, 12, 180, 124, 23, 148, 7],

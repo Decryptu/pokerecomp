@@ -1,10 +1,9 @@
 class_name Gen4Mon
 extends MonRecord
 
-## `pokemon.c` over one Pokémon's Dictionary, with the keys of [Gen3Mon] and those Generation 4 adds: `form`,
-## `ability` (the number itself, which the cartridge stores), `egg_location`, `met_date` and `egg_date`
-## (`[year, month, day]`, the year from 2000), `met_terrain`, `fateful`, `language`, `capsule`, `seals`,
-## `leaves`, `ball_hgss` and `mood`.
+## `pokemon.c` over one Pokémon's Dictionary, with the keys of [Gen3Mon] and those Generation 4 adds: `form`, `ability` (the number itself, which the
+## cartridge stores), `egg_location`, `met_date` and `egg_date` (`[year, month, day]`, the year from 2000), `met_terrain`, `fateful`, `language`,
+## `capsule`, `seals`, `leaves`, `ball_hgss` and `mood`.
 
 const LAST_BALL_ITEM: int = 16 ## Balls are numbered as the items are, and go on from [constant JOHTO_BALL_ITEMS].
 const JOHTO_BALL_ITEMS: int = 492
@@ -47,9 +46,8 @@ static var _forms: Dictionary = {} ## Forms' own records and the experience tabl
 static var _growth: Dictionary = {}
 
 
-## `Pokemon_InitWith`. Options: `iv` fixes all six, `ivs`, `personality`, `ot_id`, `no_shiny` draws a trainer
-## number until it is not shiny, `ot_name`, `ot_gender`, `moves`, `item`, `ball`, `form`, `met_location`,
-## `egg_location`, `met_terrain`, `nickname`, `egg`, `friendship`.
+## `Pokemon_InitWith`. Options: `iv` fixes all six, `ivs`, `personality`, `ot_id`, `no_shiny` draws a trainer number until it is not shiny, `ot_name`,
+## `ot_gender`, `moves`, `item`, `ball`, `form`, `met_location`, `egg_location`, `met_terrain`, `nickname`, `egg`, `friendship`.
 static func create(data: GameData, species: int, level: int, random: Gen3Random, options: Dictionary = {}) -> Dictionary:
 	var form: int = int(options.get("form", 0))
 	var row: Dictionary = record(data, species, form)

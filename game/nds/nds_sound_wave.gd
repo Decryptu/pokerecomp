@@ -1,9 +1,8 @@
 class_name NdsSoundWave
 extends RefCounted
 
-## A sound the hardware can loop, as a stream the engine's own mixer plays. A DS channel holds
-## each sample until its timer runs out and the engine draws a line to the next, so a sample is
-## stored [member HOLD] times over, which keeps the edges, and the brightness, of the hardware.
+## A sound the hardware can loop, as a stream the engine's own mixer plays. A DS channel holds each sample until its timer runs out and the engine
+## draws a line to the next, so a sample is stored [member HOLD] times over, which keeps the edges, and the brightness, of the hardware.
 
 enum Format { PCM8, PCM16, ADPCM }
 
@@ -98,9 +97,8 @@ static func _generated(samples: PackedInt32Array) -> NdsSoundWave:
 	return out
 
 
-## [param width] is a sample's bytes, [param lead] the silence before the first and [param start]
-## the loop's first. The sample after the last is the loop's first again, or silence, for the
-## line the engine draws there.
+## [param width] is a sample's bytes, [param lead] the silence before the first and [param start] the loop's first. The sample after the last is the
+## loop's first again, or silence, for the line the engine draws there.
 func _draw(samples: PackedByteArray, width: int, lead: int, start: int = 0) -> void:
 	var held := PackedByteArray()
 	held.resize(lead * width)

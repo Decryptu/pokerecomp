@@ -1,9 +1,8 @@
 class_name Gen4MapViewEffects
 extends RefCounted
 
-## The field's effects on the map view: grass over the feet, tracks, dust, ripples, emotes, what
-## hides a trainer, the mounts, wet soil and the arrow of a way out (`field_effect_manager.c`).
-## Each frame: [method take] for the field's rows, [method Gen4MapViewPeople.step], [method step].
+## The field's effects on the map view: grass over the feet, tracks, dust, ripples, emotes, what hides a trainer, the mounts, wet soil and the arrow
+## of a way out (`field_effect_manager.c`). Each frame: [method take] for the field's rows, [method Gen4MapViewPeople.step], [method step].
 
 const GRASS_AT := Vector3(8.0, 0.0, 18.0) ## From the corner of its square.
 const MUD_GRASS_AT := Vector3(7.5, -8.0, 13.0)
@@ -243,8 +242,7 @@ func _carry() -> void:
 		_mount = null
 
 
-## `ov5_021F62A0`: an arrow on the square ahead, for a player who faces the way a warp under them
-## leads.
+## `ov5_021F62A0`: an arrow on the square ahead, for a player who faces the way a warp under them leads.
 func _point_out() -> void:
 	var player: Gen4Object = _people.crowd.player
 	if player == null:

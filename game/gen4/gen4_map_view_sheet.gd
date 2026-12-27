@@ -1,10 +1,9 @@
 class_name Gen4MapViewSheet
 extends RefCounted
 
-## What an `object_event_gfx` id looks like, for [Gen4ObjectSprite]s to share: a little card that
-## faces the camera with an `mmodel` NSBTX on it and the animations that pick its pictures, or a
-## small `fldeff` model, a signpost for one. The tables are the cartridge's own; HeartGold packs
-## them differently.
+## What an `object_event_gfx` id looks like, for [Gen4ObjectSprite]s to share: a little card that faces the camera with an `mmodel` NSBTX on it and
+## the animations that pick its pictures, or a small `fldeff` model, a signpost for one. The tables are the cartridge's own; HeartGold packs them
+## differently.
 
 const END: int = 0xFFFF
 const HEARTGOLD_END: int = 0xFF
@@ -118,8 +117,7 @@ static func _short_pair(table: PackedByteArray, key: int) -> int:
 	return -1
 
 
-## [param from]: the card's model, its NSBTX and its frame sequence in `mmodel`, and the address
-## of its animations in the overlay.
+## [param from]: the card's model, its NSBTX and its frame sequence in `mmodel`, and the address of its animations in the overlay.
 func _load_card(files: Gen4Files, id: StringName, from: Array, gilded: bool = false) -> void:
 	var textures: NdsTexture = NdsTexture.open(files.member(&"mmodel", from[1]))
 	if gilded and textures != null:
