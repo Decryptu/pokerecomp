@@ -59,6 +59,7 @@ var _dial: int = -1
 var _list: Gen5List
 var _can_cancel: bool = true
 var _helps: Array = []
+var _pointed := Callable()
 var _windows: Dictionary = {}
 
 
@@ -161,13 +162,14 @@ func note(number: int, text: String, corner: Vector2i) -> void: ## One of the nu
 	_windows[number] = out
 
 
-func panel(key: Variant, area: Rect2i, text: String) -> void: ## A small box, such as the money's; the same call again changes the text.
+func panel(key: Variant, area: Rect2i, text: String) -> Gen5Window: ## A small box, such as the money's; the same call again changes the text.
 	var out: Gen5Window = _windows.get(key)
 	if out == null:
 		out = _boxed(area)
 		_windows[key] = out
 	out.fill(Gen4Font.PAPER)
 	out.write(_font, text)
+	return out
 
 
 func close_window(key: Variant) -> void:
@@ -189,9 +191,10 @@ func yes_no(at: int = 0) -> void: ## Answers 0 for yes and 1 for no, [constant C
 
 
 ## [param rows] are `[text, value]`. [param how]: `x`, `y`, `right` when `x` is the right side, `at` the row to begin on,
-## `cancel`, `area` in place of what the rows take, `tall` for a script's 0x80, and `helps`, a text by row that the system message shows.
+## `cancel`, `area` in place of what the rows take, `line` its height, `helps`, a text by row that the system message shows, and
+## `pointed`, called with the value that the cursor comes to.
 func choose(rows: Array, how: Dictionary = {}) -> void:
-	var line: int = Gen5List.TALL_LINE if how.get("tall", false) else Gen5List.LINE
+	var line: int = how.get("line", Gen5List.TALL_LINE if how.get("tall", false) else Gen5List.LINE)
 	var size := Vector2i(Gen5List.width_of(_font, rows), Gen5List.height_of(rows.size(), line))
 	var corner := Vector2i(int(how.get("x", 1)) - (size.x if how.get("right", false) else 0), int(how.get("y", 1)))
 	var at: int = clampi(int(how.get("at", 0)), 0, rows.size() - 1)
@@ -201,6 +204,7 @@ func choose(rows: Array, how: Dictionary = {}) -> void:
 	_list.pager = Gen4List.Pager.PAD
 	_can_cancel = bool(how.get("cancel", true))
 	_helps = how.get("helps", [])
+	_pointed = how.get("pointed", Callable())
 	_list.draw()
 	_help()
 
@@ -227,6 +231,7 @@ func close_choice() -> void:
 		Gen4Talk.drop(_list.window)
 	_list = null
 	_helps = []
+	_pointed = Callable()
 
 
 func wait_advance() -> void: ## The arrow bobs until A or B, with nothing left to print.
@@ -441,6 +446,8 @@ func _step_choice(pad: Gen4Pad) -> void:
 
 
 func _help() -> void:
+	if _pointed.is_valid():
+		_pointed.call(_list.rows[_list.index()][1])
 	var text: String = _helps[_list.index()] if _list.index() < _helps.size() else ""
 	if text != "" and kind == Kind.SYSTEM:
 		inform(text, place, true)
