@@ -20,6 +20,23 @@ func _actions_of(family: StringName) -> Gen4ObjectAction:
 	return Gen5ActorAction.new(ground, notes, family)
 
 
+func _mind_of() -> Gen4ObjectMind:
+	return Gen5ActorMind.new(_state.random, actions, ground)
+
+
+func heed(pad: Gen4Pad, sees: Callable) -> void: ## Some people act on the player's buttons, or on seeing the player.
+	(_mind as Gen5ActorMind).pad = pad
+	(_mind as Gen5ActorMind).sees = sees
+
+
+func step() -> void: ## Followers copy whatever moves the player, a script too.
+	if player != null:
+		var uphill: bool = player.action >= Gen5ActorAction.RUN_UPHILL and player.action < Gen5ActorAction.RUN_UPHILL + 4
+		player_action = player.action - Gen5ActorAction.RUN_UPHILL + Gen5ActorAction.WALK_UPHILL if uphill else player.action
+		player_runs = uphill or player.action >= Gen4ObjectAction.RUN and player.action < Gen4ObjectAction.RUN + 4
+	super()
+
+
 func enter_zone(number: int, there: Gen5Events) -> void: ## Lets go of the last zone's people and brings in those whose flag is off.
 	zone = number
 	events = there
@@ -113,7 +130,7 @@ func filled(tile: Vector3i) -> bool: ## A boulder lies in the hole there.
 
 func follower() -> Gen4Object: ## Whoever walks behind the player.
 	for who: Gen4Object in list:
-		if who.id == FOLLOWER or who.movement in FOLLOWS:
+		if who.movement == Gen4ObjectMind.FOLLOW_PLAYER:
 			return who
 	return null
 

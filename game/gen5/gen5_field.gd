@@ -164,6 +164,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
 	sight.step()
+	crowd.heed(pad, sight.is_seen_by)
 	crowd.step_moves()
 	crowd.step()
 	_cross()

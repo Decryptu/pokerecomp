@@ -39,7 +39,11 @@ func _init(state: Gen4State, terrain: Gen4FieldGround, shared_notes: Array[Dicti
 func move_to_ground(terrain: Gen4FieldGround, family: StringName) -> void: ## Another matrix, for whoever is left.
 	ground = terrain
 	actions = _actions_of(family)
-	_mind = Gen4ObjectMind.new(_state.random, actions, ground)
+	_mind = _mind_of()
+
+
+func _mind_of() -> Gen4ObjectMind:
+	return Gen4ObjectMind.new(_state.random, actions, ground)
 
 
 func _actions_of(family: StringName) -> Gen4ObjectAction:

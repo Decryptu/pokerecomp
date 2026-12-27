@@ -84,6 +84,10 @@ func _beaten(who: Gen4Object) -> bool:
 	return (_field.state as Gen5State).trainer_beaten(trainer_of(who))
 
 
+func is_seen_by(who: Gen4Object) -> bool:
+	return distance_to_player(who, who.facing, who.data[0]) > 0
+
+
 func distance_to_player(who: Gen4Object, way: int, reach: int) -> int: ## Straight ahead, with nothing between, or -1.
 	var from: Vector3i = (who as Gen5Actor).grid()
 	var away: Vector3i = _field.player.body.grid() - from
