@@ -3,7 +3,6 @@ extends RefCounted
 ## What the field's rows show on the map view for a while: grass over the feet, tracks, dust, splashes, ripples, leaves, sparks,
 ## bubbles over heads and the fishing line. A row waits for the next [method step], when whoever it is about is there.
 
-const NOTHING_TO_SEE: Array[String] = ["pose", "step"]
 const SIMPLE: Dictionary[String, int] = {"leaves": Gen5MapViewEffect.Sort.LEAVES, "sparks": Gen5MapViewEffect.Sort.SPARKS}
 const GRASS_AT := Vector3(8.0, 9.0, 6.0) ## From the corner of its square, on the ground.
 const GRASS_ON_RAIL := Vector3(0.0, 7.0, -2.0)
@@ -12,6 +11,7 @@ const MUD_RIPPLE_AT := Vector3(0.0, -14.0, -10.0)
 const SPLASH_AT := Vector3(0.0, 0.0, 8.0)
 const DUST_AWAY: float = 6.0 ## Towards the camera.
 const LEAF_TURNS: Array[float] = [-PI / 2.0, PI / 2.0, 0.0, PI]
+const BITING: int = 3 ## So much faster the lure moves.
 const LINE_ASIDE: float = 3.0 ## When it is cast across, at one's own height.
 const BENDS: Array[Array] = [[4, 4, 9, 8], [4, 4, 7, 6], [6, 8, 5, 5], [7, 9, 5, 5]] ## Of wheels, by the way before and the way now.
 const SNOW: int = 10 ## Where its pictures start, those of wheels in it, and those of deep sand.
@@ -41,7 +41,7 @@ func _init(view: Gen5MapView, people: Gen5MapViewPeople) -> void:
 
 func take(row: Dictionary) -> bool:
 	if not row.kind in ["field_effect", "emote", "emotion", "fishing_line"]:
-		return row.kind in NOTHING_TO_SEE
+		return row.kind == "step"
 	var person: Gen4MapViewPerson = _people.person_of(row.get("object"))
 	_due.append([row, person.way if person != null else -1])
 	return true
@@ -57,6 +57,9 @@ func step() -> void:
 		if not effect.step():
 			effect.drop()
 			_live.erase(effect)
+	if _line != null and _people.crowd.player.pace == Gen5FieldFishing.Pose.BITE:
+		for again: int in BITING - 1:
+			_line.sprite.advance(1.0)
 	for next: Array in _due:
 		_begin(next[0], next[1])
 	_due.clear()

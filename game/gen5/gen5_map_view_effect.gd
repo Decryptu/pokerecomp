@@ -77,7 +77,7 @@ func _make_sprite(view: Gen4MapView, which: int) -> Gen4ObjectSprite:
 
 
 func _play() -> bool:
-	return kind as int == Sort.LINE or not sprite.advance(1.0)
+	return not sprite.advance(1.0)
 
 
 func _is_wet() -> bool:
