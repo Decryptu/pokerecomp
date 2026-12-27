@@ -728,6 +728,8 @@ func test_the_editor_edits_a_slot_the_cartridge_takes() -> void:
 		var data: GameData = _data(game)
 		var editor: Gen4SaveEditor = Gen2SaveEditor.open(_slot(_state(game, data), data), data) as Gen4SaveEditor
 		assert_eq([editor.box_count(), editor.box_name(0), editor.badge_flags().size(), editor.place_name()], [18, "Été", 16 if game == RomRegistry.HEARTGOLD else 8, "Place 1"])
+		editor.state.extra.erase("storage")
+		assert_eq(editor.box_name(17), "", "A PC never opened has no names of its own.")
 		var results: Array = [
 			editor.add_party_member(133, 12), editor.add_box_member(0, 133, 5), editor.remove_box_member(17, 29), editor.set_item_quantity(KEY, 9), editor.set_item_quantity(MACHINE, 500),
 			editor.set_item_quantity(POTION, 2), editor.set_coins(60000), editor.set_engine_flag(7, true), editor.set_engine_flag(0, false), editor.set_player_position(Vector2i(0, 0), Vector2i(3, 30)),
