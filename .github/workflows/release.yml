@@ -67,6 +67,8 @@ jobs:
   linux-windows-android:
     name: linux, windows and android
     needs: [version, templates]
+    # A missing macOS machine leaves only the Apple files for `tools/release_from_mac.sh`.
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -233,114 +235,20 @@ jobs:
           mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
           cp -R /tmp/tpz/templates/. "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
 
-      # iOS replaces one static library inside the stock template archive.
       - uses: actions/download-artifact@v8
         with:
           pattern: templates-{macos,ios}
           path: /tmp/templates
           merge-multiple: true
-      - name: Overlay the project's own export templates
-        run: |
-          set -euo pipefail
-          dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          before=$(du -sk "$dir" | cut -f1)
-          cp -f /tmp/templates/macos.zip "$dir/macos.zip"
-          slice=libgodot.ios.release.xcframework/ios-arm64
-          mkdir -p "/tmp/ios/$slice"
-          cp /tmp/templates/libgodot.ios.release.a "/tmp/ios/$slice/libgodot.a"
-          ( cd /tmp/ios && zip -q "$dir/ios.zip" "$slice/libgodot.a" )
-          echo "template directory: ${before} kB -> $(du -sk "$dir" | cut -f1) kB"
 
-      # iOS has no system picker at this pin; the exporter silently skips absent plugin libraries.
-      - name: Build the iOS file picker plugin
+      - name: Install SCons
         run: |
-          set -euo pipefail
           brew untap aws/tap 2>/dev/null || true
           brew install scons
-          git init -q .references/godot
-          git -C .references/godot remote add origin https://github.com/godotengine/godot.git
-          git -C .references/godot fetch -q --depth 1 origin "$GODOT_COMMIT"
-          git -C .references/godot checkout -q FETCH_HEAD
-          # A plain engine checkout lacks these generated headers.
-          ( cd .references/godot && scons platform=ios target=template_debug arch=arm64 \
-              core/extension/gdextension_interface.gen.h \
-              core/extension/ext_wrappers.gen.h \
-              core/disabled_classes.gen.h )
-          tools/build_ios_plugin.sh
-          ls -l ios/plugins/*/*.a
 
-      - name: Import
-        run: |
-          set -euo pipefail
-          GODOT_CAP=900 tools/ci_godot.sh "$GODOT" --headless --editor --path . --quit
-          [ -d .godot ] || { echo "::error::import produced no .godot"; exit 1; }
-
-      # Ad-hoc signing requires no Apple account; Gatekeeper prompts on first launch.
-      - name: Export macOS
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          mkdir -p dist
-          GODOT_CAP=1200 tools/ci_godot.sh "$GODOT" --headless --path . \
-            --export-release "macOS" "dist/pokerecomp-${v}-macos.zip"
-          [ -s "dist/pokerecomp-${v}-macos.zip" ] || { echo "::error::no macOS zip"; exit 1; }
-
-      # Sideloaders sign the IPA for each player; published IPAs must contain no maintainer identity.
-      - name: Export iOS unsigned
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          sed -i '' 's/app_store_team_id=""/app_store_team_id="0000000000"/' export_presets.cfg
-          mkdir -p build/ios
-          GODOT_CAP=1200 tools/ci_godot.sh "$GODOT" --headless --path . \
-            --export-release "iOS" build/ios/pokerecomp.ipa
-          git checkout export_presets.cfg
-
-          xcodebuild -project build/ios/pokerecomp.xcodeproj -scheme pokerecomp \
-            -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-
-          app="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/pokerecomp.app"
-          [ -d "$app" ] || { echo "::error::no built .app"; exit 1; }
-          # Remove unused permission descriptions from the generated Info.plist.
-          for key in NSCameraUsageDescription NSMicrophoneUsageDescription \
-              NSPhotoLibraryUsageDescription; do
-            /usr/libexec/PlistBuddy -c "Delete :$key" "$app/Info.plist" 2>/dev/null || true
-          done
-          plutil -lint "$app/Info.plist"
-          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/pokerecomp-${v}-ios.ipa" Payload)
-
-      # The preset can claim a plugin whose binary the exporter dropped.
-      - name: Refuse an IPA with either iOS plugin missing
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          rm -rf "$RUNNER_TEMP/audit" && mkdir -p "$RUNNER_TEMP/audit"
-          unzip -q "dist/pokerecomp-${v}-ios.ipa" -d "$RUNNER_TEMP/audit"
-          binary="$RUNNER_TEMP/audit/Payload/pokerecomp.app/pokerecomp"
-          # Avoid `grep -q` on a pipe: early closure triggers SIGPIPE under `pipefail`.
-          for symbol in NativeFilePicker NativePower; do
-            found=$(strings -a "$binary" | grep -c "$symbol" || true)
-            if [ "$found" -eq 0 ]; then
-              echo "::error::the IPA carries no $symbol; the plugin did not link"
-              exit 1
-            fi
-            echo "$symbol ✓ ($found)"
-          done
-
-      # Refuse signing data in a public IPA.
-      - name: Refuse an IPA that carries an identity
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          if unzip -l "dist/pokerecomp-${v}-ios.ipa" \
-              | grep -E 'mobileprovision|_CodeSignature'; then
-            echo "::error::the IPA is signed; it must not be"
-            exit 1
-          fi
-          echo "unsigned ✓"
+      # `tools/release_from_mac.sh` runs the same script when no macOS machine is free.
+      - name: Build
+        run: tools/build_apple.sh "${{ needs.version.outputs.version }}" /tmp/templates
 
       - uses: actions/upload-artifact@v7
         with:
@@ -350,6 +258,8 @@ jobs:
   switch:
     name: switch
     needs: [version, templates]
+    # A missing macOS machine leaves only the Apple files for `tools/release_from_mac.sh`.
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -436,50 +346,7 @@ jobs:
           path: staged
           merge-multiple: true
 
-      - name: Publish
+      - name: Publish and refresh the AltStore source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          cd staged
-          chmod +x "pokerecomp-${v}-linux-x86_64" "pokerecomp-${v}-linux-arm64"
-          sha256sum pokerecomp-* > sha256sums.txt
-          cat sha256sums.txt
-          cd ..
-
-          # Keep the template's HTML editing note out of the published body.
-          notes="$(sed '/^<!--/,/-->$/d' .github/release-notes.md \
-            | sed "s/{VERSION}/${v}/g" | sed '/./,$!d')"
-          # Catch an unclosed editing note or an empty release body.
-          grep -q '^## ' <<<"$notes" \
-            || { echo "::error::release notes rendered no sections"; exit 1; }
-          gh release create "${{ needs.version.outputs.tag }}" \
-            --title "$v" --notes "$notes" staged/*
-
-      # Publish the generated AltStore feed through a PR to `main`.
-      - name: Refresh the AltStore source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          v="${{ needs.version.outputs.version }}"
-          branch="altstore-$v"
-          git fetch --depth 1 origin main
-          git checkout -B "$branch" FETCH_HEAD
-          tools/altstore_source.sh "${{ github.repository }}"
-          git add .github/altstore/source.json
-          git diff --cached --quiet && { echo "already listed"; exit 0; }
-          git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "List $v in the AltStore source"
-          git push --force origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "List $v in the AltStore source" \
-            --body "\`tools/altstore_source.sh\` output for the $v release."
-          for _ in 1 2 3 4 5 6; do
-            gh pr merge "$branch" --merge --delete-branch && exit 0
-            sleep 10
-          done
-          echo "::error::the feed pull request would not merge"
-          exit 1
+        run: tools/publish_release.sh "${{ needs.version.outputs.version }}" staged "${{ github.repository }}"

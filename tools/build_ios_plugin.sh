@@ -55,6 +55,7 @@ build_one() {
 			-std=gnu++17 -fno-exceptions -fblocks ${arc[@]+"${arc[@]}"} \
 			"${defines[@]}" -I "$GODOT_SOURCE" -I "$GODOT_SOURCE/platform/ios" \
 			-I "$plugin_dir" \
+			"-ffile-prefix-map=$GODOT_SOURCE/=" "-ffile-prefix-map=$ROOT/=" \
 			-Wall -Werror=return-type -Wno-unused-parameter
 		objects+=("$object")
 	done
