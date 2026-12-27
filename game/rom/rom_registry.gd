@@ -131,7 +131,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 5",
 		"generation": GEN4,
 		"playable": true,
-		"dev": true,
 		"size": 67108864,
 	},
 	"99083bf15ec7c6b81b4ba241ee10abd9e80999ac": {
@@ -140,7 +139,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 5",
 		"generation": GEN4,
 		"playable": true,
-		"dev": true,
 		"size": 67108864,
 	},
 	"0862ec35b24de5c7e2dcb88c9eea0873110d755c": {
@@ -149,7 +147,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA Rev 1",
 		"generation": GEN4,
 		"playable": true,
-		"dev": true,
 	},
 	"4fcded0e2713dc03929845de631d0932ea2b5a37": {
 		"id": HEARTGOLD,
@@ -157,7 +154,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA",
 		"generation": GEN4,
 		"playable": true,
-		"dev": true,
 	},
 	"f8dc38ea20c17541a43b58c5e6d18c1732c7e582": {
 		"id": SOULSILVER,
@@ -165,7 +161,6 @@ const BY_SHA1: Dictionary = {
 		"revision": "USA",
 		"generation": GEN4,
 		"playable": true,
-		"dev": true,
 	},
 	"26ad0b9967aa279c4a266ee69f52b9b2332399a5": {
 		"id": BLACK,

@@ -12,15 +12,15 @@
   <a href="https://x.com/DecryptTV"><img src="https://img.shields.io/badge/follow-%40DecryptTV-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
 </p>
 
-A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy and Game Boy Advance Pokémon games.
-Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed and LeafGreen are
-playable from the bedroom to the Hall of Fame and their own credits. It is written from
-scratch in GDScript, not an emulator, static recompilation or disassembly. A user-supplied
-cartridge dump is SHA-1 verified, decoded once into a cache, then released. No game data
-ships here: bring your own ROM.
+A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy, Game Boy Advance
+and Nintendo DS Pokémon games.
+Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed, LeafGreen,
+Diamond, Pearl, Platinum, HeartGold and SoulSilver are playable from the bedroom to the Hall
+of Fame and their own credits. It is written from scratch in GDScript, not an emulator, static
+recompilation or disassembly. A user-supplied cartridge dump is SHA-1 verified, decoded once
+into a cache, then released. No game data ships here: bring your own ROM.
 
-Diamond, Pearl, Platinum, HeartGold and SoulSilver are in development and hidden:
-*Settings*, *Advanced*, *Dev cartridges* offers them, and shows Black, White, Black 2 and White 2, which do not play yet.
+*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which do not play yet.
 
 ## Download
 

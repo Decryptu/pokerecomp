@@ -64,20 +64,6 @@ func test_a_binding_reads_as_keys_then_pad() -> void:
 	assert_gt(text.find("Pad:"), 0, "the keys come first")
 
 
-func test_x_and_y_are_offered_with_the_dev_cartridges_alone() -> void:
-	var on_c: Dictionary = {"kind": PokeInputActions.KIND_KEY, "code": KEY_C}
-	assert_false(_section._rows.has(PokeButton.X))
-	var sheet: Gen2BindingSheet = await _open(PokeButton.A)
-	sheet._start_capture()
-	_tap(sheet, KEY_C)
-	assert_eq(sheet._prompt.text, "", "nor is a key said to be on one")
-	assert_true((_options.controls[PokeButton.A] as Array).has(on_c))
-	_options.dev_cartridges = true
-	var section: Gen2ControlsSection = Gen2ControlsSection.create(_theme, _options, _host)
-	_host.add_child(section)
-	assert_true(section._rows.has(PokeButton.X) and section._rows.has(PokeButton.Y))
-
-
 func test_a_button_with_nothing_bound_says_so() -> void:
 	assert_eq(Gen2ControlsSection.describe([]), "Unbound")
 
