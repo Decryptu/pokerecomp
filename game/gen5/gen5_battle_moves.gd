@@ -256,7 +256,7 @@ func why_forbidden(mon: Gen5Battler, number: int) -> int:
 		return WORKS
 	if mon.has(ENCORE) and mon.last_used not in [Move.STRUGGLE, number] or mon.has(MOVE_LOCK) and number != mon.last_move:
 		return ENCORED
-	if mon.has(TAUNT) and move(number).category == STATUS:
+	if mon.has(TAUNT) and move(number).power == 0:
 		return TAUNTED
 	return IMPRISONED if is_imprisoned(mon, number) else WORKS
 

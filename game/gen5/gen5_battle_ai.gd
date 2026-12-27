@@ -96,7 +96,7 @@ func _ai_seen(place: int) -> Array:
 
 ## What a move would do, with nobody's knowledge of an Illusion; [param rolls] false for the least.
 func ai_damage(attacker: Gen5Battler, target: Gen5Battler, number: int, rolls: bool) -> int:
-	if number == 0 or move(number).category == STATUS:
+	if number == 0 or move(number).power == 0:
 		return 0
 	simulating += 1
 	var seen: Gen5Battler = seen_as(target)

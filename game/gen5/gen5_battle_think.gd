@@ -189,7 +189,7 @@ func _does_nothing(client: Client, mon: Gen5Battler, foe: Gen5Battler) -> bool:
 	var blows: int = 0
 	for slot: int in mon.move_count:
 		var spec: Gen5MoveSpec = move(mon.slots[slot].id)
-		if spec.category != STATUS:
+		if spec.power != 0:
 			if type_worth(spec.type, foe.current_types()) != IMMUNE:
 				return false
 			blows += 1
@@ -200,7 +200,7 @@ func _is_locked_in_vain(client: Client, mon: Gen5Battler, foe: Gen5Battler) -> b
 	var number: int = mon.condition_param(CHOICE_LOCK) if mon.has(CHOICE_LOCK) else 0
 	if number == 0:
 		return false
-	if move(number).category == STATUS:
+	if move(number).power == 0:
 		return client_random.below(2) == 0
 	return type_worth(move(number).type, foe.current_types()) == IMMUNE and _would_leave(client, foe)
 
@@ -261,7 +261,7 @@ func _has_move_worth(mon: Gen5Battler, foe: Gen5Battler, least: int) -> bool:
 		return false
 	for slot: int in mon.move_count:
 		var spec: Gen5MoveSpec = move(mon.slots[slot].id)
-		if mon.pp_of(slot) != 0 and spec.category != STATUS and type_worth(spec.type, foe.current_types()) >= least \
+		if mon.pp_of(slot) != 0 and spec.power != 0 and type_worth(spec.type, foe.current_types()) >= least \
 			and why_unselectable(mon, mon.slots[slot].id).is_empty():
 			return true
 	return false
@@ -297,7 +297,7 @@ func _power_against(mon: Gen5Battler, foe: Gen5Battler) -> int:
 	var out: int = 0
 	for slot: int in mon.move_count:
 		var spec: Gen5MoveSpec = move(mon.slots[slot].id)
-		if mon.pp_of(slot) != 0 and spec.category != STATUS:
+		if mon.pp_of(slot) != 0 and spec.power != 0:
 			out = maxi(out, with_effectiveness(spec.power if spec.power >= 10 else NO_POWER, type_worth(spec.type, foe.current_types())))
 	return out
 
