@@ -298,7 +298,7 @@ func get_tips_get_message(_values: PackedInt32Array) -> int:
 
 
 func do_lens_flare_request(_values: PackedInt32Array) -> void: ## For the next place.
-	field.put({"kind": "lens_flare"})
+	field.flare.asked = true
 
 
 func cmd_call_leaf_pile_stuck(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool: ## `EventLeafPileStuck_Callback`

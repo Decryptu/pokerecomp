@@ -28,24 +28,37 @@ func _init(data: GameData, family: StringName, writing: bool) -> void:
 	_data = data
 	_family = family
 	_writing = writing
-	_nothing.resize(Gen4MonCodec.PARTY_SIZE)
+	_nothing.resize(_party_size())
 	Gen4MonCodec.crypt(_nothing, Gen4MonCodec.BLOCKS_AT, Gen4MonCodec.BOX_SIZE, 0)
-	Gen4MonCodec.crypt(_nothing, Gen4MonCodec.BOX_SIZE, Gen4MonCodec.PARTY_SIZE, 0)
+	Gen4MonCodec.crypt(_nothing, Gen4MonCodec.BOX_SIZE, _nothing.size(), 0)
+
+
+func _party_size() -> int:
+	return Gen4MonCodec.PARTY_SIZE
+
+
+func _decoded(bytes: PackedByteArray) -> Dictionary:
+	return Gen4MonCodec.decode(_data, bytes)
+
+
+func _encoded(mon: Dictionary, boxed_up: bool) -> PackedByteArray:
+	return Gen4MonCodec.encode(_data, mon, boxed_up)
 
 
 func party(block: Gen4SramBlock, at: int, row: Dictionary) -> String: ## What stands in the way, or nothing.
 	var mons: Array = row.get_or_add("party", [])
 	var count: int = mons.size() if _writing else block.peek(at + COUNT_AT, 4)
+	var size: int = _party_size()
 	if count > Gen4State.MOST_PARTY:
 		return "the cartridge's party holds more than six Pokémon"
 	for slot: int in Gen4State.MOST_PARTY if _writing else count:
-		var here: int = at + PARTY_AT + slot * Gen4MonCodec.PARTY_SIZE
+		var here: int = at + PARTY_AT + slot * size
 		if not _writing:
-			mons.append(_read(block, here, Gen4MonCodec.PARTY_SIZE))
+			mons.append(_read(block, here, size))
 			if mons[slot] == null or (mons[slot] as Dictionary).is_empty():
 				return DAMAGED
 		else:
-			_put(block, here, Gen4MonCodec.PARTY_SIZE, mons[slot] if slot < count else {})
+			_put(block, here, size, mons[slot] if slot < count else {})
 		if _family == &"heartgold":
 			_aprijuice(block, at + APRIJUICE_AT + slot * APRIJUICE, mons[slot] if slot < count else {})
 	if _writing:
@@ -66,23 +79,30 @@ func _aprijuice(block: Gen4SramBlock, at: int, mon: Dictionary) -> void: ## What
 
 func boxes(block: Gen4SramBlock, row: Dictionary, extra: Dictionary) -> String:
 	var store: Dictionary = STORES[_family]
-	var all: Array = row.get_or_add("boxes", [])
-	for box: int in BOXES:
-		var mons: Array = all[box] if box < all.size() else []
-		for slot: int in SLOTS:
-			var here: int = int(store["boxes"]) + box * int(store["stride"]) + slot * Gen4MonCodec.BOX_SIZE
-			if _writing:
-				_put(block, here, Gen4MonCodec.BOX_SIZE, mons[slot] if slot < mons.size() else {})
-				continue
-			var mon: Variant = _read(block, here, Gen4MonCodec.BOX_SIZE)
-			if mon == null:
-				return DAMAGED
-			mons.append(mon)
-		if not _writing:
-			all.append(mons)
+	for number: int in BOXES:
+		var refusal: String = box(block, int(store["boxes"]) + number * int(store["stride"]), row, number)
+		if refusal != "":
+			return refusal
 	_beside(block, extra.get_or_add("storage", {}), store)
 	if _writing and _family == &"heartgold":
 		block.put(MODIFIED_AT, 4, (1 << BOXES) - 1)
+	return ""
+
+
+func box(block: Gen4SramBlock, at: int, row: Dictionary, number: int) -> String:
+	var all: Array = row.get_or_add("boxes", [])
+	var mons: Array = all[number] if number < all.size() else []
+	for slot: int in SLOTS:
+		var here: int = at + slot * Gen4MonCodec.BOX_SIZE
+		if _writing:
+			_put(block, here, Gen4MonCodec.BOX_SIZE, mons[slot] if slot < mons.size() else {})
+			continue
+		var mon: Variant = _read(block, here, Gen4MonCodec.BOX_SIZE)
+		if mon == null:
+			return DAMAGED
+		mons.append(mon)
+	if not _writing:
+		all.append(mons)
 	return ""
 
 
@@ -109,7 +129,7 @@ func _read(block: Gen4SramBlock, at: int, size: int) -> Variant: ## A record, `{
 	var bytes: PackedByteArray = block.bytes.slice(at, at + size)
 	if bytes == _nothing.slice(0, size) or bytes.count(0) == size:
 		return {}
-	var mon: Dictionary = Gen4MonCodec.decode(_data, bytes)
+	var mon: Dictionary = _decoded(bytes)
 	if not mon.is_empty():
 		return mon
 	Gen4MonCodec.crypt(bytes, Gen4MonCodec.BLOCKS_AT, Gen4MonCodec.BOX_SIZE, bytes.decode_u16(6))
@@ -121,6 +141,6 @@ func _put(block: Gen4SramBlock, at: int, size: int, mon: Dictionary) -> void:
 	kept.erase("aprijuice")
 	if _read(block, at, size) == kept:
 		return
-	var bytes: PackedByteArray = _nothing.slice(0, size) if mon.is_empty() else Gen4MonCodec.encode(_data, mon, size == Gen4MonCodec.BOX_SIZE)
+	var bytes: PackedByteArray = _nothing.slice(0, size) if mon.is_empty() else _encoded(mon, size == Gen4MonCodec.BOX_SIZE)
 	for index: int in size:
 		block.bytes[at + index] = bytes[index]

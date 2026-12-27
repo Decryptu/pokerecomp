@@ -14,7 +14,7 @@ func _made(kind: int) -> Gen4MapViewStorm:
 
 
 func _is_other(kind_now: int) -> bool:
-	return kind_now == 0 and _now != null and (_now as Gen5MapViewStorm).place != Gen5ZoneWeather.fog(_view.files, (_view as Gen5MapView).field().zone)
+	return kind_now == 0 and _now != null and (_now as Gen5MapViewStorm).place != Gen5ZoneWeather.fog((_view as Gen5MapView).field())
 
 
 func _mixes(from: int, to: int) -> bool:

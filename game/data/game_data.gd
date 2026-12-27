@@ -1972,6 +1972,8 @@ func species(number: int) -> Dictionary:
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
 	if row.is_empty() and generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
 		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES
+	if row.is_empty() and generation == RomRegistry.GEN5:
+		return Gen4Code.of(&"gen5/gen5_records").prop(id, gen4_files(), number)
 	return row
 
 

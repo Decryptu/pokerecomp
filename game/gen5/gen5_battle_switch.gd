@@ -368,6 +368,7 @@ func try_to_run(mon: Gen5Battler) -> bool: ## `ServerControl_Escape`.
 	say([STD, 0x49] if client == 0 else [SET, 0x36B, mon.id])
 	if client == 0:
 		tries = mini(MOST_TRIES, tries + 1)
+		tally(Count.HELD_BACK)
 	return false
 
 

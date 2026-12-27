@@ -49,23 +49,27 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 
 
 func _on_grid() -> bool:
+	return _by_itself() or _by_step() or _by_pad()
+
+
+func _by_itself() -> bool:
 	if _puzzle_begins() or _begin(_field.host.scene_script()) or _field.sight.check():
 		return true
 	if walking:
 		_field.encounters.pass_step(stepped)
-	if stepped and (_quicksand() or _begin(_trigger(-1)) or _step_on_warp() or _pushed()):
-		return true
-	if stepped and _field.strides.step():
-		return true
+	return stepped and (_quicksand() or _begin(_trigger(-1)) or _step_on_warp() or _pushed() or _field.strides.step())
+
+
+func _by_step() -> bool:
 	if walking and (_begin(_trigger(_body.facing)) or _held >= 0 and _held != _body.facing and _begin(_trigger(_held))):
 		return true
-	if _turned() or walking and _field.encounters.meet():
-		return true
+	return _turned() or walking and _field.encounters.meet()
+
+
+func _by_pad() -> bool:
 	if _field.pushing.check(_held):
 		return true
-	if player_free() and _field.pad.hit(PokeButton.A) and _a_button():
-		return true
-	if player_free() and _leave_water():
+	if player_free() and (_field.pad.hit(PokeButton.A) and _a_button() or _leave_water()):
 		return true
 	return _pad_has(_body.facing) and (_wall_warp() or _ahead_by_itself()) or _menus()
 

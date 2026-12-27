@@ -29,17 +29,17 @@ static func number_of(files: Gen4Files, table: StringName, zone: int) -> int:
 	return -1
 
 
-func of_zone(zone: int) -> Gen5Rails:
-	var header: PackedByteArray = _header(zone)
+static func of_zone(files: Gen4Files, zone: int) -> Gen5Rails:
+	var header: PackedByteArray = _header(files, zone)
 	if header.is_empty() or header.decode_u16(0) == NONE:
 		return null
 	var number: int = header.decode_u16(0)
-	return Gen5Rails.parse(_field.files.member(&"rail_data", number), _field.files.member(&"rail_data", number + _field.files.count(&"rail_data") / 2))
+	return Gen5Rails.parse(files.member(&"rail_data", number), files.member(&"rail_data", number + files.count(&"rail_data") / 2))
 
 
-func _header(zone: int) -> PackedByteArray:
-	var number: int = number_of(_field.files, &"table/zone_rails", zone)
-	return _field.files.member(&"rail_headers", number) if number >= 0 else PackedByteArray()
+static func _header(files: Gen4Files, zone: int) -> PackedByteArray:
+	var number: int = number_of(files, &"table/zone_rails", zone)
+	return files.member(&"rail_headers", number) if number >= 0 else PackedByteArray()
 
 
 static func lands_on(files: Gen4Files, zone: int) -> bool:
@@ -48,7 +48,7 @@ static func lands_on(files: Gen4Files, zone: int) -> bool:
 
 
 func enter_zone() -> void:
-	here = of_zone(_field.zone)
+	here = of_zone(_field.files, _field.zone)
 	_field.ground.rails = here
 	_field.player.body.rails = here
 
@@ -57,7 +57,7 @@ func camera_areas() -> PackedByteArray:
 	var number: int = number_of(_field.files, &"table/zone_camera_areas", _field.zone)
 	if number >= 0:
 		return _field.files.member(&"camera_areas", number)
-	var header: PackedByteArray = _header(_field.zone)
+	var header: PackedByteArray = _header(_field.files, _field.zone)
 	if header.is_empty() or header.decode_u16(2) == NONE:
 		return PackedByteArray()
 	return _field.files.member(&"scene_areas", header.decode_u16(2))
@@ -90,7 +90,7 @@ func counted(who: Gen5Actor) -> Vector3i: ## As scripts count: from the left edg
 
 
 func from_counted(zone: int, line: int, along: int, aside: int) -> Vector3i:
-	var there: Gen5Rails = here if zone == _field.zone else of_zone(zone)
+	var there: Gen5Rails = here if zone == _field.zone else of_zone(_field.files, zone)
 	return there.by_edge(line, along, aside) if there != null else Vector3i(line, along, aside)
 
 

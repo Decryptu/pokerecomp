@@ -5,6 +5,7 @@ extends RefCounted
 enum { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDERSTORM, GUSTY_RAIN, DIAMOND_DUST, HAZE, ENTRALINK_WHITE, ENTRALINK_BLACK, OTHER_SANDSTORM }
 
 const NONE: int = 0xFFFF
+const OPELUCID: int = 120 ## Without its fog until it is frozen.
 const DAYS: Array[int] = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335] ## Before each month, of a year with a 29th of February.
 const STORM_ZONE: int = 337
 const STORM_FLAG: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x96F, Gen5Layout.SECOND: 0x96D}
@@ -27,10 +28,13 @@ static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
 	return out if out >= 0 else int(field.header_of(zone).weather)
 
 
-static func fog(files: Gen4Files, zone: int) -> Dictionary: ## `{offset, slope}`, or nothing: the last member of `zone_fog` says which zones have one.
+static func fog(field: Gen5Field) -> Dictionary: ## `{offset, slope}`, or nothing: the last member of `zone_fog` says which zones have one.
+	var files: Gen4Files = field.files
 	var zones: PackedByteArray = files.member(&"zone_fog", files.count(&"zone_fog") - 1)
+	if field.family == Gen5Layout.SECOND and field.zone == OPELUCID and not field.lands.is_replaced(Gen5FieldLands.FROZEN):
+		return {}
 	for at: int in range(0, zones.size() - 3, 4):
-		if zones.decode_u16(at) == zone:
+		if zones.decode_u16(at) == field.zone:
 			var row: PackedByteArray = files.member(&"zone_fog", zones.decode_u16(at + 2))
 			return {"offset": row.decode_u32(0), "slope": row.decode_u32(4)}
 	return {}

@@ -6,20 +6,21 @@ extends NdsFieldPuzzle
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
-		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage",
-		9: &"icirrus", 10: &"opelucid", 12: &"gate", 13: &"gate", 14: &"gate", 15: &"gate", 16: &"gate", 17: &"gate", 18: &"gate", 19: &"gate",
-		20: &"gate", 21: &"gate", 22: &"gate", 23: &"gate", 24: &"gate", 25: &"stones", 26: &"stones", 27: &"stones", 28: &"statue", 29: &"lift",
-		30: &"gate", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway",
-		40: &"subway", 41: &"gate", 42: &"gate", 43: &"gate", 44: &"gate", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway",
-		52: &"liberty", 53: &"dragon_stone", 54: &"nuvema",
+		1: &"skyarrow", 2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine",
+		8: &"driftveil_cage", 9: &"icirrus", 10: &"opelucid", 11: &"trains", 12: &"gate", 13: &"gate", 14: &"gate", 15: &"gate", 16: &"gate",
+		17: &"gate", 18: &"gate", 19: &"gate", 20: &"gate", 21: &"gate", 22: &"gate", 23: &"gate", 24: &"gate", 25: &"stones", 26: &"stones",
+		27: &"stones", 28: &"statue", 29: &"lift", 30: &"gate", 31: &"updraft", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway",
+		36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway", 40: &"subway", 41: &"gate", 42: &"gate", 43: &"gate", 44: &"gate",
+		45: &"vehicles", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway", 52: &"liberty", 53: &"dragon_stone", 54: &"nuvema",
 	},
 	Gen5Layout.SECOND: {
-		2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons", 12: &"gate",
-		13: &"stones", 14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway",
-		22: &"subway", 23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition", 31: &"subway", 32: &"nuvema",
-		35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal", 40: &"grimsley", 41: &"marshal", 42: &"caitlin",
-		43: &"frigate", 44: &"badges", 45: &"deck", 46: &"champion", 47: &"frigate_gates", 48: &"coaster", 52: &"chasm", 53: &"aspertia",
-		54: &"humilau_sea", 55: &"ruins", 56: &"league_center", 57: &"apparition", 58: &"dragon_stone",
+		1: &"skyarrow", 2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons",
+		11: &"trains", 12: &"gate", 13: &"stones", 14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway",
+		20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 25: &"vehicles", 26: &"apparition", 27: &"apparition",
+		28: &"apparition", 31: &"subway", 32: &"nuvema", 35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal",
+		40: &"grimsley", 41: &"marshal", 42: &"caitlin", 43: &"frigate", 44: &"badges", 45: &"deck", 46: &"champion", 47: &"frigate_gates",
+		48: &"coaster", 49: &"posters", 50: &"marine", 52: &"chasm", 53: &"aspertia", 54: &"humilau_sea", 55: &"ruins", 56: &"league_center",
+		57: &"apparition", 58: &"dragon_stone",
 	},
 }
 const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
@@ -221,7 +222,7 @@ func shake(by: float, times: int) -> void:
 
 ## The fog becomes this one (`FIELD_FOG_FADE_Init`), or the zone's own when told nothing.
 func fog(frames: int, offset: int = 0, slope: int = 0) -> void:
-	var own: Dictionary = Gen5ZoneWeather.fog(field.files, field.zone)
+	var own: Dictionary = Gen5ZoneWeather.fog(field)
 	var to: Dictionary = {"offset": offset, "slope": slope} if slope != 0 else own
 	_clearing = {}
 	if frames > 0:

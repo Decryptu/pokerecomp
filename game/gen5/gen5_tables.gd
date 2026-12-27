@@ -38,9 +38,6 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A72C8, 8, 0x01A80000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A388, 12, 0x01A80000],
 	},
-	&"area_swaps": {
-		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A394, 12, 0x010A0032],
-	},
 	&"map_types": { ## 72 bytes a row: the side of a block, then how many are drawn around the player and by which rule.
 		RomRegistry.BLACK: [21, 0x021D3700, 1512, 0x00200000],
 		RomRegistry.WHITE: [21, 0x021D3718, 1512, 0x00200000],
@@ -554,6 +551,22 @@ const ROWS: Dictionary = {
 		RomRegistry.WHITE: [10, 0x021721DC, 510, 0x00000201],
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FB58, 510, 0x00000201],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FB84, 510, 0x00000201],
+	},
+	&"key_words": { ## What the sequels' Key System is hidden with: 2 cities, 3 difficulties, 3 chambers, 5 keys won and the 5 that work.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208F9F8, 72, 0x00034525],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FA24, 72, 0x00034525],
+	},
+	&"boulders": { ## Those that a save can keep where they fell: a zone, a number there and a place in the list.
+		RomRegistry.BLACK: [10, 0x02172A70, 208, 0x0002013F],
+		RomRegistry.WHITE: [10, 0x02172A90, 208, 0x0002013F],
+		RomRegistry.BLACK2: [12, 0x0216E3B0, 520, 0x0000013F],
+		RomRegistry.WHITE2: [12, 0x0216E3F0, 520, 0x0000013F],
+	},
+	&"one_time_keys": { ## Of the gifts that are given once: what the player's number is crossed with.
+		RomRegistry.BLACK: [10, 0x02172508, 32, 0x0132B4E5],
+		RomRegistry.WHITE: [10, 0x02172528, 32, 0x0132B4E5],
+		RomRegistry.BLACK2: [12, 0x0216DC1C, 32, 0x0132B4E5],
+		RomRegistry.WHITE2: [12, 0x0216DC5C, 32, 0x0132B4E5],
 	},
 	&"ruins_steps": { ## Under the sea: how many, and the script that plays then.
 		RomRegistry.BLACK: [21, 0x021DD6BC, 20, 0x28DD0000],
