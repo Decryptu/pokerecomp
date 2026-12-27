@@ -189,7 +189,7 @@ func boxed(row: Dictionary) -> Dictionary:
 
 
 func rested(row: Dictionary) -> Dictionary: ## `Pokemon_FromBoxPokemon`: its level and its stats are made anew, and it is well.
-	row.merge({"status": 0, "hp": 0, "stats": [0, 0, 0, 0, 0, 0]}, true)
+	row.merge({"status": 0, "hp": 0, "stats": [0, 0, 0, 0, 0, 0]} if data.has_species(int(row["species"])) else {"status": 0, "hp": int(row["stats"][0])}, true)
 	row.erase("aprijuice")
 	Gen4Mon.calculate_stats(data, row)
 	return row

@@ -50,7 +50,9 @@ static func members(data: GameData, species: int, gender: int, face: int, shiny:
 	elif species == PICHU and form > 0 and family == &"heartgold":
 		row = PICHU_FORM
 	elif is_added(species) and not data.gen4_files().holds(&"pokegra", species * 6):
-		species = 0
+		species = BAD_EGG
+		form = 0
+		row = FORMS[BAD_EGG]
 	if row.is_empty():
 		return [&"pokegra", species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
 	var palette: int = int(row[3]) + int(PALETTE_SHIFT.get(family, 0)) + int(shiny) * int(SHINY_STEPS.get(species, 1 if species < EGG else 0)) + form * int(row[4])
