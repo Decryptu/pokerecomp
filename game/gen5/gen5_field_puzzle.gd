@@ -4,11 +4,15 @@ extends NdsFieldPuzzle
 ## A script command that no helper knows is asked of the function of the same name here, with its operands, and waits
 ## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
 
+const SUBWAY: String = "res://game/gen5/gen5_field_puzzle_subway.gd"
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
-	Gen5Layout.FIRST: {},
+	Gen5Layout.FIRST: {
+		32: SUBWAY, 33: SUBWAY, 34: SUBWAY, 35: SUBWAY, 36: SUBWAY, 37: SUBWAY, 38: SUBWAY, 39: SUBWAY, 40: SUBWAY, 51: SUBWAY,
+	},
 	Gen5Layout.SECOND: {
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
+		16: SUBWAY, 17: SUBWAY, 18: SUBWAY, 19: SUBWAY, 20: SUBWAY, 21: SUBWAY, 22: SUBWAY, 23: SUBWAY, 24: SUBWAY, 31: SUBWAY,
 	},
 }
 const TILE: float = 16.0

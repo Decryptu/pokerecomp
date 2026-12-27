@@ -181,6 +181,36 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
 	},
+	&"tower_people": { ## The look of a facility trainer of each class.
+		RomRegistry.BLACK: [10, 0x0217208C, 212, 0x000B0002],
+		RomRegistry.WHITE: [10, 0x021720AC, 212, 0x000B0002],
+		RomRegistry.BLACK2: [12, 0x0216D9B4, 212, 0x000B0002],
+		RomRegistry.WHITE2: [12, 0x0216D9F4, 212, 0x000B0002],
+	},
+	&"subway_points": { ## By line, normal and super, the Battle Points of each train beaten.
+		RomRegistry.BLACK: [21, 0x021DACDC, 70, 0x00030303],
+		RomRegistry.WHITE: [21, 0x021DACF4, 70, 0x00030303],
+		RomRegistry.BLACK2: [33, 0x0217C570, 70, 0x00030303],
+		RomRegistry.WHITE2: [33, 0x0217C5B0, 70, 0x00030303],
+	},
+	&"subway_pools": { ## First and last trainer by train: of the last car, 2 normal ones, of the others, 3 normal and 4 super ones, then the last car's 4.
+		RomRegistry.BLACK: [21, 0x021DB3D0, 52, 0x00450032],
+		RomRegistry.WHITE: [21, 0x021DB3E8, 52, 0x00450032],
+		RomRegistry.BLACK2: [33, 0x0217C5BC, 52, 0x00450032],
+		RomRegistry.WHITE2: [33, 0x0217C5FC, 52, 0x00450032],
+	},
+	&"subway_stages": { ## After how many trains passengers of each kind come.
+		RomRegistry.BLACK: [21, 0x021DADF8, 88, 0x00000001],
+		RomRegistry.WHITE: [21, 0x021DAE10, 88, 0x00000001],
+		RomRegistry.BLACK2: [50, 0x021E70DC, 88, 0x00000001],
+		RomRegistry.WHITE2: [50, 0x021E711C, 88, 0x00000001],
+	},
+	&"subway_passengers": { ## Look, kind of stage from 1, x, 0, z, message, the one after a gift, item.
+		RomRegistry.BLACK: [21, 0x021DAEBC, 1280, 0x0001000B],
+		RomRegistry.WHITE: [21, 0x021DAED4, 1280, 0x0001000B],
+		RomRegistry.BLACK2: [50, 0x021E71A0, 1280, 0x0001000B],
+		RomRegistry.WHITE2: [50, 0x021E71E0, 1280, 0x0001000B],
+	},
 }
 
 

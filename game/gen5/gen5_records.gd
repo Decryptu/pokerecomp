@@ -11,6 +11,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"pocket_names": [55, 65], &"ability_names": [182, 374], &"ability_descriptions": [183, 375], &"type_names": [199, 398],
 	&"nature_names": [24, 27], &"stat_names": [180, 372], &"locations": [89, 109], &"trainer_names": [190, 382],
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
+	&"facility_trainers": [11, 15], &"facility_lines": [184, 376],
 	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0], &"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
