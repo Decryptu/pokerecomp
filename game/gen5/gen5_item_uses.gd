@@ -1,8 +1,7 @@
 class_name Gen5ItemUses
 extends Gen5BattleIds
 
-## The held items that do something at a given moment, most of them once (`hand_item.c`). An item is used by
-## [method Gen5BattleGear.use_item], which tells it so and then takes it away if it is eaten.
+## The held items that do something at a given moment, most of them once, by [method Gen5BattleGear.use_item] (`hand_item.c`).
 
 const HELD_ITEM_EFFECT: int = 0x25F
 const RED_CARD_EFFECT: int = 0x28C
@@ -36,19 +35,22 @@ static func _made() -> Dictionary:
 			ON_MEMBER_IN_COMPLETE: _white_herb, ON_ACTION_END: _white_herb_after, ON_ROTATION_IN: _white_herb, ON_TURN_CHECK_END: _white_herb_own,
 			ON_USE_ITEM: _white_herb_used, ON_USE_TEMP_ITEM: _white_herb_used,
 		},
-		Item.MENTAL_HERB: {ON_CHECK_ITEM_REACTION: _mental_herb, ON_MEMBER_IN: _mental_herb, ON_USE_ITEM: _mental_herb_used, ON_USE_TEMP_ITEM: _mental_herb_used},
+		Item.MENTAL_HERB: {
+			ON_CHECK_ITEM_REACTION: _mental_herb, ON_MEMBER_IN: _mental_herb, ON_USE_ITEM: _mental_herb_used, ON_USE_TEMP_ITEM: _mental_herb_used},
 		Item.FOCUS_SASH: {ON_CHECK_ENDURE: _focus_sash, ON_ENDURE_USED: _focus_sash_used},
 		Item.FOCUS_BAND: {ON_CHECK_ENDURE: _focus_band, ON_ENDURE_USED: _focus_band_held, ON_USE_ITEM: _focus_band_used},
 		Item.SHELL_BELL: {ON_DAMAGE_END_4: _shell_bell},
 		Item.POWER_HERB: {ON_CHECK_CHARGE_SKIP: _power_herb, ON_CHARGE_SKIP_FIXED: _power_herb_skips, ON_USE_ITEM: _power_herb_used},
 		Item.LEFTOVERS: {ON_TURN_CHECK_BEGIN: _leftovers, ON_USE_ITEM: _leftovers_used}, Item.BLACK_SLUDGE: {ON_TURN_CHECK_BEGIN: _black_sludge},
-		Item.STICKY_BARB: {ON_DAMAGE_REACTION: _sticky_barb, ON_TURN_CHECK_END: _sticky_barb_hurts}, Item.DESTINY_KNOT: {ON_MOVE_STATUS_CONFIRMED: _destiny_knot},
+		Item.STICKY_BARB: {ON_DAMAGE_REACTION: _sticky_barb, ON_TURN_CHECK_END: _sticky_barb_hurts},
+		Item.DESTINY_KNOT: {ON_MOVE_STATUS_CONFIRMED: _destiny_knot},
 		Item.TOXIC_ORB: {ON_TURN_CHECK_END: _orb.bind(POISON, 0xF0), ON_USE_TEMP_ITEM: _thrown_orb.bind(POISON)},
 		Item.FLAME_ORB: {ON_TURN_CHECK_END: _orb.bind(BURN, 0x102), ON_USE_TEMP_ITEM: _thrown_orb.bind(BURN)},
 		Item.SMOKE_BALL: {ON_CHECK_SURE_ESCAPE: _smoke_ball, ON_ESCAPE_MESSAGE: _smoke_ball_says},
 		Item.AMULET_COIN: {ON_MEMBER_IN: _amulet_coin, ON_ROTATION_IN: _amulet_coin_turned},
 		Item.LUCK_INCENSE: {ON_MEMBER_IN: _amulet_coin, ON_ROTATION_IN: _amulet_coin_turned}, Item.ROCKY_HELMET: {ON_DAMAGE_REACTION: _rocky_helmet},
-		Item.AIR_BALLOON: {ON_MEMBER_IN: _balloon, ON_CHECK_FLOATING: _balloon_floats, ON_DAMAGE_REACTION: _balloon_pops}, Item.RED_CARD: {ON_DAMAGE_END_2: _red_card},
+		Item.AIR_BALLOON: {ON_MEMBER_IN: _balloon, ON_CHECK_FLOATING: _balloon_floats, ON_DAMAGE_REACTION: _balloon_pops},
+		Item.RED_CARD: {ON_DAMAGE_END_2: _red_card},
 		Item.EJECT_BUTTON: {ON_DAMAGE_END_2: _eject_button, ON_USE_ITEM: _eject_button_used},
 		Item.ABSORB_BULB: {ON_DAMAGE_REACTION: _soaks.bind(Type.WATER, SP_ATTACK_STAGE), ON_USE_ITEM: _raises.bind(SP_ATTACK_STAGE, 1)},
 		Item.CELL_BATTERY: {ON_DAMAGE_REACTION: _soaks.bind(Type.ELECTRIC, ATTACK_STAGE), ON_USE_ITEM: _raises.bind(ATTACK_STAGE, 1)},
@@ -91,7 +93,8 @@ static func _uses(b: Gen5Battle, mon: int, hook: Gen5BattleHook, unless_full: bo
 static func _healer(condition: int) -> Dictionary:
 	var reacts: Callable = _ails.bind(condition)
 	return {
-		ON_MEMBER_IN: reacts, ON_CHECK_ITEM_REACTION: reacts, ON_ACTION_END: reacts, ON_USE_ITEM: _cures.bind(condition), ON_USE_TEMP_ITEM: _cures.bind(condition),
+		ON_MEMBER_IN: reacts, ON_CHECK_ITEM_REACTION: reacts, ON_ACTION_END: reacts, ON_USE_ITEM: _cures.bind(condition),
+		ON_USE_TEMP_ITEM: _cures.bind(condition),
 	}
 
 
@@ -307,7 +310,7 @@ static func _softened(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5Bat
 		b.consume_item(mon, [b.SET, 0xDB, mon, hook.id])
 
 
-static func _gem(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook, type: int) -> void: ## [member Gen5BattleHook.work]: 1 while it shines, 2 after.
+static func _gem(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook, type: int) -> void: ## Its memory: 1 while it shines, 2 after.
 	if e.attacker != mon or e.type != type or b.move(e.move).power == 0 or b.lists.has(&"pledges", e.move) or b.simulating != 0:
 		return
 	if hook.factor != OF_NOTHING:

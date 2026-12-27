@@ -1,8 +1,7 @@
 class_name Gen5BattleOrder
 extends Gen5BattleGear
 
-## Whom a move is aimed at (`server_flow_sub.c`), and in which order the Pokémon act in a turn: by kind of
-## action, then priority, then speed, with those a rule brings forward or sends last.
+## Whom a move is aimed at, and in which order the Pokémon act in a turn (`server_flow_sub.c`).
 
 enum { ACT_NONE, ACT_FIGHT, ACT_ITEM, ACT_CHANGE, ACT_ESCAPE, ACT_SHIFT, ACT_ROTATE, ACT_SKIP } ## What a client can order.
 enum { GOES_ON, ASKS_SWITCH, ASKS_REPLACEMENT, AGAIN, OVER_NOW, ESCAPED, CAUGHT } ## What a turn, or a part of it, leads to.
@@ -168,7 +167,7 @@ func act_last(mon: int, text: Array = []) -> bool:
 	return done(true)
 
 
-func fighting_with(number: int, from: int = 0) -> Action: ## Who is still to use a move.
+func fighting_with(number: int, from: int = 0) -> Action:
 	for act: Action in acts.slice(from):
 		if not act.done and act.kind == ACT_FIGHT and act.move == number:
 			return act

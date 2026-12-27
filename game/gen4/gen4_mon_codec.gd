@@ -48,7 +48,7 @@ static func checksum(bytes: PackedByteArray) -> int: ## `Pokemon_GetDataChecksum
 	return sum & 0xFFFF
 
 
-static func opened(plain: PackedByteArray) -> Array[PackedByteArray]: ## Decrypts [param plain] in place and gives blocks A to D; none when nobody is there or the checksum fails.
+static func opened(plain: PackedByteArray) -> Array[PackedByteArray]: ## Blocks A to D, decrypted in place; none when the checksum fails.
 	var blocks: Array[PackedByteArray] = []
 	if plain.size() < BOX_SIZE:
 		return blocks
@@ -160,7 +160,7 @@ static func encode(data: GameData, mon: Dictionary, boxed: bool = false) -> Pack
 	return sealed(int(mon["personality"]), blocks, PackedByteArray() if boxed else _party_part(data.id, mon))
 
 
-static func sealed(personality: int, blocks: Array[PackedByteArray], party: PackedByteArray) -> PackedByteArray: ## [method opened] undone; [param party] is what only one of the party has.
+static func sealed(personality: int, blocks: Array[PackedByteArray], party: PackedByteArray) -> PackedByteArray: ## [method opened] undone.
 	var out := PackedByteArray()
 	out.resize(BLOCKS_AT)
 	var order: Array[int] = order_of(personality)

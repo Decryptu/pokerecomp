@@ -1,8 +1,7 @@
 class_name Gen5ItemBoosts
 extends Gen5BattleIds
 
-## The held items that weigh on a number for as long as they are held (`hand_item.c`). What each is worth is
-## in its record.
+## The held items that weigh on a number for as long as they are held (`hand_item.c`).
 
 const LONG_BIND: int = 8
 
@@ -12,7 +11,8 @@ static var rules: Dictionary = _made()
 static func _made() -> Dictionary:
 	var out: Dictionary = {
 		Item.BRIGHT_POWDER: {ON_GET_MOVE_ACCURACY: _harder_to_hit}, Item.LAX_INCENSE: {ON_GET_MOVE_ACCURACY: _harder_to_hit},
-		Item.WIDE_LENS: {ON_GET_MOVE_ACCURACY: _more}, Item.ZOOM_LENS: {ON_GET_MOVE_ACCURACY: _zoom_lens}, Item.LAGGING_TAIL: {ON_CHECK_SPECIAL_PRIORITY: _last},
+		Item.WIDE_LENS: {ON_GET_MOVE_ACCURACY: _more}, Item.ZOOM_LENS: {ON_GET_MOVE_ACCURACY: _zoom_lens},
+		Item.LAGGING_TAIL: {ON_CHECK_SPECIAL_PRIORITY: _last},
 		Item.FULL_INCENSE: {ON_CHECK_SPECIAL_PRIORITY: _last}, Item.SCOPE_LENS: {ON_CHECK_CRITICAL: _sharper.bind(1, [])},
 		Item.RAZOR_CLAW: {ON_CHECK_CRITICAL: _sharper.bind(1, [])}, Item.LUCKY_PUNCH: {ON_CHECK_CRITICAL: _sharper.bind(2, [Species.CHANSEY])},
 		Item.STICK: {ON_CHECK_CRITICAL: _sharper.bind(2, [Species.FARFETCHD])}, Item.MUSCLE_BAND: {ON_MOVE_POWER: _more_of.bind(PHYSICAL)},

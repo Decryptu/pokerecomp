@@ -1,8 +1,7 @@
 class_name Gen5BattleChoice
 extends Gen5BattleTurn
 
-## What the player is asked and orders (`client.c`): an action for each of their Pokémon, who follows one that
-## falls or goes back, and whether to call one back before the foe's next. Slots are those of the party as it was given.
+## What the player is asked and orders (`client.c`). Slots are those of the party as it was given.
 
 const HINTS: Array[int] = [18, 17, 19, 20] ## Occasions of a trainer's words, in the order they are looked for.
 const HINT_LAST: Array[int] = [19, 20]
@@ -108,7 +107,8 @@ func _is_on_ground(mon: Gen5Battler) -> bool:
 	var held: int = mon.item if can_use_held(mon) else 0
 	if has_field(GRAVITY) or mon.has(SMACK_DOWN) or mon.has(INGRAIN) or held == Item.IRON_BALL:
 		return true
-	return not (mon.active_ability() == Ability.LEVITATE or mon.is_type(Type.FLYING) or mon.has(MAGNET_RISE) or mon.has(TELEKINESIS) or held == Item.AIR_BALLOON)
+	return not (mon.active_ability() == Ability.LEVITATE or mon.is_type(Type.FLYING) or mon.has(MAGNET_RISE) \
+		or mon.has(TELEKINESIS) or held == Item.AIR_BALLOON)
 
 
 func why_no_switch(mon: Gen5Battler) -> Array:
@@ -131,7 +131,7 @@ func run_mode() -> String:
 	return RUNS[0 if type in [WILD, TUTORIAL] else 1 if type == TRAINER else 2]
 
 
-func alert(text: Array) -> void: ## Waits for a button.
+func alert(text: Array) -> void:
 	say(text)
 	rows[-1]["alert"] = true
 
@@ -317,7 +317,8 @@ func target_choices(mon: Gen5Battler, number: int) -> Array[int]: ## `BuildTarge
 
 
 func _ask_target(mon: Gen5Battler, number: int) -> void:
-	var row: Dictionary = {"kind": "target", "battler": place_held(mon.id), "move": number, "range": aimed_range(mon, number), "choices": target_choices(mon, number)}
+	var row: Dictionary = {"kind": "target", "battler": place_held(mon.id), "move": number, "range": aimed_range(mon, number),
+		"choices": target_choices(mon, number)}
 	put_question(row, _on_target.bind(mon, number, row["choices"]))
 
 
@@ -333,7 +334,7 @@ func _on_target(given: Dictionary, mon: Gen5Battler, number: int, choices: Array
 		_ask_target(mon, number)
 
 
-func _reserved() -> Array[int]: ## The items the others are about to use.
+func _reserved() -> Array[int]:
 	var out: Array[int] = []
 	for pick: Array in _picks.slice(0, _at):
 		out.append_array(pick.filter(func(act: Action) -> bool: return act.kind == ACT_ITEM).map(func(act: Action) -> int: return act.item))

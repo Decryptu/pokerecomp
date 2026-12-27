@@ -21,6 +21,10 @@ func calendar() -> int: ## `Season_GetRealTime`
 	return (int(now.call().month) - 1) % Season.size()
 
 
+func seconds() -> int: ## Counted from 1970.
+	return Time.get_unix_time_from_datetime_dict(now.call())
+
+
 func part() -> int: ## `GetRealTimeDayPeriod`
 	return part_at(int(now.call().hour))
 

@@ -1,8 +1,7 @@
 class_name Gen5ConditionRules
 extends Gen5BattleIds
 
-## What the conditions of a Pokémon do of themselves: at a turn's end, when they run out, and to the
-## questions the engine asks (`handler_condition_effects.c`).
+## What the conditions of a Pokémon do of themselves (`handler_condition_effects.c`).
 
 const PASSED: Array[int] = [ ## By a Baton Pass.
 	CONFUSION, HEAL_BLOCK, GASTRO_ACID, LEECH_SEED, EMBARGO, PERISH_SONG, INGRAIN, MEAN_LOOK, LOCK_ON, MAGNET_RISE, CURSE, TELEKINESIS, AQUA_RING,
