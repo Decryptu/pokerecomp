@@ -34,7 +34,7 @@ const CAUGHT_TUNE: int = 1304 ## `SEQ_ME_POKEGET`.
 func use_bag_item(user: Gen5Battler, number: int, slot: int, place: int) -> bool:
 	var client: Client = client_of(user.id)
 	var row: Dictionary = item(number)
-	if not bool(setup.get("launcher", false)):
+	if not has_launcher():
 		say([STD, 0x21, client.id, number])
 		if int(row["type"]) == BALL:
 			_throw(user, number)
@@ -63,7 +63,7 @@ func _reaches(client: Client, mon: Gen5Battler, does: Dictionary) -> bool:
 
 func _treat(client: Client, mon: Gen5Battler, number: int, place: int) -> void:
 	var does: Dictionary = Gen4MonItems.params(data, number)
-	var launched: bool = bool(setup.get("launcher", false))
+	var launched: bool = has_launcher()
 	if not launched and not _reaches(client, mon, does):
 		say([STD, 0xC4])
 		return

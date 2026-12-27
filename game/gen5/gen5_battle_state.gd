@@ -136,6 +136,10 @@ func _seat() -> void: ## Gives every client its party and its places.
 			clients[id] = _client(id, parties[id])
 
 
+func has_launcher() -> bool: ## The Wonder Launcher instead of the bag.
+	return bool(setup.get("launcher", false))
+
+
 func given_client(key: String, name: String) -> Dictionary:
 	var out: Dictionary = setup.get(key, {})
 	return out if name.is_empty() else out.get(name, {})
