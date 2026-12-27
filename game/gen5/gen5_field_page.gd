@@ -1,0 +1,164 @@
+class_name Gen5FieldPage
+extends NdsFieldPage
+## The overworld of Unova on both screens: [Gen5Field] runs it, [Gen5MapView] draws it, and this shows what it says and
+## answers what it asks.
+
+const SPEAKER: Array[String] = [
+	"sound", "stop_sound", "stop_sounds", "adjust_sound", "music", "push_music", "pop_music", "music_volume", "fade_music", "fade_out_music", "fade_in_music",
+	"fade_to_music", "stop_music", "fanfare", "cry", "two_cries", "stop_cry", "ambience", "stop_ambience", "ambience_volume", "song_voice", "song_place", "listener",
+]
+const PLACES: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x75, Gen5Layout.SECOND: 154} ## How many have a name to announce.
+const PLAYER: int = 0xFF
+const HEAD := Vector3(0.0, 24.0, 0.0) ## Of the player, from their feet, in units.
+
+var state: Gen5State
+var field: Gen5Field
+var view := Gen5MapView.new()
+var words: Gen5FieldTalk
+var screens: Gen5FieldScreens
+var banner: Gen5PlaceName
+var lower: Gen5LowerScreen
+var _session: WeakRef
+
+
+func _init(session: Gen4Game) -> void:
+	super(session.data)
+	_session = weakref(session)
+	state = session.state as Gen5State
+	scenes[0] = view
+	top.backdrop = false
+	words = Gen5FieldTalk.new(self, state.options)
+	words.spot_of = _tail_of
+	words.is_beyond = _is_beyond
+	banner = Gen5PlaceName.new(self)
+	field = Gen5Field.new(data, state)
+	field.sounding = playing
+	screens = Gen5FieldScreens.new(self)
+	lower = Gen5LowerScreen.new(self, field)
+	lower.keep = store
+	lower.head = func() -> Vector2: return view.on_screen(view.place_of(PLAYER) + HEAD)
+	_hands = [self, screens]
+	top.brightness = DARK
+	bottom.brightness = DARK
+	field.begin()
+
+
+func _asker() -> NdsField:
+	return field
+
+
+func _heard() -> Array[String]:
+	return SPEAKER
+
+
+func session() -> Gen4Game:
+	return _session.get_ref()
+
+
+func store() -> bool:
+	field.store()
+	return session().store()
+
+
+func step(pad: Gen4Pad) -> void:
+	words.step(pad)
+	lower.step(pad)
+	screens.step(pad)
+	if screens.busy() or words.busy():
+		pad.hush()
+	field.step(pad)
+	for row: Dictionary in field.take():
+		heed(row)
+	_step_answer()
+	_step_tasks()
+	banner.step()
+	view.show_step()
+	if screens.has_screens():
+		top.brightness = 0
+	elif not fading():
+		top.brightness = field.fades.main
+		bottom.brightness = field.fades.sub
+	top.step_sprites()
+	bottom.step_sprites()
+
+
+func _take(row: Dictionary) -> void:
+	if words.put(row):
+		if _waits():
+			until(func() -> Variant:
+				if not words.busy():
+					answer(words.answer)
+				return null)
+	elif lower.take(row):
+		if _waits():
+			until(func() -> Variant:
+				if not lower.busy():
+					answer(lower.answer)
+				return null)
+	elif view.has_method(&"take") and view.call(&"take", row):
+		if _waits():
+			until(func() -> Variant: return null if view.call(&"busy", row) else true)
+	else:
+		super(row)
+
+
+func stands_free() -> bool: ## Nothing is open and the player may walk.
+	return field.idle() and not screens.busy() and not field.fades.running()
+
+
+func ask_reset(then: Callable) -> void:
+	words.put({"kind": "say", "window": "system", "text": Gen3GameMenus.RESET_ASK, "at_once": true})
+	words.put({"kind": "yes_no"})
+	add_task(func() -> bool:
+		if words.busy():
+			return false
+		words.put({"kind": "close_window"})
+		then.call(words.answer == 0)
+		return true)
+
+
+func _tail_of(actor: int, place: int) -> Vector2: ## Where a balloon points to.
+	var at: Vector3 = view.place_of(actor)
+	var ways: Basis = Basis(Vector3.UP, view.camera.basis.get_euler().y)
+	return view.on_screen(at + ways * Gen5Talk.tail_end(place as Gen5Talk.Place, view.on_screen(at)))
+
+
+func _is_beyond(actor: int) -> bool:
+	return view.place_of(actor).z < view.place_of(PLAYER).z
+
+
+func on_zone(row: Dictionary) -> void:
+	if not row.get("walked", false):
+		view.open_field(field)
+		view.wait()
+
+
+func on_place_name(row: Dictionary) -> void:
+	var place: int = int(field.header_of(row["map"])["label"])
+	if place == 0 or place >= PLACES[field.family]:
+		return
+	var text: String = data.gen4_names(&"locations")[place]
+	banner.show(text, int(field.header.icon), field.season())
+
+
+func on_step(_row: Dictionary) -> void:
+	pass
+
+
+func on_title(_row: Dictionary) -> void:
+	session().ended = true
+
+
+func on_restart(_row: Dictionary) -> void:
+	on_title({})
+
+
+func close() -> void:
+	words.close()
+	banner.hide()
+	lower.close()
+	screens.close()
+	view.close()
+	_hands.clear()
+	field.close()
+	super()
