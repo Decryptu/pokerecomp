@@ -5,7 +5,7 @@ extends Gen4MapViewSheet
 
 enum Kind { NOTHING, CARD, MODEL }
 
-const CARD_LOOK: int = NdsEdgeLines.BESIDE.x << 24 | 0x1F8001 ## The first light alone, solid, in the fog, and outlined all around as the hardware does it.
+const CARD_LOOK: int = NdsEdgeLines.BESIDE.x << 24 | 0x1F8001 ## The first light alone, solid, in the fog, and outlined all around.
 const HALF: float = 7.0
 const BIG: Array[float] = [2.0, 1.0, 4.0] ## Times that, for pictures of 32, 16 and 64 texels.
 const SHADOW_MEMBER: int = 47 ## Of `fldeff`.
