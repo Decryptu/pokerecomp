@@ -11,7 +11,6 @@ var people: Gen5MapViewPeople
 var effects: Gen5MapViewEffects
 var things: Gen5MapViewProps
 var _flash: Gen5MapViewFlash ## Only where it is dark.
-var _picture: Gen5MapViewPicture
 var weather: Gen5MapViewWeather
 var surface: Gen4Surface ## The top screen's, for what lies over the picture; whoever owns the view gives it before [method open_field].
 var sounds: Array[Dictionary] = [] ## Rows that the scene itself asks for; whoever plays them empties it.
@@ -141,35 +140,12 @@ func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, f
 	if row["kind"] == "flash" and _flash != null:
 		_flash.light(row["on"])
 		return true
-	if row["kind"] == "hold_picture":
-		_hold_picture()
-		return true
-	if row["kind"] == "dissolve":
-		if _picture != null:
-			_picture.dissolve(row["frames"])
-		return true
 	return effects != null and effects.take(row)
-
-
-func _hold_picture() -> void: ## Of what the last frame showed.
-	_drop_picture()
-	var seen: Image = get_viewport().get_texture().get_image() if is_inside_tree() else null
-	if seen != null and not seen.is_empty():
-		_picture = Gen5MapViewPicture.new(seen)
-		add_child(_picture)
-
-
-func _drop_picture() -> void:
-	if _picture != null:
-		_picture.queue_free()
-		_picture = null
 
 
 func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
 	if row.is_empty():
 		return super()
-	if row["kind"] == "dissolve":
-		return _picture != null
 	if row["kind"] == "flash":
 		return _flash != null and _flash.busy()
 	return weather.busy() if row["kind"] == "weather" else effects != null and effects.busy(row)
@@ -261,8 +237,6 @@ func show_step() -> void: ## After each of the field's.
 	weather.step()
 	if _flash != null:
 		_flash.step()
-	if _picture != null and not _picture.step():
-		_drop_picture()
 	sounds.append_array(weather.take_sounds())
 	var haze: Dictionary = _machinery.haze
 	_machinery.step(_field.puzzle)
