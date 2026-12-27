@@ -118,8 +118,15 @@ func _between(part: StringName, turned: bool) -> PackedVector3Array:
 func light(atlas: NdsModelAtlas) -> void:
 	if _now.is_empty():
 		return
-	atlas.set_parameter(&"light_ways", _now.ways)
+	var ways := PackedVector3Array()
+	for way: Vector3 in _now.ways:
+		ways.append(Vector3(_sent(way.x), _sent(way.y), _sent(way.z)))
+	atlas.set_parameter(&"light_ways", ways)
 	atlas.set_parameter(&"light_colours", _now.colours)
+
+
+static func _sent(part: float) -> float: ## `LIGHT_VECTOR` has no room for 1, which turns round: the lights of windows count on it.
+	return part if part < 1.0 else -1.0
 
 
 func fog_colour() -> Color:

@@ -82,9 +82,12 @@ func set_lines(value: float) -> void:
 	_frame()
 
 
-func mark_edges(atlas: NdsModelAtlas, colours: Array[Vector3i], bare: bool = false) -> void: ## As in [NdsEdgeLines]; another atlas takes the place of the last.
+func mark_edges(atlas: NdsModelAtlas, colours: Array[Vector3i], bare: bool = false) -> void: ## As in [NdsEdgeLines]; another atlas takes the place of the last. No colours: no lines.
 	if edges != null:
 		edges.free()
+		edges = null
+	if colours.is_empty():
+		return
 	edges = NdsEdgeLines.new(atlas, colours, bare)
 	edges.count_lines(lines)
 	add_child(edges)
