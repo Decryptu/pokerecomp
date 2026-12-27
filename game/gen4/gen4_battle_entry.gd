@@ -227,6 +227,8 @@ func _reset_states() -> void:
 	side_check_state = 0
 	before_move_state = 0
 	try_move_state = 0
+	status_check_state = 0
+	ability_check_state = 0
 	after_hit_state = 0
 	after_message_state = 0
 	after_effect_state = 0
