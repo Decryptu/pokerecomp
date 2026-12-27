@@ -28,6 +28,11 @@ var visible: bool = true:
 		visible = value
 		_show()
 var by_pen: bool = false
+var low: int = 0: ## Dots that the whole bar is under its place.
+	set(value):
+		for button: Round in _sprites:
+			_sprites[button].position.y += value - low
+		low = value
 var apart: Array[Round] = [] ## Those that the page itself hears, with [method touched] and [method flash].
 var _sprites: Dictionary[Round, Gen4Sprite] = {}
 var _areas: Dictionary[Round, Rect2i] = {}
