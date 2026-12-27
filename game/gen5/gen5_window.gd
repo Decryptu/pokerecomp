@@ -63,7 +63,7 @@ func dress_up(data: GameData, edge: Edge, style: int = 0) -> void: ## [param sty
 	_frame = Gen4Picture.new()
 	_frame.palette = own
 	var characters: PackedByteArray = _characters(FRAMES[edge].x)
-	var tile_at: Callable = _balloon_tile if BALLOONS.has(edge) else {Edge.LIST: _list_tile, Edge.SIGN: _sign_tile}.get(edge, _box_tile)
+	var tile_at: Callable = _balloon_tile if BALLOONS.has(edge) else {Edge.LIST: _list_tile, Edge.SIGN: _sign_tile}.get(edge, box_tile)
 	var wide: int = 2 if edge == Edge.SIGN else 1
 	if edge == Edge.SIGN:
 		palette.put(own.bytes)
@@ -109,7 +109,7 @@ static func _side(at: int, last: int) -> int:
 	return 0 if at == 0 else 2 if at == last else 1
 
 
-static func _box_tile(at: Vector2i, last: Vector2i) -> int: ## Three by three tiles, the middle one twice as wide.
+static func box_tile(at: Vector2i, last: Vector2i) -> int: ## Three by three tiles, the middle one twice as wide.
 	return _side(at.y, last.y) * 3 + _side(at.x, last.x)
 
 

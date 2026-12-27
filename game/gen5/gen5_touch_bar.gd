@@ -1,0 +1,102 @@
+class_name Gen5TouchBar
+extends RefCounted
+
+## The round buttons in the bar under Generation 5's screens (`touchbar`): the pen, or the pad's button
+## of the same use, plays one's motion, and then it answers.
+
+enum Round { CLOSE, RETURN, DOWN, UP, LEFT, RIGHT, CHECK, NONE = -1 }
+const PRESSED: int = 8 ## Sequences from a button to the same one pushed, and to it when it does nothing.
+const DEAD: int = 14
+const CHECK_DEAD: int = 15
+const KEYS: Array[int] = [PokeButton.X, PokeButton.B, PokeButton.DOWN, PokeButton.UP, PokeButton.LEFT, PokeButton.RIGHT, PokeButton.Y]
+const SOUNDS: Array[StringName] = [
+	&"SEQ_SE_CLOSE1", &"SEQ_SE_CANCEL1", &"SEQ_SE_SELECT1", &"SEQ_SE_SELECT1", &"SEQ_SE_SELECT1", &"SEQ_SE_SELECT1", &"SEQ_SE_SYS_07",
+]
+const CLOSE_SPOTS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(196, 168), Gen5Layout.SECOND: Vector2i(204, 168)}
+const RETURN_SPOT := Vector2i(224, 168)
+const CHECK_SPOT := Vector2i(184, 172)
+const AREA := Vector2i(24, 24)
+const TOP: int = 168
+
+var heard: StringName = &""
+var checked: bool = false: ## Whether the page is on the menu of the Y button.
+	set(value):
+		checked = value
+		_show()
+var visible: bool = true:
+	set(value):
+		visible = value
+		_show()
+var by_pen: bool = false
+var _sprites: Dictionary[Round, Gen4Sprite] = {}
+var _areas: Dictionary[Round, Rect2i] = {}
+var _dead: Dictionary[Round, bool] = {}
+var _pushed: Round = Round.NONE
+
+
+func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, priority: int = 0) -> void: ## [param places] has where each [enum Round] is.
+	Gen5Common.load_colours(data, surface.sprite_colours, Gen5Common.Icons.TOUCH, row)
+	var cells: Gen4Cells = Gen5Common.cells(data, Gen5Common.Icons.TOUCH)
+	for button: Round in places:
+		_sprites[button] = surface.sprite(cells, button, places[button], priority, 0)
+		_sprites[button].row = row
+		_sprites[button].speed = Gen4Sprite.SPEED
+		_areas[button] = Rect2i(Vector2i((places[button] as Vector2i).x, TOP), AREA)
+
+
+static func of_menu(surface: Gen4Surface, data: GameData, row: int, priority: int = 0) -> Gen5TouchBar: ## The three buttons of what the field menu opens.
+	return Gen5TouchBar.new(surface, data, row, {Round.CHECK: CHECK_SPOT, Round.CLOSE: CLOSE_SPOTS[Gen5Layout.family(data.id)], Round.RETURN: RETURN_SPOT}, priority)
+
+
+func show(button: Round, on: bool) -> void:
+	_sprites[button].visible = on
+
+
+func enable(button: Round, on: bool) -> void:
+	_dead[button] = not on
+	_show()
+
+
+func _live(button: Round) -> bool:
+	return visible and _sprites.has(button) and _sprites[button].visible and not _dead.get(button, false)
+
+
+func _show() -> void:
+	for button: Round in _sprites:
+		var sprite: Gen4Sprite = _sprites[button]
+		sprite.modulate.a = 1.0 if visible else 0.0
+		if button == Round.CHECK:
+			sprite.play(button + int(checked) + (CHECK_DEAD if _dead.get(button, false) else 0))
+		elif button != _pushed:
+			sprite.play(button + (DEAD if _dead.get(button, false) else 0))
+
+
+func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has just ended; [constant Round.CHECK] turns at once.
+	heard = &""
+	if _pushed != Round.NONE:
+		if not _sprites[_pushed].finished():
+			return Round.NONE
+		var done: Round = _pushed
+		_pushed = Round.NONE
+		_show()
+		return done
+	for button: Round in _sprites:
+		var pen: bool = pad.touched_in(_areas[button])
+		if _live(button) and (pen or keys and pad.hit(KEYS[button])):
+			by_pen = pen
+			return push(button)
+	return Round.NONE
+
+
+func push(button: Round) -> Round:
+	heard = SOUNDS[button]
+	if button == Round.CHECK:
+		checked = not checked
+		return button
+	_pushed = button
+	_sprites[button].play(button + PRESSED, true)
+	return Round.NONE
+
+
+func pushing() -> bool:
+	return _pushed != Round.NONE

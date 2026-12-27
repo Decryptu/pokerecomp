@@ -26,8 +26,12 @@ var _clock: int = 0
 func _init(page: Gen4PartyPage, then: Callable) -> void: ## [param then] follows the cry.
 	_page = page
 	_then = then
-	_sparks = SPARKS[int(page.mon()["species"])]
+	_sparks = _sparks_of(page.mon())
 	Gen4PokedexRecords.meet(page.data, page.state, page.mon())
+
+
+func _sparks_of(mon: Dictionary) -> Array:
+	return SPARKS[int(mon["species"])]
 
 
 func step(_pad: Gen4Pad) -> void:
@@ -41,13 +45,18 @@ func step(_pad: Gen4Pad) -> void:
 
 
 func _light() -> void:
-	_particles = NdsParticles.new(NdsParticleFile.open(_page.files.unpacked(PARTICLES, _sparks[0])))
 	_stage = Gen4Stage.on(_page.stage)
-	_stage.add_particles(_particles).late = true
 	var place: Vector2 = PLACES[_page.panels.at]
-	for emitter: int in _sparks[1]:
-		_particles.emit(emitter, Vector3(place.x, place.y, 0.0))
+	_particles = _light_file(PARTICLES, _sparks, Vector3(place.x, place.y, 0.0))
 	_page.sound(_sparks[3])
+
+
+func _light_file(archive: StringName, sparks: Array, place: Vector3, lens: Projection = NdsParticleView.flat()) -> NdsParticles: ## A row of [constant SPARKS], at [param place].
+	var out := NdsParticles.new(NdsParticleFile.open(_page.files.unpacked(archive, sparks[0])))
+	_stage.add_particles(out, lens).late = true
+	for emitter: int in sparks[1]:
+		out.emit(emitter, place)
+	return out
 
 
 func _shine() -> void:
