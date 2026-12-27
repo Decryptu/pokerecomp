@@ -586,15 +586,17 @@ func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number i
 		_gen4_texts_at = _text_overlay.revision
 		_gen4_texts = {}
 	if not _gen4_texts.has(bank):
-		var lines: PackedStringArray = Gen4Text.bank(gen4_files().member(&"msg", bank))
+		var script: Variant = Gen4Code.of(&"gen5/gen5_text") if generation == RomRegistry.GEN5 else Gen4Text
+		var lines: PackedStringArray = script.bank(gen4_files().member(&"msg", bank))
 		for index: int in lines.size() if _text_overlay != null and not _text_overlay.wording(Gen2TextOverlay.RUN_WORLD).is_empty() else 0:
 			lines[index] = _text_overlay.resolve(Gen2TextOverlay.RUN_WORLD, Gen2TextOverlay.world_name(bank, index), lines[index])
 		_gen4_texts[bank] = lines
 	return _gen4_texts[bank]
 
 
-func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4Records.BANKS].
-	return gen4_text(Gen4Records.bank_number(id, bank))
+func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4Records.BANKS], or of `Gen5Records.BANKS`.
+	var records: Variant = Gen4Code.of(&"gen5/gen5_records") if generation == RomRegistry.GEN5 else Gen4Records
+	return gen4_text(records.bank_number(id, bank))
 
 
 func gen3_type_chart() -> PackedInt32Array: # `gTypeEffectiveness` with the pairs mods changed: each in the cartridge's place, a new one at the end of its half, and none that leaves the damage alone.

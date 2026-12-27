@@ -34,6 +34,26 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0208FF84, 20, 0x14110A05],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0208FFB0, 20, 0x14110A05],
 	},
+	&"trainer_sexes": { ## Of each trainer class; the sequels keep it in [&"trainer_looks"].
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FF1C, 105, 0x01000100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FF34, 105, 0x01000100],
+	},
+	&"trainer_looks": { ## `TRAINER_CLASS_RESOURCES`: a class's picture, its sex, and the song of its eyes.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
+	},
+	&"friendship_changes": { ## `sFriendshipDeltas`: a reason's three changes, below 100, below 200 and beyond.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E45C, 24, 0x00030405],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E474, 24, 0x00030405],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02090534, 24, 0x00030405],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090560, 24, 0x00030405],
+	},
+	&"evolution_zones": { ## Of the ice rock, of the moss rock, then three of the magnetic field.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A7320, 10, 0x009B00CB],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A7340, 10, 0x009B00CB],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0209A3E4, 10, 0x009B00CB],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209A424, 10, 0x009B00CB],
+	},
 }
 
 
