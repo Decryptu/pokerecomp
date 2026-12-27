@@ -11,6 +11,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"pocket_names": [55, 65], &"ability_names": [182, 374], &"ability_descriptions": [183, 375], &"type_names": [199, 398],
 	&"nature_names": [24, 27], &"stat_names": [180, 372], &"locations": [89, 109], &"trainer_names": [190, 382],
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
+	&"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0], &"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
 const LAST_SPECIES: int = 649
@@ -73,6 +74,7 @@ static func personal(row: PackedByteArray) -> Dictionary:
 		"items": [row.decode_u16(12), row.decode_u16(14), row.decode_u16(16)], "gender_ratio": row[18], "egg_cycles": row[19], "friendship": row[20],
 		"growth_rate": row[21], "egg_groups": [row[22], row[23]], "abilities": [row[24], row[25]], "hidden_ability": row[26], "flee_rate": row[27],
 		"first_form": row.decode_u16(28), "form_pictures": row.decode_u16(30), "forms": row[32], "body_color": row[33] & 0x3F, "no_flip": row[33] & 0x40 != 0,
+		"palette_forms": row[33] & 0x80 != 0,
 		"base_exp": row.decode_u16(34), "height": row.decode_u16(36), "weight": row.decode_u16(38), "tmhm": machines, "tutors": tutors,
 	}
 
@@ -166,7 +168,7 @@ static func matchups(files: Gen4Files) -> Array: ## In tenths, as the older gene
 static func trainers(id: StringName, files: Gen4Files) -> Array:
 	var names: PackedStringArray = texts(id, files, &"trainer_names")
 	var classes: PackedStringArray = texts(id, files, &"trainer_classes")
-	var looks: PackedByteArray = Gen5Tables.of(files, &"trainer_looks") # Black and White's pictures go by class.
+	var looks: PackedByteArray = Gen5Tables.of(files, &"trainer_pictures") # In the sequels with the sex.
 	var sexes: PackedByteArray = Gen5Tables.of(files, &"trainer_sexes")
 	var out: Array = []
 	for number: int in range(1, files.count(&"trdata")):
@@ -177,7 +179,8 @@ static func trainers(id: StringName, files: Gen4Files) -> Array:
 			held.append(row.decode_u16(4 + slot * 2))
 		out.append({
 			"number": number, "name": names[number] if number < names.size() else "", "class": kind, "class_name": classes[kind] if kind < classes.size() else "",
-			"type": row[0], "female": (sexes[kind] if looks.is_empty() else looks[kind * 4 + 1]) == 1, "picture": kind if looks.is_empty() else looks[kind * 4], "battle_type": row[2], "double_battle": row[2] != 0, "items": held, "ai_flags": row.decode_u32(12),
+			"type": row[0], "female": (looks[kind * 4 + 1] if sexes.is_empty() else sexes[kind]) == 1, "picture": looks[kind * 4 if sexes.is_empty() else kind],
+			"battle_type": row[2], "double_battle": row[2] != 0, "items": held, "ai_flags": row.decode_u32(12),
 			"heals": row[16] != 0, "money": row[17], "reward": row.decode_u16(18), "party": party(files.member(&"trpoke", number), row[0], row[3]),
 		})
 	return out
