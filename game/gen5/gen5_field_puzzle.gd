@@ -14,6 +14,7 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; rea
 		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
 		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
 		9: "res://game/gen5/gen5_field_puzzle_icirrus.gd",
+		10: "res://game/gen5/gen5_field_puzzle_opelucid.gd",
 		46: "res://game/gen5/gen5_field_puzzle_apparition.gd",
 		47: "res://game/gen5/gen5_field_puzzle_apparition.gd",
 		48: "res://game/gen5/gen5_field_puzzle_apparition.gd",
