@@ -54,9 +54,10 @@ func _turn_or_stay(client: Client, front: Gen5Battler) -> Array[Action]: ## Any 
 	var side: int = sides[client_random.below(sides.size())]
 	if side == 1:
 		return [_move_for(client, front)]
-	var turning: Action = order_of(front, ACT_ROTATE)
+	var next: Gen5Battler = client.party[ROTATION_IN[side]]
+	var turning: Action = order_of(next, ACT_ROTATE)
 	turning.slot = side
-	return [turning, _move_for(client, client.party[ROTATION_IN[side]])]
+	return [turning, _move_for(client, next)]
 
 
 func _move_for(client: Client, mon: Gen5Battler) -> Action:
@@ -78,17 +79,12 @@ func _move_for(client: Client, mon: Gen5Battler) -> Action:
 
 
 func _pick_against(flags: int, usable: Array[int]) -> Array[int]: ## `[slot, target]` against the one in front, or any of a rotation's three.
-	_look_at(ai_from ^ 1)
 	if style == ROTATION:
-		var foes: Array = range(PLACES).filter(func(at: int) -> bool: return at & 1 != ai_from & 1 and holder(at) != null and not holder(at).is_fainted())
-		_look_at(foes[script_random.below(foes.size())])
+		look_at_any()
+	else:
+		look_at(ai_from ^ 1)
 	ai_score(flags, usable)
 	return [FLEES if ai_flees else _best_slot(), ai_to if style == SINGLE else 0]
-
-
-func _look_at(place: int) -> void:
-	ai_to = place
-	ai_foe = holder(place)
 
 
 func _best_slot() -> int: ## One of those that share the best score.
@@ -103,7 +99,7 @@ func _pick_among(flags: int, usable: Array[int]) -> Array[int]: ## An ally only 
 	for place: int in place_clients.size():
 		picks.append(0)
 		most.append(-1)
-		_look_at(place)
+		look_at(place)
 		if ai_foe == null or place == ai_from or ai_foe.is_fainted():
 			continue
 		ai_score(flags, usable)
@@ -309,11 +305,12 @@ func think_replacements(client: Client) -> Array[Action]:
 	if places_left.is_empty():
 		return out
 	var able: int = able_count(client.id, bench_start(client.id))
+	var foe: Gen5Battler = _any_foe(places_left[0]) if able != 0 else null
 	if style == ROTATION and (places_left.size() > able if able != 0 else client.party[0].is_fainted()):
 		_turn_to_the_living(client, out)
 		if not out.is_empty():
 			return out
-	var ranked: Array[int] = _ranked(client, _any_foe(places_left[0]) if able != 0 else null)
+	var ranked: Array[int] = _ranked(client, foe)
 	for index: int in mini(places_left.size(), ranked.size()):
 		var at: int = slot_at(places_left[index])
 		out.append(change_for(client.party[at], client.id, at, ranked[index]))

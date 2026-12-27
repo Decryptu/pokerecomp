@@ -90,7 +90,7 @@ func what_traps(mon: Gen5Battler) -> Array: ## `IsMonTrapped`: the message, empt
 		var ability: int = mons[number].active_ability()
 		if _is_caught_by(mon, ability):
 			return [SET, 0x365, number, ability]
-	return [STD, TRAPPED] if Gen5ConditionRules.is_trapped(mon) else []
+	return [STD, TRAPPED] if Gen5ConditionRules.is_trapped(mon) or mon.has(INGRAIN) else []
 
 
 func _is_caught_by(mon: Gen5Battler, ability: int) -> bool:
