@@ -122,6 +122,20 @@ func symbol(target: Image, at: Vector2i, number: int, ink: PackedInt32Array, sty
 	return at.x + (widths[0x100 + number] if widths.size() > 0x100 + number else 0)
 
 
+func on_plate(plate: Image, data: GameData, type: int) -> Image: # A mod's type: the plate of the one it is like, emptied, with its own name.
+	if type == data.type_like(type):
+		return plate
+	var out: Image = plate.duplicate()
+	for y: int in out.get_height():
+		if plate.get_pixel(0, y).a != 0:
+			out.fill_rect(Rect2i(0, y, out.get_width(), 1), plate.get_pixel(0, y))
+	var name: String = data.type_name(type).to_upper()
+	while width(name, SMALL) > out.get_width() - 4:
+		name = name.left(-1)
+	draw_centered(out, Rect2i(0, out.get_height() / 2 - (12 if engine == &"ruby" else 8), out.get_width(), 0), name, PackedInt32Array([Gen3FieldVram.rgba(0x7FFF), Gen3FieldVram.rgba(0x318C)]), SMALL)
+	return out
+
+
 func draw_right(target: Image, right: Vector2i, text: Variant, ink: PackedInt32Array, style: StringName = NORMAL) -> void:
 	draw(target, Vector2i(right.x - width(text, style), right.y), text, ink, style)
 

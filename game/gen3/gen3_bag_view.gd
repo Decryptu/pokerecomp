@@ -433,7 +433,11 @@ func _draw_info(canvas: Gen3Canvas) -> void: # `PrintMoveInfo`.
 
 
 func type_icon(type: int) -> Image:
-	return _info_icon(TYPE_ICONS[type], 32)
+	return _cached([&"type", type], type_plate.bind(_data, _screen.font, type))
+
+
+static func type_plate(data: GameData, font: Gen3Font, type: int) -> Image:
+	return font.on_plate(info_icon(data.gen3_assets(&"bag_ui"), TYPE_ICONS[data.type_like(type)], 32), data, type)
 
 
 func _info_icon(tile: int, width: int) -> Image: # A 12-pixel strip of `gMenuInfoElements_Gfx`, sixteen tiles across.

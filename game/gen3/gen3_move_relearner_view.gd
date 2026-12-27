@@ -150,7 +150,7 @@ func _paint_move() -> Image: # `PrintMoveInfo`.
 	var font: Gen3Font = _screen.font
 	var ink: PackedInt32Array = _screen.pair(_screen.colors(&"text"), DARK)
 	var row: Dictionary = _screen.data.move(move())
-	canvas.draw(Gen3BagView.info_icon(_screen.data.gen3_assets(&"bag_ui"), Gen3BagView.TYPE_ICONS[int(row["type"])], 32), Vector2i(41, 4))
+	canvas.draw(Gen3BagView.type_plate(_screen.data, font, int(row["type"])), Vector2i(41, 4))
 	font.draw(canvas.image, Vector2i(121, 4), _padded("power", 2), ink)
 	font.draw(canvas.image, Vector2i(121, 18), _padded("accuracy", 1), ink)
 	font.draw(canvas.image, Vector2i(42, 18), str(int(row["pp"])), ink)

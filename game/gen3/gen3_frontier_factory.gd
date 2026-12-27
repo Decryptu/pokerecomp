@@ -217,7 +217,7 @@ func _tell_type() -> void: # `GetOpponentMostCommonMonType`; no answer when two 
 	for row: int in events.rented["drawn"]:
 		var types: Array = data.species(_species_of(row))["types"]
 		for index: int in 1 if types[0] == types[1] else 2:
-			counts[int(types[index])] += 1
+			counts[data.type_like(int(types[index]))] += 1
 	var most: int = counts.max()
 	result(counts.find(most) if most > 0 and counts.count(most) == 1 else TYPES)
 

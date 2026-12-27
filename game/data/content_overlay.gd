@@ -69,7 +69,7 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
-const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE]} # What [method define] adds there: the rest is drawn and run from tables no row can stand in for.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE, KIND_TYPE]} # What [method define] adds there: the rest is drawn and run from tables no row can stand in for.
 const WORDED_KINDS: Array[StringName] = [KIND_SPECIES, KIND_MOVE, KIND_TYPE] # Whose rows [PokeContentWords] reads.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
