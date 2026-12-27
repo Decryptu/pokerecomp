@@ -58,5 +58,22 @@ static func from_dict(saved: Dictionary) -> Gen5State:
 	return Gen5State.new(StringName(saved.get("game", ""))).filled(saved) as Gen5State
 
 
+func filled(saved: Dictionary) -> Gen4State: ## Numbers are the names of many things kept in [member extra], as text.
+	super(saved)
+	extra = _named(extra)
+	return self
+
+
+static func _named(value: Variant) -> Variant:
+	if value is Array:
+		return (value as Array).map(_named)
+	if not value is Dictionary:
+		return value
+	var out: Dictionary = {}
+	for key: Variant in value:
+		out[str(key) if key is int else key] = _named(value[key])
+	return out
+
+
 func to_dict() -> Dictionary:
 	return super().merged({"seed": str(random.value)}, true) # JSON keeps no whole 64-bit number.

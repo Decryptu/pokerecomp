@@ -27,7 +27,7 @@ var _kinds: Array[GDScript] = [
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
 	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptTournament, Gen5ScriptTower,
 	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptMusical, Gen5ScriptStudio, Gen5ScriptAvenue,
-	Gen5ScriptAlone,
+	Gen5ScriptFunfest, Gen5ScriptAlone,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []

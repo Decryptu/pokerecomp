@@ -2,6 +2,7 @@ class_name Gen5ScriptScreens
 extends Gen5ScriptCommands
 ## The commands that leave the field for another page, by the names the pages go by in the row's `screen`.
 
+enum Named { LEFT, RIGHT, WRONG } ## A Pokémon whose name one is asked for.
 enum Diploma { REGIONAL, NATIONAL, SUBWAY_MAP, TUBE_BOARD }
 
 const DIPLOMAS: Array[String] = ["diploma", "national_diploma", "subway_map", "tube_board"]
@@ -61,10 +62,11 @@ func cmd_call_rival_name_input(_context: Gen5ScriptContext, values: PackedInt32A
 
 
 func cmd_call_word_mon_name_input(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	field.ask({"kind": "screen", "screen": "naming", "what": "word", "species": values[0], "form": values[1]}, func(answer: Variant) -> void:
-		host.set_variable(values[2], int(answer != null))
+	field.ask({"kind": "screen", "screen": "naming", "what": "word", "species": values[0], "form": 0}, func(answer: Variant) -> void:
+		var right: bool = answer != null and str(answer) == host.word(&"species_names", values[0])
+		host.set_variable(values[2], Named.LEFT if answer == null else Named.RIGHT if right else Named.WRONG)
 		if answer != null:
-			host.names[0] = str(answer))
+			host.names[values[1]] = str(answer))
 	return hold(func() -> bool: return not field.asking)
 
 

@@ -31,7 +31,3 @@ func more() -> Dictionary:
 func cmd_entralink_exit_sync(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Nobody but the player has an Entree here.
 	host.set_variable(values[0], 1)
 	return (host.helper(Gen5ScriptTalk) as Gen5ScriptTalk).say(&"system", host.word(&"intrusion", OWN_ENTREE) + "\r")
-
-
-func cmd_call_monolith(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask({"kind": "screen", "screen": "monolith"})

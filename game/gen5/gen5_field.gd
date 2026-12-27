@@ -39,6 +39,7 @@ var input: Gen5FieldInput
 var sight: Gen5FieldSight
 var encounters: Gen5FieldEncounters
 var grottoes: Gen5Grottoes
+var funfest: Gen5Funfest
 var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
@@ -84,6 +85,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	sight = Gen5FieldSight.new(self)
 	encounters = Gen5FieldEncounters.new(self)
 	grottoes = Gen5Grottoes.new(self)
+	funfest = Gen5Funfest.new(self)
 	music = Gen5FieldMusic.new(self)
 	pushing = Gen5FieldPushing.new(self)
 	rails = Gen5FieldRails.new(self)
@@ -111,6 +113,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	sight = null
 	encounters = null
 	grottoes = null
+	funfest = null
 	music = null
 	pushing = null
 	rails = null
@@ -376,10 +379,12 @@ func enter_zone(to: Dictionary) -> void:
 	if again:
 		host.enter(zone)
 		crowd.come_back(zone, events, memory.people)
+		funfest.places.clear()
 	else:
 		host.zone_init()
 		Gen5Refuges.discover(files, state, zone)
 		crowd.enter_zone(zone, events)
+		funfest.enter_zone()
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
@@ -449,6 +454,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	host.zone_init()
 	body.map = zone
 	crowd.enter_zone(zone, events, true)
+	funfest.enter_zone()
 	put({"kind": "zone", "zone": zone, "walked": true})
 
 

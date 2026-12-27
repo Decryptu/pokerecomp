@@ -9,6 +9,7 @@ enum Told { CAUGHT, NOT_BEATEN, BEATEN } ## What a script hears of a battle in t
 
 const ALWAYS_BACK: int = 1 ## Of a trainer's battle: the story goes on after a defeat.
 const STRONGER: int = 4
+const DISGUISED: int = 0x400 ## Of a battle in the wild: they lay about like an item.
 const SHOWN: Array[Array] = [[506, 5, [33, 43, 316]], [509, 2, [10, 45]]] ## The two of the capture demonstration, their levels and moves.
 const SHOWN_PLACE: int = 5
 const TALES: Array[Told] = [Told.NOT_BEATEN, Told.BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.NOT_BEATEN, Told.CAUGHT, Told.CAUGHT, Told.NOT_BEATEN]
@@ -44,7 +45,8 @@ func trainers(how: Dictionary) -> void:
 	if how.two != 0:
 		foes.append(how.two)
 	fight({
-		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0), "stronger": how.flags & STRONGER != 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
+		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0),
+		"stronger": _field.funfest.stronger() if how.flags & STRONGER != 0 else 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
 		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
 	})
@@ -74,6 +76,7 @@ func fight(setup: Dictionary) -> void:
 	_field.ask({"kind": "battle", "setup": setup, "leaves": true}, func(answer: Variant) -> void:
 		results = answer if answer is Dictionary else {}
 		_take_in()
+		_field.funfest.after_battle(setup, results)
 		_busy = false)
 
 

@@ -41,7 +41,7 @@ func check() -> bool: ## Whether something has begun, so that the player is not 
 	stepped = walking and player.move_state == Gen4FieldPlayer.Move.MOVING
 	_held = player.way_from(_field.pad)
 	var before: Callable = _on_rail if _body.rail else _on_grid
-	if not before.call():
+	if not before.call() and not _field.funfest.check(stepped):
 		return false
 	player.stop()
 	_field.put({"kind": "hide_place_name"})

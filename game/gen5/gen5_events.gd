@@ -186,9 +186,13 @@ func trigger_of(at: Vector3i, kind: Trigger, any_height: bool = false) -> Dictio
 	return {}
 
 
+static func is_on(row: Dictionary, at: Vector3i, rail: bool) -> bool: ## Whoever is there has come upon it.
+	return _on(row, at) if rail else _above(row, at) and _level(row, at)
+
+
 func sign_at(at: Vector3i, rail: bool, way: int, family: StringName) -> int: ## `CheckProxyEntityEvent`: its script, -1 for none.
 	for row: Dictionary in signs:
-		if row.kind > HIDDEN or not (_on(row, at) if rail else _above(row, at) and _level(row, at)):
+		if row.kind > HIDDEN or not is_on(row, at, rail):
 			continue
 		if row.kind == HIDDEN:
 			if not state.flag(HIDDEN_FLAGS[family] + row.script - HIDDEN_SCRIPTS):
