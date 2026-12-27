@@ -86,6 +86,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092340, 128, 0x00000000],
 	},
+	&"driftveil_pads": {
+		RomRegistry.BLACK2: [96, 0x021EFF98, 656, 0x00000000],
+		RomRegistry.WHITE2: [96, 0x021EFFD8, 656, 0x00000000],
+	},
 }
 
 

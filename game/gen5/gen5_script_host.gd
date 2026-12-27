@@ -69,12 +69,26 @@ func helper(kind: GDScript) -> Gen5ScriptCommands:
 	return _helpers[_kinds.find(kind)]
 
 
-func unknown(opcode: int) -> Callable: ## Answers nothing, so that what was asked before does not pass for an answer.
-	if not decoder.layouts[opcode].contains("d"):
-		return Callable()
-	return _get_into.bind(func(_values: PackedInt32Array) -> Array:
-		unanswered[decoder.names[opcode]] = int(unanswered.get(decoder.names[opcode], 0)) + 1
-		return [0, 0, 0, 0, 0, 0, 0, 0])
+func unknown(opcode: int) -> Callable: ## The zone's machinery may know it; if not, it answers nothing, so that what was asked before does not pass for an answer.
+	return _ask_puzzle.bind(StringName(decoder.names[opcode]), decoder.layouts[opcode].contains("d"))
+
+
+func _ask_puzzle(context: Gen4ScriptContext, values: PackedInt32Array, name: StringName, answers: bool) -> bool:
+	if field.puzzle != null and field.puzzle.has_method(name):
+		if answers:
+			return _get_into(context, values, func(given: PackedInt32Array) -> Variant: return field.puzzle.call(name, given))
+		var busy: Array[bool] = [true]
+		_work(name, values, busy)
+		if busy[0]:
+			hold(func() -> bool: return not busy[0])
+		return busy[0]
+	unanswered[name] = int(unanswered.get(name, 0)) + 1
+	return _get_into(context, values, func(_given: PackedInt32Array) -> Array: return [0, 0, 0, 0, 0, 0, 0, 0]) if answers else false
+
+
+func _work(name: StringName, values: PackedInt32Array, busy: Array[bool]) -> void:
+	await field.puzzle.call(name, values)
+	busy[0] = false
 
 
 func running() -> bool:
