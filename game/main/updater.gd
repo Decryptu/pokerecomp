@@ -31,10 +31,10 @@ static func refusal(build: String) -> String:
 	# macOS runs a downloaded app out of a read-only copy until it is moved.
 	if build.contains("/AppTranslocation/"):
 		return "Move pokerecomp to your Applications folder, and it can update itself."
-	if DirAccess.make_dir_absolute(work_dir(build)) != OK and not clear(build):
-		return "Its folder is read-only, so this build is updated by hand."
+	prepare(build)
+	var writable: bool = DirAccess.dir_exists_absolute(work_dir(build))
 	clear(build)
-	return ""
+	return "" if writable else "Its folder is read-only, so this build is updated by hand."
 
 
 static func work_dir(build: String) -> String:

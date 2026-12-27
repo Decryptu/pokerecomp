@@ -98,7 +98,11 @@ func test_a_build_is_replaced_only_by_one_that_starts() -> void:
 	assert_eq(FileAccess.get_unix_permissions(build), 0x1ed)
 	assert_true(PokeUpdater.was_replaced(build))
 	assert_true(PokeUpdater.clear(build))
+	assert_eq(PokeUpdater.refusal(build), "")
 	assert_eq(DirAccess.get_directories_at(folder), PackedStringArray())
+	FileAccess.set_unix_permissions(folder, 0x16d)
+	assert_string_contains(PokeUpdater.refusal(build), "read-only")
+	FileAccess.set_unix_permissions(folder, 0x1ed)
 	DirAccess.remove_absolute(build)
 	DirAccess.remove_absolute(folder)
 
