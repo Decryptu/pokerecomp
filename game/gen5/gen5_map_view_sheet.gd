@@ -12,13 +12,12 @@ const SHADOW_MEMBER: int = 47 ## Of `fldeff`.
 const LYING: float = 16.0 ## The side of shadows and tracks.
 const SHADOW_LOOK: int = 0x02138001 ## Nineteen of 31, a polygon number of its own.
 const GRASS_LOOK: int = 0x001F8001
-const PAPER: Dictionary = {"ambient": 0x4210, "specular": 0x4210} ## What effects' cards are made of.
+const PAPER: Array[int] = [0x7FFF, 0x4210, 0x4210, 0] ## What effects' cards are made of.
 
 var scripts: Array[PackedInt32Array] = []
 var looks: Dictionary = {} ## See [method Gen5ActorLooks.of].
 var stretch: float = 1.0 ## How big its card is, in [constant BIG].
 var lead := Vector2(1.0, 0.0) ## Times that of people, and more.
-var fades: bool = false ## Its card grows thinner before it goes.
 var _by_face := PackedInt32Array()
 
 
@@ -88,11 +87,10 @@ static func effect(files: Gen4Files, first: bool, kind: int, toward: Vector3) ->
 		return null
 	textures.cards = true
 	out.flat = true
-	out.fades = row.get("fades", false)
 	out._by_face = textures.by_place()
 	out.texture_set = out.atlas.add_set(textures)
 	out.scripts = [row.script]
-	out._cut(textures, Vector2.ONE * float(row.side), CARD_LOOK if out.fades else GRASS_LOOK, toward if row.lies else Vector3.BACK, row.lies)
+	out._cut(textures, Vector2.ONE * float(row.side), row.get("look", GRASS_LOOK), toward if row.lies else Vector3.BACK, row.lies)
 	return out
 
 
@@ -100,15 +98,9 @@ func _cut(textures: NdsTexture, size: Vector2, look: int, normal: Vector3, lies:
 	var first: int = _by_face[0] if not _by_face.is_empty() else 0
 	model = NdsModelCard.new(Rect2(-size / 2.0, size), {
 		"texture": textures.textures.names[first], "palette": textures.palettes.names[0], "size": textures.size(first), "attributes": look | NdsModelAtlas.FRONT,
-	}.merged(PAPER), normal, lies)
+	}, normal, lies)
+	atlas.set_scene_colours(PackedInt32Array(PAPER))
 	atlas.set_parameter(&"faces", not lies)
-
-
-func _rows(owner: StringName) -> Array[Dictionary]:
-	var out: Array[Dictionary] = super(owner)
-	if fades:
-		out[0] = out[0].merged({"kinds": PackedInt32Array([NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED])}, true)
-	return out
 
 
 func picture(face: int) -> int: ## Which texture a frame is, as they lie one behind the other.
