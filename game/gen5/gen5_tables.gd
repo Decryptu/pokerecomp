@@ -153,6 +153,28 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [96, 0x021EFF98, 656, 0x00000000],
 		RomRegistry.WHITE2: [96, 0x021EFFD8, 656, 0x00000000],
 	},
+	&"castelia_doors": { ## The wall that each of ten plates belongs to.
+		RomRegistry.BLACK: [38, 0x021F4632, 10, 0x01010000],
+		RomRegistry.WHITE: [38, 0x021F4652, 10, 0x01010000],
+	},
+	&"castelia_places": { ## Seven doors, eight switches and ten plates.
+		RomRegistry.BLACK: [38, 0x021F4694, 300, 0x00208000],
+		RomRegistry.WHITE: [38, 0x021F46B4, 300, 0x00208000],
+	},
+	&"castelia_switch_plates": { ## The two plates that a switch lights.
+		RomRegistry.BLACK: [37, 0x021F3840, 16, 0xFF01FF00],
+		RomRegistry.WHITE: [37, 0x021F3860, 16, 0xFF01FF00],
+	},
+	&"striaton_places": { ## Three curtains, room for six more, then nine buttons.
+		RomRegistry.BLACK: [42, 0x021F3A68, 216, 0x000C8000],
+		RomRegistry.WHITE: [42, 0x021F3A88, 216, 0x000C8000],
+	},
+	&"coaster": { ## Nimbasa's rides: a path's two stops, its curve's member, the squares one boards at, the cars' places, and a path's frames at its stops.
+		RomRegistry.BLACK: [39, 0x021F4C28, 400, 0x02010001],
+		RomRegistry.WHITE: [39, 0x021F4C48, 400, 0x02010001],
+		RomRegistry.BLACK2: [102, 0x021F01F8, 400, 0x02010001],
+		RomRegistry.WHITE2: [102, 0x021F0238, 400, 0x02010001],
+	},
 	&"shop_counts": {
 		RomRegistry.BLACK: [21, 0x021D95DE, 26, 0x110E0B02],
 		RomRegistry.WHITE: [21, 0x021D95F6, 26, 0x110E0B02],
@@ -180,6 +202,10 @@ const ROWS: Dictionary = {
 	&"shop_tutors": {
 		RomRegistry.BLACK2: [36, 0x021D0B38, 720, 0x00000014],
 		RomRegistry.WHITE2: [36, 0x021D0B6C, 720, 0x00000014],
+	},
+	&"driftveil_mine": { ## The mine of Black and White's Driftveil Gym: six lifts' squares and two heights, then eight floors' squares and height.
+		RomRegistry.BLACK: [43, 0x021F4480, 304, 0x00000012],
+		RomRegistry.WHITE: [43, 0x021F44A0, 304, 0x00000012],
 	},
 }
 

@@ -76,6 +76,10 @@ func run_task(task: Callable) -> void: ## `FieldSystem_CreateTask`: starts with 
 	_tasks -= 1
 
 
+func tasks() -> int: ## How many go on.
+	return _tasks
+
+
 func wait(frames: int) -> void:
 	for left: int in frames:
 		await ticked
