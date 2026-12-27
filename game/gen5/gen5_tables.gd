@@ -445,6 +445,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [89, 0x021EF070, 680, 0x00000034],
 		RomRegistry.WHITE2: [89, 0x021EF0B0, 680, 0x00000034],
 	},
+	&"flake_sway": { ## How far a flake of snow goes to the side, step by step.
+		RomRegistry.BLACK: [25, 0x021EF790, 337, 0x00000000],
+		RomRegistry.WHITE: [25, 0x021EF7B0, 337, 0x00000000],
+		RomRegistry.BLACK2: [75, 0x021EA110, 337, 0x00000000],
+		RomRegistry.WHITE2: [75, 0x021EA150, 337, 0x00000000],
+	},
+	&"entralink_flags": { ## The places of the Entralink, each with the flag of having been there.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FFF4, 100, 0x09B50121],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A000C, 100, 0x09B50121],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020927B0, 100, 0x09AD0121],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020927DC, 100, 0x09AD0121],
+	},
 }
 
 

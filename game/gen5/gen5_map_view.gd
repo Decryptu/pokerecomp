@@ -9,6 +9,7 @@ const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer 
 
 var people: Gen5MapViewPeople
 var effects: Gen5MapViewEffects
+var weather: Gen5MapViewWeather
 var surface: Gen4Surface ## The top screen's, for what lies over the picture; whoever owns the view gives it before [method open_field].
 var sounds: Array[Dictionary] = [] ## Rows that the scene itself asks for; whoever plays them empties it.
 var _field: Gen5Field
@@ -17,7 +18,8 @@ var _motions: Gen5ActorMotions
 var _wide := Vector2i.ONE ## Rings of blocks each way.
 var _wraps: bool = false
 var _season: int = 0
-var _fogs: Dictionary = {} ## The zone's fog, before the light colours it.
+var _fogs: Dictionary = {} ## The weather's fog, before the light colours it.
+var _hazy: bool = false ## It is not the same any more.
 var _machinery: Gen5MapViewMachinery
 
 
@@ -85,7 +87,9 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	set_lead(LEADS[int(header.projection == 1)])
 	_machinery = Gen5MapViewMachinery.new(self)
 	_machinery.step(field.puzzle)
-	set_zone_fog(field.zone)
+	weather = Gen5MapViewWeather.new(self, surface)
+	weather.set_weather(field.weather, true)
+	_colour()
 	watched = _player()
 	_middle = _cell(watched / TILE)
 	_stream()
@@ -95,6 +99,10 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 
 
 func close() -> void:
+	if weather != null:
+		weather.close()
+		sounds.append_array(weather.take_sounds())
+		weather = null
 	if effects != null:
 		effects.close()
 		effects = null
@@ -108,11 +116,16 @@ func close() -> void:
 
 
 func take(row: Dictionary) -> bool: ## Shows what a row of the field asks for, from the next [method show_step] on; false when it is not for the scene.
+	if row["kind"] == "weather" and weather != null:
+		weather.set_weather(row["id"], row["now"])
+		return true
 	return effects != null and effects.take(row)
 
 
 func busy(row: Dictionary = {}) -> bool: ## Whether what a row began is still seen; without one, whether blocks are still to come.
-	return super() if row.is_empty() else effects != null and effects.busy(row)
+	if row.is_empty():
+		return super()
+	return weather.busy() if row["kind"] == "weather" else effects != null and effects.busy(row)
 
 
 func field() -> Gen5Field:
@@ -193,10 +206,12 @@ func show_step() -> void: ## After each of the field's.
 	_finish(1)
 	people.step()
 	effects.step()
+	weather.step()
+	sounds.append_array(weather.take_sounds())
 	var haze: Dictionary = _machinery.haze
 	_machinery.step(_field.puzzle)
 	step()
-	if (light as Gen5MapViewLight).changed or haze != _machinery.haze:
+	if field_light().changed or _hazy or haze != _machinery.haze:
 		_colour()
 
 
@@ -211,15 +226,24 @@ func shine(number: int) -> void:
 
 
 func _colour() -> void: ## By the light: the fog, and what is behind everything.
-	var own := light as Gen5MapViewLight
+	_hazy = false
+	var own: Gen5MapViewLight = field_light()
 	camera.environment.background_color = own.behind()
 	var fogs: Dictionary = _fogs if _machinery == null or _machinery.haze.is_empty() else _machinery.haze
 	set_fog({"table": plain_fog(), "colour": own.fog_colour()}.merged(fogs, true) if not fogs.is_empty() else {})
 
 
-func set_zone_fog(zone: int) -> void:
-	_fogs = Gen5ZoneWeather.fog(files, zone)
-	_colour()
+func field_light() -> Gen5MapViewLight:
+	return light as Gen5MapViewLight
+
+
+func set_haze(to: Vector2) -> void: ## The weather's or the place's: slope and offset, none for a slope below 0.
+	_fogs = {"slope": int(to.x), "offset": int(to.y)} if to.x >= 0.0 else {}
+	_hazy = true
+
+
+func haze_now() -> Vector2:
+	return Vector2(_fogs["slope"], _fogs["offset"]) if not _fogs.is_empty() else Vector2(8.0, Gen5MapViewHaze.WHITE)
 
 
 static func plain_fog() -> PackedByteArray: ## Even from nothing to nearly all.

@@ -70,12 +70,17 @@ var _hush: int = -1
 
 
 func _init(view: Gen4MapView, screen: Gen4Surface, number: int) -> void:
-	var gold: bool = view.family == &"heartgold"
 	kind = number
+	_build(view, screen)
+
+
+func _build(view: Gen4MapView, screen: Gen4Surface) -> void:
+	var gold: bool = view.family == &"heartgold"
 	if FALLS.has(kind):
 		var row: Array = OLDER_FALLS[kind] if view.family != &"platinum" and OLDER_FALLS.has(kind) else FALLS[kind]
-		var curves: Array[PackedInt32Array] = [PackedInt32Array(row[3]), PackedInt32Array(row[4]), PackedInt32Array(row[5]), PackedInt32Array(row[6])]
-		_parts.append(Gen4MapViewShower.new(view, screen, row[0], row[1], curves, row[2]))
+		var drops := Gen4MapViewDrops.new(view.files, view.family, row[0], row[1])
+		drops.gusty = row[2]
+		_parts.append(Gen4MapViewShower.new(view, screen, drops, _curves(row.slice(3))))
 	if FOGS.has(kind):
 		var fog := PackedInt32Array(FOGS[kind][0])
 		if gold and kind == HEAVY_SNOW:
@@ -93,6 +98,12 @@ func _init(view: Gen4MapView, screen: Gen4Surface, number: int) -> void:
 		_parts.append(Gen4MapViewLamp.new(view, screen, kind == LAMP_LIT))
 	_noise = NOISES.get(kind, &"")
 	_hush = HEARTGOLD_HUSH if gold else 1
+
+
+static func _curves(from: Array) -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	out.assign(from.map(func(curve: Array) -> PackedInt32Array: return PackedInt32Array(curve)))
+	return out
 
 
 func begin(fogged: bool) -> void:
