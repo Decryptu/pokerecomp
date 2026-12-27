@@ -1,7 +1,7 @@
 class_name Gen5ItemRules
 extends Gen5BattleIds
 
-## What each held item answers in battle, by [Gen5ItemBoosts] and [Gen5ItemUses].
+## What each held item answers in battle.
 
 
 static func of(item: int) -> Dictionary:

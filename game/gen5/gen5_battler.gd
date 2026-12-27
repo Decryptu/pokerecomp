@@ -1,8 +1,7 @@
 class_name Gen5Battler
 extends RefCounted
 
-## A Pokémon in battle (`BattleMon`): what its record says when it comes out, and everything that
-## changes until it goes back. Its number is six times its client's plus its place in the party.
+## A Pokémon in battle (`BattleMon`). Its number is six times its client's plus its place in the party.
 
 const NO_TYPE: int = Gen5BattleIds.Type.NONE
 const HIDDEN_FLAGS: Array[int] = [
@@ -20,7 +19,7 @@ class Slot: ## A move as it is known, and as it is for now under Mimic or Transf
 	var id: int = 0
 	var pp: int = 0
 	var most: int = 0
-	var used: bool = false ## Since it came out.
+	var used: bool = false
 	var ever: bool = false
 
 	func set_to(other: Slot) -> void:
@@ -160,7 +159,7 @@ func write_moves() -> void:
 		record["pp"][index] = known[index].pp
 
 
-func stat(which: int) -> int: ## With its stage, for those that have one.
+func stat(which: int) -> int:
 	which = in_room(which)
 	if which < Gen5BattleIds.ATTACK:
 		return stages[which]
@@ -223,7 +222,7 @@ func gain_hp(amount: int) -> void:
 	hp = mini(max_hp, hp + amount)
 
 
-func current_types() -> Array: ## Without Flying in a Roost.
+func current_types() -> Array:
 	var out: Array = types
 	if has(Gen5BattleIds.ROOST):
 		out = types.map(func(type: int) -> int: return NO_TYPE if type == Gen5BattleIds.Type.FLYING else type)
@@ -246,7 +245,7 @@ func has(condition: int) -> bool:
 	return conditions[condition] != 0
 
 
-func status() -> int: ## Its lasting ailment.
+func status() -> int:
 	for index: int in range(1, 6):
 		if conditions[index] != 0:
 			return index

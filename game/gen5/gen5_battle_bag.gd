@@ -10,14 +10,16 @@ const EFFECT_ITEM_UNSEEN: int = 0x292
 const EFFECT_ITEM_DONE: int = 0x236
 const EFFECT_LAUNCHER: int = 0x282
 const CURES: Array = [ ## An item's parameters in the order they are tried.
-	[&"heal_sleep", SLEEP], [&"heal_poison", POISON], [&"heal_burn", BURN], [&"heal_freeze", FREEZE], [&"heal_paralysis", PARALYSIS], [&"heal_confusion", CONFUSION],
+	[&"heal_sleep", SLEEP], [&"heal_poison", POISON], [&"heal_burn", BURN], [&"heal_freeze", FREEZE], [&"heal_paralysis", PARALYSIS],
+	[&"heal_confusion", CONFUSION],
 ]
 const RAISES: Array = [
 	[&"attack_stages", ATTACK_STAGE], [&"defense_stages", DEFENSE_STAGE], [&"sp_attack_stages", SP_ATTACK_STAGE], [&"sp_defense_stages", SP_DEFENSE_STAGE],
 	[&"speed_stages", SPEED_STAGE], [&"accuracy_stages", ACCURACY_STAGE],
 ]
 const ANYWHERE: Array[StringName] = [ ## What works on one that waits.
-	&"heal_sleep", &"heal_poison", &"heal_burn", &"heal_freeze", &"heal_paralysis", &"heal_confusion", &"heal_attract", &"revive", &"pp_restore", &"pp_restore_all",
+	&"heal_sleep", &"heal_poison", &"heal_burn", &"heal_freeze", &"heal_paralysis", &"heal_confusion", &"heal_attract", &"revive", &"pp_restore",
+	&"pp_restore_all",
 	&"hp_restore",
 ]
 const MIST_TURNS: int = 5
@@ -129,7 +131,7 @@ func _raise(mon: Gen5Battler, stat: int, change: int) -> bool:
 	return true
 
 
-func _sharpen(mon: Gen5Battler, stages: int) -> bool: ## A Dire Hit.
+func _sharpen(mon: Gen5Battler, stages: int) -> bool:
 	var out: bool = not mon.has_flag(STAYS_FOCUSED)
 	mon.set_flag(STAYS_FOCUSED)
 	if stages > 1 and mon.add_critical(stages - 1):

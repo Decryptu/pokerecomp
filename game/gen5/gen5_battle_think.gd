@@ -1,8 +1,7 @@
 class_name Gen5BattleThink
 extends Gen5BattleAi
 
-## What those the player does not lead order: an item, a change, a turn of the three, or the move and
-## the target [Gen5BattleAi] rates best (`client.c`, `ai_trainer_ai.c`).
+## What those the player does not lead order: an item, a change, a turn of the three or a move (`client.c`, `ai_trainer_ai.c`).
 
 const AI_ROAMS: int = 0x800 ## The flags of wild Pokémon; a trainer has their own.
 const AI_WILD_PAIR: int = 0x80
@@ -143,12 +142,12 @@ func _is_wanted(does: Dictionary, mon: Gen5Battler) -> bool:
 		or bool(does.get(&"heal_attract", false)) and mon.has(ATTRACT)
 
 
-func _any_foe(place: int) -> Gen5Battler: ## Within reach of [param place].
+func _any_foe(place: int) -> Gen5Battler:
 	var foes: Array[int] = standing(NEAR_FOES, place)
 	return mons[foes[client_random.below(foes.size())]] if not foes.is_empty() else null
 
 
-## `AISwitchChecks`: the slot to call in for [param mon], or -1. Of two reasons, the first it has decides.
+## `AISwitchChecks`: the slot to call in for [param mon], or -1.
 func _change_from(client: Client, mon: Gen5Battler) -> int:
 	if not why_no_switch(mon).is_empty() or able_count(client.id) <= client.cover:
 		return -1
@@ -171,7 +170,8 @@ func _is_doomed(mon: Gen5Battler) -> bool:
 
 
 func _faces_wonder_guard(client: Client, mon: Gen5Battler, foe: Gen5Battler) -> bool:
-	return style == SINGLE and foe.active_ability() == Ability.WONDER_GUARD and not _has_move_worth(mon, foe, DOUBLE) and _bench_has_worth(client, foe, DOUBLE) \
+	return style == SINGLE and foe.active_ability() == Ability.WONDER_GUARD and not _has_move_worth(mon, foe, DOUBLE) and _bench_has_worth(client, foe,
+		DOUBLE) \
 		and client_random.below(3) < 2
 
 
@@ -221,8 +221,7 @@ func _resisting(client: Client, hit_type: int) -> int:
 	return _reserve_with(client, func(other: Gen5Battler) -> bool: return other.can_battle() and type_worth(hit_type, other.current_types()) <= HALF)
 
 
-## `FinalSwitchChecks`. The original adds the stages up with six for a plain one, so that only a Pokémon
-## brought down to nothing in everything ever gets past the second line.
+## `FinalSwitchChecks`. The original adds the stages up with six for a plain one, so that hardly any gets past the second line.
 func _better_against(client: Client, mon: Gen5Battler, foe: Gen5Battler) -> int:
 	if _has_move_worth(mon, foe, DOUBLE) and client_random.below(10) != 0:
 		return -1
@@ -270,8 +269,7 @@ func _best_reserve(client: Client, foe: Gen5Battler) -> int:
 	return -1
 
 
-## `PickBestMonToSwitchInto`: the slots of those who can come in, by the strongest move each has for
-## [param foe]; they trade places in pairs as the original's do, which decides between equals.
+## `PickBestMonToSwitchInto`: by the strongest move each has, trading places in pairs as the original's do, which decides between equals.
 func _ranked(client: Client, foe: Gen5Battler) -> Array[int]:
 	var out: Array[int] = []
 	out.assign(range(bench_start(client.id), client.party.size()).filter(func(slot: int) -> bool: return client.party[slot].can_battle()))

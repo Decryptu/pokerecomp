@@ -16,7 +16,7 @@ var worths: Array[int] = [0, 0, 0, 0, 0, 0] ## The player's blows without effect
 var leaving: bool = false ## Someone is on their way back, and Pursuit strikes twice as hard.
 var pursuers: Array[int] = []
 var asked_places: Array[int] = [] ## Those somebody has to fill.
-var ran: Array[int] = [] ## The clients who left.
+var ran: Array[int] = []
 var tries: int = 0
 var said_ran: bool = false
 var revived: Array[int] = []
@@ -185,7 +185,7 @@ func take_back(mon: Gen5Battler, effect: int) -> void: ## `ServerControl_SwitchO
 	take_away(mon.id)
 
 
-func go_back(mon: int, text: Array, later_text: Array, at_once: bool) -> bool: ## `BattleHandler_Switch`: its own move calls it back, and its client chooses who follows.
+func go_back(mon: int, text: Array, later_text: Array, at_once: bool) -> bool: ## `BattleHandler_Switch`: its own move calls it back.
 	var leaver: Gen5Battler = mons[mon]
 	if is_over() or is_in_sky_drop(leaver) or result != GOES_ON:
 		return done(false)
@@ -220,8 +220,7 @@ func _random_reserve(client: int) -> int:
 	return -1 if able.is_empty() else able[random.below(able.size())]
 
 
-## Sends one away for another its client does not choose, or ends a wild battle (`ServerControl_ForceSwitchCore`):
-## `[whether it did, whether something has said why not]`.
+## `ServerControl_ForceSwitchCore`: `[whether it did, whether something has said why not]`.
 func drive_away(by: Gen5Battler, target: Gen5Battler, effect: int, whatever_level: bool = false, text: Array = [], always: bool = false) -> Array:
 	if not is_out(target.id) or target.is_fainted() or is_in_sky_drop(target):
 		return [false, false]
@@ -301,7 +300,7 @@ func change_places(mon: int, other: int, text: Array = []) -> bool: ## Ally Swit
 	return done(true)
 
 
-func shift(mon: Gen5Battler) -> void: ## To the middle of a triple battle.
+func shift(mon: Gen5Battler) -> void:
 	var client: Client = client_of(mon.id)
 	var slot: int = client.party.find(mon)
 	if slot in [0, 2]:
@@ -408,7 +407,7 @@ func run_away(mon: Gen5Battler, free: bool, quietly: bool = false) -> bool: ## `
 	return true
 
 
-func _is_held(mon: Gen5Battler) -> bool: ## Something keeps it from running.
+func _is_held(mon: Gen5Battler) -> bool:
 	var event := Gen5BattleEvent.of(mon.id)
 	event.fail = int(Gen5ConditionRules.is_trapped(mon))
 	_tell_apart(ON_CHECK_ESCAPE_BLOCKED, event)

@@ -1,9 +1,7 @@
 class_name Gen5MoveWaits
 extends Gen5BattleIds
 
-## The moves that go on after they are used: what protects, what waits for a blow, what lasts several turns,
-## what draws or sends back other moves, and the pledges (`hand_waza.c`). A rule stays with its Pokémon, once
-## its move is over, as long as [constant Gen5BattleState.KEPT] says so in its memory.
+## The moves that go on after they are used (`hand_waza.c`); [constant Gen5BattleState.KEPT] in its memory has a rule outlive its move.
 
 enum { BIDE_STARTS, BIDE_STORES, BIDE_RELEASES, BIDE_ENDS }
 

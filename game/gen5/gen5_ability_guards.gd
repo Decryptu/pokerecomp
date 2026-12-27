@@ -1,8 +1,7 @@
 class_name Gen5AbilityGuards
 extends Gen5BattleIds
 
-## The abilities that keep something from happening: ailments, lowered stats, types, critical hits, leaving
-## (`hand_tokusei.c`).
+## The abilities that keep something from happening (`hand_tokusei.c`).
 
 const DOES_NOT_AFFECT: int = 0xD2
 const RAN_AWAY_SOUND: int = 1386
@@ -22,7 +21,8 @@ static var rules: Dictionary = {
 	Ability.OBLIVIOUS: _no_attraction(),
 	Ability.LEAF_GUARD: {ON_MOVE_CONDITION_CHECK_FAIL: _leaf_guard, ON_ADD_CONDITION_FAILED: _guard_says, ON_CHECK_SLEEP_PREVENTED: _leaf_guard_sleep},
 	Ability.SHIELD_DUST: {
-		ON_CHECK_MOVE_ADD_CONDITION: _shield_dust, ON_STAT_CHANGE_CHANCE: _shield_dust_stats, ON_CHECK_FLINCH: _fails, ON_DAMAGE_REACTION_PRE: _shield_dust_blocks,
+		ON_CHECK_MOVE_ADD_CONDITION: _shield_dust, ON_STAT_CHANGE_CHANCE: _shield_dust_stats, ON_CHECK_FLINCH: _fails,
+		ON_DAMAGE_REACTION_PRE: _shield_dust_blocks,
 		ON_DAMAGE_END_1: _shield_dust_quiet,
 	},
 	Ability.STURDY: {ON_CHECK_OHKO_HIT: _sturdy, ON_CHECK_ENDURE: _sturdy_endures, ON_ENDURE_USED: _sturdy_says},
@@ -54,7 +54,8 @@ static var rules: Dictionary = {
 	},
 	Ability.STICKY_HOLD: {ON_CHECK_NO_EFFECT_3: _sticky_trick, ON_CHECK_ITEM_SET: _sticky_hold, ON_ITEM_SET_FAILED: _sticky_says},
 	Ability.SUCTION_CUPS: {ON_CHECK_FORCE_SWITCH_BLOCKED: _suction_cups},
-	Ability.LIQUID_OOZE: {ON_CALCULATION_DRAIN_END: _liquid_ooze, ON_BEFORE_FAINT: _ooze_stays}, Ability.MAGIC_GUARD: {ON_CHECK_SIMPLE_DAMAGE_ENABLED: _magic_guard},
+	Ability.LIQUID_OOZE: {ON_CALCULATION_DRAIN_END: _liquid_ooze, ON_BEFORE_FAINT: _ooze_stays},
+	Ability.MAGIC_GUARD: {ON_CHECK_SIMPLE_DAMAGE_ENABLED: _magic_guard},
 	Ability.SHADOW_TAG: {ON_CHECK_ESCAPE_BLOCKED: _shadow_tag}, Ability.ARENA_TRAP: {ON_CHECK_ESCAPE_BLOCKED: _arena_trap},
 	Ability.MAGNET_PULL: {ON_CHECK_ESCAPE_BLOCKED: _magnet_pull}, Ability.RUN_AWAY: {ON_CHECK_SURE_ESCAPE: _run_away, ON_ESCAPE_MESSAGE: _run_away_says},
 	Ability.MAGIC_BOUNCE: {ON_CHECK_MOVE_FAIL_LATE: bounces_side_move, ON_CHECK_NO_EFFECT_3: bounces_move, ON_REFLECT_MOVE: _magic_bounce_says},
@@ -307,7 +308,7 @@ static func _levitate_forgets(_b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook
 		hook.work[0] = 0
 
 
-static func _truant(_b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook) -> void: ## [member Gen5BattleHook.work]: whether it loafs next, whether it does.
+static func _truant(_b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook) -> void: ## In its memory: whether it loafs next, whether it does.
 	if e.mon != mon:
 		return
 	if hook.work[0] != 0:

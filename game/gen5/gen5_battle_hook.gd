@@ -1,10 +1,9 @@
 class_name Gen5BattleHook
 extends RefCounted
 
-## The rules of one ability, held item, move or effect at work in a battle (`BattleEventItem`): which
-## moments they answer and what they keep between two of them.
+## The rules of one ability, held item, move or effect at work in a battle (`BattleEventItem`).
 
-var factor: int = 0 ## `OF_*`.
+var factor: int = 0
 var id: int = 0 ## The ability's, item's, move's or effect's number.
 var mon: int = 0 ## Or the position or side it is on.
 var owner: int = 31 ## The Pokémon whose state may silence it.

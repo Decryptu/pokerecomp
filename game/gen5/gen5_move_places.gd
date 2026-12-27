@@ -1,8 +1,7 @@
 class_name Gen5MovePlaces
 extends Gen5BattleIds
 
-## The moves that act on a side, on the field, on a place or on who stands where: screens, hazards, rooms,
-## wishes, what comes back and what changes the order (`hand_waza.c`).
+## The moves that act on a side, the field, a place or on who stands where (`hand_waza.c`).
 
 const SIDES: Dictionary = { ## The effect, its turns (0 for good), whether on the foe's side, and what is said.
 	Move.REFLECT: [REFLECT, 5, false, 0x7C], Move.LIGHT_SCREEN: [LIGHT_SCREEN, 5, false, 0x80], Move.SAFEGUARD: [SAFEGUARD, 5, false, 0x84],
@@ -37,7 +36,8 @@ static func _made() -> Dictionary:
 		Move.U_TURN: {ON_DAMAGE_END_5: _turns_back.bind(U_TURN_EFFECT)}, Move.VOLT_SWITCH: {ON_DAMAGE_END_5: _turns_back.bind(VOLT_SWITCH_EFFECT)},
 		Move.BATON_PASS: {ON_UNCATEGORIZED_MOVE: _baton_pass},
 		Move.TELEPORT: {ON_CHECK_MOVE_FAIL_LATE: _teleport_fails, ON_UNCATEGORIZED_MOVE: _teleport, ON_ESCAPE_MESSAGE: _teleport_says},
-		Move.AFTER_YOU: {ON_UNCATEGORIZED_MOVE: _after_you}, Move.QUASH: {ON_UNCATEGORIZED_MOVE: _quash}, Move.ALLY_SWITCH: {ON_UNCATEGORIZED_MOVE: _ally_switch},
+		Move.AFTER_YOU: {ON_UNCATEGORIZED_MOVE: _after_you}, Move.QUASH: {ON_UNCATEGORIZED_MOVE: _quash},
+		Move.ALLY_SWITCH: {ON_UNCATEGORIZED_MOVE: _ally_switch},
 	}
 	for move: int in SIDES:
 		out[move] = {ON_UNCATEGORIZED_MOVE_NO_TARGET: _sets_side}
