@@ -60,7 +60,7 @@ func _fade(out: bool, way: int) -> void:
 	if way != ARRIVAL:
 		await field.changes.uncover(Gen5FieldChanges.Look.BLACK)
 		return
-	field.fade_screens(Gen5FieldPuzzleTower.SCREENS, 0 if out else Gen5FieldFade.FULL, Gen5FieldFade.FULL if out else 0, Gen5FieldPuzzleTower.FADE)
+	field.fade_screens(Gen5FieldFade.BLACK, 0 if out else Gen5FieldFade.FULL, Gen5FieldFade.FULL if out else 0, Gen5FieldPuzzleTower.FADE)
 	while field.fading():
 		await field.ticked
 
