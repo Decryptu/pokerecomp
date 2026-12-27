@@ -1,10 +1,7 @@
 class_name Gen5Mon
 extends Gen4Mon
 
-## A Generation 5 Pokémon: [Gen4Mon]'s record and rules with a `nature` of its own, `hidden_ability` and
-## `of_n` ("N's Pokémon"). What is not redefined here (experience, evolutions, moves, Pokérus) is the parent's.
-## [method create]'s options are the parent's with `nature`, `hidden_ability`, `gender` (0 male, 1 female),
-## `shiny` (an [enum Shiny]) and, for a personality made to order, `ability_num`.
+## A Generation 5 Pokémon: [Gen4Mon]'s record and rules with a `nature` of its own, `hidden_ability` and `of_n` ("N's Pokémon").
 
 enum Shiny { RANDOM, NEVER, ALWAYS }
 
@@ -118,7 +115,7 @@ static func wild_personality(data: GameData, species: int, form: int, ot_id: int
 	return out
 
 
-static func of_n(data: GameData, species: int, level: int, own_nature: int, wanted_gender: int, slot: int, random: Gen3Random) -> Dictionary: ## A [param slot] of 2 is the hidden ability.
+static func of_n(data: GameData, species: int, level: int, own_nature: int, wanted_gender: int, slot: int, random: Gen3Random) -> Dictionary:
 	return create(data, species, level, random, {
 		"personality": special_personality(data, species, 0, N_ID, wanted_gender, slot % 2), "ot_id": N_ID, "iv": N_IVS, "nature": own_nature,
 		"hidden_ability": slot > 1, "friendship": MAX_FRIENDSHIP}).merged({"of_n": true}, true)
@@ -205,8 +202,7 @@ static func ball_item(_data: GameData, mon: Dictionary) -> int:
 	return DREAM_BALL_ITEM if ball == DREAM_BALL else ball if ball <= LAST_BALL_ITEM else ball + JOHTO_BALL_ITEMS - LAST_BALL_ITEM - 1
 
 
-## What an egg becomes: [param trainer] has `ot_id`, `ot_name` and `ot_gender`, and an egg that was another's
-## keeps where it was received as where it came from.
+## [param trainer] has `ot_id`, `ot_name` and `ot_gender`; an egg that was another's keeps where it was received as where it came from.
 static func hatch(data: GameData, mon: Dictionary, trainer: Dictionary, location: int, date: Array) -> void:
 	if ["ot_id", "ot_name", "ot_gender"].any(func(key: String) -> bool: return mon[key] != trainer[key]):
 		mon.merge({"egg_location": mon["met_location"], "egg_date": mon["met_date"]}, true)
@@ -215,12 +211,12 @@ static func hatch(data: GameData, mon: Dictionary, trainer: Dictionary, location
 		"met_date": date.duplicate()}, true)
 
 
-static func update_season(data: GameData, mon: Dictionary, season: int) -> void: ## Deerling and Sawsbuck, 0 for spring.
+static func update_season(data: GameData, mon: Dictionary, season: int) -> void:
 	if int(mon["species"]) in [DEERLING, SAWSBUCK] and int(mon["form"]) != season:
 		set_form(data, mon, season)
 
 
-static func update_held_form(data: GameData, mon: Dictionary) -> void: ## Called when a held item changes hands.
+static func update_held_form(data: GameData, mon: Dictionary) -> void:
 	match int(mon["species"]):
 		ARCEUS:
 			var type: int = int(PLATE_TYPES.get(hold_effect(data, mon), 0))
@@ -259,7 +255,8 @@ static func set_kyurem_form(data: GameData, mon: Dictionary, form: int) -> void:
 
 
 static func can_take_sky_form(mon: Dictionary, hour: int, season: int = 0) -> bool:
-	return int(mon["species"]) == SHAYMIN and int(mon["form"]) == 0 and bool(mon.get("fateful", false)) and hour >= int(SKY_HOURS[season][0]) and hour < int(SKY_HOURS[season][1])
+	return int(mon["species"]) == SHAYMIN and int(mon["form"]) == 0 and bool(mon.get("fateful", false)) \
+		and hour >= int(SKY_HOURS[season][0]) and hour < int(SKY_HOURS[season][1])
 
 
 static func is_owned_by(mon: Dictionary, who: Dictionary) -> bool: ## `PokeParty_IsMatchOT`, [param who] named as a battle's setup names the player.

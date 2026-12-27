@@ -1,7 +1,6 @@
 class_name Gen5BattleReturn
 extends RefCounted
-## What becomes of the party once a battle is over (`battle_event_battle_return.c`), as far as nobody is asked: Pokérus, what
-## Pickup and Honey Gather find, Burmy's cloak, Natural Cure, where the one caught was met, and who may evolve.
+## What becomes of the party once a battle is over (`battle_event_battle_return.c`), as far as nobody is asked.
 
 const CHANCES: int = 9
 const RARE: int = 20 ## Where the two lists begin, in bytes.
@@ -29,8 +28,9 @@ static func apply(b: Gen5Battle) -> void:
 			mon["status"] = 0
 	if not (b.results["caught"] as Dictionary).is_empty():
 		var setup: Dictionary = b.setup
-		Gen5Mon.set_catch_data(b.data, b.results["caught"], {"ot_id": setup.get("ot_id", 0), "ot_name": setup.get("player_name", ""), "ot_gender": setup.get("player_gender", 0)},
-			b.results["caught_ball"], int(setup.get("location", 0)), 0, setup.get("date", [0, 0, 0]))
+		var owner: Dictionary = {"ot_id": setup.get("ot_id", 0), "ot_name": setup.get("player_name", ""), "ot_gender": setup.get("player_gender", 0)}
+		Gen5Mon.set_catch_data(b.data, b.results["caught"], owner, b.results["caught_ball"], int(setup.get("location", 0)), 0,
+			setup.get("date", [0, 0, 0]))
 	if b.results["outcome"] in GROWS_AFTER:
 		b.results["evolutions"] = _evolutions(b, party)
 
@@ -75,7 +75,8 @@ static func _evolutions(b: Gen5Battle, party: Array) -> Array[Dictionary]: ## In
 	var slots: Array = b.results["leveled"].duplicate()
 	slots.sort()
 	for slot: int in slots:
-		var row: Dictionary = Gen5Mon.level_evolution_row(b.data, party[slot], not bool(b.setup.get("night", false)), party, int(b.setup.get("evolution_place", 0)))
+		var row: Dictionary = Gen5Mon.level_evolution_row(b.data, party[slot], not bool(b.setup.get("night", false)), party,
+			int(b.setup.get("evolution_place", 0)))
 		if not row.is_empty():
 			out.append({"slot": slot, "species": int(row["target"]), "method": int(row["method"])})
 	return out

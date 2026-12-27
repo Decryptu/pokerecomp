@@ -1,8 +1,7 @@
 class_name Gen5AbilityPowers
 extends Gen5BattleIds
 
-## The abilities that weigh on a number: a blow's strength, accuracy, critical hits, speed, weight, priority
-## (`hand_tokusei.c`). Each rule gets the battle, the event, whose ability it is and its hook.
+## The abilities that weigh on a number (`hand_tokusei.c`). Each rule gets the battle, the event, whose ability it is and its hook.
 
 const PINCH: int = 3 ## Of its HP, one part.
 const JUMP_KICKS: Array[int] = [Move.JUMP_KICK, Move.HI_JUMP_KICK]
@@ -44,7 +43,8 @@ static var rules: Dictionary = {
 	Ability.STENCH: {ON_GET_FLINCH_CHANCE: _stench},
 	Ability.SERENE_GRACE: {ON_CHECK_MOVE_ADD_CONDITION: _serene_grace, ON_STAT_CHANGE_CHANCE: _serene_grace, ON_GET_FLINCH_CHANCE: _serene_flinch},
 	Ability.SHEER_FORCE: {
-		ON_MOVE_POWER: _sheer_force, ON_CHECK_MOVE_ADD_CONDITION: _sheer_no_effect, ON_STAT_CHANGE_CHANCE: _sheer_no_effect, ON_GET_FLINCH_CHANCE: _sheer_flinch,
+		ON_MOVE_POWER: _sheer_force, ON_CHECK_MOVE_ADD_CONDITION: _sheer_no_effect, ON_STAT_CHANGE_CHANCE: _sheer_no_effect,
+		ON_GET_FLINCH_CHANCE: _sheer_flinch,
 		ON_DAMAGE_END_1: _sheer_quiet,
 	},
 	Ability.ROCK_HEAD: {ON_CALCULATION_RECOIL: _rock_head},
@@ -279,7 +279,7 @@ static func _unburdened(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5B
 		e.scale(X2)
 
 
-static func _slow_start(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook) -> void: ## [member Gen5BattleHook.work]: begun, turns, whether it is over.
+static func _slow_start(b: Gen5Battle, e: Gen5BattleEvent, mon: int, hook: Gen5BattleHook) -> void: ## In its memory: begun, turns, whether it is over.
 	if e.mon == mon:
 		_begin_slowly(b, mon, hook)
 

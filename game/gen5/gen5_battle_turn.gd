@@ -1,8 +1,7 @@
 class_name Gen5BattleTurn
 extends Gen5BattleBag
 
-## A turn from the first action to its check (`ServerFlow_RunTurn` and its kin). Each `run_*` goes on from where
-## the one before stopped, for the player may have had to choose something in between.
+## A turn (`ServerFlow_RunTurn`). Each `run_*` goes on from where the one before stopped for the player to choose.
 
 enum { CHECK_START, CHECK_WEATHER, CHECK_BEGIN, CHECK_CONDITIONS, CHECK_PLACES, CHECK_END, CHECK_DONE }
 

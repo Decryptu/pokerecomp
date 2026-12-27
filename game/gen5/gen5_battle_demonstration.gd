@@ -1,9 +1,7 @@
 class_name Gen5BattleDemonstration
 extends Gen5BattleStage
 
-## How a capture is demonstrated (`BattleViewCore_CommandCaptureDemo`): a Tackle, a Growl and a Poké Ball that
-## never fails, with no rule at work. A row `shown_choice` holds a question as [member request] would have it
-## and the answer that the screen is to pick by itself.
+## How a capture is demonstrated (`BattleViewCore_CommandCaptureDemo`): a row `shown_choice` holds a question and the answer the screen picks.
 
 const TACKLE: int = 33
 const GROWL: int = 45

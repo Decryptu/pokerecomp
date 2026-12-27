@@ -1,8 +1,7 @@
 class_name Gen5BattleExp
 extends Gen5BattleMoves
 
-## Experience, levels and the moves they bring (`server_flow_sub.c`, and the client's level up sequence):
-## a list of steps, each of which may put others before the rest or ask the player something.
+## Experience, levels and the moves they bring (`server_flow_sub.c`): steps that may put others before the rest or ask something.
 
 const MOST_EXP: int = 100000
 const TRADED: int = X1_5
@@ -43,7 +42,7 @@ func put_question(row: Dictionary, then: Callable) -> void: ## [param then] gets
 	_answered = then
 
 
-func ask_yes_no(text: Array, choices: Array, then: Callable) -> void: ## [param text] and each of the two choices as [method worded] takes them; true for the first.
+func ask_yes_no(text: Array, choices: Array, then: Callable) -> void: ## Each text as [method worded] takes them; true for the first.
 	var row: Dictionary = worded.callv(text)
 	row["kind"] = "yes_no"
 	row["choices"] = choices.map(func(choice: Array) -> String: return worded.callv(choice)["text"])
@@ -126,7 +125,7 @@ func _shares(foe: Gen5Battler, level: int) -> Dictionary: ## What each earns bef
 	return out
 
 
-func _scaled(mon: Gen5Battler, amount: int, level: int) -> Array: ## `[experience, whether something raises it]`: the lower its level beside the foe's, the more.
+func _scaled(mon: Gen5Battler, amount: int, level: int) -> Array: ## `[experience, whether something raises it]`, more for one below the foe's level.
 	var above: int = level * 2 + 10
 	var below: int = level + mon.level + 10
 	var out: int = amount * (fx_sqrt(above << 12) * above * above >> 12) / (fx_sqrt(below << 12) * below * below >> 12) + 1
@@ -150,7 +149,7 @@ func _earn(mon: Gen5Battler, amount: int, raised: bool, bystander: bool) -> void
 	next_steps([_rise.bind(mon, amount)])
 
 
-func _rise(mon: Gen5Battler, amount: int) -> void: ## Up to the next level, which may bring moves; then again.
+func _rise(mon: Gen5Battler, amount: int) -> void:
 	var base: int = Gen5Mon.exp_for_level(data, mon.species, mon.level)
 	var row: Dictionary = {
 		"battler": place_held(mon.id), "number": mon.id, "from": mon.experience - base,
@@ -175,7 +174,8 @@ func _grow(mon: Gen5Battler, change: Dictionary, left: int) -> void:
 		(results["leveled"] as Array).append(mon.id % PARTY_SIZE)
 	put("level_up", {
 		"battler": place_held(mon.id) if is_out(mon.id) else -1, "number": mon.id, "slot": mon.id % PARTY_SIZE, "level": mon.level,
-		"old": EFFORT_SHOWN.map(func(stat: int) -> int: return change["old"][stat]), "new": EFFORT_SHOWN.map(func(stat: int) -> int: return change["new"][stat]),
+		"old": EFFORT_SHOWN.map(func(stat: int) -> int: return change["old"][stat]),
+		"new": EFFORT_SHOWN.map(func(stat: int) -> int: return change["new"][stat]),
 	})
 	var steps: Array[Callable] = []
 	for number: int in Gen5Mon.moves_at_level(data, mon.species, mon.level, mon.own_form):

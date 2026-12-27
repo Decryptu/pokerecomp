@@ -1,8 +1,7 @@
 class_name Gen5BattleEvent
 extends RefCounted
 
-## What one moment of a battle tells the rules that answer it, and what they make of it (`BattleEventVar_*`).
-## Only the fields the moment has are set.
+## What one moment of a battle tells the rules, and what they make of it (`BattleEventVar_*`). Only the fields it has are set.
 
 var mon: int = 0 ## Whom it is about.
 var attacker: int = 0
@@ -82,7 +81,7 @@ var ratio_max: int = 0x20000
 var _claimed: Dictionary = {}
 
 
-## Sets a value that only the first rule may set; whether it was this one.
+## Only the first rule may set a value; whether it was this one.
 func claim(field: StringName, value: int = 1) -> bool:
 	if _claimed.has(field):
 		return false
@@ -91,7 +90,7 @@ func claim(field: StringName, value: int = 1) -> bool:
 	return true
 
 
-func scale(by: int) -> void: ## Multiplies [member ratio].
+func scale(by: int) -> void:
 	ratio = clampi(ratio * by + 0x800 >> 12, ratio_min, ratio_max)
 
 

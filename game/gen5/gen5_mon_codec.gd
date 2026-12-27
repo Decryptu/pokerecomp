@@ -1,8 +1,7 @@
 class_name Gen5MonCodec
 extends Gen4MonCodec
 
-## A Pokémon as Generation 5 stores it: [Gen4MonCodec]'s 136 bytes in a box, whose spare ones now hold the
-## nature and the hidden ability, and 220 in the party, whose status is a number instead of flags.
+## A Pokémon as Generation 5 stores it: [Gen4MonCodec]'s 136 bytes in a box, and 220 in the party.
 
 const PARTY_SIZE_5: int = 220
 const STATUSES: Array[int] = [0, MonRecord.PARALYSIS, 1, MonRecord.FREEZE, MonRecord.BURN, MonRecord.POISON] ## A sleep's length is drawn again in battle.

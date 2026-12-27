@@ -1,9 +1,7 @@
 class_name Gen5BattleChanges
 extends Gen5BattleMath
 
-## What happens to a Pokémon in battle: its HP, ailments and stats, its fainting. The methods that end with
-## [method done] are the orders a rule can give (`BattleHandler_*`); they say what became of them, and so
-## does [method outcome] once several were given.
+## What happens to a Pokémon in battle. Methods that end with [method done] are the orders a rule can give (`BattleHandler_*`).
 
 const USED: int = 1 ## The lowest bits of [member state]; an item's number is above them.
 const WORKED: int = 2
@@ -67,7 +65,7 @@ var paid: int = 0 ## How many of this turn's fainted have given their experience
 var struck: int = NOBODY ## Whom a move is striking several times.
 var block_shown: bool = false ## Heal Block spoke up.
 
-var _down: Dictionary = {} ## Who is known to have fainted.
+var _down: Dictionary = {}
 
 
 func open(with_item: int = 0) -> int: ## Orders from here on answer for themselves, until [method close].
@@ -184,8 +182,7 @@ func lose_hp(mon: Gen5Battler, amount: int, text: Array = []) -> void: ## `Serve
 	check_fainted(mon)
 
 
-## Takes HP other than by a blow. [param effect] is `[animation, from, to]`; with [param only_in_sight] nothing
-## happens to one out of reach.
+## Other than by a blow. [param effect] is `[animation, from, to]`; with [param only_in_sight] nothing happens to one out of reach.
 func hurt(mon: int, amount: int, text: Array = [], popup: int = NOBODY, effect: Array = [], only_in_sight: bool = false) -> bool:
 	var target: Gen5Battler = mons[mon]
 	if not is_out(mon) or target.is_fainted() or only_in_sight and target.is_hidden() or not can_be_hurt(target, amount):
@@ -305,7 +302,7 @@ func cured_text(condition: int, value: int, mon: int, item_used: int) -> Array:
 	return out
 
 
-func end_condition(mon: Gen5Battler, condition: int) -> void: ## Without a word.
+func end_condition(mon: Gen5Battler, condition: int) -> void:
 	if condition == HEALTHY:
 		return
 	mon.cure(condition)
@@ -340,7 +337,7 @@ func suffers(mon: Gen5Battler, condition: int) -> bool: ## Whether [method cure]
 	return not _asked_for(mon, condition).is_empty()
 
 
-## Ends [param condition] for each of [param whom]; without a [param text], with the words of each condition.
+## Without a [param text], with the words of each condition.
 func cure(whom: Array, condition: int, popup: int = NOBODY, text: Array = []) -> bool:
 	var out: bool = false
 	var used: int = _item_used()
@@ -458,8 +455,7 @@ func unnerve_over(mon: Gen5Battler) -> void: ## Its foes can eat again.
 			item_reaction(other, REACT_ANY)
 
 
-## Gives a condition. [param options]: `over` replaces an ailment (2: itself too), `shows` says why it cannot be,
-## `popup` is whose ability shows, `quiet` leaves the usual words out, `still` keeps held items from answering.
+## [param options]: `over` replaces an ailment (2: itself too), `shows` why it cannot be, `popup` whose ability, `quiet`, `still` for held items.
 func afflict(by: int, mon: int, condition: int, value: int, options: Dictionary = {}, text: Array = []) -> bool:
 	var target: Gen5Battler = mons[mon]
 	if not is_out(mon) or target.is_fainted():
@@ -490,8 +486,7 @@ func next_serial() -> int:
 	return serial
 
 
-## A stat goes up or down, unless something forbids it (`ServerControl_StatChangeCore`). [param source] is who
-## may be blamed for it; [param with_item] words it as an item's doing.
+## `ServerControl_StatChangeCore`: [param source] may be blamed for it, [param with_item] words it as an item's doing.
 func shift_stat(by: int, mon: Gen5Battler, stat: int, change: int, source: int, options: Dictionary) -> bool:
 	var event := Gen5BattleEvent.by(source, NOBODY)
 	event.mon = mon.id
@@ -545,8 +540,7 @@ func _move_stage(mon: Gen5Battler, stat: int, change: int, options: Dictionary) 
 		say([SET, RAISED_BY_ITEM, mon.id, used, stat, moved] if used != 0 else [SET, STAT_MOVED[0], mon.id, stat, moved])
 
 
-## Changes a stat of each of [param whom]. [param options]: `popup`, `shows` for the words of a failure, `quiet`
-## without the usual ones, `serial` of the move it goes with.
+## [param options]: `popup`, `shows` the words of a failure, `quiet` without the usual ones, `serial` of the move it goes with.
 func change_stat(by: int, whom: Array, stat: int, change: int, options: Dictionary = {}, text: Array = []) -> bool:
 	var popup: int = options.get("popup", NOBODY)
 	var able: Array = whom.filter(func(mon: int) -> bool: return is_out(mon) and not mons[mon].is_fainted())
@@ -564,7 +558,7 @@ func change_stat(by: int, whom: Array, stat: int, change: int, options: Dictiona
 	return done(out)
 
 
-func set_stages(mon: int, stages: Array) -> bool: ## From [constant ATTACK_STAGE] on.
+func set_stages(mon: int, stages: Array) -> bool:
 	if not is_out(mon) or mons[mon].is_fainted():
 		return done(false)
 	for index: int in stages.size():
