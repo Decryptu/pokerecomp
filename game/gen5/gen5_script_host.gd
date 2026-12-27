@@ -24,7 +24,7 @@ var _inside: bool = false
 var _kinds: Array[GDScript] = [
 	Gen5ScriptFlow, Gen5ScriptTalk, Gen5ScriptWords, Gen5ScriptPeople, Gen5ScriptMaps, Gen5ScriptView, Gen5ScriptSounds,
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
-	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes,
+	Gen5ScriptPastimes, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptAlone,
 ]
 var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
@@ -84,7 +84,13 @@ func _ask_puzzle(context: Gen4ScriptContext, values: PackedInt32Array, name: Str
 			hold(func() -> bool: return not busy[0])
 		return busy[0]
 	unanswered[name] = int(unanswered.get(name, 0)) + 1
-	return _get_into(context, values, func(_given: PackedInt32Array) -> Array: return [0, 0, 0, 0, 0, 0, 0, 0]) if answers else false
+	return answering([0, 0, 0, 0, 0, 0, 0, 0]).call(context, values) if answers else false
+
+
+func answering(fixed: Array) -> Callable: ## A command that always answers the same, or that only passes.
+	if fixed.is_empty():
+		return func(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool: return false
+	return _get_into.bind(func(_given: PackedInt32Array) -> Array: return fixed)
 
 
 func _work(name: StringName, values: PackedInt32Array, busy: Array[bool]) -> void:
@@ -223,7 +229,7 @@ func zone_init() -> void: ## Before the people of a zone are made.
 
 
 func zone_loaded(again: bool) -> void: ## With the map there, [param again] when the field only comes back.
-	_zone_run(Gen5Script.When.ZONE_RELOAD if again else Gen5Script.When.ZONE_LOAD, 1)
+	_zone_run(Gen5Script.When.COME_BACK if again else Gen5Script.When.ZONE_LOAD, 1)
 
 
 func scene_script() -> int: ## The one that the state of the story starts by itself, or -1.
@@ -232,8 +238,7 @@ func scene_script() -> int: ## The one that the state of the story starts by its
 
 
 func _zone_run(when: Gen5Script.When, level: int) -> void:
-	var script: int = Gen5Script.zone_script(_zone_scripts(), when)
-	if script != Gen5Script.NONE:
+	for script: int in Gen5Script.zone_scripts(_zone_scripts(), when):
 		run_whole(script, level)
 
 
