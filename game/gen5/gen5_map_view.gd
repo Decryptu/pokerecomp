@@ -91,7 +91,7 @@ func open_field(field: Gen5Field) -> void: ## The zone that it is in, all of it 
 	camera.mark_edges(atlas, _edges(area().data.edges))
 	set_lead(LEADS[int(header.projection == 1)])
 	_machinery = Gen5MapViewMachinery.new(self)
-	_machinery.step(field.puzzle)
+	_machinery.step(field)
 	weather = Gen5MapViewWeather.new(self, surface)
 	weather.set_weather(field.weather, true)
 	_colour()
@@ -268,7 +268,7 @@ func show_step() -> void: ## After each of the field's.
 		_flash.step()
 	sounds.append_array(weather.take_sounds())
 	var haze: Dictionary = _machinery.haze
-	_machinery.step(_field.puzzle)
+	_machinery.step(_field)
 	step()
 	if field_light().changed or _hazy or haze != _machinery.haze:
 		_colour()

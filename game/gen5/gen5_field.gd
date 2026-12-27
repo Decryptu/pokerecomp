@@ -44,6 +44,7 @@ var funfest: Gen5Funfest
 var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
+var flare: Gen5FieldFlare
 var rides: Gen5FieldRides
 var mount: Gen5FieldMount
 var strides: Gen5FieldStrides
@@ -90,6 +91,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	music = Gen5FieldMusic.new(self)
 	pushing = Gen5FieldPushing.new(self)
 	rails = Gen5FieldRails.new(self)
+	flare = Gen5FieldFlare.new(self)
 	rides = Gen5FieldRides.new(self)
 	mount = Gen5FieldMount.new(self)
 	strides = Gen5FieldStrides.new(self)
@@ -119,6 +121,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	music = null
 	pushing = null
 	rails = null
+	flare = null
 	rides = null
 	mount = null
 	strides = null
@@ -204,6 +207,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		rush.step()
 	props.step()
 	camera.step()
+	flare.step()
 	music.step()
 	fades.step()
 
@@ -403,6 +407,7 @@ func enter_zone(to: Dictionary) -> void:
 	set_weather(Gen5ZoneWeather.of(self, zone), true)
 	music.begin(zone)
 	camera.open(header.camera)
+	flare.choose(last)
 	put({"kind": "zone", "zone": zone})
 	host.zone_loaded(again)
 
