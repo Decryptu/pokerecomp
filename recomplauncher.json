@@ -2,7 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "repo": "Decryptu/pokerecomp",
-  "start": { "program": ["pokerecomp.exe", "pokerecomp.app", "pokerecomp"] },
+  "start": { "program": ["pokerecomp.exe", "pokerecomp.app/Contents/MacOS/pokerecomp", "pokerecomp"] },
   "games": [
     { "id": "red", "name": "Pokémon Red", "console": "gb", "opens": "launcher" },
     { "id": "blue", "name": "Pokémon Blue", "console": "gb", "opens": "launcher" },
