@@ -35,7 +35,7 @@ const NAMES: Array[StringName] = [
 	&"shortcut_menu", &"encounter_effect", &"field_gimmick_gate", &"local_tvt", &"iss_city", &"wifibattlematch", &"gym_insect", &"iss_zone", &"br_res",
 	&"gym_driftveil", &"data_convert", &"intrusion_gra", &"mailbox_2", &"mb_parent_sys", &"gsync", &"gtsnego_disp", &"pdwacc", &"iss_dungeon", &"iss_switch",
 	&"skyarrow_bridge", &"mapeff_skill", &"season_banner", &"battle_bg_data", &"gym_icirrus", &"mail_gra", &"land_patches", &"gimmick_league_statue",
-	&"camera_areas", &"zukan_gra", &"demo3d_resource", &"field_camera_script_param", &"gym_opelucid", &"scrcmd_camera", &"copyright", &"fld_trade",
+	&"camera_areas", &"zukan_gra", &"demo3d_resource", &"demo3d_2d", &"gym_opelucid", &"scrcmd_camera", &"copyright", &"fld_trade",
 	&"gate_boards", &"pokefoot", &"subway_trainers_old", &"subway_mons_old", &"intro", &"tr_ai", &"tvt", &"beacon", &"field_gimmick_gate_zone_data",
 	&"field_bbd_color", &"prop_tex_out", &"prop_tex_in", &"zukan_area", &"entrance_camera", &"comm_btl_demo", &"evolution_demo", &"spin_trade",
 	&"spin_trade_obj", &"iss_3d_sound", &"castelia_rush", &"fld_faceup", &"btl_rec_sel", &"egg_demo", &"underwater_effect", &"drawing", &"research_radar",

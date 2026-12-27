@@ -64,6 +64,13 @@ func template_at(seconds: int) -> int:
 	return 0
 
 
+func colours_at(seconds: int) -> Array[Vector3]: ## The lights' alone.
+	var out: Array[Vector3] = []
+	if not _rows.is_empty():
+		out.assign(Array(_rows[template_at(seconds)]["colours"]))
+	return out
+
+
 func apply(atlases: Array[NdsModelAtlas], seconds: int, again: bool = false) -> void:
 	changed = again
 	var at: int = template_at(seconds)

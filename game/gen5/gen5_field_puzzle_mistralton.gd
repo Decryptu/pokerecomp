@@ -50,7 +50,7 @@ func _until(motion: Gen5Thing.Motion, picture: int) -> void:
 
 
 func _shoot(cannon: Gen5Thing, row: int, side: int) -> void:
-	var curve: Gen5Curve = Gen5Curve.parse(field.files.member(ARCHIVE, _flights.decode_s32(row)))
+	var curve: NdsCurve = NdsCurve.new(field.files.member(ARCHIVE, _flights.decode_s32(row)))
 	var view: int = _flights.decode_s32(row + 16)
 	var barrel: Gen5Thing.Motion = cannon.motions[side * 2]
 	var rest: Gen5Thing.Motion = cannon.motions[side * 2 + 1]
@@ -87,9 +87,9 @@ func _vanish(into: bool) -> void:
 	body().no_shadow = into
 
 
-func _fly(curve: Gen5Curve, from: Vector3, view: int) -> void:
+func _fly(curve: NdsCurve, from: Vector3, view: int) -> void:
 	for frame: int in curve.frames:
-		body().stand_at(Vector3i((from + curve.place(frame)) * Gen4Object.UNIT), false)
+		body().stand_at(Vector3i((from + curve.place_at(frame)) * Gen4Object.UNIT), false)
 		if frame == RING_FRAME and view == CROSSING:
 			field.sound(&"SEQ_SE_FLD_48")
 		elif frame == curve.frames - 1 - COMES_DOWN[view]:
