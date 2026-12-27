@@ -132,7 +132,14 @@ func _blows(act: Act, mon: Gen5Battler, targets: Array, worth: Dictionary, sprea
 			out.hang_on = endures(mon, target, true, out.damage)
 			if out.hang_on != 0:
 				out.damage = target.hp - 1
+		count_worth(mon.id, target.id, out.effectiveness)
 		return out)
+
+
+func count_worth(mon: int, target: int, worth: int) -> void:
+	if are_allies(mon, target) or worth == NORMAL_DAMAGE or mon / PARTY_SIZE != 0 and target / PARTY_SIZE != 0:
+		return
+	worths[(0 if mon / PARTY_SIZE == 0 else 3) + (0 if worth == IMMUNE else 1 if worth > NORMAL_DAMAGE else 2)] += 1
 
 
 func _land(act: Act, mon: Gen5Battler, blows: Array, many: bool) -> int: ## `ServerControl_DamageList`: how much it took in all.

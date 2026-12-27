@@ -17,8 +17,10 @@ static func of(id: StringName, files: Gen4Files, trainer: int, when: int) -> Str
 	if trainer * 2 + 2 > starts.size():
 		return ""
 	var pairs: PackedByteArray = files.member(&"trtbl", 0)
-	for at: int in range(starts.decode_u16(trainer * 2), pairs.size() - PAIR + 1, PAIR):
-		if pairs.decode_u16(at) == trainer and pairs.decode_u16(at + 2) == when:
+	var at: int = starts.decode_u16(trainer * 2)
+	while at + PAIR <= pairs.size() and pairs.decode_u16(at) == trainer:
+		if pairs.decode_u16(at + 2) == when:
 			@warning_ignore("integer_division")
-			return Gen5Records.texts(id, files, &"trainer_messages")[at / PAIR]
+			return Gen5Text.message(files.member(&"msg", Gen5Records.bank_number(id, &"trainer_messages")), at / PAIR)
+		at += PAIR
 	return ""

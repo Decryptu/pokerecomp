@@ -32,6 +32,7 @@ var target: int = 0
 var changes: Array = [] ## `[stat, stages]` each.
 var change_chance: int = 0
 var flags: int = 0
+var effect: int = 0 ## What the trainers' scripts know it by.
 
 
 static func of(record: Dictionary) -> Gen5MoveSpec:
@@ -55,6 +56,7 @@ static func of(record: Dictionary) -> Gen5MoveSpec:
 		if out.changes.size() == 1:
 			out.change_chance = int(change["chance"])
 	out.flags = int(record["flags"])
+	out.effect = int(record["effect"])
 	return out
 
 

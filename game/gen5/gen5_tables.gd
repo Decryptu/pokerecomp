@@ -363,6 +363,30 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [99, 0x021EFC14, 32, 0x0C080400],
 		RomRegistry.WHITE2: [99, 0x021EFC54, 32, 0x0C080400],
 	},
+	&"pickup": { ## Its nine chances, Honey Gather's ten from the tenth byte, eleven rare things and eighteen others.
+		RomRegistry.BLACK: [92, 0x021B9D44, 78, 0x3C32281E],
+		RomRegistry.WHITE: [92, 0x021B9D64, 78, 0x3C32281E],
+		RomRegistry.BLACK2: [166, 0x0219D650, 78, 0x3C32281E],
+		RomRegistry.WHITE2: [166, 0x0219D690, 78, 0x3C32281E],
+	},
+	&"burmy_cloaks": { ## Pairs of a battle's ground and a form.
+		RomRegistry.BLACK: [10, 0x02172554, 140, 0x00010000],
+		RomRegistry.WHITE: [10, 0x02172574, 140, 0x00010000],
+		RomRegistry.BLACK2: [12, 0x0216DC90, 140, 0x00010000],
+		RomRegistry.WHITE2: [12, 0x0216DCD0, 140, 0x00010000],
+	},
+	&"ai_absorbers": { ## Four types, each with up to four abilities a trainer calls in against it.
+		RomRegistry.BLACK: [93, 0x021EFFC2, 40, 0x000B000A],
+		RomRegistry.WHITE: [93, 0x021EFFE2, 40, 0x000B000A],
+		RomRegistry.BLACK2: [167, 0x021D6F1C, 40, 0x000B000A],
+		RomRegistry.WHITE2: [167, 0x021D6F5C, 40, 0x000B000A],
+	},
+	&"ai_item_parties": { ## The most Pokémon a trainer may have to use each of its items.
+		RomRegistry.BLACK: [93, 0x021EFF74, 4, 0x01020406],
+		RomRegistry.WHITE: [93, 0x021EFF94, 4, 0x01020406],
+		RomRegistry.BLACK2: [167, 0x021D6EB0, 4, 0x01020406],
+		RomRegistry.WHITE2: [167, 0x021D6EF0, 4, 0x01020406],
+	},
 }
 
 

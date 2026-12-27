@@ -12,6 +12,7 @@ const FRONT_SLOTS: int = 3 ## A rotation's.
 
 var pending_in: Dictionary = {} ## Those whose coming out the rules have yet to hear of.
 var called_back: Array[int] = [0, 0, 0, 0] ## How often each client did it.
+var worths: Array[int] = [0, 0, 0, 0, 0, 0] ## The player's blows without effect, strong and weak, then those they took.
 var leaving: bool = false ## Someone is on their way back, and Pursuit strikes twice as hard.
 var pursuers: Array[int] = []
 var asked_places: Array[int] = [] ## Those somebody has to fill.
@@ -23,11 +24,11 @@ var revived: Array[int] = []
 var _foe_hp: int = 0
 
 
-func set_disguises(client: Client) -> void: ## `UpdatePartyIllusionDisguises`.
+func set_disguises(client: Client, from: int) -> void: ## `UpdatePartyIllusionDisguises`.
 	var last: int = client.party.size() - 1
 	while last > 0 and not client.party[last].can_battle():
 		last -= 1
-	for slot: int in range(bench_start(client.id), client.party.size()):
+	for slot: int in range(from, client.party.size()):
 		var mon: Gen5Battler = client.party[slot]
 		if mon.active_ability() == Ability.ILLUSION:
 			mon.disguise = client.party[last].record if slot < last else {}
@@ -35,7 +36,7 @@ func set_disguises(client: Client) -> void: ## `UpdatePartyIllusionDisguises`.
 
 func come_out(client: int, at: int, slot: int) -> void: ## `ServerControl_SwitchInCore`: whoever is in [param slot] takes the place [param at].
 	var party: Array[Gen5Battler] = clients[client].party
-	set_disguises(clients[client])
+	set_disguises(clients[client], bench_start(client))
 	if at != slot:
 		var held: Gen5Battler = party[at]
 		party[at] = party[slot]
