@@ -183,19 +183,14 @@ func rows() -> Array[Dictionary]: ## Everybody and the gifts, as [method Gen5Act
 	var out: Array[Dictionary] = []
 	for index: int in people().size():
 		var id: int = int(people()[index]["id"])
-		out.append(_row(FIRST_ID + id, record(id).decode_u16(0), record(id).decode_u16(28 if forest else 30), Vector2i(places[index * 2], places[index * 2 + 1])))
+		out.append(Gen5Actors.row_of(FIRST_ID + id, record(id).decode_u16(0), record(id).decode_u16(28 if forest else 30), Vector2i(places[index * 2], places[index * 2 + 1])))
 		out[-1]["movement"] = STANDS
 	for gift: Array in people("gifts"):
 		var at: int = int(gift[0])
 		if not _state.flag(GIFT_FLAG + at):
-			out.append(_row(FIRST_GIFT_ID + at, GIFT_LOOK, int(gift[1]), Vector2i(places[(MOST + at) * 2], places[(MOST + at) * 2 + 1])))
+			out.append(Gen5Actors.row_of(FIRST_GIFT_ID + at, GIFT_LOOK, int(gift[1]), Vector2i(places[(MOST + at) * 2], places[(MOST + at) * 2 + 1])))
 			out[-1]["flag"] = GIFT_FLAG + at
 	return out
-
-
-static func _row(id: int, look: int, script: int, at: Vector2i) -> Dictionary:
-	return {"id": id, "gfx": look, "movement": 0, "trainer": 0, "flag": 0, "script": script, "facing": 0, "data": PackedInt32Array([0, 0, 0]),
-		"range_x": 0, "range_z": 0, "rail": false, "x": at.x, "y": 0, "z": at.y}
 
 
 func brought(way: Way) -> Vector2i: ## A Pokémon that came with one of them, and its level; `(0, 0)` when nobody is left.
