@@ -169,6 +169,10 @@ func item(number: int) -> Dictionary:
 	return _items[number]
 
 
+static func is_berry(number: int) -> bool:
+	return number >= Item.CHERI_BERRY and number <= Item.ROWAP_BERRY
+
+
 func client_of(mon: int) -> Client:
 	return clients[mon / PARTY_SIZE]
 
@@ -370,6 +374,25 @@ func is_over() -> bool: ## `ServerControl_CheckMatchup`: a side has nobody left.
 
 func is_wild_foe(mon: int) -> bool:
 	return type == WILD and mon / PARTY_SIZE == 1
+
+
+static func can_attract(mon: Gen5Battler, target: Gen5Battler) -> bool:
+	return mon.gender != Gen5Battler.GENDERLESS and target.gender != Gen5Battler.GENDERLESS and mon.gender != target.gender
+
+
+func must_keep(mon: Gen5Battler, number: int) -> bool: ## An item its form comes from.
+	match mon.species:
+		Gen5Mon.GIRATINA:
+			return number == Item.GRISEOUS_ORB
+		Gen5Mon.ARCEUS:
+			return lists.has(&"plates", number)
+		Gen5Mon.GENESECT:
+			return lists.has(&"drives", number)
+	return false
+
+
+func cannot_trade(mon: int, other: int) -> bool: ## Whether [param mon] may not take what [param other] holds.
+	return is_wild_foe(mon) or must_keep(mons[other], mons[other].item) or must_keep(mons[mon], mons[other].item)
 
 
 func has_field(effect: int) -> bool:

@@ -91,11 +91,7 @@ static func _stealth_rock(b: Gen5Battle, e: Gen5BattleEvent, side: int, _hook: G
 	if b.side_of(e.mon) != side:
 		return
 	var mon: Gen5Battler = b.mons[e.mon]
-	var own: Array = mon.current_types()
-	var worth: int = b.chart(Type.ROCK, own[0])
-	if own[0] != own[1]:
-		worth = b.both(worth, b.chart(Type.ROCK, own[1]))
-	b.hurt(e.mon, mon.part_of_hp(ROCK_DIVISORS[worth]), [b.SET, 0x356, e.mon])
+	b.hurt(e.mon, mon.part_of_hp(ROCK_DIVISORS[b.type_worth(Type.ROCK, mon.current_types())]), [b.SET, 0x356, e.mon])
 
 
 static func _spikes(b: Gen5Battle, e: Gen5BattleEvent, side: int, _hook: Gen5BattleHook) -> void:

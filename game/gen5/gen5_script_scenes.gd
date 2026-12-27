@@ -8,7 +8,7 @@ const KEEPS_SHADOW: Array[int] = [0, 5] ## Paths after which it shows again.
 const NO_POWER: int = 0x30
 const QUARTER: float = 90.0
 const FX: float = 4096.0
-const PICKED: Array[int] = [26, 27, 28] ## The Battle Subway's, which take a few of the party.
+const PICKED: Array[int] = [20, 21, 22] ## The Battle Subway's, which take a few of the party.
 const NOBODY: int = 3 ## May enter.
 
 var _carried: Gen5Actor = null

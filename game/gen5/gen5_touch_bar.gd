@@ -32,6 +32,7 @@ var _sprites: Dictionary[Round, Gen4Sprite] = {}
 var _areas: Dictionary[Round, Rect2i] = {}
 var _dead: Dictionary[Round, bool] = {}
 var pushed: Round = Round.NONE ## The one in motion
+var _flashes: Array[Round] = []
 
 
 func _init(surface: Gen4Surface, data: GameData, row: int, places: Dictionary, priority: int = 0) -> void: ## [param places] has where each [enum Round] is.
@@ -74,12 +75,13 @@ func _show() -> void:
 		sprite.modulate.a = 1.0 if visible else 0.0
 		if button == Round.CHECK:
 			sprite.play(button + int(checked) + (CHECK_DEAD if _dead.get(button, false) else 0))
-		elif button != pushed:
+		elif button != pushed and button not in _flashes:
 			sprite.play(button + (DEAD if _dead.get(button, false) else 0))
 
 
 func step(pad: Gen4Pad, keys: bool = true) -> Round: ## The one whose motion has just ended; [constant Round.CHECK] turns at once.
 	heard = &""
+	_end_flashes()
 	if pushed != Round.NONE:
 		if not _sprites[pushed].finished():
 			return Round.NONE
@@ -103,6 +105,22 @@ func push(button: Round) -> Round:
 	pushed = button
 	_sprites[button].play(button + PRESSED, true)
 	return Round.NONE
+
+
+func flash(button: Round) -> void: ## One whose motion nothing waits for.
+	_flashes = [button]
+	_show()
+	_sprites[button].play(button + PRESSED, true)
+
+
+func _end_flashes() -> void:
+	if not _flashes.is_empty() and _sprites[_flashes[0]].finished():
+		_flashes.clear()
+		_show()
+
+
+func touched(pad: Gen4Pad, button: Round) -> bool:
+	return _live(button) and pad.touched_in(_areas[button])
 
 
 func pushing() -> bool:

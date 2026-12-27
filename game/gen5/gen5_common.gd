@@ -61,3 +61,19 @@ static func status_of(mon: Dictionary) -> int:
 static func item_icon(data: GameData, item: int) -> Gen4Cells: ## In row `icon_palette` of its record.
 	var files: Gen4Files = data.gen4_files()
 	return Gen4Cells.from_bytes(files.unpacked(&"item_icon", int(data.item(item)["icon"])), files.unpacked(&"item_icon", 1), files.unpacked(&"item_icon", 0))
+
+
+static func text_cells(font: Gen4Font, size: Vector2i, lines: Array, inks: Vector2i, behind: Image = null) -> Gen4Cells: ## [param lines] of `[text, x, y]`, x the right end if below 0, on a sprite [param size] tiles large, placed by its middle.
+	var window := Gen4Window.new(size)
+	window.fill(0)
+	if behind != null:
+		window.pixels.blit_rect(behind, Rect2i(Vector2i.ZERO, size * Nds2d.TILE), Vector2i.ZERO)
+	window.colours(inks.x, inks.y, 0)
+	for line: Array in lines:
+		if int(line[1]) < 0:
+			window.write_right(font, line[0], -int(line[1]), int(line[2]))
+		else:
+			window.write(font, line[0], int(line[1]), int(line[2]))
+	var out: Gen4Cells = Gen4Cells.picture(window.pixels.get_data(), size.x * Nds2d.TILE, size.y * Nds2d.TILE)
+	window.free()
+	return out

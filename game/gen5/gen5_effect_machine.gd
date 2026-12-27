@@ -421,11 +421,11 @@ func set_depth() -> void: ## As the camera sets out for anywhere but home.
 
 func _set_mode(with: PackedInt32Array) -> void:
 	if with[1] == 0:
-		deep = with[0] == 0
+		deep = with[0] == 1
 		set_depth()
 		return
 	for position: int in targets.several(Who.ATTACKER):
-		view.arena.flatten(position, with[0] != 0)
+		view.arena.flatten(position, with[0] != 1)
 
 
 func _each(who: int, does: Callable) -> void:

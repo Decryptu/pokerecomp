@@ -382,7 +382,7 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	var body: Gen5Actor = player.body
 	if body.rail or ground.matrix == null:
 		return
-	var next: int = lands.zone_of((ground.matrix as Gen5Matrix).zone(body.tile.x / ground.side, body.tile.z / ground.side, zone))
+	var next: int = lands.zone_of(ground.matrix.header(body.tile.x / ground.side, body.tile.z / ground.side, zone))
 	if next == zone or header_of(next).is_empty():
 		return
 	_load_zone(next)

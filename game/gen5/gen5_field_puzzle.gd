@@ -7,11 +7,13 @@ extends NdsFieldPuzzle
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as [constant PATH] ends; read only in their own zones.
 	Gen5Layout.FIRST: {
 		2: &"coaster", 3: &"nacrene", 4: &"striaton", 5: &"mistralton", 6: &"castelia_doors", 7: &"driftveil_mine", 8: &"driftveil_cage", 9: &"icirrus",
-		10: &"opelucid", 46: &"apparition", 47: &"apparition", 48: &"apparition",
+		10: &"opelucid", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway", 36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway",
+		40: &"subway", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway",
 	},
 	Gen5Layout.SECOND: {
-		5: &"mistralton_wind", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 26: &"apparition", 27: &"apparition", 28: &"apparition",
-		37: &"virbank", 48: &"coaster", 57: &"apparition",
+		5: &"mistralton_wind", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 16: &"subway", 17: &"subway", 18: &"subway",
+		19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition",
+		31: &"subway", 37: &"virbank", 48: &"coaster", 57: &"apparition",
 	},
 }
 const PATH: StringName = &"gen5/gen5_field_puzzle_%s"
