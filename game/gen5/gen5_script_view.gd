@@ -171,8 +171,8 @@ func cmd_pokecen_pc_close(_context: Gen5ScriptContext, values: PackedInt32Array)
 
 
 func play(scene: StringName, more_of_it: Dictionary = {}) -> bool: ## A little scene of the map's own, until it is over.
-	field.scenes.start(scene, more_of_it)
-	return hold(func() -> bool: return not field.scenes.busy())
+	field.run_task(field.scenes.start.bind(scene, more_of_it))
+	return true
 
 
 func do_call_cut(_values: PackedInt32Array) -> void:
