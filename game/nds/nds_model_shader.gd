@@ -1,12 +1,10 @@
 class_name NdsModelShader
 extends RefCounted
 
-## The DS geometry and rendering engines as one small program. A vertex brings a material row, its
-## texel and either a normal, lit here by up to four lights the way `NORMAL` does, or a colour. A
-## pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a
-## five bit channel to twice itself plus one, and leaves zero alone. It winds a front face the
-## other way round, hence `cull_front`. The `lamps` are cards or cones that take the fog off what is behind them, see
-## [Gen4MapViewDark].
+## The DS geometry and rendering engines as one small program. A vertex brings a material row, its texel and either a normal, lit here by up to four
+## lights the way `NORMAL` does, or a colour. A pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a five
+## bit channel to twice itself plus one, and leaves zero alone. It winds a front face the other way round, hence `cull_front`. The `lamps` are cards
+## or cones that take the fog off what is behind them, see [Gen4MapViewDark].
 
 ## What `ALBEDO` has to be for a colour to reach the picture as it is. The Compatibility renderer takes every one to linear
 ## light and back by two approximations (`srgb_to_linear` and `linear_to_srgb` of its `scene.glsl`), which leave a dark one
@@ -52,8 +50,7 @@ uniform highp vec4 lamp_rows[24];
 uniform highp float lamp_tip = -1.0;
 #ifdef JOINTED
 uniform highp vec4 bones[192];
-#endif
-#ifdef NEARER
+# endif ifdef NEARER
 uniform highp float nearer = 4.0;
 uniform bool faces = false;
 #endif
@@ -125,8 +122,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * seen;
 #ifdef NEARER
 	POSITION.z = (PROJECTION_MATRIX * (seen + vec4(0.0, 0.0, nearer, 0.0))).z;
-#endif
-#ifdef BENEATH
+# endif ifdef BENEATH
 	POSITION.z = POSITION.w * -0.99999;
 #endif
 	if ((code & 1) != 0) {
@@ -193,8 +189,7 @@ void fragment() {
 	if (colour.a < 0.99) {
 		discard;
 	}
-#endif
-#ifdef BLENDED
+# endif ifdef BLENDED
 	highp float cover = colour.a * solid;
 	if (cover < 0.002 || cover > 0.99) {
 		discard;
