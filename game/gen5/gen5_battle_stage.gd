@@ -131,6 +131,7 @@ func close_battle() -> void:
 		WILD:
 			_leave_wild()
 	_keep_party()
+	Gen5BattleReturn.apply(self as Gen5Battle)
 	put("end", {"outcome": outcome_is})
 
 
