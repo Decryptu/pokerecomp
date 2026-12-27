@@ -126,6 +126,12 @@ func _set_off(car: int) -> void:
 	_parked[car] = NOWHERE
 
 
+func _let_go() -> void: ## The car sets off with the next step, or it would still find itself at its stop.
+	_waits[_taken] = 1
+	_parked[_taken] = NOWHERE
+	_held = NOWHERE
+
+
 func _hear_ride() -> void:
 	field.sound(RIDES)
 	hum(ROLLS, 127)
@@ -266,8 +272,7 @@ func _open_bar(script: int, half_way: Callable = Callable()) -> void:
 func _be_refused() -> void:
 	await field.host.within(_script(2))
 	await _open_bar(3)
-	_set_off(_taken)
-	_held = NOWHERE
+	_let_go()
 	_taken = NOWHERE
 	await field.host.within(_script(4))
 
@@ -275,9 +280,7 @@ func _be_refused() -> void:
 func _ride() -> void: ## Round and round, until the button down is held at a stop.
 	await _open_bar(0)
 	body().hidden = true
-	_set_off(_taken)
-	_held = NOWHERE
-	_hear_ride()
+	_let_go()
 	_riding = true
 	while _parked[_taken] == NOWHERE or not field.pad.down(PokeButton.DOWN):
 		await field.passed
@@ -286,8 +289,7 @@ func _ride() -> void: ## Round and round, until the button down is held at a sto
 	body().face(Gen4Object.Way.SOUTH)
 	body().hidden = false
 	await _open_bar(1, _get_out)
-	_set_off(_taken)
-	_held = NOWHERE
+	_let_go()
 	_taken = NOWHERE
 	field.put({"kind": "stop_sound", "id": RIDES})
 
