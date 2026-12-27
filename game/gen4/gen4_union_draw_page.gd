@@ -88,8 +88,6 @@ func _wait(steps: int) -> void:
 		await stepped
 
 
-# --- What is said ----------------------------------------------------------------------------------------------
-
 func _join() -> void:
 	var veil := ColorRect.new()
 	veil.color = VEIL
@@ -127,8 +125,6 @@ func _stops() -> bool:
 	return answer == 1
 
 
-# --- The pen ---------------------------------------------------------------------------------------------------
-
 func _draw() -> void: ## Until QUIT is pressed; B does for whoever has no pen.
 	_nib = Gen4Pad.NO_TOUCH
 	await stepped
@@ -163,8 +159,6 @@ func _choose(at: Vector2i) -> void:
 			sound(SIZED)
 	_show_chosen()
 
-
-# --- What is seen ----------------------------------------------------------------------------------------------
 
 func _paint() -> void:
 	for surface: Gen4Surface in [bottom, top]:
