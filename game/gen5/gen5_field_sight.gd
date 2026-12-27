@@ -51,11 +51,11 @@ func check() -> bool: ## `EventTrainerEye_CheckAll`: starts their script when so
 	elif battle in BATTLES_OF_THREE:
 		if able < 3:
 			return false
-	elif able >= 2 or _field.companion() != 0:
+	elif able >= 2 or _field.pair.trainer() != 0:
 		var second: Dictionary = _find(first.object)
 		if not second.is_empty():
 			_seen.append(second)
-			_kind = Kind.WITH_PARTNER if _field.companion() != 0 else Kind.STRANGERS
+			_kind = Kind.WITH_PARTNER if _field.pair.trainer() != 0 else Kind.STRANGERS
 	_field.run_script(CHALLENGER_SCRIPT if first.object.script_id == CHALLENGER else SCRIPTS[_field.family], first.object as Gen5Actor)
 	return true
 
@@ -82,6 +82,10 @@ func _beaten(who: Gen4Object) -> bool:
 	if who.script_id == CHALLENGER and _field.family == Gen5Layout.SECOND:
 		return Gen5Tower.has_beaten(_field.state, who.id)
 	return (_field.state as Gen5State).trainer_beaten(trainer_of(who))
+
+
+func is_seen_by(who: Gen4Object) -> bool:
+	return distance_to_player(who, who.facing, who.data[0]) > 0
 
 
 func distance_to_player(who: Gen4Object, way: int, reach: int) -> int: ## Straight ahead, with nothing between, or -1.

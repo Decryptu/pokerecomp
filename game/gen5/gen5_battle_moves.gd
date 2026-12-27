@@ -527,6 +527,7 @@ func _drop_immune(mon: Gen5Battler, targets: MonSet) -> void:
 		frame.worth[target.id] = worth
 		if worth == IMMUNE:
 			targets.mons.erase(target)
+			count_worth(mon.id, target.id, worth)
 
 
 func _drop_unaffected(mon: Gen5Battler, targets: MonSet) -> void: ## `ServerControl_RemoveNoEffectTargets`.

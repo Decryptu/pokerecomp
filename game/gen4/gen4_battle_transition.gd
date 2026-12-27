@@ -9,7 +9,7 @@ var done: bool = false
 var _effect: Gen4TransitionEffect
 
 
-## [param kind] is `ENCEFF_CUTIN_*`, HeartGold's own number there, as [method Gen4FieldChallenge.of] tells it;
+## [param kind] is `ENCEFF_CUTIN_*`, HeartGold's own number there, as [method Gen4FieldChallenge.of] tells it, or a look of [Gen5Transition];
 ## [param battle] what the battle will be made from (see [Gen4BattleSetup]).
 func _init(page: Gen4Page, kind: int, battle: Dictionary = {}) -> void:
 	_effect = _made(page, kind, battle)
@@ -18,6 +18,8 @@ func _init(page: Gen4Page, kind: int, battle: Dictionary = {}) -> void:
 
 static func _made(page: Gen4Page, kind: int, battle: Dictionary) -> Gen4TransitionEffect:
 	var family: StringName = Gen4Layout.family(page.data.id)
+	if family == &"":
+		return Gen4Code.of(&"gen5/gen5_transition").of(page, kind, battle)
 	if Gen4TransitionChampion.has(family, kind):
 		return Gen4TransitionChampion.new(page, battle)
 	if family == &"heartgold":

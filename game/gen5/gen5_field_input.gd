@@ -35,6 +35,8 @@ func _init(field: Gen5Field) -> void:
 func check() -> bool: ## Whether something has begun, so that the player is not free to move.
 	var player: Gen5FieldPlayer = _field.player
 	player.track()
+	if player.arrival == Gen4FieldPlayer.Arrival.START:
+		_field.pair.step()
 	walking = player.arrival == Gen4FieldPlayer.Arrival.END
 	stepped = walking and player.move_state == Gen4FieldPlayer.Move.MOVING
 	_held = player.way_from(_field.pad)

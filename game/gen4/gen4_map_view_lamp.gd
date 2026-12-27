@@ -23,6 +23,8 @@ void fragment() {
 }
 """
 
+static var _program: Shader
+
 var _view: Gen4MapView
 var _screen: Gen4Surface
 var _spot := MeshInstance3D.new()
@@ -43,6 +45,13 @@ func _init(view: Gen4MapView, screen: Gen4Surface, lit: bool) -> void:
 	_place()
 
 
+static func program() -> Shader:
+	if _program == null:
+		_program = Shader.new()
+		_program.code = SHADER
+	return _program
+
+
 static func _material(textures: NdsTexture) -> ShaderMaterial: ## A blended black of 31 levels leaves `31 - level` parts of 32 of what it covers.
 	var picture: Image = textures.image(0, 0)
 	var levels := PackedByteArray()
@@ -50,10 +59,8 @@ static func _material(textures: NdsTexture) -> ShaderMaterial: ## A blended blac
 		for x: int in picture.get_width():
 			var level: int = roundi(picture.get_pixel(x, y).a * 31.0)
 			levels.append(255 if level == 31 else (level + 1) * 8 if level > 0 else 0)
-	var shader := Shader.new()
-	shader.code = SHADER
 	var out := ShaderMaterial.new()
-	out.shader = shader
+	out.shader = program()
 	out.render_priority = RenderingServer.MATERIAL_RENDER_PRIORITY_MAX
 	out.set_shader_parameter(&"dark", ImageTexture.create_from_image(Image.create_from_data(picture.get_width(), picture.get_height(), false, Image.FORMAT_R8, levels)))
 	return out

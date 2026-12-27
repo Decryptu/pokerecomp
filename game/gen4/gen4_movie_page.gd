@@ -12,7 +12,7 @@ var twinkles: Gen4MovieTwinkles ## Those of a scene that the next one goes on wi
 var left_as: int = DARK ## The screens, by whoever ends it at once.
 var rests: Dictionary[int, int] = {} ## By [member count], for how many steps the cartridge stands still to load: the music goes on.
 var _rested: int = 0
-var _rehearsal: Gen4MovieRehearsal ## The movie waits for it.
+var _rehearsal: Gen4Rehearsal ## The movie waits for it.
 var _scenes: Array[GDScript] = []
 var _scene: Gen4MovieScene
 
@@ -30,7 +30,7 @@ static func of(game_data: GameData) -> Gen4MoviePage: ## Null for a cartridge wh
 		&"heartgold":
 			out = Gen4MovieJohtoPage.new(game_data)
 	if out != null:
-		out._rehearsal = Gen4MovieRehearsal.before(out, out is Gen4MovieJohtoPage)
+		out._rehearsal = Gen4Rehearsal.before(out, out is Gen4MovieJohtoPage)
 	return out
 
 

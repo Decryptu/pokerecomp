@@ -39,7 +39,11 @@ func _init(state: Gen4State, terrain: Gen4FieldGround, shared_notes: Array[Dicti
 func move_to_ground(terrain: Gen4FieldGround, family: StringName) -> void: ## Another matrix, for whoever is left.
 	ground = terrain
 	actions = _actions_of(family)
-	_mind = Gen4ObjectMind.new(_state.random, actions, ground)
+	_mind = _mind_of()
+
+
+func _mind_of() -> Gen4ObjectMind:
+	return Gen4ObjectMind.new(_state.random, actions, ground)
 
 
 func _actions_of(family: StringName) -> Gen4ObjectAction:
@@ -169,6 +173,10 @@ func take_back(row: Dictionary) -> void: ## `MapObject_LoadSave`: who comes out 
 	if not row.has("mind"):
 		adopt(who)
 		return
+	take_in(who)
+
+
+func take_in(who: Gen4Object) -> void:
 	list.append(who)
 	if who.disguise >= 0:
 		Gen4ObjectMind.cover(who)

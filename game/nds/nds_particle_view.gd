@@ -13,6 +13,7 @@ uniform highp vec4 areas[32];
 uniform int wraps[32];
 #ifdef LENS
 uniform highp mat4 lens;
+uniform bool whole = false;
 #endif
 
 varying flat highp vec4 area;
@@ -50,8 +51,8 @@ void fragment() {
 	if (colour.a < 0.002) {
 		discard;
 	}
-#ifdef FIRST
-	colour.a = 1.0;
+#if defined(LENS) && !defined(MASK)
+	colour.a = whole ? 1.0 : colour.a;
 #endif
 #ifdef MASK
 	DEPTH = colour.a;
@@ -63,7 +64,7 @@ void fragment() {
 }
 """
 enum Pass { SCENE, LENS, FIRST, MASK } ## In a scene, or for a [Gen4Stage] by a lens of its own: over what is there, under it all, and how solid.
-const DEFINES: Array[String] = ["", "#define LENS\n", "#define LENS\n#define FIRST\n", "#define LENS\n#define MASK\n"]
+const DEFINES: Array[String] = ["", "#define LENS\n", "#define LENS\n", "#define LENS\n#define MASK\n"]
 const MOST_TEXTURES: int = 32
 const FLOATS: int = 20 ## A place, a colour and what the shader needs, for one particle.
 const DIM: float = 1.0 / (32.0 * 31.0)
@@ -133,6 +134,7 @@ func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a
 		other.multimesh = squares(multimesh.mesh) if which == Pass.FIRST else multimesh
 		other.material_override = material_override.duplicate()
 		other.material_override.shader = program(which)
+		other.material_override.set_shader_parameter(&"whole", which == Pass.FIRST)
 		other.material_override.render_priority = -priority
 		other.layers = 1 if which == Pass.FIRST else mask_layer
 		other.top_level = true
@@ -142,6 +144,8 @@ func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a
 
 
 static func program(which: Pass) -> Shader:
+	if which == Pass.FIRST: # The same but for its `whole`: each 3D program costs a phone time to compile.
+		return program(Pass.LENS)
 	if not _programs.has(which):
 		var out := Shader.new()
 		out.code = CODE.replace("render_mode", DEFINES[which] + "render_mode").replace("void vertex", NdsModelShader.EXACT + "\nvoid vertex")
