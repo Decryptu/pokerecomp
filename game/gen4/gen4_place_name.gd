@@ -79,7 +79,7 @@ func _draw_note(text: String) -> void:
 	for line: String in lines:
 		wide = maxi(wide, font.text_width(line))
 	var species: int = int(_pictured.get("species", 0))
-	var left: int = ICON if species > 0 and not _page.data.species(species).is_empty() else 0
+	var left: int = ICON if species > 0 and _page.data.has_species(species) else 0
 	_window = _page.text_window(_page.top, LAYER, Rect2i(1, 1, ceili((left + wide) / float(Nds2d.TILE)), lines.size() * 2))
 	_window.fill(Gen4Font.PAPER)
 	_window.frame(_page.data, Gen4Window.Frame.SYSTEM)

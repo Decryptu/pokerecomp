@@ -18,6 +18,12 @@ const NEWS: Dictionary[StringName, Array] = {&"diamond": [328, 4, 3], &"platinum
 const LAST_FADE: int = 20
 const BALLS: Dictionary[StringName, String] = {&"safari": "safari_balls", &"bug_contest": "sport_balls", &"pal_park": "park_balls"} ## Where the field keeps how many are left.
 const ON_TELEVISION: Array[StringName] = [&"wild", &"roamer", &"wild_with_partner"]
+const LINK: int = Gen4BattleIds.BATTLE_TYPE_LINK | Gen4BattleIds.BATTLE_TYPE_TRAINER
+const OTHER_PLAYERS: Dictionary = {&"platinum": {&"diamond": 103}, &"heartgold": {&"diamond": 125, &"platinum": 127}} ## The classes of another game's hero, for the one seen from behind.
+const LINK_BACKGROUND: int = 6 ## `BACKGROUND_INDOORS_1`
+const LINK_AI: int = 7
+const LINK_RECORDS: Array[int] = [20, 21, 22, 23] ## Fought, won, lost and neither.
+const LINK_OUTCOMES: Array[int] = [Gen4BattleIds.BATTLE_RESULT_WIN, Gen4BattleIds.BATTLE_RESULT_LOSE]
 
 var results: Dictionary = {} ## Of the last battle.
 var _field: Gen4Field
@@ -143,6 +149,35 @@ func _after_wild(mon: Dictionary) -> void:
 		return
 	var caught: bool = not results.get("caught", {}).is_empty()
 	_field.roamers.after_battle(mon, outcome() == Gen4BattleIds.BATTLE_RESULT_WIN, caught)
+
+
+## `Encounter_NewVsLink`: copies fight, so that nothing they go through is kept. [param type] adds to a linked battle's.
+func link(foes: Array, mine: Array, teams: Array, type: int = 0, mate: Gen4Peer = null, beside: Array = []) -> void: ## Against one save or two of the player's, [param mate] at their side.
+	var setup: Dictionary = own({"background": LINK_BACKGROUND, "terrain": GROUNDS[LINK_BACKGROUND]}).merged({"type": LINK | type, "player": mine.duplicate(true),
+		"enemy": _healed(teams[0]), "trainer_a": 0, "trainers": {1: _as_trainer(foes[0]), 3: _as_trainer(foes[-1])}}, true)
+	if mate != null:
+		setup.trainers[2] = _as_trainer(mate).merged({"female": mate.state.gender != 0, "class": mate.state.gender + int((OTHER_PLAYERS.get(_field.family, {}) as Dictionary).get(Gen4Layout.family(mate.data.id), 0))}, true)
+		setup.merge({"enemy_b": _healed(teams[1]), "partner": {"trainer": 0, "party": _healed(beside)}}, true)
+	setup.erase("afoot")
+	Gen4FieldRecords.add(_field.state, LINK_RECORDS[0])
+	await fight(setup, true)
+	Gen4FieldRecords.add(_field.state, LINK_RECORDS[linked() + 1])
+
+
+func _healed(party: Array) -> Array: ## As the attendant sends everybody in.
+	var out: Array = party.duplicate(true)
+	for mon: Dictionary in out:
+		Gen4Mon.heal(_field.data, mon)
+	return out
+
+
+func _as_trainer(peer: Gen4Peer) -> Dictionary:
+	var look: int = Gen4ScriptNames.LOOK_CLASSES[Gen4ScriptNames.chosen_look(peer.state)]
+	return {"class": look, "class_name": Gen4Records.texts(_field.data.id, _field.files, &"trainer_classes")[look], "name": peer.state.player_name, "ai_flags": LINK_AI, "items": []}
+
+
+func linked() -> int: ## How a linked battle ended: 0 won, 1 lost, 2 neither.
+	return LINK_OUTCOMES.find(outcome()) if outcome() in LINK_OUTCOMES else 2
 
 
 func black_out() -> void: ## `FieldTask_BlackOutFromBattle`

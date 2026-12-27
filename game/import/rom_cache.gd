@@ -67,7 +67,7 @@ const BYTES_KEY: String = "bytes"
 
 const FORMAT_VERSION: int = 207
 const GEN3_SCRIPT_VERSION: int = 9
-const GEN4_VERSION: int = 2 ## What [Gen4Importer] packs; raised for any change to it.
+const GEN4_VERSION: int = 3 ## What [Gen4Importer] packs; raised for any change to it.
 
 ## What [method state] answers. Stale is told from missing because an older
 ## build's import needs the same dump again, not a first import.

@@ -22,7 +22,9 @@ const FRONT: Array[Rect2i] = [ ## In tiles; the text of each is the entry of its
 const BACK: Array[Rect2i] = [Rect2i(2, 2, 28, 4), Rect2i(2, 7, 28, 2), Rect2i(2, 9, 28, 2), Rect2i(2, 11, 28, 2)]
 const DEX_ROW: int = 3
 const TIME_ROW: int = 5
-enum Entry { NO_DATE = 12, MONEY = 14, TIME = 15, TIME_NO_COLON = 16, DATE = 17, WON = 18, LOST = 19, BLANK_DATE = 20 }
+enum Entry { COLON = 11, NO_DATE = 12, MONEY = 14, TIME = 15, TIME_NO_COLON = 16, DATE = 17, WON = 18, LOST = 19, BLANK_DATE = 20 }
+const TURNING_HEIGHT: float = 1.0 + 2.0 / 64.0
+const THINNEST: float = 36.0 / 4096.0
 const COLON: Rect2i = Rect2i(205, 0, 5, 16)
 const TEXT_ROW: int = 15
 const INK := Vector2i(1, 2)
@@ -74,6 +76,7 @@ var _pen := Gen4Pad.NO_TOUCH
 var _stroke := Vector2i.ZERO ## The way the pen went last.
 var _rub: int = 0
 var _clock: int = 0
+var mine: bool = true ## Another player's clock stands still and their badges take no polish.
 
 
 static func for_game(game_data: GameData, state: Gen4State) -> Gen4TrainerCasePage:
@@ -287,16 +290,17 @@ func _begin_turn() -> void:
 	sound(&"SEQ_SE_DP_CARD5")
 	_doing = State.TURNING
 	_pace = 8
-	_width = 1.0 + 2.0 / 64.0
+	_width = TURNING_HEIGHT
 
 
 func _write_time() -> void:
 	_windows[TIME_ROW].fill_rect(Rect2i(184, 0, 40, 16), 0)
-	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME))
+	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME_NO_COLON))
+	_windows[TIME_ROW].write(Gen4Font.of(data), _texts[Entry.COLON], COLON.position.x)
 
 
 func _tick() -> void: ## The colon goes out for half of every second.
-	if not _back:
+	if mine and not _back:
 		if _clock == 15:
 			_write_time()
 		elif _clock == 0:
@@ -305,20 +309,20 @@ func _tick() -> void: ## The colon goes out for half of every second.
 
 
 func _turn() -> void: ## `TrainerCase_FlipTrainerCard`: narrower, over, and wide again, at a pace that doubles.
-	if _pace >= 0:
+	if _pace >= 0 and _width > THINNEST:
 		_width -= 2.0 / (1 << _pace)
 		_pace = maxi(_pace - 1, 1)
-		if _width <= 0.0:
-			_width = 36.0 / 4096.0
-			_turn_over()
-			_pace = -_pace
+		_width = maxf(_width, THINNEST)
+	elif _pace >= 0:
+		_turn_over()
+		_pace = -_pace
 	else:
 		_pace = maxi(_pace - 1, -8)
 		_width = minf(_width + 2.0 / (1 << -_pace), 1.0)
 		if _width == 1.0:
 			_doing = State.SHOWN
 	for number: int in [2, 3]:
-		_stage.stretch(number, Vector2(_width, 1.0))
+		_stage.stretch(number, Vector2(_width, 1.0 if _doing == State.SHOWN else TURNING_HEIGHT))
 
 
 func _turn_over() -> void:
@@ -382,10 +386,7 @@ func _move_lid() -> void:
 		return
 	_lid += (LID_SPEEDS[LID_SPEEDS.size() - 1 - _lid_step] if _open else -LID_SPEEDS[_lid_step]) / 64.0
 	_lid_step += 1
-	if _lid_step == LID_SPEEDS.size():
-		_lid = float(_open)
-	bottom.layer(3).visible = _lid > 0.0
-	bottom.stretch(3, Vector2(1.0, maxf(_lid, 1.0 / 64.0)), Vector2.ZERO)
+	bottom.stretch(3, Vector2(1.0, _lid), Vector2.ZERO)
 
 
 func _badge_at(spot: Vector2i) -> int: ## -1 for none, or beside one.
@@ -398,6 +399,8 @@ func _badge_at(spot: Vector2i) -> int: ## -1 for none, or beside one.
 
 
 func _rub_badge(pad: Gen4Pad) -> void: ## `TrainerCase_HandleBadgePolishing`.
+	if not mine:
+		return
 	var badge: int = _badge_at(pad.touch)
 	if pad.touched and badge >= 0:
 		sounds.append({"kind": "sound", "id": &"SEQ_SE_DP_BADGE_C", "pitch": CHIMES[badge] - 152 * (POLISH_LEVELS.size() - _level(badge))})

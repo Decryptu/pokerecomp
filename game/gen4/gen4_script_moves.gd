@@ -115,10 +115,12 @@ func tutored(slot: int, tutor: int) -> Array[int]: ## What a tutor can teach: ev
 
 func _can_learn(who: Dictionary, index: int) -> bool: ## `Pokemon_ReadMovesetMaskByte`
 	var masks: PackedByteArray = field.files.member(&"waza_oshie.bin" if field.is_heartgold() else &"table/tutor_learnsets")
-	var member: int = Gen4Mon.form_member(int(who.species), int(who.form))
-	var row: int = member - 1 if member <= LAST_FORMLESS else member - FORM_ROWS + LAST_FORMLESS
-	var at: int = row * int(MASKS.get(field.family, 1)) + index / 8
+	var at: int = mask_row(Gen4Mon.form_member(int(who.species), int(who.form))) * int(MASKS.get(field.family, 1)) + index / 8
 	return at < masks.size() and masks[at] >> index % 8 & 1 != 0
+
+
+static func mask_row(member: int) -> int:
+	return member - 1 if member <= LAST_FORMLESS else member - FORM_ROWS + LAST_FORMLESS
 
 
 func _costs(move: int) -> PackedInt32Array: ## Red, blue, yellow and green shards, or Battle Points.

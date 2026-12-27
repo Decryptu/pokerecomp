@@ -15,6 +15,7 @@ enum Entry {
 const BANKS: Dictionary[StringName, int] = {&"diamond": 614, &"platinum": 697, &"heartgold": 802}
 const DIAMOND_LACKS: Array[Vector2i] = [Vector2i(101, 1), Vector2i(125, 11)] ## From an entry on, how much earlier Diamond and Pearl have it.
 const GIRATINA: int = 487
+const ACROSS: int = 32 ## Letters to a line of a mod's entry.
 const ALTERED_SIZE: Dictionary[StringName, Array] = {&"platinum": [710, 708], &"heartgold": [815, 813]} ## Banks of heights and weights.
 const ORDER: Array[int] = [2, 3, 5, 4, 7, 1] ## The languages of the buttons, the game's own first.
 const NAMES: Dictionary[StringName, Array] = {&"platinum": [712, 713, 714, 715, 716, 717], &"heartgold": [817, 818, 819, 820, 821, 822]} ## By [constant ORDER].
@@ -41,7 +42,9 @@ static func say(data: GameData, entry: int) -> String: ## One of Sinnoh's [enum 
 	return texts(data)[at]
 
 
-static func number(data: GameData, species: int, national: bool) -> int:
+static func number(data: GameData, species: int, national: bool) -> int: ## A mod's species are counted on from the cartridge's last.
+	if Gen4Pics.is_added(species):
+		return Gen4PokedexOrder.members(data.gen4_files(), Gen4PokedexOrder.NATIONAL if national else Gen4PokedexOrder.REGIONAL).find(species) + 1
 	if national:
 		return species
 	if Gen4Layout.family(data.id) == &"heartgold":
@@ -54,11 +57,19 @@ static func name(data: GameData, species: int) -> String:
 	return String(data.species(species)["name"])
 
 
+static func _added(data: GameData, species: int, field: String) -> String: ## What a mod says of its own.
+	return String(data.species(species)["dex"][field])
+
+
 static func category(data: GameData, species: int) -> String:
+	if Gen4Pics.is_added(species):
+		return _added(data, species, "category")
 	return data.gen4_text(Gen4Records.bank_number(data.id, &"dex_categories"))[species]
 
 
 static func entry_of(data: GameData, species: int) -> String:
+	if Gen4Pics.is_added(species):
+		return "\n".join(Gen2TextLayout.wrap_lines(" ".join(data.species(species)["dex"]["pages"]).replace("\n", " "), ACROSS))
 	return data.gen4_text(Gen4Records.bank_number(data.id, &"dex_entries"))[species]
 
 
@@ -72,6 +83,8 @@ static func weight(data: GameData, species: int, form: int = 0) -> String:
 
 static func _size(data: GameData, species: int, form: int, which: int, bank: StringName) -> String: ## `Pokedex_SetupGiratina`: only its first form is the one with a bank of its own.
 	var family: StringName = Gen4Layout.family(data.id)
+	if Gen4Pics.is_added(species):
+		return _added(data, species, "height" if which == 0 else "weight")
 	if species == GIRATINA and form == 0 and ALTERED_SIZE.has(family):
 		return data.gen4_text(ALTERED_SIZE[family][which])[species]
 	return data.gen4_text(Gen4Records.bank_number(data.id, bank))[species]
@@ -80,6 +93,8 @@ static func _size(data: GameData, species: int, form: int, which: int, bank: Str
 static func foreign(data: GameData, species: int, language: int) -> Dictionary: ## `{name, category, entry}` in another language, "" for what the cartridge does not hold.
 	var family: StringName = Gen4Layout.family(data.id)
 	var place: int = ORDER.find(language)
+	if Gen4Pics.is_added(species):
+		return {"name": "", "category": "", "entry": ""}
 	if family != &"diamond":
 		return {
 			"name": data.gen4_text(NAMES[family][place])[species], "category": data.gen4_text(CATEGORIES[family][place])[species],

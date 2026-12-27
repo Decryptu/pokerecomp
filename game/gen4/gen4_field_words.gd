@@ -108,7 +108,7 @@ func on_purse(row: Dictionary) -> void:
 
 
 func on_close_purse(_row: Dictionary) -> void:
-	for kind: StringName in [&"money", &"coins", &"points", &"savings", &"athlete_points", &"floor"]:
+	for kind: StringName in [&"money", &"coins", &"points", &"savings", &"athlete_points", &"floor", &"cup"]:
 		talk.close_purse(kind)
 
 
@@ -176,6 +176,14 @@ func on_close_picture(_row: Dictionary) -> void:
 func on_carving(row: Dictionary) -> void:
 	var carved := Gen4AlphInscription.new(_page(), row["wall"])
 	_page().until(func() -> Variant: return true if carved.gone(_pad) else null)
+
+
+func on_cup(row: Dictionary) -> void:
+	talk.note(&"cup", row["area"], row["lines"])
+
+
+func on_wait_press(_row: Dictionary) -> void:
+	_page().until(func() -> Variant: return true if _pad.hit(PokeButton.A) or _pad.hit(PokeButton.B) else null)
 
 
 func on_athlete_data(row: Dictionary) -> void:

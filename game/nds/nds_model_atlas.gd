@@ -1,10 +1,9 @@
 class_name NdsModelAtlas
 extends RefCounted
 
-## Everything a pixel of a scene's models needs, in three textures: the texels of every NSBTX used
-## (one byte each), a row of 256 colours for each palette, and a row of eight cells for each
-## material. Animations and the time of day only rewrite material rows. Safe to call from worker
-## threads; [method commit] sends what changed and belongs to the main thread.
+## Everything a pixel of a scene's models needs, in three textures: the texels of every NSBTX used (one byte each), a row of 256 colours for each
+## palette, and a row of eight cells for each material. Animations and the time of day only rewrite material rows. Safe to call from worker threads;
+## [method commit] sends what changed and belongs to the main thread.
 
 const WIDTH: int = 1024 ## Of a whole scene's atlas; one for a single thing can be narrower.
 const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights, fog and polygon number; texture matrix; its shift; the four colours.
@@ -48,9 +47,8 @@ var _colour_texture := ImageTexture.new()
 var _row_texture := ImageTexture.new()
 
 
-## [param nearer] draws everything closer than it is without making it any bigger, by the shader's
-## `nearer`, the way the DS games keep people in front of the wall they stand against. Its `faces`
-## then also turns everything to the camera.
+## [param nearer] draws everything closer than it is without making it any bigger, by the shader's `nearer`, the way the DS games keep people in front
+## of the wall they stand against. Its `faces` then also turns everything to the camera.
 func _init(width: int = WIDTH, nearer: bool = false) -> void:
 	NdsModelList.prepare()
 	_width = width
@@ -92,8 +90,7 @@ func stand_over_nothing() -> void: ## For a scene with no picture behind it: see
 	materials[NdsModelMesh.BLENDED].next_pass = whole
 
 
-## A set of its own for something with moving joints, which holds its `bones`, or for something
-## with its own `nearer`.
+## A set of its own for something with moving joints, which holds its `bones`, or for something with its own `nearer`.
 func more_materials(jointed: bool = true) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = _materials(jointed, _nearer or not jointed)
 	for made: ShaderMaterial in out:
@@ -135,9 +132,8 @@ func texture_set(number: int) -> NdsTexture:
 	return out
 
 
-## A row for each material: `{row, kinds, double, hidden, colour}` as [method NdsModelMesh.add]
-## wants. Models of one [param owner] share the rows of materials that are alike, which is what
-## [method rows_of] then finds by name. [param shared] takes the scene's colours, not the file's.
+## A row for each material: `{row, kinds, double, hidden, colour}` as [method NdsModelMesh.add] wants. Models of one [param owner] share the rows of
+## materials that are alike, which is what [method rows_of] then finds by name. [param shared] takes the scene's colours, not the file's.
 func add_model(model: NdsModel, set_number: int, owner: StringName, shared: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var textures: NdsTexture = texture_set(set_number)
@@ -154,8 +150,7 @@ func add_model(model: NdsModel, set_number: int, owner: StringName, shared: bool
 	return out
 
 
-## The texels the atlas does not have yet, worked out before anything is locked: that is the slow
-## part, and the main thread writes rows meanwhile.
+## The texels the atlas does not have yet, worked out before anything is locked: that is the slow part, and the main thread writes rows meanwhile.
 func _decoded(model: NdsModel, set_number: int, textures: NdsTexture) -> Dictionary:
 	var out: Dictionary = {}
 	for material: Dictionary in model.materials:

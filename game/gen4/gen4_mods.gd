@@ -119,9 +119,13 @@ func _answer_actor(request: Dictionary) -> void: ## A task of the field.
 			told = give(request)
 			publish(told)
 		Gen2WorldActors.REQUEST_BATTLE:
-			var values: Dictionary = request["values"]
 			_fighting = request
-			await field.battles.meet(field.encounters.wild.create(int(values["pokemon"]), int(values["level"])))
+			await _fight(field, request["values"])
+			return
+		Gen2WorldActors.REQUEST_CATCH_DEMO:
+			_fighting = request
+			var lesson: Dictionary = (field.scripts.helper(Gen4ScriptBattles) as Gen4ScriptBattles).lesson(int(request["values"]["pokemon"]), int(request["values"]["level"]))
+			await field.battles.fight(lesson.merged({"mod_tag": request["values"]["mod_tag"]}), true)
 			return
 		Gen2WorldActors.REQUEST_TEXT, Gen2WorldActors.REQUEST_YES_NO:
 			for page: String in String(request["text"]).split(Gen2TextStream.PAGE_BREAK):
@@ -133,6 +137,21 @@ func _answer_actor(request: Dictionary) -> void: ## A task of the field.
 		_:
 			told = {"ok": false, "kind": request["kind"], "tag": request.get("tag", &""), "reason": &"unsupported_generation"}
 	Gen2WorldActors.answer(request["actor"], told)
+
+
+func _fight(field: Gen4Field, values: Dictionary) -> void: ## A wild Pokémon, or one of the persons under a trainer's number.
+	if values["kind"] == &"wild":
+		await field.battles.meet(field.encounters.wild.create(int(values["pokemon"]), int(values["level"])), &"wild", {"mod_tag": values["mod_tag"]})
+		return
+	var number: int = values["trainer_group"]
+	var data: GameData = _page().data
+	var setup: Dictionary = Gen4BattleSetup.versus(data, field.battles.own({"mod_tag": values["mod_tag"]}), number)
+	if int(values["trainer_id"]) > 0:
+		var who: Dictionary = data.trainer(number).merged(data.trainer(number)["trainers"][values["trainer_id"]], true)
+		setup.merge({"trainers": {1: who}, "enemy": Gen4Mon.trainer_party(data, number, who)}, true)
+	await field.battles.fight(setup)
+	if not field.battles.won():
+		await field.battles.black_out()
 
 
 static func _hidden_signs(field: Gen4Field) -> Array:
@@ -153,7 +172,7 @@ func give(request: Dictionary) -> Dictionary: ## A Pokémon given with no script
 	var state: Gen4State = page.state
 	var species: int = int(request["species"])
 	var out: Dictionary = {"type": &"pokemon_gift", "species": species, "level": int(request["level"]), "tag": request.get("tag", &""), "id": request.get("id", &""), "ok": false}
-	if page.data.species(species).is_empty():
+	if not page.data.has_species(species):
 		return out.merged({"reason": &"invalid_pokemon_gift"})
 	var known: bool = state.dex_caught.has(species)
 	var mon: Dictionary = Gen4Mon.create(page.data, species, int(request["level"]), state.random,
@@ -186,7 +205,7 @@ func battle_ended(setup: Dictionary, results: Dictionary) -> void:
 	if setup.has("visible_encounter"):
 		on_map.encounters.battle_finished(StringName(setup["visible_encounter"]), ended)
 	if not _fighting.is_empty():
-		Gen2WorldActors.answer(_fighting["actor"], ended.merged({"ok": true, "kind": _fighting["kind"], "tag": _fighting["tag"]}, true))
+		Gen2WorldActors.answer(_fighting["actor"], ended.merged({"ok": true, "kind": _fighting["kind"], "tag": _fighting["values"]["mod_tag"]}, true))
 		_fighting = {}
 
 
@@ -216,7 +235,7 @@ func _place_roamer(request: Dictionary) -> StringName: ## What stands in the way
 		return &"no_such_roam_slot"
 	if not roamers.record.list[int(request["slot"])].is_empty():
 		return &"roam_slot_taken"
-	if _page().data.species(int(request["species"])).is_empty():
+	if not _page().data.has_species(int(request["species"])):
 		return &"unknown_wild_species"
 	roamers.release(int(request["slot"]), int(request["species"]), int(request["level"]))
 	return &""

@@ -38,7 +38,7 @@ var _birds: Array[Gen4Sprite] = []
 func _init(of: Gen4MoviePage) -> void:
 	super(of)
 	var here: Array[Gen4Surface] = [top]
-	_acts = [[533, _open], [NAME_COUNT, _light_up], [642, _add_birds], [745, _show_twinkles], [FLIGHT_COUNT, _take_off], [1585, _fade.bind(true, 18, true, here)], [1609, _land_gone]]
+	_acts = [[533, _open], [534, _survey.bind(0)], [535, _survey.bind(1)], [536, _survey.bind(2)], [NAME_COUNT, _light_up], [642, _add_birds], [745, _show_twinkles], [FLIGHT_COUNT, _take_off], [1585, _fade.bind(true, 18, true, here)], [1609, _land_gone]]
 
 
 func _open() -> void:
@@ -53,12 +53,14 @@ func _open() -> void:
 		page.twinkles.add([_sprite(bottom, ARCHIVE, TWINKLE, 0, Vector2i.ZERO, 0)], [0])
 	_land = Gen4MovieLand.on_background(top, 0)
 	_land.lay(page.files, ARCHIVE, TEXTURES, [])
-	for place: int in PLACES.size():
-		_look_at(place)
-		_grounds.append(_land.ground(page.files, ARCHIVE, MODELS[place]))
 	_land.visible = false
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = 0
+
+
+func _survey(place: int) -> void: ## A step each: together they hold a frame up.
+	_look_at(place)
+	_grounds.append(_land.ground(page.files, ARCHIVE, MODELS[place]))
 
 
 func _light_up() -> void:

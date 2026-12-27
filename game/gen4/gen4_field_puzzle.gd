@@ -26,6 +26,8 @@ const FILES: Dictionary[StringName, String] = { ## Read only on their own maps.
 	&"villa": "res://game/gen4/gen4_field_puzzle_villa.gd",
 	&"distortion": "res://game/gen4/gen4_field_puzzle_distortion.gd",
 	&"underground": "res://game/gen4/gen4_field_puzzle_underground.gd",
+	&"union": "res://game/gen4/gen4_field_puzzle_union.gd",
+	&"club": "res://game/gen4/gen4_field_puzzle_club.gd",
 	&"violet": "res://game/gen4/gen4_field_puzzle_johto_violet.gd",
 	&"azalea": "res://game/gen4/gen4_field_puzzle_johto_azalea.gd",
 	&"ecruteak": "res://game/gen4/gen4_field_puzzle_johto_ecruteak.gd",
@@ -112,6 +114,10 @@ func fought(_trainer: Gen4Object) -> bool: ## A trainer came up to the player, o
 
 func look() -> int: ## The script for A before a square of the puzzle's.
 	return Gen4FieldFeatures.NO_SCRIPT
+
+
+func talks(_who: Gen4Object) -> bool: ## A before somebody of the puzzle's own.
+	return false
 
 
 func told(_what: StringName, _value: int) -> void: ## What a script's command changes at once.

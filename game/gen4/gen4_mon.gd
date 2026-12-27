@@ -1,11 +1,12 @@
 class_name Gen4Mon
 extends MonRecord
 
-## `pokemon.c` over one Pokémon's Dictionary, with the keys of [Gen3Mon] and those Generation 4 adds: `form`,
-## `ability` (the number itself, which the cartridge stores), `egg_location`, `met_date` and `egg_date`
-## (`[year, month, day]`, the year from 2000), `met_terrain`, `fateful`, `language`, `capsule`, `seals`,
-## `leaves`, `ball_hgss` and `mood`.
+## `pokemon.c` over one Pokémon's Dictionary, with the keys of [Gen3Mon] and those Generation 4 adds: `form`, `ability` (the number itself, which the
+## cartridge stores), `egg_location`, `met_date` and `egg_date` (`[year, month, day]`, the year from 2000), `met_terrain`, `fateful`, `language`,
+## `capsule`, `seals`, `leaves`, `ball_hgss` and `mood`.
 
+const LAST_BALL_ITEM: int = 16 ## Balls are numbered as the items are, and go on from [constant JOHTO_BALL_ITEMS].
+const JOHTO_BALL_ITEMS: int = 492
 const HEAL_BALL: int = 14
 const GRISEOUS_ORB: int = 112
 const KADABRA: int = 64
@@ -45,9 +46,8 @@ static var _forms: Dictionary = {} ## Forms' own records and the experience tabl
 static var _growth: Dictionary = {}
 
 
-## `Pokemon_InitWith`. Options: `iv` fixes all six, `ivs`, `personality`, `ot_id`, `no_shiny` draws a trainer
-## number until it is not shiny, `ot_name`, `ot_gender`, `moves`, `item`, `ball`, `form`, `met_location`,
-## `egg_location`, `met_terrain`, `nickname`, `egg`, `friendship`.
+## `Pokemon_InitWith`. Options: `iv` fixes all six, `ivs`, `personality`, `ot_id`, `no_shiny` draws a trainer number until it is not shiny, `ot_name`,
+## `ot_gender`, `moves`, `item`, `ball`, `form`, `met_location`, `egg_location`, `met_terrain`, `nickname`, `egg`, `friendship`.
 static func create(data: GameData, species: int, level: int, random: Gen3Random, options: Dictionary = {}) -> Dictionary:
 	var form: int = int(options.get("form", 0))
 	var row: Dictionary = record(data, species, form)
@@ -190,11 +190,15 @@ static func types(data: GameData, mon: Dictionary) -> Array:
 
 
 static func calculate_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_CalcLevelAndStats`: the level follows the experience.
+	if _keeps(data, mon):
+		return
 	mon["level"] = level_for_exp(data, int(mon["species"]), int(mon["exp"]))
 	refresh_stats(data, mon)
 
 
 static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_CalcStats`: for the level it has, HP moving with its maximum.
+	if _keeps(data, mon):
+		return
 	var species: int = int(mon["species"])
 	var old_max: int = int(mon["stats"][0])
 	mon["stats"] = stats_of(mon, record(data, species, int(mon.get("form", 0))).get("stats", {}), int(mon["level"]))
@@ -202,6 +206,10 @@ static func refresh_stats(data: GameData, mon: Dictionary) -> void: ## `Pokemon_
 	if hp == 0 and old_max != 0:
 		return
 	mon["hp"] = 1 if species == SHEDINJA else (max_hp(mon) if hp == 0 else clampi(hp + max_hp(mon) - old_max, 1, max_hp(mon)))
+
+
+static func _keeps(data: GameData, mon: Dictionary) -> bool: # What it had stays as it was while its mod is gone.
+	return int(mon["species"]) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(mon["stats"][0]) != 0 and not data.has_species(int(mon["species"]))
 
 
 static func gain_exp(data: GameData, mon: Dictionary, amount: int) -> int: ## Adds experience up to level 100's and recomputes; the levels gained.
@@ -356,7 +364,8 @@ static func has_nickname(data: GameData, mon: Dictionary) -> bool:
 
 
 static func can_learn_machine(data: GameData, species: int, machine: int, form: int = 0) -> bool: ## `CanPokemonFormLearnTM`, [param machine] 0 to 99.
-	return (record(data, species, form).get("tmhm", []) as Array).any(func(known: Variant) -> bool: return int(known) == machine)
+	var row: Dictionary = record(data, species, form)
+	return (row.get("tmhm", []) as Array).any(func(known: Variant) -> bool: return int(known) == machine) or data.tmhm_move(machine + 1) in row.get("teachable", [])
 
 
 static func relearner_moves(data: GameData, mon: Dictionary) -> Array: ## What its level has offered and it no longer knows.
@@ -419,10 +428,31 @@ static func give_held_item(data: GameData, mon: Dictionary, compound_eyes: bool,
 static func set_catch_data(data: GameData, mon: Dictionary, trainer: Dictionary, ball: int, location: int, terrain: int, date: Array = [0, 0, 0]) -> void:
 	for key: String in ["ot_id", "ot_name", "ot_gender"]:
 		mon[key] = trainer.get(key, mon.get(key))
-	mon.merge({"met_location": location, "met_level": int(mon["level"]), "met_date": date.duplicate(), "met_game": String(data.id), "ball": ball, "met_terrain": terrain}, true)
+	mon.merge({"met_location": location, "met_level": int(mon["level"]), "met_date": date.duplicate(), "met_game": String(data.id), "met_terrain": terrain}, true)
+	put_in_ball(mon, ball, Gen4Layout.family(data.id) == &"heartgold")
 	if ball == HEAL_BALL:
 		mon["hp"] = max_hp(mon)
 		mon["status"] = 0
+
+
+static func ball_number(item: int) -> int:
+	return item - JOHTO_BALL_ITEMS + LAST_BALL_ITEM + 1 if item >= JOHTO_BALL_ITEMS else item
+
+
+static func put_in_ball(mon: Dictionary, ball: int, johto: bool) -> void: ## Johto has a byte of its own, and Sinnoh is told of a Poké Ball for one it does not know.
+	var number: int = ball_number(ball)
+	mon["ball_hgss"] = number if johto else 0
+	mon["ball"] = POKE_BALL if number > LAST_BALL_ITEM else number
+
+
+static func ball_of(data: GameData, mon: Dictionary) -> int: ## `MON_DATA_POKEBALL`: Sinnoh does not look at Johto's byte.
+	var johto: int = int(mon.get("ball_hgss", 0)) if Gen4Layout.family(data.id) == &"heartgold" else 0
+	return johto if johto != 0 else ball_number(int(mon["ball"]))
+
+
+static func ball_item(data: GameData, mon: Dictionary) -> int:
+	var ball: int = ball_of(data, mon)
+	return ball + JOHTO_BALL_ITEMS - LAST_BALL_ITEM - 1 if ball > LAST_BALL_ITEM else ball
 
 
 static func apply_pokerus(party: Array, random: Gen3Random) -> bool: ## `Pokemon_ApplyPokerus`, after a battle: three chances in 65536.
@@ -467,8 +497,7 @@ static func age_pokerus(party: Array, days: int) -> void: ## `Party_UpdatePokeru
 
 
 ## `TrainerData_BuildParty`: personalities drawn from the trainer's own numbers, so its Pokémon never change.
-static func trainer_party(data: GameData, number: int) -> Array[Dictionary]:
-	var trainer: Dictionary = data.trainer(number)
+static func trainer_party(data: GameData, number: int, trainer: Dictionary = data.trainer(number)) -> Array[Dictionary]: ## [param trainer] for another of the persons a mod lists under the number.
 	var johto: bool = Gen4Layout.family(data.id) == &"heartgold"
 	var out: Array[Dictionary] = []
 	var low: int = 120 if bool(trainer.get("female", false)) else 136

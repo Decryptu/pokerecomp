@@ -91,9 +91,8 @@ func _by_table(what: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	_change(_call.changes(what.y))
 	if what.x == Gen4HeartGoldPhoneScripts.Way.LIVELY:
-		var species: PackedStringArray = _call.book.data.gen4_names(&"species_names")
-		_slots[10] = species[_own_mon()]
-		_slots[11] = species[_wild_mon()]
+		_slots[10] = Gen4Records.species_name(_call.book.data, _own_mon())
+		_slots[11] = Gen4Records.species_name(_call.book.data, _wild_mon())
 	out.append_array(_greeting())
 	out.append(_say(_line(what)))
 	return out

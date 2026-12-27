@@ -179,7 +179,7 @@ func _draw(board: Gen4Window, column: int) -> void:
 			var games: PackedStringArray = page.data.gen4_text(PLAZA_GAMES)
 			for game: int in 3:
 				_tell(page.text(44, {0: games[game]}), Vector2i(16, 64 + game * 24))
-		Kind.HALL: _tell(page.data.gen4_names(&"species_names")[page.friends.stat(friend, SPECIES_STAT)], SPECIES_AT)
+		Kind.HALL: _tell(Gen4Records.species_name(page.data, page.friends.stat(friend, SPECIES_STAT)), SPECIES_AT)
 
 
 func _figures(what: Variant) -> String:

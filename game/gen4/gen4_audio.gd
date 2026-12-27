@@ -23,9 +23,16 @@ var volume_scale: float = 1.0: ## Over the player's own settings.
 		volume_scale = maxf(value, 0.0)
 		_apply_settings()
 
+var chatot_cry: String = "": ## What the player's Chatot was taught, as [Gen4ChatotCry] keeps it.
+	set(value):
+		if value != chatot_cry:
+			chatot_cry = value
+			_do(_engine.cries.teach.bind(Gen4ChatotCry.samples_of(value)))
+
 var _output := NdsSoundOutput.new()
 var _engine: Gen4AudioEngine = _open_engine(Gen4Files.new(), RomRegistry.PLATINUM) ## Silent until a game is opened.
 var _files: Gen4Files = null ## Which the archive reads.
+var _data: GameData = null
 var _lock := Mutex.new() ## Over `_engine`, which the output's thread steps.
 var _late: Array[Callable] = [] ## Asked while the thread was busy with a step; it runs them before the next.
 var _late_lock := Mutex.new()
@@ -50,9 +57,11 @@ func open(data: GameData) -> bool: ## False, and silent from then on, when the c
 	_run_late()
 	_engine = opened
 	_files = files
+	_data = data
 	_lock.unlock()
 	_ids.clear()
 	_answers.clear()
+	chatot_cry = ""
 	_apply_settings()
 	return opened.sound.archive.sequence_count() > 0
 
@@ -186,13 +195,12 @@ func is_fanfare_playing() -> bool: ## Until the music is back.
 	return _ask(&"is_fanfare_playing")
 
 
-## [param species] is the national number, [param variation] a [enum Gen4AudioCries.Way]; the
-## archive's own volume, a little under the most, stands when none is given.
+## [param variation] is a [enum Gen4AudioCries.Way]; only an [param own] Chatot says what it was taught.
 func play_cry(
 	species: int, form: int = 0, variation: Gen4AudioCries.Way = Gen4AudioCries.Way.NORMAL,
-	volume: int = Gen4AudioCries.ARCHIVE_VOLUME, pan: int = 0, delay: int = 0
+	volume: int = Gen4AudioCries.ARCHIVE_VOLUME, pan: int = 0, delay: int = 0, own: bool = true
 ) -> void:
-	_do(_engine.cries.play.bind(species, form, variation, volume, pan, delay))
+	_do(_engine.cries.play.bind(_data.species_like(species) if _data != null else species, form, variation, volume, pan, delay, own))
 
 
 func stop_cry(frames: int = 0) -> void:
@@ -393,7 +401,7 @@ func _take_fanfare(row: Dictionary) -> void:
 func _take_cry(row: Dictionary) -> void:
 	play_cry(
 		row["species"], row.get("form", 0), row.get("variation", Gen4AudioCries.Way.NORMAL),
-		row.get("volume", Gen4AudioCries.ARCHIVE_VOLUME), row.get("pan", 0), row.get("delay", 0)
+		row.get("volume", Gen4AudioCries.ARCHIVE_VOLUME), row.get("pan", 0), row.get("delay", 0), row.get("own", true)
 	)
 
 

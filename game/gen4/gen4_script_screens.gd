@@ -52,10 +52,6 @@ func cmd_select_move_tutor_pokemon(_context: Gen4ScriptContext, _values: PackedI
 	return _ask_party("choose")
 
 
-func cmd_open_party_menu_for_union_room_battle(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return _ask_party("battle")
-
-
 func cmd_open_party_menu_for_trade(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
 	return _ask_party("trade")
 

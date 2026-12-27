@@ -1,10 +1,9 @@
 class_name Gen4MartGoods
 extends RefCounted
 
-## What one clerk sells, for how much, and what a purchase does to the save. Besides the bag, `state.extra` has
-## `seals` and `apricorns` (counts by number), `underground.goods` (the decorations in the PC), `battle_points`,
-## `athlete_points`, and what the Pokéathlon Dome gave already: `athlete_prizes`, today's places in the list, and
-## `data_cards`, both from 0.
+## What one clerk sells, for how much, and what a purchase does to the save. Besides the bag, `state.extra` has `seals` and `apricorns` (counts by
+## number), `underground.goods` (the decorations in the PC), `battle_points`, `athlete_points`, and what the Pokéathlon Dome gave already:
+## `athlete_prizes`, today's places in the list, and `data_cards`, both from 0.
 
 enum Kind { ITEMS, POINTS, DECORATIONS, SEALS, ATHLETE, DATA_CARDS }
 enum Refusal { NONE, TOO_POOR, SOLD_TODAY, ALREADY_OWNED }
@@ -37,8 +36,7 @@ var _prices: Dictionary = {}
 var _family: StringName
 
 
-## [param what] is one of [constant KINDS] and [param stock] the clerk's list, where the Pokéathlon Dome's two have
-## each thing's price after it.
+## [param what] is one of [constant KINDS] and [param stock] the clerk's list, where the Pokéathlon Dome's two have each thing's price after it.
 func _init(game_data: GameData, game_state: Gen4State, what: String, stock: Array[int]) -> void:
 	data = game_data
 	state = game_state

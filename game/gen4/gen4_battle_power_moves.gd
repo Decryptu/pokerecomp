@@ -472,7 +472,8 @@ func _cmd_check_chatter_activation() -> void: ## A recorded cry confuses more of
 	if _user().species != SPECIES_CHATOT or _target().hp == 0 or _user().volatile & VOLATILE_CONDITION_TRANSFORM != 0:
 		_jump(fail)
 	else:
-		_jump_if(_next() % 100 > CHATTER_CHANCES[clampi(int(setup.get("chatter", 0)), 0, 2)], fail)
+		var loudness: int = int(setup.get("chatter", 0)) if Gen4BattleSetup.says_own(setup, attacker) else 0
+		_jump_if(_next() % 100 > CHATTER_CHANCES[clampi(loudness, 0, 2)], fail)
 
 
 func _cmd_check_hold_on_with1_hp() -> void:

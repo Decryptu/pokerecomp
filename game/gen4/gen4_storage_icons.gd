@@ -62,7 +62,7 @@ func _cells(mon: Dictionary) -> Gen4Cells:
 	var number: int = Gen4Pics.icon_number(mon["species"], mon["form"], egg)
 	if not _known.has(number):
 		var own: int = Gen4Pics.ICON_FIRST + number
-		_known[number] = Gen4Cells.from_bytes(files.unpacked(&"poke_icon", own if own < files.count(&"poke_icon") else Gen4Pics.ICON_FIRST), _cell, _motion).one_row()
+		_known[number] = Gen4Cells.from_bytes(files.unpacked(&"poke_icon", own if files.holds(&"poke_icon", own) else Gen4Pics.ICON_FIRST), _cell, _motion).one_row()
 	return _known[number]
 
 

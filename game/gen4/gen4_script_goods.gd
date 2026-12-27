@@ -182,14 +182,6 @@ func cmd_check_athlete_points(_context: Gen4ScriptContext, values: PackedInt32Ar
 	return false
 
 
-func cmd_show_athlete_points_box(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return show_purse("athlete_points", 0, 0)
-
-
-func cmd_hide_athlete_points_box(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
-	return close_purse()
-
-
 func cmd_show_money(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	return show_purse("money", values[0], values[1])
 

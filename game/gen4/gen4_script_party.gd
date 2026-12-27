@@ -349,18 +349,18 @@ func cmd_get_party_rotom_count_and_first(_context: Gen4ScriptContext, values: Pa
 
 
 func cmd_try_revert_party_pokemon_forms(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], 0 if _give_back_orbs(state.party) else NOBODY)
+	set_result(values[0], 0 if give_back_orbs(field.data, state, state.party) else NOBODY)
 	return false
 
 
 func cmd_try_revert_pokemon_form(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[1], 0 if mon(values[0]).is_empty() or _give_back_orbs([mon(values[0])]) else NOBODY)
+	set_result(values[1], 0 if mon(values[0]).is_empty() or give_back_orbs(field.data, state, [mon(values[0])]) else NOBODY)
 	return false
 
 
-func _give_back_orbs(whose: Array) -> bool: ## Everybody as they were before the journey: false when the bag has no room for the orbs.
+static func give_back_orbs(data: GameData, state: Gen4State, whose: Array) -> bool: ## Everybody as they were before the journey: false when the bag has no room for the orbs.
 	var holders: Array = whose.filter(func(who: Dictionary) -> bool: return int(who.item) == Gen4Mon.GRISEOUS_ORB)
-	if not holders.is_empty() and not Gen4Bag.add(field.data, state, Gen4Mon.GRISEOUS_ORB, holders.size()):
+	if not holders.is_empty() and not Gen4Bag.add(data, state, Gen4Mon.GRISEOUS_ORB, holders.size()):
 		return false
 	for who: Dictionary in holders:
 		who.item = 0
@@ -369,11 +369,11 @@ func _give_back_orbs(whose: Array) -> bool: ## Everybody as they were before the
 			continue
 		match int(who.species):
 			Species.GIRATINA:
-				Gen4Mon.update_held_form(field.data, who)
+				Gen4Mon.update_held_form(data, who)
 			Species.ROTOM:
-				Gen4Mon.set_rotom_form(field.data, who, 0, 0)
+				Gen4Mon.set_rotom_form(data, who, 0, 0)
 			Species.SHAYMIN:
-				Gen4Mon.set_form(field.data, who, 0)
+				Gen4Mon.set_form(data, who, 0)
 	return true
 
 

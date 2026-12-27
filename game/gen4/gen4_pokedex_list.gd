@@ -19,9 +19,10 @@ const LEAP: int = 5
 const SPEED_UPS: int = 4
 const WHEEL := Vector2i(248, 104)
 const WHEEL_RADIUS: int = 104
-const WHEEL_STEP: int = 25 ## Degrees a name.
+const WHEEL_STEP: int = 25 * 0xffff / 360 ## A name.
+const DEGREE: int = 182
 const SPIN_LEAST: int = 33
-const SPIN_RADIUS: float = 524.0
+const SPIN_ROUND: int = 3290 ## `CalcRadialAngle`, of 524 dots.
 enum Colours { DEFAULT = 0, SINNOH = 1, BUTTONS = 3, RESULTS = 4, NATIONAL = 25 }
 enum Member { WHEEL = 27, MAIN = 28, SUB = 29, WHEEL_MAP = 37, MAIN_MAP = 38, PICTURE_MAP = 39, SUB_MAP = 41 }
 const KEYS: Dictionary[StringName, int] = {&"open": PokeButton.A, &"search": PokeButton.X, &"switch": PokeButton.SELECT, &"quit": PokeButton.B}
@@ -50,7 +51,7 @@ var _faster: int = SPEED_UPS
 var _leap: int = 0
 var _spin: int = 0 ## What the pen gives the wheel, clockwise.
 var _grip: float = 0.3
-var _angle: float = 0.0
+var _angle: int = 0
 var _pen := Gen4Pad.NO_TOUCH
 var _buttons: Dictionary[StringName, Gen4PokedexButton] = {}
 
@@ -116,7 +117,7 @@ func _write_counts() -> void:
 func _open_bottom() -> void:
 	_bottom.clear()
 	_buttons.clear()
-	_angle = 0.0
+	_angle = 0
 	var screen: Gen4Surface = _bottom.surface
 	screen.colours.load(_bottom.files, Gen4PokedexArt.ARCHIVE, Colours.DEFAULT)
 	if order.filtered or order.national:
@@ -215,7 +216,7 @@ func _place_names() -> void:
 		for part: Node2D in [_tags[tag], _balls[tag], _names[tag]]:
 			part.set(&"row", FADED[far])
 			part.z_index = Gen4Surface.depth(2, 30 + 2 * far - int(part != _tags[tag]))
-	_bar.position.y = BAR.y + order.at * BAR.z / maxi(order.species.size(), 1)
+	_bar.position.y = BAR.y + (order.at * NdsFixed.over(BAR.z, maxi(order.species.size(), 1)) >> NdsFixed.SHIFT)
 	var shown: CanvasItem = _picture if _picture != null else _unseen
 	shown.modulate.a = float(WHOLE - _left) / WHOLE
 
@@ -260,13 +261,13 @@ func _settle() -> void:
 
 func _place() -> void:
 	_place_names()
-	var turned: float = _angle
+	var turned: int = _angle
 	if _spin == 0:
-		turned -= _way * WHEEL_STEP * float(WHOLE - _left) / WHOLE
+		turned -= _way * (WHEEL_STEP * (WHOLE - _left) / WHOLE)
 		if _left == 0:
 			_angle = turned
 			_way = 0
-	_bottom.surface.turn(3, turned, WHEEL)
+	_bottom.surface.turn(3, (turned & 0xffff) / DEGREE, WHEEL)
 
 
 func _ask(pad: Gen4Pad) -> void:
@@ -337,7 +338,7 @@ func _roll(pad: Gen4Pad) -> void: ## `ov21_021D8434` and `ov21_021D82A8`: the pe
 	else:
 		_pen = Gen4Pad.NO_TOUCH
 	_grip = clampf(_grip + (0.2 if absi(_spin) >= 64 else -0.01), 0.3, 1.0)
-	_angle += rad_to_deg(float(_spin) / SPIN_RADIUS) * _grip
+	_angle += floori(_spin * 0xffff / SPIN_ROUND * _grip)
 	if _left == 0 and (pace == 0 or not _go(-signi(pace))):
 		_way = 0
 		_spin = _spin if pace == 0 else 0

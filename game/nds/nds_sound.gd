@@ -1,9 +1,8 @@
 class_name NdsSound
 extends RefCounted
 
-## The sound library a Nintendo DS game calls (`NNS_SND`): plays an archive's sequences by number
-## and moves their volumes once a frame, over [NdsSoundDriver]. A handle names the sequence last
-## started through it. Ported from the disassembly of `NNS_SND_player.s` and `NNS_SND_fader.s`.
+## The sound library a Nintendo DS game calls (`NNS_SND`): plays an archive's sequences by number and moves their volumes once a frame, over
+## [NdsSoundDriver]. A handle names the sequence last started through it. Ported from the disassembly of `NNS_SND_player.s` and `NNS_SND_fader.s`.
 
 const NONE: int = NdsSoundArchive.NONE
 const EVERY_TRACK: int = 0xFFFF
@@ -207,8 +206,7 @@ func frame() -> void:
 			_cut(player)
 
 
-## One step of the driver and its sound, some 230 samples at 44100 Hz; the array is used again
-## by the next call.
+## One step of the driver and its sound, some 230 samples at 44100 Hz; the array is used again by the next call.
 func render() -> PackedVector2Array:
 	driver.step()
 	_due += driver.mixer.rate * NdsSoundTables.TICK_CYCLES / NdsSoundTables.TICK_CLOCK

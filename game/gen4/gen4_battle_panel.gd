@@ -352,8 +352,8 @@ func _open_moves() -> void:
 		var type: int = moves[slot]["type"]
 		var rise := Vector2i(0, MOVE_MARKS_RISE[slot] if _heart_gold else 0)
 		var inks: Vector3i = pp_inks(moves[slot]["pp"], moves[slot]["max_pp"])
-		menu.colour_row(MOVE_ROW + slot, type_colours(kinds, type))
-		menu.sprite(slot, Gen4TypeIcons.type(page.data, type), 0, MOVE_MARKS[slot][0] - rise, Gen4BattlePanelMenu.Row.TYPES + Gen4TypeIcons.TYPE_ROWS[type])
+		menu.colour_row(MOVE_ROW + slot, type_colours(kinds, page.data.type_like(type)))
+		menu.sprite(slot, Gen4TypeIcons.type(page.data, type), 0, MOVE_MARKS[slot][0] - rise, Gen4BattlePanelMenu.Row.TYPES + Gen4TypeIcons.row_of(page.data, type))
 		menu.write(slot, text(Text.PP), MOVE_MARKS[slot][1] - rise, inks, 4, Gen4Font.SYSTEM, false)
 		menu.write(slot, text(Text.COUNT, {0: _wide(moves[slot]["pp"]), 1: _wide(moves[slot]["max_pp"])}), MOVE_MARKS[slot][2] - rise, inks, 4, Gen4Font.SYSTEM, false)
 

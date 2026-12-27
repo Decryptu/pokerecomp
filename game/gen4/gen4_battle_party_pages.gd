@@ -94,7 +94,7 @@ func _put_status(button: int, mon: Dictionary, at: Vector2i) -> Gen4Sprite:
 
 
 func _put_type(button: int, type: int, at: Vector2i) -> void:
-	screen.sprite(button, Gen4TypeIcons.type(data, type), 0, at, Row.TYPES + Gen4TypeIcons.TYPE_ROWS[type], 0)
+	screen.sprite(button, Gen4TypeIcons.type(data, type), 0, at, Row.TYPES + Gen4TypeIcons.row_of(data, type), 0)
 
 
 func _name_of(mon: Dictionary) -> String:

@@ -103,7 +103,7 @@ func open(on_cover: bool = true, strip_in: bool = false) -> void: ## [param stri
 	_name = _art.window(NAME)
 	for index: int in 3:
 		_marks.append(_art.button([5, 8, BAR_SEQUENCE][index], Vector2i(BAR_X, [12, 140, 64][index]), 20 if index < 2 else 10))
-	_marks.append(_art.button(4, Vector2i(BAR_X, 76), 20))
+	_marks.append(_art.button(4, Vector2i(BAR_X, 76), 21))
 	_cursor = _art.button(1, FIRST, 0)
 	_cursor.row = 0
 	_languages = [_art.button(24, ARROWS[0], 10, 0), _art.button(25, ARROWS[1], 10, 0), _art.sprite(Gen4HeartGoldPokedexArt.FLAGS, Gen4HeartGoldPokedexArt.Colours.FLAGS, 0, FLAG, 10, 0)]

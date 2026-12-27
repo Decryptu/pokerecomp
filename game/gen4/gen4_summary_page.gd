@@ -247,7 +247,7 @@ func _change_mon(by: int) -> void:
 func _cry() -> void:
 	var delay: int = marks.move_picture(mon())
 	if not bool(mon()["egg"]):
-		sounds.append({"kind": "cry", "species": int(mon()["species"]), "form": int(mon()["form"]), "delay": delay})
+		sounds.append(Gen4ChatotCry.row_for(mon(), delay))
 
 
 func _press() -> void:

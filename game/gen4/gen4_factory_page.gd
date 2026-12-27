@@ -406,7 +406,7 @@ func _show_names() -> void:
 	for index: int in rows.size():
 		var mon: Dictionary = _mon(rows[index])
 		_names[index].colours(15, 2, 0)
-		_names[index].write(Gen4Font.of(data), data.gen4_names(&"species_names")[int(mon["species"])])
+		_names[index].write(Gen4Font.of(data), Gen4Records.species_name(data, int(mon["species"])))
 		var gender: int = Gen4Mon.gender(data, mon)
 		if gender < 2:
 			_tint(_names[index], gender)

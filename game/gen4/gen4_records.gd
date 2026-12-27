@@ -80,6 +80,16 @@ static func move_name(data: GameData, move: int) -> String:
 	return names[move] if move < names.size() else String(data.move(move)["name"])
 
 
+static func species_name(data: GameData, species: int) -> String:
+	var names: PackedStringArray = data.gen4_names(&"species_names")
+	return names[species] if species < names.size() else String(data.species(species)["name"])
+
+
+static func type_name(data: GameData, type: int) -> String:
+	var names: PackedStringArray = data.gen4_names(&"type_names")
+	return names[type] if type < names.size() else data.type_name(type)
+
+
 static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedStringArray:
 	return Gen4Text.bank(files.member(&"msg", bank_number(id, name)))
 

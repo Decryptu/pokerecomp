@@ -89,7 +89,7 @@ func _button(place: Rect2i, shape: int, entry: int, rows: Vector2i) -> Gen4Poked
 	if entry >= 0:
 		var text: String = Gen4PokedexText.say(_art.data, entry)
 		words = _art.words(BUTTONS, rows.x, Vector2i(10, 2))
-		words.position = place.position + Vector2i(-_art.font().text_width(text) / 2, WORDS_RISE)
+		words.position = place.position + Vector2i(-_art.font().text_width(text) >> 1, WORDS_RISE)
 		words.write(_art.font(), text)
 	var shown: Gen4Sprite = _art.sprite(Gen4PokedexArt.SEARCH_BUTTONS, BUTTONS, shape, place.position, 32)
 	return Gen4PokedexButton.new(shown, Rect2i(place.position - place.size / 2, place.size), words, rows)

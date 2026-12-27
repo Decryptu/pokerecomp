@@ -10,6 +10,7 @@ var data: GameData
 var state: Gen4State
 var audio: Object ## A [Gen4Audio], or null where nothing is heard.
 var save := Callable() ## `func(state: Gen4State) -> bool`; without one nothing can be saved.
+var around := Callable() ## `func() -> Array[Gen4Peer]`: the consoles within reach of the wireless.
 var has_save: bool = false
 var ended: bool = false ## The credits have run: the save screen follows.
 var left: bool = false ## The player chose HOME: the launcher follows, and nothing is saved.
@@ -34,6 +35,7 @@ func step(pad: Gen4Pad) -> void: ## One 30 Hz step, for the page on top alone.
 	pad.mode = int(state.options.get("button_mode", Gen4Pad.Mode.NORMAL))
 	if audio != null:
 		audio.game_options["stereo"] = int(state.options.get("sound", 0)) == 0
+		audio.chatot_cry = String(state.extra.get(Gen4ChatotCry.KEY, ""))
 	shown.advance(pad)
 	_hear(shown)
 	for over: Array in shown.opened:
@@ -56,6 +58,10 @@ func push(shown: Gen4Page, then: Callable = Callable()) -> void: ## [param then]
 		_pages.append([shown, Gen3Game.kept(then)])
 	elif then.is_valid():
 		then.call({})
+
+
+func peers() -> Array[Gen4Peer]:
+	return around.call() if around.is_valid() else ([] as Array[Gen4Peer])
 
 
 func enter_field() -> void: ## Where the state stands, or where a new game starts; after days away the Journal is read first.

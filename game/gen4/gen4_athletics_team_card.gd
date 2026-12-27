@@ -100,7 +100,7 @@ func show(mon: Dictionary, drinks: bool) -> void: ## `{}` for nobody; only those
 	var sex: int = Gen4Mon.gender(_data, mon)
 	_write(_name, mon["nickname"])
 	_write(_sex, "" if sex > 1 else _texts[Says.MALE + sex], 7 - 4 * (sex & 1), 8 - 4 * (sex & 1), 4)
-	_write(_won, Gen4Text.filled(_texts[Says.MEDALS_WON], {0: _data.gen4_names(&"species_names")[species]}))
+	_write(_won, Gen4Text.filled(_texts[Says.MEDALS_WON], {0: Gen4Records.species_name(_data, species)}))
 	var made: Array = Gen4Pics.of(_data, species, sex, Gen4Pics.Face.FRONT, Gen4Mon.is_shiny(mon), int(mon["form"]), int(mon["personality"]))
 	_picture.show_cells(made[0])
 	_picture.playing = false

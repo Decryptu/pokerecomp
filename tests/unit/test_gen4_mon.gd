@@ -161,3 +161,11 @@ func test_what_diamond_numbers_lower_is_read_as_platinum_numbers_it() -> void:
 		var held: Array = [PackedByteArray(), PackedByteArray([0, 0, 1]), PackedByteArray([0, 0, 2])]
 		var items: Array = Gen4Records.items(row[0], Gen4Files.from_members({&"msg": banks, &"table/item_archives": [archive], &"item_data": held}))
 		assert_eq(items.map(func(item: Dictionary) -> int: return item["hold_effect"]), row.slice(1), String(row[0]))
+
+
+func test_a_ball_of_johtos_has_a_byte_of_its_own() -> void: # The byte that the other games know says a Poké Ball.
+	var owner: Dictionary = {"ot_id": 1, "ot_name": "P", "ot_gender": 0}
+	for row: Array in [[RomRegistry.HEARTGOLD, 499, 4, 24], [RomRegistry.HEARTGOLD, 2, 2, 2], [RomRegistry.PLATINUM, 2, 2, 0]]:
+		var mon: Dictionary = _made(5, {}, _data(row[0]))
+		Gen4Mon.set_catch_data(_data(row[0]), mon, owner, row[1], 0, 0)
+		assert_eq([mon["ball"], mon["ball_hgss"]], [row[2], row[3]])

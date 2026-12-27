@@ -66,10 +66,9 @@ func _turn(which: int, by: int) -> void: ## `GetTypeAfterShift`; the second type
 
 
 func _show() -> void:
-	var names: PackedStringArray = watch.data.gen4_names(&"type_names")
 	for which: int in _boxes.size():
 		_boxes[which].fill(PAPER)
-		_boxes[which].write_centred(font(), text(Bank.MOVE_TESTER, NO_TYPE) if _types[which] == NONE else names[_types[which]])
+		_boxes[which].write_centred(font(), text(Bank.MOVE_TESTER, NO_TYPE) if _types[which] == NONE else Gen4Records.type_name(watch.data, _types[which]))
 	var count: int = marks(watch.data.gen4_type_chart(), _types[0], _types[1], _types[2])
 	_verdict.fill(PAPER)
 	_verdict.write(font(), text(Bank.MOVE_TESTER, count), 0, 0)

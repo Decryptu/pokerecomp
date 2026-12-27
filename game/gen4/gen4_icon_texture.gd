@@ -15,7 +15,7 @@ var _colour_table := PackedByteArray()
 
 static func of(files: Gen4Files, number: int) -> Gen4IconTexture: ## By [method Gen4Pics.icon_number]; null for none.
 	var member: int = Gen4Pics.ICON_FIRST + number
-	if number <= 0 or member >= files.count(&"poke_icon"):
+	if number <= 0 or not files.holds(&"poke_icon", member):
 		return null
 	var out := Gen4IconTexture.new()
 	out._draw(Gen4Cells.open(files, &"poke_icon", member, CELLS, ANIMATION))

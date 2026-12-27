@@ -44,7 +44,7 @@ func _init(game_data: GameData, summary_facts: Gen3SummaryFacts, screen_font: Ge
 
 
 func type_icon(type: int) -> Image: # `BlitMenuInfoIcon`.
-	return _cached([&"type", type], func() -> Image: return Gen3BagView.info_icon(data.gen3_assets(&"bag_ui"), Gen3BagView.TYPE_ICONS[type], 32))
+	return _cached([&"type", type], func() -> Image: return Gen3BagView.type_plate(data, font, type))
 
 
 func draw(canvas: Gen3Canvas, screen: Gen3SummaryScreen) -> void:

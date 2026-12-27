@@ -410,6 +410,12 @@ func _build_game(pane: VBoxContainer) -> void:
 
 func _build_advanced(pane: VBoxContainer) -> void:
 	pane.add_child(Gen2LauncherUI.switch(
+		_theme, &"download", "Look for updates", _options.check_updates,
+		func(on: bool) -> void:
+			_options.check_updates = on
+			_persist()
+	).with_note("Asks GitHub for a newer version each time the launcher starts."))
+	pane.add_child(Gen2LauncherUI.switch(
 		_theme, &"bug", "Dev cartridges", _options.dev_cartridges,
 		func(on: bool) -> void:
 			_options.dev_cartridges = on

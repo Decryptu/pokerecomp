@@ -262,7 +262,7 @@ func _show_move() -> void:
 			var shown: Dictionary = data.move(_moves[index])
 			var type: int = int(shown["contest_type"]) + CONTEST_TYPES if _contest else int(shown["type"])
 			_plates[row].show_cells(Gen4TypeIcons.type(data, type))
-			_plates[row].row = PLATE_ROW + Gen4TypeIcons.TYPE_ROWS[type]
+			_plates[row].row = PLATE_ROW + Gen4TypeIcons.row_of(data, type)
 	_write(TITLE, _texts[Entry.CONTEST if _contest else Entry.BATTLE], PALE, true)
 	var move: int = _list.value()
 	_class.visible = not _contest and move != Gen4List.CANCEL

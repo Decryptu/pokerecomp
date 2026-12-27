@@ -118,7 +118,7 @@ func _named(foe: Dictionary, ai: int = AI) -> Dictionary:
 
 
 func _seated(foe: Dictionary, ai: int, won: String, lost: String) -> Dictionary: ## With the last words of whoever won or lost.
-	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai": ai, "items": [], "won": won, "lost": lost}
+	return {"class": foe["class"], "class_name": Gen4Records.texts(_data.id, _files, &"trainer_classes")[int(foe["class"])], "name": foe["name"], "ai_flags": ai, "items": [], "won": won, "lost": lost}
 
 
 func _leveled(mon: Dictionary) -> Dictionary: ## A copy, whose level nothing earned here raises, down to 50.

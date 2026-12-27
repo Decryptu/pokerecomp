@@ -173,7 +173,10 @@ func types_of(species: int, form: int, at: Vector2i = Vector2i(170, 72)) -> Arra
 	var both: Array = Gen4Mon.types(data, {"species": species, "form": form})
 	for index: int in both.size():
 		if index == 0 or both[index] != both[0]:
-			out.append(sprite(TYPES, 13, TYPE_PLATES[int(both[index])], at + Vector2i(50 * index, 0), 32))
+			var like: int = data.type_like(both[index])
+			out.append(sprite(TYPES, 13, TYPE_PLATES[like], at + Vector2i(50 * index, 0), 32))
+			if like != both[index]:
+				out[-1].show_cells(Gen4TypeIcons.named(data, cells(TYPES), int(cells(TYPES).sequences[TYPE_PLATES[like]]["frames"][0]["cell"]), both[index], Gen4HeartGoldPokedexArt.PLATE_INKS))
 	return out
 
 

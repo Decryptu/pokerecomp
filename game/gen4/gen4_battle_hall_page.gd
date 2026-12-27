@@ -124,14 +124,14 @@ func _write() -> void:
 		if type == Gen4FrontierBattleHall.SUMMARY:
 			continue
 		var corner := Vector2i(square % WIDE, square / WIDE) * STEP
-		window.write(font, data.gen4_names(&"type_names")[type], corner.x + 1, corner.y + 16)
+		window.write(font, Gen4Records.type_name(data, type), corner.x + 1, corner.y + 16)
 		if square != MATRON:
 			window.colours(15, 14, 0)
 			Gen4Digits.number(window, data, _shown_rank(square), corner + Vector2i(18, 4))
 			window.colours(1, 2, 0)
 	_name = text_window(board, TALK_LAYER, NAME)
 	_name.colours(1, 2, 0)
-	_name.write(font, data.gen4_names(&"species_names")[int(rules.fighters()[0]["species"])])
+	_name.write(font, Gen4Records.species_name(data, int(rules.fighters()[0]["species"])))
 
 
 func _shown_rank(square: int) -> int:
@@ -234,7 +234,7 @@ func _agree() -> bool:
 	_icon.visible = false
 	_cursor.play(Anim.ASKED)
 	var told: Array[bool] = []
-	_talk.ask(Gen4Text.filled(texts[Entry.MATRON if _matron else Entry.SURE], {0: data.gen4_names(&"type_names")[Gen4FrontierBattleHall.GRID[at]], 1: str(_shown_rank(at))}), told.append, true)
+	_talk.ask(Gen4Text.filled(texts[Entry.MATRON if _matron else Entry.SURE], {0: Gen4Records.type_name(data, Gen4FrontierBattleHall.GRID[at]), 1: str(_shown_rank(at))}), told.append, true)
 	while told.is_empty():
 		await stepped
 	if not told[0]:

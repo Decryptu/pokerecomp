@@ -12,6 +12,7 @@ const CAUGHT: Array[int] = [29, 30, 31]
 const PLATES := Vector2i(33, 34) ## Cells and animations of the types.
 enum Colours { TOUCH = 2, BUTTONS = 15, UPPER = 18, CAUGHT = 32, PLATES = 35, FLAGS = 56 }
 const PLATE_MEMBERS: Array[int] = [36, 42, 50, 46, 44, 41, 47, 43, 45, 36, 37, 39, 38, 40, 51, 49, 52, 48] ## By type.
+const PLATE_INKS := Vector2i(14, 15)
 const PLATE_ROWS: Array[int] = [0, 2, 0, 3, 1, 1, 3, 2, 0, 0, 2, 2, 1, 1, 1, 0, 2, 3]
 const PLATE := Vector2i(168, 72)
 const PLATE_STEP: int = 49
@@ -72,6 +73,8 @@ func plates(species: int, form: int) -> void:
 	for index: int in both.size():
 		var type: int = both[index]
 		if index == 0 or type != both[0]:
-			var out: Gen4Sprite = surface.sprite(Gen4Cells.open(files, archive, PLATE_MEMBERS[type], PLATES.x, PLATES.y).one_row(), 0, PLATE + Vector2i(PLATE_STEP * index, 0), 3, 10)
+			var like: int = data.type_like(type)
+			var plate: Gen4Cells = Gen4Cells.open(files, archive, PLATE_MEMBERS[like], PLATES.x, PLATES.y).one_row()
+			var out: Gen4Sprite = surface.sprite(plate if like == type else Gen4TypeIcons.named(data, plate, 0, type, PLATE_INKS), 0, PLATE + Vector2i(PLATE_STEP * index, 0), 3, 10)
 			out.palette = colours(Colours.PLATES)
-			out.row = PLATE_ROWS[type]
+			out.row = PLATE_ROWS[like]

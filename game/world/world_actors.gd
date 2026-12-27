@@ -202,6 +202,11 @@ func _resolve_request(entry: Variant) -> Dictionary:
 			"kind": kind, "id": StringName(row.get("id", &"")), "direction": direction,
 			"tag": StringName(row.get("tag", &"")),
 		}
+	if kind == REQUEST_BATTLE and row.has("trainer"):
+		var trainer: int = int(row["trainer"])
+		var index: int = int(row.get("index", 0))
+		return {} if (_world.data.trainer_party(trainer, index).get("party", []) as Array).is_empty() else {
+			"kind": kind, "values": {"kind": &"trainer", "trainer_group": trainer, "trainer_id": index, "mod_tag": StringName(row.get("tag", &""))}}
 	var named: Dictionary = Gen2WorldBattleAdapter.mod_wild(_world.data, row)
 	if named.has("refused"):
 		return {}

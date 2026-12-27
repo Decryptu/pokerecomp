@@ -59,7 +59,7 @@ func _init(data: GameData, species: int, time: int, kanto: bool) -> void:
 func _find(found: Array[Dictionary], field: bool, list: int, species: int, kind: Kind) -> void:
 	var maps: PackedByteArray = Gen4Tables.of(_files, &"dex_fields" if field else &"dex_caves")
 	var places: PackedByteArray = _files.member(ARCHIVE, Member.FIELDS if field else Member.CAVES)
-	var listed: PackedInt32Array = _files.member(ARCHIVE, Member.FIRST_LIST + list * SPECIES + species).to_int32_array()
+	var listed: PackedInt32Array = _files.member(ARCHIVE, Member.FIRST_LIST + list * SPECIES + species).to_int32_array() if species < SPECIES else PackedInt32Array()
 	for number: int in listed.slice(0, -1):
 		var at: int = number * (FIELD_SIZE if field else CAVE_SIZE)
 		if at + 3 >= places.size() or (places[at] >= KANTO) != _kanto:

@@ -1,9 +1,8 @@
 class_name NdsModelAnimation
 extends RefCounted
 
-## The Nintendo DS model animations that change materials: NSBTA moves textures, NSBTP swaps them,
-## NSBMA changes colours; and NSBVA, which hides nodes. A frame is a whole number of 30 Hz steps.
-## Joints are [NdsModelJoints]' work. The rows a target needs come from [NdsModelAtlas].
+## The Nintendo DS model animations that change materials: NSBTA moves textures, NSBTP swaps them, NSBMA changes colours; and NSBVA, which hides
+## nodes. A frame is a whole number of 30 Hz steps. Joints are [NdsModelJoints]' work. The rows a target needs come from [NdsModelAtlas].
 
 enum { SHIFTS, PICTURES, COLOURS, SHOWN }
 
@@ -48,9 +47,8 @@ static func _read(bytes: PackedByteArray, which: int, at: int) -> NdsModelAnimat
 	return out
 
 
-## Which two values make a frame's, and the first one's weight out of four (`getTexSRTAnmVal_`,
-## `getTransData_`): [param step] is one of the two step bits, [param last] the last frame stored
-## every step, after which each frame has its own value.
+## Which two values make a frame's, and the first one's weight out of four (`getTexSRTAnmVal_`, `getTransData_`): [param step] is one of the two step
+## bits, [param last] the last frame stored every step, after which each frame has its own value.
 static func between(frame: int, step: int, last: int) -> Vector3i:
 	if step & (HALVES | QUARTERS) == 0:
 		return Vector3i(frame, frame, FULL)

@@ -178,6 +178,27 @@ func test_a_mods_item_is_named_pictured_sold_and_stands_for_a_trade() -> void:
 	assert_eq(Gen4Records.item_text(data, cord), "????????", "its mod is gone")
 
 
+func test_a_mods_trainer_type_and_species_stand_among_the_cartridges() -> void:
+	var data := Shelf.new()
+	data.id = RomRegistry.PLATINUM
+	data.generation = RomRegistry.GEN4
+	data._trainers = [{"name": "Tia", "class": 2, "class_name": "Lass", "party": [{"species": 1, "level": 5}]}]
+	data._overlay = Gen2ContentOverlay.shared()
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
+	var own: int = host.first_content_number()
+	assert_eq(host.register_content(Gen2ContentOverlay.KIND_TRAINER, &"mod", own, {"name": "Tamer"})["reason"], &"invalid_content_trainer", "without a party")
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_TRAINER, &"mod", own, {"name": "Tamer", "trainers": [{"name": "Mira", "party": [{"species": own, "level": 9}]}, {"name": "Otto", "party": [{"species": 16, "level": 4}]}]})["ok"])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_TYPE, &"mod", own, {"name": "Plasma", "like": &"electric"})["ok"])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, &"mod", own, {"name": "Emberkit", "like": 37})["ok"])
+	assert_eq([data.trainer(own)["class_name"], data.trainer_party(own)["party"][0]["species"], data.trainer_party(own, 1)["name"], data.trainer_party(own, 2)], ["Tamer", own, "Otto", {}])
+	assert_eq([data.type_like(own), data.type_like(5), data.species_like(own), Gen4Records.species_name(data, own)], [13, 5, 37, "Emberkit"])
+	assert_true(host.patch_content(Gen2ContentOverlay.KIND_TRAINER, &"mod", 1, {"class": own})["ok"])
+	assert_eq([data.trainer(1)["name"], data.trainer(1)["class_name"]], ["Tia", "Tamer"], "a map's trainer in the mod's class")
+	Gen2ModHost.reset()
+	assert_eq([data.has_species(own), Gen4Records.species_name(data, own), data.trainer(1)["class_name"]], [false, "????????", "Lass"], "its mod is gone")
+
+
 func test_a_mods_effect_is_a_battle_script_and_its_move_has_what_it_leaves_out() -> void:
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	host.set_target_game(RomRegistry.PLATINUM)

@@ -1,12 +1,9 @@
 class_name PokeUpdateCheck
 extends RefCounted
 
-## Compares this build against the project's published releases. Everything here
-## is pure: no HTTP and no filesystem, so the version rules and the shape of a
-## release feed are testable without a network. The launcher owns the request, the
-## way [PokeModIndex] leaves fetching to its dialog. The check never runs on its
-## own: it reaches a third party and reports that this build exists, so it happens
-## when the player asks and not before.
+## Compares this build against the project's published releases. Everything here is pure: no HTTP and no filesystem, so the version rules and the
+## shape of a release feed are testable without a network. The launcher owns the request, the way [PokeModIndex] leaves fetching to its dialog, and
+## [PokeUpdater] the install.
 
 const RELEASES_API: String = "https://api.github.com/repos/Decryptu/pokerecomp/releases/latest"
 const RELEASES_PAGE: String = "%s/releases" % PokeAppVersion.REPOSITORY
@@ -22,15 +19,13 @@ enum Status {
 }
 
 
-## The running build, kept in code so the launcher can identify development
-## builds before a GitHub release exists.
+## The running build, kept in code so the launcher can identify development builds before a GitHub release exists.
 static func current_version() -> String:
 	return PokeAppVersion.VERSION
 
 
-## Splits a version into comparable integers. A leading "v" is accepted because
-## tags usually carry one, and any trailing prerelease or build suffix is cut,
-## since ordering those is a promise this does not need to make.
+## Splits a version into comparable integers. A leading "v" is accepted because tags usually carry one, and any trailing prerelease or build suffix is
+## cut, since ordering those is a promise this does not need to make.
 static func parse_version(raw: String) -> Array[int]:
 	var text: String = raw.strip_edges().lstrip("vV")
 	for separator: String in ["-", "+", " "]:
@@ -60,7 +55,7 @@ static func compare_versions(left: String, right: String) -> int:
 
 
 ## Reads GitHub's latest-release document into the fields the launcher shows.
-## Returns { ok, version, name, url, published } or { ok: false, reason }.
+## Returns { ok, version, name, url, published, asset } or { ok: false, reason }.
 static func parse_release(text: String) -> Dictionary:
 	if text.length() > MAX_RESPONSE_BYTES:
 		return {"ok": false, "reason": &"release_too_large"}
@@ -78,12 +73,48 @@ static func parse_release(text: String) -> Dictionary:
 		"name": String(row.get("name", tag)).strip_edges(),
 		"url": url if url.begins_with("https://") else RELEASES_PAGE,
 		"published": String(row.get("published_at", "")).strip_edges(),
+		"asset": asset_for(row.get("assets"), tag, asset_suffix()),
 	}
 
 
-## What to tell the player, given this build and whatever the request returned.
-## A 404 is the repository having published nothing yet, which is an answer
-## rather than a failure: the check worked, there is simply no release.
+## How a release names the file for a system. Empty where it is not installed from one.
+static func asset_suffix(
+	system: String = OS.get_name(), machine: String = Engine.get_architecture_name()
+) -> String:
+	var arch: String = "arm64" if machine == "arm64" else "x86_64"
+	match system:
+		"Windows":
+			return "windows-%s.exe" % arch
+		"Linux":
+			return "linux-%s" % arch
+		"macOS":
+			return "macos.zip"
+		"Android":
+			return "android.apk"
+	return ""
+
+
+## { url, size, sha256 } of the file ending in [param suffix], or nothing. The address
+## is worked out rather than read, so that no reply can send the download elsewhere.
+static func asset_for(assets: Variant, tag: String, suffix: String) -> Dictionary:
+	var file: String = "pokerecomp-%s-%s" % [tag.lstrip("vV"), suffix]
+	if suffix.is_empty() or assets is not Array or not file.is_valid_filename():
+		return {}
+	for raw: Variant in assets:
+		if raw is not Dictionary or raw.get("name") != file:
+			continue
+		var digest: PackedStringArray = String(raw.get("digest", "")).split(":")
+		if digest.size() == 2 and digest[0] == "sha256" and digest[1].length() == 64:
+			return {
+				"url": "%s/download/%s/%s" % [RELEASES_PAGE, tag, file],
+				"size": int(raw.get("size", 0)),
+				"sha256": digest[1].to_lower(),
+			}
+	return {}
+
+
+## What to tell the player, given this build and whatever the request returned. A 404 is the repository having published nothing yet, which is an
+## answer rather than a failure: the check worked, there is simply no release.
 static func status_for(http_code: int, body: String, current: String = "") -> Dictionary:
 	var running: String = current if not current.is_empty() else current_version()
 	if http_code == 404:
@@ -106,6 +137,7 @@ static func status_for(http_code: int, body: String, current: String = "") -> Di
 		"name": release["name"],
 		"url": release["url"],
 		"published": release["published"],
+		"asset": release["asset"],
 	}
 
 

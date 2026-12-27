@@ -81,9 +81,10 @@ func _show() -> void: ## All that was chosen.
 	var letters: int = Gen4PokedexText.Entry.ABC + _order.letters - 1 if _order.letters != 0 else Gen4PokedexText.Entry.NO_LETTERS
 	_write_value(0, Gen4PokedexText.Entry.NUMERICAL + _order.order)
 	_write_value(1, letters)
+	var none: int = Gen4PokedexText.Entry.NO_TYPE if Gen4Layout.family(page.data.id) == &"diamond" else Gen4PokedexText.Entry.DASH
 	for index: int in 2:
 		var type: int = _order.types[index]
-		_write_value(2 + index, Gen4PokedexSearchPanel.TYPE_WORDS[type] if type != 0 else Gen4PokedexText.Entry.DASH)
+		_write_value(2 + index, Gen4PokedexSearchPanel.TYPE_WORDS[type] if type != 0 else none)
 	_body.visible = _order.body != 0
 	_body.play(FIRST_BODY + maxi(_order.body, 1))
 

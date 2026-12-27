@@ -169,7 +169,7 @@ func _open_screens() -> void:
 	_title = bottom.window(Layer.TEXT, TITLE_AREA, TEXT_ROW)
 	_about = bottom.window(Layer.TEXT, ABOUT_AREA, SIGN_ROW)
 	for area: Rect2i in SIGNS:
-		_signs.append(bottom.window(Layer.TEXT, area, SIGN_ROW))
+		_signs.append(bottom.window(Layer.TEXT, area))
 		_signs[-1].visible = false
 	for window: Gen4Window in [_name, _title, _about]:
 		window.colours(Gen4Font.INK, Gen4Font.SHADOW, 0)

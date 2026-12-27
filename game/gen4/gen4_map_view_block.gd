@@ -1,9 +1,8 @@
 class_name Gen4MapViewBlock
 extends Node3D
 
-## One 32 by 32 tile block of a map: `land_data.c`'s ground and props as a single mesh, made on a
-## worker thread by [method build] and put in the scene by [method attach]. Props that move on
-## their own, or that something plays with, stand beside it.
+## One 32 by 32 tile block of a map: `land_data.c`'s ground and props as a single mesh, made on a worker thread by [method build] and put in the scene
+## by [method attach]. Props that move on their own, or that something plays with, stand beside it.
 
 const UNDER := Vector3(0.2, -0.2, 0.0) ## How far the second ground is off, less than a pixel of the DS.
 
@@ -21,8 +20,7 @@ var _instance: MeshInstance3D
 var _stale: bool = false
 
 
-## [param areas] are the areas to try, the likeliest first: the ground of a zone nobody warped to
-## is drawn with the textures of its own area.
+## [param areas] are the areas to try, the likeliest first: the ground of a zone nobody warped to is drawn with the textures of its own area.
 func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, areas: Callable) -> void:
 	_atlas = atlas
 	land = Gen4Land.parse(files.member(&"land_data", member))
@@ -68,9 +66,8 @@ func _gather() -> ArrayMesh:
 	return all.mesh(_atlas.materials)
 
 
-## The ground is drawn a second time a little off and behind, under everything: where a long edge
-## meets two short ones the renderer leaves a pixel out now and then, and the black behind it
-## would twinkle as the camera moves.
+## The ground is drawn a second time a little off and behind, under everything: where a long edge meets two short ones the renderer leaves a pixel out
+## now and then, and the black behind it would twinkle as the camera moves.
 func attach(backing: ShaderMaterial) -> void:
 	_instance = _stand(_mesh)
 	var under: MeshInstance3D = _stand(_under)

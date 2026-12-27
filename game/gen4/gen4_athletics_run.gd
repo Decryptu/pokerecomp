@@ -57,7 +57,7 @@ func _opponent(number: int) -> Dictionary: ## `ov96_021E8484`
 	var mons: Array[Dictionary] = []
 	for index: int in Gen4Athletics.TEAM:
 		var species: int = row.decode_u16(index * 2)
-		mons.append({"species": species, "form": 0, "personality": 0xFF, "trainer_id": 0, "nickname": data.gen4_names(&"species_names")[species]}) ## A personality that is a female's only where all are.
+		mons.append({"species": species, "form": 0, "personality": 0xFF, "trainer_id": 0, "nickname": Gen4Records.species_name(data, species)}) ## A personality that is a female's only where all are.
 	return {
 		"name": data.gen4_text(NAMES)[row[Row.NAME]], "picture": files.member(&"table/athlete_pictures").decode_u16(number * 2), "line": row[Row.LINE],
 		"mons": mons, "stars": mons.map(usual), "did": _nothing_done(),

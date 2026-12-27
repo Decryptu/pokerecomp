@@ -1,9 +1,8 @@
 class_name NdsModelMesh
 extends RefCounted
 
-## Triangles ready for the renderer, gathered from any number of models in three groups: solid,
-## cut out (some texels empty) and blended. Every material is a row of one [NdsModelAtlas], so a
-## whole map block is at most three draws however many textures it has.
+## Triangles ready for the renderer, gathered from any number of models in three groups: solid, cut out (some texels empty) and blended. Every
+## material is a row of one [NdsModelAtlas], so a whole map block is at most three draws however many textures it has.
 
 enum { SOLID, CUTOUT, BLENDED }
 

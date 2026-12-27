@@ -1,12 +1,10 @@
 class_name Gen4MapViewLight
 extends RefCounted
 
-## `area_light.c`: a map's light through the day. A text file of templates, each good until a time:
-## four lights, then the four material colours land and outdoor props are drawn with. It also keeps
-## what the hour does to a person's shadow, which slides from one look to the next.
+## `area_light.c`: a map's light through the day. A text file of templates, each good until a time: four lights, then the four material colours land
+## and outdoor props are drawn with. It also keeps what the hour does to a person's shadow, which slides from one look to the next.
 
-## `ov01_02206450`. Diamond and Pearl have the first three; Platinum packs its own in `arealight`,
-## which HeartGold still carries and never opens.
+## `ov01_02206450`. Diamond and Pearl have the first three; Platinum packs its own in `arealight`, which HeartGold still carries and never opens.
 const LOOSE: Array[StringName] = [&"area00light.txt", &"area01light.txt", &"area02light.txt", &"dun20_01light.txt", &"dun20_02light.txt"]
 const LIGHTHOUSE_DARK: int = 3 ## While its Pokémon is ill,
 const LIGHTHOUSE_LIT: int = 4 ## and once it is well (`ov01_021E6580`).

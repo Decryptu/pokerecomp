@@ -197,6 +197,8 @@ static func _write_c(mon: Dictionary, c: PackedByteArray) -> void:
 
 
 static func _write_d(mon: Dictionary, d: PackedByteArray, b: PackedByteArray) -> void:
+	if int(mon["ball"]) >= Gen4Mon.JOHTO_BALL_ITEMS: # As catches were first stored.
+		Gen4Mon.put_in_ball(mon, int(mon["ball"]), true)
 	_write_name(d, String(mon["ot_name"]), TRAINER_NAME_LENGTH)
 	for part: int in 3:
 		d[16 + part] = int(mon.get("egg_date", [0, 0, 0])[part])

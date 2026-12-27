@@ -205,7 +205,7 @@ func _present(winner: int) -> void: ## `ov17_0225266C`
 		await wait()
 		figure.position.x -= WINNER_PACE
 	var mon: Dictionary = contest.entrants[winner]["mon"]
-	sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon.get("form", 0))})
+	sounds.append({"kind": "cry", "species": int(mon["species"]), "form": int(mon.get("form", 0)), "own": winner == Gen4SuperContest.PLAYER})
 	await wait()
 	await until(func() -> bool: return not playing(&"cry"))
 	await wait(REST)

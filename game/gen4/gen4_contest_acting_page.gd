@@ -189,6 +189,7 @@ func _say_effect(cue: Dictionary) -> void:
 
 
 func _show_move(who: int, move: int) -> void: ## `ov17_022439C8`: once, or in two parts for a move that takes two turns.
+	view.performer = who
 	var own: Dictionary = contest.entrants[who]["mon"]
 	var next: Dictionary = contest.entrants[(who + 1) % Gen4SuperContest.ENTRANTS]["mon"]
 	var what: Dictionary = {

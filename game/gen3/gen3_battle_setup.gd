@@ -256,7 +256,7 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 	out["trainer_a"] = first
 	out["flags"] = TRAINER | (DOUBLE if bool(row.get("double_battle", false)) else 0)
 	var opening: Gen3TrainerBattle = field.host.battle
-	if engine == &"firered" and opening.mode == Gen3TrainerBattle.Mode.FACILITY_OR_EARLY_RIVAL:
+	if engine == &"firered" and not request.has("mod_tag") and opening.mode == Gen3TrainerBattle.Mode.FACILITY_OR_EARLY_RIVAL:
 		out["rival_flags"] = opening.rival_flags
 		out["flags"] |= FIRST_BATTLE if opening.rival_flags & RIVAL_TUTORIAL != 0 else 0
 	if second != 0:

@@ -137,6 +137,29 @@ static func battle(to: Gen4State, map: int, trainer: int) -> void: ## Won agains
 		journal._keep()
 
 
+static func join(to: Gen4State, kind: Meeting, names: Array[String] = [], outcome: int = 0) -> void: ## `JournalEntry_SaveOnlineEvent`; what has no names is told once in a row.
+	var journal := Gen4Journal.new(to)
+	if not journal.owned():
+		return
+	var rows: Array[PackedByteArray] = []
+	for index: int in MEETINGS:
+		var from: int = MEETINGS_AT + index * MEETING
+		if journal.bytes[from] != Meeting.NONE:
+			rows.append(journal.bytes.slice(from, from + MEETING))
+	if names.is_empty() and kind not in [Meeting.CONTEST, Meeting.PLAZA_GAME] and not rows.is_empty() and rows.back()[0] == kind:
+		return
+	var row := PackedByteArray([kind, outcome])
+	for index: int in names.size():
+		row.resize(NAMES[index].x)
+		row.append_array(Gen4Text.encode(names[index].left(NAMES[index].y - 1)))
+	row.resize(MEETING)
+	rows.append(row)
+	rows = rows.slice(-MEETINGS)
+	for index: int in rows.size() * MEETING:
+		journal.bytes[MEETINGS_AT + index] = rows[index / MEETING][index % MEETING]
+	journal._keep()
+
+
 func written(number: int) -> bool: ## `JournalController_PageExists`
 	return number >= 0 and number < PAGES and bytes.decode_u32(number * PAGE) & 0x7C7FF != 0
 

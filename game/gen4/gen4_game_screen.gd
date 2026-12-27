@@ -89,6 +89,7 @@ func play(session: Gen4Game) -> void:
 		audio.open(_data)
 		game.audio = audio
 	game.save = _store
+	game.around = func() -> Array[Gen4Peer]: return Gen4Peer.others(_slot, _data)
 	var options: Gen2Options = Gen2OptionsStore.current()
 	var display := %Screen as Gen4Display
 	display.layout = maxi(Gen2Options.DUAL_LAYOUTS.find(options.dual_layout), 0) as Gen4Display.Layout

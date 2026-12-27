@@ -204,22 +204,23 @@ func _become() -> void:
 	_shell = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool: return int(row["method"]) == Gen4Mon.Evolve.SHEDINJA)
 	Gen4Mon.spend_evolution_item(data, mon, into)
 	Gen4Mon.evolve(data, mon, into)
-	_register(mon)
+	register(data, state, mon)
 	await say(_line(Entry.CONGRATULATIONS, [before, data.species(into)["name"]]))
 	await wait(40)
 
 
-func _register(one: Dictionary) -> void: ## The points are for a species known before too.
+static func register(data: GameData, state: Gen4State, one: Dictionary) -> void: ## The points are for a species known before too.
+	var family: StringName = Gen4Layout.family(data.id)
 	if state.dex_caught.has(int(one["species"])):
-		Gen4FieldRecords.score(state, family(), Gen4PokedexRecords.CAUGHT_SPECIES[family()])
+		Gen4FieldRecords.score(state, family, Gen4PokedexRecords.CAUGHT_SPECIES[family])
 	Gen4PokedexRecords.own(data, state, one)
-	Gen4FieldRecords.add(state, RECORD[family()])
+	Gen4FieldRecords.add(state, RECORD[family])
 
 
 func _leave_shell() -> void: ## Nincada's, with a place in the party and a Poké Ball for it.
 	if state.party.size() < Gen4Mon.PARTY_SIZE and Gen4Bag.remove(data, state, Gen4Mon.POKE_BALL):
 		state.party.append(Gen4Mon.shell_of(data, mon))
-		_register(state.party.back())
+		register(data, state, state.party.back())
 
 
 # --- Moves ----------------------------------------------------------------------------------------------------------

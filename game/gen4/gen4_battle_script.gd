@@ -39,6 +39,7 @@ const COMMANDS: Array[StringName] = [ ## By opcode; each is a method `_cmd_<name
 	&"trigger_held_item_on_pivot_move", &"refresh_sprite", &"play_move_hit_sound", &"play_bgm", &"check_safari_game_done", &"wait_time", &"check_cur_move_is_type",
 	&"load_archived_mon_data", &"refresh_mon_data",
 ]
+const LINK_RESULTS: Dictionary[int, int] = {BATTLE_RESULT_WIN: 785, BATTLE_RESULT_LOSE: 787, BATTLE_RESULT_DRAW: 789}
 const SHARED: int = 218 ## Opcodes Diamond and Pearl have, before the one that ends a script.
 const JOHTO: Array[StringName] = [&"find_trainer_message", &"darken_blackout"]
 const END: StringName = &"end"
@@ -345,7 +346,10 @@ func _cmd_set_link_battle_result() -> void: ## Facilities keep their own count o
 
 
 func _cmd_print_battle_result_message() -> void: ## Said to linked players only.
-	pass
+	if battle_type & BATTLE_TYPE_LINK == 0 or not LINK_RESULTS.has(result_mask):
+		return
+	var two: bool = battle_type & BATTLE_TYPE_2VS2 != 0
+	_message(LINK_RESULTS[result_mask] + int(two), TAG_TRNAME_TRNAME if two else TAG_TRNAME, [1, 3])
 
 
 func _cmd_print_escape_message() -> void: ## `LoadEscapeMessage`.

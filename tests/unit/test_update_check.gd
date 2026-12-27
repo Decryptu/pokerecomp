@@ -1,7 +1,7 @@
 extends GutTest
 
-## Version rules and release parsing only. Nothing here touches the network:
-## the launcher owns the request and hands the result to `status_for`.
+## Version rules, release parsing and the swap of one build for another. Nothing
+## here touches the network: the launcher owns the request.
 
 
 func test_the_project_declares_a_version() -> void:
@@ -48,6 +48,69 @@ func test_a_release_document_reads_into_display_fields() -> void:
 	assert_eq(release["version"], "v0.2.0")
 	assert_eq(release["name"], "Second release")
 	assert_string_contains(release["url"], "releases/tag/v0.2.0")
+
+
+func test_the_file_for_each_system_is_found_in_a_release() -> void:
+	var assets: Array = []
+	for suffix: String in ["windows-x86_64.exe", "windows-arm64.exe", "linux-x86_64",
+			"linux-arm64", "macos.zip", "android.apk"]:
+		assets.append({
+			"name": "pokerecomp-0.2.0-%s" % suffix, "size": 5, "digest": "sha256:" + "AB".repeat(32),
+			"browser_download_url": "https://example.invalid/elsewhere",
+		})
+	for system: String in ["Windows", "Linux", "macOS", "Android"]:
+		for machine: String in ["x86_64", "arm64"]:
+			var suffix: String = PokeUpdateCheck.asset_suffix(system, machine)
+			var asset: Dictionary = PokeUpdateCheck.asset_for(assets, "v0.2.0", suffix)
+			assert_eq(asset.get("url"), "%s/download/v0.2.0/pokerecomp-0.2.0-%s" % [
+				PokeUpdateCheck.RELEASES_PAGE, suffix,
+			])
+			assert_eq(asset.get("sha256"), "ab".repeat(32))
+
+	assert_eq(PokeUpdateCheck.asset_suffix("iOS", "arm64"), "")
+	assets[0].erase("digest")
+	assert_eq(PokeUpdateCheck.asset_for(assets, "v0.2.0", "windows-x86_64.exe"), {},
+		"nothing to check the download against")
+	assert_eq(PokeUpdateCheck.asset_for(assets, "v0.2.0/../..", "macos.zip"), {})
+
+
+## The files are shell scripts, so that the new one can be asked whether it starts.
+func test_a_build_is_replaced_only_by_one_that_starts() -> void:
+	if OS.get_name() == "Windows":
+		pass_test("no shell to run them")
+		return
+	var folder: String = ProjectSettings.globalize_path("user://updater_probe")
+	var build: String = folder.path_join("game")
+	DirAccess.make_dir_recursive_absolute(folder)
+	_write_script(build, "exit 0 # old")
+	FileAccess.set_unix_permissions(build, 0x1ed)
+
+	PokeUpdater.prepare(build)
+	_write_script(PokeUpdater.download_path(build), "exit 1 # broken")
+	assert_false(PokeUpdater.install(build))
+	assert_string_contains(FileAccess.get_file_as_string(build), "old")
+	assert_false(PokeUpdater.was_replaced(build))
+
+	PokeUpdater.prepare(build)
+	_write_script(PokeUpdater.download_path(build), "exit 0 # new")
+	assert_true(PokeUpdater.install(build))
+	assert_string_contains(FileAccess.get_file_as_string(build), "new")
+	assert_eq(FileAccess.get_unix_permissions(build), 0x1ed)
+	assert_true(PokeUpdater.was_replaced(build))
+	assert_true(PokeUpdater.clear(build))
+	assert_eq(PokeUpdater.refusal(build), "")
+	assert_eq(DirAccess.get_directories_at(folder), PackedStringArray())
+	FileAccess.set_unix_permissions(folder, 0x16d)
+	assert_string_contains(PokeUpdater.refusal(build), "read-only")
+	FileAccess.set_unix_permissions(folder, 0x1ed)
+	DirAccess.remove_absolute(build)
+	DirAccess.remove_absolute(folder)
+
+
+func _write_script(path: String, line: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("#!/bin/sh\n%s\n" % line)
+	file.close()
 
 
 func test_a_release_url_that_is_not_https_falls_back_to_the_releases_page() -> void:

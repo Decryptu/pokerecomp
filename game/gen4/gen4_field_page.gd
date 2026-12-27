@@ -52,6 +52,7 @@ func _init(session: Gen4Game) -> void:
 	banner = Gen4PlaceName.new(self)
 	field = Gen4Field.new(data, state)
 	field.sounding = playing
+	field.around = session.peers
 	people = Gen4MapViewPeople.new(view, field.crowd, field.berries)
 	effects = Gen4MapViewEffects.new(view, people, top)
 	weather = Gen4MapViewWeather.new(view, top)

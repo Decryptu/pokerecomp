@@ -130,7 +130,7 @@ func refresh(mon: Dictionary) -> void: ## The same one changed; the flap stays a
 
 
 func _draw_kind() -> void: ## What an egg does not tell.
-	_windows[Pane.SPECIES].write(_font, data.gen4_names(&"species_names")[_mon["species"]])
+	_windows[Pane.SPECIES].write(_font, Gen4Records.species_name(data, _mon["species"]))
 	Gen4Digits.mark(_windows[Pane.LEVEL], data, Gen4Digits.Mark.LEVEL, MARK_AT)
 	_windows[Pane.LEVEL].write(_font, str(int(_mon["level"])), AFTER_MARK)
 	var gender: int = Gen4Mon.gender(data, _mon)
@@ -145,7 +145,7 @@ func _draw_kind() -> void: ## What an egg does not tell.
 	var types: Array = Gen4Mon.types(data, _mon)
 	for index: int in 1 if types[0] == types[1] else 2:
 		var plate: Gen4Sprite = surface.sprite(Gen4TypeIcons.type(data, types[index]), 0, TYPES[index], 1, 1)
-		plate.row = Gen4TypeIcons.TYPE_ROWS[types[index]]
+		plate.row = Gen4TypeIcons.row_of(data, types[index])
 		_sprites.append(plate)
 
 

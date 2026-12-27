@@ -32,7 +32,7 @@ const NO_ME_FIRST: Array[int] = [MOVE_COUNTER, MOVE_MIRROR_COAT, MOVE_THIEF, MOV
 ## the type chart and the random part come after.
 func _calc_move_damage(move: int, side_mask: int, field: int, power: int, type: int, from: int, to: int, critical: int) -> int:
 	var row: Gen4BattleMove = _move(move)
-	var real: int = TYPE_NORMAL if _ability(from) == ABILITY_NORMALIZE else (row.type if type == TYPE_NORMAL else type & 0x3F)
+	var real: int = TYPE_NORMAL if _ability(from) == ABILITY_NORMALIZE else (row.type if type == TYPE_NORMAL else (type if type >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else type & 0x3F))
 	var clear: bool = _weather_counts()
 	var weather: int = field if clear else 0
 	var strength: int = _power_of(move, power if power != 0 else row.power, real, from, to)

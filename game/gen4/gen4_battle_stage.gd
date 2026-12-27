@@ -339,22 +339,34 @@ func _play_effect(from: int, to: int, effect: int) -> void:
 		_animation(0, effect, from, to)
 
 
+func _name_trainer(entry: int, linked: int, tags: int, params: Array) -> void: ## Another player's class goes unsaid, in the [param linked] text.
+	if battle_type & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER) != BATTLE_TYPE_LINK:
+		_message(entry, tags, params)
+		return
+	var format: String = TAG_FORMATS[tags]
+	_message(linked, TAG_FORMATS.find(format.replace("k", "")), range(params.size()).filter(func(at: int) -> bool: return format[at] != "k").map(func(at: int) -> int: return params[at]))
+
+
+func _one_against_one() -> bool: ## Only then a Pokémon is cheered on, and not before another player.
+	return battler_count == 2 and battle_type & BATTLE_TYPE_LINK == 0
+
+
 func _cmd_print_recall_message() -> void: ## `LoadRecallMessage`.
 	var battler: int = _read_who()
 	if _side(battler) != 0:
-		_message(989, TAG_TRCLASS_TRNAME_NICKNAME, [battler, battler, _nickname_tag(battler)])
+		_name_trainer(989, 990, TAG_TRCLASS_TRNAME_NICKNAME, [battler, battler, _nickname_tag(battler)])
 		return
 	var taken: int = (hp_temp - mons[1].hp) * 100 / hp_temp & 0xFFFF if hp_temp != 0 else 0
-	_message(_text_up_to(RECALL_TEXTS, taken) if battler_count == 2 else 985, TAG_NICKNAME, [_nickname_tag(battler)])
+	_message(_text_up_to(RECALL_TEXTS, taken) if _one_against_one() else 985, TAG_NICKNAME, [_nickname_tag(battler)])
 
 
 func _cmd_print_send_out_message() -> void: ## `LoadSendOutMessage`.
 	var battler: int = _read_who()
 	if _side(battler) != 0:
-		_message(972, TAG_TRCLASS_TRNAME_NICKNAME, [battler, battler, _nickname_tag(battler)])
+		_name_trainer(972, 974, TAG_TRCLASS_TRNAME_NICKNAME, [battler, battler, _nickname_tag(battler)])
 		return
 	var left: int = mons[1].hp * 1000 / mons[1].max_hp() if mons[1].hp != 0 else 1000
-	_message(_text_up_to(SEND_OUT_TEXTS, left) if battler_count == 2 else 979, TAG_NICKNAME, [_nickname_tag(battler)])
+	_message(_text_up_to(SEND_OUT_TEXTS, left) if _one_against_one() else 979, TAG_NICKNAME, [_nickname_tag(battler)])
 
 
 static func _text_up_to(rows: Array, value: int) -> int:
@@ -367,9 +379,9 @@ static func _text_up_to(rows: Array, value: int) -> int:
 func _cmd_print_encounter_message() -> void: ## `LoadBattleStartMessage`.
 	_read()
 	if battle_type & (BATTLE_TYPE_TAG | BATTLE_TYPE_2VS2) != 0:
-		_message(992, TAG_TRCLASS_TRNAME_TRCLASS_TRNAME, [1, 1, 3, 3])
+		_name_trainer(992, 971, TAG_TRCLASS_TRNAME_TRCLASS_TRNAME, [1, 1, 3, 3])
 	else:
-		_message(969, TAG_TRCLASS_TRNAME, [1, 1])
+		_name_trainer(969, 970, TAG_TRCLASS_TRNAME, [1, 1])
 
 
 func _cmd_print_first_send_out_message() -> void: ## `LoadLeadMonMessage`.
@@ -379,13 +391,13 @@ func _cmd_print_first_send_out_message() -> void: ## `LoadLeadMonMessage`.
 	var names: Array = [_nickname_tag(first), _nickname_tag(second)]
 	if _side(battler) != 0:
 		if battle_type & (BATTLE_TYPE_TAG | BATTLE_TYPE_2VS2) != 0:
-			_message(991, TAG_TRCLASS_TRNAME_NICKNAME_TRCLASS_TRNAME_NICKNAME, [first, first, names[0], second, second, names[1]])
+			_name_trainer(991, 976, TAG_TRCLASS_TRNAME_NICKNAME_TRCLASS_TRNAME_NICKNAME, [first, first, names[0], second, second, names[1]])
 		elif battler_count > 2:
-			_message(973, TAG_TRCLASS_TRNAME_NICKNAME_NICKNAME, [first, first, names[0], names[1]])
+			_name_trainer(973, 975, TAG_TRCLASS_TRNAME_NICKNAME_NICKNAME, [first, first, names[0], names[1]])
 		else:
-			_message(972, TAG_TRCLASS_TRNAME_NICKNAME, [first, first, names[0]])
+			_name_trainer(972, 974, TAG_TRCLASS_TRNAME_NICKNAME, [first, first, names[0]])
 	elif battle_type & BATTLE_TYPE_2VS2 != 0:
-		_message(993, TAG_TRCLASS_TRNAME_NICKNAME_NICKNAME, [battler ^ 2, battler ^ 2, _nickname_tag(battler ^ 2), _nickname_tag(battler)])
+		_name_trainer(993, 977, TAG_TRCLASS_TRNAME_NICKNAME_NICKNAME, [battler ^ 2, battler ^ 2, _nickname_tag(battler ^ 2), _nickname_tag(battler)])
 	elif battler_count > 2:
 		_message(978, TAG_NICKNAME_NICKNAME, names)
 	else:

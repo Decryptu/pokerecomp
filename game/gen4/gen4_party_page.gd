@@ -1,18 +1,16 @@
 class_name Gen4PartyPage
 extends Gen4Page
 
-## Sinnoh's party screen (`applications/party_menu`): the START menu's, and the one that asks for a
-## Pokémon to use, teach or give something to. What an item does here is [Gen4PartyItems]'s, and how
-## HeartGold's differs [Gen4HeartGoldPartyPage]'s.
+## Sinnoh's party screen (`applications/party_menu`): the START menu's, and the one that asks for a Pokémon to use, teach or give something to. What
+## an item does here is [Gen4PartyItems]'s, and how HeartGold's differs [Gen4HeartGoldPartyPage]'s.
 
-## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE, EGG and CONTEST ask first, and ENTER
-## has some put in an order.
+## CHOOSE answers a Pokémon at once, CHOOSE_NO_EGG refuses an egg, STORE, EGG and CONTEST ask first, and ENTER has some put in an order.
 enum Mode { FIELD, USE, TEACH, GIVE, CHOOSE, CHOOSE_NO_EGG, STORE, EGG, ENTER, CONTEST, CAPSULE }
 enum Entry {
 	CONFIRM_BUTTON = 0, CANCEL_BUTTON = 1, CHOOSE = 29, MOVE_WHERE, GIVE_WHICH, USE_ON, TEACH_WHICH, CHOOSE_AND_CONFIRM, USE_ON_WHICH = 36, DO_WHAT, DO_WHAT_ITEM, DO_WHAT_MAIL, SET_BALL = 42,
 	BADGE_NEEDED = 76, NO_MORE_THAN_TWO = 100, SURFING = 102, NOT_HERE = 104, NO_EFFECT, TWO_NEEDED = 107, THREE_NEEDED = 119, NO_MORE_THAN_ONE = 123, NO_MORE_THAN_THREE,
 	CAPSULE_SET = 129, TWO_CAPSULES, NOT_ON_THAT, NOT_ENOUGH_HP = 138, SWITCH = 145, SUMMARY, ITEM, MAIL, READ, TAKE_MAIL, STORE, CANCEL, ENTER = 154, NO_ENTRY, FIELD_MOVE = 156, GIVE = 160, TAKE, SET = 166,
-	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, DETACHES = 195, WITH_SOMEONE, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND, IN_COSTUME = 204, ## The last is HeartGold's alone.
+	NOT_ENTERED = 167, BANNED, FIRST, ABLE = 180, NOT_ABLE, IDENTICAL, SAME_ITEMS, TOO_HIGH, DETACHES = 195, WITH_SOMEONE, CHOOSE_EGG, DO_WHAT_EGG, CONFIRM = 200, SAME_KIND, IN_COSTUME = 204, LEGENDS, SOUL_DEW, ## The last three are HeartGold's alone.
 } ## Of the message bank; the choices of the menus are their own values.
 const BANKS: Dictionary = {&"diamond": 402, &"platinum": 453}
 const FIELD_MOVES: Array[int] = [15, 19, 57, 70, 432, 249, 127, 431, 148, 100, 91, 230, 448, 208, 135] ## `sFieldMoves`, in the order of the field's own table.
@@ -722,4 +720,4 @@ func _confirm() -> void:
 		leave({"action": &"entered", "slots": _entered.duplicate(), "slot": _entered[0]})
 	else:
 		sound(REFUSED)
-		say(texts[refusal], prompt)
+		say(Gen4Text.filled(texts[refusal], {0: str(how.get("limit", 0))}), prompt)

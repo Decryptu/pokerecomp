@@ -18,6 +18,7 @@ const BOULDERS_LIE: int = 238 ## The floor they fall to, where Strength is no us
 const SCRIPTS: Dictionary[int, Array] = {
 	Id.CUT: [10008, 10007], Id.ROCK_SMASH: [10009, 10008], Id.STRENGTH: [10010, 10009], Id.ROCK_CLIMB: [10011, 10010], Id.SURF: [10012, 10011],
 	Id.WATERFALL: [10013, 10012], Id.DEFOG: [10014, 0], Id.FLASH: [10015, 10013], Id.WHIRLPOOL: [0, 10017], Id.HEADBUTT: [0, 10018],
+	Id.CHATTER: [8900, 8900],
 }
 const BADGES: Dictionary[int, Array] = {
 	Id.CUT: [1, 1], Id.FLY: [2, 4], Id.SURF: [3, 3], Id.STRENGTH: [5, 2], Id.DEFOG: [4, -1], Id.ROCK_SMASH: [0, 0], Id.WATERFALL: [7, 7], Id.ROCK_CLIMB: [6, 15],
@@ -368,7 +369,7 @@ func _travel_refusal(move: int) -> int:
 		Id.SWEET_SCENT:
 			return Refusal.PLACE if state.flag(Gen4FieldFlags.PARKS[_field.family]) else Refusal.NONE
 		Id.CHATTER:
-			return Refusal.NONE
+			return Refusal.PLACE if Gen4FieldFeatures.is_distorted(_field.family, _field.map) else Refusal.NONE
 		_:
 			return Refusal.PLACE
 	return _company()

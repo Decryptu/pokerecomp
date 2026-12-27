@@ -376,6 +376,7 @@ func cmd_give_togepi_egg(_context: Gen4ScriptContext, _values: PackedInt32Array)
 		if not Gen4Mon.add_move(field.data, state.party[-1], EXTRASENSORY):
 			Gen4Mon.replace_move(field.data, state.party[-1], Gen4Mon.MOVES - 1, EXTRASENSORY)
 		state.extra["togepi"] = int(state.party[-1].personality)
+		state.extra["togepi_gender"] = Gen4Mon.gender(field.data, state.party[-1])
 	return false
 
 

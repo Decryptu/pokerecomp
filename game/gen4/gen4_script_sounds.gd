@@ -6,6 +6,8 @@ const SEQ_BICYCLE: Dictionary[StringName, StringName] = {&"diamond": &"SEQ_BICYC
 const MUSIC_BOX: int = 22 ## `SOUND_SCENE_VILLA_MUSIC_BOX`
 const LOUDEST: int = 127
 
+var microphone := NdsMicrophone.new()
+
 
 func cmd_play_se(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
 	field.sound(values[0])
@@ -126,19 +128,26 @@ func cmd_set_player_volume(_context: Gen4ScriptContext, values: PackedInt32Array
 	return false
 
 
-func cmd_check_recorded_chatot_cry_is_playable(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## Nothing listens to a microphone here.
-	set_result(values[0], false)
+func cmd_check_recorded_chatot_cry_is_playable(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
+	set_result(values[0], field.state.extra.has(Gen4ChatotCry.KEY))
 	return false
 
 
-func cmd_try_record_chatot_cry(_context: Gen4ScriptContext, values: PackedInt32Array) -> bool:
-	set_result(values[0], false)
-	return false
+func cmd_try_record_chatot_cry(context: Gen4ScriptContext, values: PackedInt32Array) -> bool: ## The system may ask the player first.
+	microphone.listen(Gen4ChatotCry.RATE, Gen4ChatotCry.SIZE * 2)
+	set_result(values[0], microphone.state == NdsMicrophone.State.OPEN)
+	if microphone.state != NdsMicrophone.State.ASKING:
+		return false
+	return context.wait(func() -> bool:
+		set_result(values[0], microphone.state == NdsMicrophone.State.OPEN)
+		return microphone.state != NdsMicrophone.State.ASKING)
 
 
 func cmd_stop_recording_chatot_cry(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	microphone.close()
 	return true
 
 
 func cmd_store_recorded_chatot_cry(_context: Gen4ScriptContext, _values: PackedInt32Array) -> bool:
+	Gen4ChatotCry.store(field.state, microphone.heard)
 	return true

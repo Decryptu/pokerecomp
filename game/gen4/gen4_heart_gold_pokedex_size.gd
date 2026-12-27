@@ -25,7 +25,6 @@ const MON_AT := Vector2i(72, 112)
 const PLAYER_AT := Vector2i(184, 112)
 const AXIS := Vector2i(128, 104)
 const SCREEN: int = 192
-const BLACK: int = -0x1000000 ## Four bytes a colour.
 
 var _scales: Gen4HeartGoldPokedexScales
 var _riders: Array[Gen4Sprite] = [] ## The species and the player, below, then above.
@@ -57,16 +56,18 @@ func _write(art: Gen4HeartGoldPokedexArt, windows: Array[Array], inks: Vector2i,
 
 func _put_beside(girl: int) -> void:
 	var how: Vector2 = Gen4PokedexMeasures.place(data.gen4_files(), species, Gen4PokedexMeasures.Who.PLAYER, girl != 0)
-	var figure: Array = Gen4PokedexMeasures.resized(top.cells([FIGURES[girl], FIGURE_CELLS.x, FIGURE_CELLS.y] as Array[int]), 0, how.y)
-	var player: Gen4Sprite = top.surface.sprite(figure[0], 0, PLAYER_AT + Vector2i(0, int(how.x)) + figure[1], 1)
+	var figure: Gen4Cells = Gen4PokedexMeasures.figure(top.cells([FIGURES[girl], FIGURE_CELLS.x, FIGURE_CELLS.y] as Array[int]), 0, how.y)
+	var player: Gen4Sprite = top.surface.sprite(figure, 0, PLAYER_AT + Vector2i(0, int(how.x)), 1)
 	player.palette = top.colours(PLAYER_COLOURS[girl])
 	how = Gen4PokedexMeasures.place(data.gen4_files(), species, Gen4PokedexMeasures.Who.MON, girl != 0)
-	var shadow: Gen4Sprite = top.picture(species, Vector2i.ZERO, Gen4PokedexArt.shown_as(data, state, species), 10, 2)
-	var shape: Array = Gen4PokedexMeasures.resized(shadow.cells, 0, how.y)
-	shadow.show_cells(shape[0])
-	shadow.playing = false
-	shadow.position = MON_AT + Vector2i(0, int(how.x)) + shape[1]
-	shadow.palette.put(PackedInt32Array(range(Gen4Palette.ROW).map(func(_index: int) -> int: return BLACK)).to_byte_array())
+	var at: Vector2i = MON_AT + Vector2i(0, int(how.x))
+	var pace: int = NdsFixed.over(NdsFixed.ONE, roundi(how.y * NdsFixed.ONE))
+	Gen4PokedexMeasures.shade(top.picture(species, at, Gen4PokedexArt.shown_as(data, state, species), 10, 2), _laid(at.x, pace), _laid(at.y, pace), 16)
+
+
+func _laid(middle: int, pace: int) -> PackedInt32Array: ## `ov18_021F6AB0`: the shadow is a background made smaller, whose dot 128 comes to [param middle].
+	var half: int = Gen4PokedexMeasures.SIDE / 2
+	return PackedInt32Array(range(middle - half, middle + half).map(func(dot: int) -> int: return ((128 * NdsFixed.ONE - middle * pace >> 4) + dot * (pace >> 4) >> 8) - 128 + half))
 
 
 func _put_on_scales(form: int, girl: int) -> void:

@@ -36,6 +36,7 @@ var pops: bool = false ## `sub_02069E84`
 var _stays_in: bool = false ## Put away by a script, until one lets it out.
 var _out_at: int = 0 ## The frame its ball will have opened, 0 for none thrown.
 var _refused: bool = false ## The last map did not let it out.
+var _known := Vector2i.ZERO ## Species and personality of the last to follow (`FieldSystem_UnkSub108_Set`).
 
 
 func _init(field: Gen4Field) -> void:
@@ -59,7 +60,7 @@ static func leader(party: Array) -> Dictionary: ## `GetFirstAliveMonInParty_Cras
 
 
 func allowed(species: int, map: int = _field.map) -> bool: ## `FollowMon_GetPermissionBySpeciesAndMap`
-	if species in DIGGERS and map in TOWER:
+	if species in DIGGERS and map in TOWER or _field.data.species(species).has("unknown"):
 		return false
 	match int(_field.header_of(map).follow):
 		Mode.NEVER:
@@ -76,6 +77,9 @@ func refresh() -> void: ## `FollowMon_InitMapObject`, `FollowMon_ChangeMon`: aft
 	var here: Gen4Object = body()
 	var refused: bool = _refused
 	_refused = not mon.is_empty() and not allowed(int(mon.species))
+	if not mon.is_empty() and _known != Vector2i(int(mon.species), int(mon.personality)):
+		_known = Vector2i(int(mon.species), int(mon.personality))
+		mon["mood"] = 0
 	if mon.is_empty() or _refused:
 		if here != null:
 			_field.crowd.remove(here)
@@ -122,10 +126,14 @@ func _dress(here: Gen4Object, mon: Dictionary) -> void:
 
 
 static func wear(who: Gen4Object, files: Gen4Files, seen: Dictionary) -> void: ## `FollowMon_SetObjectParams`, [param seen] as in a photo of [Gen4Photos].
-	var species: int = int(seen["species"])
-	var size: PackedByteArray = files.member(&"tp_param", files.member(&"table/follower_models").decode_u16(species * 2) + _form(files, seen))
+	var species: int = _drawn(files, int(seen["species"]))
+	var size: PackedByteArray = files.member(&"tp_param", files.member(&"table/follower_models").decode_u16(species * 2) + _form(files, {"species": species, "form": seen["form"]}))
 	who.gfx = FIRST_PICTURE + look(files, species, int(seen["form"]), int(seen["gender"]))
 	who.data = PackedInt32Array([species, size[1] << 8 | size[2], int(seen["shiny"])])
+
+
+static func _drawn(files: Gen4Files, species: int) -> int: # A mod's that is gone looks like a Ditto.
+	return species if species * 2 < files.member(&"table/follower_models").size() else Gen2ContentOverlay.GEN4_DITTO
 
 
 static func _form(files: Gen4Files, mon: Dictionary) -> int:
@@ -137,6 +145,7 @@ static func picture(data: GameData, mon: Dictionary) -> int: ## Which of the fol
 
 
 static func look(files: Gen4Files, species: int, form: int, gender: int) -> int: ## `FollowMon_GetSpriteID`
+	species = _drawn(files, species)
 	var out: int = files.member(&"table/follower_models").decode_u16(species * 2)
 	if files.member(&"table/follower_females").decode_u16((species - 1) * 2) != 0:
 		return out + int(gender == 1)
@@ -233,6 +242,11 @@ func cheer(type: int) -> void: ## Before a move of its own; with more heart when
 func please(by: int) -> void: ## `FieldSystem_UnkSub108_AddMonMood`
 	var mon: Dictionary = who_leads()
 	mon["mood"] = clampi(int(mon.get("mood", 0)) + by, -MOOD, MOOD)
+
+
+func calm() -> void: ## `FieldSystem_UnkSub108_MoveMoodTowardsNeutral`, at each step it is seen to take.
+	if body() != null and not body().hidden:
+		please(-signi(int(who_leads().get("mood", 0))))
 
 
 func leap_ahead() -> void: ## `ov01_02205F00`: onto the player's square, from there into what lies ahead, and out of sight.

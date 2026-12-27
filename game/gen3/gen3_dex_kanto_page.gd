@@ -144,6 +144,6 @@ func icon(first: int, width: int, bank: int) -> Image: # `BlitMenuInfoIcon`.
 
 func draw_types(canvas: Gen3Canvas, at: Vector2i, species: int) -> void:
 	var types: Array = _data.species(species)["types"]
-	canvas.draw(icon(ICONS[int(types[0])], 32, 1), at)
-	if int(types[1]) != int(types[0]):
-		canvas.draw(icon(ICONS[int(types[1])], 32, 1), at + Vector2i(32, 0))
+	for index: int in 1 if int(types[1]) == int(types[0]) else 2:
+		var type: int = int(types[index])
+		canvas.draw(art("type/%d" % type, func() -> Image: return font.on_plate(icon(ICONS[_data.type_like(type)], 32, 1), _data, type)), at + Vector2i(32 * index, 0))

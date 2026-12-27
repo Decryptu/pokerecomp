@@ -40,6 +40,12 @@ func of(names: StringName, index: int) -> String: ## A name of one of the banks,
 		return Gen4Records.item_text(field.data, index, names)
 	if names == &"move_names" and index >= 0:
 		return Gen4Records.move_name(field.data, index)
+	if names.begins_with("species_names") and Gen4Pics.is_added(index):
+		return Gen4Records.species_name(field.data, index)
+	if names == &"type_names" and index >= 0:
+		return Gen4Records.type_name(field.data, index)
+	if names == &"trainer_names" and Gen4Pics.is_added(index):
+		return String(field.data.trainer(index).get("name", ""))
 	if BANKS.has(names):
 		return field.line(BANKS[names].get(field.family, -1), index)
 	var rows: PackedStringArray = field.data.gen4_names(names)

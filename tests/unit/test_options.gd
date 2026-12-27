@@ -222,6 +222,8 @@ func test_saving_then_loading_keeps_both_blocks() -> void:
 	options.video_mode = &"fullscreen"
 	options.max_fps = 120
 	options.last_played = RomRegistry.YELLOW
+	options.dump_dirs = {"yellow": "/dumps/gb", "": "/dumps/gba"}
+	options.check_updates = false
 	assert_true(Gen2OptionsStore.save(options))
 
 	Gen2OptionsStore.use_test_path()
@@ -232,6 +234,17 @@ func test_saving_then_loading_keeps_both_blocks() -> void:
 	assert_eq(loaded.video_mode, &"fullscreen")
 	assert_eq(loaded.max_fps, 120)
 	assert_eq(loaded.last_played, RomRegistry.YELLOW)
+	assert_eq(loaded.dump_dir(RomRegistry.YELLOW), "/dumps/gb")
+	assert_eq(loaded.dump_dir(RomRegistry.RED), "/dumps/gba", "the latest, for one never chosen")
+	assert_false(loaded.check_updates)
+
+
+## Every setting is applied with all the others, and a window asked for again loses the size the player gave it.
+func test_the_window_is_touched_only_when_its_mode_changes() -> void:
+	Gen2GameRuntime.takes_video_mode(&"fullscreen")
+	assert_true(Gen2GameRuntime.takes_video_mode(&"windowed"))
+	assert_false(Gen2GameRuntime.takes_video_mode(&"windowed"))
+	Gen2GameRuntime._video_mode = &""
 
 
 func test_a_missing_file_loads_defaults() -> void:

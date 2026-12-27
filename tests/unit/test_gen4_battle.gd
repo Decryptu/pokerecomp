@@ -41,6 +41,10 @@ func test_priority_goes_before_speed() -> void:
 	assert_eq(losses(turn(started([fighter(slow)], [foe()]), 1))[0], [1, HIT])
 
 
+func test_the_one_who_moves_after_a_sleeper_is_stopped_by_its_own_sleep_too() -> void:
+	assert_eq(losses(turn(started([fighter({"status": 3})], [foe({"status": 3})]))), [])
+
+
 func test_a_move_brings_the_script_of_its_side_effect() -> void:
 	var other: Dictionary = foe({"species": 2, "nickname": "WET"})
 	var given: Gen4Battle = started([fighter()], [other])

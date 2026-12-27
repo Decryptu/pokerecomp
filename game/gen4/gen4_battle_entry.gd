@@ -44,7 +44,7 @@ func _place(battler: int, slot: int) -> void: ## `BattleSystem_InitBattleMon`: c
 	who.ot_id = int(mon["ot_id"])
 	who.ot_gender = int(mon["ot_gender"])
 	who.ot_name = String(mon["ot_name"])
-	who.ball = int(mon["ball"])
+	who.ball = Gen4Mon.ball_of(data, mon)
 	who.weight = _weight(who.species, who.form)
 	who.nickname = String(mon["nickname"])
 	who.times_damaged = 0
@@ -227,6 +227,8 @@ func _reset_states() -> void:
 	side_check_state = 0
 	before_move_state = 0
 	try_move_state = 0
+	status_check_state = 0
+	ability_check_state = 0
 	after_hit_state = 0
 	after_message_state = 0
 	after_effect_state = 0

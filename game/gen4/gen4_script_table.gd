@@ -1,11 +1,9 @@
 class_name Gen4ScriptTable
 extends RefCounted
-## The script commands of the three families, in opcode order, as `name:operands`.
-## Platinum's names are the canonical ones: a command that does the same in another game has the same name.
-## Operands: `b` byte, `h` halfword, `w` word, `v` halfword read through a variable, `d` number of the
-## variable that receives a result, `o` word counted from the end of the operand, `*` more operands follow
-## that depend on the first one (`Gen4Script.extra_operands`).
-## Sources: gScrCmdFuncs (scrcmd.c), sScriptCmdTable (script_cmd_table.h), gScriptCmdTable (unk_02038C78.s).
+## The script commands of the three families, in opcode order, as `name:operands`. Platinum's names are the canonical ones: a command that does the
+## same in another game has the same name. Operands: `b` byte, `h` halfword, `w` word, `v` halfword read through a variable, `d` number of the
+## variable that receives a result, `o` word counted from the end of the operand, `*` more operands follow that depend on the first one
+## (`Gen4Script.extra_operands`). Sources: gScrCmdFuncs (scrcmd.c), sScriptCmdTable (script_cmd_table.h), gScriptCmdTable (unk_02038C78.s).
 
 const PLATINUM: String = """
 noop dummy end wait_time:hh unused_004:bb unused_005:bw unused_006:bw unused_007:wb unused_008:wb unused_009:bb
@@ -268,7 +266,7 @@ cmd_135:v clear_received_temp_data_all_players unused_137:d get_union_room_teala
 do_union_room_greeting:h init_comm_field_cmd cmd_13e get_union_room_message:hd cmd_140:d cmd_141:h cmd_142
 cmd_143:vv cmd_144:h cmd_145:h cmd_146:vd poke_mart_common:v poke_mart_specialties:v poke_mart_decor:v
 poke_mart_seal:v black_out_from_battle2 set_black_out_warp_id:v get_player_gender:d heal_party end_communication
-field_comm_enter_battle_room set_comm_player_dir:h load_trainer_appearances buffer_union_room_avatar_choices
+field_comm_enter_battle_room set_comm_player_dir:h cmd_153 buffer_union_room_avatar_choices
 union_room_avatar_idx_to_trainer_class:vd set_trainer_info_appearance:v check_pokedex_acquired:d give_pokedex
 check_running_shoes_acquired:d give_running_shoes check_badge_acquired:vd give_badge:v count_badges_acquired:d
 check_bag_acquired:d give_bag check_has_partner:d set_has_partner clear_has_partner check_step_flag:d set_step_flag
@@ -388,7 +386,7 @@ kenya_check_party_or_mailbox:d mart_sell set_follow_mon_inhibit_state:b script_o
 buffer_bug_contest_winner:b judge_bug_contest:ddd buffer_bug_contest_mon_nick:bd bug_contest_get_time_left:b
 is_bug_contestant_registered:vd check_safari_zone_challenge_completed:bd update_safari_zone_igt bank_transaction:hh
 check_bank_balance:dw show_bank_box:vv hide_bank_box update_bank_box buffer_ruleset_name:h hg_31f:d hg_320:d
-show_athlete_points_box:d hide_athlete_points_box hg_323:dd set_map_unlock_level:b hg_325 revert_shaymin
+show_ruleset:d hide_ruleset hg_323:dd set_map_unlock_level:b hg_325 revert_shaymin
 set_trainer_house_sprite:vd hg_328:v show_trainer_house_intro_message:v start_celebi_time_travel peek_mom_gift:dd
 take_mom_gift mom_gift_check:d set_hall_of_fame_seen_flag hg_32f:h unown_circle start_sinjoh_egg_cutscene:b
 mystri_stage_gymmick_init sinjoh_freeze_all_models sinjoh_set_chosen_legend:b get_buenas_password:dd hg_336

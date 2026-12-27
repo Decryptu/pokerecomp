@@ -1,12 +1,10 @@
 class_name NdsModelShader
 extends RefCounted
 
-## The DS geometry and rendering engines as one small program. A vertex brings a material row, its
-## texel and either a normal, lit here by up to four lights the way `NORMAL` does, or a colour. A
-## pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a
-## five bit channel to twice itself plus one, and leaves zero alone. It winds a front face the
-## other way round, hence `cull_front`. The `lamps` are cards or cones that take the fog off what is behind them, see
-## [Gen4MapViewDark].
+## The DS geometry and rendering engines as one small program. A vertex brings a material row, its texel and either a normal, lit here by up to four
+## lights the way `NORMAL` does, or a colour. A pixel is two lookups, the texel's byte then its colour, modulated in six bits: the DS widens a five
+## bit channel to twice itself plus one, and leaves zero alone. It winds a front face the other way round, hence `cull_front`. The `lamps` are cards
+## or cones that take the fog off what is behind them, see [Gen4MapViewDark].
 
 ## What `ALBEDO` has to be for a colour to reach the picture as it is. The Compatibility renderer takes every one to linear
 ## light and back by two approximations (`srgb_to_linear` and `linear_to_srgb` of its `scene.glsl`), which leave a dark one

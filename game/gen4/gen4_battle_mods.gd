@@ -76,7 +76,7 @@ func _own(type: StringName, slot: int) -> Dictionary:
 
 func _caught(row: Dictionary) -> Dictionary:
 	var mon: Dictionary = row["mon"]
-	return {"type": Gen2Battle.CAUGHT, "species": int(mon["species"]), "level": int(mon["level"]), "shiny": Gen4Mon.is_shiny(mon), "ball": int(mon["ball"]), "personality": int(mon["personality"]),
+	return {"type": Gen2Battle.CAUGHT, "species": int(mon["species"]), "level": int(mon["level"]), "shiny": Gen4Mon.is_shiny(mon), "ball": Gen4Mon.ball_item(_battle.data, mon), "personality": int(mon["personality"]),
 		"ivs": mon["ivs"], "newly_caught": row["new"], "destination": row["destination"], "method": StringName(_battle.setup.get("method", &"")), "map_group": 0,
 		"map_number": int(_battle.setup.get("map_header", 0)), "tutorial": row["tutorial"], "contest": _battle.battle_type & Gen4BattleIds.BATTLE_TYPE_BUG_CONTEST != 0}
 

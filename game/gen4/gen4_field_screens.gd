@@ -174,7 +174,8 @@ func pokedex(left: Dictionary) -> Gen4Page: ## [param left] is what it last answ
 	var field: Gen4Field = _page().field
 	var how: Dictionary = left.duplicate()
 	if field.is_heartgold():
-		how["block"] = _whereabouts()["block"]
+		var here: Dictionary = _whereabouts()
+		how["block"] = here["inside"] if here["inside"] != Vector2i.ZERO else here["block"]
 	return Gen4PokedexPage.for_game(field.data, field.state, how)
 
 
@@ -222,6 +223,7 @@ func _show_trade(row: Dictionary) -> void:
 
 func _show_storage(row: Dictionary) -> void:
 	_show(Gen4StoragePage.for_game(_page().data, _page().state, {"mode": row["mode"]}), func(result: Dictionary) -> Variant:
+		Gen4ChatotCry.forget(_page().state)
 		if result.get("used", false):
 			_page().field.journal.note(Gen4Journal.Place.USED_PC)
 		return null)
@@ -378,7 +380,7 @@ func _show_tower_records(row: Dictionary) -> void:
 
 func _show_entry(row: Dictionary) -> void:
 	var party: Array = _page().state.party
-	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"],
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "least": row["count"], "most": row["count"], "allowed": row["allowed"], "limit": row.get("limit", 0),
 		"check": func(slots: Array) -> int: return row["check"].call(slots.map(func(slot: int) -> Dictionary: return party[slot]))}
 	_show(Gen4PartyPage.for_game(_page().data, _page().state, how), func(result: Dictionary) -> Array: return result.get("slots", []))
 
@@ -433,6 +435,28 @@ func _show_album(_row: Dictionary) -> void:
 
 func _show_pal_pad(_row: Dictionary) -> void:
 	_show(Gen4PalPadPage.for_game(_page().data, _page().state))
+
+
+func _show_peer_card(row: Dictionary) -> void:
+	var card: Gen4TrainerCasePage = Gen4TrainerCasePage.for_game((row["peer"] as Gen4Peer).data, (row["peer"] as Gen4Peer).state)
+	card.mine = false
+	_show(card)
+
+
+func _show_trade_room(row: Dictionary) -> void:
+	_show(Gen4TradeRoomPage.for_game(_page().data, _page().state, row["peer"], _store))
+
+
+func _show_record_mix(row: Dictionary) -> void:
+	_show(Gen4RecordMixPage.new(_page().data, _page().state, row["peer"], _store))
+
+
+func _show_spin_trade(row: Dictionary) -> void:
+	_show(Gen4SpinTradePage.new(_page().data, _page().state, row["peer"], _store))
+
+
+func _show_union_draw(row: Dictionary) -> void:
+	_show(Gen4UnionDrawPage.new(_page().data, _page().state, row["peer"]))
 
 
 func _show_vs_recorder(_row: Dictionary) -> void:

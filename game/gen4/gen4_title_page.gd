@@ -1,9 +1,8 @@
 class_name Gen4TitlePage
 extends Gen4Page
 
-## A cartridge's title screen (`title_screen.c`): the game's name above, and its legendary Pokemon
-## below. The result's `action` is `start`, or `restart` when nobody has pressed anything for so
-## long that the games show their opening again.
+## A cartridge's title screen (`title_screen.c`): the game's name above, and its legendary Pokemon below. The result's
+## `action` is `start`, `restart` for the opening again after a long wait, or HeartGold's `mic_test`.
 
 enum State { ENTER, SOUND, RUN, LEAVE }
 

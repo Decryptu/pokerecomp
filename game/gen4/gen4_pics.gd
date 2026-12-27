@@ -49,6 +49,10 @@ static func members(data: GameData, species: int, gender: int, face: int, shiny:
 		row = []
 	elif species == PICHU and form > 0 and family == &"heartgold":
 		row = PICHU_FORM
+	elif is_added(species) and not data.gen4_files().holds(&"pokegra", species * 6):
+		species = BAD_EGG
+		form = 0
+		row = FORMS[BAD_EGG]
 	if row.is_empty():
 		return [&"pokegra", species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
 	var palette: int = int(row[3]) + int(PALETTE_SHIFT.get(family, 0)) + int(shiny) * int(SHINY_STEPS.get(species, 1 if species < EGG else 0)) + form * int(row[4])
@@ -63,6 +67,10 @@ static func older_members(data: GameData, species: int, gender: int, face: int, 
 	if species in PLATINUM_ONLY:
 		return [StringName(OLDER + "pokegra"), species * 6 + face + (0 if gender == FEMALE else 1), species * 6 + 4 + int(shiny)]
 	return [StringName(OLDER + String(now[0])), now[1], int(now[2]) + (int(PALETTE_SHIFT[&"diamond"]) - int(PALETTE_SHIFT.get(Gen4Layout.family(data.id), 0)) if now[0] == &"otherpoke" else 0)]
+
+
+static func is_added(species: int) -> bool: ## A mod's own.
+	return species >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER
 
 
 static func _has_older(data: GameData, species: int, form: int) -> bool:
@@ -90,7 +98,7 @@ static func stance(data: GameData, species: int) -> Vector3i: ## How high it hov
 	if STANCES.has(family):
 		var row: PackedByteArray = data.gen4_files().member(STANCES[family], 0)
 		var at: int = species * STANCE_ROW + STANCE_ROW - 3
-		return Vector3i(_byte(row, at), _byte(row, at + 1), _byte(row, at + 2)) if species < EGG else Vector3i.ZERO
+		return Vector3i(_byte(row, at), _byte(row, at + 1), _byte(row, at + 2)) if species < EGG or is_added(species) else Vector3i.ZERO
 	var each: Array = STANCES_ELSEWHERE.map(func(archive: StringName) -> int: return _byte(data.gen4_files().member(archive, 0), species))
 	return Vector3i(each[0], each[1], each[2])
 
@@ -125,6 +133,8 @@ static func trainer(data: GameData, trainer_class: int) -> Array: ## As [method 
 	if Gen4Layout.family(data.id) == &"diamond":
 		return [frames(pixels(data, TRAINERS, trainer_class * 2)), Nds2d.palette(files.unpacked(TRAINERS, trainer_class * 2 + 1))]
 	var first: int = trainer_class * TRAINER_FILES
+	if not files.holds(TRAINERS, first + 2):
+		return [frames(pixels(data, TRAINERS, first)), Nds2d.palette(files.unpacked(TRAINERS, first + 1))]
 	return [Gen4Cells.open(files, TRAINERS, first, first + 2, first + 3), Nds2d.palette(files.unpacked(TRAINERS, first + 1))]
 
 
@@ -159,7 +169,7 @@ static func icon(data: GameData, species: int, form: int = 0, egg: bool = false)
 	var number: int = icon_number(species, form, egg)
 	var files: Gen4Files = data.gen4_files()
 	var member: int = ICON_FIRST + number
-	return Gen4Cells.open(files, &"poke_icon", member if member < files.count(&"poke_icon") else ICON_FIRST, 6, 5)
+	return Gen4Cells.open(files, &"poke_icon", member if files.holds(&"poke_icon", member) else ICON_FIRST, 6, 5)
 
 
 static func icon_number(species: int, form: int = 0, egg: bool = false) -> int:
@@ -167,13 +177,14 @@ static func icon_number(species: int, form: int = 0, egg: bool = false) -> int:
 		return BAD_EGG if species == MANAPHY else EGG
 	if form > 0 and ICONS.has(species):
 		return int(ICONS[species]) + form - 1
-	return species if species < EGG else 0
+	return species if species < EGG or is_added(species) else 0
 
 
 static func icon_row(data: GameData, species: int, form: int = 0, egg: bool = false) -> int: ## Which of the icons' three palettes.
-	if not _icon_palettes.has(data.id):
-		_icon_palettes[data.id] = data.gen4_files().member(&"table/icon_palettes")
-	var table: PackedByteArray = _icon_palettes[data.id]
+	var files: int = data.gen4_files().get_instance_id()
+	if not _icon_palettes.has(files):
+		_icon_palettes[files] = data.gen4_files().member(&"table/icon_palettes")
+	var table: PackedByteArray = _icon_palettes[files]
 	var number: int = icon_number(species, form, egg)
 	return table[number] if number < table.size() else 0
 

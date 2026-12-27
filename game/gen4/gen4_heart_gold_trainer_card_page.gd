@@ -9,7 +9,6 @@ enum Member { COLOURS = 0, NO_DEX = 6, LEVELS = 0, BADGE_COLOURS = 28, BUTTON_CO
 const BANK: int = 727
 const FIRST_MOVED: int = 14 ## Entries from here on are five further down than Sinnoh's, for those of the buttons.
 const MOVED_BY: int = 5
-const COLON_ENTRY: int = 11
 enum Words { CANCEL = 14, FLIP, SIGN, SIGN_THIS, ERASED } ## Their entries.
 const FRONT_HERE: Array[Rect2i] = [
 	Rect2i(2, 3, 12, 2), Rect2i(17, 3, 13, 2), Rect2i(2, 6, 17, 2), Rect2i(2, 9, 17, 2), Rect2i(2, 13, 17, 2), Rect2i(2, 16, 28, 2), Rect2i(2, 18, 28, 2),
@@ -147,12 +146,6 @@ func _show_buttons(shown: bool) -> void:
 func _show_side() -> void:
 	super()
 	_label_flip()
-
-
-func _write_time() -> void:
-	_windows[TIME_ROW].fill_rect(Rect2i(184, 0, 40, 16), 0)
-	_right(_windows[TIME_ROW], _time(_state.play_seconds, Entry.TIME_NO_COLON))
-	_windows[TIME_ROW].write(Gen4Font.of(data), _texts[COLON_ENTRY], COLON.position.x)
 
 
 func _record(number: int) -> int:

@@ -93,7 +93,7 @@ func _answer(what: Ask, about: int, more: int) -> int:
 			return factory.looks(about)
 		Ask.RENTED:
 			for index: int in factory.run["party"].size():
-				page.words[index] = page.data.gen4_names(&"species_names")[int(factory.run["party"][index]["mon"]["species"])]
+				page.words[index] = Gen4Records.species_name(page.data, int(factory.run["party"][index]["mon"]["species"]))
 		Ask.FLOOR:
 			page.top.layer(Gen4FrontierRoom.BACK_LAYER).repaint(FLOOR, about)
 		Ask.CORRIDOR, Ask.CORRIDOR_STOPS:

@@ -1970,13 +1970,13 @@ func patch_world_text(id: StringName, bank: int, address: int, text: String) -> 
 ## not separately numbered content, so its collision-free key is packed here
 ## and the caller keeps speaking in type ids.
 func patch_type_matchup(
-	id: StringName, attacking: int, defending: int, fields: Dictionary
+	id: StringName, attacking: Variant, defending: Variant, fields: Dictionary
 ) -> Dictionary:
-	var number: int = Gen2ContentOverlay.matchup_number(attacking, defending)
+	var number: int = Gen2ContentOverlay.matchup_number(PokeContentWords.type(attacking, generation()), PokeContentWords.type(defending, generation()))
 	if number < 0:
 		return {
 			"ok": false, "reason": &"invalid_type_matchup",
-			"detail": "%d against %d" % [attacking, defending],
+			"detail": "%s against %s" % [attacking, defending],
 		}
 	return Gen2ContentOverlay.shared().patch(
 		Gen2ContentOverlay.KIND_MATCHUP, id, number, fields

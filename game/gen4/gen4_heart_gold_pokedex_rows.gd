@@ -48,7 +48,7 @@ func _init(art: Gen4HeartGoldPokedexArt, parts: Array, across: Vector2i, up: int
 	var size: int = BAR_COUNTS.filter(func(count: int) -> bool: return count < _count).size()
 	_thumb = art.button(SEQUENCES.x + size, Vector2i(X, BAR.x - up), 10, 0)
 	_arrows = [art.button(SEQUENCES.y, Vector2i(X, ARROWS.x - up), 20, 0), art.button(SEQUENCES.z, Vector2i(X, ARROWS.y - up), 20, 0)]
-	_groove = art.button(GROOVE, Vector2i(X, BAR.x - up), 20, 0)
+	_groove = art.button(GROOVE, Vector2i(X, BAR.x - up), 21, 0)
 	_place()
 
 

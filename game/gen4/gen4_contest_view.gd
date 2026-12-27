@@ -9,6 +9,8 @@ const PERFORMER: int = 0
 const ASYMMETRIC: Array[int] = [99, 120, 125, 159, 201, 215, 315, 335, 359, 389, 406, 407, 467, 468] ## `IsFormSymmetrical`: never turned round.
 const SHAYMIN: int = 492 ## Nor is its second form.
 
+var performer: int = 0 ## The entrant's number.
+
 
 func _init(over: Gen4Page) -> void:
 	super(over, {}, {})
@@ -17,6 +19,10 @@ func _init(over: Gen4Page) -> void:
 func _furnish(_options: Dictionary) -> void:
 	contest = true
 	stage = Gen4Stage.on(top, PLANE)
+
+
+func says_own(_battler: int) -> bool:
+	return performer == Gen4SuperContest.PLAYER
 
 
 func type_of(battler: int) -> int:

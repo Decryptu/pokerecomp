@@ -41,6 +41,8 @@ const KEYS: Dictionary[String, String] = {
 	"wait_picture": "",
 	"close_picture": "",
 	"carving": "wall", ## What the Ruins of Alph have written on a wall, until A.
+	"cup": "area lines", ## A Colosseum cup's rules, until `close_purse`.
+	"wait_press": "",
 	"athlete_data": "part", ## A third of the Pokéathlon's Data Cards, until a press.
 
 	"fade": "out steps frames type white",
@@ -109,14 +111,14 @@ const KEYS: Dictionary[String, String] = {
 	"naming": "what mon?", ## `pokemon`, `rival` or `tablet`.
 	"mart": "what stock",
 	"save": "",
-	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? theme? item? picture? room? contest? course? advanced? refused? left? at?",
+	"screen": "screen slot? moves? reminds? learning? given? got? with? part? again? red? item? caller? about? script? mode? many? give? wall? page? dex? machine? photo? which? peer? theme? item? picture? room? contest? course? advanced? refused? left? at?",
 
 	"sound": "id with_song? for_ever?",
 	"stop_sound": "id frames?",
 	"move_volume": "volume frames id?",
 	"adjust_sound": "id volume",
 	"player_volume": "player volume",
-	"cry": "species form? variation?",
+	"cry": "species form? variation? own?",
 	"fanfare": "id",
 	"music": "id",
 	"scene": "scene id",
@@ -143,6 +145,8 @@ const ANSWERS: Dictionary[String, String] = {
 	"amount": "the sum, 0 for none",
 	"wait_picture": NOTHING,
 	"carving": NOTHING,
+	"cup": NOTHING,
+	"wait_press": NOTHING,
 	"athlete_data": NOTHING,
 	"cut_in": NOTHING,
 	"warp_effect": NOTHING,

@@ -19,7 +19,9 @@ const DIAL_ROUND: int = 88
 const DIAL_NOTCH: int = 4
 const DIAL_STOP: int = 32 ## It cannot be turned past this, either way.
 const DIAL_TURN: float = 87.0 ## `CalcRadialAngle`, the length of a whole turn.
-const BALL_MOVED := Vector2i(-48, -16) ## The source turns its background too, which one of tiles does not do.
+const BALL_MOVED := Vector2i(-48, -16)
+const BALL_CENTRE := Vector2(179, 115)
+const BALL_TURN: int = 16 ## Back by this for a sample of the cry, in 65536ths.
 const BALL_HELD := Vector2i(179, 123)
 const BALL_RADIUS: float = 72.0
 const BALL_ROW: int = 7
@@ -47,6 +49,8 @@ var _switch_x: int = -1 ## Where the pen took it, -1 when it does not hold it.
 var _dial: Gen4Sprite
 var _turned: int = 0 ## Of the dial.
 var _dial_held: Vector2i = Gen4Pad.NO_TOUCH
+var _angle: int = 0 ## Of the ball.
+var _sample: int = 0
 var _bends: bool = false ## The pen is on the ball while the cry is heard.
 var _low: bool = false
 var _pen_down: StringName = &"" ## The button the pen came down on.
@@ -69,6 +73,7 @@ func open_bottom() -> void:
 	bottom.background(2, Member.SUB, Member.SUB_MAP)
 	var wheel: Gen4Layer = bottom.background(3, Member.WHEEL, Member.WHEEL_MAP, 3)
 	wheel.scroll = BALL_MOVED
+	wheel.shown = Rect2i(-BALL_MOVED, wheel.size * Nds2d.TILE)
 	_colour_ball(false)
 	_switch = _shape(Shape.TO_CHORUS, SWITCH, SWITCH_FRAMES)
 	_dial = _shape(Shape.DIAL, DIAL, 0)
@@ -110,6 +115,7 @@ func step(pad: Gen4Pad) -> void:
 			_start()
 	if tabs.body:
 		tabs.point(PLAY, PLAY_SIZE / 2)
+	_turn_ball()
 	_meter.step(_low)
 
 
@@ -218,6 +224,14 @@ static func dialled(at: int, by: int) -> int: ## `UpdateDialPosition`
 	if out >= DIAL_STOP and out <= DIAL_ROUND - DIAL_STOP:
 		return DIAL_STOP if by > 0 else DIAL_ROUND - DIAL_STOP
 	return out
+
+
+func _turn_ball() -> void: ## `UpdateWheelPosition`
+	var now: int = _meter.played(_low)
+	if now != 0:
+		_angle = _angle - (now - _sample) * BALL_TURN & 0xffff
+		bottom.surface.turn(3, _angle / Gen4PokedexList.DEGREE, BALL_CENTRE)
+	_sample = now
 
 
 func _step_ball(pad: Gen4Pad) -> void:

@@ -283,12 +283,11 @@ func _show_names() -> void:
 	_clear()
 	sheet.colours(Gen4Font.PAPER, Gen4Font.INK, 0)
 	put(_texts[Extra.A + _letter], TITLE_LETTER, Align.MIDDLE, _large)
-	var names: PackedStringArray = data.gen4_names(&"species_names")
 	for place: int in NAMES:
 		var index: int = _page * NAMES + place
 		var there: bool = index < _lists[_letter].size()
 		if there:
-			put(names[_lists[_letter][index]], FIRST_NAME + Vector2i(place % 2, place / 2) * NAME_PITCH - Vector2i(0, TEXT_ABOVE), Align.MIDDLE, _large)
+			put(Gen4Records.species_name(data, _lists[_letter][index]), FIRST_NAME + Vector2i(place % 2, place / 2) * NAME_PITCH - Vector2i(0, TEXT_ABOVE), Align.MIDDLE, _large)
 		bottom.layer(BACKS).repaint(_name_tiles(place), Colours.PLAIN if there else Colours.EMPTY)
 	sheet.colours(Gen4Font.INK, Gen4Font.SHADOW, 0)
 	put(Gen4Text.filled(_texts[Extra.PAGE], {0: str(_page + 1)}), PAGE_AT[0], Align.RIGHT)

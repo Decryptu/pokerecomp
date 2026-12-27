@@ -9,7 +9,6 @@ const BANK: int = 314
 const NAMES_BANK: int = 313 ## Courses, medals and events.
 const FIRST_MEDAL: int = 15
 const FIRST_EVENT: int = 20
-const SPECIES_BANK: int = 237
 const ON_ONE: int = 4 ## Backgrounds a screen has.
 ## Characters, colours, cells and animations of a set of sprites.
 const MARKS: Array[int] = [1, 0, 2, 3] ## The cursor and the crowns.
@@ -81,7 +80,7 @@ static func padded(number: int, places: int) -> String: ## `PRINTING_MODE_RIGHT_
 
 
 func species_name(species: int) -> String:
-	return data.gen4_text(SPECIES_BANK)[species]
+	return Gen4Records.species_name(data, species)
 
 
 func course_name(course: int) -> String:

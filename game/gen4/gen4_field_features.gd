@@ -122,6 +122,10 @@ func enter() -> void: ## `PersistedMapFeatures_Init`: a warp leaves the last map
 
 
 func _of_map() -> StringName: ## What a map has without a word from its init script.
+	if _field.map == Gen4FieldPuzzleUnion.MAPS[_field.family]:
+		return &"union"
+	if _field.club.get("map", -1) == _field.map:
+		return &"club"
 	if _field.is_heartgold():
 		return &"safari" if _field.map == Gen4FieldSafari.MAP else &""
 	return &"underground" if _field.map == Gen4Underground.MAP else &""
@@ -149,6 +153,10 @@ func step() -> void:
 
 func on_idle() -> bool:
 	return puzzle != null and puzzle.on_idle()
+
+
+func talks(who: Gen4Object) -> bool:
+	return puzzle != null and puzzle.talks(who)
 
 
 func on_step() -> bool:

@@ -1,9 +1,8 @@
 class_name NdsTexture
 extends RefCounted
 
-## The `TEX0` block of an NSBTX or of an NSBMD: textures and palettes, each picked by name or
-## number. The five paletted formats come out as one byte a texel plus a 256 colour table for that
-## byte, which is what [NdsModelAtlas] keeps; [method image] makes a plain picture of any format.
+## The `TEX0` block of an NSBTX or of an NSBMD: textures and palettes, each picked by name or number. The five paletted formats come out as one byte a
+## texel plus a 256 colour table for that byte, which is what [NdsModelAtlas] keeps; [method image] makes a plain picture of any format.
 
 const BLOCK_MAGIC: String = "TEX0"
 const NONE: int = 0
@@ -161,6 +160,14 @@ static func picture(kind: int, area: Vector2i, texels: PackedByteArray, words: P
 	return Image.create_from_data(area.x, area.y, false, Image.FORMAT_RGBA8, _coloured(_bytes(kind, texels), _table(kind, words, clear)))
 
 
+func texels_at() -> int: ## Where in the file the first texture's texels are,
+	return _texels
+
+
+func colours_at(palette: int) -> int: ## and a palette of sixteen.
+	return _start(palette, COLOURS_16)
+
+
 func _parameters(texture: int) -> int:
 	return _file.decode_u32(textures.offsets[texture])
 
@@ -212,8 +219,7 @@ func _direct(texture: int, area: Vector2i) -> PackedByteArray:
 	return out
 
 
-## Four by four blocks of two bit texels; each block has its own palette offset and one of four
-## ways to fill its last two colours.
+## Four by four blocks of two bit texels; each block has its own palette offset and one of four ways to fill its last two colours.
 func _compressed(texture: int, palette: int, area: Vector2i) -> PackedByteArray:
 	var start: int = (_parameters(texture) & 0xFFFF) << 3
 	var base: int = _start(palette, COMPRESSED)
