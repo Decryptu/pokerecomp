@@ -158,6 +158,8 @@ func _wild(out: Dictionary, request: Dictionary) -> void:
 		if style not in ["legendary", "regi"] and not request.has("flags"):
 			_give_held_item(foe)
 	out["enemy"] = [foe] as Array[Dictionary]
+	if request.has("lent"):
+		out.merge({"player": request["lent"], "lent": true}, true)
 	out["flags"] |= int(STYLE_FLAGS.get(style, 0))
 	if engine != &"firered" and int(foe["species"]) in [382, 383] and style == "legendary":
 		out["flags"] |= KYOGRE_GROUDON

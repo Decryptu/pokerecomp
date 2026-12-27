@@ -384,3 +384,10 @@ func test_an_encore_names_the_move_and_leaves_the_slot() -> void:
 	who.disable.encored_slot = 1
 	battle._begin_fight(who)
 	assert_eq([who.chosen_move, who.chosen_slot], [QUICK_ATTACK, 3])
+
+
+func test_a_lent_party_throws_the_ball_before_it_could_win() -> void: # A mod's lesson on Ruby, Sapphire and Emerald.
+	var picked: Array = [{}, {"lent": true}].map(func(more: Dictionary) -> int:
+		var setup: Dictionary = {"kind": "wild", "flags": Gen3Battle.Type.WALLY_TUTORIAL, "player": [_mon()], "enemy": [_foe()], "random": Dice.new()}
+		return Gen3Battle.new(_cartridge(), setup.merged(more))._choose_action_alone())
+	assert_eq(picked, [Gen3BattleIds.B_ACTION_USE_MOVE, Gen3BattleIds.B_ACTION_WALLY_THROW])

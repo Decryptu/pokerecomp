@@ -131,6 +131,8 @@ func _battle_row(request: Dictionary) -> Dictionary: # An actor's `battle` or `c
 	var out: Dictionary = values.merged({"species": int(values["pokemon"])})
 	if request["kind"] == Gen2WorldActors.REQUEST_CATCH_DEMO:
 		out["style"] = "old_man" if _game().field.host.avatar.frlg else "wally"
+		if out["style"] == "wally":
+			out["lent"] = [Gen3PartySpecials.wally_mon(_game().data, _game().events)] # Or the player's own would fight.
 	return out
 
 
