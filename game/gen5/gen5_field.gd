@@ -72,7 +72,8 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 	if place.is_empty():
 		enter_zone(fly_place(STARTS[family]))
 		return
-	enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing)})
+	var at := Vector3i(int(place.x), int(place.y), int(place.z))
+	enter_zone({"zone": int(place.map), "at": at, "facing": int(place.facing), "again": true})
 	player.restore(memory.get("player", {}))
 
 
@@ -228,6 +229,9 @@ func enter_zone(to: Dictionary) -> void:
 	clock.season = clock.calendar()
 	_load_zone(lands.zone_of(int(to.zone)))
 	ground.enter(lands.matrix(header.matrix, season()), header.type)
+	if puzzle != null:
+		puzzle.leave()
+	puzzle = Gen5FieldPuzzle.of(self, not to.get("again", false))
 	host.zone_init()
 	if to.get("rail") != null:
 		var rail: Vector3i = to.rail
@@ -240,9 +244,6 @@ func enter_zone(to: Dictionary) -> void:
 	player.body.map = zone
 	Gen5Refuges.discover(files, state, zone)
 	crowd.enter_zone(zone, events)
-	if puzzle != null:
-		puzzle.leave()
-	puzzle = Gen5FieldPuzzle.of(self)
 	if puzzle != null:
 		puzzle.enter()
 	put({"kind": "zone", "zone": zone})

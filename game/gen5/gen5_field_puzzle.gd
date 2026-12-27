@@ -5,7 +5,11 @@ extends NdsFieldPuzzle
 ## for it if it takes time: such functions wait on [signal NdsField.passed], which goes on beside scripts and tasks alike.
 
 const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; read only in their own zones.
-	Gen5Layout.FIRST: {},
+	Gen5Layout.FIRST: {
+		3: "res://game/gen5/gen5_field_puzzle_nacrene.gd",
+		4: "res://game/gen5/gen5_field_puzzle_striaton.gd",
+		6: "res://game/gen5/gen5_field_puzzle_castelia_doors.gd",
+	},
 	Gen5Layout.SECOND: {
 		7: "res://game/gen5/gen5_field_puzzle_driftveil.gd",
 		8: "res://game/gen5/gen5_field_puzzle_driftveil_lift.gd",
@@ -13,10 +17,12 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number; rea
 }
 const TILE: float = 16.0
 const KEY: String = "gimmick" ## In [member Gen5Field.memory].
+const LASTING_KEY: String = "gimmicks"
 const JUMP: int = 0x34 ## `ACTION_COMMAND_JUMP_1`, up.
 
 var field: Gen5Field
 var number: int = -1
+var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []
 
 
@@ -28,11 +34,11 @@ static func number_of(files: Gen4Files, zone: int) -> int:
 	return -1
 
 
-## Null for a zone without. What it kept is there again when a save was made in the same zone.
-static func of(on: Gen5Field) -> Gen5FieldPuzzle:
+## Null for a zone without. What it kept is there again when a game goes on, and gone when the zone is entered anew.
+static func of(on: Gen5Field, anew: bool = true) -> Gen5FieldPuzzle:
 	var which: int = number_of(on.files, on.zone)
 	var record: Dictionary = on.memory.get(KEY, {})
-	if int(record.get("zone", -1)) != on.zone:
+	if anew or int(record.get("zone", -1)) != on.zone:
 		record = {"zone": on.zone, "kept": {}}
 		on.memory[KEY] = record
 	if not FILES[on.family].has(which):
@@ -41,7 +47,17 @@ static func of(on: Gen5Field) -> Gen5FieldPuzzle:
 	out.field = on
 	out.number = which
 	out.kept = record.kept
+	out.lasting = (on.memory.get_or_add(LASTING_KEY, {}) as Dictionary).get_or_add(str(which), {})
 	return out
+
+
+static func bit(record: Dictionary, name: String, index: int) -> bool: ## Whether [method set_bit] put it in [member kept] or [member lasting].
+	return int(record.get(name, 0)) >> index & 1 == 1
+
+
+static func set_bit(record: Dictionary, name: String, index: int, on: bool = true) -> void:
+	var rest: int = int(record.get(name, 0)) & ~(1 << index)
+	record[name] = rest | int(on) << index
 
 
 func step() -> void:
@@ -59,6 +75,19 @@ func place(index: int, at: Vector3, shown: bool = true) -> Gen5Thing: ## In unit
 	things[index].at = at
 	things[index].shown = shown
 	return things[index]
+
+
+func table(name: StringName) -> PackedByteArray:
+	return Gen5Tables.of(field.files, name)
+
+
+static func spot(bytes: PackedByteArray, at: int) -> Vector3: ## A `VecFx32`, in units.
+	return Vector3(bytes.decode_s32(at), bytes.decode_s32(at + 4), bytes.decode_s32(at + 8)) / Gen4Object.UNIT
+
+
+func played(thing: Gen5Thing, motion: int = 0) -> void: ## Until that animation is over.
+	while thing.going(motion):
+		await field.passed
 
 
 func body() -> Gen5Actor:
