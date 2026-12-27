@@ -378,10 +378,12 @@ func _play_party_gauge(row: Dictionary) -> void: ## Outside of a battle's beginn
 
 
 func _play_swap(row: Dictionary) -> void:
+	await still()
 	await staging.swap(place(row["battler"]), place(row["target"]))
 
 
 func _play_rotation(row: Dictionary) -> void:
+	await still()
 	await staging.turn(int(row["client"]) & 1, Gen5BattleStaging.Way.SECOND if int(row["turned"]) == 2 else Gen5BattleStaging.Way.THIRD)
 
 

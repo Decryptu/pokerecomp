@@ -96,7 +96,7 @@ func turn(side: int, way: Way) -> void: ## `BattleViewMultiCellSprite_RotationTa
 	_view.page.sound(TURNED_SOUND)
 	var to: Dictionary[int, int] = {}
 	for index: int in trio.size():
-		to[trio[index]] = trio[(TURN_TO[way] as Array).find(index)]
+		to[trio[index]] = trio[TURN_TO[way][index]]
 	_settle(to)
 	_view.tasks -= 1
 	await _view.stepped

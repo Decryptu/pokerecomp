@@ -74,6 +74,7 @@ var _number: Dictionary[int, int] = {} ## and which Pokémon it was the last tim
 var _last: Dictionary[Vector2i, int] = {} ## The cursor's stop by battler and screen.
 var _aimed: Dictionary[int, Vector2i] = {} ## The target's, with the move it was for.
 var _later: bool = false
+var _waits: bool = false
 var _moves: Array = []
 
 
@@ -107,6 +108,10 @@ func ask(request: Dictionary) -> Dictionary:
 			return await _ask_yes_no(request)
 	push_warning("Nothing asks for a %s." % request["kind"])
 	return {}
+
+
+func waiting() -> bool: ## For a button or the pen.
+	return _waits and not art.fading()
 
 
 func close() -> void:
@@ -404,6 +409,7 @@ func _light_bag(on: bool) -> void:
 
 
 func _show_balls() -> void:
+	art.drop_balls()
 	var battle: Gen5Battle = (_page as Gen5BattlePage).battle
 	for side: int in 1 if _view.wild else 2:
 		var clients: Array = [side, side + 2].filter(func(client: int) -> bool: return battle.clients[client] != null)
@@ -486,6 +492,7 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 	var at: int = _remembered(buttons)
 	var before: int = NOWHERE
 	_light_corners(buttons, at)
+	_waits = true
 	while true:
 		await art.stepped
 		if art.fading():
@@ -548,6 +555,7 @@ static func _led(buttons: Gen5PanelButtons, at: int, before: int, hit: int) -> i
 
 
 func _press(buttons: Gen5PanelButtons, button: int) -> int:
+	_waits = false
 	var leaves: bool = button == buttons.leaves
 	_page.sound(&"SEQ_SE_CANCEL2" if leaves or _screen == Screen.ANSWERS and button == buttons.back else &"SEQ_SE_DECIDE2")
 	if not leaves and button <= Gen5PanelButtons.BACK:
