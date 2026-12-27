@@ -49,6 +49,8 @@ func lit() -> bool: ## Whether a button still is, which nothing else goes on wit
 	_left -= 1
 	if _left == 0:
 		bottom.surface.layer(_button[0]).repaint(_button[1], _button[2])
-		if (_button[3] as Callable).is_valid():
-			(_button[3] as Callable).call()
+		var then: Callable = _button[3]
+		_button = [] # It holds whoever holds this.
+		if then.is_valid():
+			then.call()
 	return true
