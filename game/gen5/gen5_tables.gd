@@ -22,6 +22,32 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [167, 0x021D7500, 289, 0x04040404],
 		RomRegistry.WHITE2: [167, 0x021D7540, 289, 0x04040404],
 	},
+	&"icon_palettes": { ## A byte for each icon, the female's row in its high half.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209E474, 808, 0x11111100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209E48C, 808, 0x11111100],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x0209054C, 848, 0x11111100],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02090578, 848, 0x11111100],
+	},
+	&"spinda_spots": { ## The third, second, first and fourth, each a row of places that ends with 0xFFFF.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A0064, 468, 0x190F190E],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A007C, 468, 0x190F190E],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092820, 468, 0x190F190E],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x0209284C, 468, 0x190F190E],
+	},
+	&"trainer_pictures": { ## A class' picture: a byte, or in the sequels that, its sex and its music when it sees the player.
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x020A023C, 106, 0x03020100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x020A0254, 106, 0x03020100],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092394, 944, 0x045A0000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020923C0, 944, 0x045A0000],
+	},
+	&"trainer_sexes": {
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209FF1C, 106, 0x01000100],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209FF34, 106, 0x01000100],
+	},
+	&"trainer_backs": { ## The classes with a back of their own, and which.
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092314, 128, 0x00000000],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092340, 128, 0x00000000],
+	},
 }
 
 

@@ -73,6 +73,7 @@ static func personal(row: PackedByteArray) -> Dictionary:
 		"items": [row.decode_u16(12), row.decode_u16(14), row.decode_u16(16)], "gender_ratio": row[18], "egg_cycles": row[19], "friendship": row[20],
 		"growth_rate": row[21], "egg_groups": [row[22], row[23]], "abilities": [row[24], row[25]], "hidden_ability": row[26], "flee_rate": row[27],
 		"first_form": row.decode_u16(28), "form_pictures": row.decode_u16(30), "forms": row[32], "body_color": row[33] & 0x3F, "no_flip": row[33] & 0x40 != 0,
+		"palette_forms": row[33] & 0x80 != 0,
 		"base_exp": row.decode_u16(34), "height": row.decode_u16(36), "weight": row.decode_u16(38), "tmhm": machines, "tutors": tutors,
 	}
 
