@@ -57,6 +57,7 @@ func _init(files: Gen4Files, state: Gen4State) -> void:
 	_state = state
 	var new: Dictionary = {"lists": [[0], [], [], [0], [], [], []], "points": 0, "greeted": [0], "best": {}, "shown": [], "posters": [0, 0, 0, 0]}
 	record = state.extra.get_or_add(RECORD, new)
+	record.merge(new)
 	record["lists"] = record.lists.map(func(films: Array) -> Array: return films.map(func(film: Variant) -> int: return int(film)))
 	record["greeted"] = record.greeted.map(func(grade: Variant) -> int: return int(grade))
 	while record.shown.size() < SLOTS:

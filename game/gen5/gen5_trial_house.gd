@@ -67,7 +67,7 @@ func count(results: Dictionary) -> void: ## What the battle's answer says about 
 func judge() -> Dictionary: ## `{points, rank}`, kept.
 	var points: int = score(tally)
 	memory["last"] = {"doubles": doubles, "points": points, "team": own.map(func(mon: Dictionary) -> Dictionary:
-		return {"species": mon["species"], "form": mon["form"], "personality": mon["personality"]})}
+		return {"species": mon["species"], "form": mon["form"], "sex": Gen5Mon.gender(_data, mon)})}
 	Gen5Counts.raise(family, _state, RANK_RECORD, rank_of(points))
 	Gen5Counts.raise(family, _state, POINTS_RECORD, points)
 	return {"points": points, "rank": rank_of(points)}
