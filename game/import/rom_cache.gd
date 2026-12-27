@@ -68,6 +68,7 @@ const BYTES_KEY: String = "bytes"
 const FORMAT_VERSION: int = 207
 const GEN3_SCRIPT_VERSION: int = 9
 const GEN4_VERSION: int = 4 ## What [Gen4Importer] packs; raised for any change to it.
+const GEN5_VERSION: int = 1 ## The same of [Gen5Importer].
 
 ## What [method state] answers. Stale is told from missing because an older
 ## build's import needs the same dump again, not a first import.
@@ -328,6 +329,9 @@ static func state(directory: String) -> StringName:
 		return STATE_STALE
 	if int(manifest.get("generation", 0)) == RomRegistry.GEN4 \
 			and int(manifest.get("gen4_version", 0)) != GEN4_VERSION:
+		return STATE_STALE
+	if int(manifest.get("generation", 0)) == RomRegistry.GEN5 \
+			and int(manifest.get("gen5_version", 0)) != GEN5_VERSION:
 		return STATE_STALE
 	return STATE_USABLE if bool(manifest.get("complete", false)) else STATE_INCOMPLETE
 
