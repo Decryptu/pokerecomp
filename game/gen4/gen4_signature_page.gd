@@ -57,6 +57,7 @@ func _run() -> void:
 		_button.play(0)
 		if await _ask(Entry.AGAIN):
 			_paper.fill(BLANK)
+			_paper.visible = true
 		_button.visible = true
 		await stepped
 	_keep()
@@ -77,6 +78,7 @@ func _sign() -> void: ## Until DONE is pressed; A does for whoever has no pen.
 
 
 func _draw_to(at: Vector2i) -> void:
+	_paper.visible = true
 	if Rect2i(PAPER.position * Nds2d.TILE, PAPER.size * Nds2d.TILE).has_point(at):
 		_scratch(at)
 	if _nib == Gen4Pad.NO_TOUCH:
@@ -152,6 +154,7 @@ func _open_screens() -> void:
 		table.load_map(files, ARCHIVE, 5 + upper)
 	_paper = bottom.window(PAPER_LAYER, PAPER, 1)
 	_paper.fill(BLANK)
+	_paper.visible = false # The table's own paper is seen until the first stroke.
 	var title: Gen4Window = bottom.window(PAPER_LAYER, TITLE, TEXT_ROW)
 	title.colours(1, 2, 0)
 	title.fill(0)
