@@ -30,9 +30,24 @@ func seek(frame: int) -> void: ## Everything at once.
 	if curve != null:
 		curve.frame = frame
 	for body: Gen4ModelBody in bodies:
-		body.frame = frame % body.joints.frames if body.joints != null else frame
-		for track: int in body.player.tracks.size():
-			body.player.seek(track, frame % maxi(body.player.tracks[track].animation.frames, 1))
+		pose(body, frame)
+
+
+static func pose(body: Gen4ModelBody, frame: int) -> void:
+	body.frame = frame % body.joints.frames if body.joints != null else frame
+	for track: int in body.player.tracks.size():
+		body.player.seek(track, frame % maxi(body.player.tracks[track].animation.frames, 1))
+
+
+static func length_of(body: Gen4ModelBody) -> int: ## Frames of its longest animation.
+	var out: int = body.joints.frames if body.joints != null else 0
+	for track: NdsModelPlayer.Track in body.player.tracks:
+		out = maxi(out, track.animation.frames)
+	return out
+
+
+func place(thing: Node3D) -> void: ## Something besides the models, such as particles.
+	_room.add_child(thing)
 
 
 func step() -> void:
