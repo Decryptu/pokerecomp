@@ -33,11 +33,11 @@ func pause(_prop: int, _on: bool) -> void:
 	pass
 
 
-func to_end(_prop: int, _animation: int) -> void: ## At its last picture, where it stays.
+func to_end(_prop: int, _animation: int) -> void: ## Shows the last frame of it.
 	pass
 
 
-func playing(_prop: int) -> bool:
+func playing(_prop: int) -> bool: ## False once a play forward or backward has ended.
 	return false
 
 
