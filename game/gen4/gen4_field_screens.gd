@@ -174,7 +174,8 @@ func pokedex(left: Dictionary) -> Gen4Page: ## [param left] is what it last answ
 	var field: Gen4Field = _page().field
 	var how: Dictionary = left.duplicate()
 	if field.is_heartgold():
-		how["block"] = _whereabouts()["block"]
+		var here: Dictionary = _whereabouts()
+		how["block"] = here["inside"] if here["inside"] != Vector2i.ZERO else here["block"]
 	return Gen4PokedexPage.for_game(field.data, field.state, how)
 
 
