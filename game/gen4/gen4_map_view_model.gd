@@ -30,9 +30,9 @@ var _mesh: ArrayMesh
 
 ## Null for no model. The area's own textures win over the ones in the model's file, which are now
 ## and then an older drawing (`Easy3D_BindTextureToResource`); [param set_number] is -1 without any.
-static func open(atlas: NdsModelAtlas, which: int, file: PackedByteArray, set_number: int, use_scene: bool) -> Gen4MapViewModel:
+static func open(atlas: NdsModelAtlas, which: int, file: PackedByteArray, set_number: int, use_scene: bool, in_file: int = 0) -> Gen4MapViewModel:
 	var out := Gen4MapViewModel.new()
-	out.model = NdsModel.parse(file)
+	out.model = NdsModel.parse(file, in_file)
 	if out.model == null:
 		return null
 	out._atlas = atlas
