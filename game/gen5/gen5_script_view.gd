@@ -104,6 +104,10 @@ func do_field_set_weather(values: PackedInt32Array) -> void:
 	field.set_weather(values[0], values[1] != 0)
 
 
+func do_castelia_rush_init(_values: PackedInt32Array) -> void:
+	field.rush = Gen5CityRush.new(field)
+
+
 func get_prop_create_prop_by_tile(values: PackedInt32Array) -> int: ## A number for the building of that kind on a square.
 	return field.props.find(values[1], values[2], values[3])
 
@@ -189,12 +193,20 @@ func cmd_play_move_cut_in_effect(_context: Gen5ScriptContext, values: PackedInt3
 	return play(&"cut_in", {"slot": values[0]})
 
 
-func do_play_field_effect(values: PackedInt32Array) -> void:
-	field.scenes.start(&"effect", {"effect": values[0]})
+func cmd_play_field_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	return play(&"effect", {"number": values[0]})
 
 
-func do_field_effect(values: PackedInt32Array) -> void:
-	do_play_field_effect(values)
+func cmd_field_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## What shows an item.
+	var rows: PackedByteArray = Gen5Tables.of(field.files, &"item_scenes")
+	for at: int in range(0, rows.size(), 4):
+		if rows.decode_u16(at) == values[0]:
+			return play(&"effect", {"number": rows.decode_u16(at + 2)})
+	return false
+
+
+func cmd_play_alder_fly_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	return play(&"fly_away", {"who": field.actor(values[0])})
 
 
 func do_field_subscreen_disable(_values: PackedInt32Array) -> void:

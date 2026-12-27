@@ -11,17 +11,27 @@ const HEALED: StringName = &"SEQ_ME_ASA"
 const HEALS := Vector3i(3, 5, 15) ## The kind of thing, how many squares away it may be, and frames from ball to ball.
 const HONOURS := Vector3i(8, 5, 20)
 const PC := Vector2i(4, 1)
+const POKEMON: int = 3 ## Among the scenes over a picture: the one who uses a move,
+const FLIGHTS: Dictionary[StringName, Array] = {&"black": [Vector2i(11, 12), Vector2i(18, 19)], &"black2": [Vector2i(11, 12), Vector2i(31, 32)]} ## up and down, of a boy and a girl,
+const ALDERS: Dictionary[StringName, int] = {&"black": 17, &"black2": 30} ## somebody else's,
+const ABRUPT: int = 115 ## and one that begins without a fade.
 enum Screen { LIGHTS_UP, GLOWS, GOES_OUT }
 const PC_ON: StringName = &"SEQ_SE_PC_ON"
 const PC_LOGIN: StringName = &"SEQ_SE_PC_LOGIN"
 const PC_LOGOFF: StringName = &"SEQ_SE_PC_LOGOFF"
 const DIVES: StringName = &"SEQ_SE_FLD_123"
+const RAISES: int = 0x80 ## `FieldPlayer_SetSpecialSequence`: the player holds up the ball of whoever is to act,
+const RAISED: int = 0xA2
+const LOWERS: int = 8
+const SCENTED: StringName = &"SEQ_SE_FLD_18"
+const SCENT := Vector2i(8, 3) ## How thick it gets, in sixteenths, and frames to each.
 const SINK := Vector2i(-64 * Gen4Object.UNIT, 40)
 const SINK_WAIT: int = 8
 const RISE_WAIT: int = 24
 const RISE_SPINS: Array[Vector2i] = [Vector2i(20, 3), Vector2i(12, 3)] ## When one runs out of breath: frames and turns.
 
 var shown: bool = false
+var scent: int = 0 ## Sixteenths of the picture that a sweet scent fills.
 var _field: Gen5Field
 var _going: int = 0
 
@@ -57,12 +67,73 @@ func start(scene: StringName, how: Dictionary) -> void:
 			await _dive()
 		&"surface":
 			await _surface(how.forced)
-		_:
-			_field.put({"kind": "scene", "scene": scene}.merged(how))
-			await _field.go_on(1)
-			while shown:
-				await _field.passed
+		&"cut_in":
+			await _over(POKEMON, {"mon": _field.state.party[how.slot]})
+		&"calls":
+			await _call_on(how.slot)
+		&"scent":
+			await _spread()
+		&"fly_off":
+			await _over(_flight().x, {}, _field.player.body)
+		&"fly_down":
+			await _land()
+		&"fly_away":
+			await _over(ALDERS[_field.family], {}, how.who)
+			_field.crowd.remove(how.who)
+		&"effect":
+			await _over(how.number)
 	_going -= 1
+
+
+func _call_on(slot: int) -> void:
+	_field.player.special(RAISES)
+	await _field.mount.act(RAISED)
+	await _over(POKEMON, {"mon": _field.state.party[slot]})
+	_field.player.special(LOWERS)
+
+
+func _spread() -> void: ## `EventSweetScent_FadeMain`
+	_field.sound(SCENTED)
+	for way: int in [1, -1]:
+		for level: int in SCENT.x:
+			await _field.go_on(SCENT.y)
+			scent += way
+
+
+func _flight() -> Vector2i:
+	return FLIGHTS[_field.family][int(_field.state.gender)]
+
+
+func _over(number: int, how: Dictionary = {}, leaves: Gen5Actor = null) -> void: ## `EventFieldEffect_Callback`
+	if number != ABRUPT:
+		await _fade(Gen5FieldFade.MAIN_WHITE, 0, Gen5FieldFade.FULL, Gen5FieldFade.QUICK)
+	if leaves != null:
+		leaves.hidden = true
+	await _show(number, how)
+	await _fade(Gen5FieldFade.MAIN_WHITE, Gen5FieldFade.FULL, 0, Gen5FieldFade.QUICK)
+	await _shown_out()
+
+
+func _land() -> void:
+	await _show(_flight().y, {})
+	await _fade(Gen5FieldFade.BLACK, Gen5FieldFade.FULL, 0, 0)
+	await _shown_out()
+
+
+func _show(number: int, how: Dictionary) -> void:
+	_field.put({"kind": "scene", "number": number}.merged(how))
+	await _field.go_on(1)
+
+
+func _shown_out() -> void:
+	while shown:
+		await _field.passed
+
+
+func _fade(screens: int, from: int, to: int, slowness: int) -> void:
+	_field.fade_screens(screens, from, to, slowness)
+	while _field.fades.running():
+		await _field.passed
 
 
 func _near(thing: Vector2i) -> int:

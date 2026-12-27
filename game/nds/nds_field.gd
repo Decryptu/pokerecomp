@@ -73,9 +73,11 @@ func _come_back() -> void: ## The field is set up again after another screen.
 
 
 func run_task(task: Callable) -> void: ## `FieldSystem_CreateTask`: starts with this frame's tasks, or the next one's.
+	var keeper: Object = task.get_object() ## Machinery lives until its task ends, even one that leads out of its zone.
 	_tasks += 1
 	await ticked
 	await task.call()
+	keeper = null
 	_tasks -= 1
 
 

@@ -95,7 +95,8 @@ func answering(fixed: Array) -> Callable: ## A command that always answers the s
 
 
 func _work(name: StringName, values: PackedInt32Array, busy: Array[bool], opcode: int) -> void: ## [param opcode]: of a command that wants an answer, or -1.
-	var found: Variant = await field.puzzle.call(name, values)
+	var puzzle: Gen5FieldPuzzle = field.puzzle
+	var found: Variant = await puzzle.call(name, values)
 	if opcode >= 0:
 		_answer(opcode, values, found)
 	busy[0] = false

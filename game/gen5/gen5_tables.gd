@@ -475,6 +475,20 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [62, 0x021E69B4, 122, 0x010B0B00],
 		RomRegistry.WHITE2: [62, 0x021E69F4, 122, 0x010B0B00],
 	},
+	&"item_scenes": { ## `FIELD_EFFECT_SCRIPT_ENTRIES`: an item, and the number of the scene that shows it.
+		RomRegistry.BLACK: [21, 0x021DAAE0, 68, 0x00000268],
+		RomRegistry.WHITE: [21, 0x021DAAF8, 68, 0x00000268],
+		RomRegistry.BLACK2: [36, 0x021D22D0, 124, 0x00000268],
+		RomRegistry.WHITE2: [36, 0x021D2304, 124, 0x00000268],
+	},
+	&"frigate_bridges": { ## `sPanelPlacements` and `sIndicatorPlacements`: `{VecFx32 at, int turn}` of the bridges' halves that slide, then of those that do not
+		RomRegistry.BLACK2: [117, 0x021EFFE4, 544, 0x00088000],
+		RomRegistry.WHITE2: [117, 0x021F0010, 544, 0x00088000],
+	},
+	&"frigate_floors": { ## `sAreasOn`, then `sAreasOff`: `{u8 x, z, width, depth}` of what each of the 16 that slide leaves to walk on
+		RomRegistry.BLACK2: [117, 0x021EFE1C, 128, 0x02012908],
+		RomRegistry.WHITE2: [117, 0x021EFE48, 128, 0x02012908],
+	},
 	&"avenue_places": { ## Where a shop's keeper stands, by its look: `x, z, facing, 0`.
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02092DCC, 384, 0x00030002],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02092DF8, 384, 0x00030002],

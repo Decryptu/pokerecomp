@@ -35,6 +35,7 @@ const PROTECTS: Array[int] = [Move.PROTECT, Move.DETECT, Move.ENDURE]
 const FUTURE_SIGHT: int = 3 ## Of the effects of a place.
 const FLEES: int = 4 ## Instead of a move's slot.
 
+var client_random := Gen5Random.new() ## That of whoever chooses.
 var ai_script: PackedByteArray = []
 var ai_at: int = 0
 var ai_own: Gen5Battler

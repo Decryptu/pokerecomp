@@ -27,6 +27,8 @@ const FOOTPRINT_FORMS: Array[Vector2i] = [
 ]
 const KEPT: int = 24 ## Rigs.
 
+const COLOURS_AT: int = 0x28 ## In a palette file.
+
 static var _rigs: Dictionary = {}
 
 
@@ -36,6 +38,11 @@ static func rig(data: GameData, mon: Dictionary, back: bool = false) -> Gen5Rig:
 
 static func still(data: GameData, mon: Dictionary, back: bool = false) -> Array: ## `[a cell of 96 by 96, colours]` of a Pokémon record.
 	return still_of(data, int(mon["species"]), _gender(data, mon), back, _shiny(mon), int(mon.get("form", 0)), int(mon.get("personality", 0)), bool(mon.get("egg", false)))
+
+
+static func words(data: GameData, mon: Dictionary) -> PackedByteArray: ## The sixteen colours of both, as a texture takes them.
+	var member: int = _palette(data, int(mon["species"]), int(mon.get("form", 0)), _shiny(mon), bool(mon.get("egg", false)))
+	return data.gen4_files().unpacked(&"pokegra", member).slice(COLOURS_AT, COLOURS_AT + 32)
 
 
 static func _shiny(mon: Dictionary) -> bool:

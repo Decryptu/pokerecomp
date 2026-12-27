@@ -13,6 +13,7 @@ const DOOR_FRAMES: int = 10
 const DOOR_NEAR: float = 180.0
 const DOOR_TURN: int = 0xA09
 const WHOLE: PackedStringArray = ["pitch", "yaw", "distance", "target", "offset", "half_view"]
+const IN_FLIGHT: Dictionary = {"pitch": 0x25D8, "distance": 237.0, "offset": Vector3(0.0, 4.0, 0.0), "half_view": 0xE38}
 const LEANT: PackedStringArray = ["pitch", "yaw", "distance", "target"]
 
 var setup: int = 0
@@ -251,6 +252,19 @@ func go_back(frames: int) -> void: ## To what it was when it was taken.
 func to_default(frames: int) -> void: ## To the zone's own.
 	if taken and frames > 0:
 		_go(_own(), WHOLE, frames)
+
+
+func fly_over(frames: int) -> void: ## `EventFly_Callback`: from close above, until [method fly_on].
+	take()
+	limited = false
+	unbind()
+	_go(IN_FLIGHT.merged({"target": _followed()}), PackedStringArray(IN_FLIGHT.keys() + ["target"]), frames)
+
+
+func fly_on() -> void:
+	limited = true
+	rebind()
+	give_back()
 
 
 func zoom(by: float, frames: int) -> void: ## Units further away.

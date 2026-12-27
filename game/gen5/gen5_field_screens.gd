@@ -125,10 +125,12 @@ func _show_naming(row: Dictionary) -> void:
 		"rival":
 			kind = Gen5NamingPage.Kind.RIVAL
 			named["text"] = page.state.rival_name
+		"password":
+			kind = Gen5NamingPage.Kind.PASSWORD
 	_show(func() -> Gen4Page: return Gen5NamingPage.new(page.data, page.state, kind, named), func(result: Dictionary) -> Variant:
 		var name: String = String(result.get("name", ""))
 		match String(row["what"]):
-			"word":
+			"word", "password":
 				return name if name != "" else null
 			"rival":
 				page.state.rival_name = name
@@ -167,7 +169,33 @@ func _show_bag(row: Dictionary) -> void:
 
 func _show_xtransceiver(row: Dictionary) -> void:
 	var field: Gen5Field = _page().field
-	_show(func() -> Gen4Page: return Gen5XtransceiverPage.new(field, int(row["call"]), bool(row["other_colors"])))
+	var call: int = int(row["call"])
+	var other: bool = bool(row["other_colors"])
+	_show(func() -> Gen4Page: return Gen5CallPage.new(field, true, other) if call < 0 else Gen5XtransceiverPage.new(field, call, other))
+
+
+func _show_diploma(row: Dictionary, is_national: bool = false) -> void: ## With a value it was given before.
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5DiplomaPage.new(page.data, page.state, is_national, int(row["value"]) == 0))
+
+
+func _show_national_diploma(row: Dictionary) -> void:
+	_show_diploma(row, true)
+
+
+func _show_subway_map(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5PlacardPage.new(page.data, page.state))
+
+
+func _show_tube_board(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5PlacardPage.new(page.data, page.state, int(row["value"])))
+
+
+func _show_trial_house(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5TestResultPage.new(page.data, page.state, row))
 
 
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.

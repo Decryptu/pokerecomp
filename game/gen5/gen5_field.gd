@@ -34,6 +34,7 @@ var scenes: Gen5FieldScenes
 var roamers: Gen5FieldRoamers
 var powers: Gen5PassPowers
 var puzzle: Gen5FieldPuzzle ## Null in most zones.
+var rush: Gen5CityRush ## Likewise.
 var changes: Gen5FieldChanges
 var input: Gen5FieldInput
 var sight: Gen5FieldSight
@@ -108,6 +109,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	props = null
 	host = null
 	puzzle = null
+	rush = null
 	changes = null
 	input = null
 	sight = null
@@ -143,8 +145,11 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		enter_zone({"zone": int(elsewhere.zone), "at": Vector3i(int(at[0]), int(at[1]), int(at[2])), "facing": int(elsewhere.facing)})
 		player.restore(memory.get("player", {}))
 	else:
-		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true})
-		player.restore(memory.get("player", {}))
+		var was: Dictionary = memory.get("player", {})
+		var rail: Array = was.get("rail", [])
+		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true,
+			"rail": Gen5FieldChanges.spot(rail) if not rail.is_empty() else null})
+		player.restore(was)
 		encounters.phenomenon.restore(memory.get("phenomenon", {}))
 	if led and state.variable(AFTERWARDS) != 0:
 		run_script(GO_ON)
@@ -195,6 +200,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	powers.step()
 	if puzzle != null:
 		puzzle.step()
+	if rush != null:
+		rush.step()
 	props.step()
 	camera.step()
 	music.step()
@@ -368,6 +375,7 @@ func enter_zone(to: Dictionary) -> void:
 	var last: int = zone
 	if puzzle != null:
 		puzzle.leave()
+	rush = null
 	_load_zone(lands.zone_of(int(to.zone)))
 	ground.enter(lands.matrix(header.matrix, season()), header.type)
 	props.enter_zone(Gen5Area.of(files, header.area, season(), family))

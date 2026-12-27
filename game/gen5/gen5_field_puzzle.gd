@@ -15,8 +15,9 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons", 13: &"stones",
 		14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway", 20: &"subway", 21: &"subway", 22: &"subway",
 		23: &"subway", 24: &"subway", 26: &"apparition", 27: &"apparition", 28: &"apparition", 31: &"subway", 32: &"nuvema", 35: &"tower",
-		36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal", 40: &"grimsley", 41: &"marshal", 42: &"caitlin", 44: &"badges",
-		46: &"champion", 48: &"coaster", 52: &"chasm", 53: &"aspertia", 55: &"ruins", 56: &"league_center", 57: &"apparition", 58: &"dragon_stone",
+		36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal", 40: &"grimsley", 41: &"marshal", 42: &"caitlin", 43: &"frigate",
+		44: &"badges", 45: &"deck", 46: &"champion", 47: &"frigate_gates", 48: &"coaster", 52: &"chasm", 53: &"aspertia", 54: &"humilau_sea",
+		55: &"ruins", 56: &"league_center", 57: &"apparition", 58: &"dragon_stone",
 	},
 }
 const ZONES: Dictionary[StringName, Dictionary] = { ## Those without a number.
@@ -113,6 +114,10 @@ func table(name: StringName) -> PackedByteArray:
 
 static func spot(bytes: PackedByteArray, at: int) -> Vector3: ## A `VecFx32`, in units.
 	return Vector3(bytes.decode_s32(at), bytes.decode_s32(at + 4), bytes.decode_s32(at + 8)) / Gen4Object.UNIT
+
+
+static func signed(value: int) -> int: ## Scripts' numbers have 16 bits.
+	return value - 0x10000 if value >= 0x8000 else value
 
 
 static func over(x: int, height: int, z: int) -> Vector3: ## The middle of a square, as scripts give it.
