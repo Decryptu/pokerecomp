@@ -127,7 +127,7 @@ func _answer_actor(request: Dictionary) -> void:
 func _battle_row(request: Dictionary) -> Dictionary: # An actor's `battle` or `catch_demo` as the field asks for one.
 	var values: Dictionary = request["values"]
 	if values["kind"] == &"trainer":
-		return {"opponent_a": int(values["trainer_group"]), "opponent_b": 0, "defeat_a": 0, "defeat_b": 0, "victory": 0, "style": "", "mod_tag": values["mod_tag"]}
+		return {"opponent_a": _game().data.gen3_trainer(int(values["trainer_group"]), int(values["trainer_id"])), "opponent_b": 0, "defeat_a": 0, "defeat_b": 0, "victory": 0, "style": "", "mod_tag": values["mod_tag"]}
 	var out: Dictionary = values.merged({"species": int(values["pokemon"])})
 	if request["kind"] == Gen2WorldActors.REQUEST_CATCH_DEMO:
 		out["style"] = "old_man" if _game().field.host.avatar.frlg else "wally"

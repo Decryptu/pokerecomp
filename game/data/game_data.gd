@@ -3612,6 +3612,7 @@ func footprint_tiles(number: int) -> PackedInt32Array:
 
 ## The three bar palettes in `GetHPPal`'s own order, and `ExpBarPalette`'s key beside them, both as [method
 ## bar_palette] takes them.
+const PERSON: int = 0x10000 # Times a person of a Generation 3 mod's trainer, from one: 1024 alone is a secret base's owner.
 const HP_BAR_PALETTE_NAMES: Array[String] = ["hp_green", "hp_yellow", "hp_red"]
 const EXP_BAR_PALETTE: String = "exp"
 
@@ -3639,10 +3640,26 @@ func trainer_count() -> int:
 ## A trainer class in Generations 1 and 2, or an individual trainer ID in Generation 3. Zero is reserved and
 ## has no cached entry.
 func trainer(number: int) -> Dictionary:
+	if number > PERSON and generation == RomRegistry.GEN3:
+		var persons: Array = trainer(number % PERSON).get("trainers", [])
+		return trainer(number % PERSON).merged(persons[number / PERSON - 1], true) if number / PERSON <= persons.size() else {}
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_TRAINER, _trainers, number)
-	if generation == RomRegistry.GEN4 and number < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(row.get("class", 0)) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER: # A cartridge's trainer in a mod's class.
-		return row.merged({"class_name": trainer(int(row["class"])).get("class_name", "")}, true)
-	return row
+	if generation < RomRegistry.GEN3 or int(row.get("class", 0)) < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return row
+	var own: Dictionary = row if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else trainer(int(row["class"])) # A cartridge's trainer in a mod's class.
+	row = row.merged({"class_name": own.get("class_name", "")}, true)
+	return row if generation == RomRegistry.GEN4 or own.is_empty() else row.merged({"base_money": own["base_money"], "picture": own["picture"] if not (own["pic"] as Dictionary).is_empty() else _class_picture(int(own["like"]))}, true)
+
+
+func gen3_trainer(number: int, index: int) -> int:
+	return number if number > PERSON or index == 0 and number < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else number + (index + 1) * PERSON
+
+
+func _class_picture(trainer_class: int) -> int: # What the first trainer of a Generation 3 class looks like.
+	for row: Dictionary in _trainers:
+		if int(row.get("class", -1)) == trainer_class:
+			return int(row["picture"])
+	return 0
 
 
 func trainer_name(number: int) -> String:
@@ -3672,15 +3689,15 @@ func trainer_palette(number: int) -> PackedColorArray:
 ## Individual trainers within a GB class, or one for a stored GBA trainer ID.
 func trainer_party_count(number: int) -> int:
 	if generation == RomRegistry.GEN3:
-		return 0 if trainer(number).is_empty() else 1
+		return (trainer(number).get("trainers", [{}]) as Array).size() if not trainer(number).is_empty() else 0
 	return (trainer(number).get("trainers", []) as Array).size()
 
 
-## A GB class member or a GBA individual (index zero). Party fields are integers; GBA rows also retain IV
+## A GB class member or a GBA individual (index zero but for a mod's). Party fields are integers; GBA rows also retain IV
 ## bytes and the trainer's own flags and attributes.
 func trainer_party(number: int, index: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN3:
-		return _gen3_trainer_party(number) if index == 0 else {}
+		return _gen3_trainer_party(gen3_trainer(number, index))
 	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if generation == RomRegistry.GEN4 and not trainer(number).is_empty() else [])
 	if index < 0 or index >= trainers.size():
 		return {}
@@ -3881,6 +3898,8 @@ func player_frontpic(slot: int = 0) -> Dictionary:
 
 
 func gen3_trainer_palette(picture: int) -> Array: # `gTrainerFrontPicPaletteTable[picture]` as BGR555 numbers, for a GBA picture no individual need use.
+	if picture >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return trainer(picture).get("palette", [])
 	return _trainer_palettes[picture] if picture >= 0 and picture < _trainer_palettes.size() else []
 
 

@@ -49,6 +49,9 @@ static func mon(data: GameData, row: Dictionary, back: bool = false, frame: int 
 
 
 static func trainer_pixels(data: GameData, picture: int) -> PackedByteArray:
+	if picture >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		var row: Dictionary = data.trainer(picture)
+		return Gen4Code.of(&"data/content_art").square(row["pic"], bool(row["four_shades"]), SIDE).get_data()
 	return _cell(data, {"atlas": "trainers", "slot": picture})
 
 

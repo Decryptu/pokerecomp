@@ -101,3 +101,23 @@ func test_cache_api_keeps_individual_identity_and_integer_party_fields() -> void
 	assert_eq(data.trainer_attributes(4)["base_money"], 7)
 	entry["party"][0]["iv"] = 99
 	assert_eq(data.trainer_party(4)["party"][0]["iv"], 0)
+
+
+func test_a_mods_trainers_stand_past_the_cartridges_and_past_the_secret_bases() -> void:
+	Gen2ModHost.reset()
+	var data := GameData.new()
+	data.id = RomRegistry.EMERALD
+	data.generation = RomRegistry.GEN3
+	data._trainers = JSON.parse_string(JSON.stringify(Gen3Trainers.read(RomFile.from_bytes(_dump()), LAYOUT)))
+	data._overlay = Gen2ContentOverlay.shared()
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
+	var own: int = host.first_content_number()
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_TRAINER, &"mod", own, {"name": "TAMER", "like": 0, "attributes": {"base_reward": 20}, "trainers": [
+		{"name": "MIRA", "party": [{"species": 37, "level": 9}], "lost": "Oh!"}, {"name": "OTTO", "party": [{"species": 16, "level": 4}]}]})["ok"])
+	var second: int = data.gen3_trainer(own, 1)
+	assert_gt(data.gen3_trainer(own, 0), Gen3TrainerBattle.TRAINER_SECRET_BASE)
+	assert_eq([data.trainer_party_count(own), data.trainer_party(own, 1), data.trainer_party(own, 2)], [2, data.trainer_party(second), {}])
+	var row: Dictionary = data.trainer_party(second)
+	assert_eq([row["class_name"], row["name"], row["party"][0]["species"], row["base_money"], row["lost"]], ["TAMER", "OTTO", 16, 20, ""])
+	Gen2ModHost.reset()

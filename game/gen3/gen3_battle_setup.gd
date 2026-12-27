@@ -272,6 +272,9 @@ func _trainer(out: Dictionary, request: Dictionary) -> void:
 	for key: String in ["defeat_a", "defeat_b", "victory"]:
 		var name: String = {"defeat_a": "defeat_text_a", "defeat_b": "defeat_text_b", "victory": "victory_text"}[key]
 		out[name] = field.host.services.speech(int(request[key]))
+	out["defeat_text_a"] = row.get("lost", out["defeat_text_a"])
+	if String(row.get("won", "")) != "":
+		out["won"] = row["won"]
 	var voice: StringName = VOICES[field.host.text_color() & 3]
 	out["speech_fonts"] = [voice, voice]
 	var kind: String = CLASSES[engine].get(int(row.get("class", -1)), "trainer")

@@ -69,7 +69,7 @@ const ENCOUNTER_METHODS: Array[StringName] = [
 ## species to a real `.sav` and cannot carry one. The project save is JSON.
 const FIRST_MOD_NUMBER: int = 256
 const FIRST_GEN3_MOD_NUMBER: int = 1024 # From Generation 3 the cartridges' own numbers are halfwords, and end below 1024.
-const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE, KIND_TYPE]} # What [method define] adds there: the rest is drawn and run from tables no row can stand in for.
+const DEFINED_KINDS: Dictionary = {RomRegistry.GEN3: [KIND_ITEM, KIND_MOVE, KIND_TYPE, KIND_TRAINER]} # What [method define] adds there: the rest is drawn and run from tables no row can stand in for.
 const WORDED_KINDS: Array[StringName] = [KIND_SPECIES, KIND_MOVE, KIND_TYPE] # Whose rows [PokeContentWords] reads.
 const POCKETS: Dictionary = {&"items": 1, &"key": 2, &"balls": 3, &"machines": 4} # What an item's `pocket` is defined by on every generation: a name, or [Gen2WorldPack]'s number.
 
@@ -202,16 +202,16 @@ const UNKNOWN_GEN4_SPECIES: Dictionary = { # What a mod's Pokémon still is once
 	"body_color": 0, "no_flip": false, "tmhm": [], "teachable": [], "learnset": [], "evolutions": [], "egg_moves": [], "like": 0,
 	"dex": {"category": "????????", "height": "", "weight": "", "pages": [""]},
 }
-const GEN4_TRAINER: Dictionary = { # `TrainerHeader`'s columns: here a row is one person, whose class is its own.
+const LATE_TRAINER: Dictionary = { # `TrainerHeader`'s columns: here a row is one person, whose class is its own.
 	"like": 2, # The cartridge class whose picture it has when it brings none.
 	"type": 0, "female": false, "items": [], "ai_flags": 1, "battle_type": 0, "double_battle": false, "battle_music": -1,
 }
-const GEN4_TRAINER_MON: Dictionary = {"iv": 0, "ability_slot": 0, "level": 1, "species": 1, "form": 0, "item": 0, "moves": [], "seal": 0}
-const GEN4_THOUGHTFUL: int = 7 # `AI_FLAG_BASIC`, `AI_FLAG_EVAL_ATTACK` and `AI_FLAG_EXPERT`, for a class of Generation 2 that weighs its moves.
+const LATE_TRAINER_MON: Dictionary = {"iv": 0, "ability_slot": 0, "level": 1, "species": 1, "form": 0, "item": 0, "moves": [], "seal": 0}
+const LATE_THOUGHTFUL: int = 7 # `AI_FLAG_BASIC`, `AI_FLAG_EVAL_ATTACK` and `AI_FLAG_EXPERT`, for a class of Generation 2 that weighs its moves.
 const PIC_TILES: int = 7
 const SHADES: int = 4
-const GEN4_PIC_TILES: int = 10
-const GEN4_SHADES: int = 16
+const LATE_PIC_TILES: Dictionary = {RomRegistry.GEN3: 8, RomRegistry.GEN4: 10}
+const LATE_SHADES: int = 16
 const CENTIMETRES_AN_INCH: float = 2.54
 const HECTOGRAMS_A_POUND: float = 4.5359237
 
@@ -452,8 +452,8 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	var out: Dictionary = _merged(DEFAULTS[kind], row)
 	if _generation() == RomRegistry.GEN4 and kind == KIND_SPECIES:
 		out = _gen4_species(row)
-	elif _generation() == RomRegistry.GEN4 and kind == KIND_TRAINER:
-		out = _gen4_trainer(number, row)
+	elif _generation() >= RomRegistry.GEN3 and kind == KIND_TRAINER:
+		out = _late_trainer(number, row)
 	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
 		var columns: Dictionary = _merged(GEN3_MOVE, GEN4_MOVE) if _generation() == RomRegistry.GEN4 else GEN3_MOVE
 		out = _merged(_merged(DEFAULTS[kind], columns), row)
@@ -487,21 +487,26 @@ func _gen4_species(row: Dictionary) -> Dictionary:
 	return out
 
 
-func _gen4_trainer(number: int, row: Dictionary) -> Dictionary: # Generation 2's class of persons, the first of whom is the trainer itself.
-	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_TRAINER], GEN4_TRAINER), row)
+func _late_trainer(number: int, row: Dictionary) -> Dictionary: # Generation 2's class of persons, the first of whom is the trainer itself.
+	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_TRAINER], LATE_TRAINER), row)
 	var told: Dictionary = out["attributes"]
 	if not row.has("items"):
 		out["items"] = [told["item1"], told["item2"]]
 	if not row.has("ai_flags") and int(told["ai_move_weights"]) != 0:
-		out["ai_flags"] = GEN4_THOUGHTFUL
+		out["ai_flags"] = LATE_THOUGHTFUL
 	(out["items"] as Array).resize(4)
 	out["items"] = (out["items"] as Array).map(func(item: Variant) -> int: return int(item) if item != null else 0)
 	out.merge({"class": number, "class_name": out["name"], "picture": number}, true)
 	for person: Dictionary in out["trainers"]:
-		person["party"] = (person["party"] as Array).map(func(mon: Dictionary) -> Dictionary: return _merged(GEN4_TRAINER_MON, mon))
+		person.merge({"lost": "", "won": ""})
+		person["party"] = (person["party"] as Array).map(func(mon: Dictionary) -> Dictionary: return _merged(LATE_TRAINER_MON, mon))
 	out.merge(out["trainers"][0], true)
 	out["type"] = 0
 	out["battle_type"] = int(out["battle_type"]) | int(bool(out["double_battle"])) << 1
+	if _generation() == RomRegistry.GEN3:
+		var art: Variant = Gen4Code.of(&"data/content_art")
+		out.merge({"base_money": int(told["base_reward"]), "pic_size": 0, "pic_coordinates": {"size": PIC_TILES + 1, "y_offset": 0}, "encounter_music": maxi(int(out["encounter_music"]), 0),
+			"four_shades": art.has_shades(out), "palette": Array(art.colours(out["palette"]))}, true)
 	return out
 
 
@@ -555,7 +560,7 @@ func _validate_species(fields: Dictionary) -> Dictionary:
 	if not icon is Dictionary:
 		return _invalid(&"invalid_content_icon", "species icon")
 	var indices: Variant = (icon as Dictionary).get("indices", null)
-	if not _valid_indices(indices, 8 * PokeTiles.TILE_PIXELS) and not (_generation() == RomRegistry.GEN4 and _valid_indices(indices, 32 * PokeTiles.TILE_PIXELS, GEN4_SHADES)):
+	if not _valid_indices(indices, 8 * PokeTiles.TILE_PIXELS) and not (_generation() == RomRegistry.GEN4 and _valid_indices(indices, 32 * PokeTiles.TILE_PIXELS, LATE_SHADES)):
 		return _invalid(&"invalid_content_icon", "custom icon")
 	return {"ok": true}
 
@@ -590,7 +595,7 @@ func _validate_item(fields: Dictionary) -> Dictionary:
 
 
 func _validate_trainer(fields: Dictionary, whole: bool) -> Dictionary:
-	for person: Variant in fields.get("trainers", [null] if whole else []) if _generation() == RomRegistry.GEN4 else []:
+	for person: Variant in fields.get("trainers", [null] if whole else []) if _generation() >= RomRegistry.GEN3 else []:
 		if not person is Dictionary or not (person as Dictionary).get("party") is Array or (person["party"] as Array).is_empty():
 			return _invalid(&"invalid_content_trainer", "a trainer without a party")
 	return _validate_pic(fields.get("pic", {}))
@@ -616,16 +621,16 @@ func _validate_matchup(fields: Dictionary) -> Dictionary:
 
 
 func _validate_pic(value: Variant) -> Dictionary:
-	var late: bool = _generation() == RomRegistry.GEN4
+	var late: bool = _generation() >= RomRegistry.GEN3
 	if value is Dictionary and (value as Dictionary).is_empty():
 		return {"ok": true}
 	if not value is Dictionary:
 		return _invalid(&"invalid_content_pic", "pic is not a dictionary")
 	var tiles: int = int((value as Dictionary).get("tiles", 0))
-	if tiles < 1 or tiles > (GEN4_PIC_TILES if late else PIC_TILES):
+	if tiles < 1 or tiles > int(LATE_PIC_TILES.get(_generation(), PIC_TILES)):
 		return _invalid(&"invalid_content_pic", "pic tiles %d" % tiles)
 	if not _valid_indices(
-		(value as Dictionary).get("indices", null), tiles * tiles * PokeTiles.TILE_PIXELS, GEN4_SHADES if late else SHADES
+		(value as Dictionary).get("indices", null), tiles * tiles * PokeTiles.TILE_PIXELS, LATE_SHADES if late else SHADES
 	):
 		return _invalid(&"invalid_content_pic", "pic indices")
 	return {"ok": true}
