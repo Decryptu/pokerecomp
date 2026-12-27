@@ -161,12 +161,17 @@ func _show_party(row: Dictionary) -> void:
 		return [int(slot != NO_MON), maxi(slot, 0)])
 
 
-func _show_entry(row: Dictionary) -> void:
+func _show_entry(row: Dictionary) -> void: ## `rules` is the sheet, `list` who may be picked, `count` how many must be when the sheet does not say.
 	var page: Gen5FieldPage = _page()
-	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "regulation": Gen5Regulation.new(page.files, int(row["rules"]))}
-	if row.get("box", false):
-		how["party"] = page.state.extra.get("battle_box", [])
-	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how.merged(row)), func(result: Dictionary) -> Variant: return result.get("order"))
+	var rules := Gen5Regulation.new(page.files, int(row["rules"]))
+	var team: Array = page.state.extra.get("battle_box", []) if row.get("box", false) else page.state.party
+	var barred: Array = row.get("barred_moves", [])
+	var type: int = int(row.get("type", Gen5Tournament.ANY_TYPE))
+	var how: Dictionary = {"mode": Gen4PartyPage.Mode.ENTER, "regulation": rules, "list": row.get("list", team), "limit": rules.level_total,
+			"least": row.get("count", rules.fewest), "most": row.get("count", rules.most), "allowed": func(mon: Dictionary) -> bool:
+				return rules.bar(mon) == Gen5Regulation.Bar.NONE and (type == Gen5Tournament.ANY_TYPE or type in Gen5Mon.types(page.data, mon)) \
+						and not (mon["moves"] as Array).any(func(move: Variant) -> bool: return int(move) in barred)}
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, how), func(result: Dictionary) -> Variant: return result.get("slots"))
 
 
 func _show_bag(row: Dictionary) -> void:

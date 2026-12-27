@@ -57,7 +57,7 @@ func enter_zone(number: int, there: Gen5Events, walked: bool = false) -> void: #
 func to_rows() -> Array:
 	var out: Array = []
 	for who: Gen5Actor in list:
-		if who != player and not who.passes_by:
+		if who != player and not who.fleeting:
 			out.append(who.to_dict().merged({"height": who.position.y}))
 	return out
 

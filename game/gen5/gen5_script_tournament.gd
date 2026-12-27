@@ -121,9 +121,9 @@ func get_tournament_get_entry_count(_values: PackedInt32Array) -> int:
 
 
 func cmd_tournament_call_mon_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	var row: Dictionary = {"level": games.rules().level, "type": games.type if games.is_expert() else Gen5Tournament.ANY_TYPE, "barred_move": games.barred_move()}
+	var row: Dictionary = {"type": games.type if games.is_expert() else Gen5Tournament.ANY_TYPE, "barred_moves": [games.barred_move()]}
 	if games.is_rental():
-		row["party"] = games.rentals
+		row["list"] = games.rentals
 	pick(games.rules_number(), games.from_box, row)
 	return hold(func() -> bool:
 		if not field.asking:

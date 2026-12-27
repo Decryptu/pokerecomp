@@ -84,7 +84,9 @@ func _bar_ways() -> void: ## Where the walls are; and before the lift, but for i
 
 
 func _bar(at: Vector2i) -> void:
-	field.crowd.spawn(at.x, at.y, Gen4Object.Way.NORTH, BARRIER.id, BARRIER.look, 0).script_id = BARRIER.script
+	var barrier: Gen5Actor = field.crowd.spawn(at.x, at.y, Gen4Object.Way.NORTH, BARRIER.id, BARRIER.look, 0)
+	barrier.script_id = BARRIER.script
+	barrier.fleeting = true
 
 
 func _noise(number: int) -> void:
