@@ -11,7 +11,11 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"pocket_names": [55, 65], &"ability_names": [182, 374], &"ability_descriptions": [183, 375], &"type_names": [199, 398],
 	&"nature_names": [24, 27], &"stat_names": [180, 372], &"locations": [89, 109], &"trainer_names": [190, 382],
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
-	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0], &"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
+	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0],
+	&"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
+	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
+	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"facility_messages": [184, 376],
+	&"battle_input": [12, 21], &"battle_bag": [17, 1], &"battle_party": [18, 2],
 	&"special_places": [92, 112], &"event_places": [90, 110], &"giver_places": [91, 111], &"memo": [188, 380], &"ribbon_names": [170, 361],
 	&"dex_entries": [235, 442], &"dex_categories": [260, 464], &"dex_heights": [245, 451], &"dex_weights": [268, 471],
 }
@@ -85,8 +89,8 @@ static func personal(row: PackedByteArray) -> Dictionary:
 		"types": [row[6], row[7]], "catch_rate": row[8], "stage": row[9], "ev_yield": effort,
 		"items": [row.decode_u16(12), row.decode_u16(14), row.decode_u16(16)], "gender_ratio": row[18], "egg_cycles": row[19], "friendship": row[20],
 		"growth_rate": row[21], "egg_groups": [row[22], row[23]], "abilities": [row[24], row[25]], "hidden_ability": row[26], "flee_rate": row[27],
-		"first_form": row.decode_u16(28), "form_pictures": row.decode_u16(30), "forms": row[32], "body_color": row[33] & 0x3F, "no_flip": row[33] & 0x40 != 0, "no_bounce": row[11] & 0x10 != 0,
-		"palette_forms": row[33] & 0x80 != 0,
+		"first_form": row.decode_u16(28), "form_pictures": row.decode_u16(30), "forms": row[32], "body_color": row[33] & 0x3F, "no_flip": row[33] & 0x40 != 0,
+		"palette_forms": row[33] & 0x80 != 0, "no_bounce": row.decode_u16(10) & 0x1000 != 0,
 		"base_exp": row.decode_u16(34), "height": row.decode_u16(36), "weight": row.decode_u16(38), "tmhm": machines, "tutors": tutors,
 	}
 

@@ -1,0 +1,148 @@
+class_name Gen5FieldUses
+extends RefCounted
+## What the menus do to the field: moves outside of battle (`event_hm_event.c`), the bicycle, ropes, rods and whatever
+## else a button is tied to (`event_item_use_event.c`).
+
+enum Answer { ALLOWED, NOT_HERE, WITH_PARTNER, ALREADY }
+
+const MOVES: Dictionary[int, StringName] = {
+	15: &"cut", 57: &"surf", 127: &"waterfall", 70: &"strength", 19: &"fly", 148: &"flash", 100: &"teleport", 91: &"dig", 230: &"sweet_scent",
+	448: &"chatter", 291: &"dive",
+}
+const SCRIPTS: Dictionary[StringName, int] = {
+	&"cut": 0x2715, &"surf": 0x2713, &"waterfall": 0x2717, &"strength": 0x2711, &"dive": 0x271C, &"flash": 0x2718, &"teleport": 0x2719, &"dig": 0x271A,
+}
+const TREE: int = 108
+const CARRIES: Array[StringName] = [&"surf", &"waterfall", &"fly", &"teleport", &"dig", &"dive", &"rope", &"bike", &"rod"] ## Not for two.
+const NO_SCENT: int = 0x2793
+const NO_SCENT_IN_RAIN: int = 0x2794
+const SCENT_FRAMES: int = 48
+const SOUND_SCENT: StringName = &"SEQ_SE_FLD_18"
+const HALLS: Array[int] = [75, 76, 150, 151, 422] ## Zones for playing together, and the Battle Subway.
+const RUINS: Array[int] = [245, 246, 247, 248]
+const RUIN_ROCKS: Dictionary[StringName, Array] = { ## The zone, its rock, the flag that is on afterwards and the two scripts.
+	&"flash": [246, Vector2i(14, 26), 0xD7, 0x271D, 0x28EC], &"strength": [247, Vector2i(40, 26), 0xD6, 0x271E, 0x28ED],
+}
+
+var _field: Gen5Field
+
+
+func _init(field: Gen5Field) -> void:
+	_field = field
+
+
+func can(what: StringName) -> Answer: ## A move of [constant MOVES], `&"rope"`, `&"bike"` or `&"rod"`.
+	if what == &"surf" and _field.player.form() == Gen5FieldPlayer.Form.SURF:
+		return Answer.ALREADY
+	if not _is_here(what):
+		return Answer.NOT_HERE
+	return Answer.WITH_PARTNER if what in CARRIES and _field.companion() != 0 else Answer.ALLOWED
+
+
+func _is_here(what: StringName) -> bool:
+	var body: Gen5Actor = _field.player.body
+	var input: Gen5FieldInput = _field.input
+	var before: Gen4Object = _field.player.in_front()
+	var square: int = _field.player.square_ahead(body.facing)
+	if what == &"bike":
+		return _bike_fits(body.under)
+	if _field.zone in HALLS or _field.header.entralink:
+		return false
+	match what:
+		&"cut":
+			return before != null and before.gfx == TREE
+		&"strength":
+			return _at_ruin(what) or before != null and Gen5FieldPushing.is_boulder(before) and before.solid
+		&"surf":
+			return input.may_surf(square)
+		&"waterfall":
+			return input.at_waterfall(square)
+		&"fly", &"teleport":
+			return _field.header.fly
+		&"dig", &"rope":
+			return _field.header.escape_rope
+		&"flash":
+			return _at_ruin(what) or _field.header.projection == 1 and _field.dark and not _field.lit
+		&"dive":
+			return _field.changes.dive_place() >= 0
+		&"rod":
+			return not _field.encounters.fishing.place().is_empty()
+	return true
+
+
+func _bike_fits(under: int) -> bool:
+	if Gen5FieldTiles.stops_bikes(under):
+		return false
+	return _field.player.form() == Gen5FieldPlayer.Form.BIKE or _field.header.bike and _field.player.form() == Gen5FieldPlayer.Form.WALK
+
+
+func _at_ruin(what: StringName) -> bool:
+	var row: Array = RUIN_ROCKS.get(what, [])
+	if row.is_empty() or _field.zone != row[0] or _field.state.flag(row[2]):
+		return false
+	return row[1].x == _field.player.body.tile.x and absi(row[1].y - _field.player.body.tile.z) <= 1
+
+
+func use(what: StringName, slot: int = 0, zone: int = -1) -> void: ## With the Pokémon in that place of the party, and to that zone.
+	match what:
+		&"fly":
+			_field.run_task(_field.travel.fly.bind(slot, zone))
+		&"sweet_scent":
+			_field.run_task(_scent)
+		&"bike":
+			toggle_bike()
+		&"rope":
+			_field.run_task(_field.travel.escape.bind(what))
+		&"rod":
+			_field.run_task(_field.encounters.fishing.cast)
+		_:
+			_by_script(what, slot)
+
+
+func _by_script(what: StringName, slot: int) -> void:
+	var ruin: bool = _at_ruin(what)
+	_field.run_script(RUIN_ROCKS[what][3] if ruin else SCRIPTS[what])
+	var given: Array[int] = [slot]
+	_field.host.give(given)
+	if ruin:
+		_field.host.after = _field.run_script.bind(int(RUIN_ROCKS[what][4]))
+	elif what == &"flash":
+		_field.host.after = _field.set_lit.bind(true)
+	elif what == &"teleport" or what == &"dig":
+		_field.host.after = func() -> void: _field.run_task(_field.travel.escape.bind(what))
+
+
+func _scent() -> void: ## `EventSweetScent_Callback`
+	if _field.weather != Gen5ZoneWeather.SUNNY:
+		_field.run_script(NO_SCENT_IN_RAIN)
+		return
+	_field.crowd.set_paused(true)
+	_field.sound(SOUND_SCENT)
+	_field.put({"kind": "scent", "frames": SCENT_FRAMES})
+	await _field.wait(SCENT_FRAMES)
+	_field.crowd.set_paused(false)
+	if not _field.encounters.meet(Gen5FieldEncounters.How.SWEET_SCENT):
+		_field.run_script(NO_SCENT)
+
+
+func toggle_bike() -> void: ## `Field_ToggleCycling`
+	var form: Gen5FieldPlayer.Form = Gen5FieldPlayer.Form.WALK if _field.player.form() == Gen5FieldPlayer.Form.BIKE else Gen5FieldPlayer.Form.BIKE
+	_field.player.change(form)
+
+
+## `X` and `Y`: the screens answer nothing, or `{use, slot, zone}` for [method use], or `{script}`.
+func open(screen: StringName) -> bool:
+	_field.run_task(_ask.bind(screen))
+	return true
+
+
+func _ask(screen: StringName) -> void:
+	_field.crowd.set_paused(true)
+	var wish: Variant = await _field.ask({"kind": "menu", "screen": screen})
+	_field.crowd.set_paused(false)
+	if not wish is Dictionary:
+		return
+	if wish.has("script"):
+		_field.run_script(int(wish.script))
+	elif wish.has("use"):
+		use(StringName(wish.use), int(wish.get("slot", 0)), int(wish.get("zone", -1)))

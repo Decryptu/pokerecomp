@@ -55,7 +55,7 @@ const FROM_ABOVE := Vector3(0, -1, 0)
 var style: int
 var camera := Gen5ArenaCamera.new()
 var fighters: Array[Gen5Fighter] = [] ## By position, null where nobody stands.
-var fades: Array[Gen5SceneryFade] = [] ## Of the grounds and of the scenery.
+var fades: Array[Gen5Fade] = [] ## Of the grounds and of the scenery.
 var turning: int = 0 ## Sixtieths left of a rotation, and which ground turns:
 var _turning_side: int = 0
 var _turning_way: int = 0
@@ -86,7 +86,7 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 		body.place.position = Vector3(0, 0, TURNING_AT[side] if style == Style.ROTATION else GROUND_AT[side] / float(NdsFixed.ONE))
 		body.place.scale = Vector3.ONE * GROUND_SIZE[style]
 		_grounds.append(body)
-	fades = [Gen5SceneryFade.new(_grounds), Gen5SceneryFade.new([_scenery] as Array[Gen4ModelBody])]
+	fades = [Gen5Fade.new(_tint.bind(_grounds)), Gen5Fade.new(_tint.bind([_scenery] as Array[Gen4ModelBody]))]
 
 
 static func member(sequel: bool, number: int) -> int: ## Of the battle's graphics, named as in the sequels.
@@ -162,14 +162,14 @@ func _light(colour: Vector3, from_above: bool) -> void:
 
 # --- Those who stand there ----------------------------------------------------------------------------------------
 
-func table_of(position_in_battle: int) -> Vector2i: ## Which row of [constant HOMES] and of [constant SIZES], and where in it.
+func table_of(position_in_battle: int, by: int = -1) -> Vector2i: ## Which row of [constant HOMES] and of [constant SIZES], and where in it, in another style of battle too.
 	if position_in_battle >= TRAINERS:
 		return Vector2i(4, position_in_battle - TRAINERS)
-	return Vector2i(0, position_in_battle) if position_in_battle < 2 else Vector2i(style, position_in_battle - 2)
+	return Vector2i(0, position_in_battle) if position_in_battle < 2 else Vector2i(style if by < 0 else by, position_in_battle - 2)
 
 
-func home_of(position_in_battle: int) -> Vector3i:
-	var spot: Vector2i = table_of(position_in_battle)
+func home_of(position_in_battle: int, by: int = -1) -> Vector3i:
+	var spot: Vector2i = table_of(position_in_battle, by)
 	return HOMES[spot.x][mini(spot.y, HOMES[spot.x].size() - 1)]
 
 
@@ -219,9 +219,14 @@ func tick() -> void:
 	if turning > 0:
 		turning -= 1
 		_animate(_grounds[_turning_side], _turning_way)
-	for fade: Gen5SceneryFade in fades:
+	for fade: Gen5Fade in fades:
 		fade.tick()
 	camera.tick()
+
+
+static func _tint(fade: Gen5Fade, bodies: Array[Gen4ModelBody]) -> void:
+	for body: Gen4ModelBody in bodies:
+		body.tint(Vector4(fade.towards.x, fade.towards.y, fade.towards.z, fade.level / float(Gen5Fade.WHOLE)))
 
 
 static func _animate(body: Gen4ModelBody, by: int) -> void:

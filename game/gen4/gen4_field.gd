@@ -279,24 +279,6 @@ func remember_exit(to: int) -> void: ## Where an escape rope leads: the last squ
 		places.remember("exit", place)
 
 
-func able_mons() -> int:
-	var out: int = 0
-	for mon: Dictionary in state.party:
-		out += 1 if int(mon.hp) > 0 and not mon.egg else 0
-	return out
-
-
-func knower_of(move: int) -> int: ## `Party_HasMonWithMove`: a party slot, or -1.
-	for slot: int in state.party.size():
-		if not state.party[slot].egg and move in state.party[slot].moves:
-			return slot
-	return -1
-
-
-func has_room() -> bool: ## For one more Pokémon, in the party or a box.
-	return state.party.size() < Gen4State.MOST_PARTY or state.free_box() >= 0
-
-
 func dex() -> Dictionary: ## `{obtained, national, letters}`, the last being the Unown caught.
 	return state.extra.get_or_add("dex", {"obtained": false, "national": false})
 

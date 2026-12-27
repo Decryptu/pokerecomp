@@ -174,6 +174,19 @@ func adjust(id: int, change: Dictionary) -> void: ## `player`, when there is one
 	_bend(OWN_EFFECTS[player] if player >= 0 else _handle_of(id), change)
 
 
+func play_recording(id: int) -> bool:
+	return sound.play_recording(id, gain_of(APART))
+
+
+func stop_recording(frames: int) -> void:
+	if sound.recording != null:
+		sound.recording.fade(frames)
+
+
+func is_recording_playing() -> bool:
+	return sound.recording != null
+
+
 func play_fanfare(id: int) -> void:
 	if not _jingle:
 		ask(Ask.PUSH, NONE, JINGLE_FADES[0], 0, true)
@@ -272,6 +285,7 @@ func silence() -> void:
 		_songs.pop_back()
 		_cut()
 	sound.stop_all()
+	stop_recording(0)
 	cries.stop()
 	_places.clear()
 	_held = 0
