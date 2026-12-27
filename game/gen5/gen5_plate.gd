@@ -16,7 +16,8 @@ static func lettered(font: Gen4Font, text: String, tiles: int, inks: Vector2i, a
 	return out
 
 
-static func pictured(files: Gen4Files, archive: StringName, members: Vector2i, across: int, part: Rect2i, row: int = 0) -> Dictionary: ## [param part] and [param across], how many a row has, in tiles.
+## [param part] and [param across], how many a row has, in tiles; [param members]: the picture and its colours.
+static func pictured(files: Gen4Files, archive: StringName, members: Vector2i, across: int, part: Rect2i, row: int = 0) -> Dictionary:
 	var whole: Image = Nds2d.tiles_to_image(Nds2d.characters(files.unpacked(archive, members.x))["pixels"], across)
 	var words: PackedByteArray = files.unpacked(archive, members.y).slice(PALETTE + row * PALETTE_BYTES, PALETTE + (row + 1) * PALETTE_BYTES)
 	return {"pixels": whole.get_region(Rect2i(part.position * Nds2d.TILE, part.size * Nds2d.TILE)), "words": words}
