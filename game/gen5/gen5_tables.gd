@@ -273,6 +273,20 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [50, 0x021E71A0, 1280, 0x0001000B],
 		RomRegistry.WHITE2: [50, 0x021E71E0, 1280, 0x0001000B],
 	},
+	&"icirrus_places": { ## Icirrus: where three switches and what each moves stand.
+		RomRegistry.BLACK: [45, 0x021F3B80, 72, 0x00128000],
+		RomRegistry.WHITE: [45, 0x021F3BA0, 72, 0x00128000],
+		RomRegistry.BLACK2: [98, 0x021EF140, 72, 0x00128000],
+		RomRegistry.WHITE2: [98, 0x021EF180, 72, 0x00128000],
+	},
+	&"opelucid_dragons": { ## The dragons of Black and White's Opelucid Gym: levers, bodies, the tail, how each turns from a pose to another, plus 5, and buttons.
+		RomRegistry.BLACK: [46, 0x021F4170, 220, 0x000C8000],
+		RomRegistry.WHITE: [46, 0x021F4190, 220, 0x000C8000],
+	},
+	&"opelucid_lines": { ## The rails over each dragon in each pose, the first two being the ones that lead on.
+		RomRegistry.BLACK: [46, 0x021F4430, 288, 0x00000020],
+		RomRegistry.WHITE: [46, 0x021F4450, 288, 0x00000020],
+	},
 }
 
 

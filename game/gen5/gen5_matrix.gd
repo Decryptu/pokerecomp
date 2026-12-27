@@ -67,6 +67,6 @@ static func mark(state: Gen4State, event: int, on: bool) -> void: ## `GameData_S
 		state.set_variable(EVENT_VARS + event, EVENT_MARKS[event] if on else 0)
 
 
-func zone(block_x: int, block_z: int, otherwise: int) -> int: ## The zone a block belongs to.
+func header(block_x: int, block_z: int, otherwise: int) -> int: ## The zone a block belongs to.
 	var at: int = cell(block_x, block_z)
 	return headers[at] if at >= 0 and not headers.is_empty() and headers[at] != NO_CELL else otherwise

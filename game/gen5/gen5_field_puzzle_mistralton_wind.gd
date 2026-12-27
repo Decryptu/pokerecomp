@@ -49,6 +49,7 @@ var _wind: Wind = Wind.WEAK
 var _pitch: int = 0
 var _comes: Array[bool] = [false, false]
 var _goes: bool = false
+var _due: bool = false ## The strong wind has come, for when the player has finished their step.
 
 
 func enter() -> void:
@@ -91,6 +92,8 @@ func _here() -> Vector2i:
 
 
 func step() -> void:
+	if field.idle():
+		_count()
 	_turn_faster(things[0], TURNS[_wind], TURN_GAIN)
 	for index: int in FANS.size():
 		_turn_faster(things[FIRST_FAN + index], FAN_TURNS[_wind], FAN_GAIN)
@@ -137,24 +140,30 @@ func _blow(wind: Wind) -> void:
 	_comes[wind - 1] = true
 
 
-func on_idle() -> bool:
+func _count() -> void: ## A frame more in the wind, whether the player walks or not.
 	var square: Square = _square(_here())
 	if not kept.get(STARTED, false):
 		kept[STARTED] = square == Square.START
-		return false
-	if square == Square.CALM:
-		return false
-	if square == Square.GUST:
-		field.run_task(_blow_out)
-		return true
+		return
+	if square in [Square.CALM, Square.GUST] or _due:
+		return
 	kept[FRAMES] = int(kept.get(FRAMES, 0)) + 1
 	var wind: Wind = _wind_at(kept[FRAMES])
-	if wind == _wind:
-		return false
-	_blow(wind)
-	if wind == Wind.STRONG:
+	if wind != _wind:
+		_blow(wind)
+		_due = wind == Wind.STRONG
+
+
+func on_idle() -> bool:
+	var square: Square = _square(_here())
+	if kept.get(STARTED, false) and square == Square.GUST:
+		field.run_task(_blow_out)
+	elif _due:
+		_due = false
 		field.run_task(_throw if square == Square.OPEN else _hold_on)
-	return wind == Wind.STRONG
+	else:
+		return false
+	return true
 
 
 func _stopped_by(square: Vector2i) -> StringName: ## Nothing for an open one.

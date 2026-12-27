@@ -38,3 +38,7 @@ func has(name: StringName, value: int) -> bool:
 
 func of(name: StringName) -> PackedInt32Array:
 	return _lists[name]
+
+
+func can_be_copied(ability: int) -> bool: ## By Trace and Entrainment.
+	return ability == Gen5Names.Ability.WONDER_GUARD or not has(&"role_play", ability)

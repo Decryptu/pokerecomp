@@ -210,6 +210,7 @@ func _check_turn() -> bool: ## `ServerControl_TurnCheck`: true when experience c
 		mon.end_turn()
 		mon.pledge = []
 	meet_in_the_middle()
+	remove_loose_hooks()
 	turn = mini(turn + 1, MOST_TURNS)
 	simulating = 0
 	_check = CHECK_START
