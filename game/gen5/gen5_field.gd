@@ -140,8 +140,11 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		enter_zone({"zone": int(elsewhere.zone), "at": Vector3i(int(at[0]), int(at[1]), int(at[2])), "facing": int(elsewhere.facing)})
 		player.restore(memory.get("player", {}))
 	else:
-		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true})
-		player.restore(memory.get("player", {}))
+		var was: Dictionary = memory.get("player", {})
+		var rail: Array = was.get("rail", [])
+		enter_zone({"zone": int(place.map), "at": Vector3i(int(place.x), int(place.y), int(place.z)), "facing": int(place.facing), "again": true,
+			"rail": Gen5FieldChanges.spot(rail) if not rail.is_empty() else null})
+		player.restore(was)
 		encounters.phenomenon.restore(memory.get("phenomenon", {}))
 	if led and state.variable(AFTERWARDS) != 0:
 		run_script(GO_ON)

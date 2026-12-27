@@ -13,6 +13,7 @@ var _reserved_slots: Array[int] = [] ## Whom the others of this client already c
 
 func think(client: Client) -> Array[Action]:
 	var out: Array[Action] = []
+	client_random = client.dice
 	_reserved_slots = []
 	for slot: int in client.cover:
 		if slot < client.party.size():
@@ -68,7 +69,7 @@ func _move_for(client: Client, mon: Gen5Battler) -> Action:
 	ai_own = mon
 	ai_from = place_held(mon.id)
 	ai_flees = false
-	ai_turn_random = client_random.below(256)
+	ai_turn_random = script_random.below(256)
 	var picked: Array[int] = _pick_against(ai_flags_of(client), usable) if style in [SINGLE, ROTATION] else _pick_among(ai_flags_of(client), usable)
 	if picked[0] == FLEES:
 		return order_of(mon, ACT_ESCAPE)
@@ -76,10 +77,10 @@ func _move_for(client: Client, mon: Gen5Battler) -> Action:
 
 
 func _pick_against(flags: int, usable: Array[int]) -> Array[int]: ## `[slot, target]` against the one in front, or any of a rotation's three.
-	var foes: Array[int] = [ai_from ^ 1]
+	_look_at(ai_from ^ 1)
 	if style == ROTATION:
-		foes.assign(range(PLACES).filter(func(at: int) -> bool: return at & 1 != ai_from & 1 and holder(at) != null and not holder(at).is_fainted()))
-	_look_at(foes[client_random.below(foes.size())])
+		var foes: Array = range(PLACES).filter(func(at: int) -> bool: return at & 1 != ai_from & 1 and holder(at) != null and not holder(at).is_fainted())
+		_look_at(foes[script_random.below(foes.size())])
 	ai_score(flags, usable)
 	return [FLEES if ai_flees else _best_slot(), ai_to if style == SINGLE else 0]
 
@@ -92,7 +93,7 @@ func _look_at(place: int) -> void:
 func _best_slot() -> int: ## One of those that share the best score.
 	var most: int = ai_scores.slice(0, maxi(1, ai_own.move_count)).max()
 	var best: Array = range(ai_own.move_count).filter(func(slot: int) -> bool: return ai_scores[slot] == most)
-	return best[client_random.below(best.size())]
+	return best[script_random.below(best.size())]
 
 
 func _pick_among(flags: int, usable: Array[int]) -> Array[int]: ## An ally only for its own good.
@@ -111,7 +112,7 @@ func _pick_among(flags: int, usable: Array[int]) -> Array[int]: ## An ally only 
 			most[place] = -1
 	var top: int = most.max()
 	var best: Array = range(most.size()).filter(func(place: int) -> bool: return most[place] == top)
-	var target: int = best[client_random.below(best.size())]
+	var target: int = best[script_random.below(best.size())]
 	return [picks[target], _aimed_at(target, ai_own.slots[picks[target]].id)]
 
 
@@ -302,6 +303,7 @@ func _power_against(mon: Gen5Battler, foe: Gen5Battler) -> int:
 
 func think_replacements(client: Client) -> Array[Action]:
 	var out: Array[Action] = []
+	client_random = client.dice
 	var places_left: Array[int] = asked_places.filter(func(place: int) -> bool: return place_clients[place] == client.id)
 	if places_left.is_empty():
 		return out

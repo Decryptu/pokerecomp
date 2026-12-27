@@ -68,7 +68,7 @@ func _draw_party() -> void:
 	_page.bottom.sprite_colours.put(Gen5Pics.icon_colours(_page.data))
 	for index: int in _state.party.size():
 		var mon: Dictionary = _state.party[index]
-		var about: Array = [_page.data, int(mon["species"]), int(mon["gender"]), int(mon["form"]), bool(mon["egg"])]
+		var about: Array = [_page.data, int(mon["species"]), Gen5Mon.gender(_page.data, mon), int(mon["form"]), bool(mon["egg"])]
 		var icon: Gen4Sprite = _page.bottom.sprite(Gen5Pics.icon.callv(about), 0, ICONS_AT + Vector2i(index * ICONS_APART, 0))
 		icon.row = Gen5Pics.icon_row.callv(about)
 		icon.speed = 0

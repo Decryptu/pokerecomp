@@ -39,12 +39,12 @@ func cmd_fade_ex_wait(context: Gen5ScriptContext, values: PackedInt32Array) -> b
 
 
 func cmd_call_field_fade_out(context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	field.fade(true, values[0] != 1, false)
+	field.fades.land(true, values[0] != 1, values[1] == 1)
 	return cmd_fade_wait(context, values)
 
 
 func cmd_call_field_fade_in(context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	field.fade(false, values[0] != 1, false)
+	field.fades.land(false, values[0] != 1, values[1] == 1)
 	return cmd_fade_wait(context, values)
 
 

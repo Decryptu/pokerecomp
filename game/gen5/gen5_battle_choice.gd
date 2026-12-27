@@ -9,9 +9,13 @@ const HINT_LAST: Array[int] = [19, 20]
 const SUPERIOR_MUSIC: int = 1147 ## `SEQ_BGM_BATTLESUPERIOR`.
 const RUNS: Array[String] = ["escape", "never", "forfeit"]
 const TRAPPED: int = 0x4A
+const LAUNCHER_MOST: int = 14
 const SHIFTING: Array[int] = [0, 2] ## The slots a triple battle lets go to its middle.
 
-var client_random := Gen5Random.new() ## The screens and the AI draw from their own.
+var client_random := Gen5Random.new() ## The one of whoever chooses: neither the screens nor the AI draw from the battle's.
+
+var launcher_energy: int = 0
+var _spent: Array[int] = [0, 0, 0] ## By slot, the energy its item takes.
 
 var _picks: Array = [] ## By slot, the actions chosen for it; null before that.
 var _at: int = 0
@@ -135,12 +139,29 @@ func alert(text: Array) -> void: ## Waits for a button.
 
 
 func choose_acts() -> void: ## Asks for one Pokémon after the other; [member _given] is complete when nothing is asked any more.
+	client_random = clients[0].dice
+	if has_launcher():
+		launcher_energy = mini(LAUNCHER_MOST, launcher_energy + 1 + (_empty_places() if style == TRIPLE else 0))
+	_spent.fill(0)
 	_picks = []
 	_picks.resize(clients[0].cover)
 	_at = 0
 	_leaving = false
 	_given = []
 	_choose_next()
+
+
+func _empty_places() -> int:
+	return range(place_clients.size()).filter(func(place: int) -> bool: return place_clients[place] == 0 and places[place] == NOBODY).size()
+
+
+func launcher_items() -> Dictionary: ## The cost of each, but for those the rules of the battle leave out.
+	var rows: PackedByteArray = Gen5Tables.of(data.gen4_files(), &"launcher_items")
+	var out: Dictionary = {}
+	for at: int in range(0, rows.size(), 4):
+		if rows.decode_u16(at) not in setup.get("launcher_banned", []):
+			out[rows.decode_u16(at)] = rows.decode_u16(at + 2)
+	return out
 
 
 func _choose_next() -> void:
@@ -175,7 +196,7 @@ func _prompt(mon: Gen5Battler) -> Dictionary:
 
 
 func can_use_bag() -> bool:
-	return type in [WILD, TRAINER, TUTORIAL] and not bool(setup.get("no_bag", false)) or setup.has("launcher")
+	return type in [WILD, TRAINER, TUTORIAL] and not bool(setup.get("no_bag", false)) or has_launcher()
 
 
 func _before_at() -> int: ## The Pokémon whose order can still be taken back, -1 for none.
@@ -201,6 +222,8 @@ func _on_action(given: Dictionary, mon: Gen5Battler) -> void:
 			_choose_to_run(mon)
 		"cancel" when _before_at() >= 0:
 			_at = _before_at()
+			launcher_energy += _spent[_at]
+			_spent[_at] = 0
 			_choose_next()
 		_:
 			_ask_action(mon)
@@ -326,8 +349,11 @@ func ball_refused() -> bool: ## `IsPokemonBallTargetHiding`: nobody can be seen.
 
 
 func _ask_item(mon: Gen5Battler) -> void:
-	put_question({"kind": "item", "battler": place_held(mon.id), "can_cancel": true, "reserved": _reserved(), "first": _before_at() < 0,
-		"foe_hidden": ball_refused(), "order": party_order()}, _on_item.bind(mon))
+	var row: Dictionary = {"kind": "item", "battler": place_held(mon.id), "can_cancel": true, "reserved": _reserved(), "first": _before_at() < 0,
+		"foe_hidden": ball_refused(), "order": party_order()}
+	if has_launcher():
+		row["launcher"] = {"energy": launcher_energy, "items": launcher_items()}
+	put_question(row, _on_item.bind(mon))
 
 
 func _on_item(given: Dictionary, mon: Gen5Battler) -> void:
@@ -335,6 +361,13 @@ func _on_item(given: Dictionary, mon: Gen5Battler) -> void:
 	if item_id == 0:
 		_ask_action(mon)
 		return
+	if has_launcher():
+		var cost: int = launcher_items().get(item_id, LAUNCHER_MOST + 1)
+		if cost > launcher_energy:
+			_ask_item(mon)
+			return
+		launcher_energy -= cost
+		_spent[_at] = cost
 	var act: Action = order_of(mon, ACT_ITEM)
 	act.item = item_id
 	act.slot = clients[0].party.find(mons[clampi(int(given.get("party", mon.id)), 0, PARTY_SIZE - 1)])
