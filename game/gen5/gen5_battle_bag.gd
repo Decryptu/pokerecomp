@@ -46,6 +46,8 @@ func use_bag_item(user: Gen5Battler, number: int, slot: int, place: int) -> bool
 			return true
 	else:
 		say([STD, 0x24, client.id, client.party[slot].id, number])
+		if client.id == 0:
+			tally(Count.LAUNCHED)
 	if slot in range(client.party.size()):
 		_treat(client, client.party[slot], number, place)
 	return false

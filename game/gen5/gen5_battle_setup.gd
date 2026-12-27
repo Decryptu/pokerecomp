@@ -2,8 +2,6 @@ class_name Gen5BattleSetup
 extends RefCounted
 ## `battle_setup.c`: the dictionary a [Gen5Battle] is made from, for each way the field starts one.
 
-enum Difficulty { EASY, NORMAL, CHALLENGE }
-
 const OUTCOMES: Dictionary[String, Gen5FieldBattles.Result] = {
 	"won": Gen5FieldBattles.Result.VICTORY, "lost": Gen5FieldBattles.Result.DEFEAT, "draw": Gen5FieldBattles.Result.DRAW, "fled": Gen5FieldBattles.Result.FLED,
 	"foe_fled": Gen5FieldBattles.Result.FOE_FLED, "caught": Gen5FieldBattles.Result.CAUGHT,
@@ -191,6 +189,8 @@ static func _met(field: Gen5Field, own: Dictionary, asked: Dictionary) -> Dictio
 	var flags: int = int(asked.get("flags", 0))
 	own.merge({"roaming": asked.has("roaming"), "of_n": asked.has("friend"), "legendary": flags & LEGENDARY != 0,
 		"ambush": flags & (LEGENDARY | AMBUSH) == AMBUSH})
+	if asked.has("dream_ball"):
+		own["dream_ball"] = asked["dream_ball"]
 	for key: String in ["dark_grass", "phenomenon", "fishing"]:
 		own[key] = asked.get(key, false)
 	for flag: int in FLAGS:
@@ -214,8 +214,10 @@ static func _challenged(field: Gen5Field, own: Dictionary, asked: Dictionary) ->
 	var given: Dictionary = asked.get("traded", {})
 	if not given.is_empty():
 		out["enemy"][0] = _once_given(field.data, given, own["random"])
-	if field.family == Gen5Layout.SECOND:
-		_adjust(out, int(field.state.extra.get("difficulty", Difficulty.NORMAL)), int(field.header.get("level_adjust", 0)))
+	_adjust(out, int(asked.get("level_difference", 0)))
+	if int(asked.get("stronger", 0)) != 0:
+		for mon: Dictionary in out["enemy"]:
+			_strengthen(field.data, mon, int(asked["stronger"]))
 	_stand_on(field.data, out)
 	out["entry"] = entry_of(field.data, int(out["trainer_a"]["class"]))
 	if out["entry"].is_empty():
@@ -232,14 +234,15 @@ static func _stand_on(data: GameData, out: Dictionary) -> void: ## Some have a g
 
 
 ## `adjustPkmLvForChallengeKeys`: the levels alone, for the stats stay what they were.
-static func _adjust(out: Dictionary, difficulty: Difficulty, levels: int) -> void:
-	if difficulty == Difficulty.NORMAL:
-		return
-	if difficulty == Difficulty.EASY:
-		levels = -levels
+static func _adjust(out: Dictionary, levels: int) -> void:
 	out["level_difference"] = levels
 	for mon: Dictionary in out["enemy"] + out.get("enemy_b", []):
 		mon["level"] = maxi(1, int(mon["level"]) + levels)
+
+
+static func _strengthen(data: GameData, mon: Dictionary, levels: int) -> void: ## `FunfestMissionGimmick_BoostPartyLevels`
+	mon["exp"] = Gen5Mon.exp_for_level(data, int(mon["species"]), mini(int(mon["level"]) + levels, Gen5Mon.MAX_LEVEL))
+	Gen5Mon.calculate_stats(data, mon)
 
 
 static func _once_given(data: GameData, given: Dictionary, random: Gen3Random) -> Dictionary: ## `LoadTradedPokemonBattleStats`
@@ -253,7 +256,7 @@ static func _once_given(data: GameData, given: Dictionary, random: Gen3Random) -
 static func _made_ready(field: Gen5Field, own: Dictionary, asked: Dictionary) -> Dictionary: ## Black Tower's trainers, against the party itself.
 	var out: Dictionary = own.merged(asked, true)
 	out.merge({"type": Gen5BattleIds.TRAINER, "style": Gen5BattleIds.SINGLE, "no_blackout": true})
-	_adjust(out, int(field.state.extra.get("difficulty", Difficulty.NORMAL)), int(field.header.get("level_adjust", 0)))
+	_adjust(out, int(asked.get("level_difference", 0)))
 	out.merge({"weather": own["weather"], "entry": {"look": Gen5BattleEntry.trainer(field)["look"], "song": asked["music"]}}, true)
 	return out
 

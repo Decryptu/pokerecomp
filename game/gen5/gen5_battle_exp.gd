@@ -145,6 +145,7 @@ func _earn(mon: Gen5Battler, amount: int, raised: bool, bystander: bool) -> void
 	if amount == 0 or mon.level >= Gen5Battler.LEVELS:
 		return
 	say([STD, 0x2B if raised else 0x2A, mon.id, amount])
+	tally(Count.EXPERIENCE, amount)
 	put("exp_gained", {"slot": mon.id % PARTY_SIZE, "number": mon.id, "amount": amount, "exp": mon.experience + amount, "bystander": bystander})
 	next_steps([_rise.bind(mon, amount)])
 

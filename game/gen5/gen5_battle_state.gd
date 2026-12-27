@@ -86,7 +86,7 @@ var fainted: Array = [] ## Those of this turn and of the ones before.
 var moves_used: Array[Dictionary] = [] ## `{move, turn, mon, worked}`, the oldest first.
 var results: Dictionary = { ## What the battle leaves behind, beside the Pokémon's own records.
 	"outcome": "", "money": 0, "money_lost": 0, "leveled": [], "caught": {}, "caught_slot": -1, "items_used": [], "seen": [], "met": [], "appeared": [],
-	"evolutions": [], "turns": 0,
+	"evolutions": [], "turns": 0, "records": {},
 }
 
 var bonus_money: int = 0 ## Scattered by Pay Day.
@@ -149,6 +149,10 @@ func _count_sleep() -> void:
 					if mon.has(Gen5BattleIds.SLEEP):
 						mon.conditions[Gen5BattleIds.SLEEP] = Gen5Condition.turns(2 + random.below(3))
 	random.value = before
+
+
+func tally(what: Count, by: int = 1) -> void:
+	results["records"][what] = int(results["records"].get(what, 0)) + by
 
 
 func has_launcher() -> bool:
