@@ -47,6 +47,8 @@ void fragment() {
 }
 """
 
+static var _program: Shader
+
 var sounds: Array[StringName] = [] ## Asked for since the last step.
 var _view: Gen4MapView
 var _style: Style
@@ -129,14 +131,19 @@ func _flat() -> Node2D:
 	return out
 
 
+static func program() -> Shader: ## Of what is behind.
+	if _program == null:
+		_program = Shader.new()
+		_program.code = BACK_SHADER % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK]
+	return _program
+
+
 static func behind(view: Gen4MapView, picture: Texture2D) -> MeshInstance3D: ## Shows nothing until its `level` is set.
 	var out := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(2.0, 2.0)
-	var shader := Shader.new()
-	shader.code = BACK_SHADER % [NdsEdgeLines.MARKED, NdsModelShader.EXACT + NdsEdgeLines.MARK]
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = program()
 	material.set_shader_parameter(&"picture", picture)
 	material.set_shader_parameter(&"away", view.camera.far * 0.99)
 	mesh.material = material
