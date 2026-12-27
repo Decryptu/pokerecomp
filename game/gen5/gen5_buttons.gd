@@ -46,16 +46,24 @@ func _init(
 		high: int = HIGH) -> void:
 	_rows = rows
 	_area = Rect2i(corner if downward else corner - Vector2i(wide, high * rows.size()), Vector2i(wide, high))
+	_draw(surface, data, number)
+	_light(true)
+
+
+func _draw(surface: Gen4Surface, data: GameData, number: int) -> void:
 	_colours.load(data.gen4_files(), Gen5Common.ARCHIVE, FRAME_COLOURS, 0, 2)
 	var tiles: PackedByteArray = Nds2d.characters(data.gen4_files().unpacked(Gen5Common.ARCHIVE, FRAME))["pixels"]
-	for index: int in rows.size():
-		var window: Gen4Window = surface.window(number, Rect2i(_area.position + Vector2i(0, index * high), _area.size))
+	for index: int in _rows.size():
+		var window: Gen4Window = surface.window(number, _place(index))
 		window.palette = _colours
 		window.show_pixels(Gen5Window.tiled(tiles, _frame(leaves(index)), _area.size))
-		window.colours(int(rows[index][2]) if rows[index].size() > 2 else INK, SHADOW, 0)
-		window.write(Gen5Font.of(data), rows[index][0], TEXT.x, TEXT.y)
+		window.colours(int(_rows[index][2]) if _rows[index].size() > 2 else INK, SHADOW, 0)
+		window.write(Gen5Font.of(data), _rows[index][0], TEXT.x, TEXT.y)
 		_windows.append(window)
-	_light(true)
+
+
+func _place(index: int) -> Rect2i: ## In tiles.
+	return Rect2i(_area.position + Vector2i(0, index * _area.size.y), _area.size)
 
 
 func _frame(leaving: bool) -> PackedInt32Array:
@@ -103,10 +111,10 @@ func pulse() -> void: ## The colour under the cursor comes and goes.
 
 func _pen(pad: Gen4Pad) -> bool:
 	for index: int in _rows.size():
-		var area := Rect2i(_area.position + Vector2i(0, index * _area.size.y), _area.size)
+		var area: Rect2i = _place(index)
 		if pad.touched_in(Rect2i(area.position * Nds2d.TILE, area.size * Nds2d.TILE)):
 			by_pen = true
-			_choose(index)
+			choose(index)
 			return true
 	return false
 
@@ -118,7 +126,7 @@ func touched(pad: Gen4Pad) -> bool:
 func _keys(pad: Gen4Pad) -> void:
 	if pad.hit(PokeButton.B):
 		by_pen = false
-		_choose(_rows.size() - 1)
+		choose(_rows.size() - 1)
 		heard = LEFT
 	elif by_pen:
 		if [PokeButton.A, PokeButton.UP, PokeButton.DOWN].any(pad.hit):
@@ -126,7 +134,7 @@ func _keys(pad: Gen4Pad) -> void:
 			heard = MOVED
 			_light(true)
 	elif pad.hit(PokeButton.A):
-		_choose(at)
+		choose(at)
 	elif pad.again(PokeButton.UP) or pad.again(PokeButton.DOWN):
 		at = posmod(at + (-1 if pad.again(PokeButton.UP) else 1), _rows.size())
 		_turn = 0
@@ -134,11 +142,15 @@ func _keys(pad: Gen4Pad) -> void:
 		_light(true)
 
 
-func _choose(index: int) -> void:
+func choose(index: int) -> void: ## As the pad does.
 	at = index
 	_blink = 0
 	heard = LEFT if leaves(index) else CHOSEN
 	_light(true)
+
+
+func is_chosen() -> bool: ## It blinks.
+	return _blink >= 0
 
 
 func close() -> void:

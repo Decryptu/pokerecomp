@@ -32,6 +32,12 @@ static func _pass(field: Gen5Field, days: int) -> void:
 	_hide_items(field)
 	if field.family == Gen5Layout.FIRST:
 		Gen5City.new(field.data, field.state).pass_days(days, field.zone)
+		return
+	Gen5CallBook.new_day(field.state)
+	if Gen5Avenue.exists(field):
+		var avenue := Gen5Avenue.new(field)
+		for _day: int in mini(days, Gen5Avenue.PROMOTION):
+			avenue.pass_day()
 
 
 static func _draw_swarm(field: Gen5Field) -> void:

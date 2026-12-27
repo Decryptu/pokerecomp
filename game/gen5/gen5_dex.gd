@@ -9,7 +9,7 @@ enum Row { KINDS, FORMS, SHINY_FORMS, SHOWN_KIND, SHOWN_FORM, LANGUAGES } ## The
 enum Kind { MALE, FEMALE, SHINY_MALE, SHINY_FEMALE }
 
 const LAST: int = 649
-const NOWHERE: int = 0xFFFF
+const NOWHERE: int = 999
 const SPINDA: int = 327
 const GENDERLESS: int = 255
 const RATIO_AT: int = 18
@@ -145,6 +145,26 @@ func has_met(species: int, kind: int, form: int) -> bool: ## `PokemonDex_HasSeen
 
 func has_language(species: int, language: int) -> bool:
 	return language in LANGUAGES and int(_row(species)[Row.LANGUAGES]) >> LANGUAGES.find(language) & 1 != 0
+
+
+func mode() -> Mode:
+	return int(record().get("mode", Mode.REGIONAL)) as Mode
+
+
+func set_mode(to: Mode) -> void:
+	record()["mode"] = to
+
+
+func has_habitats() -> bool:
+	return bool(record().get("habitats", false))
+
+
+func last() -> int: ## The species that the list was left on, 0 before.
+	return int(record().get("last", 0))
+
+
+func set_last(species: int) -> void:
+	record()["last"] = species
 
 
 func spinda() -> int:

@@ -156,6 +156,7 @@ func set_ability(mon: int, to: int, text: Array = [], popup: int = NOBODY, by_fo
 	remove_ability(target)
 	target.ability = to
 	add_ability(target)
+	reveal_ability(target)
 	show_ability(target, false)
 	if had != to:
 		_tell_apart(ON_CHANGE_ABILITY_AFTER, Gen5BattleEvent.of(mon))
@@ -198,6 +199,9 @@ func swap_abilities(first: Gen5Battler, second: Gen5Battler) -> bool: ## Skill S
 		remove_ability(mon)
 	first.ability = other
 	second.ability = own
+	if not are_allies(first.id, second.id):
+		reveal_ability(first)
+		reveal_ability(second)
 	for mon: Gen5Battler in [first, second]:
 		add_ability(mon)
 	for mon: Gen5Battler in [first, second]:

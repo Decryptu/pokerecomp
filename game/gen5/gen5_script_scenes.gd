@@ -94,10 +94,6 @@ func cmd_drama_end(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bo
 	return ask({"kind": "drama", "do": "end"})
 
 
-func cmd_play_alder_fly_effect(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return ask({"kind": "drama", "do": "fly_away", "who": values[0]})
-
-
 func cmd_field_subscreen_change(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
 	return ask({"kind": "lower_screen", "shows": "report"})
 

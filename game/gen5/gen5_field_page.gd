@@ -18,6 +18,7 @@ var words: Gen5FieldTalk
 var screens: Gen5FieldScreens
 var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
+var shows: Gen5FieldShows
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 var _shaded: bool = false ## Only the land is, as [member Gen5FieldFade.land_only] says.
@@ -29,6 +30,7 @@ func _init(session: Gen4Game) -> void:
 	state = session.state as Gen5State
 	scenes[0] = view
 	top.backdrop = false
+	view.surface = top
 	words = Gen5FieldTalk.new(self, state.options)
 	words.spot_of = _tail_of
 	words.is_beyond = _is_beyond
@@ -39,7 +41,8 @@ func _init(session: Gen4Game) -> void:
 	lower = Gen5LowerScreen.new(self, field)
 	lower.keep = store
 	lower.head = func() -> Vector2: return view.on_screen(view.place_of(PLAYER) + HEAD)
-	_hands = [self, screens]
+	shows = Gen5FieldShows.new(self)
+	_hands = [self, screens, shows]
 	top.brightness = DARK
 	bottom.brightness = DARK
 	field.begin()
@@ -80,6 +83,9 @@ func step(pad: Gen4Pad) -> void:
 			if not fading() or screen not in _fade_screens:
 				screen.brightness = field.fades.sub if screen == bottom else field.fades.main if not field.fades.land_only else 0
 		_shade_land()
+	shows.step()
+	sounds.append_array(view.sounds)
+	view.sounds.clear()
 	top.step_sprites()
 	bottom.step_sprites()
 
