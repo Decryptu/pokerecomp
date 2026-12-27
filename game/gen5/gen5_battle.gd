@@ -1,5 +1,5 @@
 class_name Gen5Battle
-extends Gen5BattleStage
+extends Gen5BattleDemonstration
 
 ## One battle of a Generation 5 cartridge, with nothing drawn: [method run] plays on to the next question or the
 ## end and returns what happened as rows for a screen to show at its own pace; [method answer] replies to
@@ -38,8 +38,11 @@ func answer(given: Dictionary) -> void:
 
 
 func _open() -> void:
-	open_battle()
-	_stage = _choose
+	if type == TUTORIAL:
+		demonstrate()
+	else:
+		open_battle()
+	_stage = _close if type == TUTORIAL else _choose
 
 
 func _choose() -> void:
@@ -118,14 +121,15 @@ func _may_shift() -> bool:
 
 
 func _send_replacements(theirs: Array[Action]) -> void:
-	match run_replacements(_given + theirs):
+	var orders: Array[Action] = _given + theirs
+	_given = []
+	match run_replacements(orders):
 		GOES_ON:
 			_stage = _choose
 		ASKS_REPLACEMENT:
 			_ask_to_replace()
 		OVER_NOW:
 			_stage = _close
-	_given = []
 
 
 func _close() -> void:
