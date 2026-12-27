@@ -59,7 +59,8 @@ func _can_browse_freely() -> bool:
 ## [signal FileDialog.canceled] the refusal, whichever of the four presented it.
 ## It opens in [param dir] if that is still there.
 func show_picker(fallback_size: Vector2i, dir: String = "") -> void:
-	if access == FileDialog.ACCESS_FILESYSTEM and DirAccess.dir_exists_absolute(dir):
+	if access == FileDialog.ACCESS_FILESYSTEM and not dir.is_empty() \
+		and DirAccess.dir_exists_absolute(dir):
 		current_dir = dir
 		_last_dir = dir
 	if _native == null:
