@@ -210,6 +210,8 @@ func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
 			_grow(row, person)
 		"tracks":
 			_mark(row, person, way)
+		"cut":
+			_add(row, Gen5MapViewEffect.Sort.TREE, foot + (who as Gen5Actor).looks(who.facing) * Gen4MapView.TILE)
 		"dust":
 			var yaw: float = _view.turn()
 			_add(row, Gen5MapViewEffect.Sort.DUST, foot + Vector3(sin(yaw) * DUST_AWAY, 1.0, cos(yaw) * DUST_AWAY))
