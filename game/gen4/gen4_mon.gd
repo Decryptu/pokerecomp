@@ -484,8 +484,7 @@ static func age_pokerus(party: Array, days: int) -> void: ## `Party_UpdatePokeru
 
 
 ## `TrainerData_BuildParty`: personalities drawn from the trainer's own numbers, so its Pokémon never change.
-static func trainer_party(data: GameData, number: int) -> Array[Dictionary]:
-	var trainer: Dictionary = data.trainer(number)
+static func trainer_party(data: GameData, number: int, trainer: Dictionary = data.trainer(number)) -> Array[Dictionary]: ## [param trainer] for another of the persons a mod lists under the number.
 	var johto: bool = Gen4Layout.family(data.id) == &"heartgold"
 	var out: Array[Dictionary] = []
 	var low: int = 120 if bool(trainer.get("female", false)) else 136

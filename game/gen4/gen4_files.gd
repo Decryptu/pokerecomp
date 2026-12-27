@@ -81,14 +81,26 @@ func count(archive: StringName) -> int:
 	return int(_names[String(archive)][1]) if has(archive) else 0
 
 
-func replace(archive: StringName, index: int, bytes: PackedByteArray) -> void: ## A mod's version of one member.
-	_replaced[[archive, index]] = bytes
+func replace(archive: StringName, index: int, with: Variant) -> void: ## A mod's version of one member: its bytes, or what makes them out of these files when it is first read.
+	_replaced[[archive, index]] = with
+
+
+func holds(archive: StringName, index: int) -> bool:
+	return index >= 0 and index < count(archive) or _replaced.has([archive, index])
+
+
+func _made(name: Array) -> PackedByteArray:
+	_lock.lock()
+	if _replaced[name] is Callable:
+		_replaced[name] = (_replaced[name] as Callable).call(self)
+	_lock.unlock()
+	return _replaced[name]
 
 
 ## A member's bytes; empty when the archive or the member is missing.
 func member(archive: StringName, index: int = 0) -> PackedByteArray:
 	if _replaced.has([archive, index]):
-		return _replaced[[archive, index]]
+		return _made([archive, index])
 	if index < 0 or index >= count(archive) or _blob == null:
 		return PackedByteArray()
 	var row: int = (int(_names[String(archive)][0]) + index) * ROW

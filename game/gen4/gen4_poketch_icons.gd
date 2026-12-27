@@ -12,7 +12,7 @@ static func look(data: GameData, species: int, form: int = 0, egg: bool = false)
 	var files: Gen4Files = data.gen4_files()
 	var member: int = Gen4Pics.ICON_FIRST + Gen4Pics.icon_number(species, form, egg)
 	return Gen4Cells.from_bytes(
-			files.unpacked(&"poke_icon", member if member < files.count(&"poke_icon") else Gen4Pics.ICON_FIRST),
+			files.unpacked(&"poke_icon", member if files.holds(&"poke_icon", member) else Gen4Pics.ICON_FIRST),
 			files.unpacked(Gen4Poketch.ARCHIVE, CELLS), files.unpacked(Gen4Poketch.ARCHIVE, ANIMATION))
 
 

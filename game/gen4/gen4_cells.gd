@@ -50,6 +50,13 @@ static func pictures(sources: Array[PackedByteArray], wide: int, tall: int) -> G
 	return out
 
 
+func with_picture(cell: int, picture: Image) -> Gen4Cells: ## One cell, standing where [param cell] does.
+	var out := Gen4Cells.new()
+	out.cells.append([])
+	out._drawn[0] = [picture, offset(cell)]
+	return out
+
+
 func one_row() -> Gen4Cells: ## For sprites whose own palette number takes the place of their cells' (`Sprite_SetPaletteOverride`), not added to them.
 	for objects: Array in cells:
 		for object: Dictionary in objects:

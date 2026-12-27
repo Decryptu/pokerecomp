@@ -161,6 +161,14 @@ static func picture(kind: int, area: Vector2i, texels: PackedByteArray, words: P
 	return Image.create_from_data(area.x, area.y, false, Image.FORMAT_RGBA8, _coloured(_bytes(kind, texels), _table(kind, words, clear)))
 
 
+func texels_at() -> int: ## Where in the file the first texture's texels are,
+	return _texels
+
+
+func colours_at(palette: int) -> int: ## and a palette of sixteen.
+	return _start(palette, COLOURS_16)
+
+
 func _parameters(texture: int) -> int:
 	return _file.decode_u32(textures.offsets[texture])
 

@@ -50,6 +50,8 @@ var _gen3_assets: Dictionary = {}
 var _trainer_palettes: Array = []
 var _gen3_species_numbers: Dictionary = {}
 var _gen4_files: Gen4Files = null
+var _gen4_files_at: int = -1 # [member Gen2ContentOverlay.revision] they were last looked over for.
+var _gen4_files_added: bool = false
 var _gen4_texts: Dictionary = {}
 var _gen4_texts_at: int = 0 # The text overlay's revision they were read under.
 ## `EggPic` and `PokemonPalettes` entry EGG, which no species record owns.
@@ -548,9 +550,16 @@ func gen3_assets(section: StringName) -> Gen3Assets: # [Gen3Assets]' runs for on
 	return _gen3_assets[section]
 
 
-func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened once.
+func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened once for each set of content mods add.
+	if _overlay != null and _overlay.revision != _gen4_files_at:
+		var added: bool = _overlay.adds(Gen2ContentOverlay.KIND_SPECIES) or _overlay.adds(Gen2ContentOverlay.KIND_TRAINER)
+		_gen4_files = null if added or _gen4_files_added else _gen4_files
+		_gen4_files_added = added
+		_gen4_files_at = _overlay.revision
 	if _gen4_files == null:
 		_gen4_files = Gen4Files.open(directory)
+		if _gen4_files_added:
+			Gen4Code.of(&"gen4/gen4_added").lay(self, _gen4_files, _overlay)
 	return _gen4_files
 
 
@@ -1087,6 +1096,7 @@ func world_audio_pointer(kind: StringName, bank: int, address: int) -> Dictionar
 ## at. An empty answer is a species outside the table, which is what a mod's own number is.
 func mon_cry(number: int) -> Dictionary:
 	var rows: Variant = _audio().get("mon_cries", [])
+	number = species_like(number)
 	if not rows is Array or number < 1 or number > (rows as Array).size():
 		return {}
 	var row: Variant = (rows as Array)[number - 1]
@@ -1932,7 +1942,18 @@ func gen1_dex_of_index(index: int) -> int:
 ## One species by Pokédex number, or an empty Dictionary if there is no such number. Out of range is a
 ## question, not a crash: a mod may well ask.
 func species(number: int) -> Dictionary:
-	return _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
+	var row: Dictionary = _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
+	if row.is_empty() and generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return Gen2ContentOverlay.UNKNOWN_GEN4_SPECIES
+	return row
+
+
+func has_species(number: int) -> bool: # Not one whose mod is gone.
+	return not species(number).is_empty() and not species(number).has("unknown")
+
+
+func species_like(number: int) -> int: # The cartridge's own, or the one whose voice a mod's has: 0 for none.
+	return number if number <= _species.size() else int(species(number).get("like", 0))
 
 
 ## A species' level-up moves, in the cartridge's own order, as { level, move } with both coerced back to int.
@@ -2215,6 +2236,10 @@ func type_count() -> int:
 func type_name(number: int) -> String:
 	return String(_overlaid(Gen2ContentOverlay.KIND_TYPE, number, _type_row(number))
 		.get("name", ""))
+
+
+func type_like(number: int) -> int: # The cartridge's own, or the one whose colours a mod's has.
+	return number if number < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else int(_overlaid(Gen2ContentOverlay.KIND_TYPE, number, {}).get("like", 0))
 
 
 ## The row a type number names. Generation 1's numbering skips $09 to $13 and the cache holds only the types
@@ -3614,7 +3639,10 @@ func trainer_count() -> int:
 ## A trainer class in Generations 1 and 2, or an individual trainer ID in Generation 3. Zero is reserved and
 ## has no cached entry.
 func trainer(number: int) -> Dictionary:
-	return _content(Gen2ContentOverlay.KIND_TRAINER, _trainers, number)
+	var row: Dictionary = _content(Gen2ContentOverlay.KIND_TRAINER, _trainers, number)
+	if generation == RomRegistry.GEN4 and number < Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and int(row.get("class", 0)) >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER: # A cartridge's trainer in a mod's class.
+		return row.merged({"class_name": trainer(int(row["class"])).get("class_name", "")}, true)
+	return row
 
 
 func trainer_name(number: int) -> String:
@@ -3653,7 +3681,7 @@ func trainer_party_count(number: int) -> int:
 func trainer_party(number: int, index: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN3:
 		return _gen3_trainer_party(number) if index == 0 else {}
-	var trainers: Array = trainer(number).get("trainers", [])
+	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if generation == RomRegistry.GEN4 and not trainer(number).is_empty() else [])
 	if index < 0 or index >= trainers.size():
 		return {}
 
