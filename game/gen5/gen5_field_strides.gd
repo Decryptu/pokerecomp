@@ -7,6 +7,8 @@ const FRIENDSHIP_EVERY: int = 128
 const EGG: int = 0x8CA
 const REPEL_ENDS: int = 0x2792
 const REPEL_AGAIN: int = 0x27A0
+const WARMTH: int = 0x100 ## A step's, of what [constant CYCLE] asks for.
+const CYCLE: int = 0x10000
 const GROTTO_EVERY: int = 256
 const DEEP: String = "ruins_steps" ## In [member Gen5Field.memory].
 const RUINS_ROW: int = 4
@@ -28,7 +30,9 @@ func step() -> bool: ## Whether a script or a battle began.
 	_befriend()
 	if _echo():
 		return true
-	if _field.daycare.step() or _field.daycare.hatching() >= 0:
+	_field.daycare.step()
+	_warm_eggs()
+	if _field.daycare.hatching() >= 0:
 		_field.run_script(EGG)
 		return true
 	if _repel():
@@ -70,6 +74,18 @@ func _befriend() -> void:
 		var before: int = int(mon.friendship)
 		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random)
 		mon.friendship = mini(before + _field.powers.friendship(int(mon.friendship) - before), Gen5Mon.MAX_FRIENDSHIP)
+
+
+func _warm_eggs() -> void: ## `GameData_UpdateEggCycles`: an egg's friendship is what it still waits for.
+	var warmth: int = int(_field.memory.get("egg_warmth", 0)) + _field.powers.share(Gen5PassPowers.Effect.HATCH, WARMTH)
+	_field.memory["egg_warmth"] = warmth if warmth <= CYCLE else 0
+	if warmth <= CYCLE:
+		return
+	var party: Array[Dictionary] = _field.state.party
+	var hot: bool = party.any(func(mon: Dictionary) -> bool: return not mon.egg and int(mon.ability) in [Gen5Names.Ability.MAGMA_ARMOR, Gen5Names.Ability.FLAME_BODY])
+	for mon: Dictionary in party:
+		if mon.egg:
+			mon.friendship = maxi(int(mon.friendship) - (2 if hot else 1), 0)
 
 
 func _repel() -> bool:

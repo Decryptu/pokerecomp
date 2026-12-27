@@ -1,0 +1,107 @@
+class_name Gen5SramPeople
+extends RefCounted
+## The people of the player's zone (`FieldActorSaveEntry`) as [method Gen5Actor.to_dict]'s rows, without the player.
+
+const SIZE: int = 0x50
+const COUNT: int = 64
+const FIELDS: Dictionary = {
+	"id": [0x08, 1], "movement": [0x09, 1], "first_way": [0x0C, 1], "facing": [0x0D, 1], "map": [0x10, 2], "gfx": [0x12, 2], "trainer": [0x14, 2],
+	"flag": [0x16, 2], "script_id": [0x18, 2],
+}
+const RANGES: Dictionary = {"range_x": 0x0A, "range_z": 0x0B}
+const MOVING_AT: int = 0x0E
+const DATA_AT: int = 0x1A
+const FIRST_AT: int = 0x20
+const SQUARE_AT: int = 0x26
+const HEIGHT_AT: int = 0x2C
+const RAIL_AT: int = 0x30
+const MIND_AT: int = 0x40
+const MADE: int = 3
+const FLAGS: Dictionary = {"hidden": 1 << 2, "way_locked": 1 << 3, "persistent": 1 << 5, "loose": 1 << 7, "flies": 1 << 9}
+const ON_RAIL: int = 1 << 13
+const LEADS: int = 1 << 5
+
+var _block: Gen5SramBlock
+var _looks: Array
+
+
+func _init(parts: Gen5SramParts) -> void:
+	_block = parts.block("people")
+	_looks = Gen5FieldPlayer.LOOKS[parts.data.id if Gen5FieldPlayer.LOOKS.has(parts.data.id) else &"black2" if parts.later else &"black"]
+
+
+func read(zone: int) -> Array:
+	var out: Array = []
+	for index: int in COUNT:
+		var at: int = index * SIZE
+		if _block.peek(at, 4) & 1 != 0 and _block.bytes[at + 8] != Gen4Object.PLAYER:
+			out.append(_person(at, zone))
+	return out
+
+
+func _person(at: int, zone: int) -> Dictionary:
+	var was: bool = _block.writing
+	_block.writing = false
+	var out: Dictionary = {"solid": true, "on_bridge": false, "gilt": false, "disguise": -1}
+	_block.fields(out, FIELDS, at)
+	for name: String in RANGES:
+		_block.signed(out, name, at + int(RANGES[name]), 1)
+	_block.numbers(out, "data", at + DATA_AT, 3, 2)
+	var flags: int = _block.peek(at, 4)
+	for name: String in FLAGS:
+		out[name] = flags & int(FLAGS[name]) != 0
+	out["solid"] = not out["loose"]
+	out.erase("loose")
+	out["first"] = _square(at + FIRST_AT)
+	out["tile"] = _square(at + SQUARE_AT)
+	out["height"] = _block.bytes.decode_s32(at + HEIGHT_AT)
+	out["mind"] = _recalled(int(out["movement"]), at + MIND_AT)
+	out["watch"] = [0, 0, 0, 0, 0, 0, 0]
+	out["disguise"] = Gen5ActorMind.HIDES.get(int(out["movement"]), -1)
+	out["rail"] = [_block.peek(at + RAIL_AT, 2), _block.peek(at + RAIL_AT + 6, 2), _block.bytes.decode_s16(at + RAIL_AT + 4)] if flags & ON_RAIL != 0 else []
+	out["map"] = zone if int(out["map"]) == 0 else out["map"]
+	_block.writing = was
+	return out
+
+
+func _square(at: int) -> Array: ## Heights are counted in halves of a square here.
+	return [_block.bytes.decode_s16(at), _block.bytes.decode_s16(at + 2) * 2, _block.bytes.decode_s16(at + 4)]
+
+
+func _recalled(movement: int, at: int) -> Array: ## What [method Gen4SramPeople.mind] leaves of it.
+	var side: int = _block.bytes[at + 2] if movement == Gen4ObjectMind.BACK_AND_FORTH else _block.bytes[at + 1] if movement >= Gen4ObjectMind.FIRST_ROUND else 0
+	return [0, side, int(movement in [Gen4ObjectMind.ROTATE_RIGHT, Gen4ObjectMind.SPIN]), 0, 0, 0, 0, 0]
+
+
+func write(place: Dictionary, player: Dictionary, people: Array, gender: int) -> void: ## The player comes first.
+	_block.bytes.fill(0)
+	var here: Array = [int(place["x"]), int(place["y"]) * 2, int(place["z"])]
+	var leader: Dictionary = {"id": Gen4Object.PLAYER, "map": 0, "gfx": _looks[gender][int(player.get("form", 0))], "range_x": -1, "range_z": -1, "first_way": place["facing"],
+		"facing": place["facing"], "first": here, "tile": here, "height": int(place["y"]) << 16, "rail": player.get("rail", []), "solid": true}
+	_put(0, leader, LEADS)
+	for index: int in mini(people.size(), COUNT - 1):
+		_put(index + 1, people[index], 0)
+
+
+func _put(index: int, row: Dictionary, status: int) -> void:
+	var at: int = index * SIZE
+	var rail: Array = row.get("rail", [])
+	for name: String in FLAGS:
+		status |= int(FLAGS[name]) if row.get(name, name == "loose" and not row.get("solid", true)) else 0
+	_block.put(at, 4, MADE | status | (0 if rail.is_empty() else ON_RAIL))
+	_block.put(at + 4, 2, 0x101)
+	_block.fields(row, FIELDS, at)
+	for name: String in RANGES:
+		_block.put(at + int(RANGES[name]), 1, int(row[name]))
+	_block.put(at + MOVING_AT, 1, int(row["facing"]))
+	_block.numbers(row, "data", at + DATA_AT, 3, 2)
+	for axis: int in 3:
+		_block.put(at + FIRST_AT + axis * 2, 2, int(row["first"][axis]) >> int(axis == 1))
+		_block.put(at + SQUARE_AT + axis * 2, 2, int(row["tile"][axis]) >> int(axis == 1))
+	_block.put(at + HEIGHT_AT, 4, int(row.get("height", int(row["tile"][1]) << 15)))
+	if not rail.is_empty():
+		for part: Array in [[0, 2, rail[0]], [2, 1, 1], [3, 1, Gen5Rails.WAYS[int(row["facing"])]], [4, 2, rail[2]], [6, 2, rail[1]]]:
+			_block.put(at + RAIL_AT + int(part[0]), part[1], int(part[2]))
+	var mind: Array = Gen4SramPeople.mind(int(row.get("movement", 0)), int(row.get("trainer", 0)), row.get("mind", [0, 0]))
+	for step: int in mind.size():
+		_block.put(at + MIND_AT + step, 1, int(mind[step]))
