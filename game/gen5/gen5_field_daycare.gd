@@ -87,6 +87,7 @@ func deposit(slot: int) -> void:
 	if int(guest.species) == Gen4FieldDaycare.SHAYMIN:
 		Gen5Mon.set_form(_field.data, guest, 0)
 	_field.state.party.remove_at(slot)
+	Gen4ChatotCry.forget(_field.state)
 	(record.mons as Array).append({"mon": guest, "steps": 0})
 
 

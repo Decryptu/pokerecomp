@@ -13,6 +13,7 @@ class Cartridge:
 	var files: Gen4Files
 	var rows: Dictionary = {}
 	var evolution_rows: Dictionary = {}
+	var uses: Dictionary[int, String] = {}
 
 	func _init(game: StringName = &"black") -> void:
 		id = game
@@ -42,13 +43,24 @@ class Cartridge:
 		return {"pp": 10}
 
 	func item(number: int) -> Dictionary:
-		return {"hold_effect": number}
+		return {"hold_effect": number, "party_use": 1, "use": uses.get(number, "")}
 
 
 func _random(value: int = 7) -> Gen5Random:
 	var out := Gen5Random.new()
 	out.value = value
 	return out
+
+
+func _trainer_item(change: int, unlimited: bool, friendship: int) -> String: ## For its attack.
+	var use := PackedByteArray()
+	use.resize(18)
+	var gives: int = 1 << 6 | int(unlimited) << Gen4MonItems.UNLIMITED | int(friendship > 0) << 12
+	use.encode_u16(4, gives << 6 & 0xFFFF)
+	use[6] = gives >> 10
+	use.encode_s8(8, change)
+	use[15] = friendship
+	return use.hex_encode()
 
 
 func test_its_nature_is_its_own() -> void:
@@ -170,3 +182,31 @@ func test_a_hatched_one_is_the_hatchers() -> void:
 func test_hidden_power_comes_from_the_lowest_bits() -> void:
 	assert_eq([Gen5Mon.hidden_power_type({"ivs": [31, 31, 31, 31, 31, 31]}), Gen5Mon.hidden_power({"ivs": [31, 31, 31, 31, 31, 31]})], [16, 70])
 	assert_eq([Gen5Mon.hidden_power_type({"ivs": [0, 0, 0, 0, 0, 0]}), Gen5Mon.hidden_power({"ivs": [0, 0, 0, 0, 0, 0]})], [1, 30])
+
+
+func test_a_feather_goes_on_where_a_vitamin_stops() -> void:
+	var data := Cartridge.new()
+	data.uses = {1: _trainer_item(1, true, 0), 2: _trainer_item(10, false, 5), 3: _trainer_item(-10, false, 10)}
+	var mon: Dictionary = Gen5Mon.create(data, 1, 50, _random(), {"met_location": 12, "friendship": 50})
+	mon.evs[1] = 120
+	var use := func(item: int) -> bool: return Gen4MonItems.use(data, mon, item, 0, 0, Gen5Mon.change_friendship.bind(0))
+	assert_false(Gen4MonItems.can_use(data, mon, 2))
+	assert_true(use.call(1))
+	assert_eq([mon.evs[1], mon.friendship], [121, 50])
+	assert_true(use.call(3))
+	assert_eq([mon.evs[1], mon.friendship], [111, 60], "Unova's berries take ten, whatever there is.")
+	mon.evs[1] = 95
+	assert_true(use.call(2))
+	assert_eq([mon.evs[1], mon.friendship], [100, 65])
+
+
+func test_what_a_chatot_repeats_decides_what_chatter_does() -> void:
+	var state := Gen5State.new()
+	assert_eq(Gen5FieldChatot.effect(state), 0)
+	var heard := PackedByteArray()
+	heard.resize(Gen4ChatotCry.SIZE)
+	for row: Array in [[0x63, 1], [0x64, 0], [0x95, 0], [0x96, 2], [0xFF, 2]]:
+		heard[100] = row[0] ^ 0x3C
+		heard[500] = 0x3C
+		state.extra[Gen4ChatotCry.KEY] = Marshalls.raw_to_base64(heard)
+		assert_eq(Gen5FieldChatot.effect(state), row[1])
