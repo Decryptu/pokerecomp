@@ -20,7 +20,8 @@ of Fame and their own credits. It is written from scratch in GDScript, not an em
 recompilation or disassembly. A user-supplied cartridge dump is SHA-1 verified, decoded once
 into a cache, then released. No game data ships here: bring your own ROM.
 
-*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which do not play yet.
+*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which play to
+their credits and are still being checked against the cartridges.
 
 ## Download
 
