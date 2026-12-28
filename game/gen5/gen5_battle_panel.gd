@@ -648,22 +648,16 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 			continue
 		if _pad.hit(PokeButton.START) and _screen in [Screen.COMMAND, Screen.MOVES, Screen.TARGET, Screen.TURNS]:
 			_view.boxes.turn_over()
-		var pressed: int = NOWHERE
-		for index: int in buttons.areas.size():
-			if pressed == NOWHERE and _pad.touched_in(buttons.areas[index]):
-				pressed = index
+		var pressed: int = buttons.areas.find_custom(func(area: Rect2i) -> bool: return _pad.touched_in(area))
 		if pressed != NOWHERE:
 			by_keys = false
 			at = 0
 			before = NOWHERE
 			_light_corners(buttons, at)
-			if _can_look(pressed):
+			if buttons.enabled[pressed] or _can_look(pressed):
 				return await _press(buttons, pressed)
-			if not buttons.enabled[pressed]:
-				if _screen in [Screen.MOVES, Screen.TURNS] and pressed < _moves.size():
-					_page.sound(&"SEQ_SE_BEEP")
-				continue
-			return await _press(buttons, pressed)
+			_refuse(pressed)
+			continue
 		var hit: int = _button_hit()
 		if hit < 0 or hit == PokeButton.B and buttons.back == NOWHERE:
 			continue
@@ -684,6 +678,11 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 				at = to
 		_light_corners(buttons, at)
 	return NOWHERE
+
+
+func _refuse(button: int) -> void:
+	if _screen in [Screen.MOVES, Screen.TURNS] and button < _moves.size():
+		_page.sound(&"SEQ_SE_BEEP")
 
 
 func _can_look(button: int) -> bool: ## With L held, at a move of one that knows its own.

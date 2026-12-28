@@ -310,6 +310,11 @@ func _variable(id: int) -> int:
 		17: return attacker
 		18: return int(view.hidden(attacker))
 		19: return attacker & 1
+	return _of_battle(id)
+
+
+func _of_battle(id: int) -> int:
+	match id:
 		38: return int(view.multi)
 		39: return view.arena.style
 		53: return int(scaled)

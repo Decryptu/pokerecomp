@@ -85,20 +85,21 @@ func _defenders(for_emitter: bool) -> Array[int]:
 		Target.FOES, Target.SELF, Target.ANY_FOE, Target.DEPENDS, Target.FOE_SIDE:
 			if for_emitter:
 				return [_facing_middle(from, at_end)]
-			var first: int = 2 if from & 1 else 3
-			var last: int = LAST
-			if target != Target.FOE_SIDE:
-				last = LAST if triple else 5
-				if triple and from <= 3:
-					first += 2
-				if triple and from >= 6:
-					last -= 2
-			out.assign(range(first, last + 1, 2))
+			out.assign(_across(from, triple, target == Target.FOE_SIDE))
 		Target.PARTY, Target.OWN_SIDE:
 			out.assign(range(3 if from & 1 else 2, LAST + 1, 2))
 		_:
 			out.assign(range(PAIRED, LAST + 1))
 	return out.filter(func(position: int) -> bool: return _exists(position) and not (for_emitter and _machine.view.hidden(position)))
+
+
+static func _across(from: int, triple: bool, all: bool) -> Array: ## In a triple battle, only those that one at an end can reach.
+	var first: int = 2 if from & 1 else 3
+	if all:
+		return range(first, LAST + 1, 2)
+	if not triple:
+		return range(first, 6, 2)
+	return range(first + (2 if from <= 3 else 0), LAST + 1 - (2 if from >= 6 else 0), 2)
 
 
 func _facing_middle(from: int, at_end: bool) -> int:
