@@ -105,9 +105,10 @@ func _step_transition() -> void:
 
 func _after_battle(result: Dictionary) -> void: ## With its screens dark still.
 	var page: Gen5FieldPage = _page()
-	Gen5EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), func() -> void:
-		page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
-		page.answer(result))
+	Gen5CatchPage.after_battle(page, page.state, result.get("caught", {}), func() -> void:
+		Gen5EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), func() -> void:
+			page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
+			page.answer(result)))
 
 
 func _show_season(row: Dictionary) -> void: ## Over the land, which is there already.

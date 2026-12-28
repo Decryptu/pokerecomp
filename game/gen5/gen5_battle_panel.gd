@@ -88,15 +88,16 @@ var _shown: Array[Screen] = [] ## and on which screens it did.
 var _open_screen: Gen4BattleSubScreen ## The party or the bag, in the panel's place.
 
 
-func _init(page: Gen4Page) -> void:
+func _init(page: Gen4Page) -> void: ## One that shows no battle can only ask for yes or no.
 	_page = page
 	_data = page.data
-	_view = (page as Gen5BattlePage).view
+	var battle := page as Gen5BattlePage
+	_view = battle.view if battle != null else null
 	_dress()
 
 
 func _dress() -> void: ## At rest.
-	art = Gen5PanelArt.new(_page.bottom, _data, (_page as Gen5BattlePage).battle.shoot != null)
+	art = Gen5PanelArt.new(_page.bottom, _data, _view != null and (_page as Gen5BattlePage).battle.shoot != null)
 	art.hold_ball(Gen5PanelArt.SMALL, Gen5PanelArt.CLOSED_AT)
 	art.let_see(false, false, true)
 	art.fade(Gen5PanelArt.BALL_ROWS, Gen5PanelArt.DIM, Gen5PanelArt.DIM, 0, Gen5PanelArt.DARK)
@@ -517,8 +518,9 @@ func _show_answers(texts: Array) -> void:
 
 
 func rest() -> void: ## The ball closes, once nothing more is asked.
-	_view.boxes.sway([])
-	_view.stop_idle()
+	if _view != null:
+		_view.boxes.sway([])
+		_view.stop_idle()
 	if _screen == Screen.REST: # The bag and the party leave it so.
 		return
 	var from: Screen = _screen
