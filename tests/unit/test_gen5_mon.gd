@@ -103,8 +103,10 @@ func test_friendship_reads_the_cartridge_and_the_place_it_was_met() -> void:
 	mon["item"] = Gen5Mon.HOLD_FRIENDSHIP_UP
 	Gen5Mon.adjust_friendship(data, mon, Gen5Mon.Friendship.LEVEL_UP, 12, _random())
 	assert_eq(mon["friendship"], 116)
-	Gen5Mon.adjust_friendship(data, mon, Gen5Mon.Friendship.BATTLE_FAINT_STRONG, 12, _random())
-	assert_eq(mon["friendship"], 111)
+	Gen5Mon.adjust_friendship(data, mon, Gen5Mon.Friendship.BATTLE_FAINT_STRONG, 12, _random(), 3)
+	assert_eq(mon["friendship"], 111, "A Pass Power softens no loss.")
+	Gen5Mon.adjust_friendship(data, mon, Gen5Mon.Friendship.LEVEL_UP, 12, _random(), 3)
+	assert_eq(mon["friendship"], 121)
 
 
 func test_the_methods_from_seven_on_are_one_further() -> void:
