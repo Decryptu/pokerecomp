@@ -37,6 +37,8 @@ func _open_model(which: int) -> Gen4MapViewModel:
 		out.animations.append(things.movement(which, index))
 	for file: PackedByteArray in out.animations:
 		out.model.expect(file)
+	out.model.pose()
+	out.moving = out.model.faces_camera and out.model.nodes.size() > 1
 	out.finish()
 	return out
 

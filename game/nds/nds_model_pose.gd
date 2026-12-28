@@ -25,9 +25,11 @@ const BIND: int = 84 ## An envelope record: a position matrix of twelve words an
 class Matrix extends RefCounted:
 	var place := Transform3D.IDENTITY
 	var turn := Basis.IDENTITY ## What normals go through: the rotations alone.
+	var tilts: bool = false ## It faces a camera that nobody told of: the shader turns it.
 
 
-var faced: bool = false ## Whether [method run] met a node that turns with the camera.
+var faced: bool = false ## Whether [method run] met a node that turns with the camera,
+var stands: bool = false ## and one that stays upright as it does.
 var _model: NdsModel
 var _joints: Dictionary
 var _facing: Basis ## The camera's rotation, for the nodes that face it.
@@ -111,18 +113,22 @@ static func _scaled(from: Matrix, scale: float) -> Matrix:
 	var out := Matrix.new()
 	out.place = from.place * Transform3D(Basis.from_scale(Vector3.ONE * scale), Vector3.ZERO)
 	out.turn = from.turn
+	out.tilts = from.tilts
 	return out
+
+
+static func upright_at(up: Vector3, facing: Basis) -> Basis: ## Towards the camera, but for the way that is up.
+	var across: Vector3 = up.cross(facing.z).normalized()
+	return Basis(across, up.normalized(), across.cross(up.normalized()))
 
 
 func _faced(from: Matrix, upright: bool) -> Matrix: ## The rotation goes, the size stays.
 	var out := Matrix.new()
 	faced = true
 	var basis: Basis = from.place.basis
-	var turn: Basis = _facing
-	if upright:
-		var up: Vector3 = basis.y.normalized()
-		var across: Vector3 = up.cross(_facing.z).normalized()
-		turn = Basis(across, up, across.cross(up))
+	var turn: Basis = _facing if not upright else upright_at(basis.y, _facing)
+	out.tilts = not upright and _facing == Basis.IDENTITY
+	stands = stands or upright
 	out.place = Transform3D(turn * Basis.from_scale(Vector3(basis.x.length(), basis.y.length(), basis.z.length())), from.place.origin)
 	out.turn = turn
 	return out
