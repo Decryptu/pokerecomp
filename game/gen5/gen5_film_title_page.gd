@@ -96,7 +96,11 @@ func _put_title() -> void:
 	paint(top, 3, ART, LOOK_TILES + look, LOOK_MAPS[look]).palette = _colours(LOOK_COLOURS + look)
 	var texts: PackedStringArray = data.gen4_names(&"film_titles")
 	_write(TITLE_AREA, texts[Gen5Studio.NAMES + 1 + _film])
-	_write(LINE_AREA, Gen4Text.filled(texts[LINES + _film + (Gen5Studio.NAMES if _girl else 0)], {0: _star}))
+	_write(LINE_AREA, line(texts, _film, _girl, _star))
+
+
+static func line(texts: PackedStringArray, film: int, girl: bool, star: String) -> String:
+	return Gen4Text.filled(texts[LINES + film + (Gen5Studio.NAMES if girl else 0)], {0: star})
 
 
 func _write(area: Rect2i, text: String) -> void:

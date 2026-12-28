@@ -1,6 +1,7 @@
 class_name Gen5FrameList
 extends RefCounted
 ## `frame_list.c`: framed rows scrolled by buttons, bar, dragging or a flick. [member how]: areas `bar`, `up`, `down`; calls `draw`, `moved`, `upper`, `riders`.
+## With `at_once`, the pen chooses the row that it touches.
 
 enum Told { NONE, SHOWN, MOVED, SCROLLED, PAGED_UP, PAGED_DOWN, TOP, BOTTOM, FIRST, LAST, RAILED, DRAGGED, CHOSEN }
 enum State { READY, SCROLLING, RAIL, DRAG, RESTING }
@@ -254,6 +255,8 @@ func _touched(pad: Gen4Pad) -> Told:
 		if row >= rows():
 			return Told.NONE
 		cursor = row
+		if how.get("at_once", false):
+			return Told.CHOSEN
 		_moved()
 		_take_hold()
 		_page.sound(DRAG_SOUND)

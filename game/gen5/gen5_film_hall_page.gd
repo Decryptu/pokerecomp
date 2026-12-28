@@ -2,7 +2,7 @@ class_name Gen5FilmHallPage
 extends Gen5StoryPage
 
 ## The set of a film of Pokéstar Studios, that the camera wanders over, above its audience (`pokestar_briefing.c`). [member result] says
-## whether the player has `left`.
+## whether the player has `left`, and which `seats` are taken.
 
 const ART: StringName = &"pkwd_count"
 const SETS: Array[int] = [
@@ -82,4 +82,4 @@ func _end(left: bool) -> void:
 	_runs = false
 	shade(0, DARK, SLOWNESS)
 	await shaded()
-	finish({"left": left})
+	finish({"left": left, "seats": audience.seats})
