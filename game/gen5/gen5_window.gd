@@ -133,17 +133,20 @@ static func _sign_tile(at: Vector2i, last: Vector2i) -> int:
 func _balloon_tile(at: Vector2i, last: Vector2i) -> int:
 	var parts: Array = BALLOONS[_edge] if _edge != Edge.BUMPY or Gen5Layout.family(_data.id) == Gen5Layout.SECOND else FIRST_BUMPY
 	var flips: int = (Nds2d.FLIP_X if at.x * 2 > last.x else 0) | (Nds2d.FLIP_Y if at.y * 2 > last.y else 0)
-	var level: bool = at.y == 0 or at.y == last.y
-	if level and (at.x == 0 or at.x == last.x):
-		return int(parts[0]) | flips
-	if level:
-		var gap: int = TAIL_FROM if tail.x < 0 else last.x - TAIL_FROM - 1
-		if tail != Vector2i.ZERO and at.y == (0 if tail.y < 0 else last.y) and (at.x == gap or at.x == gap + 1):
+	if at.y == 0 or at.y == last.y:
+		if at.x == 0 or at.x == last.x:
+			return int(parts[0]) | flips
+		if _is_tail_gap(at, last):
 			return int(parts[5]) | flips & Nds2d.FLIP_Y
 		var next: bool = at.x == 1 or at.x == last.x - 1
 		return int(parts[3 if next else 1]) | (flips & Nds2d.FLIP_Y if _edge != Edge.SPIKY or not next else flips)
 	var near: bool = at.y == 1 or at.y == last.y - 1
 	return int(parts[4 if near else 2]) | (flips & Nds2d.FLIP_X if _edge != Edge.SPIKY or not near else flips)
+
+
+func _is_tail_gap(at: Vector2i, last: Vector2i) -> bool: ## Two tiles of the balloon's edge open into its tail.
+	var gap: int = TAIL_FROM if tail.x < 0 else last.x - TAIL_FROM - 1
+	return tail != Vector2i.ZERO and at.y == (0 if tail.y < 0 else last.y) and (at.x == gap or at.x == gap + 1)
 
 
 func checkered(data: GameData) -> void: ## A plaque: the frame is drawn within the window, and the text over it.

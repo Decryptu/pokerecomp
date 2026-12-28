@@ -200,37 +200,53 @@ func last_direction(fame: int, scene: int) -> int:
 func verdict(turns: int, foes: Array[Vector2i], own_down: bool, shown: bool = false) -> int:
 	var target: int = _at(0x14 if shown else 0x12)
 	var down: Array[Vector2i] = foes.filter(func(foe: Vector2i) -> bool: return foe.y != 0)
-	var target_down: bool = down.any(func(foe: Vector2i) -> bool: return foe.x == target)
-	var other_down: bool = down.any(func(foe: Vector2i) -> bool: return foe.x != target)
-	var all_down: bool = down.size() == foes.size()
-	var won: bool = false
-	var lost: Array[int] = [Lost.OWN if own_down else 0]
-	match _at(0x10):
-		Rule.TARGET_WITH_MOVE:
-			won = target_down and first_move == _at(0x16)
-			lost = [Lost.MOVE if target_down and not won else Lost.OTHER if other_down and not won else Lost.OWN if own_down and not won else 0]
-		Rule.TARGET_ONLY:
-			won = target_down
-			lost.push_front(Lost.OTHER if other_down else 0)
-		Rule.ONE_A_TURN:
-			won = all_down and down.size() >= turn_limit()
-			lost.push_front(Lost.SLOW if turns > down.size() or own_down or all_down and not won else 0)
-		Rule.ALL:
-			won = all_down
-		Rule.TARGET:
-			won = target_down
-		Rule.ALL_BUT_TARGET:
-			won = not target_down and down.size() == foes.size() - 1
-			lost.push_front(Lost.TARGET if target_down else 0)
-		Rule.LAST, Rule.LAST_WHOLE:
-			won = turns >= turn_limit()
-			lost.append((Lost.ANY if _at(0x10) == Rule.LAST_WHOLE else Lost.ALL) if all_down or _at(0x10) == Rule.LAST_WHOLE and not down.is_empty() else 0)
-		Rule.BE_BEATEN:
-			won = own_down
-			lost = [Lost.ALL if all_down else 0]
+	var fell: Dictionary = {"count": down.size(), "up": foes.size() - down.size(), "own": own_down, "turns": turns}
+	fell["target"] = down.any(func(foe: Vector2i) -> bool: return foe.x == target)
+	fell["other"] = down.any(func(foe: Vector2i) -> bool: return foe.x != target)
+	var won: bool = _has_won(fell)
+	var lost: Array[int] = _losses(fell, won)
 	if turns >= turn_limit() and not won:
 		lost.append(Lost.TIME)
 	return lost.reduce(func(last: int, one: int) -> int: return one if one != 0 else last, int(won))
+
+
+func _has_won(fell: Dictionary) -> bool:
+	match _at(0x10):
+		Rule.TARGET_WITH_MOVE:
+			return fell.target and first_move == _at(0x16)
+		Rule.TARGET_ONLY, Rule.TARGET:
+			return fell.target
+		Rule.ONE_A_TURN:
+			return fell.up == 0 and fell.count >= turn_limit()
+		Rule.ALL:
+			return fell.up == 0
+		Rule.ALL_BUT_TARGET:
+			return not fell.target and fell.up == 1
+		Rule.LAST, Rule.LAST_WHOLE:
+			return fell.turns >= turn_limit()
+		Rule.BE_BEATEN:
+			return fell.own
+	return false
+
+
+func _losses(fell: Dictionary, won: bool) -> Array[int]: ## 0 for what did not happen; the last one counts.
+	var own: int = Lost.OWN if fell.own else 0
+	match _at(0x10):
+		Rule.TARGET_WITH_MOVE:
+			return [0 if won else Lost.MOVE if fell.target else Lost.OTHER if fell.other else own]
+		Rule.TARGET_ONLY:
+			return [Lost.OTHER if fell.other else 0, own]
+		Rule.ONE_A_TURN:
+			return [Lost.SLOW if fell.turns > fell.count or fell.own or fell.up == 0 and not won else 0, own]
+		Rule.ALL_BUT_TARGET:
+			return [Lost.TARGET if fell.target else 0, own]
+		Rule.LAST:
+			return [own, Lost.ALL if fell.up == 0 else 0]
+		Rule.LAST_WHOLE:
+			return [own, Lost.ANY if fell.up == 0 or fell.count > 0 else 0]
+		Rule.BE_BEATEN:
+			return [Lost.ALL if fell.up == 0 else 0]
+	return [own]
 
 
 func finish(outcome: int) -> int: ## Counts everything, with the last [method verdict]; the scene of the end.

@@ -12,7 +12,9 @@ const FILES: Array[Vector4i] = [ ## Characters, cells, animations and palette.
 const STORM_STEPS: int = 300
 const STORM_FORCE: Array[int] = [10, 10, 13, 10, 16]
 const BLIZZARD_WAYS: Array[Vector2i] = [Vector2i(7, 3), Vector2i(11, 6), Vector2i(15, 3), Vector2i(19, 6)]
-const SAND_WAYS: Array[Vector2i] = [Vector2i(6, 4), Vector2i(10, 4), Vector2i(10, 4), Vector2i(6, 8), Vector2i(10, 8), Vector2i(12, 4), Vector2i(20, 4), Vector2i(12, 4)]
+const SAND_WAYS: Array[Vector2i] = [
+	Vector2i(6, 4), Vector2i(10, 4), Vector2i(10, 4), Vector2i(6, 8), Vector2i(10, 8), Vector2i(12, 4), Vector2i(20, 4), Vector2i(12, 4),
+]
 const SLANT: int = 0 ## How a drop goes in gusts, by its frame,
 const STREAK: int = 1
 const DRIVEN: int = 2

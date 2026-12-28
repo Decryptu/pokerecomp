@@ -2,7 +2,7 @@ class_name Gen5FieldScenes
 extends RefCounted
 ## The little scenes a script lets the map play; those over a still of it go to the page in a row `scene`, which ends [member shown].
 
-const OVER_ALL: Array[StringName] = [&"cut_in", &"calls", &"fly_off", &"fly_down", &"fly_away", &"effect", &"face_up", &"face_away", &"power"] ## Seen over the land.
+const OVER_ALL: Array[StringName] = [&"cut_in", &"calls", &"fly_off", &"fly_down", &"fly_away", &"effect", &"face_up", &"face_away", &"power"]
 const BALL: int = 0x62 ## Among the things of the land.
 const BALLS_AT: Array[Vector3] = [Vector3(-4, 14, -3), Vector3(4, 14, -3), Vector3(9, 14, 4), Vector3(4, 14, 8), Vector3(-4, 14, 8), Vector3(-9, 14, 4)]
 const BALLS_REST: int = 10
@@ -12,7 +12,9 @@ const HEALS := Vector3i(3, 5, 15) ## The kind of thing, how many squares away it
 const HONOURS := Vector3i(8, 5, 20)
 const PC := Vector2i(4, 1)
 const POKEMON: int = 3 ## Among the scenes over a picture: the one who uses a move,
-const FLIGHTS: Dictionary[StringName, Array] = {&"black": [Vector2i(11, 12), Vector2i(18, 19)], &"black2": [Vector2i(11, 12), Vector2i(31, 32)]} ## up and down, of a boy and a girl,
+const FLIGHTS: Dictionary[StringName, Array] = { ## up and down, of a boy and a girl,
+	&"black": [Vector2i(11, 12), Vector2i(18, 19)], &"black2": [Vector2i(11, 12), Vector2i(31, 32)],
+}
 const ALDERS: Dictionary[StringName, int] = {&"black": 17, &"black2": 30} ## somebody else's,
 const ABRUPT: int = 115 ## and one that begins without a fade.
 enum Screen { LIGHTS_UP, GLOWS, GOES_OUT }
