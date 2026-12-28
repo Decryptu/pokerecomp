@@ -140,6 +140,10 @@ func shown(species: int) -> Dictionary: ## `PokemonDex_GetShownSexRareForm`: `{s
 	return variant(species, row[Row.SHOWN_KIND], row[Row.SHOWN_FORM])
 
 
+func shown_kind(species: int) -> Kind:
+	return int(_row(species)[Row.SHOWN_KIND]) as Kind
+
+
 func variant(species: int, kind: int, form: int) -> Dictionary:
 	var gender: int = Gen4Mon.GENDER_FEMALE if kind & 1 != 0 else Gen4Mon.GENDER_MALE
 	if _gender({"species": species}) == Gen4Mon.GENDERLESS:
