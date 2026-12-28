@@ -68,8 +68,8 @@ func _send_out(row: Dictionary, which: int, at: int) -> void:
 	_block.fields(row, ROAMING, at)
 	_block.put(at + IVS_AT, 4, packed)
 	_block.put(at, 2, Gen5FieldRoamers.ROUTES[int(row["at"])] if int(row["at"]) < Gen5FieldRoamers.ROUTES.size() else NO_ZONE)
-	_block.put(at + 0xC, 2, Gen5FieldRoamers.WHO[which])
-	_block.put(at + 0x10, 1, Gen5FieldRoamers.LEVEL)
+	_block.put(at + 0xC, 2, row.get("species", Gen5FieldRoamers.WHO[which]))
+	_block.put(at + 0x10, 1, row.get("level", Gen5FieldRoamers.LEVEL))
 	_block.put(at + 0x12, 2, 0x101)
 
 
@@ -112,6 +112,6 @@ func _lay(block: Gen5SramBlock, slot: int, at: Array) -> void:
 	var many: int = block.bytes.size() / AXES / 2
 	for axis: int in AXES:
 		if _parts.later:
-			block.put((many * axis + slot) * 2, 2, int(at[axis]) >> 16 if not at.is_empty() else NOWHERE)
+			block.put((many * axis + slot) * 2, 2, int(at[axis]) / 0x10000 if not at.is_empty() else NOWHERE)
 		else:
 			block.put(slot * 12 + axis * 4, 4, int(at[axis]) if not at.is_empty() else NO_POINT)

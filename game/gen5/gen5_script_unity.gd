@@ -1,8 +1,6 @@
 class_name Gen5ScriptUnity
 extends Gen5ScriptCommands
-## Unity Tower and what GeoNet knows of the player. The tower's people are those met over Wi-Fi, so that its floors stay shut and
-## empty. The record is `state.extra.unity = {country, region, hobby, rating, countries, floor: [country, level]}`: the page of
-## GeoNet sets the first two, and `seen` has the places met.
+## Unity Tower, which stays shut without people met over Wi-Fi, and what GeoNet knows of the player: `state.extra.unity`.
 
 enum Floor { VISITORS, COUNTRY, LEVEL }
 

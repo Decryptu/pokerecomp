@@ -1,12 +1,16 @@
 class_name Gen5SramRecords
 extends RefCounted
-## What a Generation 5 save counts and dates: the records, the badges' days, the surveys, the gifts given once, the
-## countries met and the Entree Forest.
+## What a Generation 5 save counts and dates: records, badges, surveys, gifts given once, countries and the Entree Forest.
 
 const WORDS: int = 71
 const RECORDS: int = 167
 const RECORDS_SIZE: int = 0x1DC
+const SIGNATURE: int = 0x600
+const CARD: Dictionary = {"nature": [0x600, 2]}
+const BLINKS_AT: int = 0x603
 const BADGE_DAYS_AT: int = 0x604
+const STARTED_AT: int = 0x34
+const COMPLETED_AT: int = 0x3C
 const UNION_LOOK_AT: int = 0x20
 const LOOK_SEEN_AT: int = 0x602
 const HOME: Dictionary = {"country": [0x1C, 1], "region": [0x1D, 1]}
@@ -43,6 +47,7 @@ func _init(parts: Gen5SramParts) -> void:
 func run(row: Dictionary) -> void:
 	var extra: Dictionary = row["extra"]
 	_counts(extra)
+	_card(extra)
 	_badge_days(extra)
 	_gifts(extra, int(row["trainer_id"]))
 	_unity(extra)
@@ -63,6 +68,16 @@ func _counts(extra: Dictionary) -> void:
 			kept[str(id)] = plain.peek(at, size)
 	if _writing:
 		block.hide(plain, 4)
+
+
+func _card(extra: Dictionary) -> void:
+	var block: Gen5SramBlock = _parts.block("signature")
+	var kept: Dictionary = extra.get_or_add(Gen5TrainerCard.KEPT, {})
+	block.drawing(kept, "signature", 0, SIGNATURE)
+	block.fields(kept, CARD, 0)
+	block.truth(kept, "blinks", BLINKS_AT)
+	_parts.block("date").day(extra, "started", STARTED_AT, 3)
+	_parts.block("date").day(extra, "completed", COMPLETED_AT, 5)
 
 
 func _badge_days(extra: Dictionary) -> void:
@@ -97,8 +112,8 @@ func _unity(extra: Dictionary) -> void:
 	block.fields(kept, OPINIONS, 0)
 	var moved: bool = _writing and HOME.keys().any(func(name: String) -> bool: return int(kept.get(name, 0)) != trainer.peek(HOME[name][0], 1))
 	trainer.fields(kept, HOME, 0)
+	block.marks(kept, "countries", COUNTRIES_AT, COUNTRIES)
 	if not _writing:
-		block.marks(kept, "countries", COUNTRIES_AT, COUNTRIES)
 		kept["seen"] = _seen(block)
 	elif moved and int(kept.get("country", 0)) != 0:
 		var region: int = int(kept.get("region", 0))

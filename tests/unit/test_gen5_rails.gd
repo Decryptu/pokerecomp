@@ -39,3 +39,21 @@ func test_scripts_count_from_the_left_edge() -> void:
 func test_what_falls_lands_on_the_rail_below() -> void:
 	assert_eq(rails.met(Vector3(100, 60, 0), Vector3(100, -60, 0)).x, 1)
 	assert_eq(rails.met(Vector3(100, 60, 90), Vector3(100, -60, 90)).x, -1)
+
+
+func test_the_very_end_of_a_sloping_line_is_part_of_it() -> void:
+	rails.points[rails.lines[0].a].at = Vector3(248, 0, 744)
+	rails.points[rails.lines[0].b].at = Vector3(248, 64, 632)
+	rails.lines.resize(1)
+	assert_eq(rails.met(Vector3(248, -4, 744), Vector3(248, 4, 744)), Vector3i.ZERO, "Where a dragon's back in Opelucid begins.")
+
+
+func test_a_camera_that_stands_still_leaves_the_player() -> void:
+	var here: Gen5Field = field(cartridge(RomRegistry.BLACK, [[["end"]]]), Vector2i.ZERO, BRIDGE)
+	var line: Gen5Rails = here.rails.here
+	line.cameras.assign([PackedInt32Array([Gen5RailCamera.Does.FIXED, 0, 100 << 12, 200 << 12, 0, 0, 50 << 12, 0, 0])])
+	line.lines[0].camera = 0
+	here.put_on_rail(here.player.body, Vector3i(0, 3, 1))
+	Gen4FieldTest.run(here)
+	assert_eq([here.camera.eye, here.camera.target], [Vector3(0, 100, 200), Vector3(0, 0, 50)])
+	here.close()

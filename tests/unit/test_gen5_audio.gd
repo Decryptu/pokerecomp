@@ -16,10 +16,11 @@ func before_each() -> void:
 	var data := GameData.new()
 	data.id = RomRegistry.BLACK2
 	var members: Dictionary = NdsSoundArchive.split(Fixture.sdat([
-		{}, _row("SEQ_BGM_T_01", NOTE, 0), _row("SEQ_BGM_R_A", TWO_TRACKS, 0), _row("SEQ_BGM_VS", NOTE, 0), _row("SEQ_ME_ITEM", CUE, 0),
+		{}, _row("SEQ_BGM_T_01", NOTE, 0), _row("SEQ_BGM_R_A", TWO_TRACKS, 0), _row("SEQ_BGM_VS", TWO_TRACKS, 0), _row("SEQ_ME_ITEM", CUE, 0),
 		_row("SEQ_BGM_SILENCE_FIELD", NOTE, 0), _row("SEQ_SE_SELECT1", CUE, 1), _row("SEQ_SE_FLD_25", NOTE, 2),
 	], [[{}]], range(8).map(func(_player: int) -> Array: return [1, 0])))
-	members[&"bgm_info"] = [PackedByteArray([1, Song.ROUTE, 0, Gen5Ensemble.Kind.ROAD])]
+	members[&"bgm_info"] = [PackedByteArray([2, Song.ROUTE, 0, Gen5Ensemble.Kind.ROAD, Song.BATTLE, 0, Gen5Ensemble.Kind.VOICES])]
+	members[&"iss_switch"] = [_voices(Song.BATTLE, [1, 0x100], 10)]
 	data._gen4_files = Gen4Files.from_members(members)
 	_audio = autofree(Gen5Audio.new())
 	assert_true(_audio.open(data))
@@ -29,6 +30,16 @@ func before_each() -> void:
 
 func _row(name: String, code: Array[int], player: int) -> Dictionary:
 	return {"name": name, "code": code, "player": player, "bank": 0}
+
+
+func _voices(song: int, tracks: Array[int], frames: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(25)
+	out.encode_u32(0, song)
+	for voice: int in tracks.size():
+		out.encode_u16(4 + voice * 2, tracks[voice])
+	out.encode_u16(22, frames)
+	return out
 
 
 func _frames(count: int) -> void:
@@ -90,3 +101,12 @@ func test_the_drums_of_a_route_join_whoever_walks() -> void:
 	assert_eq(drums.outer_level, NdsSoundTables.levels[Gen5Ensemble.FULL])
 	_frames(40)
 	assert_eq(drums.outer_level, NdsSoundTables.levels[0])
+
+
+func test_a_voice_wished_for_before_its_song_is_there_from_the_start() -> void:
+	_audio.take({"kind": "song_voices", "song": Song.BATTLE, "on": {1: true}})
+	_play({"kind": "music", "id": Song.BATTLE}, 4)
+	var second: NdsSoundTrack = _engine.sound.held(Gen5AudioEngine.FIRST_SONG).track(8)
+	assert_eq(second.outer_level, NdsSoundTables.levels[Gen5Ensemble.FULL])
+	_play({"kind": "song_voice", "voice": 1, "on": false}, 12)
+	assert_eq(second.outer_level, NdsSoundTables.levels[0])

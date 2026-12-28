@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleChampion
 extends Gen5FieldPuzzleLeague
-## The Champion's room: the light in which it becomes another when the Champion speaks, and the way that opens behind
-## when they are beaten.
+## The Champion's room: the light in which it becomes another, and the way that opens behind when they are beaten.
 
 const ARCHIVE: StringName = &"gimmick_league_champion"
 const PLACE := Vector3(256, 0, 768)

@@ -9,6 +9,7 @@ enum Weather { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDER, GUSTY
 const ROW: int = 4
 const FIRST_SLOTS: Array[int] = [0, 12, 24, 36, 41, 46, 51] ## By kind, after the table's eight numbers.
 const SLOTS_AT: int = 8
+const SIZE: int = SLOTS_AT + 56 * ROW ## Of one season's table.
 const ODDS: Array[Array] = [[20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1], [60, 30, 5, 4, 1], [40, 40, 15, 4, 1]]
 const ITEM_ODDS: Array[Array] = [[50, 5, 0], [60, 20, 0], [50, 5, 1], [60, 20, 5]]
 const ANY_FORM: int = 31
@@ -43,8 +44,11 @@ var _strength: int = 0
 
 static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
 	var out: PackedByteArray = files.member(&"enc_data", number) if number >= 0 else PackedByteArray()
-	var size: int = SLOTS_AT + (FIRST_SLOTS[Kind.FISHING_RARE] + 5) * ROW
-	return out.slice(season * size, (season + 1) * size) if out.size() >= size * 4 else out
+	return out.slice(season * SIZE, (season + 1) * SIZE) if out.size() >= SIZE * 4 else out
+
+
+static func odds_of(of_kind: Kind) -> Array:
+	return ODDS[0 if of_kind < Kind.SURF else 1 if of_kind < Kind.FISHING else 2]
 
 
 func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool) -> void: ## [param forced]: nothing keeps them away.
@@ -89,7 +93,7 @@ func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 
 func draw() -> Array[Dictionary]:
 	var slots: PackedByteArray = _swarm()
-	var odds: Array = [100] if not slots.is_empty() else ODDS[0 if kind < Kind.SURF else 1 if kind < Kind.FISHING else 2]
+	var odds: Array = [100] if not slots.is_empty() else odds_of(kind)
 	if slots.is_empty():
 		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
 		slots = _table.slice(at, at + odds.size() * ROW)
@@ -115,8 +119,9 @@ static func swarm(field: Gen5Field) -> Dictionary: ## Today's `{zone, species, f
 		return {}
 	var rows: PackedByteArray = Gen5Tables.of(field.files, &"swarms")
 	var at: int = int(field.memory.get("swarm", 0)) * 8
-	at = at if at < rows.size() else 0
-	return {"zone": rows.decode_u16(at), "species": rows.decode_u16(at + 2), "form": rows[at + 4], "lowest": rows[at + 5], "highest": rows[at + 6]}
+	var where: int = rows.decode_u16(at if at < rows.size() else 0)
+	var slot: Dictionary = field.data.world_encounter(&"swarm_grass", 0, where)["slots"][0]
+	return {"zone": where, "species": int(slot["species"]), "form": int(slot.get("form", 0)), "lowest": int(slot["min_level"]), "highest": int(slot["max_level"])}
 
 
 func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncounter_GenWildPokemonParam`

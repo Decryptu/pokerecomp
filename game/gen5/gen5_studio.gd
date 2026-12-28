@@ -1,7 +1,6 @@
 class_name Gen5Studio
 extends RefCounted
-## What Pokéstar Studios keep in a save (`PokestarSave`) and what follows from it: the films a star may shoot, how popular the star is,
-## the best of each film, the eight that the theater shows and what its fans give. The rules of a film itself are [Gen5Shoot]'s.
+## What Pokéstar Studios keep in a save (`PokestarSave`) and what follows from it. The rules of a film itself are [Gen5Shoot]'s.
 
 enum List { OPEN, SHOT, HIT, TOLD, STRANGE, SEEN, FLOP }
 enum Opens { AT_ONCE, AFTER_HIT, CHAMPION, LEVEL, SCORE, ALL_HITS, FIRST_SEEN, HIT_AND_CHAMPION }
@@ -57,6 +56,7 @@ func _init(files: Gen4Files, state: Gen4State) -> void:
 	_state = state
 	var new: Dictionary = {"lists": [[0], [], [], [0], [], [], []], "points": 0, "greeted": [0], "best": {}, "shown": [], "posters": [0, 0, 0, 0]}
 	record = state.extra.get_or_add(RECORD, new)
+	record.merge(new)
 	record["lists"] = record.lists.map(func(films: Array) -> Array: return films.map(func(film: Variant) -> int: return int(film)))
 	record["greeted"] = record.greeted.map(func(grade: Variant) -> int: return int(grade))
 	while record.shown.size() < SLOTS:
@@ -128,8 +128,7 @@ func announce(film: int) -> int: ## Why a film is new, the first time that is as
 	return maxi(opening(film).x - 1, 0)
 
 
-## A film that was shot is kept in the theater: [param made] is what [method shot] gave, [param team] the party's own that played in it.
-func release(slot: int, made: Dictionary, team: Array) -> void:
+func release(slot: int, made: Dictionary, team: Array) -> void: ## The theater keeps what [method shot] gave; [param team] played in it.
 	var film: int = int(made.film)
 	record.shown[slot] = made.merged({"seen": false}, true)
 	put(List.SHOT, film)
@@ -213,8 +212,7 @@ func actor_look(trainer_class: int) -> int:
 	return YOUNGSTER
 
 
-## A film's own Pokémon: those that stand in for the star's, or [param against] them. In the theater some look like something else.
-func cast(data: GameData, film: int, against: bool) -> Array:
+func cast(data: GameData, film: int, against: bool) -> Array: ## A film's own Pokémon, for the star's side or against it.
 	var sheet: PackedByteArray = _files.member(&"pokewood_cast", film)
 	var first: int = sheet.decode_s16(0) if against else 0
 	return range(sheet.decode_s16(int(against) * 2)).map(func(at: int) -> Dictionary: return _member(data, sheet.slice(4 + (first + at) * CAST_ROW)))
@@ -248,8 +246,7 @@ func actor_name(film: int, shown: bool) -> String: ## Whoever plays against the 
 	return _texts(&"film_names")[film + (int(_state.gender) * 2 + int(shown)) * NAMES]
 
 
-## What came of a shoot: the film to keep, with [param told] as the battle told it. Without that, only who won counts.
-func shot(data: GameData, asked: Dictionary, own: Array, told: Dictionary, won: bool) -> Dictionary:
+func shot(data: GameData, asked: Dictionary, own: Array, told: Dictionary, won: bool) -> Dictionary: ## The film to keep.
 	var made: Dictionary = {"film": asked.film, "audience": asked.audience, "own_cast": asked.own_cast, "party": own, "ending": 0, "score": 0, "picks": {}}
 	made["cast"] = own.map(func(mon: Dictionary) -> Dictionary: return {"species": mon.species, "form": mon.get("form", 0),
 		"gender": Gen5Mon.gender_of(data, int(mon.species), int(mon.personality)), "famous": int(mon.get("fame", 0)) >= FAMOUS})

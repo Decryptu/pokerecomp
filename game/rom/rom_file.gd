@@ -16,26 +16,34 @@ var id: StringName = &""
 var _bytes: PackedByteArray = PackedByteArray()
 
 
-## Null unless the dump verifies; [method RomVerifier.identify] says why.
 static func open_verified(rom_path: String) -> RomFile:
-	var info: Dictionary = RomVerifier.identify(rom_path)
-	if info["status"] != RomVerifier.Status.OK:
-		return null
+	return read_verified(rom_path).get("rom")
 
+
+static func read_verified(rom_path: String) -> Dictionary:
 	var file: FileAccess = FileAccess.open(rom_path, FileAccess.READ)
 	if file == null:
-		return null
-
-	var rom := RomFile.new()
-	rom.path = rom_path
-	rom.sha1 = info["sha1"]
-	rom.id = info["id"]
-	rom._bytes = file.get_buffer(file.get_length())
+		return {"message": "Could not open the file."}
+	var length: int = file.get_length()
+	if not RomRegistry.is_known_size(length):
+		return RomVerifier.wrong_size(length)
+	var data: PackedByteArray = file.get_buffer(length)
 	file.close()
-	return rom
+	if data.size() != length:
+		return {"message": "Could not read the entire file."}
+	return verify_bytes(data, rom_path)
 
 
-## For tests and tooling; production goes through [method open_verified].
+static func verify_bytes(data: PackedByteArray, source: String) -> Dictionary:
+	var result: Dictionary = RomVerifier.identify_bytes(data)
+	if result["status"] == RomVerifier.Status.OK:
+		var rom: RomFile = from_bytes(data, result["id"])
+		rom.path = source
+		rom.sha1 = result["sha1"]
+		result["rom"] = rom
+	return result
+
+
 static func from_bytes(data: PackedByteArray, game_id: StringName = &"") -> RomFile:
 	var rom := RomFile.new()
 	rom.id = game_id

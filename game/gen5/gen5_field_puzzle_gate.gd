@@ -74,9 +74,6 @@ func _own_board() -> PackedByteArray:
 	return PackedByteArray()
 
 
-# The lines.
-
-
 func _gather() -> void: ## `GimmickGate_SetupMessages`
 	var news: Array[String] = _champion()
 	if news.is_empty():
@@ -182,9 +179,6 @@ func step() -> void:
 			motion.rest()
 		var shade: int = int(motion.at) / SHADE_FRAMES % SHADES.size()
 		things[0].painted[TEXTURE % (_order[index] + 1)].like = TEXTURE % (shade + 1)
-
-
-# A closer look.
 
 
 func gimmick_gate_view_board(values: PackedInt32Array) -> void:

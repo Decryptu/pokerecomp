@@ -16,6 +16,7 @@ const CURVE: int = 36
 const FX: float = 4096.0
 const NEAR: float = 256.0
 const LEVEL: float = 8.0
+const SLACK: float = 0.001 ## Of a step, since a line's very end is part of it.
 
 var closed: Dictionary[int, bool] = {} ## Lines that a script has shut: only their mouths can be stood on.
 var step_size: float = 1.0 ## Units in a sixteenth of a step.
@@ -298,7 +299,7 @@ func _place_near(number: int, at: Vector3) -> Vector3i:
 		var here: Vector3 = position(Vector3i(number, along * STEP, 0))
 		var ahead: Vector3 = position(Vector3i(number, (along + 1) * STEP, 0)) - here
 		var part: float = (at - here).dot(ahead) / ahead.length_squared()
-		if part < 0.0 or part > 1.0:
+		if part < -SLACK or part > 1.0 + SLACK:
 			continue
 		var off: Vector3 = at - here - ahead * part
 		if off.length() >= NEAR or absf(off.y) > LEVEL:

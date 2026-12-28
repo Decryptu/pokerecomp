@@ -1,8 +1,6 @@
 class_name Gen5MusicalShow
 extends RefCounted
-## One show of the Pokémon Musical (`musical_program.c`, `musical_event.c`): the player's Pokémon and three of the program's six
-## performers in a drawn order, the points of the four kinds of prop, and what the audience gives. A performer is `{species, form, sex,
-## shiny, personality, name, owner, look, worn: [[place, prop, turn]], liked: [place], use, points, kinds: [4]}`.
+## One show of the Pokémon Musical (`musical_program.c`, `musical_event.c`): who performs, their points and what the audience gives.
 
 const FIVES: int = 5
 const NPC: int = 12
@@ -20,7 +18,7 @@ var title: String
 var points: Array[int] = [0, 0, 0, 0]
 var each: Array[int] = [0, 0, 0, 0] ## What one prop of a kind is worth.
 var order: Array = range(STAGE) ## The places on the stage of the player and of the three others.
-var performers: Array[Dictionary] = [{}, {}, {}, {}] ## By place.
+var performers: Array[Dictionary] = [{}, {}, {}, {}] ## By place, `{species, form, sex, shiny, personality, name, owner, look, worn, liked, use, points, kinds}`.
 var ranking: Array = range(STAGE) ## Places, from the best.
 
 var _musical: Gen5Musical

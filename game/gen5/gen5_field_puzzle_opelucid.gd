@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleOpelucid
 extends Gen5FieldPuzzle
-## Black and White's Opelucid Gym (`field_gimmick_rotating_room`): three stone dragons whose two buttons turn them, so
-## that their backs lead from one ledge to another.
+## Black and White's Opelucid Gym (`field_gimmick_rotating_room`): three stone dragons that two buttons each turn into bridges.
 
 const ARCHIVE: StringName = &"gym_opelucid"
 const DRAGONS: int = 3
@@ -121,7 +120,7 @@ func dragon_gym_rotate(values: PackedInt32Array) -> void:
 	_open_lines(dragon)
 
 
-func dragon_gym_hop(values: PackedInt32Array) -> void: ## Down onto a button, a square to that side.
+func dragon_gym_hop(values: PackedInt32Array) -> void:
 	var from: Vector3i = body().position
 	var step_x: int = 2 * Gen4Object.STEPS[values[0]].x
 	field.sound(&"SEQ_SE_DANSA")

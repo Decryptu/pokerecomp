@@ -1,7 +1,6 @@
 class_name Gen5ScriptHall
 extends Gen5ScriptCommands
-## What the commands of Unova's battle facilities share: picking the Pokémon that enter, the words of an opponent above
-## their head, and a battle that nothing but its facility remembers.
+## What the commands of Unova's battle facilities share: who enters, an opponent's words, and a battle that nothing else remembers.
 
 var picked: Array = [] ## Places in the party or the Battle Box, in the order of the fight.
 

@@ -79,7 +79,7 @@ godot --headless --path . -s res://tools/import_rom.gd
 godot --path .
 ```
 
-The launcher also imports through its file picker or a dump dropped onto a bay.
+Select or drop several dumps and ZIP archives together using the launcher’s existing cartridge import.
 Caches use Godot's `user://`; reimport after format updates. Saves survive; `--verify` checks without writing.
 
 Ruby, Sapphire, FireRed, LeafGreen and Emerald are the newest here: a script has played all five to their credits, nobody has by hand yet, so keep a second slot.

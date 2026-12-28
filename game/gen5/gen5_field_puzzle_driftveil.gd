@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDriftveil
 extends Gen5FieldPuzzle
-## The upper floor of the sequels' Driftveil Gym: pads that carry the player over the gaps, the switches they land on
-## and the lifts between the floors.
+## The upper floor of the sequels' Driftveil Gym: pads that carry the player over the gaps, their switches, and the lifts.
 
 const ARCHIVE: StringName = &"gym_driftveil"
 const REACHES: Array[int] = [7, 4, 18, 14] ## Tiles, by the kind of a pad.

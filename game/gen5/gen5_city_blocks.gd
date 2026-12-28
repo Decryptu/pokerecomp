@@ -1,7 +1,6 @@
 class_name Gen5CityBlocks
 extends RefCounted
-## The houses or trees of Black City and White Forest (`field_wfbc.c`): eight by eight pieces of ground of eight tiles
-## each. The more people live there, the grander they are; each player's number draws its own.
+## The houses or trees of Black City and White Forest (`field_wfbc.c`), grander with more people. Each player's number draws its own.
 
 const SIDE: int = 8
 const TILES: int = 8 ## A piece's side.

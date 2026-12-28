@@ -13,7 +13,7 @@ const SIGNATURE_AT: int = 0x20
 const SIGNATURE: int = 1536
 const STARTED_AT: int = 0x34 ## `GameTime.startTimestamp`, and `firstCompletionTimestamp` behind it: seconds of the year 2000's clock.
 const COMPLETED_AT: int = 0x3C
-const EPOCH: int = 946684800
+const YEAR: int = 2000 ## The first of a cartridge's clock.
 const RUNS_AT: int = 0x10 ## `GameTime.canary`.
 const CLOCK: Dictionary = {"year": 0x14, "month": 0x18, "day": 0x1C, "weekday": 0x20, "hour": 0x24, "minute": 0x28, "second": 0x2C}
 const DAY_AT: int = 0x30 ## From the year 2000 on.
@@ -32,8 +32,8 @@ func _init(block: Gen4SramBlock, entries: Dictionary, family: StringName) -> voi
 func run(extra: Dictionary) -> void:
 	_count(extra)
 	_case(extra)
-	_day(extra, "started", STARTED_AT, 3)
-	_day(extra, "completed", COMPLETED_AT, 5)
+	_block.day(extra, "started", int(_entries["system"]) + STARTED_AT, 3, YEAR)
+	_block.day(extra, "completed", int(_entries["system"]) + COMPLETED_AT, 5, YEAR)
 	_clock(extra.get_or_add("field", {}))
 
 
@@ -65,30 +65,7 @@ func _case(extra: Dictionary) -> void:
 	var at: int = _entries["case"]
 	var case: Dictionary = extra.get_or_add("trainer_case", {})
 	_block.numbers(case, "polish", at, POLISHES, 4)
-	if not _block.writing:
-		case["signature"] = Marshalls.raw_to_base64(_block.bytes.slice(at + SIGNATURE_AT, at + SIGNATURE_AT + SIGNATURE))
-		return
-	var drawn: PackedByteArray = Marshalls.base64_to_raw(String(case.get("signature", "")))
-	for index: int in SIGNATURE if drawn.size() == SIGNATURE else 0:
-		_block.bytes[at + SIGNATURE_AT + index] = drawn[index]
-
-
-func _day(extra: Dictionary, name: String, offset: int, parts: int) -> void: ## `[year since 2000, month, day, hour, minute]`, as many as [param parts]; the same day keeps its seconds.
-	var at: int = int(_entries["system"]) + offset
-	var seconds: int = _block.bytes.decode_s64(at)
-	var date: Dictionary = Time.get_datetime_dict_from_unix_time(seconds + EPOCH)
-	var known: Array = [int(date["year"]) - 2000, date["month"], date["day"], date["hour"], date["minute"]].slice(0, parts) if seconds > 0 else []
-	if not _block.writing:
-		if not known.is_empty():
-			extra[name] = known
-		return
-	var wanted: Array = extra.get(name, known)
-	if wanted.is_empty():
-		_block.bytes.encode_s64(at, 0)
-	elif wanted != known and wanted.size() == parts:
-		var clock: Array = wanted + [0, 0]
-		_block.bytes.encode_s64(at, Time.get_unix_time_from_datetime_dict({
-			"year": 2000 + int(clock[0]), "month": int(clock[1]), "day": int(clock[2]), "hour": int(clock[3]), "minute": int(clock[4]), "second": 0}) - EPOCH)
+	_block.drawing(case, "signature", at + SIGNATURE_AT, SIGNATURE)
 
 
 func _clock(field: Dictionary) -> void: ## `GameTime`, as [method Gen4FieldClock.catch_up] keeps it; the same minute keeps its seconds.
@@ -96,15 +73,15 @@ func _clock(field: Dictionary) -> void: ## `GameTime`, as [method Gen4FieldClock
 	var date: Dictionary = {}
 	for part: String in CLOCK:
 		date[part] = _block.peek(at + int(CLOCK[part]), 4)
-	date["year"] += 2000
+	date["year"] += YEAR
 	var known: int = Time.get_unix_time_from_datetime_dict(date) / 60 if _block.peek(at + RUNS_AT, 4) != 0 else -1
 	if not _block.writing:
 		if known >= 0:
-			field.merge({"minute": known, "day": _block.peek(at + DAY_AT, 4) + EPOCH / 86400}, true)
+			field.merge({"minute": known, "day": _block.peek(at + DAY_AT, 4) + Gen4SramBlock.EPOCH / 86400}, true)
 	elif field.has("minute") and int(field["minute"]) != known:
 		date = Time.get_datetime_dict_from_unix_time(int(field["minute"]) * 60)
-		date["year"] -= 2000
+		date["year"] -= YEAR
 		for part: String in CLOCK:
 			_block.put(at + int(CLOCK[part]), 4, int(date[part]))
 	if _block.writing and field.has("day"):
-		_block.put(at + DAY_AT, 4, int(field["day"]) - EPOCH / 86400)
+		_block.put(at + DAY_AT, 4, int(field["day"]) - Gen4SramBlock.EPOCH / 86400)

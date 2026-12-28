@@ -33,12 +33,14 @@ func _do(camera: Gen5FieldCamera, does: Does, number: int) -> void:
 		_blend(does != Does.BLEND_FIXED)
 	elif does == Does.LINE_START or does == Does.LINE_END:
 		_row = _numbers(_end_camera(does == Does.LINE_END))
-	camera.offset = _vector(3) if does in ASIDES else Vector3.ZERO
+	if does in ASIDES:
+		camera.offset = _vector(3)
 	match does:
 		Does.STAND_OFF:
 			camera.stand(_rails.position(_spot) + _vector(0), _rails.position(_spot))
 		Does.FIXED, Does.BLEND_FIXED:
 			camera.stand(_vector(0), _vector(3))
+			camera.bound = false
 		Does.ORBIT, Does.BLEND_ORBIT:
 			_orbit(camera, _vector(2))
 		Does.ORBIT_MOVING:
@@ -112,4 +114,5 @@ func _orbit(camera: Gen5FieldCamera, middle: Vector3) -> void: ## On the player'
 	var away: Vector3 = _rails.position(_spot) - middle
 	away = Vector3(away.x, 0.0, away.z).normalized()
 	var up: float = _row[0] * TAU / 0x10000
+	camera.bound = false
 	camera.stand(middle + (away * cos(up) + Vector3.UP * sin(up)) * _row[1] / FX, middle)

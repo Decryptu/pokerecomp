@@ -177,20 +177,35 @@ func test_switching_appearance_rebuilds_the_launcher_and_keeps_its_status() -> v
 	assert_eq(after["page"], before["page"])
 
 
-func test_launcher_reports_a_rejected_rom_without_importing() -> void:
+func test_launcher_reports_failures_across_selected_files_and_zip_entries() -> void:
 	await _open_launcher()
-	var file: FileAccess = FileAccess.open(_scratch_path, FileAccess.WRITE)
-	var bytes := PackedByteArray()
-	bytes.resize(1024)
-	file.store_buffer(bytes)
-	file.close()
+	FileAccess.open(_scratch_path, FileAccess.WRITE).store_string("not a cartridge")
+	FileAccess.open(_view_archive, FileAccess.WRITE).store_string("not a ZIP")
+	var packer := ZIPPacker.new()
+	assert_eq(packer.open(_mod_archive), OK)
+	for entry: String in ["nested/damaged.GBC", "another.gba", "README.txt", "__MACOSX/._game.gb"]:
+		packer.start_file(entry)
+		packer.write_file("unusable".to_utf8_buffer())
+		packer.close_file()
+	packer.close()
 
-	await _launcher.import_rom_path(_scratch_path)
+	await _launcher.import_rom_paths(PackedStringArray([_view_archive, _mod_archive, _scratch_path]))
 	var snapshot: Dictionary = _launcher.launcher_snapshot()
-
 	assert_eq(snapshot["status"], "Import stopped.")
-	assert_string_contains(snapshot["detail"], "bytes")
+	assert_eq(snapshot["detail"], "0 imported, 4 failed.")
 	assert_false(snapshot["importing"])
+	var messages: PackedStringArray = []
+	var sheets: Array[Node] = _launcher.find_children("", "Gen2LauncherSheet", false, false)
+	assert_eq(sheets.size(), 1)
+	if sheets.is_empty():
+		return
+	for node: Node in (sheets[0] as Gen2LauncherSheet).body().get_children():
+		messages.append((node as Label).text)
+	var report: String = "\n".join(messages)
+	assert_string_contains(report, _view_archive.get_file())
+	assert_string_contains(report, "nested/damaged.GBC")
+	assert_string_contains(report, "another.gba")
+	assert_string_contains(report, _scratch_path.get_file())
 
 
 func test_runtime_selection_accepts_registry_games_and_rejects_unknown_ids() -> void:

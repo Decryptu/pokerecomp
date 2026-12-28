@@ -76,14 +76,18 @@ func check_experience() -> bool: ## `ServerControl_CheckExpGain`: for those who 
 		if type == WILD and not _sang and is_over() and able_count(0) + (able_count(2) if clients[2] != null else 0) != 0:
 			_sang = true
 			put("music", {"id": setup.get("win_music", WILD_VICTORY)})
-		if side_of(foe.id) == 1 and _earners(foe).any(func(mon: Gen5Battler) -> bool: return mon.level < Gen5Battler.LEVELS):
+		var earners: Array[Gen5Battler] = _earners(foe)
+		if earners.any(func(mon: Gen5Battler) -> bool: return mon.level < Gen5Battler.LEVELS):
 			_steps.append(_share_out.bind(foe))
 			out = true
+		elif not earners.is_empty(): # Even the strongest still gain effort.
+			_share_out(foe)
 	return out
 
 
 func _earners(foe: Gen5Battler) -> Array[Gen5Battler]:
-	return clients[0].party.filter(func(mon: Gen5Battler) -> bool: return mon.can_battle() and (mon.item == Item.EXP_SHARE or mon.id in foe.faced))
+	return clients[0].party.filter(func(mon: Gen5Battler) -> bool:
+		return side_of(foe.id) == 1 and mon.can_battle() and (mon.item == Item.EXP_SHARE or mon.id in foe.faced))
 
 
 func _share_out(foe: Gen5Battler) -> void: ## `AddExpAndEVs`.

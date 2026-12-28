@@ -16,6 +16,7 @@ const MONEY_DIGITS: int = 7
 const DAY: int = 58
 const MOMENT: int = 59
 const LEADERS: int = 61
+const BADGES: int = 88
 const LABELS: Dictionary[Row, int] = {
 	Row.ID: 5, Row.TIME: 6, Row.STARTED: 7, Row.DEBUT: 8, Row.LINKED: 9, Row.BATTLES: 10, Row.WINS: 11, Row.LOSSES: 12, Row.TRADES: 13, Row.WILD: 14,
 	Row.TRAINERS: 15, Row.PASSERSBY: 16, Row.FEELINGS: 17, Row.POWERS: 18, Row.MISSIONS: 22, Row.FILMS: 23, Row.MUSICALS: 19, Row.TOURNAMENT: 24,
@@ -182,3 +183,19 @@ func _powers() -> int: ## Those that the levels of the Entralink open.
 	return range(powers.count()).filter(func(number: int) -> bool:
 		var levels: Array = powers.row(number).levels
 		return levels[0] <= int(feats.get("white_power", 0)) and levels[1] <= int(feats.get("black_power", 0))).size()
+
+
+func leader(number: int) -> Array[String]: ## Where they lead, who they are, and what they say.
+	return _three(said.bind({}), LEADERS + number * 3)
+
+
+func badge(number: int) -> Array[String]: ## Its name with the day of its award, whom it makes obey, and the rest of that.
+	var day: Array = (_state.extra.get("badge_dates", {}) as Dictionary).get(str(number), [2000, 0, 0])
+	return _three(said.bind({0: str(day[0]), 1: str(day[1]), 2: str(day[2])}), BADGES + (number - int(_shift > 0)) * 3)
+
+
+static func _three(text: Callable, first: int) -> Array[String]:
+	var out: Array[String] = []
+	for line: int in 3:
+		out.append(text.call(first + line))
+	return out

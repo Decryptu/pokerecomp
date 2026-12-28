@@ -1,7 +1,6 @@
 class_name Gen5ScriptTrialHouse
 extends Gen5ScriptHall
-## The Battle Institute's commands (`scrcmd_trialhouse.c`). The tests that
-## events let people download are not on a cartridge: [Gen5ScriptAlone] says that there is none.
+## The Battle Institute's commands (`scrcmd_trialhouse.c`), without the tests that had to be downloaded.
 
 var house: Gen5TrialHouse
 

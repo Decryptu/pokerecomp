@@ -20,6 +20,7 @@ const LIMIT: int = 1024 ## Rows, what a vertex's half float can still name.
 
 var materials: Array[ShaderMaterial] = [] ## One a [NdsModelMesh] kind.
 var lights: int = -1 ## A mask of those that a model which takes the scene's colours is in from here on (`NNS_G3dMdlUseGlbLightEnableFlag`); below 0, its file's.
+var tone := Vector3i.ZERO ## What the greys of every set from here on are multiplied by, in 256ths; zero leaves their colours.
 var _nearer: bool = false
 var _width: int = WIDTH
 var _others: Array[WeakRef] = [] ## Materials given out by [method more_materials].
@@ -120,6 +121,8 @@ func set_parameter(name: StringName, value: Variant) -> void: ## For every mater
 
 
 func add_set(textures: NdsTexture) -> int:
+	if tone != Vector3i.ZERO and textures != null:
+		textures.tint_all(tone)
 	_lock.lock()
 	_sets.append(textures)
 	var out: int = _sets.size() - 1
