@@ -1,9 +1,6 @@
 class_name Gen5LandPatches
 extends RefCounted
-## Pieces of ground with their buildings (`land_patches`) laid over a zone's own (`FIELD_LAND_DATA_PATCH_OverWriteAttr`): Black City,
-## White Forest and Join Avenue are not the same for everyone.
-## A spot is `{patch, at, size, from, props}`: the patch's number, the tile of the zone it goes to, how much of it, from
-## which of its own tiles on, and whether its buildings come along.
+## Pieces of ground (`land_patches`) laid over a zone's own (`FIELD_LAND_DATA_PATCH_OverWriteAttr`): `{patch, at, size, from, props}`.
 
 const PATCHES: StringName = &"land_patches"
 const LANDS: StringName = &"land_data"

@@ -1,7 +1,6 @@
 class_name Gen5ScriptAvenue
 extends Gen5ScriptCommands
-## The commands of Join Avenue (`script_facility_script_command_join_avenue.c`), on whoever the player talks to. [Gen5FieldPuzzleAvenue] has the
-## street, [Gen5Avenue] and its companions the rules.
+## The commands of Join Avenue (`script_facility_script_command_join_avenue.c`), on whoever the player talks to.
 
 enum Value {
 	ACTOR, MUST_REPLACE, MAY_CHANGE, SOUVENIR, NO_SHOPS = 6, WISH_SHOWN, JOB, FLAG, ALL_SHOPS, KIND, MEDAL = 13, ACTIVITIES = 15, RANKS, OFFERS, THERE = 25,
@@ -35,8 +34,6 @@ const RECORD_PAGE: int = 2173
 const PAID: int = 1 ## Of the script's words.
 const REPLACED: Array[Vector2i] = [Vector2i(52, 53), Vector2i(50, 51), Vector2i(54, 55), Vector2i(56, 57)] ## What the page asks and says, by its purpose.
 const ORDERED: Array[Array] = [[67, 59, 68], [58, 59, 60]]
-const ABOUT: int = 37 ## Descriptions of the page: of an assistant, then of the keepers of each kind of shop.
-const ABOUT_SHOP: int = 42
 
 var _avenue: Gen5Avenue
 var _visits: Gen5AvenueVisits
@@ -473,13 +470,12 @@ func _listed(who: Who) -> Array[Dictionary]: ## The shops from the far end on, a
 	for index: int in avenue().people(who).size():
 		var one: Dictionary = avenue().person(who, index)
 		if not one.is_empty():
-			var words: Dictionary = {1: str(index + 1), 4: "%02d" % int(one.year), 5: str(int(one.month)), 6: str(int(one.day))}
-			var about: int = ABOUT + Gen5AvenueTalk.BY_ROLE[int(one.get("role", 0))]
+			var line: Dictionary = {"at": index, "name": one.name, "who": one.name, "look": int(one.look), "shop": -1,
+				"words": {4: "%02d" % int(one.year), 5: str(int(one.month)), 6: str(int(one.day))}}
 			if who == Who.KEEPER:
-				words.merge({1: _talk.word(Gen5AvenueTalk.Word.KIND, one), 2: str(int(one.store.level) + 1)}, true)
-				about = ABOUT_SHOP + avenue().store(one, 0)
-			var name: String = _talk.shop_name(one, int(one.store.id)) if who == Who.KEEPER else one.name
-			out.append({"at": index, "name": name, "look": int(one.look), "about": Gen4Text.filled(field.line(Gen5AvenueShop.BANK, about), words)})
+				line.merge({"name": _talk.shop_name(one, int(one.store.id)), "shop": avenue().store(one, 0)}, true)
+				line.words.merge({1: _talk.word(Gen5AvenueTalk.Word.KIND, one), 2: str(int(one.store.level) + 1)})
+			out.append(line)
 	if who == Who.KEEPER:
 		out.reverse()
 	return out

@@ -1,8 +1,7 @@
 class_name RomVerifier
 extends RefCounted
 
-## Identifies a user-supplied dump by SHA-1 against [RomRegistry], node-free and
-## reading no content. The importer that follows may assume a verified hash.
+## Identifies a user-supplied dump by SHA-1 against [RomRegistry].
 
 enum Status {
 	OK,
@@ -28,7 +27,7 @@ static func sha1_of_file(path: String) -> String:
 	while remaining > 0:
 		var chunk: PackedByteArray = file.get_buffer(mini(CHUNK_SIZE, remaining))
 		if chunk.is_empty():
-			break
+			return ""
 		context.update(chunk)
 		remaining -= chunk.size()
 
@@ -39,66 +38,51 @@ static func sha1_of_file(path: String) -> String:
 ## Returns { status, sha1, id, title, revision, message }. Callers should look
 ## at [code]status[/code]; [code]message[/code] is a ready-to-show string.
 static func identify(path: String) -> Dictionary:
-	var result: Dictionary = {
-		"status": Status.NOT_FOUND,
-		"sha1": "",
-		"id": &"",
-		"title": "",
-		"revision": "",
-		"message": "",
-	}
-
 	if not FileAccess.file_exists(path):
-		result["message"] = "No file at %s" % path
-		return result
-
-	# Cheap rejection before hashing: any length outside
-	# [constant RomRegistry.SIZES] is a wrong, headered or trimmed file.
+		return _refusal(Status.NOT_FOUND, "No file at %s" % path)
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		result["message"] = "Could not open %s" % path
-		return result
+		return _refusal(Status.NOT_FOUND, "Could not open %s." % path)
 	var size: int = file.get_length()
 	file.close()
-
 	if not RomRegistry.is_known_size(size):
-		result["status"] = Status.WRONG_SIZE
-		result["message"] = (
-			"That file is %d bytes; a supported cartridge is %s."
-			% [size, " or ".join(_size_list())]
-		)
-		return result
+		return wrong_size(size)
+	return _identify_hash(sha1_of_file(path))
 
-	var sha1: String = sha1_of_file(path)
-	result["sha1"] = sha1
 
+static func identify_bytes(bytes: PackedByteArray) -> Dictionary:
+	if not RomRegistry.is_known_size(bytes.size()):
+		return wrong_size(bytes.size())
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA1)
+	context.update(bytes)
+	return _identify_hash(context.finish().hex_encode())
+
+
+static func wrong_size(size: int) -> Dictionary:
+	return _refusal(Status.WRONG_SIZE, "The file size (%d bytes) does not match a supported dump." % size)
+
+
+static func _refusal(status: Status, message: String, sha1: String = "") -> Dictionary:
+	return {
+		"status": status, "sha1": sha1, "id": &"", "title": "", "revision": "", "message": message,
+	}
+
+
+static func _identify_hash(sha1: String) -> Dictionary:
 	var row: Dictionary = RomRegistry.lookup(sha1)
 	if row.is_empty():
-		result["status"] = Status.UNKNOWN_ROM
-		result["message"] = (
-			"Unrecognised ROM (sha1 %s). pokerecomp supports %s."
-			% [sha1, RomRegistry.titles_of(RomRegistry.offered(false))]
-		)
-		return result
-
-	result["status"] = Status.OK
-	result["id"] = row["id"]
-	result["title"] = row["title"]
-	result["revision"] = row["revision"]
-	result["message"] = "%s (%s)" % [row["title"], row["revision"]]
-	return result
+		return _refusal(Status.UNKNOWN_ROM, "Unrecognised ROM (sha1 %s). pokerecomp supports %s." % [
+			sha1, RomRegistry.titles_of(RomRegistry.offered(false)),
+		], sha1)
+	return {
+		"status": Status.OK, "sha1": sha1, "id": row["id"], "title": row["title"],
+		"revision": row["revision"], "message": "%s (%s)" % [row["title"], row["revision"]],
+	}
 
 
 static func is_valid(path: String) -> bool:
 	return identify(path)["status"] == Status.OK
-
-
-static func _size_list() -> PackedStringArray:
-	var out: PackedStringArray = []
-	for size: int in RomRegistry.SIZES.values():
-		out.append("%d bytes" % size)
-	return out
-
 
 
 ## The files in [param dir_path] with a dump's extension, sorted.

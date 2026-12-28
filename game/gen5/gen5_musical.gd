@@ -1,12 +1,10 @@
 class_name Gen5Musical
 extends RefCounted
-## What the Pokémon Musical remembers (`save_data_musical.c`), in `state.extra.musical`: `{props, fresh: [prop], worn: [[place,
-## prop, turn]], photo, gifts: [[kind, prop or -1]], kinds: [4 counts], shows, wins, last, total, program}`. A prop is a number, the
-## places are `MUSICAL_POKEMON_DRAW_EQUIP`: ears 0 and 1, head, face, brow, body, waist, and hands 7 and 8.
+## What the Pokémon Musical remembers (`save_data_musical.c`).
 
 enum Kind { COOL, CUTE, ELEGANT, UNIQUE, NONE }
 
-const RECORD: String = "musical"
+const RECORD: String = "musical" ## `{props, fresh, worn: [[place, prop, turn]], photo, gifts: [[kind, prop or -1]], kinds, shows, wins, last, total, program}`
 const PROPS: int = 100
 const PLACES: int = 9
 const MOST_WORN: int = 8
@@ -71,8 +69,7 @@ func number_of(kind: int) -> int: ## Of props of a kind worn at the last show.
 	return int(record.kinds[kind])
 
 
-## The kind with the most props at the last show: the first of several, or none for a tie.
-func most(tied: bool) -> int:
+func most(tied: bool) -> int: ## The kind with the most props at the last show: the first of several, or none for a tie.
 	var best: int = range(Kind.NONE).reduce(func(found: int, kind: int) -> int: return kind if number_of(kind) > number_of(found) else found, 0)
 	var alike: int = range(Kind.NONE).filter(func(kind: int) -> bool: return number_of(kind) == number_of(best)).size()
 	return Kind.NONE if number_of(best) == 0 or alike > 1 and not tied else best
@@ -92,8 +89,7 @@ func second() -> int: ## None when it is as many as the most or shared.
 	return alike[0] if best > 0 and alike.size() == 1 else Kind.NONE
 
 
-## The three words of `musical_words` with which somebody in the hall sums a costume up, from its strongest kind.
-func summary() -> Array[int]:
+func summary() -> Array[int]: ## The three words of `musical_words` with which somebody in the hall sums a costume up, from its strongest kind.
 	var order: Array = range(Kind.NONE)
 	order.sort_custom(func(one: int, other: int) -> bool: return number_of(one) > number_of(other) or number_of(one) == number_of(other) and one < other)
 	var counts: Array = order.map(number_of)

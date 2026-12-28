@@ -1,8 +1,7 @@
 class_name Gen5CallBook
 extends RefCounted
 
-## Whom the sequels' Xtransceiver reaches, how often each was called and what they say next (`local_tvt_calldata.c`), the stranger among
-## them, whose calls lead from surveys to meetings (`local_tvt_person_secret.c`).
+## Whom the sequels' Xtransceiver reaches and what they say next (`local_tvt_calldata.c`), the stranger among them.
 
 enum Person { PROFESSOR, RIVAL, CHEREN, BIANCA, MOTHER, STRANGER }
 enum Line { PERSON, COUNT, PLACE, ZONE, LISTED, GREETING, CHAT, BYE, EXTRA } ## An entry's numbers.

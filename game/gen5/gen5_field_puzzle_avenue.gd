@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleAvenue
 extends Gen5FieldPuzzle
-## Join Avenue and its office (`resort_field.c`): the shops as [Gen5Avenue] has them, who keeps them, the customers in the street and the people
-## who live there.
+## Join Avenue and its office (`resort_field.c`) as [Gen5Avenue] has them: the shops, their keepers and the people in the street.
 
 enum Hide { CUSTOMERS, EVERY_CUSTOMER, NOBODY, SHOPS_TOO, WHOLE_VIEW }
 

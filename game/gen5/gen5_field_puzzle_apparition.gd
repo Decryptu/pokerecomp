@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleApparition
 extends Gen5FieldPuzzle
-## Where a Pokémon given at an event comes out of its Ball before somebody (`sp_poke_gimmick`): the Ball on its way, the
-## light it opens with and the one it goes back in, and what each of the four places has of its own besides.
+## Where a Pokémon given at an event comes out of its Ball before somebody (`sp_poke_gimmick`), and goes back in.
 
 const ACTORS: StringName = &"sp_poke_actors"
 const SCENES: Dictionary[StringName, Dictionary] = { ## By the machinery's number.
@@ -102,7 +101,7 @@ func plugin16_wait_chase(_values: PackedInt32Array) -> void:
 		await field.passed
 
 
-func _chase() -> void: ## Through the air, changing its look on the way.
+func _chase() -> void:
 	var curve: NdsCurve = NdsCurve.new(field.files.member(CURVES, CHASE))
 	var from: Vector3 = where(_chased)
 	var light: Gen5Thing = things[FLASH]
@@ -136,7 +135,7 @@ func _drop() -> void: ## Down to the ground, a unit a frame.
 	_chased.flies = false
 
 
-func plugin16_call_form_event(_values: PackedInt32Array) -> void: ## Three swords come one by one, and go together.
+func plugin16_call_form_event(_values: PackedInt32Array) -> void:
 	_show(things[FLASH], things[FLASH].at)
 	field.sound(&"SEQ_SE_SW_KERTIO_FORM_01")
 	await field.go_on(60)

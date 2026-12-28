@@ -1,7 +1,6 @@
 class_name Gen5Survey
 extends RefCounted
-## The surveys of Castelia City's statisticians (`event_survey.c`). Nobody passes by a console that is alone, so the counts
-## of [method record] only come from a cartridge's save.
+## The surveys of Castelia City's statisticians (`event_survey.c`), whose answers only come from a cartridge's save.
 
 enum State { DONE = 1, WANTS_ANSWERS, RUNS, WITHOUT_ANSWERS }
 

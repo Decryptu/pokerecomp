@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleVirbank
 extends Gen5FieldPuzzle
-## Virbank's Gym: a band whose song loses a voice with each of its musicians who is beaten, louder the nearer the player
-## is to the stage, and the loudspeakers beside it. Its two rooms share it.
+## Virbank's Gym, two rooms: a band whose song loses a voice with each musician beaten, louder the nearer one is to the stage.
 
 const STAGE_ZONE: int = 502
 const SONG: StringName = &"SEQ_BGM_POISONE_GYM_01"

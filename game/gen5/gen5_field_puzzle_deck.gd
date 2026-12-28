@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDeck
 extends Gen5FieldPuzzle
-## The Plasma Frigate's deck in Black 2 and White 2: its two hatches, of which the one at the bow is open in the one
-## game and the one at the stern in the other.
+## The Plasma Frigate's deck: two hatches, the one at the bow open in Black 2 and the one at the stern in White 2.
 
 const ARCHIVE: StringName = &"gimmick_plasma_frigate_deck"
 const BOW := Vector3(296, 0, 312)

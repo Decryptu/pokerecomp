@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleMistralton
 extends Gen5FieldPuzzle
-## Black and White's Mistralton Gym (`field_gimmick_cannons`): walking against a cannon loads the player into it, and
-## it shoots them where that side of it aims, the camera looking after them.
+## Black and White's Mistralton Gym (`field_gimmick_cannons`): walking against a cannon loads the player into it.
 
 const ARCHIVE: StringName = &"gym_mistralton"
 const CANNONS: int = 10
@@ -98,7 +97,6 @@ func _fly(curve: NdsCurve, from: Vector3, view: int) -> void:
 		await field.passed
 
 
-## The camera stays behind until it has jumped at the shot, turns after the player, and goes back to where it was.
 func _follow(barrel: Gen5Thing.Motion, shot: int, frames: int, view: int) -> void:
 	var camera: Gen5FieldCamera = field.camera
 	var back: int = _views[view * VIEW + 6]

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleCoaster
 extends Gen5FieldPuzzle
-## The rides of Nimbasa City, which are the gym of Black and White: four cars that go round by themselves, each on the
-## one of its two paths that its lever chose, and that take the player along from the squares where they stop.
+## The rides of Nimbasa City, the gym of Black and White: four cars that go round on the one of two paths that a lever chose.
 
 const ARCHIVE: StringName = &"roller_coaster"
 const CARS: int = 4
@@ -167,7 +166,7 @@ static func _loudness(speed: float, levels: Array[int]) -> int:
 	return 0
 
 
-func _tell_near() -> void: ## The nearest car is heard.
+func _tell_near() -> void:
 	var at: Vector3 = where(body())
 	var nearest: int = 0
 	var least: float = INF
@@ -251,7 +250,6 @@ func _script(which: int) -> int:
 	return SCRIPTS[field.family][which]
 
 
-## The bar goes up, a script brings the player in or out, and it comes down again.
 func _open_bar(script: int, half_way: Callable = Callable()) -> void:
 	var bar: Gen5Thing.Motion = things[_taken].motions[0]
 	bar.start()
@@ -277,7 +275,7 @@ func _be_refused() -> void:
 	await field.host.within(_script(4))
 
 
-func _ride() -> void: ## Round and round, until the button down is held at a stop.
+func _ride() -> void:
 	await _open_bar(0)
 	body().hidden = true
 	_let_go()

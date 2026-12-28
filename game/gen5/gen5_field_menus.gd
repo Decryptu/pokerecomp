@@ -27,6 +27,7 @@ func open(action: StringName) -> void: ## In the dark.
 		&"pokemon": _party({})
 		&"bag": _bag({})
 		&"pokedex": _pokedex(Gen5PokedexPage.Start.COVER)
+		&"card": _open(Gen5TrainerCardPage.new(_screen().page.data, _screen().field.state), _back)
 		&"options": _open(Gen5OptionsPage.new(_screen().page.data, _screen().field.state, {"by_pen": _screen().by_pen, "taken": _screen().taken}), _back)
 		_: _back({})
 

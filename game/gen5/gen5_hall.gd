@@ -1,8 +1,6 @@
 class_name Gen5Hall
 extends Gen4FrontierHall
-## What Unova's battle facilities share (`fld_btl_inst_tool.c`): their trainers, the Pokémon they bring and the row of a
-## battle against them. A foe is `{number, class, name, sets, trainer_id, personalities, spares, party}`: all but the
-## party is enough for [method again] to make the same one.
+## What Unova's battle facilities share (`fld_btl_inst_tool.c`): their trainers, the Pokémon they bring and the row of a battle.
 
 const THINKS: int = 0x87 ## What such a trainer looks at before a move.
 const STRANGER: int = 10 ## The look of a class that has none of its own.

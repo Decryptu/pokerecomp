@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleMistraltonWind
 extends Gen5FieldPuzzle
-## The sequels' Mistralton Gym: fans at the end of a hall that blow harder and harder, then throw whoever stands in the
-## open back down it, until a wall or somebody stops them. The last square before the leader blows them out of the hall.
+## The sequels' Mistralton Gym: fans that blow harder and harder, then throw whoever stands in the open back down the hall.
 
 enum Square { OPEN, WALL, START, GUST, CALM }
 enum Wind { WEAK, FRESH, STRONG }
@@ -238,7 +237,7 @@ func _whirl(who: Gen5Actor, row: int, frames: int) -> void: ## Down the hall to 
 	who.flies = false
 
 
-func _hold_on() -> void: ## Behind a wall.
+func _hold_on() -> void:
 	var began: int = field.frame
 	await _get_scared()
 	field.player.pose(Gen5FieldPlayer.Look.POSE_5)
@@ -276,7 +275,7 @@ func _blow_out() -> void:
 	await field.changes.take_warp(field.events.warp_at(body().position))
 
 
-func _open_doors() -> void: ## Each as the player comes through.
+func _open_doors() -> void:
 	for index: int in DOORS:
 		while body().position.z < DOORS[index] * TILE * Gen4Object.UNIT:
 			await field.passed

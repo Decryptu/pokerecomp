@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleStatue
 extends Gen5FieldPuzzle
-## The Pokémon League's middle: the lights before the Elite Four's rooms, one for each of them, and the statue whose
-## ground sinks to the Champion once all four are beaten.
+## The Pokémon League's middle: a light before each of the Elite Four's rooms, and the statue that sinks to the Champion.
 
 const ARCHIVE: StringName = &"gimmick_league_statue"
 const PLACES: Array[Vector3] = [

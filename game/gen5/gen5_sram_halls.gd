@@ -1,7 +1,6 @@
 class_name Gen5SramHalls
 extends RefCounted
-## What a Generation 5 save keeps of its battle facilities: the subway, the Battle Test and, in the sequels, the tournament, the tower and
-## the keys, and those who come back to fight.
+## What a Generation 5 save keeps of its battle facilities, of the sequels' keys and of those who come back to fight.
 
 const POINTS_AT: int = 0
 const FLAGS_AT: int = 4

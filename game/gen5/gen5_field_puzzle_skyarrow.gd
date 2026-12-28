@@ -13,6 +13,7 @@ const BORDERS: Dictionary[bool, float] = {true: 1884.0, false: 1980.0} ## Where 
 const WINDS: Dictionary[bool, StringName] = {true: &"SEQ_SE_FLD_173", false: &"SEQ_SE_FLD_171"}
 const LAND: float = 1816.0 ## and up to where it dies down as soon as one stands.
 
+var _melody: PackedByteArray ## Its tracks, and the heights between which it comes in.
 var _loud: int = 0
 var _wind := Wind.NONE
 var _whistle: StringName
@@ -28,6 +29,7 @@ func _init() -> void:
 func enter() -> void:
 	super()
 	things[SHIP].play(0, true)
+	_melody = field.files.member(_archive(), 0)
 
 
 func _archive() -> StringName:
@@ -47,11 +49,10 @@ func step() -> void:
 
 
 func _play_melody() -> void:
-	var row: PackedByteArray = field.files.member(_archive(), 0)
-	var part: float = inverse_lerp(row.decode_float(4), row.decode_float(8), field.camera.eye.y)
+	var part: float = inverse_lerp(_melody.decode_float(4), _melody.decode_float(8), field.camera.eye.y)
 	var goal: int = int(Gen4AudioEngine.VOLUME_MAX * clampf(part, 0.0, 1.0))
 	_loud = move_toward(_loud, goal, STEP)
-	field.put({"kind": "song_tracks", "tracks": row.decode_u32(0), "volume": _loud})
+	field.put({"kind": "song_tracks", "tracks": _melody.decode_u32(0), "volume": _loud})
 
 
 func _blow() -> void: ## `PassingSE_Update`

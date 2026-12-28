@@ -1,7 +1,6 @@
 class_name Gen5ScriptAlone
 extends Gen5ScriptCommands
-## What the scripts are told of wireless, Wi-Fi and the servers of the time by a console that nobody answers, and the
-## commands that only prepare or put away the memory of another.
+## What the scripts are told of wireless, Wi-Fi and the servers of the time by a console that nobody answers.
 
 const OWN_ENTREE: int = 73 ## Of [Gen5Records]' `intrusion`.
 const ANSWERS: Dictionary[StringName, Array] = {

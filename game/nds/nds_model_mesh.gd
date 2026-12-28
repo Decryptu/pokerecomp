@@ -126,12 +126,12 @@ func mesh(materials: Array[ShaderMaterial]) -> ArrayMesh: ## One surface a group
 	return out
 
 
-## Three rows a matrix for the shader's `bones`, from the same draws in a new pose.
+## Three rows a matrix for the shader's `bones`, from the same draws in a new pose. One inside out, which no turn gives, faces the camera.
 func matrices(draws: Array[Dictionary]) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	for bone: Dictionary in bones:
 		var place: Transform3D = _place(draws[bone["draw"]], bone["slot"], bone["scale"])
-		var basis: Basis = place.basis
+		var basis: Basis = place.basis * (-1.0 if _matrix(draws[bone["draw"]], bone["slot"]).tilts else 1.0)
 		out.append(Vector4(basis.x.x, basis.y.x, basis.z.x, place.origin.x))
 		out.append(Vector4(basis.x.y, basis.y.y, basis.z.y, place.origin.y))
 		out.append(Vector4(basis.x.z, basis.y.z, basis.z.z, place.origin.z))
