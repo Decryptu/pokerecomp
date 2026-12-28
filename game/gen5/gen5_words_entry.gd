@@ -53,8 +53,8 @@ func _init(data: GameData, screens: Array[Gen4Surface], cells: Gen4Cells, pictur
 		_windows.append(screens[index].window(LAYERS[index], AREA, 0))
 		_cursors.append(screens[index].sprite(cells, index, CURSOR_ALONE, index, 0))
 		_cursors[index].speed = Gen5View.FRAMES
-	draw()
 	raise(0)
+	draw()
 
 
 func said() -> Array[int]:

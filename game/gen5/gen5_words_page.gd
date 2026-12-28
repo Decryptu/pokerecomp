@@ -15,7 +15,8 @@ const PICTURE_COLOURS: int = 1
 const MESSAGE := Rect2i(3, 5, 26, 7)
 const MESSAGE_AT := Vector2i(2, 4)
 const MESSAGE_INKS := Vector3i(14, 15, 7)
-const MESSAGE_ROW: int = 5 ## The last of the upper screen's, with inks of its own.
+const MESSAGE_ROW: int = 5 ## The last of the upper screen's, with inks of its own:
+const TOP_ROW: int = 4 ## a copy of this one.
 const INKS: Array[Color] = [Color8(90, 82, 82), Color8(165, 165, 173)]
 const FADE: int = 3
 const BUTTONS_AREA := Rect2i(184, 144, 71, 24) ## OK, and QUIT below it.
@@ -32,6 +33,7 @@ const SEARCHES: Dictionary[int, Does] = {
 }
 
 var state: Gen4State
+var by_pen: bool ## Not the buttons.
 var _entry: Gen5WordsEntry
 var _groups: Gen5WordsGroups
 var _found: Gen5WordsFound
@@ -41,7 +43,6 @@ var _known: Gen5WordLists
 var _message: Gen4Window
 var _texts: PackedStringArray
 var _fixed: bool ## The phrase itself cannot be another.
-var _by_pen: bool
 var _on: int = -1 ## Button under the cursor.
 var _typed: String = ""
 var _show_cursor: Callable
@@ -54,7 +55,7 @@ func _init(game_data: GameData, game_state: Gen4State, how: Dictionary) -> void:
 	state = game_state
 	_texts = data.gen4_text(Gen5WordsButtons.TEXTS[Gen5Layout.family(data.id)])
 	_fixed = bool(how.get("fixed", false))
-	_by_pen = bool(how.get("by_pen", false))
+	by_pen = bool(how.get("by_pen", false))
 	_known = Gen5WordLists.new(data, state, bool(how.get("pictures", false)))
 	_paint()
 	var cells: Gen4Cells = Gen4Cells.open(files, Gen5Sentence.ARCHIVE, Member.CURSORS, CURSOR_CELLS.x, CURSOR_CELLS.y)
@@ -73,22 +74,31 @@ func _paint() -> void:
 	var archive: StringName = Gen5Sentence.ARCHIVE
 	bottom.colours.load(files, archive, Member.ROWS, 0, Gen4WordsSheet.ROWS)
 	top.colours.load(files, archive, Member.TOP_ROWS, 0, MESSAGE_ROW)
-	top.colours.load(files, archive, Member.TOP_ROWS, MESSAGE_ROW, 1, MESSAGE_ROW - 1)
-	for index: int in INKS.size():
-		top.colours.set_colour(MESSAGE_ROW * Gen4Palette.ROW + MESSAGE_INKS[index], INKS[index])
 	for screen: Gen4Surface in [top, bottom]:
 		screen.sprite_colours.load(files, archive, Member.OBJECT_COLOURS)
 		screen.sprite_colours.load(files, archive, PICTURE_COLOURS, Gen5WordsEntry.PICTURE_ROW, Gen5Sentence.ROWS)
 	paint(top, BACK_LAYER, archive, Member.TOP_TILES, Member.TOP_BACK)
 	paint(top, BOX_LAYER, archive, Member.TOP_TILES, Member.BOX)
 	paint(bottom, BACK_LAYER, archive, Member.BACK_TILES, Member.BACK).load_tiles(files, archive, Member.WORDS_TILES, WORDS_TILES_AT)
-	_message = top.window(BOX_LAYER, MESSAGE, MESSAGE_ROW)
-	_message.colours(MESSAGE_INKS.x, MESSAGE_INKS.y, MESSAGE_INKS.z)
+	_message = Gen5WordsPage.message(top, data, BOX_LAYER, MESSAGE_ROW)
+
+
+static func message(screen: Gen4Surface, from: GameData, number: int, row: int) -> Gen4Window: ## The one on the upper screen, for [method tell].
+	screen.colours.load(from.gen4_files(), Gen5Sentence.ARCHIVE, Member.TOP_ROWS, row, 1, TOP_ROW)
+	for index: int in INKS.size():
+		screen.colours.set_colour(row * Gen4Palette.ROW + MESSAGE_INKS[index], INKS[index])
+	var out: Gen4Window = screen.window(number, MESSAGE, row)
+	out.colours(MESSAGE_INKS.x, MESSAGE_INKS.y, MESSAGE_INKS.z)
+	return out
+
+
+static func tell(window: Gen4Window, from: GameData, text: String) -> void:
+	window.fill(MESSAGE_INKS.z)
+	window.write(Gen5Font.of(from), text, MESSAGE_AT.x, MESSAGE_AT.y)
 
 
 func _say(text: Text) -> void:
-	_message.fill(MESSAGE_INKS.z)
-	_message.write(Gen5Font.of(data), _texts[text], MESSAGE_AT.x, MESSAGE_AT.y)
+	Gen5WordsPage.tell(_message, data, _texts[text])
 
 
 func _say_edit() -> void:
@@ -130,15 +140,15 @@ func _heard(leaves: bool = false) -> bool: ## A step has come that counts: the f
 	await stepped
 	_buttons.step()
 	var is_down: bool = pad.touch != Gen4Pad.NO_TOUCH
-	if _by_pen and not is_down and not pad.held.is_empty():
-		_by_pen = false
+	if by_pen and not is_down and not pad.held.is_empty():
+		by_pen = false
 		_show_cursor.call()
 		if leaves and pad.hit(PokeButton.B):
 			return true
 		sound(&"SEQ_SE_SELECT1")
 		return false
-	if not _by_pen and is_down and pad.held.is_empty():
-		_by_pen = true
+	if not by_pen and is_down and pad.held.is_empty():
+		by_pen = true
 		_show_cursor.call()
 	return true
 
@@ -167,7 +177,7 @@ func _edit() -> Does:
 	while true:
 		if not await _heard():
 			continue
-		var does: Does = _edit_by_pen() if _by_pen else _edit_by_buttons() if _on >= 0 else _edit_by_keys()
+		var does: Does = _edit_by_pen() if by_pen else _edit_by_buttons() if _on >= 0 else _edit_by_keys()
 		if does == Does.ANSWER and not _entry.complete():
 			sound(&"SEQ_SE_BEEP")
 		elif does == Does.LOOK_UP:
@@ -183,9 +193,9 @@ func _edit() -> Does:
 
 
 func _point_edit() -> void:
-	_entry.show_cursor(_on < 0 and not _by_pen)
+	_entry.show_cursor(_on < 0 and not by_pen)
 	_entry.point(_entry.slot)
-	_buttons.light(-1 if _by_pen else _on)
+	_buttons.light(-1 if by_pen else _on)
 
 
 func _go(button: int, slot: int = _entry.slot) -> Does:
@@ -276,7 +286,7 @@ func _look_up() -> void:
 	while true:
 		if not await _heard(_groups.mode == Gen5WordsGroups.Mode.GROUPS):
 			continue
-		match _groups_by_pen() if _by_pen else _groups_by_keys():
+		match _groups_by_pen() if by_pen else _groups_by_keys():
 			Does.CHOOSE:
 				if await _choose():
 					return
@@ -322,8 +332,8 @@ func _lower(tick: int) -> void:
 
 
 func _point_groups() -> void:
-	_groups.point(not _by_pen)
-	_buttons.light(-1 if _by_pen else _groups.at - Gen5WordsGroups.Spot.SUBMIT)
+	_groups.point(not by_pen)
+	_buttons.light(-1 if by_pen else _groups.at - Gen5WordsGroups.Spot.SUBMIT)
 
 
 func _groups_by_keys() -> Does:
@@ -458,7 +468,7 @@ func _read(words: PackedInt32Array) -> bool:
 
 
 func _point_list() -> void:
-	_list.by_pen = _by_pen
+	_list.by_pen = by_pen
 	_list.point()
 
 
@@ -466,7 +476,7 @@ func _choose_word() -> bool:
 	while true:
 		if not await _heard(true):
 			continue
-		if _by_pen:
+		if by_pen:
 			if _list.held(pad):
 				sound(&"SEQ_SE_SELECT1")
 			elif pad.touched and _buttons.touched_return(pad.touch):

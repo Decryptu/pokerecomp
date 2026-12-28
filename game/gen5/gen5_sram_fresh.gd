@@ -8,6 +8,7 @@ const NO_WORDS: String = "ffff"
 const BOTH: Dictionary[String, Array] = { ## By block, what is not zero: `[where, what, how often, how far apart]`.
 	"trainer": [[0x1C, "0000"]], "unity": [], "signature": [], "date": [], "first_team": [], "musical": [[0x1B0, "0a", 8, 6], [0x1E0, "04", 10, 4]], "wild": [],
 	"subway_play": [], "subway": [[3, "01"]], "survey": [[0x281, "081d"]], "met": [], "dex": [[0, "fecaefbe"]],
+	"words": [[0, "02"], [0xC, NO_WORDS + NO_WORDS, 20, 8]],
 }
 const OWN: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.FIRST: {

@@ -5,7 +5,9 @@ extends RefCounted
 const SHORTCUTS_AT: int = 0x5C
 const SHORTCUTS: int = 36
 const NO_SHORTCUT: int = 0xFF
+const GREETINGS: String = "greetings"
 const SENTENCES: Array[String] = [Gen5Sentence.GREETING, "0", "1", "2", "3"]
+const PHRASES_AT: int = 8 ## Behind the languages met.
 const GEAR: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.FIRST: {"owned": 0x27, "skin": 0x28, "shown": 0x29}, Gen5Layout.SECOND: {"shown": 0x2E, "owned": 0x2F, "skin": 0x33},
 }
@@ -36,6 +38,7 @@ func _init(parts: Gen5SramParts) -> void:
 func run(row: Dictionary) -> void:
 	var extra: Dictionary = row["extra"]
 	_gear(extra.get_or_add(Gen5Gear.RECORD, {}), extra.get(Gen5Gear.ON, false))
+	_phrases(extra, _parts.block("words"))
 	if _parts.later:
 		_shortcuts(extra, _parts.block("c_gear"), SHORTCUTS_AT, SHORTCUTS, NO_SHORTCUT)
 		_sentences(extra, _parts.block("c_gear"))
@@ -77,11 +80,21 @@ func _sentences(extra: Dictionary, block: Gen5SramBlock) -> void:
 	for index: int in SENTENCES.size():
 		var name: String = SENTENCES[index]
 		if not _writing:
-			var said := Gen5Sentence.new()
-			said.fill(block.bytes, index * Gen4Sentence.SIZE)
-			kept[name] = said.row()
+			kept[name] = (Gen5Sentence.new().fill(block.bytes, index * Gen4Sentence.SIZE) as Gen5Sentence).row()
 		elif kept.has(name) and kept[name].has("kind"):
 			Gen5Sentence.of(kept[name]).write(block.bytes, index * Gen4Sentence.SIZE)
+
+
+func _phrases(extra: Dictionary, block: Gen5SramBlock) -> void:
+	if not _writing or extra.has(GREETINGS):
+		block.marks(extra, GREETINGS, 0, Gen5WordLists.FOREIGN)
+	for index: int in Gen5PhrasesPage.MOST if not _writing or extra.has(Gen5PhrasesPage.KEPT) else 0:
+		var at: int = PHRASES_AT + index * Gen4Sentence.SIZE
+		if _writing:
+			var all: Array = extra[Gen5PhrasesPage.KEPT]
+			(Gen5Sentence.of(all[index]) if index < all.size() else Gen5Sentence.unsaid()).write(block.bytes, at)
+		elif block.peek(at + 4, 2) != Gen4Sentence.NONE:
+			extra.get_or_add(Gen5PhrasesPage.KEPT, []).append((Gen5Sentence.new().fill(block.bytes, at) as Gen5Sentence).row())
 
 
 func _powers(extra: Dictionary, block: Gen5SramBlock) -> void:

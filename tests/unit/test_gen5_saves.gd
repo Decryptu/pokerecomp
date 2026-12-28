@@ -10,7 +10,7 @@ const TOWN: int = 1
 const POTION: int = 17
 const KEY: int = 428
 const FOREIGN: int = 0x5A
-const UNKNOWN: Array[int] = [31, 34, 35, 36, 39, 44, 46, 47] ## Blocks of which a journey keeps nothing.
+const UNKNOWN: Array[int] = [31, 34, 35, 36, 44, 46, 47] ## Blocks of which a journey keeps nothing.
 
 
 class Cartridge:
@@ -159,6 +159,7 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 		"favourite": {"species": 201, "form": 27, "egg": true, "gender": 1}, "gym_parties": {"7": [25, 646]}, "summary_backs": {"0": true, "1": false}, "battle_box": [mon],
 		"storage": {"current": 23, "unlocked": 5, "open": 24, "wallpapers": range(24), "names": range(24).map(func(box: int) -> String: return "Été %d" % box)},
 		"shortcuts": [2, 5], "gear_phrases": {"0": {"kind": 1, "line": 2, "words": [1490, 0xFFFF]}},
+		"registered_phrases": [{"kind": 0, "line": 1, "words": [0x801, 0xFFFF]}, {"kind": 4, "line": 3, "words": [1490, 1491]}], "greetings": [1, 3],
 		"dex": {"national": true, "obtained": true, "mode": 1, "last": 646, "spinda": 0xCAFEBABE, "met": {"25": [3, 1, 0, 1, 0, 5], "201": [4, 0, 1 << 27, 2, 27, 0], "646": [1, 1, 0, 0, 0, 0]}},
 		"records": {"0": 77, "70": 123456, "166": 65535}, "badge_dates": {"0": [2026, 12, 25]}, "started": [2026, 12, 25], "completed": [2027, 1, 2, 23, 59],
 		"trainer_case": {"signature": Marshalls.raw_to_base64(_shorts(range(0x300))), "nature": 24, "blinks": true}, "look_seen": true, "look": 6, "one_time": {"3": true},

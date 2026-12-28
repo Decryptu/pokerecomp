@@ -1,6 +1,6 @@
 class_name Gen5CardPage
 extends Gen4SequencePage
-## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges"}`.
+## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges" | &"phrases"}`.
 
 enum { BAR, BACKDROP, CARD, PRINT }
 enum Face { FRONT, BACK }
@@ -40,6 +40,7 @@ const NOISES: Dictionary[int, StringName] = {
 const TAP: StringName = &"SEQ_SE_SW_CARD_02"
 const LOOK_AREA := Rect2i(24, 48, 136, 16)
 const NATURE_AREA := Rect2i(24, 64, 136, 16)
+const GREETING_AREA := Rect2i(16, 120, 224, 32)
 const LIST_AREA := Rect2i(16, 16, 216, 64)
 const UP_AREA := Rect2i(232, 16, 16, 16)
 const DOWN_AREA := Rect2i(232, 72, 16, 16)
@@ -342,6 +343,9 @@ func _hear_front() -> StringName:
 		card.next_nature()
 		_write_choice(NATURE_LINE, card.label(NATURE_LINE), card.nature())
 		sound(TAP)
+	elif pad.touched_in(GREETING_AREA):
+		sound(TAP)
+		return &"phrases"
 	return &""
 
 

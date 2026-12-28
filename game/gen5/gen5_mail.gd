@@ -9,6 +9,7 @@ func _init(game: StringName = &"") -> void:
 	super(game)
 	icons.fill(0)
 	forms = NO_STAMP
+	sentences.assign(range(LINES).map(func(_line: int) -> Gen5Sentence: return Gen5Sentence.new()))
 
 
 static func open(kept_text: Variant) -> Gen5Mail:
