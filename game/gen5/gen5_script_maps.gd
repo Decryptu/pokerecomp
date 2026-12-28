@@ -13,11 +13,15 @@ func _go(kind: StringName, to: Dictionary) -> bool: ## The script goes on once t
 
 
 func _to(zone: int, at: Vector3i, facing: int) -> Dictionary:
-	return {"zone": zone, "at": at, "facing": facing}
+	return {"zone": zone, "at": at, "facing": _way(facing)}
+
+
+static func _way(number: int) -> int: ## `ConvDirectionToWarpDirection`: some scripts give a variable's number, which nobody looks up.
+	return number if number <= Gen4Object.Way.EAST else Gen4Object.Way.SOUTH
 
 
 func _on_rail(values: PackedInt32Array) -> Dictionary:
-	return {"zone": values[0], "rail": field.rails.from_counted(values[0], values[1], values[2], values[3]), "facing": values[4]}
+	return {"zone": values[0], "rail": field.rails.from_counted(values[0], values[1], values[2], values[3]), "facing": _way(values[4])}
 
 
 func cmd_map_change_core(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
@@ -53,7 +57,7 @@ func cmd_map_change_warp_rail(_context: Gen5ScriptContext, values: PackedInt32Ar
 
 
 func cmd_map_change_fly_warp(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return _go(&"warp", field.fly_place(values[0]).merged({"facing": values[1]}, true))
+	return _go(&"warp", field.fly_place(values[0]).merged({"facing": _way(values[1])}, true))
 
 
 func do_field_set_teleport_zone(values: PackedInt32Array) -> void: ## Where the party goes after a defeat.
@@ -61,7 +65,7 @@ func do_field_set_teleport_zone(values: PackedInt32Array) -> void: ## Where the 
 
 
 func do_field_set_next_zone(values: PackedInt32Array) -> void:
-	state.extra[NEXT_ZONE] = {"zone": values[0], "facing": values[1], "at": [values[2], values[3], values[4]]}
+	state.extra[NEXT_ZONE] = {"zone": values[0], "facing": _way(values[1]), "at": [values[2], values[3], values[4]]}
 
 
 func do_field_set_next_zone_here(_values: PackedInt32Array) -> void:

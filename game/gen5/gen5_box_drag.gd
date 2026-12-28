@@ -1,9 +1,6 @@
 class_name Gen5BoxDrag
 extends RefCounted
-
-## A Pokémon, or while items are moved what it holds, under the pen on Unova's box screen: it follows
-## until the pen lifts. Pulled away from where it stood, it has the list of boxes or the party come out
-## at the right, or the party go away from over the box. Whoever is only touched is chosen.
+## A Pokémon, or what it holds, under the pen on Unova's box screen, till the pen lifts.
 
 const Beside := Gen5BoxPage.Beside
 const Board := Gen5BoxPanels.Board
@@ -174,9 +171,6 @@ func _switch() -> void:
 		await _carry.come()
 	page.show_button()
 	page.arrange(page.grid.at)
-
-
-# Where it is dropped.
 
 
 func _row() -> int: ## Of the list, or -1.

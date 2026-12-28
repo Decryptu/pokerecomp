@@ -1,9 +1,6 @@
 class_name Gen5BoxPage
 extends Gen4SequencePage
-
-## Unova's PC boxes: [param how] has the `mode`, one of [enum Mode]. The hand is on the open box or on
-## the party (or the Battle Box) that covers it; [Gen5BoxFlow] does what the menus say, [Gen5BoxCarry]
-## moves somebody by the hand and [Gen5BoxDrag] by the pen. It answers `{"closed"}`, true for X.
+## Unova's PC boxes: [param how] has the `mode`, one of [enum Mode]. It answers `{"closed"}`, true for X.
 
 enum Mode { DEPOSIT, WITHDRAW, MOVE, ITEMS, BATTLE_BOX }
 enum Beside { NOTHING, PARTY, LIST, MEMBERS } ## What is out besides the box: the party over it, or at its right the list of boxes or the party.
@@ -202,9 +199,6 @@ func _live() -> void:
 		await _hear()
 
 
-# Pen and buttons.
-
-
 func _hear() -> void:
 	if menu.is_empty() and pad.hit(PokeButton.X):
 		await _close()
@@ -361,9 +355,6 @@ func _back() -> void:
 		_leave(false)
 
 
-# From one state to another.
-
-
 func show_party(shown: bool) -> void: ## Over the box, or away again.
 	hand.hide()
 	card.show({})
@@ -443,9 +434,6 @@ func change_box(way: int, box: int) -> void: ## [param box] comes from the side 
 	list.redraw()
 
 
-# The menu of one Pokémon.
-
-
 func choose(slot: int, lifted: bool = false) -> void: ## [param lifted] by the pen, it has no menu before it is dropped again.
 	chosen = slot
 	menu = entries()
@@ -522,9 +510,6 @@ func entries() -> Array[Word]:
 	return [Word.MOVE, Word.SUMMARY, Word.HELD_ITEMS, Word.MARKING, Word.RELEASE, Word.CANCEL]
 
 
-# Messages.
-
-
 func say(line: int, name: String = "", room: Room = Room.LINE) -> void: ## In place of the bar and its buttons, but for the last one beside a narrow message.
 	bar.visible = room >= Room.NARROW
 	bar.show(Gen5TouchBar.Round.CLOSE, false)
@@ -578,9 +563,6 @@ func ask(line: int, name: String = "", on_no: bool = false) -> bool:
 	buttons.close()
 	unsay()
 	return said == 1
-
-
-# Other pages.
 
 
 func set_summary(shown: bool, live: bool = true) -> void:

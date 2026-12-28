@@ -1,8 +1,6 @@
 class_name Gen5BoxPanels
 extends Gen4SlidingPanels
-
-## All that slides over Unova's box screen: the menu's six buttons, the party's panel or the Battle
-## Box's, the markings, the list of boxes; and the window that its messages are in.
+## All that slides over Unova's box screen: buttons, the party, markings, the list of boxes; and the window of its messages.
 
 enum Board { MENU, PARTY = 6, MARKS, LIST, BUTTON }
 enum Word {
@@ -61,7 +59,8 @@ func _init(screen: Gen4Surface, game_data: GameData, ticker: Gen4StorageClock, a
 	_arrow = Nds2d.characters(files.unpacked(Gen5Common.ARCHIVE, ARROW))["pixels"]
 	surface.colours.load(files, &"box", FRAME_COLOURS, PLAIN, 2)
 	for row: int in 2:
-		surface.colours.put(Nds2d.palette(files.unpacked(Gen5Common.ARCHIVE, ARROW - 1)), (PLAIN + row) * Gen4Palette.ROW + ARROW_INKS.y, 2, ARROW_INKS.x if row == 0 else ARROW_INKS.y)
+		var inks: PackedByteArray = Nds2d.palette(files.unpacked(Gen5Common.ARCHIVE, ARROW - 1))
+		surface.colours.put(inks, (PLAIN + row) * Gen4Palette.ROW + ARROW_INKS.y, 2, ARROW_INKS.x if row == 0 else ARROW_INKS.y)
 	_make(PLACES)
 	for board: Board in MAPS:
 		_put_map(windows[board], BATTLE_MAP if board == Board.PARTY and battle else MAPS[board])

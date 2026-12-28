@@ -1,6 +1,5 @@
 class_name Gen5HatchView
 extends Gen5LightsView
-
 ## `egg_view.c`: an egg shakes until it breaks in a glare, out of which comes what was in it. Manaphy's has particles and sounds of its own.
 
 const ARCHIVE: StringName = &"egg_demo"

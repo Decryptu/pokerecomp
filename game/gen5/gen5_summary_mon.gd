@@ -1,8 +1,6 @@
 class_name Gen5SummaryMon
 extends RefCounted
-
-## The Pokémon on Unova's summary, with its shadow (`p_sta_sub.c`). It turns round when it is touched;
-## stroked from side to side it sways, up and down it hops, and a pen that circles over it makes it rise.
+## The Pokémon on Unova's summary (`p_sta_sub.c`), which turns, sways, hops or rises as it is stroked.
 
 enum State { FRONT, TO_BACK, BACK, TO_FRONT }
 enum Motion { NONE, SWAY, HOP, RISE }
@@ -165,8 +163,6 @@ func _turn_to_front() -> void:
 		_put(lerpf(BACK_EYE, EYE.x, share), SHADE, 0.0 if _still else sin(share * PI) * HOP)
 
 
-# --- The pen --------------------------------------------------------------------------------------------------
-
 func _heed(pad: Gen4Pad, came_down: bool) -> void: ## `PokemonStatusSub_HandleTouch`
 	var over: bool = pad.touch != Gen4Pad.NO_TOUCH and (AREA if came_down else HELD_AREA).has_point(pad.touch)
 	if not over:
@@ -228,8 +224,6 @@ func _follow_line(stroke: Stroke, at: Vector2i, axis: int, forth: Way, back: Way
 		stroke.reset(at)
 	stroke.frames += 1
 
-
-# --- What strokes do ------------------------------------------------------------------------------------------
 
 func _move() -> void: ## `PokemonStatusSub_UpdateAnim`
 	if _motion == Motion.NONE:

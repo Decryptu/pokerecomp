@@ -1,8 +1,6 @@
 class_name Gen5Shade
 extends Gen4Sprite
-
-## The shadow of a [Gen5Sprite] on a floor: its shape laid down as the camera sees it, all in one
-## shade, no darker where two of its parts meet.
+## The shadow of a [Gen5Sprite] on a floor, no darker where two of its parts meet.
 
 const SHARE: Vector2i = Vector2i(3, 32) ## What a polygon of alpha 2 covers of what is behind it.
 

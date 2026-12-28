@@ -298,6 +298,13 @@ func set_fogged(row: int, on: bool) -> void:
 	_lock.unlock()
 
 
+func set_lights(row: int, which: int) -> void: ## A bit for each of the four.
+	_lock.lock()
+	_rows[row * FLOATS + 7] = int(_rows[row * FLOATS + 7]) & ~15 | which
+	_dirty_rows = true
+	_lock.unlock()
+
+
 func set_colours(row: int, colours: PackedInt32Array) -> void: ## Diffuse, ambient, specular, emission.
 	_lock.lock()
 	_write_colours(row, colours)

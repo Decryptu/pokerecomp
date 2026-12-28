@@ -1,11 +1,6 @@
 class_name Gen5SummaryPage
 extends Gen4Page
-
-## Unova's summary of a Pokémon (`pokemon_status.c`): who it is, its stats and moves, and its ribbons.
-##
-## [param how] has the `list` in place of the party, `at`, the `page` to open, `locked` when nothing may be changed, `menu`
-## under the field menu, which X leaves, and `move`, a new move that wants a place, 0 when one is only to be deleted. It
-## answers `{"at"}`, with `"slot"`, -1 for none, when a move was asked, and `"action": &"closed"` for X.
+## Unova's summary (`pokemon_status.c`). [param how]: `list`, `at`, `page`, `locked`, `menu`, `move`. Answers `at`, `slot` (-1 for none) and `action`.
 
 enum Page { INFO, SKILLS, RIBBONS }
 const SHORTCUTS: Array[Gen5Shortcuts.Kind] = [Gen5Shortcuts.Kind.SUMMARY, Gen5Shortcuts.Kind.SKILLS, Gen5Shortcuts.Kind.RIBBONS]
@@ -123,8 +118,6 @@ func finish(answer: Dictionary = {}) -> void:
 func _looking() -> bool: ## At a move or a ribbon, which leaves only the way back.
 	return page == Page.SKILLS and skill.looking or page == Page.RIBBONS and ribbons.looking
 
-
-# --- What the player does -------------------------------------------------------------------------------------
 
 func step(pad: Gen4Pad) -> void:
 	pad.repeat_every(REPEAT, REPEAT * 2)

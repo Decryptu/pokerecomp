@@ -60,7 +60,7 @@ func several(who: int) -> Array[int]: ## `GetTargetPositions`: only those who ar
 	return out.filter(_exists)
 
 
-func for_emitters() -> Array[int]: ## `GetDefenderPositions`, with the places of a double battle of [enum Gen5EffectEmitters.At].
+func for_emitters() -> Array[int]: ## `GetDefenderPositions`: where what comes out of those a move is for does; also places of a double battle, as [enum Gen5EffectEmitters.At] has them.
 	return _defenders(true) if _machine.defender == NONE else ([_machine.defender] as Array[int])
 
 
@@ -71,22 +71,18 @@ func _pairs() -> bool:
 func _defenders(for_emitter: bool) -> Array[int]:
 	var from: int = _machine.attacker
 	var target: int = _machine.given[Gen5EffectMachine.Has.TARGET]
-	var out: Array[int] = []
 	if not _pairs():
-		out = [from ^ 1]
-		if target in [Target.EVERYONE, Target.FIELD]:
-			out.push_front(from)
-		return out.filter(_exists)
-	var triple: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE
-	var at_end: bool = triple and from not in [4, 5]
+		var both: Array[int] = [from, from ^ 1]
+		return both.slice(int(target not in [Target.EVERYONE, Target.FIELD])).filter(_exists)
+	var at_end: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE and from not in [4, 5]
+	var out: Array[int] = []
 	match target:
 		Target.ONE, Target.SELF_OR_ALLY, Target.ALLY, Target.FOE, Target.OTHERS:
-			var beside: Array = AROUND[(from & 1) + (2 if from > 3 else 0)] if at_end else range(PAIRED, LAST + 1)
-			out.assign(beside.filter(func(position: int) -> bool: return position != from))
+			out.assign(AROUND[(from & 1) + (2 if from > 3 else 0)] if at_end else range(PAIRED, LAST + 1).filter(func(position: int) -> bool: return position != from))
 		Target.FOES, Target.SELF, Target.ANY_FOE, Target.DEPENDS, Target.FOE_SIDE:
 			if for_emitter:
 				return [_facing_middle(from, at_end)]
-			out.assign(_across(from, triple, target == Target.FOE_SIDE))
+			out.assign(_foes(from, target == Target.FOE_SIDE))
 		Target.PARTY, Target.OWN_SIDE:
 			out.assign(range(3 if from & 1 else 2, LAST + 1, 2))
 		_:
@@ -94,13 +90,14 @@ func _defenders(for_emitter: bool) -> Array[int]:
 	return out.filter(func(position: int) -> bool: return _exists(position) and not (for_emitter and _machine.view.hidden(position)))
 
 
-static func _across(from: int, triple: bool, all: bool) -> Array: ## In a triple battle, only those that one at an end can reach.
+func _foes(from: int, whole_side: bool) -> Array: ## In a triple battle, those within reach unless it is about all of them.
+	var triple: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE
 	var first: int = 2 if from & 1 else 3
-	if all:
-		return range(first, LAST + 1, 2)
-	if not triple:
-		return range(first, 6, 2)
-	return range(first + (2 if from <= 3 else 0), LAST + 1 - (2 if from >= 6 else 0), 2)
+	var last: int = LAST if whole_side or triple else 5
+	if triple and not whole_side:
+		first += 2 * int(from <= 3)
+		last -= 2 * int(from >= 6)
+	return range(first, last + 1, 2)
 
 
 func _facing_middle(from: int, at_end: bool) -> int:

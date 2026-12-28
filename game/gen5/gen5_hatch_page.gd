@@ -1,6 +1,5 @@
 class_name Gen5HatchPage
 extends Gen5StoryPage
-
 ## `egg_demo.c`: [param egg] hatches as [param born], who may then be named.
 
 const BANK: Dictionary[StringName, int] = {Gen5Layout.FIRST: 260, Gen5Layout.SECOND: 408} ## Of the scripts' texts.

@@ -1,8 +1,6 @@
 class_name Gen5TouchBar
 extends RefCounted
-
-## The round buttons in the bar under Generation 5's screens (`touchbar`): the pen, or the pad's button
-## of the same use, plays one's motion, and then it answers.
+## The round buttons in the bar under Generation 5's screens (`touchbar`): one plays its motion, and then it answers.
 
 enum Round { CLOSE, RETURN, DOWN, UP, LEFT, RIGHT, CHECK, NONE = -1 }
 const PRESSED: int = 8 ## Sequences from a button to the same one pushed, and to it when it does nothing.
@@ -58,7 +56,7 @@ static func of_menu(surface: Gen4Surface, data: GameData, row: int, priority: in
 	return Gen5TouchBar.new(surface, data, row, places, priority)
 
 
-func add(button: Round, sprite: Gen4Sprite, looks: Vector3i, wide: int, key: int, noise: StringName) -> void: ## One more, which can be a number that [enum Round] does not have.
+func add(button: Round, sprite: Gen4Sprite, looks: Vector3i, wide: int, key: int, noise: StringName) -> void: ## Or a number of one's own.
 	sprite.speed = Gen4Sprite.SPEED
 	sprite.position.y += low
 	_sprites[button] = sprite
@@ -164,7 +162,7 @@ func touched(pad: Gen4Pad, button: Round) -> bool:
 	return is_live(button) and pad.touched_in(_areas[button])
 
 
-func arrow(pad: Gen4Pad, always: bool = false) -> Round: ## Which of two that are [member apart] turns a page; for the pad even one that is dark, if [param always].
+func arrow(pad: Gen4Pad, always: bool = false) -> Round: ## The pad's even when it is dark, if [param always].
 	for button: Round in [Round.LEFT, Round.RIGHT] as Array[Round]:
 		var left: bool = button == Round.LEFT
 		if touched(pad, button) or (always or is_live(button)) and (pad.again(_keys[button]) or pad.again(PokeButton.L if left else PokeButton.R)):

@@ -313,6 +313,10 @@ func _variable(id: int) -> int:
 		return given[id - GIVEN]
 	if id >= 40 and id < 44:
 		return view.trainer_classes[id - 40]
+	return _own_variable(id)
+
+
+func _own_variable(id: int) -> int:
 	match id:
 		VALUE: return _value
 		17: return attacker

@@ -22,7 +22,7 @@ func on_portrait(row: Dictionary) -> void: ## Of a Pokémon, or how much higher 
 		return
 	close()
 	var picture: Array = Gen5Pics.still(_page.data, row["mon"])
-	_page.words.talk.panel(&"portrait", AREA, "")
+	_page.words.talk.panel(&"portrait", AREA, "", false)
 	_page.top.sprite_colours.put(picture[1], COLOURS_ROW * Gen4Palette.ROW)
 	_picture = _page.top.sprite(picture[0], 0, AT, 0, COLOURS_ROW)
 	_picture.row = COLOURS_ROW

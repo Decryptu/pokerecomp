@@ -1,8 +1,6 @@
 class_name Gen5List
 extends Gen4List
-
-## Generation 5's list of choices: the same rows and the same way of moving, a line of its own
-## height, and a small drawn arrow instead of a letter for its cursor.
+## Generation 5's list of choices: a line of its own height, and a small drawn arrow for its cursor.
 
 const ROWS: int = 6 ## That scripts show at once.
 const LINE: int = 14

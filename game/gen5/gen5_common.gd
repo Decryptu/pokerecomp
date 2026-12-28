@@ -1,8 +1,6 @@
 class_name Gen5Common
 extends RefCounted
-
-## What Generation 5's screens share (the `app_menu` archive): the bar at the bottom, and the icons
-## of a type, a condition, a held item, a ball and Pokérus.
+## What Generation 5's screens share (the `app_menu` archive): the bar at the bottom, and the small icons.
 
 const ARCHIVE: StringName = &"app_menu"
 enum Icons { HP, STATUS, TOUCH, TYPE, HELD, BALL, MARKS, POKERUS, PICTURE, TRAINER }
@@ -69,7 +67,8 @@ static func item_icon(data: GameData, item: int) -> Gen4Cells: ## In row `icon_p
 	return Gen4Cells.from_bytes(files.unpacked(&"item_icon", int(data.item(item)["icon"])), files.unpacked(&"item_icon", 1), files.unpacked(&"item_icon", 0))
 
 
-static func text_cells(font: Gen4Font, size: Vector2i, lines: Array, inks: Vector2i, behind: Image = null) -> Gen4Cells: ## [param lines] of `[text, x, y]`, x the right end if below 0, on a sprite [param size] tiles large, placed by its middle.
+static func text_cells(font: Gen4Font, size: Vector2i, lines: Array, inks: Vector2i, behind: Image = null) -> Gen4Cells:
+	## [param lines] of `[text, x, y]`, x the right end if below 0, on [param size] tiles placed by their middle.
 	var window := Gen4Window.new(size)
 	window.fill(0)
 	if behind != null:
