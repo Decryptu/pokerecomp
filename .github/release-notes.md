@@ -3,15 +3,28 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Select or drop multiple cartridge dumps and `.zip` archives together in the launcher to import them in one pass, with a summary of any files or archive entries that could not be imported.
+- Black, White, Black 2 and White 2 play from the title screen on. They are still being checked, so they stay hidden until you turn on **Settings > Advanced > Dev cartridges**. Mods, the save editor, touch controls and `.sav` import and export work on them. Thanks to @mpr51.
+- Mods can target these four games (mod API 65).
 
-Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link play between two devices and wireless.
+## Fixed
+
+- Diamond, Pearl, Platinum, HeartGold and SoulSilver: a question asked in the overworld gets its own answer, not that of an earlier one.
+- On the same games, an item changed by a mod is given where its script gives it, and Shedinja no longer inherits Nincada's fame.
+
+## Not done yet on Black, White, Black 2 and White 2
+
+- Anything that needs an online service or a second console: GTS, Wi-Fi battles, Dream World, Dream Radar, Battle Videos, Union Room and Xtransceiver calls. The Pal Pad, the Vs. Recorder and the Unity Tower's list of floors open nothing.
+- The Tag Log opens nothing on Black and White. On Black 2 and White 2 it lists only Funfest Missions.
+- A save does not keep how far the machinery of a gym or a cave was moved. It starts again when you load.
+- Nobody has played them through by hand. A script finished Black and Black 2, and only the scenes of their own were run on White and White 2. They have not been tried on a phone, a Switch or a Steam Deck.
+
+Nobody has played the Generation 3 and 4 games through by hand yet either, so keep a second save slot. Link play between two devices and wireless are not there yet on any of them.
 
 ## Updating this release
 
-- 0.1.95 and 0.1.96 can install this version themselves on Windows, macOS and Linux. From an older version, install it by hand.
-- Coming from 0.1.95 or 0.1.96, there is nothing to reimport. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
-- Mods that ran on 0.1.96 load as before.
+- 0.1.95 and later can install this version themselves on Windows, macOS and Linux. From an older version, install it by hand.
+- Coming from 0.1.95 or later, there is nothing to reimport, except Black, White, Black 2 and White 2 if you had imported them. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Mods that ran on 0.1.97 load as before.
 
 ## Which file
 
