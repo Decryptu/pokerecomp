@@ -8,6 +8,7 @@ extends Gen2LauncherSheet
 ## nothing on the card is editable.
 
 signal chosen(path: String)
+signal files_chosen(paths: PackedStringArray)
 
 const MAX_ROWS: int = 400
 
@@ -17,6 +18,9 @@ var _save_name: String = ""
 var _list: VBoxContainer = null
 var _where: Label = null
 var _up: Gen2LauncherButton = null
+var _select_many: bool = false
+var _selected: PackedStringArray = []
+var _open_selected: Gen2LauncherButton = null
 
 
 static func browse(
@@ -25,11 +29,13 @@ static func browse(
 	dir: String,
 	extensions: PackedStringArray,
 	save_name: String = "",
+	select_many: bool = false,
 ) -> Gen2BrowseSheet:
 	var sheet := Gen2BrowseSheet.new()
 	sheet._theme = palette
 	sheet._extensions = extensions
 	sheet._save_name = save_name
+	sheet._select_many = select_many
 	sheet._build(title)
 	sheet._build_browser()
 	sheet.go_to(dir)
@@ -107,6 +113,16 @@ func _build_browser() -> void:
 	_up = Gen2LauncherButton.create(_theme, "Up", Gen2LauncherButton.Variant.NEUTRAL, &"back")
 	_up.pressed.connect(func() -> void: go_to(parent_of(_dir)))
 	add_action(_up)
+	if _select_many:
+		_open_selected = Gen2LauncherButton.create(
+			_theme, "Open selected", Gen2LauncherButton.Variant.PRIMARY
+		)
+		_open_selected.disabled = true
+		_open_selected.pressed.connect(func() -> void:
+			files_chosen.emit(_selected)
+			close()
+		)
+		add_action(_open_selected)
 	if not _save_name.is_empty():
 		var here: Gen2LauncherButton = Gen2LauncherButton.create(
 			_theme, "Save here", Gen2LauncherButton.Variant.PRIMARY, &"save"
@@ -144,13 +160,27 @@ func _row_button(row: Dictionary) -> Gen2LauncherButton:
 	button.clip_text = true
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var path: String = String(row["path"])
-	button.pressed.connect(func() -> void:
-		if folder:
-			go_to(path)
-		else:
-			_choose(path)
-	)
+	if folder:
+		button.pressed.connect(go_to.bind(path))
+	elif _select_many:
+		button.toggle_mode = true
+		button.set_pressed_no_signal(_selected.has(path))
+		button.set_glyph(&"check" if button.button_pressed else &"save")
+		button.toggled.connect(_toggle_file.bind(path, button))
+	else:
+		button.pressed.connect(_choose.bind(path))
 	return button
+
+
+func _toggle_file(selected: bool, path: String, button: Gen2LauncherButton) -> void:
+	if selected:
+		_selected.append(path)
+	else:
+		_selected.remove_at(_selected.find(path))
+	button.set_glyph(&"check" if selected else &"save")
+	_open_selected.disabled = _selected.is_empty()
+	_open_selected.text = "Open %d selected" % _selected.size() if not _selected.is_empty() \
+		else "Open selected"
 
 
 func _first_focus() -> Control:

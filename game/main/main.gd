@@ -51,9 +51,6 @@ var _quiet_check: bool = false
 
 var _importing: bool = false
 var _selected_game_id: StringName = &""
-## The game a re-import is replacing, so a cache is only overwritten by a dump
-## of the cartridge it already holds.
-var _reimport_game_id: StringName = &""
 ## The cartridge whose picture the open art dialog will replace.
 var _art_game_id: StringName = &""
 ## What the shelf says of each cartridge, read once: a save is parsed whole.
@@ -131,12 +128,12 @@ func _build() -> void:
 
 
 func _build_dialogs() -> void:
-	_file_dialog = _picker(
-		"Choose a cartridge dump",
-		_dump_filters(),
-	)
-	_file_dialog.file_selected.connect(_on_file_selected)
-	_file_dialog.canceled.connect(func() -> void: _reimport_game_id = &"")
+	var filters: PackedStringArray = _dump_filters()
+	# Android can hide unknown ROM MIME types when a known type like ZIP is present.
+	if OS.has_feature("android"):
+		filters.clear()
+	_file_dialog = _picker("Choose cartridge dumps", filters, FileDialog.FILE_MODE_OPEN_FILES)
+	_file_dialog.files_selected.connect(import_rom_paths)
 
 	_mod_dialog = _picker("Choose a mod .zip", PackedStringArray(["*.zip; Mod archive"]))
 	_mod_dialog.file_selected.connect(func(path: String) -> void: import_mod_path(path))
@@ -152,25 +149,23 @@ func _build_dialogs() -> void:
 	_update_http.request_completed.connect(_on_update_response)
 	add_child(_update_http)
 
-	# A window drop is the same import, so the OS file manager works wherever it
-	# offers one. Routing is by extension because the two imports validate very
-	# differently and neither should be handed the other's file.
 	var window: Window = get_window()
 	if not window.files_dropped.is_connected(_on_files_dropped):
 		window.files_dropped.connect(_on_files_dropped)
 
 
 func _dump_filters() -> PackedStringArray:
-	var filters: PackedStringArray = []
+	var patterns: PackedStringArray = ["*.zip"]
 	for extension: String in RomRegistry.EXTENSIONS:
-		filters.append("*.%s; Cartridge dump" % extension)
-	return filters
+		patterns.append("*.%s" % extension)
+	return PackedStringArray([", ".join(patterns) + "; Cartridge dumps and ZIP archives"])
 
 
-func _picker(title: String, filters: PackedStringArray) -> Gen2LauncherFilePicker:
-	var dialog: Gen2LauncherFilePicker = Gen2LauncherUI.file_picker(
-		_palette, title, FileDialog.FILE_MODE_OPEN_FILE, filters
-	)
+func _picker(
+	title: String, filters: PackedStringArray,
+	mode: FileDialog.FileMode = FileDialog.FILE_MODE_OPEN_FILE,
+) -> Gen2LauncherFilePicker:
+	var dialog: Gen2LauncherFilePicker = Gen2LauncherUI.file_picker(_palette, title, mode, filters)
 	add_child(dialog)
 	return dialog
 
@@ -271,17 +266,11 @@ func cache_state_for(game_id: StringName) -> StringName:
 	return RomCache.state(RomCache.directory_for(game_id, RomRegistry.sha1_for(game_id)))
 
 
-## Public driver used by tests and by non-interactive tooling. Awaitable because
-## the import gives the screen one frame to put its progress up before taking
-## the main thread for the rest of the job.
 func import_rom_path(path: String) -> void:
-	await _on_file_selected(path)
+	await import_rom_paths(PackedStringArray([path]))
 
 
-## Installs a mod archive and loads it without a restart, which is safe here
-## because the launcher is the one screen that exists before any world or
-## battle has been built. Public for the same reason [method import_rom_path]
-## is: a test drives the import without going through a native dialog.
+## Installs a mod archive and loads it without a restart.
 func import_mod_path(path: String, replace: bool = false) -> Dictionary:
 	var result: Dictionary = Gen2ModInstaller.install_zip(path, replace)
 	if bool(result.get("ok", false)):
@@ -537,7 +526,6 @@ func _reimport_action(
 		_palette, label, Gen2LauncherButton.Variant.PRIMARY, &"download"
 	)
 	button.pressed.connect(func() -> void:
-		_reimport_game_id = game_id
 		sheet.close()
 		_show_import_picker(game_id)
 	)
@@ -625,21 +613,7 @@ func _delete_cache(game_id: StringName) -> void:
 
 
 func _on_files_dropped(files: PackedStringArray) -> void:
-	if _importing:
-		return
-	for path: String in files:
-		var extension: String = path.get_extension().to_lower()
-		if extension == "zip":
-			import_mod_path(path)
-			return
-		if RomRegistry.EXTENSIONS.has(extension):
-			_on_file_selected(path)
-			return
-	_set_status(
-		&"error",
-		"Nothing to import there.",
-		"Drop a cartridge dump (.%s) or a mod .zip." % ", .".join(RomRegistry.EXTENSIONS),
-	)
+	await import_rom_paths(files, true)
 
 
 ## A small read-only view of the launcher state, useful for UI checks without
@@ -843,100 +817,147 @@ func _show_import_picker(game_id: StringName) -> void:
 		return
 	_set_status(
 		&"info",
-		"Choose a cartridge dump.",
-		"The importer identifies the cartridge by SHA-1, never by filename.",
+		"Choose cartridge dumps.",
+		"You can select multiple dumps and ZIP archives.",
 	)
 	_file_dialog.show_picker(
 		Vector2i(920, 620), Gen2OptionsStore.current().dump_dir(game_id)
 	)
 
 
-func _on_file_selected(path: String) -> void:
-	if _importing:
+func import_rom_paths(paths: PackedStringArray, dropped: bool = false) -> void:
+	if _importing or paths.is_empty():
 		return
 	_importing = true
 	_shelf.set_busy(true)
-	_shell.toast().set_progress(true, 0.0)
-	_set_status(&"busy", "Verifying cartridge...", path.get_file())
-	# A frame before the first of the work, so the toast is laid out rather than
-	# merely built. The tree's own signal rather than the rendering server's:
-	# `frame_post_draw` is never emitted on a headless run, where this would
-	# then wait for a frame that is never drawn.
-	await get_tree().process_frame
+	var imported: Dictionary[StringName, String] = {}
+	var errors: Array[String] = []
+	var offered: Array[StringName] = _offered()
+	for path: String in paths:
+		var name: String = path.uri_decode().get_file()
+		_show_import_progress("Verifying cartridge...", name)
+		await get_tree().process_frame
+		if not RomZip.matches(path):
+			await _import_candidate(RomFile.read_verified(path), path, name, offered, imported, errors)
+			continue
+		var archive: RomZip = RomZip.open(path)
+		if not archive.error.is_empty():
+			errors.append("%s — %s" % [name, archive.error])
+			continue
+		var entries: PackedInt32Array = archive.cartridge_entries()
+		if entries.is_empty() and dropped and paths.size() == 1 \
+			and Gen2ModInstaller.locate_root(archive.entries).get("ok", false):
+			_end_import()
+			import_mod_path(path)
+			return
+		await _import_archive(archive, entries, path, name, offered, imported, errors)
+	_finish_import(imported, errors)
 
-	var identity: Dictionary = RomVerifier.identify(path)
-	if identity["status"] != RomVerifier.Status.OK:
-		_finish_import(false, String(identity["message"]))
-		return
-	if not _offered().has(StringName(identity["id"])):
-		_finish_import(false, "%s is a dev cartridge. Settings > Advanced > Dev cartridges "
-			% identity["title"] + "puts it on the shelf.")
-		return
 
-	# A re-import replaces one cartridge's cache, so it only accepts that
-	# cartridge's own dump. Without this, choosing the wrong file from the
-	# manage sheet would quietly import a different one instead of saying so.
-	if not _reimport_game_id.is_empty() and StringName(identity["id"]) != _reimport_game_id:
-		var wanted: StringName = _reimport_game_id
-		_reimport_game_id = &""
-		_finish_import(false, "That dump is %s, not %s." % [
-			RomRegistry.title_for(StringName(identity["id"])), RomRegistry.title_for(wanted),
+func _import_archive(
+	archive: RomZip, entries: PackedInt32Array, path: String, name: String,
+	offered: Array[StringName], imported: Dictionary[StringName, String], errors: Array[String],
+) -> void:
+	if entries.is_empty():
+		errors.append("%s — No cartridge dumps found in the ZIP archive." % name)
+		return
+	for index: int in entries:
+		var source: String = "%s / %s" % [name, archive.entries[index]]
+		_show_import_progress("Verifying cartridge...", source)
+		await get_tree().process_frame
+		await _import_candidate(archive.read(index, source), path, source, offered, imported, errors)
+
+
+func _import_candidate(
+	verified: Dictionary, path: String, source: String, offered: Array[StringName],
+	imported: Dictionary[StringName, String], errors: Array[String],
+) -> void:
+	var rom: RomFile = verified.get("rom")
+	if rom == null:
+		errors.append("%s — %s" % [source, verified["message"]])
+		return
+	if imported.has(rom.id):
+		return
+	if not offered.has(rom.id):
+		errors.append("%s — Enable Dev cartridges in Settings > Advanced to import %s." % [
+			source, verified["title"],
 		])
 		return
-	_reimport_game_id = &""
-	_remember_dump_dir(identity["id"], path.get_base_dir())
 
-	var rom: RomFile = RomFile.open_verified(path)
-	if rom == null:
-		_finish_import(false, "The verified cartridge could not be read.")
-		return
-
-	_set_status(&"busy", "Checking table layout...", path.get_file())
-	# The layout check reads the whole overworld once, which is most of a second
-	# on a phone, and it is the last thing before the import proper.
+	_show_import_progress("Checking table layout...", source)
 	await get_tree().process_frame
 	var layout_check: Dictionary = RomImport.verify_layout(rom)
 	if not layout_check["ok"]:
-		_finish_import(false, String(layout_check["message"]))
+		errors.append("%s — %s" % [source, layout_check["message"]])
 		return
-
 	var result: Dictionary = await RomImport.import_rom(
-		rom, _on_import_progress, IMPORT_YIELD_MS
+		rom, _on_import_progress.bind(source), IMPORT_YIELD_MS
 	)
 	if not result["ok"]:
-		_finish_import(false, String(result["message"]))
+		errors.append("%s — %s" % [source, result["message"]])
 		return
-
-	var game_id: StringName = identity["id"]
-	GameRuntime.select_game(game_id)
-	_selected_game_id = game_id
-	_finish_import(true, RomImport.ready_message(result))
-	_refresh_games()
-	_shelf.focus_game(game_id)
-	var seated: Gen2Cartridge = _shelf.cartridge(game_id)
-	if seated != null:
-		seated.play_insert()
+	imported[rom.id] = RomImport.ready_message(result)
+	_remember_dump_dir(rom.id, path.get_base_dir())
 
 
-func _on_import_progress(stage: String, done: int, total: int) -> void:
+func _show_import_progress(title: String, source: String) -> void:
+	_shell.toast().set_progress(true, 0.0)
+	_set_status(&"busy", title, source.get_file().left(40))
+
+
+func _on_import_progress(stage: String, done: int, total: int, source: String) -> void:
 	if total > 0:
 		_shell.toast().set_progress(true, float(done) / float(total) * 100.0)
-	_set_status(&"busy", "%s, %d/%d" % [stage.capitalize(), done, total], "")
+	_set_status(&"busy", "%s, %d/%d" % [stage.capitalize(), done, total], source.get_file().left(40))
 
 
-func _finish_import(success: bool, message: String) -> void:
+func _end_import() -> void:
 	_importing = false
 	_shelf.set_busy(false)
 	_shell.toast().set_progress(false)
-	if not success:
+
+
+func _finish_import(imported: Dictionary[StringName, String], errors: Array[String]) -> void:
+	_end_import()
+	var game_id: StringName = &""
+	if not imported.is_empty():
+		game_id = imported.keys().back()
+		GameRuntime.select_game(game_id)
+		_selected_game_id = game_id
+	_refresh_games()
+	if not game_id.is_empty():
+		_shelf.focus_game(game_id)
+		var seated: Gen2Cartridge = _shelf.cartridge(game_id)
+		if seated != null:
+			seated.play_insert()
+
+	if errors.is_empty():
+		var detail: String = imported.values().front() if imported.size() == 1 \
+			else "%d cartridges imported." % imported.size()
+		_set_status(&"success", "Import complete.", detail)
+	else:
 		Gen2LauncherAudio.play(&"error")
-	_set_status(
-		&"success" if success else &"error",
-		"Import complete." if success else "Import stopped.",
-		message,
-	)
-	if _shell != null:
-		_shell.log_layers("import")
+		var title: String = "Import stopped." if imported.is_empty() else "Import finished with errors."
+		var summary: String = "%d imported, %d failed." % [imported.size(), errors.size()]
+		_set_status(&"error", title, summary)
+		_show_import_errors(title, summary, errors)
+	_shell.log_layers("import")
+
+
+func _show_import_errors(title: String, summary: String, errors: Array[String]) -> void:
+	var sheet: Gen2LauncherSheet = Gen2LauncherSheet.create(_palette, title)
+	sheet.body().add_child(Gen2LauncherUI.muted(_palette, summary))
+	for error: String in errors.slice(0, 30):
+		var message: Label = Gen2LauncherUI.muted(_palette, error)
+		message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sheet.body().add_child(message)
+	if errors.size() > 30:
+		sheet.body().add_child(Gen2LauncherUI.muted(
+			_palette, "%d more failures. See the diagnostic log." % (errors.size() - 30)
+		))
+	for error: String in errors:
+		print("Cartridge import: ", error)
+	sheet.open(self)
 
 
 func _set_status(kind: StringName, title: String, detail: String) -> void:
