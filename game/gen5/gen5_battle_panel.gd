@@ -165,11 +165,26 @@ func _ask_action(request: Dictionary) -> Dictionary:
 	_view.boxes.sway([_position(_asked)])
 	_view.watch()
 	(_page as Gen5BattlePage).staging.zoom(_position(_asked))
-	await _show_command(bool(request.get("bag", true)))
-	var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
-	buttons.enabled[Gen5PanelButtons.BAG] = request.get("bag", true)
-	var pressed: int = await _choose(buttons)
+	var shoot: Gen5Shoot = (_page as Gen5BattlePage).battle.shoot
+	var pressed: int = Gen5PanelButtons.BAG
+	while pressed == Gen5PanelButtons.BAG:
+		await _show_command(shoot != null or bool(request.get("bag", true)))
+		var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
+		buttons.enabled[Gen5PanelButtons.BAG] = shoot != null or request.get("bag", true)
+		pressed = await _choose(buttons)
+		if shoot == null:
+			break
+		if pressed == Gen5PanelButtons.BAG:
+			await _read_script(shoot)
 	return {"action": "cancel" if _later and pressed == Gen5PanelButtons.RUN else COMMANDS[pressed]}
+
+
+func _read_script(shoot: Gen5Shoot) -> void:
+	await _cover()
+	var screen := Gen5BattleScriptScreen.new(_page, (_page as Gen5BattlePage).state, by_keys)
+	_open_screen = screen
+	await screen.read(shoot, (_page as Gen5BattlePage).battle.clients[1].party.map(func(actor: Gen5Battler) -> Dictionary: return actor.record))
+	await _uncover()
 
 
 func _ask_move(request: Dictionary) -> Dictionary:
