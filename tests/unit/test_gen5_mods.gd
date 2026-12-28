@@ -160,3 +160,13 @@ func test_an_item_of_a_script_is_a_site_that_waits_for_the_story() -> void:
 		Gen4FieldTest.run(here)
 		assert_eq(here.state.item_counts(), {BALL: 5} if told else {}, "What the mod put there.")
 		here.close()
+
+
+func test_every_zones_table_has_a_number_of_its_own() -> void:
+	var numbers: Dictionary = {}
+	for zone: int in [61, 317, 573]:
+		for season: int in 4:
+			numbers[Gen2ContentOverlay.encounter_number(&"rustling_grass", 0, zone, season)] = true
+	assert_eq([numbers.size(), numbers.has(-1)], [12, false])
+	Gen2ModHost.instance().set_target_game(&"crystal")
+	assert_eq(Gen2ContentOverlay.encounter_number(&"grass", 0, 317), -1, "A byte is all that map numbers had.")
