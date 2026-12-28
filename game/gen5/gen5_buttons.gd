@@ -163,6 +163,16 @@ func is_chosen() -> bool: ## It blinks.
 	return _blink >= 0
 
 
+func settle() -> void: ## It has blinked, and may again.
+	_blink = -1
+	_light(lit)
+
+
+func wear(colours: Gen4Palette) -> void: ## Two other rows, or its own again.
+	for window: Gen4Window in _windows:
+		window.palette = colours if colours != null else _colours
+
+
 func lighten(sixteenths: int) -> void: ## Towards white, as `G2_SetBlendBrightness` does behind a question.
 	_colours.blend(0, Gen4Palette.ROW * 2, Color.WHITE, sixteenths, _own)
 

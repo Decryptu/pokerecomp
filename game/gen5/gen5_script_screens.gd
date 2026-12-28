@@ -12,7 +12,6 @@ const GREETINGS: Dictionary[StringName, String] = {
 	&"call_greeting_phrase_input": "greeting", &"call_happy_phrase_input": "happy_phrase", &"call_thanks_phrase_input": "thanks_phrase",
 }
 const PASSWORDS: Array[Array] = [[], [Vector2i(5, 34), Vector2i(8, 32)], [Vector2i(8, 9), Vector2i(10, 13)]] ## A bank and a line of [Gen5Words] each.
-const GEAR_PHRASES: String = "gear_phrases"
 const WORD_BITS: int = 0x7FF
 const PHRASES: String = "phrases" ## In [member Gen4State.extra].
 
@@ -72,7 +71,7 @@ func cmd_call_rival_name_input(_context: Gen5ScriptContext, values: PackedInt32A
 ## What the player says of oneself on the C-Gear, which is kept, or one or two words for whoever asked.
 func cmd_call_phrase_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
 	host.set_variable(values[3], 0)
-	var gear: Dictionary = state.extra.get_or_add(GEAR_PHRASES, {})
+	var gear: Dictionary = state.extra.get_or_add(Gen5Sentence.KEPT, {})
 	var many: int = maxi(values[0] - Asked.WORD + 1, 0)
 	var row: Dictionary = {"kind": "screen", "screen": "words", "many": many}
 	if many == 0:
