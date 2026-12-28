@@ -53,6 +53,7 @@ func open(action: StringName) -> void: ## In the dark.
 		&"help": _from_gear(Gen5GearHelpPage.new(_screen().page.data, _screen().field.state))
 		&"infrared", &"online", &"wireless": _gear_menu(action)
 		&"log", &"radar": _screen().come_back(false)
+		&"powers": _powers()
 		Gen5FieldMenu.MORE: _more({})
 		_: _back({})
 
@@ -116,6 +117,18 @@ func _after_gear_menu(result: Dictionary) -> void:
 	match result["action"]:
 		&"entralink": _to_field({"warp": true})
 		&"xtransceiver": _from_gear(Gen5CallSearchPage.new(_screen().field))
+		_: _screen().come_back(false)
+
+
+func _powers() -> void:
+	var field: Gen5Field = _screen().field
+	_open(Gen5PassPowerPage.new(field.data, field.state, field.powers, field.funfest.running()), _after_powers)
+
+
+func _after_powers(result: Dictionary) -> void:
+	match result["action"]:
+		&"power": _to_field({"power": int(result["number"])})
+		&"entralink": _to_field({"warp": true})
 		_: _screen().come_back(false)
 
 

@@ -189,6 +189,15 @@ func test_a_missions_draws_follow_from_its_seed() -> void:
 	assert_eq([0, 49, 50, 80, 99].map(func(roll: int) -> int: return Gen5FunfestPlaces._weighted(shares, 0, roll)), [5, 5, 6, 7, 7])
 
 
+func test_a_missions_log_forgets_its_oldest_entries() -> void:
+	var missions := Gen5Funfest.new(null)
+	missions.on = {"log": [], "read": 1, "score": 4}
+	for index: int in Gen5Funfest.MOST_LOGGED + 2:
+		missions._note(Gen5Funfest.Event.BEATEN, str(index), false)
+	assert_eq([missions.on.log.size(), missions.on.log[0].about, missions.on.log[0].score], [Gen5Funfest.MOST_LOGGED, "2", 4])
+	assert_eq(missions.on.read, 0, "What was not seen yet is still to come.")
+
+
 func test_a_survey_waits_for_its_hours() -> void:
 	var questions := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 0, 0, 24])
 	var survey := Gen5Survey.new(Gen4Files.from_members({&"table/survey_questions": [questions]}), _state(RomRegistry.BLACK))

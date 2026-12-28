@@ -186,6 +186,8 @@ func _ask(screen: StringName) -> void:
 		_field.host.give(said)
 	elif wish.has("warp"):
 		_field.run_task(Gen5Entralink.enter.bind(_field))
+	elif wish.has("power"):
+		_field.powers.use(_field, int(wish.power))
 	elif wish.has("retires"):
 		_field.run_task(_field.funfest.retire)
 	elif wish.has("use"):

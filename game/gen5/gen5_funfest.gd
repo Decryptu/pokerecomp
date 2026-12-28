@@ -175,7 +175,7 @@ func _note(event: int, about: String, counts: bool) -> void: ## `FunfestMissionL
 	log.append({"event": event, "about": about, "counts": counts, "score": on.score})
 	if log.size() > MOST_LOGGED:
 		log.pop_front()
-		on.read -= 1
+		on.read = maxi(on.read - 1, 0)
 
 
 func _counts(event: int, value: int) -> bool:
