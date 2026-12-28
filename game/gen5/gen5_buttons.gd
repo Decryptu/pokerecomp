@@ -32,6 +32,11 @@ var lit: bool = true: ## Whether the cursor is on this menu at all.
 	set(value):
 		lit = value
 		_light(value)
+var shown: bool = true:
+	set(value):
+		shown = value
+		for window: Gen4Window in _windows:
+			window.visible = value
 var _rows: Array ## `[text, value, ink]`, the ink if it is another; the last leaves if its fourth is true.
 var _area: Rect2i ## Of the first, in tiles.
 var _windows: Array[Gen4Window] = []

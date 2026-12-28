@@ -132,6 +132,7 @@ func get_dex_check_habitat_list(values: PackedInt32Array) -> bool:
 
 func do_give_running_shoes(_values: PackedInt32Array) -> void:
 	state.set_flag(RUNNING_SHOES)
+	field.player.shoes = true
 
 
 func do_box_unlock_wallpapers(values: PackedInt32Array) -> void:

@@ -1,8 +1,7 @@
 class_name Gen5EffectSounds
 extends RefCounted
 
-## The sounds and cries of a battle's animations, on five players of their own, and how they slide from
-## one side, pitch or volume to another (`BattleViewEffectVM_CommandPlaySE` and what follows it).
+## The sounds and cries of a battle's animations, on five players of their own (`BattleViewEffectVM_CommandPlaySE`).
 
 enum Pan { LEFT, RIGHT, MIDDLE }
 enum Slide { PITCH, VOLUME, PAN }

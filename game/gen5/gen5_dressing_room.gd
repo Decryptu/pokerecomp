@@ -1,8 +1,7 @@
 class_name Gen5DressingRoom
 extends RefCounted
 
-## What the pen does in the Musical's dressing room (`dup_fitting.c`): props are pulled off their [Gen5CostumeRing], laid about the stage and put on the
-## Pokémon. Counted in the display's frames.
+## What the pen does in the Musical's dressing room (`dup_fitting.c`), counted in the display's frames.
 
 signal heard(id: StringName)
 
@@ -338,9 +337,6 @@ func _wear(place: int) -> void:
 	for index: int in worn.size():
 		var over: float = WORN_BEHIND if props.is_behind(worn[index].number) else WORN_IN_HAND if worn[index].place in HANDS else WORN
 		worn[index].depth = over - index * PILE
-
-
-# While the player is asked whether that is all: worn props can be turned.
 
 
 func spread(by: int) -> void: ## `DressUpFitting_UpdateTransition`: the ring and the stage leave.

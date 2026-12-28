@@ -198,9 +198,6 @@ func _show_props() -> void:
 		_canvases[index].show_props(Array(lists[index], TYPE_OBJECT, &"RefCounted", Gen5CostumePiece))
 
 
-# The words on the upper screen.
-
-
 func _open_box() -> void:
 	top.drop(Upper.WORDS)
 	_box = Gen5Window.open(top, data, Upper.WORDS, WORDS)
@@ -249,9 +246,6 @@ func _tell_of_held() -> void:
 	_said = number
 	_say(_greeting() if number < 0 else Gen4Text.filled(_texts[Text.SUITS], {0: data.gen4_names(&"prop_names")[number + NAMES_FROM],
 			1: data.gen4_names(&"musical_words")[PART_WORDS + room.props.category(number)]}))
-
-
-# The visit.
 
 
 func _tell() -> void:
@@ -341,9 +335,6 @@ func _light_up() -> void:
 		_drop_buttons(mini(frame * 2, BUTTONS_BELOW))
 		var row: int = 24 * frame / ENDING + LAMP_ROWS.x
 		bottom.layer(Lower.QUESTION).repaint(LAMP, row if row <= LAMP_ROWS.y else LAMP_ROWS.z)
-
-
-# What the hand shows on the first visit.
 
 
 func _demonstrate() -> void:

@@ -6,6 +6,9 @@ extends RefCounted
 
 const CLOSE: StringName = &"close"
 const NONE: StringName = &""
+const MORE: StringName = &"more" ## Not the cartridge's: what mods add, and the way HOME.
+const MORE_LABEL: String = "START: MORE"
+const MORE_AREA := Rect2i(1, 21, 10, 3)
 const ARCHIVE: StringName = &"field_menu"
 const NAMES: Dictionary[StringName, int] = {&"pokedex": 1, &"pokemon": 2, &"bag": 3, &"save": 5, &"options": 6, &"retire": 10}
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 34, Gen5Layout.SECOND: 38}
@@ -64,10 +67,12 @@ var _bar: Gen5TouchBar
 var _cursor: Gen4Sprite
 var _icons: Array[Gen4Sprite] = []
 var _windows: Array[Gen4Window] = []
+var _more: Gen4Window
+var _wants_more: bool = false
 var _turn: int = 0
 
 
-func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor stands on [param from].
+func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor is on [param from].
 	_page = page
 	_actions = actions
 	at = maxi(actions.find(from), 0)
@@ -135,6 +140,10 @@ func _draw_entries(family: StringName, state: Gen4State) -> void:
 		var player: String = state.player_name if state.player_name != "" else NO_NAME
 		window.write(Gen5Font.of(_page.data), player if action == &"card" else texts[NAMES[action]], NAME_AT.x, NAME_AT.y)
 		_windows.append(window)
+	_more = _page.bottom.window(Layer.BAR, MORE_AREA, Row.NAMES)
+	_more.fill(0)
+	_more.colours(1, 2, 0)
+	_more.write(Gen5Font.of(_page.data), MORE_LABEL, 0, 5)
 	_cursor = _sprite(family, ICONS[family][&"cursor"], 2)
 
 
@@ -170,13 +179,14 @@ func _place(roll: int) -> void: ## All of it [param roll] rows down.
 		_windows[index].position = Vector2(NAME_SPOTS[index] * Nds2d.TILE + Vector2i(0, NAMES_DOWN + roll))
 		_icons[index].position = Vector2(_spot(index) + Vector2i(-ICON_LEFT, roll))
 	_bar.visible = roll == 0
+	_more.visible = roll == 0
 	info.visible = roll == 0
 	_page.bottom.layer(Layer.BAR).visible = roll == 0
 	_light()
 
 
 func _light() -> void:
-	var on: bool = _roll == 0 and (not by_pen or _state == State.CHOSEN)
+	var on: bool = _roll == 0 and (not by_pen or _state == State.CHOSEN) and not _wants_more
 	_cursor.visible = on
 	_cursor.position = Vector2(_spot(at))
 	_cursor.play(int(_state == State.CHOSEN))
@@ -197,7 +207,7 @@ func step(pad: Gen4Pad) -> StringName:
 		State.CHOSEN:
 			if _cursor.finished():
 				_state = State.DONE
-				return _actions[at]
+				return MORE if _wants_more else _actions[at]
 		State.LEAVING:
 			if _roll == HIDDEN:
 				_state = State.DONE
@@ -219,7 +229,16 @@ func _hear(pad: Gen4Pad) -> void:
 		_place(0)
 
 
+func _go_for_more() -> void:
+	_wants_more = true
+	_choose()
+
+
 func _pen(pad: Gen4Pad) -> bool:
+	if pad.touched_in(Rect2i(MORE_AREA.position * Nds2d.TILE, MORE_AREA.size * Nds2d.TILE)):
+		by_pen = true
+		_go_for_more()
+		return true
 	for index: int in _actions.size():
 		if pad.touched_in(Rect2i(_spot(index) + AREA.position, AREA.size)):
 			by_pen = true
@@ -235,6 +254,11 @@ func _keys(pad: Gen4Pad) -> void:
 			by_pen = false
 			_page.sound(MOVED)
 			_light()
+		if pad.hit(PokeButton.START):
+			_go_for_more()
+		return
+	if pad.hit(PokeButton.START):
+		_go_for_more()
 		return
 	for way: int in WAYS.size():
 		if pad.again(WAYS[way]):

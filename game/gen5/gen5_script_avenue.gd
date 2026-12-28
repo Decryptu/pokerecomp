@@ -82,40 +82,21 @@ func _current() -> Dictionary:
 func get_avenue_get_value(values: PackedInt32Array) -> Variant:
 	var of: Gen5Avenue = avenue()
 	var one: Dictionary = _current()
-	var what: int = values[0]
-	match what:
+	match values[0]:
 		Value.ACTOR:
 			return host.target.id if host.target != null else 0
 		Value.MUST_REPLACE:
 			return int(of.count(Who.ASSISTANT) == Gen5Avenue.ASSISTANTS and of.has(Gen5Avenue.Unlock.ASSISTANTS))
-		Value.MAY_CHANGE:
-			return int(of.of_shop(of.wanted_shop(one), 0) != of.store(one, 0) and not one.blocked)
-		Value.SOUVENIR:
-			return of.souvenir(one)
 		Value.NO_SHOPS:
 			return int(of.count(Who.KEEPER) == 0)
-		Value.JOB:
-			return int(one.get("role", one.get("job", 0)))
-		Value.FLAG:
-			return int(one.store.sold) & 1
 		Value.ALL_SHOPS:
 			return int(of.is_full())
-		Value.KIND:
-			return of.store(one, 0)
 		Value.RANKS:
 			return 2 ## Nobody here has an avenue of their own.
 		Value.OFFICE:
 			return int(of.has(Gen5Avenue.Unlock.OFFICE))
 		Value.CEILING:
 			return int(of.has(Gen5Avenue.Unlock.CEILING))
-		Value.INDEX:
-			return _place()[1]
-		Value.TYPE:
-			return _place()[0]
-		Value.FAME:
-			return _visits.own_words(one, 10)
-		Value.STAR:
-			return int(_place()[0] == Who.CUSTOMER and int(one.job) == Gen5Avenue.Job.STAR)
 		Value.SONG:
 			return of.of_rank(11)
 		Value.FULL:
@@ -124,6 +105,29 @@ func get_avenue_get_value(values: PackedInt32Array) -> Variant:
 			return of.of_rank(6) - FIRST_TITLE
 		Value.SHOPS:
 			return of.count(Who.KEEPER)
+	return _of_one(values[0], of, one)
+
+
+func _of_one(what: int, of: Gen5Avenue, one: Dictionary) -> Variant: ## About whom one talks to.
+	match what:
+		Value.MAY_CHANGE:
+			return int(of.of_shop(of.wanted_shop(one), 0) != of.store(one, 0) and not one.blocked)
+		Value.SOUVENIR:
+			return of.souvenir(one)
+		Value.JOB:
+			return int(one.get("role", one.get("job", 0)))
+		Value.FLAG:
+			return int(one.store.sold) & 1
+		Value.KIND:
+			return of.store(one, 0)
+		Value.INDEX:
+			return _place()[1]
+		Value.TYPE:
+			return _place()[0]
+		Value.FAME:
+			return _visits.own_words(one, 10)
+		Value.STAR:
+			return int(_place()[0] == Who.CUSTOMER and int(one.job) == Gen5Avenue.Job.STAR)
 	return _of_many(what)
 
 

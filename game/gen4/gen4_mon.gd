@@ -405,6 +405,12 @@ static func set_form(data: GameData, mon: Dictionary, form: int) -> void: ## Sha
 	calculate_stats(data, mon)
 
 
+static func close_flowers(data: GameData, party: Array) -> void: ## `Party_SetShayminForm`: back on the ground for the night.
+	for mon: Dictionary in party:
+		if int(mon["species"]) == SHAYMIN and int(mon["form"]) == 1:
+			set_form(data, mon, 0)
+
+
 static func update_held_form(data: GameData, mon: Dictionary) -> void: ## `Pokemon_SetArceusForm` and `Pokemon_SetGiratinaFormByHeldItem`: called when a held item changes hands.
 	if int(mon["species"]) == ARCEUS:
 		mon["form"] = int(PLATE_TYPES.get(hold_effect(data, mon), 0))

@@ -10,6 +10,7 @@ const AFTERWARDS: int = 0x4041 ## Set when a script then has more to tell.
 const GO_ON: int = 0x83B
 const OPENING := Vector2i(29, 30) ## The sequels' first two scripts, before the land is seen and after.
 const FIRST_ITEMS: Array[Array] = [[621, 437], [626, 437]] ## An Xtransceiver, by the player's gender, and a Pal Pad.
+const CLOCK_EVERY: int = 30
 const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
 
 var zone: int = -1
@@ -181,6 +182,7 @@ func store() -> void: ## Writes everything into [member state], ready to be save
 	memory["player"] = player.to_dict()
 	memory["phenomenon"] = encounters.phenomenon.to_dict()
 	memory["people"] = crowd.to_rows()
+	memory["weather"] = weather
 
 
 func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
@@ -195,6 +197,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	if idle() and not input.check():
 		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
+		if frame % CLOCK_EVERY == 0:
+			Gen5Days.catch_up(self)
 	sight.step()
 	crowd.heed(pad, sight.is_seen_by)
 	crowd.step_moves()
@@ -398,7 +402,7 @@ func enter_zone(to: Dictionary) -> void:
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
-	set_weather(Gen5ZoneWeather.of(self, zone), true)
+	set_weather(Gen5ZoneWeather.again(self, zone) if again else Gen5ZoneWeather.of(self, zone), true)
 	music.begin(zone)
 	camera.open(header.camera)
 	flare.choose(last)
@@ -453,7 +457,7 @@ func _load_zone(number: int) -> void:
 	header.area = lands.area_of(zone, header.area)
 	events = Gen5Events.parse(files.member(&"zone_event", header.events))
 	events.state = state
-	player.shoes = header.running
+	player.shoes = state.flag(Gen5ScriptProgress.RUNNING_SHOES)
 	crowd.season = season()
 	camera.limits = Gen5CameraLimits.of(files, header.boundary)
 	rails.enter_zone()

@@ -1,8 +1,7 @@
 class_name Gen5Still
 extends SubViewport
 
-## A screen's picture as it was last shown, kept while the screen goes on (`GX_SetCapture`): in the display's five bits, and without the brightness it
-## had been given.
+## A screen's picture as it was last shown (`GX_SetCapture`): in the display's five bits, without the brightness it had.
 
 const COPY: String = """
 shader_type canvas_item;

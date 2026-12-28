@@ -23,6 +23,7 @@ const LEAPS: Array[int] = [1, 3] ## Where a bike lands off a ramp, slow and fast
 
 var _family: StringName
 var _maps: Dictionary[int, Dictionary]
+var _tiles: Gen4FieldTiles
 var _matrices: Dictionary[int, Gen4Matrix] = {}
 var _blocks: Dictionary[int, PackedInt32Array] = {} ## Map to `block x, block z, land` of each of its blocks.
 var _lands: Dictionary[int, Array] = {} ## `land_data` member to `[behaviours, kinds, heights, layers]`.
@@ -31,16 +32,29 @@ var _lands: Dictionary[int, Array] = {} ## `land_data` member to `[behaviours, k
 func _init(files: Gen4Files, family: StringName, maps: Dictionary[int, Dictionary]) -> void:
 	_family = family
 	_maps = maps
-	var tiles := Gen4FieldTiles.new(family, files.member(&"table/tile_flags"))
+	_begin(files)
 	for number: int in maps:
 		_place(files, number, int(maps[number]["header"]["matrix"]))
 	var numbers: Array[int] = _lands.keys()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: _survey(files, tiles, _lands[numbers[index]], numbers[index]), numbers.size(), -1, true))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: _lands[numbers[index]].append_array(_survey(files, numbers[index])), numbers.size(), -1, true))
+
+
+func _begin(files: Gen4Files) -> void:
+	_tiles = Gen4FieldTiles.new(_family, files.member(&"table/tile_flags"))
+
+
+func _matrix(files: Gen4Files, _number: int, member: int) -> Gen4Matrix:
+	return Gen4Matrix.parse(files.member(&"map_matrix", member))
+
+
+func events(files: Gen4Files, number: int) -> Gen4Events: ## What stands on a map, and the scripts it starts by itself.
+	var header: Dictionary = _maps[number]["header"]
+	return Gen4Events.parse(files.member(&"zone_event", header["events"]), files.member(&"scr_seq", header["init_scripts"]))
 
 
 func _place(files: Gen4Files, number: int, member: int) -> void:
 	if not _matrices.has(member):
-		_matrices[member] = Gen4Matrix.parse(files.member(&"map_matrix", member))
+		_matrices[member] = _matrix(files, number, member)
 	var matrix: Gen4Matrix = _matrices[member]
 	var blocks := PackedInt32Array()
 	for at: int in matrix.lands.size():
@@ -50,7 +64,7 @@ func _place(files: Gen4Files, number: int, member: int) -> void:
 	_blocks[number] = blocks
 
 
-static func _survey(files: Gen4Files, tiles: Gen4FieldTiles, into: Array, member: int) -> void:
+func _survey(files: Gen4Files, member: int) -> Array: ## A land's row of [member _lands].
 	var land: Gen4Land = Gen4Land.parse(files.member(&"land_data", member))
 	var heights: Array = Gen4Heights.parse(land.plates).squares(SIDE, Gen4FieldGround.STEP_LIMIT)
 	var behaviours := PackedByteArray()
@@ -63,15 +77,15 @@ static func _survey(files: Gen4Files, tiles: Gen4FieldTiles, into: Array, member
 		var attribute: int = land.attributes[at]
 		behaviours[at] = attribute & 0xFF
 		if not known.has(attribute):
-			known[attribute] = _kind(tiles, attribute & 0xFF, attribute & Gen4Land.COLLISION != 0)
+			known[attribute] = _kind(attribute & 0xFF, attribute & Gen4Land.COLLISION != 0)
 		kinds[at] = known[attribute]
 	for at: int in heights[1]:
 		if kinds[at] != WALL:
 			kinds[at] |= APART
-	into.append_array([behaviours, kinds, heights[0], heights[1]])
+	return [behaviours, kinds, heights[0], heights[1]]
 
 
-static func _kind(tiles: Gen4FieldTiles, tile: int, blocked: bool) -> int:
+func _kind(tile: int, blocked: bool) -> int:
 	match tile:
 		Gen4FieldTiles.WATERFALL: return FALL | APART
 		Gen4FieldTiles.WHIRLPOOL: return NEEDS.find(Gen4FieldMoves.Id.WHIRLPOOL) | APART
@@ -83,7 +97,7 @@ static func _kind(tiles: Gen4FieldTiles, tile: int, blocked: bool) -> int:
 		return RIDDEN
 	if Gen4FieldTiles.WALLS.any(func(side: Array) -> bool: return side.has(tile)):
 		return PLAIN | APART
-	return WATER if tiles.surfable(tile) and not tiles.bridge_over_water(tile) else PLAIN
+	return WATER if _tiles.surfable(tile) and not _tiles.bridge_over_water(tile) else PLAIN
 
 
 func blocks_of(map: int) -> PackedInt32Array:

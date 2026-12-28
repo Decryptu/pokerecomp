@@ -584,6 +584,18 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
 		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],
 	},
+	&"geonet_countries": { ## In the order they are listed in, in words here and in bytes later; see [Gen5Geonet].
+		RomRegistry.BLACK: [219, 0x02185F7C, 520, 0x00000001],
+		RomRegistry.WHITE: [219, 0x02185F9C, 520, 0x00000001],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02091C4C, 130, 0x06030201],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02091C78, 130, 0x06030201],
+	},
+	&"geonet_regions": {
+		RomRegistry.BLACK: [NdsRom.ARM9, 0x0209F8A0, 632, 0x05020301],
+		RomRegistry.WHITE: [NdsRom.ARM9, 0x0209F8B8, 632, 0x05020301],
+		RomRegistry.BLACK2: [NdsRom.ARM9, 0x02091AB8, 764, 0x05020301],
+		RomRegistry.WHITE2: [NdsRom.ARM9, 0x02091AE4, 764, 0x05020301],
+	},
 	&"gear_lights": { ## How bright the C-Gear's lamps are, step by step: coming on, blinking, blinking twice.
 		RomRegistry.BLACK: [29, 0x021F3204, 175, 0x0A080400],
 		RomRegistry.WHITE: [29, 0x021F3224, 175, 0x0A080400],

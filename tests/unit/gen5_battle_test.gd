@@ -1,0 +1,102 @@
+class_name Gen5BattleTest
+extends GutTest
+## Battles of Generation 5 over a made-up cartridge, for the tests that fight them.
+
+const LEVEL: int = 50
+const STAT: int = 50
+const TACKLE: int = 33
+const QUICK_ATTACK: int = 98
+const FIRE: int = 1000
+const GRASS: int = 1001
+const GHOST: int = 1002
+const SPORE: int = 147
+
+
+class Cartridge:
+	extends GameData
+
+	var files: Gen4Files
+	var blank := PackedStringArray()
+
+	func _init() -> void:
+		id = &"black2"
+		generation = RomRegistry.GEN5
+		blank.resize(4000)
+		var lists := PackedByteArray()
+		lists.resize(0x400)
+		var growth := PackedInt32Array()
+		for level: int in 101:
+			growth.append(level * level * level)
+		files = Gen4Files.from_members({&"growtbl": [growth.to_byte_array()], &"table/battle_lists": [lists],
+			&"table/ai_item_parties": [lists], &"table/ai_absorbers": [lists], &"table/friendship_changes": [lists]})
+
+	func gen4_files() -> Gen4Files:
+		return files
+
+	func gen4_names(_bank: StringName) -> PackedStringArray:
+		return blank
+
+	func species(number: int) -> Dictionary: ## The higher its number, the faster.
+		return {"name": "", "growth_rate": 0, "abilities": [0, 0], "hidden_ability": 0, "types": [0, 0], "gender_ratio": 255, "friendship": 70, "weight": 100,
+			"stats": {"hp": STAT, "attack": STAT, "defense": STAT, "speed": number * 10, "sp_attack": STAT, "sp_defense": STAT},
+			"base_exp": 608, "learnset": [], "tmhm": [], "items": [0, 0, 0], "first_form": 0, "forms": 1}
+
+	func move(number: int) -> Dictionary:
+		var out: Dictionary = {"number": number, "pp": 35, "priority": int(number == QUICK_ATTACK), "condition": 0, "effect_chance": 0, "duration": 0,
+			"turns": [0, 0], "heal": 0, "target": 0, "stat_changes": [], "flags": 0, "effect": 0, "type": 0, "quality": 0, "class": 1, "power": 50,
+			"accuracy": 101, "hits": [0, 0], "critical": 0, "flinch": 0, "drain": 0}
+		out["type"] = {FIRE: Gen5Names.Type.FIRE, GRASS: Gen5Names.Type.GRASS, GHOST: Gen5Names.Type.GHOST}.get(number, 0)
+		return out
+
+	func item(_number: int) -> Dictionary:
+		return {}
+
+	func type_matchup(attacking: int, _defending: int, _foresight: bool = false) -> int: ## Fire is strong, Grass weak and Ghost without effect.
+		return {Gen5Names.Type.FIRE: 20, Gen5Names.Type.GRASS: 5, Gen5Names.Type.GHOST: 0}.get(attacking, 10)
+
+
+var _data := Cartridge.new()
+
+
+func _mon(species: int, move: int, level: int = LEVEL) -> Dictionary:
+	return Gen5Mon.create(_data, species, level, _dice(1), {"personality": 0, "nature": 0, "iv": 31, "moves": [move]})
+
+
+func _dice(value: int) -> Gen5Random:
+	var out := Gen5Random.new()
+	out.value = value
+	return out
+
+
+func _battle(mine: Array, theirs: Array, more: Dictionary = {}) -> Gen5Battle:
+	return Gen5Battle.new(_data, {"player": mine, "enemy": theirs, "type": Gen5BattleIds.TRAINER, "random": _dice(7), "no_experience": true,
+		"options": {"battle_style": 1}}.merged(more, true))
+
+
+func _reply(battle: Gen5Battle) -> Dictionary: ## The first move at the first target, and whoever can follow.
+	match str(battle.request["kind"]):
+		"action":
+			return {"action": "fight"}
+		"target":
+			return {"target": (battle.request["choices"] as Array)[0]}
+		"switch":
+			for slot: int in 6:
+				if slot < battle.clients[0].party.size() and slot not in battle.request["blocked"]:
+					return {"party": slot}
+		"yes_no":
+			return {"yes": true}
+		"rotation":
+			return {"turned": 0, "slot": 0}
+	return {"slot": 0}
+
+
+func _play(battle: Gen5Battle, turns: int = 100) -> Array[Dictionary]:
+	var out: Array[Dictionary] = battle.run()
+	while not battle.over and battle.turn < turns:
+		battle.answer(_reply(battle))
+		out.append_array(battle.run())
+	return out
+
+
+func _attackers(shown: Array[Dictionary]) -> Array:
+	return shown.filter(func(row: Dictionary) -> bool: return row["kind"] == "animation").map(func(row: Dictionary) -> int: return row["attacker"])

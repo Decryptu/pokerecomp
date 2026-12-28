@@ -44,13 +44,18 @@ func _row(code: int) -> int:
 	return _at.get(code, FIRST + NOBODY * ROW)
 
 
-static func of_mon(files: Gen4Files, species: int, form: int, sex: int) -> int: ## The code of a Pokémon that walks about (`GetPokemonFieldOBJCODE`).
+static func of_mon(files: Gen4Files, species: int, form: int, sex: int) -> int: ## The code of a Pokémon that walks about (`GetPokemonFieldOBJCODE`), the first one's for whoever has none.
+	var out: int = walking(files, species, form, sex)
+	return out if out >= 0 else files.member(&"walking_mons", 0).decode_u16(6)
+
+
+static func walking(files: Gen4Files, species: int, form: int, sex: int) -> int: ## -1 for whoever has none.
 	var rows: PackedInt32Array = files.member(&"walking_mons", 0).to_int32_array()
 	for at: int in range(0, rows.size() - 1, 2):
 		var for_sex: int = rows[at] >> 16
 		if rows[at] & 0xFFFF == species and (for_sex == ANY_SEX or for_sex == sex) and rows[at + 1] & 0xFFFF == form:
 			return rows[at + 1] >> 16 & 0xFFFF
-	return rows[1] >> 16 & 0xFFFF
+	return -1
 
 
 static func portrait(data: GameData, code: int) -> ImageTexture: ## As they stand looking at one; null for a model.

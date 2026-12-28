@@ -51,7 +51,7 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	_learning = data.gen4_names(&"battle_learning")
 	_answers = data.gen4_names(&"battle_choices")
 	_view = Gen5EvolutionView.new(self, mon, into)
-	_view.enter()
+	_view.draw_curtain()
 	_view.ticked.connect(_on_tick)
 	_view.came_apart.connect(_on_apart)
 	_view.came_together.connect(_on_together)
@@ -105,7 +105,7 @@ func _tell() -> void:
 	await wait(DARK_FOR)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = 0
-	await _enter()
+	await _view.open_curtain()
 	await _say(_line(_texts[Text.WHAT], [mon["nickname"]]))
 	await _pressed()
 	_talk.close_box()
@@ -131,18 +131,6 @@ func _tell() -> void:
 	finish({"evolved": not _view.stopped})
 
 
-func _enter() -> void:
-	for actor: Gen4Sprite in _view.actors:
-		actor.speed = Gen4Sprite.SPEED
-	while _view.actors.any(func(actor: Gen4Sprite) -> bool: return not actor.finished()):
-		await stepped
-	for actor: Gen4Sprite in _view.actors:
-		actor.queue_free()
-	_view.actors.clear()
-
-
-# --- The sounds of it -------------------------------------------------------------------------------------------------
-
 func _on_apart() -> void:
 	music(&"SEQ_BGM_KOUKAN")
 	_moving = true
@@ -165,8 +153,6 @@ func _on_tick() -> void:
 		sound(SOUNDS[_count])
 	_count += 1
 
-
-# --- What is said -----------------------------------------------------------------------------------------------------
 
 static func _line(text: String, words: Array) -> String:
 	var values: Dictionary = {}
@@ -198,8 +184,6 @@ func _ask(entries: Array[Choice], move: String) -> bool: ## The first one.
 	return first
 
 
-# --- What it becomes --------------------------------------------------------------------------------------------------
-
 func _become() -> void:
 	var before: String = mon["nickname"]
 	var shell: bool = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool:
@@ -223,8 +207,6 @@ static func register(from: GameData, saved: Gen4State, one: Dictionary) -> void:
 	for record: int in [EVOLVED, EVOLVED_TOO]:
 		Gen5Counts.add(Gen5Layout.family(from.id), saved, record)
 
-
-# --- Moves ------------------------------------------------------------------------------------------------------------
 
 func _teach(move: int) -> void:
 	if (mon["moves"] as Array).any(func(known: Variant) -> bool: return int(known) == move):

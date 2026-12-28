@@ -190,7 +190,7 @@ func _write_mon() -> void:
 	var moves: Array = mon["moves"]
 	for index: int in 4:
 		var move: int = int(moves[index]) if index < moves.size() else 0
-		_paper.write(_font, data.gen4_names(&"move_names")[move], index % 2 * MOVE_APART.x, LINES[3] + index / 2 * MOVE_APART.y)
+		_paper.write(_font, Gen4Records.move_name(data, move), index % 2 * MOVE_APART.x, LINES[3] + index / 2 * MOVE_APART.y)
 	var gender: int = Gen4Mon.gender(data, mon)
 	if gender != Gen4Mon.GENDERLESS and int(mon["species"]) not in NAMED_BY_GENDER:
 		var male: bool = gender == Gen4Mon.GENDER_MALE

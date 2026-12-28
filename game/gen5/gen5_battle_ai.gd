@@ -477,7 +477,7 @@ func _ai_guess_ability() -> int: ## `GuessAbility`: sure of its own side's, and 
 	_ai_guessed = mon.species
 	var kind: Dictionary = Gen5Mon.record(data, mon.species, mon.form)
 	var could: Array = ((kind["abilities"] as Array) + [kind["hidden_ability"]]).filter(func(one: Variant) -> bool: return int(one) != 0)
-	return int(could[script_random.below(could.size())])
+	return int(could[script_random.below(could.size())]) if not could.is_empty() else 0
 
 
 func _ai_load_true_ability() -> void:

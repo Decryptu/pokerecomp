@@ -1,8 +1,7 @@
 class_name Gen5BattlePartyScreen
 extends Gen4BattlePartyScreen
 
-## The party on the lower screen of a battle in Generation 5 (`select_party_list_main.c`). What an item does is only told
-## by the battle, once its turn has come.
+## The party on the lower screen of a battle (`select_party_list_main.c`); what an item does is told by the battle later.
 
 const Member := Gen5BattlePartyLayout.Member
 const Word := Gen5BattlePartyLayout.Word

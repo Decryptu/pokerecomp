@@ -46,12 +46,17 @@ const POWERS: Dictionary[Gen5PassPowers.Effect, String] = {
 	Gen5PassPowers.Effect.LESS_EXP: "experience_power", Gen5PassPowers.Effect.MORE_EXP: "experience_power", Gen5PassPowers.Effect.PRIZE_MONEY: "prize_power",
 	Gen5PassPowers.Effect.CAPTURE: "capture_power", Gen5PassPowers.Effect.BEFRIEND: "friendship_power",
 }
+const FROM_MODS: Array[String] = ["method", "mod_tag", "visible_encounter"]
 const GIVEN_LEVELS := Vector3i(65, 5, 100) ## The least a Pokémon once given away comes back with, how much it has grown, and the most.
 
 
 static func of_field(field: Gen5Field, row: Dictionary) -> Dictionary: ## From the request of [method Gen5FieldBattles.fight].
 	var asked: Dictionary = row["setup"]
 	var own: Dictionary = player(field.data, field.state, place(field))
+	own["zone"] = field.zone
+	for key: String in FROM_MODS:
+		if asked.has(key):
+			own[key] = asked[key]
 	if asked.has("player"):
 		return _hall(field, own, asked)
 	match int(asked["kind"]):

@@ -1,8 +1,7 @@
 class_name Gen5EffectEmitters
 extends RefCounted
 
-## The particles of a battle's animations: which files are open, and where what a script lets out of them
-## begins, points and goes (`BattleViewEffectVM_InitEmitter` and the callbacks beside it).
+## The particles of a battle's animations: the open files, and where what comes out of them goes (`BattleViewEffectVM_InitEmitter`).
 
 enum At { THERE = 8, ATTACKER, ATTACKER_TURNED, DEFENDER, DEFENDER_TURNED, ATTACKER_SEEN, PAIR, PAIR_AHEAD = 18 } ## After the eight positions; the last two begin four places each of a double battle.
 enum Seen { ON_STAGE, TURNED, ON_SCREEN, FROM_SCREEN } ## Whether it is let out on the stage or on the flat screen before it.
@@ -70,8 +69,6 @@ var _machine: Gen5EffectMachine
 func _init(machine: Gen5EffectMachine) -> void:
 	_machine = machine
 
-
-# --- The files ------------------------------------------------------------------------------------------------------
 
 func load_file(with: PackedInt32Array) -> void:
 	var number: int = _file(with[0])
@@ -145,8 +142,6 @@ func _file(number: int) -> int: ## `GetBallParticleId`.
 		return number + (ball - 1 if ball < CHERISH_BALL else DREAM_CAST if ball == DREAM_BALL else LATER_CAST)
 	return number + (ball - 1) * BURSTS.size()
 
-
-# --- What is let out ------------------------------------------------------------------------------------------------
 
 static func _order(from: int, to: int) -> Order:
 	var out := Order.new()

@@ -27,6 +27,10 @@ static func own(data: GameData) -> Array: ## The cartridge's, for [method GameDa
 	return WHO.map(func(species: int) -> Dictionary: return {"species": species, "level": LEVEL}) if Gen5Layout.family(data.id) == Gen5Layout.FIRST else []
 
 
+func slots() -> int: ## How many may wander.
+	return WHO.size() if _field.family == Gen5Layout.FIRST else 0
+
+
 func mood(which: int) -> Mood:
 	return int((memory.get(str(which), {}) as Dictionary).get("mood", Mood.ASLEEP)) as Mood
 
@@ -74,6 +78,10 @@ func _move(which: int, but: int = -1) -> void: ## `MOVE_POKEMON_MoveToNeighbor`
 
 func zone_of(which: int) -> int: ## -1 for one that is nowhere.
 	return ROUTES[int(memory[str(which)].at)] if mood(which) == Mood.AWAKE and int(memory[str(which)].at) < NOWHERE else -1
+
+
+func any_awake() -> bool:
+	return range(WHO.size()).any(func(which: int) -> bool: return mood(which) == Mood.AWAKE)
 
 
 func storm_in(zone: int) -> int: ## The weather of theirs, or -1.

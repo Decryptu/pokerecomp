@@ -1,8 +1,7 @@
 class_name Gen5EffectActors
 extends RefCounted
 
-## The flat sprites of a battle's animations, over its scene: pictures from [constant ARCHIVE] and the ball
-## that is thrown (`btlv_clact.c`).
+## The flat sprites of a battle's animations, pictures from [constant ARCHIVE] and the ball that is thrown (`btlv_clact.c`).
 
 const ARCHIVE: StringName = &"batt_bg"
 const MOST: int = 3

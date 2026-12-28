@@ -49,7 +49,7 @@ func trainers(how: Dictionary) -> void:
 		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0),
 		"stronger": _field.funfest.stronger() if how.flags & STRONGER != 0 else 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
-		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
+		"level_difference": Gen5Keys.level_difference(_field.state, _field.header), "mod_tag": how.get("mod_tag", &""),
 	})
 
 
@@ -70,11 +70,12 @@ static func _wanted(flags: int, can_shine: bool) -> Dictionary: ## `EventWildBat
 	return out
 
 
-func show_catching() -> void:
+func show_catching(foe: Vector2i = Vector2i.ZERO) -> void: ## [param foe] is another species and its level.
 	var both: Array = []
-	for row: Array in SHOWN:
+	for row: Array in [SHOWN[0], SHOWN[1] if foe.x == 0 else [foe.x, foe.y, []]]:
 		var mon: Dictionary = Gen5Mon.create(_field.data, row[0], row[1], _field.state.random)
-		mon.merge({"moves": [], "pp": [], "pp_ups": []}, true)
+		if not (row[2] as Array).is_empty():
+			mon.merge({"moves": [], "pp": [], "pp_ups": []}, true)
 		for move: int in row[2]:
 			Gen5Mon.add_move(_field.data, mon, move)
 		both.append(mon)

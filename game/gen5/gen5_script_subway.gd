@@ -2,12 +2,15 @@ class_name Gen5ScriptSubway
 extends Gen5ScriptHall
 ## The Battle Subway's commands (`scrcmd_bsubway.c`). Every question about wireless or Wi-Fi is told no.
 
-enum Tool { LINE_HERE, SWITCH_OFF, FORGET_PLAY, IS_KEPT, STAY_HERE, BE_OFF, STREAK, GIVE_UP, CAR_KEPT, CAR = 11, OWN_LOOK, HIDE, IS_CLEARED, CLEAR, PARTNER_MET, MEET_PARTNER,
-	TRAIN, TRAIN_MOVES, TRAIN_HIDDEN, KEPT_LINE, IS_MULTI, SET_HEIGHT, ON_GROUND, IS_THERE, PASSENGER_SAYS, WIFI_RANK, STAGE = 30, PARTNER_LOOK, HAS_BOX, NO_TRAIN = 34, FACE, STAND_STILL,
-	IS_BOARDED = 38, HAS_GIFT, GIFT_BEFORE, GIFT_AFTER, GIFT, YES_NO = 44, TO_LINE_HERE, SET_RESULTS = 100, RESULTS, RECORDS = 111, PICK = 300, PICKED, IS_OVER = 303, LOSE, WIN, REST, MAKE_TRAINERS,
-	TRAINER_LOOK, FIGHT, LINE, SET_BOSS, BOSS, GIVE_POINTS, SET_PARTNER, PARTNER, DRAW, SLOT, SAYS_ABOVE = 320, KEEP_TEAM, TO_LINE_KEPT, LOAD_TEAM, USE_BOX, IS_SUPER = 326, PASSENGERS = 329,
-	SET_SYNC, SYNC, HAS_WON, FORGET_WIN, VOICES, MAKE_PARTNERS, SPECIES, CAN_ENTER = 339, RULES = 341, TEAM_SIZE, GET_OFF = 349, STILL, TRAINER, SAYS_BELOW, NO_VIDEO = 355, USES_BOX,
-	ADVANCE, WINS, BOARD, FIRST_ENTRY = 403, SECOND_ENTRY, MATCH = 409, NO_CONNECTION = 415 }
+enum Tool {
+	LINE_HERE, SWITCH_OFF, FORGET_PLAY, IS_KEPT, STAY_HERE, BE_OFF, STREAK, GIVE_UP, CAR_KEPT, CAR = 11, OWN_LOOK, HIDE, IS_CLEARED, CLEAR, PARTNER_MET,
+	MEET_PARTNER, TRAIN, TRAIN_MOVES, TRAIN_HIDDEN, KEPT_LINE, IS_MULTI, SET_HEIGHT, ON_GROUND, IS_THERE, PASSENGER_SAYS, WIFI_RANK, STAGE = 30,
+	PARTNER_LOOK, HAS_BOX, NO_TRAIN = 34, FACE, STAND_STILL, IS_BOARDED = 38, HAS_GIFT, GIFT_BEFORE, GIFT_AFTER, GIFT, YES_NO = 44, TO_LINE_HERE,
+	SET_RESULTS = 100, RESULTS, RECORDS = 111, PICK = 300, PICKED, IS_OVER = 303, LOSE, WIN, REST, MAKE_TRAINERS, TRAINER_LOOK, FIGHT, LINE, SET_BOSS,
+	BOSS, GIVE_POINTS, SET_PARTNER, PARTNER, DRAW, SLOT, SAYS_ABOVE = 320, KEEP_TEAM, TO_LINE_KEPT, LOAD_TEAM, USE_BOX, IS_SUPER = 326, PASSENGERS = 329,
+	SET_SYNC, SYNC, HAS_WON, FORGET_WIN, VOICES, MAKE_PARTNERS, SPECIES, CAN_ENTER = 339, RULES = 341, TEAM_SIZE, GET_OFF = 349, STILL, TRAINER,
+	SAYS_BELOW, NO_VIDEO = 355, USES_BOX, ADVANCE, WINS, BOARD, FIRST_ENTRY = 403, SECOND_ENTRY, MATCH = 409, NO_CONNECTION = 415,
+}
 
 const RIDE: int = 300 ## From here on, somebody has to be on their way.
 const AWAY: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x966, Gen5Layout.SECOND: 0x965} ## The save goes on at the next zone instead.
@@ -100,6 +103,13 @@ func _about_line(tool: Tool, value: int) -> Variant: ## The record and where the
 			return subway.cleared(value)
 		Tool.CLEAR:
 			subway.clear_line(value)
+		_:
+			return _about_line_kept(tool, value)
+	return null
+
+
+func _about_line_kept(tool: Tool, value: int) -> Variant:
+	match tool:
 		Tool.PARTNER_MET:
 			return subway.flag(Gen5Subway.Flag.PARTNER_MET)
 		Tool.MEET_PARTNER:
@@ -190,18 +200,29 @@ func _about_ride(tool: Tool, value: int) -> Variant:
 			return subway.looks_of(int(subway.foes[value]["class"])) if value < subway.foes.size() else Gen5Hall.STRANGER
 		Tool.LINE:
 			return subway.mode()
+		Tool.GIVE_POINTS:
+			return subway.give_points()
+		Tool.DRAW:
+			subway.draw_trainers()
+		Tool.IS_SUPER:
+			return Gen5Subway.is_super(subway.mode())
+		Tool.PASSENGERS:
+			_seat_passengers()
+		_:
+			return _about_run(tool, value)
+	return null
+
+
+func _about_run(tool: Tool, value: int) -> Variant: ## What the ride under way keeps.
+	match tool:
 		Tool.SET_BOSS:
 			subway.run["boss"] = value != 0
 		Tool.BOSS:
 			return subway.run["boss"]
-		Tool.GIVE_POINTS:
-			return subway.give_points()
 		Tool.SET_PARTNER:
 			subway.run["partner"] = value
 		Tool.PARTNER:
 			return subway.run["partner"]
-		Tool.DRAW:
-			subway.draw_trainers()
 		Tool.SLOT:
 			return subway.run["slots"][value] if value < subway.run["slots"].size() else Gen5Subway.NO_SLOT
 		Tool.LOAD_TEAM:
@@ -210,10 +231,6 @@ func _about_ride(tool: Tool, value: int) -> Variant:
 			subway.run["box"] = value != 0
 		Tool.USES_BOX:
 			return subway.run["box"]
-		Tool.IS_SUPER:
-			return Gen5Subway.is_super(subway.mode())
-		Tool.PASSENGERS:
-			_seat_passengers()
 		Tool.SET_SYNC:
 			_sync = value
 		Tool.SYNC:

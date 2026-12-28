@@ -13,7 +13,7 @@ const BANKS: Dictionary = { ## Message bank numbers: Black and White's, then Bla
 	&"trainer_messages": [189, 381], &"trainer_classes": [191, 383], &"trainer_classes_with_articles": [283, 485],
 	&"trade_names": [35, 37], &"pass_powers": [160, 263], &"countries": [231, 438], &"hobbies": [43, 49], &"survey_answers": [0, 0],
 	&"medal_names": [-1, 83], &"medal_ranks": [-1, 84],
-	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
+	&"battle_moves": [13, 16], &"battle_sided": [14, 18], &"battle_plain": [15, 19], &"battle_shoot": [-1, 17], &"battle_screen": [16, 20], &"battle_learning": [204, 401],
 	&"battle_choices": [233, 440], &"battle_demonstration": [20, 23], &"dream_capture": [86, 106], &"facility_messages": [184, 376],
 	&"battle_input": [12, 21], &"battle_bag": [17, 1], &"battle_party": [18, 2],
 	&"special_places": [92, 112], &"event_places": [90, 110], &"giver_places": [91, 111], &"memo": [188, 380], &"ribbon_names": [170, 361],
@@ -49,6 +49,16 @@ static func bank_number(id: StringName, name: StringName) -> int:
 
 static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedStringArray:
 	return Gen5Text.bank(files.member(&"msg", bank_number(id, name)))
+
+
+static func word(data: GameData, bank: StringName, index: int) -> String: ## One of a bank of names, with those of mods past its end.
+	match bank:
+		&"move_names": return Gen4Records.move_name(data, index)
+		&"species_names": return Gen4Records.species_name(data, index)
+		&"type_names": return Gen4Records.type_name(data, index)
+		&"item_names": return Gen4Records.item_text(data, index)
+	var names: PackedStringArray = data.gen4_names(bank)
+	return names[index] if index < names.size() else ""
 
 
 static func eye_song(files: Gen4Files, trainer_class: int) -> int: ## Heard when one of the class sees the player.

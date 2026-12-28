@@ -1,8 +1,7 @@
 class_name Gen5XtransceiverPage
 extends Gen5StoryPage
 
-## A call that the story makes on the Xtransceiver (`local_tvt_sys.c`, `local_tvt_scriptmode.c`): a small script says who is on the
-## line and who talks when. The first pair's name a place, the sequels' the zone each is in.
+## A call that the story makes on the Xtransceiver (`local_tvt_sys.c`, `local_tvt_scriptmode.c`), told by a small script.
 
 enum { END, TALK, WAIT, SOUND, HUSH } ## A script's commands.
 const COMMAND: int = 4

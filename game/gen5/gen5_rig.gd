@@ -1,8 +1,7 @@
 class_name Gen5Rig
 extends RefCounted
 
-## A Generation 5 sprite made of parts (`MultiCellSprite`): one sheet of indices, the rectangles its
-## cells cut from it, and the motions of its parts and of the whole. Every [Gen5Puppet] of it shares one.
+## A sprite made of parts (`MultiCellSprite`): its sheet, the cells cut from it and the motions, which every [Gen5Puppet] of it shares.
 
 const FX: float = 4096.0
 const UNIT: float = 256.0 ## What a place in the file counts a pixel for.
@@ -12,6 +11,8 @@ const MARKS: int = 8 ## then in each cell the numbers of its marks,
 const MARK: int = 20 ## and last a row for each of them.
 const MARK_TURN: int = 0x800
 const NONE: int = 0xFF ## No animation to rest in.
+const STILL_TIME: int = 60 ## Of a round in which nothing moves.
+const STANDS_BELOW: int = 4 ## Pixels from its place to its last line, as with most.
 
 var sheet: Image ## R8.
 var colours := PackedByteArray() ## Sixteen, as [method Nds2d.palette] gives them.
@@ -42,6 +43,21 @@ static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, bod
 		out._read_marked(info)
 	else:
 		out._read(info)
+	return out
+
+
+static func whole(picture: Image, palette: PackedByteArray) -> Gen5Rig: ## One still picture, that stands on its last line.
+	var out := Gen5Rig.new()
+	var extent: Vector2i = picture.get_size()
+	var still: Dictionary = {"mode": 1, "loop": 0, "frames": [{"cell": 0, "time": STILL_TIME, "x": 0, "y": 0, "turn": 0, "scale_x": 1.0, "scale_y": 1.0}]}
+	out.sheet = picture
+	out.colours = Nds2d.palette(palette)
+	out.motions = [still]
+	out.bodies = [{"tracks": 1, "nodes": [{"track": 0, "sequence": 0, "x": 0, "y": 0, "goes_on": false}]}]
+	out.acts = [still]
+	out.size = PokeContentArt.used(picture).size
+	out.middle = Vector2i(0, STANDS_BELOW)
+	out.cells = [[[Rect2(-extent.x / 2.0, STANDS_BELOW - extent.y, extent.x, extent.y), Rect2(Vector2.ZERO, extent), false]]]
 	return out
 
 

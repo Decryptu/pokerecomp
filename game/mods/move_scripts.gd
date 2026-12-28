@@ -1,5 +1,5 @@
 class_name ModMoveScripts
-extends RefCounted # What [Gen3MoveScripts] and [Gen4MoveScripts] share: the move effects mods write as lists of battle script steps, in the form of `docs/MODS.md`, and the steps only a mod has.
+extends RefCounted # What [Gen3MoveScripts], [Gen4MoveScripts] and [Gen5MoveScripts] share: the move effects mods write as lists of battle script steps, in the form of `docs/MODS.md`, and the steps only a mod has.
 
 const OTHER_EFFECT: String = "effect:" # Before the number of the effect whose own script a list names.
 
