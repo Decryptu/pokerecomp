@@ -11,7 +11,7 @@ const NOWHERE: int = Gen5PanelButtons.NOWHERE
 const COMMANDS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const STRUGGLE: int = 165
 const MAPS := { ## Members of `batt_obj`, as the sequels number them.
-	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
+	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
 }
 const NO_MOVE: int = 463
 const MOVE_COLOURS: Array[int] = [464, 470, 473, 471, 472, 476, 475, 477, 479, 465, 466, 468, 467, 469, 478, 474, 480] ## By type.
@@ -165,6 +165,9 @@ func _ask_action(request: Dictionary) -> Dictionary:
 	_view.boxes.sway([_position(_asked)])
 	_view.watch()
 	(_page as Gen5BattlePage).staging.zoom(_position(_asked))
+	if request.get("dream", false):
+		await _show_dream()
+		return {"action": ["bag", "run"][await _choose(Gen5PanelButtons.dreamt())]}
 	var shoot: Gen5Shoot = (_page as Gen5BattlePage).battle.shoot
 	var pressed: int = Gen5PanelButtons.BAG
 	while pressed == Gen5PanelButtons.BAG:
@@ -412,6 +415,17 @@ func _show_command(bag: bool) -> void:
 	await art.still()
 	art.let_see(true, true, false)
 	_see_icons(true)
+	_screen = Screen.COMMAND
+
+
+func _show_dream() -> void:
+	_clear()
+	_open(MAPS["bag_or_run"], MAPS["answers"])
+	_light_bag(true)
+	art.let_see(true, false, true)
+	art.raise(Vector2i(0, MOVES_SEEN.y))
+	await art.still()
+	art.let_see(true, true, false)
 	_screen = Screen.COMMAND
 
 

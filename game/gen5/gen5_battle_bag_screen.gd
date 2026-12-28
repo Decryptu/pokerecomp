@@ -94,6 +94,17 @@ func _join() -> void:
 		_finger = Gen5BattleFinger.new(page, FINGER_ROW, Gen5BattleFinger.ON_BAG)
 
 
+func pick() -> int:
+	if not _asked.get("only_balls", false):
+		return await super()
+	pocket = Pocket.BALLS
+	_open(&"pocket", _place().y)
+	await fade(true)
+	var item: int = await _browse()
+	await shut()
+	return item
+
+
 func _lesson() -> bool:
 	return _fight.type == Gen5BattleIds.TUTORIAL
 

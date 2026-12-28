@@ -82,6 +82,14 @@ static func command(later: bool) -> Gen5PanelButtons: ## [param later]: there is
 	return out
 
 
+static func dreamt() -> Gen5PanelButtons: ## The bag, or leaving a Pokémon of the Entree Forest.
+	var out := Gen5PanelButtons.new()
+	for index: int in 2:
+		out._add(COMMANDS[[BAG, RUN][index]], COMMAND_ROWS[[BAG, RUN][index]])
+		out._stop(index, [NOWHERE, NOWHERE, 0 if index == 1 else NOWHERE, 1 if index == 0 else NOWHERE])
+	return out
+
+
 static func moves(more: Array[int], struggle: bool = false, shift: bool = false) -> Gen5PanelButtons: ## [param more] has which of the last buttons are there.
 	var out := Gen5PanelButtons.new()
 	for index: int in MOVES.size():
