@@ -6,7 +6,8 @@ extends RefCounted
 enum Part { FRAME, NUMBERS, BAR, LOST, EXP }
 const NUMBER_SHEET: int = 0x1B2 ## The sequels' member with the tiles; [method Gen5Arena.member] has the others'.
 const FRAMES: Array[int] = [0x1B6, 0x1B3, 0x1BC, 0x1B9] ## The player's, the foe's, and the same of battles with three.
-const SHEETS: Dictionary[Part, Vector3i] = {Part.NUMBERS: Vector3i(0x1C8, 0x1C9, 0x1CA), Part.BAR: Vector3i(0x1BF, 0x1C0, 0x1C1), Part.LOST: Vector3i(0x1C2, 0x1C3, 0x1C1),
+const SHEETS: Dictionary[Part, Vector3i] = {Part.NUMBERS: Vector3i(0x1C8, 0x1C9, 0x1CA), Part.BAR: Vector3i(0x1BF, 0x1C0, 0x1C1),
+	Part.LOST: Vector3i(0x1C2, 0x1C3, 0x1C1),
 	Part.EXP: Vector3i(0x1C5, 0x1C6, 0x1C7)}
 const PALETTES: Dictionary[StringName, Vector2i] = {&"black": Vector2i(0x1B0, 0x1B1), &"white": Vector2i(0x1B0, 0x1B1), &"black2": Vector2i(0x1AF, 0x1B1),
 	&"white2": Vector2i(0x1AE, 0x1B0)} ## And that of those who wait in a rotation battle.

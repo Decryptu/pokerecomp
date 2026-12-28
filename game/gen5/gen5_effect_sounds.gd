@@ -29,7 +29,8 @@ func _init(machine: Gen5EffectMachine) -> void:
 
 func play(with: PackedInt32Array) -> void:
 	played = true
-	var row: Dictionary = {"kind": "sound", "id": with[0], "player": with[1] if with[1] < PLAYERS else -1, "pan": _pan(with[2]), "pitch": with[4], "volume": with[5]}
+	var row: Dictionary = {"kind": "sound", "id": with[0], "player": with[1] if with[1] < PLAYERS else -1, "pan": _pan(with[2]), "pitch": with[4],
+		"volume": with[5]}
 	if with[6] != 0:
 		row["mod_depth"] = mini(with[6], 255)
 		row["mod_speed"] = mini(with[7], 255)
@@ -66,7 +67,8 @@ func slide(with: PackedInt32Array) -> void:
 
 
 func _slide(player: int, swings: int, what: Slide, from: int, to: int, timing: PackedInt32Array) -> void: ## [param timing]: delay, ticks, wait, count.
-	_slides.append({"player": player, "what": what, "value": from * NdsFixed.ONE, "ends": Vector2i(from, to), "pace": NdsFixed.over((to - from) * NdsFixed.ONE, maxi(timing[1], 1) * NdsFixed.ONE),
+	_slides.append({"player": player, "what": what, "value": from * NdsFixed.ONE, "ends": Vector2i(from, to),
+		"pace": NdsFixed.over((to - from) * NdsFixed.ONE, maxi(timing[1], 1) * NdsFixed.ONE),
 		"delay": timing[0], "ticks": timing[1], "left": timing[1], "every": timing[2], "wait": 0, "count": maxi(timing[3], 1) * 2 if swings else 0})
 
 
@@ -112,7 +114,8 @@ func _cry(position: int, with: PackedInt32Array) -> void:
 	var speed: int = with[1]
 	if speed == AS_IT_IS:
 		speed = HURT if facts.get("hurt", false) else 0
-	view.page.sounds.append({"kind": "cry", "species": facts["species"], "form": facts.get("form", 0), "pan": (int(pans[position % 2 if position < 2 else position - 2]) - MIDDLE) * 2,
+	view.page.sounds.append({"kind": "cry", "species": facts["species"], "form": facts.get("form", 0),
+		"pan": (int(pans[position % 2 if position < 2 else position - 2]) - MIDDLE) * 2,
 		"speed": speed, "volume": with[2], "chorus_volume": with[3], "chorus_speed": with[4], "reverse": with[5] != 0})
 	if not _hushed:
 		_hushed = true

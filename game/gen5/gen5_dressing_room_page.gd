@@ -353,7 +353,8 @@ func _show_turning(way: int, frames: int) -> void:
 	for frame: int in frames + 1:
 		var angle: int = way - way / frames * frame
 		room.ring.roll(way / frames)
-		await _show_hand(Gen5CostumeRing.MIDDLE + Vector2i(Vector2(Gen5CostumeRing.RADIUS) * Vector2(NdsFixed.sine(angle), NdsFixed.cosine(angle)) / NdsFixed.ONE))
+		await _show_hand(Gen5CostumeRing.MIDDLE + Vector2i(Vector2(Gen5CostumeRing.RADIUS) * Vector2(NdsFixed.sine(angle),
+			NdsFixed.cosine(angle)) / NdsFixed.ONE))
 	await _rest_hand()
 
 

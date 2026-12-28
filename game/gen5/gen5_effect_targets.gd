@@ -60,7 +60,7 @@ func several(who: int) -> Array[int]: ## `GetTargetPositions`: only those who ar
 	return out.filter(_exists)
 
 
-func for_emitters() -> Array[int]: ## `GetDefenderPositions`: where what comes out of those a move is for does; also places of a double battle, as [enum Gen5EffectEmitters.At] has them.
+func for_emitters() -> Array[int]: ## `GetDefenderPositions`, with the places of a double battle of [enum Gen5EffectEmitters.At].
 	return _defenders(true) if _machine.defender == NONE else ([_machine.defender] as Array[int])
 
 
@@ -81,7 +81,8 @@ func _defenders(for_emitter: bool) -> Array[int]:
 	var at_end: bool = triple and from not in [4, 5]
 	match target:
 		Target.ONE, Target.SELF_OR_ALLY, Target.ALLY, Target.FOE, Target.OTHERS:
-			out.assign(AROUND[(from & 1) + (2 if from > 3 else 0)] if at_end else range(PAIRED, LAST + 1).filter(func(position: int) -> bool: return position != from))
+			var beside: Array = AROUND[(from & 1) + (2 if from > 3 else 0)] if at_end else range(PAIRED, LAST + 1)
+			out.assign(beside.filter(func(position: int) -> bool: return position != from))
 		Target.FOES, Target.SELF, Target.ANY_FOE, Target.DEPENDS, Target.FOE_SIDE:
 			if for_emitter:
 				return [_facing_middle(from, at_end)]

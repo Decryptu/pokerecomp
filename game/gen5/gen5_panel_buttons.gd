@@ -155,7 +155,7 @@ static func reached(count: int, from: int, reach: int) -> Array[int]: ## Everyon
 	return out
 
 
-static func targets(count: int, among: Array[int], one: bool) -> Gen5PanelButtons: ## [param among] as [method in_order] has them: [param one] of them, or all at once.
+static func targets(count: int, among: Array[int], one: bool) -> Gen5PanelButtons: ## [param among] as [method in_order]: one of them, or all.
 	var out := Gen5PanelButtons.new()
 	var order: Array[int] = in_order(count)
 	for battler: int in order.size():

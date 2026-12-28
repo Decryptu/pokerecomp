@@ -43,7 +43,8 @@ func _init(page: Gen4Page, side: int) -> void:
 	var tiles_of: PackedByteArray = Nds2d.characters(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, MEMBERS.x)))["pixels"]
 	var count: int = TILES.x * TILES.y * Nds2d.TILE_PIXELS
 	_blank = Nds2d.tiles_to_image(tiles_of.slice(side * count, (side + 1) * count), TILES.x)
-	_colours = Nds2d.palette(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, MEMBERS.y))).slice((side + 1) * Gen4Palette.ROW * 4, (side + 2) * Gen4Palette.ROW * 4)
+	_colours = Nds2d.palette(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, MEMBERS.y))).slice((side + 1) * Gen4Palette.ROW * 4,
+		(side + 2) * Gen4Palette.ROW * 4)
 	palette = Gen4Palette.new(Gen4Palette.ROW)
 	palette.put(_colours)
 	_fade = Gen5Fade.new(func(now: Gen5Fade) -> void: palette.put(now.blend(_colours)), Gen5Fade.PALETTES)
@@ -158,7 +159,7 @@ func _blur() -> void: ## `G2_SetBGMosaicSize`: the old text in ever larger squar
 		_ticks = 0
 
 
-static func _in_squares(source: Image, size: int, corner: Vector2i) -> Image: ## Each of one colour, that of its first pixel; they are counted from the screen's corner.
+static func _in_squares(source: Image, size: int, corner: Vector2i) -> Image: ## Each of its first pixel's colour, counted from the screen's corner.
 	var from: PackedByteArray = source.get_data()
 	var out := PackedByteArray()
 	out.resize(from.size())

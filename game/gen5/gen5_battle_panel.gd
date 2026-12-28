@@ -10,7 +10,8 @@ const NOWHERE: int = Gen5PanelButtons.NOWHERE
 const COMMANDS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const STRUGGLE: int = 165
 const MAPS := { ## Members of `batt_obj`, as the sequels number them.
-	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
+	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375,
+	"closing": 378, "opening": 379,
 }
 const NO_MOVE: int = 463
 const MOVE_COLOURS: Array[int] = [464, 470, 473, 471, 472, 476, 475, 477, 479, 465, 466, 468, 467, 469, 478, 474, 480] ## By type.
