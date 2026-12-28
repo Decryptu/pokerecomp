@@ -178,6 +178,10 @@ bool lamplit(highp vec3 eye, highp vec3 here) {
 	return false;
 }
 
+#ifdef BEHIND
+uniform highp sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
+#endif
+
 void fragment() {
 	highp ivec2 at = ivec2(floor(texel));
 	highp ivec2 last = area.zw - 1;
@@ -212,7 +216,13 @@ void fragment() {
 	five += floor((tint.rgb - five) * tint.a);
 	highp vec3 mixed = floor(((widened(five) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
 	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
+#ifdef BEHIND
+		highp float level = texelFetch(depths, ivec2(FRAGCOORD.xy), 0).r;
+		highp vec2 ground = (INV_PROJECTION_MATRIX * vec4(0.0, 0.0, level * 2.0 - 1.0, 1.0)).zw;
+		highp float amount = level < 1.0 ? fogged(-ground.x / ground.y) : 0.0;
+#else
 		highp float amount = fogged(depth);
+#endif
 		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
 #ifdef BLENDED
 			if (style.z >> 5 == 0 || style.z >> 5 == QUIET) { // The lamps' own number: they are not blended over it.
@@ -241,17 +251,19 @@ const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n#define Q
 
 const CAST: int = 16 ## Beside a material's wrap: its texel comes from the place in the world.
 const BENEATH: int = 16 ## Among the numbers of the programs.
+const DEEP: int = 32
 
 static var _made: Dictionary = {}
 
 
-## The fog looks at the depth a pixel was drawn with. What is blended leaves the one of the ground behind it.
-static func program(kind: int, jointed: bool = false, nearer: bool = false) -> Shader:
-	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0)
+## The fog looks at the depth a pixel was drawn with. What is blended leaves the one of the ground behind it, which [param deep] looks up.
+static func program(kind: int, jointed: bool = false, nearer: bool = false, deep: bool = false) -> Shader:
+	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0) | (DEEP if deep else 0)
 	if not _made.has(key):
 		var out := Shader.new()
 		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ";\n" + NdsEdgeLines.MARKED
-		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "") + ("#define OVER\n" if nearer and kind != NdsModelMesh.BLENDED else "")
+		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "") + ("#define OVER\n" if nearer and kind != NdsModelMesh.BLENDED else "") \
+			+ ("#define BEHIND\n" if deep else "")
 		out.code = (CODE % [modes, EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", ways + "render_mode")
 		_made[key] = out
 	return _made[key]
