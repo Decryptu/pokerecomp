@@ -649,7 +649,7 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 			continue
 		if _pad.hit(PokeButton.START) and _screen in [Screen.COMMAND, Screen.MOVES, Screen.TARGET, Screen.TURNS]:
 			_view.boxes.turn_over()
-		var pressed: int = buttons.areas.find_custom(func(area: Rect2i) -> bool: return _pad.touched_in(area))
+		var pressed: int = buttons.touched(_pad)
 		if pressed != NOWHERE:
 			by_keys = false
 			at = 0
