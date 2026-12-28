@@ -1,6 +1,6 @@
 class_name Gen5CardPage
 extends Gen4SequencePage
-## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges" | &"phrases"}`.
+## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges" | &"phrases" | &"medals"}`.
 
 enum { BAR, BACKDROP, CARD, PRINT }
 enum Face { FRONT, BACK }
@@ -53,6 +53,7 @@ const HELD: int = 8 ## Sequences from an arrow to the same one held, and to it w
 const DEAD: int = 10
 const HELD_ROW: int = 2
 const RANK_AT := Vector2i(224, 80)
+const RANK_AREA := Rect2i(224, 80, 24, 24)
 const RANK_COLOURS := Vector2i(12, 2)
 const RANK_PACE: int = 0x200
 const CURTAIN := Vector2i(3, 4) ## The [Gen4Wipe] that uncovers and the one that covers.
@@ -83,6 +84,7 @@ var _bar: Gen5TouchBar
 var _icons: Gen4Cells
 var _buttons: Dictionary[Extra, Gen4Sprite] = {}
 var _front: Array[CanvasItem] = []
+var _rank: Gen4Sprite ## Nothing without a medal.
 var _windows: Array[Gen4Window] = []
 var _list: Gen4Window
 var _rows: Array[Array]
@@ -160,7 +162,8 @@ func _open_icons() -> void:
 		_arrows.append(_icon(Look.UP + index, Vector2i(ARROWS.x, ARROWS[1 + index]), 1))
 	if Gen5Medals.how_many(state, Gen5Medals.Status.OBTAINED) > 0:
 		var rank: int = mini(Gen5Medals.rank(state), Gen5Medals.TOP_RANK)
-		_front.append(_icon(Look.RANK + rank + int(rank == Gen5Medals.TOP_RANK and data.id != &"black2"), RANK_AT, 1))
+		_rank = _icon(Look.RANK + rank + int(rank == Gen5Medals.TOP_RANK and data.id != &"black2"), RANK_AT, 1)
+		_front.append(_rank)
 		var colours: PackedByteArray = Nds2d.palette(files.unpacked(ARCHIVE, _common.icon_colours))
 		var part := func(row: int) -> PackedByteArray:
 			var from: int = (row * Gen4Palette.ROW + RANK_COLOURS.x) * 4
@@ -345,6 +348,11 @@ func _hear_front() -> StringName:
 	elif pad.touched_in(GREETING_AREA):
 		sound(TAP)
 		return &"phrases"
+	elif _rank != null and pad.touched_in(RANK_AREA):
+		sound(&"SEQ_SE_SW_CARD_01")
+		_rank.play(_rank.sequence, true)
+		await clock.until(_rank.finished)
+		return &"medals"
 	return &""
 
 
