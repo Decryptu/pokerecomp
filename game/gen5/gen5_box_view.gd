@@ -11,11 +11,11 @@ const GAP_LINE: int = 41
 const UI: Array[int] = [67, 68, 69] ## Tiles, cells and sequences.
 const UI_COLOURS: int = 70
 const UI_ROW: int = 7
-const NO_ONE := Vector2i(-9, 0) ## A place that nobody has.
 const TURN_ARROWS: Array[Vector2i] = [Vector2i(12, 28), Vector2i(156, 28)]
 
 var sequels: bool = false
-var absent: Vector2i = NO_ONE ## The place in the storage of who is in the hand.
+var absent: Array[Vector2i] = [] ## The places in the storage of those in the hand.
+var block: Gen5BoxBlock ## Around those the sequels' third hand is busy with.
 var arrows: Array[Gen4Sprite] = []
 var _name_sprite: Gen4Sprite
 var _ui: Gen4Cells
@@ -42,7 +42,7 @@ static func ui_cells(files: Gen4Files) -> Gen4Cells: ## The closed hand's sequen
 
 
 func mon(slot: int) -> Dictionary:
-	return {} if slot >= 0 and place_of(slot) == absent else super(slot)
+	return {} if slot >= 0 and place_of(slot) in absent else super(slot)
 
 
 func _load() -> void:
@@ -90,6 +90,8 @@ func repaint() -> void:
 
 
 func turn(way: int) -> void:
+	if block != null and not block.lifted():
+		block.open(false)
 	var gone: Gen4Sprite = _name_sprite
 	super(way)
 	var comes: Gen4Sprite = _name_sprite

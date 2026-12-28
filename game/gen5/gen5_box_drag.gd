@@ -10,6 +10,7 @@ const Says := Gen4Storage.Says
 const NOBODY: int = Gen5BoxPage.NOBODY
 const RAISED: int = 8 ## A Pokémon is seen that much over the pen.
 const PANEL := Rect2i(16, 48, 88, 120) ## The party at the left.
+const PANEL_BESIDE := Rect2i(168, 48, 88, 120)
 const TRAY := Rect2i(8, 40, 152, 120)
 const MEMBER := Vector2i(26, 58) ## The corner of the first member's place at the left,
 const MEMBER_STEP := Vector2i(36, 32) ## to the next column and row,
@@ -29,9 +30,9 @@ var _from: Beside
 var _away: bool = false ## What the pen brought out, or sent away, is there.
 
 
-func _init(shown: Gen5BoxPage) -> void:
+func _init(shown: Gen5BoxPage, carry: Gen5BoxCarry = shown.carry()) -> void:
 	page = shown
-	_carry = page.carry()
+	_carry = carry
 
 
 func take(slot: int) -> void:
@@ -67,6 +68,15 @@ func take(slot: int) -> void:
 	_use_bar(true)
 
 
+func pull(what: Gen4Sprite) -> int: ## Those the third hand has marked off; answers where the pen lets go of them.
+	_what = what
+	_from = page.beside
+	_use_bar(false)
+	await _follow()
+	_use_bar(true)
+	return _target()
+
+
 func _use_bar(on: bool) -> void:
 	page.bar.enable(Gen5TouchBar.Round.CLOSE, on)
 	page.bar.enable(Gen5TouchBar.Round.RETURN, on)
@@ -94,6 +104,8 @@ func _follow() -> void:
 	while page.pad.touch != Gen4Pad.NO_TOUCH:
 		_pen = page.pad.touch
 		_what.position = _pen - Vector2i(0, 0 if page.mode == Mode.ITEMS else RAISED)
+		if page.view.block != null:
+			page.view.block.open(TRAY.has_point(_pen) or page.beside == Beside.MEMBERS and PANEL_BESIDE.has_point(_pen))
 		_rest = maxi(_rest - 1, 0)
 		if not page.clock.moving():
 			_reach()
@@ -255,12 +267,12 @@ func _drop_across(to: int) -> void: ## Storing and withdrawing never change two 
 	var refused: Says = Says.NOTHING
 	var crosses: bool = _away and to != NOBODY and page.view.mon(to).is_empty()
 	if crosses:
-		refused = storage.refuses_move(page.view.absent, page.view.place_of(to))
+		refused = storage.refuses_move(page.view.absent[0], page.view.place_of(to))
 	crosses = crosses and refused == Says.NOTHING
 	if not crosses and _from == Beside.PARTY and page.storage.current >= 0 and _away:
 		page.sound(Gen5BoxPage.SLIDE)
 		await page.slide_party(Gen5BoxPanels.LEFT)
-	await _carry.put(page.view.place_of(to) if crosses else page.view.absent, Gen5BoxCarry.NOWHERE, _what)
+	await _carry.put(page.view.place_of(to) if crosses else page.view.absent[0], Gen5BoxCarry.NOWHERE, _what)
 	if _away and (crosses or _from != Beside.PARTY):
 		page.sound(Gen5BoxPage.SLIDE)
 		await page.slide_party(Gen5BoxPanels.LEFT if _from == Beside.PARTY else Gen5BoxCarry.RIGHT_BELOW)

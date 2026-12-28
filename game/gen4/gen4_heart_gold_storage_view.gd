@@ -67,7 +67,7 @@ var holders: bool = false ## While items are moved, whoever holds none is dim.
 var dim: Array[bool] = [false, false] ## The whole box, the whole party.
 var clear: int = NOBODY ## Who is not, all the same.
 var stripped: int = NOBODY ## Whose item is being carried.
-var carried: Array = [] ## `[record, picture]` of who is in the hand rather than in a slot.
+var carried: Array[Array] = [] ## `[record, picture]` of each who is in the hand rather than in a slot.
 var _files: Gen4Files
 var _ring: Array[Gen4Sprite] = []
 var _ringed: Gen4Sprite
@@ -315,10 +315,10 @@ static func item_sprite(screen: Gen4Surface, game_data: GameData, item: int, row
 func rearrange(change: Callable, gone_to: Vector2i = NOWHERE) -> void: ## [param change] moves Pokémon about in [member storage]; their pictures follow all at once, one that left the box and the party to [param gone_to].
 	var before: Array = range(SLOTS).map(mon)
 	var old: Array[Gen4Sprite] = pictures.duplicate()
-	if not carried.is_empty():
-		before.append(carried[0])
-		old.append(carried[1])
-		carried = []
+	for one: Array in carried:
+		before.append(one[0])
+		old.append(one[1])
+	carried = []
 	change.call()
 	var ways: Array[Array] = []
 	for slot: int in SLOTS:

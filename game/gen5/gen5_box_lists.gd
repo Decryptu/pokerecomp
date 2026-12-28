@@ -37,7 +37,7 @@ func boxes() -> void: ## From whatever is open to the menu about the box, and th
 	page.panels.hide_button()
 	await page.clock.settled()
 	page.beside = Beside.NOTHING
-	page.quick = false
+	page.way = Gen5BoxPage.Way.MENU
 	page.set_summary(false)
 	match await _pick([Word.SWITCH, Word.WALLPAPER, Word.NAME, Word.QUIT], Line.WHAT):
 		0:

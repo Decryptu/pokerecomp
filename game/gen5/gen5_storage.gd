@@ -11,6 +11,8 @@ const SPECIAL_PAPERS: int = 8
 const LINES: Dictionary[Says, int] = { ## Of the messages that refuse something.
 	Says.LAST: 6, Says.PARTY_FULL: 5, Says.BOX_FULL: 12, Says.BAG_FULL: 13, Says.MAIL: 27, Says.KEEPS_MAIL: 22, Says.EGG_STAYS: 28, Says.EGG_ITEM: 31,
 }
+const PARTY_GRID := Vector2i(2, 3)
+const BOX_GRID := Vector2i(COLUMNS, 5)
 const PUTTING: Dictionary[Says, int] = {Says.MAIL: 45, Says.LAST: 46, Says.EGG_STAYS: 49} ## Where a Pokémon is put down.
 
 var battle: bool = false ## The Battle Box is beside the boxes, not the party.
@@ -83,6 +85,63 @@ func refuses_sending(from: Vector2i, box: int) -> Says: ## Whether the one at [p
 	if box == from.x or free_slot(box) < 0:
 		return Says.BOX_FULL
 	return refuses_store(from) if from.x == PARTY else Says.NOTHING
+
+
+# Several at once, by the sequels' third hand.
+
+
+static func across(members: bool) -> int: ## Columns of the party, or of a box.
+	return PARTY_GRID.x if members else BOX_GRID.x
+
+
+func spread(corner: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]: ## The places of [param cells] from [param corner] on; none if any is outside.
+	var size: Vector2i = PARTY_GRID if corner.x == PARTY else BOX_GRID
+	var out: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		var at: Vector2i = Vector2i(corner.y % size.x, corner.y / size.x) + cell
+		if at.x >= size.x or at.y >= size.y:
+			return []
+		out.append(Vector2i(corner.x, at.y * size.x + at.x))
+	return out
+
+
+func fits(from: Array[Vector2i], to: Array[Vector2i], corner: Vector2i) -> bool: ## `Box2Main_RangePutCheck`
+	if to.is_empty() or corner.x == PARTY and not mon(corner).is_empty():
+		return false
+	if corner.x == PARTY and from[0].x != PARTY and party.size() + from.size() > Gen4State.MOST_PARTY:
+		return false
+	return to.all(func(place: Vector2i) -> bool: return place in from or mon(place).is_empty())
+
+
+func free_places(box: int, many: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for slot: int in Gen4State.BOX_SLOTS:
+		if out.size() < many and mon(Vector2i(box, slot)).is_empty():
+			out.append(Vector2i(box, slot))
+	return out
+
+
+func refuses_many(from: Array[Vector2i], to: Array[Vector2i]) -> Says:
+	if from[0].x == to[0].x or from[0].x != PARTY and to[0].x != PARTY:
+		return Says.NOTHING
+	if from[0].x != PARTY:
+		return Says.EGG_STAYS if battle and from.any(func(place: Vector2i) -> bool: return bool(mon(place)["egg"])) else Says.NOTHING
+	if not battle and not range(party.size()).any(func(slot: int) -> bool: return can_fight(party[slot]) and Vector2i(PARTY, slot) not in from):
+		return Says.LAST
+	return Says.MAIL if from.any(func(place: Vector2i) -> bool: return is_mail(int(mon(place)["item"]))) else Says.NOTHING
+
+
+func move_many(from: Array[Vector2i], to: Array[Vector2i]) -> void: ## In the party they go after all the others.
+	var rows: Array = from.map(mon)
+	used = true
+	for index: int in range(from.size() - 1, -1, -1):
+		_empty(from[index])
+	for index: int in to.size():
+		var row: Dictionary = _fit(rows[index], from[index], to[index])
+		if to[index].x == PARTY:
+			party.append(row)
+		else:
+			_write_at(to[index], row)
 
 
 func refuses_item(place: Vector2i, _item: int) -> Says: ## The Griseous Orb is anyone's in this generation.

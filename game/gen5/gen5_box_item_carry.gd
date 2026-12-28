@@ -4,7 +4,7 @@ extends Gen5BoxCarry
 
 const MAIL_STAYS: int = 43 ## A message.
 
-var _from: Vector2i = Gen5BoxView.NO_ONE ## The place of the holder.
+var _from: Vector2i = NOWHERE ## The place of the holder.
 
 
 func _show_buttons() -> void:
@@ -88,5 +88,5 @@ func _drop(place: int) -> void:
 	if refused != Says.NOTHING:
 		page.grid.put(Gen5BoxView.slot_of(_from))
 		await page.tell(MAIL_STAYS, "", true)
-	over = not page.quick
+	over = page.way == Way.MENU
 	page.settle(page.grid.at)

@@ -51,7 +51,7 @@ static func shrink(shown: Gen5BoxPage, sprite: Gen4Sprite) -> void: ## Until it 
 func run(word: Word) -> void:
 	match word:
 		Word.MOVE_ITEM:
-			page.quick = false
+			page.way = Gen5BoxPage.Way.MENU
 			await page.carry().run(page.chosen)
 		Word.BAG:
 			await _take(Line.PUT_AWAY, Line.PUT_IN_BAG)

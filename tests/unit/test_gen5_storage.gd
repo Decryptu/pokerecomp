@@ -65,3 +65,25 @@ func test_the_sequels_have_one_message_more() -> void:
 	var second: Gen5Storage = _open()
 	assert_eq([second.line(28), second.line(29), second.line(45)], [28, 30, 46])
 	assert_eq(second.line(second.refusal(Says.CANNOT_HOLD)), 29)
+
+
+func test_a_rectangle_of_pokemon_moves_as_one() -> void:
+	_data.id = &"white2"
+	var storage: Gen5Storage = _open()
+	for slot: int in [0, 1, 7]:
+		_state.boxes[0][slot] = fighter({"friendship": 10 + slot})
+	var from: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 7)]
+	var cells: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)]
+	assert_eq(storage.spread(Vector2i(0, 5), cells), [], "it sticks out")
+	assert_true(storage.fits(from, storage.spread(Vector2i(0, 1), cells), Vector2i(0, 1)), "over its own places")
+	storage.move_many(from, storage.spread(Vector2i(0, 1), cells))
+	assert_eq([1, 2, 8].map(func(slot: int) -> int: return _state.boxes[0][slot]["friendship"]), [10, 11, 17])
+	var members: Array[Vector2i] = [Vector2i(Gen4Storage.PARTY, 0), Vector2i(Gen4Storage.PARTY, 1)]
+	assert_eq(storage.refuses_many(members, storage.free_places(1, 2)), Says.LAST)
+	var home := Vector2i(Gen4Storage.PARTY, 2)
+	var free: Array[Vector2i] = storage.spread(home, cells)
+	assert_true(storage.fits([Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 8)], free, home))
+	storage.move_many([Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 8)], free)
+	assert_eq(_state.party.map(func(row: Dictionary) -> int: return row["friendship"]).slice(2), [10, 11, 17], "in the party they close up")
+	storage.move_many(members, storage.free_places(1, 2))
+	assert_eq([_state.party.size(), storage.count(1), storage.count(0)], [3, 2, 0])
