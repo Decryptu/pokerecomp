@@ -28,13 +28,13 @@ const EVENTS: Dictionary[int, StringName] = {3: &"SEQ_SE_KON"}
 const WAIT_SOUND: int = 6 ## The text goes on once nothing is heard.
 const NOTHING: int = Gen4List.NOTHING
 const CANCEL: int = Gen4List.CANCEL
+const DARK: int = 1 ## The row of the frame's colours in a system message, white around black (`MessageBGPrinter_LoadMenuGraphicsLower`).
 
 var page: Gen4Page
 var speed: int = 1 ## The option's.
 var ticks: int = 1 ## Of a text in a step: two on the pages that the games move at every vertical blank.
 var text_x: int = TEXT_X
 var by_touch: bool = false ## The pen turns pages too.
-var system_style: int = 0 ## The colours of the box around a system message.
 var auto: bool = false ## Texts go past their own stops, at the middle speed.
 var speaker := Vector2(128, 96) ## Where the tail points to on the screen; to be kept up to date while the speaker or the camera moves.
 var answer: int = NOTHING ## A choice's, once made; [constant CANCEL] for B.
@@ -117,7 +117,7 @@ func inform(text: String, at: Place = Place.AUTO, instant: bool = false) -> void
 		kind = Kind.SYSTEM
 		place = Place.BOTTOM if low else Place.TOP
 		_box = Gen5Window.open(page.top, page.data, SYSTEM_LAYER, BOTTOM_BOX if low else TOP_BOX, Gen5Font.Colours.WINDOW)
-		_box.dress_up(page.data, Gen5Window.Edge.LIST, system_style)
+		_box.dress_up(page.data, Gen5Window.Edge.LIST, DARK)
 		_box.glow()
 	_print(text)
 	if instant:
@@ -234,7 +234,7 @@ func _ask(rows: Array, area: Rect2i, from: Vector2i) -> void:
 func _boxed(area: Rect2i, dark: bool = _dark) -> Gen5Window:
 	var letters: Gen5Font.Colours = Gen5Font.Colours.WINDOW if dark else Gen5Font.Colours.TALK
 	var out: Gen5Window = Gen5Window.open(page.top, page.data, SYSTEM_LAYER if dark else TALK_LAYER, area, letters)
-	out.dress_up(page.data, Gen5Window.Edge.SYSTEM)
+	out.dress_up(page.data, Gen5Window.Edge.SYSTEM, DARK if dark else 0)
 	if dark:
 		out.glow()
 	return out
