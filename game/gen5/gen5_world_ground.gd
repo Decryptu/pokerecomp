@@ -41,8 +41,8 @@ func machine(files: Gen4Files, number: int) -> StringName:
 	return Gen5FieldPuzzle.ZONES[_family].get(number, Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &""))
 
 
-func carries(files: Gen4Files, number: int) -> bool:
-	return machine(files, number) in MACHINES
+func carries(files: Gen4Files, number: int) -> bool: ## Whether one gets about it in ways that its squares do not tell, a room that the story rebuilds too.
+	return machine(files, number) in MACHINES or not shares_matrix(number) and Gen5Matrix.changes(files, matrix_of(number))
 
 
 func zone_of(number: int) -> int:
