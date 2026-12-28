@@ -160,7 +160,8 @@ func _breed() -> Dictionary: ## The draws come from the egg's own seed, in the g
 	var slot: int = _ability(parents, random)
 	var ivs: Array = _ivs(parents, random)
 	var personality: int = _personality(parents, kind, slot)
-	var out: Dictionary = _egg(kind, _field.state.random, {"personality": personality, "nature": nature, "ivs": ivs, "hidden_ability": slot == HIDDEN}, FROM_DAY_CARE)
+	var given: Dictionary = {"personality": personality, "nature": nature, "ivs": ivs, "hidden_ability": slot == HIDDEN}
+	var out: Dictionary = _egg(kind, _field.state.random, given, FROM_DAY_CARE)
 	_inherit_moves(out, parents[0], parents[1])
 	Gen5Mon.calculate_stats(_field.data, out)
 	Gen5Mon.heal(_field.data, out)

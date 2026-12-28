@@ -56,7 +56,7 @@ static func look_of(sort: int) -> Dictionary:
 		var card_of: int = GRASS_CARDS[grass][(sort - Sort.GRASS) % SEASONS]
 		return {"card": card_of, "side": 28.0, "lies": false, "script": PackedInt32Array(SHAKES_LONG if grass in LONG else SHAKES)}
 	if sort >= Sort.TRACKS:
-		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2(0.5, 0.0), "script": PackedInt32Array([0x10000])}
+		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2.RIGHT / 2.0, "script": PackedInt32Array([0x10000])}
 	if sort == Sort.RIPPLE:
 		return {"card": RIPPLE_CARD, "side": 14.0, "lies": true, "script": PackedInt32Array(RIPPLE_SCRIPT)}
 	return {"model": BUBBLE_MODELS + sort, "bright": true, "lead": Vector2(1.0, BUBBLE_LEAD)}

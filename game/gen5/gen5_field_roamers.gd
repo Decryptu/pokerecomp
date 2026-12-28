@@ -76,6 +76,10 @@ func zone_of(which: int) -> int: ## -1 for one that is nowhere.
 	return ROUTES[int(memory[str(which)].at)] if mood(which) == Mood.AWAKE and int(memory[str(which)].at) < NOWHERE else -1
 
 
+func any_awake() -> bool:
+	return range(WHO.size()).any(func(which: int) -> bool: return mood(which) == Mood.AWAKE)
+
+
 func storm_in(zone: int) -> int: ## The weather of theirs, or -1.
 	for which: int in WHO.size():
 		if zone_of(which) == zone:

@@ -40,23 +40,13 @@ func can(what: StringName) -> Answer: ## A move of [constant MOVES], `&"rope"`, 
 
 
 func _is_here(what: StringName) -> bool:
-	var body: Gen5Actor = _field.player.body
-	var input: Gen5FieldInput = _field.input
-	var before: Gen4Object = _field.player.in_front()
-	var square: int = _field.player.square_ahead(body.facing)
 	if what == &"bike":
-		return _bike_fits(body.under)
+		return _bike_fits(_field.player.body.under)
 	if _field.zone in HALLS or _field.zone >= ENTRALINK.x and _field.zone <= ENTRALINK.y:
 		return false
 	match what:
-		&"cut":
-			return before != null and before.gfx == TREE
-		&"strength":
-			return _at_ruin(what) or before != null and Gen5FieldPushing.is_boulder(before) and before.solid
-		&"surf":
-			return input.may_surf(square)
-		&"waterfall":
-			return input.at_waterfall(square)
+		&"cut", &"strength", &"surf", &"waterfall":
+			return _is_ahead(what)
 		&"fly", &"teleport":
 			return _field.header.fly
 		&"dig", &"rope":
@@ -68,6 +58,19 @@ func _is_here(what: StringName) -> bool:
 		&"rod":
 			return not _field.encounters.fishing.place().is_empty()
 	return true
+
+
+func _is_ahead(what: StringName) -> bool:
+	var before: Gen4Object = _field.player.in_front()
+	var square: int = _field.player.square_ahead(_field.player.body.facing)
+	match what:
+		&"cut":
+			return before != null and before.gfx == TREE
+		&"strength":
+			return _at_ruin(what) or before != null and Gen5FieldPushing.is_boulder(before) and before.solid
+		&"surf":
+			return _field.input.may_surf(square)
+	return _field.input.at_waterfall(square)
 
 
 func _bike_fits(under: int) -> bool:

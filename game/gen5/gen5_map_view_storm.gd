@@ -37,7 +37,9 @@ const HUMS: Dictionary[int, StringName] = {
 	Gen5ZoneWeather.RAIN: &"SEQ_SE_FLD_32", Gen5ZoneWeather.THUNDERSTORM: &"SEQ_SE_FLD_31", Gen5ZoneWeather.SANDSTORM: &"SEQ_SE_FLD_84",
 	Gen5ZoneWeather.OTHER_SANDSTORM: &"SEQ_SE_FLD_84", Gen5ZoneWeather.BLIZZARD: &"SEQ_SE_FLD_84", Gen5ZoneWeather.FLUTTER: &"SEQ_SE_FLD_85",
 }
-const ONLY_COMING: Array[int] = [Gen5ZoneWeather.SANDSTORM, Gen5ZoneWeather.OTHER_SANDSTORM, Gen5ZoneWeather.BLIZZARD, Gen5ZoneWeather.FLUTTER] ## Silent where they are there already.
+const ONLY_COMING: Array[int] = [ ## Silent where they are there already.
+	Gen5ZoneWeather.SANDSTORM, Gen5ZoneWeather.OTHER_SANDSTORM, Gen5ZoneWeather.BLIZZARD, Gen5ZoneWeather.FLUTTER,
+]
 
 var place: Dictionary = {} ## The fog of the place, for clear weather.
 var _hum: StringName = &""

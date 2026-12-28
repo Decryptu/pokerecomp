@@ -67,7 +67,7 @@ var _windows: Array[Gen4Window] = []
 var _turn: int = 0
 
 
-func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor stands on [param from].
+func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor is on [param from].
 	_page = page
 	_actions = actions
 	at = maxi(actions.find(from), 0)
