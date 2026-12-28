@@ -17,6 +17,7 @@ const DEXES: Dictionary[Gen5Shortcuts.Kind, Gen5PokedexPage.Start] = {
 	Gen5Shortcuts.Kind.POKEDEX: Gen5PokedexPage.Start.LIST, Gen5Shortcuts.Kind.POKEDEX_SEARCH: Gen5PokedexPage.Start.SEARCH,
 	Gen5Shortcuts.Kind.POKEDEX_ENTRY: Gen5PokedexPage.Start.INFO, Gen5Shortcuts.Kind.POKEDEX_AREA: Gen5PokedexPage.Start.AREA,
 	Gen5Shortcuts.Kind.POKEDEX_VOICE: Gen5PokedexPage.Start.CRY, Gen5Shortcuts.Kind.POKEDEX_FORMS: Gen5PokedexPage.Start.FORMS,
+	Gen5Shortcuts.Kind.POKEDEX_AWARDS: Gen5PokedexPage.Start.HABITATS, Gen5Shortcuts.Kind.HABITATS: Gen5PokedexPage.Start.HABITAT,
 }
 const CARDS: Dictionary[Gen5Shortcuts.Kind, Gen5TrainerCardPage.Start] = {
 	Gen5Shortcuts.Kind.TRAINER_CARD: Gen5TrainerCardPage.Start.FRONT, Gen5Shortcuts.Kind.CARD_BACK: Gen5TrainerCardPage.Start.BACK,

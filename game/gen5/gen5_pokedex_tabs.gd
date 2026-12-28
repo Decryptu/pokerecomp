@@ -58,6 +58,7 @@ func show_place(visits: bool) -> void: ## [param visits] adds the button to who 
 	_open({Gen5TouchBar.Round.RETURN: RETURN}, 6, false)
 	if visits:
 		_add(PLACE, _screen.cells(16, 30, 47), PLACE_AT, Vector3i(6, 8, 7), 160, PokeButton.A, Gen5PokedexScreen.DECIDED)
+		bar.sprite_of(PLACE as Gen5TouchBar.Round).z_index = Gen4Surface.depth(1, 0)
 
 
 func show_compare() -> void:

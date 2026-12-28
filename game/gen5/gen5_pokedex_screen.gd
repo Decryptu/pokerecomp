@@ -16,6 +16,8 @@ const SLIDE: int = 48
 const SLIDE_STEP: int = 16
 const DECIDED: StringName = &"SEQ_SE_DECIDE1"
 const DRIFT: int = 2 ## Steps.
+const GLOW_STEP: int = 0x800
+const GLOW_FROM: int = 0x8000
 
 static var by_pen: bool = false ## What the last choice was made with, from one screen to the next.
 var state: Gen4State
@@ -23,6 +25,7 @@ var dex: Gen5Dex
 var family: StringName
 var later: bool ## The sequels.
 var bar: Gen5TouchBar
+var pace: int = SLIDE_STEP ## At which the bars slide.
 var texts: PackedStringArray
 var font: Gen4Font
 var _drift: int = 0
@@ -78,6 +81,11 @@ static func share_at(y: int) -> Vector2i:
 	return Vector2i(own, WHOLE - own)
 
 
+static func glow_at(turn: int) -> Vector2i: ## The shares of a place that comes and goes on the map, and of the map.
+	var own: int = int((cos(TAU * turn / 0x10000) + 1.0) / 2.0 * 14.0) + 1
+	return Vector2i(own, WHOLE - own)
+
+
 func step(buttons: Gen4Pad) -> void:
 	super(buttons)
 	_move()
@@ -97,7 +105,7 @@ func slide_in() -> void:
 	bottom.brightness = 0
 	_put_bars(SLIDE)
 	while _away > 0:
-		_put_bars(_away - SLIDE_STEP)
+		_put_bars(_away - pace)
 		await clock.steps(1)
 
 
@@ -105,11 +113,11 @@ func slide_out() -> void: ## Then all is dark.
 	for screen: Gen4Surface in [top, bottom]:
 		screen.colours.set_colour(0, Color.BLACK)
 		for child: Node in screen.get_children():
-			var of_bar: bool = child == screen.layer(BAR) or child in _riders or (child is Gen4Sprite and (child as Gen4Sprite).row == TOUCH_ROW)
+			var of_bar: bool = child == screen.layer(BAR) or child in _riders or bar.owns(child)
 			if not of_bar and child.has_method(&"paint"):
 				(child as CanvasItem).visible = false
 	while _away < SLIDE:
-		_put_bars(_away + SLIDE_STEP)
+		_put_bars(_away + pace)
 		await clock.steps(1)
 	top.brightness = DARK
 	bottom.brightness = DARK

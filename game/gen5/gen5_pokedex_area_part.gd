@@ -14,9 +14,12 @@ const NAME_AREA := Rect2i(12, 21, 16, 3)
 const PLACE_AREA := Rect2i(9, 25, 16, 2)
 const SEASON_AREA := Rect2i(2, 0, 15, 2)
 const UNKNOWN_AREA := Rect2i(8, 10, 16, 2)
+const VISIT_AREA := Rect2i(10, 21, 16, 3)
+const DEAD_INK := Vector2i(2, 1)
 const NAME_LINE: int = 189
 const SEASON_LINE: int = 190
 const UNKNOWN_LINE: int = 128
+const VISIT_LINE: int = 210
 const LABELS := Vector3i(16, 30, 47)
 const LABEL_COLOURS: int = 6
 const LABEL_ROW: int = 5
@@ -33,8 +36,6 @@ const RISE_STEP: int = 16
 const WAIT: int = 1 ## Steps until another species' places are seen.
 const DRAWN: float = 12.0 ## Dots from which a place draws the cursor,
 const CAUGHT: float = 1.732 ## and from which it holds it.
-const GLOW_STEP: int = 0x800
-const GLOW_FROM: int = 0x8000
 const CHOSEN: StringName = &"SEQ_SE_SELECT1"
 const TURNED: StringName = &"SEQ_SE_SELECT3"
 
@@ -57,9 +58,11 @@ var _name: Gen4Window
 var _place_name: Gen4Window
 var _season_name: Gen4Window
 var _unknown_text: Gen4Window
+var _visit: Gen4Window ## The words on the button to who else lives there.
+var _habitats: Gen5Habitats
 var _risen: int = 0
 var _wait: int = -1
-var _glow: int = GLOW_FROM
+var _glow: int = Gen5PokedexScreen.GLOW_FROM
 
 
 func _open() -> void:
@@ -83,6 +86,9 @@ func _open() -> void:
 	bottom.colours.put(inks, 0, Gen4Palette.ROW)
 	_season_name = page.window(bottom, FRONT, SEASON_AREA, INK, 0)
 	_unknown_text = page.window(bottom, FRONT, UNKNOWN_AREA, INK, 0)
+	_visit = page.window(bottom, FRONT, VISIT_AREA, INK, 0)
+	if page.later and page.dex.has_habitats():
+		_habitats = Gen5Habitats.new(page.dex)
 	bottom.sprite_colours.load(page.files, Gen5TownMap.PICTURES, Gen5TownMap.SPRITE_COLOURS, 0, LABEL_ROW)
 	bottom.sprite_colours.load(page.files, Gen5PokedexScreen.ARCHIVE, page.member(LABEL_COLOURS), LABEL_ROW, 2)
 	bottom.sprite_colours.load(page.files, Gen5PokedexScreen.ARCHIVE, page.member(AREA_COLOURS), AREA_ROW, 1)
@@ -105,8 +111,8 @@ func _open_marks() -> void:
 		_areas.append(sprite(page.bottom, glows, _map.value(place, Gen5TownMap.LOOK), _map.point(place, Gen5TownMap.AREA_X), 4, 2))
 		_areas.back().row = AREA_ROW
 		_areas.back().visible = false
-		if _map.value(place, Gen5TownMap.FLAG) != Gen5TownMap.NONE and not _map.hidden(place):
-			sprite(page.bottom, marks, 14 if _map.value(place, Gen5TownMap.KIND) == Gen5TownMap.Kind.TOWN else 16, _map.point(place), 5, 2)
+		if _map.look_of(place) >= 0:
+			sprite(page.bottom, marks, _map.look_of(place), _map.point(place), 5, 2)
 
 
 func _open_labels() -> void:
@@ -195,7 +201,7 @@ func _change_places() -> void:
 
 
 func _show_places() -> void:
-	_glow = GLOW_FROM
+	_glow = Gen5PokedexScreen.GLOW_FROM
 	if _is_somewhere():
 		for place: int in _map.count:
 			_areas[place].visible = _of(place) != 0 and not _map.hidden(place)
@@ -207,11 +213,10 @@ func _show_places() -> void:
 
 
 func _shine() -> void:
-	_glow = (_glow + GLOW_STEP) & 0xFFFF
-	var own: int = int((cos(TAU * _glow / 0x10000) + 1.0) / 2.0 * 14.0) + 1
+	_glow = (_glow + Gen5PokedexScreen.GLOW_STEP) & 0xFFFF
 	for area: Gen4Sprite in _areas:
 		if area.visible:
-			area.parts = Vector2i(own, Gen4Layer.WHOLE - own)
+			area.parts = Gen5PokedexScreen.glow_at(_glow)
 
 
 func _show_place() -> void:
@@ -227,6 +232,25 @@ func _show_kinds() -> void:
 	var kinds: int = _of(_place) if _place != Gen5TownMap.NOWHERE and _is_somewhere() else 0
 	for number: int in KINDS.size():
 		page.top.layer(MIDDLE).repaint(KIND_AREAS[number], KIND_ROWS[number].y if kinds & KINDS[number] != 0 else KIND_ROWS[number].x)
+	if _looks and _habitats != null:
+		_offer_visit(kinds)
+
+
+func _offer_visit(kinds: int) -> void:
+	var known: Array = range(KINDS.size()).filter(func(kind: int) -> bool: return kinds & KINDS[kind] != 0 and _habitats.knows(kind))
+	var area: Dictionary = _habitats.of_zone(_map.value(_place, Gen5TownMap.ZONE)) if not known.is_empty() else {}
+	var on: bool = not area.is_empty() and _habitats.is_open(area)
+	page.tabs.bar.enable(Gen5PokedexTabs.PLACE as Gen5TouchBar.Round, on)
+	_visit.fill(0)
+	var ink: Vector2i = INK if on else DEAD_INK
+	_visit.colours(ink.x, ink.y, 0)
+	_visit.write(page.font, page.texts[VISIT_LINE], 0, 5)
+	if on:
+		var kept: Dictionary = _habitats.record()
+		kept["zone"] = area["zone"]
+		kept["kind"] = known[0]
+		if _changes:
+			kept["season"] = _season
 
 
 func _rise() -> void: ## The panel, with what is written on it.
@@ -242,6 +266,8 @@ func _rise() -> void: ## The panel, with what is written on it.
 func step() -> void:
 	super()
 	_rise()
+	if page.tabs.bar.pushed == Gen5PokedexTabs.PLACE:
+		_visit.fill(0)
 	if _wait >= 0:
 		_wait -= 1
 		if _wait < 0:
@@ -302,8 +328,9 @@ func _turn_to(way: int) -> void:
 
 func _begin(touch: Vector2i) -> void: ## To look at one place after another.
 	_looks = true
-	page.tabs.show_place(false)
+	page.tabs.show_place(_habitats != null)
 	if not _is_somewhere():
+		_show_kinds()
 		return
 	if Gen5PokedexScreen.by_pen:
 		_place = _map.at(touch)
@@ -319,6 +346,7 @@ func take(button: Gen5TouchBar.Round) -> bool:
 	if not _looks or button != Gen5TouchBar.Round.RETURN:
 		return false
 	_looks = false
+	_visit.fill(0)
 	_cursor.visible = false
 	_ring.visible = false
 	page.tabs.show_pages(Gen5PokedexTabs.Page.AREA)
@@ -341,7 +369,10 @@ func _look(pad: Gen4Pad) -> void:
 		_place = _map.at(pad.touch)
 		_show_place()
 		_show_kinds()
-		if _place != before and _place != Gen5TownMap.NOWHERE:
+		if _place == before and page.tabs.bar.is_live(Gen5PokedexTabs.PLACE as Gen5TouchBar.Round):
+			page.tabs.bar.push(Gen5PokedexTabs.PLACE as Gen5TouchBar.Round)
+			page.sound(Gen5PokedexScreen.DECIDED)
+		elif _place != before and _place != Gen5TownMap.NOWHERE:
 			page.sound(Gen5PokedexScreen.DECIDED)
 	elif not Gen5PokedexScreen.by_pen:
 		for blank: int in Gen4StorageClock.TICKS:

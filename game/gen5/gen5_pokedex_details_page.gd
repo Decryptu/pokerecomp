@@ -21,7 +21,6 @@ var index: int
 var at: Gen5PokedexTabs.Page
 var tabs: Gen5PokedexTabs
 var part: Gen5PokedexPart
-var place: int = -1 ## The zone that the page of places was asked about.
 var season: int = Gen5FieldClock.Season.SPRING ## As the map shows it.
 var _title: Gen4Window
 var _nothing := Gen4Pad.new()
@@ -97,7 +96,7 @@ func _open_title() -> void:
 
 func show_title(number: int) -> void:
 	_title.fill(0)
-	_title.write(font, texts[TITLE_LINE + int(later) + number], 24, 5)
+	_title.write(font, texts[TITLE_LINE + int(later) + number], 16 if later else 24, 5)
 	if tabs.of_pages:
 		tabs.bar.checked = Gen5Shortcuts.has(state, SHORTCUTS[at])
 
