@@ -55,7 +55,8 @@ func _is_inside(cell: Vector2i) -> bool:
 
 func _leads(cell: Vector2i, way: int, to: Vector2i) -> bool: ## Whether a step comes there.
 	var next: int = _ground.behaviour(to.x, to.y)
-	if _ground.tiles.surfable(next) and not swims or Gen4FieldTiles.walls(_ground.behaviour(cell.x, cell.y), way) or Gen4FieldTiles.walls(next, Gen4Object.opposite(way)):
+	if _ground.tiles.surfable(next) and not swims or Gen4FieldTiles.walls(_ground.behaviour(cell.x, cell.y), way) \
+			or Gen4FieldTiles.walls(next, Gen4Object.opposite(way)):
 		return false
 	return _ground.collision(heights[cell], to.x, to.y) == 0
 

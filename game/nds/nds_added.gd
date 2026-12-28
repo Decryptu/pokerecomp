@@ -1,7 +1,7 @@
 class_name NdsAdded
 extends RefCounted
-## What mods add, written as a DS cartridge's own files beside its last ones, so that whoever reads a species or a class of trainers by number finds it there: what a
-## row leaves out is a copy of the cartridge species or class it is `like`.
+## What mods add, written as a DS cartridge's own files beside its last ones, so that whoever reads a species or a class of trainers by number finds it there:
+## what a row leaves out is a copy of the cartridge species or class it is `like`.
 
 const PIXELS_AT: int = 0x30 ## In a file of characters,
 const COLOURS_AT: int = 0x28 ## and in one of colours.
@@ -42,7 +42,7 @@ func _member(archive: StringName, index: int = 0) -> PackedByteArray:
 	return _laid[[archive, index]] if _laid.has([archive, index]) else _files.member(archive, index)
 
 
-func _borrow(archive: StringName, first: int, amount: int, to: int, from: int) -> void: ## All [param amount] files of number [param from], for number [param to].
+func _borrow(archive: StringName, first: int, amount: int, to: int, from: int) -> void: ## The files of number [param from], for number [param to].
 	for index: int in amount if _files.has(archive) else 0:
 		_laid[[archive, first + to * amount + index]] = _borrowed.bind(archive, first + from * amount + index)
 
@@ -71,7 +71,7 @@ static func _has_pictures(row: Dictionary) -> bool:
 	return not (row["pics"]["front"] as Dictionary).is_empty() or not (row["pics"]["back"] as Dictionary).is_empty()
 
 
-static func _filled(file: PackedByteArray, pixels: PackedByteArray, at: int = PIXELS_AT) -> PackedByteArray: ## [param file] with other characters of sixteen colours.
+static func _filled(file: PackedByteArray, pixels: PackedByteArray, at: int = PIXELS_AT) -> PackedByteArray: ## With other characters of sixteen colours.
 	return file.slice(0, at) + PokeContentArt.packed(pixels) + file.slice(at + pixels.size() / 2)
 
 

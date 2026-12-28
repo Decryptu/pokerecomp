@@ -17,7 +17,8 @@ static func claim(told: Dictionary) -> Node: ## Null where no mod takes the figh
 
 
 static func summary(data: GameData, setup: Dictionary, kind: StringName, trainer: int, place: int) -> Dictionary:
-	var rows := func(party: Array) -> Array: return party.map(func(mon: Dictionary) -> Dictionary: return {"species": int(mon["species"]), "level": int(mon["level"]), "hp": int(mon["hp"])})
+	var row := func(mon: Dictionary) -> Dictionary: return {"species": int(mon["species"]), "level": int(mon["level"]), "hp": int(mon["hp"])}
+	var rows := func(party: Array) -> Array: return party.map(row)
 	return {"battle_kind": kind, "battle_type": int(setup["type"]), "trainer_class": 0, "trainer_index": trainer, "player_party": rows.call(setup["player"]),
 		"enemy_party": rows.call(setup["enemy"]), "generation": data.generation, "map_group": 0, "map_number": place}
 
@@ -35,7 +36,7 @@ func _battle() -> RefCounted: ## The engine's own, for the mod to look at.
 	return null
 
 
-func _worth(_outcome: StringName, _seen: Array, _grown: Array) -> Dictionary: ## What the field is told: [param outcome] won, lost or ran, the foe's slots seen and the player's that grew.
+func _worth(_outcome: StringName, _seen: Array, _grown: Array) -> Dictionary: ## What the field is told, with the foe's slots seen and the player's that grew.
 	return {}
 
 
@@ -68,7 +69,8 @@ func _settle(answer: Variant) -> void: ## `{outcome, seen}`. Nobody runs from a 
 	if outcome not in ENDS:
 		outcome = &"lost" if _summary["battle_kind"] == &"trainer" else &"ran"
 	var grown: Array = _own_levels()
-	var worth: Dictionary = _worth(outcome, [0] + Array(said.get("seen", [])), range(grown.size()).filter(func(slot: int) -> bool: return grown[slot] > _levels[slot]))
+	var higher: Array = range(grown.size()).filter(func(slot: int) -> bool: return grown[slot] > _levels[slot])
+	var worth: Dictionary = _worth(outcome, [0] + Array(said.get("seen", [])), higher)
 	Gen2Screen.drop(node)
 	node = null
 	finish(worth)

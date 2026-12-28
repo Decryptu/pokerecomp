@@ -1,7 +1,8 @@
 class_name Gen5MoveScripts
 extends ModMoveScripts
-## Move effects of mods. Generation 5 has no script for one: a move's rules answer the moments of a battle, so that a step is `[moment, command]`, by the names of
-## [Gen5BattleIds]' `ON_*`, and `effect:n` stands for the rules of the cartridge's first move with that effect, for one moment or, alone, for all of them.
+## Move effects of mods. Generation 5 has no script for one: a move's rules answer the moments of a battle, so that a step is `[moment, command]`,
+## by the names of [Gen5BattleIds]' `ON_*`, and `effect:n` stands for the rules of the cartridge's first move with that effect: for one moment or,
+## alone, for all of them.
 
 const EFFECTS: int = 0x400
 const MOST: int = 0x100 ## Steps of one effect.
@@ -33,7 +34,7 @@ static func _moment(row: Array) -> int:
 	return int((Gen5BattleIds as Script).get_script_constant_map().get(moment, -1)) if row.size() == 2 and moment.begins_with(MOMENT) else -1
 
 
-static func rules(data: GameData, move: int) -> Dictionary: ## What [param move] answers to: a mod's list for its effect, or the cartridge's rules, which a mod's own move has by its effect.
+static func rules(data: GameData, move: int) -> Dictionary: ## What [param move] answers to: a mod's list for its effect, or the cartridge's rules.
 	var effect: int = int(data.move(move).get("effect", 0))
 	if _lists.has(effect):
 		return _answers(data, _lists[effect])
@@ -44,7 +45,8 @@ static func _answers(data: GameData, rows: Array) -> Dictionary:
 	var out: Dictionary = {}
 	for row: Array in rows:
 		var command := String(row[-1])
-		var found: Dictionary = _of_effect(data, int(command.trim_prefix(OTHER_EFFECT))) if command.begins_with(OTHER_EFFECT) else {_moment(row): _handlers[_commands.find(StringName(command))]}
+		var found: Dictionary = _of_effect(data, int(command.trim_prefix(OTHER_EFFECT))) if command.begins_with(OTHER_EFFECT) \
+				else {_moment(row): _handlers[_commands.find(StringName(command))]}
 		for moment: int in found if row.size() == 1 else [_moment(row)]:
 			if found.has(moment):
 				out[moment] = _after(out[moment], found[moment]) if out.has(moment) else found[moment]

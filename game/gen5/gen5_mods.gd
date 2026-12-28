@@ -6,7 +6,8 @@ const SOUNDS: Dictionary[StringName, StringName] = { ## [constant Gen2ModHost.NO
 	&"item": &"SEQ_ME_ITEM", &"key_item": &"SEQ_ME_KEYITEM", &"get_badge": &"SEQ_ME_BADGE", &"transaction": &"SEQ_SE_SYS_22",
 }
 const REQUESTS: Dictionary[String, StringName] = {
-	"shop": &"mart_requested", "battle": &"battle_requested", "diploma": &"diploma_requested", "hall_of_fame": &"hall_of_fame_requested", "pc": &"pc_requested",
+	"shop": &"mart_requested", "battle": &"battle_requested", "diploma": &"diploma_requested", "national_diploma": &"diploma_requested",
+	"hall_of_fame": &"hall_of_fame_requested", "pc": &"pc_requested",
 	"town_map": &"town_map_requested", "trade": &"trade_requested", "save": &"quick_save_requested",
 }
 const GIVE_ITEM: int = 2807 ## The common script that hands over an item with its words and its tune.
