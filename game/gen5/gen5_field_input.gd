@@ -87,7 +87,8 @@ func _on_rail() -> bool:
 	if player_free() and _field.pad.hit(PokeButton.A):
 		if _speak_to(_field.rails.at(ahead)) or _begin(_field.events.sign_at(ahead, true, _body.facing, _field.family)):
 			return true
-	if _pad_has(_body.facing) and _field.rails.stops(_body, _body.facing) and (_rail_warp(at, true) or _rail_warp(ahead, false, true)):
+	var pushes: bool = _pad_has(_body.facing) and _body.place == _body.place_before and _field.rails.stops(_body, _body.facing)
+	if pushes and (_rail_warp(at, true) or _rail_warp(ahead, false, true)):
 		return true
 	return player_free() and _field.rails.slip_down(_held) or _menus()
 
