@@ -170,5 +170,5 @@ func _show_buttons(on: bool) -> void:
 
 
 func _note_power() -> void:
-	if state.variable(Gen5Funfest.VISIT) == FIRST_POWER and not (state.extra.get(Gen5PassPowers.HELD, []) as Array).is_empty():
+	if state.variable(Gen5Funfest.VISIT) == FIRST_POWER and not Gen5PassPowers.held(state).is_empty():
 		state.set_variable(Gen5Funfest.VISIT, GOT_POWER)

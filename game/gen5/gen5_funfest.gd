@@ -3,7 +3,8 @@ extends RefCounted
 ## The sequels' Funfest Missions (`system_link_festival.c`), hosted by a player alone: which there are, their clock and what they bring.
 
 enum Kind { NONE, PHENOMENA, DISGUISED, ERRANDS, SPARKLES, PEOPLE }
-enum Event { ## What counts, as the missions' own log numbers it.
+enum Event { ## What is done, as the missions' own log numbers it; from the phenomena on it may count.
+	STARTED = 1, WENT = 3, BEATEN = 5, CAUGHT, TRAINER_BEATEN = 9,
 	PHENOMENON_BEATEN = 19, PHENOMENON_CAUGHT, DISGUISED_BEATEN, DISGUISED_CAUGHT, SPARKLE, BELL, WING, DUST, HATCHED, FISHED, GROTTO, PEOPLE
 }
 enum Version { BOTH, WHITE, BLACK, NEVER } ## Those above come with a download.
@@ -33,6 +34,7 @@ const COMPLETED: Dictionary[int, int] = {30: 229, 100: 230}
 const EVERY_MISSION: int = 231
 const TEXTS: int = 412
 const TEXT_OVER: int = 1
+const TEXT_RETIRED: int = 3
 const TEXT_TITLE: int = 8
 const TEXT_TIME: int = 11
 const TEXT_SECONDS: int = 12
@@ -40,9 +42,11 @@ const TEXT_GOAL: int = 13
 const FANFARE: StringName = &"SEQ_ME_MISSION_START"
 const START_WAIT: int = 70
 const LEAVE_WAIT: int = 30
+const MOST_LOGGED: int = 30
+const ABOUT_ITEMS: Array[int] = [Event.SPARKLE, Event.WING, Event.DUST, 31, 33, 37] ## What the log's other values are are species.
 const TIME_IS_UP: int = 105 ## The scene over the land that says so.
 
-var on: Dictionary = {} ## The mission that runs, which no save keeps: [method mission] with `score`, `seed`, `since` and `gained`.
+var on: Dictionary = {} ## The mission that runs, which no save keeps: [method mission] and what [method prepare] adds, `read` being how much of `log` was seen.
 var places: Gen5FunfestPlaces
 var _field: Gen5Field
 
@@ -129,7 +133,8 @@ func running() -> bool: ## It has begun, though its clock may still stand.
 
 
 func prepare(number: int, level: int) -> void: ## `LinkFestival_StartMission`: chosen on the stone.
-	on = mission(number, level).merged({"score": 0, "seed": (_field.state.random as Gen5Random).draw(), "since": -1, "gained": 0})
+	var seed: int = (_field.state.random as Gen5Random).draw()
+	on = mission(number, level).merged({"score": 0, "seed": seed, "since": -1, "gained": 0, "log": [], "read": 1, "town": -1})
 	record_of(number).seen = true
 	places.forget()
 
@@ -150,12 +155,27 @@ func over() -> bool: ## `LinkFestival_IsMissionOver`
 
 
 func tell(event: int, value: int = 0) -> void: ## `GameBeaconSystem_AddMissionScore`: something was done that the mission may count.
-	if not running() or not _counts(event, value):
+	if not running():
 		return
+	var counts: bool = _counts(event, value)
+	if counts:
+		_score()
+	_note(event, _field.host.word(&"item_names" if event in ABOUT_ITEMS else &"species_names", value), counts)
+
+
+func _score() -> void:
 	on.score = mini(on.score + 1, MOST)
 	var more: int = mini(on.extra, MOST_SECONDS - on.seconds)
 	on.seconds += more
 	on.gained += more
+
+
+func _note(event: int, about: String, counts: bool) -> void: ## `FunfestMissionLog_Add`
+	var log: Array = on.log
+	log.append({"event": event, "about": about, "counts": counts, "score": on.score})
+	if log.size() > MOST_LOGGED:
+		log.pop_front()
+		on.read -= 1
 
 
 func _counts(event: int, value: int) -> bool:
@@ -172,10 +192,14 @@ func _counts(event: int, value: int) -> bool:
 
 
 func after_battle(setup: Dictionary, results: Dictionary) -> void: ## In the wild, whoever was beaten or caught.
-	var disguised: bool = int(setup.get("flags", 0)) & Gen5FieldBattles.DISGUISED != 0
-	if not running() or setup.kind != Gen5FieldBattles.Kind.WILD or not (setup.get("phenomenon", false) or disguised):
+	if not running():
 		return
-	var beaten: int = Event.PHENOMENON_BEATEN if setup.get("phenomenon", false) else Event.DISGUISED_BEATEN
+	if setup.kind != Gen5FieldBattles.Kind.WILD:
+		if int(results.get("result", 0)) == Gen5FieldBattles.Result.VICTORY:
+			tell(Event.TRAINER_BEATEN)
+		return
+	var disguised: bool = int(setup.get("flags", 0)) & Gen5FieldBattles.DISGUISED != 0
+	var beaten: Event = Event.PHENOMENON_BEATEN if setup.get("phenomenon", false) else Event.DISGUISED_BEATEN if disguised else Event.BEATEN
 	var caught: int = int((results.get("caught", {}) as Dictionary).get("species", 0))
 	for species: int in results.get("beaten", _beaten(setup, results, caught)):
 		tell(beaten, species)
@@ -198,8 +222,13 @@ func stronger() -> int: ## `FMGimmick_BoostPartyLevels`: how many levels more th
 
 
 func enter_zone() -> void:
-	if running():
-		places.enter_zone()
+	if not running():
+		return
+	places.enter_zone()
+	var town: int = int(_field.header["parent"])
+	if on.since >= 0 and town != on.town:
+		_note(Event.WENT, _field.host.word(&"locations", int(_field.header_of(town)["label"])), false)
+	on.town = town
 
 
 func check(stepped: bool) -> bool: ## Whether something of the mission's begins now, before the player goes on.
@@ -221,6 +250,7 @@ func summary() -> Array[String]: ## `FunfestMission_Print`: its lines on the win
 
 
 func start() -> void: ## `EventFunfestMission_Callback`: a task of the stone's script.
+	_note(Event.STARTED, "", true)
 	var known: Dictionary = record()
 	known.hosted = mini(int(known.hosted) + 1, MOST)
 	_reward(HOSTED, known.hosted)
@@ -250,6 +280,15 @@ func finish() -> void: ## `EventFestival_Callback`: its results, and the field g
 	await _field.changes.cover(Gen5FieldChanges.Look.WHITE)
 	stop()
 	await _field.ask({"kind": "screen", "screen": "mission_results", "leaves": true}.merged(results))
+	await _field.changes.uncover(Gen5FieldChanges.Look.WHITE)
+	_field.crowd.set_paused(false)
+
+
+func retire() -> void: ## As the player chose on the lower screen: nothing is given.
+	_field.crowd.set_paused(true)
+	await _tell(TEXT_RETIRED)
+	await _field.changes.cover(Gen5FieldChanges.Look.WHITE)
+	stop()
 	await _field.changes.uncover(Gen5FieldChanges.Look.WHITE)
 	_field.crowd.set_paused(false)
 

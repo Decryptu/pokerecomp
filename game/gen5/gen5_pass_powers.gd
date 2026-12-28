@@ -52,6 +52,10 @@ func access(number: int, levels: Array) -> Access: ## `CheckPassPowerUnlocked`
 	return Access.OPEN if short == Vector2i.ZERO else Access.NEAR
 
 
+static func held(state: Gen4State) -> Array: ## The numbers of those received.
+	return state.extra.get_or_add(HELD, [])
+
+
 func open_ones(levels: Array) -> Array:
 	return range(count()).filter(func(number: int) -> bool: return access(number, levels) == Access.OPEN)
 

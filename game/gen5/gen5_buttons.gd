@@ -133,20 +133,25 @@ func touched(pad: Gen4Pad) -> bool:
 	return pad.touched_in(Rect2i(_area.position * Nds2d.TILE, _area.size * Vector2i(1, _rows.size()) * Nds2d.TILE))
 
 
+func _ways() -> Array[int]: ## To the button before and to the one after.
+	return [PokeButton.UP, PokeButton.DOWN]
+
+
 func _keys(pad: Gen4Pad) -> void:
+	var ways: Array[int] = _ways()
 	if pad.hit(PokeButton.B):
 		by_pen = false
 		choose(_rows.size() - 1)
 		heard = LEFT
 	elif by_pen:
-		if [PokeButton.A, PokeButton.UP, PokeButton.DOWN].any(pad.hit):
+		if pad.hit(PokeButton.A) or ways.any(pad.hit):
 			by_pen = false
 			heard = MOVED
 			_light(true)
 	elif pad.hit(PokeButton.A):
 		choose(at)
-	elif pad.again(PokeButton.UP) or pad.again(PokeButton.DOWN):
-		at = posmod(at + (-1 if pad.again(PokeButton.UP) else 1), _rows.size())
+	elif ways.any(pad.again):
+		at = posmod(at + (-1 if pad.again(ways[0]) else 1), _rows.size())
 		_turn = 0
 		heard = MOVED if _rows.size() > 1 else &""
 		_light(true)

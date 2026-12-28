@@ -2,7 +2,7 @@ class_name Gen5LowerScreen
 extends RefCounted
 ## What the lower screen shows on the field: the C-Gear, the menu of the X button and its pages, or the report.
 
-enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION, DOWSING }
+enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION, DOWSING, MISSION }
 const NO_GEAR: Array[int] = [52, 75, 76] ## Zones where it is not seen: far above the ground, and the Battle Subway's trains;
 const NO_SECOND_GEAR := Vector2i(279, 288) ## in the sequels also the Entralink and its forest, first and last.
 const BLANK_ARCHIVE: StringName = &"c_gear"
@@ -26,6 +26,7 @@ var by_pen: bool = true ## The menu was last used with it.
 var _report: Gen5SaveReport
 var _question: Gen5SaveQuestion
 var _gear: Gen5GearView
+var _mission: Gen5MissionView
 var _dowsing: Gen5Dowsing
 var _power: Gen5GearQuestion
 var _warning: Gen5Window ## On the upper screen.
@@ -157,6 +158,9 @@ func _clear() -> void:
 	if _gear != null:
 		_gear.close()
 	_gear = null
+	if _mission != null:
+		_mission.close()
+	_mission = null
 	_dowsing = null
 	_report = null
 	_menu = null
@@ -172,6 +176,9 @@ func _rest() -> void:
 	if view == View.BLANK:
 		draw_plate(page, field.state.gender)
 		return
+	if view == View.MISSION:
+		_mission = Gen5MissionView.new(page, field, not field.idle())
+		return
 	var kind: GDScript = Gen5GearTiles if field.family == Gen5Layout.FIRST else Gen5GearPanels
 	_gear = kind.new(page, field.state, field.clock.now, Gen5Gear.new(field.state).comes_on(), not field.idle())
 
@@ -179,7 +186,9 @@ func _rest() -> void:
 func _at_rest() -> View:
 	if field.dowses:
 		return View.DOWSING
-	return View.GEAR if has_gear() else View.BLANK
+	if not has_gear():
+		return View.BLANK
+	return View.MISSION if field.funfest.running() and field.funfest.on.since >= 0 else View.GEAR
 
 
 func has_gear() -> bool:
@@ -266,7 +275,7 @@ func step(pad: Gen4Pad) -> void:
 		_power.step(pad)
 		if _power.done:
 			_end()
-	elif view in [View.GEAR, View.BLANK, View.DOWSING]:
+	elif view in [View.GEAR, View.BLANK, View.DOWSING, View.MISSION]:
 		_step_gear(pad)
 
 
@@ -276,6 +285,9 @@ func _step_gear(pad: Gen4Pad) -> void:
 		return
 	if _dowsing != null:
 		field.dowses = not _dowsing.step(pad, field.idle()) and field.dowses
+		return
+	if _mission != null:
+		_step_mission(pad)
 		return
 	_awaited = _awaited and _gear != null and not _gear.comes
 	if _gear == null:
@@ -287,6 +299,15 @@ func _step_gear(pad: Gen4Pad) -> void:
 		field.uses.open(&"gear")
 	elif _open and _gear.wish != &"":
 		_open_gear(_gear.wish)
+
+
+func _step_mission(pad: Gen4Pad) -> void:
+	_mission.step(pad, field.idle())
+	if _mission.touched != &"" and field.idle():
+		field.uses.open(&"gear")
+	elif _open and _mission.wish == &"quit":
+		_mission.wish = &""
+		settle({"retires": true})
 
 
 func _open_gear(wish: StringName) -> void:

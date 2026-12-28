@@ -35,7 +35,7 @@ func _init(game_data: GameData, game_state: Gen5State, pass_powers: Gen5PassPowe
 
 
 func _held() -> Array:
-	return state.extra.get_or_add(Gen5PassPowers.HELD, [])
+	return Gen5PassPowers.held(state)
 
 
 func _holds(number: int) -> bool:
