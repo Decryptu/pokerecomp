@@ -188,6 +188,8 @@ func _step_buttons(pad: Gen4Pad) -> bool: ## Whether one was heard.
 		sound(PAGE_SOUND)
 		view.change_page(_redraw)
 		return true
+	if turned != 0 and to not in _pages(mon()) and _turn_past(turned):
+		return true
 	if pad.hit(PokeButton.B) or bar.touched(pad, Gen5TouchBar.Round.RETURN):
 		sound(&"SEQ_SE_CANCEL1")
 		bar.flash(Gen5TouchBar.Round.RETURN)
@@ -201,6 +203,12 @@ func _step_buttons(pad: Gen4Pad) -> bool: ## Whether one was heard.
 	if bar.heard != &"":
 		sound(bar.heard)
 	return bar.pushing() or bar.heard != &""
+
+
+func _turn_past(by: int) -> bool: ## The mods' pages stand between the last and the first.
+	return Gen4SummaryExtra.between(self, mon(), by, func() -> void:
+		page = _pages(mon())[0 if by > 0 else -1] as Page
+		_redraw(), Gen5SummaryExtra)
 
 
 func _turn_to(to: int, button: Gen5TouchBar.Round) -> bool:

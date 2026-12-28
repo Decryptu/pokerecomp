@@ -11,6 +11,8 @@ const STATS: Array[String] = ["hp", "attack", "defense", "speed", "special_attac
 
 var mon: Dictionary
 var number: int = 0
+var turn_sound: StringName = &"SEQ_SE_DP_SELECT5"
+var _leave_sound: StringName = &"SEQ_SE_DP_DECIDE"
 var _title: Gen4Window
 var _window: Gen4Window
 
@@ -20,12 +22,13 @@ static func count(of: Dictionary) -> int: ## An egg keeps its secrets.
 
 
 ## Whether they stand between [param over]'s last page and its first, where [param by] turns to: [param turn] is called
-## once they were turned through.
-static func between(over: Gen4Page, of: Dictionary, by: int, turn: Callable) -> bool:
+## once they were turned through. [param look] is this class or an heir of it.
+static func between(over: Gen4Page, of: Dictionary, by: int, turn: Callable, look: GDScript = Gen4SummaryExtra) -> bool:
 	var pages: int = count(of)
 	if pages > 0:
-		over.sound(&"SEQ_SE_DP_SELECT5")
-		over.fade(0, DARK, 6, 1, over.open.bind(Gen4SummaryExtra.new(over.data, of, 0 if by > 0 else pages - 1), func(answer: Dictionary) -> void:
+		var shown: Gen4SummaryExtra = look.new(over.data, of, 0 if by > 0 else pages - 1)
+		over.sound(shown.turn_sound)
+		over.fade(0, DARK, 6, 1, over.open.bind(shown, func(answer: Dictionary) -> void:
 			if int(answer["by"]) == by:
 				turn.call()
 			over.fade(DARK, 0)))
@@ -38,15 +41,25 @@ func _init(game_data: GameData, of: Dictionary, first: int = 0) -> void:
 	number = first
 	for screen: Gen4Surface in [top, bottom]:
 		screen.colours.set_colour(0, Gen4ModsPage.BACKDROP)
-	_title = text_window(top, 1, TITLE)
+	_title = _opened(top, TITLE)
 	_title.colours(Gen4Font.PAPER, Gen4Font.SHADOW, 0)
-	_window = text_window(top, 1, AREA)
-	_window.frame(data, Gen4Window.Frame.SYSTEM)
-	var name: Gen4Window = text_window(bottom, 1, NAME)
+	_window = _opened(top, AREA, true)
+	var name: Gen4Window = _opened(bottom, NAME)
 	name.colours(Gen4Font.PAPER, Gen4Font.SHADOW, 0)
-	name.write_centred(Gen4Font.of(data), String(mon["nickname"]))
+	name.write_centred(_font(), String(mon["nickname"]))
 	_show()
 	fade(DARK, 0)
+
+
+func _opened(surface: Gen4Surface, area: Rect2i, framed: bool = false) -> Gen4Window:
+	var out: Gen4Window = text_window(surface, 1, area)
+	if framed:
+		out.frame(data, Gen4Window.Frame.SYSTEM)
+	return out
+
+
+func _font() -> Gen4Font:
+	return Gen4Font.of(data)
 
 
 func step(pad: Gen4Pad) -> void:
@@ -54,10 +67,10 @@ func step(pad: Gen4Pad) -> void:
 		return
 	var by: int = int(pad.hit(PokeButton.RIGHT)) - int(pad.hit(PokeButton.LEFT))
 	if pad.hit(PokeButton.B) or pad.touched:
-		sound(&"SEQ_SE_DP_DECIDE")
+		sound(_leave_sound)
 		leave({"by": 0})
 	elif by != 0:
-		sound(&"SEQ_SE_DP_SELECT5")
+		sound(turn_sound)
 		if number + by < 0 or number + by >= count(mon):
 			leave({"by": by})
 			return
@@ -68,7 +81,7 @@ func step(pad: Gen4Pad) -> void:
 func _show() -> void:
 	var page: Dictionary = Gen2ModHost.instance().stats_pages()[number]
 	_title.fill(0)
-	_title.write(Gen4Font.of(data), String(page.get("title", "")), 0, 0)
+	_title.write(_font(), String(page.get("title", "")), 0, 0)
 	_window.fill(Gen4Font.PAPER)
 	var written: Variant = (page["build"] as Callable).call(snapshot(data, mon, AREA.size))
 	for placement: Variant in written if written is Array else []:
@@ -83,7 +96,7 @@ func _place(placement: Dictionary) -> void:
 	var at: Vector2i = placement.get("at", Vector2i.ZERO)
 	if not Rect2i(Vector2i.ZERO, AREA.size).has_point(at):
 		return
-	var font: Gen4Font = Gen4Font.of(data)
+	var font: Gen4Font = _font()
 	var text := String(placement.get("text", ""))
 	var x: int = at.x * Nds2d.TILE
 	_window.write(font, text, x + Nds2d.TILE - font.text_width(text) if placement.get("right", false) else x, at.y * Nds2d.TILE)
@@ -96,7 +109,7 @@ static func snapshot(data: GameData, mon: Dictionary, area: Vector2i) -> Diction
 	for slot: int in (mon["moves"] as Array).size():
 		if int(mon["moves"][slot]) != 0:
 			moves.append({"name": String(data.move(int(mon["moves"][slot]))["name"]), "pp": int(mon["pp"][slot]), "max_pp": Gen4Mon.slot_max_pp(data, mon, slot)})
-	return {"generation": RomRegistry.GEN4, "area": Rect2i(Vector2i.ZERO, area), "egg": false, "species": species, "dex_number": species, "species_name": String(data.species(species)["name"]),
+	return {"generation": data.generation, "area": Rect2i(Vector2i.ZERO, area), "egg": false, "species": species, "dex_number": species, "species_name": String(data.species(species)["name"]),
 		"nickname": String(mon["nickname"]), "level": level, "gender": Gen4Mon.gender(data, mon), "shiny": Gen4Mon.is_shiny(mon), "hp": int(mon["hp"]), "max_hp": Gen4Mon.max_hp(mon),
 		"status": int(mon["status"]), "fainted": int(mon["hp"]) <= 0, "types": (Gen4Mon.record(data, species, int(mon["form"]))["types"] as Array).map(func(type: Variant) -> String: return data.type_name(int(type))),
 		"ivs": _by_stat(mon["ivs"]), "evs": _by_stat(mon["evs"]), "stats": _by_stat(mon["stats"]), "personality": int(mon["personality"]), "nature": Gen4Mon.nature(mon),
