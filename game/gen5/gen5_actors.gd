@@ -5,6 +5,7 @@ extends Gen4Objects
 const FOLLOWER: int = 0xF2 ## Whoever walks behind the player, for a script.
 const COMPANION: int = 0xFE ## Who goes along with them.
 const BARRIER: int = 185 ## Nobody at all, as wide and deep as the zone's own row says.
+const RESTLESS: int = 485 ## The sequels' zone whose boulders whoever leaves it otherwise than on foot finds back in place.
 const DEEP_SAND_SINKS: int = -7 * Gen4Object.UNIT
 enum Track { STEPS, WHEELS, SNOW, SNOW_WHEELS, DEEP_SAND }
 enum Grass { LIGHT, DARK, TALL, TALL_DARK, SNOWY, SNOWY_DARK, OTHER, OTHER_DARK }
@@ -92,9 +93,9 @@ func fill_hole(boulder: Gen5Actor) -> void: ## `SaveActorStrengthRockPosition`: 
 	_lay_down(boulder, at)
 
 
-func forget_boulders() -> void: ## Those of this zone are back where they were on the next visit.
+func forget_boulders(family: StringName) -> void: ## `ZoneChange_ResetStrengthRocks`
 	for key: String in fallen.keys():
-		if key.begins_with("%d:" % zone):
+		if family == Gen5Layout.SECOND and key.begins_with("%d:" % RESTLESS):
 			fallen.erase(key)
 
 
