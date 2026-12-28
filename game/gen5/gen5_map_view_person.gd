@@ -75,6 +75,7 @@ func _dress() -> void:
 func step(look: int, unseen: bool) -> void:
 	super(look, unseen)
 	(sprite as Gen5ActorSprite).turn_shadow(_view.turn())
+	(sprite as Gen5ActorSprite).dim((who as Gen5Actor).shaded)
 
 
 func _animate(still: bool) -> void:

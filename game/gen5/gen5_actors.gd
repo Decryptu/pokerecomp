@@ -209,6 +209,7 @@ func _arrive_on_map(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyOnSet`
 	who.starts = false
 	who.leaps = false
 	if who.feel(ground):
+		_light(who)
 		_sink_in(who)
 		_shade(who)
 		_rustle(who, true)
@@ -216,7 +217,10 @@ func _arrive_on_map(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyOnSet`
 
 
 func _set_off(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyJumpStart` for a leap, and `ActorTerrainEffect_ApplyAll`.
-	if not who.feel(ground) or who.leaps:
+	if not who.feel(ground):
+		return
+	_light(who)
+	if who.leaps:
 		return
 	if who.moving != Gen4Object.Way.NORTH:
 		_rustle(who, false)
@@ -231,6 +235,7 @@ func _set_off(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyJumpStart` f
 func _come_down(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyMoveEnd` and `ActorTerrainEffect_ApplyJumpEnd`
 	if not who.feel(ground):
 		return
+	_light(who)
 	_sink_in(who)
 	if who.lands or who.moving == Gen4Object.Way.NORTH:
 		_rustle(who, false)
@@ -246,6 +251,10 @@ func _come_down(who: Gen4Object) -> void: ## `ActorTerrainEffect_ApplyMoveEnd` a
 
 static func _sink_in(who: Gen4Object) -> void:
 	who.sink = DEEP_SAND_SINKS if not who.dry_feet and Gen5FieldTiles.kind(who.under) == Gen5FieldTiles.DEEP_SAND else 0
+
+
+static func _light(who: Gen4Object) -> void: ## `ActorTerrainEffect_Shadow`
+	(who as Gen5Actor).shaded = Gen5FieldTiles.has(who.under, Gen5FieldTiles.Flag.SHADED)
 
 
 func _shade(who: Gen4Object) -> void:

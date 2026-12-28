@@ -3,10 +3,13 @@ extends Gen4ObjectSprite
 ## The picture of a person or thing of the field, and its shadow.
 
 const SHADOW_UP := Vector3(0.0, 1.0, 0.0)
+const IN_THE_OPEN: int = 1 ## Lights, a bit each.
+const IN_SHADE: int = 8
 const ROUNDED: float = 0.625 ## Of a texel, that pictures upside down lie further up.
 
 var step: int = 0 ## The one that comes next.
 var ended: bool = false ## The animation went through once, whether it starts again or stays.
+var _dim: bool = false
 var _wait: int = 0
 var _loops: int = 0
 var _face: int = 0 ## With its flips.
@@ -19,6 +22,20 @@ func set_shade_aside(value: Vector3) -> void:
 
 func turn_shadow(yaw: float) -> void: ## It lies along the camera's way.
 	_shade.rotation.y = yaw
+
+
+func wear(id: int) -> bool:
+	_dim = _dim and id == graphics
+	return super(id)
+
+
+func dim(on: bool) -> void: ## `FieldActor_SyncLights`: in the shade the last light falls on it, not the first.
+	if on == _dim or _rows.is_empty():
+		return
+	_dim = on
+	for row: int in _rows:
+		sheet.atlas.set_lights(row, IN_SHADE if on else IN_THE_OPEN)
+	sheet.atlas.commit()
 
 
 func play(which: int) -> void:
