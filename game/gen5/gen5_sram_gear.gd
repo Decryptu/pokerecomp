@@ -5,7 +5,7 @@ extends RefCounted
 const SHORTCUTS_AT: int = 0x5C
 const SHORTCUTS: int = 36
 const NO_SHORTCUT: int = 0xFF
-const SENTENCES: int = 5 ## The first greets, and no script asks for it.
+const SENTENCES: Array[String] = [Gen5Sentence.GREETING, "0", "1", "2", "3"]
 const GEAR: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.FIRST: {"owned": 0x27, "skin": 0x28, "shown": 0x29}, Gen5Layout.SECOND: {"shown": 0x2E, "owned": 0x2F, "skin": 0x33},
 }
@@ -73,14 +73,15 @@ func _shortcuts(extra: Dictionary, block: Gen5SramBlock, at: int, many: int, non
 
 
 func _sentences(extra: Dictionary, block: Gen5SramBlock) -> void:
-	var kept: Dictionary = extra.get_or_add(Gen5ScriptScreens.GEAR_PHRASES, {})
-	for index: int in range(1, SENTENCES):
-		var name: String = str(index - 1)
+	var kept: Dictionary = extra.get_or_add(Gen5Sentence.KEPT, {})
+	for index: int in SENTENCES.size():
+		var name: String = SENTENCES[index]
 		if not _writing:
-			var said := Gen5Sentence.new().fill(block.bytes, index * Gen4Sentence.SIZE)
-			kept[name] = {"kind": said.kind, "line": said.line, "words": said.words}
+			var said := Gen5Sentence.new()
+			said.fill(block.bytes, index * Gen4Sentence.SIZE)
+			kept[name] = said.row()
 		elif kept.has(name) and kept[name].has("kind"):
-			Gen4Sentence.create(int(kept[name]["kind"]), int(kept[name]["line"]), int(kept[name]["words"][0]), int(kept[name]["words"][1])).write(block.bytes, index * Gen4Sentence.SIZE)
+			Gen5Sentence.of(kept[name]).write(block.bytes, index * Gen4Sentence.SIZE)
 
 
 func _powers(extra: Dictionary, block: Gen5SramBlock) -> void:

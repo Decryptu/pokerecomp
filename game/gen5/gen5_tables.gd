@@ -580,6 +580,12 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [NdsRom.ARM9, 0x020919A6, 26, 0x0230028C],
 		RomRegistry.WHITE2: [NdsRom.ARM9, 0x020919D2, 26, 0x0230028C],
 	},
+	&"word_lists": { ## The words of each group and of each letter, with pointers to them; see [Gen5WordLists].
+		RomRegistry.BLACK: [110, 0x021C184C, 7608, 0x08070301],
+		RomRegistry.WHITE: [110, 0x021C186C, 7608, 0x08070301],
+		RomRegistry.BLACK2: [185, 0x021A512C, 7608, 0x08070301],
+		RomRegistry.WHITE2: [185, 0x021A516C, 7608, 0x08070301],
+	},
 	&"medal_flags": { ## See [Gen5MedalRally].
 		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
 		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],

@@ -248,6 +248,15 @@ func _show_xtransceiver(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5CallPage.new(field, true, other) if call < 0 else Gen5XtransceiverPage.new(field, call, other))
 
 
+func _show_words(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var how: Dictionary = {"many": row["many"]}
+	if how["many"] == 0:
+		how["sentence"] = Gen5Sentence.kept(page.data, page.state, str(row["about"]))
+	_show(func() -> Gen4Page: return Gen5WordsPage.new(page.data, page.state, how), func(result: Dictionary) -> Variant:
+		return (result["sentence"] as Gen5Sentence).row() if result.has("sentence") else result.get("words"))
+
+
 func _show_diploma(row: Dictionary, is_national: bool = false) -> void: ## With a value it was given before.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5DiplomaPage.new(page.data, page.state, is_national, int(row["value"]) == 0))
