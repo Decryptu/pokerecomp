@@ -262,7 +262,7 @@ func _question(entry: Text, answers: Array, wide: int) -> int:
 	var menu := Gen5Buttons.new(bottom, data, Ground.MESSAGES, rows, MENU_CORNER, wide)
 	menu.by_pen = _by_pen
 	menu.point(0)
-	var chosen: int = await chosen_from(menu)
+	var chosen: int = await ask(menu)
 	window.queue_free()
 	return chosen
 
