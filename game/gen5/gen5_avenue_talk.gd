@@ -104,7 +104,7 @@ func word(what: Word, who: Dictionary) -> String:
 		Word.NAME, Word.GREETING, Word.MESSAGE1, Word.MESSAGE2:
 			return who.get({Word.NAME: "name", Word.GREETING: "greeting", Word.MESSAGE1: "message1", Word.MESSAGE2: "message2"}[what], "")
 		Word.YEAR, Word.MONTH, Word.DAY:
-			return ("%02d" if what == Word.YEAR else "%d") % int(who[{Word.YEAR: "year", Word.MONTH: "month", Word.DAY: "day"}[what]])
+			return ("%02d" if what == Word.YEAR else "%d") % int(who.get({Word.YEAR: "year", Word.MONTH: "month", Word.DAY: "day"}[what], 0))
 		Word.SHOP:
 			return shop_name(who, int(who.store.id))
 		Word.PURPOSE:
