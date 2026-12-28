@@ -197,8 +197,8 @@ func get_is_one_shot_dr_obtained_02_f2(values: PackedInt32Array) -> bool:
 	return get_is_one_shot_dr_obtained(values)
 
 
-func cmd_c_gear_power_on(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	state.extra["c_gear"] = true
+func cmd_c_gear_power_on(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
+	Gen5Gear.new(state).give(values[0] != 0)
 	return ask({"kind": "c_gear"})
 
 

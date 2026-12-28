@@ -1239,8 +1239,9 @@ func world_tileset_count() -> int:
 ## One normal encounter record by method and map group/number. The runtime names the water method "surf" while
 ## the cache keeps the cartridge table's "water" name.
 func world_encounter(method: StringName, group: int, number: int, variant: int = 0) -> Dictionary:
-	if generation == RomRegistry.GEN4:
-		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, 0, true), Gen4Code.of(&"gen4/gen4_encounter_tables").row(self, method, number)) if group == 0 and variant == 0 else {}
+	if generation >= RomRegistry.GEN4:
+		var own: Dictionary = Gen4Code.part(&"encounters", generation).row(self, method, number, variant) if group == 0 else {}
+		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, variant, true), own)
 	var table_name: String = "water" if method == &"surf" else String(method)
 	var table: Variant = _encounters().get(table_name, {})
 	if not table is Dictionary:
@@ -1259,8 +1260,8 @@ func world_encounter(method: StringName, group: int, number: int, variant: int =
 
 
 func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounter] answers for, as `{method, group, number, variant}`.
-	if generation == RomRegistry.GEN4:
-		return Gen4Code.of(&"gen4/gen4_encounter_tables").sites(self)
+	if generation >= RomRegistry.GEN4:
+		return Gen4Code.part(&"encounters", generation).sites(self)
 	var out: Array[Dictionary] = []
 	for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
 		var keys: Array = (_encounters().get("water" if method == &"surf" else String(method), {}) as Dictionary).keys()
@@ -1273,9 +1274,11 @@ func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounte
 	return out
 
 
-## GBA's Altering Cave holds nine sets under one map identity.
+## GBA's Altering Cave holds nine sets under one map identity, and a map of Generation 5 up to four seasons.
 func world_encounter_variant_count(method: StringName, group: int, number: int) -> int:
-	if generation == RomRegistry.GEN4:
+	if generation == RomRegistry.GEN5 and method != &"swarm_grass":
+		return Gen4Code.part(&"encounters", generation).variants(self, number) if not world_encounter(method, group, number).is_empty() else 0
+	if generation >= RomRegistry.GEN4:
 		return int(not world_encounter(method, group, number).is_empty())
 	var table: Dictionary = _encounters().get("water" if method == &"surf" else String(method), {})
 	var value: Variant = table.get("%d:%d" % [group, number], {})
@@ -1381,8 +1384,8 @@ func world_roaming_maps() -> Array:
 func world_roaming_mons() -> Array:
 	if generation == RomRegistry.GEN3:
 		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen3Roamer.MONS[id])
-	if generation == RomRegistry.GEN4:
-		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4Code.of(&"gen4/gen4_field_roamers").own(self))
+	if generation >= RomRegistry.GEN4:
+		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4Code.part(&"roamers", generation).own(self))
 	var roaming: Variant = _encounters().get("roaming", {})
 	if not roaming is Dictionary:
 		return []

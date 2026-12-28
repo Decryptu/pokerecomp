@@ -584,6 +584,24 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
 		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],
 	},
+	&"gear_lights": { ## How bright the C-Gear's lamps are, step by step: coming on, blinking, blinking twice.
+		RomRegistry.BLACK: [29, 0x021F3204, 175, 0x0A080400],
+		RomRegistry.WHITE: [29, 0x021F3224, 175, 0x0A080400],
+		RomRegistry.BLACK2: [79, 0x021ED830, 126, 0x0A080400],
+		RomRegistry.WHITE2: [79, 0x021ED870, 126, 0x0A080400],
+	},
+	&"gear_tiles": { ## The order in which the C-Gear's tiles come up, then that of their flashes before: `tick, column, row, pace`.
+		RomRegistry.BLACK: [29, 0x021F3410, 268, 0x02000000],
+		RomRegistry.WHITE: [29, 0x021F3430, 268, 0x02000000],
+	},
+	&"gear_places": { ## Where the C-Gear's marks can be put: `x, y, panel`.
+		RomRegistry.BLACK2: [79, 0x021ED9B4, 126, 0x28046010],
+		RomRegistry.WHITE2: [79, 0x021ED9F4, 126, 0x28046010],
+	},
+	&"place_flags": { ## Of the town map: `flag, zone, place`, the flag of having been there.
+		RomRegistry.BLACK2: [36, 0x021D49B8, 342, 0x01AB09B8],
+		RomRegistry.WHITE2: [36, 0x021D49EC, 342, 0x01AB09B8],
+	},
 }
 
 

@@ -33,7 +33,7 @@ bgm_play_push:v bgm_wait bgm_push:v bgm_pop:vv interactive_sound_switch_enable:v
 se_play:v se_stop se_wait me_play:v me_wait cry_play:vv cry_wait list_menu_init_common:bbvbh list_menu_anchor_top_left:bbvbh list_menu_add:hhv
 list_menu_show list_menu_show2 list_menu_anchor_top_right:bbvbh fade_ex:hhhh fade_ex_wait item_add:vvd item_sub:vvd item_check_space:vvd
 item_check_amount:vvd item_get_count:vd item_is_machine:vd item_get_pocket:vd phenomenon_get_item_id:d item_get_class:vd map_change_fake:hhhh
-map_change_warp_pad:hhhh map_change_warp_rail:hhhhh map_change_quicksand:hhh map_change_warp:hhhh map_change_union_room map_change_core:hhhhh
+map_change_warp_pad:hhhv map_change_warp_rail:hhhhh map_change_quicksand:hhh map_change_warp:hhhh map_change_union_room map_change_core:hhhhh
 call_surf call_waterfall:v call_cut call_diving:v config_toggle_kanji config_get_kanji:d random:dv rt_get_text_file:d clock_get_day_part:d
 trainer_card_get_stars:d clock_get_week_day:d clock_get_date:dd clock_get_time:dd clock_get_season:d rt_get_zone_id:d trainer_card_get_birth_date:dd
 trainer_card_has_badge:dv trainer_card_add_badge:v trainer_card_get_badge_count:d map_replace_is_event_set:vd field_set_teleport_zone:v

@@ -2,7 +2,7 @@ class_name Gen5FieldSight
 extends RefCounted
 ## Trainers who see the player and walk up to them (`event_trainer_eye.c`); the script that they share asks for the rest.
 
-enum Kind { ALONE, STRANGERS, PAIR, WITH_PARTNER }
+enum Kind { ALONE, PAIR, STRANGERS, WITH_PARTNER }
 
 const SCRIPTS: Dictionary[StringName, int] = {&"black": 3616, &"black2": 3816}
 const REMATCHES: Array[int] = [95, 96, 183, 184, 185, 186, 296, 299, 302, 303, 333, 752] ## Of the sequels: they fight whoever comes back.

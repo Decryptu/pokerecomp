@@ -34,6 +34,16 @@ func test_a_trigger_comes_before_the_warp_under_it() -> void:
 	here.close()
 
 
+func test_a_warp_pad_leaves_the_player_facing_as_a_variable_says() -> void:
+	var way: int = 0x8021
+	var on: Array = [trigger(WAY_IN, 1, MARK)]
+	var here: Gen5Field = field(cartridge(RomRegistry.BLACK2, [[["player_get_direction", way], ["map_change_warp_pad", YARD, 5, 4, way], ["end"]]], [], events([], [], on)))
+	Gen4FieldTest.walk(here, PokeButton.DOWN, 8)
+	Gen4FieldTest.run(here)
+	assert_eq([here.zone, here.player.body.grid(), here.player.body.facing], [YARD, Vector3i(5, 0, 4), Gen4Object.Way.SOUTH])
+	here.close()
+
+
 func test_a_barrier_is_as_wide_as_its_row_says() -> void:
 	var here: Gen5Field = field(cartridge(RomRegistry.BLACK, [[["end"]]], [], events([person(CLERK, Vector2i(5, 8), 0, Gen5Actors.BARRIER, [3, 1, 0])])))
 	var ends: Dictionary = {}

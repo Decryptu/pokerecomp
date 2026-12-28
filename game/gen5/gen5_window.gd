@@ -19,6 +19,8 @@ const CHECKER: int = 7 ## The member that a fossil or a painting is told of on, 
 const CHECKER_COLOURS: int = 2
 const ARROW: int = 11
 const CLEAR: int = -1
+const POINTER_AT := Vector2i(11, 8)
+const POINTER_SIZE := Vector2i(10, 8)
 const DIAL_SIZE := Vector2i(16, 16)
 const DIAL_FRAME: int = 17 ## Vertical blanks.
 const GLOW := Vector2i(16, 4) ## `G2_SetBlendAlpha`, in sixteenths: how much of the window and of what is behind it.
@@ -173,6 +175,15 @@ func arrow(step: int) -> void: ## [param step] rows up from the bottom right cor
 	_under = pixels.get_region(_marked)
 	pixels.blit_rect_mask(_mark, _mark_mask, Rect2i(0, 0, 8, 8), _marked.position)
 	touch()
+
+
+func point_down(step: int) -> void: ## The larger arrow in the same corner, by how far down it is; -1 takes it away.
+	var corner: Vector2i = pixels.get_size() - POINTER_AT
+	fill_rect(Rect2i(corner, POINTER_SIZE), paper)
+	for line: int in POINTER_SIZE.x / 2 if step >= 0 else 0:
+		var last: int = POINTER_SIZE.x - 1 - line
+		fill_rect(Rect2i(corner + Vector2i(line, line + step), Vector2i(last - line + 1, 1)), ink)
+		fill_rect(Rect2i(corner + Vector2i(line + mini(line, 1), line + step), Vector2i(maxi(last - line - mini(line, 1) * 2, 0), 1)), shadow)
 
 
 func dial(step: int) -> void: ## The turning mark in the same corner; -1 takes it away.
