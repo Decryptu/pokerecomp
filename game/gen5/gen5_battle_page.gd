@@ -455,12 +455,15 @@ func _play_ball_throw(row: Dictionary) -> void:
 
 
 func _play_trainer(row: Dictionary) -> void: ## One speaks as they come.
-	if row["act"] == "slide_in":
-		view.put_trainer(Gen5BattleEntrance.ALONE, row["class"])
-		view.play(TRAINER_IN)
-	else:
+	if row["act"] == "slide_out":
 		await still()
 		await effect(TRAINER_OUT)
+		return
+	view.put_trainer(Gen5BattleEntrance.ALONE, row["class"])
+	if row["act"] == "slide_in":
+		view.play(TRAINER_IN)
+	else:
+		view.play_trainer(Gen5BattleEntrance.ALONE, 1)
 
 
 func _play_shown_choice(row: Dictionary) -> void:

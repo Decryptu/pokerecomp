@@ -8,6 +8,7 @@ enum Act { SIT, FAME = 1, SHOCKED = 5, CLAP = 7, CHEER, LEAVE }
 const BACK := Vector3i(0x230, 0x231, 0x235) ## Colours, characters and map in `batt_obj`.
 const HEADS := Vector4i(0x237, 0x238, 0x239, 0x23A) ## Characters, cells, motion and colours.
 const LAYER: int = 1
+const BAR := Vector2i(2, 15) ## The background and the row of colours of the console's bar.
 const SEATS: int = 22
 const LINE: int = 11 ## Seats in two rows, the first of which has five.
 const FIRST := Vector2i(0x20, 0x68)
@@ -36,6 +37,7 @@ var _waits := PackedInt32Array()
 var _back_colours: PackedByteArray
 var _head_colours: PackedByteArray
 var _colours := Gen4Palette.new()
+var _bar: Gen5InfoBar
 var _flicker: int = 0
 var _repeats: int = 0
 var _ticks: int = 0
@@ -51,6 +53,9 @@ func _init(page: Gen4Page, count: int, taken: int = 0, soon: int = CALM.y) -> vo
 	var layer: Gen4Layer = page.bottom.layer(LAYER)
 	layer.load_tiles(files, &"batt_obj", BACK.y)
 	layer.load_map(files, &"batt_obj", BACK.z)
+	page.bottom.set_priority(BAR.x, 0)
+	_bar = Gen5InfoBar.new(page.bottom, files, BAR.x, BAR.y)
+	_bar.visible = true
 	var cells: Gen4Cells = Gen4Cells.open(files, &"batt_obj", HEADS.x, HEADS.y, HEADS.z).one_row()
 	_waits.resize(SEATS)
 	for seat: int in SEATS:
@@ -117,6 +122,7 @@ func tick() -> void: ## A sixtieth of a second.
 			if _waits[seat] == 0:
 				_act(seat, Act.SIT)
 		_heads[seat].advance(1.0)
+	_bar.step()
 	_ticks += 1
 	if _ticks % FLICKER_TICKS == 0:
 		_step_flicker()

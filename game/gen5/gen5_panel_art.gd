@@ -52,7 +52,7 @@ const WHITE := Vector3i(31, 31, 31)
 var words: Gen4Window
 var cells: Gen4Cells
 var corners: Array[Gen4Sprite] = []
-var bar: Gen5StatusBar
+var bar: Gen5InfoBar
 var _surface: Gen4Surface
 var _files: Gen4Files
 var _sequel: bool
@@ -86,7 +86,8 @@ func _init(surface: Gen4Surface, data: GameData, shoot: bool = false) -> void:
 	_make_ball()
 	words = surface.window(WORDS, WORDS_AREA, TEXT_ROW)
 	words.fill(0)
-	bar = Gen5StatusBar.new(surface, data, WORDS, BAR_ROW)
+	bar = Gen5InfoBar.new(surface, data.gen4_files(), WORDS, BAR_ROW)
+	bar.visible = true
 	cells = _cells(CELLS)
 	for sequence: int in CORNER_SEQUENCES:
 		corners.append(surface.sprite(_cells(CORNERS), sequence, Vector2i.ZERO))
@@ -313,7 +314,7 @@ func tick() -> void:
 	for sprites: Array in [_balls[0], _balls[1], corners, _badge]:
 		for sprite: Gen4Sprite in sprites:
 			sprite.advance(1.0)
-	bar.tick()
+	bar.step()
 	stepped.emit()
 
 

@@ -223,6 +223,8 @@ func _leave_scene(scene: int) -> void:
 func _stand_as(wanted: int) -> void: ## `Studio_UpdateStaging`
 	var foe: int = wanted & 0xF0
 	if foe != _stand & 0xF0:
+		if foe == FOE_THERE:
+			put("trainer", {"client": 1, "act": "stand", "class": int(clients[1].trainer.get("class", 0))})
 		show_effect(FOE_LEAVES if foe == 0 else FOE_FADES if foe == FOE_AWAY else FOE_ENTERS)
 		if foe == FOE_THERE and _stand & 0xF0 == FOE_AWAY:
 			show_effect(FOE_RETURNS)
