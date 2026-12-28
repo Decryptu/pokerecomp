@@ -5,7 +5,7 @@ extends RefCounted
 
 const ARCHIVE: StringName = &"musical"
 const SHADOW: int = 29
-const SHADOW_SIZE := Vector2(1.0, 0.75)
+const SHADOW_SIZE := Vector2(0.5, 0.375)
 const SHADOW_ALPHA: float = 30.0 / 31.0
 const SPARKLES := Vector2i(53, 54) ## Of a prop, and of an appeal, which has
 const APPEAL_KINDS: int = 3
