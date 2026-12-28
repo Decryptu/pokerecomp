@@ -168,6 +168,11 @@ func _show_hatch(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5HatchPage.new(page.data, page.state, row["egg"], row["mon"]))
 
 
+func _show_unova_link(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5KeyPage.new(page.data, page.state, int(row["key"]) as Gen5Keys.Kind))
+
+
 func _show_remember(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	var mon: Dictionary = page.state.party[int(row["slot"])]
