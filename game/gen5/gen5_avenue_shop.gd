@@ -1,7 +1,6 @@
 class_name Gen5AvenueShop
 extends RefCounted
 ## What a shop of [Gen5Avenue] has today and the words of its page (`scrcmd_resort_shop.c`). Each of its goods can be had once a day.
-## The page buys items itself; choosing a service ends it, and the script goes on to serve the player.
 
 enum Kind { ITEM = 0, MYSTERY = 11 }
 enum Say {

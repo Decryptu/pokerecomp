@@ -1,10 +1,8 @@
 class_name Gen5Tower
 extends Gen5Hall
-## A visit to the Black Tower or the White Treehollow (`save_data_key_data.c`, `gimmick_infinity_dungeon.c`), whichever
-## the player's city is. `state.extra.tower` holds `{progress, seed, beaten, healed, done, floor, room, money}`, from
-## which [Gen5TowerFloors] is made again whenever it is needed.
+## A visit to the Black Tower or the White Treehollow (`save_data_key_data.c`), from whose record [Gen5TowerFloors] is made again.
 
-const RECORD: String = "tower"
+const RECORD: String = "tower" ## `{progress, seed, beaten, healed, done, floor, room, money}`
 const FLOORS: Array[int] = [1, 1, 1, 1, 1, 2, 3, 2, 3, 4] ## By area.
 const LEVELS: Array[int] = [47, 50, 53, 56, 59, 62, 65, 68, 71, 74] ## The lowest of four.
 const SPREAD: int = 4
@@ -63,9 +61,6 @@ static func has_beaten(state: Gen4State, body: int) -> bool: ## The trainer with
 
 static func _area_of(floor_number: int) -> int:
 	return range(FLOORS.size() - 1, -1, -1).filter(func(area: int) -> bool: return first_floor(area) <= floor_number)[0]
-
-
-# The visit.
 
 
 func value(key: String) -> int:
@@ -127,9 +122,6 @@ func set_healed(number: int, on: bool) -> void:
 
 func earned() -> int: ## Since the visit began: leaving early costs it.
 	return clampi(_state.money - value("money"), 0, MOST_MONEY)
-
-
-# The floors.
 
 
 func plan() -> Gen5TowerFloors:
@@ -200,9 +192,6 @@ func master() -> Vector2i: ## Who waits at the end of the area: their trainer's 
 	return Vector2i(rows.decode_u16(at), rows.decode_u16(at + 4))
 
 
-# What they tell.
-
-
 func _speaker(look: int) -> PackedByteArray:
 	var rows: PackedByteArray = Gen5Tables.of(_files, &"tower_talkers")
 	for at: int in range(0, rows.size(), TALKER):
@@ -256,9 +245,6 @@ func _way_to(room: int) -> int: ## Up, down, left and right of here; then up and
 	if to.y == from.y:
 		return 0x18 if to.x < from.x else 0x10
 	return (0x20 if to.x > from.x else 0x30) + 8 * int(to.y > from.y)
-
-
-# The battle.
 
 
 func who(number: int) -> Dictionary:

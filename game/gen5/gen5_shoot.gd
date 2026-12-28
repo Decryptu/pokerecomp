@@ -1,8 +1,6 @@
 class_name Gen5Shoot
 extends RefCounted
-## One film of Pokéstar Studios while it is shot or shown (a member of `pokewood_movie`; `Studio_*` of `client.c`,
-## `CheckScriptedBattleRules`): its scenes and their lines, the choices, when the battle ends and how, and the score. The battle tells
-## it of moves and faints, and asks. Lines are members of [method script].
+## One film of Pokéstar Studios while it is shot or shown (`pokewood_movie`, `Studio_*`): scenes, lines, choices, its end and the score.
 
 enum Ending { FLOP, HIT, STRANGE }
 enum Rule { ONE_A_TURN, ALL, TARGET_WITH_MOVE, TARGET, TARGET_ONLY, ALL_BUT_TARGET, LAST, LAST_WHOLE, BE_BEATEN }
@@ -115,8 +113,7 @@ func _scene_at(scene: int, offset: int) -> int:
 	return _at(SCENES + scene * SCENE + offset)
 
 
-## The scene of a turn, or of an end with [param outcome] (what [method verdict] gave, without its sign), or nothing.
-func find(of_turn: int, outcome: int = 0) -> int:
+func find(of_turn: int, outcome: int = 0) -> int: ## Of a turn or, with [param outcome], of an end; or nothing.
 	var found: int = _last_of(func(scene: int) -> bool: return of_turn == _scene_at(scene, 0) and _follows(scene))
 	if of_turn == LOST:
 		var told: int = _last_of(func(scene: int) -> bool: return outcome == _scene_at(scene, 4))
@@ -141,8 +138,7 @@ func has_choice(scene: int) -> bool: ## Only such a scene stops a battle that is
 	return scene >= 0 and _scene_at(scene, CHOICES) != NOTHING
 
 
-## `[line of the foe's, line of the player's, how they stand]` for each step, any of them nothing.
-func steps(scene: int) -> Array[Vector3i]:
+func steps(scene: int) -> Array[Vector3i]: ## `[line of the foe's, line of the player's, how they stand]` for each step, any of them nothing.
 	var out: Array[Vector3i] = []
 	for step: int in STEPS:
 		var said := Vector3i(_scene_at(scene, LINES + step * 2), _scene_at(scene, LINES + (STEPS + step) * 2), _scene_at(scene, STAGES + step * 2))
@@ -160,8 +156,7 @@ func choices(scene: int) -> Array[int]: ## Lines.
 	return out
 
 
-## `{lines: [the player's, the answer], move: the foe's next (its place, or nothing), field: where the film goes on}`.
-func choose(scene: int, which: int) -> Dictionary:
+func choose(scene: int, which: int) -> Dictionary: ## `{lines: [the player's, the answer], move: the foe's next or nothing, field}`
 	var row: int = CHOICES + which * CHOICE
 	picks[str(scene)] = which
 	if _scene_at(scene, 0) != NOTHING or _scene_at(scene, 2) != NOTHING or _scene_at(scene, 4) & 0xFFFF > 1:
@@ -185,8 +180,7 @@ func turn_lines() -> Vector2i: ## What both say at the end of a turn of the fini
 	return Vector2i(_at(TURN_LINES + (turn - 1) * 2), _at(TURN_LINES + (TURNS + turn - 1) * 2))
 
 
-## Which line of the bank [constant DIRECTORS] has for this film the director says before a turn.
-func direction(fame: int, random: Callable) -> int:
+func direction(fame: int, random: Callable) -> int: ## Which line of the bank [constant DIRECTORS] has for this film the director says before a turn.
 	var group: int = GROUPS[fame] * GROUP
 	if _reply != Reply.NONE:
 		var said: int = group + 5 + _reply
@@ -202,8 +196,7 @@ func last_direction(fame: int, scene: int) -> int:
 	return GROUPS[fame] * GROUP + (12 if earned > STRANGE_POINTS else 10 if earned >= 0 else 11)
 
 
-## After each turn: 1 when the script was followed to its end, one of [enum Lost] when it cannot be any more, or 0 to go on.
-## [param foes] have a species and whether it fainted.
+## After a turn: 1 at the end of the script, one of [enum Lost] when it cannot be followed any more, else 0. [param foes]: species and whether it fainted.
 func verdict(turns: int, foes: Array[Vector2i], own_down: bool, shown: bool = false) -> int:
 	var target: int = _at(0x14 if shown else 0x12)
 	var down: Array[Vector2i] = foes.filter(func(foe: Vector2i) -> bool: return foe.y != 0)

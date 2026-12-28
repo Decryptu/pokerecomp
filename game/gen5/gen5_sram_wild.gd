@@ -112,6 +112,6 @@ func _lay(block: Gen5SramBlock, slot: int, at: Array) -> void:
 	var many: int = block.bytes.size() / AXES / 2
 	for axis: int in AXES:
 		if _parts.later:
-			block.put((many * axis + slot) * 2, 2, int(at[axis]) >> 16 if not at.is_empty() else NOWHERE)
+			block.put((many * axis + slot) * 2, 2, int(at[axis]) / 0x10000 if not at.is_empty() else NOWHERE)
 		else:
 			block.put(slot * 12 + axis * 4, 4, int(at[axis]) if not at.is_empty() else NO_POINT)

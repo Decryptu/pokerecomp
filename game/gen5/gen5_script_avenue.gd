@@ -1,7 +1,6 @@
 class_name Gen5ScriptAvenue
 extends Gen5ScriptCommands
-## The commands of Join Avenue (`script_facility_script_command_join_avenue.c`), on whoever the player talks to. [Gen5FieldPuzzleAvenue] has the
-## street, [Gen5Avenue] and its companions the rules.
+## The commands of Join Avenue (`script_facility_script_command_join_avenue.c`), on whoever the player talks to.
 
 enum Value {
 	ACTOR, MUST_REPLACE, MAY_CHANGE, SOUVENIR, NO_SHOPS = 6, WISH_SHOWN, JOB, FLAG, ALL_SHOPS, KIND, MEDAL = 13, ACTIVITIES = 15, RANKS, OFFERS, THERE = 25,

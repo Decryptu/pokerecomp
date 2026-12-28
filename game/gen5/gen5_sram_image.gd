@@ -1,6 +1,6 @@
 class_name Gen5SramImage
 extends NdsSramImage
-## `backup_system.c`'s flash: every save writes both copies. Each block has its count and CRC behind it, and all the CRCs stand again in a table before the footer.
+## `backup_system.c`'s flash: two copies alike of blocks with their count and CRC, a table of all CRCs and a footer.
 
 const MAGIC: int = 0x31053527
 const COPY: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x24000, Gen5Layout.SECOND: 0x26000}
@@ -22,7 +22,7 @@ const NAMES: Dictionary[StringName, Dictionary] = { ## Where the blocks that hol
 	Gen5Layout.FIRST: {
 		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "signature": 33, "date": 37, "records": 38, "words": 39,
 		"people": 41, "musical": 42, "city": 43, "events": 45, "gimmick": 48, "battle_box": 49, "daycare": 50, "boulders": 51, "misc": 52, "entralink": 53,
-		"shortcuts": 54, "dex": 55, "wild": 56, "subway_play": 57, "subway": 58, "entree": 61, "greetings": 62, "survey": 63, "trial_house": 65, "met": 68,
+		"shortcuts": 54, "dex": 55, "wild": 56, "subway_play": 57, "subway": 58, "entree": 61, "greetings": 62, "survey": 63, "trial_house": 65, "first_team": 66, "met": 68,
 	},
 	Gen5Layout.SECOND: {
 		"storage": 0, "boxes": 1, "bag": 25, "party": 26, "trainer": 27, "place": 28, "unity": 29, "c_gear": 32, "signature": 33, "date": 37, "records": 38, "words": 39,

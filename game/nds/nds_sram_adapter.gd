@@ -1,7 +1,6 @@
 class_name NdsSramAdapter
 extends RefCounted
-## A Nintendo DS cartridge's flash save against [Gen4State]. Export writes the state over a sound image, as the save
-## that would follow it; what the state has no name for stays, unless it is somebody else's: [method _begin].
+## A Nintendo DS cartridge's flash save against [Gen4State]: what the state has no name for stays, but for somebody else's.
 
 
 func take(game_id: StringName, rom_sha1: String, slot: int, raw: PackedByteArray, data: GameData) -> Dictionary:

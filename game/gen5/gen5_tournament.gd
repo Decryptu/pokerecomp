@@ -1,8 +1,6 @@
 class_name Gen5Tournament
 extends Gen5Hall
-## The sequels' Pokémon World Tournament (`wbt_system.c`, `wbt_makematch.c`, `wbt_party.c`, `wbt_battle.c`): eight take part,
-## the player among them, over three rounds. `state.extra.tournament` keeps how often each cup was won, who was fought and
-## the last three opponents; what goes on now is only here, as on the cartridge.
+## The rules of the sequels' Pokémon World Tournament (`wbt_*.c`): eight take part, the player among them, over three rounds.
 
 enum Cup { NONE, CHAMPIONS, TYPE_EXPERT, DOWNLOADED, DRIFTVEIL, UNOVA, KANTO, JOHTO, HOENN, SINNOH, WORLD, DRIFTVEIL_FIRST, RENTAL, RENTAL_MASTER, MIX, MIX_MASTER }
 enum Stage { NONE, PREVIEW, FIRST, SEMIFINAL, FINAL, COMPLETE }
@@ -86,9 +84,6 @@ func open(forget: bool) -> void:
 	left = [0, 0, 0]
 
 
-# The cups.
-
-
 func _row(of: int) -> PackedByteArray: ## `name, record, category, kind, archive, points by style`
 	var number: int = of if of > Cup.NONE and of <= Cup.MIX_MASTER else Cup.DRIFTVEIL
 	return Gen5Tables.of(_files, &"tournaments").slice((number - 1) * 10, number * 10)
@@ -168,9 +163,6 @@ func points() -> int:
 	return _row(cup)[6 + style]
 
 
-# Who may enter.
-
-
 func rules_number() -> int:
 	if cup == Cup.DRIFTVEIL_FIRST:
 		return FIRST_RULES
@@ -212,9 +204,6 @@ func enter(team: Array) -> void:
 
 func give_back() -> void: ## Everybody has their own again.
 	own = entered.duplicate(true)
-
-
-# The eight.
 
 
 func _trainer(number: int) -> Dictionary:
@@ -273,8 +262,7 @@ func _shuffled(from: Array) -> Array:
 	return out
 
 
-## The strongest waits in the final, the next in the semifinal, the third first.
-func _seat(others: Array[Dictionary]) -> void:
+func _seat(others: Array[Dictionary]) -> void: ## The strongest waits in the final, the next in the semifinal, the third first.
 	var seat: int = _draw() % SEATS
 	var ranked: Array = _shuffled(others)
 	ranked.sort_custom(func(one: Dictionary, other: Dictionary) -> bool: return int(one["rank"]) > int(other["rank"]))
@@ -307,9 +295,6 @@ func _main_type() -> int:
 		for at: int in 2 if types[0] != types[1] else 1:
 			counts[int(types[at])] += 1
 	return _one_of(range(ANY_TYPE).filter(func(kind: int) -> bool: return counts[kind] == counts.max()))
-
-
-# The other matches: rank decides, then type, then luck.
 
 
 func _played(one: Dictionary, other: Dictionary) -> Dictionary:
@@ -353,9 +338,6 @@ func opponent() -> Dictionary: ## Of this round.
 func tree() -> Dictionary: ## For the page that shows it.
 	return {"round": clampi(stage - Stage.PREVIEW, 0, 2), "name": cup_name(cup), "style": _texts(&"tournament_names")[style], "entrants": entrants,
 		"matches": matches.map(func(played: Dictionary) -> Dictionary: return played.merged({"message": SCORE_WORDS[played["score"]]}))}
-
-
-# The teams.
 
 
 func make_foes_team() -> void:
@@ -408,9 +390,6 @@ func _made(sets: Array[int], from: StringName, who_is: Dictionary) -> Array:
 		return _mon(row, int(who_is["trainer_id"]), 0, int(who_is["ivs"]), row.decode_u16(12)))
 
 
-# The exchange of Mix tournaments.
-
-
 func reset_picks() -> void:
 	give_back()
 	picks = [_draw() % size(), NOBODY, NOBODY, NOBODY]
@@ -435,9 +414,6 @@ func swap_picked() -> void:
 		var lent: Dictionary = own[picks[pair]]
 		own[picks[pair]] = foes_team[picks[Pick.FOE_FIRST + pair]]
 		foes_team[picks[Pick.FOE_FIRST + pair]] = lent
-
-
-# The battles.
 
 
 func words_at(which: int) -> int: ## In the bank of what trainers say.
