@@ -181,14 +181,14 @@ func step(field: Gen5Field) -> void: ## After each of the field's.
 			_bodies[thing] = _build(thing)
 		if _bodies[thing] != null:
 			_bodies[thing].follow(_view.camera.basis, sides)
-	_shine()
+	_shine(puzzle.covers if puzzle != null else ([] as Array[Transform3D]))
 	haze = puzzle.haze if puzzle != null else {}
 	if puzzle != null and puzzle.glow != _glow:
 		_glow = puzzle.glow
 		(_view as Gen5MapView).field_light().strike(_glow, 1)
 
 
-func _shine() -> void: ## The lamps nearest to what the camera looks at.
+func _shine(covers: Array[Transform3D] = []) -> void: ## And the lamps nearest to what the camera looks at.
 	var around: Vector3 = _view.camera.target
 	var lamps: Array[Transform3D] = []
 	var tip: float = 0.0
@@ -196,12 +196,12 @@ func _shine() -> void: ## The lamps nearest to what the camera looks at.
 		if body != null and body.thing.lamp != Vector2.ZERO and body.place.visible:
 			lamps.append(body.space())
 			tip = body.thing.lamp.y
-	if lamps.is_empty() and not _lit:
+	if lamps.is_empty() and covers.is_empty() and not _lit:
 		return
-	_lit = not lamps.is_empty()
+	_lit = not lamps.is_empty() or not covers.is_empty()
 	lamps.sort_custom(func(first: Transform3D, second: Transform3D) -> bool:
 		return first.origin.distance_squared_to(around) < second.origin.distance_squared_to(around))
-	Gen4MapViewDark.light(_view.atlases(), lamps, tip)
+	Gen4MapViewDark.light(_view.atlases(), covers + lamps, tip, covers.size())
 
 
 func _build(thing: Gen5Thing) -> Body:

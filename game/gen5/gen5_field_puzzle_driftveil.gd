@@ -19,6 +19,12 @@ const FREIGHTS: Dictionary[int, Vector3] = {FREIGHT_WITH: Vector3(744, 0, 296), 
 const UP: float = 80.0
 const LAMP := Vector2(0.95, 0.6)
 const LIFT_SWITCH: int = 30
+const COVERS: Array[Vector3] = [ ## Of the way in, from a corner to the one across.
+	Vector3(144, 48, 1264), Vector3(224, 48, 1488), Vector3(144, 48, 1108), Vector3(224, 48, 1256), Vector3(168, 48, 1256), Vector3(200, 48, 1264),
+	Vector3(104, 48, 1264), Vector3(320, 48, 1328), Vector3(90, 40, 1104), Vector3(130, 40, 1224), Vector3(128, 48, 1176), Vector3(144, 48, 1224),
+	Vector3(90, 16, 1224), Vector3(144, 48, 1224), Vector3(136, 48, 1488), Vector3(232, 176, 1472),
+	Vector3(144, 32, 1224), Vector3(144, 48, 1248),
+]
 const LIFT_SQUARE := Vector2i(6, 63)
 const RIDER := Vector2i(46, 18)
 const PAD_PACE: float = 6.3125
@@ -47,6 +53,10 @@ func enter() -> void:
 	things[FREIGHT_WITH].play(0, true)
 	for index: int in range(FREIGHT + 1, things.size()):
 		things[index].shown = false
+	for index: int in range(0, COVERS.size(), 2):
+		var half: Vector3 = (COVERS[index + 1] - COVERS[index]) / 2.0
+		var along: Vector3 = Vector3(half.x, 0.0, 0.0) if half.x != 0.0 else Vector3(0.0, 0.0, half.z)
+		covers.append(Transform3D(along, half - along, along.cross(half - along).normalized(), COVERS[index] + half))
 	for index: int in SWITCHES:
 		if bit(lasting, "pressed", index):
 			_press(index, false)
