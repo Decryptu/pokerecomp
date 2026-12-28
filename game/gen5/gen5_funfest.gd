@@ -156,7 +156,6 @@ func tell(event: int, value: int = 0) -> void: ## `GameBeaconSystem_AddMissionSc
 	var more: int = mini(on.extra, MOST_SECONDS - on.seconds)
 	on.seconds += more
 	on.gained += more
-	show()
 
 
 func _counts(event: int, value: int) -> bool:
@@ -212,16 +211,6 @@ func check(stepped: bool) -> bool: ## Whether something of the mission's begins 
 	return stepped and places.pick_up()
 
 
-func show() -> void: ## What the field's page tells of it.
-	if not running():
-		_field.put({"kind": "mission", "on": false})
-		return
-	_field.put({
-		"kind": "mission", "on": true, "title": title(on), "score": on.score, "goal": on.goal, "unit": on.unit, "stops": on.stops,
-		"until": -1 if on.since < 0 else on.since + on.seconds, "seconds": seconds_left(),
-	})
-
-
 func summary() -> Array[String]: ## `FunfestMission_Print`: its lines on the window at the start.
 	var time: int = on.seconds
 	var clock: String = _field.line(TEXTS, TEXT_TIME if time >= 60 else TEXT_SECONDS)
@@ -251,7 +240,6 @@ func start() -> void: ## `EventFunfestMission_Callback`: a task of the stone's s
 
 func begin() -> void: ## The clock goes.
 	on.since = _now()
-	show()
 
 
 func finish() -> void: ## `EventFestival_Callback`: its results, and the field goes on without it.
@@ -278,7 +266,6 @@ func stop() -> void: ## Nothing of it is left in the zone, and the zone has its 
 	on = {}
 	_field.music.mission = false
 	_field.music.change_to(_field.zone)
-	show()
 
 
 func settle() -> Dictionary: ## `FunfestMissionLogFApp_EndMission`: for the page, with everything given.

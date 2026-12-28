@@ -23,6 +23,7 @@ var shows: Gen5FieldShows
 var portrait: Gen5FieldPortrait
 var mods: Gen5Mods
 var notes: Gen5Notice
+var meter: Gen5MissionMeter
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 var _shaded: bool = false ## Only the land is, as [member Gen5FieldFade.land_only] says.
@@ -49,6 +50,7 @@ func _init(session: Gen4Game) -> void:
 	portrait = Gen5FieldPortrait.new(self)
 	mods = Gen5Mods.new(self)
 	notes = Gen5Notice.new(self)
+	meter = Gen5MissionMeter.new(self) if field.family == Gen5Layout.SECOND else null
 	_hands = [self, screens, shows, portrait]
 	top.brightness = DARK
 	bottom.brightness = DARK
@@ -87,6 +89,8 @@ func step(pad: Gen4Pad) -> void:
 	_step_tasks()
 	banner.step()
 	notes.step()
+	if meter != null:
+		meter.step()
 	view.show_step()
 	if not screens.has_screens():
 		for screen: Gen4Surface in [top, bottom]:
@@ -211,6 +215,8 @@ func close() -> void:
 	words.close()
 	banner.hide()
 	notes.hide()
+	if meter != null:
+		meter.hide()
 	lower.close()
 	screens.close()
 	view.close()
