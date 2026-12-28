@@ -11,6 +11,7 @@ const MOVES: Dictionary[int, StringName] = {
 const SCRIPTS: Dictionary[StringName, int] = {
 	&"cut": 0x2715, &"surf": 0x2713, &"waterfall": 0x2717, &"strength": 0x2711, &"dive": 0x271C, &"flash": 0x2718, &"teleport": 0x2719, &"dig": 0x271A,
 }
+const OFFERED: Array[int] = [15, 57, 127, 70, 19, 148, 100, 91, 291] ## The moves an item may stand for.
 const TREE: int = 108
 const CARRIES: Array[StringName] = [&"surf", &"waterfall", &"fly", &"teleport", &"dig", &"dive", &"rope", &"bike", &"rod"] ## Not for two.
 const NO_SCENT: int = 0x2793
@@ -36,7 +37,7 @@ func _around() -> NdsField:
 
 
 func _offered() -> Array:
-	return MOVES.keys().filter(func(move: int) -> bool: return SCRIPTS.has(MOVES[move]) or MOVES[move] == &"fly")
+	return OFFERED
 
 
 func _machine_move(item: int) -> int:
