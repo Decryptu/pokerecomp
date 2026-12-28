@@ -164,5 +164,13 @@ func touched(pad: Gen4Pad, button: Round) -> bool:
 	return is_live(button) and pad.touched_in(_areas[button])
 
 
+func arrow(pad: Gen4Pad, always: bool = false) -> Round: ## Which of two that are [member apart] turns a page; for the pad even one that is dark, if [param always].
+	for button: Round in [Round.LEFT, Round.RIGHT] as Array[Round]:
+		var left: bool = button == Round.LEFT
+		if touched(pad, button) or (always or is_live(button)) and (pad.again(_keys[button]) or pad.again(PokeButton.L if left else PokeButton.R)):
+			return button
+	return Round.NONE
+
+
 func pushing() -> bool:
 	return pushed != Round.NONE

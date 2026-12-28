@@ -132,6 +132,8 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 	fade_screens(Gen5FieldFade.MAIN_BLACK | Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, Gen5FieldFade.FULL, 0)
 	var place: Dictionary = state.place
 	if place.is_empty():
+		var now: Dictionary = clock.now.call()
+		state.extra["started"] = [now.year, now.month, now.day]
 		host.run_at_once(Gen5ScriptHost.NEW_GAME)
 		enter_zone(fly_place(STARTS[family]))
 		if family == Gen5Layout.SECOND:

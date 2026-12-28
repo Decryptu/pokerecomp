@@ -1,7 +1,6 @@
 class_name Gen5ScriptMusical
 extends Gen5ScriptCommands
-## The commands of the Musical Theater (`script_command_musical.c`), and the way through a show: the dressing room, the stage, the
-## photo and the hall again. What is danced and touched on the stage belongs to its page.
+## The commands of the Musical Theater (`script_command_musical.c`), and the way through a show from page to page.
 
 enum Asks { SHOWS, WINS, LAST, MOST, PROGRAM, CHOOSE, HAS_WORN, HAS_PHOTO, LEAST, FIRST_MOST, SECOND, MAY_JOIN, MAY_JOIN_MON, IS_DRESSED, HAS_SENT, HAS_PROP,
 	PLACE = 30, HIGHEST, LOWEST, POINTS, ENTRY = 35, KIND, RANKED, BEST_KIND, LOOK }

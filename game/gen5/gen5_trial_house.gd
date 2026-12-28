@@ -1,7 +1,6 @@
 class_name Gen5TrialHouse
 extends Gen5Hall
-## The Battle Test of the Battle Institute (`trial_house.c`): five battles in a row, judged by how they were fought, which
-## makes points and a rank. The last test stays in `state.extra.trial_house`; the records keep the best.
+## The Battle Test of the Battle Institute (`trial_house.c`): five battles in a row, judged by how they were fought.
 
 const BATTLES: int = 5
 const TIERS: Array[Array] = [[50, 20], [110, 50], [160, 20], [240, 30], [270, 30]] ## The first trainer of each battle and how many may come.
@@ -67,7 +66,7 @@ func count(results: Dictionary) -> void: ## What the battle's answer says about 
 func judge() -> Dictionary: ## `{points, rank}`, kept.
 	var points: int = score(tally)
 	memory["last"] = {"doubles": doubles, "points": points, "team": own.map(func(mon: Dictionary) -> Dictionary:
-		return {"species": mon["species"], "form": mon["form"], "personality": mon["personality"]})}
+		return {"species": mon["species"], "form": mon["form"], "sex": Gen5Mon.gender(_data, mon)})}
 	Gen5Counts.raise(family, _state, RANK_RECORD, rank_of(points))
 	Gen5Counts.raise(family, _state, POINTS_RECORD, points)
 	return {"points": points, "rank": rank_of(points)}

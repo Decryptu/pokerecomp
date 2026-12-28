@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDriftveilMine
 extends Gen5FieldPuzzleDriftveilCage
-## The shaft of Black and White's Driftveil Gym (`field_gimmick_lift_elevator`): six lifts between its floors, the last
-## of which breaks through the bottom, and the cage back to the entrance.
+## The shaft of Black and White's Driftveil Gym (`field_gimmick_lift_elevator`): six lifts, the last of which breaks through the bottom.
 
 const LIFTS: int = 6
 const FLOORS: int = 8 ## Pieces of ground that the land has not.

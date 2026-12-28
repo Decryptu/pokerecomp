@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleCasteliaDoors
 extends Gen5FieldPuzzle
-## The Castelia Gym of Black and White: switches that light the plates beside the walls of honey, and the walls that
-## one can push through once both of theirs are lit.
+## The Castelia Gym of Black and White: walls of honey that one can push through once both of their switches are lit.
 
 const SWITCHES: int = 8
 const PLATES: int = 10
@@ -181,7 +180,7 @@ func _strain(action: int) -> void:
 		await act(action)
 
 
-func _throw_back(motion: Gen5Thing.Motion, from: Vector3i, step: int) -> void: ## Faster and faster.
+func _throw_back(motion: Gen5Thing.Motion, from: Vector3i, step: int) -> void:
 	var speed: int = 0
 	var heard: bool = false
 	while body().position.z != from.z:

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDragonStone
 extends Gen5FieldPuzzle
-## Where a dragon of legend wakes from its stone, in N's castle and at the top of the Dragonspiral Tower: the stone
-## opens in a great light over the player, or flies from a hand and bursts.
+## Where a dragon of legend wakes from its stone, in N's castle and at the top of the Dragonspiral Tower.
 
 const ARCHIVE: StringName = &"gimmick_dragonspiral_tower_9"
 const LIGHT_STONE: Array[StringName] = [RomRegistry.BLACK, RomRegistry.WHITE2] ## The others have the dark one.

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleIcirrus
 extends Gen5FieldPuzzle
-## Icirrus' ice: three switches that move a piece of the way, and the places where the player goes from the floor onto
-## the slides, or back, when the switch there is as it should be. The sequels kept it, without its Gym.
+## Icirrus' ice: three switches that move a piece of the way, and the squares between the floor and the slides.
 
 const ARCHIVE: StringName = &"gym_icirrus"
 const SWITCHES: int = 3 ## Things, then what they move.

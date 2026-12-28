@@ -17,6 +17,10 @@ func _badges() -> Array:
 	return UNOVA[&"black2" if Gen5Layout.family(data.id) == Gen5Layout.SECOND else &"black"]
 
 
+func box_name(index: int) -> String:
+	return Gen5Storage.called(data, state)[index]
+
+
 func _most_money() -> int:
 	return Gen5State.MOST_MONEY
 

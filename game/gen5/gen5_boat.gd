@@ -1,8 +1,6 @@
 class_name Gen5Boat
 extends RefCounted
-## A cruise of the Royal Unova (`pleasure_boat.c`): who is in its fifteen cabins, and its clock. The day of the week says how many
-## trainers there are; two cabins hold a couple with a long story, and the others somebody alone. [member record] is
-## `{rooms: [[guest, look, trainer, word, second word, beaten]], clock, bells, rung, moored}`, empty before the cruise.
+## A cruise of the Royal Unova (`pleasure_boat.c`): its clock, and who is in its cabins. [member record] is empty before.
 
 enum Guest { TRAINER, ALONE, COUPLE }
 enum Told { STARBOARD, PORT, OTHER_DOORS, BLUE_DOORS, TRAINERS, BEATEN }
@@ -22,7 +20,7 @@ const TRAINERS_AT: int = 180
 const TRAINER_KINDS: int = 10
 const COLUMNS: Dictionary[Room, int] = {Room.GUEST: 0, Room.LOOK: 1, Room.TRAINER: 2, Room.WORD: 3, Room.BEATEN: 5}
 
-var record: Dictionary
+var record: Dictionary ## `{rooms: [[guest, look, trainer, word, second word, beaten]], clock, bells, rung, moored}`
 var _table: PackedByteArray
 var _dice: Gen3Random
 

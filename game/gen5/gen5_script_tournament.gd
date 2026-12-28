@@ -1,8 +1,6 @@
 class_name Gen5ScriptTournament
 extends Gen5ScriptHall
-## The commands of the Pokémon World Tournament (`world_tournament_script_command_*.c`): the lobby where a cup is chosen
-## and the stadium where its rounds are fought. The rules are [Gen5Tournament]'s, the stadium's lights and screen the zone's
-## machinery's. Tournaments to download came from a server.
+## The commands of the Pokémon World Tournament (`world_tournament_script_command_*.c`). The rules are [Gen5Tournament]'s.
 
 const FORGETS: int = 2441
 const STAYED_WHOLE: int = 0xFF
@@ -32,9 +30,6 @@ func do_tournament_free(_values: PackedInt32Array) -> void:
 
 func get_tournament_is_created(_values: PackedInt32Array) -> int:
 	return int(_there)
-
-
-# What is chosen.
 
 
 func do_tournament_set_round(values: PackedInt32Array) -> void:
@@ -89,9 +84,6 @@ func do_tournament_set_tournament_name_word(values: PackedInt32Array) -> void:
 	host.names[values[0]] = games.cup_name(values[1])
 
 
-# Who enters.
-
-
 func get_tournament_check_regulation(_values: PackedInt32Array) -> bool:
 	return games.rules().can_pick(games.roster())
 
@@ -138,9 +130,6 @@ func do_tournament_make_match(_values: PackedInt32Array) -> void:
 
 func cmd_tournament_show_trainer_list(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
 	return (host.helper(Gen5ScriptScreens) as Gen5ScriptScreens).show("tournament_tree", games.tree())
-
-
-# The rounds.
 
 
 func get_tournament_get_opponent_obj_code(_values: PackedInt32Array) -> int:
@@ -198,9 +187,6 @@ func get_tournament_award_battle_points(_values: PackedInt32Array) -> int:
 	return points
 
 
-# Who came before.
-
-
 func get_tournament_get_slot(values: PackedInt32Array) -> int:
 	return games.last(values[0])
 
@@ -219,9 +205,6 @@ func get_world_tournament_is_trainer_beaten(values: PackedInt32Array) -> bool:
 
 func cmd_tournament_show_win_record(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Its answer is whether X closed it.
 	return (host.helper(Gen5ScriptScreens) as Gen5ScriptScreens).show("tournament_wins", {}, [values[0]])
-
-
-# What a Mix tournament lends.
 
 
 func do_tournament_reset_picks(_values: PackedInt32Array) -> void:

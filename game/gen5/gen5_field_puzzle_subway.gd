@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleSubway
 extends Gen5FieldPuzzle
-## The platforms and cars of the Battle Subway (`field_gimmick_bsubway.c`): scripts bring a train and move it, and a car
-## jolts as it rides.
+## The platforms and cars of the Battle Subway (`field_gimmick_bsubway.c`): scripts move a train, and a car jolts as it rides.
 
 const FIRST_MODEL: int = 0x55 ## In `fldeff`.
 const FIRST_MOTION: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x7C, Gen5Layout.SECOND: 0x80}
