@@ -85,7 +85,7 @@ func _move() -> void:
 
 
 func step(buttons: Gen4Pad) -> void:
-	if buttons.any():
+	if buttons.touched or not buttons.pressed.is_empty():
 		by_pen = buttons.touched
 	_talk.step(buttons)
 	if _choices != null:
