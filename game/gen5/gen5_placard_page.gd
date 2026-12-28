@@ -1,8 +1,7 @@
 class_name Gen5PlacardPage
 extends Gen5StoryPage
 
-## A picture over the whole top screen, until A, B or the pen, maybe with a jingle first: the Battle Subway's map (`subway_map.c`) and
-## the two boards of the Marine Tube, which also say something on the lower screen (`marine_tube_board.c`).
+## A picture over the top screen until a press: the Battle Subway's map (`subway_map.c`) and the Marine Tube's boards (`marine_tube_board.c`).
 
 const PLATE: int = 2
 const PICTURE: int = 1

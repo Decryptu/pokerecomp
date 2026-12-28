@@ -1,9 +1,7 @@
 class_name Gen5BattleView
 extends RefCounted
 
-## What a battle of Generation 5 shows on its upper screen: the arena and who fights there, whatever
-## [Gen5EffectMachine] plays, the blinks of whoever is hit, an idle camera and the song of a battle that
-## goes badly (`btlv_effect.c`).
+## What a battle shows on its upper screen (`btlv_effect.c`): the arena, its effects, an idle camera and the song of one that goes badly.
 
 signal stepped
 
@@ -69,8 +67,6 @@ func _init(shown_on: Gen4Page, style: int, place: Dictionary) -> void:
 	if calm and not place["film"].get("shown", false):
 		takes = Gen5Takes.new(page)
 
-
-# --- Who is there ---------------------------------------------------------------------------------------------------
 
 func standing(position: int) -> Gen5Fighter:
 	return arena.fighters[position] if position >= 0 and position < arena.fighters.size() else null
@@ -198,8 +194,6 @@ func show_box(position: int, panel: Dictionary) -> void: ## Without one, it goes
 	set_condition(position, panel.get("condition", 0))
 
 
-# --- What it plays --------------------------------------------------------------------------------------------------
-
 func play(number: int, from: int = NOBODY, to: int = NOBODY, with: Dictionary[Gen5EffectMachine.Has, int] = {}) -> void:
 	_when_free(machine.play.bind(number, from, to, with))
 
@@ -274,8 +268,6 @@ func _step_idle() -> void:
 	machine.play(IDLES[pick], NOBODY, NOBODY)
 
 
-# --- Boxes, message and sounds, for the scripts ----------------------------------------------------------------------
-
 func show_boxes(on: bool) -> void:
 	boxes.set_visible(on)
 
@@ -323,8 +315,6 @@ func _leave_danger(ticks: int) -> void:
 func sounding(id: int) -> bool:
 	return id >= 0 and page.speaker != null and page.speaker.is_effect_playing(id)
 
-
-# --- Time -----------------------------------------------------------------------------------------------------------
 
 func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second, in the order the games go by.
 	talk.tick(pad)

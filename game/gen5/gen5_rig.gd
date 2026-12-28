@@ -1,8 +1,7 @@
 class_name Gen5Rig
 extends RefCounted
 
-## A Generation 5 sprite made of parts (`MultiCellSprite`): one sheet of indices, the rectangles its
-## cells cut from it, and the motions of its parts and of the whole. Every [Gen5Puppet] of it shares one.
+## A sprite made of parts (`MultiCellSprite`): its sheet, the cells cut from it and the motions, which every [Gen5Puppet] of it shares.
 
 const FX: float = 4096.0
 const UNIT: float = 256.0 ## What a place in the file counts a pixel for.

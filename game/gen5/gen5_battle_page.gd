@@ -1,8 +1,7 @@
 class_name Gen5BattlePage
 extends Gen4Page
 
-## A battle of Generation 5 on both screens: runs [Gen5Battle] to its next question, plays each of its rows to
-## the end (`client.c`) and hands the question to the touch panel. Everything goes by sixtieths of a second.
+## A battle of Generation 5 on both screens (`client.c`): plays each row of a [Gen5Battle], and has the touch panel answer its questions.
 
 const TICKS: int = 2 ## In a step.
 const HITS: Array[StringName] = [&"SEQ_SE_KOUKA_M", &"SEQ_SE_KOUKA_M", &"SEQ_SE_KOUKA_H", &"SEQ_SE_KOUKA_L"] ## By how strong it was: a weak point is 2.
@@ -122,8 +121,6 @@ func _leave() -> void:
 		leave(battle.results, DARK, DARK_STEPS)
 
 
-# --- What the rows wait for ------------------------------------------------------------------------------------------
-
 func place(battler: int) -> int: ## Its position in the view.
 	return battler if battler < 0 or battle.style == Gen5Arena.Style.SINGLE else battler + Gen5BattleStaging.FIRST
 
@@ -173,8 +170,6 @@ func answered() -> void: ## By a button or the pen.
 func _with_scenes() -> bool: ## The option: only what cannot be told without one is shown otherwise.
 	return int(battle.setup.get("options", {}).get("battle_scene", 0)) == 0
 
-
-# --- The rows --------------------------------------------------------------------------------------------------------
 
 func _play_message(row: Dictionary) -> void:
 	await tell(row["text"], int(row.get("frames", PATIENCE)), int(row.get("sound", 0)))

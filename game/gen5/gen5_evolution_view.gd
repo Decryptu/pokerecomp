@@ -1,8 +1,7 @@
 class_name Gen5EvolutionView
 extends RefCounted
 
-## What evolving looks like on the upper screen (`evolution_view.c`, `evolution_effect.c`): both forms' sprites, the pieces between them, the particles
-## and the light that hides the change. Everything goes by sixtieths of a second.
+## What evolving looks like (`evolution_view.c`, `evolution_effect.c`): both forms, the pieces between them, particles and light.
 
 signal ticked
 signal came_apart ## The pieces are about to move,

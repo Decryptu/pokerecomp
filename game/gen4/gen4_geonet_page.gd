@@ -1,8 +1,7 @@
 class_name Gen4GeonetPage
 extends Gen4RoutinePage
 
-## The GeoNet globe of the Global Terminal (`wifi_earth.c`, HeartGold's overlay 69): on the upper screen where the player
-## says they live, on the lower one the globe. Without a connection nobody else is on it.
+## The GeoNet globe of the Global Terminal (`wifi_earth.c`, HeartGold's overlay 69), with nobody else on it.
 
 enum Say { WELCOME, WHAT, REGISTER, COUNTRY, REGION, SURE }
 enum Choice { SEE = 1, REGISTER, EXIT }
@@ -108,8 +107,6 @@ func step(pad: Gen4Pad) -> void:
 	globe.step()
 
 
-# --- The conversation ------------------------------------------------------------------------------------------
-
 func _run() -> void:
 	while fading():
 		await stepped
@@ -195,8 +192,6 @@ static func _drop(window: Gen4Window) -> void:
 	window.get_parent().remove_child(window)
 	window.free()
 
-
-# --- The globe -------------------------------------------------------------------------------------------------
 
 func _watch() -> void: ## Until it is left.
 	var own: Vector2i = _geonet.own(state)

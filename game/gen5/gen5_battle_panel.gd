@@ -1,8 +1,7 @@
 class_name Gen5BattlePanel
 extends RefCounted
 
-## The touch panel of a battle of Generation 5 (`btlv_input.c`, `btlv_scd.c`): asks what [Gen5Battle]
-## wants to know, by the pen or by a cursor that the pad leads, and rests as a closed Poké Ball.
+## The touch panel of a battle (`btlv_input.c`, `btlv_scd.c`): asks what [Gen5Battle] wants to know, and rests as a closed Poké Ball.
 
 enum Screen { REST, COMMAND, MOVES, TARGET, ANSWERS, TURNS }
 enum Text { PP = 1, PP_LEFT, NAMED }
@@ -155,8 +154,6 @@ func close() -> void:
 	art.close()
 	Parts.release(self)
 
-
-# --- Questions -------------------------------------------------------------------------------------------------------
 
 func _ask_action(request: Dictionary) -> Dictionary:
 	_later = request.get("can_cancel", false)
@@ -364,8 +361,6 @@ func _forget_other(request: Dictionary) -> void: ## `ForgetCursorOnPokemonChange
 		_aimed.erase(_asked)
 
 
-# --- Screens ---------------------------------------------------------------------------------------------------------
-
 func _clear() -> void: ## `ClearScreen`
 	art.words.fill(0)
 	art.drop(_sprites)
@@ -550,8 +545,6 @@ func _close_moves(from: Screen) -> void:
 	await art.still()
 
 
-# --- What is on them -------------------------------------------------------------------------------------------------
-
 func _text(entry: int) -> String:
 	return _data.gen4_names(&"battle_input")[entry]
 
@@ -641,8 +634,6 @@ func _write_struggle() -> void:
 	art.write(window, _data.gen4_names(&"move_names")[STRUGGLE], Vector2i(STRUGGLE_WORDS.size.x * 4, 8), STRUGGLE_INKS)
 	_sprites.append(window)
 
-
-# --- The pen and the cursor ------------------------------------------------------------------------------------------
 
 func _choose(buttons: Gen5PanelButtons) -> int:
 	if _finger != null:

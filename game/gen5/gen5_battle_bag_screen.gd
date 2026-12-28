@@ -1,8 +1,7 @@
 class_name Gen5BattleBagScreen
 extends Gen4BattleBagScreen
 
-## The bag on the lower screen of a battle in Generation 5 (`select_bag_main.c`): each button has a map of its own, and
-## goes down by the colours it is drawn in.
+## The bag on the lower screen of a battle (`select_bag_main.c`): each button has a map of its own.
 
 enum File { TILES, COLOURS, BACK, PAGES, BUTTONS } ## The members of [constant ARCHIVE]; the sequels have Black 2's colours after the others'.
 enum Sheet { HEALTH, STATUS, BALLS, BATTLE, ITEM, PREVIOUS, NEXT, CANCEL, USE }

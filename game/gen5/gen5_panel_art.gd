@@ -1,9 +1,7 @@
 class_name Gen5PanelArt
 extends RefCounted
 
-## The graphics of the touch panel in a battle of Generation 5 (`btlv_input.c`): a Poké Ball that opens
-## and closes, the buttons that rise in it, the frame around them, a row of small balls for either party
-## and the console's own bar. Everything goes by sixtieths of a second.
+## The graphics of a battle's touch panel (`btlv_input.c`): the Poké Ball, the buttons in it, their frame and the parties' small balls.
 
 signal stepped
 
@@ -129,8 +127,6 @@ func shade_row(row: int, sixteenths: int) -> void:
 	set_row(row, Gen5Fade.blended(_whole.slice(row * Gen4Palette.ROW * 4, (row + 1) * Gen4Palette.ROW * 4), Vector3i.ZERO, sixteenths))
 
 
-# --- The backgrounds -------------------------------------------------------------------------------------------------
-
 func show_map(number: int, member: int) -> void:
 	var map: Dictionary = Nds2d.screen(_file(member + _dressed))
 	_surface.layer(number).put_map(map["entries"], map["width"])
@@ -221,8 +217,6 @@ func pierce(on: bool) -> void: ## The four places of the moves open or close.
 	_moving -= 1
 
 
-# --- Colours ---------------------------------------------------------------------------------------------------------
-
 func fade(rows: int, from: int, to: int, wait_for: int = 0, colour := Vector3i.ZERO, sprites: bool = false) -> Gen5Fade:
 	_fades = _fades.filter(func(row: Array) -> bool: return (row[0] as Gen5Fade).running)
 	var out := Gen5Fade.new(_show_fade.bind(rows, sprites), Gen5Fade.PALETTES)
@@ -254,8 +248,6 @@ func flash(rows: int, sprites: bool = false, left: int = 0) -> void: ## The butt
 func light(on: bool) -> void: ## The ball, while something is asked.
 	fade(BALL_ROWS, DIM if on else 0, 0 if on else DIM, 1, DARK)
 
-
-# --- Sprites ---------------------------------------------------------------------------------------------------------
 
 func show_balls(side: int, balls: Array) -> void: ## 0 for none, 1 for one that is well, 2 for one that has fainted and 3 for one that ails.
 	for index: int in BALLS:

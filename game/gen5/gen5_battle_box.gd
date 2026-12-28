@@ -1,8 +1,7 @@
 class_name Gen5BattleBox
 extends RefCounted
 
-## The name, level, condition, HP and Exp. of someone in a battle (`btlv_gauge.c`): several hardware
-## sprites whose tiles are replaced by those of one sheet.
+## The name, level, condition, HP and Exp. of someone in a battle (`btlv_gauge.c`).
 
 enum Part { FRAME, NUMBERS, BAR, LOST, EXP }
 const NUMBER_SHEET: int = 0x1B2 ## The sequels' member with the tiles; [method Gen5Arena.member] has the others'.
@@ -135,8 +134,6 @@ func _add(surface: Gen4Surface, part: Part, members: Vector3i, order: int) -> vo
 	_parts[part] = out
 
 
-# --- What it shows --------------------------------------------------------------------------------------------------
-
 func show_panel(values: Dictionary, wild: bool) -> void: ## It slides in.
 	panel = values.duplicate()
 	hp.put(panel["hp"], panel["max"])
@@ -256,8 +253,6 @@ func _draw_exp() -> void:
 		for index: int in EXP_CELLS:
 			_put(Part.EXP, EXP_TILES + clampi(exp.filled() - index * FULL, 0, FULL), index + 1)
 
-
-# --- What happens to it ---------------------------------------------------------------------------------------------
 
 func change_hp(to: int) -> void:
 	_was_filled = hp.filled()

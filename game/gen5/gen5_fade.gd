@@ -1,8 +1,7 @@
 class_name Gen5Fade
 extends RefCounted
 
-## Colours of a battle on their way to another one (`BattleViewEffectTool_PaletteFade`, `palette_fade.c`):
-## levels of 16, and five bits a part.
+## Colours of a battle on their way to another (`palette_fade.c`): levels of 16, and five bits a part.
 
 const WHOLE: int = 16
 const PALETTES: int = 2 ## The least that the fades of whole palettes, which show their first level at once, go by.

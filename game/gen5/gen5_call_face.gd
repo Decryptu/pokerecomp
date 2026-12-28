@@ -1,8 +1,7 @@
 class_name Gen5CallFace
 extends RefCounted
 
-## Someone on the line of an Xtransceiver (`local_tvt_chara.c`): a picture in front of the place they are in, eyes that blink,
-## a mouth that moves with their words, their name, and what falls from the sky there. Counts are in sixtieths of a second.
+## Someone on the line of an Xtransceiver (`local_tvt_chara.c`): eyes that blink, a mouth that moves, their name, and the sky's weather.
 
 enum { EYES, MOUTH }
 const ARCHIVE: StringName = &"local_tvt"

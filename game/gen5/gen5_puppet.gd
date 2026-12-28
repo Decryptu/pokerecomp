@@ -1,8 +1,7 @@
 class_name Gen5Puppet
 extends RefCounted
 
-## A [Gen5Rig] in motion: which body it shows, where each part is and which of its cells. It is told
-## every sixtieth of a second to go on; whoever draws it takes [member points] and [member texels].
+## A [Gen5Rig] in motion, a sixtieth of a second at a time; whoever draws it takes [member points] and [member texels].
 
 const SLOW: int = 0x555 ## [member speed] of one that sleeps or is nearly beaten.
 const TURN: float = TAU / 65536.0

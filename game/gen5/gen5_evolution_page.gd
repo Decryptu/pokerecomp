@@ -136,8 +136,6 @@ func _enter() -> void:
 	_view.actors.clear()
 
 
-# --- The sounds of it -------------------------------------------------------------------------------------------------
-
 func _on_apart() -> void:
 	music(&"SEQ_BGM_KOUKAN")
 	_moving = true
@@ -160,8 +158,6 @@ func _on_tick() -> void:
 		sound(SOUNDS[_count])
 	_count += 1
 
-
-# --- What is said -----------------------------------------------------------------------------------------------------
 
 static func _line(text: String, words: Array) -> String:
 	var values: Dictionary = {}
@@ -193,8 +189,6 @@ func _ask(entries: Array[Choice], move: String) -> bool: ## The first one.
 	return first
 
 
-# --- What it becomes --------------------------------------------------------------------------------------------------
-
 func _become() -> void:
 	var before: String = mon["nickname"]
 	var shell: bool = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool:
@@ -218,8 +212,6 @@ static func register(from: GameData, saved: Gen4State, one: Dictionary) -> void:
 	for record: int in [EVOLVED, EVOLVED_TOO]:
 		Gen5Counts.add(Gen5Layout.family(from.id), saved, record)
 
-
-# --- Moves ------------------------------------------------------------------------------------------------------------
 
 func _teach(move: int) -> void:
 	if (mon["moves"] as Array).any(func(known: Variant) -> bool: return int(known) == move):

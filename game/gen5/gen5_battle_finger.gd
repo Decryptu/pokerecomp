@@ -1,8 +1,7 @@
 class_name Gen5BattleFinger
 extends Gen4BattleFinger
 
-## The finger of Generation 5's lesson (`btlv_finger_cursor.c`): its own file moves it, over the button and then
-## down on it, where it stays a moment.
+## The finger of the lesson (`btlv_finger_cursor.c`), which its own file moves.
 
 enum Motion { OVER, DOWN }
 const FILES := Vector4i(487, 488, 489, 490) ## Characters, colours, cells and animation, in [constant Gen5Arena.ARCHIVE].

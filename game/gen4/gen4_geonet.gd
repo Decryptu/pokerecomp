@@ -61,8 +61,6 @@ static func _land_at(table: PackedByteArray, row: int, address: int, count: int)
 	return out
 
 
-# --- The lists -------------------------------------------------------------------------------------------------
-
 func countries() -> Array: ## `[name, country]`, as the cartridge orders them.
 	return _rows(_lands[0])
 
@@ -88,8 +86,6 @@ func _land(country: int) -> Land:
 			return _lands[index]
 	return null
 
-
-# --- The places ------------------------------------------------------------------------------------------------
 
 func places(state: Gen4State) -> Array[Place]: ## `WiFiEarth_LoadLocationMarkers`
 	var seen: Dictionary = {}
@@ -134,8 +130,6 @@ static func pointed_at(among: Array[Place], middle: Vector2i, family: StringName
 			least = int(away.length())
 	return best
 
-
-# --- What is kept ----------------------------------------------------------------------------------------------
 
 static func record(state: Gen4State) -> Dictionary:
 	return state.extra.get(KEY, {})

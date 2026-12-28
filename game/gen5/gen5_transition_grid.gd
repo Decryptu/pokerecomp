@@ -1,8 +1,7 @@
 class_name Gen5TransitionGrid
 extends Gen5Transition
 
-## The transitions that cut the screen's picture into squares which turn away (`encounter_effect_grid.c`): one after another, column by column, or
-## flying off to the right in waves from three places.
+## The transitions that cut the screen's picture into squares which turn away or fly off (`encounter_effect_grid.c`).
 
 const SEEN_FROM: float = 264.0
 const HALF_VIEW: float = 20.0

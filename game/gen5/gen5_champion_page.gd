@@ -111,9 +111,6 @@ func _pass(frames: int) -> void:
 		await ticked
 
 
-# The Pokémon, one by one.
-
-
 func _enter() -> void:
 	_load_sprites()
 	var cells: Gen4Cells = Gen4Cells.open(files, ARCHIVE, Member.TILES, Member.CELLS, Member.ANIMS)
@@ -236,9 +233,6 @@ func _shout(mon: Dictionary) -> void:
 	await _pass(CRY)
 	while playing(&"cry") or not _plates[2].finished():
 		await ticked
-
-
-# The player, and the team again and again.
 
 
 func _salute() -> void:

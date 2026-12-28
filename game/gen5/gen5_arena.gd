@@ -1,9 +1,7 @@
 class_name Gen5Arena
 extends Node3D
 
-## Where a battle takes place (`view_stage.c`, `view_field.c`): the scenery all around, the ground under
-## either side, those who stand on them and the camera that looks at it all. One [method tick] is a sixtieth of
-## a second.
+## Where a battle takes place (`view_stage.c`, `view_field.c`): scenery, grounds, fighters and camera. A [method tick] is a sixtieth of a second.
 
 enum Style { SINGLE, DOUBLE, TRIPLE, ROTATION }
 enum Side { PLAYER, ENEMY }
@@ -181,8 +179,6 @@ func _light(colour: Vector3, from_above: bool) -> void:
 	_atlas.set_parameter(&"stretch", camera.stretch)
 
 
-# --- Those who stand there ----------------------------------------------------------------------------------------
-
 func table_of(position_in_battle: int, by: int = -1) -> Vector2i: ## Which row of [constant HOMES] and of [constant SIZES], and where in it, in another style of battle too.
 	if position_in_battle >= TRAINERS:
 		return Vector2i(4, position_in_battle - TRAINERS)
@@ -245,8 +241,6 @@ func flatten(position_in_battle: int, on: bool) -> void:
 		var wide: int = size_of(position_in_battle, on)
 		fighter.size = Vector3i(wide, wide, NdsFixed.ONE)
 
-
-# --- As time goes by ----------------------------------------------------------------------------------------------
 
 func tick() -> void:
 	for body: Gen4ModelBody in ([_scenery] if style == Style.ROTATION else [_scenery] + _grounds):

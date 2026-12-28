@@ -61,8 +61,6 @@ func leave(answer: Dictionary = {}, to: int = DARK, steps: int = 3, every: int =
 	super(answer, to, steps, every)
 
 
-# --- The conversation ------------------------------------------------------------------------------------------
-
 func _tell(entry: Say) -> void:
 	_box.fill(_box.paper)
 	var printer := Gen5Printer.new(_box, Gen5Font.of(data), _texts[entry])
@@ -122,8 +120,6 @@ func _tell_place(text: String) -> Gen4Window:
 	out.write(Gen5Font.of(data), text)
 	return out
 
-
-# --- The globe -------------------------------------------------------------------------------------------------
 
 func _write(text: String) -> void:
 	_box.fill(_box.paper)

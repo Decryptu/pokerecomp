@@ -136,8 +136,6 @@ func _dress() -> void:
 	_cells = Gen4Cells.open(files, ARCHIVE, BUTTONS.x, BUTTONS.y, BUTTONS.z)
 
 
-# --- The leaves ------------------------------------------------------------------------------------------------------
-
 func _open_leaf(leaf: int) -> void:
 	_leaf = leaf
 	surface.layer(Layer.BACK).scroll = LEAVES[leaf]
@@ -223,8 +221,6 @@ func _put_type(type: int, at: Vector2i) -> void:
 func paint(_button: int, _look: Look) -> void:
 	pass
 
-
-# --- The buttons -----------------------------------------------------------------------------------------------------
 
 func _pages() -> int:
 	return ceili(_scenes / float(PAIR))

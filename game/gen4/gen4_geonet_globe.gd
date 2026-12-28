@@ -1,8 +1,7 @@
 class_name Gen4GeonetGlobe
 extends Gen4TitleView
 
-## The globe of the GeoNet page (`WiFiEarth_Draw3DScene`): the earth, a card over each marked place and the pointer that stays
-## in the middle, turned and seen from nearer or farther.
+## The globe of the GeoNet page (`WiFiEarth_Draw3DScene`): the earth, a card over each marked place and the pointer in the middle.
 
 const ARCHIVE: StringName = &"wifi_earth"
 enum Member { EARTH, SELF, POINTER, TODAY, BEFORE }

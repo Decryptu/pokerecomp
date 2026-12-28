@@ -1,8 +1,7 @@
 class_name Gen5BattleStaging
 extends RefCounted
 
-## What a battle does to its Pokémon without a script of its own: one becomes another, two change
-## places, three turn around (`btlv_effect.c`, `btlv_mcss.c`), and the camera goes to whoever is to act.
+## What a battle does to its Pokémon without a script (`btlv_effect.c`): one becomes another, two change places, three turn around.
 
 enum Way { SECOND, THIRD } ## Who of three comes to the front.
 
