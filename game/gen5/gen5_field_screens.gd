@@ -156,6 +156,21 @@ func _show_hatch(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5HatchPage.new(page.data, page.state, row["egg"], row["mon"]))
 
 
+func _show_remember(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var mon: Dictionary = page.state.party[int(row["slot"])]
+	_show(func() -> Gen4Page: return Gen5ReminderPage.new(page.data, page.state, mon, Gen5Mon.relearner_moves(page.data, mon)),
+			func(result: Dictionary) -> int: return int(not result["learned"]))
+
+
+func _show_forget(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var how: Dictionary = {"at": row["slot"], "page": 1, "locked": true, "move": row["move"]}
+	_show(func() -> Gen4Page: return Gen5SummaryPage.new(page.data, page.state, how), func(result: Dictionary) -> Array:
+		var slot: int = int(result.get("slot", -1))
+		return [1, slot] if slot >= 0 else [0, 0])
+
+
 func _show_party(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	if row["mode"] == "enter":

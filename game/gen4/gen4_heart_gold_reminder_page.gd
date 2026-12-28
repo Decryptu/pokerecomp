@@ -1,8 +1,6 @@
 class_name Gen4HeartGoldReminderPage
-extends Gen4RoutinePage
-
-## HeartGold's screen of the moves a Pokémon can remember or be taught (`overlay_68`): its own four
-## above, the list below. Answers `{"learned": bool}`, the Pokémon having been changed.
+extends Gen4LessonPage
+## HeartGold's screen of the moves a Pokémon can remember or be taught (`overlay_68`): its own four above, the list below.
 
 const ARCHIVE: StringName = &"waza_oshie_gra"
 const BANK: int = 747
@@ -13,15 +11,12 @@ const TEXT_ROW: int = 15
 const PLATE_ROW: int = 4 ## Below; above the plates have the first rows.
 const ROWS: int = 4
 const LINE: int = 32
-const NONE: int = 4 ## The place of the move that is not learned.
-const REMINDS: int = 11 ## From a tutor's sentences to the reminder's.
 const WHITE_INK := Vector2i(15, 14)
 const DARK_INK := Vector2i(1, 2)
 const DECIDE: StringName = &"SEQ_SE_DP_DECIDE"
 const CALLS: Dictionary = {3: {"kind": "sound", "id": &"SEQ_SE_DP_KON"}, 4: {"kind": "fanfare", "id": &"SEQ_ME_LVUP"}} ## What a text's `{WAIT n}` plays.
 const CALL_WAITS: Dictionary = {1: &"effect", 2: &"fanfare", 5: &"effect"}
 
-enum Say { TEACH = 1, GIVE_UP, LEARNED, FULL, POOF, LEARNED_LOUDLY, STOP, NOT_LEARNED, FORGET = 10 }
 enum Entry { CLASS = 22, POWER, ACCURACY, PP, POWER_VALUE = 29, ACCURACY_VALUE, PP_VALUE, DASHES = 33, RETURN, TEACH, WHICH, NAME, LEVEL, LEARNED }
 enum Spot { DOWN = 4, UP, RETURN, TEACH }
 
@@ -68,11 +63,6 @@ const PRESS_REST: int = 2
 const SHUTTER: int = 16
 enum Arrow { STILL, PUSHED, GONE, PUSHED_GONE, UP = 4 } ## The upper one's follow the lower one's.
 
-var state: Gen4State
-var _mon: Dictionary
-var _moves: Array[int] = []
-var _texts: PackedStringArray
-var _first_text: int
 var _font: Gen4Font
 var _pieces: PackedInt32Array
 var _cursor := Gen4HeartGoldPokedexCursor.new(SPOTS, NEIGHBOURS)
@@ -96,12 +86,7 @@ var _veil := Node2D.new()
 
 
 func _init(game_data: GameData, game_state: Gen4State, mon: Dictionary, moves: Array, reminds: bool) -> void:
-	super(game_data)
-	state = game_state
-	_mon = mon
-	_moves.assign(moves)
-	_texts = data.gen4_text(BANK)
-	_first_text = REMINDS if reminds else 0
+	super(game_data, game_state, mon, moves, reminds, BANK)
 	_font = Gen4Font.of(data)
 	_open_screen(top, 4)
 	_open_screen(bottom, 2)
@@ -157,50 +142,10 @@ func step(pad: Gen4Pad) -> void:
 
 # --- The conversation ------------------------------------------------------------------------------------------
 
-func _run() -> void:
-	while fading():
-		await stepped
-	while true:
-		var move: int = await _pick()
-		if move == Gen4List.CANCEL:
-			if await _agrees(Say.GIVE_UP):
-				_go(false)
-				return
-		elif (_mon["moves"] as Array).size() >= NONE:
-			await _replace(move)
-			return
-		elif await _agrees(Say.TEACH, move):
-			await _say(Say.LEARNED, move)
-			_learn((_mon["moves"] as Array).size(), move)
-			return
-		_box.visible = false
-		if not _teaches:
-			_mark(NONE)
-
-
-func _replace(move: int) -> void: ## Until a known move is given up for [param move], or it is.
-	while true:
-		if await _agrees(Say.FULL, move):
-			var slot: int = await _choose_old(move)
-			while slot < NONE and not await _agrees(Say.FORGET, slot):
-				slot = await _choose_old(move)
-			if slot < NONE:
-				await _say(Say.POOF, slot)
-				await _say(Say.LEARNED_LOUDLY, move)
-				_learn(slot, move)
-				return
-		if await _agrees(Say.STOP, move):
-			await _say(Say.NOT_LEARNED, move)
-			_go(false)
-			return
-
-
-func _learn(slot: int, move: int) -> void:
-	if slot == (_mon["moves"] as Array).size():
-		for key: String in ["moves", "pp", "pp_ups"]:
-			_mon[key].append(0)
-	Gen4Mon.replace_move(data, _mon, slot, move)
-	_go(true)
+func _pick_again() -> void:
+	_box.visible = false
+	if not _teaches:
+		_mark(NONE)
 
 
 func _go(learned: bool) -> void: ## `App_StartScreenFade`: a shutter above while it gets dark below.
@@ -218,20 +163,17 @@ func _darken() -> void:
 func _choose_old(move: int) -> int:
 	wipe(true, SHUTTER, 6, 1, false, Callable(), [top] as Array[Gen4Surface])
 	await _darken()
-	var answer: Array[int] = []
-	open(Gen4SummaryPage.open_for(data, state, {"list": [_mon], "locked": true, "move": move}), func(result: Dictionary) -> void: answer.append(int(result.get("slot", NONE))))
-	while answer.is_empty():
-		await stepped
+	var slot: int = await _forgotten(move)
 	_box.visible = false
 	_teach_shown(false)
 	_mark(_at)
 	fade(DARK, 0)
 	while fading():
 		await stepped
-	return answer[0] if answer[0] >= 0 else NONE
+	return slot
 
 
-func _agrees(sentence: Say, about: int = 0) -> bool: ## [param about]: the move, or for [constant Say.FORGET] the place of the one it takes.
+func _agrees(sentence: Say, about: int = 0) -> bool:
 	await _say(sentence, about)
 	_veil.visible = true
 	var prompt := Gen4YesNoPrompt.new(bottom, data, TALK_LAYER, QUESTION, 1, QUESTION_ROW)
@@ -267,12 +209,6 @@ func _print() -> void:
 		sound(&"SEQ_SE_DP_SELECT")
 	if CALLS.has(_printer.call):
 		sounds.append(CALLS[_printer.call])
-
-
-func _sentence(number: Say, about: int) -> String:
-	var move: int = int(_mon["moves"][about]) if number in [Say.FORGET, Say.POOF] else about
-	var name_of: String = String(data.move(move)["name"]) if move != 0 else ""
-	return Gen4Text.filled(_texts[_first_text + number], {0: name_of if number == Say.FORGET else String(_mon["nickname"]), 1: name_of})
 
 
 # --- Choosing --------------------------------------------------------------------------------------------------

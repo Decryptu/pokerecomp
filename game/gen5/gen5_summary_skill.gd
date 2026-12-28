@@ -396,7 +396,8 @@ func _give_up() -> void:
 		return
 	_held = _at
 	_show_frame(_at)
-	_choose(NEW)
+	_at = NEW
+	_mark_plates()
 	_undress(NEW)
 	_plates[NEW].play(PROMPT + 1)
 	var text: String = _view.texts[Entry.FORGET].trim_prefix(CENTRED)
