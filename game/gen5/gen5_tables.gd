@@ -616,10 +616,6 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [79, 0x021ED9B4, 126, 0x28046010],
 		RomRegistry.WHITE2: [79, 0x021ED9F4, 126, 0x28046010],
 	},
-	&"place_flags": { ## Of the town map: `flag, zone, place`, the flag of having been there.
-		RomRegistry.BLACK2: [36, 0x021D49B8, 342, 0x01AB09B8],
-		RomRegistry.WHITE2: [36, 0x021D49EC, 342, 0x01AB09B8],
-	},
 	&"slot_odds": { ## See [method Gen5Wild.odds_of].
 		RomRegistry.BLACK2: [36, 0x021D0134, 88, 0x04051E3C],
 		RomRegistry.WHITE2: [36, 0x021D0168, 88, 0x04051E3C],

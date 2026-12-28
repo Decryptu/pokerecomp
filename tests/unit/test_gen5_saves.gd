@@ -192,7 +192,8 @@ func _sequel(mon: Dictionary) -> Dictionary:
 		"gear": {"owned": true, "shown": true, "skin": 3, "panels": [5, 4, 3, 2, 1, 0], "marks": [1, 2, 3]}, "free_space": [2], Gen5PartyItems.PARTNER: mon, "powers": [3, 9], "difficulty": Gen5Keys.Difficulty.CHALLENGE, "medal_rank": 2,
 		"phrases": {"greeting": "Salut", "thanks_phrase": "Merci", "happy_phrase": "Super"},
 		"funfest": {"levels": [30, 12], "hosted": 4, "completed": 9, "points": [80, 7], "missions": {"54": {"count": 3, "best": 200, "level": 2, "seen": true}}},
-		"medals": {"254": [3, [2026, 12, 25], 1]}, "favorite_medal": 7, "medal_manual": 1, "keys": {"won": [0, 4], "usable": [2], "city": 1, "chamber": 2},
+		"medals": {"254": [3, [2026, 12, 25], 1]}, "favorite_medal": 7, "medal_manual": 1,
+		"habitats": {"zone": 437, "season": 3, "kind": 2, "seen_told": true, "caught_told": false, "stamps": {"1": [2, 1, 0, 0], "56": [2, 2, 2, 1]}}, "keys": {"won": [0, 4], "usable": [2], "city": 1, "chamber": 2},
 		"tournament": {"wins": {"3": 4}, "met": [0, 63], "last": [1, 2, 3]}, "tower": {"seed": 0xFEDCBA98, "healed": 3, "done": 1, "floor": 4, "room": 2, "money": 900, "beaten": range(5), "progress": [2, 5]},
 		"hollow_rival": {"values": {"4": 9}, "flags": {"4": true}, "meeting": 2, "species": 197, "today": true, "met": true},
 		"given_away": {"1": {"species": 548, "personality": 5, "ability": 34, "ot_id": 0xFEDCBA98, "nickname": "Éclair", "level": 100}},
@@ -335,7 +336,7 @@ func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> 
 		for name: String in ["started", "completed", "first_team", "trial_house", Gen5PartyItems.PARTNER, "favourite"]:
 			assert_false(played.extra.has(name), "%s: %s" % [game, name])
 		if game == RomRegistry.BLACK2:
-			_holds(played.extra, {"medals": {}, "medal_rank": 0, "powers": [], "keys": {"won": [], "usable": [], "city": 0}, "tournament": {"wins": {}, "met": []}, "given_away": {}, "difficulty": 1,
+			_holds(played.extra, {"medals": {}, "habitats": {"zone": 0, "stamps": {}}, "medal_rank": 0, "powers": [], "keys": {"won": [], "usable": [], "city": 0}, "tournament": {"wins": {}, "met": []}, "given_away": {}, "difficulty": 1,
 				"avenue": {"name": "Word %d" % Gen5Avenue.NAME, "title": "", "rank": 1, "open": false, "keepers": _places(8, -1, {}), "customers": _places(12, -1, {})}, "funfest": {"missions": {}},
 				"studio": {"points": 0, "greeted": [0], "best": {}}, "hollow_rival": {"values": {}, "meeting": 0}}, game)
 
