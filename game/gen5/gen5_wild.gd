@@ -60,11 +60,15 @@ func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool)
 	var party: Array = field.state.party
 	_first = party[0] if not party.is_empty() and not party[0].egg else {}
 	_ask_lead()
-	both = kind == Kind.DARK and field.able_mons() >= 2 and field.below(100) < 40 or field.pair.together()
+	both = kind == Kind.DARK and field.able_mons() >= 2 and percent() < 40 or field.pair.together()
 	for mon: Dictionary in party:
 		if int(mon.hp) > 0 and not mon.egg:
 			_strength = int(mon.level)
 			break
+
+
+func percent() -> int: ## `FIELD_ENCOUNT_RandPercent`: in Black and White a 99 comes a little less often.
+	return _field.below(0xFFFF) / 656 if _field.family == Gen5Layout.FIRST else _field.below(100)
 
 
 func fishing() -> bool:
@@ -81,9 +85,9 @@ func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 			or ability == Gen4FieldWild.Ability.SNOW_CLOAK and _field.weather in SNOWS:
 		_rate = 0.5
 	_sharp_eyes = ability == Gen4FieldWild.Ability.COMPOUND_EYES
-	if ability == Gen4FieldWild.Ability.CUTE_CHARM and _field.below(100) < 67:
+	if ability == Gen4FieldWild.Ability.CUTE_CHARM and percent() < 67:
 		_lead = Lead.CHARMS
-	elif not _first.is_empty() and not _sharp_eyes and ability not in VEILS and ability not in LOUD + QUIET + HOOKS and _field.below(100) >= 50:
+	elif not _first.is_empty() and not _sharp_eyes and ability not in VEILS and ability not in LOUD + QUIET + HOOKS and percent() >= 50:
 		_lead = HALF_THE_TIME.get(ability, Lead.NONE)
 
 
@@ -173,7 +177,7 @@ static func swarm(field: Gen5Field) -> Dictionary: ## Today's `{zone, species, f
 func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncounter_GenWildPokemonParam`
 	var slot: int = _of_type(slots, STEEL) if _lead == Lead.STEEL else _of_type(slots, ELECTRIC) if _lead == Lead.ELECTRIC else -1
 	if slot < 0:
-		var roll: int = _field.below(100)
+		var roll: int = percent()
 		slot = 0
 		while slot < odds.size() - 1 and roll >= odds[slot]:
 			roll -= odds[slot]
@@ -181,7 +185,7 @@ func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncoun
 	var who: int = slots.decode_u16(slot * ROW)
 	var species: int = who & 0x7FF
 	var range_of: int = maxi(slots[slot * ROW + 3] - slots[slot * ROW + 2], 0)
-	var level: int = slots[slot * ROW + 2] + _field.below(100) % (range_of + 1)
+	var level: int = slots[slot * ROW + 2] + percent() % (range_of + 1)
 	var forms: int = maxi(int(_field.data.species(species).get("forms", 1)), 1) if species != 0 else 1
 	var form: int = who >> 11
 	form = form_at(_field.data, species, form, _field.below(forms) if form == ANY_FORM else 0)
@@ -199,7 +203,9 @@ func _of_type(slots: PackedByteArray, type: int) -> int:
 		var who: int = slots.decode_u16(slot * ROW)
 		if who & 0x7FF != 0 and who >> 11 != ANY_FORM and _is_of(who, type):
 			fitting.append(slot)
-	return fitting[_field.below(fitting.size())] if not fitting.is_empty() else -1
+	if fitting.is_empty():
+		return -1
+	return fitting[percent() % fitting.size() if _field.family == Gen5Layout.FIRST else _field.below(fitting.size())]
 
 
 func _is_of(who: int, type: int) -> bool:
@@ -240,12 +246,17 @@ func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dic
 	var rolls: int = _field.powers.shiny_rolls(3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1)
 	rolls += Gen2ModHost.shiny_roll_count({"species": species, "level": level, "method": method(), "map_group": 0, "map_number": _field.zone}) - 1
 	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false)}
-	options["personality"] = wanted["personality"] if wanted.has("personality") else Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)
+	options["personality"] = wanted["personality"] if wanted.has("personality") else \
+			Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)
 	if wanted.has("ivs"):
 		options["ivs"] = wanted["ivs"]
 	if _lead == Lead.SYNCHRONIZES:
 		options["nature"] = int(_first.nature)
 	var mon: Dictionary = Gen5Mon.create(data, species, level, state.random, options)
+	if _field.family == Gen5Layout.FIRST and form != 0 and not mon.hidden_ability: # Black and White change the form last: the ability stays the first one's.
+		mon["form"] = 0
+		Gen5Mon.calculate_ability(data, mon)
+		mon["form"] = form
 	if not wanted.get("no_item", false):
 		mon["item"] = _item_of(Gen5Mon.record(data, species, form).items)
 	return mon
@@ -255,7 +266,7 @@ func _item_of(items: Array) -> int: ## `FieldEncounter_SetRandomHeldItem`
 	if items[0] == items[1]:
 		return items[0]
 	var odds: Array = ITEM_ODDS[int(kind == Kind.DARK) * 2 + int(_sharp_eyes)]
-	var roll: int = _field.below(100)
+	var roll: int = percent()
 	for index: int in odds.size():
 		roll -= odds[index]
 		if roll < 0:
