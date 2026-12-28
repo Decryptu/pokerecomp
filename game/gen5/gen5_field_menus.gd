@@ -29,7 +29,25 @@ func open(action: StringName) -> void: ## In the dark.
 		&"pokedex": _pokedex(Gen5PokedexPage.Start.COVER)
 		&"card": _open(Gen5TrainerCardPage.new(_screen().page.data, _screen().field.state), _back)
 		&"options": _open(Gen5OptionsPage.new(_screen().page.data, _screen().field.state, {"by_pen": _screen().by_pen, "taken": _screen().taken}), _back)
+		&"help": _from_gear(Gen5GearHelpPage.new(_screen().page.data, _screen().field.state))
+		&"infrared", &"online", &"wireless": _gear_menu(action)
 		_: _back({})
+
+
+func _gear_menu(menu: StringName) -> void:
+	var lower: Gen5LowerScreen = _screen()
+	lower.page.open(Gen5GearMenuPage.new(lower.page.data, lower.field.state, {"menu": menu, "keep": lower.keep, "taken": lower.taken}), _after_gear_menu)
+
+
+func _after_gear_menu(result: Dictionary) -> void:
+	match result["action"]:
+		&"entralink": _to_field({"warp": true})
+		&"xtransceiver": _from_gear(Gen5CallSearchPage.new(_screen().field))
+		_: _screen().come_back(false)
+
+
+func _from_gear(page: Gen4Page) -> void:
+	_screen().page.open(page, func(_result: Dictionary) -> void: _screen().come_back(false))
 
 
 func _open(page: Gen4Page, then: Callable) -> void:

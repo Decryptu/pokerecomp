@@ -110,12 +110,17 @@ func _answer_of(menu: RefCounted) -> int: ## Of a list, the topics or the party.
 	return out
 
 
-func _ring() -> void:
-	var window: Gen5Window = Gen5Window.open(bottom, data, 0, RINGING, Gen5Font.Colours.TALK)
+static func open_box(page: Gen4Page, text: String) -> Gen5Window: ## For what goes on while its dial turns.
+	var window: Gen5Window = Gen5Window.open(page.bottom, page.data, 0, RINGING, Gen5Font.Colours.TALK)
 	window.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	window.fill(Gen4Font.PAPER)
-	window.dress_up(data, Gen5Window.Edge.LIST)
-	window.write(Gen5Font.of(data), _texts[RINGING_TEXT])
+	window.dress_up(page.data, Gen5Window.Edge.LIST)
+	window.write(Gen5Font.of(page.data), text)
+	return window
+
+
+func _ring() -> void:
+	var window: Gen5Window = open_box(self, _texts[RINGING_TEXT])
 	var steps: int = RING_EVERY / 2
 	for index: int in steps * (_book.stage(Gen5CallBook.Stage.RINGS) if _person == Gen5CallBook.Person.STRANGER else RINGS):
 		if index % steps == 0:

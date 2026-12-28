@@ -156,6 +156,8 @@ func _ask(screen: StringName) -> void:
 		return
 	if wish.has("script"):
 		_field.run_script(int(wish.script))
+	elif wish.has("warp"):
+		_field.run_task(Gen5Entralink.enter.bind(_field))
 	elif wish.has("use"):
 		if StringName(wish.use) == &"fly":
 			Gen5Counts.tally(_field, Gen5Counts.Id.FLIGHTS)

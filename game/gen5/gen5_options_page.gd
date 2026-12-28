@@ -13,12 +13,13 @@ const BUTTONS: Array[int] = [8, 9]
 const TAKEN: int = 32
 const REALLY: int = 33
 const ANSWERS: Array[int] = [34, 35]
+const SAVES_FIRST: String = "save_before_wireless" ## Kept as 1 for its first value, unlike the others.
 const OPTIONS: Array[Dictionary] = [ ## The name and what is said about it, and the text, the column and the indent of each value.
 	{"key": "text_speed", "name": 1, "about": 25, "values": [[10, 14, 7], [11, 20, 4], [12, 26, 2]]},
 	{"key": "battle_scene", "name": 2, "about": 26, "values": [[13, 15, 0], [14, 24, 0]]},
 	{"key": "battle_style", "name": 3, "about": 27, "values": [[15, 15, 0], [16, 24, 0]]},
 	{"key": "sound", "name": 4, "about": 28, "values": [[17, 15, 0], [18, 24, 0]]},
-	{"key": "save_before_ir", "name": 7, "about": 31, "values": [[23, 15, 0], [24, 24, 0]]},
+	{"key": SAVES_FIRST, "name": 7, "about": 31, "values": [[23, 15, 0], [24, 24, 0]]},
 ]
 const FRAMES_X: Array[Array] = [[120, 165, 211], [120, 192]] ## Of three values and of two: their sprites,
 const AREAS_X: Array[Array] = [[112, 160, 208], [112, 184]] ## and where the pen finds them,
@@ -78,7 +79,7 @@ func _init(game_data: GameData, game_state: Gen4State, how: Dictionary = {}) -> 
 	_taken = how.get("taken", false)
 	_by_pen = how.get("by_pen", false)
 	for option: Dictionary in OPTIONS:
-		_chosen[option.key] = int(state.options.get(option.key, 0))
+		_chosen[option.key] = _shown(option.key)
 	_font = Gen5Font.of(data)
 	_texts = data.gen4_text(TEXTS[int(Gen5Layout.family(data.id) == Gen5Layout.SECOND)])
 	_open_top()
@@ -199,13 +200,18 @@ func step(buttons: Gen4Pad) -> void:
 	super(buttons)
 
 
+func _shown(key: String) -> int:
+	return 1 - int(state.options.get(key, 1)) if key == SAVES_FIRST else int(state.options.get(key, 0))
+
+
 func _live() -> void:
 	await clock.until(_still)
 	var action: StringName = &""
 	while action == &"":
 		var place: int = await _choose()
-		var changed: bool = OPTIONS.any(func(option: Dictionary) -> bool: return _chosen[option.key] != int(state.options.get(option.key, 0)))
+		var changed: bool = OPTIONS.any(func(option: Dictionary) -> bool: return _chosen[option.key] != _shown(option.key))
 		if place == CONFIRM or changed and await _ask():
+			_chosen[SAVES_FIRST] = 1 - int(_chosen[SAVES_FIRST])
 			state.options.merge(_chosen, true)
 			sound(&"SEQ_SE_SAVE")
 		action = &"closed" if place == Gen5TouchBar.Round.CLOSE else &"back"
@@ -230,7 +236,7 @@ func _choose() -> int: ## Until a button is chosen: [constant CONFIRM], [constan
 		if place >= CONFIRM:
 			await _press(place - CONFIRM)
 			return place
-		if _taken and _chosen.save_before_ir == 1:
+		if _taken and _chosen[SAVES_FIRST] == 1:
 			await _refuse()
 	return QUIT
 
@@ -354,7 +360,7 @@ func _refuse() -> void: ## There is another journey on the disk, which is not sa
 	var printer := Gen5Printer.new(box, _font, _texts[TAKEN])
 	printer.ticks = Gen4StorageClock.TICKS
 	printer.speed = _chosen.text_speed
-	_chosen.save_before_ir = 0
+	_chosen[SAVES_FIRST] = 0
 	_draw(_lit)
 	while not printer.done:
 		await clock.stepped
