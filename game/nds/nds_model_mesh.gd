@@ -56,10 +56,22 @@ func _put(kind: int, at: PackedVector3Array, texel: PackedVector2Array, shade: P
 		corners[kind].append_array(back)
 
 
-func append(other: NdsModelMesh, place: Transform3D) -> void: ## Normals are left alone, as a base scale leaves them on the DS.
+func append(other: NdsModelMesh, place: Transform3D) -> void: ## Normals turn with it, but a base scale leaves them alone on the DS.
+	var turn: Basis = place.basis.orthonormalized()
 	for kind: int in KINDS:
 		if not other.corners[kind].is_empty():
-			_put(kind, place * other.places[kind], other.texels[kind], other.shades[kind], other.corners[kind], false)
+			var lights: PackedInt64Array = other.shades[kind] if turn.is_equal_approx(Basis.IDENTITY) else _turned(other.shades[kind], turn)
+			_put(kind, place * other.places[kind], other.texels[kind], lights, other.corners[kind], false)
+
+
+static func _turned(shade: PackedInt64Array, turn: Basis) -> PackedInt64Array:
+	var bytes: PackedByteArray = shade.to_byte_array()
+	for at: int in range(0, bytes.size(), 8):
+		if int(bytes.decode_half(at + 6)) & 1 == 1:
+			var normal: Vector3 = turn * Vector3(bytes.decode_half(at), bytes.decode_half(at + 2), bytes.decode_half(at + 4))
+			for axis: int in 3:
+				bytes.encode_half(at + axis * 2, normal[axis])
+	return bytes.to_int64_array()
 
 
 func is_empty() -> bool:

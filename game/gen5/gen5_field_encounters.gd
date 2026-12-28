@@ -40,7 +40,7 @@ func _init(field: Gen5Field) -> void:
 
 
 func enter_zone() -> void:
-	table = Gen5Wild.table(_field.files, _field.header.encounters, _field.season())
+	table = Gen5EncounterTables.table(_field.data, _field.zone, _field.season())
 	phenomenon.leave()
 	_start_again(_field.player.body.under)
 
@@ -212,7 +212,7 @@ func phenomenon_item() -> int:
 func any_fished() -> int: ## One of those that bite in the zones of a contest, this season.
 	var found: Dictionary[int, bool] = {}
 	for zone: int in CONTEST_ZONES:
-		var there: PackedByteArray = Gen5Wild.table(_field.files, _field.header_of(zone).encounters, _field.season())
+		var there: PackedByteArray = Gen5EncounterTables.table(_field.data, zone, _field.season())
 		for kind: int in [Gen5Wild.Kind.FISHING, Gen5Wild.Kind.FISHING_RARE]:
 			for slot: int in 5 if not there.is_empty() and there[kind] != 0 else 0:
 				found[there.decode_u16(Gen5Wild.SLOTS_AT + (Gen5Wild.FIRST_SLOTS[kind] + slot) * Gen5Wild.ROW) & 0x7FF] = true

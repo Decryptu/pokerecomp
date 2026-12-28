@@ -24,6 +24,7 @@ const AFTER_STOP: Array[int] = [0, 2, 2, 0] ## With which step it sets off again
 const LOWEST: float = -2.0
 const LEAN: float = 4.0
 const BOB: float = 1.5
+const APART: float = 0x219A / 4096.0 ## How far before or behind their squares the Pokémon of the Entree Forest stand, by column.
 const BEHIND: float = -2.0
 const TAIL: float = 2.0
 const ROD_DOWN: float = 13.0
@@ -172,9 +173,10 @@ func _walk_along(still: bool) -> void: ## `RailActorAnim_DrawWalking`: Pokémon 
 	var player: bool = who == _view.field().player.body
 	if not still and not _is_low(_phase % STRIDE) and (not player or who.walking):
 		_offset.y += BOB
-	_offset.z = 0.0 if player else BEHIND
+	var in_forest: bool = _view.field().zone in range(Gen5FieldPuzzle.FOREST + 1, Gen5FieldPuzzle.FOREST_END)
+	_offset.z = 0.0 if player else BEHIND + (APART * (who.tile.x % 3 - 1) if in_forest else 0.0)
 	_offset.x = [0.0, 0.0, -TAIL, TAIL][who.facing]
-	sprite.shade_aside = Vector3(0.0, -0.5 if size() == 0 else 0.0, 0.0)
+	sprite.shade_aside = Vector3(_offset.x if in_forest else 0.0, -0.5 if size() == 0 else 0.0, _offset.z if in_forest else 0.0)
 	_phase = (_phase + 1) % STRIDE
 
 

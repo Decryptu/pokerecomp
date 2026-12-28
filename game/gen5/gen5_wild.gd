@@ -10,6 +10,7 @@ const ROW: int = 4
 const FIRST_SLOTS: Array[int] = [0, 12, 24, 36, 41, 46, 51] ## By kind, after the table's eight numbers.
 const SLOTS_AT: int = 8
 const ODDS: Array[Array] = [[60, 30, 5, 4, 1], [40, 40, 15, 4, 1], [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]] ## On water, of a rod and on land.
+const SIZE: int = SLOTS_AT + 56 * ROW ## Of one season's table.
 const ITEM_ODDS: Array[Array] = [[50, 5, 0], [60, 20, 0], [50, 5, 1], [60, 20, 5]]
 const ANY_FORM: int = 31
 const STEEL: int = 8
@@ -27,6 +28,7 @@ const HALF_THE_TIME: Dictionary[int, Lead] = {
 const CALMING: Array[int] = [224, 320] ## The Cleanse Tag and Pure Incense.
 const SHINY_CHARM: int = 632
 const CLEARED: int = 0x960 ## The flag of the story's end.
+const SWARM_CHANCE: int = 40
 const SWARM_OUT_OF: Dictionary[StringName, int] = {Gen5Layout.FIRST: 1000, Gen5Layout.SECOND: 100}
 const LUCKS: int = 4
 
@@ -44,8 +46,7 @@ var _strength: int = 0
 
 static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
 	var out: PackedByteArray = files.member(&"enc_data", number) if number >= 0 else PackedByteArray()
-	var size: int = SLOTS_AT + (FIRST_SLOTS[Kind.FISHING_RARE] + 5) * ROW
-	return out.slice(season * size, (season + 1) * size) if out.size() >= size * 4 else out
+	return out.slice(season * SIZE, (season + 1) * SIZE) if out.size() >= SIZE * 4 else out
 
 
 func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool) -> void: ## [param forced]: nothing keeps them away.
@@ -116,7 +117,7 @@ static func odds_of(of_kind: Kind, files: Gen4Files = null, luck: int = 0) -> Ar
 
 func _swarm() -> PackedByteArray: ## `createSwarm`, as one slot.
 	var where: Dictionary = swarm(_field)
-	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(SWARM_OUT_OF[_field.family]) > SWARM_OUT_OF[_field.family] * 2 / 5:
+	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(SWARM_OUT_OF[_field.family]) > SWARM_OUT_OF[_field.family] * SWARM_CHANCE / 100:
 		return PackedByteArray()
 	var out := PackedByteArray([0, 0, where.lowest, where.highest])
 	out.encode_u16(0, where.species | where.form << 11)
@@ -128,8 +129,9 @@ static func swarm(field: Gen5Field) -> Dictionary: ## Today's `{zone, species, f
 		return {}
 	var rows: PackedByteArray = Gen5Tables.of(field.files, &"swarms")
 	var at: int = int(field.memory.get("swarm", 0)) * 8
-	at = at if at < rows.size() else 0
-	return {"zone": rows.decode_u16(at), "species": rows.decode_u16(at + 2), "form": rows[at + 4], "lowest": rows[at + 5], "highest": rows[at + 6]}
+	var where: int = rows.decode_u16(at if at < rows.size() else 0)
+	var slot: Dictionary = field.data.world_encounter(&"swarm_grass", 0, where)["slots"][0]
+	return {"zone": where, "species": int(slot["species"]), "form": int(slot.get("form", 0)), "lowest": int(slot["min_level"]), "highest": int(slot["max_level"])}
 
 
 func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncounter_GenWildPokemonParam`
