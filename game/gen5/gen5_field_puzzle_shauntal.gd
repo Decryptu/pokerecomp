@@ -18,12 +18,12 @@ func enter() -> void:
 	furnish(ARCHIVE)
 	for pair: int in PAIRS:
 		things[Part.FLAMES + pair].at = MIDDLE + FIRST_PAIR + NEXT_PAIR * pair
+	haze = clear_air() # Once the room has changed its fog is on, but the last of its models takes it off all that is seen.
 	if kept.get("changed", false):
 		things[Part.ROOM].shown = true
 		things[Part.ROOM].motions[5].finish()
 		_clear()
 		return
-	haze = clear_air()
 	things[Part.WAY].shown = true
 	only(Part.ROOM, [0, 1, 2], true)
 	only(Part.LAMP, [0, 1], true)
@@ -74,7 +74,6 @@ func league_call_shauntal_room_change_event(values: PackedInt32Array) -> void:
 	await field.go_on(values[0])
 	await wipe(true)
 	await field.go_on(DARK_FRAMES)
-	haze = {}
 	things[Part.BOOKS].shown = true
 	kept["changed"] = true
 	await wipe(false)
