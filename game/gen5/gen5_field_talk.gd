@@ -1,8 +1,6 @@
 class_name Gen5FieldTalk
 extends RefCounted
-
-## The rows that scripts send for a text or a question, drawn by a [Gen5Talk] on the field's page:
-## [method put] takes one, and [member answer] is what it answers once [method busy] is over.
+## The texts and questions of scripts, drawn by a [Gen5Talk]: [method put] takes one, [member answer] answers once [method busy] is over.
 
 const WINDOWS: Dictionary[StringName, Gen5Talk.Kind] = {
 	&"balloon": Gen5Talk.Kind.BALLOON, &"plain": Gen5Talk.Kind.PLAIN, &"system": Gen5Talk.Kind.SYSTEM, &"sign": Gen5Talk.Kind.SIGN,

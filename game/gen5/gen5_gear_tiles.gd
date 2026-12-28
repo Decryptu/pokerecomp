@@ -28,7 +28,7 @@ const LAMP_ROWS: int = 5
 const LAMP_AT: Array[int] = [15, 7, 11] ## In each of these rows.
 const LIT: int = 0x3E ## The rows of the background that are shaded,
 const WAITING: int = 0xFBEE ## and those of the sprites while it is off.
-const DIGITS: Array[Vector2i] = [Vector2i(1, 0x20), Vector2i(2, 0x26), Vector2i(3, 0x2A), Vector2i(4, 0x2F), Vector2i(5, 0x35)] ## The clock's motions and where they are.
+const DIGITS: Array[Vector2i] = [Vector2i(1, 0x20), Vector2i(2, 0x26), Vector2i(3, 0x2A), Vector2i(4, 0x2F), Vector2i(5, 0x35)] ## The clock's motions.
 const TOP: int = 0x16
 const LOW: int = 0xAA
 const BATTERY := Vector2i(6, 0xB2)
@@ -50,7 +50,9 @@ const AREAS: Dictionary[StringName, Rect2i] = {
 	&"paint": Rect2i(0xA6, 0xA2, 16, 16), &"help": Rect2i(0xBE, 0xA2, 16, 16), &"log": Rect2i(0x40, 0xA2, 80, 16), &"radar": Rect2i(0x1A, 0xA2, 16, 16),
 	&"skin": Rect2i(0x60, 0x0E, 64, 16), POWER: Rect2i(0xD6, 0xA2, 16, 16), &"board": Rect2i(0, 0x20, 256, 128),
 }
-const WISHES: Dictionary[Gen5Gear.Kind, StringName] = {Gen5Gear.Kind.INFRARED: &"infrared", Gen5Gear.Kind.WIRELESS: &"wireless", Gen5Gear.Kind.ONLINE: &"online"}
+const WISHES: Dictionary[Gen5Gear.Kind, StringName] = {
+	Gen5Gear.Kind.INFRARED: &"infrared", Gen5Gear.Kind.WIRELESS: &"wireless", Gen5Gear.Kind.ONLINE: &"online",
+}
 const COMES: int = 31 * 4 ## Bytes of the first table: when, column, row, pace.
 const COMES_LAST: int = 4
 const GOES_LAST: int = 126
@@ -144,7 +146,8 @@ func _place_sprites() -> void:
 	_sprites = {&"battery": _put(BATTERY, TOP), &"name": _put(NAME, TOP), POWER: _put(SWITCH, LOW)}
 	_sprites[&"battery"].set_frame(1)
 	if gear.on:
-		_sprites.merge({&"help": _put(HELP, LOW), &"paint": _put(PAINT, LOW), &"log_frame": _put(LOG_FRAME, LOW), &"log": _put(LOG, LOW, LOW), &"radar": _put(RADAR, LOW)})
+		_sprites.merge({&"help": _put(HELP, LOW), &"paint": _put(PAINT, LOW), &"log_frame": _put(LOG_FRAME, LOW)})
+		_sprites.merge({&"log": _put(LOG, LOW, LOW), &"radar": _put(RADAR, LOW)})
 		_show_painting()
 		for kind: Gen5Gear.Kind in MARKS:
 			_marks[kind] = _put(Vector2i(MARKS[kind], 0), 0)
@@ -206,9 +209,6 @@ func _tick(time: Dictionary) -> void:
 	_digits[2].set_frame(int(time["second"]) & 1)
 	_digits[3].set_frame(int(time["minute"]) / 10)
 	_digits[4].set_frame(int(time["minute"]) % 10)
-
-
-# Touches.
 
 
 func _touch(pad: Gen4Pad) -> void:
@@ -299,7 +299,8 @@ func _ripple(kind: Gen5Gear.Kind) -> void: ## From the touched tile over all of 
 static func neighbours(cell: Vector2i) -> Array[Vector2i]:
 	var lower: int = cell.x % 2
 	var out: Array[Vector2i] = [
-		cell + Vector2i(0, -1), cell + Vector2i(0, 1), cell + Vector2i(1, lower), cell + Vector2i(1, lower - 1), cell + Vector2i(-1, lower), cell + Vector2i(-1, lower - 1),
+		cell + Vector2i(0, -1), cell + Vector2i(0, 1), cell + Vector2i(1, lower), cell + Vector2i(1, lower - 1),
+		cell + Vector2i(-1, lower), cell + Vector2i(-1, lower - 1),
 	]
 	return out.filter(func(beside: Vector2i) -> bool: return Rect2i(0, 0, Gen5Gear.COLUMNS, Gen5Gear.ROWS).has_point(beside))
 
@@ -307,9 +308,6 @@ static func neighbours(cell: Vector2i) -> Array[Vector2i]:
 func _spread(cell: Vector2i, kind: Gen5Gear.Kind) -> void:
 	var sprite: Gen4Sprite = page.bottom.sprite(_cells, RIPPLE + kind, corner(cell) * Nds2d.TILE + Vector2i(16, 16), SPRITE_PLANE)
 	sprite.speed = Gen4Sprite.SPEED
-
-
-# How it starts.
 
 
 func _open() -> void:

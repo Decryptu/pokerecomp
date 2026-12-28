@@ -1,7 +1,6 @@
 class_name Gen5InfraredPage
 extends Gen5GearPage
-## Waits for another console in front of this one (`ircbattlematch.c`), which never comes, until the player quits. [member how] `looks_for`
-## is one of [constant MESSAGES]. It answers `{"action": &"back"}`.
+## Waits for another console in front of this one (`ircbattlematch.c`), which never comes. `looks_for` is one of [constant MESSAGES].
 
 const PICTURE: StringName = &"wifi_battle"
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 46, Gen5Layout.SECOND: 62}

@@ -1,8 +1,6 @@
 class_name Gen5SaveQuestion
 extends RefCounted
-
-## What is asked and told over the report while the journey is saved (`report_event.c`), with the player
-## writing in the field. [member told] is null until it is over.
+## What is asked over the report while the journey is saved (`report_event.c`). [member told] is null until it is over.
 
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 158, Gen5Layout.SECOND: 208} ## Of the scripts.
 enum Words { ASK = 2, SAVING = 4, SAVED = 5, ERROR = 7, OTHER_JOURNEY = 9, SAVING_MUCH = 10 }

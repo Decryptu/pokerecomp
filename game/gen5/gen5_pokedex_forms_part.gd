@@ -1,8 +1,6 @@
 class_name Gen5PokedexFormsPart
 extends Gen5PokedexPart
-
-## The page of a Pokémon's looks (`zukan_detail_form.c`): one at a time, or two side by side to choose
-## which of them the Pokédex shows from then on.
+## The page of a Pokémon's looks (`zukan_detail_form.c`): one at a time, or two side by side.
 
 enum Own { TURN, MOVE, LEFT, RIGHT }
 const LOOKS: Array[Vector2i] = [Vector2i(24, 26), Vector2i(23, 25), Vector2i(4, 5), Vector2i(2, 3)] ## Sequences, and pushed.
@@ -112,8 +110,6 @@ func suits(species: int) -> bool: ## Only those with something to compare, while
 	return not _compares or Gen5PokedexLooks.new(page.dex, species).size() > 1
 
 
-# --- What is shown ------------------------------------------------------------------------------------------
-
 func change() -> void:
 	var species: int = page.species_shown()
 	_looks = Gen5PokedexLooks.new(page.dex, species)
@@ -186,8 +182,6 @@ func _arrange() -> void:
 func _place_slider() -> void:
 	_slider.show(_looks.size() - 1 if _compares and _looks.size() > 2 else 0, _other - int(_other > _front))
 
-
-# --- What it is told ----------------------------------------------------------------------------------------
 
 func step() -> void:
 	super()
@@ -278,8 +272,6 @@ func _compare_with(look: int) -> void:
 	_put_figure(1, look)
 	_show_other()
 
-
-# --- What moves ---------------------------------------------------------------------------------------------
 
 func _go(paths: Array[Vector2], rise: float = 0.0) -> void: ## Each figure from x to y, in an arc if they [param rise].
 	_moves = true

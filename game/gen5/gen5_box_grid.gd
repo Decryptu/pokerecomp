@@ -1,8 +1,6 @@
 class_name Gen5BoxGrid
 extends Gen4HeartGoldStorageGrid
-
-## Where the pen presses and where the hand goes on Unova's box screen. Every place has the same
-## number whatever is beside it, and the page tells which parts of the screen there are.
+## Where the pen presses and the hand goes on Unova's box screen: every place keeps its number whatever is beside it.
 
 enum Place {
 	MEMBER = 30, TITLE = 36, LEFT, RIGHT, BUTTON, SUMMARY, SEARCH, CLOSE, BACK, MENU,
@@ -28,7 +26,7 @@ func _init() -> void:
 	super(PackedByteArray())
 
 
-func arrange(which: Array[Region], rows: int = 0, first: int = NOTHING) -> void: ## With a menu of [param rows]; the hand stays where it is, or goes to [param first].
+func arrange(which: Array[Region], rows: int = 0, first: int = NOTHING) -> void: ## [param first] is where the hand goes, if anywhere.
 	regions = which
 	areas.resize(Place.COUNT)
 	areas.fill(Rect2i())

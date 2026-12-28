@@ -14,7 +14,7 @@ const PICTURE_AT := Vector2i(32, 48)
 const BUTTONS: Array[Rect2i] = [Rect2i(0, 21, 11, 3), Rect2i(11, 21, 11, 3), Rect2i(22, 21, 10, 3)] ## PREVIOUS, NEXT and QUIT,
 const BUTTON_TEXTS: Array[int] = [2, 0, 1] ## whose words come after the pages'.
 const QUIT: int = 2
-const SPRITE_COLOURS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(19, -7), Gen5Layout.SECOND: Vector2i(14, 1)} ## A boy's, and how far a girl's are from them.
+const SPRITE_COLOURS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(19, -7), Gen5Layout.SECOND: Vector2i(14, 1)} ## And how far a girl's are.
 const SPRITES: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [[22, 21, 20]], Gen5Layout.SECOND: [[16, 17, 18], [19, 29, 30]]}
 const PICTURES: Dictionary[StringName, Array] = { ## Which of these sprites is on each page, its motion, and the picture that it stays at.
 	Gen5Layout.FIRST: [[0, 8], [0, 10], [0, 10], [0, 9], [0, 9], [0, 9], [0, 9], [0, 9], [0, 41], [0, 16], [0, 14, 1], [0, 38, 0]],

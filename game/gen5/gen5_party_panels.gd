@@ -1,8 +1,6 @@
 class_name Gen5PartyPanels
 extends Gen4PartyPanels
-
-## The six plates of Unova's party screen, on the touch screen: they let the backdrop through, and the
-## one under the cursor glows.
+## The six plates of Unova's party screen: they let the backdrop through, and the one under the cursor glows.
 
 enum Here {
 	TEXT_COLOURS = 0, SPRITES = 4, OTHER_COLOURS = 5, COLOURS = 6, BALLS = 8, FRAMES = 11, PLATES = 12, OTHER = 14, BACK = 15, PLATE_MAP = 18, OTHER_MAP = 19,
@@ -193,7 +191,7 @@ func _write_gender(text: Gen4Window, mon: Dictionary) -> void:
 	text.write(Gen5Font.of(page.data), SIGNS[gender], GENDER_AT.x, GENDER_AT.y)
 
 
-func _write_numbers(slot: int, mon: Dictionary) -> void: ## A comment in their place says of an order, of a stone, or of a machine, which hides the level as well.
+func _write_numbers(slot: int, mon: Dictionary) -> void: ## Or what an order, a stone or a machine has to say.
 	var text: Gen4Window = _texts[slot]
 	var numbers: Gen4Font = Gen5Font.of(page.data, Gen5Font.NUMBERS)
 	var teaches: bool = (page as Gen4PartyPage).mode == Gen4PartyPage.Mode.TEACH or (page as Gen4PartyPage).how.has("lessons")

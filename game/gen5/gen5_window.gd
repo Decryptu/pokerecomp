@@ -1,8 +1,6 @@
 class_name Gen5Window
 extends Gen4Window
-
-## A window of text with one of Generation 5's frames around it, from the `winframe` archive, and
-## the arrow that bobs in its corner while a press is waited for.
+## A window of text with one of Generation 5's frames around it, and the arrow that bobs while a press is waited for.
 
 enum Edge { TALK, SPIKY, BUMPY, SYSTEM, LIST, SIGN }
 const FRAMES: Dictionary[Edge, Vector2i] = { ## The members with the tiles and the colours, as the sequels number them.

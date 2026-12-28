@@ -1,6 +1,5 @@
 class_name Gen5SaveBook
 extends RefCounted
-
 ## The balloon with a book over the player while the game is saved (`field_saveanime.c`).
 
 const ARCHIVE: StringName = &"field_saveanime"

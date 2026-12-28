@@ -1,8 +1,6 @@
 class_name Gen5MartView
 extends Gen5CounterView
-
-## What a counter of Unova shows on the upper screen beside its clerk: the purse, the goods with their
-## prices, what the one under the cursor is, and the windows of a purchase.
+## What a counter of Unova shows on the upper screen beside its clerk.
 
 const MOVES_MAP: int = 4 ## The sequels' alone.
 const PURSES: Dictionary[Gen4MartGoods.Kind, Rect2i] = {
@@ -18,7 +16,8 @@ const DIGITS: Dictionary[Gen4MartGoods.Kind, int] = {
 const COST_DIGITS: int = 7
 
 enum Text {
-	TOO_POOR = 3, HOW_MANY, CONFIRM, CONFIRM_POINTS, CONFIRM_MACHINE, CONFIRM_MACHINE_POINTS, THANKS, NO_ROOM, CANCEL, PRICE, PRICE_POINTS, OWNED, PREMIER, TOO_FEW_POINTS,
+	TOO_POOR = 3, HOW_MANY, CONFIRM, CONFIRM_POINTS, CONFIRM_MACHINE, CONFIRM_MACHINE_POINTS, THANKS, NO_ROOM, CANCEL, PRICE, PRICE_POINTS, OWNED,
+	PREMIER, TOO_FEW_POINTS,
 	MONEY = 20, PURSE, PURSE_POINTS, HELD, TIMES, COST, COST_POINTS, MOVE = 29, CONFIRM_MOVE, PRICE_SHARDS, TOO_FEW_SHARDS, WHO_LEARNS, PURSE_SHARDS,
 }
 const BANKS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 423, Gen5Layout.SECOND: 613}

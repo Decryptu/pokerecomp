@@ -1,8 +1,6 @@
 class_name Gen5BoxFlow
 extends RefCounted
-
-## What the menu of one Pokémon does on Unova's box screen, but for its item ([Gen5BoxItems]): its
-## summary, its markings, letting it go, and the ways of storing and withdrawing it.
+## What the menu of one Pokémon does on Unova's box screen, but for its item ([Gen5BoxItems]).
 
 const Board := Gen5BoxPanels.Board
 const Word := Gen5BoxPanels.Word
@@ -68,9 +66,6 @@ func _alone() -> void: ## All the others are dim.
 func _done(slot: int) -> void: ## Nobody is chosen any more, the hand on [param slot].
 	page.forget()
 	page.settle(slot)
-
-
-# The markings.
 
 
 func _mark() -> void:
@@ -142,9 +137,6 @@ func _follow() -> void:
 		_marks[mark].position = page.panels.at(Board.MARKS) * Nds2d.TILE + MARK_AT - Vector2i(8, 0) + Vector2i(mark % 2, mark / 2) * MARK_STEP
 
 
-# Letting go.
-
-
 func _release() -> void:
 	await shut()
 	var view: Gen5BoxView = page.view
@@ -166,9 +158,6 @@ func _release() -> void:
 	view.shade(page.beside == Gen5BoxPage.Beside.PARTY, false)
 	await view.rearrange(func() -> void: page.storage.release(place))
 	_done(slot)
-
-
-# From the box to the party and back.
 
 
 func _withdraw() -> void:

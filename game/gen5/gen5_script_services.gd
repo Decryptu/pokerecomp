@@ -124,7 +124,7 @@ func get_move_reminder_check_mon(values: PackedInt32Array) -> Variant:
 	return not Gen5Mon.relearner_moves(field.data, state.party[values[1]]).is_empty() if values[1] < state.party.size() else []
 
 
-func cmd_move_reminder_call_move_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Whether one was learned.
+func cmd_move_reminder_call_move_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Whether it was given up.
 	return ask({"kind": "screen", "screen": "remember", "slot": values[1]}, [values[0]])
 
 

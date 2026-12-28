@@ -175,8 +175,6 @@ func _icon(look: int, at: Vector2i, priority: int) -> Gen4Sprite:
 	return out
 
 
-# --- What is written ---------------------------------------------------------------------------------------------
-
 func _write_front(dex: Gen5Dex) -> void:
 	var has_dex: bool = state.flag(Gen5FieldMenu.Flag.POKEDEX)
 	for index: int in _windows.size():
@@ -212,8 +210,6 @@ func _write_list() -> void:
 			for figure: Array in _rows[row].slice(1):
 				_list.write_right(_font, figure[0], figure[1], y)
 
-
-# --- What is shown -----------------------------------------------------------------------------------------------
 
 func _show_side() -> void:
 	var front: bool = side == Face.FRONT
@@ -288,8 +284,6 @@ func step(buttons: Gen4Pad) -> void:
 	if side == Face.BACK and not _busy:
 		_sign.step(2)
 
-
-# --- What is done ------------------------------------------------------------------------------------------------
 
 func _live() -> void:
 	_shade(Gen5CardSign.Half.NONE)
@@ -435,8 +429,6 @@ func _drag() -> void:
 func _shortcut() -> Gen5Shortcuts.Kind:
 	return Gen5Shortcuts.Kind.TRAINER_CARD if side == Face.FRONT else Gen5Shortcuts.Kind.CARD_BACK
 
-
-# --- How the card moves ------------------------------------------------------------------------------------------
 
 func _turn_over() -> void:
 	_busy = true

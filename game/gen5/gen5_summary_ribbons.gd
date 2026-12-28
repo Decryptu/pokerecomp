@@ -1,8 +1,6 @@
 class_name Gen5SummaryRibbons
 extends RefCounted
-
-## The last page of Unova's summary (`p_sta_ribbon.c`): a list of the Pokémon's ribbons on the touch screen, by
-## class and number, and on the upper one the picture, the name and the story of the one that is looked at.
+## The last page of Unova's summary (`p_sta_ribbon.c`): the ribbons by class and number, and above the one that is looked at.
 
 const CLASS_TEXTS: int = 160 ## After every name and every story.
 const CLASSES: int = 5
@@ -104,8 +102,6 @@ func _table(number: int, at: int) -> int:
 	return _page.files.member(&"table/ribbons").decode_u16(number * ROW_BYTES + at)
 
 
-# --- What is shown --------------------------------------------------------------------------------------------
-
 func _show_rows() -> void:
 	var first: int = _scroll / ROW
 	var wanted: Dictionary[int, bool] = {}
@@ -137,8 +133,6 @@ func _show_ribbon() -> void:
 	_view.write(_view.above, _texts[_table(number, 10)], ABOUT_AT)
 	_show_rows()
 
-
-# --- What the player does -------------------------------------------------------------------------------------
 
 func step(pad: Gen4Pad, back: bool) -> void: ## `PokemonStatusRibbon_HandleInput`
 	_hush = maxi(_hush - 1, 0)
