@@ -133,11 +133,11 @@ func slip_down(way: int) -> bool: ## `CheckRailSlipdownEvent`: over the edge tha
 
 func _slip() -> void:
 	var body: Gen5Actor = _field.player.body
-	var was: Array[Vector3] = [_field.camera.eye, _field.camera.aim]
+	var was: Array[Vector3] = [_field.camera.eye, _field.camera.aim - _field.camera.offset]
 	_field.player.stop()
 	slide_down(body, body.facing)
 	if body.glide != null:
-		_field.camera.slide_with(was, body.glide.length())
+		_field.camera.slide_with(was, body.glide)
 	while body.glide != null:
 		await _field.ticked
 	_field.put({"kind": "stop_sound", "id": SOUND_SLIDE})
@@ -152,7 +152,7 @@ func slide_down(who: Gen5Actor, way: int) -> void: ## Down to the rail below, wh
 	out = Vector3(out.x, 0.0, out.z).normalized()
 	var from: Vector3 = here.position(who.spot) + out * Gen5Rails.STEP
 	var deep: float = from.y - BOTTOM
-	var landing: Vector3i = _landing(here.met(from, from + out * deep * SLOPE + Vector3.DOWN * deep))
+	var landing: Vector3i = here.landing(here.met(from, from + out * deep * SLOPE + Vector3.DOWN * deep))
 	if landing.x < 0:
 		return
 	who.set_rail(landing)
@@ -161,14 +161,3 @@ func slide_down(who: Gen5Actor, way: int) -> void: ## Down to the rail below, wh
 	who.glide = Gen5ActorGlide.along(who, to, ceili(from.distance_to(Vector3(to) / Gen5Rails.FX) / SPEED))
 	who.glide.dust_every = DUST_EVERY
 	_field.sound(SOUND_SLIDE)
-
-
-func _landing(place: Vector3i) -> Vector3i: ## The first free step from a little to the right.
-	if place.x < 0:
-		return place
-	var wide: int = here.rows_wide(place)
-	for aside: int in range(mini(place.z + 2, wide) - 1, -wide - 1, -1):
-		var there := Vector3i(place.x, place.y, aside)
-		if not Gen5FieldTiles.has(here.square(there), Gen5FieldTiles.Flag.WALL):
-			return there
-	return Vector3i(-1, 0, 0)
