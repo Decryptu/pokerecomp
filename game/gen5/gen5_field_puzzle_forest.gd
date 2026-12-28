@@ -136,7 +136,7 @@ func entree_forest_start_battle(values: PackedInt32Array) -> int: ## Whether it 
 		return 0
 	var level: int = field.files.member(LEVELS)[int(who[0])]
 	var mon: Dictionary = Gen5Mon.create(field.data, int(who[0]), level, field.state.random, {
-		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "hidden_ability": true, "ot_id": field.state.trainer_id,
+		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "ability_num": 0, "hidden_ability": true, "ot_id": field.state.trainer_id,
 	})
 	var move: int = int(who[3])
 	if move != 0 and move not in mon.moves:

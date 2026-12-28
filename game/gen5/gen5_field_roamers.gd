@@ -111,6 +111,8 @@ func _mon(row: Dictionary, first: int) -> Dictionary:
 
 
 func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: ## `MOVE_POKEMON_HandleBattleResult`, of one in the wild.
+	if setup.get("double", false):
+		return
 	if not setup.has("roaming"):
 		if _field.below(100) < STIRRED:
 			move()
@@ -123,4 +125,5 @@ func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: #
 		row.mood = Mood.CAUGHT
 	elif result in [Gen5FieldBattles.Result.VICTORY, Gen5FieldBattles.Result.DRAW] and row.hp == 0:
 		row.mood = Mood.BEATEN
-	move()
+	else:
+		move()

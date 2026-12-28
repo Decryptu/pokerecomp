@@ -20,6 +20,7 @@ var screens: Gen5FieldScreens
 var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
 var shows: Gen5FieldShows
+var portrait: Gen5FieldPortrait
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 var _shaded: bool = false ## Only the land is, as [member Gen5FieldFade.land_only] says.
@@ -43,7 +44,8 @@ func _init(session: Gen4Game) -> void:
 	lower.keep = store
 	lower.head = func() -> Vector2: return view.on_screen(view.place_of(PLAYER) + HEAD)
 	shows = Gen5FieldShows.new(self)
-	_hands = [self, screens, shows]
+	portrait = Gen5FieldPortrait.new(self)
+	_hands = [self, screens, shows, portrait]
 	top.brightness = DARK
 	bottom.brightness = DARK
 	field.begin()
@@ -196,6 +198,7 @@ func on_restart(_row: Dictionary) -> void:
 
 
 func close() -> void:
+	portrait.close()
 	words.close()
 	banner.hide()
 	lower.close()

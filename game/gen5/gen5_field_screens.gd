@@ -6,6 +6,7 @@ extends RefCounted
 
 const NO_MON: int = -1
 const CRUISE: int = 1
+const CATCH_ENDS: int = 30 ## Frames that its tune takes to go when somebody evolves next.
 const WRITTEN: Dictionary[String, Gen5NamingPage.Kind] = {
 	"rival": Gen5NamingPage.Kind.RIVAL, "password": Gen5NamingPage.Kind.PASSWORD, "greeting": Gen5NamingPage.Kind.GREETING,
 	"thanks_phrase": Gen5NamingPage.Kind.THANKS, "happy_phrase": Gen5NamingPage.Kind.HAPPY_MESSAGE, "avenue_name": Gen5NamingPage.Kind.AVENUE,
@@ -105,8 +106,15 @@ func _step_transition() -> void:
 
 func _after_battle(result: Dictionary) -> void: ## With its screens dark still.
 	var page: Gen5FieldPage = _page()
-	Gen5CatchPage.after_battle(page, page.state, result.get("caught", {}), func() -> void:
-		Gen5EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), func() -> void:
+	var caught: Dictionary = result.get("caught", {})
+	var is_new: bool = not caught.is_empty() and not page.field.dex.has(int(caught["species"]), true)
+	var box: int = page.state.free_box() if page.state.party.size() >= Gen4Mon.PARTY_SIZE else -1
+	page.field.battles.take_in(result)
+	var rows: Array = result.get("evolutions", [])
+	Gen5CatchPage.after_battle(page, page.state, caught, is_new, box, func() -> void:
+		if not caught.is_empty() and not rows.is_empty():
+			page.sounds.append({"kind": "fade_out_music", "frames": CATCH_ENDS})
+		Gen5EvolutionPage.after_battle(page, page.state, rows, func() -> void:
 			page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
 			page.answer(result)))
 
@@ -195,7 +203,9 @@ func _show_town_map(_row: Dictionary) -> void:
 
 func _show_box(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
-	_show(func() -> Gen4Page: return Gen5BoxPage.new(page.data, page.state, {"mode": int(row["mode"])}), func(_result: Dictionary) -> int: return 1)
+	_show(func() -> Gen4Page: return Gen5BoxPage.new(page.data, page.state, {"mode": int(row["mode"])}), func(_result: Dictionary) -> int:
+		Gen4ChatotCry.forget(page.state)
+		return 1)
 
 
 func _show_xtransceiver(row: Dictionary) -> void:
@@ -302,10 +312,6 @@ func _show_manual(_row: Dictionary) -> void:
 	_show(
 		func() -> Gen4Page: return Gen5ManualPage.new(_page().data, _page().state),
 		func(result: Dictionary) -> Variant: return 0 if result.get("closed", false) else 1)
-
-
-func _show_geonet(_row: Dictionary) -> void:
-	_show(func() -> Gen4Page: return Gen5GeonetPage.new(_page().data, _page().state))
 
 
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.

@@ -756,8 +756,5 @@ func _give_up_turn(_mon: int) -> void:
 	pass
 
 
-func befriend(mon: Gen5Battler, event: Gen5Mon.Friendship) -> void: ## With what a Pass Power adds to every step forward.
-	var before: int = int(mon.record["friendship"])
-	Gen5Mon.adjust_friendship(data, mon.record, event, _here(), random)
-	if int(mon.record["friendship"]) > before:
-		mon.record["friendship"] = mini(int(mon.record["friendship"]) + int(setup.get("friendship_power", 0)), Gen5Mon.MAX_FRIENDSHIP)
+func befriend(mon: Gen5Battler, event: Gen5Mon.Friendship) -> void:
+	Gen5Mon.adjust_friendship(data, mon.record, event, _here(), random, int(setup.get("friendship_power", 0)))

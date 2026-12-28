@@ -46,7 +46,7 @@ func _setup(rare: bool) -> Dictionary: ## `BattleSetup_CreateFishing`
 	var base: int = _field.encounters.rate_of(kind)
 	if base == 0:
 		return {}
-	var wild := Gen5Wild.new(_field, _field.encounters.table, kind, false)
+	var wild := Gen5Wild.new(_field, _field.encounters.table, kind, rare)
 	if not rare and _field.below(100) > wild.rate(base):
 		return {}
 	return _field.encounters.setup_of(wild).merged({"fishing": true, "terrain": TERRAIN, "phenomenon": rare})

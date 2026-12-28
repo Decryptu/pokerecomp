@@ -9,8 +9,8 @@ enum Weather { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDER, GUSTY
 const ROW: int = 4
 const FIRST_SLOTS: Array[int] = [0, 12, 24, 36, 41, 46, 51] ## By kind, after the table's eight numbers.
 const SLOTS_AT: int = 8
+const ODDS: Array[Array] = [[60, 30, 5, 4, 1], [40, 40, 15, 4, 1], [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]] ## On water, of a rod and on land.
 const SIZE: int = SLOTS_AT + 56 * ROW ## Of one season's table.
-const ODDS: Array[Array] = [[20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1], [60, 30, 5, 4, 1], [40, 40, 15, 4, 1]]
 const ITEM_ODDS: Array[Array] = [[50, 5, 0], [60, 20, 0], [50, 5, 1], [60, 20, 5]]
 const ANY_FORM: int = 31
 const STEEL: int = 8
@@ -29,6 +29,8 @@ const CALMING: Array[int] = [224, 320] ## The Cleanse Tag and Pure Incense.
 const SHINY_CHARM: int = 632
 const CLEARED: int = 0x960 ## The flag of the story's end.
 const SWARM_CHANCE: int = 40
+const SWARM_OUT_OF: Dictionary[StringName, int] = {Gen5Layout.FIRST: 1000, Gen5Layout.SECOND: 100}
+const LUCKS: int = 4
 
 var kind: Kind
 var both: bool = false
@@ -45,10 +47,6 @@ var _strength: int = 0
 static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
 	var out: PackedByteArray = files.member(&"enc_data", number) if number >= 0 else PackedByteArray()
 	return out.slice(season * SIZE, (season + 1) * SIZE) if out.size() >= SIZE * 4 else out
-
-
-static func odds_of(of_kind: Kind) -> Array:
-	return ODDS[0 if of_kind < Kind.SURF else 1 if of_kind < Kind.FISHING else 2]
 
 
 func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool) -> void: ## [param forced]: nothing keeps them away.
@@ -72,8 +70,10 @@ func fishing() -> bool:
 
 func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 	var ability: int = int(_first.get("ability", 0))
-	if ability in LOUD or fishing() and ability in HOOKS:
+	if ability in (HOOKS if fishing() else LOUD):
 		_rate = 2.0
+	elif fishing():
+		_rate = 1.0
 	elif ability in QUIET or ability == Gen4FieldWild.Ability.SAND_VEIL and _field.weather in SANDS \
 			or ability == Gen4FieldWild.Ability.SNOW_CLOAK and _field.weather in SNOWS:
 		_rate = 0.5
@@ -86,14 +86,16 @@ func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 
 func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 	var out: int = int(base * _rate)
-	if not fishing() and int(_first.get("item", 0)) in CALMING:
+	if fishing():
+		return mini(out, 100)
+	if int(_first.get("item", 0)) in CALMING:
 		out = base * 2 / 3
-	return mini(_field.powers.wild_rate(out), 100)
+	return _field.powers.wild_rate(mini(out, 100))
 
 
 func draw() -> Array[Dictionary]:
 	var slots: PackedByteArray = _swarm()
-	var odds: Array = [100] if not slots.is_empty() else odds_of(kind)
+	var odds: Array = [100] if not slots.is_empty() else odds_of(kind, _field.files, _field.powers.luck())
 	if slots.is_empty():
 		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
 		slots = _table.slice(at, at + odds.size() * ROW)
@@ -105,9 +107,17 @@ func draw() -> Array[Dictionary]:
 	return out
 
 
+static func odds_of(of_kind: Kind, files: Gen4Files = null, luck: int = 0) -> Array: ## The sequels have four rows of each, by the Lucky Power's level.
+	var place: int = 2 if of_kind < Kind.SURF else 0 if of_kind < Kind.FISHING else 1
+	var rows: PackedByteArray = Gen5Tables.of(files, &"slot_odds") if files != null else PackedByteArray()
+	var usual: Array = ODDS[place]
+	var at: int = place * LUCKS * ODDS[0].size() + luck * usual.size()
+	return Array(rows.slice(at, at + usual.size())) if at + usual.size() <= rows.size() else usual
+
+
 func _swarm() -> PackedByteArray: ## `createSwarm`, as one slot.
 	var where: Dictionary = swarm(_field)
-	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(100) > SWARM_CHANCE:
+	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(SWARM_OUT_OF[_field.family]) > SWARM_OUT_OF[_field.family] * SWARM_CHANCE / 100:
 		return PackedByteArray()
 	var out := PackedByteArray([0, 0, where.lowest, where.highest])
 	out.encode_u16(0, where.species | where.form << 11)

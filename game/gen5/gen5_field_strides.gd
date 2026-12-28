@@ -71,9 +71,7 @@ func _befriend() -> void:
 	if int(memory.friendship_steps) != 0:
 		return
 	for mon: Dictionary in _field.state.party:
-		var before: int = int(mon.friendship)
-		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random)
-		mon.friendship = mini(before + _field.powers.friendship(int(mon.friendship) - before), Gen5Mon.MAX_FRIENDSHIP)
+		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random, _field.powers.friendship())
 
 
 func _warm_eggs() -> void: ## `GameData_UpdateEggCycles`: an egg's friendship is what it still waits for.

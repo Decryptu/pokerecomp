@@ -107,7 +107,7 @@ func _apply() -> void:
 		return
 	Gen4TelevisionNews.cured(_page.state, _page.data, mon, _item)
 	_before = [int(mon["hp"]), (mon["stats"] as Array).duplicate(), (mon["evs"] as Array).duplicate(), int(mon["friendship"])]
-	Gen4MonItems.use(_page.data, mon, _item, 0, int(_page.how.get("location", 0)))
+	_use_on(mon)
 	if _does[&"level_up"]:
 		_level_up()
 		return
@@ -118,6 +118,10 @@ func _apply() -> void:
 	if not _lowers():
 		_page.sound(Gen4PartyPage.HEALED)
 	_page.say(_used_text(mon), _done)
+
+
+func _use_on(mon: Dictionary, slot: int = 0) -> void:
+	Gen4MonItems.use(_page.data, mon, _item, slot, int(_page.how.get("location", 0)))
 
 
 func _cures() -> Array:
@@ -170,7 +174,7 @@ func _boost(slot: int) -> void: ## The move whose PP the item is for; negative f
 	if slot < 0:
 		_page.prompt()
 	elif Gen4MonItems.can_use(_page.data, _page.mon(), _item, slot):
-		Gen4MonItems.use(_page.data, _page.mon(), _item, slot, int(_page.how.get("location", 0)))
+		_use_on(_page.mon(), slot)
 		Gen4Bag.remove(_page.data, _page.state, _item)
 		_page.sound(Gen4PartyPage.HEALED)
 		_page.say(_page.texts[Entry.PP_RESTORED] if _does[&"pp_restore"] else _page.text(Entry.PP_RAISED, {HOLDER: _move_name(int(_page.mon()["moves"][slot]))}), _done)

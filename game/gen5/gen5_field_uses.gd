@@ -95,6 +95,8 @@ func use(what: StringName, slot: int = -1, zone: int = -1) -> void: ## With the 
 			_field.run_task(_field.travel.escape.bind(what))
 		&"rod":
 			_field.run_task(_field.encounters.fishing.cast)
+		&"chatter":
+			_field.run_task(Gen5FieldChatot.new(_field).record.bind(slot))
 		_:
 			_by_script(what, slot)
 

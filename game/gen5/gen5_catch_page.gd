@@ -20,13 +20,14 @@ const TITLE: int = 144
 const BOX_WAIT: int = 60
 const ASK: int = 175
 const OF_N: int = 176 ## The sequels alone, which have what follows one later.
-const SENT: Array[int] = [176, 177] ## The next is for who knows Amanita.
-const KNOWS_AMANITA: Array[int] = [0x96D, 0x96B] ## Flags.
+const SENT: Array[int] = [176, 177] ## The next is for who knows whose PC it is.
+const OWNER_KNOWN: Array[int] = [0x96D, 0x96B] ## Flags.
 
 var mon: Dictionary
-var _first: bool
-var _sent: Callable
+var _is_new: bool
+var _box: int
 var _entry: Gen5PokedexEntry
+var _figure: Gen4Sprite
 var _plain := Gen4Palette.new() ## The upper backgrounds' colours without the darkness over them.
 var _dark: int = 0
 var _glow: Gen5Blink
@@ -37,25 +38,18 @@ var _panel: Gen5BattlePanel
 var _still_pad := Gen4Pad.new()
 
 
-## [param sent] is handed its name and answers what is said of the box it goes to, not valid when it joins the party.
-func _init(game_data: GameData, game_state: Gen4State, caught: Dictionary, first: bool, sent: Callable = Callable()) -> void:
+## [param box] is the one that it goes to, or -1.
+func _init(game_data: GameData, game_state: Gen4State, caught: Dictionary, is_new: bool, box: int = -1) -> void:
 	super(game_data, game_state)
 	mon = caught
-	_first = first
-	_sent = sent
+	_is_new = is_new
+	_box = box
 	texts = data.gen4_text(DETAIL_BANK[int(later)])
-	_entry = Gen5PokedexEntry.new(self, top, 0)
-	_entry.show(mon, true)
-	window(top, Gen5PokedexEntry.FRONT, TITLE_AREA, Gen5PokedexEntry.TEXT_INK, Gen5PokedexEntry.INK_ROW).write_centred(font, texts[TITLE], TITLE_Y)
-	_plain.put(top.colours.bytes)
-	var row: int = Gen4Palette.ROW
-	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4, (number * row + GLOW.x + GLOW.y) * 4))
-	_glow = Gen5Blink.new(_plain, row + GLOW.x, sets[0], sets[1])
-	if first:
-		_shadow = _put_shadow()
+	if is_new:
+		_open_entry()
 	else:
-		_entry.picture.position = PICTURE_TO
 		_cover()
+		_figure = Gen5PokedexEntry.stand(self, mon, PICTURE_TO)
 	_talk = Gen5Talk.new(self, state.options)
 	_talk.ticks = Gen4StorageClock.TICKS
 	_talk.text_x = 0
@@ -64,35 +58,45 @@ func _init(game_data: GameData, game_state: Gen4State, caught: Dictionary, first
 	fade(DARK, 0, FADE)
 
 
-## The [param caught] of a battle's results over a page that is dark by now, its name if it is to have one, and then [param then].
-static func after_battle(over: Gen4Page, game_state: Gen4State, caught: Dictionary, then: Callable) -> void:
+func _open_entry() -> void:
+	_entry = Gen5PokedexEntry.new(self, top, 0)
+	_entry.show(mon, true)
+	_figure = _entry.figure
+	window(top, Gen5PokedexEntry.FRONT, TITLE_AREA, Gen5PokedexEntry.TEXT_INK, Gen5PokedexEntry.INK_ROW).write_centred(font, texts[TITLE], TITLE_Y)
+	_plain.put(top.colours.bytes)
+	var row: int = Gen4Palette.ROW
+	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4, (number * row + GLOW.x + GLOW.y) * 4))
+	_glow = Gen5Blink.new(_plain, row + GLOW.x, sets[0], sets[1])
+	_shadow = _put_shadow()
+
+
+## Over a page that is dark by now, and then [param then].
+static func after_battle(over: Gen4Page, game_state: Gen4State, caught: Dictionary, is_new: bool, box: int, then: Callable) -> void:
 	if caught.is_empty():
 		then.call()
 		return
-	var sent: Callable = _box_message(over.data, game_state, caught)
-	var first: bool = not Gen5Dex.new(over.files, game_state).has(int(caught["species"]), true)
-	over.open(Gen5CatchPage.new(over.data, game_state, caught, first, sent), func(result: Dictionary) -> void:
-		if not result["named"]:
-			then.call()
-			return
-		var named: Dictionary = {"mon": caught, "by_pen": by_pen}
-		if sent.is_valid():
-			named["message"] = sent
-		over.open(Gen5NamingPage.new(over.data, game_state, Gen5NamingPage.Kind.MON, named), func(given: Dictionary) -> void:
-			if given["changed"]:
-				caught["nickname"] = given["name"]
-				Gen5Counts.add(Gen5Layout.family(over.data.id), game_state, Gen5Counts.Id.NAMED)
-			then.call()))
+	over.open(Gen5CatchPage.new(over.data, game_state, caught, is_new, box), func(result: Dictionary) -> void:
+		if result["named"]:
+			_name(over, game_state, caught, box, then)
+		else:
+			then.call())
 
 
-static func _box_message(game_data: GameData, game_state: Gen4State, caught: Dictionary) -> Callable:
-	var box: int = game_state.free_box()
-	if game_state.party.size() < Gen4State.MOST_PARTY or box < 0:
-		return Callable()
-	var pair: int = int(Gen5Layout.family(game_data.id) == Gen5Layout.SECOND)
-	var text: String = game_data.gen4_text(DETAIL_BANK[pair])[SENT[pair] + int(game_state.flag(KNOWS_AMANITA[pair]))]
-	var called: String = Gen5Storage.called(game_data, game_state)[box]
-	return func(name: String) -> String: return Gen4Text.filled(text, {0: name if name != "" else String(caught["nickname"]), 1: called})
+static func _name(over: Gen4Page, game_state: Gen4State, caught: Dictionary, box: int, then: Callable) -> void:
+	var named: Dictionary = {"mon": caught, "by_pen": by_pen}
+	if box >= 0:
+		named["message"] = func(name: String) -> String: return _box_line(over.data, game_state, name if name != "" else String(caught["nickname"]), box)
+	over.open(Gen5NamingPage.new(over.data, game_state, Gen5NamingPage.Kind.MON, named), func(given: Dictionary) -> void:
+		if given["changed"]:
+			caught["nickname"] = given["name"]
+			Gen5Counts.add(Gen5Layout.family(over.data.id), game_state, Gen5Counts.Id.NAMED)
+		then.call())
+
+
+static func _box_line(from: GameData, game_state: Gen4State, name: String, box: int) -> String:
+	var pair: int = int(Gen5Layout.family(from.id) == Gen5Layout.SECOND)
+	var text: String = from.gen4_text(DETAIL_BANK[pair])[SENT[pair] + int(game_state.flag(OWNER_KNOWN[pair]))]
+	return Gen4Text.filled(text, {0: name, 1: Gen5Storage.called(from, game_state)[box]})
 
 
 func numbers_national() -> bool:
@@ -130,7 +134,7 @@ func close() -> void:
 
 func _live() -> void:
 	await clock.until(_still)
-	if _first:
+	if _is_new:
 		await _show_entry()
 	else:
 		_cry()
@@ -149,7 +153,7 @@ func _show_entry() -> void:
 	Gen4Talk.drop(_shadow)
 	_cry()
 	await clock.until(func() -> bool: return _ready_to_go)
-	clock.play(SLIDE_TICKS, func(tick: int) -> void: _entry.picture.position.x = mini(Gen5PokedexEntry.PICTURE_AT.x + tick, PICTURE_TO.x))
+	clock.play(SLIDE_TICKS, func(tick: int) -> void: _figure.position.x = mini(Gen5PokedexEntry.PICTURE_AT.x + tick, PICTURE_TO.x))
 	clock.play(DARK_AT * 2, func(tick: int) -> void:
 		_dark = WHOLE - absi(DARK_AT - tick) / DARKENING
 		if tick == DARK_AT:
@@ -164,21 +168,23 @@ func _put_shadow() -> Control: ## The picture in black, over itself.
 	out.size = HIDDEN.size
 	top.add_child(out)
 	var black := Gen4Sprite.new()
-	black.show_cells(_entry.picture.cells)
+	black.show_cells(_figure.cells)
 	black.palette = Gen4Palette.new(Gen4Palette.ROW)
-	black.flip_x = _entry.picture.flip_x
+	black.flip_x = _figure.flip_x
 	black.position = Vector2(Gen5PokedexEntry.PICTURE_AT - HIDDEN.position)
-	out.z_index = _entry.picture.z_index + 1
+	out.z_index = _figure.z_index + 1
 	out.add_child(black)
 	return out
 
 
 func _cover() -> void: ## In the entry's place, behind the picture.
 	_glow = null
-	_entry.strip()
+	if _entry != null:
+		_entry.close_but_figure()
 	for number: int in [Gen5PokedexEntry.BACK, Gen5PokedexEntry.MIDDLE, Gen5PokedexEntry.FRONT]:
 		top.drop(number)
 	_plain.load(files, ARCHIVE, member(COVER.x), 0, 1)
+	top.set_priority(COVER_LAYER, 3)
 	put(top, COVER_LAYER, COVER.y, COVER.z)
 
 
@@ -195,8 +201,8 @@ func _ask() -> bool: ## Whether it is to have a name of its own.
 		by_pen = not Gen5BattlePanel.by_keys
 		if given["yes"]:
 			return true
-	if _sent.is_valid():
-		await _say(_sent.call(""))
+	if _box >= 0:
+		await _say(_box_line(data, state, mon["nickname"], _box))
 		await clock.steps(BOX_WAIT / Gen4StorageClock.TICKS)
 	return false
 
