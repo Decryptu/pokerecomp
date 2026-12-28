@@ -116,7 +116,7 @@ func _count(setup: Dictionary) -> void: ## `records` has what the battle itself 
 		ids.clear()
 	elif kind == Kind.WILD:
 		ids.append(Gen5Counts.Id.WILD)
-		if setup.get("phenomenon", false):
+		if setup.get("phenomenon", false) and not setup.get("fishing", false):
 			ids.append(Gen5Counts.Id.PHENOMENA)
 		if _result() == Result.FOE_FLED:
 			ids.append(Gen5Counts.Id.FLED_FROM)

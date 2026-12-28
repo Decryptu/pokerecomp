@@ -107,9 +107,18 @@ func grotto_chance(chance: int) -> int:
 	return _more(chance, Effect.GROTTO, GROTTO)
 
 
+func grotto_rolls() -> int: ## Until one has a Pokémon.
+	return 3 if value(Effect.GROTTO) in range(GROTTO.size()) else 1
+
+
 func _more(chance: int, effect: Effect, by_level: Array[int]) -> int:
 	var level: int = value(effect)
 	return mini(chance + by_level[level], 100) if level >= 0 and level < by_level.size() else chance
+
+
+func luck() -> int: ## 0 to 3.
+	var level: int = value(Effect.LUCKY)
+	return level if level in range(LUCKIEST + 1) else 0
 
 
 func shiny_rolls(rolls: int) -> int:

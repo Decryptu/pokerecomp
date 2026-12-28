@@ -584,6 +584,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [65, 0x021E66BC, 400, 0x000009BD],
 		RomRegistry.WHITE2: [65, 0x021E66FC, 400, 0x000009BD],
 	},
+	&"slot_odds": { ## See [method Gen5Wild.odds_of].
+		RomRegistry.BLACK2: [36, 0x021D0134, 88, 0x04051E3C],
+		RomRegistry.WHITE2: [36, 0x021D0168, 88, 0x04051E3C],
+	},
 }
 
 

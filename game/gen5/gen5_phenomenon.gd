@@ -57,6 +57,11 @@ func cancel() -> void:
 		_show(false)
 
 
+func leave() -> void: ## The zone.
+	cancel()
+	_steps = 0
+
+
 func step() -> bool: ## The player came to another square: whether a battle or a script begins.
 	if is_at(_field.player.body.grid()):
 		return _taken()
@@ -94,8 +99,9 @@ func _from_dust() -> int:
 
 
 func _look_for_one() -> void: ## `UpdatePhenomenon`
-	var land: bool = _field.encounters.rate_of(Gen5Wild.Kind.SHAKING) > 0
-	var water: bool = _field.encounters.rate_of(Gen5Wild.Kind.SURF_RARE) > 0 or _field.encounters.rate_of(Gen5Wild.Kind.FISHING_RARE) > 0
+	var anywhere: bool = _field.family == Gen5Layout.FIRST and not _field.encounters.table.is_empty()
+	var land: bool = anywhere or _field.encounters.rate_of(Gen5Wild.Kind.SHAKING) > 0
+	var water: bool = anywhere or _field.encounters.rate_of(Gen5Wild.Kind.SURF_RARE) > 0 or _field.encounters.rate_of(Gen5Wild.Kind.FISHING_RARE) > 0
 	if not spot.is_empty() or not (land or water) or _field.player.body.rail or _field.state.badge_count() == 0:
 		return
 	var pace: int = _field.encounters.pace()
