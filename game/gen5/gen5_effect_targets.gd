@@ -71,34 +71,33 @@ func _pairs() -> bool:
 func _defenders(for_emitter: bool) -> Array[int]:
 	var from: int = _machine.attacker
 	var target: int = _machine.given[Gen5EffectMachine.Has.TARGET]
-	var out: Array[int] = []
 	if not _pairs():
-		out = [from ^ 1]
-		if target in [Target.EVERYONE, Target.FIELD]:
-			out.push_front(from)
-		return out.filter(_exists)
-	var triple: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE
-	var at_end: bool = triple and from not in [4, 5]
+		var both: Array[int] = [from, from ^ 1]
+		return both.slice(int(target not in [Target.EVERYONE, Target.FIELD])).filter(_exists)
+	var at_end: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE and from not in [4, 5]
+	var out: Array[int] = []
 	match target:
 		Target.ONE, Target.SELF_OR_ALLY, Target.ALLY, Target.FOE, Target.OTHERS:
 			out.assign(AROUND[(from & 1) + (2 if from > 3 else 0)] if at_end else range(PAIRED, LAST + 1).filter(func(position: int) -> bool: return position != from))
 		Target.FOES, Target.SELF, Target.ANY_FOE, Target.DEPENDS, Target.FOE_SIDE:
 			if for_emitter:
 				return [_facing_middle(from, at_end)]
-			var first: int = 2 if from & 1 else 3
-			var last: int = LAST
-			if target != Target.FOE_SIDE:
-				last = LAST if triple else 5
-				if triple and from <= 3:
-					first += 2
-				if triple and from >= 6:
-					last -= 2
-			out.assign(range(first, last + 1, 2))
+			out.assign(_foes(from, target == Target.FOE_SIDE))
 		Target.PARTY, Target.OWN_SIDE:
 			out.assign(range(3 if from & 1 else 2, LAST + 1, 2))
 		_:
 			out.assign(range(PAIRED, LAST + 1))
 	return out.filter(func(position: int) -> bool: return _exists(position) and not (for_emitter and _machine.view.hidden(position)))
+
+
+func _foes(from: int, whole_side: bool) -> Array: ## In a triple battle, those within reach unless it is about all of them.
+	var triple: bool = _machine.view.arena.style == Gen5Arena.Style.TRIPLE
+	var first: int = 2 if from & 1 else 3
+	var last: int = LAST if whole_side or triple else 5
+	if triple and not whole_side:
+		first += 2 * int(from <= 3)
+		last -= 2 * int(from >= 6)
+	return range(first, last + 1, 2)
 
 
 func _facing_middle(from: int, at_end: bool) -> int:
