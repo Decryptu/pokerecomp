@@ -37,6 +37,7 @@ var battle: Gen5Battle
 var view: Gen5BattleView
 var staging: Gen5BattleStaging
 var panel: Gen5BattlePanel
+var mods: Gen5BattleMods
 var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
 var _ticked: int = 0
@@ -59,6 +60,7 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	staging = Gen5BattleStaging.new(view)
 	panel = Gen5BattlePanel.new(self)
 	_entrance = Gen5BattleEntrance.new(self)
+	mods = Gen5BattleMods.new(self)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = WHITE if setup.get("white", false) else DARK
 
@@ -71,6 +73,7 @@ func step(pad: Gen4Pad) -> void:
 		_tick(pad)
 		pad = _still_pad
 	_ticked = 0
+	mods.draw(battle.request)
 	view.draw()
 
 
@@ -97,10 +100,16 @@ func _play() -> void:
 		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
 			await panel.rest()
 		while not _rows.is_empty():
-			await _show(_rows.pop_front())
+			await _show(_next())
 		if not battle.request.is_empty():
 			battle.answer(await panel.ask(battle.request))
 	_leave()
+
+
+func _next() -> Dictionary:
+	var row: Dictionary = _rows.pop_front()
+	_rows = mods.hear(row) + _rows
+	return row
 
 
 func _show(row: Dictionary) -> void:
@@ -242,7 +251,7 @@ func _play_confusion_hit(row: Dictionary) -> void: ## Its HP come right after.
 	view.blow(position, true)
 	sound(HITS[0])
 	if not _rows.is_empty() and _rows[0]["kind"] == "hp":
-		_move_hp(_rows.pop_front())
+		_move_hp(_next())
 	await still()
 
 

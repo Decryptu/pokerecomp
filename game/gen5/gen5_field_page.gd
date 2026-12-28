@@ -20,6 +20,8 @@ var screens: Gen5FieldScreens
 var banner: Gen5PlaceName
 var lower: Gen5LowerScreen
 var shows: Gen5FieldShows
+var mods: Gen5Mods
+var notes: Gen5Notice
 var _left: Gen5Dissolve = null ## The picture of the last place.
 var _session: WeakRef
 var _shaded: bool = false ## Only the land is, as [member Gen5FieldFade.land_only] says.
@@ -43,6 +45,8 @@ func _init(session: Gen4Game) -> void:
 	lower.keep = store
 	lower.head = func() -> Vector2: return view.on_screen(view.place_of(PLAYER) + HEAD)
 	shows = Gen5FieldShows.new(self)
+	mods = Gen5Mods.new(self)
+	notes = Gen5Notice.new(self)
 	_hands = [self, screens, shows]
 	top.brightness = DARK
 	bottom.brightness = DARK
@@ -73,11 +77,14 @@ func step(pad: Gen4Pad) -> void:
 	if screens.busy() or words.busy():
 		pad.hush()
 	field.step(pad)
+	mods.step()
 	for row: Dictionary in field.take():
+		mods.take(row)
 		heed(row)
 	_step_answer()
 	_step_tasks()
 	banner.step()
+	notes.step()
 	view.show_step()
 	if not screens.has_screens():
 		for screen: Gen4Surface in [top, bottom]:
@@ -196,8 +203,11 @@ func on_restart(_row: Dictionary) -> void:
 
 
 func close() -> void:
+	NdsMods.close()
+	mods.on_map = null
 	words.close()
 	banner.hide()
+	notes.hide()
 	lower.close()
 	screens.close()
 	view.close()

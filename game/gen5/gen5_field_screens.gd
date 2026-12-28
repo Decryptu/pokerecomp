@@ -100,11 +100,13 @@ func _step_transition() -> void:
 	_transition = null
 	var page: Gen5FieldPage = _page()
 	page.field.fades.hold(Gen4Page.DARK)
+	page.mods.battle_begins()
 	page.open(Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
 
 
 func _after_battle(result: Dictionary) -> void: ## With its screens dark still.
 	var page: Gen5FieldPage = _page()
+	page.mods.battle_ended(_battle, result)
 	Gen5EvolutionPage.after_battle(page, page.state, result.get("evolutions", []), func() -> void:
 		page.sounds.append({"kind": "pop_music", "out": 6, "in": 6})
 		page.answer(result))

@@ -13,6 +13,17 @@ const KINDS: Dictionary = { ## From which record on each limit holds.
 	Gen5Layout.SECOND: [0, 999999999, 2, 999999, 3, 999999999, 7, 999999, 10, 999999999, 28, 999999, 32, 999999999, 40, 999999, 42, 999999999, 51, 9999,
 			52, 999999999, 54, 999999, 71, 9999, 91, 65535, 111, 9999, 118, 65535, 119, 9999, 120, 999, 121, 9999, 123, 6, 124, 9999, 132, 65535, 167, 0],
 }
+const CLEARED: int = 0x960
+const STARTER: int = 0x4030 ## The variable that says which one it was.
+const STARTERS: Array[int] = [495, 498, 501]
+
+
+static func progress(state: Gen4State, data: GameData) -> Dictionary: ## What [method Gen2ModProgress.of_ds] asks of each generation.
+	var out: Dictionary = {&"hall_of_fame": state.flag(CLEARED), &"national_dex": bool(state.extra.get("dex", {}).get("national", false)),
+		&"starter_species": 0 if state.party.is_empty() else STARTERS[clampi(state.variable(STARTER), 0, 2)], &"step_count": of(state, Id.STEPS)}
+	if data != null:
+		out[&"regional_caught_count"] = Gen5Dex.new(data.gen4_files(), state).regional().filter(state.dex_caught.has).size()
+	return out
 
 
 static func most(family: StringName, id: int) -> int:

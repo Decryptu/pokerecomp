@@ -1,12 +1,7 @@
 class_name Gen4BattleMods
-extends RefCounted
+extends NdsBattleMods
+## A Generation 4 battle as mods hear and see it.
 
-## What mods hear of a Generation 4 battle, in the battle channel's own events, and what they write over it, as
-## [Gen3BattleMods] is of Generation 3's.
-
-const GRID := Vector2i(32, 48) ## The top screen's cells, then the touch panel's.
-const SCREEN: int = 24 ## Rows of one screen.
-const OVER: int = Gen4Surface.PLANE * 5 - 1
 const ENEMY_FLED: int = 6 ## `BATTLE_RESULT_ENEMY_FLED`
 const LINE_WAIT: int = 30 ## Steps a mod's line stays up.
 const WEATHERS: Dictionary[int, int] = {
@@ -20,32 +15,25 @@ const OUTCOMES: Dictionary[int, StringName] = {
 }
 const MENUS: Dictionary[String, String] = {"action": "main", "move": "move"}
 
-var _page: WeakRef
 var _battle: Gen4Battle
 var _looks: Array[Dictionary] = [{}, {}, {}, {}] ## By battler, as the last row that showed one had it.
-var _notes: Array[Gen4Window] = [] ## One over each screen.
-var _drawn: Array = []
 
 
 func _init(page: Gen4BattlePage) -> void:
-	_page = weakref(page)
+	super(page)
 	_battle = page.battle
 
 
-func hear(row: Dictionary) -> Array[Dictionary]: ## Publishes [param row] as it begins, and returns the lines its hearers asked for, as rows of their own.
-	var told: Dictionary = _told(row)
-	if not told.is_empty():
-		Gen2ModHost.publish(Gen2ModHost.CHANNEL_BATTLE, told)
-	var out: Array[Dictionary] = []
-	var host: Gen2ModHost = Gen2ModHost.instance()
-	var line: Dictionary = host.take_battle_message() if host != null else {}
-	while not line.is_empty():
-		out.append_array([{"kind": "sync"}, {"kind": "message", "text": line["text"]}, {"kind": "sync"}, {"kind": "wait", "frames": LINE_WAIT, "skippable": true}] as Array[Dictionary])
-		line = host.take_battle_message()
-	return out
+func _line(text: String) -> Array[Dictionary]:
+	return [{"kind": "sync"}, {"kind": "message", "text": text}, {"kind": "sync"}, {"kind": "wait", "frames": LINE_WAIT, "skippable": true}]
 
 
-func _told(row: Dictionary) -> Dictionary:
+func _told(row: Dictionary) -> Array[Dictionary]:
+	var out: Dictionary = _event(row)
+	return [] if out.is_empty() else [out]
+
+
+func _event(row: Dictionary) -> Dictionary:
 	match String(row["kind"]):
 		"encounter", "send_out", "appear", "form": return _shown(row)
 		"faint": return _who(Gen2Battle.FAINTED, row["battler"])
@@ -88,19 +76,17 @@ func _parted(outcome: int) -> Dictionary: ## Who left, where nobody fell.
 	return {}
 
 
-static func ended(setup: Dictionary, results: Dictionary) -> Dictionary: ## [constant Gen2Battle.ENDED], [param setup] being [Gen4BattleSetup]'s.
-	var foe: Dictionary = setup["enemy"][0] if not (setup["enemy"] as Array).is_empty() else {}
+static func ended(setup: Dictionary, results: Dictionary) -> Dictionary: ## [param setup] being [Gen4BattleSetup]'s.
 	var outcome: int = int(results.get("outcome", 0))
-	return {"type": Gen2Battle.ENDED, "outcome": OUTCOMES.get(outcome, &"cancelled"), "result": outcome, "battle_kind": kind(setup), "battle_type": int(setup["type"]), "trainer_class": 0,
-		"trainer_index": int(setup.get("trainer_a", 0)), "species": int(foe.get("species", 0)), "level": int(foe.get("level", 0)), "hp": int(foe.get("hp", 0)), "status": int(foe.get("status", 0)),
-		"personality": int(foe.get("personality", 0)), "ivs": foe.get("ivs", []), "map_group": 0, "map_number": int(setup.get("map_header", 0)), "tag": StringName(setup.get("mod_tag", &""))}
+	return ended_with(OUTCOMES.get(outcome, &"cancelled"), outcome, setup, int(setup.get("map_header", 0))).merged(
+		{"battle_kind": kind(setup), "trainer_index": int(setup.get("trainer_a", 0))})
 
 
 static func kind(setup: Dictionary) -> StringName:
 	return &"trainer" if int(setup["type"]) & Gen4BattleIds.BATTLE_TYPE_TRAINER != 0 else &"wild"
 
 
-func snapshot(asked: Dictionary) -> Dictionary: ## [method Gen2ModHost.register_battle_info]'s, on [constant GRID].
+func snapshot(asked: Dictionary) -> Dictionary:
 	var page: Gen4BattlePage = _page.get_ref()
 	var own: int = int(asked.get("battler", 0))
 	var foe: int = 1 if page.view.mons[1] != null or page.view.mons[3] == null else 3
@@ -139,56 +125,3 @@ func _weather() -> int:
 		if _battle.field_mask & bits != 0:
 			return WEATHERS[bits]
 	return Gen2Weather.NONE
-
-
-func _moves(asked: Dictionary, defending: Array) -> Array:
-	var data: GameData = _battle.data
-	return (asked["moves"] as Array).map(func(row: Dictionary) -> Dictionary:
-		var hurts: bool = int(data.move(int(row["move"])).get("power", 0)) > 0
-		return row.merged({"effectiveness": data.type_effectiveness(int(row["type"]), defending) if hurts else Gen2Layout.MATCHUP_EFFECTIVE}))
-
-
-func draw(asked: Dictionary) -> void: ## Every step.
-	var host: Gen2ModHost = Gen2ModHost.instance()
-	if host == null or host.battle_info_ids().is_empty():
-		return
-	var placements: Array = host.battle_info_placements(snapshot(asked), GRID, _cells)
-	if placements == _drawn:
-		return
-	_drawn = placements
-	_open_notes()
-	for placement: Dictionary in placements:
-		_write(placement)
-
-
-func _cells(text: String) -> int:
-	return ceili(Gen4Font.of(_battle.data).text_width(text) / float(Nds2d.TILE))
-
-
-func _open_notes() -> void:
-	var page: Gen4BattlePage = _page.get_ref()
-	for screen: Gen4Surface in [page.top, page.bottom] if _notes.is_empty() else []:
-		var window := Gen4Window.new(Vector2i(GRID.x, SCREEN))
-		window.palette = Gen4Palette.new(Gen4Palette.ROW)
-		window.palette.put(Gen4Font.text_colours(_battle.data))
-		window.z_index = OVER
-		screen.add_child(window)
-		_notes.append(window)
-	for window: Gen4Window in _notes:
-		window.fill(0)
-
-
-func _write(placement: Dictionary) -> void:
-	var cell: Vector2i = placement["at"]
-	var window: Gen4Window = _notes[cell.y / SCREEN]
-	var at := Vector2i(cell.x, cell.y % SCREEN) * Nds2d.TILE
-	var tall: int = Nds2d.TILE if placement.has("tile") else Nds2d.TILE * 2
-	if bool(placement.get("field", false)):
-		window.fill_rect(Rect2i(at, Vector2i(int(placement.get("width", 1)) * Nds2d.TILE, tall)), Gen4Font.PAPER)
-	if placement.has("text"):
-		window.colours(Gen4Font.INK, Gen4Font.SHADOW, 0)
-		window.write(Gen4Font.of(_battle.data), placement["text"], at.x, at.y)
-		return
-	for index: int in Nds2d.TILE * Nds2d.TILE:
-		if Gen2BattleAnnotations.pixel(placement["tile"], index) != 0:
-			window.fill_rect(Rect2i(at + Vector2i(index % Nds2d.TILE, index / Nds2d.TILE), Vector2i.ONE), Gen4Font.INK)

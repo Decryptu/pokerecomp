@@ -11,6 +11,7 @@ const PARTS: Dictionary[StringName, Dictionary] = { ## What each generation has 
 	&"sram": {RomRegistry.GEN4: &"save/gen4_sram_adapter", RomRegistry.GEN5: &"gen5/gen5_sram_adapter"},
 	&"encounters": {RomRegistry.GEN4: &"gen4/gen4_encounter_tables", RomRegistry.GEN5: &"gen5/gen5_encounter_tables"},
 	&"roamers": {RomRegistry.GEN4: &"gen4/gen4_field_roamers", RomRegistry.GEN5: &"gen5/gen5_field_roamers"},
+	&"records": {RomRegistry.GEN4: &"gen4/gen4_field_records", RomRegistry.GEN5: &"gen5/gen5_counts"},
 	&"save_editor": {RomRegistry.GEN4: &"save/gen4_save_editor", RomRegistry.GEN5: &"gen5/gen5_save_editor"},
 }
 

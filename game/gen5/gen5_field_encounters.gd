@@ -17,6 +17,7 @@ const N_CHANCES: Array[Vector2i] = [Vector2i(0, 40), Vector2i(5, 20), Vector2i(1
 
 var table := PackedByteArray()
 var phenomenon: Gen5Phenomenon
+var in_sight := Callable() ## `(Vector2i) -> Dictionary`: who of a mod's wild Pokémon stands there, instead of whoever hides in the grass.
 var fishing: Gen5FieldFishing
 var _field: Gen5Field
 var _terrains: Dictionary[int, int] = {}
@@ -114,6 +115,11 @@ func _climb(square: int) -> void:
 
 
 func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`: whether a battle begins.
+	if how == How.WALKING and in_sight.is_valid() and not _field.pair.together() and not _field.player.body.rail:
+		var there: Dictionary = in_sight.call(Vector2i(_field.player.body.tile.x, _field.player.body.tile.z))
+		if not there.is_empty():
+			fight(there)
+		return not there.is_empty()
 	var kind: int = kind_at(_field.player.body.under, how)
 	if kind < 0 or rate_of(kind) == 0:
 		return false
@@ -135,7 +141,7 @@ func setup_of(wild: Gen5Wild) -> Dictionary:
 	var mons: Array[Dictionary] = wild.draw()
 	if mons.is_empty() or mons.size() < 2 and _field.pair.together():
 		return {}
-	return {"wild": mons, "double": mons.size() > 1, "ally": _field.pair.trainer(), "dark_grass": wild.kind == Gen5Wild.Kind.DARK}
+	return {"wild": mons, "mod_tag": wild.tag, "method": wild.method(), "double": mons.size() > 1, "ally": _field.pair.trainer(), "dark_grass": wild.kind == Gen5Wild.Kind.DARK}
 
 
 func _guest(wild: Gen5Wild) -> Dictionary: ## One who roams, or one of N's old friends.
@@ -167,11 +173,11 @@ func _friend_of_n(wild: Gen5Wild) -> int: ## `FieldEncounter_RndCheckNPokemon`
 
 
 func fight(setup: Dictionary) -> void:
+	_field.run_task(meet_one.bind(setup))
+
+
+func meet_one(setup: Dictionary) -> void: ## A task of the field.
 	setup["kind"] = Gen5FieldBattles.Kind.WILD
-	_field.run_task(_fight.bind(setup))
-
-
-func _fight(setup: Dictionary) -> void:
 	setup.merge(Gen5BattleEntry.wild(_field, setup))
 	setup.get_or_add("terrain", terrain_of(_field.player.body.under))
 	_field.battles.fight(setup)

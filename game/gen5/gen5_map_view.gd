@@ -48,7 +48,10 @@ func _make_block() -> Gen4MapViewBlock:
 func _make_sheet(graphics: int) -> Gen4MapViewSheet:
 	if graphics < 0:
 		return Gen5MapViewSheet.effect(files, family == Gen5Layout.FIRST, Gen4MapViewEffect.look(graphics), camera.basis.z)
-	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, files.member(&"field_bbd_color", area().data.actor_colour))
+	var colours: PackedByteArray = files.member(&"field_bbd_color", area().data.actor_colour)
+	if graphics >= Gen4MapViewSheet.ICONS:
+		return Gen5MapViewSheet.of_icon(_field.data, graphics, colours)
+	return Gen5MapViewSheet.of(files, _looks.of(graphics), _motions, colours)
 
 
 func _make_shadow(_kind: int) -> Gen4MapViewSheet:

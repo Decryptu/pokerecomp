@@ -28,12 +28,34 @@ func _init(game_data: GameData, page: StringName = &"", moves: Array = []) -> vo
 	rows = moves
 	for screen: Gen4Surface in [top, bottom]:
 		screen.colours.set_colour(0, BACKDROP)
+	_dress()
+	_show_level(Vector2i.ZERO)
+	fade(DARK, 0)
+
+
+func _dress() -> void:
 	top.sprite_colours.put(Gen4Pics.icon_colours(data))
 	_title = text_window(top, 1, TITLE)
 	_window = text_window(top, 1, AREA)
 	_window.frame(data, Gen4Window.Frame.SYSTEM)
-	_show_level(Vector2i.ZERO)
-	fade(DARK, 0)
+
+
+func _font() -> Gen4Font:
+	return Gen4Font.of(data)
+
+
+func _made_list(shown: Array, count: int, place: Vector2i) -> Gen4List:
+	return Gen4List.new(_window, _font(), shown, count, place)
+
+
+func _put_icon(species: int, at: Vector2i) -> Gen4Sprite:
+	var out: Gen4Sprite = top.sprite(Gen4Pics.icon(data, species), 0, at)
+	out.row = Gen4Pics.icon_row(data, species)
+	return out
+
+
+func _click() -> void:
+	sound(&"SEQ_SE_DP_SELECT")
 
 
 func _tall() -> bool:
@@ -45,12 +67,12 @@ func _show_level(place: Vector2i) -> void:
 		rows = menu.rows
 	_title.fill(0)
 	_title.colours(Gen4Font.PAPER, Gen4Font.SHADOW, 0)
-	_title.write(Gen4Font.of(data), menu.title if menu != null else "MOVES", 0, 0)
+	_title.write(_font(), menu.title if menu != null else "MOVES", 0, 0)
 	var shown: Array = []
 	for index: int in rows.size():
 		var row: Dictionary = rows[index]
 		shown.append([LOCKED if row.get("locked", false) else String(row["label"]), index] + ([] if _tall() else [String(row.get("value", ""))]))
-	_list = Gen4List.new(_window, Gen4Font.of(data), shown, AREA.size.y * Nds2d.TILE / (TALL if _tall() else LINE), place)
+	_list = _made_list(shown, AREA.size.y * Nds2d.TILE / (TALL if _tall() else LINE), place)
 	_list.line = TALL if _tall() else LINE
 	_list.text_x = TEXT_X + (TALL if _tall() else 0)
 	_list.drawn = _draw_detail
@@ -69,20 +91,18 @@ func _draw_detail(index: int, y: int) -> void: ## What a page's row has besides 
 	if not _tall() or row.get("locked", false):
 		return
 	_window.colours(BLUE.x, BLUE.y, Gen4Font.PAPER)
-	_window.write(Gen4Font.of(data), String(row.get("detail", "")), _list.text_x, y + LINE)
+	_window.write(_font(), String(row.get("detail", "")), _list.text_x, y + LINE)
 	_window.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
 	var species: int = int((row.get("icon", {}) as Dictionary).get("species", 0))
 	if species > 0 and data.has_species(species):
-		var icon: Gen4Sprite = top.sprite(Gen4Pics.icon(data, species), 0, ICON_AT + Vector2i(0, y))
-		icon.row = Gen4Pics.icon_row(data, species)
-		_icons.append(icon)
+		_icons.append(_put_icon(species, ICON_AT + Vector2i(0, y)))
 
 
 func step(pad: Gen4Pad) -> void:
 	if fading():
 		return
 	if pad.hit(PokeButton.B) or rows.is_empty() and pad.hit(PokeButton.A):
-		sound(&"SEQ_SE_DP_SELECT")
+		_click()
 		_go_back()
 		return
 	if rows.is_empty():
@@ -91,12 +111,12 @@ func step(pad: Gen4Pad) -> void:
 	var chosen: int = _list.step(pad)
 	if turn != 0 and menu != null and menu.turn(rows[_list.index()], turn):
 		_show_level(Vector2i(_list.top, _list.at))
-		sound(&"SEQ_SE_DP_SELECT")
+		_click()
 	elif _list.moved:
 		_draw()
-		sound(&"SEQ_SE_DP_SELECT")
+		_click()
 	elif chosen >= 0:
-		sound(&"SEQ_SE_DP_SELECT")
+		_click()
 		if menu == null:
 			leave({"action": &"move", "move": int(rows[chosen]["move"])})
 			return

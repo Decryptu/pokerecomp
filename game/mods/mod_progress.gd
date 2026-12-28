@@ -10,7 +10,6 @@ extends RefCounted
 ## profile is open. A field this cannot answer is LEFT OUT rather than zeroed.
 
 const FRONTIER_SYMBOLS := Vector2i(0x8C4, 14) # Emerald's `FLAG_SYS_TOWER_SILVER` and the thirteen after it.
-const GEN4_RED: int = 260 # HeartGold's `TRAINER_PKMN_TRAINER_RED_RED`.
 
 ## The live run: [param world] for everything the world owns and [param save] for
 ## the party, the boxes and the play timer, which are the save's.
@@ -36,7 +35,7 @@ static func of_save(save: Gen2SaveData, data: GameData = null) -> Dictionary:
 		events.from_row(data, save.gen3.get("events", {}))
 		return of_events(events, Gen3Dex.regional(data) if data != null else {})
 	if save != null and not save.gen4.is_empty():
-		return of_gen4(Gen4State.from_dict(save.gen4), data)
+		return of_ds(Gen4Code.part(&"state", RomRegistry.generation_for(StringName(str(save.gen4.get("game", save.game_id))))).from_dict(save.gen4), data)
 	if save != null and save.world != null and save.world.world_state != null:
 		## The save's own cartridge picks the badge table: a Gold or Silver slot
 		## read with no `data` (a `save_activated` mod has none) would go through
@@ -78,21 +77,17 @@ static func _gen3_starter(events: Gen3EventData, engine: StringName) -> int:
 	return int(Gen3PartySpecials.STARTERS[engine][index]) if index < 3 else 0
 
 
-static func of_gen4(state: Gen4State, data: GameData = null) -> Dictionary: # A Generation 4 run, live or off its save.
-	var flags: GDScript = Gen4Code.of(&"gen4/gen4_field_flags")
+static func of_ds(state: Gen4State, data: GameData = null) -> Dictionary: # A Generation 4 or 5 run, live or off its save.
 	var caught: Array = state.dex_caught.keys()
 	caught.sort()
 	var out: Dictionary = {
-		&"badges": state.badges, &"badge_count": state.badge_count(), &"hall_of_fame": state.flag(flags.CLEARED),
-		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught, &"starter_species": state.variable(flags.VAR_STARTER),
-		&"national_dex": state.has_national_dex(), &"money": state.money, &"coins": state.coins,
+		&"badges": state.badges, &"badge_count": state.badge_count(),
+		&"seen_count": state.dex_seen.size(), &"caught_count": caught.size(), &"caught_species": caught,
+		&"money": state.money, &"coins": state.coins,
 		&"play_hours": state.play_seconds / 3600, &"play_minutes": state.play_seconds / 60 % 60,
 	}
-	if Gen4Layout.family(state.game) == &"heartgold":
-		out[&"beat_red"] = Gen4Code.of(&"gen4/gen4_field_sight").beaten(state, GEN4_RED)
-	if data != null:
-		out[&"regional_caught_count"] = Gen4Code.of(&"gen4/gen4_field_records").count(data.gen4_files(), state.dex_caught, true)
-	_read_mons(out, state.party, state.boxes, Gen4State.BOXES * Gen4State.BOX_SLOTS, Gen4Mon.is_shiny)
+	out.merge(Gen4Code.part(&"records", RomRegistry.generation_for(state.game)).progress(state, data))
+	_read_mons(out, state.party, state.boxes, state.box_total() * Gen4State.BOX_SLOTS, Gen4Mon.is_shiny)
 	return out
 
 
