@@ -205,6 +205,7 @@ func unbind() -> void:
 
 func rebind() -> void:
 	bound = follows
+	_heights.clear()
 
 
 func _go(to: Dictionary, parts: PackedStringArray, frames: int) -> void:
