@@ -3,7 +3,6 @@ extends Gen5ScriptCommands
 ## The commands of Pokéstar Studios (`script_command_pokestar.c`): choosing a film and its cast, the shoot and the theater.
 
 const NO_FILM: int = 41
-const DEMONSTRATION: int = 40 ## The film everyone sees on the first visit.
 const REGULATION: int = 5
 const BARRED: Array[int] = [118, 259, 144] ## Metronome, Torment and Transform.
 const INDOORS: int = 9
@@ -92,7 +91,7 @@ func _rested(mon: Dictionary) -> Dictionary:
 func _battle(asked: Dictionary, own: Array) -> Dictionary:
 	var shoot: Gen5Shoot = _shoot(_film)
 	var actor: int = shoot.trainer_class(state.gender == 1, false)
-	return {"kind": Gen5FieldBattles.Kind.TRAINER, "type": Gen5BattleIds.FACILITY, "foes": [], "style": 0, "player": own,
+	return {"kind": Gen5FieldBattles.Kind.TRAINER, "type": Gen5BattleIds.FACILITY, "foes": [], "style": 0, "player": own.duplicate(true),
 		"enemy": studio().cast(field.data, _film, true), "trainer_a": {"class": actor, "class_name": host.word(&"trainer_classes", actor),
 		"name": studio().actor_name(_film, false), "ai_flags": 0, "items": [], "words_won": "", "words_lost": ""},
 		"background": INDOORS, "terrain": TERRAIN, "music": SONG, "win_music": VICTORY, "no_experience": true, "no_bag": true, "no_money": true,
@@ -125,7 +124,7 @@ func cmd_studio_watch_slot(_context: Gen5ScriptContext, values: PackedInt32Array
 
 
 func cmd_studio_watch_block(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask(_showing({"film": DEMONSTRATION, "seen": false}))
+	return ask(_showing(Gen5FilmReel.made(field.data)))
 
 
 func _showing(made: Dictionary) -> Dictionary: ## Its actors play their parts; [code]made[/code] has what the star did.

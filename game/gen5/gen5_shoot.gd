@@ -22,6 +22,8 @@ const CHOICES: int = 72
 const CHOICE: int = 12
 const FIELDS: int = 0x30
 const STRANGE_POINTS: int = 60
+const REACTIONS: Array[Vector2i] = [Vector2i(2, 5), Vector2i(3, 6), Vector2i(4, 6), Vector2i(4, 5),
+	Vector2i(3, 6)] ## Of [Gen5Audience] to a choice that earns or costs points.
 const FAME_LEVELS: Array[int] = [100, 150, 200, 250]
 const FAME_POINTS: Array[int] = [0, 1, 5, 10, 15]
 const BEST: int = 9999
@@ -41,6 +43,7 @@ var picks: Dictionary = {} ## The choice made in each scene.
 var first_move: int = 0 ## The last one that the player chose.
 var fainted: int = 0 ## The last species that did.
 
+var _files: Gen4Files
 var _data: PackedByteArray
 var _picked: int = 0 ## One more than the last choice.
 var _played: Dictionary[int, bool] = {}
@@ -51,6 +54,7 @@ var _reply: Reply = Reply.NONE
 func _init(files: Gen4Files, film: int, people: int) -> void:
 	number = film
 	audience = people
+	_files = files
 	_data = files.member(&"pokewood_movie", film)
 
 
@@ -105,8 +109,10 @@ func script(girl: bool) -> int:
 	return FIRST_SCRIPT + number * 2 + int(not girl)
 
 
-func enters(fame: int) -> void: ## The player's Pokémon, at the start and for each that follows.
-	_points += FAME_POINTS[FAME_LEVELS.filter(func(least: int) -> bool: return fame >= least).size()]
+func enters(fame: int) -> bool: ## The player's Pokémon, at the start and for each that follows; whether it is known.
+	var known: int = FAME_LEVELS.filter(func(least: int) -> bool: return fame >= least).size()
+	_points += FAME_POINTS[known]
+	return known > 0
 
 
 func _scene_at(scene: int, offset: int) -> int:
@@ -167,6 +173,28 @@ func choose(scene: int, which: int) -> Dictionary: ## `{lines: [the player's, th
 	return {"lines": [_scene_at(scene, row), _scene_at(scene, row + 2)], "move": _scene_at(scene, row + 4), "field": _scene_at(scene, row + 6)}
 
 
+func reaction(scene: int, which: int) -> int: ## Of the audience, as [enum Gen5Audience.Act] goes on.
+	var earned: int = _scene_at(scene, CHOICES + which * CHOICE + 8)
+	var both: Vector2i = REACTIONS[_scene_at(scene, 8)]
+	return both.x if earned > 0 else both.y if earned < 0 else 0
+
+
+func earns(scene: int) -> int: ## By itself, at the end.
+	return _scene_at(scene, 10)
+
+
+func cut_in(scene: int, how: Ending) -> int: ## What a finished film shows instead of it: a member of `pokewood_cutin_script`, or nothing.
+	var rows: PackedInt32Array = Gen5Tables.of(_files, &"film_cut_ins").to_int32_array()
+	for index: int in rows.size():
+		if rows[index] & 0xFFF == _at(0) and rows[index] >> 12 & 0x3FF == scene and [how == Ending.HIT, true, how != Ending.HIT][rows[index] >> 22]:
+			return index
+	return NOTHING
+
+
+func said(scene: int, by: int) -> Array: ## The lines of the foe's or the player's, all of them.
+	return range(STEPS).map(func(step: int) -> int: return _scene_at(scene, LINES + (by * STEPS + step) * 2))
+
+
 func leave(scene: int) -> void: ## Once it was played, or with nothing on a turn that has none.
 	if scene >= 0:
 		_played[scene] = true
@@ -192,7 +220,7 @@ func direction(fame: int, random: Callable) -> int: ## Which line of the bank [c
 
 
 func last_direction(fame: int, scene: int) -> int:
-	var earned: int = _scene_at(scene, 10)
+	var earned: int = earns(scene)
 	return GROUPS[fame] * GROUP + (12 if earned > STRANGE_POINTS else 10 if earned >= 0 else 11)
 
 
@@ -235,7 +263,7 @@ func verdict(turns: int, foes: Array[Vector2i], own_down: bool, shown: bool = fa
 
 func finish(outcome: int) -> int: ## Counts everything, with the last [method verdict]; the scene of the end.
 	var scene: int = find(WON if outcome > 0 else LOST, absi(mini(outcome, 0)))
-	var earned: int = _scene_at(scene, 10) if scene >= 0 else 0
+	var earned: int = earns(scene) if scene >= 0 else 0
 	ending = Ending.HIT if scene == _at(0xE) else Ending.STRANGE if earned >= STRANGE_POINTS else Ending.FLOP
 	var total: int = _points + earned + maxi(5 - absi(good_turns() - turn), 0)
 	score = clampi((total if total != 0 else 1) * multiplier() * audience, WORST, BEST)

@@ -12,6 +12,8 @@ const LIT := Vector2i(31, 7) ## How much of the window is seen and of what is be
 const GONE := Vector2i(0, 16) ## and when it is hidden.
 const PATIENCE: int = 80
 const SOUND: StringName = &"SEQ_SE_MESSAGE"
+const BARS: Array[Rect2i] = [Rect2i(0, 0, 256, 8), Rect2i(0, 158, 256, 34), Rect2i(255, 8, 1, 150)] ## What a finished film leaves black,
+const LOWER: int = 8 ## with its words there.
 
 var window: Gen5Window
 var speed: int = 1 ## The option's.
@@ -22,20 +24,39 @@ var _fade: Fade = Fade.HIDDEN
 var _faded: int = 0
 var _left: int = 0
 var _hides: bool = false
+var _bare: bool
+var _paper: int = INKS.z
 
 
-func _init(page: Gen4Page) -> void:
+func _init(page: Gen4Page, bare: bool = false) -> void: ## [param bare]: for a finished film.
 	_page = page
+	_bare = bare
 	_font = Gen5Font.of(page.data)
 	window = Gen5Window.open(page.top, page.data, 1, AREA)
 	var sequel: bool = Gen5Layout.family(page.data.id) == Gen5Layout.SECOND
 	var files: Gen4Files = page.data.gen4_files()
 	window.palette.load(files, &"batt_obj", Gen5Arena.member(sequel, FRAME.y), 0, 1)
-	window.surround(Nds2d.characters(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, FRAME.x)))["pixels"], window.palette, Gen5Window.ring_tile)
-	window.colours(INKS.x, INKS.y, INKS.z)
-	window.fill(INKS.z)
-	window.glow(GONE)
-	window.visible = false
+	if bare:
+		_paper = 0
+		_lay_bars()
+	else:
+		window.surround(Nds2d.characters(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, FRAME.x)))["pixels"], window.palette, Gen5Window.ring_tile)
+		window.glow(GONE)
+	window.colours(INKS.x, INKS.y, _paper)
+	window.fill(_paper)
+	window.visible = bare
+
+
+func _lay_bars() -> void:
+	window.position.y += LOWER
+	_page.top.set_priority(1, 0)
+	for bar: Rect2i in BARS:
+		var black := ColorRect.new()
+		black.color = Color.BLACK
+		black.position = bar.position
+		black.size = bar.size
+		black.z_index = Gen4Surface.plane(0, 0)
+		_page.top.add_child(black)
 
 
 func say(text: String, wait: int = PATIENCE) -> void: ## [param wait] ticks at its end.
@@ -47,7 +68,7 @@ func say(text: String, wait: int = PATIENCE) -> void: ## [param wait] ticks at i
 
 
 func show(text: String) -> void: ## All of it at once.
-	window.fill(INKS.z)
+	window.fill(_paper)
 	_printer = null
 	_left = 0
 	Gen5Printer.new(window, _font, text).finish()
@@ -57,7 +78,7 @@ func show(text: String) -> void: ## All of it at once.
 func _appear(empty: bool) -> void:
 	_hides = false
 	if empty:
-		window.fill(INKS.z)
+		window.fill(_paper)
 	if _fade in [Fade.HIDDEN, Fade.HIDING]:
 		_fade = Fade.ASKED
 		_faded = 0
@@ -70,7 +91,7 @@ func hide() -> void:
 
 func clear_if_hidden() -> void:
 	if _fade == Fade.HIDDEN:
-		window.fill(INKS.z)
+		window.fill(_paper)
 
 
 func busy() -> bool:
@@ -91,7 +112,7 @@ func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second.
 		_step_fade()
 	elif _hides:
 		_hides = false
-		window.fill(INKS.z)
+		window.fill(_paper)
 	elif _printer != null:
 		_print(pad)
 
@@ -103,6 +124,8 @@ func _step_fade() -> void:
 		_fade = Fade.SHOWN if showing else Fade.HIDDEN
 	else:
 		_faded += 1 if showing else -1
+	if _bare:
+		return
 	window.glow(GONE + Vector2i(LIT.x - GONE.x, 0) * _faded / FADE_TICKS - Vector2i(0, (GONE.y - LIT.y) * _faded / FADE_TICKS))
 	window.visible = _fade != Fade.HIDDEN
 

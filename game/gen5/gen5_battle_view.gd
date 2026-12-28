@@ -37,6 +37,7 @@ var wild: bool = false
 var idle: bool = false
 var tasks: int = 0 ## What [Gen5BattleStaging] is about.
 var calm: bool = false ## The song is no longer the battle's.
+var bare: bool ## A finished film, without a word about anyone's state.
 var _queue: Array[Callable] = [] ## Effects asked for while another was shown.
 var _blows: Dictionary[int, int] = {} ## By position, ticks since.
 var _endangered: bool = false
@@ -58,13 +59,15 @@ func _init(shown_on: Gen4Page, style: int, place: Dictionary) -> void:
 	for index: int in facts.size():
 		facts[index] = {}
 	machine = Gen5EffectMachine.new(self)
+	calm = place.has("film")
+	bare = calm and bool(place["film"].get("shown", false))
 	boxes = Gen5BattleBoxes.new(page, style)
-	talk = Gen5BattleTalk.new(page)
+	boxes.unseen = bare
+	talk = Gen5BattleTalk.new(page, bare)
 	growth = Gen5GrowthWindow.new(page)
 	for side: int in 2:
 		banners.append(Gen5AbilityBanner.new(page, side))
-	calm = place.has("film")
-	if calm and not place["film"].get("shown", false):
+	if calm and not bare:
 		takes = Gen5Takes.new(page)
 
 
@@ -106,7 +109,8 @@ func set_condition(position: int, condition: int) -> void: ## As [method Gen5Bat
 
 func rig(position: int) -> Gen5Rig:
 	var looks: Dictionary = facts[position]
-	return Gen5Pics.rig_of(data, looks["species"], looks.get("gender", 0), position & 1 == 0, looks.get("shiny", false), looks.get("form", 0), looks.get("personality", 0))
+	return Gen5Pics.rig_of(data, looks["species"], looks.get("gender", 0), position & 1 == 0, looks.get("shiny", false), looks.get("form", 0),
+		looks.get("personality", 0))
 
 
 func remove(position: int) -> void:
@@ -130,7 +134,8 @@ func transform(position: int, into: int) -> void:
 
 
 func put_trainer(position: int, trainer_class: int, at: Vector3i = Vector3i.ZERO) -> void:
-	var fighter: Gen5Fighter = arena.put(position, Gen5Pics.trainer(data, trainer_class, position & 1 == 0))
+	var star: bool = calm and trainer_class < 2 ## A shoot's effects name the player's class, and mean the one they play.
+	var fighter: Gen5Fighter = arena.put(position, Gen5Pics.trainer(data, trainer_classes[0] if star else trainer_class, position & 1 == 0))
 	fighter.puppet.speed = 0
 	if at != Vector3i.ZERO:
 		fighter.at = at
@@ -189,7 +194,7 @@ func show_box(position: int, panel: Dictionary) -> void: ## Without one, it goes
 		return
 	if panel.is_empty():
 		box.hide()
-	else:
+	elif not bare:
 		box.show_panel(panel, wild)
 	set_condition(position, panel.get("condition", 0))
 
