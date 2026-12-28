@@ -152,13 +152,13 @@ func plaque(text: String, corner: Vector2i) -> void: ## What is told of an exhib
 	_marks = 0
 
 
-func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO) -> void: ## One of the numbered windows, as large as its text or being written.
+func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO, edge := Gen5Window.Edge.TALK) -> void: ## As large as its text, or being written.
 	close_window(number)
 	var size := Vector2i(ceili((_font.text_width(text) + NOTE_X) / 8.0), text.split("\n").size() * 2) if area == Vector2i.ZERO else area
 	corner.x = mini(corner.x, 31 - size.x)
 	var out: Gen5Window = Gen5Window.open(page.top, page.data, TALK_LAYER, Rect2i(corner, size))
 	out.fill(Gen4Font.PAPER)
-	out.dress_up(page.data, Gen5Window.Edge.TALK)
+	out.dress_up(page.data, edge)
 	_windows[number] = out
 	if area == Vector2i.ZERO:
 		out.write(_font, text, NOTE_X)
