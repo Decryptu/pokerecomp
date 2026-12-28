@@ -45,9 +45,9 @@ func step(facing: Basis) -> void:
 
 
 func _lay_props() -> void:
-	var rows: Array[Dictionary] = (area as Gen5MapViewArea).things.lay(land as Gen5Land, position)
+	var rows: Array[Dictionary] = (entered as Gen5MapViewArea).things.lay(land as Gen5Land, position)
 	for index: int in rows.size():
-		var model: Gen4MapViewModel = area.model(rows[index].index)
+		var model: Gen4MapViewModel = entered.model(rows[index].index)
 		if model == null:
 			continue
 		var out := Gen4MapViewProp.new()
