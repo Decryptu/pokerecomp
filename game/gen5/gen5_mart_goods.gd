@@ -70,7 +70,12 @@ static func _stock(data: GameData, state: Gen5State, counter: int) -> Array[int]
 	elif lists.size() > 1:
 		var feats: Dictionary = state.extra.get("feats", {})
 		level = LEVELS.rfind_custom(func(from: int) -> bool: return int(feats.get("white_power" if counter >= Counter.FIRST_CITY else "black_power", 0)) >= from)
-	return _list(data.gen4_files(), data.id, lists[level])
+	var out: Array[int] = _list(data.gen4_files(), data.id, lists[level])
+	var site: Dictionary = data.gen4_site(Gen2WorldCatalog.KIND_SHOP, counter)
+	if not site.is_empty(): # As mods leave it.
+		var usual: Array[int] = shelf(data.gen4_files(), data.id, counter)
+		out.assign(out.map(func(item: int) -> int: return int(site["items"][usual.find(item)]["item"])))
+	return out
 
 
 static func _lists(id: StringName, counter: int) -> Array: ## Those a counter has in turn, none for one that sells otherwise.

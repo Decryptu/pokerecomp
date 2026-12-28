@@ -102,19 +102,17 @@ func _survey(files: Gen4Files, member: int) -> Array:
 		var side: int = SIDE * maxi(part >> 8, 1)
 		var corner := Vector2i(part & 0xF, part >> 4 & 0xF) * SIDE
 		for at: int in SQUARES:
-			for land: Gen5Land in lands:
-				var levels: Array[Vector2i] = _levels_at(land, side, corner + Vector2i(at % SIDE, at / SIDE))
-				if land == lands[0] or kinds[at] == WALL:
-					_tell(levels, at, behaviours, kinds, heights, layers)
+			_tell(_levels_at(lands, side, corner + Vector2i(at % SIDE, at / SIDE)), at, behaviours, kinds, heights, layers)
 	return [behaviours, kinds, heights, layers]
 
 
-func _levels_at(land: Gen5Land, side: int, cell: Vector2i) -> Array[Vector2i]: ## A height and a square for each ground there, the lowest first.
+func _levels_at(lands: Array, side: int, cell: Vector2i) -> Array[Vector2i]: ## A height and a square for each ground there, the lowest first.
 	var out: Array[Vector2i] = []
-	for ground: PackedByteArray in land.grounds:
-		var level: Vector2i = _terrain.sample(ground, land.own_planes, Gen4FieldGround.centre(cell.x), Gen4FieldGround.centre(cell.y), side)
-		if Gen5FieldTiles.kind(level.y) != Gen5FieldTiles.NONE:
-			out.append(level)
+	for land: Gen5Land in lands:
+		for ground: PackedByteArray in land.grounds:
+			var level: Vector2i = _terrain.sample(ground, land.own_planes, Gen4FieldGround.centre(cell.x), Gen4FieldGround.centre(cell.y), side)
+			if Gen5FieldTiles.kind(level.y) != Gen5FieldTiles.NONE and not out.has(level):
+				out.append(level)
 	out.sort()
 	return out
 

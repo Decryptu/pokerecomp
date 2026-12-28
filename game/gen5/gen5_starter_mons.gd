@@ -39,6 +39,10 @@ var _ground_from: PackedByteArray
 var _ground_level: int = LEVELS
 
 
+static func species(data: GameData, index: int) -> int:
+	return int(Gen4WorldCatalog.starter(data, SPECIES[index]).get("species", SPECIES[index]))
+
+
 func _init(surface: Gen4Surface, data: GameData) -> void:
 	var files: Gen4Files = data.gen4_files()
 	_surface = surface
@@ -49,7 +53,7 @@ func _init(surface: Gen4Surface, data: GameData) -> void:
 		_lit.append(_row(files, COLOURS[index].x, 0, 1))
 		_dark.append(_row(files, COLOURS[index].y, 0, 1))
 		surface.sprite_colours.put(_dark[index], index * Gen4Palette.ROW)
-		var still: Gen4Sprite = surface.sprite(Gen5Pics.still_of(data, SPECIES[index])[0], 0, Vector2i(PLACES[index][0]), BEHIND, 2)
+		var still: Gen4Sprite = surface.sprite(Gen5Pics.still_of(data, species(data, index))[0], 0, Vector2i(PLACES[index][0]), BEHIND, 2)
 		var cells: Gen4Cells = Gen4Cells.open(files, Gen5StarterPage.ARCHIVE, TILES + index, CELLS + index, MOTIONS + index)
 		var moving: Gen4Sprite = surface.sprite(cells, 0, Vector2i(PLACES[index][0]), BEHIND, 2)
 		for sprite: Gen4Sprite in [still, moving]:
