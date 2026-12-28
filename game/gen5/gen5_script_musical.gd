@@ -202,6 +202,8 @@ func get_musical_get_owned_prop_count(_values: PackedInt32Array) -> int: ## Only
 
 func do_word_musical_info(values: PackedInt32Array) -> void: ## What, the place of the word and about whom.
 	var about: int = values[2]
+	if show == null and values[0] in [Words.TITLE, Words.OWNER, Words.PERFORMER]: # Nobody is on the stage.
+		return
 	match values[0]:
 		Words.SHOW_SENT:
 			host.names[values[1]] = ""

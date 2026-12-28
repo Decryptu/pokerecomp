@@ -97,7 +97,7 @@ static func _name(over: Gen4Page, game_state: Gen4State, caught: Dictionary, box
 static func _box_line(from: GameData, game_state: Gen4State, name: String, box: int) -> String:
 	var pair: int = int(Gen5Layout.family(from.id) == Gen5Layout.SECOND)
 	var text: String = from.gen4_text(DETAIL_BANK[pair])[SENT[pair] + int(game_state.flag(OWNER_KNOWN[pair]))]
-	return Gen4Text.filled(text, {0: name, 1: Gen5Storage.called(from, game_state)[box]})
+	return Gen4Text.filled(text, {0: name, 1: Gen4Storage.names(from, game_state)[box]})
 
 
 func numbers_national() -> bool:

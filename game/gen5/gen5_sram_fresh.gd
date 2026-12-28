@@ -40,7 +40,7 @@ static func fill(row: Dictionary, image: Gen5SramImage, data: GameData) -> void:
 	if not parts.later and not row["extra"].has(Gen5City.RECORD):
 		Gen5City.new(data, begun)
 	row["extra"]["storage"] = {"current": 0, "wallpapers": [], "unlocked": 0, "open": Gen5State.BOXES_AT_ONCE}.merged(row["extra"].get("storage", {}), true)
-	row["extra"]["storage"]["names"] = Gen5Storage.called(data, begun)
+	row["extra"]["storage"]["names"] = Gen4Storage.names(data, begun)
 
 
 static func _clear(block: Gen5SramBlock, border: int, beginnings: Array, is_before: bool) -> void:
