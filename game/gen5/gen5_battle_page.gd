@@ -43,6 +43,7 @@ var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
 var _ticked: int = 0
 var _begun: bool = false
+var _may_stop: bool = false
 var _pad := Gen4Pad.new()
 var _still_pad := Gen4Pad.new() ## The same buttons, with none that has just been pressed.
 
@@ -95,6 +96,8 @@ func _tick(pad: Gen4Pad) -> void:
 		_play()
 	if audience != null:
 		audience.tick()
+		if _may_stop and not fading() and pad.hit(PokeButton.B):
+			_stop()
 	else:
 		panel.tick(pad)
 	_pad = pad
@@ -122,6 +125,7 @@ func _next() -> Dictionary:
 func _show(row: Dictionary) -> void:
 	var how: String = "play_" + String(row["kind"])
 	if has_method("_" + how):
+		_may_stop = audience != null and bool(battle.setup["film"].get("may_skip", false))
 		await call("_" + how, row)
 	elif _entrance.has_method(how):
 		await _entrance.call(how, row)
@@ -135,6 +139,12 @@ func _leave() -> void:
 		finish(battle.results)
 	else:
 		leave(battle.results, DARK, DARK_STEPS)
+
+
+func _stop() -> void: ## A finished film can be left, once it was seen.
+	sounds.append({"kind": "fade_out_music", "frames": QUIET_TICKS})
+	sounds.append({"kind": "stop_sounds"})
+	leave({"left": true}, DARK, -DARK / TICKS)
 
 
 func place(battler: int) -> int: ## Its position in the view.
