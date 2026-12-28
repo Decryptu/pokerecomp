@@ -213,7 +213,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	camera.step()
 	flare.step()
 	music.step()
-	fades.step()
+	for blank: int in Gen5FieldFade.BLANKS:
+		fades.step()
 
 
 func idle() -> bool: ## The player may walk.
