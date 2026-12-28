@@ -28,10 +28,16 @@ const STATUSES: Array[Vector2i] = [
 
 static func cells(data: GameData, icon: Icons, number: int = 0) -> Gen4Cells: ## [param number] is a type or a ball.
 	var members: Array = MEMBERS[icon]
+	if icon == Icons.TYPE:
+		number = data.type_like(number)
 	var out: Gen4Cells = Gen4Cells.open(data.gen4_files(), ARCHIVE, int(members[0]) + number, members[1], members[2])
 	out.across = 0 # Some say that their tiles lie in a square, which the console's own setting overrules.
 	out.shift = SHIFT
 	return out
+
+
+static func type_row(data: GameData, type: int) -> int: ## Of the colours of its icon.
+	return TYPE_ROWS[data.type_like(type)]
 
 
 static func load_colours(data: GameData, into: Gen4Palette, icon: Icons, row: int, number: int = 0) -> void: ## [param number] is a ball.

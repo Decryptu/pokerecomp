@@ -567,14 +567,14 @@ func _write_moves() -> void:
 			art.load_row(Gen5PanelButtons.FIRST_ROW + 2 + index, NO_MOVE)
 			continue
 		var move: Dictionary = _moves[index]
-		art.load_row(Gen5PanelButtons.FIRST_ROW + 2 + index, MOVE_COLOURS[int(move["type"])])
-		art.write(art.words, _data.gen4_names(&"move_names")[int(move["move"])], NAMES_AT[index], INKS)
+		art.load_row(Gen5PanelButtons.FIRST_ROW + 2 + index, MOVE_COLOURS[_data.type_like(int(move["type"]))])
+		art.write(art.words, Gen4Records.move_name(_data, int(move["move"])), NAMES_AT[index], INKS)
 		var inks: Vector3i = _inks_of(move["pp"], move["max_pp"])
 		art.words.colours(inks.x, inks.y, inks.z)
 		art.words.write(Gen5Font.of(_data), _text(Text.PP), NAMES_AT[index].x + PP_AT.x, NAMES_AT[index].y + PP_AT.y)
 		art.write(art.words, Gen4Text.filled(_text(Text.PP_LEFT), {0: "%2d" % move["pp"], 1: "%2d" % move["max_pp"]}), NAMES_AT[index] + PP_LEFT_AT, inks)
 		var icon: Gen4Sprite = _page.bottom.sprite(Gen5Common.cells(_data, Gen5Common.Icons.TYPE, move["type"]), 0, TYPES_AT[index])
-		icon.row = Gen5PanelArt.TYPE_ROW + Gen5Common.TYPE_ROWS[int(move["type"])]
+		icon.row = Gen5PanelArt.TYPE_ROW + Gen5Common.type_row(_data, int(move["type"]))
 		_sprites.append(icon)
 
 

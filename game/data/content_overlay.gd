@@ -509,6 +509,8 @@ func _late_species(row: Dictionary) -> Dictionary:
 		dex.merge({"height": dex.get("decimetres", 0), "weight": dex.get("hectograms", 0), "category": String(dex["category"]).to_upper().trim_suffix(" POKÉMON")}, true)
 	elif "POK" not in String(dex["category"]).to_upper():
 		dex["category"] = "%s Pokémon" % String(dex["category"]).capitalize()
+	if _generation() == RomRegistry.GEN5:
+		out.merge({"height": dex.get("decimetres", 10), "weight": dex.get("hectograms", 100)})
 	return out
 
 
@@ -527,6 +529,7 @@ func _late_trainer(number: int, row: Dictionary) -> Dictionary: # Generation 2's
 		person["party"] = (person["party"] as Array).map(func(mon: Dictionary) -> Dictionary: return _merged(LATE_TRAINER_MON, mon))
 	out.merge(out["trainers"][0], true)
 	out["type"] = 0
+	out["money"] = int(told["base_reward"])
 	out["battle_type"] = int(out["battle_type"]) | int(bool(out["double_battle"])) << 1
 	if _generation() == RomRegistry.GEN3:
 		var art: Variant = Gen4Code.of(&"data/content_art")

@@ -1,7 +1,6 @@
 class_name Gen4Added
-extends RefCounted
-## What mods add, written as the cartridge's own files beside its last ones, so that whoever reads a species, a class of trainers or
-## a list of the Pokédex by number finds it there: what a row leaves out is a copy of the cartridge species or class it is `like`.
+extends NdsAdded
+## What mods add to Generation 4's files.
 
 const ROWS: Array = [ ## Tables with a row for each species: archive, member, bytes of a row, the species of the first.
 	[&"pokeanm", 0, 28, 0], [&"poke_data", 0, 89, 0], [&"a/1/8/0", 0, 89, 0], [&"poke_yofs", 0, 1, 0], [&"poke_shadow_ofx", 0, 1, 0], [&"poke_shadow", 0, 1, 0],
@@ -13,8 +12,6 @@ const MEASURED: Array[int] = [3, 4, 5, 6, 7, 8, 9, 10] ## Members of `zukan_data
 const MEMBERS: Array = [[&"pokegra", 6, 0], [&"dp_pokegra", 6, 0], [&"height", 4, 0], [&"dp_height", 4, 0], [&"poke_icon", 1, Gen4Pics.ICON_FIRST], [&"pokefoot", 1, 3]] ## Archives with files for each species: how many, and the first one's.
 const PICTURES: Array[StringName] = [&"pokegra", &"dp_pokegra"]
 const HEIGHTS: Array[StringName] = [&"height", &"dp_height"]
-const PIXELS_AT: int = 0x30 ## In a file of characters,
-const COLOURS_AT: int = 0x28 ## and in one of colours.
 const FOLLOWERS: int = 0x1000 ## The first look of a mod's own, past the cartridge's.
 const FOLLOWER_FILES: int = 297
 const PAIR: int = 6
@@ -27,60 +24,25 @@ const FIRST_BODY: Dictionary[StringName, int] = {&"heartgold": 79} ## and by bui
 const BODIES: int = 14
 const EGG_MOVES: int = 20000
 
-var _data: GameData
-var _files: Gen4Files
-var _family: StringName
-var _laid: Dictionary = {}
-var _origins: Dictionary[int, int] = {} ## What evolves into each species.
-
 
 static func lay(data: GameData, files: Gen4Files, overlay: Gen2ContentOverlay) -> void:
 	var made := Gen4Added.new()
-	made._data = data
-	made._files = files
 	made._family = Gen4Layout.family(data.id)
-	var added: Array[int] = overlay.defined_numbers(Gen2ContentOverlay.KIND_SPECIES)
-	for species: int in added + (range(1, Gen4Records.LAST_SPECIES + 1) if not added.is_empty() else []):
-		for row: Dictionary in data.evolutions(species):
-			made._origins.get_or_add(int(row["target"]), species)
-	for species: int in added:
-		made._add_species(species, data.species(species))
-	for trainer: int in overlay.defined_numbers(Gen2ContentOverlay.KIND_TRAINER):
-		made._add_trainer(trainer, data.trainer(trainer))
-	for name: Array in made._laid:
-		files.replace(name[0], name[1], made._laid[name])
-
-
-func _member(archive: StringName, index: int = 0) -> PackedByteArray:
-	return _laid[[archive, index]] if _laid.has([archive, index]) else _files.member(archive, index)
-
-
-static func _borrowed(files: Gen4Files, archive: StringName, index: int) -> PackedByteArray:
-	return files.unpacked(archive, index)
+	made.write(data, files, overlay, Gen4Records.LAST_SPECIES)
 
 
 func _add_species(species: int, row: Dictionary) -> void:
 	var like: int = int(row["like"])
 	for each: Array in MEMBERS:
-		for index: int in int(each[1]) if _files.has(each[0]) else 0:
-			_laid[[each[0], int(each[2]) + species * int(each[1]) + index]] = _borrowed.bind(each[0], int(each[2]) + like * int(each[1]) + index)
+		_borrow(each[0], each[2], each[1], species, like)
 	for each: Array in ROWS:
 		_copy_row(each[0], each[1], each[2], species - int(each[3]), like - int(each[3]))
 	_measure(species, row["dex"], like)
-	if not (row["pics"]["front"] as Dictionary).is_empty() or not (row["pics"]["back"] as Dictionary).is_empty():
+	if _has_pictures(row):
 		_draw(species, row)
 	_list(species, row, like)
 	_breed(species, row)
 	_teach(species, row)
-
-
-func _copy_row(archive: StringName, member: int, size: int, to: int, from: int) -> void:
-	var table: PackedByteArray = _member(archive, member)
-	if from < 0 or table.size() < (from + 1) * size:
-		return
-	var row: PackedByteArray = table.slice(from * size, (from + 1) * size)
-	table.resize(maxi(table.size(), to * size))
-	_laid[[archive, member]] = table.slice(0, to * size) + row + table.slice((to + 1) * size)
 
 
 func _measure(species: int, dex: Dictionary, like: int) -> void:
@@ -118,7 +80,7 @@ func _draw(species: int, row: Dictionary) -> void:
 			_laid[[archive, species * 4 + index]] = PackedByteArray([0])
 	var chosen: Array = PokeContentArt.icon_inks(row, _files.unpacked(&"poke_icon", 0).slice(COLOURS_AT))
 	(_laid[[&"table/icon_palettes", 0]] as PackedByteArray)[species] = chosen[0]
-	_laid[[&"poke_icon", Gen4Pics.ICON_FIRST + species]] = _icon.bind(row, chosen[1])
+	_laid[[&"poke_icon", Gen4Pics.ICON_FIRST + species]] = _icon.bind(row, chosen[1], Gen4Pics.ICON_FIRST + 1)
 	if _family == &"heartgold":
 		_walk(species, row, both)
 
@@ -133,21 +95,6 @@ static func _sheet(files: Gen4Files, art: Dictionary, shades: bool) -> PackedByt
 
 static func _palette(files: Gen4Files, colours: PackedInt32Array) -> PackedByteArray:
 	return _coloured(files.unpacked(&"pokegra", 4), colours)
-
-
-static func _filled(file: PackedByteArray, pixels: PackedByteArray, at: int = PIXELS_AT) -> PackedByteArray: ## [param file] with other characters of sixteen colours.
-	return file.slice(0, at) + PokeContentArt.packed(pixels) + file.slice(at + pixels.size() / 2)
-
-
-static func _coloured(file: PackedByteArray, colours: PackedInt32Array, at: int = COLOURS_AT) -> PackedByteArray:
-	var out: PackedByteArray = file.duplicate()
-	for index: int in colours.size():
-		out.encode_u16(at + index * 2, colours[index])
-	return out
-
-
-static func _icon(files: Gen4Files, row: Dictionary, inks: PackedByteArray) -> PackedByteArray:
-	return _filled(files.unpacked(&"poke_icon", Gen4Pics.ICON_FIRST + 1), PokeContentArt.icon(row, inks))
 
 
 func _walk(species: int, row: Dictionary, both: Array[PackedInt32Array]) -> void: ## Its own look behind the player.
@@ -227,22 +174,16 @@ func _place(order: int, species: int, row: Dictionary) -> int: ## Before the fir
 
 
 func _breed(species: int, row: Dictionary) -> void:
-	var first: int = species
-	for step: int in Gen4Records.EVOLUTIONS:
-		first = _origins.get(first, first)
 	var bases: PackedByteArray = _member(&"pms")
 	bases.resize(maxi(bases.size(), species * 2 + 2))
-	bases.encode_u16(species * 2, first)
+	bases.encode_u16(species * 2, _first(species))
 	_laid[[&"pms", 0]] = bases
 	var archive: StringName = &"egg_move_list" if _family == &"heartgold" else &"table/egg_moves"
 	_append(archive, [EGG_MOVES + species] + (row["egg_moves"] as Array) + [0xFFFF])
 
 
 func _append(archive: StringName, words: Array) -> void:
-	var table: PackedByteArray = _member(archive).duplicate()
-	for word: int in words:
-		table.append_array([word & 0xFF, word >> 8])
-	_laid[[archive, 0]] = table
+	_laid[[archive, 0]] = _member(archive) + _bytes(words)
 
 
 func _teach(species: int, row: Dictionary) -> void:
@@ -266,8 +207,7 @@ func _teach(species: int, row: Dictionary) -> void:
 func _add_trainer(number: int, row: Dictionary) -> void:
 	var each: int = 2 if _family == &"diamond" else Gen4Pics.TRAINER_FILES
 	if (row["pic"] as Dictionary).is_empty():
-		for index: int in each:
-			_laid[[Gen4Pics.TRAINERS, number * each + index]] = _borrowed.bind(Gen4Pics.TRAINERS, int(row["like"]) * each + index)
+		_borrow(Gen4Pics.TRAINERS, 0, each, number, int(row["like"]))
 	else:
 		_laid[[Gen4Pics.TRAINERS, number * each]] = _sheet.bind(row["pic"], PokeContentArt.has_shades(row))
 		_laid[[Gen4Pics.TRAINERS, number * each + 1]] = _palette.bind(PokeContentArt.colours(row["palette"]))

@@ -577,7 +577,7 @@ func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened 
 	if _gen4_files == null:
 		_gen4_files = Gen4Files.open(directory)
 		if _gen4_files_added:
-			Gen4Code.of(&"gen4/gen4_added").lay(self, _gen4_files, _overlay)
+			Gen4Code.part(&"added", generation).lay(self, _gen4_files, _overlay)
 	return _gen4_files
 
 

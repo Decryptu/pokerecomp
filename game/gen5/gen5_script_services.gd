@@ -79,9 +79,8 @@ func cmd_day_care_call_mon_select(_context: Gen5ScriptContext, values: PackedInt
 
 
 func _lessons(mon: Dictionary, tutor: int) -> int: ## The move, or 0.
-	var bits: int = Gen5Mon.record(field.data, mon.species, mon.form).tutors[0]
 	for bit: int in TAUGHT[tutor]:
-		if bits >> bit & 1 != 0:
+		if Gen5Mon.is_taught(field.data, mon, 0, bit, TAUGHT[tutor][bit]):
 			return TAUGHT[tutor][bit]
 	return 0
 

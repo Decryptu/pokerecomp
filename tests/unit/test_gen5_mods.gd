@@ -73,6 +73,21 @@ func test_a_mods_move_has_what_it_leaves_out() -> void:
 	assert_eq(data.move(number)["name"], "????????", "its mod is gone")
 
 
+func test_a_mods_species_is_numbered_as_generation_5_does() -> void:
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	var data := Shelf.new()
+	var number: int = host.first_content_number()
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_TYPE, &"mod", number, {"name": "Plasma", "like": &"electric"})["ok"])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, &"mod", number, {"name": "Emberkit", "like": 37, "types": [&"fire"], "teachable": [TACKLE],
+		"evolutions": [{"method": &"level", "parameter": 20, "target": 38}, {"method": &"item", "parameter": 82, "target": 38}], "dex": {"height": 200, "weight": 220}})["ok"])
+	var row: Dictionary = data.species(number)
+	assert_eq([data.type_like(number), row["types"], data.species_like(number), row["weight"], row["height"]], [Gen5Names.Type.ELECTRIC, [Gen5Names.Type.FIRE, Gen5Names.Type.FIRE], 37, 100, 6])
+	assert_eq(data.evolutions(number).map(func(way: Dictionary) -> int: return Gen4Mon.evolution_method(data, way)), [Gen4Mon.Evolve.LEVEL, Gen4Mon.Evolve.ITEM])
+	assert_true(Gen5Mon.is_taught(data, {"species": number, "form": 0}, 0, 0, TACKLE))
+	assert_false(Gen5Mon.is_taught(data, {"species": number, "form": 0}, 0, 0, SPORE))
+	assert_eq(host.register_content(Gen2ContentOverlay.KIND_MOVE, &"mod", number, {"name": "Haze", "type": &"mystery"})["reason"], &"unknown_content_word")
+
+
 func test_a_mods_battle_stands_in_and_the_engine_settles_its_answer() -> void:
 	Gen2ModHost.instance().register_battle_takeover(&"mod", Duels.new())
 	var own: Dictionary = _mon(9, TACKLE)

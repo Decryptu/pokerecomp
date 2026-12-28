@@ -100,7 +100,7 @@ func price(item: int) -> int:
 
 
 func name_of(item: int, count: int = 1) -> String:
-	return data.gen4_names(&"move_names")[item] if kind == Kind.MOVES else super(item, count)
+	return Gen4Records.move_name(data, item) if kind == Kind.MOVES else super(item, count)
 
 
 func description(item: int) -> String:
@@ -123,7 +123,7 @@ func pupils(move: int) -> Array[int]: ## Whose places in the party a tutor can t
 	var out: Array[int] = []
 	for place: int in state.party.size():
 		var mon: Dictionary = state.party[place]
-		if not mon.get("egg", false) and int(Gen5Mon.record(data, mon.species, mon.form).tutors[_word]) >> _bits[move] & 1:
+		if not mon.get("egg", false) and Gen5Mon.is_taught(data, mon, _word, _bits[move], move):
 			out.append(place)
 	return out
 

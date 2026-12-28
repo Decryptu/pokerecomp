@@ -289,3 +289,9 @@ static func trainer_party(data: GameData, number: int, trainer: Dictionary = dat
 		mon["friendship"] = 0 if FRUSTRATION in mon["moves"] else MAX_FRIENDSHIP
 		out.append(mon)
 	return out
+
+
+static func is_taught(data: GameData, mon: Dictionary, word: int, bit: int, move: int) -> bool: ## By a tutor, whose list of species has [param bit] of `tutors`' [param word] for [param move].
+	var row: Dictionary = record(data, int(mon["species"]), int(mon["form"]))
+	var words: Array = row.get("tutors", [])
+	return word < words.size() and int(words[word]) >> bit & 1 != 0 or move in row.get("teachable", [])

@@ -51,6 +51,16 @@ static func texts(id: StringName, files: Gen4Files, name: StringName) -> PackedS
 	return Gen5Text.bank(files.member(&"msg", bank_number(id, name)))
 
 
+static func word(data: GameData, bank: StringName, index: int) -> String: ## One of a bank of names, with those of mods past its end.
+	match bank:
+		&"move_names": return Gen4Records.move_name(data, index)
+		&"species_names": return Gen4Records.species_name(data, index)
+		&"type_names": return Gen4Records.type_name(data, index)
+		&"item_names": return Gen4Records.item_text(data, index)
+	var names: PackedStringArray = data.gen4_names(bank)
+	return names[index] if index < names.size() else ""
+
+
 static func eye_song(files: Gen4Files, trainer_class: int) -> int: ## Heard when one of the class sees the player.
 	var pairs: PackedByteArray = Gen5Tables.of(files, &"trainer_music")
 	for at: int in range(0, pairs.size(), 4):
