@@ -378,8 +378,8 @@ func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generati
 	return catalog() as Gen3WorldCatalog if generation == RomRegistry.GEN3 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
-func gen4_sites() -> Gen2WorldCatalog: # The same for Generation 4: a `Gen4WorldCatalog`.
-	return catalog() if generation == RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
+func gen4_sites() -> Gen2WorldCatalog: # The same from Generation 4 on: a `Gen4WorldCatalog`.
+	return catalog() if generation >= RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
 func gen4_site(kind: StringName, index: int) -> Dictionary: # The site of a table's row as mods leave it; empty while none moves any.
