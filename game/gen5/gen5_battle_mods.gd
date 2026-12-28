@@ -25,8 +25,8 @@ func _font() -> Gen4Font:
 	return Gen5Font.of(_data())
 
 
-func _inks() -> PackedByteArray:
-	return Gen5Font.colours_of(_data(), Gen5Font.Colours.TALK)
+func _inks(screen: int) -> PackedByteArray: ## White over the dark panel.
+	return Gen5Font.colours_of(_data(), Gen5Font.Colours.TALK if screen == 0 else Gen5Font.Colours.WINDOW)
 
 
 func _line(text: String) -> Array[Dictionary]:

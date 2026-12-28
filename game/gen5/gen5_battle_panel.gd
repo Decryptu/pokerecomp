@@ -678,7 +678,7 @@ static func _led(buttons: Gen5PanelButtons, at: int, before: int, hit: int) -> i
 
 
 func stage() -> String: ## As mods call what is asked.
-	return {Screen.COMMAND: "root", Screen.MOVES: "move"}.get(_screen, "") if _waits else ""
+	return {Screen.COMMAND: "main", Screen.MOVES: "move"}.get(_screen, "") if _waits else ""
 
 
 func pointed() -> int: ## The stop the cursor is at.

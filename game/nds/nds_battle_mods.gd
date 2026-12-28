@@ -36,7 +36,7 @@ func _font() -> Gen4Font:
 	return Gen4Font.of(_data())
 
 
-func _inks() -> PackedByteArray:
+func _inks(_screen: int) -> PackedByteArray:
 	return Gen4Font.text_colours(_data())
 
 
@@ -88,7 +88,7 @@ func _open_notes() -> void:
 	for screen: Gen4Surface in [page.top, page.bottom] if _notes.is_empty() else []:
 		var window := Gen4Window.new(Vector2i(GRID.x, SCREEN))
 		window.palette = Gen4Palette.new(Gen4Palette.ROW)
-		window.palette.put(_inks())
+		window.palette.put(_inks(_notes.size()))
 		window.z_index = OVER
 		screen.add_child(window)
 		_notes.append(window)
