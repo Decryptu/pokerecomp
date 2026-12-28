@@ -19,6 +19,7 @@ var _game: StringName
 var _types: PackedByteArray
 var _terrain: Gen5Terrain
 var _zones: Gen5FieldLands
+var _later: Dictionary[int, Array] = {} ## Land to those that an event of the story puts in its place.
 var _rails: Dictionary[int, Gen5Rails] = {}
 var homes: Dictionary[int, int] = {} ## `scr_seq` member to the zone whose own it is.
 
@@ -48,8 +49,15 @@ func side_of(number: int) -> int: ## Squares of a block of that zone.
 	return _types.decode_u32(int(_maps[number]["header"]["type"]) * Gen5FieldGround.TYPE_ROW) >> 16
 
 
-func _matrix(_files: Gen4Files, number: int, member: int) -> Gen4Matrix:
+func _matrix(files: Gen4Files, number: int, member: int) -> Gen4Matrix:
 	var from: Gen5Matrix = _zones.matrix(member, 0)
+	for event: int in Gen5Matrix.EVENT_MARKS.size() if Gen5Matrix.changes(files, member) else 0:
+		var state := Gen5State.new()
+		Gen5Matrix.mark(state, event, true)
+		var then: Gen5Matrix = Gen5Matrix.of(files, member, 0, _game in [RomRegistry.WHITE, RomRegistry.WHITE2], state)
+		for at: int in mini(from.lands.size(), then.lands.size()):
+			if from.lands[at] != then.lands[at] and Gen4Matrix.NO_LAND not in [from.lands[at], then.lands[at]] and then.lands[at] not in _later.get_or_add(from.lands[at], []):
+				_later[from.lands[at]].append(then.lands[at])
 	var parts: int = side_of(number) / SIDE
 	if parts == 1:
 		return from
@@ -83,12 +91,15 @@ func _survey(files: Gen4Files, member: int) -> Array:
 	if member != RAIL_LAND:
 		kinds.fill(WALL)
 		var part: int = member >> CUT
-		var land: Gen5Land = Gen5Land.parse(files.member(&"land_data", member & (1 << CUT) - 1))
+		var number: int = member & (1 << CUT) - 1
+		var lands: Array = ([number] + _later.get(number, [])).map(func(one: int) -> Gen5Land: return Gen5Land.parse(files.member(&"land_data", one)))
 		var side: int = SIDE * maxi(part >> 8, 1)
 		var corner := Vector2i(part & 0xF, part >> 4 & 0xF) * SIDE
 		for at: int in SQUARES:
-			var levels: Array[Vector2i] = _levels_at(land, side, corner + Vector2i(at % SIDE, at / SIDE))
-			_tell(levels, at, behaviours, kinds, heights, layers)
+			for land: Gen5Land in lands:
+				var levels: Array[Vector2i] = _levels_at(land, side, corner + Vector2i(at % SIDE, at / SIDE))
+				if land == lands[0] or kinds[at] == WALL:
+					_tell(levels, at, behaviours, kinds, heights, layers)
 	return [behaviours, kinds, heights, layers]
 
 
@@ -103,7 +114,7 @@ func _levels_at(land: Gen5Land, side: int, cell: Vector2i) -> Array[Vector2i]: #
 
 
 func _tell(levels: Array[Vector2i], at: int, behaviours: PackedByteArray, kinds: PackedByteArray, heights: PackedInt32Array, layers: Dictionary) -> void:
-	var open: Array[Vector2i] = levels.filter(func(level: Vector2i) -> bool: return not Gen5FieldTiles.shut(level.y) and not Gen5FieldTiles.LEDGES.has(Gen5FieldTiles.kind(level.y)))
+	var open: Array[Vector2i] = levels.filter(func(level: Vector2i) -> bool: return _crossed(level.y))
 	var one: Vector2i = open[-1] if not open.is_empty() else levels[-1] if not levels.is_empty() else Vector2i(0, Gen5FieldTiles.NOWHERE)
 	behaviours[at] = _behaviour(Gen5FieldTiles.kind(one.y))
 	heights[at] = one.x
@@ -115,6 +126,11 @@ func _tell(levels: Array[Vector2i], at: int, behaviours: PackedByteArray, kinds:
 		if _square_kind(open[0].y) & ~APART == WATER and kinds[at] & ~APART == PLAIN:
 			behaviours[at] = UNDER_BRIDGE
 		kinds[at] |= APART
+
+
+static func _crossed(square: int) -> bool: ## On foot or by water, whose edges are leapt over.
+	var what: int = Gen5FieldTiles.kind(square)
+	return what in Gen5FieldTiles.SURF_EDGES or not Gen5FieldTiles.shut(square) and not Gen5FieldTiles.LEDGES.has(what)
 
 
 static func _behaviour(what: int) -> int:
