@@ -102,6 +102,7 @@ func _open_other(kind: Gen5Shortcuts.Kind) -> void:
 		Gen5Shortcuts.Kind.OPTIONS: open(&"options")
 		Gen5Shortcuts.Kind.PARTY: _party({})
 		Gen5Shortcuts.Kind.XTRANSCEIVER: _open(Gen5CallPage.new(_screen().field), _back)
+		Gen5Shortcuts.Kind.MEDAL_BOX: _medal_box(_back)
 		_: _back({})
 
 
@@ -275,10 +276,20 @@ func _after_bag(result: Dictionary) -> void:
 		_write(result, _hold)
 	elif result.get("action", &"") == &"use" and item == TOWN_MAP:
 		_town_map(-1, func(_answer: Dictionary) -> void: _bag({}))
+	elif result.get("action", &"") == &"use" and Gen5Shortcuts.of_item(item) == Gen5Shortcuts.Kind.MEDAL_BOX:
+		_medal_box(func(_answer: Dictionary) -> void: _bag({}))
 	elif result.get("action", &"") == &"use" and _calls(item):
 		_open(Gen5CallPage.new(_screen().field), func(_answer: Dictionary) -> void: _bag({}))
 	else:
 		_back({})
+
+
+func _medal_box(then: Callable) -> void: ## An empty one does not open.
+	var lower: Gen5LowerScreen = _screen()
+	if Gen5MedalCase.new(lower.page.data, lower.field.state).total() == 0:
+		then.call({})
+	else:
+		_open(Gen5MedalBoxPage.new(lower.page.data, lower.field.state, lower.by_pen), then)
 
 
 func _calls(item: int) -> bool: ## In Black and White the Xtransceiver only reaches other consoles.

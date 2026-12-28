@@ -55,7 +55,6 @@ const HELD_ROW: int = 2
 const RANK_AT := Vector2i(224, 80)
 const RANK_COLOURS := Vector2i(12, 2)
 const RANK_PACE: int = 0x200
-const TOP_RANK: int = 4
 const CURTAIN := Vector2i(3, 4) ## The [Gen4Wipe] that uncovers and the one that covers.
 const CURTAIN_STEPS: int = 3
 const FULL: float = 4096.0
@@ -160,8 +159,8 @@ func _open_icons() -> void:
 	for index: int in 2:
 		_arrows.append(_icon(Look.UP + index, Vector2i(ARROWS.x, ARROWS[1 + index]), 1))
 	if Gen5Medals.how_many(state, Gen5Medals.Status.OBTAINED) > 0:
-		var rank: int = mini(Gen5Medals.rank(state), TOP_RANK)
-		_front.append(_icon(Look.RANK + rank + int(rank == TOP_RANK and data.id != &"black2"), RANK_AT, 1))
+		var rank: int = mini(Gen5Medals.rank(state), Gen5Medals.TOP_RANK)
+		_front.append(_icon(Look.RANK + rank + int(rank == Gen5Medals.TOP_RANK and data.id != &"black2"), RANK_AT, 1))
 		var colours: PackedByteArray = Nds2d.palette(files.unpacked(ARCHIVE, _common.icon_colours))
 		var part := func(row: int) -> PackedByteArray:
 			var from: int = (row * Gen4Palette.ROW + RANK_COLOURS.x) * 4
