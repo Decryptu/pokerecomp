@@ -28,7 +28,8 @@ var _held: bool = false
 var _follows: bool = false ## The cursor was once out of sight while the slider moved, and stays on the first row.
 
 
-func _init(surface: Gen4Surface, data: GameData, number: int, items: Array, place: Vector2i, pen: bool, wide: bool = false) -> void: ## [param place] is a scroll and a cursor.
+func _init(surface: Gen4Surface, data: GameData, number: int, items: Array, place: Vector2i, pen: bool,
+		wide: bool = false) -> void: ## [param place]: scroll, cursor.
 	var columns: Vector2i = WIDE_COLUMNS if wide else COLUMNS
 	_rise = 0 if wide else RISE
 	_items = items

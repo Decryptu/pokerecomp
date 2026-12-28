@@ -4,7 +4,8 @@ extends RefCounted
 ## Plays the scripts of a battle's animations (`btlv_effvm.c`): a move's by its number, the view's own from [constant EFFECTS] on.
 
 enum Has { TARGET, VARIANT, POWER, SHAKES, CAUGHT, CRITICAL, ITEM } ## What it is played with, as a script's variables have it from [constant GIVEN] on.
-enum Wait { ALL, CAMERA, PARTICLES, FIGHTERS, TRAINERS, BACKCLOTH, GROUNDS, SCENERY, STAGE, COLOURS, SOUNDS, SOUND_1, SOUND_2, SOUND_4, SOUND_3, SOUND_0, CRY, WINDOW, SHIMMER, WAVE }
+enum Wait { ALL, CAMERA, PARTICLES, FIGHTERS, TRAINERS, BACKCLOTH, GROUNDS, SCENERY, STAGE, COLOURS, SOUNDS, SOUND_1, SOUND_2, SOUND_4, SOUND_3, SOUND_0, CRY,
+	WINDOW, SHIMMER, WAVE }
 enum Fades { GROUNDS, SCENERY, STAGE, BACKCLOTH, ALL }
 enum Hides { STAGE, SCENERY, BACKCLOTH, FIRST_SIDE, SECOND_SIDE }
 enum Veil { SHOW, HIDE, TURN, KEEP_AND_HIDE, GIVE_BACK, GIVE_ALL_BACK }
@@ -36,24 +37,31 @@ const VALUE: int = 16
 const BALL_OF_ATTACKER: int = 9
 const NONE_BALL: int = 4
 const LAST_BALL: int = 25
-const FACTS: Dictionary[int, StringName] = {0: &"weight", 20: &"shiny", 29: &"floats", 44: &"stops", 58: &"of_n", 67: &"famous"} ## Eight positions' each, then the attacker's.
+const FACTS: Dictionary[int, StringName] = {0: &"weight", 20: &"shiny", 29: &"floats", 44: &"stops", 58: &"of_n",
+	67: &"famous"} ## By position, then the attacker's.
 const POSITIONS: int = 8
 const Who := Gen5EffectTargets.Who
 const OPS: Array[Array] = [ ## Whose, which method, and how many words follow.
 	[&"camera", &"go_to", 5], [&"camera", &"go", 10], [&"camera", &"turn", 6], [&"camera", &"shake", 6], [&"", &"_set_mode", 2], [&"camera", &"keep", 0],
-	[&"emitters", &"load_file", 1], [&"emitters", &"add", 11], [&"emitters", &"add_there", 15], [&"emitters", &"add_on_screen", 11], [&"emitters", &"add_all", 10], [&"emitters", &"delete", 1],
-	[&"emitters", &"send", 11], [&"emitters", &"send_from", 13], [&"emitters", &"send_on_screen", 11], [&"emitters", &"send_from_on_screen", 13], [&"emitters", &"circle", 10],
+	[&"emitters", &"load_file", 1], [&"emitters", &"add", 11], [&"emitters", &"add_there", 15], [&"emitters", &"add_on_screen", 11],
+	[&"emitters", &"add_all", 10], [&"emitters", &"delete", 1],
+	[&"emitters", &"send", 11], [&"emitters", &"send_from", 13], [&"emitters", &"send_on_screen", 11], [&"emitters", &"send_from_on_screen", 13],
+	[&"emitters", &"circle", 10],
 	[&"emitters", &"circle_on_screen", 10],
-	[&"", &"_move", 7], [&"", &"_circle", 9], [&"", &"_shake", 6], [&"", &"_stretch", 7], [&"", &"_rotate", 6], [&"", &"_clear", 6], [&"", &"_coarsen", 6], [&"", &"_blink", 4], [&"", &"_hold", 2],
+	[&"", &"_move", 7], [&"", &"_circle", 9], [&"", &"_shake", 6], [&"", &"_stretch", 7], [&"", &"_rotate", 6], [&"", &"_clear", 6], [&"", &"_coarsen", 6],
+	[&"", &"_blink", 4], [&"", &"_hold", 2],
 	[&"", &"_fade_fighters", 5], [&"", &"_veil", 2], [&"", &"_shade", 2], [&"", &"_stretch_shadow", 7],
 	[&"", &"_remove", 1], [&"", &"_set_trainer", 5], [&"", &"_move_trainer", 8], [&"", &"_play_trainer", 2], [&"", &"_remove_trainer", 1],
-	[&"", &"_hang", 1], [&"", &"_move_backcloth", 6], [&"", &"_ripple", 6], [&"", &"_shimmer", 2], [&"", &"_hang_before", 1], [&"", &"_see_through", 6], [&"", &"_fade", 5], [&"", &"_hide", 2],
+	[&"", &"_hang", 1], [&"", &"_move_backcloth", 6], [&"", &"_ripple", 6], [&"", &"_shimmer", 2], [&"", &"_hang_before", 1], [&"", &"_see_through", 6],
+	[&"", &"_fade", 5], [&"", &"_hide", 2],
 	[&"", &"_open_window", 7],
 	[&"actors", &"add", 7], [&"actors", &"move", 7], [&"actors", &"resize", 7], [&"actors", &"play", 2], [&"actors", &"fade", 5], [&"actors", &"remove", 1],
 	[&"", &"_show_boxes", 2], [&"sounds", &"play", 9], [&"sounds", &"stop", 1], [&"sounds", &"pan", 8], [&"sounds", &"slide", 9],
-	[&"", &"_wait", 1], [&"", &"_wait_ticks", 1], [&"", &"_set_yield", 1], [&"", &"_if", 4], [&"", &"_if_variable", 4], [&"", &"_if_standing", 3], [&"", &"_set_value", 1], [&"", &"_load_value", 1],
+	[&"", &"_wait", 1], [&"", &"_wait_ticks", 1], [&"", &"_set_yield", 1], [&"", &"_if", 4], [&"", &"_if_variable", 4], [&"", &"_if_standing", 3],
+	[&"", &"_set_value", 1], [&"", &"_load_value", 1],
 	[&"", &"_set_variable", 2], [&"", &"_set_doll", 3], [&"", &"_transform", 0], [&"sounds", &"cry", 7], [&"", &"_set_ball", 1], [&"actors", &"add_ball", 6],
-	[&"", &"_call", 3], [&"", &"_return", 0], [&"", &"_jump", 1], [&"", &"_wait_outside", 0], [&"", &"_change", 1], [&"", &"_give_side_back", 1], [&"", &"_reverse", 1], [&"", &"_end", 0],
+	[&"", &"_call", 3], [&"", &"_return", 0], [&"", &"_jump", 1], [&"", &"_wait_outside", 0], [&"", &"_change", 1], [&"", &"_give_side_back", 1],
+	[&"", &"_reverse", 1], [&"", &"_end", 0],
 ]
 
 var view: Gen5BattleView
@@ -314,6 +322,11 @@ func _own_variable(id: int) -> int:
 		17: return attacker
 		18: return int(view.hidden(attacker))
 		19: return attacker & 1
+	return _of_battle(id)
+
+
+func _of_battle(id: int) -> int:
+	match id:
 		38: return int(view.multi)
 		39: return view.arena.style
 		53: return int(scaled)

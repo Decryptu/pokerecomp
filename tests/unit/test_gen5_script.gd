@@ -34,11 +34,11 @@ func test_a_trigger_comes_before_the_warp_under_it() -> void:
 	here.close()
 
 
-func test_a_warp_pad_leaves_the_player_facing_as_a_variable_says() -> void:
+func test_a_warp_pad_that_is_told_a_variable_turns_the_player_south() -> void:
 	var way: int = 0x8021
-	var on: Array = [trigger(WAY_IN, 1, MARK)]
+	var on: Array = [trigger(Vector2i(6, 6), 1, MARK)]
 	var here: Gen5Field = field(cartridge(RomRegistry.BLACK2, [[["player_get_direction", way], ["map_change_warp_pad", YARD, 5, 4, way], ["end"]]], [], events([], [], on)))
-	Gen4FieldTest.walk(here, PokeButton.DOWN, 8)
+	Gen4FieldTest.walk(here, PokeButton.RIGHT, 14)
 	Gen4FieldTest.run(here)
 	assert_eq([here.zone, here.player.body.grid(), here.player.body.facing], [YARD, Vector3i(5, 0, 4), Gen4Object.Way.SOUTH])
 	here.close()

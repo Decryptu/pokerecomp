@@ -1,8 +1,6 @@
 class_name Gen5PokedexTabs
 extends RefCounted
-
-## The bar under a Pokémon's details in the Pokédex (`zukan_detail_touchbar.c`): a tab for each page and
-## the arrows to its neighbours, or the buttons that a page has of its own.
+## The bar under a Pokémon's details in the Pokédex (`zukan_detail_touchbar.c`): the pages' tabs, or a page's own buttons.
 
 enum Page { INFO, AREA, CRY, FORMS }
 const TAB: int = 20 ## The first of the tabs among the bar's buttons, one for each [enum Page];

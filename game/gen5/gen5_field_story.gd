@@ -87,7 +87,7 @@ func _finish_second(repeat: bool) -> void:
 	await _fade_away()
 	await _screen("hall_of_fame")
 	if not repeat:
-		await _screen("unova_link", {"key": "challenge" if _field.data.id == RomRegistry.BLACK2 else "easy"})
+		await _screen("unova_link", {"key": Gen5Keys.final_key(_field.data.id)})
 		await _field.wait(PAUSE)
 	_field.host.run_at_once(AFTER_HALL)
 	await _screen("save_after", {"league": repeat})

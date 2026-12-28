@@ -65,7 +65,8 @@ func _open_entry() -> void:
 	window(top, Gen5PokedexEntry.FRONT, TITLE_AREA, Gen5PokedexEntry.TEXT_INK, Gen5PokedexEntry.INK_ROW).write_centred(font, texts[TITLE], TITLE_Y)
 	_plain.put(top.colours.bytes)
 	var row: int = Gen4Palette.ROW
-	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4, (number * row + GLOW.x + GLOW.y) * 4))
+	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4,
+		(number * row + GLOW.x + GLOW.y) * 4))
 	_glow = Gen5Blink.new(_plain, row + GLOW.x, sets[0], sets[1])
 	_shadow = _put_shadow()
 

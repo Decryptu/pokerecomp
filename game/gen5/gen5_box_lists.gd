@@ -1,8 +1,6 @@
 class_name Gen5BoxLists
 extends RefCounted
-
-## What the open box's name leads to on Unova's box screen: going to another box, its wallpaper and
-## its name.
+## What the open box's name leads to on Unova's box screen: another box, its wallpaper and its name.
 
 const Word := Gen5BoxPanels.Word
 const Place := Gen5BoxGrid.Place
@@ -103,9 +101,6 @@ func _point() -> void:
 		page.hand.hide()
 
 
-# To another box.
-
-
 func _jump() -> void:
 	page.sound(Gen5BoxPage.SLIDE)
 	page.list.open()
@@ -157,9 +152,6 @@ static func visit(page_shown: Gen5BoxPage, row: int) -> void: ## The box on [par
 		page_shown.list.name_row(Gen5BoxPage.NOBODY)
 		await page_shown.change_box(Gen5Storage.direction(page_shown.storage.current, box, page_shown.storage.total()), box)
 	page_shown.list.name_row(row)
-
-
-# The wallpaper.
 
 
 func _themes() -> void:

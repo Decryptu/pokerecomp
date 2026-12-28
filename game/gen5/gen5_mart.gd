@@ -1,8 +1,6 @@
 class_name Gen5Mart
 extends Gen5Counter
-
-## Buying at a counter of Unova (`scrcmd_shop.c`), once the clerk has asked what is wanted: the camera goes
-## aside, the goods are chosen from, and it comes back. A tutor of the sequels ends with who is to learn.
+## Buying at a counter of Unova (`scrcmd_shop.c`), once the clerk has asked what is wanted.
 
 const Text = Gen5MartView.Text
 const Kind = Gen4MartGoods.Kind
@@ -120,9 +118,6 @@ func _buy() -> void:
 			_say(Text.PREMIER, {}, _back_to_goods)
 		else:
 			_back_to_goods())
-
-
-# A tutor's pupil.
 
 
 func _choose_pupil() -> void:

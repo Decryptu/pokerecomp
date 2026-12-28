@@ -1,8 +1,6 @@
 class_name Gen5NamingKeys
 extends RefCounted
-
-## The four keyboards of Generation 5's naming screen (`namein.c`): what is on each place, where that
-## is on the screen, and where the cursor goes from there. Three have thirteen columns, one is a QWERTY.
+## The four keyboards of Generation 5's naming screen (`namein.c`): what is on each place, and where the cursor goes from there.
 
 enum Board { UPPER, LOWER, SYMBOLS, QWERTY }
 enum Cap { NONE, CHARACTER, UPPER, LOWER, SYMBOLS, QWERTY, DELETE, OK, SHIFT, SPACE } ## What a key is; the four boards in their order.

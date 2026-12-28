@@ -3,7 +3,7 @@ extends RefCounted
 
 ## The particles of a battle's animations: the open files, and where what comes out of them goes (`BattleViewEffectVM_InitEmitter`).
 
-enum At { THERE = 8, ATTACKER, ATTACKER_TURNED, DEFENDER, DEFENDER_TURNED, ATTACKER_SEEN, PAIR, PAIR_AHEAD = 18 } ## After the eight positions; the last two begin four places each of a double battle.
+enum At { THERE = 8, ATTACKER, ATTACKER_TURNED, DEFENDER, DEFENDER_TURNED, ATTACKER_SEEN, PAIR, PAIR_AHEAD = 18 } ## The last two begin four places each.
 enum Seen { ON_STAGE, TURNED, ON_SCREEN, FROM_SCREEN } ## Whether it is let out on the stage or on the flat screen before it.
 enum Way { STILL, STRAIGHT, ARC, LATE_ARC, BACK, WAVE_UP, WAVE_ACROSS }
 const ARCHIVE: StringName = &"battle_particles"
@@ -53,7 +53,8 @@ class Order: ## What a script says of one.
 
 	func copied(place: int) -> Order: ## The same from and to [param place].
 		var out := Order.new()
-		for property: StringName in [&"from_there", &"to_there", &"by", &"turned", &"seen", &"way", &"ticks", &"height", &"turns", &"radius", &"life", &"scale", &"speed"]:
+		for property: StringName in [&"from_there", &"to_there", &"by", &"turned", &"seen", &"way", &"ticks", &"height", &"turns", &"radius", &"life", &"scale",
+			&"speed"]:
 			out.set(property, get(property))
 		out.from = place
 		out.to = place
@@ -369,7 +370,7 @@ static func about(axis: Vector3, angle: float) -> Basis: ## `MTX_RotAxis43`, whi
 	return out
 
 
-static func _point_at(emitter: NdsParticles.Emitter, way: Vector3, turned: bool) -> void: ## Its particles are drawn there, and its axis is turned level that way.
+static func _point_at(emitter: NdsParticles.Emitter, way: Vector3, turned: bool) -> void: ## Its axis is turned level that way.
 	emitter.aimed = true
 	emitter.aim = way
 	var level: Vector3 = Vector3(emitter.axis.x, 0.0, emitter.axis.z).normalized()

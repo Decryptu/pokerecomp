@@ -28,6 +28,7 @@ var _walls: Array[int] = []
 
 
 func enter() -> void:
+	mirrored_by = 8
 	tower = Gen5Tower.new(field.data, field.state)
 	lay(MODELS, 1 - tower.city())
 	for thing: Gen5Thing in things:

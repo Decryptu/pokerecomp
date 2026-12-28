@@ -1,8 +1,6 @@
 class_name Gen5PokedexSearch
 extends RefCounted
-
-## What the Pokédex searches for, and the search (`zukan_search_engine.c`): the lists in each order name a
-## species once for each of its forms, of which the one that stands for it counts.
+## What the Pokédex searches for (`zukan_search_engine.c`): its lists name a species once for each of its forms.
 
 enum About { ORDER, NAME, TYPE, COLOUR, SHAPE }
 const ARCHIVE: StringName = &"zukan_data"

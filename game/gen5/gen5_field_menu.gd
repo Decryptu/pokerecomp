@@ -1,8 +1,6 @@
 class_name Gen5FieldMenu
 extends RefCounted
-
-## The menu of the X button on the lower screen (`fieldmenu.c`): it rolls in from below and out again, and
-## is chosen from with the pen or the pad. [method step] tells the entry chosen, or [constant CLOSE].
+## The menu of the X button on the lower screen (`fieldmenu.c`). [method step] tells the entry chosen, or [constant CLOSE].
 
 const CLOSE: StringName = &"close"
 const NONE: StringName = &""

@@ -78,6 +78,9 @@ func test_a_big_boulder_is_found_on_each_of_its_squares() -> void:
 	crowd.list.append(boulder)
 	for square: Vector2i in [Vector2i(5, 5), Vector2i(6, 5), Vector2i(5, 4), Vector2i(6, 4)]:
 		assert_eq(crowd.at(Vector3i(square.x, 0, square.y)), boulder)
+		assert_false(crowd.filled(Vector3i(square.x, 0, square.y)))
+	crowd.fill_hole(boulder)
+	assert_true(crowd.filled(Vector3i(6, 0, 4)))
 	assert_null(crowd.at(Vector3i(7, 0, 5)))
 
 

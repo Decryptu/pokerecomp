@@ -1,8 +1,6 @@
 class_name Gen5Dex
 extends RefCounted
-## What the Pokédex holds, over [member Gen4State.dex_seen] and [member Gen4State.dex_caught]. `extra.dex`
-## keeps the rest: `obtained`, `national`, `habitats`, `mode` and `last`, where its list was left, `spinda`,
-## the personality of the first, and in `met` a row for each species with the numbers of [enum Row].
+## What the Pokédex holds beside [member Gen4State.dex_seen] and `dex_caught`: `extra.dex`, whose `met` has a row of [enum Row] for each species.
 
 enum Mode { REGIONAL, NATIONAL, HABITAT }
 enum Row { KINDS, FORMS, SHINY_FORMS, SHOWN_KIND, SHOWN_FORM, LANGUAGES } ## The first three and the last have a bit for each.

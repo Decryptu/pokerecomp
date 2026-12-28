@@ -1,8 +1,6 @@
 class_name Gen5Balloon
 extends Node2D
-
-## The white shapes behind a speech window: the tail from the speaker to its frame and, while the
-## window opens, the window itself growing out of the speaker's end of it.
+## The white shapes behind a speech window: its tail, and the window itself while it grows out of the speaker's end.
 
 const STEPS: int = 8 ## That it opens over.
 const TAIL_BASE := Vector2i(64, 16) ## From the frame's end, and its width.

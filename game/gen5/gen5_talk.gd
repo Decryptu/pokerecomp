@@ -1,8 +1,6 @@
 class_name Gen5Talk
 extends RefCounted
-
-## What scripts put over the top screen of the page they run on: speech balloons with a tail to
-## whoever speaks, plain and system messages, signs, plaques, choices and small windows beside them.
+## What scripts put over the top screen of the page they run on: balloons, messages, signs, plaques, choices.
 
 enum Kind { NONE, BALLOON, PLAIN, SYSTEM, SIGN, PLAQUE }
 enum Place { AUTO, TOP, BOTTOM, TOP_LEFT, BOTTOM_LEFT, TOP_RIGHT, BOTTOM_RIGHT } ## A script's own numbers.

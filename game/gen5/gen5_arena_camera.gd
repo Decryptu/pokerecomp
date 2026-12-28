@@ -50,7 +50,7 @@ func set_at(to_eye: Vector3i, to_aim: Vector3i) -> void:
 	look()
 
 
-func go(to_eye: Vector3i, to_aim: Vector3i, frames: int, wait: int, brake: int) -> void: ## [param brake] is how many steps from now it slows down to a half, 0 for never.
+func go(to_eye: Vector3i, to_aim: Vector3i, frames: int, wait: int, brake: int) -> void: ## After [param brake] steps it slows down to a half.
 	_eye_goal = to_eye
 	_aim_goal = to_aim
 	_eye_pace = Gen5Drift.stride(eye, to_eye, frames)

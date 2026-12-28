@@ -1,6 +1,5 @@
 class_name Gen5Blink
 extends RefCounted
-
 ## `BlinkPaletteAnim`: colours that go from one set to another and back for as long as a cursor waits.
 
 const PACE: int = 0x400 ## Of a turn of 0x10000, at each vertical blank.

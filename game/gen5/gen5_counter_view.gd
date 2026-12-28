@@ -86,7 +86,8 @@ func _later() -> int:
 
 func _sprite(cells: Array[int], at: Vector2i, sequence: int, priority: int) -> Gen4Sprite:
 	var later: int = _later()
-	var out: Gen4Sprite = _screen.sprite(Gen4Cells.open(_data.gen4_files(), ARCHIVE, cells[0] + later, cells[1] + later, cells[2] + later), sequence, at, priority)
+	var out: Gen4Sprite = _screen.sprite(Gen4Cells.open(_data.gen4_files(), ARCHIVE, cells[0] + later, cells[1] + later, cells[2] + later), sequence, at,
+		priority)
 	out.speed = Gen4Sprite.SPEED
 	return out
 

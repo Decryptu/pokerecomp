@@ -1,6 +1,5 @@
 class_name Gen5Amount
 extends RefCounted
-
 ## How many of an item (`ItemMenu_UpdateQuantity`): a small box with two arrows, for the pen and the pad.
 
 const HOLD := Vector2i(15, 60) ## Steps on an arrow before the amount runs, and before it runs by tens.

@@ -29,7 +29,8 @@ var rests: bool = false
 var _texture: ImageTexture
 
 
-static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, body: PackedByteArray, act: PackedByteArray, info: PackedByteArray, palette: PackedByteArray, marked: bool = false) -> Gen5Rig:
+static func from_bytes(characters: PackedByteArray, motion: PackedByteArray, body: PackedByteArray, act: PackedByteArray, info: PackedByteArray,
+		palette: PackedByteArray, marked: bool = false) -> Gen5Rig:
 	var out := Gen5Rig.new()
 	var drawn: Dictionary = Nds2d.characters(characters)
 	var wide: int = maxi(int(drawn["width"]), 1) * Nds2d.TILE
@@ -98,7 +99,8 @@ func _read_marked(info: PackedByteArray) -> void:
 
 
 static func _cell(info: PackedByteArray, at: int) -> Array:
-	return [at + CELL / 2, at].filter(func(part: int) -> bool: return info.decode_s32(part + 8) != 0).map(func(part: int) -> Array: return _part(info, part, part != at))
+	return [at + CELL / 2, at].filter(func(part: int) -> bool: return info.decode_s32(part + 8) != 0).map(func(part: int) -> Array: return _part(info, part,
+		part != at))
 
 
 func _make_room() -> void: ## Black's Hydreigon has a part that ends below its picture.

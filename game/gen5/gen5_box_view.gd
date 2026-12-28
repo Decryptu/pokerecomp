@@ -1,8 +1,6 @@
 class_name Gen5BoxView
 extends Gen4HeartGoldStorageView
-
-## The open box on Unova's touch screen: Johto's, but for where its pictures are in the archive, and
-## that the box's name lies over the wallpaper and slides along with it.
+## The open box on Unova's touch screen: Johto's with its own pictures, and a name that slides along with the wallpaper.
 
 const NAME_TILES := Vector2i(12, 2)
 const NAME_AT := Vector2i(84, 28)
@@ -68,7 +66,7 @@ func _name(box: int, _tiles_of_paper: PackedByteArray) -> void:
 	_name_sprite.z_index = Gen4Surface.depth(3, NAME_ORDER)
 
 
-func letters(text: String, size: Vector2i, inks: Vector2i, left: int = -1, font: Gen4Font = Gen5Font.of(data)) -> Gen4Sprite: ## On [param size] tiles, in the middle of them unless [param left] is given.
+func letters(text: String, size: Vector2i, inks: Vector2i, left: int = -1, font: Gen4Font = Gen5Font.of(data)) -> Gen4Sprite:
 	var x: int = left if left >= 0 else maxi(0, size.x * Nds2d.TILE - font.text_width(text)) / 2
 	var out: Gen4Sprite = surface.sprite(Gen5Common.text_cells(font, size, [[text, x, 0]], inks), 0, Vector2i.ZERO)
 	out.row = UI_ROW

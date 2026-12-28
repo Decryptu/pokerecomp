@@ -146,8 +146,6 @@ func _mark(marks: Gen4Cells, look: Look, at: Vector2i, priority: int, order: int
 	return out
 
 
-# --- The places ---------------------------------------------------------------------------------------------
-
 func _is_hidden(place: int) -> bool:
 	return not _anywhere and map.hidden(place)
 
@@ -244,8 +242,6 @@ func _avenue_numbers() -> Array[int]: ## Its rank, those who were served and tho
 	return [int(_avenue()["rank"]), served, there]
 
 
-# --- Every step ---------------------------------------------------------------------------------------------
-
 func step(pad: Gen4Pad) -> void:
 	bottom.step_sprites()
 	if _naming and _plate.finished():
@@ -326,8 +322,6 @@ func _near(spot: Vector2i) -> int: ## The place that draws the cursor.
 			least = away
 	return found
 
-
-# --- The enlarged map ---------------------------------------------------------------------------------------
 
 func _step_button(pad: Gen4Pad) -> void:
 	if _button.sequence in [Look.LARGER_PUSHED, Look.SMALLER_PUSHED]:

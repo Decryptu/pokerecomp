@@ -1,6 +1,5 @@
 class_name Gen5LowerScreen
 extends RefCounted
-
 ## What the lower screen shows on the field: the C-Gear, the menu of the X button and its pages, or the report.
 
 enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION }
@@ -8,7 +7,7 @@ const NO_GEAR: Array[int] = [52, 75, 76] ## Zones where it is not seen: far abov
 const NO_SECOND_GEAR := Vector2i(279, 288) ## in the sequels also the Entralink and its forest, first and last.
 const BLANK_ARCHIVE: StringName = &"c_gear"
 const BLANK_LAYER: int = 2
-const BLANK: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [7, 3, 13, 6], Gen5Layout.SECOND: [2, 3, 0, 1]} ## Tiles, map, and the colours of a boy and a girl.
+const BLANK: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [7, 3, 13, 6], Gen5Layout.SECOND: [2, 3, 0, 1]} ## Tiles, map, a boy's colours, a girl's.
 const DARK_STEPS: int = 6 ## Around a page.
 const WARNING_LAYER: int = 1
 
