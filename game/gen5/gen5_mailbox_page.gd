@@ -75,7 +75,3 @@ func _leaves() -> Rect2i:
 
 func _party(how: Dictionary) -> Gen4Page:
 	return Gen5PartyPage.new(data, state, party_how.merged({"mode": Gen4PartyPage.Mode.GIVE}, true).merged(how, true))
-
-
-func _write(_paper: int, _mon: int, fits: bool) -> void:
-	_return_unwritten(fits)

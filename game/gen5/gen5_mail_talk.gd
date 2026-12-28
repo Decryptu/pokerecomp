@@ -2,9 +2,9 @@ class_name Gen5MailTalk
 extends Gen4MailTalk
 ## The same box and question in the looks of Generation 5.
 
-const TEXT_BOX := Rect2i(2, 1, 27, 4)
-const BUTTON_WIDTH: int = 10
+signal asked ## The text is out, and the answers come.
 
+var box := Rect2i(2, 1, 27, 4)
 var answers: PackedStringArray ## YES and NO.
 var _buttons: Gen5Buttons
 
@@ -13,10 +13,11 @@ func _init(data: GameData, surface: Gen4Surface, layer: int, options: Dictionary
 	super(data, surface, layer, options, question)
 	answers = names
 	_pen = true
+	wide = 10
 
 
 func _open_box() -> Gen4Window:
-	var out: Gen5Window = Gen5Window.open(_surface, _data, _layer, TEXT_BOX)
+	var out: Gen5Window = Gen5Window.open(_surface, _data, _layer, box)
 	out.dress_up(_data, Gen5Window.Edge.SYSTEM)
 	return out
 
@@ -30,7 +31,8 @@ func _print(text: String) -> Gen4Printer:
 
 func _hear(pad: Gen4Pad) -> void:
 	if _buttons == null:
-		_buttons = Gen5Buttons.new(_surface, _data, _layer, [[answers[0], 1], [answers[1], 0]], _question, BUTTON_WIDTH, true)
+		_buttons = Gen5Buttons.new(_surface, _data, _layer, [[answers[0], 1], [answers[1], 0]], _question, wide, true)
+		asked.emit()
 		return
 	var answer: int = _buttons.step(pad)
 	heard = _buttons.heard
