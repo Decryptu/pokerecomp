@@ -454,7 +454,7 @@ func _load_zone(number: int) -> void:
 	header.area = lands.area_of(zone, header.area)
 	events = Gen5Events.parse(files.member(&"zone_event", header.events))
 	events.state = state
-	player.shoes = header.running
+	player.shoes = state.flag(Gen5ScriptProgress.RUNNING_SHOES)
 	crowd.season = season()
 	camera.limits = Gen5CameraLimits.of(files, header.boundary)
 	rails.enter_zone()
