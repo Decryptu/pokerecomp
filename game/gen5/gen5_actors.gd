@@ -26,6 +26,10 @@ func _mind_of() -> Gen4ObjectMind:
 	return Gen5ActorMind.new(_state.random, actions, ground)
 
 
+func _first_var_gfx() -> int:
+	return 162
+
+
 func heed(pad: Gen4Pad, sees: Callable) -> void: ## Some people act on the player's buttons, or on seeing the player.
 	(_mind as Gen5ActorMind).pad = pad
 	(_mind as Gen5ActorMind).sees = sees
