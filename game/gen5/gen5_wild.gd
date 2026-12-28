@@ -18,6 +18,7 @@ const ELECTRIC: int = 12
 const LOUD: Array[int] = [Gen4FieldWild.Ability.ILLUMINATE, Gen4FieldWild.Ability.ARENA_TRAP, Gen4FieldWild.Ability.NO_GUARD]
 const QUIET: Array[int] = [Gen4FieldWild.Ability.STENCH, Gen4FieldWild.Ability.WHITE_SMOKE, Gen4FieldWild.Ability.QUICK_FEET]
 const HOOKS: Array[int] = [Gen4FieldWild.Ability.STICKY_HOLD, Gen4FieldWild.Ability.SUCTION_CUPS]
+const VEILS: Array[int] = [Gen4FieldWild.Ability.SAND_VEIL, Gen4FieldWild.Ability.SNOW_CLOAK]
 const SANDS: Array[int] = [Weather.SANDSTORM, Weather.LAST_SANDSTORM]
 const SNOWS: Array[int] = [Weather.FLAKES, Weather.BLIZZARD, Weather.FLUTTER]
 const HALF_THE_TIME: Dictionary[int, Lead] = {
@@ -82,8 +83,8 @@ func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 	_sharp_eyes = ability == Gen4FieldWild.Ability.COMPOUND_EYES
 	if ability == Gen4FieldWild.Ability.CUTE_CHARM and _field.below(100) < 67:
 		_lead = Lead.CHARMS
-	elif HALF_THE_TIME.has(ability) and _field.below(100) >= 50:
-		_lead = HALF_THE_TIME[ability]
+	elif not _first.is_empty() and not _sharp_eyes and ability not in VEILS and ability not in LOUD + QUIET + HOOKS and _field.below(100) >= 50:
+		_lead = HALF_THE_TIME.get(ability, Lead.NONE)
 
 
 func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
@@ -102,11 +103,14 @@ func draw() -> Array[Dictionary]:
 	if slots.is_empty():
 		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
 		slots = _table.slice(at, at + odds.size() * ROW)
-	var out: Array[Dictionary] = []
+	var rows: Array[Dictionary] = []
 	for turn: int in 2 if both else 1:
 		var row: Dictionary = _choose(slots, odds)
 		if row.species != 0 and not _kept_away(row.level):
-			out.append(create(row.species, row.level, row.form))
+			rows.append(row)
+	var out: Array[Dictionary] = []
+	for row: Dictionary in rows:
+		out.append(create(row.species, row.level, row.form))
 	return _replaced(out)
 
 
