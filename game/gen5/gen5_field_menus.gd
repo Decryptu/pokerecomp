@@ -54,7 +54,7 @@ func party_how() -> Dictionary: ## What a party page has to know of the field.
 	return {
 		"field_move": func(move: int) -> int: return REFUSED[field.uses.can(Gen5FieldUses.MOVES[move])] if Gen5FieldUses.MOVES.has(move) else 1,
 		"location": int(field.header.get("label", 0)), "day": not field.clock.night(), "hour": int(field.clock.now.call()["hour"]), "season": field.season(),
-		"evolution_place": Gen5Mon.evolution_place(field.data, field.zone),
+		"evolution_place": Gen5Mon.evolution_place(field.data, field.zone), "friendship_power": field.powers.friendship(),
 	}
 
 

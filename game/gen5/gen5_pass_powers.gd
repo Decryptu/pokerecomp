@@ -91,8 +91,8 @@ func experience(amount: int) -> int:
 	return share(Effect.LESS_EXP, share(Effect.MORE_EXP, amount))
 
 
-func friendship(gain: int) -> int:
-	return gain + int(active[Effect.BEFRIEND].value) if gain > 0 and active.has(Effect.BEFRIEND) else gain
+func friendship() -> int: ## What it adds to every gain.
+	return int(active[Effect.BEFRIEND].value) if active.has(Effect.BEFRIEND) else 0
 
 
 func phenomenon_chance(chance: int) -> int:
