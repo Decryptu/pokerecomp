@@ -14,7 +14,7 @@ const MOTIONS: Array[int] = [
 ] ## and how much further its motion is.
 const WANDERS: int = 35
 const HALF_VIEW: float = 13.0
-const FARTHEST: float = 512.0
+const DEPTHS := Vector2(1.0, 512.0) ## The nearest and the farthest seen.
 const BACKMOST: int = 3
 const BARS: Array[Rect2i] = [Rect2i(0, 0, 256, 16), Rect2i(0, 176, 256, 16), Rect2i(255, 16, 1, 160)] ## Left black.
 const SLOWNESS: int = 2
@@ -38,8 +38,7 @@ func _init(game_data: GameData, film: int, people: int, seats: int, may_leave: b
 	top.backdrop = false
 	blacken(top, BARS)
 	_view = Gen5View.over(top, BACKMOST, HALF_VIEW)
-	_view.camera.near = 1.0
-	_view.camera.far = FARTHEST
+	_view.camera.set_clip(DEPTHS)
 	_view.add(files, &"batt_obj", SETS[film], [SETS[film] + MOTIONS[film]])
 	_view.follow(files.member(ART, WANDERS))
 	audience = Gen5Audience.new(self, people, seats, FIRST_WAIT)
