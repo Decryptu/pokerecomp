@@ -12,7 +12,7 @@ static func validate(save: Gen2SaveData, data: GameData) -> Dictionary:
 		return header
 	if data.generation == RomRegistry.GEN3:
 		return Gen3SaveState.validate(save.gen3, data)
-	if data.generation == RomRegistry.GEN4:
+	if RomRegistry.is_ds(data.generation):
 		return Gen4State.validate(save.gen4, data)
 	var world_result: Dictionary = _validate_world(save.world, data)
 	if not world_result["ok"]:

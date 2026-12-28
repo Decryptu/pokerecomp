@@ -31,6 +31,7 @@ const POCKETS: Array = [ ## Of the bag something is given from: all but the lett
 
 var data: GameData
 var state: Gen4State
+var party: Array ## Whose Pokémon stand beside the boxes: the player's, but for Generation 5's Battle Box.
 var used: bool = false ## Something was done here that the Journal tells of.
 var hand: Dictionary = {}
 var hand_from_party: bool = false
@@ -42,7 +43,8 @@ var _kept: Dictionary = {} ## The save's `{current, names, wallpapers, unlocked}
 func _init(game_data: GameData, game_state: Gen4State) -> void:
 	data = game_data
 	state = game_state
-	while state.boxes.size() < Gen4State.BOXES:
+	party = state.party
+	while state.boxes.size() < state.box_total():
 		state.boxes.append([])
 	for box: Array in state.boxes:
 		while box.size() < Gen4State.BOX_SLOTS:
@@ -50,15 +52,20 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	_kept = state.extra.get_or_add("storage", {})
 	_kept.merge({"current": 0, "names": [], "wallpapers": [], "unlocked": 0})
 	_kept["names"] = names(data, state)
-	for box: int in Gen4State.BOXES:
+	for box: int in state.box_total():
 		if box >= (_kept["wallpapers"] as Array).size():
 			_kept["wallpapers"].append(box % WALLPAPERS)
 
 
+static func words_of(game_data: GameData) -> PackedStringArray:
+	var unova: StringName = Gen5Layout.family(game_data.id)
+	return game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)] if unova.is_empty() else Gen5Storage.BOX_WORDS[unova])
+
+
 static func names(game_data: GameData, game_state: Gen4State) -> Array: ## Of all boxes: the player's own, and the cartridge's for the rest.
+	var words: PackedStringArray = words_of(game_data)
 	var out: Array = (game_state.extra.get("storage", {}) as Dictionary).get("names", []).duplicate()
-	var words: PackedStringArray = game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)])
-	for box: int in range(out.size(), Gen4State.BOXES):
+	for box: int in range(out.size(), game_state.box_total()):
 		out.append(words[FIRST_NAME + box] if FIRST_NAME + box < words.size() else "")
 	return out
 
@@ -67,7 +74,11 @@ var current: int:
 	get:
 		return int(_kept["current"])
 	set(value):
-		_kept["current"] = posmod(value, Gen4State.BOXES)
+		_kept["current"] = posmod(value, total())
+
+
+func total() -> int: ## How many boxes can be gone to.
+	return state.box_total()
 
 
 func name_of(box: int) -> String:
@@ -100,15 +111,15 @@ func gifts() -> Array[int]: ## The wallpapers the player was given, as choices f
 	return out
 
 
-static func direction(from: int, to: int) -> int: ## `BoxGraphics_GetBoxMoveDirection`: the shorter way round, 1 to the right.
-	var right: int = posmod(to - from, Gen4State.BOXES)
-	return 1 if right > 0 and right < Gen4State.BOXES - right else -1
+static func direction(from: int, to: int, boxes: int = Gen4State.BOXES) -> int: ## `BoxGraphics_GetBoxMoveDirection`: the shorter way round, 1 to the right.
+	var right: int = posmod(to - from, boxes)
+	return 1 if right > 0 and right < boxes - right else -1
 
 
 func mon(place: Vector2i) -> Dictionary: ## At [param place], a box and a slot in it; `{}` where nobody is.
 	if place == HAND:
 		return hand
-	var list: Array = state.party if place.x == PARTY else state.boxes[place.x]
+	var list: Array = party if place.x == PARTY else state.boxes[place.x]
 	return list[place.y] if place.y >= 0 and place.y < list.size() else {}
 
 
@@ -129,7 +140,7 @@ static func can_fight(row: Dictionary) -> bool:
 
 
 func is_last(slot: int) -> bool: ## `BoxAppMan_OnLastAliveMon`: nobody else of the party can fight, and this one can.
-	return can_fight(mon(Vector2i(PARTY, slot))) and state.party.filter(can_fight).size() < 2
+	return can_fight(mon(Vector2i(PARTY, slot))) and party.filter(can_fight).size() < 2
 
 
 static func _attached(row: Dictionary) -> Says: ## What cannot follow a Pokémon into a box.
@@ -168,7 +179,7 @@ func comes_back(place: Vector2i) -> bool: ## `CheckLastMonWithReleaseBlockingMov
 	var needed: Array = kept.filter(func(move: int) -> bool: return _knows(mon(place), move))
 	if needed.is_empty():
 		return false
-	var all: Array = [hand] + Array(state.party)
+	var all: Array = [hand] + Array(party)
 	for box: Array in state.boxes:
 		all.append_array(box)
 	return needed.any(func(move: int) -> bool: return all.filter(func(row: Dictionary) -> bool: return _knows(row, move)).size() == 1)
@@ -199,7 +210,7 @@ func _empty(place: Vector2i) -> void:
 	if place == HAND:
 		hand = {}
 	elif place.x == PARTY:
-		state.party.remove_at(place.y)
+		party.remove_at(place.y)
 	else:
 		state.boxes[place.x][place.y] = {}
 
@@ -217,8 +228,8 @@ func put_down(place: Vector2i) -> Vector2i: ## Answers where it is: in the party
 	if place.x != PARTY:
 		state.boxes[place.x][place.y] = boxed(_calmed(row) if hand_from_party else row)
 		return place
-	state.party.append(row if hand_from_party else rested(row))
-	return Vector2i(PARTY, state.party.size() - 1)
+	party.append(row if hand_from_party else rested(row))
+	return Vector2i(PARTY, party.size() - 1)
 
 
 func swap(place: Vector2i) -> void:
@@ -226,7 +237,7 @@ func swap(place: Vector2i) -> void:
 	used = true
 	hand = mon(place)
 	if place.x == PARTY:
-		state.party[place.y] = row if hand_from_party else rested(row)
+		party[place.y] = row if hand_from_party else rested(row)
 	else:
 		state.boxes[place.x][place.y] = boxed(row)
 	hand_from_party = place.x == PARTY
@@ -272,7 +283,7 @@ static func _calmed(row: Dictionary) -> Dictionary: ## `ov14_021E61BC`: a mood s
 
 func _write_at(place: Vector2i, row: Dictionary) -> void:
 	if place.x == PARTY:
-		state.party[place.y] = row
+		party[place.y] = row
 	else:
 		state.boxes[place.x][place.y] = row
 
@@ -331,8 +342,12 @@ func hold(place: Vector2i, item: int) -> int: ## Makes it hold [param item]; ans
 	var before: int = int(row["item"])
 	used = true
 	row["item"] = item
-	Gen4Mon.update_held_form(data, row)
+	_follow_item(row)
 	return before
+
+
+func _follow_item(row: Dictionary) -> void:
+	Gen4Mon.update_held_form(data, row)
 
 
 func exchange_items(place: Vector2i) -> void: ## With the hand's, either of which may be nothing.

@@ -30,9 +30,9 @@ var _mesh: ArrayMesh
 
 ## Null for no model. The area's own textures win over the ones in the model's file, which are now
 ## and then an older drawing (`Easy3D_BindTextureToResource`); [param set_number] is -1 without any.
-static func open(atlas: NdsModelAtlas, which: int, file: PackedByteArray, set_number: int, use_scene: bool) -> Gen4MapViewModel:
+static func open(atlas: NdsModelAtlas, which: int, file: PackedByteArray, set_number: int, use_scene: bool, in_file: int = 0) -> Gen4MapViewModel:
 	var out := Gen4MapViewModel.new()
-	out.model = NdsModel.parse(file)
+	out.model = NdsModel.parse(file, in_file)
 	if out.model == null:
 		return null
 	out._atlas = atlas
@@ -120,11 +120,18 @@ func mesh() -> ArrayMesh: ## For the copies that stand on their own; main thread
 	if _mesh == null:
 		if moving:
 			materials = _atlas.more_materials()
-			player.materials = materials
-			for material: ShaderMaterial in materials:
-				material.set_shader_parameter(&"bones", player.bones)
+			var bones: PackedVector4Array = player.bones if player != null else PackedVector4Array()
+			rest(materials, baked if bones.is_empty() else null, bones)
+			if player != null:
+				player.materials = materials
 		_mesh = baked.mesh(materials if moving else _atlas.materials)
 	return _mesh
+
+
+func rest(made: Array[ShaderMaterial], shapes: NdsModelMesh, bones := PackedVector4Array()) -> void: ## Its joints where nothing moves them, or at [param bones].
+	var there: PackedVector4Array = shapes.matrices(model.pose()) if shapes != null else bones
+	for material: ShaderMaterial in made:
+		material.set_shader_parameter(&"bones", there)
 
 
 func step(hour: int) -> void: ## [param hour] is the part of the day, see [method Gen4MapViewLight.part_of_day].

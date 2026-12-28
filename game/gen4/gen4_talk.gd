@@ -117,7 +117,7 @@ func slide(up: bool) -> void:
 
 
 func close_box() -> void:
-	_drop(_box)
+	drop(_box)
 	_box = null
 	_printer = null
 	_blink = null
@@ -186,7 +186,7 @@ func close_choice() -> void:
 	if _menu != null:
 		_menu.close()
 	if _list != null:
-		_drop(_list.window)
+		drop(_list.window)
 	_menu = null
 	_list = null
 	_helps = []
@@ -240,7 +240,7 @@ func note(kind: StringName, area: Rect2i, lines: Array) -> void: ## A small wind
 
 
 func close_purse(kind: StringName) -> void:
-	_drop(_purses.get(kind))
+	drop(_purses.get(kind))
 	_purses.erase(kind)
 
 
@@ -308,7 +308,7 @@ func close() -> void:
 		close_purse(kind)
 
 
-static func _drop(window: Variant) -> void:
+static func drop(window: Variant) -> void:
 	if is_instance_valid(window):
 		(window as Node).get_parent().remove_child(window)
 		(window as Node).free()

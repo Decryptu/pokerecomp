@@ -38,8 +38,8 @@ var _tested: Dictionary = {}
 ## Without [param story] the graph is the bare collision.
 static func build(data: GameData, story: Gen2WorldStory = null) -> Gen2WorldReachability:
 	var out: Gen2WorldReachability = Gen3WorldReachability.new() if data.generation == RomRegistry.GEN3 else Gen2WorldReachability.new()
-	if data.generation == RomRegistry.GEN4:
-		out = Gen4Code.of(&"gen4/gen4_world_reachability").new()
+	if data.generation >= RomRegistry.GEN4:
+		out = Gen4Code.part(&"world_reachability", data.generation).new()
 	out._data = data
 	out._story = story
 	return out

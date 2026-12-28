@@ -73,23 +73,39 @@ func _draw_picture(text: String, style: int) -> void:
 
 func _draw_note(text: String) -> void:
 	hide()
-	var font: Gen4Font = Gen4Font.of(_page.data)
+	var font: Gen4Font = _note_font()
 	var lines: PackedStringArray = text.split("\n")
 	var wide: int = 0
 	for line: String in lines:
 		wide = maxi(wide, font.text_width(line))
 	var species: int = int(_pictured.get("species", 0))
-	var left: int = ICON if species > 0 and _page.data.has_species(species) else 0
-	_window = _page.text_window(_page.top, LAYER, Rect2i(1, 1, ceili((left + wide) / float(Nds2d.TILE)), lines.size() * 2))
-	_window.fill(Gen4Font.PAPER)
-	_window.frame(_page.data, Gen4Window.Frame.SYSTEM)
+	if _pictured.has("badge"):
+		_icon = NdsBadgeIcon.put(_page.top, _page.data, int(_pictured["badge"]), ICON_AT, ICON_ROW)
+	elif species > 0 and _page.data.has_species(species):
+		_icon = _note_icon(species)
+	var left: int = ICON if _icon != null else 0
+	_window = _note_window(Rect2i(1, 1, ceili((left + wide) / float(Nds2d.TILE)), lines.size() * 2))
 	_window.write(font, text, left)
-	if left > 0:
-		_page.top.sprite_colours.put(Gen4Pics.icon_colours(_page.data), ICON_ROW * Gen4Palette.ROW)
-		_icon = _page.top.sprite(Gen4Pics.icon(_page.data, species), 0, ICON_AT, 0, 0)
-		_icon.row = ICON_ROW + Gen4Pics.icon_row(_page.data, species)
 	_rest = int(_window.position.y)
 	_window.position.y = _rest - HIDDEN
+
+
+func _note_font() -> Gen4Font:
+	return Gen4Font.of(_page.data)
+
+
+func _note_window(area: Rect2i) -> Gen4Window:
+	var out: Gen4Window = _page.text_window(_page.top, LAYER, area)
+	out.fill(Gen4Font.PAPER)
+	out.frame(_page.data, Gen4Window.Frame.SYSTEM)
+	return out
+
+
+func _note_icon(species: int) -> Gen4Sprite:
+	_page.top.sprite_colours.put(Gen4Pics.icon_colours(_page.data), ICON_ROW * Gen4Palette.ROW)
+	var out: Gen4Sprite = _page.top.sprite(Gen4Pics.icon(_page.data, species), 0, ICON_AT, 0, 0)
+	out.row = ICON_ROW + Gen4Pics.icon_row(_page.data, species)
+	return out
 
 
 func _draw_frame(text: String) -> void:

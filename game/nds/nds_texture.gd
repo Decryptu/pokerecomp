@@ -21,11 +21,13 @@ static var _quads := PackedInt32Array() ## Four texels of two bits as four bytes
 
 var textures: NdsModelDict = null
 var palettes: NdsModelDict = null
+var cards: bool = false ## Drawn by code that takes colour 0 for see-through whatever a texture says.
 var _file := PackedByteArray()
 var _texels: int = 0
 var _blocks: int = 0
 var _block_palettes: int = 0
 var _colours: int = 0
+var _colour_count: int = 0
 
 
 static func open(file: PackedByteArray) -> NdsTexture: ## Null when the file has no textures.
@@ -38,6 +40,7 @@ static func open(file: PackedByteArray) -> NdsTexture: ## Null when the file has
 	out._blocks = at + file.decode_u32(at + 0x24)
 	out._block_palettes = at + file.decode_u32(at + 0x28)
 	out._colours = at + file.decode_u32(at + 0x38)
+	out._colour_count = file.decode_u16(at + 0x30) << 2
 	out.textures = NdsModelDict.read(file, at + 0x3C)
 	out.palettes = NdsModelDict.read(file, at + file.decode_u16(at + 0x34))
 	return out
@@ -57,7 +60,7 @@ func size(texture: int) -> Vector2i:
 
 
 func clear_zero(texture: int) -> bool: ## Whether colour 0 is see-through.
-	return _parameters(texture) >> 29 & 1 != 0
+	return cards or _parameters(texture) >> 29 & 1 != 0
 
 
 func indices(texture: int) -> PackedByteArray: ## One byte a texel, empty for the two formats without a palette of their own.
@@ -132,8 +135,15 @@ static func _table(kind: int, words: PackedByteArray, clear: bool) -> PackedByte
 
 ## `TintPalette_CustomTone`: a palette of sixteen as greys, then times [param tone] in 256ths.
 func tint(palette: int, tone: Vector3i) -> void:
-	var at: int = _start(palette, COLOURS_16)
-	for index: int in 16:
+	_tint(_start(palette, COLOURS_16), 16, tone)
+
+
+func tint_all(tone: Vector3i) -> void:
+	_tint(_colours, _colour_count, tone)
+
+
+func _tint(at: int, count_of_them: int, tone: Vector3i) -> void:
+	for index: int in count_of_them:
 		var colour: int = _file.decode_u16(at + index * 2)
 		var grey: int = (76 * (colour & 31) + 151 * (colour >> 5 & 31) + 29 * (colour >> 10 & 31)) >> 8
 		var parts: Vector3i = (tone * grey / 256).clampi(0, 31)
@@ -146,7 +156,7 @@ func image(texture: int, palette: int) -> Image:
 	var pixels: PackedByteArray
 	match kind:
 		DIRECT:
-			pixels = _direct(texture, area)
+			pixels = direct(_file, _texels + ((_parameters(texture) & 0xFFFF) << 3), area)
 		COMPRESSED:
 			pixels = _compressed(texture, palette, area)
 		_:
@@ -158,6 +168,26 @@ func image(texture: int, palette: int) -> Image:
 
 static func picture(kind: int, area: Vector2i, texels: PackedByteArray, words: PackedByteArray, clear: bool) -> Image: ## One with a palette, from its own bytes and not a `TEX0` block's.
 	return Image.create_from_data(area.x, area.y, false, Image.FORMAT_RGBA8, _coloured(_bytes(kind, texels), _table(kind, words, clear)))
+
+
+func paint(texture: String, palette: String, picture: Image, words: PackedByteArray) -> void: ## Puts a picture of indices and its sixteen colours in the place of one that has as many.
+	var number: int = textures.find(texture)
+	var row: int = palettes.find(palette)
+	if number < 0 or row < 0:
+		return
+	var texels: PackedByteArray = picture.get_data()
+	var at: int = _texels + ((_parameters(number) & 0xFFFF) << 3)
+	for index: int in texels.size() / 2:
+		_file[at + index] = texels[index * 2] | texels[index * 2 + 1] << 4
+	at = _start(row, COLOURS_16)
+	for index: int in words.size():
+		_file[at + index] = words[index]
+
+
+func by_place() -> PackedInt32Array: ## Its textures in the order of their texels, which is that of an animation's frames.
+	var out: Array = range(count())
+	out.sort_custom(func(one: int, other: int) -> bool: return _parameters(one) & 0xFFFF < _parameters(other) & 0xFFFF)
+	return PackedInt32Array(out)
 
 
 func texels_at() -> int: ## Where in the file the first texture's texels are,
@@ -209,12 +239,11 @@ static func _coloured(texels: PackedByteArray, table: PackedByteArray) -> Packed
 	return out.to_byte_array()
 
 
-func _direct(texture: int, area: Vector2i) -> PackedByteArray:
-	var at: int = _texels + ((_parameters(texture) & 0xFFFF) << 3)
+static func direct(file: PackedByteArray, at: int, area: Vector2i) -> PackedByteArray: ## RGBA8 from a colour a dot, with a bit for the dots that show.
 	var out := PackedByteArray()
 	out.resize(area.x * area.y * 4)
 	for index: int in area.x * area.y:
-		var word: int = _file.decode_u16(at + index * 2)
+		var word: int = file.decode_u16(at + index * 2)
 		out.encode_u32(index * 4, Nds2d.rgba(word) if word & 0x8000 != 0 else 0)
 	return out
 

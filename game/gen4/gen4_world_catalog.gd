@@ -28,6 +28,8 @@ const LEADS_ON: Array[String] = ["warp", "start_trainer_battle", "play_boat_cuts
 const STATICS: Array[String] = ["start_legendary_battle", "start_wild_battle", "start_fateful_encounter", "start_giratina_origin_battle", "rocket_trap_battle"]
 
 var _family: StringName
+var _traded: Dictionary[String, int] = TRADED
+var _obstacles: Dictionary[int, int] = OBSTACLES
 var _maps: Dictionary[int, Dictionary] = {} ## Header number to `{header, events}`.
 var _paths: Gen4ScriptPaths
 var _ground: Gen4WorldGround
@@ -41,30 +43,18 @@ var _patched: Dictionary[int, Array] = {} ## `scr_seq` member to the addresses i
 
 func scan() -> void:
 	var files: Gen4Files = _data.gen4_files()
-	_family = Gen4Layout.family(_data.id)
+	_family = _family_of(_data.id)
 	for number: int in _data.map_count():
 		var header: Dictionary = _data.world_map_header(0, number)
 		if not header.is_empty():
 			_maps[number] = {"header": header}
-	_ground = Gen4WorldGround.new(files, _family, _maps)
-	var parts: Array[Gen4WorldCatalog] = []
-	for first: int in range(0, _maps.size(), CHUNK):
-		var part := Gen4WorldCatalog.new()
-		part._family = _family
-		part._ground = _ground
-		part._paths = Gen4ScriptPaths.new(files, _data.id)
-		part._walks = _walks
-		part._turn = _turn
-		for number: int in _maps.keys().slice(first, first + CHUNK):
-			part._maps[number] = _maps[number]
-		parts.append(part)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: parts[index]._read_maps(files), parts.size(), -1, true))
-	for part: Gen4WorldCatalog in parts:
-		_absorb(part)
-	_paths = Gen4ScriptPaths.new(files, _data.id)
+	_ground = _new_ground(files)
+	_spread(func(part: Gen4WorldCatalog) -> void: part._read_maps(files))
+	_read_rest()
+	_paths = _new_paths(files)
 	_begin_story()
 	_scan_tables(files)
-	if _maps.has(Gen4FieldFeatures.DISTORTION[0]):
+	if _family == &"platinum" and _maps.has(Gen4FieldFeatures.DISTORTION[0]):
 		_link_distortion(files)
 	_find_links()
 	_drop_unused()
@@ -78,6 +68,45 @@ func scan() -> void:
 	_walks = {}
 	_paths = null
 	_ground = null
+
+
+func _spread(reading: Callable) -> void: ## Has each part read its maps on a thread, and keeps what they found.
+	var files: Gen4Files = _data.gen4_files()
+	var parts: Array[Gen4WorldCatalog] = []
+	for first: int in range(0, _maps.size(), CHUNK):
+		var part := get_script().new() as Gen4WorldCatalog
+		part._data = _data
+		part._family = _family
+		part._ground = _ground
+		part._paths = part._new_paths(files)
+		part._walks = _walks
+		part._turn = _turn
+		for number: int in _maps.keys().slice(first, first + CHUNK):
+			part._maps[number] = _maps[number]
+		parts.append(part)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: reading.call(parts[index]), parts.size(), -1, true))
+	for part: Gen4WorldCatalog in parts:
+		_absorb(part)
+
+
+func _read_rest() -> void: ## What the maps' own scripts lead to.
+	pass
+
+
+func _family_of(id: StringName) -> StringName:
+	return Gen4Layout.family(id)
+
+
+func _new_ground(files: Gen4Files) -> Gen4WorldGround:
+	return Gen4WorldGround.new(files, _family, _maps)
+
+
+func _new_paths(files: Gen4Files) -> Gen4ScriptPaths:
+	return Gen4ScriptPaths.new(files, _data.id)
+
+
+func _new_game() -> int: ## The script that a new game starts with.
+	return Gen4Field.NEW_GAME
 
 
 func _absorb(part: Gen4WorldCatalog) -> void:
@@ -100,7 +129,7 @@ func _absorb(part: Gen4WorldCatalog) -> void:
 
 
 func _begin_story() -> void: ## `INIT_NEW_GAME`
-	for node: Dictionary in _paths.walk({"at": _paths.address(Gen4Field.NEW_GAME, {}), "map": -Vector2i.ONE, "conds": []}):
+	for node: Dictionary in _paths.walk({"at": _paths.address(_new_game(), {}), "map": -Vector2i.ONE, "conds": []}):
 		var values: PackedInt32Array = node["values"]
 		match String(node["name"]):
 			"set_flag": _story.initial.append(_paths.flag(values[0], -Vector2i.ONE))
@@ -110,7 +139,7 @@ func _begin_story() -> void: ## `INIT_NEW_GAME`
 func _read_maps(files: Gen4Files) -> void:
 	for number: int in _maps:
 		var header: Dictionary = _maps[number]["header"]
-		var events: Gen4Events = Gen4Events.parse(files.member(&"zone_event", header["events"]), files.member(&"scr_seq", header["init_scripts"]))
+		var events: Gen4Events = _ground.events(files, number)
 		_maps[number]["events"] = events
 		for root: Dictionary in _roots(number, header, events):
 			_read(root)
@@ -121,14 +150,14 @@ func _roots(number: int, header: Dictionary, events: Gen4Events) -> Array[Dictio
 	var out: Array[Dictionary] = []
 	var map := Vector2i(0, number)
 	for object: Dictionary in events.objects:
-		_note(out, header, int(object["script"]), {"map": map, "cell": Vector2i(int(object["x"]), int(object["z"])), "kind": &"object", "object": int(object["id"]),
+		_note(out, header, int(object["script"]), {"map": map, "cell": Vector2i(int(object["x"]), int(object["z"])), "kind": &"object", "object": int(object["id"]), "flag": int(object["flag"]),
 			"conds": [] if int(object["flag"]) == 0 else ["!" + _paths.flag(int(object["flag"]), map)]})
 	for sign: Dictionary in events.signs:
 		_note(out, header, int(sign["script"]), {"map": map, "cell": Vector2i(int(sign["x"]), int(sign["z"])), "kind": &"sign", "conds": []})
 	for trigger: Dictionary in events.triggers:
 		var cells: Array[Vector2i] = _spots(map, Rect2i(int(trigger["x"]), int(trigger["z"]), int(trigger["width"]), int(trigger["length"])))
 		var root: Dictionary = {"map": map, "kind": &"trigger", "trigger": int(trigger["var"]), "value": int(trigger["value"]), "cells": cells,
-			"conds": ["%s=%d" % [_paths.variable(int(trigger["var"]), map), int(trigger["value"])]]}
+			"conds": ["%s=%d" % [_paths.variable(int(trigger["var"]), map), int(trigger["value"])]] if int(trigger["var"]) != 0 else []}
 		if not cells.is_empty():
 			root["cell"] = cells[0]
 			root["places"] = _apart(cells).map(func(cell: Vector2i) -> Array: return Gen2WorldStory.place(map, cell))
@@ -152,6 +181,7 @@ func _note(out: Array[Dictionary], header: Dictionary, script: int, root: Dictio
 	if script <= 0 or script == 0xFFFF or script >= TRAINERS[0] and script < TRAINERS[1] or script >= FIELD_MOVES[0] and script < FIELD_MOVES[1]:
 		return
 	root["at"] = _paths.address(script, header)
+	root["script"] = script
 	root["shared"] = script >= SHARED and root["kind"] != &"trigger"
 	if int(root["at"]) >= 0 and _paths.survey(root["at"])["deeds"]:
 		out.append(root)
@@ -266,9 +296,9 @@ func _add_mon(root: Dictionary, node: Dictionary, kind: StringName, levelled: bo
 	var vars: Dictionary = node["known"]["v"]
 	if kind == KIND_GIFT and int(node["known"]["coins"]) != 0:
 		kind = KIND_PRIZE
-	for species: Dictionary in _choices(node["values"][0], node["at"], vars):
+	for species: Dictionary in _choices(node["values"][0], node["at"], vars, node["places"][0]):
 		var id: int = _find(root, node, kind, species, "species")
-		var level: Dictionary = _written(node["values"][1], node["at"], 1, vars) if levelled else {}
+		var level: Dictionary = _written(node["values"][1], node["at"], node["places"][1], vars) if levelled else {}
 		if not level.is_empty():
 			_found[id]["fields"]["level"] = level["value"]
 			_carry(id, "level", level)
@@ -276,11 +306,11 @@ func _add_mon(root: Dictionary, node: Dictionary, kind: StringName, levelled: bo
 			_found[id]["fields"]["egg"] = true
 
 
-static func _choices(operand: int, at: int, vars: Dictionary) -> Array: ## What a command's first operand may be there, each as [method _written] tells it.
+static func _choices(operand: int, at: int, vars: Dictionary, place: int = 0) -> Array: ## What an operand may be there, each as [method _written] tells it.
 	var any: Array = (vars.get(operand, {}) as Dictionary).get(PokeScriptPaths.Mark.ANY, [])
 	if not any.is_empty():
 		return any.map(func(choice: Array) -> Dictionary: return {"value": choice[0], "at": choice[1], "operand": 1})
-	var one: Dictionary = _written(operand, at, 0, vars)
+	var one: Dictionary = _written(operand, at, place, vars)
 	return [] if one.is_empty() else [one]
 
 
@@ -296,7 +326,7 @@ func _read_table(root: Dictionary, node: Dictionary, name: String) -> void: ## W
 		"poke_mart_specialties":
 			if which >= 0:
 				_add_table_row(root, node, KIND_SHOP, which, {"mart": which})
-		"init_npc_trade": _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
+		"init_npc_trade" when which >= 0: _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
 		"give_togepi_egg": _add_table_row(root, node, KIND_GIFT, 0, {"species": Gen4ScriptJohto.TOGEPI, "egg": true})
 		"start_choose_starter_scene":
 			for index: int in STARTERS[_family].size():
@@ -352,7 +382,7 @@ func _add_link(root: Dictionary, conds: Array, to: PackedInt32Array) -> void: ##
 func _read_vars(root: Dictionary, node: Dictionary) -> void:
 	var values: PackedInt32Array = node["values"]
 	var vars: Dictionary = node["known"]["v"]
-	for id: int in Gen4ScriptPaths.written([node["name"], values, 0, 0, node["kinds"]]):
+	for id: int in _paths.written([node["name"], values, 0, 0, node["kinds"]]):
 		if id >= PokeScriptPaths.SPECIAL_VARS:
 			continue
 		var value: int = -1
@@ -426,6 +456,17 @@ func _read_push(root: Dictionary, nodes: Array[Dictionary]) -> void:
 
 
 func _scan_tables(files: Gen4Files) -> void:
+	_scan_hidden(files)
+	for id: int in _found.keys():
+		match _found[id]["kind"]:
+			KIND_SHOP: _found[id]["fields"]["items"] = _shelf(files, _found[id]["fields"]["mart"])
+			KIND_TRADE: _read_trade(files, _found[id]["fields"])
+			KIND_PRIZE:
+				if not _found[id].has("at"):
+					_read_prizes(files, id)
+
+
+func _scan_hidden(files: Gen4Files) -> void:
 	var rows: PackedByteArray = files.member(&"table/hidden_items")
 	var hidden: Dictionary = {}
 	for at: int in range(0, rows.size() - HIDDEN_ROW + 1, HIDDEN_ROW):
@@ -438,13 +479,6 @@ func _scan_tables(files: Gen4Files) -> void:
 				if not _found.has(id):
 					_found[id] = {"kind": KIND_ITEM, "operands": [], "fields": {"item": hidden[which][0], "quantity": maxi(1, hidden[which][1]), "hidden": true}, "paths": []}
 				(_found[id]["paths"] as Array).append({"conds": [], "map": Vector2i(0, number), "cell": Vector2i(int(sign["x"]), int(sign["z"]))})
-	for id: int in _found.keys():
-		match _found[id]["kind"]:
-			KIND_SHOP: _found[id]["fields"]["items"] = _shelf(files, _found[id]["fields"]["mart"])
-			KIND_TRADE: _read_trade(files, _found[id]["fields"])
-			KIND_PRIZE:
-				if not _found[id].has("at"):
-					_read_prizes(files, id)
 
 
 func _shelf(files: Gen4Files, which: int) -> Array:
@@ -457,8 +491,8 @@ func _shelf(files: Gen4Files, which: int) -> Array:
 
 func _read_trade(files: Gen4Files, fields: Dictionary) -> void:
 	var row: PackedByteArray = files.member(Gen4ScriptMoves.TRADES.get(_family, &"fld_trade"), fields["trade"])
-	for field: String in TRADED:
-		fields[field] = row.decode_u32(TRADED[field])
+	for field: String in _traded:
+		fields[field] = row.decode_u32(_traded[field])
 
 
 func _read_prizes(files: Gen4Files, first: int) -> void:
@@ -574,6 +608,12 @@ func _count_up() -> void:
 		for done: int in range(1, 1 << places.size()) if counts else []:
 			var facts: Array = range(places.size()).filter(func(place: int) -> bool: return done >> place & 1 != 0).map(func(place: int) -> String: return "e:%d" % (first | place))
 			_story.add_setter(["%s=%d" % [key, facts.size()]], facts, [])
+			for base: int in _count_starts(key):
+				_story.add_setter(["%s=%d" % [key, base + facts.size()]], facts + ["%s=%d" % [key, base]], [])
+
+
+func _count_starts(_key: String) -> Array: ## The values besides 0 that a var is counted up from.
+	return []
 
 
 func _shape_story() -> void:
@@ -615,8 +655,8 @@ func _beyond(number: int, warp: int) -> Array: ## Where a warp comes out.
 ## Whoever never walks fills a square until the flag that hides them is set, or a script stands them elsewhere.
 func _shape_object(map: Vector2i, object: Dictionary) -> void:
 	var cell := Vector2i(int(object["x"]), int(object["z"]))
-	if OBSTACLES.has(int(object["gfx"])):
-		_story.add_obstacle(map, cell, OBSTACLES[int(object["gfx"])])
+	if _obstacles.has(int(object["gfx"])):
+		_story.add_obstacle(map, cell, _obstacles[int(object["gfx"])])
 		return
 	var movement: int = int(object["movement"])
 	if Gen4ObjectMind.WANDERS.has(movement) or movement >= Gen4ObjectMind.BACK_AND_FORTH and movement < Gen4ObjectMind.FIRST_ROUND + Gen4ObjectMind.ROUNDS.size() or not _ground.bare(map.y, cell):
@@ -671,7 +711,7 @@ func patched(member: int, bytes: PackedByteArray) -> PackedByteArray:
 	if not _patched.has(member):
 		return bytes
 	bytes = bytes.duplicate()
-	var decoder: Gen4Script = Gen4Script.of(Gen4Layout.family(_data.id))
+	var decoder: NdsScript = _language()
 	for at: int in _patched[member]:
 		for site: Array in _by_operand[at]:
 			var value: Variant = check(site[0]).get(site[1])
@@ -685,21 +725,26 @@ static func starter(source: GameData, species: int) -> Dictionary:
 	return source.gen4_sites().site_of(KIND_STARTER, "species", species) if source.gen4_sites() != null else {}
 
 
-static func traded(site: Dictionary, row: PackedByteArray) -> PackedByteArray: ## A trade's row as [param site] has it.
+static func traded(site: Dictionary, row: PackedByteArray, places: Dictionary[String, int] = TRADED) -> PackedByteArray: ## A trade's row as [param site] has it.
 	if site.is_empty():
 		return row
 	var out: PackedByteArray = row.duplicate()
-	for field: String in TRADED:
-		out.encode_u32(TRADED[field], int(site[field]))
+	for field: String in places:
+		out.encode_u32(places[field], int(site[field]))
 	return out
 
 
-static func _write(bytes: PackedByteArray, decoder: Gen4Script, at: int, operand: int, value: int) -> void:
+func _language() -> NdsScript:
+	return Gen4Script.of(Gen4Layout.family(_data.id))
+
+
+static func _write(bytes: PackedByteArray, decoder: NdsScript, at: int, operand: int, value: int) -> void:
 	var opcode: int = bytes.decode_u16(at)
 	at += 2
 	for kind: String in decoder.layouts[opcode].left(operand):
-		at += int(Gen4Script.WIDTHS[kind])
-	bytes.encode_u16(at, value & 0xFFFF)
+		at += int(NdsScript.WIDTHS[kind])
+	if bytes.decode_u16(at) < PokeScriptPaths.VARS_START: # A var is given its value elsewhere.
+		bytes.encode_u16(at, value & 0xFFFF)
 
 
 func table_check(kind: StringName, index: int) -> Dictionary: ## The site of a table's row, as mods leave it; empty for one no script reads.

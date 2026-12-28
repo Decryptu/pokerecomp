@@ -41,9 +41,9 @@ func begin(data: GameData, slot: int, label: String = "") -> bool:
 	_slot.rom_sha1 = data.sha1
 	_slot.slot = slot
 	_slot.label = label
-	var session := Gen4Game.new(data, Gen4State.new(data.id))
+	var session: Gen4Game = _make_game(_make_state())
 	play(session)
-	session.push(Gen4Boot.new(data, session.state), func(_answer: Dictionary) -> void:
+	session.push(_make_boot(session.state), func(_answer: Dictionary) -> void:
 		Gen2GameRuntime.instance().announce_new_save(_slot)
 		session.enter_field())
 	return true
@@ -76,22 +76,38 @@ func _open_save(data: GameData, save: Gen2SaveData) -> bool:
 		return false
 	_data = data
 	_slot = save
-	var session := Gen4Game.new(data, Gen4State.from_dict(save.gen4))
+	var session: Gen4Game = _make_game(_make_state(save.gen4))
 	session.has_save = true
 	play(session)
 	return true
+
+
+func _make_state(saved: Dictionary = {}) -> Gen4State: ## A new game's, or the one [param saved].
+	return Gen4State.new(_data.id) if saved.is_empty() else Gen4State.from_dict(saved)
+
+
+func _make_game(state: Gen4State) -> Gen4Game:
+	return Gen4Game.new(_data, state)
+
+
+func _make_boot(state: Gen4State) -> Gen4Page:
+	return Gen4Boot.new(_data, state)
+
+
+func _make_audio() -> Gen4Audio:
+	return Gen4Audio.new()
 
 
 func play(session: Gen4Game) -> void:
 	game = session
 	_data = session.data
 	if game.audio == null:
-		var audio := Gen4Audio.new()
+		var audio: Gen4Audio = _make_audio()
 		add_child(audio)
 		audio.open(_data)
 		game.audio = audio
 	game.save = _store
-	game.around = func() -> Array[Gen4Peer]: return Gen4Peer.others(_slot, _data)
+	game.around = Gen4Peer.others.bind(_slot, _data)
 	var options: Gen2Options = Gen2OptionsStore.current()
 	var display := %Screen as Gen4Display
 	display.layout = maxi(Gen2Options.DUAL_LAYOUTS.find(options.dual_layout), 0) as Gen4Display.Layout
@@ -149,8 +165,8 @@ func _step() -> void:
 		_tapped = false
 		_pen = Gen4Pad.NO_TOUCH
 	(%Screen as Gen4Display).show_page(game.page())
-	if game.page() is Gen4TakeoverPage:
-		(game.page() as Gen4TakeoverPage).mount(%Screen)
+	if game.page() is NdsTakeoverPage:
+		(game.page() as NdsTakeoverPage).mount(%Screen)
 	if game.ended or game.left:
 		_leave(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 		game.close()
@@ -209,14 +225,14 @@ func _on_back_requested() -> void: ## B, or the START menu where the field has n
 	if game == null:
 		_leave()
 		return
-	var field: Gen4FieldPage = game.page() as Gen4FieldPage
+	var field: NdsFieldPage = game.page() as NdsFieldPage
 	_queued.append(PokeButton.X if field != null and field.stands_free() else PokeButton.B)
 
 
 func claim_soft_reset() -> bool: ## The first reset chord ever asks, where the field has room for the question.
 	var options: Gen2Options = Gen2OptionsStore.current()
-	var field: Gen4FieldPage = game.page() as Gen4FieldPage if game != null else null
+	var field: NdsFieldPage = game.page() as NdsFieldPage if game != null else null
 	if field == null or options.soft_reset_acknowledged or not field.stands_free():
 		return false
-	field.menus.ask(Gen3GameMenus.RESET_ASK, _acknowledge_reset)
+	field.ask_reset(_acknowledge_reset)
 	return true

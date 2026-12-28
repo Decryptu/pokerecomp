@@ -60,6 +60,12 @@ var texts: PackedStringArray ## By [enum Entry].
 var field_moves: Array[int] = FIELD_MOVES
 var fanfare: StringName = &"SEQ_FANFA1" ## A new level's, or a new move's.
 var most_choices: int = 11 ## Rows its menu has room for.
+var short_box := SHORT ## Where a prompt, a question beside a menu, and a text stand.
+var medium_box := MEDIUM
+var long_box := LONG
+var slide_steps: int = SLIDE_STEPS
+var text_spot := Vector2i.ZERO ## In a box.
+var press_sound: StringName = CHOSEN
 var _items: Gen4PartyItems
 var _mod_rows: Array = [] ## [method Gen2ModHost.party_member_entries], of the one asked about.
 var _entered: Array[int] = [] ## Slots, in the order they were put in.
@@ -89,7 +95,7 @@ func _init(game_data: GameData, game_state: Gen4State, options: Dictionary = {})
 	mode = how.get("mode", Mode.FIELD)
 	party = how.get("list", state.party)
 	_set_up()
-	_items = Gen4PartyItems.new(self)
+	_items = _open_items()
 	_open_exits()
 	for slot: int in party.size():
 		panels.comment(slot, _comment(slot))
@@ -104,6 +110,14 @@ func _set_up() -> void: ## What is the region's own.
 	stage = top
 	texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
 	panels = Gen4PartyPanels.new(self, party, bool(how.get("with_partner", false)))
+
+
+func _open_items() -> Gen4PartyItems:
+	return Gen4PartyItems.new(self)
+
+
+func letters(kind: int = Gen4Font.SYSTEM) -> Gen4Font:
+	return Gen4Font.of(data, kind)
 
 
 func _appear() -> void:
@@ -143,7 +157,7 @@ func _open_exits() -> void:
 func _label(area: Rect2i, entry: int) -> void:
 	var window: Gen4Window = stage.window(Gen4PartyPanels.TEXT_LAYER, area, 0)
 	window.colours(Gen4PartyPanels.INK.x, Gen4PartyPanels.INK.y, 0)
-	window.write_centred(Gen4Font.of(data), texts[entry])
+	window.write_centred(letters(), texts[entry])
 
 
 func _can_leave() -> bool:
@@ -172,40 +186,53 @@ func framed(area: Rect2i, kind: Gen4Window.Frame) -> Gen4Window:
 	return out
 
 
-func note(text: String, area: Rect2i = SHORT) -> void: ## A question or a prompt, whole at once.
+func note(text: String, area: Rect2i = short_box) -> void: ## A question or a prompt, whole at once.
 	close_box()
 	_box = framed(area, Gen4Window.Frame.MESSAGE)
-	_box.write(Gen4Font.of(data, Gen4Font.MESSAGE), text)
+	_box.write(letters(Gen4Font.MESSAGE), text, text_spot.x, text_spot.y)
 
 
 func say(text: String, then: Callable, waits: bool = true) -> void: ## [param then] follows the text, and with [param waits] a press.
-	note("", LONG)
-	panels.cursor.row = 1
+	note("", long_box)
+	panels.rest(true)
 	_then = then
-	_printer = Gen4Printer.new(_box, Gen4Font.of(data, Gen4Font.MESSAGE), text)
-	_printer.speed = Gen4Printer.SPEEDS[clampi(int(state.options.get("text_speed", 1)), 0, 2)]
+	_printer = _open_printer(text)
 	_now = _print.bind(waits)
 
 
+func _open_printer(text: String) -> Gen4Printer:
+	var out := Gen4Printer.new(_box, letters(Gen4Font.MESSAGE), text)
+	out.speed = Gen4Printer.SPEEDS[clampi(int(state.options.get("text_speed", 1)), 0, 2)]
+	return out
+
+
 func _print(pad: Gen4Pad, waits: bool) -> void:
-	if Gen4Talk.CALL_WAITS.has(_waits_for) and playing(Gen4Talk.CALL_WAITS[_waits_for]):
+	if _still_heard(_waits_for):
 		return
 	_waits_for = 0
 	_printer.step(pad)
 	if _printer.pressed:
-		sound(CHOSEN)
-	if _printer.call == POOF:
-		sound(&"SEQ_SE_DP_KON")
-	elif _printer.call == FANFARE:
-		sounds.append({"kind": "fanfare", "id": fanfare})
-	elif _printer.call > 0:
-		_waits_for = _printer.call
+		sound(press_sound)
+	_heed(_printer.call)
 	if not _printer.done or _waits_for > 0:
 		return
 	if waits:
 		_now = _wait
 	else:
 		_then.call()
+
+
+func _still_heard(call: int) -> bool: ## What a text stopped for.
+	return Gen4Talk.CALL_WAITS.has(call) and playing(Gen4Talk.CALL_WAITS[call])
+
+
+func _heed(call: int) -> void: ## A text's own `{WAIT n}`.
+	if call == POOF:
+		sound(&"SEQ_SE_DP_KON")
+	elif call == FANFARE:
+		sounds.append({"kind": "fanfare", "id": fanfare})
+	elif call > 0:
+		_waits_for = call
 
 
 func run(step_by: Callable) -> void: ## [param step_by] is given the pad on each step, until something is said or asked.
@@ -219,7 +246,7 @@ func wait_press(then: Callable) -> void:
 
 func _wait(pad: Gen4Pad) -> void:
 	if PRESSES.any(pad.hit):
-		sound(CHOSEN)
+		sound(press_sound)
 		_then.call()
 
 
@@ -252,6 +279,24 @@ func close_menu() -> void:
 		_menu = null
 
 
+func _bag_to_give() -> Gen4Page:
+	return Gen4BagPage.for_game(data, state, {"mode": Gen4BagPage.Mode.GIVE})
+
+
+func met(changed: Dictionary) -> void: ## In a form that the Pokédex may not know yet.
+	Gen4PokedexRecords.meet(data, state, changed)
+
+
+static func rearranged(bank: PackedStringArray, runs: Array[Vector3i]) -> PackedStringArray: ## Another region's texts where [enum Entry] and [enum Gen4PartyItems.Entry]
+	## look for them, from the first and the last of these entries, and where the first is there.
+	var out := PackedStringArray()
+	for each: Vector3i in runs:
+		out.resize(maxi(maxi(out.size(), each.y + 1), Entry.SOUL_DEW + 1))
+		for entry: int in range(each.x, each.y + 1):
+			out[entry] = bank[each.z + entry - each.x]
+	return out
+
+
 func text(entry: int, values: Dictionary = {}) -> String:
 	return Gen4Text.filled(texts[entry], values)
 
@@ -260,7 +305,7 @@ func text(entry: int, values: Dictionary = {}) -> String:
 
 func prompt() -> void: ## Back to the six, the cursor free.
 	close_menu()
-	panels.cursor.row = 0
+	panels.rest(false)
 	note(texts[{
 		Mode.USE: Entry.USE_ON, Mode.TEACH: Entry.TEACH_WHICH, Mode.GIVE: Entry.GIVE_WHICH, Mode.EGG: Entry.CHOOSE_EGG,
 		Mode.ENTER: Entry.CHOOSE_AND_CONFIRM, Mode.CAPSULE: Entry.CHOOSE_AND_CONFIRM,
@@ -370,7 +415,7 @@ func _push(_pad: Gen4Pad, then: Callable) -> void:
 # --- The menu of a Pokémon ----------------------------------------------------------------------------------
 
 func _open_menu() -> void:
-	note(texts[Entry.SET_BALL] if mode == Mode.CAPSULE else texts[Entry.DO_WHAT_EGG] if mode == Mode.EGG and bool(mon()["egg"]) else text(Entry.DO_WHAT, {0: mon()["nickname"]}), MEDIUM)
+	note(texts[Entry.SET_BALL] if mode == Mode.CAPSULE else texts[Entry.DO_WHAT_EGG] if mode == Mode.EGG and bool(mon()["egg"]) else text(Entry.DO_WHAT, {0: mon()["nickname"]}), medium_box)
 	var rows: Array = []
 	for entry: int in _choices():
 		rows.append([_choice_text(entry), entry])
@@ -393,7 +438,7 @@ func _choices() -> Array:
 	if egg:
 		return [Entry.SUMMARY, Entry.SWITCH, Entry.CANCEL]
 	var moves: Array = (mon()["moves"] as Array).filter(func(move: Variant) -> bool: return int(move) in field_moves)
-	var holds_mail: bool = Gen4Bag.pocket_of(data, int(mon()["item"])) == Gen4Bag.Pocket.MAIL and int(mon()["item"]) != 0
+	var holds_mail: bool = Gen4Bag.is_mail(data, int(mon()["item"]))
 	var rows: Array = [Entry.SUMMARY] + moves.map(func(move: Variant) -> int: return FIRST_FIELD_MOVE + int(move)) + [Entry.SWITCH, Entry.MAIL if holds_mail else Entry.ITEM]
 	_mod_rows = Gen2ModHost.instance().party_member_entries(panels.at + 1).slice(0, most_choices - rows.size() - 1) if mode == Mode.FIELD and Gen2ModHost.instance() != null else []
 	return rows + range(FIRST_MOD, FIRST_MOD + _mod_rows.size()) + [Entry.CANCEL]
@@ -409,7 +454,7 @@ func _choice_text(entry: int) -> String:
 
 func _open_choices(rows: Array, from: int, _second: bool = false) -> void: ## [param _second] for a menu that follows another.
 	close_menu()
-	panels.cursor.row = 1
+	panels.rest(true)
 	_menu = Gen4Menu.open(stage, data, MESSAGE_LAYER, rows, Vector2i(MENU.position.x, from), MENU.size.x)
 	_menu.colour_from(stage, 0)
 	_menu.text_x = 8
@@ -427,8 +472,11 @@ func _step_menu(pad: Gen4Pad) -> int:
 
 func _choose_action(pad: Gen4Pad) -> void:
 	var chosen: int = _step_menu(pad)
-	if chosen == Gen4Menu.NOTHING:
-		return
+	if chosen != Gen4Menu.NOTHING:
+		_act(chosen)
+
+
+func _act(chosen: int) -> void: ## By [enum Entry], or a move's or a mod's value.
 	if chosen >= FIRST_MOD:
 		(_mod_rows[chosen - FIRST_MOD]["handler"] as Callable).call(panels.at + 1)
 		prompt()
@@ -446,7 +494,7 @@ func _choose_action(pad: Gen4Pad) -> void:
 		Entry.MAIL:
 			_open_sub_menu(Entry.DO_WHAT_MAIL, [Entry.READ, Entry.TAKE_MAIL, Entry.CANCEL])
 		Entry.GIVE:
-			leave_to(Gen4BagPage.for_game.bind(data, state, {"mode": Gen4BagPage.Mode.GIVE}), _given)
+			leave_to(_bag_to_give, _given)
 		Entry.TAKE:
 			close_menu()
 			_items.take()
@@ -498,12 +546,12 @@ func _hand_over() -> void: ## `CheckForItemApplication`: a Pokémon that goes aw
 
 
 func _open_sub_menu(question: int, entries: Array) -> void:
-	note(texts[question], MEDIUM)
+	note(text(question, {0: mon()["nickname"]}), medium_box)
 	_open_choices(entries.map(func(entry: int) -> Array: return [texts[entry], entry]), SUB_MENU_TOP, true)
 
 
 func choose_move(question: int, then: Callable) -> void: ## One of the Pokémon's, whose slot [param then] is given, or -1.
-	note(texts[question], MEDIUM)
+	note(texts[question], medium_box)
 	var rows: Array = []
 	for slot: int in (mon()["moves"] as Array).size():
 		rows.append([data.move(int(mon()["moves"][slot]))["name"], slot])
@@ -524,8 +572,12 @@ func leave_to(page: Callable, then: Callable) -> void: ## Another screen over th
 		then.call(answer)))
 
 
+func summary_page(options: Dictionary) -> Gen4Page:
+	return Gen4SummaryPage.open_for(data, state, options)
+
+
 func open_summary() -> void:
-	leave_to(Gen4SummaryPage.open_for.bind(data, state, {"list": party, "at": panels.at}), _summary_closed)
+	leave_to(summary_page.bind({"list": party, "at": panels.at}), _summary_closed)
 
 
 func _summary_closed(answer: Dictionary) -> void:
@@ -565,7 +617,7 @@ func _use_field_move(move: int) -> void:
 
 func _pick_place(question: int, next: Callable) -> void:
 	close_menu()
-	panels.cursor.row = 0
+	panels.rest(false)
 	panels.start_switch(panels.at)
 	note(texts[question])
 	_now = next
@@ -597,8 +649,8 @@ func _start_slide() -> void:
 
 
 func _slide(_pad: Gen4Pad) -> void: ## `PartyMenu_DoSwitch`: both off their own side, and back with their places exchanged.
-	if _clock % (SLIDE_STEPS + 1) == 0:
-		sound(&"SEQ_SE_DP_POKELIST_001")
+	if _clock % (slide_steps + 1) == 0:
+		sound(slide_sound(_clock > 0))
 		if _clock > 0:
 			var moved: Dictionary = party[panels.at]
 			party[panels.at] = party[panels.switching]
@@ -606,12 +658,16 @@ func _slide(_pad: Gen4Pad) -> void: ## `PartyMenu_DoSwitch`: both off their own 
 			for slot: int in [panels.at, panels.switching]:
 				panels.draw(slot)
 	_clock += 1
-	var out: int = _clock if _clock <= SLIDE_STEPS else 2 * SLIDE_STEPS + 1 - _clock
+	var out: int = _clock if _clock <= slide_steps else 2 * slide_steps + 1 - _clock
 	for slot: int in [panels.at, panels.switching]:
-		panels.slide(slot, out * Nds2d.TILE)
+		panels.slide(slot, out * Gen4Surface.SIZE.x / 2 / slide_steps)
 	if out == 0:
 		panels.hold([])
 		_end_switch()
+
+
+func slide_sound(_back: bool) -> StringName:
+	return &"SEQ_SE_DP_POKELIST_001"
 
 
 func _choose_healed(pad: Gen4Pad) -> void: ## `PartyMenu_UseHPTransferFieldMove`.
@@ -637,7 +693,7 @@ func _heal_with() -> void:
 		sound(CHOSEN)
 		say(texts[Entry.NOT_ON_THAT], _pick_healed_again)
 	else:
-		panels.cursor.row = 1
+		panels.rest(true)
 		_amount = mini(_amount, hurt)
 		var giver: Dictionary = party[panels.switching]
 		giver["hp"] = int(giver["hp"]) - _amount
@@ -646,7 +702,7 @@ func _heal_with() -> void:
 
 
 func _pick_healed_again() -> void:
-	panels.cursor.row = 0
+	panels.rest(false)
 	note(texts[Entry.USE_ON_WHICH])
 	_now = _choose_healed
 
@@ -664,11 +720,15 @@ func move_hp(slot: int, then: Callable) -> void: ## The bar goes to the Pokémon
 
 
 func _move_hp(_pad: Gen4Pad, slot: int, then: Callable) -> void:
-	panels.hp[slot] = move_toward(panels.hp[slot], int(party[slot]["hp"]), 1)
+	panels.hp[slot] = move_toward(panels.hp[slot], int(party[slot]["hp"]), _hp_pace(slot))
 	panels.write(slot)
 	if panels.hp[slot] == int(party[slot]["hp"]):
 		panels.recolour(slot)
 		then.call()
+
+
+func _hp_pace(_slot: int) -> int:
+	return 1
 
 
 # --- Putting some in an order -------------------------------------------------------------------------------

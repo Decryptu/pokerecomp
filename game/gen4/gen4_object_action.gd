@@ -41,6 +41,7 @@ const LOW_HEIGHTS: Array[int] = [0, 2, 3, 4, 5, 6, 6, 6, 5, 5, 4, 3, 2, 0, 0, 0]
 const UNEVEN: Dictionary[int, Array] = { ## `sStepSizes_*`, by frames.
 	3: [0x5000, 0x6000, 0x5000], 6: [0x2000, 0x3000, 0x3000, 0x2000, 0x3000, 0x3000],
 	7: [0x2500, 0x2480, 0x2480, 0x2480, 0x2480, 0x2480, 0x2480],
+	12: [0x1000, 0x1000, 0x2000, 0x1000, 0x1000, 0x2000, 0x1000, 0x1000, 0x2000, 0x1000, 0x1000, 0x2000], ## Generation 5's.
 }
 
 ## `[first action, how many, kind, distance a frame, frames, pace, height a frame]`. A run of four goes north,
@@ -86,6 +87,8 @@ const EMOTE_FRAMES: int = 36 ## Six to come out, thirty to be read.
 
 static var _rows: Dictionary[int, Array] = {}
 
+var jump_sound: StringName = SOUND_JUMP
+var land_sound: StringName = SOUND_LAND
 var _ground: Gen4FieldGround
 var _notes: Array[Dictionary]
 var _hops: bool = false
@@ -143,7 +146,7 @@ func run_own(who: Gen4Object) -> bool:
 func _step(who: Gen4Object) -> bool:
 	if _hops and HOPS.has(who.action):
 		return _hop(who, HOPS[who.action])
-	var row: Array = _rows.get(who.action, [])
+	var row: Array = _row(who.action)
 	if row.is_empty() or row[0] == Kind.FACE:
 		if not row.is_empty():
 			who.face(row[1])
@@ -159,6 +162,10 @@ func _step(who: Gen4Object) -> bool:
 		return _go_on(who, row)
 	who.done = true
 	return false
+
+
+func _row(action: int) -> Array: ## Its kind, way, distance a frame, frames, pace and height a frame.
+	return _rows.get(action, [])
 
 
 func _begin(who: Gen4Object, row: Array) -> bool:
@@ -214,7 +221,7 @@ func _leave_ground(who: Gen4Object, row: Array) -> void:
 	who.starts = true
 	who.leaps = true
 	if who.action < JUMP_TWICE:
-		_sound(SOUND_JUMP)
+		_sound(jump_sound)
 
 
 func _drift_off(who: Gen4Object, row: Array) -> void:
@@ -270,9 +277,7 @@ func _go_on(who: Gen4Object, row: Array) -> bool:
 
 
 func _advance(who: Gen4Object, way: int, distance: int) -> void:
-	var by: Vector2i = Gen4Object.STEPS[way] * distance
-	who.position += Vector3i(by.x, 0, by.y)
-	who.find_ground(_ground)
+	who.advance(_ground, way, distance)
 
 
 func _count_down(who: Gen4Object, arrives: bool = true) -> bool:
@@ -311,7 +316,7 @@ func _land(who: Gen4Object) -> bool:
 		return false
 	who.jump = Vector3i.ZERO
 	who.lands = true
-	_sound(SOUND_LAND)
+	_sound(land_sound)
 	return _count_down(who)
 
 
@@ -374,7 +379,7 @@ func _hop(who: Gen4Object, hops: Array) -> bool:
 		who.face(hop[0])
 		who.set_pace(Gen4Object.Pace.NORMAL)
 		who.action_step += 1
-		_sound(SOUND_JUMP)
+		_sound(jump_sound)
 		return true
 	var way := Vector3i(int(hop[2]), int(hop[3]), int(hop[4])) * Gen4FieldGround.TILE
 	var from := Vector3i(who.work[2], who.work[3], who.work[4])
@@ -395,7 +400,7 @@ func _hop(who: Gen4Object, hops: Array) -> bool:
 	who.lands = true
 	who.set_pace(Gen4Object.Pace.STILL)
 	who.action_step += 1
-	_sound(SOUND_LAND)
+	_sound(land_sound)
 	return false
 
 

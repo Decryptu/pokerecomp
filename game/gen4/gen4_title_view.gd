@@ -12,12 +12,14 @@ const TEN_BITS: int = 512 ## 1.0 in a light's way, which wraps round to -1.0.
 
 var bodies: Array[Gen4ModelBody] = []
 var still: bool = false ## They stay on the frame they are on.
+var pace: int = 1 ## Frames of theirs to a step.
 var camera := Gen4MapViewCamera.new()
 var _room := SubViewport.new()
 var _atlas := NdsModelAtlas.new()
-var _from: Vector3
-var _target: Vector3
-var _drawn: Array[Vector3] = [] ## The camera's two points and every body's, as they were on the last step.
+var _eye: Transform3D
+var _drawn: Array[Vector3] = [] ## Every body's place, as it was on the last step,
+var _drawn_from: Transform3D ## and the camera's.
+var _begun: bool = false
 var _count: int = 0 ## Of parts.
 var _owners: Dictionary = {} ## Of the atlas's rows: twice the same model has rows for each.
 
@@ -46,7 +48,9 @@ static func on(surface: Gen4Surface, priority: int) -> Gen4TitleView:
 	return out
 
 
-func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int], at: Vector3 = Vector3.ZERO, shared: bool = false) -> Gen4ModelBody: ## [param shared]: as in [method NdsModelAtlas.add_model].
+## [param shared]: as in [method NdsModelAtlas.add_model]. [param sheet] stands for its own textures.
+func add(files: Gen4Files, archive: StringName, member: int, movements: Array[int],
+		at: Vector3 = Vector3.ZERO, shared: bool = false, sheet: NdsTexture = null) -> Gen4ModelBody:
 	var owner_name := StringName("%s %d" % [archive, member])
 	if _owners.has(owner_name):
 		owner_name = StringName("%s, %d" % [owner_name, bodies.size()])
@@ -55,7 +59,7 @@ func add(files: Gen4Files, archive: StringName, member: int, movements: Array[in
 	for number: int in movements:
 		files_of.append(files.unpacked(archive, number))
 	var file: PackedByteArray = files.unpacked(archive, member)
-	var body := Gen4ModelBody.new(_atlas, NdsModel.parse(file), _atlas.add_set(NdsTexture.open(file)), files_of, owner_name, shared, _count)
+	var body := Gen4ModelBody.new(_atlas, NdsModel.parse(file), _atlas.add_set(sheet if sheet != null else NdsTexture.open(file)), files_of, owner_name, shared, _count)
 	_count += body.parts.size()
 	body.at = at
 	_room.add_child(body.place)
@@ -67,9 +71,12 @@ func outline(colours: Array[Vector3i]) -> void: ## `G3X_SetEdgeColorTable`, for 
 	camera.mark_edges(_atlas, colours, true)
 
 
-func light(ways: Array[Vector3], colours: Array[Vector3] = [WHITE, WHITE]) -> void: ## `NNS_G3dGlbLightVector` and `NNS_G3dGlbLightColor`.
-	_atlas.set_parameter(&"light_ways", PackedVector3Array([ten_bits(ways[0]), ten_bits(ways[1]), Vector3.ZERO, Vector3.ZERO]))
-	_atlas.set_parameter(&"light_colours", PackedVector3Array([colours[0], colours[1], Vector3.ZERO, Vector3.ZERO]))
+func light(ways: Array[Vector3], colours: Array[Vector3] = [WHITE, WHITE, WHITE, WHITE]) -> void: ## `NNS_G3dGlbLightVector` and `NNS_G3dGlbLightColor`.
+	var lit := PackedVector3Array()
+	for index: int in 4:
+		lit.append(ten_bits(ways[index]) if index < ways.size() else Vector3.ZERO)
+	_atlas.set_parameter(&"light_ways", lit)
+	_atlas.set_parameter(&"light_colours", PackedVector3Array(range(4).map(func(index: int) -> Vector3: return colours[index] if index < ways.size() else Vector3.ZERO)))
 
 
 func light_as(area: Gen4MapViewLight, seconds: int) -> void: ## As a map is at this second of the day.
@@ -84,27 +91,34 @@ static func ten_bits(way: Vector3) -> Vector3:
 
 
 func look(from: Vector3, target: Vector3) -> void:
-	_from = from
-	_target = target
+	see_from(Transform3D(Basis.IDENTITY, from).looking_at(target))
+
+
+func see_from(eye: Transform3D) -> void: ## The camera, which looks at what is behind its own Z.
+	_eye = eye
 
 
 func step() -> void: ## What is drawn on one step is seen on the next, as on the hardware: the first shows nothing, the second every file's first frame.
-	visible = not _drawn.is_empty()
+	visible = _begun
 	if visible:
-		camera.look_at_from_position(_drawn[0], _drawn[1])
-		for index: int in bodies.size():
-			bodies[index].place.position = _drawn[index + 2]
+		camera.transform = _drawn_from
+		for index: int in _drawn.size():
+			bodies[index].place.position = _drawn[index]
 			_advance(bodies[index])
-	_drawn = [_from, _target]
+	_begun = true
+	_drawn_from = _eye
+	_drawn.clear()
 	for body: Gen4ModelBody in bodies:
 		_drawn.append(body.at)
 
 
 func _advance(body: Gen4ModelBody) -> void:
-	if body.frame >= 0 and not still:
-		body.player.step()
-	if body.frame < 0 or not still:
-		body.frame += 1
+	if body.frame < 0:
+		body.frame = 0
+	elif not still:
+		for picture: int in pace:
+			body.player.step()
+		body.frame += pace
 	if body.joints != null:
 		body.frame %= body.joints.frames
 	body.pose(camera.basis)

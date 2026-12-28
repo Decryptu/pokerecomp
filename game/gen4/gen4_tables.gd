@@ -6,7 +6,7 @@ extends RefCounted
 ## is what [method verify] finds there on the right dump. Platinum, HeartGold and SoulSilver
 ## addresses are pret's `xmap` symbols; Diamond and Pearl have none and hold the same bytes.
 
-const PREFIX: String = "table/"
+const PREFIX: String = NdsCodeTables.PREFIX
 
 const ROWS: Dictionary = {
 	&"tower_pools": { ## The Battle Tower's four spare items, then the first and last trainer of eight rounds, and again for a round's seventh.
@@ -934,25 +934,16 @@ const ROWS: Dictionary = {
 
 
 static func has(id: StringName, name: StringName) -> bool:
-	return ROWS.has(name) and (ROWS[name] as Dictionary).has(id)
+	return NdsCodeTables.has(ROWS, id, name)
 
 
 static func of(files: Gen4Files, name: StringName) -> PackedByteArray: ## An imported table.
-	return files.member(StringName(PREFIX + String(name)))
+	return NdsCodeTables.of(files, name)
 
 
 static func read(rom: NdsRom, name: StringName) -> PackedByteArray:
-	var row: Array = ROWS[name][rom.rom.id]
-	return rom.at(int(row[0]), int(row[1]), int(row[2]))
+	return NdsCodeTables.read(ROWS, rom, name)
 
 
-## The first table that is not where its row says, or "".
 static func verify(rom: NdsRom) -> String:
-	for name: StringName in ROWS:
-		if not has(rom.rom.id, name):
-			continue
-		var bytes: PackedByteArray = read(rom, name)
-		bytes.resize(maxi(bytes.size(), 4))
-		if bytes.decode_u32(0) != int(ROWS[name][rom.rom.id][3]):
-			return String(name)
-	return ""
+	return NdsCodeTables.verify(ROWS, rom)

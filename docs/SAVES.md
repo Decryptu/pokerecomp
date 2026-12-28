@@ -31,8 +31,7 @@ The authoritative model, versions and validation live in
 |---|---|
 | Red, Blue, Yellow | Player, party, twelve boxes, Day-Care, bag/PC items, currency, Pokédex, map/position, supported flags and progress, Hall of Fame; Yellow's Pikachu/minigame fields |
 | Gold, Silver, Crystal | Player and party only; no world or PC-box transfer |
-| Ruby, Sapphire, FireRed, LeafGreen, Emerald | The whole game, but for what the paragraph below lists |
-| Diamond, Pearl, Platinum, HeartGold, SoulSilver | The whole game, but for what the paragraph below lists |
+| Every cartridge of Generations 3, 4 and 5 | The whole game, but for what its paragraph below lists |
 
 The save screen's Export .sav patches a chosen valid SRAM image into a new file: supported fields change,
 other bytes stay, and no whole save is built from project state. Mod-only species/items/moves are refused,
@@ -55,11 +54,12 @@ Generation 4 accepts 512 KiB, takes the newer sound copy of either block and exp
 A save made in the Distortion World goes on from its first floor. A save of another of the three families is refused by name. The Union Room and the Pokémon Center's upper desks find the player's other Generation 4 slots:
 a trade, a spin of Eggs or a mix of records writes both slots or neither, and battles leave them alone. CHAT, Wi-Fi and the Pokéwalker have nobody at the other end and are left out.
 
+Generation 5 accepts 512 KiB, reads the newer sound copy (a torn block comes from the other) and, like the cartridge, writes both. A save of the other pair is refused by name, but Black's and White's read alike, as do Black 2's and White 2's. Not mapped: friend lists and Pal Pad, C-Gear and Pokédex skins, Mystery Gift, the Dream World and Dream Radar, Chatter, the Trainer log, GTS, Wi-Fi subway and tournaments, Battle Videos, and the films of Pokéstar Studios (their results are). An import leaves them out and an export keeps the base image's: the project has neither those services nor the recorder. The sequels' Unova Link finds the player's other slots: a journey through Black or White opens its memories, and keys go both ways.
+
 Imports refuse invalid checksums, malformed/unterminated lists, unsupported records
 and values the project cannot represent, such as Generation 1's duplicate item stacks.
 Export also refuses unsupported world state, naming the field.
 
-For exact layouts, mapped fields and refusal rules, use
-[sram_adapter.gd](../game/save/sram_adapter.gd), `gen1_sram_adapter.gd`,
-`gen3_sram_adapter.gd`, `gen4_sram_adapter.gd` and the `sram_*` helpers beside them. Original layouts are in the
+For exact layouts, mapped fields and refusal rules, use [sram_adapter.gd](../game/save/sram_adapter.gd), those of
+Generations 1 and 3 to 5 (`gen*_sram_adapter.gd`) and the `sram_*` helpers beside them. Original layouts are in the
 pinned sources' `ram/sram.asm` and `include/save.h`; see [reference setup](REFERENCES.md).

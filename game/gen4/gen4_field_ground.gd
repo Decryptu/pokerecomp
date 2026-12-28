@@ -17,7 +17,7 @@ var tiles: Gen4FieldTiles
 var plates: Dictionary[int, PackedInt32Array] = {} ## Moving ground: number to `[x, z, width, length, height]`, in tiles and 20.12.
 var on_plate: bool = false ## The last [method height] came from [member plates].
 var indoors: bool = false ## HeartGold keeps the props of rooms apart.
-var puzzle: Gen4FieldPuzzle ## What moves on this map, null for most.
+var puzzle: NdsFieldPuzzle ## What moves on this map, null for most.
 var bottom: int = 0 ## How high a walk finds the ground where nothing says it.
 var everywhere: bool = false ## Every block counts as loaded, as in the maps whose ground is drawn otherwise.
 var _files: Gen4Files

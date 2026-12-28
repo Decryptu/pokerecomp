@@ -21,7 +21,7 @@ const SHADOW: StringName = &"shadow" ## Who owns the material rows of [method sh
 const DOOR := Rect2i(-1, -1, 3, 1) ## Where a door's prop may stand, from the tile walked into.
 
 
-var camera := Gen4MapViewCamera.new()
+var camera: Gen4MapViewCamera
 var atlas: NdsModelAtlas
 var light: Gen4MapViewLight
 var header: Dictionary = {}
@@ -29,6 +29,7 @@ var matrix: Gen4Matrix
 var family: StringName
 var files: Gen4Files
 var watched := Vector3.ZERO ## Whom the camera follows, in DS units.
+var span: float = BLOCK ## The side of a block.
 var reach: int = 1 ## Rings of blocks loaded around the one in the middle: three by three shows 32 tiles each way.
 var _number: int = 0
 var _headers := PackedByteArray()
@@ -51,6 +52,7 @@ var _fog: Dictionary = {}
 
 
 func _init() -> void:
+	camera = _make_camera()
 	add_child(camera)
 	camera.stretched.connect(func() -> void:
 		for each: NdsModelAtlas in atlases():
@@ -67,11 +69,8 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	_number = number
 	header = Gen4MapHeader.parse(_id, _headers, number)
 	matrix = from if from != null else Gen4Matrix.parse(files.member(&"map_matrix", header["matrix"]))
-	atlas = NdsModelAtlas.new()
+	_begin_atlas()
 	atlas.stand_over_nothing()
-	_backing = atlas.more_materials(false)[NdsModelMesh.CUTOUT]
-	_backing.set_shader_parameter(&"nearer", -BEHIND)
-	_backing.render_priority = 1
 	_area = header["area"]
 	var area: Gen4MapViewArea = _area_of(_area)
 	shine(area.light)
@@ -82,8 +81,43 @@ func open(data: GameData, number: int, at: Vector3, from: Gen4Matrix = null) -> 
 	jump(at)
 
 
+func _begin_atlas() -> void:
+	atlas = NdsModelAtlas.new()
+	_backing = atlas.more_materials(false)[NdsModelMesh.CUTOUT]
+	_backing.set_shader_parameter(&"nearer", -BEHIND)
+	_backing.render_priority = 1
+
+
+func _make_camera() -> Gen4MapViewCamera:
+	return Gen4MapViewCamera.new()
+
+
+func _make_light(number: int) -> Gen4MapViewLight:
+	return Gen4MapViewLight.open(files, number)
+
+
+func _make_area(which: int) -> Gen4MapViewArea:
+	return Gen4MapViewArea.open(files, family, which, atlas)
+
+
+func _make_block() -> Gen4MapViewBlock:
+	return Gen4MapViewBlock.new()
+
+
+func _make_sheet(graphics: int) -> Gen4MapViewSheet:
+	return Gen4MapViewSheet.open(files, _id, graphics)
+
+
+func _make_shadow(kind: int) -> Gen4MapViewSheet:
+	return Gen4MapViewSheet.open_shadow(files, family, kind)
+
+
+func _area_of_zone(zone: int) -> int: ## Its area, or -1.
+	return Gen4MapHeader.parse(_id, _headers, zone)["area"] if zone * Gen4MapHeader.SIZE < _headers.size() else -1
+
+
 func shine(number: int) -> void: ## By that file of light, another than the area's own for a scene.
-	light = Gen4MapViewLight.open(files, number)
+	light = _make_light(number)
 	light.apply(atlases(), _seconds, true)
 	light.step_shadow(_seconds, true)
 
@@ -123,7 +157,7 @@ func _area_of(which: int) -> Gen4MapViewArea: ## From any thread.
 	_lock.unlock()
 	if known != null:
 		return known
-	known = Gen4MapViewArea.open(files, family, which, atlas)
+	known = _make_area(which)
 	_lock.lock()
 	known = _areas.get_or_add(which, known)
 	_lock.unlock()
@@ -137,11 +171,9 @@ func _area_for(model: NdsModel, cell: Vector2i) -> Gen4MapViewArea:
 	if model == null or first.covers(model):
 		return first
 	for step: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var near: int = matrix.header(cell.x + step.x, cell.y + step.y, _number)
-		if near * Gen4MapHeader.SIZE < _headers.size():
-			var other: Gen4MapViewArea = _area_of(Gen4MapHeader.parse(_id, _headers, near)["area"])
-			if other.covers(model):
-				return other
+		var near: int = _area_of_zone(matrix.header(cell.x + step.x, cell.y + step.y, _number))
+		if near >= 0 and _area_of(near).covers(model):
+			return _area_of(near)
 	return first
 
 
@@ -171,7 +203,7 @@ func step() -> void: ## What [method follow] does besides moving: animations and
 	light.apply(atlases(), _seconds)
 	if light.step_shadow(_seconds):
 		_shade_shadows()
-	var part: int = Gen4MapViewLight.part_of_day(_seconds / 3600 % 24)
+	var part: int = _part_of_day()
 	_lock.lock()
 	var areas: Array = _areas.values()
 	_lock.unlock()
@@ -186,21 +218,37 @@ func step() -> void: ## What [method follow] does besides moving: animations and
 		_effects.commit()
 
 
-static func _cell(at: Vector3) -> Vector2i:
-	return Vector2i(floori(at.x / Gen4Matrix.BLOCK), floori(at.z / Gen4Matrix.BLOCK))
+func _part_of_day() -> int:
+	return Gen4MapViewLight.part_of_day(_seconds / 3600 % 24)
+
+
+func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(floori(at.x * TILE / span), floori(at.z * TILE / span))
+
+
+func _is_near(cell: Vector2i, further: int = 0) -> bool: ## Whether it is to be drawn, or [param further] rings away from that.
+	return maxi(absi(cell.x - _middle.x), absi(cell.y - _middle.y)) <= reach + further
+
+
+func _land_of(cell: Vector2i) -> int: ## The member of a block's land, -1 for none.
+	return matrix.land(cell.x, cell.y)
 
 
 func _stream() -> void:
 	for z: int in range(-reach, reach + 1):
 		for x: int in range(-reach, reach + 1):
-			var cell: Vector2i = _middle + Vector2i(x, z)
-			var land: int = matrix.land(cell.x, cell.y)
-			if land >= 0 and not _blocks.has(cell) and not _loading.has(cell):
-				var block := Gen4MapViewBlock.new()
-				block.cell = cell
-				block.seen_from = camera.stand()
-				var work: Callable = block.build.bind(files, atlas, land, matrix.altitude(cell.x, cell.y), _area_for)
-				_loading[cell] = [QUEUED, block, work]
+			_want(_middle + Vector2i(x, z))
+
+
+func _want(cell: Vector2i) -> void:
+	var land: int = _land_of(cell)
+	if land < 0 or not _is_near(cell) or _blocks.has(cell) or _loading.has(cell):
+		return
+	var block: Gen4MapViewBlock = _make_block()
+	block.cell = cell
+	block.seen_from = camera.stand()
+	block.span = span
+	_loading[cell] = [QUEUED, block, block.build.bind(files, atlas, land, matrix.altitude(cell.x, cell.y), _area_for)]
 
 
 func _make_next() -> void:
@@ -238,7 +286,7 @@ func drop_floor(number: int) -> void:
 
 func _drop() -> void:
 	for cell: Vector2i in _blocks.keys():
-		if cell.y != FLOORS and maxi(absi(cell.x - _middle.x), absi(cell.y - _middle.y)) > reach + KEPT:
+		if cell.y != FLOORS and not _is_near(cell, KEPT):
 			(_blocks[cell] as Gen4MapViewBlock).leave()
 			_blocks.erase(cell)
 	if not _loading.is_empty():
@@ -350,7 +398,7 @@ func _living_sheets() -> Array[Gen4MapViewSheet]:
 func sheet(graphics: int) -> Gen4MapViewSheet: ## What an `object_event_gfx` id looks like, shared by everyone who wears it. Null for none.
 	var out: Gen4MapViewSheet = (_sheets[graphics] as WeakRef).get_ref() if _sheets.has(graphics) else null
 	if out == null:
-		out = Gen4MapViewSheet.open(files, _id, graphics)
+		out = _make_sheet(graphics)
 		if out == null:
 			return null
 		_sheets[graphics] = weakref(out)
@@ -365,7 +413,7 @@ func _adopt(sheet_in: Gen4MapViewSheet, graphics: int = -1) -> void: ## Gives a 
 func _adopt_atlas(to: NdsModelAtlas, spared: bool = false) -> void:
 	light.light(to)
 	fog_to(to, spared)
-	to.set_parameter(&"nearer", _lead)
+	to.set_parameter(&"nearer", _lead_of(to))
 	to.set_parameter(&"marked", true)
 
 
@@ -375,12 +423,16 @@ func set_lead(value: float) -> void:
 	_lead = value * cos(camera.angles.x) if family == &"heartgold" else value
 	for each: NdsModelAtlas in atlases():
 		if each != atlas:
-			each.set_parameter(&"nearer", _lead)
+			each.set_parameter(&"nearer", _lead_of(each))
+
+
+func _lead_of(_drawn_with: NdsModelAtlas) -> float:
+	return _lead
 
 
 func shadow_mesh(kind: int) -> ArrayMesh: ## Shared by all: a shadow only differs by its size, which follows [member light].
 	if not _shadows.has(kind):
-		var made: Gen4MapViewSheet = Gen4MapViewSheet.open_shadow(files, family, kind)
+		var made: Gen4MapViewSheet = _make_shadow(kind)
 		if made == null:
 			return null
 		var mesh: ArrayMesh = made.mesh(SHADOW)

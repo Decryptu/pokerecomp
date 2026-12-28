@@ -58,9 +58,13 @@ var _offset := Vector3.ZERO
 func _init(view: Gen4MapView, object: Gen4Object, look: int) -> void: ## [param look]: a graphics id.
 	who = object
 	_heartgold = view.family == &"heartgold"
-	sprite = Gen4ObjectSprite.new(view, look)
+	sprite = _make_sprite(view, look)
 	view.add_child(sprite)
 	_dress()
+
+
+func _make_sprite(view: Gen4MapView, look: int) -> Gen4ObjectSprite:
+	return Gen4ObjectSprite.new(view, look)
 
 
 func drop() -> void:

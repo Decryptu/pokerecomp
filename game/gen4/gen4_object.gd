@@ -82,23 +82,27 @@ var watch := PackedInt32Array([0, 0, 0, 0, 0, 0, 0]) ## What a trainer that turn
 
 static func from_event(row: Dictionary, header: int) -> Gen4Object:
 	var out := Gen4Object.new()
-	out.id = row.id
-	out.map = header
-	out.gfx = row.gfx
-	out.movement = row.movement
-	out.trainer = row.trainer
-	out.flag = row.flag
-	out.script_id = row.script
-	out.data = PackedInt32Array(Array(row.data))
-	out.range_x = row.range_x
-	out.range_z = row.range_z
-	out.first_way = row.facing
-	out.first = Vector3i(row.x, int(row.y) >> 15, row.z)
-	out.put(out.first, row.facing)
-	out.position.y = row.y
-	out.no_ground = true
-	out.lost = true
+	out.read_event(row, header)
 	return out
+
+
+func read_event(row: Dictionary, header: int) -> void:
+	id = row.id
+	map = header
+	gfx = row.gfx
+	movement = row.movement
+	trainer = row.trainer
+	flag = row.flag
+	script_id = row.script
+	data = PackedInt32Array(Array(row.data))
+	range_x = row.range_x
+	range_z = row.range_z
+	first_way = row.facing
+	first = Vector3i(row.x, int(row.y) >> 15, row.z)
+	put(first, row.facing)
+	position.y = row.y
+	no_ground = true
+	lost = true
 
 
 func put(square: Vector3i, way: int) -> void: ## `MapObject_SetPosDirFromCoords`
@@ -142,6 +146,11 @@ func set_pace(value: int) -> void:
 func step_towards(way: int) -> void: ## The square changes at once: the picture follows.
 	before = tile
 	tile += Vector3i(STEPS[way].x, 0, STEPS[way].y)
+
+
+func advance(ground: Gen4FieldGround, way: int, distance: int) -> void: ## A frame's part of a step.
+	position += Vector3i(STEPS[way].x, 0, STEPS[way].y) * distance
+	find_ground(ground)
 
 
 func stay() -> void: ## `MapObject_UpdateCoords`
@@ -219,6 +228,10 @@ func on_snow(square: int) -> bool:
 	return not on_bridge if Gen4FieldTiles.bridge_over_snow(square) else Gen4FieldTiles.snow(square)
 
 
+func at_home() -> bool: ## On the square of its event.
+	return tile.x == first.x and tile.z == first.z
+
+
 func outside_range(x: int, z: int) -> bool:
 	return range_x != -1 and absi(x - first.x) > range_x or range_z != -1 and absi(z - first.z) > range_z
 
@@ -277,19 +290,23 @@ func to_dict() -> Dictionary: ## `MapObject_Save`
 
 static func from_dict(row: Dictionary) -> Gen4Object:
 	var out := Gen4Object.new()
-	for key: String in ["id", "map", "gfx", "movement", "trainer", "flag", "script_id", "range_x", "range_z", "first_way"]:
-		out.set(key, int(row.get(key, 0)))
-	for key: String in ["hidden", "solid", "persistent", "way_locked", "on_bridge", "flies", "gilt"]:
-		out.set(key, bool(row.get(key, false)))
-	out.data = PackedInt32Array(Array(row.get("data", [0, 0, 0])))
-	out.mind = PackedInt32Array(Array(row.get("mind", out.mind)))
-	out.watch = PackedInt32Array(Array(row.get("watch", out.watch)))
-	out.disguise = int(row.get("disguise", -1))
-	out.first = _square(row.get("first", []))
-	out.put(_square(row.get("tile", [])), int(row.get("facing", Way.SOUTH)))
-	out.no_ground = true
-	out.lost = true
+	out.restore(row)
 	return out
+
+
+func restore(row: Dictionary) -> void: ## What [method to_dict] gave.
+	for key: String in ["id", "map", "gfx", "movement", "trainer", "flag", "script_id", "range_x", "range_z", "first_way"]:
+		set(key, int(row.get(key, 0)))
+	for key: String in ["hidden", "solid", "persistent", "way_locked", "on_bridge", "flies", "gilt"]:
+		set(key, bool(row.get(key, false)))
+	data = PackedInt32Array(Array(row.get("data", [0, 0, 0])))
+	mind = PackedInt32Array(Array(row.get("mind", mind)))
+	watch = PackedInt32Array(Array(row.get("watch", watch)))
+	disguise = int(row.get("disguise", -1))
+	first = _square(row.get("first", []))
+	put(_square(row.get("tile", [])), int(row.get("facing", Way.SOUTH)))
+	no_ground = true
+	lost = true
 
 
 static func _square(row: Array) -> Vector3i:

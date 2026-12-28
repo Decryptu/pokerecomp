@@ -56,10 +56,22 @@ func _put(kind: int, at: PackedVector3Array, texel: PackedVector2Array, shade: P
 		corners[kind].append_array(back)
 
 
-func append(other: NdsModelMesh, place: Transform3D) -> void: ## Normals are left alone, as a base scale leaves them on the DS.
+func append(other: NdsModelMesh, place: Transform3D) -> void: ## Normals turn with it, but a base scale leaves them alone on the DS.
+	var turn: Basis = place.basis.orthonormalized()
 	for kind: int in KINDS:
 		if not other.corners[kind].is_empty():
-			_put(kind, place * other.places[kind], other.texels[kind], other.shades[kind], other.corners[kind], false)
+			var lights: PackedInt64Array = other.shades[kind] if turn.is_equal_approx(Basis.IDENTITY) else _turned(other.shades[kind], turn)
+			_put(kind, place * other.places[kind], other.texels[kind], lights, other.corners[kind], false)
+
+
+static func _turned(shade: PackedInt64Array, turn: Basis) -> PackedInt64Array:
+	var bytes: PackedByteArray = shade.to_byte_array()
+	for at: int in range(0, bytes.size(), 8):
+		if int(bytes.decode_half(at + 6)) & 1 == 1:
+			var normal: Vector3 = turn * Vector3(bytes.decode_half(at), bytes.decode_half(at + 2), bytes.decode_half(at + 4))
+			for axis: int in 3:
+				bytes.encode_half(at + axis * 2, normal[axis])
+	return bytes.to_int64_array()
 
 
 func is_empty() -> bool:
@@ -126,12 +138,12 @@ func mesh(materials: Array[ShaderMaterial]) -> ArrayMesh: ## One surface a group
 	return out
 
 
-## Three rows a matrix for the shader's `bones`, from the same draws in a new pose.
+## Three rows a matrix for the shader's `bones`, from the same draws in a new pose. One inside out, which no turn gives, faces the camera.
 func matrices(draws: Array[Dictionary]) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	for bone: Dictionary in bones:
 		var place: Transform3D = _place(draws[bone["draw"]], bone["slot"], bone["scale"])
-		var basis: Basis = place.basis
+		var basis: Basis = place.basis * (-1.0 if _matrix(draws[bone["draw"]], bone["slot"]).tilts else 1.0)
 		out.append(Vector4(basis.x.x, basis.y.x, basis.z.x, place.origin.x))
 		out.append(Vector4(basis.x.y, basis.y.y, basis.z.y, place.origin.y))
 		out.append(Vector4(basis.x.z, basis.y.z, basis.z.z, place.origin.z))

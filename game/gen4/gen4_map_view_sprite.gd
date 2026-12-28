@@ -38,7 +38,7 @@ func _init(view: Gen4MapView, id: int) -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.extra_cull_margin = MARGIN
 		add_child(part)
-	_shade.position = SHADOW_AT
+	set_shade_aside(shade_aside)
 	wear(id)
 
 
@@ -61,18 +61,29 @@ func wear(id: int) -> bool: ## Another graphics id, false when it shows nothing.
 	_clip = null
 	if sheet == null:
 		return false
-	_body.mesh = sheet.mesh(_owner)
+	_lay_out()
 	if sheet.flat:
 		_rows = sheet.atlas.rows_of(_owner, sheet.model.materials[0]["name"])
-	elif not sheet.clip.is_empty():
-		_clip = NdsModelPlayer.new(sheet.atlas, sheet.model, _owner, sheet.texture_set)
-		_clip.add(sheet.clip, 1)
 	if sheet.shadow > 0:
 		_shade.mesh = _view.shadow_mesh(sheet.shadow)
 	set_lift(lift)
 	set_casts(casts)
 	play(0)
 	return true
+
+
+func _lay_out() -> void: ## Its mesh, and what plays the sheet's animation files on it.
+	var jointed: bool = sheet.clips.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
+	var made: NdsModelMesh = sheet.bake(_owner, jointed)
+	var materials: Array[ShaderMaterial] = sheet.atlas.more_materials() if jointed else sheet.atlas.materials
+	if not sheet.clips.is_empty():
+		_clip = NdsModelPlayer.new(sheet.atlas, sheet.model, _owner, sheet.texture_set, made)
+		if jointed:
+			_clip.materials = materials
+		for file: PackedByteArray in sheet.clips:
+			_clip.add(file, sheet.loops)
+	_body.custom_aabb = Gen4MapViewProp.AROUND if jointed else AABB()
+	_body.mesh = made.mesh(materials)
 
 
 func place(at: Vector3) -> void: ## In tiles, half a tile in for the middle of one.

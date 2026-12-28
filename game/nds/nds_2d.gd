@@ -136,6 +136,24 @@ static func frames(file: PackedByteArray) -> Array[Dictionary]: ## Sequences: `{
 	return out
 
 
+static func bodies(file: PackedByteArray) -> Array[Dictionary]: ## A multi-cell file's: `{tracks, nodes: [{track, sequence, x, y, goes_on}]}`, where nodes of one track play one animation.
+	var out: Array[Dictionary] = []
+	if file.size() < 0x30:
+		return out
+	var base: int = BLOCK + 8
+	var nodes: int = base + file.decode_u32(base + 8)
+	for index: int in file.decode_u16(base):
+		var row: int = base + file.decode_u32(base + 4) + index * 8
+		var list: Array[Dictionary] = []
+		for at: int in range(nodes + file.decode_u32(row + 4), nodes + file.decode_u32(row + 4) + file.decode_u16(row) * 8, 8):
+			list.append({
+				"sequence": file.decode_u16(at), "x": file.decode_s16(at + 2), "y": file.decode_s16(at + 4),
+				"goes_on": file[at + 6] & 15 == 1, "track": file[at + 7],
+			})
+		out.append({"tracks": file.decode_u16(row + 2), "nodes": list})
+	return out
+
+
 static func marks(file: PackedByteArray) -> Array[PackedInt32Array]: ## What an animation's `UAAT` block says of each frame of each sequence, for the games' own use.
 	var out: Array[PackedInt32Array] = []
 	var at: int = file.decode_u32(0x2C) if file.size() >= 0x30 else 0

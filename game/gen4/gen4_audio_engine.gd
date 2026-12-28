@@ -49,12 +49,13 @@ var _fanfare_rest: int = 0
 var _gb_versions: Dictionary = {}
 var _radio: bool = false ## The song playing has its own bank: `SndRadio_StopSeq` ends it for any other.
 var _endless: int = NONE ## The noise of a place, started last.
+var frame_steps: float = DRIVER_STEPS ## In a frame of the game's own.
 var _steps: float = 0.0
 
 
 ## [param gb_pairs] is HeartGold's table of songs and their Game Boy versions, empty elsewhere.
-func _init(archive: NdsSoundArchive, of_family: StringName, gb_pairs := PackedByteArray()) -> void:
-	sound = NdsSound.new(archive, Handle.size())
+func _init(archive: NdsSoundArchive, of_family: StringName, gb_pairs := PackedByteArray(), handles: int = Handle.size()) -> void:
+	sound = NdsSound.new(archive, handles)
 	family = of_family
 	cries = Gen4AudioCries.new(self)
 	for at: int in range(0, gb_pairs.size(), 4):
@@ -82,6 +83,10 @@ func _set_gain(player: NdsSoundPlayer) -> void:
 func gain_of(player: int) -> float: ## Decibels.
 	var gain: float = music_gain if player in MUSIC_PLAYERS or player > Player.MUSIC else effect_gain
 	return maxf(linear_to_db(gain), NdsSoundTables.MUTE_DB)
+
+
+func cry_gain() -> float:
+	return gain_of(Player.CRY)
 
 
 func set_gains(of_music: float, of_effects: float) -> void:
@@ -315,7 +320,10 @@ func move_volume(id: int, volume: int, frames: int) -> void: ## `Sound_FadeVolum
 
 ## What [param change] sets on the sequence that plays where [param id] would.
 func adjust(id: int, change: Dictionary) -> void:
-	var handle: int = _handle_of(id)
+	_bend(_handle_of(id), change)
+
+
+func _bend(handle: int, change: Dictionary) -> void:
 	if handle == NdsSound.NONE:
 		return
 	var tracks: int = change.get("tracks", NdsSound.EVERY_TRACK)
@@ -327,6 +335,8 @@ func adjust(id: int, change: Dictionary) -> void:
 		sound.set_own_volume(handle, change["volume"])
 	if change.has("tempo"):
 		sound.set_tempo(handle, change["tempo"])
+	if change.has("mod_depth"):
+		sound.set_wobble(handle, change["mod_depth"], change["mod_speed"], tracks)
 
 
 ## `Sound_PlayFanfare`. The song it pauses comes back by itself once it has rested.
@@ -415,7 +425,7 @@ func _step_state() -> void:
 ## One step of the driver, about 5.2 ms of sound; see [method NdsSound.render].
 func render() -> PackedVector2Array:
 	_steps += 1.0
-	if _steps >= DRIVER_STEPS:
-		_steps -= DRIVER_STEPS
+	if _steps >= frame_steps:
+		_steps -= frame_steps
 		frame()
 	return sound.render()

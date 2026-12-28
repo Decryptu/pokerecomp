@@ -19,6 +19,7 @@ const ORTHOGRAPHIC: int = 1
 const HALF_DEPTH: float = 16384.0
 
 var lines: float = LINES: set = set_lines
+var tilt: float = 0.0 ## How far up the picture is moved, on the nearest plane, with the eye where it is.
 var target := Vector3.ZERO ## What it looks at, in DS units.
 var distance: float = 0.0
 var angles := Vector3.ZERO
@@ -82,9 +83,12 @@ func set_lines(value: float) -> void:
 	_frame()
 
 
-func mark_edges(atlas: NdsModelAtlas, colours: Array[Vector3i], bare: bool = false) -> void: ## As in [NdsEdgeLines]; another atlas takes the place of the last.
+func mark_edges(atlas: NdsModelAtlas, colours: Array[Vector3i], bare: bool = false) -> void: ## As in [NdsEdgeLines]; another atlas takes the place of the last. No colours: no lines.
 	if edges != null:
 		edges.free()
+		edges = null
+	if colours.is_empty():
+		return
 	edges = NdsEdgeLines.new(atlas, colours, bare)
 	edges.count_lines(lines)
 	add_child(edges)
@@ -103,6 +107,11 @@ func set_angles(value: Vector3) -> void:
 
 func set_half_view(value: float) -> void:
 	half_view = value
+	_frame()
+
+
+func set_tilt(value: float) -> void:
+	tilt = value
 	_frame()
 
 
@@ -128,7 +137,7 @@ func _frame() -> void:
 	var corner: Vector2 = CORNER * size / lines
 	h_offset = corner.x if _flat else 0.0
 	v_offset = corner.y if _flat else 0.0
-	frustum_offset = Vector2.ZERO if _flat else corner
+	frustum_offset = Vector2.ZERO if _flat else corner + Vector2(0.0, tilt)
 
 
 static func _coarse(tall: float) -> Vector2: ## What a 4096th makes of one over half the picture.

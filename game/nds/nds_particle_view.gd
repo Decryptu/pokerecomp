@@ -1,8 +1,7 @@
 class_name NdsParticleView
 extends MultiMeshInstance3D
 
-## Draws an [NdsParticles] as `spl_draw.c` does, all of it in one call: a square for each particle,
-## in the order the library draws them, over one picture with every texture of the file.
+## Draws an [NdsParticles] in one call, as `spl_draw.c` does: a square for each, over one picture with all of the file's textures.
 
 const CODE: String = """
 shader_type spatial;
@@ -81,6 +80,7 @@ var particles: NdsParticles
 var sight := Transform3D(Basis(), Vector3(0.0, 0.0, DISTANCE)) ## The camera of its own.
 var lens: Projection ## Its projection, for a system on a [Gen4Stage]; in a scene the scene's camera counts.
 var late: bool = false ## It shows what was there before the last step, for a game that draws first and moves then what comes to be in between.
+var _lensed: bool = false
 var _numbers := PackedFloat32Array()
 var _count: int = 0
 var _passes: Array[MultiMeshInstance3D] = [] ## Besides its own.
@@ -119,10 +119,15 @@ static func squares(square: QuadMesh, most: int = NdsParticles.MOST_PARTICLES) -
 	return out
 
 
-func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a [Gen4Stage], which says what the passes are for.
+func look_through(own: Projection, priority: int) -> void: ## In a scene, but by a projection of its own.
 	lens = own
+	_lensed = true
 	material_override.shader = program(Pass.LENS)
 	material_override.render_priority = priority
+
+
+func stand_on(own: Projection, priority: int, mask_layer: int) -> void: ## For a [Gen4Stage], which says what the passes are for.
+	look_through(own, priority)
 	for which: Pass in [Pass.FIRST, Pass.MASK]:
 		var other := MultiMeshInstance3D.new()
 		other.multimesh = squares(multimesh.mesh) if which == Pass.FIRST else multimesh
@@ -160,7 +165,7 @@ static func deep(degrees: float = 45.0) -> Projection: ## `CAMERA_PROJECTION_PER
 func draw(from: Transform3D) -> void: ## As seen by a camera there, after each step.
 	_sight = from
 	_view = from.affine_inverse()
-	if not _passes.is_empty():
+	if _lensed:
 		var seen: Projection = lens * Projection(_view)
 		material_override.set_shader_parameter(&"lens", seen)
 		for other: MultiMeshInstance3D in _passes:

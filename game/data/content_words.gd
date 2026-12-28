@@ -2,11 +2,12 @@ class_name PokeContentWords
 extends RefCounted
 ## What a mod's row may say by name because the generations number it differently, put into the numbers of the game being played.
 
-const TYPES: Array[StringName] = [ # By the number each has from Generation 3 on.
+const TYPES: Array[StringName] = [ # By the number each has from Generation 3 on; Generation 5 has no mystery, nor a gap for it.
 	&"normal", &"fighting", &"flying", &"poison", &"ground", &"rock", &"bug", &"ghost", &"steel", &"mystery",
 	&"fire", &"water", &"grass", &"electric", &"psychic", &"ice", &"dragon", &"dark",
 ]
 const OLDER_TYPES: Array[int] = [0, 1, 2, 3, 4, 5, 7, 8, 9, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+const MYSTERY: int = 9
 const SINCE_GEN2: Array[StringName] = [&"steel", &"mystery", &"dark"]
 const METHODS: Dictionary = {&"friendship": 1, &"friendship_day": 2, &"friendship_night": 3, &"level": 4, &"trade": 5, &"trade_item": 6, &"item": 7}
 const OLDER_METHODS: Dictionary = { # The method, and the parameter that comes with the word.
@@ -22,6 +23,8 @@ static func type(value: Variant, generation: int) -> int: # -1 for a word that n
 	if value is int or value is float:
 		return int(value)
 	var at: int = TYPES.find(StringName(value))
+	if generation == RomRegistry.GEN5 and at >= MYSTERY:
+		return at - 1 if at > MYSTERY else -1
 	if generation >= RomRegistry.GEN3 or at < 0:
 		return at
 	return -1 if generation == RomRegistry.GEN1 and TYPES[at] in SINCE_GEN2 else OLDER_TYPES[at]
@@ -32,7 +35,8 @@ static func evolution(row: Dictionary, generation: int) -> Dictionary: # Empty f
 	if method is int or method is float:
 		return row
 	if generation >= RomRegistry.GEN3:
-		return row.merged({"method": METHODS[StringName(method)]}, true) if METHODS.has(StringName(method)) else {}
+		var number: int = METHODS.get(StringName(method), 0)
+		return row.merged({"method": number + int(generation == RomRegistry.GEN5 and method == &"item")}, true) if number != 0 else {}
 	return row.merged(OLDER_METHODS.get(StringName(method), {}), true) if OLDER_METHODS.has(StringName(method)) else {}
 
 

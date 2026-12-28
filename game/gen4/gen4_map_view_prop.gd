@@ -7,6 +7,7 @@ extends RefCounted
 
 const AROUND := AABB(Vector3.ONE * -Gen4MapView.BLOCK / 2.0, Vector3.ONE * Gen4MapView.BLOCK) ## For a jointed mesh, whose own box means nothing.
 
+const GLOWS_FIRST: float = 4096.0 ## Before the clouds' shadows and the water, whose corners lie lower on the screen.
 const AS_MADE: int = -1 ## In the place of [member alpha].
 
 static var _next: int = 0
@@ -35,9 +36,18 @@ func setup(atlas: NdsModelAtlas, which: int, made: Gen4MapViewModel) -> void:
 	model = made
 
 
+func become(which: int, made: Gen4MapViewModel) -> void: ## Another thing, once it stands alone.
+	rest()
+	setup(_atlas, which, made)
+	node.mesh = made.mesh()
+	node.custom_aabb = AROUND if made.moving else AABB()
+	update()
+
+
 func place() -> Transform3D:
 	if model != null and model.faces:
-		return Transform3D(_facing * Basis.from_scale(stretch), position + turn * (stretch * model.pivot)).translated_local(-model.pivot)
+		var to: Basis = NdsModelPose.upright_at(turn.y, _facing) if model.model.stands_up else _facing
+		return Transform3D(to * Basis.from_scale(stretch), position + turn * (stretch * model.pivot)).translated_local(-model.pivot)
 	return Transform3D(turn * Basis.from_scale(stretch), position)
 
 
@@ -49,6 +59,7 @@ func stand(parent: Node3D) -> void: ## An instance of its own, still drawn with 
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model.moving:
 		node.custom_aabb = AROUND
+		node.sorting_offset = -GLOWS_FIRST if model.model.faces_camera else 0.0
 	parent.add_child(node)
 	update()
 
@@ -75,11 +86,12 @@ func play_files(files: Array[PackedByteArray], loops: int = 1, reversed: bool = 
 	owner = StringName("prop:%d" % _next)
 	_next += 1
 	var mesh := NdsModelMesh.new()
-	var jointed: bool = files.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
+	var jointed: bool = model.moving or files.any(func(file: PackedByteArray) -> bool: return NdsModelJoints.parse(file) != null)
 	model.bake(mesh, owner, jointed, alpha != AS_MADE)
 	_player = NdsModelPlayer.new(_atlas, model.model, owner, model.texture_set, mesh)
 	var materials: Array[ShaderMaterial] = _atlas.more_materials() if jointed else _atlas.materials
 	if jointed:
+		model.rest(materials, mesh)
 		_player.materials = materials
 		node.custom_aabb = AROUND
 	for file: PackedByteArray in files:
@@ -130,14 +142,14 @@ func end() -> void: ## As if it had played to its end.
 		_player.seek(number_of, 0 if track.reversed else track.last)
 
 
-func seek(frame: int) -> void:
-	if _player != null:
-		_player.seek(0, frame)
+func seek(frame: int, track: int = 0) -> void:
+	if _player != null and _player.tracks[track].frame != frame:
+		_player.seek(track, frame)
 
 
 func pause(paused: bool) -> void:
-	if _player != null:
-		_player.tracks[0].running = not paused
+	for track: NdsModelPlayer.Track in _player.tracks if _player != null else ([] as Array[NdsModelPlayer.Track]):
+		track.running = not paused
 
 
 func is_playing() -> bool:

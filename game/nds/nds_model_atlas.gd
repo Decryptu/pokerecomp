@@ -6,9 +6,11 @@ extends RefCounted
 ## [method commit] sends what changed and belongs to the main thread.
 
 const WIDTH: int = 1024 ## Of a whole scene's atlas; one for a single thing can be narrower.
+const FADING: Array[int] = [NdsModelMesh.CUTOUT, NdsModelMesh.BLENDED]
 const CELLS: int = 8 ## Of four floats, a material row: texture area; palette, wrap, alpha, lights, fog and polygon number; texture matrix; its shift; the four colours.
 const FLOATS: int = CELLS * 4
-const FOG: int = 0x8000 ## In the polygon attribute word.
+const FOG: int = 0x8000 ## In the polygon attribute word,
+const FOGGED: int = 16 ## and beside a row's lights.
 const BACK: int = 0x40
 const FRONT: int = 0x80
 const FULL: int = 31
@@ -18,6 +20,7 @@ const LIMIT: int = 1024 ## Rows, what a vertex's half float can still name.
 
 var materials: Array[ShaderMaterial] = [] ## One a [NdsModelMesh] kind.
 var lights: int = -1 ## A mask of those that a model which takes the scene's colours is in from here on (`NNS_G3dMdlUseGlbLightEnableFlag`); below 0, its file's.
+var tone := Vector3i.ZERO ## What the greys of every set from here on are multiplied by, in 256ths; zero leaves their colours.
 var _nearer: bool = false
 var _width: int = WIDTH
 var _others: Array[WeakRef] = [] ## Materials given out by [method more_materials].
@@ -27,6 +30,7 @@ var _colours := PackedByteArray()
 var _rows := PackedFloat32Array() ## A power of two of them, so that a send is only a copy.
 var _taken: int = 0
 var _free: PackedInt32Array = [] ## Rows given back by [method forget_model].
+var _deep_fog: bool = false
 var _shelves: Array[Vector3i] = [] ## `(top, height, next free column)`.
 var _bottom: int = 0
 var _areas: Dictionary = {} ## `Vector2i(set, texture)` to its place in the atlas.
@@ -67,7 +71,7 @@ func _materials(jointed: bool, nearer: bool) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	for kind: int in NdsModelMesh.KINDS:
 		var made := ShaderMaterial.new()
-		made.shader = NdsModelShader.program(kind, jointed, nearer)
+		made.shader = NdsModelShader.program(kind, jointed, nearer, _deep_fog and kind == NdsModelMesh.BLENDED)
 		_dress(made)
 		out.append(made)
 	return out
@@ -79,6 +83,11 @@ func _dress(made: ShaderMaterial) -> void:
 	made.set_shader_parameter(&"rows", _row_texture)
 	for name: StringName in _parameters:
 		made.set_shader_parameter(name, _parameters[name])
+
+
+func deepen_fog() -> void: ## What is blended takes the fog of whatever lies behind it, as on the DS.
+	_deep_fog = true
+	materials[NdsModelMesh.BLENDED].shader = NdsModelShader.program(NdsModelMesh.BLENDED, false, _nearer, true)
 
 
 func stand_over_nothing() -> void: ## For a scene with no picture behind it: see [method NdsModelShader.beneath].
@@ -118,6 +127,8 @@ func set_parameter(name: StringName, value: Variant) -> void: ## For every mater
 
 
 func add_set(textures: NdsTexture) -> int:
+	if tone != Vector3i.ZERO and textures != null:
+		textures.tint_all(tone)
 	_lock.lock()
 	_sets.append(textures)
 	var out: int = _sets.size() - 1
@@ -189,7 +200,7 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
 	var half_clear: bool = texture >= 0 and textures.format(texture) in [NdsTexture.A3I5, NdsTexture.A5I3]
 	var number: int = NdsEdgeLines.code(attributes >> 24 & 63, _holed.has(Vector2i(set_number, texture)), half_clear)
-	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (16 if attributes & FOG != 0 else 0) | number << 5
+	_rows[row * FLOATS + 7] = (lights if shared and lights >= 0 else attributes & 15) | (FOGGED if attributes & FOG != 0 else 0) | number << 5
 	_write_matrix(row, material["matrix"])
 	if material.has("cast"):
 		_rows[row * FLOATS + 5] = int(material["wrap"]) | NdsModelShader.CAST
@@ -199,9 +210,10 @@ func _row(material: Dictionary, set_number: int, textures: NdsTexture, owner: St
 	if shared:
 		_shared[row] = true
 	_write_colours(row, _scene_colours if shared else PackedInt32Array([material["diffuse"], material["ambient"], material["specular"], material["emission"]]))
+	var fades: bool = material.get("fades", false)
 	var out: Dictionary = {
-		"row": row, "kinds": _kinds(alpha, textures, texture), "double": attributes & BACK != 0 and attributes & FRONT != 0,
-		"hidden": alpha == 0, "colour": material["diffuse"],
+		"row": row, "kinds": FADING if fades else _kinds(alpha, textures, texture), "double": attributes & BACK != 0 and attributes & FRONT != 0,
+		"hidden": alpha == 0 and not fades, "colour": material["diffuse"],
 	}
 	_known[key] = out
 	var names: Dictionary = _named.get_or_add(owner, {})
@@ -274,6 +286,21 @@ func set_matrix(row: int, matrix: Transform2D) -> void:
 func set_alpha(row: int, alpha: int) -> void:
 	_lock.lock()
 	_rows[row * FLOATS + 6] = alpha / float(FULL)
+	_dirty_rows = true
+	_lock.unlock()
+
+
+func set_fogged(row: int, on: bool) -> void:
+	_lock.lock()
+	var style: int = int(_rows[row * FLOATS + 7])
+	_rows[row * FLOATS + 7] = style | FOGGED if on else style & ~FOGGED
+	_dirty_rows = true
+	_lock.unlock()
+
+
+func set_lights(row: int, which: int) -> void: ## A bit for each of the four.
+	_lock.lock()
+	_rows[row * FLOATS + 7] = int(_rows[row * FLOATS + 7]) & ~15 | which
 	_dirty_rows = true
 	_lock.unlock()
 

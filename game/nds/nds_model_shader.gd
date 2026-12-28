@@ -46,14 +46,17 @@ uniform highp vec2 stretch = vec2(1.0);
 uniform highp vec3 light_colours[4];
 uniform bool marked = false;
 uniform int lamps = 0;
-uniform highp vec4 lamp_rows[24];
-uniform highp float lamp_tip = -1.0;
+uniform int lamp_cards = 0;
+uniform highp vec4 tint = vec4(0.0);
+uniform highp vec4 lamp_rows[48];
+uniform highp float lamp_tip = 1.0;
 #ifdef JOINTED
 uniform highp vec4 bones[192];
 #endif
 #ifdef NEARER
 uniform highp float nearer = 4.0;
 uniform bool faces = false;
+uniform bool steady = false;
 #endif
 
 %s
@@ -101,10 +104,12 @@ void vertex() {
 	int bone = int(UV2.x + 0.5) * 3;
 	highp vec4 point = vec4(VERTEX, 1.0);
 	VERTEX = vec3(dot(bones[bone], point), dot(bones[bone + 1], point), dot(bones[bone + 2], point));
+	highp vec3 foot = vec3(bones[bone].w, bones[bone + 1].w, bones[bone + 2].w);
+	bool tilts = bones[bone].x < 0.0 && bones[bone].yz == vec2(0.0) && bones[bone + 1].y < 0.0 && bones[bone + 2].z < 0.0;
 	highp vec3 across = vec3(bones[bone].x, bones[bone + 1].x, bones[bone + 2].x);
 	highp vec3 up = vec3(bones[bone].y, bones[bone + 1].y, bones[bone + 2].y);
 	highp vec3 toward = vec3(bones[bone].z, bones[bone + 1].z, bones[bone + 2].z);
-	if ((code & 1) != 0) {
+	if (!tilts && (code & 1) != 0) {
 		normal = normalize(across + vec3(1e-9)) * normal.x + normalize(up + vec3(1e-9)) * normal.y + normalize(toward + vec3(1e-9)) * normal.z;
 	}
 #endif
@@ -113,10 +118,15 @@ void vertex() {
 		texel = vec2(dot(turn, place), dot(shift, place));
 	}
 	highp vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+#ifdef JOINTED
+	if (tilts) {
+		seen = MODELVIEW_MATRIX * vec4(foot, 1.0) + vec4(length(MODEL_MATRIX[0].xyz) * (foot - VERTEX), 0.0);
+	}
+#endif
 #ifdef NEARER
 	if (faces) {
 		seen = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0) + vec4(mat3(MODEL_MATRIX) * VERTEX, 0.0);
-		normal = mat3(INV_VIEW_MATRIX) * normal;
+		normal = steady ? normal : mat3(INV_VIEW_MATRIX) * normal;
 	}
 #endif
 	seen.xy *= stretch;
@@ -162,12 +172,16 @@ bool lamplit(highp vec3 eye, highp vec3 here) {
 	for (int row = 0; row < lamps * 3; row += 3) {
 		highp vec3 from = beside_lamp(row, vec4(eye, 1.0));
 		highp vec3 way = beside_lamp(row, vec4(here, 1.0)) - from;
-		if (lamp_tip < 0.0 ? through_card(from, way) : through_cone(from, way)) {
+		if (row < lamp_cards * 3 ? through_card(from, way) : through_cone(from, way)) {
 			return true;
 		}
 	}
 	return false;
 }
+
+#ifdef BEHIND
+uniform highp sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
+#endif
 
 void fragment() {
 	highp ivec2 at = ivec2(floor(texel));
@@ -199,9 +213,17 @@ void fragment() {
 	}
 	ALPHA = cover;
 #endif
-	highp vec3 mixed = floor(((widened(floor(colour.rgb * 31.0 + 0.5)) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
+	highp vec3 five = floor(colour.rgb * 31.0 + 0.5);
+	five += floor((tint.rgb - five) * tint.a);
+	highp vec3 mixed = floor(((widened(five) + 1.0) * (floor(shade + 0.01) + 1.0) - 1.0) / 64.0) / 63.0;
 	if (fog_range.y > 0.0 && (style.z & 16) != 0) {
+#ifdef BEHIND
+		highp float level = texelFetch(depths, ivec2(FRAGCOORD.xy), 0).r;
+		highp vec2 ground = (INV_PROJECTION_MATRIX * vec4(0.0, 0.0, level * 2.0 - 1.0, 1.0)).zw;
+		highp float amount = level < 1.0 ? fogged(-ground.x / ground.y) : 0.0;
+#else
 		highp float amount = fogged(depth);
+#endif
 		if (lamps > 0 && lamplit(INV_VIEW_MATRIX[3].xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
 #ifdef BLENDED
 			if (style.z >> 5 == 0 || style.z >> 5 == QUIET) { // The lamps' own number: they are not blended over it.
@@ -230,17 +252,19 @@ const WAYS: Array[String] = ["", "#define CUTOUT\n", "#define BLENDED\n#define Q
 
 const CAST: int = 16 ## Beside a material's wrap: its texel comes from the place in the world.
 const BENEATH: int = 16 ## Among the numbers of the programs.
+const DEEP: int = 32
 
 static var _made: Dictionary = {}
 
 
-## The fog looks at the depth a pixel was drawn with. What is blended leaves the one of the ground behind it.
-static func program(kind: int, jointed: bool = false, nearer: bool = false) -> Shader:
-	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0)
+## The fog looks at the depth a pixel was drawn with. What is blended leaves the one of the ground behind it, which [param deep] looks up.
+static func program(kind: int, jointed: bool = false, nearer: bool = false, deep: bool = false) -> Shader:
+	var key: int = kind | (4 if jointed else 0) | (8 if nearer else 0) | (DEEP if deep else 0)
 	if not _made.has(key):
 		var out := Shader.new()
 		var modes: String = ", depth_draw_never, blend_mix;\n" + ONCE % (2 if nearer else 1) if kind == NdsModelMesh.BLENDED else ";\n" + NdsEdgeLines.MARKED
-		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "") + ("#define OVER\n" if nearer and kind != NdsModelMesh.BLENDED else "")
+		var ways: String = WAYS[kind] + ("#define JOINTED\n" if jointed else "") + ("#define NEARER\n" if nearer else "") + ("#define OVER\n" if nearer and kind != NdsModelMesh.BLENDED else "") \
+			+ ("#define BEHIND\n" if deep else "")
 		out.code = (CODE % [modes, EXACT + FOG + NdsEdgeLines.MARK]).replace("render_mode", ways + "render_mode")
 		_made[key] = out
 	return _made[key]

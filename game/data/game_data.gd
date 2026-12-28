@@ -378,8 +378,8 @@ func gen3_sites() -> Gen3WorldCatalog: # Null while no mod moves what a Generati
 	return catalog() as Gen3WorldCatalog if generation == RomRegistry.GEN3 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
-func gen4_sites() -> Gen2WorldCatalog: # The same for Generation 4: a `Gen4WorldCatalog`.
-	return catalog() if generation == RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
+func gen4_sites() -> Gen2WorldCatalog: # The same from Generation 4 on: a `Gen4WorldCatalog`.
+	return catalog() if generation >= RomRegistry.GEN4 and _overlay != null and _overlay.patches(Gen2ContentOverlay.KIND_CHECK) else null
 
 
 func gen4_site(kind: StringName, index: int) -> Dictionary: # The site of a table's row as mods leave it; empty while none moves any.
@@ -577,8 +577,11 @@ func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened 
 	if _gen4_files == null:
 		_gen4_files = Gen4Files.open(directory)
 		if _gen4_files_added:
-			Gen4Code.of(&"gen4/gen4_added").lay(self, _gen4_files, _overlay)
+			Gen4Code.part(&"added", generation).lay(self, _gen4_files, _overlay)
 	return _gen4_files
+
+
+const GEN5_SCRIPT_TEXTS: int = 1000 # Added to the number of a bank in Generation 5's second archive, its scripts'.
 
 
 func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number in the cartridge's `msg` archive.
@@ -586,15 +589,17 @@ func gen4_text(bank: int) -> PackedStringArray: # A message bank by its number i
 		_gen4_texts_at = _text_overlay.revision
 		_gen4_texts = {}
 	if not _gen4_texts.has(bank):
-		var lines: PackedStringArray = Gen4Text.bank(gen4_files().member(&"msg", bank))
+		var script: Variant = Gen4Code.of(&"gen5/gen5_text") if generation == RomRegistry.GEN5 else Gen4Text
+		var lines: PackedStringArray = script.bank(gen4_files().member(&"msg" if bank < GEN5_SCRIPT_TEXTS else &"scr_msg", bank % GEN5_SCRIPT_TEXTS))
 		for index: int in lines.size() if _text_overlay != null and not _text_overlay.wording(Gen2TextOverlay.RUN_WORLD).is_empty() else 0:
 			lines[index] = _text_overlay.resolve(Gen2TextOverlay.RUN_WORLD, Gen2TextOverlay.world_name(bank, index), lines[index])
 		_gen4_texts[bank] = lines
 	return _gen4_texts[bank]
 
 
-func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4Records.BANKS].
-	return gen4_text(Gen4Records.bank_number(id, bank))
+func gen4_names(bank: StringName) -> PackedStringArray: # One of [constant Gen4Records.BANKS], or of `Gen5Records.BANKS`.
+	var records: Variant = Gen4Code.of(&"gen5/gen5_records") if generation == RomRegistry.GEN5 else Gen4Records
+	return gen4_text(records.bank_number(id, bank))
 
 
 func gen3_type_chart() -> PackedInt32Array: # `gTypeEffectiveness` with the pairs mods changed: each in the cartridge's place, a new one at the end of its half, and none that leaves the damage alone.
@@ -1234,8 +1239,9 @@ func world_tileset_count() -> int:
 ## One normal encounter record by method and map group/number. The runtime names the water method "surf" while
 ## the cache keeps the cartridge table's "water" name.
 func world_encounter(method: StringName, group: int, number: int, variant: int = 0) -> Dictionary:
-	if generation == RomRegistry.GEN4:
-		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, 0, true), Gen4Code.of(&"gen4/gen4_encounter_tables").row(self, method, number)) if group == 0 and variant == 0 else {}
+	if generation >= RomRegistry.GEN4:
+		var own: Dictionary = Gen4Code.part(&"encounters", generation).row(self, method, number, variant) if group == 0 else {}
+		return _overlaid(Gen2ContentOverlay.KIND_ENCOUNTER, Gen2ContentOverlay.encounter_number(method, group, number, variant, true), own)
 	var table_name: String = "water" if method == &"surf" else String(method)
 	var table: Variant = _encounters().get(table_name, {})
 	if not table is Dictionary:
@@ -1254,8 +1260,8 @@ func world_encounter(method: StringName, group: int, number: int, variant: int =
 
 
 func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounter] answers for, as `{method, group, number, variant}`.
-	if generation == RomRegistry.GEN4:
-		return Gen4Code.of(&"gen4/gen4_encounter_tables").sites(self)
+	if generation >= RomRegistry.GEN4:
+		return Gen4Code.part(&"encounters", generation).sites(self)
 	var out: Array[Dictionary] = []
 	for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
 		var keys: Array = (_encounters().get("water" if method == &"surf" else String(method), {}) as Dictionary).keys()
@@ -1268,9 +1274,11 @@ func world_encounter_sites() -> Array[Dictionary]: # What [method world_encounte
 	return out
 
 
-## GBA's Altering Cave holds nine sets under one map identity.
+## GBA's Altering Cave holds nine sets under one map identity, and a map of Generation 5 up to four seasons.
 func world_encounter_variant_count(method: StringName, group: int, number: int) -> int:
-	if generation == RomRegistry.GEN4:
+	if generation == RomRegistry.GEN5 and method != &"swarm_grass":
+		return Gen4Code.part(&"encounters", generation).variants(self, number) if not world_encounter(method, group, number).is_empty() else 0
+	if generation >= RomRegistry.GEN4:
 		return int(not world_encounter(method, group, number).is_empty())
 	var table: Dictionary = _encounters().get("water" if method == &"surf" else String(method), {})
 	var value: Variant = table.get("%d:%d" % [group, number], {})
@@ -1376,8 +1384,8 @@ func world_roaming_maps() -> Array:
 func world_roaming_mons() -> Array:
 	if generation == RomRegistry.GEN3:
 		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen3Roamer.MONS[id])
-	if generation == RomRegistry.GEN4:
-		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4Code.of(&"gen4/gen4_field_roamers").own(self))
+	if generation >= RomRegistry.GEN4:
+		return _overlaid_rows(Gen2ContentOverlay.KIND_ROAMING, Gen4Code.part(&"roamers", generation).own(self))
 	var roaming: Variant = _encounters().get("roaming", {})
 	if not roaming is Dictionary:
 		return []
@@ -1680,7 +1688,7 @@ func overworld_effect(name: String) -> Dictionary:
 
 
 func overworld_icon(icon_number: int) -> Gen2WorldSprite:
-	if generation == RomRegistry.GEN4: # [method Gen4WorldAPI.look]'s numbers.
+	if RomRegistry.is_ds(generation): # [method NdsWorldAPI.look]'s numbers.
 		return Gen2WorldSprite.from_mon_icon(icon_number, generation) if icon_number > 0 else null
 	if icon_number <= 0 or icon_number > (gen3_assets(&"mon").bytes("icon_palette_indices").size() - 1 if generation == RomRegistry.GEN3 else Gen2Layout.MON_ICON_COUNT):
 		return null
@@ -1965,8 +1973,10 @@ func species(number: int) -> Dictionary:
 	if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and generation == RomRegistry.GEN3:
 		return gen3_added(number).species(number)
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
-	if row.is_empty() and generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES
+	if row.is_empty() and RomRegistry.is_ds(generation) and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES.merged(Gen2ContentOverlay.late_species(generation))
+	if row.is_empty() and generation == RomRegistry.GEN5:
+		return Gen4Code.of(&"gen5/gen5_records").prop(id, gen4_files(), number)
 	return row
 
 
@@ -2110,7 +2120,7 @@ func move_count() -> int:
 func move(number: int) -> Dictionary:
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_MOVE, _moves, number)
 	if row.is_empty() and generation >= RomRegistry.GEN3 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE if generation == RomRegistry.GEN3 else Gen2ContentOverlay.UNKNOWN_GEN3_MOVE.merged(Gen2ContentOverlay.UNKNOWN_GEN4_MOVE, true)
+		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE if generation == RomRegistry.GEN3 else Gen2ContentOverlay.late_move(generation).merged(Gen2ContentOverlay.UNKNOWN_GEN3_MOVE, true).merged(Gen2ContentOverlay.UNKNOWN_GEN4_MOVE, true)
 	return row
 
 
@@ -2220,8 +2230,8 @@ func item(number: int) -> Dictionary:
 		}, true)
 	if row.is_empty() and generation == RomRegistry.GEN3 and number > 0:
 		return Gen2ContentOverlay.UNKNOWN_GEN3_ITEM
-	if generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		row = row if not row.is_empty() else Gen2ContentOverlay.UNKNOWN_GEN3_ITEM.merged(Gen2ContentOverlay.GEN4_ITEM)
+	if RomRegistry.is_ds(generation) and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		row = row if not row.is_empty() else Gen2ContentOverlay.UNKNOWN_GEN3_ITEM.merged(Gen2ContentOverlay.late_item(generation), generation == RomRegistry.GEN5)
 		var shown: Dictionary = _entry(_items, maxi(int(row["icon"]), 1) - 1)
 		return row.merged({"icon": int(shown.get("icon", 0)), "icon_palette": int(shown.get("icon_palette", 0))}, true)
 	return row
@@ -2597,12 +2607,16 @@ func world_text_names() -> Array[String]:
 	var out: Array[String] = []
 	if generation == RomRegistry.GEN3:
 		out.assign(_scripts().get("texts", {}).keys().map(func(offset: String) -> String: return Gen2TextOverlay.world_name(0, int(offset))))
-	for bank: int in gen4_files().count(&"msg") if generation == RomRegistry.GEN4 else 0:
+	for bank: int in _gen4_banks() if RomRegistry.is_ds(generation) else []:
 		out.append_array(range(gen4_text(bank).size()).map(func(index: int) -> String: return Gen2TextOverlay.world_name(bank, index)))
 	for name: Variant in _text():
 		out.append(String(name))
 	out.sort()
 	return out
+
+
+func _gen4_banks() -> Array:
+	return range(gen4_files().count(&"msg")) + (range(GEN5_SCRIPT_TEXTS, GEN5_SCRIPT_TEXTS + gen4_files().count(&"scr_msg")) if generation == RomRegistry.GEN5 else [])
 
 
 func _gen3_text_store(run: StringName) -> Dictionary:
@@ -3670,7 +3684,7 @@ func trainer(number: int) -> Dictionary:
 		return row
 	var own: Dictionary = row if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else trainer(int(row["class"])) # A cartridge's trainer in a mod's class.
 	row = row.merged({"class_name": own.get("class_name", "")}, true)
-	return row if generation == RomRegistry.GEN4 or own.is_empty() else row.merged({"base_money": own["base_money"], "picture": own["picture"] if not (own["pic"] as Dictionary).is_empty() else _class_picture(int(own["like"]))}, true)
+	return row if RomRegistry.is_ds(generation) or own.is_empty() else row.merged({"base_money": own["base_money"], "picture": own["picture"] if not (own["pic"] as Dictionary).is_empty() else _class_picture(int(own["like"]))}, true)
 
 
 func gen3_trainer(number: int, index: int) -> int:
@@ -3720,7 +3734,7 @@ func trainer_party_count(number: int) -> int:
 func trainer_party(number: int, index: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN3:
 		return _gen3_trainer_party(gen3_trainer(number, index))
-	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if generation == RomRegistry.GEN4 and not trainer(number).is_empty() else [])
+	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if RomRegistry.is_ds(generation) and not trainer(number).is_empty() else [])
 	if index < 0 or index >= trainers.size():
 		return {}
 

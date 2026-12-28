@@ -17,12 +17,15 @@ static func of(files: Gen4Files, number: int) -> Gen4IconTexture: ## By [method 
 	var member: int = Gen4Pics.ICON_FIRST + number
 	if number <= 0 or not files.holds(&"poke_icon", member):
 		return null
-	var out := Gen4IconTexture.new()
-	out._draw(Gen4Cells.open(files, &"poke_icon", member, CELLS, ANIMATION))
 	var rows: PackedByteArray = files.member(&"table/icon_palettes")
-	var row: int = rows[number] if number < rows.size() else 0
+	return made(Gen4Cells.open(files, &"poke_icon", member, CELLS, ANIMATION), Nds2d.palette(files.unpacked(&"poke_icon", 0)), rows[number] if number < rows.size() else 0)
+
+
+static func made(cells: Gen4Cells, all_colours: PackedByteArray, row: int) -> Gen4IconTexture: ## In that row of the icons' colours.
+	var out := Gen4IconTexture.new()
+	out._draw(cells)
 	out._colour_table.resize(1024)
-	var colours_read: PackedByteArray = Nds2d.palette(files.unpacked(&"poke_icon", 0)).slice(row * 64, row * 64 + 64)
+	var colours_read: PackedByteArray = all_colours.slice(row * 64, row * 64 + 64)
 	for at: int in range(4, colours_read.size()):
 		out._colour_table[at] = colours_read[at]
 	out.textures = NdsModelDict.new()
@@ -44,6 +47,10 @@ func _draw(cells: Gen4Cells) -> void:
 			for at: int in inks.size():
 				inks[at] &= 15
 			_pictures.append(inks)
+
+
+func by_place() -> PackedInt32Array:
+	return PackedInt32Array(range(count()))
 
 
 func count() -> int:

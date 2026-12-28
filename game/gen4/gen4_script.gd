@@ -1,11 +1,6 @@
 class_name Gen4Script
-extends RefCounted
-## How the bytes of a `scr_seq` member are read: the opcodes of a family, their operands, the entry points,
-## and which member and message bank a script number belongs to.
-
-const ENTRIES_END: int = 0xFD13
-const MOVEMENT_END: int = 0xFE
-const WIDTHS: Dictionary = {"b": 1, "h": 2, "v": 2, "d": 2, "w": 4, "o": 4}
+extends NdsScript
+## The opcodes of a family, and which `scr_seq` member and message bank a script number belongs to.
 
 ## `[first script number, scr_seq member, message bank]`, highest first (ScriptContext_LoadAndOffsetID in
 ## script_manager.c). A number below the last row belongs to the map itself.
@@ -37,8 +32,6 @@ const DUMMY: Dictionary = {&"platinum": [402, 355], &"diamond": [369, 317], &"he
 static var _families: Dictionary = {}
 
 var family: StringName
-var names := PackedStringArray()
-var layouts := PackedStringArray()
 
 
 static func of(family_name: StringName) -> Gen4Script:
@@ -48,20 +41,12 @@ static func of(family_name: StringName) -> Gen4Script:
 
 
 func _init(family_name: StringName) -> void:
+	super(Gen4ScriptTable.rows(family_name))
 	family = family_name
-	for row: String in Gen4ScriptTable.rows(family):
-		names.append(row.get_slice(":", 0))
-		layouts.append(row.get_slice(":", 1) if row.contains(":") else "")
-
-
-## The operand kinds of a command once its first operand is known.
-func kinds(opcode: int, first: int) -> String:
-	var layout: String = layouts[opcode]
-	return layout.trim_suffix("*") + extra_operands(names[opcode], first) if layout.ends_with("*") else layout
 
 
 ## The operands that a sub-command adds after its own number.
-static func extra_operands(command: String, action: int) -> String:
+func extra_operands(command: String, action: int) -> String:
 	var rows: Array = []
 	match command:
 		"do_strength_func", "do_flash_func", "do_defog_func":
@@ -75,42 +60,6 @@ static func extra_operands(command: String, action: int) -> String:
 		"mystery_gift_give":
 			rows = ["", "d", "d", "d", "", "dd", "dd"]
 	return rows[action] if action < rows.size() else ""
-
-
-## Reads the operands of [param opcode] that start at [param at] into [param values], as they are written,
-## `o` operands made absolute. Returns the address after them, or -1 past the end of the member.
-func operands(bytes: PackedByteArray, at: int, opcode: int, values: PackedInt32Array) -> int:
-	values.clear()
-	var layout: String = layouts[opcode]
-	if layout.is_empty():
-		return at
-	if layout.ends_with("*"):
-		layout = kinds(opcode, bytes.decode_u16(at) if layout[0] == "h" else bytes[at])
-	for kind: String in layout:
-		var width: int = WIDTHS[kind]
-		if at + width > bytes.size():
-			return -1
-		match width:
-			1:
-				values.append(bytes[at])
-			2:
-				values.append(bytes.decode_u16(at))
-			4:
-				values.append(bytes.decode_s32(at) + (at + 4 if kind == "o" else 0))
-		at += width
-	return at
-
-
-## Where each script of a member starts. A few members leave the end mark out and start the first script there.
-static func entries(bytes: PackedByteArray) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	var at: int = 0
-	var limit: int = bytes.size()
-	while at + 4 <= limit and bytes.decode_u16(at) != ENTRIES_END:
-		out.append(at + 4 + bytes.decode_s32(at))
-		at += 4
-		limit = mini(limit, out[-1])
-	return out
 
 
 ## `[scr_seq member, message bank, entry]` of a script number; a map's own scripts give the map's numbers.

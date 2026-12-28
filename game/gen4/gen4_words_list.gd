@@ -5,17 +5,17 @@ extends RefCounted
 enum Step { NOTHING, STUCK, MOVED, SCROLLED }
 
 const LAYER: int = 2
-const AREA := Rect2i(4, 6, 26, 14)
-const ROW: int = 12
 const ACROSS: int = 2
-const SHOWN: int = 5 ## Rows.
 const ROW_HEIGHT: int = 24
 const COLUMN: int = 112
 const FULL: int = 124 ## Of a blend, in eighths of the hardware's sixteenths.
 const GONE: int = 4
 const CURSOR: int = 8
-const CURSOR_AT := Vector2i(72, 56)
 
+var area := Rect2i(4, 6, 26, 14) ## In tiles.
+var row: int = 12
+var shown: int = 5 ## Rows.
+var cursor_at := Vector2i(72, 56)
 var arrows: Array[Vector2i] = [Vector2i(240, 64), Vector2i(240, 144)] ## Up and down,
 var arrow_sequences: Array[int] = [11, 10]
 var plane: int = 2 ## The sprites' priority.
@@ -33,9 +33,9 @@ var _arrows: Array[Gen4Sprite] = []
 func _init(data: GameData, surface: Gen4Surface, cells: Gen4Cells) -> void:
 	_data = data
 	_place()
-	_window = surface.window(LAYER, AREA, ROW)
+	_window = surface.window(LAYER, area, row)
 	_window.colours(1, 2, 0)
-	_cursor = surface.sprite(cells, CURSOR, CURSOR_AT, plane, 3)
+	_cursor = surface.sprite(cells, CURSOR, cursor_at, plane, 3)
 	for way: int in arrows.size():
 		_arrows.append(surface.sprite(cells, arrow_sequences[way], arrows[way], plane, 4))
 	leave()
@@ -50,7 +50,7 @@ func open(chosen_from: PackedInt32Array) -> void:
 	words = chosen_from
 	top = 0
 	_spot = Vector2i.ZERO
-	_most = maxi(ceili(float(words.size()) / ACROSS) - SHOWN, 0)
+	_most = maxi(ceili(float(words.size()) / ACROSS) - shown, 0)
 	_draw(0)
 
 
@@ -73,7 +73,7 @@ func below() -> bool:
 func _draw(from: int) -> void: ## [param from] pixels down the whole list.
 	_window.fill(0)
 	var first: int = from / ROW_HEIGHT * ACROSS
-	for index: int in range(first, mini(first + (SHOWN + 1) * ACROSS, words.size())):
+	for index: int in range(first, mini(first + (shown + 1) * ACROSS, words.size())):
 		_window.write(Gen4Font.of(_data), Gen4Words.word(_data, words[index]), index % ACROSS * COLUMN, index / ACROSS * ROW_HEIGHT - from)
 
 
@@ -98,7 +98,7 @@ func move(pad: Gen4Pad) -> Step:
 
 
 func _down() -> Step:
-	if _spot.y == SHOWN - 1:
+	if _spot.y == shown - 1:
 		return _scroll(1) if below() else Step.STUCK
 	if (top + _spot.y + 1) * ACROSS >= words.size():
 		return Step.STUCK
@@ -115,7 +115,7 @@ func _up() -> Step:
 
 
 func turn_page(way: int) -> Step:
-	var by: int = mini(SHOWN, _most - top) if way > 0 else -mini(SHOWN, top)
+	var by: int = mini(shown, _most - top) if way > 0 else -mini(shown, top)
 	return _scroll(by) if by != 0 else Step.STUCK
 
 
@@ -133,7 +133,7 @@ func _stay_on_words() -> void:
 
 func point() -> void:
 	_cursor.visible = true
-	_cursor.position = CURSOR_AT + _spot * Vector2i(COLUMN, ROW_HEIGHT)
+	_cursor.position = cursor_at + _spot * Vector2i(COLUMN, ROW_HEIGHT)
 	_cursor.play(CURSOR, true)
 	_arrows[0].visible = above()
 	_arrows[1].visible = below()

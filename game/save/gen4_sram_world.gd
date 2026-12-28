@@ -70,7 +70,7 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 	Gen4SramDex.new(block, entries["dex"], family).run(row, extra)
 	Gen4SramRecords.new(block, entries, family).run(extra)
 	block.fields(extra, LOOK, entries["player"])
-	_mailbox(extra)
+	block.letters(extra, data.id, int(entries["mailbox"]))
 	block.numbers(extra, "special_ribbons", entries["ribbons"], SPECIAL_RIBBONS)
 	_words(extra, "greetings", 0, Gen4Words.FOREIGN)
 	_words(extra, "tough_words", 4, Gen4Words.TOUGH_WORDS)
@@ -127,31 +127,21 @@ func _bag(row: Dictionary) -> String:
 		var slots: Array = pockets[pocket] if pocket < pockets.size() else []
 		if slots.size() > size:
 			return "pocket %d of the bag holds more than a cartridge's" % (pocket + 1)
-		for slot: int in size:
-			var here: int = at + slot * 4
-			if block.writing:
-				block.put(here, 2, int(slots[slot][0]) if slot < slots.size() else 0)
-				block.put(here + 2, 2, int(slots[slot][1]) if slot < slots.size() else 0)
-			elif block.peek(here, 2) != 0 and block.peek(here + 2, 2) != 0:
-				slots.append([block.peek(here, 2), block.peek(here + 2, 2)])
+		pocket_at(block, at, size, slots)
 		at += size * 4
 	row["bag"] = pockets
 	block.numbers(row, "registered", at, 2, 2)
 	return ""
 
 
-func _mailbox(extra: Dictionary) -> void:
-	var letters: Array = extra.get("mailbox", []) if block.writing else []
-	for slot: int in Gen4Mail.SLOTS:
-		var at: int = int(entries["mailbox"]) + slot * Gen4Mail.SIZE
-		if not block.writing:
-			letters.append(Gen4Mail.keep(data.id, block.bytes.slice(at, at + Gen4Mail.SIZE)))
-		elif slot < letters.size():
-			var raw: PackedByteArray = Gen4Mail.raw_of(data.id, String(letters[slot]))
-			for index: int in raw.size():
-				block.bytes[at + index] = raw[index]
-	if not block.writing:
-		extra["mailbox"] = letters
+static func pocket_at(of: Gen4SramBlock, at: int, size: int, slots: Array) -> void: ## `{item, count}` in each of [param size] places.
+	for slot: int in size:
+		var here: int = at + slot * 4
+		if of.writing:
+			of.put(here, 2, int(slots[slot][0]) if slot < slots.size() else 0)
+			of.put(here + 2, 2, int(slots[slot][1]) if slot < slots.size() else 0)
+		elif of.peek(here, 2) != 0 and of.peek(here + 2, 2) != 0:
+			slots.append([of.peek(here, 2), of.peek(here + 2, 2)])
 
 
 func _raw(extra: Dictionary, key: String, entry: String, size: int) -> void: ## What stays as the cartridge has it.

@@ -52,19 +52,40 @@ static func is_mail(item: int) -> bool:
 
 static func from_bytes(bytes: PackedByteArray) -> Gen4Mail:
 	var out := Gen4Mail.new()
-	if bytes.size() < SIZE:
-		return out
-	out.trainer_id = bytes.decode_u32(0)
-	out.gender = bytes[4]
-	out.language = bytes[5]
-	out.version = bytes[6]
-	out.type = bytes[7]
-	out.writer = Gen4Text.decode(bytes.slice(NAME_AT, NAME_AT + NAME_LENGTH * 2))
-	out.forms = bytes.decode_u16(FORMS_AT)
+	out.fill(bytes)
+	return out
+
+
+func fill(raw: PackedByteArray) -> void:
+	if raw.size() < SIZE:
+		return
+	trainer_id = raw.decode_u32(0)
+	gender = raw[4]
+	language = raw[5]
+	version = raw[6]
+	type = raw[7]
+	writer = _name_from(raw.slice(NAME_AT, NAME_AT + NAME_LENGTH * 2))
+	forms = raw.decode_u16(FORMS_AT)
 	for index: int in ICONS:
-		out.icons[index] = bytes.decode_u16(ICONS_AT + index * 2)
+		icons[index] = raw.decode_u16(ICONS_AT + index * 2)
 	for index: int in LINES:
-		out.sentences[index] = Gen4Sentence.read(bytes, LINES_AT + index * Gen4Sentence.SIZE)
+		sentences[index] = _sentence(raw, LINES_AT + index * Gen4Sentence.SIZE)
+
+
+func _name_from(raw: PackedByteArray) -> String:
+	return Gen4Text.decode(raw)
+
+
+func _sentence(raw: PackedByteArray, at: int) -> Gen4Sentence:
+	return Gen4Sentence.read(raw, at)
+
+
+func _name_bytes() -> PackedByteArray:
+	var codes: PackedByteArray = Gen4Text.encode(writer)
+	var out := PackedByteArray()
+	out.resize(NAME_LENGTH * 2)
+	for index: int in NAME_LENGTH:
+		out.encode_u16(index * 2, codes.decode_u16(index * 2) if index < codes.size() / 2 and index < NAME_LENGTH - 1 else Gen4Text.EOS)
 	return out
 
 
@@ -73,12 +94,17 @@ static func read(kept_text: Variant) -> Gen4Mail:
 
 
 static func keep(game: StringName, raw: PackedByteArray) -> String: ## Bytes of a save, as they are.
-	return "" if raw == Gen4Mail.new(game).bytes() else raw.hex_encode()
+	return "" if raw == _blank(game) else raw.hex_encode()
 
 
 static func raw_of(game: StringName, kept_text: String) -> PackedByteArray: ## The other way.
 	var raw: PackedByteArray = kept_text.hex_decode()
-	return raw if raw.size() == SIZE else Gen4Mail.new(game).bytes()
+	return raw if raw.size() == SIZE else _blank(game)
+
+
+static func _blank(game: StringName) -> PackedByteArray:
+	var kind: GDScript = Gen4Code.of(&"gen5/gen5_mail") if RomRegistry.generation_for(game) == RomRegistry.GEN5 else Gen4Mail
+	return kind.new(game).bytes()
 
 
 func bytes() -> PackedByteArray:
@@ -89,9 +115,9 @@ func bytes() -> PackedByteArray:
 	out[5] = language
 	out[6] = version
 	out[7] = type
-	var codes: PackedByteArray = Gen4Text.encode(writer)
-	for index: int in NAME_LENGTH:
-		out.encode_u16(NAME_AT + index * 2, codes.decode_u16(index * 2) if index < codes.size() / 2 and index < NAME_LENGTH - 1 else Gen4Text.EOS)
+	var name: PackedByteArray = _name_bytes()
+	for index: int in name.size():
+		out[NAME_AT + index] = name[index]
 	for index: int in ICONS:
 		out.encode_u16(ICONS_AT + index * 2, icons[index])
 	out.encode_u16(FORMS_AT, forms)

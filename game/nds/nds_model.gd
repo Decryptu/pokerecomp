@@ -31,7 +31,8 @@ var materials: Array[Dictionary] = [] ## See [method _material].
 var shapes: Array[Dictionary] = [] ## `{name, at, size}`, a display list in [member file].
 var file := PackedByteArray()
 var box := AABB() ## What the game takes it to fill when it asks whether any of it is in sight.
-var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera.
+var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera,
+var stands_up: bool = false ## upright.
 var whole: bool = false ## Whether [method pose] also gives what its nodes hide at rest, for an animation that shows it.
 var _commands: int = 0
 var _binds: int = 0
@@ -93,6 +94,13 @@ func _node(title: String, at: int) -> Dictionary:
 	if flags & NO_SCALE == 0:
 		stretch = _vector(at)
 	return {"name": title, "shift": shift, "turn": turn, "scale": stretch}
+
+
+func expect(file: PackedByteArray) -> void: ## An animation that will show materials which are clear by themselves.
+	var animation: NdsModelAnimation = NdsModelAnimation.parse(file)
+	for material: Dictionary in materials if animation != null and animation.kind == NdsModelAnimation.COLOURS else []:
+		if animation.materials.has(material["name"]):
+			material["fades"] = true
 
 
 ## A rotation with a single one in it: its place, the two other values, and which are negated
@@ -193,6 +201,7 @@ func pose(joints: Dictionary = {}, facing: Basis = Basis.IDENTITY) -> Array[Dict
 	var walk := NdsModelPose.new(self, joints, facing)
 	var out: Array[Dictionary] = walk.run(_commands, _scale, _binds)
 	faces_camera = walk.faced
+	stands_up = walk.stands
 	return out
 
 

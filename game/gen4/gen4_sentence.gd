@@ -27,7 +27,14 @@ static func create(list: int, entry: int, first: int = NONE, second: int = NONE)
 
 
 static func read(bytes: PackedByteArray, at: int) -> Gen4Sentence:
-	return create(bytes.decode_u16(at), bytes.decode_u16(at + 2), bytes.decode_u16(at + 4), bytes.decode_u16(at + 6))
+	return Gen4Sentence.new().fill(bytes, at)
+
+
+func fill(bytes: PackedByteArray, at: int) -> Gen4Sentence:
+	kind = bytes.decode_u16(at)
+	line = bytes.decode_u16(at + 2)
+	words = [bytes.decode_u16(at + 4), bytes.decode_u16(at + 6)]
+	return self
 
 
 func write(bytes: PackedByteArray, at: int) -> void:
@@ -49,10 +56,19 @@ func empty() -> bool:
 	return kind == NONE
 
 
+func _banks(data: GameData) -> Array:
+	return BANKS[Gen4Layout.family(data.id)]
+
+
+func _word(data: GameData, number: int) -> String:
+	return Gen4Words.word(data, number)
+
+
 func template(data: GameData) -> String: ## With its blanks as the texts have them.
-	if kind < 0 or kind >= Kind.size():
+	var banks: Array = _banks(data)
+	if kind < 0 or kind >= banks.size():
 		return ""
-	var lines: PackedStringArray = data.gen4_text(BANKS[Gen4Layout.family(data.id)][kind])
+	var lines: PackedStringArray = data.gen4_text(banks[kind])
 	return lines[line] if line < lines.size() else ""
 
 
@@ -69,5 +85,5 @@ func text(data: GameData) -> String:
 	for index: int in WORDS:
 		if words[index] == NONE:
 			break
-		said[index] = Gen4Words.word(data, words[index])
+		said[index] = _word(data, words[index])
 	return Gen4Text.filled(template(data), said)

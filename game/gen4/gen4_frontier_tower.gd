@@ -24,7 +24,6 @@ const RIBBONS: Dictionary[int, int] = {Mode.DOUBLE: 3, Mode.MULTI: 4, Mode.LINK_
 const TROPHIES: Array[Vector2i] = [Vector2i(20, 85), Vector2i(50, 86), Vector2i(100, 87)] ## The best single streak, and the decoration it earns.
 const RIBBON_STREAK: int = 50
 const STREAK_FLAG: int = 8
-const SPARE_TRIES: int = 50
 const PLACE: int = 18 ## `BACKGROUND_BATTLE_TOWER` and `TERRAIN_BATTLE_TOWER`.
 
 var _pools: PackedByteArray
@@ -174,25 +173,9 @@ func draw_foes() -> void: ## `BattleTower_CreateOpponentParties`
 		foes.append(_opponent(int(run["trainers"][at]), []))
 
 
-func _opponent(number: int, beside: Array) -> Dictionary: ## `BattleTower_CreateRandomTrainerParty`: none of the species of [param beside], nor of its items as far as fifty tries go.
-	var row: PackedByteArray = _files.member(&"btdtr", number)
-	var sets: Array[PackedByteArray] = []
-	var numbers: Array[int] = []
-	var tries: int = 0
-	while sets.size() < size():
-		var set_number: int = row.decode_u16(4 + _draw() % row.decode_u16(2) * 2)
-		var drawn: PackedByteArray = _files.member(&"btdpm", set_number)
-		if _holds(sets, 0, drawn.decode_u16(0)) or beside.any(func(mon: Dictionary) -> bool: return int(mon["species"]) == drawn.decode_u16(0)):
-			continue
-		var item: int = drawn.decode_u16(12)
-		if tries < SPARE_TRIES and item != 0 and (_holds(sets, 12, item) or beside.any(func(mon: Dictionary) -> bool: return int(mon.get("item", 0)) == item)):
-			tries += 1
-			continue
-		sets.append(drawn)
-		numbers.append(set_number)
-	var trainer_id: int = _draw()
-	trainer_id |= _draw() << 16
-	return _entered(number, numbers, trainer_id, tries >= SPARE_TRIES)
+func _opponent(number: int, beside: Array) -> Dictionary: ## `BattleTower_CreateRandomTrainerParty`
+	var drawn: Dictionary = _draw_sets(_files.member(&"btdtr", number), size(), beside)
+	return _entered(number, drawn["sets"], _draw_trainer_id(), drawn["spares"])
 
 
 func _entered(number: int, sets: Array, trainer_id: int, spares: bool, personalities: Array = []) -> Dictionary:
@@ -203,10 +186,6 @@ func _entered(number: int, sets: Array, trainer_id: int, spares: bool, personali
 		var personality: int = int(personalities[index]) if not personalities.is_empty() else _personality(trainer_id, drawn[11])
 		party.append(_mon(drawn, trainer_id, personality, ivs, _pools.decode_u16(index * 2) if spares else drawn.decode_u16(12)))
 	return who(number).merged({"party": party, "sets": sets, "spares": spares})
-
-
-static func _holds(sets: Array[PackedByteArray], at: int, value: int) -> bool:
-	return sets.any(func(row: PackedByteArray) -> bool: return row.decode_u16(at) == value)
 
 
 func setup(own: Dictionary) -> Dictionary: ## `BattleTower_SetupBattle`, over [method Gen4FieldBattles.own].

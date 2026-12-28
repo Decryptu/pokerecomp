@@ -167,7 +167,7 @@ const BY_SHA1: Dictionary = {
 		"title": "Black",
 		"revision": "USA/Europe",
 		"generation": GEN5,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"bc696a0dfb448c7b3a8a206f0f8214411a039208": {
@@ -175,7 +175,7 @@ const BY_SHA1: Dictionary = {
 		"title": "White",
 		"revision": "USA/Europe",
 		"generation": GEN5,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 	},
 	"e51e6dfb8678a3d19dcd2a10691b96a569ca0abb": {
@@ -183,7 +183,7 @@ const BY_SHA1: Dictionary = {
 		"title": "Black 2",
 		"revision": "USA/Europe",
 		"generation": GEN5,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 		"size": 536870912,
 	},
@@ -192,7 +192,7 @@ const BY_SHA1: Dictionary = {
 		"title": "White 2",
 		"revision": "USA/Europe",
 		"generation": GEN5,
-		"playable": false,
+		"playable": true,
 		"dev": true,
 		"size": 536870912,
 	},
@@ -243,6 +243,10 @@ static func is_generation(id: StringName, generation: int) -> bool:
 
 static func keeps_own_state(generation: int) -> bool: # A save slot holds the generation's own record whole, where the Game Boy games fill [Gen2SaveData]'s fields.
 	return generation >= GEN3
+
+
+static func is_ds(generation: int) -> bool: # Both keep their slots in [member Gen2SaveData.gen4] and share most of their scripts: [Gen4Code].
+	return generation in [GEN4, GEN5]
 
 
 ## Whether selecting this cartridge in the launcher can start a game.

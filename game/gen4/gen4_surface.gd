@@ -23,16 +23,36 @@ var scene_light: int = 0: ## `G2_SetBlendBrightness` of the 3D scene behind the 
 		if scene_light != value:
 			scene_light = value
 			queue_redraw()
+var drawn_brightness: int = 0 ## The one of the picture that is on the screen by now.
 var brightness: int = 0: ## `GX_SetMasterBright`, -16 (black) to 16 (white).
 	set(value):
 		if brightness != value:
 			brightness = value
 			_shade.queue_redraw()
 var _layers: Array[Gen4Layer] = [null, null, null, null]
+var _veil: Veil
 var _shade := Node2D.new() ## Over everything, a 3D scene included.
 var _covered: Array[Rect2i] = []
 var _cover := Color.BLACK
 var _behind := Color.BLACK ## Colour 0 as it was last drawn.
+
+
+
+class Veil:
+	extends Node2D
+
+	var shade: Color = HALF_LIGHT:
+		set(value):
+			shade = value
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, SIZE), shade)
+
+	func paint(canvas: PackedByteArray, _extent: Vector2i, _offset: Vector2i) -> void:
+		for at: int in canvas.size():
+			if at & 3 != 3:
+				canvas[at] = int(lerpf(canvas[at], shade.r8, shade.a))
 
 
 func _init() -> void:
@@ -62,6 +82,7 @@ func cover(parts: Array[Rect2i], colour: Color = Color.BLACK) -> void: ## Hides 
 
 
 func _draw_shade() -> void:
+	drawn_brightness = brightness
 	if brightness != 0:
 		_shade.draw_rect(Rect2(Vector2.ZERO, SIZE), _light(brightness))
 	for part: Rect2i in _covered:
@@ -74,6 +95,7 @@ func clear() -> void: ## Everything a page put here, for the next one.
 			remove_child(child)
 			child.queue_free()
 	_layers = [null, null, null, null]
+	_veil = null
 	colours = Gen4Palette.new()
 	sprite_colours = Gen4Palette.new()
 	queue_redraw()
@@ -94,6 +116,16 @@ func drop(number: int) -> void: ## Background [param number] with its windows; t
 		remove_child(_layers[number])
 		_layers[number].queue_free()
 		_layers[number] = null
+
+
+## `G2_SetBlendBrightness`, of 8 without a [param shade], on all that is behind background [param priority], where a menu opens.
+func veil(on: bool, priority: int = 0, shade: Color = HALF_LIGHT) -> void:
+	if _veil == null:
+		_veil = Veil.new()
+		add_child(_veil)
+	_veil.z_index = plane(priority, 0) - 1
+	_veil.shade = shade
+	_veil.visible = on
 
 
 static func plane(priority: int, within: int) -> int:
@@ -134,18 +166,19 @@ func stretch(number: int, by: Vector2, about: Vector2 = Vector2(SIZE) / 2.0) -> 
 	_lay(number, Vector2(back.x, 0.0), Vector2(0.0, back.y), about)
 
 
-func turn(number: int, degrees: int, about: Vector2 = Vector2(SIZE) / 2.0) -> void: ## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise.
+## `BG_AFFINE_UPDATE_SET_ROTATION`, clockwise, with the background's [param about] at [param there] on the screen.
+func turn(number: int, degrees: int, about: Vector2 = Vector2(SIZE) / 2.0, there: Vector2 = about) -> void:
 	var angle: int = 0xffff * posmod(degrees, 360) / 360
 	var side := Vector2(NdsFixed.cosine(angle), NdsFixed.sine(angle))
-	_lay(number, side, Vector2(-side.y, side.x), about)
+	_lay(number, side, Vector2(-side.y, side.x), about, there)
 
 
-func _lay(number: int, across: Vector2, down: Vector2, about: Vector2) -> void: ## `G2_SetBG3Affine`: from screen to background, the matrix in 4096ths and the registers in 256ths.
-	var from: Vector2 = ((about * NdsFixed.ONE - Vector2(across.dot(about), down.dot(about))) / 16.0).floor() + HALF_DOT
+func _lay(number: int, across: Vector2, down: Vector2, about: Vector2, there: Vector2 = about) -> void: ## `G2_SetBG3Affine`: from screen to background, the matrix in 4096ths and the registers in 256ths.
+	var from: Vector2 = ((about * NdsFixed.ONE - Vector2(across.dot(there), down.dot(there))) / 16.0).floor() + HALF_DOT
 	across = (across / 16.0).floor()
 	down = (down / 16.0).floor()
 	var back := Transform2D(Vector2(across.x, down.x), Vector2(across.y, down.y), from - Vector2(across.dot(HALF_DOT), down.dot(HALF_DOT)))
-	layer(number).transform = back.affine_inverse().scaled_local(Vector2.ONE * 256.0) if across != Vector2(256.0, 0.0) or down != Vector2(0.0, 256.0) else Transform2D.IDENTITY
+	layer(number).transform = back.affine_inverse().scaled_local(Vector2.ONE * 256.0) if about != there or across != Vector2(256.0, 0.0) or down != Vector2(0.0, 256.0) else Transform2D.IDENTITY
 
 
 func step_sprites() -> void:
@@ -195,7 +228,7 @@ func picture() -> Image: ## The screen composed in software, for tests and captu
 
 
 func _paint_layer(drawn: Gen4Layer, canvas: PackedByteArray) -> void:
-	var flat: bool = drawn.transform.x == Vector2.RIGHT and drawn.transform.y == Vector2.DOWN
+	var flat: bool = drawn.transform == Transform2D.IDENTITY
 	var onto: PackedByteArray = canvas
 	if not flat:
 		onto = PackedByteArray()

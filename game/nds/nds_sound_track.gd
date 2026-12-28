@@ -112,6 +112,11 @@ func release_channels(player: NdsSoundPlayer, speed: int = KEEP) -> void:
 	channels.clear()
 
 
+func wobble(depth: int, speed: int) -> void:
+	_lfo_depth = depth
+	_lfo_speed = speed
+
+
 func mute(player: NdsSoundPlayer, mode: int) -> void:
 	_muted = mode != Mute.OFF
 	if mode == Mute.RELEASE:

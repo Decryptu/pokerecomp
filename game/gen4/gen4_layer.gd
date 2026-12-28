@@ -5,6 +5,7 @@ extends Node2D
 ## changes in play, and it is all that is sent again when it does.
 
 const ATLAS: int = 32 ## Tiles across the texture.
+const SPOT: String = "ivec2 spot = ivec2(floor(at)) + scroll;" ## Of [constant SHADER], for what moves its lines.
 const SHADER: String = """
 shader_type canvas_item;
 render_mode unshaded;
@@ -15,6 +16,7 @@ uniform sampler2D colours : filter_nearest;
 uniform ivec2 scroll = ivec2(0);
 uniform ivec2 area = ivec2(32);
 uniform int step = 16;
+uniform ivec2 grain = ivec2(1);
 uniform float light = 0.0;
 #ifdef SUMMED
 uniform vec2 parts; // Of its own colours, and of what is under it.
@@ -30,7 +32,8 @@ void vertex() {
 
 void fragment() {
 	ivec2 whole = area * 8;
-	ivec2 spot = ivec2(floor(at)) + scroll;
+	""" + SPOT + """
+	spot -= ivec2(floor(at)) % grain;
 	spot = ((spot % whole) + whole) % whole;
 	vec4 entry = texelFetch(map, spot / 8, 0);
 	int low = int(entry.r * 255.0 + 0.5);
@@ -56,6 +59,7 @@ const MODE: String = "render_mode unshaded"
 const SUMMED: String = "#define SUMMED\nrender_mode unshaded, blend_premul_alpha"
 const MIXED: String = "#define MIXED\nrender_mode unshaded"
 const WHOLE: int = 16
+const OPAQUE := Vector2i(WHOLE, 0)
 
 static var _shader: Shader
 static var _summed: Shader
@@ -69,6 +73,7 @@ var step: int = Gen4Palette.ROW: ## Colours a palette number counts: 16, 256 wit
 	set(value):
 		step = value
 		(material as ShaderMaterial).set_shader_parameter(&"step", value)
+var _blend := OPAQUE ## Sixteenths of its own colours and of what is under them.
 var scroll := Vector2i.ZERO: ## As the hardware's: what is at the screen's top left.
 	set(value):
 		if scroll != value:
@@ -88,6 +93,11 @@ var light: int = 0: ## `G2_SetBlendBrightness` on this background alone, as [mem
 		if light != value:
 			light = value
 			(material as ShaderMaterial).set_shader_parameter(&"light", value / float(WHOLE))
+var grain := Vector2i.ONE: ## The squares of a mosaic (`G2_SetBGMosaicSize`, which has one less).
+	set(value):
+		if grain != value:
+			grain = value
+			(material as ShaderMaterial).set_shader_parameter(&"grain", value)
 var size := Vector2i(32, 32) ## Of the map, in tiles.
 var entries := PackedInt32Array()
 var tiles := PackedByteArray() ## One index a pixel, tile after tile.
@@ -111,7 +121,8 @@ func add_up(own: int, under: int) -> void: ## `G2_SetBlendAlpha`, this backgroun
 		_summed = Shader.new()
 		_summed.code = SHADER.replace(MODE, SUMMED)
 	(material as ShaderMaterial).shader = _summed
-	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)) / WHOLE)
+	_blend = Vector2i(mini(own, WHOLE), mini(under, WHOLE))
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(_blend) / WHOLE)
 
 
 func mix(own: int, under: int) -> void: ## The same to the last of the display's five bits. It reads the screen, so it is for one background a screen, with no 3D scene behind.
@@ -119,7 +130,8 @@ func mix(own: int, under: int) -> void: ## The same to the last of the display's
 		_mixed = Shader.new()
 		_mixed.code = SHADER.replace(MODE, MIXED)
 	(material as ShaderMaterial).shader = _mixed
-	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(mini(own, WHOLE), mini(under, WHOLE)))
+	_blend = Vector2i(mini(own, WHOLE), mini(under, WHOLE))
+	(material as ShaderMaterial).set_shader_parameter(&"parts", Vector2(_blend))
 
 
 func resize(across: int, down: int) -> void: ## Empties the map.
@@ -149,9 +161,13 @@ func load_tiles(files: Gen4Files, archive: StringName, member: int, first: int =
 	put_tiles(source["pixels"], first)
 
 
-func load_map(files: Gen4Files, archive: StringName, member: int) -> void: ## `Graphics_LoadTilemapToBgLayer`: the file copied over the map as it stands.
+## `Graphics_LoadTilemapToBgLayer`: the file copied over the map as it stands, for tiles that begin at [param first].
+func load_map(files: Gen4Files, archive: StringName, member: int, first: int = 0) -> void:
 	var source: Dictionary = Nds2d.screen(files.unpacked(archive, member))
-	put_map(source["entries"], int(source["width"]))
+	var tiles: PackedInt32Array = source["entries"]
+	for index: int in tiles.size() if first > 0 else 0:
+		tiles[index] += first
+	put_map(tiles, int(source["width"]))
 
 
 func put_map(source: PackedInt32Array, across: int) -> void: ## Maps wider than 32 tiles are stored one 32 by 32 block after another.
@@ -257,12 +273,20 @@ func paint(canvas: PackedByteArray, extent: Vector2i, offset: Vector2i) -> void:
 
 func _paint_part(canvas: PackedByteArray, extent: Vector2i, at: Vector2i, part: Rect2i) -> void:
 	for y: int in range(part.position.y, mini(extent.y, part.end.y)):
-		var spot_y: int = posmod(y - at.y + scroll.y, size.y * 8)
+		var spot_y: int = posmod(y - y % grain.y - at.y + scroll.y, size.y * 8)
 		for x: int in range(part.position.x, mini(extent.x, part.end.x)):
-			var spot_x: int = posmod(x - at.x + scroll.x, size.x * 8)
+			var spot_x: int = posmod(x - x % grain.x - at.x + scroll.x, size.x * 8)
 			var entry: int = entries[(spot_y >> 3) * size.x + (spot_x >> 3)]
 			var inside: int = (7 - (spot_y & 7) if entry & Nds2d.FLIP_Y else spot_y & 7) * 8 + (7 - (spot_x & 7) if entry & Nds2d.FLIP_X else spot_x & 7)
 			var pixel: int = (entry & 0x3FF) * 64 + inside
 			var index: int = tiles[pixel] if pixel < tiles.size() else 0
 			if index != 0:
-				canvas.encode_u32((y * extent.x + x) * 4, palette.bytes.decode_u32((index + (entry >> 12) * step) * 4))
+				_put(canvas, (y * extent.x + x) * 4, (index + (entry >> 12) * step) * 4)
+
+
+func _put(canvas: PackedByteArray, to: int, from: int) -> void:
+	if _blend == OPAQUE:
+		canvas.encode_u32(to, palette.bytes.decode_u32(from))
+		return
+	for part: int in 3:
+		canvas[to + part] = mini((palette.bytes[from + part] * _blend.x + canvas[to + part] * _blend.y) / WHOLE, 0xFF)

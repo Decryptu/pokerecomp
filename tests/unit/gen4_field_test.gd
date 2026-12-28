@@ -89,8 +89,11 @@ static func person(id: int, at: Vector2i, script: int, movement: int = 0) -> Arr
 	return [id, 10, movement, 0, 0, script, 1, 0, 0, 0, 0, 0, at.x, at.y, 0, 0]
 
 
-static func written(family: StringName, scripts: Array) -> PackedByteArray: # Each script is rows of a command's name and its operands, or `"label:"`; an operand of kind `o` is a label.
-	var table: Gen4Script = Gen4Script.of(family)
+static func written(family: StringName, scripts: Array) -> PackedByteArray:
+	return compiled(Gen4Script.of(family), scripts)
+
+
+static func compiled(table: NdsScript, scripts: Array) -> PackedByteArray: # Each script is rows of a command's name and its operands, or `"label:"`; an operand of kind `o` is a label.
 	var code := PackedByteArray()
 	var places: Dictionary = {}
 	var holes: Array = []
@@ -102,7 +105,7 @@ static func written(family: StringName, scripts: Array) -> PackedByteArray: # Ea
 				places[String(row[0]).trim_suffix(":")] = code.size()
 				continue
 			if row[0] == "steps":
-				code.append_array(bytes_of(row.slice(1) + [Gen4Script.MOVEMENT_END, 0]))
+				code.append_array(bytes_of(row.slice(1) + [NdsScript.MOVEMENT_END, 0]))
 				continue
 			var opcode: int = table.names.find(row[0])
 			code.append_array(bytes_of([opcode]))
@@ -113,13 +116,13 @@ static func written(family: StringName, scripts: Array) -> PackedByteArray: # Ea
 				var operand := PackedByteArray()
 				operand.resize(4)
 				operand.encode_s32(0, 0 if kinds[index] == "o" else int(row[index + 1]))
-				code.append_array(operand.slice(0, Gen4Script.WIDTHS[kinds[index]]))
+				code.append_array(operand.slice(0, NdsScript.WIDTHS[kinds[index]]))
 	for hole: Array in holes:
 		code.encode_s32(hole[0], places[hole[1]] - hole[0] - 4)
 	var head: Array = []
 	for index: int in starts.size():
 		head.append((starts.size() - index - 1) * 4 + 2 + starts[index])
-	return bytes_of(head, 4) + bytes_of([Gen4Script.ENTRIES_END]) + code
+	return bytes_of(head, 4) + bytes_of([NdsScript.ENTRIES_END]) + code
 
 
 static func cartridge(id: StringName, scripts: Array, objects: Array = [], triggers: Array = [], marks: Dictionary = {}) -> Cartridge:
@@ -159,7 +162,7 @@ static func field(from: Cartridge, at: Vector2i = Vector2i(5, 5), state: Gen4Sta
 	return out
 
 
-static func run(on: Gen4Field, answers: Array = [], limit: int = 600) -> Array[Dictionary]: # Until the player may walk; everything asked for, answered from [param answers] in turn, then with null.
+static func run(on: NdsField, answers: Array = [], limit: int = 600) -> Array[Dictionary]: # Until the player may walk; everything asked for, answered from [param answers] in turn, then with null.
 	var out: Array[Dictionary] = []
 	var pad := Gen4Pad.new()
 	for frame: int in limit:
@@ -172,7 +175,7 @@ static func run(on: Gen4Field, answers: Array = [], limit: int = 600) -> Array[D
 	return out
 
 
-static func walk(on: Gen4Field, button: int, frames: int) -> Array[Dictionary]:
+static func walk(on: NdsField, button: int, frames: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var held: Array[int] = [button]
 	var pressed: Array[int] = [button]

@@ -82,7 +82,7 @@ func test_scenes_follow_one_another_on_one_count() -> void:
 
 func test_it_waits_until_its_programs_were_drawn_with() -> void:
 	var movie: Gen4MoviePage = _movie([Scene])
-	Gen4Rehearsal._known.clear()
+	NdsRehearsal._known.clear()
 	movie._rehearsal = Gen4Rehearsal.for_movie(true)
 	movie.top.add_child(movie._rehearsal)
 	add_child(movie.top)
@@ -98,8 +98,8 @@ func test_it_waits_until_its_programs_were_drawn_with() -> void:
 
 
 func test_what_a_game_loads_leaves_nothing_to_compile_for_a_battle_or_a_movie() -> void:
-	Gen4Rehearsal._known.clear()
-	var loading: Gen4Rehearsal = Gen4Rehearsal.for_game(&"platinum", false)
+	NdsRehearsal._known.clear()
+	var loading: NdsRehearsal = Gen4Rehearsal.for_game(&"platinum", false)
 	add_child_autofree(loading)
 	var frames: int = 0
 	while loading.goes_on() and frames < 100:

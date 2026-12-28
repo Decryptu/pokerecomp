@@ -38,7 +38,7 @@ static func import_rom(
 		RomRegistry.GEN4:
 			return await Gen4Importer.import_rom(rom, on_progress, yield_ms)
 		RomRegistry.GEN5:
-			return Gen5Importer.import_rom(rom)
+			return await Gen5Importer.import_rom(rom, on_progress, yield_ms)
 	return {"ok": false, "message": "No importer for %s." % rom.id}
 
 

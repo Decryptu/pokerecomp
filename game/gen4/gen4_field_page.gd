@@ -1,8 +1,8 @@
 class_name Gen4FieldPage
-extends Gen4Page
+extends NdsFieldPage
 
 ## The overworld on both screens: [Gen4Field] runs it, and this shows what it says and answers what
-## it asks. Its rows go to the method named after their kind, or to the speaker.
+## it asks.
 
 const UNITS: float = 65536.0 ## A tile in the field's 20.12 numbers.
 const MINUTE: int = 60
@@ -28,15 +28,11 @@ var lower: Gen4HeartGoldLowerMenu ## Null in Sinnoh.
 var watch: Gen4Poketch ## Null in Johto.
 var below: Gen4UndergroundShows ## Null in Johto.
 var mods: Gen4Mods
-var unanswered: Dictionary = {} ## Kinds of rows met that nothing here shows, and how often.
 var saved: bool = false ## The save the scripts were asked for was written.
 var _session: WeakRef
 var _map: int = -1
 var _abyss: Gen4MapViewAbyss ## In the Distortion World alone.
-var _hands: Array[Object] = [] ## Who may have a method for a row.
 var _props: Dictionary[int, Array] = {} ## What scripts added, by its tag.
-var _tasks: Array[Callable] = [] ## Asked every step until they answer true.
-var _until := Callable() ## What an asking row waits for; its value answers the field once it is not null.
 
 
 func _init(session: Gen4Game) -> void:
@@ -105,14 +101,11 @@ func step(pad: Gen4Pad) -> void:
 	mods.step()
 	for row: Dictionary in field.take():
 		mods.take(row)
-		_take(row)
+		heed(row)
 	words.step(pad)
-	if field.asking and _until.is_valid():
-		var told: Variant = _until.call()
-		if told != null:
-			answer(told)
+	_step_answer()
 	shows.step()
-	_tasks = _tasks.filter(func(task: Callable) -> bool: return not task.call())
+	_step_tasks()
 	banner.step()
 	_show()
 	top.step_sprites()
@@ -132,47 +125,31 @@ func _show() -> void: ## The map, once the field has moved.
 	sounds.append_array(weather.take_sounds())
 
 
-func stands_free() -> bool: ## Nothing is open and the player may walk.
+func stands_free() -> bool:
 	return not menus.open() and field.idle() and not fading()
+
+
+func ask_reset(then: Callable) -> void:
+	menus.ask(Gen3GameMenus.RESET_ASK, then)
 
 
 static func tiles(units: Vector3i) -> Vector3:
 	return Vector3(units) / UNITS
 
 
+func _asker() -> NdsField:
+	return field
+
+
+func _heard() -> Array[String]:
+	return SPEAKER
+
+
 func _take(row: Dictionary) -> void:
-	var kind: String = row["kind"]
-	if kind in SPEAKER:
-		sounds.append(row)
-		return
-	if effects.take(row):
-		if _waits():
-			until(func() -> Variant: return null if effects.busy(row) else true)
-		return
-	for hand: Object in _hands:
-		if hand.has_method("on_" + kind):
-			hand.call("on_" + kind, row)
-			return
-	lacks(kind)
-
-
-func lacks(what: String) -> void: ## Nothing here shows it: the field goes on without.
-	unanswered[what] = int(unanswered.get(what, 0)) + 1
-	if _waits():
-		answer()
-
-
-func _waits() -> bool: ## The field asks, and nobody is at it yet: its people go on meanwhile and put rows of their own.
-	return field.asking and not _until.is_valid()
-
-
-func answer(value: Variant = null) -> void: ## Of the row the field asked last.
-	_until = Callable()
-	field.answer(value)
-
-
-func until(told: Callable) -> void: ## [param told] is asked every step for the answer, null while there is none.
-	_until = told
+	if not effects.take(row):
+		super(row)
+	elif _waits():
+		until(func() -> Variant: return null if effects.busy(row) else true)
 
 
 func on_map(row: Dictionary) -> void:
@@ -233,10 +210,6 @@ func on_hide_place_name(_row: Dictionary) -> void:
 
 func on_fade(row: Dictionary) -> void:
 	wipe(row["out"], row["type"], row["steps"], row["frames"], row["white"])
-
-
-func add_task(task: Callable) -> void: ## Asked every step until it answers true.
-	_tasks.append(task)
 
 
 func on_flash(row: Dictionary) -> void:
@@ -400,7 +373,7 @@ func options_changed() -> void: ## The message box is drawn by them.
 
 
 func close() -> void:
-	Gen4Mods.close()
+	NdsMods.close()
 	menus.close()
 	if lower != null:
 		lower.close()

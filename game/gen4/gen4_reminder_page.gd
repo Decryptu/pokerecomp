@@ -1,8 +1,6 @@
 class_name Gen4ReminderPage
-extends Gen4RoutinePage
-
-## The moves a Pokémon can be made to remember, or a tutor teaches (`move_reminder.c`). Answers
-## `{"learned": bool}`, the Pokémon having been changed.
+extends Gen4LessonPage
+## The moves a Pokémon can be made to remember, or a tutor teaches (`move_reminder.c`).
 
 const ARCHIVE: StringName = &"waza_oshie_gra"
 const BANKS: Dictionary = {&"diamond": 586, &"platinum": 645}
@@ -22,9 +20,6 @@ const EMPTY_HEART: int = 18
 const FULL_HEART: int = 14
 const YES_NO_AT := Vector2i(23, 13)
 const YES_NO_WIDE: int = 7
-const NONE: int = 4 ## The place of the move that is not learned.
-const REMINDS: int = 11 ## From a tutor's sentences to the reminder's.
-enum Say { WHICH, TEACH, GIVE_UP, LEARNED, FULL, POOF, LEARNED_LOUDLY, STOP, NOT_LEARNED, FORGET = 10 }
 enum Entry { CLASS = 22, POWER, ACCURACY, PP, BATTLE, APPEAL, CONTEST, POWER_VALUE, ACCURACY_VALUE, PP_VALUE, CANCEL, DASHES }
 const PALE := Vector2i(15, 14)
 const DARK_INK := Vector2i(1, 2)
@@ -40,12 +35,7 @@ const BATTLE_TEXT := Rect2i(1, 8, 15, 10)
 const CONTEST_TEXT := Rect2i(1, 9, 15, 6)
 const NAMES := Rect2i(21, 3, 11, 14)
 
-var state: Gen4State
 var talk: Gen4Talk
-var _mon: Dictionary
-var _moves: Array[int] = []
-var _texts: PackedStringArray
-var _first_text: int
 var _contest: bool = false
 var _list: Gen4List
 var _shown: Array[Gen4Window] = [] ## About the move under the cursor.
@@ -64,12 +54,7 @@ static func for_game(game_data: GameData, game_state: Gen4State, mon: Dictionary
 
 
 func _init(game_data: GameData, game_state: Gen4State, mon: Dictionary, moves: Array, reminds: bool) -> void:
-	super(game_data)
-	state = game_state
-	_mon = mon
-	_moves.assign(moves)
-	_texts = data.gen4_text(BANKS[Gen4Layout.family(data.id)])
-	_first_text = REMINDS if reminds else 0
+	super(game_data, game_state, mon, moves, reminds, BANKS[Gen4Layout.family(game_data.id)])
 	top.layer(PICTURE_LAYER).resize(64, 32)
 	top.layer(PICTURE_LAYER).load_tiles(files, ARCHIVE, 10)
 	top.layer(PICTURE_LAYER).load_map(files, ARCHIVE, 11)
@@ -113,51 +98,6 @@ func step(pad: Gen4Pad) -> void:
 
 # --- The conversation ------------------------------------------------------------------------------------------
 
-func _run() -> void:
-	while fading():
-		await stepped
-	while true:
-		var move: int = await _pick()
-		if move == Gen4List.CANCEL:
-			if await _agrees(Say.GIVE_UP):
-				break
-			continue
-		var known: int = (_mon["moves"] as Array).size()
-		if known >= NONE:
-			await _replace(move)
-			return
-		if await _agrees(Say.TEACH, move):
-			await _say(Say.LEARNED, move)
-			_learn(known, move)
-			return
-	leave({"learned": false})
-
-
-func _replace(move: int) -> void: ## Until a known move is given up for [param move], or it is.
-	while true:
-		if await _agrees(Say.FULL, move):
-			var slot: int = await _choose_old(move)
-			while slot < NONE and not await _agrees(Say.FORGET, slot):
-				slot = await _choose_old(move)
-			if slot < NONE:
-				await _say(Say.POOF, _mon["moves"][slot])
-				await _say(Say.LEARNED_LOUDLY, move)
-				_learn(slot, move)
-				return
-		if await _agrees(Say.STOP, move):
-			await _say(Say.NOT_LEARNED, move)
-			leave({"learned": false})
-			return
-
-
-func _learn(slot: int, move: int) -> void:
-	if slot == (_mon["moves"] as Array).size():
-		for key: String in ["moves", "pp", "pp_ups"]:
-			_mon[key].append(0)
-	Gen4Mon.replace_move(data, _mon, slot, move)
-	leave({"learned": true})
-
-
 func _pick() -> int:
 	talk.say(_sentence(Say.WHICH), {"instant": true})
 	_mark(true)
@@ -186,20 +126,21 @@ func _choose_old(move: int) -> int:
 	await stepped
 	while fading():
 		await stepped
-	var answer: Array[int] = []
-	open(Gen4SummaryPage.open_for(data, state, {"list": [_mon], "locked": true, "move": move, "contests": true}), func(result: Dictionary) -> void: answer.append(int(result.get("slot", NONE))))
-	while answer.is_empty():
-		await stepped
+	var slot: int = await _forgotten(move)
 	_show_sides(false)
 	bottom.colours.load(files, Gen4SummaryMarks.ARCHIVE, Gen4SummaryButtons.Member.BACK_COLOURS, 0, 1) # The page sets none of its own there, and the summary's stays.
 	fade(DARK, 0)
 	while fading():
 		await stepped
-	return answer[0] if answer[0] >= 0 else NONE
+	return slot
 
 
-func _agrees(sentence: Say, about: int = 0) -> bool: ## [param about]: the move, or for [constant Say.FORGET] the place of the one it takes.
-	talk.say(_sentence(sentence, _mon["moves"][about] if sentence == Say.FORGET else about))
+func _summary(how: Dictionary) -> Gen4Page:
+	return super(how.merged({"contests": true}))
+
+
+func _agrees(number: Say, about: int = 0) -> bool:
+	talk.say(_sentence(number, about))
 	await _quiet()
 	talk.answer = Gen4List.NOTHING
 	talk.yes_no(YES_NO_AT, YES_NO_WIDE)
@@ -208,8 +149,8 @@ func _agrees(sentence: Say, about: int = 0) -> bool: ## [param about]: the move,
 	return talk.answer == 1
 
 
-func _say(sentence: Say, move: int) -> void:
-	talk.say(_sentence(sentence, move))
+func _say(number: Say, about: int) -> void:
+	talk.say(_sentence(number, about))
 	await _quiet()
 
 
@@ -217,11 +158,6 @@ func _quiet() -> void:
 	await stepped
 	while talk.printing():
 		await stepped
-
-
-func _sentence(number: Say, move: int = 0) -> String:
-	var name_of: String = String(data.move(move)["name"]) if move != 0 else ""
-	return Gen4Text.filled(_texts[_first_text + number], {0: name_of if number == Say.FORGET else String(_mon["nickname"]), 1: name_of})
 
 
 # --- The picture -----------------------------------------------------------------------------------------------
