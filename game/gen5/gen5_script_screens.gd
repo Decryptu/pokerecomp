@@ -128,7 +128,7 @@ func cmd_call_starter_choice(_context: Gen5ScriptContext, values: PackedInt32Arr
 
 
 func cmd_call_pokedex_diploma(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	return show(DIPLOMAS[values[0]], {"value": values[1]}) if values[0] < DIPLOMAS.size() else false
+	return show(DIPLOMAS[values[0]], {"value": values[1], "which": values[0]}) if values[0] < DIPLOMAS.size() else false
 
 
 func cmd_call_xtransceiver(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:

@@ -1,6 +1,6 @@
 class_name NdsEncounterTables
 extends RefCounted
-## What the wild Pokémon's tables of the DS games share: a member of `enc_data` with what [method Gen2ModHost.patch_encounter] changed in it, kept until mods change.
+## What the wild Pokémon's tables of the DS games share: a member of `enc_data` with what mods changed in it, kept until they change.
 
 static var _patched: Dictionary[int, PackedByteArray] = {}
 static var _patched_for: Array = [] ## The cartridge and the overlay's revision.
@@ -19,7 +19,7 @@ static func with_patches(data: GameData, key: int, bytes: PackedByteArray, writt
 	return _patched[key]
 
 
-static func changed(data: GameData, method: StringName, map: int, own: Dictionary, variant: int = 0) -> Dictionary: ## The row of a method if mods changed it. A patch with another number of slots than the cartridge's is left out.
+static func changed(data: GameData, method: StringName, map: int, own: Dictionary, variant: int = 0) -> Dictionary: ## The row of one that mods changed.
 	var now: Dictionary = data.world_encounter(method, 0, map, variant) if not own.is_empty() else {}
 	return {} if own.is_empty() or now == own or (now["slots"] as Array).size() != (own["slots"] as Array).size() else now
 
@@ -28,7 +28,7 @@ static func chance(odds: Array, slot: int) -> int: ## Of odds that add up.
 	return int(odds[slot]) - (int(odds[slot - 1]) if slot > 0 else 0)
 
 
-static func write_levels(bytes: PackedByteArray, place: Dictionary, slot: Dictionary, own: Dictionary) -> void: ## Slots may share levels, so that only one that changed is written.
+static func write_levels(bytes: PackedByteArray, place: Dictionary, slot: Dictionary, own: Dictionary) -> void: ## Slots may share levels.
 	for key: String in ["min_level", "max_level"]:
 		if int(slot.get(key, own[key])) != int(own[key]):
 			bytes[place["low" if key == "min_level" else "high"]] = int(slot[key])

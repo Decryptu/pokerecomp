@@ -10,9 +10,9 @@ const LATER_LEDGES: int = 0x3A ## Between the numbers of a ledge, and of a wall 
 const LATER_WALLS: int = 0x21
 const UNDER_BRIDGE: int = 0x73 ## A bridge with water below.
 const MACHINES: Array[StringName] = [ ## Whose zone is taken for one ground: they carry the player about.
-	&"coaster", &"nimbasa", &"nacrene", &"striaton", &"mistralton", &"mistralton_wind", &"castelia_doors", &"castelia", &"driftveil", &"driftveil_mine", &"driftveil_cage", &"driftveil_lift",
-	&"icirrus", &"opelucid", &"dragons", &"virbank", &"humilau", &"lift", &"statue", &"stones", &"frigate", &"frigate_gates", &"aspertia", &"shauntal", &"grimsley", &"marshal", &"caitlin", &"champion",
-	&"ascent", &"tower",
+	&"coaster", &"nimbasa", &"nacrene", &"striaton", &"mistralton", &"mistralton_wind", &"castelia_doors", &"castelia", &"driftveil", &"driftveil_mine",
+	&"driftveil_cage", &"driftveil_lift", &"icirrus", &"opelucid", &"dragons", &"virbank", &"humilau", &"lift", &"statue", &"stones", &"frigate",
+	&"frigate_gates", &"aspertia", &"shauntal", &"grimsley", &"marshal", &"caitlin", &"champion", &"ascent", &"tower",
 ]
 
 var _game: StringName
@@ -62,7 +62,8 @@ func _matrix(files: Gen4Files, number: int, member: int) -> Gen4Matrix:
 		Gen5Matrix.mark(state, event, true)
 		var then: Gen5Matrix = Gen5Matrix.of(files, member, 0, _game in [RomRegistry.WHITE, RomRegistry.WHITE2], state)
 		for at: int in mini(from.lands.size(), then.lands.size()):
-			if from.lands[at] != then.lands[at] and Gen4Matrix.NO_LAND not in [from.lands[at], then.lands[at]] and then.lands[at] not in _later.get_or_add(from.lands[at], []):
+			if from.lands[at] != then.lands[at] and Gen4Matrix.NO_LAND not in [from.lands[at], then.lands[at]] \
+					and then.lands[at] not in _later.get_or_add(from.lands[at], []):
 				_later[from.lands[at]].append(then.lands[at])
 	var parts: int = side_of(number) / SIDE
 	if parts == 1:

@@ -146,7 +146,8 @@ func _zone(number: int) -> int:
 func _find_links() -> void:
 	super()
 	for dive: Vector3i in Gen5FieldChanges.DIVES if _maps.has(Gen5FieldChanges.BAY) else []:
-		_story.links.append({"at": [Gen2WorldStory.place(Vector2i(0, Gen5FieldChanges.BAY), Vector2i(dive.x, dive.y))], "requires": ["m:%d" % DIVE], "to": [0, dive.z]})
+		var from: Array = Gen2WorldStory.place(Vector2i(0, Gen5FieldChanges.BAY), Vector2i(dive.x, dive.y))
+		_story.links.append({"at": [from], "requires": ["m:%d" % DIVE], "to": [0, dive.z]})
 
 
 func _scan_hidden(_files: Gen4Files) -> void: ## Each has a script of its own.

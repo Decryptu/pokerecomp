@@ -12,26 +12,32 @@ const FLOOR_ROW: int = 10 ## Bytes of a lift's floor.
 const NO_FLOOR: int = 0xFFFF
 const CAUGHT: int = 1 ## What `dex_get_count` counts.
 const SAME: Dictionary[String, Array] = { ## Generation 4's name, and which operands it has, in its order.
-	"var_set_value": ["set_var_from_value"], "var_set": ["set_var_from_var"], "var_copy": ["set_var_from_var"], "var_add": ["add_var"], "var_subtract": ["sub_var"],
+	"var_set_value": ["set_var_from_value"], "var_set": ["set_var_from_var"], "var_copy": ["set_var_from_var"], "var_add": ["add_var"],
+	"var_subtract": ["sub_var"],
 	"var_compare_value": ["compare_var_to_value"], "var_compare": ["compare_var_to_var"], "jump": ["go_to"], "jump_if": ["go_to_if"], "end_script": ["end"],
-	"call_script": ["call_common_script"], "start_script": ["call_common_script"], "flag_set": ["set_flag"], "flag_clear": ["clear_flag"], "item_add": ["add_item"],
+	"call_script": ["call_common_script"], "start_script": ["call_common_script"], "flag_set": ["set_flag"], "flag_clear": ["clear_flag"],
+	"item_add": ["add_item"],
 	"item_check_space": ["can_fit_item"], "money_sub": ["remove_money"], "trainer_card_add_badge": ["give_badge"], "party_add": ["give_pokemon", 1, 3, 0],
-	"party_add_ex": ["give_pokemon", 1, 3, 0], "party_add_n_mon": ["give_pokemon", 1, 2, 0], "party_add_egg": ["give_egg", 1, 2, 0], "call_wild_battle": ["start_wild_battle"],
+	"party_add_ex": ["give_pokemon", 1, 3, 0], "party_add_n_mon": ["give_pokemon", 1, 2, 0], "party_add_egg": ["give_egg", 1, 2, 0],
+	"call_wild_battle": ["start_wild_battle"],
 	"call_wild_battle_ex": ["start_wild_battle"], "call_friendly_shop_buy": ["poke_mart_specialties"], "field_trade_start": ["init_npc_trade"],
 	"call_game_clear": ["set_game_completed"], "actor_command_exec": ["apply_movement"], "call_trainer_battle": ["start_trainer_battle"],
-	"actor_set_tile": ["set_position"], "obj_init_warp_tile": ["set_warp_event_pos", 0, 1, 3], "map_change_core": ["warp", 0, 4, 1, 3], "map_change_warp": ["warp", 0, 3, 1, 2],
+	"actor_set_tile": ["set_position"], "obj_init_warp_tile": ["set_warp_event_pos", 0, 1, 3], "map_change_core": ["warp", 0, 4, 1, 3],
+	"map_change_warp": ["warp", 0, 3, 1, 2],
 	"map_change_warp_pad": ["warp", 0, 3, 1, 2], "map_change_fake": ["warp", 0, 3, 1, 2], "map_change_quicksand": ["warp", 0, 0, 1, 2],
 	"field_set_next_zone": ["warp", 0, 1, 2, 4], "word_item_name": ["buffer_item_name"], "word_item_name_ex": ["buffer_item_name"],
 	"word_item_name_with_article": ["buffer_item_name"], "word_mon_species": ["buffer_species_name_from_var"],
 	"word_mon_species_with_article": ["buffer_species_name_from_var"], "cry_play": ["play_cry"],
 }
 const LASTING: Array[String] = [
-	"obj_init_npc_tile", "actor_walk_route", "dex_give_national", "call_diving", "elevator_set_table_ptr", "map_change_rail", "map_change_warp_rail", "reserve_script",
-	"call_league_lift_warp", "hidden_hollow_call_warp_in",
+	"obj_init_npc_tile", "actor_walk_route", "dex_give_national", "call_diving", "elevator_set_table_ptr", "map_change_rail", "map_change_warp_rail",
+	"reserve_script", "call_league_lift_warp", "hidden_hollow_call_warp_in",
 ]
 const PUSHES: Dictionary[String, StringName] = {"push": &"value", "push_value": &"var", "push_flag": &"flag"}
 const ASKS_ITEM: Array[String] = ["item_check_amount", "item_get_count"]
-const NINTENDOS: Array[String] = ["mystery_gifts", "dream_world_items", "memory_link_check_flag", "memory_link_get_var", "is_one_shot_dr_obtained", "is_one_shot_dr_obtained_02_f2"]
+const NINTENDOS: Array[String] = [
+	"mystery_gifts", "dream_world_items", "memory_link_check_flag", "memory_link_get_var", "is_one_shot_dr_obtained", "is_one_shot_dr_obtained_02_f2",
+]
 
 var _family: StringName
 var _zones: Dictionary[int, int] ## `scr_seq` member to a zone whose own it is.
@@ -121,11 +127,13 @@ func _tell(name: String, values: PackedInt32Array, kinds: String, bytes: PackedB
 			var to: Vector2i = Gen5WorldGround.on_rail(values[1], values[2])
 			return ["warp", PackedInt32Array([values[0], 0, to.x, to.y]), "hhhh", [0, 1]]
 		"elevator_set_table_ptr": return ["floors", _floors(bytes, values[0]), "", [0, 1]]
-		"flag_set", "flag_clear" when values[0] >= VARS_START: return ["set_flag_from_var" if name == "flag_set" else "clear_flag_var", values.duplicate(), kinds, [0, 1]]
+		"flag_set", "flag_clear" when values[0] >= VARS_START:
+			return ["set_flag_from_var" if name == "flag_set" else "clear_flag_var", values.duplicate(), kinds, [0, 1]]
 	var row: Array = SAME.get(name, [name])
 	if row.size() > 1:
 		var order: Array = row.slice(1)
-		return [row[0], PackedInt32Array(order.map(func(place: int) -> int: return values[place])), "".join(order.map(func(place: int) -> String: return kinds[place])), order]
+		var told: String = "".join(order.map(func(place: int) -> String: return kinds[place]))
+		return [row[0], PackedInt32Array(order.map(func(place: int) -> int: return values[place])), told, order]
 	return [row[0], values.duplicate(), kinds, [0, 1]] if name in LASTING or _matters(row[0], kinds, values) else []
 
 
