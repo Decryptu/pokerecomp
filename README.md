@@ -20,8 +20,7 @@ of Fame and their own credits. It is written from scratch in GDScript, not an em
 recompilation or disassembly. A user-supplied cartridge dump is SHA-1 verified, decoded once
 into a cache, then released. No game data ships here: bring your own ROM.
 
-*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which play but are still being checked. They lack what needs an online service or a second console (GTS, Wi-Fi battles, Dream World, Battle Videos, Union Room, Pal Pad, Vs. Recorder, the Unity Tower's floors), Black's and White's Tag Log (the sequels' lists only Funfest Missions), and saving how far the machinery of a gym or a cave was moved.
-A script has played Black and Black 2 to their credits, and White and White 2 only in their own scenes. Nobody has played one through by hand, or tried them on a phone, a Switch or a Steam Deck.
+*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which play but are still being checked. They lack what needs an online service or a second console (GTS, Wi-Fi battles, Dream World, Battle Videos, Union Room, Pal Pad, Vs. Recorder, the Unity Tower's floors), Black's and White's Tag Log (the sequels' lists only Funfest Missions), and saving how far the machinery of a gym or a cave was moved. A script has played Black and Black 2 to their credits, and White and White 2 only in their own scenes. Nobody has played one through by hand, or tried them on a phone, a Switch or a Steam Deck.
 
 ## Download
 
