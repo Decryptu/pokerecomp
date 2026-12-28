@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleLeague
 extends Gen5FieldPuzzle
-## What the rooms of the Elite Four and the Champion share in Black 2 and White 2: the one who waits there, and the way
-## in, which is shut with the camera nearer once they are met.
+## What the rooms of the sequels' League share: the one who waits there, and the way in, which is shut once they are met.
 
 const MIDDLE := Vector3(256, 0, 256)
 const CAMERAS: Array[int] = [0x1C, 0x1D, 0x1E, 0x1F]

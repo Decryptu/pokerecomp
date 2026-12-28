@@ -1,7 +1,6 @@
 class_name Gen5Funfest
 extends RefCounted
-## The sequels' Funfest Missions (`system_link_festival.c`, `fmission_log_accessor_fapp.c`), hosted by a player alone: which
-## of them the Entralink offers, how one runs against the clock and what it brings. [Gen5FunfestPlaces] has what lies in the zones.
+## The sequels' Funfest Missions (`system_link_festival.c`), hosted by a player alone: which there are, their clock and what they bring.
 
 enum Kind { NONE, PHENOMENA, DISGUISED, ERRANDS, SPARKLES, PEOPLE }
 enum Event { ## What counts, as the missions' own log numbers it.

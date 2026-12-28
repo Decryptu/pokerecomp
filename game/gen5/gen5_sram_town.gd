@@ -41,6 +41,8 @@ func run(row: Dictionary) -> void:
 	if not _parts.later and (not _writing or extra.has(Gen5City.RECORD)):
 		_city(extra.get_or_add(Gen5City.RECORD, {}), row)
 	_hall(extra)
+	if not _parts.later:
+		_first_team(extra)
 
 
 func _city(kept: Dictionary, row: Dictionary) -> void:
@@ -97,8 +99,6 @@ func _hall(extra: Dictionary) -> void:
 	var kept: Array = extra.get_or_add("hall_of_fame", [])
 	if not _writing:
 		kept.append_array(held)
-		if not kept.is_empty() and kept[0]["number"] == 1:
-			extra["completed"] = kept[0]["date"].duplicate()
 		return
 	if kept.is_empty() or JSON.stringify(Gen3Mon.integers(kept)) == JSON.stringify(held):
 		return
@@ -114,6 +114,15 @@ func _hall(extra: Dictionary) -> void:
 		_enter(_parts.block("first_team"), 0, kept[0])
 
 
+func _first_team(extra: Dictionary) -> void: ## That of the first adventure's end, which the sequels only write behind the Hall of Fame's.
+	var block: Gen5SramBlock = _parts.block("first_team")
+	var held: Dictionary = _team(Gen5SramBlock.new(_parts.data, block.bytes, false), 0)
+	if not _writing and not held["team"].is_empty():
+		extra["first_team"] = held
+	elif _writing and extra.has("first_team") and JSON.stringify(Gen3Mon.integers(extra["first_team"])) != JSON.stringify(held):
+		_enter(block, 0, extra["first_team"])
+
+
 func _teams(bytes: PackedByteArray) -> Array: ## The oldest first.
 	var out: Array = []
 	if bytes.is_empty():
@@ -121,15 +130,18 @@ func _teams(bytes: PackedByteArray) -> Array: ## The oldest first.
 	var block := Gen5SramBlock.new(_parts.data, bytes, false)
 	var count: int = block.peek(COUNT_AT, 4)
 	for back: int in range(mini(count, TEAMS) - 1, -1, -1):
-		var at: int = posmod(block.peek(NEXT_AT, 4) - 1 - back, TEAMS) * TEAM
-		var team: Array = []
-		for place: int in MEMBERS:
-			if block.peek(at + place * MEMBER, 2) != 0:
-				var mon: Dictionary = {}
-				_member(block, mon, at + place * MEMBER)
-				team.append(mon)
-		out.append({"number": count - back, "date": [2000 + block.peek(at + DATE_AT, 2), block.bytes[at + DATE_AT + 2], block.bytes[at + DATE_AT + 3]], "team": team})
+		out.append({"number": count - back}.merged(_team(block, posmod(block.peek(NEXT_AT, 4) - 1 - back, TEAMS) * TEAM)))
 	return out
+
+
+func _team(block: Gen5SramBlock, at: int) -> Dictionary:
+	var team: Array = []
+	for place: int in MEMBERS:
+		if block.peek(at + place * MEMBER, 2) != 0:
+			var mon: Dictionary = {}
+			_member(block, mon, at + place * MEMBER)
+			team.append(mon)
+	return {"date": [2000 + block.peek(at + DATE_AT, 2), block.bytes[at + DATE_AT + 2], block.bytes[at + DATE_AT + 3]], "team": team}
 
 
 func _enter(block: Gen5SramBlock, at: int, team: Dictionary) -> void:

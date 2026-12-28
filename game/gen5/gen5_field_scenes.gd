@@ -32,6 +32,7 @@ const POWER_FADES: Array[Vector3i] = [Vector3i(10, 16, 4), Vector3i(16, 0, 8)]
 const SINK := Vector2i(-64 * Gen4Object.UNIT, 40)
 const SINK_WAIT: int = 8
 const RISE_WAIT: int = 24
+const MURK := Vector2i(0x7F0F, 26) ## Where the water's fog begins when one runs out of breath, and frames until then.
 const RISE_SPINS: Array[Vector2i] = [Vector2i(20, 3), Vector2i(12, 3)] ## When one runs out of breath: frames and turns.
 
 var shown: bool = false
@@ -274,6 +275,9 @@ func _surface(forced: bool) -> void: ## `EventDiveOut_Callback`
 	_field.sound(DIVES)
 	if forced:
 		_spin()
+		var haze: Dictionary = Gen5ZoneWeather.fog(_field)
+		if _field.puzzle != null and not haze.is_empty():
+			_field.puzzle.fog(MURK.y, MURK.x, haze.slope)
 	await _field.go_on(RISE_WAIT)
 	_field.player.change(Gen5FieldPlayer.Form.SURF)
 	await _field.changes.surface()

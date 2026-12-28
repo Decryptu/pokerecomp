@@ -3,8 +3,8 @@ extends FileDialog
 
 ## The one file picker every launcher dialog is built from, through
 ## [method Gen2LauncherUI.file_picker] and [method show_picker]. In order of
-## preference: the engine's native dialog (Windows, macOS, Linux, Android, whose
-## grant covers the one file chosen); the `NativeFilePicker` singleton for iOS,
+## preference: the engine's native dialog (Windows, macOS, Linux, Android);
+## the `NativeFilePicker` singleton for iOS,
 ## where `DisplayServerIOS` implements no `file_dialog_show`; [Gen2BrowseSheet]
 ## wherever there is no pointer or room; the engine's own browser for the rest.
 
@@ -38,7 +38,7 @@ static func create(
 	if Engine.has_singleton(NATIVE_SINGLETON):
 		var native: Object = Engine.get_singleton(NATIVE_SINGLETON)
 		# A plugin built before export_file existed can still open, never save.
-		if picker_mode == FileDialog.FILE_MODE_OPEN_FILE \
+		if picker_mode in [FileDialog.FILE_MODE_OPEN_FILE, FileDialog.FILE_MODE_OPEN_FILES] \
 			or (picker_mode == FileDialog.FILE_MODE_SAVE_FILE and native.has_method(&"export_file")):
 			dialog._native = native
 	dialog.access = (
@@ -55,9 +55,6 @@ func _can_browse_freely() -> bool:
 	return use_native_dialog_here() or not OS.has_feature("mobile")
 
 
-## Asks for a file. [signal FileDialog.file_selected] carries the answer and
-## [signal FileDialog.canceled] the refusal, whichever of the four presented it.
-## It opens in [param dir] if that is still there.
 func show_picker(fallback_size: Vector2i, dir: String = "") -> void:
 	if access == FileDialog.ACCESS_FILESYSTEM and not dir.is_empty() \
 		and DirAccess.dir_exists_absolute(dir):
@@ -71,7 +68,10 @@ func show_picker(fallback_size: Vector2i, dir: String = "") -> void:
 		_export_natively()
 		return
 	_listen_to_native()
-	_native.open_file(title, extensions())
+	if file_mode == FileDialog.FILE_MODE_OPEN_FILES and _native.has_method(&"open_files"):
+		_native.open_files(title, extensions())
+	else:
+		_native.open_file(title, extensions())
 
 
 ## The engine's browser fitted to the screen; false, unshown, when it cannot fit.
@@ -124,12 +124,16 @@ static func _clear_exports() -> void:
 
 # One singleton serves every picker, so only the one on screen listens to it.
 func _listen_to_native() -> void:
-	for connection: Dictionary in _native.file_selected.get_connections():
-		_native.file_selected.disconnect(connection["callable"])
-	for connection: Dictionary in _native.canceled.get_connections():
-		_native.canceled.disconnect(connection["callable"])
+	var signals: Array[StringName] = [&"file_selected", &"canceled"]
+	if _native.has_signal(&"files_selected"):
+		signals.append(&"files_selected")
+	for signal_name: StringName in signals:
+		for connection: Dictionary in _native.get_signal_connection_list(signal_name):
+			_native.disconnect(signal_name, connection["callable"])
 	_native.file_selected.connect(_on_native_selected)
 	_native.canceled.connect(_on_native_cancelled)
+	if _native.has_signal(&"files_selected"):
+		_native.files_selected.connect(_on_native_files_selected)
 
 
 ## The bare extensions in [member FileDialog.filters], whose entries look like
@@ -151,8 +155,15 @@ func _on_native_selected(path: String) -> void:
 	if file_mode == FileDialog.FILE_MODE_SAVE_FILE:
 		_clear_exports()
 		handed_off.emit(path)
+	elif file_mode == FileDialog.FILE_MODE_OPEN_FILES:
+		files_selected.emit(PackedStringArray([path]))
 	else:
 		file_selected.emit(path)
+
+
+func _on_native_files_selected(paths: PackedStringArray) -> void:
+	_release_native()
+	files_selected.emit(paths)
 
 
 func _on_native_cancelled() -> void:
@@ -170,6 +181,8 @@ func _release_native() -> void:
 	if _native.file_selected.is_connected(_on_native_selected):
 		_native.file_selected.disconnect(_on_native_selected)
 		_native.canceled.disconnect(_on_native_cancelled)
+		if _native.has_signal(&"files_selected"):
+			_native.files_selected.disconnect(_on_native_files_selected)
 
 
 ## Whether the launcher browses for the file itself: only where nothing else
@@ -200,13 +213,19 @@ func show_browse_sheet(dir: String = "") -> void:
 			else Gen2BrowseSheet.start_dir()
 		)
 	var sheet: Gen2BrowseSheet = Gen2BrowseSheet.browse(
-		_palette, title, _last_dir, extensions(), current_file
+		_palette, title, _last_dir, extensions(),
+		current_file if file_mode == FileDialog.FILE_MODE_SAVE_FILE else "",
+		file_mode == FileDialog.FILE_MODE_OPEN_FILES,
 	)
 	# A chosen row closes the sheet, so the close is where the answer is counted.
 	var answered: Array[bool] = [false]
 	sheet.chosen.connect(func(path: String) -> void:
 		answered[0] = true
 		file_selected.emit(path)
+	)
+	sheet.files_chosen.connect(func(paths: PackedStringArray) -> void:
+		answered[0] = true
+		files_selected.emit(paths)
 	)
 	sheet.closed.connect(func() -> void:
 		_last_dir = sheet.directory()

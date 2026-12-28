@@ -522,13 +522,7 @@ func leave(fainted: bool) -> void: ## `Clear_ForFainted` and `Clear_ForSwitch`.
 		flags = 0
 	form = own_form
 	ability = own_ability
-	_set_record_form(own_form)
-
-
-func _set_record_form(to: int) -> void:
-	if int(record["form"]) == to:
-		return
-	record["form"] = to
+	record["form"] = own_form
 	Gen5Mon.calculate_stats(data, record)
 
 

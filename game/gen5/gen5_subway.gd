@@ -1,8 +1,6 @@
 class_name Gen5Subway
 extends Gen5Hall
-## The Battle Subway's rules (`bsubway_scr.c`). `state.extra.subway` holds, by line, `streaks`, `best` and `stages` (trains
-## boarded in a row, from 1), then `flags` and `play`: the train being ridden, `{mode, round, slots, trainers, box, partner, kept}`.
-## [member run] is what the cartridge forgets when it is switched off: `{mode, slots, trainers, wins, over, boss, partner, partners, box}`.
+## The Battle Subway's rules (`bsubway_scr.c`). [member run] is what the cartridge forgets when it is switched off.
 
 enum Line { SINGLE, DOUBLE, MULTI, LINK_MULTI, WIFI, SUPER_SINGLE, SUPER_DOUBLE, SUPER_MULTI, SUPER_LINK_MULTI }
 enum Flag { WIFI_LOSSES, SINGLE, DOUBLE, MULTI, SUPER_SINGLE, SUPER_DOUBLE, SUPER_MULTI, PARTNER_MET = 10 }
@@ -243,8 +241,7 @@ func give_points() -> int:
 	return pay(maxi(points, 1))
 
 
-## Who waits on the platform of a rest: `[{row, look, x, z, message}]`.
-func passengers() -> Array[Dictionary]:
+func passengers() -> Array[Dictionary]: ## Who waits on the platform of a rest: `[{row, look, x, z, message}]`.
 	var out: Array[Dictionary] = []
 	var rows: PackedByteArray = Gen5Tables.of(_files, &"subway_passengers")
 	var stages: PackedByteArray = Gen5Tables.of(_files, &"subway_stages")

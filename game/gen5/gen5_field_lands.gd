@@ -5,6 +5,7 @@ extends RefCounted
 const SWAPS: int = 4
 const FROZEN: int = 0 ## The event that covers Opelucid City with ice.
 const FROZEN_AREAS: Dictionary[int, Vector2i] = {50: Vector2i(266, 270), 54: Vector2i(266, 266)} ## In Black 2 and White 2.
+const SHADOWLESS: Dictionary[StringName, Array] = {&"black": [63, 150, 151], &"black2": [585, 150, 151, 241, 242, 243, 244]}
 const DESERT_RESORT := Vector2i(157, 250) ## White 2 gives it another area.
 
 var _files: Gen4Files

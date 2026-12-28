@@ -3,20 +3,15 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 
 ## Added
 
-- Diamond, Pearl, Platinum, HeartGold and SoulSilver are on the shelf for everyone and import like the other eleven cartridges. Thanks to @mpr51.
-- The DS screen layout and the X and Y buttons are in Settings for everyone. **Settings > Advanced > Dev cartridges** now only shows Black, White, Black 2 and White 2, which cannot be played yet.
-
-## Fixed
-
-- [RecompLauncher](https://recomplauncher.com) finds the app in the macOS download.
+- Select or drop multiple cartridge dumps and `.zip` archives together in the launcher to import them in one pass, with a summary of any files or archive entries that could not be imported.
 
 Nobody has played the Generation 3 and 4 games through by hand yet, so keep a second save slot. Not there yet: link play between two devices and wireless.
 
 ## Updating this release
 
-- 0.1.95 can install this version itself on Windows, macOS and Linux. From an older version, install it by hand.
-- Coming from 0.1.95, there is nothing to reimport. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
-- Mods that ran on 0.1.95 load as before.
+- 0.1.95 and 0.1.96 can install this version themselves on Windows, macOS and Linux. From an older version, install it by hand.
+- Coming from 0.1.95 or 0.1.96, there is nothing to reimport. From 0.1.94 or earlier, reimport Diamond, Pearl, Platinum, HeartGold and SoulSilver. From 0.1.89 or earlier, reimport every cartridge. Saves are preserved.
+- Mods that ran on 0.1.96 load as before.
 
 ## Which file
 

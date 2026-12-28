@@ -103,10 +103,12 @@ void vertex() {
 	int bone = int(UV2.x + 0.5) * 3;
 	highp vec4 point = vec4(VERTEX, 1.0);
 	VERTEX = vec3(dot(bones[bone], point), dot(bones[bone + 1], point), dot(bones[bone + 2], point));
+	highp vec3 foot = vec3(bones[bone].w, bones[bone + 1].w, bones[bone + 2].w);
+	bool tilts = bones[bone].x < 0.0 && bones[bone].yz == vec2(0.0) && bones[bone + 1].y < 0.0 && bones[bone + 2].z < 0.0;
 	highp vec3 across = vec3(bones[bone].x, bones[bone + 1].x, bones[bone + 2].x);
 	highp vec3 up = vec3(bones[bone].y, bones[bone + 1].y, bones[bone + 2].y);
 	highp vec3 toward = vec3(bones[bone].z, bones[bone + 1].z, bones[bone + 2].z);
-	if ((code & 1) != 0) {
+	if (!tilts && (code & 1) != 0) {
 		normal = normalize(across + vec3(1e-9)) * normal.x + normalize(up + vec3(1e-9)) * normal.y + normalize(toward + vec3(1e-9)) * normal.z;
 	}
 #endif
@@ -115,6 +117,11 @@ void vertex() {
 		texel = vec2(dot(turn, place), dot(shift, place));
 	}
 	highp vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+#ifdef JOINTED
+	if (tilts) {
+		seen = MODELVIEW_MATRIX * vec4(foot, 1.0) + vec4(length(MODEL_MATRIX[0].xyz) * (foot - VERTEX), 0.0);
+	}
+#endif
 #ifdef NEARER
 	if (faces) {
 		seen = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0) + vec4(mat3(MODEL_MATRIX) * VERTEX, 0.0);

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleFrigateGates
 extends Gen5FieldPuzzle
-## The Plasma Frigate's way below in Black 2 and White 2: four beams across it, which go out one by one at switches in
-## the one game and all together at a password in the other.
+## The Plasma Frigate's way below: four beams that go out at switches in the one game and at a password in the other.
 
 const ARCHIVE: StringName = &"gimmick_plasma_frigate"
 const SCENE: int = 1

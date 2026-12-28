@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleNimbasa
 extends Gen5FieldPuzzle
-## Nimbasa's Gym in Black 2 and White 2, a stage in the dark: each model beaten clears the fog up to the next one, gives
-## the song a voice and lights more of the show, and the public's cameras flash around the player.
+## Nimbasa's Gym in Black 2 and White 2, a stage in the dark: each model beaten clears the fog up to the next one and lights more.
 
 const SONG: StringName = &"SEQ_BGM_ERECTRIC_GYM_01"
 const RUNWAY := Vector3(256, 0, 256)

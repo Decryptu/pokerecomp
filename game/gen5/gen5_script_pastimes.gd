@@ -293,7 +293,7 @@ func get_start_count_other_ot_ids_task(_values: PackedInt32Array) -> int: ## How
 	return seen.size()
 
 
-func get_tips_get_message(_values: PackedInt32Array) -> int:
+func get_ruins_get_step_counter(_values: PackedInt32Array) -> int:
 	return field.strides.in_ruins()
 
 

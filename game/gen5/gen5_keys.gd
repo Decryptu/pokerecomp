@@ -1,8 +1,6 @@
 class_name Gen5Keys
 extends RefCounted
-## The sequels' Key System (`ui_key_info.c`): keys the story gives, for the difficulty, the city beyond Route 14 and
-## what lies behind the Mystery Door. `state.extra.keys` holds `{won, usable, city, chamber}`, `state.extra.difficulty`
-## the difficulty.
+## The sequels' Key System (`ui_key_info.c`): for the difficulty, the city beyond Route 14 and what lies behind the Mystery Door.
 
 enum Kind { EASY, CHALLENGE, CITY, IRON, ICEBERG }
 enum Difficulty { EASY, NORMAL, CHALLENGE }
@@ -11,7 +9,7 @@ enum Chamber { ROCK_PEAK, IRON, ICEBERG }
 enum Setting { DIFFICULTY, CITY, CHAMBER }
 enum Refusal { NONE, LOCKED, THERE } ## The last one while the player stands in the city or below it.
 
-const RECORD: String = "keys"
+const RECORD: String = "keys" ## `{won, usable, city, chamber}`
 const DIFFICULTY: String = "difficulty"
 const NEEDED: Dictionary[Setting, Dictionary] = { ## By what is chosen.
 	Setting.DIFFICULTY: {Difficulty.EASY: Kind.EASY, Difficulty.CHALLENGE: Kind.CHALLENGE},

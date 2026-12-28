@@ -63,10 +63,15 @@ func _draw(surface: Gen4Surface, data: GameData, number: int) -> void:
 	for index: int in _rows.size():
 		var window: Gen4Window = surface.window(number, _place(index))
 		window.palette = _colours
-		window.show_pixels(Gen5Window.tiled(tiles, _frame(leaves(index)), _area.size))
-		window.colours(int(_rows[index][2]) if _rows[index].size() > 2 else INK, SHADOW, 0)
-		window.write(Gen5Font.of(data), _rows[index][0], TEXT.x, TEXT.y)
 		_windows.append(window)
+		_write(index, tiles, Gen5Font.of(data))
+
+
+func _write(index: int, tiles: PackedByteArray, font: Gen4Font) -> void:
+	var window: Gen4Window = _windows[index]
+	window.show_pixels(Gen5Window.tiled(tiles, _frame(leaves(index)), _area.size))
+	window.colours(int(_rows[index][2]) if _rows[index].size() > 2 else INK, SHADOW, 0)
+	window.write(font, _rows[index][0], TEXT.x, TEXT.y)
 
 
 func _place(index: int) -> Rect2i: ## In tiles.

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleNuvema
 extends Gen5FieldPuzzle
-## Nuvema Town as the journey begins in Black and White: the birds that rise around the friends and the sun's glare, or
-## the bats of the night. Scripts say beforehand that they will be seen, and they are gone for good once they were.
+## Nuvema Town as Black and White begin: the birds and the glare around the friends, or the bats of the night, once a script said so.
 
 const ARCHIVE: StringName = &"gimmick_nuvema"
 const PLACE := Vector3(784 * 16, 0, 752 * 16)

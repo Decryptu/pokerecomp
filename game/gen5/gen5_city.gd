@@ -1,11 +1,9 @@
 class_name Gen5City
 extends RefCounted
-## Who lives in Black City or White Forest, whichever the version has (`field_wfbc_data_local.c`). They grow tired of it
-## with every day and go for good one by one, unless the player comes and talks to them. `state.extra.city` holds
-## `{people, gone, gifts, counter, goal}`, each of the people as `{id, mood, marks, host}`.
+## Who lives in Black City or White Forest (`field_wfbc_data_local.c`). They tire of it and go, unless the player comes and talks to them.
 
 const ARCHIVE: StringName = &"city_people"
-const RECORD: String = "city"
+const RECORD: String = "city" ## `{people, gone, gifts, counter, goal}`, each of the people as `{id, mood, marks, host}`.
 const KINDS: int = 30
 const MOST: int = 10
 const GONE_AT_FIRST: int = 3
@@ -92,9 +90,6 @@ func person(id: int) -> Dictionary:
 	return people()[at] if at >= 0 else {}
 
 
-# Their moods.
-
-
 static func _cheer(one: Dictionary, by: int) -> bool: ## Whether that is the end of it.
 	var mood: int = int(one["mood"]) + by
 	one["mood"] = clampi(mood, 0, MOST_MOOD)
@@ -175,9 +170,6 @@ func raise_goal() -> void:
 		memory["goal"] = int(memory["goal"]) + GOAL
 
 
-# On the map.
-
-
 func rows() -> Array[Dictionary]: ## Everybody and the gifts, as [method Gen5Actors.add_row] takes them.
 	var places: PackedByteArray = _files.member(ARCHIVE, PLACES_AT + int(forest))
 	var out: Array[Dictionary] = []
@@ -205,9 +197,6 @@ func goods(counter: int) -> Array[Vector2i]: ## What two of them sell there, and
 	for one: Dictionary in people().slice(counter * SOLD, counter * SOLD + SOLD):
 		out.append(Vector2i(record(int(one["id"])).decode_u16(40), record(int(one["id"])).decode_u16(42)))
 	return out
-
-
-# What the scripts say.
 
 
 func words(id: int, which: int) -> int: ## Of the four things each says, counted from 1.

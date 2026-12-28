@@ -2,6 +2,8 @@ class_name Gen4SramBlock
 extends Gen3SramBlock
 ## [Gen3SramBlock] with the sixteen-bit letters of a Nintendo DS game.
 
+const EPOCH: int = 946684800 ## The year 2000, from which its clock counts.
+
 
 func text(row: Dictionary, name: String, at: int, length: int) -> void: ## A name of [param length] codes, its end marker among them. One that has not changed keeps what follows its end.
 	var written: String = _said(bytes.slice(at, at + length * 2))
@@ -36,3 +38,29 @@ func packed(row: Dictionary, table: Dictionary, base: int) -> void: ## `{name: [
 	for name: String in table:
 		if not writing or row.has(name):
 			bits(row, name, base, table[name][0], table[name][1], 2)
+
+
+func day(row: Dictionary, name: String, at: int, parts: int, before: int = 0) -> void: ## `[year - before, month, day, hour, minute]`, or [param parts] of them; the same keeps its seconds.
+	var seconds: int = bytes.decode_s64(at)
+	var date: Dictionary = Time.get_datetime_dict_from_unix_time(seconds + EPOCH)
+	var known: Array = [int(date["year"]) - before, date["month"], date["day"], date["hour"], date["minute"]].slice(0, parts) if seconds > 0 else []
+	if not writing:
+		if not known.is_empty():
+			row[name] = known
+		return
+	var wanted: Array = row.get(name, known).map(func(part: float) -> int: return int(part))
+	if wanted.is_empty():
+		bytes.encode_s64(at, 0)
+	elif wanted != known.slice(0, wanted.size()):
+		var clock: Array = wanted + [0, 0]
+		bytes.encode_s64(at, Time.get_unix_time_from_datetime_dict(
+			{"year": before + clock[0], "month": clock[1], "day": clock[2], "hour": clock[3], "minute": clock[4], "second": 0}) - EPOCH)
+
+
+func drawing(row: Dictionary, name: String, at: int, size: int) -> void: ## A picture, in the letters of base 64.
+	if not writing:
+		row[name] = Marshalls.raw_to_base64(bytes.slice(at, at + size))
+		return
+	var drawn: PackedByteArray = Marshalls.base64_to_raw(String(row.get(name, "")))
+	for index: int in size if drawn.size() == size else 0:
+		bytes[at + index] = drawn[index]

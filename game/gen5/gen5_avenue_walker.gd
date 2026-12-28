@@ -1,7 +1,6 @@
 class_name Gen5AvenueWalker
 extends RefCounted
-## A customer of [Gen5Avenue] on the way from one end of the street to the other (`JoinAvenueWalker`): looks around now and then, and stops
-## at the shops that sell what they want when the player is near enough to see it.
+## A customer of [Gen5Avenue] on the way along the street (`JoinAvenueWalker`), who stops at the shops that suit them.
 
 enum Act { STEP = 12, WAIT = 0x3F, NOTE = 190 } ## [Gen4ObjectAction]'s numbers; from the first on by way.
 

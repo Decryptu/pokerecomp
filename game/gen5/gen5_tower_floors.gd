@@ -1,8 +1,6 @@
 class_name Gen5TowerFloors
 extends RefCounted
-## The floors of one area of the Black Tower or the White Treehollow (`infinity_dungeon_rooms.c`,
-## `infinity_dungeon_creator.c`): from one seed always the same rooms, the same trainers in them, the same boss and the
-## same gifts. The first two areas a player ever visits are laid out by hand.
+## The floors of one area of the Black Tower or the White Treehollow (`infinity_dungeon_*.c`), always the same from one seed.
 
 enum Wall { NORTH, SOUTH, EAST, WEST }
 enum Kind { START, GOAL, ORDINARY = 4 } ## And 2 and 3, rooms of another look.
@@ -98,9 +96,6 @@ static func _shuffle(list: Array[int], dice: Gen5Random) -> void:
 		list[index] = held
 
 
-# What is asked.
-
-
 func room(on: int, index: int) -> Room:
 	return floors[on][index]
 
@@ -140,9 +135,6 @@ func everyone() -> int:
 	for on: int in floors.size():
 		out += place_of(on, ROOMS)
 	return out
-
-
-# The rooms.
 
 
 func _dig(dice: Gen5Random, count: int) -> void:
@@ -239,9 +231,6 @@ func _set_type(of: Room, type: int) -> void:
 		of.kind = _kind_of(type)
 
 
-# Who waits.
-
-
 func _fill(dice: Gen5Random) -> void:
 	for on: int in floors.size():
 		var drawn: Array[int] = _draw_trainers(dice)
@@ -313,9 +302,6 @@ func _place_healer(on: int, number: int, dice: Gen5Random) -> void: ## One a flo
 	var chosen: int = able[dice.below(able.size())]
 	trainers[on][place_of(on, chosen, dice.below(people_in(room(on, chosen).type)))] = number
 	healer_rooms[on] = chosen
-
-
-# The first visits.
 
 
 func _copy(visit: int) -> void:

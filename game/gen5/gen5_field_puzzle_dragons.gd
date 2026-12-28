@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleDragons
 extends Gen5FieldPuzzle
-## Opelucid's Gym in Black 2 and White 2: two dragons whose heads carry the player up, down and across a floor at a time,
-## and with the player the trainers who wait on the other one. Beating a floor's trainers opens the way up.
+## Opelucid's Gym in Black 2 and White 2: two dragons carry the player, and the trainers of the other one, from floor to floor.
 
 enum Side { LEFT, RIGHT, MIDDLE }
 const HEAD: int = 0 ## Of the things: the dragon that the player rides.
@@ -79,7 +78,7 @@ func _stand() -> void:
 	things[HEAD].motions[STAND].rest(_state())
 
 
-func opelucid_gym_call_button(values: PackedInt32Array) -> void: ## That floor's goes down.
+func opelucid_gym_call_button(values: PackedInt32Array) -> void:
 	field.sound(StringName(SOUND % 7))
 	var press: Gen5Thing.Motion = things[HEAD].motions[STAND]
 	things[HEAD].motions[MOVE].on = false
@@ -90,7 +89,7 @@ func opelucid_gym_call_button(values: PackedInt32Array) -> void: ## That floor's
 	_stand()
 
 
-func opelucid_gym_call_move(values: PackedInt32Array) -> void: ## That way.
+func opelucid_gym_call_move(values: PackedInt32Array) -> void:
 	var way: int = values[0]
 	var moves: PackedByteArray = table(&"opelucid_moves")
 	var row: int = ((_floor() * 3 + _side()) * 4 + way) * MOVE_ROW

@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleRuins
 extends Gen5FieldPuzzle
-## The door of the Underground Ruins in Black 2 and White 2, which opens and shuts, and the drawing on the ground before
-## it, by which of the statues' chambers lies behind.
+## The door of the Underground Ruins in Black 2 and White 2, and the drawing before it of the chamber that lies behind.
 
 const ARCHIVE: StringName = &"gimmick_underground_ruins"
 const DOOR := Vector3(208, 0, 32)
