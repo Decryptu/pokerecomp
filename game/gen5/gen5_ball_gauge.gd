@@ -1,8 +1,7 @@
 class_name Gen5BallGauge
 extends RefCounted
 
-## A party's six balls on their bar, before a trainer sends someone out (`btlv_b_gauge.c`): they slide
-## in past their places, one after the other, and come back to them.
+## A party's six balls on their bar, before a trainer sends someone out (`btlv_b_gauge.c`).
 
 enum Ball { NONE, WELL, FAINTED, AILING }
 const MEMBERS := Vector4i(0x1CB, 0x1CD, 0x1CE, 0x1CC) ## Characters, cells, motion and colours, in the sequels' `batt_obj`.

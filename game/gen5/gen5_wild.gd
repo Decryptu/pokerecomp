@@ -9,8 +9,8 @@ enum Weather { SUNNY, FLAKES, RAIN, SANDSTORM, BLIZZARD, FLUTTER, THUNDER, GUSTY
 const ROW: int = 4
 const FIRST_SLOTS: Array[int] = [0, 12, 24, 36, 41, 46, 51] ## By kind, after the table's eight numbers.
 const SLOTS_AT: int = 8
+const ODDS: Array[Array] = [[60, 30, 5, 4, 1], [40, 40, 15, 4, 1], [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]] ## On water, of a rod and on land.
 const SIZE: int = SLOTS_AT + 56 * ROW ## Of one season's table.
-const ODDS: Array[Array] = [[20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1], [60, 30, 5, 4, 1], [40, 40, 15, 4, 1]]
 const ITEM_ODDS: Array[Array] = [[50, 5, 0], [60, 20, 0], [50, 5, 1], [60, 20, 5]]
 const ANY_FORM: int = 31
 const STEEL: int = 8
@@ -29,6 +29,8 @@ const CALMING: Array[int] = [224, 320] ## The Cleanse Tag and Pure Incense.
 const SHINY_CHARM: int = 632
 const CLEARED: int = 0x960 ## The flag of the story's end.
 const SWARM_CHANCE: int = 40
+const SWARM_OUT_OF: Dictionary[StringName, int] = {Gen5Layout.FIRST: 1000, Gen5Layout.SECOND: 100}
+const LUCKS: int = 4
 
 var kind: Kind
 var both: bool = false
@@ -37,6 +39,8 @@ var _table: PackedByteArray
 var _forced: bool
 var _rate: float = 1.0
 var _lead: Lead = Lead.NONE
+var tag: StringName = &"" ## Of the mod that has put another in their place.
+var _swarms: bool = false
 var _sharp_eyes: bool = false
 var _first: Dictionary = {}
 var _strength: int = 0
@@ -45,10 +49,6 @@ var _strength: int = 0
 static func table(files: Gen4Files, number: int, season: int) -> PackedByteArray: ## A zone's, empty when nobody lives there.
 	var out: PackedByteArray = files.member(&"enc_data", number) if number >= 0 else PackedByteArray()
 	return out.slice(season * SIZE, (season + 1) * SIZE) if out.size() >= SIZE * 4 else out
-
-
-static func odds_of(of_kind: Kind) -> Array:
-	return ODDS[0 if of_kind < Kind.SURF else 1 if of_kind < Kind.FISHING else 2]
 
 
 func _init(field: Gen5Field, from: PackedByteArray, of_kind: Kind, forced: bool) -> void: ## [param forced]: nothing keeps them away.
@@ -72,8 +72,10 @@ func fishing() -> bool:
 
 func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 	var ability: int = int(_first.get("ability", 0))
-	if ability in LOUD or fishing() and ability in HOOKS:
+	if ability in (HOOKS if fishing() else LOUD):
 		_rate = 2.0
+	elif fishing():
+		_rate = 1.0
 	elif ability in QUIET or ability == Gen4FieldWild.Ability.SAND_VEIL and _field.weather in SANDS \
 			or ability == Gen4FieldWild.Ability.SNOW_CLOAK and _field.weather in SNOWS:
 		_rate = 0.5
@@ -86,14 +88,17 @@ func _ask_lead() -> void: ## `SetupEncounterFlagsByPartyPokemonAbil`
 
 func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 	var out: int = int(base * _rate)
-	if not fishing() and int(_first.get("item", 0)) in CALMING:
+	if fishing():
+		return mini(out, 100)
+	if int(_first.get("item", 0)) in CALMING:
 		out = base * 2 / 3
-	return mini(_field.powers.wild_rate(out), 100)
+	return _field.powers.wild_rate(mini(out, 100))
 
 
 func draw() -> Array[Dictionary]:
 	var slots: PackedByteArray = _swarm()
-	var odds: Array = [100] if not slots.is_empty() else odds_of(kind)
+	_swarms = not slots.is_empty()
+	var odds: Array = [100] if not slots.is_empty() else odds_of(kind, _field.files, _field.powers.luck())
 	if slots.is_empty():
 		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
 		slots = _table.slice(at, at + odds.size() * ROW)
@@ -102,12 +107,49 @@ func draw() -> Array[Dictionary]:
 		var row: Dictionary = _choose(slots, odds)
 		if row.species != 0 and not _kept_away(row.level):
 			out.append(create(row.species, row.level, row.form))
+	return _replaced(out)
+
+
+func method() -> StringName: ## As mods call it.
+	return Gen5EncounterTables.KINDS.find_key(kind)
+
+
+func _replaced(mons: Array[Dictionary]) -> Array[Dictionary]: ## [method Gen2ModHost.substitute_wild], for each of them; its roll is drawn for a provider alone.
+	if not Gen2ModHost.has_wild_substitutes():
+		return mons
+	var out: Array[Dictionary] = []
+	for mon: Dictionary in mons:
+		var answer: Dictionary = Gen2ModHost.substitute_wild({"method": method(), "source": Gen2WorldEncounter.SOURCE_SWARM if _swarms else Gen2WorldEncounter.SOURCE_NORMAL,
+			"map_group": 0, "map_number": _field.zone, "species": int(mon.species), "level": int(mon.level), "generation": RomRegistry.GEN5, "roll": _field.below(0x100)})
+		var named: Dictionary = Gen2WorldBattleAdapter.mod_wild(_field.data, answer) if not answer.is_empty() else {}
+		if named.has("refused"):
+			Gen2ModHost.instance().refuse(answer["id"], named["refused"], str(answer))
+		if not named.has("values"):
+			out.append(mon)
+		elif not _kept_away(int(named["values"]["level"])):
+			out.append(_substitute(answer, named["values"]))
 	return out
+
+
+func _substitute(answer: Dictionary, values: Dictionary) -> Dictionary:
+	var out: Dictionary = create(int(answer["species"]), int(values["level"]), 0, values)
+	out.hp = mini(int(values.get("hp", out.hp)), int(out.hp))
+	out.status = int(values.get("status", out.status))
+	tag = StringName(answer.get("tag", answer["id"]))
+	return out
+
+
+static func odds_of(of_kind: Kind, files: Gen4Files = null, luck: int = 0) -> Array: ## The sequels have four rows of each, by the Lucky Power's level.
+	var place: int = 2 if of_kind < Kind.SURF else 0 if of_kind < Kind.FISHING else 1
+	var rows: PackedByteArray = Gen5Tables.of(files, &"slot_odds") if files != null else PackedByteArray()
+	var usual: Array = ODDS[place]
+	var at: int = place * LUCKS * ODDS[0].size() + luck * usual.size()
+	return Array(rows.slice(at, at + usual.size())) if at + usual.size() <= rows.size() else usual
 
 
 func _swarm() -> PackedByteArray: ## `createSwarm`, as one slot.
 	var where: Dictionary = swarm(_field)
-	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(100) > SWARM_CHANCE:
+	if kind != Kind.GRASS or where.get("zone", -1) != _field.zone or _field.below(SWARM_OUT_OF[_field.family]) > SWARM_OUT_OF[_field.family] * SWARM_CHANCE / 100:
 		return PackedByteArray()
 	var out := PackedByteArray([0, 0, where.lowest, where.highest])
 	out.encode_u16(0, where.species | where.form << 11)
@@ -138,8 +180,13 @@ func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncoun
 	var level: int = slots[slot * ROW + 2] + _field.below(100) % (range_of + 1)
 	var forms: int = maxi(int(_field.data.species(species).get("forms", 1)), 1) if species != 0 else 1
 	var form: int = who >> 11
-	form = _field.below(forms) if form == ANY_FORM else form if form < forms else 0
+	form = form_at(_field.data, species, form, _field.below(forms) if form == ANY_FORM else 0)
 	return {"species": species, "form": form, "level": _raised(slots, species, level) if _lead == Lead.STRONGER else level}
+
+
+static func form_at(data: GameData, species: int, form: int, roll: int) -> int: ## What a table's form is, with [param roll] for any of them.
+	var forms: int = maxi(int(data.species(species).get("forms", 1)), 1) if species != 0 else 1
+	return roll % forms if form == ANY_FORM else form if form < forms else 0
 
 
 func _of_type(slots: PackedByteArray, type: int) -> int:
@@ -187,8 +234,11 @@ func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dic
 			chosen["gender"] = other
 	chosen.merge(wanted, true)
 	var rolls: int = _field.powers.shiny_rolls(3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1)
-	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false),
-		"personality": Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)}
+	rolls += Gen2ModHost.shiny_roll_count({"species": species, "level": level, "method": method(), "map_group": 0, "map_number": _field.zone}) - 1
+	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false)}
+	options["personality"] = wanted["personality"] if wanted.has("personality") else Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)
+	if wanted.has("ivs"):
+		options["ivs"] = wanted["ivs"]
 	if _lead == Lead.SYNCHRONIZES:
 		options["nature"] = int(_first.nature)
 	var mon: Dictionary = Gen5Mon.create(data, species, level, state.random, options)

@@ -1,8 +1,7 @@
 class_name Gen5BattleSkin
 extends Gen4BattleSkin
 
-## How Generation 5's battles dress the party and the bag (`select_app_tool.c`): their buttons only change colour, and
-## everything goes by sixtieths of a second.
+## How Generation 5's battles dress the party and the bag (`select_app_tool.c`): their buttons only change colour.
 
 const PRESSED: int = 5 ## Ticks a button stays down,
 const LET_GO: int = 2 ## and up before anything follows.

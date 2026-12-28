@@ -170,7 +170,12 @@ const GEN4_ITEM: Dictionary = { # The same for Generation 4: `ItemData`'s column
 	"importance": 0, "registrability": 0, "battle_pocket": 0, "type": 0, "battle_usage": 0, "party_use": 0, "use": "", "icon": 0,
 }
 const GEN4_STONE: Dictionary = {"type": 20, "party_use": 1, "use": "0008000000000000000000000000000000000000"} # What an `evolution` makes of it: `ITEM_USE_FUNC_EVO_STONE`, and the bit that evolves.
-const GEN4_POCKETS: Dictionary = {&"items": 0, &"key": 7, &"balls": 2, &"machines": 3}
+const GEN5_ITEM: Dictionary = {"field_use": 0, "consumable": 0, "sort": 0} # What Generation 5's have besides.
+const GEN5_STONE: Dictionary = {"type": 2, "party_use": 1, "field_use": 20, "use": "0008000000000000000000000000000000000000"}
+const DS_POCKETS: Dictionary = {
+	RomRegistry.GEN4: {&"items": 0, &"key": 7, &"balls": 2, &"machines": 3},
+	RomRegistry.GEN5: {&"items": 0, &"key": 4, &"balls": 0, &"machines": 2},
+}
 const UNKNOWN_GEN3_ITEM: Dictionary = { # `SanitizeItemId`'s item 0, which a mod's item is once its mod is gone.
 	"name": "????????", "description": "????????", "price": 0, "pocket": 0, "hold_effect": 0, "hold_effect_parameter": 0, "importance": 0, "registrability": 0, "type": 4,
 	"battle_usage": 0, "secondary_id": 0, "field_use": &"none", "evolution": {}, "field_move": 0, "icon": 0,
@@ -188,6 +193,9 @@ const UNKNOWN_GEN3_MOVE: Dictionary = { # What a Pokémon still knows of a mod's
 const GEN4_MOVE: Dictionary = { # `MoveTable`'s columns; what [constant GEN3_MOVE] says of a move holds here too.
 	"class": 0, "flags": 0x72, "contest_effect": 5, "contest_type": 0,
 }
+const GEN5_MOVE: Dictionary = { # `waza_tbl`'s columns: contact, Protect, Mirror Move and the rest are bits of its own.
+	"class": 0, "flags": 0x48, "quality": 0, "hits": [0, 0], "condition": 0, "duration": 0, "turns": [0, 0], "critical": 0, "flinch": 0, "drain": 0, "heal": 0, "stat_changes": [],
+}
 const UNKNOWN_GEN4_MOVE: Dictionary = {"class": 0, "flags": 0x40, "contest_effect": 5, "contest_type": 0}
 const DITTO: int = 132
 const LATE_SPECIES: Dictionary = { # `SpeciesData`'s columns.
@@ -195,6 +203,9 @@ const LATE_SPECIES: Dictionary = { # `SpeciesData`'s columns.
 	"teachable": [], # The moves machines and tutors teach it.
 	"like": DITTO, # The cartridge species whose cry, footprint, bearing and size it has where the row brings none.
 	"dex": {"category": "", "height": 0, "weight": 0, "pages": []},
+}
+const GEN5_SPECIES: Dictionary = { # `personal`'s columns.
+	"items": [0, 0, 0], "hidden_ability": 0, "flee_rate": 0, "stage": 1, "first_form": 0, "form_pictures": 0, "forms": 1, "palette_forms": false, "no_bounce": false, "tutors": [],
 }
 const UNKNOWN_LATE_SPECIES: Dictionary = { # What a mod's Pokémon still is once its mod is gone.
 	"name": "????????", "unknown": true, "stats": {"hp": 1, "attack": 1, "defense": 1, "speed": 1, "sp_attack": 1, "sp_defense": 1}, "types": [9, 9], "catch_rate": 255, "base_exp": 0,
@@ -210,7 +221,7 @@ const LATE_TRAINER_MON: Dictionary = {"iv": 0, "ability_slot": 0, "level": 1, "s
 const LATE_THOUGHTFUL: int = 7 # `AI_FLAG_BASIC`, `AI_FLAG_EVAL_ATTACK` and `AI_FLAG_EXPERT`, for a class of Generation 2 that weighs its moves.
 const PIC_TILES: int = 7
 const SHADES: int = 4
-const LATE_PIC_TILES: Dictionary = {RomRegistry.GEN3: 8, RomRegistry.GEN4: 10}
+const LATE_PIC_TILES: Dictionary = {RomRegistry.GEN3: 8, RomRegistry.GEN4: 10, RomRegistry.GEN5: 12}
 const LATE_SHADES: int = 16
 const CENTIMETRES_AN_INCH: float = 2.54
 const HECTOGRAMS_A_POUND: float = 4.5359237
@@ -455,21 +466,33 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	elif _generation() >= RomRegistry.GEN3 and kind == KIND_TRAINER:
 		out = _late_trainer(number, row)
 	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
-		var columns: Dictionary = _merged(GEN3_MOVE, GEN4_MOVE) if _generation() == RomRegistry.GEN4 else GEN3_MOVE
-		out = _merged(_merged(DEFAULTS[kind], columns), row)
+		out = _merged(_merged(DEFAULTS[kind], late_move(_generation(), row)), row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:
 			out = _merged(_merged(GEN3_ITEM, {"importance": int(out["pocket"] == &"key")}), out)
-		elif _generation() == RomRegistry.GEN4:
-			var stone: Dictionary = GEN4_STONE if not (out["evolution"] as Dictionary).is_empty() else {}
-			out = _merged(_merged(_merged(GEN4_ITEM, stone), {"importance": int(int(out["pocket"]) == GEN4_POCKETS[&"key"])}), out)
+		elif RomRegistry.is_ds(_generation()):
+			var stone: Dictionary = {} if (out["evolution"] as Dictionary).is_empty() else GEN5_STONE if _generation() == RomRegistry.GEN5 else GEN4_STONE
+			out = _merged(_merged(_merged(late_item(_generation()), stone), {"importance": int(int(out["pocket"]) == DS_POCKETS[_generation()][&"key"])}), out)
 	out["number"] = number
 	return out
 
 
+static func late_move(generation: int, row: Dictionary = {}) -> Dictionary: # The columns a move has besides [constant DEFAULTS]'; Generation 5's are physical where they have power.
+	var own: Dictionary = {RomRegistry.GEN4: GEN4_MOVE, RomRegistry.GEN5: GEN5_MOVE.merged({"class": int(int(row.get("power", 0)) > 0)}, true)}
+	return GEN3_MOVE.merged(own.get(generation, {}), true)
+
+
+static func late_item(generation: int) -> Dictionary:
+	return GEN4_ITEM.merged(GEN5_ITEM if generation == RomRegistry.GEN5 else {})
+
+
+static func late_species(generation: int) -> Dictionary:
+	return LATE_SPECIES.merged(GEN5_SPECIES if generation == RomRegistry.GEN5 else {}, true)
+
+
 func _late_species(row: Dictionary) -> Dictionary:
-	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_SPECIES], LATE_SPECIES), row)
+	var out: Dictionary = _merged(_merged(DEFAULTS[KIND_SPECIES], late_species(_generation())), row)
 	for older: Array in [["held_items", "items"], ["hatch_cycles", "egg_cycles"]]:
 		if not row.has(older[1]):
 			out[older[1]] = out[older[0]]
@@ -486,6 +509,8 @@ func _late_species(row: Dictionary) -> Dictionary:
 		dex.merge({"height": dex.get("decimetres", 0), "weight": dex.get("hectograms", 0), "category": String(dex["category"]).to_upper().trim_suffix(" POKÉMON")}, true)
 	elif "POK" not in String(dex["category"]).to_upper():
 		dex["category"] = "%s Pokémon" % String(dex["category"]).capitalize()
+	if _generation() == RomRegistry.GEN5:
+		out.merge({"height": dex.get("decimetres", 10), "weight": dex.get("hectograms", 100)})
 	return out
 
 
@@ -504,6 +529,7 @@ func _late_trainer(number: int, row: Dictionary) -> Dictionary: # Generation 2's
 		person["party"] = (person["party"] as Array).map(func(mon: Dictionary) -> Dictionary: return _merged(LATE_TRAINER_MON, mon))
 	out.merge(out["trainers"][0], true)
 	out["type"] = 0
+	out["money"] = int(told["base_reward"])
 	out["battle_type"] = int(out["battle_type"]) | int(bool(out["double_battle"])) << 1
 	if _generation() == RomRegistry.GEN3:
 		var art: Variant = Gen4Code.of(&"data/content_art")
@@ -516,8 +542,8 @@ func _pocket(value: Variant) -> Variant: # Generation 3's pockets have other num
 	var name: Variant = POCKETS.find_key(int(value)) if value is int or value is float else StringName(value)
 	if _generation() == RomRegistry.GEN3:
 		return name if name != null else &"items"
-	if _generation() == RomRegistry.GEN4:
-		return GEN4_POCKETS.get(name, 0)
+	if RomRegistry.is_ds(_generation()):
+		return DS_POCKETS[_generation()].get(name, 0)
 	return POCKETS[name] if name != null else int(value)
 
 
@@ -579,8 +605,8 @@ func _validate_item(fields: Dictionary) -> Dictionary:
 		return _invalid(&"invalid_content_pocket", str(pocket))
 	var move: int = int(fields.get("field_move", 0))
 	var known: Array = Gen3FieldMoves.HMS if _generation() == RomRegistry.GEN3 else Gen2WorldFieldMove.HM_FIELD_MOVES
-	if _generation() == RomRegistry.GEN4:
-		known = Gen4Code.of(&"gen4/gen4_field_moves").OFFERED
+	if RomRegistry.is_ds(_generation()):
+		known = Gen4Code.part(&"field_moves", _generation()).OFFERED
 	if move != 0 and move not in known:
 		return _invalid(&"invalid_content_field_move", "move %d" % move)
 	if not fields.has("evolution"):

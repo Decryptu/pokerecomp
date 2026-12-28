@@ -1,8 +1,7 @@
 class_name Gen4BattleSkin
 extends RefCounted
 
-## What [Gen4BattleSubScreen] writes with, how its buttons go down and what they sound like: Generation 4's here,
-## and another's in a class of its own.
+## What [Gen4BattleSubScreen] writes with, how its buttons go down and what they sound like.
 
 const MESSAGE_ROW: int = 15
 

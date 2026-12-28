@@ -1,8 +1,7 @@
 class_name Gen5CallList
 extends RefCounted
 
-## The people that the sequels' Xtransceiver can call, on its lower screen (`local_tvt_callselect.c`): one is taken first, and then the
-## button at the bottom calls. The list slides when it has six.
+## The people that the sequels' Xtransceiver can call (`local_tvt_callselect.c`): one is taken first, then the button calls.
 
 const NOTHING: int = Gen5Buttons.NOTHING
 const LEFT: int = Gen4List.CANCEL

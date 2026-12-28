@@ -1,8 +1,7 @@
 class_name Gen5BattleBagScreen
 extends Gen4BattleBagScreen
 
-## The bag on the lower screen of a battle in Generation 5 (`select_bag_main.c`): each button has a map of its own, and
-## goes down by the colours it is drawn in.
+## The bag on the lower screen of a battle (`select_bag_main.c`): each button has a map of its own.
 
 enum File { TILES, COLOURS, BACK, PAGES, BUTTONS } ## The members of [constant ARCHIVE]; the sequels have Black 2's colours after the others'.
 enum Sheet { HEALTH, STATUS, BALLS, BATTLE, ITEM, PREVIOUS, NEXT, CANCEL, USE }
@@ -92,6 +91,17 @@ func _join() -> void:
 		_memory = {}
 		pocket = 0
 		_finger = Gen5BattleFinger.new(page, FINGER_ROW, Gen5BattleFinger.ON_BAG)
+
+
+func pick() -> int:
+	if not _asked.get("only_balls", false):
+		return await super()
+	pocket = Pocket.BALLS
+	_open(&"pocket", _place().y)
+	await fade(true)
+	var item: int = await _browse()
+	await shut()
+	return item
 
 
 func _lesson() -> bool:

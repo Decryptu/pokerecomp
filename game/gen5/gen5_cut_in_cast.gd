@@ -1,8 +1,7 @@
 class_name Gen5CutInCast
 extends RefCounted
 
-## Who faces whom in the scene before a battle (`encounter_battle_cutin_database.c`): its number, and the pictures and names that go into the textures of
-## its models.
+## Who faces whom in the scene before a battle (`encounter_battle_cutin_database.c`), and what goes into its models' textures.
 
 const TABLE: StringName = &"cutin_battles"
 const ROW: Dictionary[StringName, int] = {&"black": 20, &"black2": 12}

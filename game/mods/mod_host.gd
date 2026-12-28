@@ -2171,20 +2171,21 @@ static func _same_event_kind(
 ## Adds a move effect, as the list of commands a move carrying [param effect]
 ## runs. See [Gen2MoveEffect] for the lists the cartridge's own effects use and
 ## [Gen2EffectCommands] for the steps one is built from; [Gen3MoveScripts] is
-## Generation 3's and [Gen4MoveScripts] Generation 4's.
+## Generation 3's, [Gen4MoveScripts] Generation 4's and [Gen5MoveScripts] 5's.
 func register_move_effect(id: StringName, effect: int, commands: Array) -> Dictionary:
-	if generation() == RomRegistry.GEN4:
-		return Gen4Code.of(&"gen4/gen4_move_scripts").register_effect(id, effect, commands, Gen4Layout.family(target_game()))
+	if RomRegistry.is_ds(generation()):
+		return Gen4Code.part(&"move_scripts", generation()).register_effect(id, effect, commands, target_game())
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_effect(id, effect, commands, Gen3FieldInput.ENGINES[target_game()])
 	return Gen2MoveEffect.register_effect(id, effect, commands)
 
 
 ## Adds a step a move effect's list can name, as a Callable taking the [Gen2Turn],
-## the [Gen3Battle] or the [Gen4Battle]. The engine's own names are refused.
+## the [Gen3Battle], the [Gen4Battle] or what a [Gen5Battle] tells its rules.
+## The engine's own names are refused.
 func register_effect_command(id: StringName, command: StringName, handler: Callable) -> Dictionary:
-	if generation() == RomRegistry.GEN4:
-		return Gen4Code.of(&"gen4/gen4_move_scripts").register_command(id, command, handler)
+	if RomRegistry.is_ds(generation()):
+		return Gen4Code.part(&"move_scripts", generation()).register_command(id, command, handler)
 	if generation() == RomRegistry.GEN3:
 		return Gen3MoveScripts.register_command(id, command, handler)
 	return Gen2MoveEffect.register_command(id, command, handler)

@@ -1,8 +1,7 @@
 class_name Gen5Drift
 extends RefCounted
 
-## How anything in a battle goes from one value to another (`BattleViewEffectTool_Move`), in 4096ths
-## and sixtieths of a second.
+## How anything in a battle goes from one value to another (`BattleViewEffectTool_Move`), in 4096ths and sixtieths of a second.
 
 enum Way { JUMP, STEP, SWING, SHAKE, SCROLL }
 

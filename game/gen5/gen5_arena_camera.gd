@@ -1,8 +1,7 @@
 class_name Gen5ArenaCamera
 extends Gen4MapViewCamera
 
-## The camera of a battle (`view_camera.c`), which moves and shakes on its own clock. Its picture is a
-## little wider than the screen, as the games ask for 1.35 to 1.
+## The camera of a battle (`view_camera.c`), on its own clock; its picture is a little wider than the screen, 1.35 to 1.
 
 const HOME_EYE := Vector3i(0x6B33, 0x6B33, 0x114CD)
 const HOME_AIM := Vector3i(0, 0x299A, 0)

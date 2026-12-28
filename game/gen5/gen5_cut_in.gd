@@ -1,8 +1,7 @@
 class_name Gen5CutIn
 extends RefCounted
 
-## A scene over a still picture of the top screen (`fld3d_ci.c`): up to two models, what comes out of a file of particles, and the lists of what is heard
-## and of when the screens fade. A [method step] is a frame of the field.
+## A scene over a still picture of the top screen (`fld3d_ci.c`): two models at most, particles, sounds and fades. Steps are the field's.
 
 const FILES: StringName = &"cutin_files"
 const THINGS: StringName = &"fld3d_ci_resources"
@@ -151,8 +150,6 @@ func _read_lists(number: int) -> void:
 		_fades.append(fade)
 		at += FADE
 
-
-# --- As time goes by ----------------------------------------------------------------------------------------------
 
 func step() -> void: ## [member done] once nothing in it moves any more; its fades may still be on their way.
 	frame += 1

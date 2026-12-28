@@ -1,8 +1,7 @@
 class_name Gen5BattleTalk
 extends RefCounted
 
-## The message window of a battle (`btlv_scu.c`), which comes and goes with what is behind it, and whose
-## texts go on by themselves.
+## The message window of a battle (`btlv_scu.c`), whose texts go on by themselves.
 
 enum Fade { HIDDEN, ASKED, SHOWING, SHOWN, HIDING }
 const AREA := Rect2i(1, 19, 30, 4)

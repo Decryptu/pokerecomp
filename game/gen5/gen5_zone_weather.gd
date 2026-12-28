@@ -13,19 +13,35 @@ const UNSEEN: int = 3 ## More for a place of the Entralink where the player was 
 
 
 static func of(field: Gen5Field, zone: int) -> int: ## `GetWeatherAll`
-	var dark: bool = field.data.id in [RomRegistry.BLACK, RomRegistry.BLACK2]
-	var storm: int = field.roamers.storm_in(zone)
-	if storm >= 0:
-		return storm
-	if zone == STORM_ZONE and field.state.flag(STORM_FLAG[field.family]):
-		return GUSTY_RAIN if dark else THUNDERSTORM
+	var story: int = _of_story(field, zone)
+	if story >= 0:
+		return story
 	var places: PackedByteArray = Gen5Tables.of(field.files, &"entralink_flags")
 	for at: int in range(0, places.size(), 4):
 		if places.decode_u16(at) == zone:
-			return (ENTRALINK_BLACK if dark else ENTRALINK_WHITE) + (0 if field.state.flag(places.decode_u16(at + 2)) else UNSEEN)
+			return (ENTRALINK_BLACK if _is_dark(field) else ENTRALINK_WHITE) + (0 if field.state.flag(places.decode_u16(at + 2)) else UNSEEN)
 	var today: Dictionary = field.clock.now.call()
 	var out: int = -1 if field.season() != field.clock.calendar() else by_calendar(field.files, zone, int(today.month), int(today.day))
 	return out if out >= 0 else int(field.header_of(zone).weather)
+
+
+static func again(field: Gen5Field, zone: int) -> int: ## `UpdateWeatherToDefault`: a saved game goes on with the weather that it had.
+	var was: int = int(field.memory.get("weather", NONE))
+	var story: int = _of_story(field, zone)
+	if was == NONE or story >= 0:
+		return of(field, zone)
+	return int(field.header_of(zone).weather) if was in [THUNDERSTORM, GUSTY_RAIN] and field.roamers.any_awake() else was
+
+
+static func _of_story(field: Gen5Field, zone: int) -> int: ## `GetDefaultWeatherValue`, or -1.
+	var storm: int = field.roamers.storm_in(zone)
+	if storm < 0 and zone == STORM_ZONE and field.state.flag(STORM_FLAG[field.family]):
+		return GUSTY_RAIN if _is_dark(field) else THUNDERSTORM
+	return storm
+
+
+static func _is_dark(field: Gen5Field) -> bool:
+	return field.data.id in [RomRegistry.BLACK, RomRegistry.BLACK2]
 
 
 static func fog(field: Gen5Field) -> Dictionary: ## `{offset, slope}`, or nothing: the last member of `zone_fog` says which zones have one.

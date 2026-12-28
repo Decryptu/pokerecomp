@@ -138,7 +138,7 @@ func _dress(slot: int) -> void:
 	_plates[slot].visible = slot < NEW or forgets and wanted != 0
 	if not _plates[slot].visible:
 		return
-	var name: String = _view.data.gen4_names(&"move_names")[move]
+	var name: String = Gen4Records.move_name(_view.data, move)
 	var lines: Array = [[name, NAME_AT.x, NAME_AT.y], [_view.texts[Entry.NO_PP], NO_PP_AT.x, NO_PP_AT.y]]
 	if move != 0:
 		var most: int = Gen4Mon.max_pp(_view.data, move, 0) if slot == NEW else Gen4Mon.slot_max_pp(_view.data, _mon, slot)
@@ -212,7 +212,7 @@ func _show_move(move: int) -> void:
 		var known: bool = int(row[0]) > int(row[1]) and int(row[0]) <= 100 + int(row[2] == 1) * 900
 		var at := Vector2i(NUMBER_X if known else NONE_X, DETAIL_AT.y + int(row[2]) * LINE)
 		_view.write(_view.above, str(int(row[0])).lpad(DIGITS) if known else _view.texts[Entry.NONE], at)
-	_view.write(_view.above, _view.data.gen4_names(&"move_descriptions")[move], ABOUT_AT)
+	_view.write(_view.above, String(_view.data.move(move)["description"]), ABOUT_AT)
 
 
 func _refuse() -> void:

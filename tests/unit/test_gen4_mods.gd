@@ -107,7 +107,7 @@ func test_the_field_asks_the_mods_before_the_cartridge() -> void:
 	host.register_field_move_source(&"mod", Repels.new())
 	on.state.bag[Gen4Bag.Pocket.ITEMS] = [[Gen4BagRules.REPELS[0], 2]]
 	on.state.party = [fighter({"moves": [TACKLE]})]
-	assert_eq(on.steps._renewal(), Gen4BagRules.REPELS[0])
+	assert_eq(NdsMods.renewal(on.state, on.data, Gen4BagRules.REPELS), Gen4BagRules.REPELS[0])
 	assert_eq([on.moves.item_for(Gen4FieldMoves.Id.CUT), on.moves.doer(Gen4FieldMoves.Id.CUT)], [0, -1], "no machine in the bag")
 	on.close()
 

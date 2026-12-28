@@ -1,8 +1,7 @@
 class_name NdsParticleView
 extends MultiMeshInstance3D
 
-## Draws an [NdsParticles] as `spl_draw.c` does, all of it in one call: a square for each particle,
-## in the order the library draws them, over one picture with every texture of the file.
+## Draws an [NdsParticles] in one call, as `spl_draw.c` does: a square for each, over one picture with all of the file's textures.
 
 const CODE: String = """
 shader_type spatial;

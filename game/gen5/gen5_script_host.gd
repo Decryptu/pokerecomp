@@ -29,7 +29,6 @@ var _kinds: Array[GDScript] = [
 	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptMusical, Gen5ScriptStudio, Gen5ScriptAvenue,
 	Gen5ScriptFunfest, Gen5ScriptRally, Gen5ScriptAlone,
 ]
-var _words: Dictionary = {}
 var _helpers: Array[Gen5ScriptCommands] = []
 
 
@@ -277,6 +276,4 @@ func text(bank: int, index: int) -> String: ## With the names in place.
 
 
 func word(bank: StringName, index: int) -> String: ## From one of [constant Gen5Records.BANKS].
-	if not _words.has(bank):
-		_words[bank] = Gen5Records.texts(field.data.id, field.files, bank)
-	return _words[bank][index] if index >= 0 and index < _words[bank].size() else ""
+	return Gen5Records.word(field.data, bank, index) if index >= 0 else ""

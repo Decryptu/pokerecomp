@@ -373,7 +373,7 @@ func options_changed() -> void: ## The message box is drawn by them.
 
 
 func close() -> void:
-	Gen4Mods.close()
+	NdsMods.close()
 	menus.close()
 	if lower != null:
 		lower.close()

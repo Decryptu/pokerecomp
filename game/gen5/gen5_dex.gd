@@ -39,8 +39,12 @@ func has(number: int, caught: bool) -> bool:
 
 func national() -> Array[int]:
 	var out: Array[int] = []
-	out.assign(range(1, LAST + 1))
+	out.assign(range(1, LAST + 1) + files.added)
 	return out
+
+
+func knows(species: int) -> bool:
+	return species > 0 and species <= LAST or species in files.added
 
 
 func regional() -> Array[int]: ## In the order of the region's own numbers.
@@ -71,7 +75,7 @@ func own(species: int) -> void:
 
 func meet(mon: Dictionary) -> void: ## `PokemonDex_RegistPkm`
 	var species: int = mon["species"]
-	if bool(mon.get("egg", false)) or species <= 0 or species > LAST:
+	if bool(mon.get("egg", false)) or not knows(species):
 		return
 	var gender: int = _gender(mon)
 	var shiny: bool = bool(mon["shiny"]) if mon.has("shiny") else mon.has("ot_id") and Gen4Mon.is_shiny(mon)
@@ -88,7 +92,7 @@ func meet(mon: Dictionary) -> void: ## `PokemonDex_RegistPkm`
 
 
 func take(mon: Dictionary) -> void: ## `PokemonDex_AddPkm`: caught, hatched, evolved, traded for or given.
-	if bool(mon.get("egg", false)):
+	if bool(mon.get("egg", false)) or not knows(int(mon["species"])):
 		return
 	meet(mon)
 	var species: int = mon["species"]

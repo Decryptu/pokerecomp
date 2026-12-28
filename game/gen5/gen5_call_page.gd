@@ -1,8 +1,7 @@
 class_name Gen5CallPage
 extends Gen5XtransceiverPage
 
-## The calls that the player makes on the sequels' Xtransceiver (`local_tvt_callmode.c`): the list, the ringing, and someone who greets and
-## then talks about what they are asked. A script opens the stranger's call without the list.
+## The calls that the player makes on the sequels' Xtransceiver (`local_tvt_callmode.c`), or a script's to the stranger.
 
 const TOUCH_ROW: int = 11 ## Of the lower sprites' colours.
 const SAID: int = 384 ## Banks: what they all say,

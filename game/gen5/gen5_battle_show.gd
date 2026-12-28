@@ -133,14 +133,16 @@ func _word(tag: int, value: int) -> String:
 		TAG_TRAINER:
 			return trainer_name(value)
 		TAG_CLASS:
-			return data.gen4_names(&"trainer_classes")[int(clients[value].trainer.get("class", 0))]
+			var kinds: PackedStringArray = data.gen4_names(&"trainer_classes")
+			var kind: int = clients[value].trainer.get("class", 0)
+			return kinds[kind] if kind < kinds.size() else str(clients[value].trainer["class_name"])
 		TAG_SPECIES:
-			return data.gen4_names(&"species_names")[int(mons[value].shown()["species"])]
+			return Gen4Records.species_name(data, int(mons[value].shown()["species"]))
 		TAG_NAME:
 			return str(mons[value].shown()["nickname"])
 		TAG_TRUE_NAME:
 			return str(mons[value].record["nickname"])
-	return data.gen4_names(TAG_BANKS[tag])[value] if TAG_BANKS.has(tag) else ""
+	return Gen5Records.word(data, TAG_BANKS[tag], value) if TAG_BANKS.has(tag) else ""
 
 
 func trainer_name(client: int) -> String:

@@ -277,8 +277,9 @@ func hide_types() -> void:
 
 ## A type's, or from [constant Gen5Common.FIRST_CLASS] on that of a class of moves.
 func type_icon(surface: Gen4Surface, number: int, at: Vector2i, first_row: int, priority: int = 0, order: int = 1) -> Gen4Sprite:
+	number = data.type_like(number)
 	var kind: int = number - Gen5Common.FIRST_CLASS
-	var row: int = Gen5Common.CLASS_ROWS[kind] if kind >= 0 else Gen5Common.TYPE_ROWS[number]
+	var row: int = Gen5Common.CLASS_ROWS[kind] if kind >= 0 else Gen5Common.type_row(data, number)
 	return put(surface, Gen5Common.cells(data, Gen5Common.Icons.TYPE, number), 0, at, first_row + row, priority, order)
 
 

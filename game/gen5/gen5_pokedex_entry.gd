@@ -51,6 +51,7 @@ const SEEN: Array[Array] = [ ## and the same place without it.
 ]
 const SHEET: int = 32
 
+var figure: Gen4Sprite ## The Pokémon.
 var _page: Gen5PokedexScreen
 var _screen: Gen4Surface
 var _up: int
@@ -82,6 +83,11 @@ func close() -> void:
 	_windows.clear()
 
 
+func close_but_figure() -> void: ## [member figure] is the page's own from then on.
+	_sprites.erase(figure)
+	close()
+
+
 func _clear() -> void:
 	for sprite: Gen4Sprite in _sprites:
 		Gen4Talk.drop(sprite)
@@ -105,10 +111,16 @@ func show(mon: Dictionary, caught: bool, language: Language = Language.OWN) -> v
 
 
 func _picture(mon: Dictionary) -> void:
-	var still: Array = Gen5Pics.still(_page.data, mon)
-	_screen.sprite_colours.put(still[1], 0, Gen4Palette.ROW)
-	var out: Gen4Sprite = _put(still[0], PICTURE_AT, 0)
-	out.flip_x = not bool(_page.data.species(int(mon["species"])).get("no_flip", false))
+	figure = stand(_page, mon, PICTURE_AT - Vector2i(0, _up), _screen)
+	_sprites.append(figure)
+
+
+static func stand(page: Gen4Page, mon: Dictionary, at: Vector2i, screen: Gen4Surface = page.top) -> Gen4Sprite: ## Its picture, in the first row of the sprites' colours.
+	var still: Array = Gen5Pics.still(page.data, mon)
+	screen.sprite_colours.put(still[1], 0, Gen4Palette.ROW)
+	var out: Gen4Sprite = screen.sprite(still[0], 0, at)
+	out.flip_x = not bool(page.data.species(int(mon["species"])).get("no_flip", false))
+	return out
 
 
 func _put(cells: Gen4Cells, at: Vector2i, order: int, row: int = 0) -> Gen4Sprite:
@@ -126,7 +138,7 @@ func _types(types: Array, language: Language) -> void:
 		var cells: Gen4Cells = Gen5Common.cells(_page.data, Gen5Common.Icons.TYPE, type)
 		if language != Language.OWN:
 			cells.pixels = _foreign(type, language)
-		_put(cells, TYPES_AT[index], 2, TYPE_ROW + Gen5Common.TYPE_ROWS[type])
+		_put(cells, TYPES_AT[index], 2, TYPE_ROW + Gen5Common.type_row(_page.data, type))
 
 
 func _foreign(type: int, language: Language) -> PackedByteArray: ## The tiles of a type's icon.
@@ -159,12 +171,24 @@ func _badge(caught: bool) -> void:
 # --- What is written ----------------------------------------------------------------------------------------
 
 func _line(about: About, number: int, language: Language) -> String:
+	if number >= Gen5Added.FIRST:
+		return _of_mod(about, _page.data.species(number))
 	var bank: int = BANKS[_page.family][about] + int(LANGUAGE_BANKS[_page.family][language % Language.OWN])
 	if language == Language.OWN:
 		bank = OWN_BANKS[_page.family][about] if about != About.ENTRY or _page.data.id != &"white" else OF_WHITE
 	elif language == Language.JAPANESE and _page.later:
 		bank = JAPANESE + about
 	return _page.data.gen4_text(bank)[number]
+
+
+static func _of_mod(about: About, row: Dictionary) -> String:
+	var told: Dictionary = row["dex"]
+	match about:
+		About.NAME: return String(row["name"])
+		About.KIND: return String(told["category"])
+		About.HEIGHT: return String(told["height"])
+		About.WEIGHT: return String(told["weight"])
+	return "\n".join((told["pages"] as Array).slice(0, 1))
 
 
 func _write(species: int, form: int, caught: bool, language: Language) -> void:

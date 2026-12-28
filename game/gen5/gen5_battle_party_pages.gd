@@ -61,7 +61,7 @@ func _put_status(button: int, mon: Dictionary, at: Vector2i) -> Gen4Sprite:
 
 
 func _put_type(button: int, type: int, at: Vector2i) -> void:
-	_put(button, Gen5Common.Icons.TYPE, 0, at, Row.TYPES + Gen5Common.TYPE_ROWS[type], type)
+	_put(button, Gen5Common.Icons.TYPE, 0, at, Row.TYPES + Gen5Common.type_row(data, type), type)
 
 
 func _put_class(kind: int, at: Vector2i) -> Gen4Sprite:

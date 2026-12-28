@@ -24,7 +24,7 @@ static func apply(b: Gen5Battle) -> void:
 		Gen5Mon.set_catch_data(b.data, b.results["caught"], owner, b.results["caught_ball"], int(setup.get("location", 0)), 0,
 			setup.get("date", [0, 0, 0]))
 	if b.results["outcome"] in GROWS_AFTER:
-		b.results["evolutions"] = _evolutions(b, party)
+		b.results["evolutions"] = _grown(b)
 
 
 static func _look_after(b: Gen5Battle, party: Array) -> void:
@@ -77,13 +77,10 @@ static func _cloak(b: Gen5Battle, mon: Dictionary) -> void: ## `burmyTransform`:
 			return
 
 
-static func _evolutions(b: Gen5Battle, party: Array) -> Array[Dictionary]: ## In the party's order, for the field to play.
+static func _grown(b: Gen5Battle) -> Array[Dictionary]: ## Who may evolve, asked of each in turn: by then the party has the one caught and what the last became.
 	var out: Array[Dictionary] = []
 	var slots: Array = b.results["leveled"].duplicate()
 	slots.sort()
 	for slot: int in slots:
-		var row: Dictionary = Gen5Mon.level_evolution_row(b.data, party[slot], not bool(b.setup.get("night", false)), party,
-			int(b.setup.get("evolution_place", 0)))
-		if not row.is_empty():
-			out.append({"slot": slot, "species": int(row["target"]), "method": int(row["method"])})
+		out.append({"slot": slot, "day": not bool(b.setup.get("night", false)), "place": int(b.setup.get("evolution_place", 0))})
 	return out

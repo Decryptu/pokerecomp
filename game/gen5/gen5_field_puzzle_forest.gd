@@ -14,9 +14,11 @@ const EDGES: Array[int] = [24, 9, 26, 5] ## Where one comes in, by the way they 
 const MON_SCRIPTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 0x28F0, Gen5Layout.SECOND: 0x28FA}
 const MOVES: Array[Array] = [[2, 0, 0], [3, 1, 1], [3, 2, 2], [4, 0, 2], [5, 2, 0], [3, 2, 0], [19, 0, 0], [18, 0, 0]] ## Code and range.
 const PLACES: Array[Array] = [ ## Two bytes each: of the Deepest Clearing, of the row before it, of all others.
-	[14, 18, 17, 12, 17, 18, 14, 12, 11, 18, 20, 12, 20, 18, 11, 12, 8, 14, 23, 14, 14, 21, 17, 15, 17, 21, 14, 15, 11, 21, 20, 15, 20, 21, 11, 15, 8, 19, 23, 19],
+	[14, 18, 17, 12, 17, 18, 14, 12, 11, 18, 20, 12, 20, 18, 11, 12, 8, 14, 23, 14, 14, 21, 17, 15,
+		17, 21, 14, 15, 11, 21, 20, 15, 20, 21, 11, 15, 8, 19, 23, 19],
 	[13, 20, 18, 13, 18, 21, 13, 12, 9, 19, 22, 14, 22, 19, 9, 14, 18, 18, 13, 15],
-	[14, 18, 17, 15, 17, 18, 14, 15, 11, 21, 20, 12, 20, 21, 11, 12, 14, 21, 17, 12, 17, 21, 14, 12, 11, 18, 20, 15, 20, 18, 11, 15, 8, 19, 23, 14, 23, 19, 8, 14],
+	[14, 18, 17, 15, 17, 18, 14, 15, 11, 21, 20, 12, 20, 21, 11, 12, 14, 21, 17, 12,
+		17, 21, 14, 12, 11, 18, 20, 15, 20, 18, 11, 15, 8, 19, 23, 14, 23, 19, 8, 14],
 ]
 const LEVELS: StringName = &"entree_forest"
 const DREAM_BALL: int = 25
@@ -119,7 +121,7 @@ func _stand(index: int, who: Array, at: Vector2i) -> void:
 func word_load_entree_forest_mon_name(values: PackedInt32Array) -> void:
 	var who: Array = forest.mon(_slot(values[0]))
 	if not who.is_empty():
-		field.host.names[values[1]] = field.data.gen4_names(&"species_names")[int(who[0])]
+		field.host.names[values[1]] = Gen4Records.species_name(field.data, int(who[0]))
 
 
 func entree_forest_toggle_keep_mon(values: PackedInt32Array) -> int:
@@ -136,7 +138,7 @@ func entree_forest_start_battle(values: PackedInt32Array) -> int: ## Whether it 
 		return 0
 	var level: int = field.files.member(LEVELS)[int(who[0])]
 	var mon: Dictionary = Gen5Mon.create(field.data, int(who[0]), level, field.state.random, {
-		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "hidden_ability": true, "ot_id": field.state.trainer_id,
+		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "ability_num": 0, "hidden_ability": true, "ot_id": field.state.trainer_id,
 	})
 	var move: int = int(who[3])
 	if move != 0 and move not in mon.moves:

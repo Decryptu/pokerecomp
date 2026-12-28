@@ -55,6 +55,10 @@ func is_shown() -> bool:
 	return bool(_film.get("shown", false))
 
 
+func worded(bank: StringName, entry: int, with: Array, true_names: bool = false) -> Dictionary:
+	return super(&"battle_shoot" if bank == &"battle_plain" and not _film.is_empty() and not is_shown() else bank, entry, with, true_names)
+
+
 func put_question(row: Dictionary, then: Callable) -> void:
 	if shoot == null or not is_shown():
 		super(row, then)
@@ -191,7 +195,7 @@ func _line(bank: int, entry: int) -> void:
 
 
 func _filled(text: String) -> String: ## `BattleString_SetStudioWords`
-	return Gen4Text.filled(text, {0: data.gen4_names(&"species_names")[mons[0].species], 1: str(setup.get("player_name", ""))})
+	return Gen4Text.filled(text, {0: Gen4Records.species_name(data, mons[0].species), 1: str(setup.get("player_name", ""))})
 
 
 func _move_for(client: Client, mon: Gen5Battler) -> Action:

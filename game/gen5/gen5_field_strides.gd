@@ -71,9 +71,7 @@ func _befriend() -> void:
 	if int(memory.friendship_steps) != 0:
 		return
 	for mon: Dictionary in _field.state.party:
-		var before: int = int(mon.friendship)
-		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random)
-		mon.friendship = mini(before + _field.powers.friendship(int(mon.friendship) - before), Gen5Mon.MAX_FRIENDSHIP)
+		Gen5Mon.adjust_friendship(_field.data, mon, Gen5Mon.Friendship.WALK_CYCLE, _field.header.label, _field.state.random, _field.powers.friendship())
 
 
 func _warm_eggs() -> void: ## `GameData_UpdateEggCycles`: an egg's friendship is what it still waits for.
@@ -95,6 +93,19 @@ func _repel() -> bool:
 	_field.memory["repel"] = left - 1
 	if left > 1:
 		return false
+	var next: int = NdsMods.renewal(_field.state, _field.data, Gen4BagRules.REPELS)
+	if next != 0:
+		_field.run_task(_renew.bind(next))
+		return true
 	var another: bool = _field.family == Gen5Layout.SECOND and _field.encounters.has_repel()
 	_field.run_script(REPEL_AGAIN if another else REPEL_ENDS)
 	return true
+
+
+func _renew(item: int) -> void: ## A mod's offer, in place of the cartridge's line.
+	await _field.ask({"kind": "say", "window": "system", "text": NdsMods.RENEW % _field.data.item_name(item)})
+	var yes: bool = int(await _field.ask({"kind": "yes_no"})) == 0
+	_field.put({"kind": "close_window"})
+	if yes:
+		_field.memory["repel_item"] = item
+		_field.encounters.use_repel_again()

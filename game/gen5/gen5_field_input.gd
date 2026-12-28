@@ -20,6 +20,7 @@ const MOVE_WATERFALL: int = 127
 const REACH: int = Gen4FieldGround.TILE ## How much higher or lower somebody may stand to be spoken to.
 const FAST: Array[int] = [0x58, 0x59, 0x5A, 0x5B, 0xA3, 0xA4, 0xA5, 0xA6] ## Running steps.
 
+var bystanders := Callable() ## `(Vector2i, way) -> bool`: mods' actors, whom `A` finds where the cartridge has nobody.
 var stepped: bool = false
 var walking: bool = false
 var _field: Gen5Field
@@ -195,8 +196,10 @@ func _a_button() -> bool:
 	var reach: int = 2 if Gen5FieldTiles.kind(square) == COUNTERS else 1
 	if _speak_to(somebody_at(_body.tile + Vector3i(step.x, 0, step.y) * reach)):
 		return true
-	return (_begin(_field.events.sign_at(ahead, false, _body.facing, _field.family)) or _begin(_square_script(square))
-		or _field.changes.dive_place() >= 0 and _begin(DIVE))
+	if (_begin(_field.events.sign_at(ahead, false, _body.facing, _field.family)) or _begin(_square_script(square))
+			or _field.changes.dive_place() >= 0 and _begin(DIVE)):
+		return true
+	return bystanders.is_valid() and bystanders.call(Vector2i(_body.tile.x, _body.tile.z) + step, _body.facing)
 
 
 func somebody_at(tile: Vector3i) -> Gen5Actor:
@@ -223,7 +226,7 @@ func _square_script(square: int) -> int: ## `CheckFieldEnvInteraction`
 		return ALL_WAYS[kind]
 	if _body.facing == Gen4Object.Way.NORTH and (UPWARD.has(kind) or kind == TV):
 		return UPWARD.get(kind, TV_SCRIPTS[_field.family])
-	if may_surf(square) and _field.knower_of(MOVE_SURF) >= 0:
+	if may_surf(square) and _field.uses.doer(MOVE_SURF) >= 0:
 		return SURF
 	return WATERFALL if at_waterfall(square) else -1
 
@@ -265,7 +268,7 @@ func _ahead_by_itself() -> bool: ## `CheckAutoTileEvents`
 		return true
 	if not Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.WALL):
 		return false
-	if _field.player.form() != Gen5FieldPlayer.Form.SURF or Gen5FieldTiles.kind(square) != Gen5FieldTiles.WATERFALL or _field.knower_of(MOVE_WATERFALL) < 0:
+	if _field.player.form() != Gen5FieldPlayer.Form.SURF or Gen5FieldTiles.kind(square) != Gen5FieldTiles.WATERFALL or _field.uses.doer(MOVE_WATERFALL) < 0:
 		return false
 	var step: Vector2i = Gen4Object.STEPS[_body.facing] * Gen4FieldGround.TILE * 2
 	var beyond: int = _field.ground.height(_body.position.y, _body.position.x + step.x, _body.position.z + step.y)

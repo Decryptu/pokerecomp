@@ -1,8 +1,7 @@
 class_name Gen5StatusBar
 extends RefCounted
 
-## The console's own bar at the top of the touch panel (`infowin.c`): the time, whether something is
-## heard by infrared, online or through the air, and the battery, which is always full here.
+## The console's own bar at the top of the touch panel (`infowin.c`): the time, no network, and a battery that is always full.
 
 const ARCHIVE: StringName = &"infowin"
 const DIGIT: int = 1 ## Tile of a 0; the row under it is sixteen tiles further.

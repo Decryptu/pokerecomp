@@ -1,8 +1,7 @@
 class_name Gen5EffectCamera
 extends RefCounted
 
-## What the scripts of a battle's animations do with the camera: to a place of their own, or to one of
-## those kept for whoever acts (`BattleViewEffectVM_CommandCameraMovePreset`).
+## What the scripts of a battle's animations do with the camera (`BattleViewEffectVM_CommandCameraMovePreset`).
 
 enum Place { PLAYER, ENEMY, PLAYER_1, ENEMY_1, PLAYER_2, ENEMY_2, PLAYER_3, ENEMY_3, HOME, ATTACKER, ATTACKER_TOO, DEFENDER, DEFENDER_TOO, KEPT, FAR, ATTACKER_PLACE, DEFENDER_PLACE, HOME_TOO,
 	THIRD, BENCH, FAR_OR_FLAT, ATTACKER_SIDE }

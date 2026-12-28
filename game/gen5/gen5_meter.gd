@@ -1,8 +1,7 @@
 class_name Gen5Meter
 extends RefCounted
 
-## A bar on its way from one value to another. One with fewer points than pixels goes a pixel at a time
-## and counts in 256ths (`BattleViewGauge_StepGauge`).
+## A bar on its way to another value (`BattleViewGauge_StepGauge`): with fewer points than pixels it goes by pixels, in 256ths.
 
 const FINE: int = 256
 

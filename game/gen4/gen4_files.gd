@@ -42,6 +42,7 @@ var _names: Dictionary = {}
 var _index: PackedInt32Array
 var _blob: FileAccess
 var _lock := Mutex.new() ## Maps load on a worker thread.
+var added: Array[int] = [] ## The species mods add, by [NdsAdded].
 var _replaced: Dictionary = {}
 
 

@@ -58,16 +58,21 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	_view.darkens.connect(func() -> void: _counts = not _view.stopped)
 	_talk = Gen5Talk.new(self, state.options)
 	_talk.ticks = Gen5View.FRAMES
+	_talk.text_x = 0
 	top.set_priority(Gen5Talk.TALK_LAYER, 0)
 
 
 ## The `evolutions` of a battle's results, one after another over a page that is dark by now, and then [param then].
 static func after_battle(over: Gen4Page, game_state: Gen4State, rows: Array, then: Callable) -> void:
-	if rows.is_empty():
-		then.call()
-		return
-	var page := Gen5EvolutionPage.new(over.data, game_state, game_state.party[int(rows[0]["slot"])], int(rows[0]["species"]))
-	over.open(page, func(_result: Dictionary) -> void: after_battle(over, game_state, rows.slice(1), then))
+	for index: int in rows.size():
+		var row: Dictionary = rows[index]
+		var one: Dictionary = game_state.party[int(row["slot"])]
+		var next: int = Gen5Mon.level_evolution(over.data, one, row["day"], game_state.party, row["place"])
+		if next != 0:
+			over.open(Gen5EvolutionPage.new(over.data, game_state, one, next), func(_result: Dictionary) -> void:
+				after_battle(over, game_state, rows.slice(index + 1), then))
+			return
+	then.call()
 
 
 func step(now: Gen4Pad) -> void:
@@ -126,8 +131,6 @@ func _tell() -> void:
 	finish({"evolved": not _view.stopped})
 
 
-# --- The sounds of it -------------------------------------------------------------------------------------------------
-
 func _on_apart() -> void:
 	music(&"SEQ_BGM_KOUKAN")
 	_moving = true
@@ -150,8 +153,6 @@ func _on_tick() -> void:
 		sound(SOUNDS[_count])
 	_count += 1
 
-
-# --- What is said -----------------------------------------------------------------------------------------------------
 
 static func _line(text: String, words: Array) -> String:
 	var values: Dictionary = {}
@@ -183,8 +184,6 @@ func _ask(entries: Array[Choice], move: String) -> bool: ## The first one.
 	return first
 
 
-# --- What it becomes --------------------------------------------------------------------------------------------------
-
 func _become() -> void:
 	var before: String = mon["nickname"]
 	var shell: bool = data.evolutions(int(mon["species"])).any(func(row: Dictionary) -> bool:
@@ -208,8 +207,6 @@ static func register(from: GameData, saved: Gen4State, one: Dictionary) -> void:
 	for record: int in [EVOLVED, EVOLVED_TOO]:
 		Gen5Counts.add(Gen5Layout.family(from.id), saved, record)
 
-
-# --- Moves ------------------------------------------------------------------------------------------------------------
 
 func _teach(move: int) -> void:
 	if (mon["moves"] as Array).any(func(known: Variant) -> bool: return int(known) == move):

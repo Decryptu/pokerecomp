@@ -106,10 +106,10 @@ func _show_known(mon: Dictionary) -> void: ## What an Egg does not tell.
 	_write(_data.gen4_names(&"ability_names")[int(mon["ability"])], ABILITY)
 	var moves: Array = mon["moves"]
 	for index: int in MOST_MOVES:
-		_write(_data.gen4_names(&"move_names")[int(moves[index]) if index < moves.size() else 0], MOVES + Vector2i(0, index * Gen4Font.HEIGHT))
+		_write(Gen4Records.move_name(_data, int(moves[index]) if index < moves.size() else 0), MOVES + Vector2i(0, index * Gen4Font.HEIGHT))
 	var types: Array = Gen4Mon.types(_data, mon)
 	for index: int in 1 if types[0] == types[1] else 2:
-		_put(Gen5Common.cells(_data, Gen5Common.Icons.TYPE, int(types[index])), 0, TYPES[index], Gen5Common.TYPE_ROWS[int(types[index])])
+		_put(Gen5Common.cells(_data, Gen5Common.Icons.TYPE, int(types[index])), 0, TYPES[index], Gen5Common.type_row(_data, int(types[index])))
 
 
 func _show_marks(mon: Dictionary) -> void:
