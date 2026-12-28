@@ -4,6 +4,8 @@ extends Gen4MapView
 
 const EDGES: int = 16 ## Bytes of eight colours.
 const GREY := Vector3i(16, 16, 16) ## In place of the last of them.
+const NO_EDGES := Vector2i(289, 316) ## The gates of the Entralink's worlds.
+const FADED := Vector3i(155, 135, 85) ## The colours of a memory, but for its people.
 const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer than they are people are drawn, by the zone's `projection`.
 const ROWS: Array[String] = [ ## What the field tells the scene; of `zone`, only when the player walked there.
 	"weather", "zone", "flash", "land_changed", "phenomenon", "step", "field_effect", "emote", "emotion", "fishing_line",
@@ -66,7 +68,7 @@ func _lead_of(drawn_with: NdsModelAtlas) -> float: ## Half as much for what lies
 
 
 func _area_of_zone(zone: int) -> int:
-	return _field.header_of(zone).get("area", -1)
+	return _field.lands.area_of(zone, _field.header_of(zone).get("area", -1))
 
 
 func open_field(field: Gen5Field) -> void:
@@ -81,13 +83,14 @@ func open_field(field: Gen5Field) -> void:
 	matrix = field.ground.matrix
 	_take_type(header.type)
 	_begin_atlas()
+	atlas.tone = FADED if family == Gen5Layout.SECOND and field.zone in Gen5FieldMusic.MEMORIES else Vector3i.ZERO
 	_area = header.area
 	_take_time()
 	shine(area().light)
 	_looks = Gen5ActorLooks.new(files)
 	_motions = Gen5ActorMotions.new(files, _id)
 	(camera as Gen5MapViewCamera).look(field.camera)
-	camera.mark_edges(atlas, _edges(area().data.edges))
+	camera.mark_edges(atlas, _edges(area().data.edges if field.zone < NO_EDGES.x or field.zone > NO_EDGES.y else Gen5Area.NONE))
 	set_lead(LEADS[int(header.projection == 1)])
 	_machinery = Gen5MapViewMachinery.new(self)
 	_machinery.step(field)

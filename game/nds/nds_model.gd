@@ -31,7 +31,8 @@ var materials: Array[Dictionary] = [] ## See [method _material].
 var shapes: Array[Dictionary] = [] ## `{name, at, size}`, a display list in [member file].
 var file := PackedByteArray()
 var box := AABB() ## What the game takes it to fill when it asks whether any of it is in sight.
-var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera.
+var faces_camera: bool = false ## Known after a [method pose]: some node turns with the camera,
+var stands_up: bool = false ## upright.
 var whole: bool = false ## Whether [method pose] also gives what its nodes hide at rest, for an animation that shows it.
 var _commands: int = 0
 var _binds: int = 0
@@ -200,6 +201,7 @@ func pose(joints: Dictionary = {}, facing: Basis = Basis.IDENTITY) -> Array[Dict
 	var walk := NdsModelPose.new(self, joints, facing)
 	var out: Array[Dictionary] = walk.run(_commands, _scale, _binds)
 	faces_camera = walk.faced
+	stands_up = walk.stands
 	return out
 
 

@@ -120,11 +120,18 @@ func mesh() -> ArrayMesh: ## For the copies that stand on their own; main thread
 	if _mesh == null:
 		if moving:
 			materials = _atlas.more_materials()
-			player.materials = materials
-			for material: ShaderMaterial in materials:
-				material.set_shader_parameter(&"bones", player.bones)
+			var bones: PackedVector4Array = player.bones if player != null else PackedVector4Array()
+			rest(materials, baked if bones.is_empty() else null, bones)
+			if player != null:
+				player.materials = materials
 		_mesh = baked.mesh(materials if moving else _atlas.materials)
 	return _mesh
+
+
+func rest(made: Array[ShaderMaterial], shapes: NdsModelMesh, bones := PackedVector4Array()) -> void: ## Its joints where nothing moves them, or at [param bones].
+	var there: PackedVector4Array = shapes.matrices(model.pose()) if shapes != null else bones
+	for material: ShaderMaterial in made:
+		material.set_shader_parameter(&"bones", there)
 
 
 func step(hour: int) -> void: ## [param hour] is the part of the day, see [method Gen4MapViewLight.part_of_day].
