@@ -51,6 +51,7 @@ const SEEN: Array[Array] = [ ## and the same place without it.
 ]
 const SHEET: int = 32
 
+var figure: Gen4Sprite ## The Pokémon.
 var _page: Gen5PokedexScreen
 var _screen: Gen4Surface
 var _up: int
@@ -82,6 +83,11 @@ func close() -> void:
 	_windows.clear()
 
 
+func close_but_figure() -> void: ## [member figure] is the page's own from then on.
+	_sprites.erase(figure)
+	close()
+
+
 func _clear() -> void:
 	for sprite: Gen4Sprite in _sprites:
 		Gen4Talk.drop(sprite)
@@ -105,10 +111,16 @@ func show(mon: Dictionary, caught: bool, language: Language = Language.OWN) -> v
 
 
 func _picture(mon: Dictionary) -> void:
-	var still: Array = Gen5Pics.still(_page.data, mon)
-	_screen.sprite_colours.put(still[1], 0, Gen4Palette.ROW)
-	var out: Gen4Sprite = _put(still[0], PICTURE_AT, 0)
-	out.flip_x = not bool(_page.data.species(int(mon["species"])).get("no_flip", false))
+	figure = stand(_page, mon, PICTURE_AT - Vector2i(0, _up), _screen)
+	_sprites.append(figure)
+
+
+static func stand(page: Gen4Page, mon: Dictionary, at: Vector2i, screen: Gen4Surface = page.top) -> Gen4Sprite: ## Its picture, in the first row of the sprites' colours.
+	var still: Array = Gen5Pics.still(page.data, mon)
+	screen.sprite_colours.put(still[1], 0, Gen4Palette.ROW)
+	var out: Gen4Sprite = screen.sprite(still[0], 0, at)
+	out.flip_x = not bool(page.data.species(int(mon["species"])).get("no_flip", false))
+	return out
 
 
 func _put(cells: Gen4Cells, at: Vector2i, order: int, row: int = 0) -> Gen4Sprite:

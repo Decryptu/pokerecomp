@@ -58,6 +58,7 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	_view.darkens.connect(func() -> void: _counts = not _view.stopped)
 	_talk = Gen5Talk.new(self, state.options)
 	_talk.ticks = Gen5View.FRAMES
+	_talk.text_x = 0
 	top.set_priority(Gen5Talk.TALK_LAYER, 0)
 
 
