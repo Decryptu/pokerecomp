@@ -181,6 +181,7 @@ func store() -> void: ## Writes everything into [member state], ready to be save
 	memory["player"] = player.to_dict()
 	memory["phenomenon"] = encounters.phenomenon.to_dict()
 	memory["people"] = crowd.to_rows()
+	memory["weather"] = weather
 
 
 func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
@@ -398,7 +399,7 @@ func enter_zone(to: Dictionary) -> void:
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
-	set_weather(Gen5ZoneWeather.of(self, zone), true)
+	set_weather(Gen5ZoneWeather.again(self, zone) if again else Gen5ZoneWeather.of(self, zone), true)
 	music.begin(zone)
 	camera.open(header.camera)
 	flare.choose(last)
