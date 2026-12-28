@@ -13,6 +13,8 @@ const BLUE := Vector2i(5, 6)
 const TEXT_X: int = 12
 const LOCKED: String = "?"
 const ICON_AT := Vector2i(36, 40)
+const BADGE_ROW: int = 8 ## Of the sprites' colours, one for each badge in view.
+const BADGE_ROWS: int = 8
 
 var menu: PokeModMenu ## Null for the moves.
 var heading: String
@@ -95,9 +97,15 @@ func _draw_detail(index: int, y: int) -> void: ## What a page's row has besides 
 	_window.colours(BLUE.x, BLUE.y, Gen4Font.PAPER)
 	_window.write(_font(), String(row.get("detail", "")), _list.text_x, y + LINE)
 	_window.colours(Gen4Font.INK, Gen4Font.SHADOW, Gen4Font.PAPER)
-	var species: int = int((row.get("icon", {}) as Dictionary).get("species", 0))
-	if species > 0 and data.has_species(species):
-		_icons.append(_put_icon(species, ICON_AT + Vector2i(0, y)))
+	var icon: Dictionary = row.get("icon", {})
+	var species: int = int(icon.get("species", 0))
+	var drawn: Gen4Sprite = null
+	if icon.has("badge"):
+		drawn = NdsBadgeIcon.put(top, data, int(icon["badge"]), ICON_AT + Vector2i(0, y), BADGE_ROW + index % BADGE_ROWS)
+	elif species > 0 and data.has_species(species):
+		drawn = _put_icon(species, ICON_AT + Vector2i(0, y))
+	if drawn != null:
+		_icons.append(drawn)
 
 
 func step(pad: Gen4Pad) -> void:

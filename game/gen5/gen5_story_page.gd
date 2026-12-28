@@ -101,14 +101,3 @@ func read_out(window: Gen5Window, text: String, speed: int) -> void: ## At the p
 		printer.step(pad)
 		if printer.pressed:
 			sound(&"SEQ_SE_MESSAGE")
-
-
-func chosen_from(menu: Gen5Buttons) -> int: ## The value of its row, once it is gone.
-	var chosen: int = Gen5Buttons.NOTHING
-	while chosen == Gen5Buttons.NOTHING:
-		await stepped
-		chosen = menu.step(pad)
-		if menu.heard != &"":
-			sound(menu.heard)
-	menu.close()
-	return chosen

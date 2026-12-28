@@ -69,10 +69,6 @@ static func of_field(field: Gen5Field, row: Dictionary) -> Dictionary: ## From t
 	return demonstration(own, asked["party"], asked["wild"])
 
 
-static func answer_of(battle: Gen5Battle) -> Dictionary: ## What such a request wants back.
-	return battle.results
-
-
 static func player(data: GameData, state: Gen5State, more: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "gender": state.gender, "ot_id": state.trainer_id,

@@ -18,7 +18,6 @@ const GROUNDS: Array[int] = [0x12, 0x13] ## By city.
 const PRIZE: int = 10
 const RICH_PRIZE: int = 50
 const RICH: Array[int] = [620, 639] ## The numbers of the last area's best.
-const MOST_MONEY: int = 9999999
 
 enum Tells { WHERE, FLOOR, COMPANY, SEX, HABITS, HEALER, PLAIN, GOAL } ## What somebody met there knows of.
 
@@ -121,7 +120,7 @@ func set_healed(number: int, on: bool) -> void:
 
 
 func earned() -> int: ## Since the visit began: leaving early costs it.
-	return clampi(_state.money - value("money"), 0, MOST_MONEY)
+	return clampi(_state.money - value("money"), 0, Gen5State.MOST_MONEY)
 
 
 func plan() -> Gen5TowerFloors:

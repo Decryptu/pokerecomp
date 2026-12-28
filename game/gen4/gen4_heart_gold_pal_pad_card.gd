@@ -43,7 +43,6 @@ const FEW_TABS: Array[int] = [0, 1, 7]
 const TABS_BAR := Rect2i(0, 20, 32, 4)
 const TABS_FROM: Array[int] = [20, 12] ## The row of the loose parts it is in: three tabs, or eight.
 const TABS_LIT: Array[int] = [24, 16]
-const TABS_GONE: int = 28
 const FEW_SPANS: Array[Vector2i] = [Vector2i(0, 14), Vector2i(14, 14), Vector2i(28, 4)] ## The first column of each of three, and how many.
 const TAB_WIDE: int = 4
 const CURSOR_Y: int = 176

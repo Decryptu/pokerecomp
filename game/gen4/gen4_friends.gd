@@ -10,7 +10,6 @@ const KEY: String = "friends"
 const MOST: int = 32
 const USER: int = 0x40 ## `DWCUserData`
 const PROFILE_AT: int = 0x1C
-const GAME_AT: int = 0x24
 const GAME: int = 0x4144414A ## `ADAJ`, the same in the five games.
 const TOKEN: int = 12 ## `DWCFriendData`
 const KIND_SHIFT: int = 11

@@ -143,10 +143,6 @@ func wish(wished: Dictionary) -> void:
 		_choir_frames = wished["frames"]
 
 
-func is_voice_on(which: int) -> bool:
-	return _kind == Kind.VOICES and which < _voices.size() and bool(_voices[which]["on"])
-
-
 ## Something at [param where] sounds track [param track] of the song, up to [param reach] away.
 func place(track: int, where: Vector3, reach: float, volume: int) -> void:
 	var held: Dictionary = _places.get_or_add(track, {"reach": reach, "volume": volume, "heard": 0, "pan": 0})
