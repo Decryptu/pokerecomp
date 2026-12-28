@@ -12,15 +12,13 @@
   <a href="https://x.com/DecryptTV"><img src="https://img.shields.io/badge/follow-%40DecryptTV-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
 </p>
 
-A native [Godot 4](https://godotengine.org) reimplementation of the Game Boy, Game Boy Advance
-and Nintendo DS Pokémon games.
-Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald, FireRed, LeafGreen,
-Diamond, Pearl, Platinum, HeartGold and SoulSilver are playable from the bedroom to the Hall
-of Fame and their own credits. It is written from scratch in GDScript, not an emulator, static
-recompilation or disassembly. A user-supplied cartridge dump is SHA-1 verified, decoded once
-into a cache, then released. No game data ships here: bring your own ROM.
+Play the Game Boy, Game Boy Advance and Nintendo DS Pokémon games natively, on a PC, a phone or a
+Switch. It is written from scratch in [Godot 4](https://godotengine.org), not an emulator. No game
+data ships here: bring your own ROM.
 
-*Settings*, *Advanced*, *Dev cartridges* shows Black, White, Black 2 and White 2, which play but are still being checked. They lack what needs an online service or a second console (GTS, Wi-Fi battles, Dream World, Battle Videos, Union Room, Pal Pad, Vs. Recorder, the Unity Tower's floors), Black's and White's Tag Log (the sequels' lists only Funfest Missions), and saving how far the machinery of a gym or a cave was moved. A script has played Black and Black 2 to their credits, and White and White 2 only in their own scenes. Nobody has played one through by hand, or tried them on a phone, a Switch or a Steam Deck.
+- **Playable to the credits**: Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, Emerald,
+  FireRed, LeafGreen, Diamond, Pearl, Platinum, HeartGold and SoulSilver.
+- **Still being checked**: Black, White, Black 2 and White 2. Turn on *Settings*, *Advanced*, *Dev cartridges* to play them.
 
 ## Download
 
@@ -65,26 +63,8 @@ installs it and restarts; elsewhere, download the new file. Saves live elsewhere
 
 ## Getting started
 
-Use Godot 4.8 or newer. Enable the cartridge-data and release checks:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-Put supported dumps in `roms/` ([instructions](roms/README.md)), then run:
-
-```bash
-godot --headless --path . -s res://tools/verify_rom.gd
-godot --headless --path . -s res://tools/import_rom.gd
-godot --path .
-```
-
-Select or drop several dumps and ZIP archives together using the launcher’s existing cartridge import.
-Caches use Godot's `user://`; reimport after format updates. Saves survive; `--verify` checks without writing.
-
-Ruby, Sapphire, FireRed, LeafGreen and Emerald are the newest here: a script has played all five to their credits, nobody has by hand yet, so keep a second slot.
-They have no link or wireless play: their scripts answer as a cartridge with no partner, or turn the player away.
-[`Gen3Game`](game/gen3/gen3_game.gd) is one game in progress: call `frame(held, pressed)` with `PokeButton` lists, then `picture()`. What it could not show is in `problems`.
+Open the launcher and drop your cartridge dumps on it, or select them. Several files and `.zip`
+archives can go in together. Each is checked, then imported once.
 
 ## Playing
 
@@ -101,8 +81,7 @@ Choose a mode when creating a slot; it is fixed for that run (Generations 3 to 5
 | Hard | All trainer AI layers, teams 15% higher, perfect DVs and full stat experience |
 | Nuzlocke | First encounter per area, mandatory nicknames, permanent fainting, wipe ends the run |
 
-Nuzlocke deaths and claimed encounters persist immediately. Ordinary gameplay
-persists through SAVE; closing without saving discards later progress.
+Save from the game's own menu before closing. Nuzlocke deaths and claimed encounters are kept at once.
 
 ### Controls
 
@@ -114,99 +93,30 @@ persists through SAVE; closing without saving discards later progress.
 | START | Enter | Start |
 | SELECT | Backspace, Tab | Back |
 
-Bindings use physical key positions and can be changed in Settings. Touch
-controls appear on touch; three quick taps restore them. A+B+START+SELECT
-resets to the save screen without saving; the first reset asks for confirmation.
+Change them in Settings. Touch controls appear on touch; three quick taps restore them.
+A+B+START+SELECT goes back to the save screen without saving.
 
 ### Display and sound
 
-Settings > Application controls screen fill, zoom, window mode, scrolling, game speed and frame rate.
-Fill extends the map around the original interface; Framed keeps the hardware rectangle. Connected maps
-are scenery: only the current one runs gameplay. +/- or the wheel zoom, 0 resets. Game speed changes
-timing and leaves the sound alone; scrolling does not. Lower frame rate caps can save battery.
-
-Settings > Second screen opens read-only party, bag, map, Pokédex and trainer
-pages on a second display or desktop window. Availability follows the same gates as the game's start menu.
+Settings > Application has screen fill, zoom, window mode, game speed and frame rate. +/- or the
+wheel zoom, 0 resets. A lower frame rate saves battery. Settings > Second screen shows your party,
+bag, map, Pokédex and trainer card on a second display or window.
 
 ## Mods
 
 Install and manage mods from the launcher's Mods tab. [The mod guide](docs/MODS.md)
 covers writing one, beside two [examples](mods/examples/).
 
-## Tools
-
-`tools/validate.gd` lists its topics when called without arguments; pick one rather
-than `all` for routine work. Arguments and preview options live in each script.
-
-| Tool | Purpose |
-|---|---|
-| [validate.gd](tools/validate.gd) | Checks against imported cartridges |
-| [dump_tables.gd](tools/dump_tables.gd) | Decoded tables |
-| [preview_pics.gd](tools/preview_pics.gd) | Sprite contact sheets |
-| [preview_world.gd](tools/preview_world.gd) | Map previews |
-| [preview_world_story.gd](tools/preview_world_story.gd) | Scripted story routes |
-| [replay_world.gd](tools/replay_world.gd) | Deterministic input replay |
-| [render_audio.gd](tools/render_audio.gd) | WAV and register traces |
-| [screenshot.gd](tools/screenshot.gd) | Scene capture; requires a window |
-| [record_clip.gd](tools/record_clip.gd) | Scripted video capture |
-| [profile.gd](tools/profile.gd) | Frame costs; requires a window |
-
-## Tests
-
-[GUT](https://github.com/bitwes/Gut) is in `addons/gut`. Tests use synthetic
-files, never a real cartridge. Run affected tests with the shared local/CI command:
-
-```bash
-python3 tools/test.py --base origin/main
-```
-
-Use `--list` to preview selection, pass a test file to run that subject, and use
-`--full` for the complete suite. Add `--import` after introducing scripts.
-PR CI checks affected consumers; `main` checks everything. The
-[verification policy](docs/CONTRIBUTING.md#verifying) defines when engine tests,
-visual inspection and cartridge checks are appropriate.
-
-## Development and exports
-
-Feature scripts and scenes live together in `game/`; `autoload/` owns singletons,
-`tests/` owns synthetic fixtures and screen tests, and `tools/checks/` owns
-cartridge checks. Third-party code lives in `addons/`.
-
-Install matching export templates, then use a preset from `export_presets.cfg`:
-
-```bash
-godot --headless --path . --export-release "Linux" builds/linux/pokerecomp.x86_64
-```
-
-[Release automation](.github/workflows/release.yml) builds all platforms from a
-`v*` tag. [Template builds](.github/workflows/export-templates.yml) own engine
-pins and platform setup. With no macOS machine free, `tools/release_from_mac.sh` finishes
-the release on a Mac. Android needs `tools/build_android_plugin.sh` and the Android build
-template, Switch its fork's template and pack wrapping. iOS releases are unsigned.
-
 ## Reporting a bug
 
 Use **Report a bug** on the launcher's About page to [open an issue](https://github.com/Decryptu/pokerecomp/issues/new).
 
-Say which cartridge, where you were and what you did, with a screenshot.
-
-The same sheet has **Save a report file**, which writes one `.zip` to your
-downloads folder: the build, your machine, your settings, your installed mods and
-the last few session logs, and no save data. Attach it if the game crashed or
-looked wrong. **Copy the details** copies the summary without the logs.
-
-The launcher tells you at the next launch when a session did not shut down
-cleanly. Logs live under `logs/` beside your saves:
-`%APPDATA%\Godot\app_userdata\pokerecomp` on Windows,
-`~/Library/Application Support/Godot/app_userdata/pokerecomp` on macOS,
-`~/.local/share/godot/app_userdata/pokerecomp` on Linux. Old ones are deleted as new ones arrive.
+Say which cartridge, where you were and what you did, with a screenshot. If the game crashed or
+looked wrong, attach the `.zip` that **Save a report file** writes on the same sheet. It holds no save data.
 
 ## Contributing
 
-Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), and [docs/REFERENCES.md](docs/REFERENCES.md)
-for comparisons with the disassemblies. No cartridge-derived data may enter the
-repository: no ROM, `.sav`, extracted sprites, text, maps or audio.
-`.gitignore`, the pre-commit hook and tests enforce this; do not weaken them.
+[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) covers running from source, tests, tools and releases.
 
 ## Licence
 
