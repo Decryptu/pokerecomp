@@ -39,3 +39,10 @@ func test_scripts_count_from_the_left_edge() -> void:
 func test_what_falls_lands_on_the_rail_below() -> void:
 	assert_eq(rails.met(Vector3(100, 60, 0), Vector3(100, -60, 0)).x, 1)
 	assert_eq(rails.met(Vector3(100, 60, 90), Vector3(100, -60, 90)).x, -1)
+
+
+func test_the_very_end_of_a_sloping_line_is_part_of_it() -> void:
+	rails.points[rails.lines[0].a].at = Vector3(248, 0, 744)
+	rails.points[rails.lines[0].b].at = Vector3(248, 64, 632)
+	rails.lines.resize(1)
+	assert_eq(rails.met(Vector3(248, -4, 744), Vector3(248, 4, 744)), Vector3i.ZERO, "Where a dragon's back in Opelucid begins.")
