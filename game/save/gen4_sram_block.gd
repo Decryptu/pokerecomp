@@ -64,3 +64,17 @@ func drawing(row: Dictionary, name: String, at: int, size: int) -> void: ## A pi
 	var drawn: PackedByteArray = Marshalls.base64_to_raw(String(row.get(name, "")))
 	for index: int in size if drawn.size() == size else 0:
 		bytes[at + index] = drawn[index]
+
+
+func letters(extra: Dictionary, game: StringName, from: int) -> void: ## Those of the PC's mailbox.
+	var kept: Array = extra.get("mailbox", []) if writing else []
+	for slot: int in Gen4Mail.SLOTS:
+		var at: int = from + slot * Gen4Mail.SIZE
+		if not writing:
+			kept.append(Gen4Mail.keep(game, bytes.slice(at, at + Gen4Mail.SIZE)))
+		elif slot < kept.size():
+			var raw: PackedByteArray = Gen4Mail.raw_of(game, String(kept[slot]))
+			for index: int in raw.size():
+				bytes[at + index] = raw[index]
+	if not writing:
+		extra["mailbox"] = kept
