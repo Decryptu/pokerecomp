@@ -83,8 +83,7 @@ func fight(setup: Dictionary) -> void:
 	_field.crowd.set_paused(true)
 	setup.merge({"party": _field.state.party, "zone": _field.zone, "season": _field.season(), "day_part": _field.day_part(), "weather": _field.weather})
 	_field.ask({"kind": "battle", "setup": setup, "leaves": true}, func(answer: Variant) -> void:
-		results = answer if answer is Dictionary else {}
-		_take_in()
+		take_in(answer if answer is Dictionary else {})
 		_count(setup)
 		if setup.kind == Kind.WILD:
 			_field.roamers.after_battle(setup, _result())
@@ -92,7 +91,10 @@ func fight(setup: Dictionary) -> void:
 		_busy = false)
 
 
-func _take_in() -> void: ## What the battle changed besides the party itself.
+func take_in(answer: Dictionary) -> void: ## What the battle changed besides the party itself, once: before anyone evolves, where a page shows that.
+	if is_same(answer, results):
+		return
+	results = answer
 	var state: Gen4State = _field.state
 	state.money = clampi(state.money + int(results.get("money", 0)), 0, Gen5State.MOST_MONEY)
 	for mon: Dictionary in results.get("met", []):
