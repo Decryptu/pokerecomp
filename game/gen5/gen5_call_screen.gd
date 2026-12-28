@@ -78,7 +78,6 @@ func _init(page: Gen4Page, state: Gen4State, hour: int, other_colours: bool = fa
 	talk.text_x = 0
 	talk.ticks = 2
 	talk.by_touch = true
-	talk.system_style = 1
 
 
 ## Each of [param people] is `{person, place, sky, name}`: numbers of the archive's, `sky` [constant CLEAR_SKY] and `name` left out for their own.
