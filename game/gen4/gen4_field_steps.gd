@@ -123,7 +123,7 @@ func _repel() -> bool: ## `Field_UpdateRepel`
 	_field.memory["repel"] = left - 1
 	if left > 1:
 		return false
-	var next: int = _renewal()
+	var next: int = NdsMods.renewal(_field.state, _field.data, Gen4BagRules.REPELS)
 	if next != 0:
 		_field.run_task(_renew.bind(next))
 	else:
@@ -131,17 +131,8 @@ func _repel() -> bool: ## `Field_UpdateRepel`
 	return true
 
 
-func _renewal() -> int: ## [method Gen2ModHost.register_repel_renewal]'s offer, in place of the cartridge's line.
-	var held: Dictionary = _field.state.item_counts()
-	var repels: Dictionary = {}
-	for item: int in Gen4BagRules.REPELS:
-		if held.has(item):
-			repels[item] = int(_field.data.item(item).get("hold_effect_parameter", 0))
-	return Gen2ModHost.instance().repel_renewal_item(held, repels) if not repels.is_empty() and Gen2ModHost.instance() != null else 0
-
-
 func _renew(item: int) -> void:
-	await _field.ask({"kind": "say", "text": "REPEL's effect wore off.\nUse another %s?" % _field.data.item_name(item)})
+	await _field.ask({"kind": "say", "text": NdsMods.RENEW % _field.data.item_name(item)})
 	var yes: bool = int(await _field.ask({"kind": "yes_no"})) == 1
 	_field.put({"kind": "close_box"})
 	if yes:

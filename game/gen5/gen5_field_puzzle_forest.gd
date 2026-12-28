@@ -121,7 +121,7 @@ func _stand(index: int, who: Array, at: Vector2i) -> void:
 func word_load_entree_forest_mon_name(values: PackedInt32Array) -> void:
 	var who: Array = forest.mon(_slot(values[0]))
 	if not who.is_empty():
-		field.host.names[values[1]] = field.data.gen4_names(&"species_names")[int(who[0])]
+		field.host.names[values[1]] = Gen4Records.species_name(field.data, int(who[0]))
 
 
 func entree_forest_toggle_keep_mon(values: PackedInt32Array) -> int:

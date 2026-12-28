@@ -151,7 +151,7 @@ func move(pad: Gen4Pad, season: int = 0) -> void: ## `FieldPlayerGrid_UpdateMove
 	elif _form == Form.WALK and Gen5FieldTiles.kind(body.under) == Gen5FieldTiles.CATWALK:
 		_balance(way)
 	else:
-		_go(way, shoes and pad.down(PokeButton.B))
+		_go(way, pad.down(PokeButton.B) and (shoes or Gen2ModHost.runs_while_held()))
 	_steps.listen(self, _crowd, season)
 
 
@@ -268,6 +268,8 @@ func square_ahead(way: int) -> int:
 
 func collision(way: int) -> int: ## `PlayerMoveCollCheck`: a hole that a boulder fills can be walked on.
 	var stopped: int = body.collision(_crowd.ground, _crowd.list, way)
+	if not _crowd.taken.is_empty() and _crowd.taken.has(Vector2i(body.ahead(way).x, body.ahead(way).z)):
+		stopped |= Gen4Object.SOMEONE
 	if _crowd.ground.puzzle != null:
 		var there: Vector3i = body.ahead(way)
 		match _crowd.ground.puzzle.stops(there.x, there.z, body.position.y):

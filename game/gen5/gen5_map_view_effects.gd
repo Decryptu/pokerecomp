@@ -231,6 +231,10 @@ func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
 				_view.sounds.append({"kind": "sound", "id": SPARK_SOUND})
 
 
+func shine(person: Gen4MapViewPerson) -> void: ## A mod's Pokémon, whose colours are its own.
+	_add({"effect": "sparks"}, Gen5MapViewEffect.Sort.SPARKS, person.stand())
+
+
 static func _middle(x: int, z: int, height: float) -> Vector3:
 	return Vector3(x * Gen4MapView.TILE + 8.0, height, z * Gen4MapView.TILE + 8.0)
 

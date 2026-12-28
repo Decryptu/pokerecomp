@@ -93,6 +93,19 @@ func _repel() -> bool:
 	_field.memory["repel"] = left - 1
 	if left > 1:
 		return false
+	var next: int = NdsMods.renewal(_field.state, _field.data, Gen4BagRules.REPELS)
+	if next != 0:
+		_field.run_task(_renew.bind(next))
+		return true
 	var another: bool = _field.family == Gen5Layout.SECOND and _field.encounters.has_repel()
 	_field.run_script(REPEL_AGAIN if another else REPEL_ENDS)
 	return true
+
+
+func _renew(item: int) -> void: ## A mod's offer, in place of the cartridge's line.
+	await _field.ask({"kind": "say", "window": "system", "text": NdsMods.RENEW % _field.data.item_name(item)})
+	var yes: bool = int(await _field.ask({"kind": "yes_no"})) == 0
+	_field.put({"kind": "close_window"})
+	if yes:
+		_field.memory["repel_item"] = item
+		_field.encounters.use_repel_again()

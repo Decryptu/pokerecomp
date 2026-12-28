@@ -1,5 +1,5 @@
 class_name Gen4FieldMoves
-extends RefCounted
+extends NdsFieldMoves
 ## Moves used on the map, and what happens before a step because of them (`ov5_021DFB54.c`, `field_move_tasks.c`).
 
 enum Refusal { NONE, PLACE, BADGE, PARTNER, STATE, COSTUME } ## `FIELD_MOVE_ERROR_*`: why a move cannot be used.
@@ -46,30 +46,20 @@ func _init(field: Gen4Field) -> void:
 	_ice = Gen4FieldIceBlocks.new(field)
 
 
-func item_for(move: int) -> int: ## The bag's item that names [param move] as its `field_move`, or its HM while a mod allows that; or 0.
-	if move not in OFFERED:
-		return 0
-	var by_machine: bool = Gen2ModHost.allows_item_field_move(move)
-	for pocket: Array in _field.state.bag:
-		for row: Array in pocket:
-			var item: int = int(row[0])
-			if by_machine and Gen4BagRules.is_hidden_machine(item) and Gen4BagRules.machine_move(_field.data, item) == move or int(_field.data.item(item).get("field_move", 0)) == move:
-				return item
-	return 0
+func _around() -> NdsField:
+	return _field
 
 
-func doer(move: int) -> int: ## Who uses it: [method Gen4Field.knower_of], or whoever leads the party where an item stands for the move.
-	var slot: int = _field.knower_of(move)
-	return slot if slot >= 0 or item_for(move) == 0 else _field.state.party.find_custom(func(mon: Dictionary) -> bool: return not mon.egg)
+func _offered() -> Array:
+	return OFFERED
 
 
-func offers() -> Array: ## What only an item can do here and now, as `{move, item, label, value}`.
-	var out: Array = []
-	for move: int in OFFERED:
-		var item: int = item_for(move) if _field.knower_of(move) < 0 and refusal(move) == Refusal.NONE else 0
-		if item != 0:
-			out.append({"move": move, "item": item, "label": String(_field.data.move(move)["name"]), "value": _field.data.item_name(item)})
-	return out
+func _machine_move(item: int) -> int:
+	return Gen4BagRules.machine_move(_field.data, item) if Gen4BagRules.is_hidden_machine(item) else 0
+
+
+func _fits(move: int) -> bool:
+	return refusal(move) == Refusal.NONE
 
 
 func before_step(way: int) -> bool: ## `sub_021DFDE0`: whether something began instead of the step.

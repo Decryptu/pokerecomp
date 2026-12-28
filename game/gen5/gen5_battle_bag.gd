@@ -225,6 +225,8 @@ func _throw(user: Gen5Battler, number: int) -> void: ## At the first foe that st
 		put("music", {"id": WILD_VICTORY})
 		if bool(row["new"]):
 			say([STD, 0x42, target.id])
+		if Gen2ModHost.awards_catch_experience() and gives_experience():
+			next_steps([_share_out.bind(target)])
 	_spend(clients[0], number)
 
 

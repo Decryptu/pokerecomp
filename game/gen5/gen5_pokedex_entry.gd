@@ -138,7 +138,7 @@ func _types(types: Array, language: Language) -> void:
 		var cells: Gen4Cells = Gen5Common.cells(_page.data, Gen5Common.Icons.TYPE, type)
 		if language != Language.OWN:
 			cells.pixels = _foreign(type, language)
-		_put(cells, TYPES_AT[index], 2, TYPE_ROW + Gen5Common.TYPE_ROWS[type])
+		_put(cells, TYPES_AT[index], 2, TYPE_ROW + Gen5Common.type_row(_page.data, type))
 
 
 func _foreign(type: int, language: Language) -> PackedByteArray: ## The tiles of a type's icon.
@@ -171,12 +171,24 @@ func _badge(caught: bool) -> void:
 # --- What is written ----------------------------------------------------------------------------------------
 
 func _line(about: About, number: int, language: Language) -> String:
+	if number >= Gen5Added.FIRST:
+		return _of_mod(about, _page.data.species(number))
 	var bank: int = BANKS[_page.family][about] + int(LANGUAGE_BANKS[_page.family][language % Language.OWN])
 	if language == Language.OWN:
 		bank = OWN_BANKS[_page.family][about] if about != About.ENTRY or _page.data.id != &"white" else OF_WHITE
 	elif language == Language.JAPANESE and _page.later:
 		bank = JAPANESE + about
 	return _page.data.gen4_text(bank)[number]
+
+
+static func _of_mod(about: About, row: Dictionary) -> String:
+	var told: Dictionary = row["dex"]
+	match about:
+		About.NAME: return String(row["name"])
+		About.KIND: return String(told["category"])
+		About.HEIGHT: return String(told["height"])
+		About.WEIGHT: return String(told["weight"])
+	return "\n".join((told["pages"] as Array).slice(0, 1))
 
 
 func _write(species: int, form: int, caught: bool, language: Language) -> void:

@@ -165,8 +165,8 @@ func _step() -> void:
 		_tapped = false
 		_pen = Gen4Pad.NO_TOUCH
 	(%Screen as Gen4Display).show_page(game.page())
-	if game.page() is Gen4TakeoverPage:
-		(game.page() as Gen4TakeoverPage).mount(%Screen)
+	if game.page() is NdsTakeoverPage:
+		(game.page() as NdsTakeoverPage).mount(%Screen)
 	if game.ended or game.left:
 		_leave(LAUNCHER_SCENE if game.left else SAVE_SCENE)
 		game.close()

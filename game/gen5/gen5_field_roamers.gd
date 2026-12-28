@@ -27,6 +27,10 @@ static func own(data: GameData) -> Array: ## The cartridge's, for [method GameDa
 	return WHO.map(func(species: int) -> Dictionary: return {"species": species, "level": LEVEL}) if Gen5Layout.family(data.id) == Gen5Layout.FIRST else []
 
 
+func slots() -> int: ## How many may wander.
+	return WHO.size() if _field.family == Gen5Layout.FIRST else 0
+
+
 func mood(which: int) -> Mood:
 	return int((memory.get(str(which), {}) as Dictionary).get("mood", Mood.ASLEEP)) as Mood
 

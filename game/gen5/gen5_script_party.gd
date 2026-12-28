@@ -129,7 +129,8 @@ func knows(mon: Dictionary, move: int) -> bool:
 
 
 func get_party_has_move_any(values: PackedInt32Array) -> int:
-	return first(knows.bind(values[1]), NOBODY)
+	var slot: int = field.uses.doer(values[1])
+	return slot if slot >= 0 else NOBODY
 
 
 func get_party_has_move(values: PackedInt32Array) -> bool:
