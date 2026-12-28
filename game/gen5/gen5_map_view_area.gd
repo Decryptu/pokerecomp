@@ -43,6 +43,11 @@ func _open_model(which: int) -> Gen4MapViewModel:
 	return out
 
 
+func land_rows(model: NdsModel) -> Array[Dictionary]:
+	ground.learn(model, _land)
+	return _atlas.add_model(model, land_set, _land, outdoor)
+
+
 func movements(which: int) -> Array[PackedByteArray]:
 	var out: Array[PackedByteArray] = []
 	for index: int in things.movements(which):

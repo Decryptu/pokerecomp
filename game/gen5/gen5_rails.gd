@@ -310,6 +310,23 @@ func _place_near(number: int, at: Vector3) -> Vector3i:
 	return no
 
 
+func landing(place: Vector3i) -> Vector3i: ## Of a slide that meets a line there: the last free step before a wall, from a little to the right.
+	if place.x < 0:
+		return place
+	var out: Vector3i = Vector3i(-1, 0, 0) if _walled(place) else place
+	var wide: int = rows_wide(place)
+	for aside: int in range(mini(place.z + 2, wide) - 1, -wide - 1, -1):
+		var there := Vector3i(place.x, place.y, aside)
+		if _walled(there):
+			break
+		out = there
+	return out
+
+
+func _walled(place: Vector3i) -> bool:
+	return Gen5FieldTiles.has(square(place), Gen5FieldTiles.Flag.WALL)
+
+
 func rows_wide(place: Vector3i) -> int: ## Whole steps from the middle to the edge there.
 	return width_at(place.x, place.y * STEP) / STEP
 

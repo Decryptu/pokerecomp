@@ -62,8 +62,11 @@ func _read_later(scripts: Dictionary) -> void:
 
 
 func _roots(number: int, header: Dictionary, events: Gen4Events) -> Array[Dictionary]:
+	var machine: StringName = (_ground as Gen5WorldGround).machine(_data.gen4_files(), number)
+	if machine == &"subway": # Its long talks lead nowhere else.
+		return []
 	var out: Array[Dictionary] = super(number, header, events)
-	if Gen5FieldPuzzle.number_of(_data.gen4_files(), number) >= 0: # A zone's machinery starts the rest.
+	if not machine.is_empty() or Gen5FieldPuzzle.number_of(_data.gen4_files(), number) >= 0: # It starts the rest.
 		for script: int in range(1, NdsScript.entries(_paths.member(header["scripts"])).size() + 1):
 			if not out.any(func(root: Dictionary) -> bool: return root["script"] == script):
 				_note(out, header, script, {"map": Vector2i(0, number), "kind": &"sign", "conds": []})

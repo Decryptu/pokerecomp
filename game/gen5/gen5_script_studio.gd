@@ -115,7 +115,7 @@ func cmd_studio_open_menu(_context: Gen5ScriptContext, values: PackedInt32Array)
 
 
 func cmd_studio_watch_slot(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	field.ask(_showing(studio().record.shown[values[0]]), func(answer: Variant) -> void:
+	field.ask(_showing(studio().film_in(values[0])), func(answer: Variant) -> void:
 		var seen: bool = not (answer is bool and not answer)
 		host.set_variable(values[1], int(seen))
 		if seen:
@@ -136,9 +136,8 @@ func _showing(made: Dictionary) -> Dictionary: ## Its actors play their parts; [
 
 
 func cmd_studio_open_record_monitor(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	field.ask({"kind": "screen", "screen": "studio_records", "best": studio().record.best}, func(_answer: Variant) -> void:
-		for best: Dictionary in studio().record.best.values():
-			best["new"] = false)
+	field.ask({"kind": "screen", "screen": "studio_records"}, func(answer: Variant) -> void:
+		studio().look_at(answer if answer != null else []))
 	return hold(func() -> bool: return not field.asking)
 
 
@@ -171,11 +170,11 @@ func get_studio_check_downloaded_movie(values: PackedInt32Array) -> bool:
 
 
 func get_studio_get_downloaded_movie_result(values: PackedInt32Array) -> int:
-	return int(_shown()[values[0]].ending)
+	return int(studio().film_in(values[0]).ending)
 
 
 func get_studio_get_downloaded_movie_studio_cast(values: PackedInt32Array) -> int:
-	return int(_shown()[values[0]].own_cast)
+	return int(studio().film_in(values[0]).own_cast)
 
 
 func get_studio_get_new_unlock_kind(values: PackedInt32Array) -> Array: ## The second tells whether there is news at all.
@@ -192,11 +191,11 @@ func get_pokestar_get_level(_values: PackedInt32Array) -> int:
 
 
 func get_studio_get_slot_flag(values: PackedInt32Array) -> bool:
-	return bool(_shown()[values[0]].seen)
+	return bool(studio().film_in(values[0]).seen)
 
 
 func do_studio_set_slot_flag(values: PackedInt32Array) -> void:
-	_shown()[values[0]]["seen"] = true
+	studio().film_in(values[0])["seen"] = true
 
 
 func get_studio_get_movie_actor_obj_codes(values: PackedInt32Array) -> Array: ## How the actor and the director look on the set.

@@ -74,6 +74,9 @@ func _push(shown: Gen4Page, told: Callable) -> void:
 	var page: Gen5FieldPage = _page()
 	page.open(shown, func(result: Dictionary) -> void:
 		var answer: Variant = told.call(result) if told.is_valid() else null
+		if answer is Gen4Page: ## Another follows.
+			_push(answer, told)
+			return
 		if _lights:
 			page.field.fade(false)
 		page.answer(answer))
@@ -310,6 +313,32 @@ func _show_records(row: Dictionary) -> void:
 func _show_subway_records(_row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5SubwayRecordsPage.new(page.data))
+
+
+func _show_studio_films(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmBookPage.new(page.data, page.state, row["films"], row["shot"]),
+		func(result: Dictionary) -> Variant: return result.get("film"))
+
+
+func _show_studio_records(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmRecordsPage.new(page.data, page.state),
+		func(result: Dictionary) -> Variant: return result.get("films"))
+
+
+func _show_studio_theater(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmTheaterPage.new(page.data, page.state, row["shown"], row["replace"]),
+		func(result: Dictionary) -> Variant: return result.get("slot"))
+
+
+func _show_film(row: Dictionary) -> void:
+	var film := Gen5FilmShow.new(_page().field, row)
+	_show(func() -> Gen4Page: return film.title(), func(result: Dictionary) -> Variant: return film.next(result))
 
 
 func _show_dress_up(row: Dictionary) -> void:

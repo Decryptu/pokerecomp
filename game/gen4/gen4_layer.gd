@@ -5,6 +5,7 @@ extends Node2D
 ## changes in play, and it is all that is sent again when it does.
 
 const ATLAS: int = 32 ## Tiles across the texture.
+const SPOT: String = "ivec2 spot = ivec2(floor(at)) + scroll;" ## Of [constant SHADER], for what moves its lines.
 const SHADER: String = """
 shader_type canvas_item;
 render_mode unshaded;
@@ -31,8 +32,8 @@ void vertex() {
 
 void fragment() {
 	ivec2 whole = area * 8;
-	ivec2 spot = ivec2(floor(at));
-	spot += scroll - spot % grain;
+	""" + SPOT + """
+	spot -= ivec2(floor(at)) % grain;
 	spot = ((spot % whole) + whole) % whole;
 	vec4 entry = texelFetch(map, spot / 8, 0);
 	int low = int(entry.r * 255.0 + 0.5);

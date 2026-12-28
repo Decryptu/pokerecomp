@@ -50,6 +50,10 @@ func length() -> int:
 	return _frames
 
 
+func goal() -> Vector3i:
+	return _from + _by
+
+
 func raises_dust() -> bool:
 	return landed or dust_every > 0 and not over and _at % dust_every == 0
 

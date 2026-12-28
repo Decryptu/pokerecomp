@@ -64,7 +64,7 @@ func _signs() -> Array:
 
 static func hidden_items(on: Gen5Field) -> Array: ## This zone's, by their squares, and whether each is `taken`.
 	return _hidden_signs(on).map(func(row: Dictionary) -> Dictionary:
-		var found: Vector2i = Gen5ItemScripts.held(on.files, row.script)
+		var found: Vector2i = Gen5ItemScripts.held(on.files, row.script, on.data.gen4_sites())
 		var flag: int = Gen5ItemScripts.flag(on.family, row.script)
 		return {"cell": Vector2i(row.x, row.z), "item": found.x, "quantity": found.y, "flag": flag, "taken": on.state.flag(flag)})
 

@@ -32,11 +32,15 @@ func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, a
 	if is_floor():
 		position = corner + Vector3(0.5, 0.0, 0.5) * Gen4MapView.BLOCK
 	if model != null:
-		area.bake_land(model, _ground)
+		_bake(model)
 	if not is_floor():
 		_lay_props()
 	_mesh = _gather()
 	_under = _ground.opaque().mesh(_atlas.materials)
+
+
+func _bake(model: NdsModel) -> void:
+	area.bake_land(model, _ground)
 
 
 func _read(bytes: PackedByteArray) -> Gen4Land:

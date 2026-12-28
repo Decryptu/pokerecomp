@@ -129,7 +129,8 @@ func cmd_move_reminder_call_move_select(_context: Gen5ScriptContext, values: Pac
 
 
 func _offer(index: int) -> PackedInt32Array:
-	return field.files.member(&"fld_trade", index).to_int32_array()
+	var site: Dictionary = field.data.gen4_site(Gen2WorldCatalog.KIND_TRADE, index)
+	return Gen4WorldCatalog.traded(site, field.files.member(&"fld_trade", index), Gen5WorldCatalog.OFFER).to_int32_array()
 
 
 func get_field_trade_get_species(values: PackedInt32Array) -> int:

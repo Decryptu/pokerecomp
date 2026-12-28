@@ -65,6 +65,8 @@ const STOPS: Array[String] = ["end", "return", "return_common_script", "go_to"]
 var _r: RefCounted
 var _files: Gen4Files
 var _decoder: Gen4Script
+var _own: String = "gen4_" ## What begins the names of the digests,
+var _digests: Dictionary = DIGESTS
 
 
 func run(r: RefCounted) -> void:
@@ -93,7 +95,11 @@ func _records() -> void:
 		var lines := PackedStringArray()
 		for row: Variant in rows if rows is Array else (rows as Dictionary).values():
 			lines.append(_told(row))
-		_r.digest_matches("gen4_" + RECORDS[index], lines, DIGESTS.get(_r.data.id, {}).get(RECORDS[index], ""))
+		_agree(RECORDS[index], lines)
+
+
+func _agree(table: String, lines: PackedStringArray) -> void:
+	_r.digest_matches(_own + table, lines, _digests.get(_r.data.id, {}).get(table, ""))
 
 
 static func _told(value: Variant) -> String: ## The same words whatever way the engine writes a number.
@@ -106,9 +112,13 @@ static func _told(value: Variant) -> String: ## The same words whatever way the 
 
 func _texts() -> void:
 	var lines := PackedStringArray()
-	for bank: int in _files.count(&"msg"):
+	for bank: int in _banks():
 		lines.append("|".join(_r.data.gen4_text(bank)).sha1_text())
-	_r.digest_matches("gen4_texts", lines, DIGESTS.get(_r.data.id, {}).get("texts", ""))
+	_agree("texts", lines)
+
+
+func _banks() -> Array:
+	return range(_files.count(&"msg"))
 
 
 func _maps() -> void:

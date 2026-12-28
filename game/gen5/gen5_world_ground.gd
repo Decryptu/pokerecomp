@@ -12,7 +12,7 @@ const UNDER_BRIDGE: int = 0x73 ## A bridge with water below.
 const MACHINES: Array[StringName] = [ ## Whose zone is taken for one ground: they carry the player about.
 	&"coaster", &"nimbasa", &"nacrene", &"striaton", &"mistralton", &"mistralton_wind", &"castelia_doors", &"castelia", &"driftveil", &"driftveil_mine", &"driftveil_cage", &"driftveil_lift",
 	&"icirrus", &"opelucid", &"dragons", &"virbank", &"humilau", &"lift", &"statue", &"stones", &"frigate", &"frigate_gates", &"aspertia", &"shauntal", &"grimsley", &"marshal", &"caitlin", &"champion",
-	&"league", &"league_center",
+	&"ascent", &"tower",
 ]
 
 var _game: StringName
@@ -37,8 +37,12 @@ func _begin(files: Gen4Files) -> void:
 		homes[int(_maps[zone]["header"]["scripts"])] = zone
 
 
-func carries(files: Gen4Files, number: int) -> bool:
-	return StringName(Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &"")) in MACHINES
+func machine(files: Gen4Files, number: int) -> StringName:
+	return Gen5FieldPuzzle.ZONES[_family].get(number, Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &""))
+
+
+func carries(files: Gen4Files, number: int) -> bool: ## Whether one gets about it in ways that its squares do not tell, a room that the story rebuilds too.
+	return machine(files, number) in MACHINES or not shares_matrix(number) and Gen5Matrix.changes(files, matrix_of(number))
 
 
 func zone_of(number: int) -> int:
@@ -51,6 +55,8 @@ func side_of(number: int) -> int: ## Squares of a block of that zone.
 
 func _matrix(files: Gen4Files, number: int, member: int) -> Gen4Matrix:
 	var from: Gen5Matrix = _zones.matrix(member, 0)
+	for at: int in from.headers.size():
+		from.headers[at] = zone_of(from.headers[at])
 	for event: int in Gen5Matrix.EVENT_MARKS.size() if Gen5Matrix.changes(files, member) else 0:
 		var state := Gen5State.new()
 		Gen5Matrix.mark(state, event, true)
@@ -96,19 +102,17 @@ func _survey(files: Gen4Files, member: int) -> Array:
 		var side: int = SIDE * maxi(part >> 8, 1)
 		var corner := Vector2i(part & 0xF, part >> 4 & 0xF) * SIDE
 		for at: int in SQUARES:
-			for land: Gen5Land in lands:
-				var levels: Array[Vector2i] = _levels_at(land, side, corner + Vector2i(at % SIDE, at / SIDE))
-				if land == lands[0] or kinds[at] == WALL:
-					_tell(levels, at, behaviours, kinds, heights, layers)
+			_tell(_levels_at(lands, side, corner + Vector2i(at % SIDE, at / SIDE)), at, behaviours, kinds, heights, layers)
 	return [behaviours, kinds, heights, layers]
 
 
-func _levels_at(land: Gen5Land, side: int, cell: Vector2i) -> Array[Vector2i]: ## A height and a square for each ground there, the lowest first.
+func _levels_at(lands: Array, side: int, cell: Vector2i) -> Array[Vector2i]: ## A height and a square for each ground there, the lowest first.
 	var out: Array[Vector2i] = []
-	for ground: PackedByteArray in land.grounds:
-		var level: Vector2i = _terrain.sample(ground, land.own_planes, Gen4FieldGround.centre(cell.x), Gen4FieldGround.centre(cell.y), side)
-		if Gen5FieldTiles.kind(level.y) != Gen5FieldTiles.NONE:
-			out.append(level)
+	for land: Gen5Land in lands:
+		for ground: PackedByteArray in land.grounds:
+			var level: Vector2i = _terrain.sample(ground, land.own_planes, Gen4FieldGround.centre(cell.x), Gen4FieldGround.centre(cell.y), side)
+			if Gen5FieldTiles.kind(level.y) != Gen5FieldTiles.NONE and not out.has(level):
+				out.append(level)
 	out.sort()
 	return out
 

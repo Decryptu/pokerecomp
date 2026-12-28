@@ -265,6 +265,8 @@ func open(script: int) -> Gen5ScriptContext:
 	context.member = place[0]
 	context.bank = place[1]
 	context.bytes = field.files.member(&"scr_seq", place[0])
+	if field.data.gen4_sites() != null:
+		context.bytes = field.data.gen4_sites().patched(place[0], context.bytes)
 	var entries: PackedInt32Array = NdsScript.entries(context.bytes)
 	context.running = place[2] >= 0 and place[2] < entries.size()
 	context.at = entries[place[2]] if context.running else 0
