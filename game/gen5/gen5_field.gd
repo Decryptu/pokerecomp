@@ -56,6 +56,7 @@ var continued: bool = false ## A saved game goes on here (`FieldStatus_CheckCont
 var weather: int = 0
 var dark: bool = false ## The zone needs Flash.
 var lit: bool = false ## And it has been used.
+var dowses: bool = false ## The Dowsing MCHN is out.
 var memory: Dictionary ## What the field saves besides: `state.extra.field`.
 var _named: int = -1 ## The label shown last.
 var _texts: Dictionary[int, PackedStringArray] = {}
