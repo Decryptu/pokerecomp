@@ -5,6 +5,13 @@ extends Gen4Mail
 const NO_STAMP: int = 0xFFFF
 
 
+func _init(game: StringName = &"") -> void:
+	super(game)
+	icons.fill(0)
+	forms = NO_STAMP
+	sentences.assign(range(LINES).map(func(_line: int) -> Gen5Sentence: return Gen5Sentence.new()))
+
+
 static func open(kept_text: Variant) -> Gen5Mail:
 	var out := Gen5Mail.new()
 	out.fill(str(kept_text).hex_decode())
@@ -17,7 +24,6 @@ static func new_letter(data: GameData, state: Gen4State, paper: int) -> Gen5Mail
 	out.writer = state.player_name
 	out.gender = state.gender
 	out.trainer_id = state.trainer_id
-	out.forms = NO_STAMP
 	return out
 
 

@@ -10,7 +10,8 @@ const NOWHERE: int = Gen5PanelButtons.NOWHERE
 const COMMANDS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const STRUGGLE: int = 165
 const MAPS := { ## Members of `batt_obj`, as the sequels number them.
-	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
+	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375,
+	"closing": 378, "opening": 379,
 }
 const NO_MOVE: int = 463
 const MOVE_COLOURS: Array[int] = [464, 470, 473, 471, 472, 476, 475, 477, 479, 465, 466, 468, 467, 469, 478, 474, 480] ## By type.
@@ -648,22 +649,16 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 			continue
 		if _pad.hit(PokeButton.START) and _screen in [Screen.COMMAND, Screen.MOVES, Screen.TARGET, Screen.TURNS]:
 			_view.boxes.turn_over()
-		var pressed: int = NOWHERE
-		for index: int in buttons.areas.size():
-			if pressed == NOWHERE and _pad.touched_in(buttons.areas[index]):
-				pressed = index
+		var pressed: int = buttons.touched(_pad)
 		if pressed != NOWHERE:
 			by_keys = false
 			at = 0
 			before = NOWHERE
 			_light_corners(buttons, at)
-			if _can_look(pressed):
+			if buttons.enabled[pressed] or _can_look(pressed):
 				return await _press(buttons, pressed)
-			if not buttons.enabled[pressed]:
-				if _screen in [Screen.MOVES, Screen.TURNS] and pressed < _moves.size():
-					_page.sound(&"SEQ_SE_BEEP")
-				continue
-			return await _press(buttons, pressed)
+			_refuse(pressed)
+			continue
 		var hit: int = _button_hit()
 		if hit < 0 or hit == PokeButton.B and buttons.back == NOWHERE:
 			continue
@@ -684,6 +679,11 @@ func _choose(buttons: Gen5PanelButtons) -> int:
 				at = to
 		_light_corners(buttons, at)
 	return NOWHERE
+
+
+func _refuse(button: int) -> void:
+	if _screen in [Screen.MOVES, Screen.TURNS] and button < _moves.size():
+		_page.sound(&"SEQ_SE_BEEP")
 
 
 func _can_look(button: int) -> bool: ## With L held, at a move of one that knows its own.

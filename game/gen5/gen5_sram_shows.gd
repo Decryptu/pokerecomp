@@ -146,16 +146,17 @@ func _studio(kept: Dictionary) -> void:
 
 func _best(best: Dictionary, film: String, block: Gen5SramBlock, at: int) -> void:
 	if not _writing:
-		if block.bytes[at + 0x10] == 0:
+		if block.bytes.slice(at, at + RECORD).count(0) == RECORD:
 			return
-		best[film] = {"score": block.bytes.decode_s32(at), "new": block.bytes[at + 0x11] != 0, "cast": range(CAST).map(func(place: int) -> Dictionary:
+		best[film] = {"score": block.bytes.decode_s32(at), "known": block.bytes[at + 0x10] != 0, "new": block.bytes[at + 0x11] != 0,
+			"cast": range(CAST).map(func(place: int) -> Dictionary:
 			var actor: Dictionary = {"famous": block.bytes[at + 0x12] >> place & 1 == 1}
 			block.packed(actor, CAST_BITS, at + 4 + place * 2)
 			return actor).filter(func(actor: Dictionary) -> bool: return actor["species"] != 0)}
 	elif best.has(film):
 		var row: Dictionary = best[film]
 		block.put(at, 4, int(row["score"]))
-		block.put(at + 0x10, 1, 1)
+		block.put(at + 0x10, 1, int(row.get("known", true)))
 		block.put(at + 0x11, 1, int(row["new"]))
 		var famous: int = 0
 		for place: int in CAST:

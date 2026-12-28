@@ -149,16 +149,29 @@ func _hang(slot: int, film: int) -> void: ## The four last posters, as long as t
 
 
 func _keep_best(film: int, made: Dictionary) -> void:
-	var before: Dictionary = record.best.get(str(film), {})
-	if before.is_empty() or int(made.score) >= int(before.score):
-		record.best[str(film)] = {"score": int(made.score), "cast": made.cast, "new": true}
+	var before: Dictionary = best(film)
+	if int(made.score) >= int(before.score):
+		record.best[str(film)] = {"score": int(made.score), "cast": made.cast, "known": before.known, "new": before.known}
 	if int(made.score) > 0:
 		Gen5Counts.raise(Gen5Layout.SECOND, _state, BEST_SCORE, int(made.score))
 		Gen5Counts.add(Gen5Layout.SECOND, _state, ALL_SCORES, int(made.score))
 
 
+func film_in(slot: int) -> Dictionary: ## An empty slot reads as zeros.
+	return record.shown[slot] if record.shown[slot] != null else {"film": 0, "ending": 0, "score": 0, "own_cast": false, "seen": false}
+
+
+func best(film: int) -> Dictionary: ## What the monitor of the records tells; [code]known[/code] once it was looked at there.
+	return {"score": 0, "cast": [], "known": false, "new": false}.merged(record.best.get(str(film), {}), true)
+
+
+func look_at(films: Array) -> void: ## At their records.
+	for film: int in films:
+		record.best[str(film)] = best(film).merged({"known": true, "new": false}, true)
+
+
 func see(slot: int) -> void: ## The film of [param slot] was shown to its end.
-	var made: Dictionary = record.shown[slot]
+	var made: Dictionary = film_in(slot)
 	var film: int = int(made.film)
 	if film >= FILMS:
 		return
@@ -192,7 +205,7 @@ func check_medals() -> void:
 func gift(slot: int, fan: int) -> Vector2i: ## An item and how many, or none.
 	var rows: PackedByteArray = Gen5Tables.of(_files, &"film_people")
 	var row: int = rows.decode_u16((GROUPS_AT + fan) * 2)
-	var made: Dictionary = record.shown[slot]
+	var made: Dictionary = film_in(slot)
 	if row == NO_GIFT:
 		return Vector2i.ZERO
 	var multiplier: int = Gen5Shoot.new(_files, int(made.film), 0).multiplier()

@@ -3,7 +3,6 @@ extends Gen5ScriptCommands
 ## The commands of Pokéstar Studios (`script_command_pokestar.c`): choosing a film and its cast, the shoot and the theater.
 
 const NO_FILM: int = 41
-const DEMONSTRATION: int = 40 ## The film everyone sees on the first visit.
 const REGULATION: int = 5
 const BARRED: Array[int] = [118, 259, 144] ## Metronome, Torment and Transform.
 const INDOORS: int = 9
@@ -92,7 +91,7 @@ func _rested(mon: Dictionary) -> Dictionary:
 func _battle(asked: Dictionary, own: Array) -> Dictionary:
 	var shoot: Gen5Shoot = _shoot(_film)
 	var actor: int = shoot.trainer_class(state.gender == 1, false)
-	return {"kind": Gen5FieldBattles.Kind.TRAINER, "type": Gen5BattleIds.FACILITY, "foes": [], "style": 0, "player": own,
+	return {"kind": Gen5FieldBattles.Kind.TRAINER, "type": Gen5BattleIds.FACILITY, "foes": [], "style": 0, "player": own.duplicate(true),
 		"enemy": studio().cast(field.data, _film, true), "trainer_a": {"class": actor, "class_name": host.word(&"trainer_classes", actor),
 		"name": studio().actor_name(_film, false), "ai_flags": 0, "items": [], "words_won": "", "words_lost": ""},
 		"background": INDOORS, "terrain": TERRAIN, "music": SONG, "win_music": VICTORY, "no_experience": true, "no_bag": true, "no_money": true,
@@ -116,7 +115,7 @@ func cmd_studio_open_menu(_context: Gen5ScriptContext, values: PackedInt32Array)
 
 
 func cmd_studio_watch_slot(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	field.ask(_showing(studio().record.shown[values[0]]), func(answer: Variant) -> void:
+	field.ask(_showing(studio().film_in(values[0])), func(answer: Variant) -> void:
 		var seen: bool = not (answer is bool and not answer)
 		host.set_variable(values[1], int(seen))
 		if seen:
@@ -125,7 +124,7 @@ func cmd_studio_watch_slot(_context: Gen5ScriptContext, values: PackedInt32Array
 
 
 func cmd_studio_watch_block(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	return ask(_showing({"film": DEMONSTRATION, "seen": false}))
+	return ask(_showing(Gen5FilmReel.made(field.data)))
 
 
 func _showing(made: Dictionary) -> Dictionary: ## Its actors play their parts; [code]made[/code] has what the star did.
@@ -137,9 +136,8 @@ func _showing(made: Dictionary) -> Dictionary: ## Its actors play their parts; [
 
 
 func cmd_studio_open_record_monitor(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	field.ask({"kind": "screen", "screen": "studio_records", "best": studio().record.best}, func(_answer: Variant) -> void:
-		for best: Dictionary in studio().record.best.values():
-			best["new"] = false)
+	field.ask({"kind": "screen", "screen": "studio_records"}, func(answer: Variant) -> void:
+		studio().look_at(answer if answer != null else []))
 	return hold(func() -> bool: return not field.asking)
 
 
@@ -172,11 +170,11 @@ func get_studio_check_downloaded_movie(values: PackedInt32Array) -> bool:
 
 
 func get_studio_get_downloaded_movie_result(values: PackedInt32Array) -> int:
-	return int(_shown()[values[0]].ending)
+	return int(studio().film_in(values[0]).ending)
 
 
 func get_studio_get_downloaded_movie_studio_cast(values: PackedInt32Array) -> int:
-	return int(_shown()[values[0]].own_cast)
+	return int(studio().film_in(values[0]).own_cast)
 
 
 func get_studio_get_new_unlock_kind(values: PackedInt32Array) -> Array: ## The second tells whether there is news at all.
@@ -193,11 +191,11 @@ func get_pokestar_get_level(_values: PackedInt32Array) -> int:
 
 
 func get_studio_get_slot_flag(values: PackedInt32Array) -> bool:
-	return bool(_shown()[values[0]].seen)
+	return bool(studio().film_in(values[0]).seen)
 
 
 func do_studio_set_slot_flag(values: PackedInt32Array) -> void:
-	_shown()[values[0]]["seen"] = true
+	studio().film_in(values[0])["seen"] = true
 
 
 func get_studio_get_movie_actor_obj_codes(values: PackedInt32Array) -> Array: ## How the actor and the director look on the set.

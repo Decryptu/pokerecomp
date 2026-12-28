@@ -1,11 +1,9 @@
 class_name Gen5SaveReport
 extends RefCounted
-
-## The report on the lower screen (`report.c`): what would be saved, and the row of lamps that light up
-## while it is written.
+## The report on the lower screen (`report.c`), and the row of lamps that light up while it is written.
 
 const ARCHIVE: StringName = &"report"
-const PICTURES: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [0, 1, 2, 3, 4, 5, 6], Gen5Layout.SECOND: [0, 1, 2, 4, 5, 6, 7]} ## In the order of [enum Picture].
+const PICTURES: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [0, 1, 2, 3, 4, 5, 6], Gen5Layout.SECOND: [0, 1, 2, 4, 5, 6, 7]} ## By [enum Picture].
 enum Picture { MAP, TILES, COLOURS, LAMP, LAMP_COLOURS, LAMP_CELLS, LAMP_MOTION }
 const BLACK_2_COLOURS: int = 3
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 168, Gen5Layout.SECOND: 359}

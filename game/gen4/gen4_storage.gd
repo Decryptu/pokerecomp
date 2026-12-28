@@ -51,21 +51,19 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 			box.append({})
 	_kept = state.extra.get_or_add("storage", {})
 	_kept.merge({"current": 0, "names": [], "wallpapers": [], "unlocked": 0})
-	_kept["names"] = names(data, state, _words())
+	_kept["names"] = names(data, state)
 	for box: int in state.box_total():
 		if box >= (_kept["wallpapers"] as Array).size():
 			_kept["wallpapers"].append(box % WALLPAPERS)
 
 
-func _words() -> PackedStringArray:
-	return words_of(data)
-
-
 static func words_of(game_data: GameData) -> PackedStringArray:
-	return game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)])
+	var unova: StringName = Gen5Layout.family(game_data.id)
+	return game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)] if unova.is_empty() else Gen5Storage.BOX_WORDS[unova])
 
 
-static func names(game_data: GameData, game_state: Gen4State, words: PackedStringArray = words_of(game_data)) -> Array: ## Of all boxes: the player's own, and the cartridge's for the rest.
+static func names(game_data: GameData, game_state: Gen4State) -> Array: ## Of all boxes: the player's own, and the cartridge's for the rest.
+	var words: PackedStringArray = words_of(game_data)
 	var out: Array = (game_state.extra.get("storage", {}) as Dictionary).get("names", []).duplicate()
 	for box: int in range(out.size(), game_state.box_total()):
 		out.append(words[FIRST_NAME + box] if FIRST_NAME + box < words.size() else "")

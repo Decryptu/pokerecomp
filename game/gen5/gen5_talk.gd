@@ -1,8 +1,6 @@
 class_name Gen5Talk
 extends RefCounted
-
-## What scripts put over the top screen of the page they run on: speech balloons with a tail to
-## whoever speaks, plain and system messages, signs, plaques, choices and small windows beside them.
+## What scripts put over the top screen of the page they run on: balloons, messages, signs, plaques, choices.
 
 enum Kind { NONE, BALLOON, PLAIN, SYSTEM, SIGN, PLAQUE }
 enum Place { AUTO, TOP, BOTTOM, TOP_LEFT, BOTTOM_LEFT, TOP_RIGHT, BOTTOM_RIGHT } ## A script's own numbers.
@@ -154,13 +152,13 @@ func plaque(text: String, corner: Vector2i) -> void: ## What is told of an exhib
 	_marks = 0
 
 
-func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO) -> void: ## One of the numbered windows, as large as its text or being written.
+func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO, edge := Gen5Window.Edge.TALK) -> void: ## As large as its text, or being written.
 	close_window(number)
 	var size := Vector2i(ceili((_font.text_width(text) + NOTE_X) / 8.0), text.split("\n").size() * 2) if area == Vector2i.ZERO else area
 	corner.x = mini(corner.x, 31 - size.x)
 	var out: Gen5Window = Gen5Window.open(page.top, page.data, TALK_LAYER, Rect2i(corner, size))
 	out.fill(Gen4Font.PAPER)
-	out.dress_up(page.data, Gen5Window.Edge.TALK)
+	out.dress_up(page.data, edge)
 	_windows[number] = out
 	if area == Vector2i.ZERO:
 		out.write(_font, text, NOTE_X)
@@ -168,10 +166,10 @@ func note(number: int, text: String, corner: Vector2i, area := Vector2i.ZERO) ->
 		_pens[number] = _pen(out, text, Vector2i(NOTE_X, 0))
 
 
-func panel(key: Variant, area: Rect2i, text: String) -> Gen5Window: ## A small box, such as the money's; the same call again changes the text.
+func panel(key: Variant, area: Rect2i, text: String, dark: bool = _dark) -> Gen5Window: ## A small box, such as the money's; the same call again changes the text.
 	var out: Gen5Window = _windows.get(key)
 	if out == null:
-		out = _boxed(area)
+		out = _boxed(area, dark)
 		_windows[key] = out
 	out.fill(Gen4Font.PAPER)
 	out.write(_font, text)
@@ -233,11 +231,11 @@ func _ask(rows: Array, area: Rect2i, from: Vector2i) -> void:
 	_list.wait = Gen5List.SHOWN_AFTER
 
 
-func _boxed(area: Rect2i) -> Gen5Window:
-	var letters: Gen5Font.Colours = Gen5Font.Colours.WINDOW if _dark else Gen5Font.Colours.TALK
-	var out: Gen5Window = Gen5Window.open(page.top, page.data, SYSTEM_LAYER if _dark else TALK_LAYER, area, letters)
+func _boxed(area: Rect2i, dark: bool = _dark) -> Gen5Window:
+	var letters: Gen5Font.Colours = Gen5Font.Colours.WINDOW if dark else Gen5Font.Colours.TALK
+	var out: Gen5Window = Gen5Window.open(page.top, page.data, SYSTEM_LAYER if dark else TALK_LAYER, area, letters)
 	out.dress_up(page.data, Gen5Window.Edge.SYSTEM)
-	if _dark:
+	if dark:
 		out.glow()
 	return out
 

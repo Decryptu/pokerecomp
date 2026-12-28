@@ -1,8 +1,6 @@
 class_name Gen5SummaryInfo
 extends RefCounted
-
-## The first page of Unova's summary (`p_sta_info.c`): on the touch screen who the Pokémon is, its first
-## trainer and its experience, and on the upper one the notes about where it was met.
+## The first page of Unova's summary (`p_sta_info.c`), with the notes about where the Pokémon was met above.
 
 enum Entry { DEX = 8, NAME = 10, TYPE = 12, TRAINER, NUMBER = 15, EXP = 17, NEXT = 19, UNKNOWN = 22 }
 const LABELS: Array[Array] = [ ## An entry and where it stands.

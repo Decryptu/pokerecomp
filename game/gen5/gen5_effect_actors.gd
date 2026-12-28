@@ -75,7 +75,8 @@ func _put(index: int, members: PackedInt32Array, seen: Vector2i, large: PackedIn
 		return
 	remove(PackedInt32Array([index]))
 	var files: Gen4Files = _machine.view.files
-	var cells := Gen4Cells.from_bytes(files.unpacked(ARCHIVE, members[Part.CHARACTERS]), files.unpacked(ARCHIVE, members[Part.CELLS]), files.unpacked(ARCHIVE, members[Part.MOTION]))
+	var cells := Gen4Cells.from_bytes(files.unpacked(ARCHIVE, members[Part.CHARACTERS]), files.unpacked(ARCHIVE, members[Part.CELLS]),
+		files.unpacked(ARCHIVE, members[Part.MOTION]))
 	var sprite: Gen4Sprite = _machine.view.page.top.sprite(cells.one_row(), 0, seen, PRIORITY)
 	var actor := Actor.new(sprite, Nds2d.palette(files.unpacked(ARCHIVE, members[Part.COLOURS])).slice(0, Gen4Palette.ROW * 4), seen)
 	if large[0] != 0 or large[1] != 0:

@@ -50,7 +50,7 @@ func _write(pad: Gen4Pad) -> void:
 	elif _pen:
 		_press(pad)
 	else:
-		super(pad)
+		_by_keys(pad)
 
 
 func _press(pad: Gen4Pad) -> void:

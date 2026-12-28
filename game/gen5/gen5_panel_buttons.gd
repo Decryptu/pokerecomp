@@ -96,11 +96,9 @@ static func moves(more: Array[int], struggle: bool = false, shift: bool = false)
 	for area: Rect2i in [LEAVE, SHIFT if shift else TURNS[0], TURNS[1]]:
 		out._add(area, MOVE_ROWS[out.rows.size()])
 	var under: int = [BACK, TURN_LEFT, LAST_TURN][more.size()]
+	var ways: Array = [[NOWHERE, 2, NOWHERE, 1], [NOWHERE, 3, 0, NOWHERE], [0, under, NOWHERE, 3], [1, BACK, 2, NOWHERE]]
 	for index: int in MOVES.size():
-		var ways: Array = [index - 2 if index > 1 else NOWHERE, index + 2, index - 1 if index & 1 else NOWHERE, index + 1 if index & 1 == 0 else NOWHERE]
-		if index > 1:
-			ways[Way.DOWN] = under if index == 2 else BACK
-		out._stop(index, [NOWHERE, -TURN_LEFT, NOWHERE, NOWHERE] if struggle else ways)
+		out._stop(index, [NOWHERE, -TURN_LEFT, NOWHERE, NOWHERE] if struggle else ways[index])
 	out._stop(BACK, [0 if struggle else -2 if more.is_empty() else 3, NOWHERE, BACK + more.size() if not more.is_empty() else NOWHERE, NOWHERE])
 	for index: int in more.size():
 		var last: bool = index == more.size() - 1
@@ -119,6 +117,11 @@ static func answers(can_cancel: bool) -> Gen5PanelButtons:
 		out._stop(index, [index - 1 if index > 0 else NOWHERE, 1 - index if index == 0 else NOWHERE, NOWHERE, NOWHERE])
 	out.back = 1 if can_cancel else NOWHERE
 	return out
+
+
+func touched(pad: Gen4Pad) -> int: ## The button that the pen comes down on.
+	var at: int = areas.find_custom(func(area: Rect2i) -> bool: return pad.touched_in(area))
+	return at if at >= 0 else NOWHERE
 
 
 static func in_order(count: int) -> Array[int]: ## The battlers of two sides of [param count] as they are seen, foes first, each side from the left.
@@ -157,7 +160,7 @@ static func reached(count: int, from: int, reach: int) -> Array[int]: ## Everyon
 	return out
 
 
-static func targets(count: int, among: Array[int], one: bool) -> Gen5PanelButtons: ## [param among] as [method in_order] has them: [param one] of them, or all at once.
+static func targets(count: int, among: Array[int], one: bool) -> Gen5PanelButtons: ## [param among] as [method in_order]: one of them, or all.
 	var out := Gen5PanelButtons.new()
 	var order: Array[int] = in_order(count)
 	for battler: int in order.size():

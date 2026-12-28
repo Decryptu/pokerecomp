@@ -55,9 +55,11 @@ func _walk(species: int, from: int) -> void:
 
 func _draw(species: int, row: Dictionary) -> void:
 	for first: int in BOTH:
-		_draw_still(&"pokegra", species * Gen5Pics.FILES + first, Gen5Pics.SHEET, PokeContentArt.art(row, first == 0), PokeContentArt.has_shades(row), Gen5Pics.POKEMON_PIECES)
+		_draw_still(&"pokegra", species * Gen5Pics.FILES + first, Gen5Pics.SHEET, PokeContentArt.art(row, first == 0), PokeContentArt.has_shades(row),
+				Gen5Pics.POKEMON_PIECES)
 	for shiny: int in 2:
-		_laid[[&"pokegra", species * Gen5Pics.FILES + Gen5Pics.PALETTE + shiny]] = _palette.bind(PokeContentArt.colours(row["palette"]["shiny" if shiny == 1 else "normal"]))
+		var colours: PackedInt32Array = PokeContentArt.colours(row["palette"]["shiny" if shiny == 1 else "normal"])
+		_laid[[&"pokegra", species * Gen5Pics.FILES + Gen5Pics.PALETTE + shiny]] = _palette.bind(colours)
 	var first_icon: int = Gen5Pics.ICONS[_family]
 	var chosen: Array = PokeContentArt.icon_inks(row, _files.unpacked(&"poke_icon", 0).slice(COLOURS_AT))
 	(_laid[[&"table/icon_palettes", 0]] as PackedByteArray)[species] = int(chosen[0]) * 0x11

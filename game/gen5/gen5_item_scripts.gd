@@ -22,9 +22,11 @@ static func place(files: Gen4Files, script: int) -> Vector2i: ## The `scr_seq` m
 	return Vector2i(found[0], starts[found[2]] + ITEM_AT) if found[2] < starts.size() else Vector2i(found[0], -1)
 
 
-static func held(files: Gen4Files, script: int) -> Vector2i: ## The item and how many.
+static func held(files: Gen4Files, script: int, sites: Gen4WorldCatalog = null) -> Vector2i: ## The item and how many, as [param sites] has them.
 	var at: Vector2i = place(files, script)
 	var bytes: PackedByteArray = files.member(&"scr_seq", at.x)
+	if sites != null:
+		bytes = sites.patched(at.x, bytes)
 	return Vector2i(bytes.decode_u16(at.y), bytes.decode_u16(at.y + COUNT_AT - ITEM_AT)) if at.y >= 0 and at.y + COUNT_AT <= bytes.size() else Vector2i.ZERO
 
 

@@ -21,8 +21,10 @@ const SCREENS_HERE: Dictionary = {
 	&"menu": {
 		"origin": Vector2i(0, 0), "ways": [[0, 1, 0, 2], [0, 4, 1, 3], [2, 3, 0, 2], [2, 5, 1, 3], [1, 4, 4, 5], [BACK | 3, 5, 4, 5]],
 		"buttons": [
-			[Rect2i(0, 8, 128, 64), Vector2i(0, 1), &"health", Rect2i(-2, 12, 132, 60)], [Rect2i(0, 80, 128, 64), Vector2i(0, 10), &"status", Rect2i(-2, 84, 132, 60)],
-			[Rect2i(128, 8, 128, 64), Vector2i(16, 1), &"balls", Rect2i(126, 12, 132, 60)], [Rect2i(128, 80, 128, 64), Vector2i(16, 10), &"battle", Rect2i(126, 84, 132, 60)],
+			[Rect2i(0, 8, 128, 64), Vector2i(0, 1), &"health", Rect2i(-2, 12, 132, 60)],
+			[Rect2i(0, 80, 128, 64), Vector2i(0, 10), &"status", Rect2i(-2, 84, 132, 60)],
+			[Rect2i(128, 8, 128, 64), Vector2i(16, 1), &"balls", Rect2i(126, 12, 132, 60)],
+			[Rect2i(128, 80, 128, 64), Vector2i(16, 10), &"battle", Rect2i(126, 84, 132, 60)],
 			USE_HERE, CANCEL_HERE,
 		],
 	},
@@ -30,9 +32,12 @@ const SCREENS_HERE: Dictionary = {
 		"origin": Vector2i(32, 0),
 		"ways": [[0, 2, 0, 1], [1, 3, 0, 1], [0, 4, 2, 3], [1, 5, 2, 3], [2, 8, 4, 5], [3, 8, 4, 5], [6, 6, 6, 6], [7, 7, 7, 7], [BACK | 5, 8, 8, 8]],
 		"buttons": [
-			[Rect2i(0, 8, 128, 48), Vector2i(0, 1), &"item", Rect2i(-2, 5, 132, 54)], [Rect2i(128, 8, 128, 48), Vector2i(16, 1), &"item", Rect2i(126, 5, 132, 54)],
-			[Rect2i(0, 56, 128, 48), Vector2i(0, 7), &"item", Rect2i(-2, 53, 132, 54)], [Rect2i(128, 56, 128, 48), Vector2i(16, 7), &"item", Rect2i(126, 53, 132, 54)],
-			[Rect2i(0, 104, 128, 48), Vector2i(0, 13), &"item", Rect2i(-2, 101, 132, 54)], [Rect2i(128, 104, 128, 48), Vector2i(16, 13), &"item", Rect2i(126, 101, 132, 54)],
+			[Rect2i(0, 8, 128, 48), Vector2i(0, 1), &"item", Rect2i(-2, 5, 132, 54)],
+			[Rect2i(128, 8, 128, 48), Vector2i(16, 1), &"item", Rect2i(126, 5, 132, 54)],
+			[Rect2i(0, 56, 128, 48), Vector2i(0, 7), &"item", Rect2i(-2, 53, 132, 54)],
+			[Rect2i(128, 56, 128, 48), Vector2i(16, 7), &"item", Rect2i(126, 53, 132, 54)],
+			[Rect2i(0, 104, 128, 48), Vector2i(0, 13), &"item", Rect2i(-2, 101, 132, 54)],
+			[Rect2i(128, 104, 128, 48), Vector2i(16, 13), &"item", Rect2i(126, 101, 132, 54)],
 			[Rect2i(0, 152, 40, 40), Vector2i(0, 19), &"previous"], [Rect2i(40, 152, 40, 40), Vector2i(5, 19), &"next"], CANCEL_HERE,
 		],
 	},

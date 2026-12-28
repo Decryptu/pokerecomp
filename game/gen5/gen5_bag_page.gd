@@ -1,12 +1,6 @@
 class_name Gen5BagPage
 extends Gen4BagFlow
-
-## Unova's bag (`bag_item_menu.c`), for the field menu, for a Pokémon to hold something, for a shop's
-## sale and for scripts. The sequels sort by four orders and set items aside in the Free Space.
-##
-## [param how] has the `mode`, `cycling`, `dowsing`, `limited`, `use` (an item to 0 when the place lets it be used, 1 not with
-## company, 2 not here) and `party`, for the page of the party. It answers as [method Gen4BagFlow._leave_with] says, and
-## `{"action": &"closed"}` for X, which leaves the menu of the field as well.
+## Unova's bag (`bag_item_menu.c`). [param how] has `mode`, `cycling`, `dowsing`, `limited`, `use` and `party`; X answers `{"action": &"closed"}`.
 
 const BANK: Array[int] = [3, 6]
 const POCKET_NAMES: Array[int] = [55, 65]
@@ -113,9 +107,6 @@ func _slide_in(_pad: Gen4Pad) -> void:
 		_doing = _list
 
 
-# The place in each pocket.
-
-
 func _remember() -> void:
 	_memory["pocket"] = pocket
 	(_memory.get_or_add("places", {}) as Dictionary)[str(pockets[pocket])] = [row, scroll]
@@ -161,9 +152,6 @@ func _with_pen(on: bool) -> void:
 	if _pen_used != on:
 		_pen_used = on
 		_show_item()
-
-
-# The list.
 
 
 func _list(pad: Gen4Pad) -> void:
@@ -307,9 +295,6 @@ func _slide_rail(pad: Gen4Pad) -> bool:
 	return true
 
 
-# The Y button's menu.
-
-
 func _can_register() -> bool:
 	return mode == Gen4BagRules.Mode.FIELD
 
@@ -334,9 +319,6 @@ func _toggle(number: int) -> void:
 	Gen5Shortcuts.put(state, shortcut, not Gen5Shortcuts.has(state, shortcut))
 	sound(MARK_SOUND)
 	view.show_list(rows, scroll, self)
-
-
-# Moving an item.
 
 
 func _start_moving() -> void:
@@ -388,9 +370,6 @@ func _drop() -> void:
 	_show_moving(false)
 	_refresh()
 	_doing = _list
-
-
-# An item's menu.
 
 
 func _pick() -> void:
@@ -505,9 +484,6 @@ func _set_aside(on: bool) -> void:
 	_tell(Gen4Text.filled(texts[Line.SET_ASIDE if on else Line.RETURNED], {0: names[home], 1: _name(several)}), _back_to_list)
 
 
-# Using.
-
-
 func _use() -> void:
 	var refused: int = int((how["use"] as Callable).call(item)) if how.has("use") and item in Gen5Bag.IN_FIELD else 0
 	var use: int = int(data.item(item)["field_use"])
@@ -552,9 +528,6 @@ func _party_page(request: Dictionary) -> Gen4Page:
 func _come_back() -> void:
 	_quiet(false)
 	_appear(top, bottom)
-
-
-# What is said, and the answers.
 
 
 func _message_box() -> Gen4Window:
@@ -625,9 +598,6 @@ func _back_to_list() -> void:
 	_doing = _list
 
 
-# Sorting, and what the Free Space shows.
-
-
 func _can_sort() -> bool:
 	if pockets[pocket] == Gen5Bag.Pocket.FREE_SPACE:
 		return Gen5Bag.aside_from(data, state).size() > 1 or only != Gen5Bag.ALL
@@ -696,9 +666,6 @@ func _show_kind(chosen: int) -> void:
 	_begin_again()
 	var name_of_kind: String = names[chosen] if chosen != Gen5Bag.ALL else ""
 	_tell(Gen4Text.filled(texts[Line.FOUND if chosen == Gen5Bag.ALL else Line.FOUND_FOR], {0: name_of_kind, 1: str(rows.size())}), _back_to_list)
-
-
-# How many.
 
 
 func _begin_trash() -> void:

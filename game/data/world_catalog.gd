@@ -141,8 +141,8 @@ static func _empty(data: GameData) -> Gen2WorldCatalog:
 	var out: Gen2WorldCatalog = Gen2WorldCatalog.new()
 	if data != null and data.generation == RomRegistry.GEN3:
 		out = Gen3WorldCatalog.new()
-	elif data != null and data.generation == RomRegistry.GEN4:
-		out = Gen4Code.of(&"gen4/gen4_world_catalog").new()
+	elif data != null and data.generation >= RomRegistry.GEN4:
+		out = Gen4Code.part(&"world_catalog", data.generation).new()
 	out._data = data
 	return out
 

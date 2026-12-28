@@ -229,5 +229,4 @@ func get_game_get_my_city(_values: PackedInt32Array) -> int:
 
 
 func cmd_call_unova_link_key_unlock(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool:
-	Gen5Keys.win(state, values[0] as Gen5Keys.Kind)
-	return ask({"kind": "screen", "screen": "unova_link", "mode": "key", "key": values[0]})
+	return ask({"kind": "screen", "screen": "unova_link", "key": values[0]})

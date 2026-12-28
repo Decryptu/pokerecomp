@@ -94,12 +94,17 @@ static func read(kept_text: Variant) -> Gen4Mail:
 
 
 static func keep(game: StringName, raw: PackedByteArray) -> String: ## Bytes of a save, as they are.
-	return "" if raw == Gen4Mail.new(game).bytes() else raw.hex_encode()
+	return "" if raw == _blank(game) else raw.hex_encode()
 
 
 static func raw_of(game: StringName, kept_text: String) -> PackedByteArray: ## The other way.
 	var raw: PackedByteArray = kept_text.hex_decode()
-	return raw if raw.size() == SIZE else Gen4Mail.new(game).bytes()
+	return raw if raw.size() == SIZE else _blank(game)
+
+
+static func _blank(game: StringName) -> PackedByteArray:
+	var kind: GDScript = Gen4Code.of(&"gen5/gen5_mail") if RomRegistry.generation_for(game) == RomRegistry.GEN5 else Gen4Mail
+	return kind.new(game).bytes()
 
 
 func bytes() -> PackedByteArray:

@@ -9,13 +9,14 @@ const FILES: Dictionary[StringName, Dictionary] = { ## By family and number, as 
 		17: &"gate", 18: &"gate", 19: &"gate", 20: &"gate", 21: &"gate", 22: &"gate", 23: &"gate", 24: &"gate", 25: &"stones", 26: &"stones",
 		27: &"stones", 28: &"statue", 29: &"lift", 30: &"gate", 31: &"updraft", 32: &"subway", 33: &"subway", 34: &"subway", 35: &"subway",
 		36: &"subway", 37: &"subway", 38: &"subway", 39: &"subway", 40: &"subway", 41: &"gate", 42: &"gate", 43: &"gate", 44: &"gate",
-		45: &"vehicles", 46: &"apparition", 47: &"apparition", 48: &"apparition", 51: &"subway", 52: &"liberty", 53: &"dragon_stone", 54: &"nuvema",
+		45: &"vehicles", 46: &"apparition", 47: &"apparition", 48: &"apparition", 49: &"entralink", 51: &"subway", 52: &"liberty", 53: &"dragon_stone",
+		54: &"nuvema",
 	},
 	Gen5Layout.SECOND: {
 		1: &"skyarrow", 2: &"nimbasa", 5: &"mistralton_wind", 6: &"castelia", 7: &"driftveil", 8: &"driftveil_lift", 9: &"icirrus", 10: &"dragons",
 		11: &"trains", 12: &"gate", 13: &"stones", 14: &"statue", 15: &"lift", 16: &"subway", 17: &"subway", 18: &"subway", 19: &"subway",
 		20: &"subway", 21: &"subway", 22: &"subway", 23: &"subway", 24: &"subway", 25: &"vehicles", 26: &"apparition", 27: &"apparition",
-		28: &"apparition", 31: &"subway", 32: &"nuvema", 35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal",
+		28: &"apparition", 29: &"entralink", 31: &"subway", 32: &"nuvema", 35: &"tower", 36: &"stadium", 37: &"virbank", 38: &"humilau", 39: &"shauntal",
 		40: &"grimsley", 41: &"marshal", 42: &"caitlin", 43: &"frigate", 44: &"badges", 45: &"deck", 46: &"champion", 47: &"frigate_gates",
 		48: &"coaster", 49: &"posters", 50: &"marine", 52: &"chasm", 53: &"aspertia", 54: &"humilau_sea", 55: &"ruins", 56: &"league_center",
 		57: &"apparition", 58: &"dragon_stone",
@@ -50,6 +51,7 @@ var number: int = -1
 var haze: Dictionary = {} ## `{offset, slope, table, colour}`, the last two if it has them: a fog of its own, empty for the zone's.
 var covers: Array[Transform3D] = [] ## Squares of two by two, hardly seen, that take the fog off all behind them.
 var glow: int = -1 ## A colour that all the light turns to, once the place is seen.
+var mirrored_by: int = 1 ## The lights, a bit for each, that people have in a shining floor (`FieldActorSystem_SetReflectLights`).
 var _clearing: Dictionary = {} ## `{from, to, frame, frames}`: a fog that becomes another.
 var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []

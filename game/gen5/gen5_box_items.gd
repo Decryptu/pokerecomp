@@ -1,8 +1,6 @@
 class_name Gen5BoxItems
 extends RefCounted
-
-## What the menus of Unova's box screen do about the item that a Pokémon holds: taking it, putting it
-## in the bag, giving another from there.
+## What the menus of Unova's box screen do about the item that a Pokémon holds.
 
 const Word := Gen5BoxPanels.Word
 const Line := Gen5BoxPage.Line

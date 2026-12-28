@@ -1,14 +1,15 @@
 class_name Gen5SummaryMemo
 extends RefCounted
-
-## The notes of Unova's summary: a Pokémon's nature, where and when it was met, and what its best
-## individual value makes of it; of an Egg, how soon it will hatch (`PokemonStatusInfo_PrintMemo`).
+## The notes of Unova's summary (`PokemonStatusInfo_PrintMemo`).
 
 enum Entry {
 	MET = 25, TRADED = 27, HATCHED = 29, GIFT_HATCHED = 31, FATEFUL = 33, FATEFUL_HATCHED = 35, ARRIVED = 41, TRAVELLED = 43, FATEFUL_ARRIVED = 45,
 	FATEFUL_TRAVELLED = 47, EVENT = 49, OF_N = 53,
 } ## The player's own have the first of two, but for the last two.
-enum Place { TRANSFER = 30001, TRADE = 30002, KANTO = 30004, JOHTO, HOENN, SINNOH, FAR_AWAY, NOWHERE, EVENT, EVENT_END = 30013, DREAM_RADAR = 30015, GIVERS = 60000 }
+enum Place {
+	TRANSFER = 30001, TRADE = 30002, KANTO = 30004, JOHTO, HOENN, SINNOH, FAR_AWAY, NOWHERE, EVENT,
+	EVENT_END = 30013, DREAM_RADAR = 30015, GIVERS = 60000,
+}
 const CHARACTER: Dictionary[StringName, int] = {Gen5Layout.FIRST: 53, Gen5Layout.SECOND: 54}
 const EGG_AFTER: int = 30 ## From there, the four entries of Eggs, then the four of what they do.
 const PLACES: Array = [[60001, &"giver_places"], [40001, &"event_places"], [30001, &"special_places"], [0, &"locations"]] ## The first number of each bank.

@@ -1,8 +1,6 @@
 class_name Gen5PokedexEntry
 extends RefCounted
-
-## What the Pokédex says of a Pokémon, on one screen (`zukan_info.c`): its picture, footprint, types,
-## name, number, kind, height, weight and description, in the game's own language or in one it was met in.
+## What the Pokédex says of a Pokémon (`zukan_info.c`), in the game's own language or in one it was met in.
 
 enum { BACK, BAR, MIDDLE, FRONT } ## Backgrounds.
 enum Language { JAPANESE, FRENCH, GERMAN, ITALIAN, SPANISH, KOREAN, OWN }
@@ -10,7 +8,7 @@ enum About { ENTRY, HEIGHT, NAME, KIND, WEIGHT }
 const OWN_BANKS: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [236, 245, -1, 260, 268], Gen5Layout.SECOND: [442, 451, -1, 464, 471]}
 const OF_WHITE: int = 235 ## Its own entries, beside Black's.
 const BANKS: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [237, 246, 253, 261, 269], Gen5Layout.SECOND: [444, 452, 458, 465, 472]}
-const LANGUAGE_BANKS: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [4, 1, 2, 3, 6, 5], Gen5Layout.SECOND: [0, 1, 2, 3, 5, 4]} ## From those, by [enum Language];
+const LANGUAGE_BANKS: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [4, 1, 2, 3, 6, 5], Gen5Layout.SECOND: [0, 1, 2, 3, 5, 4]} ## By [enum Language];
 const JAPANESE: int = 490 ## in the sequels one bank each, all together.
 const WIDE_DIGITS: int = 0xFF10
 const NUMBER_LINE: int = 9
@@ -115,7 +113,7 @@ func _picture(mon: Dictionary) -> void:
 	_sprites.append(figure)
 
 
-static func stand(page: Gen4Page, mon: Dictionary, at: Vector2i, screen: Gen4Surface = page.top) -> Gen4Sprite: ## Its picture, in the first row of the sprites' colours.
+static func stand(page: Gen4Page, mon: Dictionary, at: Vector2i, screen: Gen4Surface = page.top) -> Gen4Sprite: ## In the first row of colours.
 	var still: Array = Gen5Pics.still(page.data, mon)
 	screen.sprite_colours.put(still[1], 0, Gen4Palette.ROW)
 	var out: Gen4Sprite = screen.sprite(still[0], 0, at)
@@ -168,8 +166,6 @@ func _badge(caught: bool) -> void:
 				_screen.layer(MIDDLE).put_entry(to.x, to.y, tile.y * SHEET + tile.x)
 
 
-# --- What is written ----------------------------------------------------------------------------------------
-
 func _line(about: About, number: int, language: Language) -> String:
 	if number >= Gen5Added.FIRST:
 		return _of_mod(about, _page.data.species(number))
@@ -216,4 +212,5 @@ func _write(species: int, form: int, caught: bool, language: Language) -> void:
 	_windows[1].write_right(font, _line(About.HEIGHT, known, language), ends.x - int(language == Language.JAPANESE), 4)
 	_windows[1].write_right(font, _line(About.WEIGHT, known, language), ends.y, 20)
 	_windows[2].colours(TEXT_INK.x, TEXT_INK.y, 0)
-	_windows[2].write(font, _line(About.ENTRY, known if own or not caught else species, language), TEXT_X[_page.family] if own or language not in [Language.JAPANESE, Language.KOREAN] else 4, 5)
+	var left: int = TEXT_X[_page.family] if own or language not in [Language.JAPANESE, Language.KOREAN] else 4
+	_windows[2].write(font, _line(About.ENTRY, known if own or not caught else species, language), left, 5)

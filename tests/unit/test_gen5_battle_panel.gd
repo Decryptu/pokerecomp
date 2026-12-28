@@ -23,6 +23,12 @@ func test_the_far_side_of_three_is_out_of_reach() -> void:
 	assert_eq(Gen5PanelButtons.reached(2, 0, Gen5PanelButtons.Reach.USER), [0] as Array[int])
 
 
+func test_nothing_is_chosen_before_the_pen_comes_down() -> void:
+	var buttons: Gen5PanelButtons = Gen5PanelButtons.command(false)
+	assert_eq(buttons.touched(Gen4Pad.new()), Gen5PanelButtons.NOWHERE)
+	assert_eq(buttons.touched(Gen4Pad.new().step([], [], buttons.areas[Gen5PanelButtons.BAG].get_center())), Gen5PanelButtons.BAG)
+
+
 func test_all_at_once_are_one_button() -> void:
 	var foes: Array[int] = [3, 1]
 	var buttons: Gen5PanelButtons = Gen5PanelButtons.targets(2, foes, false)

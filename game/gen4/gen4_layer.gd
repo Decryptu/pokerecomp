@@ -5,6 +5,7 @@ extends Node2D
 ## changes in play, and it is all that is sent again when it does.
 
 const ATLAS: int = 32 ## Tiles across the texture.
+const SPOT: String = "ivec2 spot = ivec2(floor(at)) + scroll;" ## Of [constant SHADER], for what moves its lines.
 const SHADER: String = """
 shader_type canvas_item;
 render_mode unshaded;
@@ -31,8 +32,8 @@ void vertex() {
 
 void fragment() {
 	ivec2 whole = area * 8;
-	ivec2 spot = ivec2(floor(at));
-	spot += scroll - spot % grain;
+	""" + SPOT + """
+	spot -= ivec2(floor(at)) % grain;
 	spot = ((spot % whole) + whole) % whole;
 	vec4 entry = texelFetch(map, spot / 8, 0);
 	int low = int(entry.r * 255.0 + 0.5);
@@ -160,9 +161,13 @@ func load_tiles(files: Gen4Files, archive: StringName, member: int, first: int =
 	put_tiles(source["pixels"], first)
 
 
-func load_map(files: Gen4Files, archive: StringName, member: int) -> void: ## `Graphics_LoadTilemapToBgLayer`: the file copied over the map as it stands.
+## `Graphics_LoadTilemapToBgLayer`: the file copied over the map as it stands, for tiles that begin at [param first].
+func load_map(files: Gen4Files, archive: StringName, member: int, first: int = 0) -> void:
 	var source: Dictionary = Nds2d.screen(files.unpacked(archive, member))
-	put_map(source["entries"], int(source["width"]))
+	var tiles: PackedInt32Array = source["entries"]
+	for index: int in tiles.size() if first > 0 else 0:
+		tiles[index] += first
+	put_map(tiles, int(source["width"]))
 
 
 func put_map(source: PackedInt32Array, across: int) -> void: ## Maps wider than 32 tiles are stored one 32 by 32 block after another.

@@ -409,7 +409,8 @@ func do_avenue_set_own_value(values: PackedInt32Array) -> void:
 			if street() != null and street().outside():
 				street().line_up()
 		Own.BUBBLES:
-			field.put({"kind": "avenue_bubbles", "on": value != 0})
+			if street() != null and street().outside():
+				street().words.cheer(value != 0)
 		Own.TARGET:
 			host.target = field.actor(value)
 

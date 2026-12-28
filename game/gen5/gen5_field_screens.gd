@@ -74,6 +74,9 @@ func _push(shown: Gen4Page, told: Callable) -> void:
 	var page: Gen5FieldPage = _page()
 	page.open(shown, func(result: Dictionary) -> void:
 		var answer: Variant = told.call(result) if told.is_valid() else null
+		if answer is Gen4Page: ## Another follows.
+			_push(answer, told)
+			return
 		if _lights:
 			page.field.fade(false)
 		page.answer(answer))
@@ -168,6 +171,31 @@ func _show_hatch(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5HatchPage.new(page.data, page.state, row["egg"], row["mon"]))
 
 
+func _show_trade(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5TradePage.new(page.data, row["given"], row["got"], String(row["trainer"])))
+
+
+func _show_unova_link(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5KeyPage.new(page.data, page.state, int(row["key"]) as Gen5Keys.Kind))
+
+
+func _show_remember(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var mon: Dictionary = page.state.party[int(row["slot"])]
+	_show(func() -> Gen4Page: return Gen5ReminderPage.new(page.data, page.state, mon, Gen5Mon.relearner_moves(page.data, mon)),
+			func(result: Dictionary) -> int: return int(not result["learned"]))
+
+
+func _show_forget(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var how: Dictionary = {"at": row["slot"], "page": 1, "locked": true, "move": row["move"]}
+	_show(func() -> Gen4Page: return Gen5SummaryPage.new(page.data, page.state, how), func(result: Dictionary) -> Array:
+		var slot: int = int(result.get("slot", -1))
+		return [1, slot] if slot >= 0 else [0, 0])
+
+
 func _show_party(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	if row["mode"] == "enter":
@@ -223,6 +251,15 @@ func _show_xtransceiver(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5CallPage.new(field, true, other) if call < 0 else Gen5XtransceiverPage.new(field, call, other))
 
 
+func _show_words(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	var how: Dictionary = {"many": row["many"]}
+	if how["many"] == 0:
+		how["sentence"] = Gen5Sentence.kept(page.data, page.state, str(row["about"]))
+	_show(func() -> Gen4Page: return Gen5WordsPage.new(page.data, page.state, how), func(result: Dictionary) -> Variant:
+		return (result["sentence"] as Gen5Sentence).row() if result.has("sentence") else result.get("words"))
+
+
 func _show_diploma(row: Dictionary, is_national: bool = false) -> void: ## With a value it was given before.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5DiplomaPage.new(page.data, page.state, is_national, int(row["value"]) == 0))
@@ -276,6 +313,32 @@ func _show_records(row: Dictionary) -> void:
 func _show_subway_records(_row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5SubwayRecordsPage.new(page.data))
+
+
+func _show_studio_films(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmBookPage.new(page.data, page.state, row["films"], row["shot"]),
+		func(result: Dictionary) -> Variant: return result.get("film"))
+
+
+func _show_studio_records(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmRecordsPage.new(page.data, page.state),
+		func(result: Dictionary) -> Variant: return result.get("films"))
+
+
+func _show_studio_theater(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmTheaterPage.new(page.data, page.state, row["shown"], row["replace"]),
+		func(result: Dictionary) -> Variant: return result.get("slot"))
+
+
+func _show_film(row: Dictionary) -> void:
+	var film := Gen5FilmShow.new(_page().field, row)
+	_show(func() -> Gen4Page: return film.title(), func(result: Dictionary) -> Variant: return film.next(result))
 
 
 func _show_dress_up(row: Dictionary) -> void:

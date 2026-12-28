@@ -1,12 +1,13 @@
 class_name Gen5PokedexSearchPage
 extends Gen5PokedexScreen
-
-## The Pokédex's search (`zknsearch_main.c`): five things to ask for, each with a list to choose from.
-## It answers `{"to": &"found", "found": species}`, `{"to": &"list"}` or `{"to": &"closed"}`.
+## The Pokédex's search (`zknsearch_main.c`). It answers `{"to": &"found", "found": species}`, or `to` alone: `&"list"`, `&"closed"`.
 
 const BANK: Array[int] = [277, 479]
 enum Entry { ORDER, NAME, TYPE, COLOUR, SHAPE, START, RESET } ## The first five are [enum Gen5PokedexSearch.About]'s.
-enum Line { ASK = 1, FOUND = 9, NOTHING, SEARCHING, ORDER, REGIONAL = 17, NATIONAL, START = 20, ORDERS = 25, NO_TYPE = 48, SLASH, LETTERS = 51, NO_NAME = 95, COLOURS }
+enum Line {
+	ASK = 1, FOUND = 9, NOTHING, SEARCHING, ORDER, REGIONAL = 17, NATIONAL, START = 20, ORDERS = 25, NO_TYPE = 48, SLASH, LETTERS = 51,
+	NO_NAME = 95, COLOURS,
+}
 const ASK_FOR: Array[int] = [4, 5, 6, 8, 7]
 const TYPES: Array[int] = [42, 34, 44, 40, 38, 32, 47, 37, 43, 45, 46, 35, 39, 33, 36, 41, 31]
 const TILES: int = 83
@@ -108,8 +109,6 @@ func _open_bottom() -> void:
 		var map: Dictionary = Nds2d.screen(files.unpacked(ARCHIVE, member(ROW_MAPS[kind])))
 		_row_images.append(Gen5Window.tiled(tiles, map["entries"], Vector2i(16, HEIGHTS[kind])))
 
-
-# --- The five -----------------------------------------------------------------------------------------------
 
 func _open_main() -> void:
 	_clear()
@@ -295,8 +294,6 @@ func _do(entry: Entry) -> void:
 			_close_choices()
 
 
-# --- A list to choose from ----------------------------------------------------------------------------------
-
 func _open_choices(key: int) -> void:
 	var tall: int = int(key == Entry.SHAPE)
 	_clear()
@@ -443,8 +440,6 @@ func _turn(arrow: Gen5TouchBar.Round) -> void:
 		bar.step(pad)
 		_show_arrows()
 
-
-# --- The search ---------------------------------------------------------------------------------------------
 
 func _search() -> void:
 	var map: Dictionary = Nds2d.screen(files.unpacked(ARCHIVE, member(93)))

@@ -4,6 +4,7 @@ extends RefCounted
 ## comes to the front in two jumps, where its kind and its name are told.
 
 const SPECIES: Array[int] = [495, 498, 501] ## Snivy, Tepig and Oshawott.
+const TYPES: Array[int] = [Gen5Names.Type.GRASS, Gen5Names.Type.FIRE, Gen5Names.Type.WATER] ## That the texts tell.
 const NONE: int = -1
 const COLOURS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(2, 3), Vector2i(4, 5)] ## Members: lit, and in the dark.
 const TILES: int = 12
@@ -30,6 +31,7 @@ var _far: Array[Gen4Sprite] = []
 var _near: Array[Gen4Sprite] = []
 var _lit: Array[PackedByteArray] = []
 var _dark: Array[PackedByteArray] = []
+var _sizes: Array[int] = [] ## A changed starter has only its small picture.
 var _shade: Array[int] = [LEVELS, LEVELS, LEVELS]
 var _frame: int = 0
 var _shown: int = 0
@@ -39,6 +41,10 @@ var _ground_from: PackedByteArray
 var _ground_level: int = LEVELS
 
 
+static func species(data: GameData, index: int) -> int:
+	return int(Gen4WorldCatalog.starter(data, SPECIES[index]).get("species", SPECIES[index]))
+
+
 func _init(surface: Gen4Surface, data: GameData) -> void:
 	var files: Gen4Files = data.gen4_files()
 	_surface = surface
@@ -46,11 +52,14 @@ func _init(surface: Gen4Surface, data: GameData) -> void:
 		_grounds.append(_row(files, member, GROUND_ROWS.x, GROUND_ROWS.y))
 	surface.colours.put(_grounds[_ground], GROUND_ROWS.x * Gen4Palette.ROW)
 	for index: int in SPECIES.size():
-		_lit.append(_row(files, COLOURS[index].x, 0, 1))
-		_dark.append(_row(files, COLOURS[index].y, 0, 1))
+		var picture: Array = Gen5Pics.still_of(data, species(data, index))
+		var usual: bool = species(data, index) == SPECIES[index]
+		_lit.append(_row(files, COLOURS[index].x, 0, 1) if usual else picture[1])
+		_dark.append(_row(files, COLOURS[index].y, 0, 1) if usual else _darkened(picture[1]))
 		surface.sprite_colours.put(_dark[index], index * Gen4Palette.ROW)
-		var still: Gen4Sprite = surface.sprite(Gen5Pics.still_of(data, SPECIES[index])[0], 0, Vector2i(PLACES[index][0]), BEHIND, 2)
-		var cells: Gen4Cells = Gen4Cells.open(files, Gen5StarterPage.ARCHIVE, TILES + index, CELLS + index, MOTIONS + index)
+		var still: Gen4Sprite = surface.sprite(picture[0], 0, Vector2i(PLACES[index][0]), BEHIND, 2)
+		var cells: Gen4Cells = Gen4Cells.open(files, Gen5StarterPage.ARCHIVE, TILES + index, CELLS + index, MOTIONS + index) if usual else picture[0]
+		_sizes.append(1 if usual else 2)
 		var moving: Gen4Sprite = surface.sprite(cells, 0, Vector2i(PLACES[index][0]), BEHIND, 2)
 		for sprite: Gen4Sprite in [still, moving]:
 			sprite.row = index
@@ -113,9 +122,17 @@ func step(frames: int) -> void:
 		_far[picked].visible = false
 		_near[picked].visible = true
 		_place(_near[picked], PLACES[picked], mini(_frame, WAY))
+		_near[picked].enlarged *= _sizes[picked]
 		arrived = _frame == WAY
 		_near[picked].z_index = Gen4Surface.depth(AHEAD if arrived else BEHIND, 0)
 		_frame = _frame + frames if arrived or _frame + frames > WAY + 1 else mini(_frame + frames, WAY)
+
+
+static func _darkened(colours: PackedByteArray) -> PackedByteArray: ## An eighth, as the cartridge's own three.
+	var black: PackedByteArray = colours.duplicate()
+	for index: int in black.size():
+		black[index] = 255 if index % 4 == 3 else 0
+	return _between(colours, black, LEVELS - LEVELS / 8)
 
 
 static func _between(from: PackedByteArray, to: PackedByteArray, sixteenths: int) -> PackedByteArray:

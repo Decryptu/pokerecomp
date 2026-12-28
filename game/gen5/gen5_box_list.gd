@@ -1,8 +1,6 @@
 class_name Gen5BoxList
 extends RefCounted
-
-## The boxes beside the open one: six small pictures of them, four and what comes after either way,
-## with how many Pokémon each holds, and the name of the one that the hand is on.
+## The boxes beside the open one: six small pictures of them, and the name of the one that the hand is on.
 
 const ARCHIVE: StringName = &"box"
 const THUMB: int = 32

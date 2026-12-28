@@ -1,5 +1,5 @@
 class_name Gen4WordsGroups
-extends RefCounted
+extends Gen4WordsSheet
 ## The kinds of words and, right of them on the same background, the letters words begin with (`categories.c`,
 ## `abc_mode.c`). One that no word was learnt of is grey.
 
@@ -10,9 +10,6 @@ const UNKNOWN: int = 12 ## Of the texts, after the kinds.
 const CANCEL_NAME: int = 13
 const CANCEL: int = -1 ## Of [member at].
 const LAYER: int = 1
-const ROWS: int = 14
-const ROW: int = 11
-const PAPER: int = 15
 const KINDS_ACROSS: int = 3
 const KINDS_AT := Vector2i(1, 9)
 const KIND := Vector2i(9, 2)
@@ -22,8 +19,6 @@ const LAST: int = 26 ## The letter that is none, under the last column.
 const LETTER_APART: int = 16
 const CANCEL_SIZE := Vector2i(8, 2)
 const SIDES: Array[int] = [-4, 252] ## Of the background, across, by [enum Mode].
-const SHADE: int = 10 ## Sixteenths, while something else is chosen from.
-const CLEAR: int = 16
 const KIND_CURSOR: int = 4
 const LETTER_CURSOR: int = 6
 const CANCEL_CURSOR: int = 16
@@ -41,9 +36,6 @@ var mode: int = Mode.KINDS
 var at: int = 0
 var _data: GameData
 var _words: Gen4Words
-var _layer: Gen4Layer
-var _colours := Gen4Palette.new()
-var _unshaded: PackedByteArray
 var _cursor: Gen4Sprite
 var _left: int = 0 ## What the cursor went to [constant CANCEL] from.
 
@@ -53,10 +45,7 @@ func _init(data: GameData, surface: Gen4Surface, cells: Gen4Cells, words: Gen4Wo
 	_words = words
 	_place()
 	var archive: StringName = Gen4WordsPage.ARCHIVES[Gen4Layout.family(data.id)]
-	_colours.load(data.gen4_files(), archive, Gen4WordsPage.Member.COLOURS, 0, ROWS)
-	_unshaded = _colours.bytes.duplicate()
-	_layer = surface.layer(LAYER)
-	_layer.palette = _colours
+	_open(surface.layer(LAYER), data.gen4_files(), archive, Gen4WordsPage.Member.COLOURS)
 	_layer.resize(64, 32)
 	_layer.load_tiles(data.gen4_files(), archive, Gen4WordsPage.Member.KINDS_TILES)
 	_layer.load_map(data.gen4_files(), archive, Gen4WordsPage.Member.KINDS)
@@ -71,19 +60,6 @@ func _init(data: GameData, surface: Gen4Surface, cells: Gen4Cells, words: Gen4Wo
 
 func _place() -> void: ## Where a region has things elsewhere.
 	pass
-
-
-func _window(size: Vector2i) -> Gen4Window:
-	var out := Gen4Window.new(size)
-	out.fill(PAPER)
-	return out
-
-
-func _put(window: Gen4Window, to: Vector2i) -> void: ## Into the background's own tiles, which scroll with it.
-	var first: int = _layer.tiles.size() / Nds2d.TILE_PIXELS
-	_layer.put_tiles(Nds2d.image_to_tiles(window.pixels), first)
-	_layer.fill(Rect2i(to, window.tiles), first | ROW << 12, window.tiles.x)
-	window.free()
 
 
 func _ink(window: Gen4Window, known: bool) -> void:
@@ -189,20 +165,6 @@ func leave() -> void:
 # What moves, by ticks of a sixtieth of a second.
 
 
-func shade(sixteenths: int) -> void: ## `G2_SetBlendBrightness`
-	_layer.mix(CLEAR, 0)
-	_colours.dim(0, ROWS * Gen4Palette.ROW, sixteenths, _unshaded)
-	_colours.flush()
-
-
-func light_up(tick: int) -> void: ## In 16.
-	shade(SHADE - SHADE * tick / 16)
-
-
-func darken(tick: int) -> void:
-	shade((SHADE * tick + 15) / 16)
-
-
 func rise(tick: int) -> void: ## In 6.
 	_layer.scroll.y = low + (high - low) * tick / 6
 
@@ -213,16 +175,3 @@ func sink(tick: int) -> void:
 
 func slide(tick: int) -> void: ## In 16, to the side of [member mode].
 	_layer.scroll.x = SIDES[mode] + (SIDES[1 - mode] - SIDES[mode]) * (16 - tick) / 16
-
-
-func fade_out(tick: int) -> void: ## In 12, like [method fade_in].
-	_blend(Gen4WordsList.FULL - tick * 10)
-
-
-func fade_in(tick: int) -> void:
-	_blend(tick * 10)
-
-
-func _blend(eighths: int) -> void:
-	_layer.visible = eighths > Gen4WordsList.GONE
-	_layer.mix(eighths >> 3, CLEAR - (eighths >> 3))

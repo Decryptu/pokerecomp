@@ -229,9 +229,9 @@ func start() -> void: ## `EventFunfestMission_Callback`: a task of the stone's s
 			_field.state.set_flag(DISGUISES.x + flag, false)
 	_field.put({"kind": "fanfare", "id": FANFARE})
 	await _field.ask({"kind": "screen", "screen": "mission", "lines": summary(), "mission": on})
-	_field.put({"kind": "mission_effect", "leaving": false})
+	(_field.puzzle as Gen5FieldPuzzleEntralink).start_mission()
 	await _field.wait(START_WAIT)
-	_field.put({"kind": "mission_effect", "leaving": true})
+	(_field.puzzle as Gen5FieldPuzzleEntralink).leave_mission()
 	await _field.wait(LEAVE_WAIT)
 	_field.music.mission = true
 	await Gen5Entralink.leave(_field)

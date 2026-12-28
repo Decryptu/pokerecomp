@@ -1,8 +1,6 @@
 class_name Gen5PokedexFigure
 extends RefCounted
-
-## A Pokémon on the page of its forms, in one of its looks: its front and its back, which hold still until
-## they are told to move, and then do it twice.
+## A Pokémon on the page of its forms: its front and its back, still until they are told to move, and then twice.
 
 const ROUNDS: int = 2
 const DOTS: float = 96.0 / (70.0 * 0.36397) ## That a unit of the scene takes on the screen, 70 of them away under an angle of 40 degrees.

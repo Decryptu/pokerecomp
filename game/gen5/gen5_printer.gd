@@ -1,8 +1,6 @@
 class_name Gen5Printer
 extends Gen4Printer
-
-## Generation 5's print stream: [member speed] is the option's number, a negative wait draws that
-## many characters a step, and a break either scrolls one line or empties the window.
+## Generation 5's print stream: [member speed] is the option's number; below 0 it draws that many characters a step.
 
 const WAITS: Array[int] = [3, 1, -2, -4, 6] ## Slow, mid and fast, then what a text itself can ask for.
 const FAST: int = 2

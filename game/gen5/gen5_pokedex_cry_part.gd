@@ -1,8 +1,6 @@
 class_name Gen5PokedexCryPart
 extends Gen5PokedexPart
-
-## The page with a Pokémon's cry (`zukan_detail_voice.c`): it stretches as it cries, and the wave of the
-## cry goes by with the time it takes, while the music is silent.
+## The page with a Pokémon's cry (`zukan_detail_voice.c`): it stretches as it cries, and the wave goes by.
 
 const FRAME := Vector3i(1, 11, 43) ## Colours, tiles and map of what is around the wave.
 const FRAME_COLOURS: int = 5

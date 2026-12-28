@@ -1,8 +1,6 @@
 class_name Gen5PokedexDetailsPage
 extends Gen5PokedexScreen
-
-## The pages about one Pokémon of the Pokédex (`zukan_detail.c`): its entry, where it lives, its cry and
-## its forms. It answers `{"to": &"back" | &"closed" | &"place", "species": number, "page": the last one}`.
+## The pages about one Pokémon (`zukan_detail.c`). It answers `{"to": &"back" | &"closed" | &"place", "species", "page"}`.
 
 const TITLE_MAP := Vector3i(4, 14, 38) ## Colours, tiles and map.
 const TITLE_ROWS: Array[int] = [0, 2, 1, 3]
@@ -31,7 +29,9 @@ var _lit: Array[PackedByteArray] = [] ## Colours as they are in full light.
 
 
 ## [param species] is what the arrows go through, beginning with number [param first] of it.
-func _init(game_data: GameData, game_state: Gen4State, species: Array[int], first: int, opened: Gen5PokedexTabs.Page = Gen5PokedexTabs.Page.INFO, of_habitat: bool = false) -> void:
+func _init(
+		game_data: GameData, game_state: Gen4State, species: Array[int], first: int,
+		opened: Gen5PokedexTabs.Page = Gen5PokedexTabs.Page.INFO, of_habitat: bool = false) -> void:
 	super(game_data, game_state)
 	texts = data.gen4_text(DETAIL_BANK[int(later)])
 	found = species
@@ -108,8 +108,6 @@ func _move() -> void:
 		part.step()
 
 
-# --- Coming and going ---------------------------------------------------------------------------------------
-
 func _palettes() -> Array[Gen4Palette]:
 	return [top.colours, top.sprite_colours, bottom.colours, bottom.sprite_colours]
 
@@ -139,8 +137,6 @@ func _turn(way: int, with_bar: bool) -> void: ## The title comes or goes with th
 		bottom.brightness = 0
 		await clock.steps(1)
 
-
-# --- What it is told ----------------------------------------------------------------------------------------
 
 func _listen() -> Gen5TouchBar.Round: ## The button that leaves the page.
 	while true:

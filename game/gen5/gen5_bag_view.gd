@@ -1,8 +1,6 @@
 class_name Gen5BagView
 extends RefCounted
-
-## How Unova's bag looks (`bag_item_menu_display.c`): above, the item under the cursor; on the touch
-## screen the bag itself with an opening for each pocket, and the list.
+## How Unova's bag looks (`bag_item_menu_display.c`): the item above, the bag and the list on the touch screen.
 
 const ARCHIVE: StringName = &"bag_gra"
 const ICONS: StringName = &"item_icon"
@@ -166,8 +164,6 @@ func _open_list() -> void:
 	_pointer = _sprite([27, 26, 25], 1, Vector2i(PLATE_X, LINE), BAR, 1, Row.CURSOR)
 
 
-# --- The list -----------------------------------------------------------------------------------------------
-
 func show_pocket(pocket: int, pocket_name: String) -> void:
 	show_arrows(true)
 	for index: int in _tabs.size():
@@ -257,8 +253,6 @@ func still(on: bool) -> void:
 	_rail.playing = not on
 
 
-# --- The item above -----------------------------------------------------------------------------------------
-
 func describe(row: Array, pocket: int, home: String) -> void: ## [param row] as in the bag, empty for nothing; [param home] is its pocket's name.
 	for sprite: Gen4Sprite in _shown:
 		Gen4Talk.drop(sprite)
@@ -309,8 +303,6 @@ func _icon(number: int, row: int, at: Vector2i) -> Gen4Sprite:
 	out.row = TYPE_ROW + row
 	return out
 
-
-# --- The bar and the light ----------------------------------------------------------------------------------
 
 func show_sorter(pocket: int, look: int) -> void: ## [param look] is one of [constant SORT_LOOKS]: ready, pushed or dead.
 	var free: bool = pocket == Gen5Bag.Pocket.FREE_SPACE

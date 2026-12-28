@@ -4,12 +4,15 @@ extends Gen5BattleDemonstration
 ## A battle that Pokéstar Studios shoot, or show once it is a film: its scenes between the turns, and when it ends (`Studio_*` of `client.c`).
 
 enum {
-	PLAYER_ENTERS = 0x294, PLAYER_LEAVES, FOE_ENTERS = 0x298, FOE_LEAVES, FOE_FADES, PLAYER_FADES, FOE_RETURNS, PLAYER_RETURNS, CUT = 0x2A2,
+	PLAYER_ENTERS = 0x294, PLAYER_LEAVES, FOE_ENTERS = 0x298, FOE_LEAVES, FOE_FADES, PLAYER_FADES, FOE_RETURNS, PLAYER_RETURNS,
+	FOE_HIDES, PLAYER_HIDES, FOE_SHOWS, PLAYER_SHOWS, CUT,
 }
 
 const FOE_THERE: int = 0x10
 const FOE_AWAY: int = 0x20
 const BOTH_THERE: int = 0x11
+const ANSWERS: Dictionary = {"action": "action", "move": "slot", "switch": "party", "target": "target", "item": "item",
+	"yes_no": "yes"} ## What must be in one to each question.
 
 var shoot: Gen5Shoot
 var takes: Array = [] ## What the player answered so far, or what is left of it in a film that is shown.
@@ -31,7 +34,7 @@ func _init(source: GameData, given: Dictionary) -> void:
 		given["random"] = again
 		takes = (kept["answers"] as Array).map(_whole)
 	if is_shown():
-		given["enemy"] = (given["enemy"] as Array).map(_as_shown)
+		given["enemy"] = (given["enemy"] as Array).map(as_shown)
 	if not _film.is_empty():
 		_seed = (given["random"] as Gen5Random).value
 		_sayings.value = _seed
@@ -47,8 +50,9 @@ static func _whole(answer: Dictionary) -> Dictionary: ## A save makes every numb
 	return out
 
 
-static func _as_shown(actor: Dictionary) -> Dictionary: ## `EventPokestar_ShowCastNames`
-	return actor.merged({"species": actor["shown_species"], "nickname": actor.get("shown_name", actor["nickname"])}, true) if actor.has("shown_species") else actor
+static func as_shown(actor: Dictionary) -> Dictionary: ## `EventPokestar_ShowCastNames`
+	return actor.merged({"species": actor["shown_species"], "nickname": actor.get("shown_name", actor["nickname"])},
+		true) if actor.has("shown_species") else actor
 
 
 func is_shown() -> bool:
@@ -62,8 +66,21 @@ func worded(bank: StringName, entry: int, with: Array, true_names: bool = false)
 func put_question(row: Dictionary, then: Callable) -> void:
 	if shoot == null or not is_shown():
 		super(row, then)
-	elif not takes.is_empty():
-		next_steps([then.bind(takes.pop_front())])
+	else:
+		var fits: bool = not takes.is_empty() and (takes[0] as Dictionary).has(ANSWERS.get(row["kind"], ""))
+		next_steps([then.bind(takes.pop_front() if fits else _any_answer(row))])
+
+
+func _any_answer(row: Dictionary) -> Dictionary: ## To go on where a film does not say how, as its battle went another way.
+	match String(row["kind"]):
+		"move":
+			var usable: Array = range((row["moves"] as Array).size()).filter(func(slot: int) -> bool: return row["moves"][slot]["usable"])
+			return {"slot": usable[0] if not usable.is_empty() else 0}
+		"switch":
+			return {"party": (row["order"] as Array).filter(func(slot: int) -> bool: return slot not in row["blocked"])[0]}
+		"target":
+			return {"target": row["choices"][0]}
+	return {"action": "fight", "yes": true, "item": 0}
 
 
 func is_over() -> bool:
@@ -90,8 +107,13 @@ func come_out(client: int, at: int, slot: int) -> void:
 
 
 func enter_star() -> void:
-	if shoot != null:
-		shoot.enters(int(clients[0].party[0].record.get("fame", 0)))
+	if shoot != null and shoot.enters(int(clients[0].party[0].record.get("fame", 0))):
+		_move_audience(Gen5Audience.Act.FAME)
+
+
+func _move_audience(how: int) -> void: ## Of [Gen5Audience].
+	if is_shown():
+		put("audience", {"act": how})
 
 
 func _verdict() -> int:
@@ -138,6 +160,10 @@ func _talk(lines: Vector2i) -> void:
 
 
 func _play_scene(scene: int) -> void:
+	var cut_in: int = shoot.cut_in(scene, int(_film.get("ending", Gen5Shoot.Ending.HIT)) as Gen5Shoot.Ending) if is_shown() else Gen5Shoot.NOTHING
+	if cut_in >= 0:
+		_play_cut_in(scene, cut_in)
+		return
 	for step: Vector3i in shoot.steps(scene):
 		if step.z != Gen5Shoot.NOTHING:
 			_stand_as(step.z)
@@ -146,18 +172,43 @@ func _play_scene(scene: int) -> void:
 	if not shoot.has_choice(scene):
 		_leave_scene(scene)
 	elif is_shown():
-		_choose_line(scene, int((_film.get("picks", {}) as Dictionary).get(str(scene), 0)))
+		_move_audience(shoot.reaction(scene, _picked(scene)))
+		_choose_line(scene, _picked(scene))
 	else:
 		var lines: PackedStringArray = _script()
 		put_question({"kind": "line", "choices": shoot.choices(scene).map(func(at: int) -> String: return _filled(lines[at]))},
 			func(given: Dictionary) -> void: _choose_line(scene, int(given["choice"])))
 
 
-func _choose_line(scene: int, which: int) -> void:
+func _picked(scene: int) -> int: ## What was chosen when it was shot.
+	return int((_film.get("picks", {}) as Dictionary).get(str(scene), 0))
+
+
+func _play_cut_in(scene: int, member: int) -> void:
+	show_effect(FOE_HIDES)
+	show_effect(PLAYER_HIDES)
+	var said: Array = [shoot.said(scene, 0), shoot.said(scene, 1), _take_choice(scene, _picked(scene)) if shoot.has_choice(scene) else []]
+	var texts: Array = said.map(func(lines: Array) -> Array: return lines.map(_script_text))
+	put("cut_in", {"member": member, "lines": texts.slice(0, 2), "answer": texts[2]})
+	_move_audience(shoot.reaction(scene, _picked(scene)))
+	show_effect(FOE_SHOWS)
+	show_effect(PLAYER_SHOWS)
+	shoot.leave(scene)
+
+
+func _script_text(entry: int) -> String:
+	return _filled(_script()[entry]) if entry != Gen5Shoot.NOTHING else ""
+
+
+func _take_choice(scene: int, which: int) -> Array: ## The lines that follow.
 	var told: Dictionary = shoot.choose(scene, which)
 	_told_slot = int(told["move"])
 	_next_place = int(told["field"])
-	for line: int in told["lines"]:
+	return told["lines"]
+
+
+func _choose_line(scene: int, which: int) -> void:
+	for line: int in _take_choice(scene, which):
 		_script_line(line)
 	_leave_scene(scene)
 
@@ -218,9 +269,18 @@ func _wrap_up() -> void:
 		put("music", {"id": shoot.song(shoot.ending)})
 		shoot.turn = Gen5Shoot.WON
 		if scene >= 0:
+			_judge(shoot.earns(scene))
 			_play_scene(scene)
 	else:
 		show_effect(CUT)
 		_stand_as(BOTH_THERE)
 		_line(Gen5Shoot.DIRECTORS[shoot.director()], shoot.last_direction(int(_film["level"]), scene))
 	results["film"] = shoot.told().merged({"recording": {"seed": "%x" % _seed, "answers": takes}})
+
+
+func _judge(earned: int) -> void: ## `Studio_ReactToScenePoints`
+	if earned < 0:
+		put("audience", {"leaves": true})
+		_move_audience(Gen5Audience.Act.SHOCKED)
+	elif earned > Gen5Shoot.STRANGE_POINTS:
+		_move_audience(Gen5Audience.Act.CLAP)

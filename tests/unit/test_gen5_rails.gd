@@ -41,6 +41,11 @@ func test_what_falls_lands_on_the_rail_below() -> void:
 	assert_eq(rails.met(Vector3(100, 60, 90), Vector3(100, -60, 90)).x, -1)
 
 
+func test_a_slide_ends_next_to_the_wall_that_it_came_down() -> void:
+	assert_eq(rails.landing(Vector3i(0, 2, 0)), Vector3i(0, 2, -1))
+	assert_eq(rails.landing(Vector3i(0, 4, 0)), Vector3i(0, 4, 0))
+
+
 func test_the_very_end_of_a_sloping_line_is_part_of_it() -> void:
 	rails.points[rails.lines[0].a].at = Vector3(248, 0, 744)
 	rails.points[rails.lines[0].b].at = Vector3(248, 64, 632)

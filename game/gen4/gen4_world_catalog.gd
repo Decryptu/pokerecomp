@@ -49,21 +49,8 @@ func scan() -> void:
 		if not header.is_empty():
 			_maps[number] = {"header": header}
 	_ground = _new_ground(files)
-	var parts: Array[Gen4WorldCatalog] = []
-	for first: int in range(0, _maps.size(), CHUNK):
-		var part := get_script().new() as Gen4WorldCatalog
-		part._data = _data
-		part._family = _family
-		part._ground = _ground
-		part._paths = part._new_paths(files)
-		part._walks = _walks
-		part._turn = _turn
-		for number: int in _maps.keys().slice(first, first + CHUNK):
-			part._maps[number] = _maps[number]
-		parts.append(part)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: parts[index]._read_maps(files), parts.size(), -1, true))
-	for part: Gen4WorldCatalog in parts:
-		_absorb(part)
+	_spread(func(part: Gen4WorldCatalog) -> void: part._read_maps(files))
+	_read_rest()
 	_paths = _new_paths(files)
 	_begin_story()
 	_scan_tables(files)
@@ -81,6 +68,29 @@ func scan() -> void:
 	_walks = {}
 	_paths = null
 	_ground = null
+
+
+func _spread(reading: Callable) -> void: ## Has each part read its maps on a thread, and keeps what they found.
+	var files: Gen4Files = _data.gen4_files()
+	var parts: Array[Gen4WorldCatalog] = []
+	for first: int in range(0, _maps.size(), CHUNK):
+		var part := get_script().new() as Gen4WorldCatalog
+		part._data = _data
+		part._family = _family
+		part._ground = _ground
+		part._paths = part._new_paths(files)
+		part._walks = _walks
+		part._turn = _turn
+		for number: int in _maps.keys().slice(first, first + CHUNK):
+			part._maps[number] = _maps[number]
+		parts.append(part)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: reading.call(parts[index]), parts.size(), -1, true))
+	for part: Gen4WorldCatalog in parts:
+		_absorb(part)
+
+
+func _read_rest() -> void: ## What the maps' own scripts lead to.
+	pass
 
 
 func _family_of(id: StringName) -> StringName:
@@ -316,7 +326,7 @@ func _read_table(root: Dictionary, node: Dictionary, name: String) -> void: ## W
 		"poke_mart_specialties":
 			if which >= 0:
 				_add_table_row(root, node, KIND_SHOP, which, {"mart": which})
-		"init_npc_trade": _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
+		"init_npc_trade" when which >= 0: _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
 		"give_togepi_egg": _add_table_row(root, node, KIND_GIFT, 0, {"species": Gen4ScriptJohto.TOGEPI, "egg": true})
 		"start_choose_starter_scene":
 			for index: int in STARTERS[_family].size():
@@ -598,6 +608,12 @@ func _count_up() -> void:
 		for done: int in range(1, 1 << places.size()) if counts else []:
 			var facts: Array = range(places.size()).filter(func(place: int) -> bool: return done >> place & 1 != 0).map(func(place: int) -> String: return "e:%d" % (first | place))
 			_story.add_setter(["%s=%d" % [key, facts.size()]], facts, [])
+			for base: int in _count_starts(key):
+				_story.add_setter(["%s=%d" % [key, base + facts.size()]], facts + ["%s=%d" % [key, base]], [])
+
+
+func _count_starts(_key: String) -> Array: ## The values besides 0 that a var is counted up from.
+	return []
 
 
 func _shape_story() -> void:
@@ -727,7 +743,8 @@ static func _write(bytes: PackedByteArray, decoder: NdsScript, at: int, operand:
 	at += 2
 	for kind: String in decoder.layouts[opcode].left(operand):
 		at += int(NdsScript.WIDTHS[kind])
-	bytes.encode_u16(at, value & 0xFFFF)
+	if bytes.decode_u16(at) < PokeScriptPaths.VARS_START: # A var is given its value elsewhere.
+		bytes.encode_u16(at, value & 0xFFFF)
 
 
 func table_check(kind: StringName, index: int) -> Dictionary: ## The site of a table's row, as mods leave it; empty for one no script reads.

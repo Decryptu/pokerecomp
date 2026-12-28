@@ -123,9 +123,9 @@ func _count_step() -> void: ## `FIELD_ENCOUNT_UpdateStepWork`
 
 func _comes(wild: Gen5Wild) -> bool: ## `EncounterSystem_CheckRNGEncounter`, or `FIELD_ENCOUNT_CheckEncountRoll`.
 	if _field.family == Gen5Layout.SECOND:
-		return _steps > _pace_at(wild.kind).w and _field.below(100) <= wild.rate(_rate)
+		return _steps > _pace_at(wild.kind).w and wild.percent() <= wild.rate(_rate)
 	var base: int = rate_of(wild.kind) + (VERY_TALL_MORE if Gen5FieldTiles.VERY_TALL.has(Gen5FieldTiles.kind(_field.player.body.under)) else 0)
-	return _walked > 0 and _field.below(100) <= (1 if _walked == 1 else wild.rate(base))
+	return _walked > 0 and wild.percent() <= (1 if _walked == 1 else wild.rate(base))
 
 
 func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`: whether a battle begins.

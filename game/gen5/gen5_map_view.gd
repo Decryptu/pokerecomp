@@ -8,7 +8,7 @@ const NO_EDGES := Vector2i(289, 316) ## The gates of the Entralink's worlds.
 const FADED := Vector3i(155, 135, 85) ## The colours of a memory, but for its people.
 const LEADS: Array[float] = [0x136 / 4096.0, 0x1EE / 4096.0] ## How much nearer than they are people are drawn, by the zone's `projection`.
 const ROWS: Array[String] = [ ## What the field tells the scene; of `zone`, only when the player walked there.
-	"weather", "zone", "flash", "land_changed", "phenomenon", "step", "field_effect", "emote", "emotion", "fishing_line",
+	"weather", "zone", "flash", "land_changed", "phenomenon", "step", "field_effect", "emote", "emotion", "fishing_line", "sparkles",
 ]
 
 var people: Gen5MapViewPeople

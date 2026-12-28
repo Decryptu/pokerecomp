@@ -1,8 +1,6 @@
 class_name Gen5InfoBar
 extends RefCounted
-
-## The strip along the top of the lower screen (`infowin.c`): the clock, the marks of the three
-## connections, dark as nobody is there, and the battery.
+## The strip along the top of the lower screen (`infowin.c`): the clock, the marks of the three connections and the battery.
 
 const ARCHIVE: StringName = &"infowin"
 const FIRST: int = 512 ## Where its tiles go in the background, after a page's own.
@@ -11,7 +9,7 @@ const HIGH: int = 2
 const BLANK: int = 0xF
 const COLON: int = 0xB
 const ZERO: int = 1
-const MARKS: Array[Vector3i] = [Vector3i(0x48, 9, 3), Vector3i(0x28, 13, 6), Vector3i(0x20, 19, 7)] ## The tile, its column and how many: infrared, online, wireless.
+const MARKS: Array[Vector3i] = [Vector3i(0x48, 9, 3), Vector3i(0x28, 13, 6), Vector3i(0x20, 19, 7)] ## Tile, column and how many.
 const DARK: Array[int] = [0x18C6, 0x2529]
 const DARKENED: int = 6 ## The first of the marks' colours, two each.
 const BATTERY := Vector2i(0x45, 28)

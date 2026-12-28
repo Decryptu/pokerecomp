@@ -153,6 +153,10 @@ func _is_blocked(place: Dictionary) -> bool: ## Somebody stands there, or someth
 	return who != null and absi((who.position.y >> 12) - int(place.y)) <= MOST_PLACES or _field.events.trigger_at(square, -1)
 
 
+func lies_at(place: Vector3i) -> bool: ## `FunfestGimmick_IsSparkleOnTile`
+	return lying.any(func(sparkle: Dictionary) -> bool: return Gen5Events.is_on(sparkle, place, false))
+
+
 func pick_up() -> bool: ## `FunfestSparkle_CheckPickUpGrid`: whether its script begins.
 	var body: Gen5Actor = _field.player.body
 	for sparkle: Dictionary in lying:

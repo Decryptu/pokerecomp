@@ -1,9 +1,6 @@
 class_name Gen5SummarySkill
 extends RefCounted
-
-## The second page of Unova's summary (`p_sta_skill.c`): the moves as plates on the touch screen, which can be
-## looked at and change places, under the Pokémon's stats and Ability or what is known of a move. When a new
-## move wants a place it has the plate at the bottom, and one of the others is given up for it.
+## The second page of Unova's summary (`p_sta_skill.c`): the moves as plates, and which of them to give up for a new one.
 
 enum Entry { HP = 110, ABILITY = 116, SLASH, PP = 135, NO_PP = 153, POWER = 147, ACCURACY, CATEGORY, NONE = 154, HIDDEN = 156, FORGET = 193 }
 enum Look { NORMAL, CHOSEN, HELD }
@@ -120,8 +117,6 @@ static func _drop(sprites: Array[Gen4Sprite]) -> void:
 	sprites.clear()
 
 
-# --- The plates -----------------------------------------------------------------------------------------------
-
 func _move_in(slot: int) -> int:
 	return wanted if slot == NEW else int(_mon["moves"][slot]) if slot < (_mon["moves"] as Array).size() else 0
 
@@ -157,8 +152,6 @@ func _mark_plates() -> void:
 		var look: Look = Look.CHOSEN if looking and slot == _at else Look.HELD if slot == _held else Look.NORMAL
 		_plates[slot].play(slot + LOOKS * look)
 
-
-# --- The upper screen -----------------------------------------------------------------------------------------
 
 func _show_upper() -> void:
 	_drop(_upper)
@@ -219,8 +212,6 @@ func _refuse() -> void:
 	_page.sound(&"SEQ_SE_BEEP")
 	_view.write(_view.above, _view.texts[Entry.HIDDEN], HIDDEN_AT, Gen5SummaryView.LABEL)
 
-
-# --- What the player does -------------------------------------------------------------------------------------
 
 func step(pad: Gen4Pad, back: bool) -> void: ## `PokemonStatusSkill_HandleInput`; [param back] when the pen is on the way back.
 	if _sure >= 0:
@@ -360,8 +351,6 @@ func _swap(one: int, other: int) -> void:
 	_show_upper()
 
 
-# --- Which move to give up ------------------------------------------------------------------------------------
-
 func _step_forget(pad: Gen4Pad, back: bool) -> void:
 	var by: int = int(pad.hit(PokeButton.DOWN)) - int(pad.hit(PokeButton.UP))
 	var under: int = _under(pad)
@@ -396,7 +385,8 @@ func _give_up() -> void:
 		return
 	_held = _at
 	_show_frame(_at)
-	_choose(NEW)
+	_at = NEW
+	_mark_plates()
 	_undress(NEW)
 	_plates[NEW].play(PROMPT + 1)
 	var text: String = _view.texts[Entry.FORGET].trim_prefix(CENTRED)

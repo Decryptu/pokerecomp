@@ -9,9 +9,8 @@ const LIGHTS := {&"tiles": 49, &"cells": 48, &"animations": 47, &"colours": 50, 
 const BEHIND: int = 2 ## The priority of the sky.
 const TURN: int = 8 ## Degrees a step.
 const CIRCLE: int = 360
-const WAVE: String = "	ivec2 spot = ivec2(floor(at)) + scroll;"
-const WAVED: String = """	int line = int(floor(at.y));
-	ivec2 spot = ivec2(floor(at)) + scroll;
+const WAVED: String = """int line = int(floor(at.y));
+	""" + Gen4Layer.SPOT + """
 	spot.y += int(floor(sin(float((line + gone + 180) % 192) * 682.0 / 65536.0 * TAU) * swing));"""
 const UNIFORMS: String = "uniform ivec2 scroll = ivec2(0);"
 const LINES: int = 192
@@ -98,7 +97,7 @@ func _init(page: Gen4Page, member: Dictionary, swing: int) -> void: ## [param me
 	_paint = _surface.layer(1).material as ShaderMaterial
 	if _waved == null:
 		_waved = Shader.new()
-		_waved.code = Gen4Layer.SHADER.replace(WAVE, WAVED).replace(UNIFORMS, UNIFORMS + "\nuniform int gone = 0;\nuniform float swing = 0.0;")
+		_waved.code = Gen4Layer.SHADER.replace(Gen4Layer.SPOT, WAVED).replace(UNIFORMS, UNIFORMS + "\nuniform int gone = 0;\nuniform float swing = 0.0;")
 	_paint.shader = _waved
 	_paint.set_shader_parameter(&"swing", float(swing))
 	_surface.sprite_colours.load(page.files, archive, LIGHTS[&"colours"], 0, LIGHTS[&"rows"])

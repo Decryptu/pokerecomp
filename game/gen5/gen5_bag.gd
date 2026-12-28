@@ -1,8 +1,6 @@
 class_name Gen5Bag
 extends RefCounted
-
-## Unova's bag over [Gen4Bag]'s: what each pocket shows and in which order, and what may be done with
-## an item. The sequels' Free Space is a pocket of what the player set aside, which stays in its own.
+## Unova's bag over [Gen4Bag]'s. The sequels' Free Space is a pocket of what the player set aside, which stays in its own.
 
 enum Pocket { ITEMS, MEDICINE, MACHINES, BERRIES, KEY_ITEMS, FREE_SPACE }
 enum Order { KIND, NUMBER, NAME, MOST, FEWEST }

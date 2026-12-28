@@ -28,6 +28,8 @@ static func start_map(data: GameData) -> Vector2i:
 	if data.generation == RomRegistry.GEN4:
 		var starts: Dictionary = Gen4Code.of(&"gen4/gen4_field").STARTS
 		return Vector2i(0, int(starts.get(Gen4Layout.family(data.id), starts[&"platinum"])[0][0]))
+	if data.generation == RomRegistry.GEN5:
+		return Vector2i(0, int(Gen4Code.of(&"gen5/gen5_field").STARTS[Gen5Layout.family(data.id)]))
 	return START_MAP
 
 
@@ -36,7 +38,7 @@ static func start_place(data: GameData) -> Array:
 	if data.generation == RomRegistry.GEN1:
 		var warp: Dictionary = data.gen1_new_game_warp()
 		return [0, int(warp.get("map", 0)), int(warp.get("x", 0)), int(warp.get("y", 0))]
-	if data.generation in [RomRegistry.GEN3, RomRegistry.GEN4]:
+	if data.generation in [RomRegistry.GEN3, RomRegistry.GEN4, RomRegistry.GEN5]:
 		return Gen2WorldStory.place(start_map(data))
 	return Gen2WorldStory.place(START_MAP, Gen2WorldSpawn.HOME_CELL)
 
@@ -155,7 +157,7 @@ static func _wild_places(data: GameData) -> Array:
 			if not found.is_empty():
 				out.append([[int(header["group"]), int(header["number"])], found.keys()])
 		return out
-	if data.generation == RomRegistry.GEN4:
+	if data.generation >= RomRegistry.GEN4:
 		for site: Dictionary in data.world_encounter_sites():
 			var walked: Dictionary = {}
 			if site["method"] == &"grass":

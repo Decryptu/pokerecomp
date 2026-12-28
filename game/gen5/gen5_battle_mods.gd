@@ -4,7 +4,8 @@ extends NdsBattleMods
 
 const WEATHERS: Array[int] = [Gen2Weather.NONE, Gen2Weather.SUN, Gen2Weather.RAIN, Gen2Weather.HAIL, Gen2Weather.SANDSTORM]
 const STAGES: Dictionary[StringName, int] = {
-	&"attack": Gen5BattleIds.ATTACK_STAGE, &"defense": Gen5BattleIds.DEFENSE_STAGE, &"speed": Gen5BattleIds.SPEED_STAGE, &"sp_attack": Gen5BattleIds.SP_ATTACK_STAGE,
+	&"attack": Gen5BattleIds.ATTACK_STAGE, &"defense": Gen5BattleIds.DEFENSE_STAGE, &"speed": Gen5BattleIds.SPEED_STAGE,
+	&"sp_attack": Gen5BattleIds.SP_ATTACK_STAGE,
 	&"sp_defense": Gen5BattleIds.SP_DEFENSE_STAGE, &"accuracy": Gen5BattleIds.ACCURACY_STAGE, &"evasion": Gen5BattleIds.EVASION_STAGE,
 }
 const LEVEL_STAGE: int = 6
@@ -49,7 +50,9 @@ func _told(row: Dictionary) -> Array[Dictionary]:
 			out.assign((row["targets"] as Array).map(_hurt))
 			return out
 		"exp_gained": return [_mine(Gen2Battle.EXP_GAINED, row).merged({"amount": row["amount"], "exp": row["exp"], "bystander": row["bystander"]})]
-		"level_up": return [_mine(Gen2Battle.GREW_LEVEL, row).merged({"old_level": int(row["level"]) - 1, "new_level": row["level"], "old_stats": row["old"], "new_stats": row["new"]})]
+		"level_up":
+			var grown: Dictionary = {"old_level": int(row["level"]) - 1, "new_level": row["level"], "old_stats": row["old"], "new_stats": row["new"]}
+			return [_mine(Gen2Battle.GREW_LEVEL, row).merged(grown)]
 		"ball_throw":
 			if row["caught"]:
 				return [_caught(row)]
@@ -69,20 +72,24 @@ func _hurt(row: Dictionary) -> Dictionary:
 func _who(type: StringName, number: int, battler: int) -> Dictionary:
 	var look: Dictionary = _looks.get(number, {})
 	var mon: Gen5Battler = _battle.mons[number]
-	return {"type": type, "side": battler & 1, "index": number % Gen5Battle.PARTY_SIZE, "battler": battler, "species": int(look.get("species", mon.species)), "level": mon.level,
+	return {"type": type, "side": battler & 1, "index": number % Gen5Battle.PARTY_SIZE, "battler": battler,
+		"species": int(look.get("species", mon.species)), "level": mon.level,
 		"name": String(look.get("nickname", "")), "hp": mon.hp, "max_hp": mon.max_hp, "shiny": bool(look.get("shiny", false)), "gender": int(look.get("gender", 0))}
 
 
 func _mine(type: StringName, row: Dictionary) -> Dictionary:
 	var mon: Dictionary = _battle.mons[row["number"]].record
-	return {"type": type, "side": Gen2Battle.PLAYER, "index": int(row["number"]) % Gen5Battle.PARTY_SIZE, "species": int(mon["species"]), "name": String(mon["nickname"])}
+	return {"type": type, "side": Gen2Battle.PLAYER, "index": int(row["number"]) % Gen5Battle.PARTY_SIZE, "species": int(mon["species"]),
+		"name": String(mon["nickname"])}
 
 
 func _caught(row: Dictionary) -> Dictionary:
 	var mon: Dictionary = _battle.holder(row["battler"]).record
 	var party: Array = _battle.setup["player"]
-	return {"type": Gen2Battle.CAUGHT, "species": int(mon["species"]), "level": int(mon["level"]), "shiny": Gen5Mon.is_shiny(mon), "ball": int(row["item"]), "personality": int(mon["personality"]),
-		"ivs": mon["ivs"], "newly_caught": row["new"], "destination": &"party" if party.size() < Gen4State.MOST_PARTY else &"box", "method": StringName(_battle.setup.get("method", &"")),
+	return {"type": Gen2Battle.CAUGHT, "species": int(mon["species"]), "level": int(mon["level"]), "shiny": Gen5Mon.is_shiny(mon), "ball": int(row["item"]),
+		"personality": int(mon["personality"]), "ivs": mon["ivs"], "newly_caught": row["new"],
+		"destination": &"party" if party.size() < Gen4State.MOST_PARTY else &"box",
+		"method": StringName(_battle.setup.get("method", &"")),
 		"map_group": 0, "map_number": int(_battle.setup.get("zone", 0)), "tutorial": _battle.type == Gen5BattleIds.TUTORIAL, "contest": false}
 
 
@@ -113,16 +120,20 @@ func snapshot(asked: Dictionary) -> Dictionary:
 	var player: Gen5Battler = _battle.holder(own)
 	var foe: int = _foe_of(own)
 	var enemy: Gen5Battler = _battle.holder(foe)
-	if player == null or enemy == null:
+	if player == null or enemy == null or page.panel == null:
 		return {"ready": false, "generation": RomRegistry.GEN5, "grid": GRID}
 	var stage: String = page.panel.stage()
 	var move_rows: Array = _moves(asked, enemy.types) if stage == "move" and asked.has("moves") else []
 	return {
-		"ready": true, "generation": RomRegistry.GEN5, "grid": GRID, "player_species": player.species, "enemy_species": enemy.species, "player_level": player.level, "enemy_level": enemy.level,
+		"ready": true, "generation": RomRegistry.GEN5, "grid": GRID, "player_species": player.species, "enemy_species": enemy.species,
+		"player_level": player.level, "enemy_level": enemy.level,
 		"player_stages": _stages(player), "enemy_stages": _stages(enemy), "enemy_types": enemy.types, "enemy_identified": false,
-		"enemy_seen_before": page.state.dex_seen.has(enemy.species), "weather": WEATHERS[_battle.weather], "weather_turns": _battle.weather_turns, "hud_visible": _box_shown(own) or _box_shown(foe),
-		"enemy_hud_visible": _box_shown(foe), "player_hud_visible": _box_shown(own), "menu_stage": stage, "menu_position": page.panel.pointed(), "move_cursor": page.panel.pointed() if stage == "move" else 0,
-		"move_rows": move_rows, "move_marks_at": Gen5BattlePanel.NAMES_AT.map(_mark_of), "neutral": Gen2Layout.MATCHUP_EFFECTIVE, "is_double": _battle.style != Gen5BattleIds.SINGLE,
+		"enemy_seen_before": page.state.dex_seen.has(enemy.species), "weather": WEATHERS[_battle.weather], "weather_turns": _battle.weather_turns,
+		"hud_visible": _box_shown(own) or _box_shown(foe),
+		"enemy_hud_visible": _box_shown(foe), "player_hud_visible": _box_shown(own), "menu_stage": stage, "menu_position": page.panel.pointed(),
+		"move_cursor": page.panel.pointed() if stage == "move" else 0,
+		"move_rows": move_rows, "move_marks_at": Gen5BattlePanel.NAMES_AT.map(_mark_of), "neutral": Gen2Layout.MATCHUP_EFFECTIVE,
+		"is_double": _battle.style != Gen5BattleIds.SINGLE,
 	}
 
 

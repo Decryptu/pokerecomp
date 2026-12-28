@@ -4,7 +4,7 @@ extends Gen4MapViewEffect
 
 enum Sort {
 	BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS,
-	TREE, EARTH, COVER, SPOT = COVER + 3,
+	TREE, EARTH, SPARKLE, COVER, SPOT = COVER + 3,
 }
 
 const SEASONS: int = 4
@@ -29,6 +29,7 @@ const MODELS_OF: Dictionary[int, Dictionary] = {
 	Sort.FALL: {"model": 57, "clips": [114, 102], "loops": NdsModelPlayer.FOREVER},
 	Sort.FOOT_ACROSS: {"model": 59, "clips": [116, 104], "loops": NdsModelPlayer.FOREVER},
 	Sort.TREE: {"model": 82, "clips": [118, 137, 156]}, Sort.EARTH: {"model": 77, "clips": [117, 105, 155, 136]},
+	Sort.SPARKLE: {"model": 99, "clips": [158], "loops": NdsModelPlayer.FOREVER},
 	Sort.COVER: {"model": 94, "clips": [109]}, Sort.COVER + 1: {"model": 93, "clips": [108]}, Sort.COVER + 2: {"model": 98, "clips": [134]},
 }
 ## By [enum Gen5Phenomenon.Kind]: the model, how many it has by season or inside and outside, and its animations (`ENCOUNTER_EFFECT_SPECS`).

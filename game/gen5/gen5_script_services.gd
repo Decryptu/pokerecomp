@@ -124,12 +124,13 @@ func get_move_reminder_check_mon(values: PackedInt32Array) -> Variant:
 	return not Gen5Mon.relearner_moves(field.data, state.party[values[1]]).is_empty() if values[1] < state.party.size() else []
 
 
-func cmd_move_reminder_call_move_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Whether one was learned.
+func cmd_move_reminder_call_move_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## Whether it was given up.
 	return ask({"kind": "screen", "screen": "remember", "slot": values[1]}, [values[0]])
 
 
 func _offer(index: int) -> PackedInt32Array:
-	return field.files.member(&"fld_trade", index).to_int32_array()
+	var site: Dictionary = field.data.gen4_site(Gen2WorldCatalog.KIND_TRADE, index)
+	return Gen4WorldCatalog.traded(site, field.files.member(&"fld_trade", index), Gen5WorldCatalog.OFFER).to_int32_array()
 
 
 func get_field_trade_get_species(values: PackedInt32Array) -> int:

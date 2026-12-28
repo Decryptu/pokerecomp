@@ -1,8 +1,6 @@
 class_name Gen5FieldTalk
 extends RefCounted
-
-## The rows that scripts send for a text or a question, drawn by a [Gen5Talk] on the field's page:
-## [method put] takes one, and [member answer] is what it answers once [method busy] is over.
+## The texts and questions of scripts, drawn by a [Gen5Talk]: [method put] takes one, [member answer] answers once [method busy] is over.
 
 const WINDOWS: Dictionary[StringName, Gen5Talk.Kind] = {
 	&"balloon": Gen5Talk.Kind.BALLOON, &"plain": Gen5Talk.Kind.PLAIN, &"system": Gen5Talk.Kind.SYSTEM, &"sign": Gen5Talk.Kind.SIGN,
@@ -44,7 +42,7 @@ func put(row: Dictionary) -> bool: ## Whether [param row] is one of a text or a 
 		&"waiting_icon":
 			talk.wait_mark(bool(row["on"]))
 		&"note":
-			talk.note(int(row["slot"]), row["text"], row["at"], row.get("size", Vector2i.ZERO))
+			talk.note(int(row["slot"]), row["text"], row["at"], row.get("size", Vector2i.ZERO), _edge(row))
 		&"close_note":
 			talk.close_window(int(row["slot"]))
 		&"close_notes":
@@ -76,10 +74,14 @@ func _show_team(rows: Array) -> void: ## None closes it.
 		Gen5Printer.new(window, Gen5Font.of(talk.page.data), rows[index], Vector2i(0, index * Gen5List.LINE)).finish()
 
 
+func _edge(row: Dictionary) -> Gen5Window.Edge:
+	return EDGES[clampi(int(row.get("frame", 0)), 0, EDGES.size() - 1)]
+
+
 func _say(row: Dictionary) -> void:
 	var text: String = row["text"]
 	var at: Gen5Talk.Place = int(row.get("place", 0)) as Gen5Talk.Place
-	var edge: Gen5Window.Edge = EDGES[clampi(int(row.get("frame", 0)), 0, EDGES.size() - 1)]
+	var edge: Gen5Window.Edge = _edge(row)
 	_ask(&"")
 	match StringName(row["window"]):
 		&"balloon":

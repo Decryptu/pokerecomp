@@ -16,6 +16,7 @@ const APART: int = 15
 const PACE := Vector2i(12, 16) ## A ball's and the bar's.
 const PAST: int = 2
 const LATER: int = 6
+const BEGINS: StringName = &"SEQ_SE_TB_START"
 
 class Piece:
 	var sprite: Gen4Sprite
@@ -35,7 +36,8 @@ var _back: bool = false
 func _init(page: Gen4Page, side: int, balls: Array, sounds: Callable) -> void:
 	var files: Gen4Files = page.data.gen4_files()
 	var sequel: bool = Gen5Layout.family(page.data.id) == Gen5Layout.SECOND
-	var cells: Gen4Cells = Gen4Cells.open(files, &"batt_obj", Gen5Arena.member(sequel, MEMBERS.x), Gen5Arena.member(sequel, MEMBERS.y), Gen5Arena.member(sequel, MEMBERS.z))
+	var cells: Gen4Cells = Gen4Cells.open(files, &"batt_obj", Gen5Arena.member(sequel, MEMBERS.x), Gen5Arena.member(sequel, MEMBERS.y),
+		Gen5Arena.member(sequel, MEMBERS.z))
 	var colours := Gen4Palette.new()
 	colours.put(Nds2d.palette(files.unpacked(&"batt_obj", Gen5Arena.member(sequel, MEMBERS.w))))
 	var way: int = 1 if side == 0 else -1
@@ -46,7 +48,7 @@ func _init(page: Gen4Page, side: int, balls: Array, sounds: Callable) -> void:
 		_pieces[-1].wait = (index + 1) * LATER
 		_pieces[-1].after = RESTING[state]
 	_add(page.top, cells, colours, BAR[side], BARS[side], way, PACE.y)
-	sounds.call(&"SEQ_SE_TB_START")
+	sounds.call(BEGINS)
 
 
 func _add(surface: Gen4Surface, cells: Gen4Cells, colours: Gen4Palette, sequence: int, at: Vector2i, way: int, pace: int) -> void:

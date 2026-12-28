@@ -1,14 +1,7 @@
 class_name Gen5FrameList
 extends RefCounted
-
-## `frame_list.c`: framed rows that a page scrolls by buttons, by the bar at their side, by dragging
-## them or with a flick, on the lower screen and, if asked, further up over the upper one.
-##
-## [param how] has `count`, `visible`, `at` and `height` in tiles, `wide` the tiles of a row, `plane` its background,
-## `lit` the colours under the cursor, `across` the pixels where the pen finds a row, `bar`, `up` and `down` the areas
-## of the rest, `draw` (item, window) and `moved` (item), and for a list that goes on above `upper` (y), which
-## answers how much of a row there and of what is behind it is seen, in sixteenths. `riders` (item, above) answers
-## the sprites that go with a row, each placed from the row's top, and `pushed` is `lit` while a page flashes it.
+## `frame_list.c`: framed rows scrolled by buttons, bar, dragging or a flick. [member how]: areas `bar`, `up`, `down`; calls `draw`, `moved`, `upper`, `riders`.
+## With `at_once`, the pen chooses the row that it touches.
 
 enum Told { NONE, SHOWN, MOVED, SCROLLED, PAGED_UP, PAGED_DOWN, TOP, BOTTOM, FIRST, LAST, RAILED, DRAGGED, CHOSEN }
 enum State { READY, SCROLLING, RAIL, DRAG, RESTING }
@@ -210,8 +203,6 @@ func _knob_at(first: int) -> int:
 	return area.position.y + (area.size.y - KNOB) * first / maxi(1, most()) + KNOB / 2
 
 
-# --- Each vertical blank ------------------------------------------------------------------------------------
-
 func step(pad: Gen4Pad) -> Told: ## Two of them.
 	var before: int = _pen
 	var now: int = pad.touch.y if pad.touch != Gen4Pad.NO_TOUCH else NOBODY
@@ -264,6 +255,8 @@ func _touched(pad: Gen4Pad) -> Told:
 		if row >= rows():
 			return Told.NONE
 		cursor = row
+		if how.get("at_once", false):
+			return Told.CHOSEN
 		_moved()
 		_take_hold()
 		_page.sound(DRAG_SOUND)
@@ -362,8 +355,6 @@ func _room(way: int) -> int:
 	return scroll if way < 0 else most() - scroll
 
 
-# --- On its way ---------------------------------------------------------------------------------------------
-
 func _start(speed: int, count: int, after: State, loud: bool = true) -> void:
 	_speed = speed
 	_rows = count
@@ -452,8 +443,6 @@ func _watch(row: int) -> void: ## The pen that comes down on moving rows stops t
 		_caught = false
 		_sent_on = true
 
-
-# --- The bar and the pen ------------------------------------------------------------------------------------
 
 func _follow_rail(pad: Gen4Pad) -> bool:
 	var area: Rect2i = how.bar

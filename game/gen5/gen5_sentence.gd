@@ -16,6 +16,11 @@ const ROWS: int = 5
 const TILES: int = 0x2D
 const CELLS: int = 0x21
 const ANIMS: int = 0x27
+const KEPT: String = "gear_phrases" ## In [member Gen4State.extra]: what the player says of oneself, by the scripts' numbers,
+const GREETING: String = "greeting" ## and on the trainer card.
+const FIRST_KEPT: Dictionary[String, Array] = { ## As in a new game: a list, its line, and the bank and the line of its word.
+	GREETING: [List.MEETING, 1, 4, 29], "0": [List.STARTING, 0, 6, 14], "1": [List.WON, 0, 6, 9], "2": [List.LOST, 0, 8, 12], "3": [List.WON, 13, 4, 1],
+}
 
 
 static func one_word(word: int) -> Gen5Sentence:
@@ -23,6 +28,34 @@ static func one_word(word: int) -> Gen5Sentence:
 	out.kind = List.WORD
 	out.words = [word, NONE]
 	return out
+
+
+static func kept(data: GameData, state: Gen4State, name: String) -> Gen5Sentence:
+	var row: Dictionary = (state.extra.get(KEPT, {}) as Dictionary).get(name, {})
+	if not row.is_empty():
+		return of(row)
+	var first: Array = FIRST_KEPT[name]
+	return of({"kind": first[0], "line": first[1], "words": [Gen5Words.number(data, first[2], first[3]), NONE]})
+
+
+static func of(row: Dictionary) -> Gen5Sentence: ## What [method row] gave.
+	var out := Gen5Sentence.new()
+	out.kind = row["kind"]
+	out.line = row["line"]
+	out.words.assign(row["words"])
+	return out
+
+
+static func unsaid() -> Gen5Sentence: ## The first of all, without its word.
+	return of({"kind": List.MEETING, "line": 0, "words": [NONE, NONE]})
+
+
+func keep(state: Gen4State, name: String) -> void: ## For [method kept].
+	(state.extra.get_or_add(KEPT, {}) as Dictionary)[name] = row()
+
+
+func row() -> Dictionary: ## As it is kept.
+	return {"kind": kind, "line": line, "words": words}
 
 
 func _banks(data: GameData) -> Array:

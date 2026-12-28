@@ -10,7 +10,7 @@ const TOWN: int = 1
 const POTION: int = 17
 const KEY: int = 428
 const FOREIGN: int = 0x5A
-const UNKNOWN: Array[int] = [31, 34, 35, 36, 39, 40, 44, 46, 47] ## Blocks of which a journey keeps nothing.
+const UNKNOWN: Array[int] = [31, 34, 35, 36, 44, 46, 47] ## Blocks of which a journey keeps nothing.
 
 
 class Cartridge:
@@ -138,9 +138,19 @@ func _state(game: StringName, data: GameData) -> Gen5State:
 	state.place = {"map": TOWN, "x": 40, "y": 1, "z": 9, "facing": 2}
 	state.extra.merge(_everywhere(state.boxes[23][29]), true)
 	state.extra.merge(_sequel(state.boxes[23][29]) if game == RomRegistry.BLACK2 else _first(), true)
+	state.extra["mailbox"] = range(Gen4Mail.SLOTS).map(func(slot: int) -> String: return _letter(game) if slot == 19 else "")
 	state.extra["field"].merge({"repel_item": 77, "n_caught": [0, 15]} if game == RomRegistry.BLACK2 else {"roamers": {"0": {"mood": Gen5FieldRoamers.Mood.AWAKE, "at": 1,
 		"ivs": [31, 0, 5, 6, 7, 30], "nature": 24, "personality": 0xFEDCBA98, "hp": 99, "status": 4}}}, true)
 	return state
+
+
+func _letter(game: StringName) -> String:
+	var letter := Gen5Mail.new(game)
+	letter.type = 11
+	letter.writer = "Zoé"
+	letter.trainer_id = OWNER
+	letter.forms = 25
+	return letter.kept()
 
 
 func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
@@ -149,6 +159,7 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 		"favourite": {"species": 201, "form": 27, "egg": true, "gender": 1}, "gym_parties": {"7": [25, 646]}, "summary_backs": {"0": true, "1": false}, "battle_box": [mon],
 		"storage": {"current": 23, "unlocked": 5, "open": 24, "wallpapers": range(24), "names": range(24).map(func(box: int) -> String: return "Été %d" % box)},
 		"shortcuts": [2, 5], "gear_phrases": {"0": {"kind": 1, "line": 2, "words": [1490, 0xFFFF]}},
+		"registered_phrases": [{"kind": 0, "line": 1, "words": [0x801, 0xFFFF]}, {"kind": 4, "line": 3, "words": [1490, 1491]}], "greetings": [1, 3],
 		"dex": {"national": true, "obtained": true, "mode": 1, "last": 646, "spinda": 0xCAFEBABE, "met": {"25": [3, 1, 0, 1, 0, 5], "201": [4, 0, 1 << 27, 2, 27, 0], "646": [1, 1, 0, 0, 0, 0]}},
 		"records": {"0": 77, "70": 123456, "166": 65535}, "badge_dates": {"0": [2026, 12, 25]}, "started": [2026, 12, 25], "completed": [2027, 1, 2, 23, 59],
 		"trainer_case": {"signature": Marshalls.raw_to_base64(_shorts(range(0x300))), "nature": 24, "blinks": true}, "look_seen": true, "look": 6, "one_time": {"3": true},
@@ -318,7 +329,7 @@ func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> 
 		state.place = {"map": TOWN, "x": 4, "y": 0, "z": 5, "facing": 0}
 		var played: Gen5State = _imported(_exported(state, theirs, data), data)
 		assert_eq([played.player_name, played.trainer_id, played.party, played.money, played.badges, played.dex_seen], ["Ann", 77, [], 3000, 0, {}])
-		_holds(played.extra, {"records": {}, "badge_dates": {}, "hall_of_fame": [], "one_time": {}, "battle_box": [], "battle_points": 0, "shortcuts": [], "gym_parties": {},
+		_holds(played.extra, {"records": {}, "badge_dates": {}, "hall_of_fame": [], "mailbox": range(Gen4Mail.SLOTS).map(func(_slot: int) -> String: return ""), "one_time": {}, "battle_box": [], "battle_points": 0, "shortcuts": [], "gym_parties": {},
 			"dex": {"national": false, "met": {}}, "survey": {"answers": [255, 255, 255], "own": {}}, "entree": {"mons": {}}, "unity": {"country": 0, "countries": []}, "subway": {"play": {"kept": false}},
 			"musical": {"shows": 0, "worn": [], "photo": {}}, "field": {"daycare": {"mons": [], "egg": false}, "swarm": 0, "people": []}, "storage": {"current": 0, "unlocked": 0, "open": 8}}, game)
 		for name: String in ["started", "completed", "first_team", "trial_house", Gen5PartyItems.PARTNER, "favourite"]:

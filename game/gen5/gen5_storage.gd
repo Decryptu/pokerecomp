@@ -1,8 +1,6 @@
 class_name Gen5Storage
 extends Gen4Storage
-
-## Unova's PC: twenty-four boxes of which eight are open at first, and the Battle Box, whose six stand
-## where the party does while it is being filled. What it says is another list of messages.
+## Unova's PC: twenty-four boxes of which eight are open at first, and the Battle Box.
 
 const BATTLE_BOX: int = 4 ## The mode after [enum Gen4Storage.Mode]'s, but that its last is this generation's Battle Box.
 const BOX_WORDS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 9, Gen5Layout.SECOND: 13}
@@ -28,16 +26,8 @@ func _init(game_data: GameData, game_state: Gen4State, for_battle: bool = false)
 		(state as Gen5State).open_boxes()
 
 
-func _words() -> PackedStringArray:
-	return data.gen4_text(BOX_WORDS[Gen5Layout.family(data.id)])
-
-
-static func called(game_data: GameData, game_state: Gen4State) -> Array: ## All the boxes' names.
-	return names(game_data, game_state, game_data.gen4_text(BOX_WORDS[Gen5Layout.family(game_data.id)]))
-
-
 func words() -> PackedStringArray: ## Of the menus as well.
-	return _words()
+	return words_of(data)
 
 
 func total() -> int:

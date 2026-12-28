@@ -1,12 +1,11 @@
 class_name Gen5GearMenuPage
 extends Gen5GearPage
-## The menus behind the marks of the C-Gear: [member how] has `menu` (`&"infrared"`, `&"online"`, `&"wireless"`), `keep` and `taken`, as
-## [Gen5LowerScreen] has them. It answers `{"action": &"entralink" | &"xtransceiver" | &"back"}`.
+## The menus behind the marks of the C-Gear. It answers `{"action": &"entralink" | &"xtransceiver" | &"back"}`.
 
 const BACK: StringName = &"back"
 const COLOURS: int = 3
 const SPRITES: Array[int] = [5, 7, 16]
-const MENUS: Dictionary[StringName, Dictionary] = { ## Each button's motion and place, its text with where that is and its middle there, and where the pen finds it.
+const MENUS: Dictionary[StringName, Dictionary] = { ## Buttons: motion, place, text and its area and middle, and where the pen finds each.
 	&"infrared": {"bank": Vector2i(46, 62), "colours": 2, "map": 11, "buttons": {
 		&"battle": [2, Vector2i(128, 96), 0, Rect2i(6, 6, 10, 4), Vector2i(32, 8), [Rect2i(16, 32, 112, 48), Rect2i(8, 80, 56, 48)]],
 		&"trade": [1, Vector2i(128, 96), 1, Rect2i(18, 6, 10, 4), Vector2i(33, 8), [Rect2i(128, 32, 112, 48), Rect2i(192, 80, 56, 48)]],
@@ -39,9 +38,10 @@ const MENUS: Dictionary[StringName, Dictionary] = { ## Each button's motion and 
 const BACK_BUTTON: Array = [0, Vector2i(224, 177), -1, Rect2i(), Vector2i.ZERO, [Rect2i(192, 160, 64, 32)]]
 const SIGNAL: int = 15 ## The motion of nobody's call beside the wireless menu.
 const NEWS: Array[Array] = [ ## What the wireless menu tells: nobody is there.
-	[2, Rect2i(2, 15, 16, 2)], [3, Rect2i(18, 15, 8, 2)], [4, Rect2i(2, 18, 16, 2)], [6, Rect2i(18, 18, 8, 2)], [12, Rect2i(2, 21, 16, 2)], [6, Rect2i(18, 21, 8, 2)],
+	[2, Rect2i(2, 15, 16, 2)], [3, Rect2i(18, 15, 8, 2)], [4, Rect2i(2, 18, 16, 2)], [6, Rect2i(18, 18, 8, 2)],
+	[12, Rect2i(2, 21, 16, 2)], [6, Rect2i(18, 21, 8, 2)],
 ]
-const SAVING: Dictionary[StringName, Array] = {&"infrared": [25, 26, 27, 28, 45], &"online": [3, 4, 5, 6, 46]} ## The question, its answers, the wait, and that it can't be done.
+const SAVING: Dictionary[StringName, Array] = {&"infrared": [25, 26, 27, 28, 45], &"online": [3, 4, 5, 6, 46]} ## Question, answers, wait, refusal.
 const SAVES: int = 60 ## Steps, at least.
 const NOT_ENOUGH: int = 44
 const REALLY_SETTINGS: int = 7

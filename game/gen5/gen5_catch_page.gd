@@ -65,7 +65,8 @@ func _open_entry() -> void:
 	window(top, Gen5PokedexEntry.FRONT, TITLE_AREA, Gen5PokedexEntry.TEXT_INK, Gen5PokedexEntry.INK_ROW).write_centred(font, texts[TITLE], TITLE_Y)
 	_plain.put(top.colours.bytes)
 	var row: int = Gen4Palette.ROW
-	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4, (number * row + GLOW.x + GLOW.y) * 4))
+	var sets: Array = [1, 2].map(func(number: int) -> PackedByteArray: return _plain.bytes.slice((number * row + GLOW.x) * 4,
+		(number * row + GLOW.x + GLOW.y) * 4))
 	_glow = Gen5Blink.new(_plain, row + GLOW.x, sets[0], sets[1])
 	_shadow = _put_shadow()
 
@@ -96,7 +97,7 @@ static func _name(over: Gen4Page, game_state: Gen4State, caught: Dictionary, box
 static func _box_line(from: GameData, game_state: Gen4State, name: String, box: int) -> String:
 	var pair: int = int(Gen5Layout.family(from.id) == Gen5Layout.SECOND)
 	var text: String = from.gen4_text(DETAIL_BANK[pair])[SENT[pair] + int(game_state.flag(OWNER_KNOWN[pair]))]
-	return Gen4Text.filled(text, {0: name, 1: Gen5Storage.called(from, game_state)[box]})
+	return Gen4Text.filled(text, {0: name, 1: Gen4Storage.names(from, game_state)[box]})
 
 
 func numbers_national() -> bool:

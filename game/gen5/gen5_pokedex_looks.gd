@@ -1,8 +1,6 @@
 class_name Gen5PokedexLooks
 extends RefCounted
-
-## Every look of a species that was seen (`PokedexDetailForm_GatherEntries`): its forms, or its genders, each in
-## its own colours and in the rare ones. The one the Pokédex shows of it is [member shown].
+## Every look of a species that was seen (`PokedexDetailForm_GatherEntries`); the Pokédex shows [member shown].
 
 enum Name { SPECIES, GENDER, FORM }
 const NORMAL: Array[int] = [Gen5Dex.Kind.MALE, Gen5Dex.Kind.SHINY_MALE]

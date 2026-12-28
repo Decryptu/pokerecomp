@@ -37,11 +37,13 @@ var battle: Gen5Battle
 var view: Gen5BattleView
 var staging: Gen5BattleStaging
 var panel: Gen5BattlePanel
+var audience: Gen5Audience ## In its place, for a finished film.
 var mods: Gen5BattleMods
 var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
 var _ticked: int = 0
 var _begun: bool = false
+var _may_stop: bool = false
 var _pad := Gen4Pad.new()
 var _still_pad := Gen4Pad.new() ## The same buttons, with none that has just been pressed.
 
@@ -58,7 +60,10 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	view.multi = battle.clients[2] != null
 	view.talk.speed = int(setup.get("options", {}).get("text_speed", 1))
 	staging = Gen5BattleStaging.new(view)
-	panel = Gen5BattlePanel.new(self)
+	if view.bare:
+		audience = Gen5Audience.new(self, int(setup["film"].get("audience", 0)), int(setup["film"].get("seats", 0)))
+	else:
+		panel = Gen5BattlePanel.new(self)
 	_entrance = Gen5BattleEntrance.new(self)
 	mods = Gen5BattleMods.new(self)
 	for surface: Gen4Surface in [top, bottom]:
@@ -89,7 +94,12 @@ func _tick(pad: Gen4Pad) -> void:
 	if not _begun:
 		_begun = true
 		_play()
-	panel.tick(pad)
+	if audience != null:
+		audience.tick()
+		if _may_stop and not fading() and pad.hit(PokeButton.B):
+			_stop()
+	else:
+		panel.tick(pad)
 	_pad = pad
 	view.tick(pad)
 
@@ -97,7 +107,7 @@ func _tick(pad: Gen4Pad) -> void:
 func _play() -> void:
 	while not battle.over:
 		_rows = battle.run()
-		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
+		if audience == null and (battle.over or not _rows.is_empty() and not panel.stays(battle.request)):
 			await panel.rest()
 		while not _rows.is_empty():
 			await _show(_next())
@@ -115,6 +125,7 @@ func _next() -> Dictionary:
 func _show(row: Dictionary) -> void:
 	var how: String = "play_" + String(row["kind"])
 	if has_method("_" + how):
+		_may_stop = audience != null and bool(battle.setup["film"].get("may_skip", false))
 		await call("_" + how, row)
 	elif _entrance.has_method(how):
 		await _entrance.call(how, row)
@@ -128,6 +139,12 @@ func _leave() -> void:
 		finish(battle.results)
 	else:
 		leave(battle.results, DARK, DARK_STEPS)
+
+
+func _stop() -> void: ## A finished film can be left, once it was seen.
+	sounds.append({"kind": "fade_out_music", "frames": QUIET_TICKS})
+	sounds.append({"kind": "stop_sounds"})
+	leave({"left": true}, DARK, -DARK / TICKS)
 
 
 func place(battler: int) -> int: ## Its position in the view.
@@ -487,6 +504,18 @@ func _fade_through(fade: Gen5Fade, from: int, to: int) -> void:
 		await view.stepped
 
 
+func _play_audience(row: Dictionary) -> void:
+	if row.has("leaves"):
+		audience.lose()
+		battle.setup["film"]["seats"] = audience.seats
+	else:
+		audience.react(row["act"])
+
+
+func _play_cut_in(row: Dictionary) -> void:
+	await Gen5FilmCutIn.new(self, row).play()
+
+
 func _play_blackout(_row: Dictionary) -> void:
 	await hide_words()
 
@@ -497,5 +526,6 @@ func _play_end(_row: Dictionary) -> void:
 
 func close() -> void:
 	view.close()
-	panel.close()
+	if panel != null:
+		panel.close()
 	super()

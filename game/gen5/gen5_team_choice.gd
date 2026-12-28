@@ -1,8 +1,6 @@
 class_name Gen5TeamChoice
 extends RefCounted
-
-## Which team enters a facility, the party or the Battle Box (`party_select_list.c`): the question on the upper
-## screen, a list of the two, and above it who is in the one that the cursor is on.
+## Which team enters a facility, the party or the Battle Box (`party_select_list.c`).
 
 enum Choice { PARTY, BATTLE_BOX, CANCEL, NEITHER } ## The last for a team that may not enter.
 enum Text { PARTY, BATTLE_BOX, CANCEL, ASK, LEVEL }

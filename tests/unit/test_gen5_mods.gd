@@ -1,5 +1,7 @@
 extends Gen5BattleTest
 
+const POTION: int = 17
+const BALL: int = 4
 const BOAST: int = 700 ## An effect no move of the cartridge has.
 
 
@@ -39,6 +41,30 @@ class Shelf: ## Nothing but what mods add.
 		_overlay = Gen2ContentOverlay.shared()
 
 
+class World:
+	extends Gen5FieldTest.Cartridge # Whose games start in the yard, a door away from the room.
+
+	var home: int = 0
+
+	func map_count() -> int:
+		return home + 1
+
+	func world_map_header(group: int, number: int) -> Dictionary:
+		return super(group, Gen5FieldTest.YARD if number == home else number) if number <= Gen5FieldTest.YARD or number == home else {}
+
+
+func _world(scripts: Array, in_room: PackedByteArray) -> World:
+	var from: Gen5FieldTest.Cartridge = Gen5FieldTest.cartridge(&"black2", scripts, [], in_room)
+	var out := World.new()
+	out.id = from.id
+	out.generation = from.generation
+	out.members = from.members
+	out.home = Gen5Field.STARTS[Gen5Layout.SECOND]
+	out.set_content_overlay(Gen2ContentOverlay.new())
+	out._catalog = Gen2WorldCatalog.build(out)
+	return out
+
+
 func before_each() -> void:
 	Gen2ModHost.reset()
 	Gen2ModHost.instance().set_target_game(&"black2")
@@ -55,7 +81,8 @@ func test_a_mods_effect_answers_the_moments_of_a_battle() -> void:
 		if event.attacker == mon:
 			heard.append(hook.id))["ok"])
 	assert_eq(host.register_effect_command(&"mod", &"effect:3", func() -> void: pass)["reason"], &"reserved_effect_command")
-	assert_eq(host.register_move_effect(&"mod", 0, [["ON_NOTHING", "boast"], ["ON_DAMAGE_END_2", "brag"], "boast"])["detail"], "0: ON_NOTHING boast, ON_DAMAGE_END_2 brag, boast")
+	assert_eq(host.register_move_effect(&"mod", 0, [["ON_NOTHING", "boast"], ["ON_DAMAGE_END_2", "brag"], "boast"])["detail"],
+			"0: ON_NOTHING boast, ON_DAMAGE_END_2 brag, boast")
 	assert_true(host.register_move_effect(&"mod", 0, [["ON_DAMAGE_END_2", "boast"], ["ON_DAMAGE_END_2", "boast"], "effect:0"])["ok"])
 	assert_eq(host.register_move_effect(&"other", 0, ["effect:0"])["reason"], &"duplicate_move_effect")
 	_play(_battle([_mon(9, TACKLE)], [_mon(1, SPORE)]), 1)
@@ -66,7 +93,8 @@ func test_a_mods_move_has_what_it_leaves_out() -> void:
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	var data := Shelf.new()
 	var number: int = host.first_content_number()
-	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, &"mod", number, {"name": "Boast", "effect": BOAST, "power": 20, "pp": 5, "animation": 33})["ok"])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_MOVE, &"mod", number,
+			{"name": "Boast", "effect": BOAST, "power": 20, "pp": 5, "animation": 33})["ok"])
 	var spec := Gen5MoveSpec.of(data.move(number))
 	assert_eq([spec.category, spec.power, spec.most_hits, spec.effect, data.move(number)["animation"]], [Gen5BattleIds.PHYSICAL, 20, 0, BOAST, 33])
 	Gen2ModHost.reset()
@@ -78,10 +106,13 @@ func test_a_mods_species_is_numbered_as_generation_5_does() -> void:
 	var data := Shelf.new()
 	var number: int = host.first_content_number()
 	assert_true(host.register_content(Gen2ContentOverlay.KIND_TYPE, &"mod", number, {"name": "Plasma", "like": &"electric"})["ok"])
-	assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, &"mod", number, {"name": "Emberkit", "like": 37, "types": [&"fire"], "teachable": [TACKLE],
-		"evolutions": [{"method": &"level", "parameter": 20, "target": 38}, {"method": &"item", "parameter": 82, "target": 38}], "dex": {"height": 200, "weight": 220}})["ok"])
+	assert_true(host.register_content(Gen2ContentOverlay.KIND_SPECIES, &"mod", number, {"name": "Emberkit", "like": 37, "types": [&"fire"],
+		"teachable": [TACKLE],
+		"evolutions": [{"method": &"level", "parameter": 20, "target": 38}, {"method": &"item", "parameter": 82, "target": 38}],
+		"dex": {"height": 200, "weight": 220}})["ok"])
 	var row: Dictionary = data.species(number)
-	assert_eq([data.type_like(number), row["types"], data.species_like(number), row["weight"], row["height"]], [Gen5Names.Type.ELECTRIC, [Gen5Names.Type.FIRE, Gen5Names.Type.FIRE], 37, 100, 6])
+	assert_eq([data.type_like(number), row["types"], data.species_like(number), row["weight"], row["height"]],
+			[Gen5Names.Type.ELECTRIC, [Gen5Names.Type.FIRE, Gen5Names.Type.FIRE], 37, 100, 6])
 	assert_eq(data.evolutions(number).map(func(way: Dictionary) -> int: return Gen4Mon.evolution_method(data, way)), [Gen4Mon.Evolve.LEVEL, Gen4Mon.Evolve.ITEM])
 	assert_true(Gen5Mon.is_taught(data, {"species": number, "form": 0}, 0, 0, TACKLE))
 	assert_false(Gen5Mon.is_taught(data, {"species": number, "form": 0}, 0, 0, SPORE))
@@ -103,3 +134,29 @@ func test_a_mods_battle_stands_in_and_the_engine_settles_its_answer() -> void:
 	assert_eq([page.result["outcome"], page.result["seen"], page.result["leveled"], page.result["money"]], ["won", [1, 2], [0], LEVEL * 10 * 4])
 	assert_eq([own["hp"], own["level"]], [7, LEVEL + 1])
 	page.close()
+
+
+func test_an_item_of_a_script_is_a_site_that_waits_for_the_story() -> void:
+	var give: Array = [["push_flag", Gen5FieldTest.FLAG], ["push", 1], ["stack_compare", 1], ["jump_if", Gen5ScriptContext.LAST_CONDITION, "no"],
+			["item_add", POTION, 2, Gen5FieldTest.RESULT], ["no:"], ["end"]]
+	for told: bool in [true, false]:
+		var triggers: Array = [Gen5FieldTest.trigger(Vector2i(8, 8), 2)] if told else []
+		var data: World = _world([give, [["flag_set", Gen5FieldTest.FLAG], ["end"]]], Gen5FieldTest.events([Gen5FieldTest.person(1, Vector2i(5, 7), 1)],
+				[Gen5FieldTest.warp(Gen5FieldTest.DOOR, Gen5FieldTest.YARD, 0, Gen5Events.Transition.DOOR)], triggers))
+		var rows: Array = data.catalog().rows().filter(func(row: Dictionary) -> bool: return row["kind"] == Gen2WorldCatalog.KIND_ITEM)
+		assert_eq(rows.map(func(row: Dictionary) -> Array: return [row["item"], row["quantity"], row["cell"], row["requires"]]),
+				[[POTION, 2, Vector2i(5, 7), [{"event": Gen5FieldTest.FLAG}]]])
+		assert_eq(data.catalog().story().setters.map(func(row: Dictionary) -> Array: return row["sets"]), [["e:%d" % Gen5FieldTest.FLAG]] if told else [])
+		var walk: Gen2WorldReachability = Gen2WorldReachability.build(data, data.catalog().story())
+		var graph: Dictionary = walk.graph({})
+		var reached := PackedByteArray()
+		reached.resize(int(graph["count"]))
+		Gen2WorldReachability.spread(graph, reached, Array(walk.place_nodes(graph, Gen2WorldProgression.start_place(data))), {})
+		assert_eq(Array(walk.place_nodes(graph, [0, Gen5FieldTest.ROOM, 5, 6])).map(func(node: int) -> int: return reached[node]), [1], "Through the yard's door.")
+		data._overlay.patch(Gen2ContentOverlay.KIND_CHECK, &"mod", int(rows[0]["id"]), {"item": BALL, "quantity": 5})
+		var here: Gen5Field = Gen5FieldTest.field(data)
+		here.state.set_flag(Gen5FieldTest.FLAG, told)
+		Gen4FieldTest.walk(here, PokeButton.A, 1)
+		Gen4FieldTest.run(here)
+		assert_eq(here.state.item_counts(), {BALL: 5} if told else {}, "What the mod put there.")
+		here.close()

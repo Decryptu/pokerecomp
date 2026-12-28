@@ -1,8 +1,6 @@
 class_name Gen5Buttons
 extends RefCounted
-
-## Generation 5's menus made of buttons, one under the other (`app_taskmenu`), for the pen and the pad.
-## The one chosen blinks before it answers, and B chooses the last.
+## Generation 5's menus made of buttons (`app_taskmenu`): the one chosen blinks before it answers, and B chooses the last.
 
 const NOTHING: int = Gen4List.NOTHING
 const FRAME: int = 32
@@ -163,6 +161,16 @@ func choose(index: int) -> void: ## As the pad does.
 
 func is_chosen() -> bool: ## It blinks.
 	return _blink >= 0
+
+
+func settle() -> void: ## It has blinked, and may again.
+	_blink = -1
+	_light(lit)
+
+
+func wear(colours: Gen4Palette) -> void: ## Two other rows, or its own again.
+	for window: Gen4Window in _windows:
+		window.palette = colours if colours != null else _colours
 
 
 func lighten(sixteenths: int) -> void: ## Towards white, as `G2_SetBlendBrightness` does behind a question.

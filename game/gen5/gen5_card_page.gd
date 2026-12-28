@@ -1,6 +1,6 @@
 class_name Gen5CardPage
 extends Gen4SequencePage
-## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges"}`.
+## The two sides of the trainer card (`trainer_card.c`). It answers `{"to": &"back" | &"closed" | &"badges" | &"phrases"}`.
 
 enum { BAR, BACKDROP, CARD, PRINT }
 enum Face { FRONT, BACK }
@@ -40,6 +40,7 @@ const NOISES: Dictionary[int, StringName] = {
 const TAP: StringName = &"SEQ_SE_SW_CARD_02"
 const LOOK_AREA := Rect2i(24, 48, 136, 16)
 const NATURE_AREA := Rect2i(24, 64, 136, 16)
+const GREETING_AREA := Rect2i(16, 120, 224, 32)
 const LIST_AREA := Rect2i(16, 16, 216, 64)
 const UP_AREA := Rect2i(232, 16, 16, 16)
 const DOWN_AREA := Rect2i(232, 72, 16, 16)
@@ -175,8 +176,6 @@ func _icon(look: int, at: Vector2i, priority: int) -> Gen4Sprite:
 	return out
 
 
-# --- What is written ---------------------------------------------------------------------------------------------
-
 func _write_front(dex: Gen5Dex) -> void:
 	var has_dex: bool = state.flag(Gen5FieldMenu.Flag.POKEDEX)
 	for index: int in _windows.size():
@@ -212,8 +211,6 @@ func _write_list() -> void:
 			for figure: Array in _rows[row].slice(1):
 				_list.write_right(_font, figure[0], figure[1], y)
 
-
-# --- What is shown -----------------------------------------------------------------------------------------------
 
 func _show_side() -> void:
 	var front: bool = side == Face.FRONT
@@ -289,8 +286,6 @@ func step(buttons: Gen4Pad) -> void:
 		_sign.step(2)
 
 
-# --- What is done ------------------------------------------------------------------------------------------------
-
 func _live() -> void:
 	_shade(Gen5CardSign.Half.NONE)
 	await clock.until(_still)
@@ -348,6 +343,9 @@ func _hear_front() -> StringName:
 		card.next_nature()
 		_write_choice(NATURE_LINE, card.label(NATURE_LINE), card.nature())
 		sound(TAP)
+	elif pad.touched_in(GREETING_AREA):
+		sound(TAP)
+		return &"phrases"
 	return &""
 
 
@@ -435,8 +433,6 @@ func _drag() -> void:
 func _shortcut() -> Gen5Shortcuts.Kind:
 	return Gen5Shortcuts.Kind.TRAINER_CARD if side == Face.FRONT else Gen5Shortcuts.Kind.CARD_BACK
 
-
-# --- How the card moves ------------------------------------------------------------------------------------------
 
 func _turn_over() -> void:
 	_busy = true
