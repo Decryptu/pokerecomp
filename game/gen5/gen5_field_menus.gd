@@ -258,7 +258,7 @@ func _town_map(flier: int, then: Callable) -> void: ## To look at, or for the Po
 func _bag(more: Dictionary) -> void:
 	var field: Gen5Field = _screen().field
 	var how: Dictionary = {
-		"party": party_how(), "cycling": field.player.form() == Gen5FieldPlayer.Form.BIKE,
+		"party": party_how(), "cycling": field.player.form() == Gen5FieldPlayer.Form.BIKE, "dowsing": field.dowses,
 		"use": func(item: int) -> int: return REFUSED_ITEMS[field.uses.can(ITEM_USES[item])] if ITEM_USES.has(item) else 0,
 	}
 	_open(Gen5BagPage.new(_screen().page.data, field.state, how.merged(more)), _after_bag)

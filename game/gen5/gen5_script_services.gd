@@ -74,7 +74,7 @@ func get_day_care_get_sex_for_name_print(values: PackedInt32Array) -> int: ## 1 
 	return Gen5Mon.gender(field.data, mon) + 1
 
 
-func cmd_day_care_call_mon_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## To take back: a slot, 2 for neither.
+func cmd_day_care_call_mon_select(_context: Gen5ScriptContext, values: PackedInt32Array) -> bool: ## To leave there: a slot, 7 for nobody.
 	return ask({"kind": "screen", "screen": "daycare"}, [values[0]])
 
 

@@ -281,4 +281,4 @@ func _menus() -> bool:
 		return false
 	if _field.pad.hit(PokeButton.Y) and not Gen5Shortcuts.listed(_field.state).is_empty():
 		return _field.uses.open(&"shortcuts")
-	return _field.pad.hit(PokeButton.X) and _field.uses.open(&"menu")
+	return _field.pad.hit(PokeButton.X) and not _field.dowses and _field.uses.open(&"menu")

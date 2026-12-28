@@ -2,7 +2,7 @@ class_name Gen5LowerScreen
 extends RefCounted
 ## What the lower screen shows on the field: the C-Gear, the menu of the X button and its pages, or the report.
 
-enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION }
+enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION, DOWSING }
 const NO_GEAR: Array[int] = [52, 75, 76] ## Zones where it is not seen: far above the ground, and the Battle Subway's trains;
 const NO_SECOND_GEAR := Vector2i(279, 288) ## in the sequels also the Entralink and its forest, first and last.
 const BLANK_ARCHIVE: StringName = &"c_gear"
@@ -26,6 +26,7 @@ var by_pen: bool = true ## The menu was last used with it.
 var _report: Gen5SaveReport
 var _question: Gen5SaveQuestion
 var _gear: Gen5GearView
+var _dowsing: Gen5Dowsing
 var _power: Gen5GearQuestion
 var _warning: Gen5Window ## On the upper screen.
 var _awaited: bool = false ## The C-Gear is, by a script, as it starts.
@@ -64,12 +65,14 @@ func take(row: Dictionary) -> bool: ## Whether [param row] is about this screen.
 		"c_gear":
 			answer = 1
 			_awaited = true
+			field.dowses = false
 			_change(_rest)
 		"c_gear_warning":
 			_warn(row["shown"])
 		"lower_screen":
 			if not row.get("on", true):
 				Gen5Gear.new(field.state).on = false
+			field.dowses = false
 			_change(_show_report if row.get("shows", "") == "report" else _rest)
 		"save":
 			_save_for_script()
@@ -154,6 +157,7 @@ func _clear() -> void:
 	if _gear != null:
 		_gear.close()
 	_gear = null
+	_dowsing = null
 	_report = null
 	_menu = null
 	page.bottom.clear()
@@ -161,12 +165,21 @@ func _clear() -> void:
 
 func _rest() -> void:
 	_clear()
-	view = View.GEAR if has_gear() else View.BLANK
+	view = _at_rest()
+	if view == View.DOWSING:
+		_dowsing = Gen5Dowsing.new(page, field)
+		return
 	if view == View.BLANK:
 		draw_plate(page, field.state.gender)
 		return
 	var kind: GDScript = Gen5GearTiles if field.family == Gen5Layout.FIRST else Gen5GearPanels
 	_gear = kind.new(page, field.state, field.clock.now, Gen5Gear.new(field.state).comes_on(), not field.idle())
+
+
+func _at_rest() -> View:
+	if field.dowses:
+		return View.DOWSING
+	return View.GEAR if has_gear() else View.BLANK
 
 
 func has_gear() -> bool:
@@ -253,13 +266,16 @@ func step(pad: Gen4Pad) -> void:
 		_power.step(pad)
 		if _power.done:
 			_end()
-	elif view in [View.GEAR, View.BLANK]:
+	elif view in [View.GEAR, View.BLANK, View.DOWSING]:
 		_step_gear(pad)
 
 
 func _step_gear(pad: Gen4Pad) -> void:
-	if has_gear() != (view == View.GEAR):
+	if _at_rest() != view:
 		_change(_rest)
+		return
+	if _dowsing != null:
+		field.dowses = not _dowsing.step(pad, field.idle()) and field.dowses
 		return
 	_awaited = _awaited and _gear != null and not _gear.comes
 	if _gear == null:

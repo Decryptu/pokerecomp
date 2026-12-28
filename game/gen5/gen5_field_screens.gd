@@ -210,6 +210,12 @@ func _show_party(row: Dictionary) -> void:
 		return [int(slot != NO_MON), maxi(slot, 0)])
 
 
+func _show_daycare(_row: Dictionary) -> void: ## Whom to leave there.
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5PartyPage.new(page.data, page.state, {"mode": Gen4PartyPage.Mode.STORE}), func(result: Dictionary) -> Array:
+		return [int(result["slot"]) if int(result.get("slot", NO_MON)) >= 0 else Gen4PartyPage.CANCEL])
+
+
 func _show_entry(row: Dictionary) -> void: ## `rules` is the sheet, `list` who may be picked, `count` how many must be when the sheet does not say.
 	var page: Gen5FieldPage = _page()
 	var rules := Gen5Regulation.new(page.files, int(row["rules"]))
