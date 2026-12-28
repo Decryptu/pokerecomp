@@ -24,9 +24,12 @@ func _live() -> void:
 	var to: StringName = &"badges" if badges else &"card"
 	var side: Gen5CardPage.Face = Gen5CardPage.Face.BACK if _start == Start.BACK else Gen5CardPage.Face.FRONT
 	while to not in [&"back", &"closed"]:
+		var from: StringName = to
 		to = (await visit(_page_of(to, side))).to
 		if to == &"phrases":
 			_greet((await visit(Gen5PhrasesPage.new(data, state, true))).get("sentence"))
+			to = &"card"
+		if to == &"back" and from == &"medals":
 			to = &"card"
 		side = Gen5CardPage.Face.FRONT
 	finish({"action": to})
@@ -38,6 +41,9 @@ func _greet(phrase: Gen5Sentence) -> void:
 
 
 func _page_of(to: StringName, side: Gen5CardPage.Face) -> Gen4Page:
-	if to == &"card":
-		return Gen5CardPage.new(data, state, _dex, side)
+	match to:
+		&"card":
+			return Gen5CardPage.new(data, state, _dex, side)
+		&"medals":
+			return Gen5MedalInfoPage.new(data, state)
 	return Gen5BadgeCasePage.new(data, state) if Gen5Layout.family(data.id) == Gen5Layout.FIRST else Gen5BadgeViewPage.new(data, state)
