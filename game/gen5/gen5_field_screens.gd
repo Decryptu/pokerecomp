@@ -17,6 +17,7 @@ var _opening: Array = [] ## `[page, told]`, once the screens are dark.
 var _card: Gen5SeasonCard
 var _transition: Gen4BattleTransition ## Into a battle,
 var _battle: Dictionary = {} ## which is made from this.
+var _counter: Gen5Counter ## Join Avenue's, over the land.
 var _lights: bool = false ## They light up again after it.
 
 
@@ -29,7 +30,7 @@ func _page() -> Gen5FieldPage:
 
 
 func busy() -> bool:
-	return not _opening.is_empty() or has_screens()
+	return not _opening.is_empty() or _counter != null or has_screens()
 
 
 func has_screens() -> bool: ## The brightness of both is its own.
@@ -40,6 +41,7 @@ func close() -> void:
 	_opening = []
 	_card = null
 	_transition = null
+	_counter = null
 
 
 func step(pad: Gen4Pad) -> void:
@@ -48,6 +50,8 @@ func step(pad: Gen4Pad) -> void:
 		_page().top.brightness = 0
 	if _transition != null:
 		_step_transition()
+	if _counter != null:
+		_step_counter(pad)
 	if _opening.is_empty() or _page().field.fades.running():
 		return
 	var row: Array = _opening
@@ -255,6 +259,35 @@ func _show_dress_up(row: Dictionary) -> void:
 	record["visited"] = true
 	_show(func() -> Gen4Page: return Gen5DressingRoomPage.new(page.data, page.state.party[int(row["slot"])], row, first_visit),
 			func(result: Dictionary) -> Array: return result["worn"])
+
+
+func _show_avenue_shop(row: Dictionary) -> void:
+	_open_counter(Gen5AvenueTill.new(_page(), _page().field, row))
+
+
+func _show_avenue_people(row: Dictionary) -> void:
+	_open_counter(Gen5AvenueCounter.new(_page(), _page().field, row))
+
+
+func _show_avenue_order(row: Dictionary) -> void:
+	_open_counter(Gen5AvenueOrder.new(_page(), _page().field, row))
+
+
+func _show_avenue_records(row: Dictionary) -> void:
+	_open_counter(Gen5AvenueRecords.new(_page(), _page().words.talk, row))
+
+
+func _open_counter(counter: Gen5Counter) -> void:
+	_page().until(func() -> Variant: return null)
+	_counter = counter
+
+
+func _step_counter(pad: Gen4Pad) -> void:
+	_counter.step(pad)
+	if _counter.done:
+		var answer: Variant = _counter.answer
+		_counter = null
+		_page().answer(answer)
 
 
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.

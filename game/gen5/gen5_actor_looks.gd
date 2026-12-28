@@ -6,6 +6,7 @@ const ROW: int = 28
 const FIRST: int = 4
 const NOBODY: int = 10 ## Whose record stands in for codes that have none.
 const ANY_SEX: int = 2
+const STANDS: int = 1 ## An animation.
 
 enum Shape { WIDE = 11, DEEP = 12 }
 
@@ -50,3 +51,13 @@ static func of_mon(files: Gen4Files, species: int, form: int, sex: int) -> int: 
 		if rows[at] & 0xFFFF == species and (for_sex == ANY_SEX or for_sex == sex) and rows[at + 1] & 0xFFFF == form:
 			return rows[at + 1] >> 16 & 0xFFFF
 	return rows[1] >> 16 & 0xFFFF
+
+
+static func portrait(data: GameData, code: int) -> ImageTexture: ## As they stand looking at one; null for a model.
+	var files: Gen4Files = data.gen4_files()
+	var record: Dictionary = Gen5ActorLooks.new(files).of(code)
+	if record.kind != Gen5MapViewSheet.Kind.CARD:
+		return null
+	var pictures: NdsTexture = NdsTexture.open(files.member(&"mmodel", record.model))
+	var face: int = Gen5ActorMotions.new(files, data.id).of(record.animations)[STANDS][0] & Gen5ActorMotions.FACE
+	return ImageTexture.create_from_image(pictures.image(pictures.by_place()[face], 0))
