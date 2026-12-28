@@ -25,6 +25,7 @@ const BIND: int = 84 ## An envelope record: a position matrix of twelve words an
 class Matrix extends RefCounted:
 	var place := Transform3D.IDENTITY
 	var turn := Basis.IDENTITY ## What normals go through: the rotations alone.
+	var turns: bool = false ## It is of a node that turns with the camera.
 	var tilts: bool = false ## It faces a camera that nobody told of: the shader turns it.
 
 
@@ -114,6 +115,7 @@ static func _scaled(from: Matrix, scale: float) -> Matrix:
 	out.place = from.place * Transform3D(Basis.from_scale(Vector3.ONE * scale), Vector3.ZERO)
 	out.turn = from.turn
 	out.tilts = from.tilts
+	out.turns = from.turns
 	return out
 
 
@@ -125,6 +127,7 @@ static func upright_at(up: Vector3, facing: Basis) -> Basis: ## Towards the came
 func _faced(from: Matrix, upright: bool) -> Matrix: ## The rotation goes, the size stays.
 	var out := Matrix.new()
 	faced = true
+	out.turns = true
 	var basis: Basis = from.place.basis
 	var turn: Basis = _facing if not upright else upright_at(basis.y, _facing)
 	out.tilts = not upright and _facing == Basis.IDENTITY

@@ -743,7 +743,8 @@ static func _write(bytes: PackedByteArray, decoder: NdsScript, at: int, operand:
 	at += 2
 	for kind: String in decoder.layouts[opcode].left(operand):
 		at += int(NdsScript.WIDTHS[kind])
-	bytes.encode_u16(at, value & 0xFFFF)
+	if bytes.decode_u16(at) < PokeScriptPaths.VARS_START: # A var is given its value elsewhere.
+		bytes.encode_u16(at, value & 0xFFFF)
 
 
 func table_check(kind: StringName, index: int) -> Dictionary: ## The site of a table's row, as mods leave it; empty for one no script reads.

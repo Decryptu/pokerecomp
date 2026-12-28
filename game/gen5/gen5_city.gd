@@ -97,9 +97,9 @@ static func _cheer(one: Dictionary, by: int) -> bool: ## Whether that is the end
 
 
 func _take_mark(one: Dictionary, mark: Mark) -> bool:
-	var had: bool = int(one["marks"]) & mark != 0
-	one["marks"] = int(one["marks"]) & ~mark
-	return had
+	var had: int = int(one.get("marks", 0))
+	one["marks"] = had & ~mark
+	return had & mark != 0
 
 
 func pass_days(days: int, zone: int) -> void: ## `FIELD_WFBC_DATA_LOCAL_AdvanceDays`

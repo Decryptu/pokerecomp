@@ -135,9 +135,9 @@ func _lay_on_rail() -> void:
 
 
 func step() -> void: ## Once a frame, when everybody has moved.
-	areas.step(_followed())
 	if areas.on:
 		_lay_on_rail()
+	areas.step(_followed())
 	_animate()
 	if bound:
 		target = _followed()

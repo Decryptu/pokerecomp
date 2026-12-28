@@ -46,7 +46,7 @@ func point() -> void:
 
 
 func choose(pen: Vector2i) -> bool: ## Whether a word is there, which the cursor then is on.
-	for cell: int in mini(SHOWN * ACROSS, words.size() - top * ACROSS):
+	for cell: int in mini(shown * ACROSS, words.size() - top * ACROSS):
 		var spot := Vector2i(cell % ACROSS, cell / ACROSS)
 		if Rect2i(WORDS.position + spot * WORDS_APART, WORDS.size).has_point(pen):
 			_spot = spot
