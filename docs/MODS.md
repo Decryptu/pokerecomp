@@ -12,7 +12,7 @@ Copy an [example](../mods/examples/) into `user://mods/`. Each mod needs:
 ```json
 {
   "id": "example", "name": "Example", "version": "1.0.0",
-  "api_version": 64, "entry": "mod.gd"
+  "api_version": 65, "entry": "mod.gd"
 }
 ```
 
@@ -39,7 +39,7 @@ features a mod needs; check registration results and `host.failures()`.
 | `description` | Optional |
 | `icon`, `thumbnail` | Optional paths, when the art is not at a conventional name |
 | `dependencies` | Optional map of required mod ids to SemVer ranges |
-| `games` | Optional list of cartridge ids: `red`, `blue`, `yellow`, `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered`, `leafgreen`, `diamond`, `pearl`, `platinum`, `heartgold`, `soulsilver` |
+| `games` | Optional list of cartridge ids: `red`, `blue`, `yellow`, `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered`, `leafgreen`, `diamond`, `pearl`, `platinum`, `heartgold`, `soulsilver`, `black`, `white`, `black2`, `white2` |
 | `menu_path` | Optional list of up to three category names, outermost first, placing the mod's row in the start menu's MODS entry. Each name is limited by `PokeModManifest.MENU_NAME_CELLS` |
 
 IDs address directories and registries. Entry and art paths must stay inside
@@ -81,7 +81,7 @@ document provider methods, dictionary fields, validation and refusals. Use this 
 | Change type matchups or encounters | `patch_type_matchup`, `patch_encounter` at any of `GameData.world_encounter_sites()`, `patch_fishing_group`, `patch_treemon_set`, `patch_bug_contest_mon`, `patch_roaming_mon`, `patch_fishing_time_group` |
 | Replace text | `patch_text`, `patch_world_text`; [text overlay](../game/data/text_overlay.gd), and [Generation 3's names](../game/gen3/gen3_wording.gd) |
 | Place story rewards | `patch_check`, `validate_placement`, `reachable_checks`; [catalog](../game/data/world_catalog.gd), [reachability](../game/data/world_reachability.gd) |
-| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd), [Generation 4's](../game/gen4/gen4_move_scripts.gd) |
+| Add move effects | `register_move_effect`, `register_effect_command`; [Generation 3's steps](../game/gen3/gen3_move_scripts.gd), [Generation 4's](../game/gen4/gen4_move_scripts.gd), [Generation 5's](../game/gen5/gen5_move_scripts.gd) |
 | Observe/annotate events | `subscribe`, `register_event_mutator`, `register_battle_info` |
 | Replace rendering | `register_world_renderer`, `register_battle_renderer`, `select_view` |
 | Add world sprites | `register_world_actor`; [actors](../game/world/world_actors.gd) |
@@ -103,14 +103,13 @@ One species, type or trainer row serves every generation: types, `like` (the car
 `GameData.text_runs()`, `text_names()` and `world_text_names()` list the names of
 texts. Generation 3's runs are `Gen3Assets` sections, its map texts are bank 0 at
 their ROM offset, and `<PLAYER>` or `<STR_VAR_1>` stands for what the game fills in.
-Generation 4 keeps every text in numbered banks: `patch_world_text(id, bank, entry, text)`.
-Its maps are group 0, and an encounter slot's `when` names the hour, radio, radar or Generation 3 game (in the DS's other slot) it waits for.
+Generations 4 and 5 keep every text in numbered banks: `patch_world_text(id, bank, entry, text)`. Their maps are group 0; an encounter slot's `when` names the hour, radio, radar or Generation 3 game (in the DS's other slot) it waits for, and Unova's seasons are a map's `variant`s.
 
 A Generation 3 move effect is a list of battle script steps: a `Gen3BattleCommands`
 name or a registered one, alone or in an array with its operands. An operand is a
 number, a label (`"again:"` in the list), a name of `Gen3BattleAssets.SCRIPTS`, or
 `"effect:0"` for that effect's own script. A registered step gets the `Gen3Battle`. Generation 4 takes
-`Gen4BattleScript.COMMANDS`, with numbers, labels or `Gen4BattleIds` constants, and `"effect:0"` as a step.
+`Gen4BattleScript.COMMANDS`, with numbers, labels or `Gen4BattleIds` constants, and `"effect:0"` as a step. Generation 5 has rules, not scripts: a step is `[moment, command]`, a moment being an `ON_*` of `Gen5BattleIds` and a command a registered one or `"effect:0"`, which alone stands for all its moments.
 
 Placement validation models reachable gates, not a complete playthrough. It is
 conservative toward accepting a seed; verify a generated route's actual critical
@@ -191,6 +190,7 @@ is defined by `PokeModManifest.MIN_API_VERSION` and `API_VERSION`; versions belo
 
 | Version | Added |
 |---|---|
+| 65 | Black, White, Black 2 and White 2 behind the seams above, bar the renderers and `request_gs_ball`; the methods `dark_grass`, `rustling_grass`, `rippling_water` and `rippling_rod`, a season as `variant`, and move effects by moment; `RomRegistry.GEN5` |
 | 64 | New species, types and trainers on Generations 3 and 4 by the rows Generations 1 and 2 take, with words for types and methods, `like`, `teachable`, and a trainer's `lost` and `won`; there an actor's `battle` against a `trainer` and its `index`; `catch_demo` on Generation 4 |
 | 63 | Diamond, Pearl, Platinum, HeartGold and SoulSilver behind the seams above, bar the renderers, `request_gs_ball` and `catch_demo`; on its maps `PokeWorldAPI` counts cells over a whole matrix; `RomRegistry.GEN4` |
 | 62 | `patch_text()`, `patch_world_text()`, `register_move_effect()`, `register_effect_command()`, `register_battle_takeover()` and new moves on Generation 3; `animation` and `description` on its move rows |
