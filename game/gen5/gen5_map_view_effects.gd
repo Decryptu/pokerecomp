@@ -38,6 +38,8 @@ var _mount: Gen5MapViewMount
 var _covers: Dictionary[Gen4Object, Gen5MapViewEffect] = {}
 var _spot: Gen5MapViewEffect
 var _spotted: Dictionary = {} ## [member Gen5Phenomenon.spot], as [member _spot] shows it.
+var _sparkles: Array[Gen5MapViewEffect] = [] ## Of a Funfest Mission.
+var _laid: bool = false
 var _since: int = BREATH_EVERY
 var _turns: int = BREATH_TURNS
 var _rested: bool = false
@@ -49,6 +51,7 @@ func _init(view: Gen5MapView, people: Gen5MapViewPeople) -> void:
 
 
 func take(row: Dictionary) -> void:
+	_laid = _laid and row.kind != "sparkles"
 	if row.kind in ["field_effect", "emote", "emotion", "fishing_line"]:
 		var person: Gen4MapViewPerson = _people.person_of(row.get("object"))
 		_due.append([row, person.way if person != null else -1])
@@ -72,6 +75,7 @@ func step() -> void:
 	_due.clear()
 	_hide_people()
 	_rustle()
+	_shine()
 	var person: Gen4MapViewPerson = _people.person_of(_people.crowd.player)
 	_ride(person)
 	if person != null and _view.field().player.form() == Gen5FieldPlayer.Form.DIVE:
@@ -90,6 +94,7 @@ func close() -> void:
 		cover.drop()
 	_covers.clear()
 	_leave_spot()
+	_put_out()
 	if _mount != null:
 		_mount.drop()
 		_mount = null
@@ -137,6 +142,24 @@ func _rustle() -> void: ## `EncounterTask_Update`
 		var away: int = maxi(absi(from.at.x - here.x), absi(from.at.z - here.z)) / Gen5Phenomenon.REACH
 		_view.sounds.append({"kind": "ambience", "id": SPOT_SOUNDS[from.kind], "volume": SPOT_VOLUMES[mini(away, SPOT_VOLUMES.size() - 1)]})
 	_spot.step()
+
+
+func _shine() -> void: ## `FieldEffectFunfestSparkle_Update`
+	if not _laid:
+		_put_out()
+		_laid = true
+		for lying: Dictionary in _view.field().funfest.places.lying:
+			var on: Vector3 = (_view.field().rails.here.position(Gen5Rails.spot(Vector3i(lying.line, lying.front, lying.side))) if lying.rail
+					else _middle(lying.x, lying.z, lying.y))
+			_sparkles.append(Gen5MapViewEffect.new(_view, Gen5MapViewEffect.Sort.SPARKLE, on))
+	for sparkle: Gen5MapViewEffect in _sparkles:
+		sparkle.step()
+
+
+func _put_out() -> void:
+	for sparkle: Gen5MapViewEffect in _sparkles:
+		sparkle.drop()
+	_sparkles.clear()
 
 
 func _leave_spot() -> void:
