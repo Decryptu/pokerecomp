@@ -41,6 +41,16 @@ class Shelf: ## Nothing but what mods add.
 		_overlay = Gen2ContentOverlay.shared()
 
 
+class Announced: ## A cartridge of one move, whose name is in its lines.
+	extends Gen5BattleTest.Cartridge
+
+	func gen4_names(bank: StringName) -> PackedStringArray:
+		return PackedStringArray(["", "", "", "It used\nMove 1!", "Move 1 used\nMove 1!", "Move 1 used\nMove 1!"]) if bank == &"battle_moves" else super(bank)
+
+	func move(number: int) -> Dictionary:
+		return super(number).merged({"name": "Move %d" % number})
+
+
 class World:
 	extends Gen5FieldTest.Cartridge # Whose games start in the yard, a door away from the room.
 
@@ -99,6 +109,13 @@ func test_a_mods_move_has_what_it_leaves_out() -> void:
 	assert_eq([spec.category, spec.power, spec.most_hits, spec.effect, data.move(number)["animation"]], [Gen5BattleIds.PHYSICAL, 20, 0, BOAST, 33])
 	Gen2ModHost.reset()
 	assert_eq(data.move(number)["name"], "????????", "its mod is gone")
+
+
+func test_a_mods_move_is_announced_as_the_cartridges_are() -> void:
+	_data = Announced.new()
+	var said: Array = _play(_battle([_mon(9, TACKLE)], [_mon(1, SPORE)]), 1).map(func(row: Dictionary) -> String: return row.get("text", ""))
+	assert_true(said.has("It used\nMove 33!"), str(said))
+	assert_true(said.has("Move 1 used\nMove 147!"), "over whoever is called the same")
 
 
 func test_a_mods_species_is_numbered_as_generation_5_does() -> void:
