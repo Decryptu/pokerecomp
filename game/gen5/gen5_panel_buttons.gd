@@ -119,6 +119,11 @@ static func answers(can_cancel: bool) -> Gen5PanelButtons:
 	return out
 
 
+func touched(pad: Gen4Pad) -> int: ## The button that the pen comes down on.
+	var at: int = areas.find_custom(func(area: Rect2i) -> bool: return pad.touched_in(area))
+	return at if at >= 0 else NOWHERE
+
+
 static func in_order(count: int) -> Array[int]: ## The battlers of two sides of [param count] as they are seen, foes first, each side from the left.
 	var out: Array[int] = []
 	for index: int in count:

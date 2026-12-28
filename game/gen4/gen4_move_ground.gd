@@ -31,7 +31,6 @@ const STRIP: int = 8
 const MON_TILES: int = 10
 const GREY := Vector3i(76, 151, 29)
 const VARYING: String = "varying vec2 at;"
-const SPOT: String = "ivec2 spot = ivec2(floor(at)) + scroll;"
 const EXTRAS: String = """uniform int lines[192]; // How much farther along each line of the screen is,
 uniform int drops[192]; // and how much farther down.
 uniform sampler2D mask : filter_nearest;
@@ -102,7 +101,7 @@ static func drop(layer: Gen4Layer) -> void:
 static func program() -> Shader: ## A layer's, with a scroll for each line, parts of a mix and a shape to be seen through.
 	if _program == null:
 		_program = Shader.new()
-		_program.code = Gen4Layer.SHADER.replace(Gen4Layer.MODE, Gen4Layer.SUMMED).replace(VARYING, EXTRAS + VARYING).replace(SPOT, CUT)
+		_program.code = Gen4Layer.SHADER.replace(Gen4Layer.MODE, Gen4Layer.SUMMED).replace(VARYING, EXTRAS + VARYING).replace(Gen4Layer.SPOT, CUT)
 	return _program
 
 
