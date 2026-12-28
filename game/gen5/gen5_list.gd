@@ -7,6 +7,7 @@ extends Gen4List
 const ROWS: int = 6 ## That scripts show at once.
 const LINE: int = 14
 const TALL_LINE: int = 15
+const CONFIRM_LINE: int = 16
 const YES_NO := Rect2i(24, 10, 7, 4)
 const YES_NO_FIRST: int = 3
 const SHOWN_AFTER: int = 20 ## Steps before the cursor comes and a button counts.

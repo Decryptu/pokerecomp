@@ -160,6 +160,11 @@ func _show_naming(row: Dictionary) -> void:
 		return int(bool(result.get("changed", false))))
 
 
+func _show_hatch(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5HatchPage.new(page.data, page.state, row["egg"], row["mon"]))
+
+
 func _show_party(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	if row["mode"] == "enter":

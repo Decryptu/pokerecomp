@@ -14,6 +14,13 @@ const OF_ITEMS: Dictionary[int, Kind] = {
 	466: Kind.GRACIDEA, 621: Kind.XTRANSCEIVER, 626: Kind.XTRANSCEIVER, 627: Kind.MEDAL_BOX, 628: Kind.FUSING_SPLICERS,
 	629: Kind.PARTING_SPLICERS, 638: Kind.REVEAL_GLASS,
 }
+const LATER: Array[Kind] = [Kind.FUSING_SPLICERS, Kind.PARTING_SPLICERS, Kind.FREE_SPACE]
+const FIRST_COUNT: int = 25
+
+
+static func numbered(first_pair: bool) -> Array: ## The kinds in the order of a pair's own numbers.
+	var all: Array = Kind.values().filter(func(kind: int) -> bool: return kind != Kind.NONE)
+	return all.filter(func(kind: int) -> bool: return kind not in LATER).slice(0, FIRST_COUNT) if first_pair else all
 
 
 static func listed(state: Gen4State) -> Array[int]:
@@ -37,6 +44,11 @@ static func put(state: Gen4State, shortcut: Kind, on: bool) -> void: ## A new on
 
 static func of_item(item: int) -> Kind:
 	return OF_ITEMS.get(item, Kind.NONE)
+
+
+static func item_of(shortcut: Kind) -> int: ## 0 for a page.
+	var found: Variant = OF_ITEMS.find_key(shortcut)
+	return 0 if found == null else int(found)
 
 
 static func move(state: Gen4State, from: int, to: int) -> void: ## By places in the list.
