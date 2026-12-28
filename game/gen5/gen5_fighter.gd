@@ -16,7 +16,8 @@ const BLINK_TICKS: int = 4
 const RESTS: Array[int] = [0x30, 0x38, 0x40]
 const TINT_TICKS: int = 24
 const TINT_MOST: int = 12
-const TINTS: Dictionary[StringName, Vector3i] = {&"paralysis": Vector3i(15, 15, 0), &"burn": Vector3i(15, 0, 0), &"poison": Vector3i(15, 0, 15), &"freeze": Vector3i(15, 15, 31)}
+const TINTS: Dictionary[StringName, Vector3i] = {&"paralysis": Vector3i(15, 15, 0), &"burn": Vector3i(15, 0, 0), &"poison": Vector3i(15, 0, 15),
+	&"freeze": Vector3i(15, 15, 31)}
 const FROZEN_TINT: int = 8
 const EVERYWHERE := AABB(Vector3.ONE * -1000.0, Vector3.ONE * 2000.0)
 const CODE: String = """
@@ -178,24 +179,29 @@ func resize(way: int, to: Vector3i, frames: int, wait: int, count: int) -> void:
 
 
 func stretch(way: int, to: Vector3i, frames: int, wait: int, count: int) -> void: ## On top of its size.
-	_drift(Task.SIZE_OFFSET, Gen5Drift.new(way, size_offset, to, frames, wait, count), func(value: Vector3i) -> void: size_offset = value, func() -> Vector3i: return size_offset)
+	_drift(Task.SIZE_OFFSET, Gen5Drift.new(way, size_offset, to, frames, wait, count), func(value: Vector3i) -> void: size_offset = value,
+		func() -> Vector3i: return size_offset)
 
 
 func stretch_shadow(way: int, to: Vector3i, frames: int, wait: int, count: int) -> void: ## From the size of the sprite, as the games do.
-	_drift(Task.SHADOW, Gen5Drift.new(way, size_offset, to, frames, wait, count), func(value: Vector3i) -> void: shadow_size_offset = value, func() -> Vector3i: return shadow_size_offset)
+	_drift(Task.SHADOW, Gen5Drift.new(way, size_offset, to, frames, wait, count), func(value: Vector3i) -> void: shadow_size_offset = value,
+		func() -> Vector3i: return shadow_size_offset)
 
 
 func rotate_by(way: int, to: int, frames: int, wait: int, count: int) -> void:
-	_drift(Task.TURN, Gen5Drift.new(way, Vector3i(0, 0, turn), Vector3i(0, 0, to), frames, wait, count, not near()), func(value: Vector3i) -> void: turn = value.z,
+	_drift(Task.TURN, Gen5Drift.new(way, Vector3i(0, 0, turn), Vector3i(0, 0, to), frames, wait, count, not near()),
+		func(value: Vector3i) -> void: turn = value.z,
 		func() -> Vector3i: return Vector3i(0, 0, turn))
 
 
 func clear_to(way: int, to: int, frames: int, wait: int, count: int) -> void:
-	_drift_level(Task.ALPHA, Gen5Drift.new(way, Vector3i(alpha * ONE, 0, 0), Vector3i(to * ONE, 0, 0), frames, wait, count), alpha, func(value: int) -> void: alpha = value)
+	_drift_level(Task.ALPHA, Gen5Drift.new(way, Vector3i(alpha * ONE, 0, 0), Vector3i(to * ONE, 0, 0), frames, wait, count), alpha,
+		func(value: int) -> void: alpha = value)
 
 
 func coarsen(way: int, to: int, frames: int, wait: int, count: int) -> void:
-	_drift_level(Task.MOSAIC, Gen5Drift.new(way, Vector3i(coarse * ONE, 0, 0), Vector3i(to * ONE, 0, 0), frames, wait, count), coarse, func(value: int) -> void: coarse = value)
+	_drift_level(Task.MOSAIC, Gen5Drift.new(way, Vector3i(coarse * ONE, 0, 0), Vector3i(to * ONE, 0, 0), frames, wait, count), coarse,
+		func(value: int) -> void: coarse = value)
 
 
 func _drift(task: Task, drift: Gen5Drift, put: Callable, now: Callable) -> void:

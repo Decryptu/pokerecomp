@@ -28,6 +28,9 @@ func _paint(view: Gen4MapView) -> void:
 	_wave = SPEED / (_sheet as Gen5MapViewSheet).stretch
 	mesh = _sheet.mesh(_owner)
 	_rows = _sheet.atlas.rows_of(_owner, _sheet.model.materials[0]["name"])
+	if _field.puzzle != null:
+		for row: int in _rows:
+			_sheet.atlas.set_lights(row, _field.puzzle.mirrored_by)
 
 
 func step() -> void:

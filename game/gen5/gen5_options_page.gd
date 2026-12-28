@@ -185,8 +185,6 @@ func _tell() -> void: ## What the option under the cursor is, the first at the p
 		_printer.finish()
 
 
-# --- The sequence -------------------------------------------------------------------------------------------
-
 func step(buttons: Gen4Pad) -> void:
 	buttons.repeat_every(REPEAT, REPEAT * 2)
 	_pulse.step()
@@ -322,8 +320,6 @@ func _turn_to(way: int) -> void: ## The option's value before or after its own.
 	if _at == 0 and _chosen[key] != before:
 		_tell()
 
-
-# --- Questions ----------------------------------------------------------------------------------------------
 
 func _lighten(sixteenths: int) -> void:
 	if _plain.is_empty():

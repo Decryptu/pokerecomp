@@ -49,6 +49,7 @@ var field: Gen5Field
 var number: int = -1
 var haze: Dictionary = {} ## `{offset, slope, table, colour}`, the last two if it has them: a fog of its own, empty for the zone's.
 var glow: int = -1 ## A colour that all the light turns to, once the place is seen.
+var mirrored_by: int = 1 ## The lights, a bit for each, that people have in a shining floor (`FieldActorSystem_SetReflectLights`).
 var _clearing: Dictionary = {} ## `{from, to, frame, frames}`: a fog that becomes another.
 var lasting: Dictionary ## As [member kept], but for the whole journey.
 var things: Array[Gen5Thing] = []

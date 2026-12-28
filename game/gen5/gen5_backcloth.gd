@@ -151,7 +151,8 @@ func moving() -> bool:
 
 
 func ripple(down: bool, amplitude: int, degrees: int, ticks: int, fades: int, fade_ticks: int) -> void: ## [param fades]: 1 as it comes, 2 as it goes, 3 both.
-	_wave = {"lines": LINES[int(down)], "far": float(amplitude) / NdsFixed.ONE, "angle": degrees * TAU / 360.0, "ticks": ticks, "fades": fades, "fade": maxi(fade_ticks, 1), "past": 0}
+	_wave = {"lines": LINES[int(down)], "far": float(amplitude) / NdsFixed.ONE, "angle": degrees * TAU / 360.0, "ticks": ticks, "fades": fades,
+		"fade": maxi(fade_ticks, 1), "past": 0}
 
 
 func waving() -> bool:
@@ -172,7 +173,8 @@ func shimmer(file: int, loops: int) -> void: ## Its first palette changes over a
 	var durations := PackedInt32Array()
 	for index: int in palettes.size():
 		durations.append(row.decode_u16(DURATIONS + index * 2))
-	_shimmer = {"palettes": palettes, "durations": durations, "loops": loops, "at": 0, "past": FIRST_WAIT, "colours": Nds2d.palette(files.unpacked(SHIMMERS, file + 1))}
+	_shimmer = {"palettes": palettes, "durations": durations, "loops": loops, "at": 0, "past": FIRST_WAIT,
+		"colours": Nds2d.palette(files.unpacked(SHIMMERS, file + 1))}
 
 
 func shimmering() -> bool:
@@ -180,7 +182,8 @@ func shimmering() -> bool:
 
 
 func open_window(with: PackedInt32Array) -> void: ## Which way it grows or shrinks, its edges, what it lets in, how often and how fast, and whether it stays.
-	_window = {"way": with[0], "area": Vector4i(with[1] >> 8 & 0xFF, with[2] >> 8 & 0xFF, with[1] & 0xFF, with[2] & 0xFF), "count": with[4], "every": with[5], "wait": 0, "stays": with[6] != 0}
+	_window = {"way": with[0], "area": Vector4i(with[1] >> 8 & 0xFF, with[2] >> 8 & 0xFF, with[1] & 0xFF, with[2] & 0xFF), "count": with[4], "every": with[5],
+		"wait": 0, "stays": with[6] != 0}
 
 
 func opening() -> bool:

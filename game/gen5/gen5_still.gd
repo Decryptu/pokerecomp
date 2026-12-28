@@ -17,7 +17,8 @@ void fragment() {
 }
 """
 
-const LENS: Array[StringName] = [&"projection", &"size", &"near", &"far", &"frustum_offset", &"h_offset", &"v_offset", &"keep_aspect", &"environment", &"cull_mask"]
+const LENS: Array[StringName] = [&"projection", &"size", &"near", &"far", &"frustum_offset", &"h_offset", &"v_offset", &"keep_aspect", &"environment",
+	&"cull_mask"]
 
 static var _program: Shader
 
@@ -37,7 +38,7 @@ static func of(surface: Gen4Surface, dim: bool = false) -> Gen5Still: ## A child
 	return out
 
 
-static func behind(surface: Gen4Surface, camera: Camera3D, dim: bool = false) -> Gen5Still: ## What a scene shows, whatever lies over it, from the next frame on.
+static func behind(surface: Gen4Surface, camera: Camera3D, dim: bool = false) -> Gen5Still: ## What a scene shows, whatever lies over it.
 	var out := Gen5Still.new()
 	surface.add_child(out)
 	var room := SubViewport.new()

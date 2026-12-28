@@ -1,8 +1,6 @@
 class_name Gen5PokedexSlider
 extends RefCounted
-
-## The slider that picks the look to compare with, on the page of a Pokémon's forms: a place for each of them
-## but the one in front.
+## The slider that picks the look to compare with, on the page of a Pokémon's forms.
 
 const BAR := Vector3i(21, 144, 48) ## Sequence and place.
 const KNOB := Vector3i(22, 156, 48)

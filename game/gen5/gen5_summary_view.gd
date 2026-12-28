@@ -1,8 +1,6 @@
 class_name Gen5SummaryView
 extends RefCounted
-
-## What every page of Unova's summary has (`p_sta_sys.c`, `p_sta_sub.c`): the backgrounds, the mosaic between two
-## pages, the Pokémon with its name, item, marks and condition, and the buttons under it.
+## What every page of Unova's summary has (`p_sta_sys.c`, `p_sta_sub.c`), and the mosaic between two of them.
 
 const ARCHIVE: StringName = &"pst_gra"
 const BACKDROPS: Dictionary[StringName, Vector2i] = { ## The colours of the lower and the upper screen; the sequels hold those of both.
@@ -179,8 +177,6 @@ static func put(surface: Gen4Surface, picture_cells: Gen4Cells, sequence: int, a
 	return out
 
 
-# --- Texts and backgrounds ------------------------------------------------------------------------------------
-
 func write(window: Gen4Window, text: String, at: Vector2i, inks: Vector2i = INK) -> void:
 	window.colours(inks.x, inks.y, 0)
 	Gen5Printer.new(window, font, text, at).finish()
@@ -201,8 +197,6 @@ func show_upper(upper: Member, header: Member) -> void:
 	above.fill(0)
 	hp_bar.fill(0)
 
-
-# --- The Pokémon ----------------------------------------------------------------------------------------------
 
 func show_mon(mon: Dictionary, front: bool) -> void:
 	for old: Gen4Sprite in _own:
@@ -286,8 +280,6 @@ func type_icon(surface: Gen4Surface, number: int, at: Vector2i, first_row: int, 
 static func _dots(area: Rect2i) -> Rect2i:
 	return Rect2i(area.position * Nds2d.TILE, area.size * Nds2d.TILE)
 
-
-# --- Buttons and time -----------------------------------------------------------------------------------------
 
 func show_buttons(on: bool, menu: bool) -> void: ## Without them, only the way back.
 	for button: Gen5TouchBar.Round in PLACES:

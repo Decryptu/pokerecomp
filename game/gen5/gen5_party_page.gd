@@ -1,8 +1,6 @@
 class_name Gen5PartyPage
 extends Gen4PartyPage
-
-## Unova's party screen (`plist`): Sinnoh's program on the touch screen, with [Gen5PartyPanels], menus
-## made of [Gen5Buttons] and the round buttons of a [Gen5TouchBar].
+## Unova's party screen (`plist`): Sinnoh's program on the touch screen.
 
 const HERE: Array[int] = [157, 178] ## The message bank, by pair.
 const RUNS: Array[Array] = [ ## For [method Gen4PartyPage.rearranged], by pair.
@@ -144,8 +142,6 @@ func met(changed: Dictionary) -> void:
 	Gen5Dex.new(data.gen4_files(), state).take(changed)
 
 
-# --- Messages -----------------------------------------------------------------------------------------------
-
 func framed(area: Rect2i, _kind: Gen4Window.Frame) -> Gen4Window:
 	var out: Gen5Window = Gen5Window.open(stage, data, MESSAGE_LAYER, area)
 	out.fill(Gen4Font.PAPER)
@@ -215,8 +211,6 @@ func close_menu() -> void:
 		(panels as Gen5PartyPanels).still = false
 		stage.veil(false)
 
-
-# --- Choosing a Pokémon -------------------------------------------------------------------------------------
 
 func prompt() -> void:
 	_bar.visible = true
@@ -288,8 +282,6 @@ func move_cursor(slot: int) -> void:
 		_order[index].lit = slot == CONFIRM + index
 	panels.move_to(slot)
 
-
-# --- The menu of a Pokémon ----------------------------------------------------------------------------------
 
 func _open_choices(rows: Array, _from: int, _second: bool = false) -> void:
 	var out: Array = []

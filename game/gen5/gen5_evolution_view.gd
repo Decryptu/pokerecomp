@@ -1,6 +1,5 @@
 class_name Gen5EvolutionView
 extends Gen5LightsView
-
 ## `evolution_view.c`, `evolution_effect.c`: both forms' sprites, the pieces between them and the light that hides the change.
 
 signal came_apart ## The pieces are about to move,

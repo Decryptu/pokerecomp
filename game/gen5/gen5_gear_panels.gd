@@ -176,9 +176,6 @@ func _tick(time: Dictionary) -> void:
 	_sprites[&"clock"].set_frame(int(time["second"]) & 1)
 
 
-# Touches.
-
-
 func _touch(pad: Gen4Pad) -> void:
 	if _held >= 0:
 		_drag(pad)
@@ -284,7 +281,8 @@ func _nearest(mark: int, at: Vector2i) -> int: ## The place to drop it on, or -1
 	var least: float = INF
 	for place: int in _places.size() / PLACE:
 		var there: Vector2i = _place_of(place)
-		var free: bool = range(_marks.size()).all(func(other: int) -> bool: return other == mark or there.distance_squared_to(_marks[other][0].position) > APART * APART)
+		var free: bool = range(_marks.size()).all(func(other: int) -> bool:
+			return other == mark or there.distance_squared_to(_marks[other][0].position) > APART * APART)
 		if free and Vector2(there).distance_to(at) < least:
 			least = Vector2(there).distance_to(at)
 			best = place
@@ -305,9 +303,6 @@ func _show_touch(what: StringName) -> void:
 	await _clock.until(shown.finished)
 	if mark >= 0:
 		Gen4Talk.drop(shown)
-
-
-# How it starts.
 
 
 func _open() -> void:

@@ -1,8 +1,6 @@
 class_name Gen5PartyFormChange
 extends Gen4PartyFormChange
-
-## `plist_demo.c`: what a Pokémon changes its form under on Unova's party screen, and Kyurem's joining
-## and parting with a dragon, which happen behind a white screen.
+## `plist_demo.c`: what a Pokémon changes its form under on Unova's party screen, and Kyurem's joining and parting.
 
 const ARCHIVE: StringName = &"plist_gra"
 enum Change { GIRATINA, SHAYMIN, THERIAN, KYUREM, WITH_RESHIRAM, WITH_ZEKROM, WITHOUT_RESHIRAM, WITHOUT_ZEKROM }

@@ -1,8 +1,6 @@
 class_name Gen5BoxItemCarry
 extends Gen5BoxCarry
-
-## Moving what a Pokémon holds to another one, by the hand, on Unova's box screen: the party stands at
-## the right, and the item that the other had flies back to the first.
+## Moving what a Pokémon holds to another one, by the hand, on Unova's box screen.
 
 const MAIL_STAYS: int = 43 ## A message.
 

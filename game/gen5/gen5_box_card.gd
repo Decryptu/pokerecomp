@@ -1,6 +1,5 @@
 class_name Gen5BoxCard
 extends RefCounted
-
 ## The upper screen of Unova's boxes: all there is to know about the Pokémon under the hand.
 
 const ARCHIVE: StringName = &"box"

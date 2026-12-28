@@ -7,6 +7,7 @@ extends Gen4Page
 signal stepped
 
 const LEVELS: int = 16 ## Of the screens' brightness.
+const FRAMES: int = 2 ## To a step.
 
 var pad := Gen4Pad.new() ## This step's.
 var _begun: bool = false

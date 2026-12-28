@@ -1,8 +1,6 @@
 class_name Gen5Storage
 extends Gen4Storage
-
-## Unova's PC: twenty-four boxes of which eight are open at first, and the Battle Box, whose six stand
-## where the party does while it is being filled. What it says is another list of messages.
+## Unova's PC: twenty-four boxes of which eight are open at first, and the Battle Box.
 
 const BATTLE_BOX: int = 4 ## The mode after [enum Gen4Storage.Mode]'s, but that its last is this generation's Battle Box.
 const BOX_WORDS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 9, Gen5Layout.SECOND: 13}

@@ -74,7 +74,8 @@ func show_pieces(pieces: Gen5EvolutionPieces) -> void:
 	for index: int in shown:
 		var column: int = index % Gen5EvolutionPieces.SIDE
 		var row: int = index / Gen5EvolutionPieces.SIDE
-		_put(index, pieces.places[index], Vector2.ONE * Gen5EvolutionPieces.SIZE, Rect2((column * part + pieces.changed[index]) / 2.0, row * part, part / 2.0, part))
+		_put(index, pieces.places[index], Vector2.ONE * Gen5EvolutionPieces.SIZE,
+			Rect2((column * part + pieces.changed[index]) / 2.0, row * part, part / 2.0, part))
 	if pieces.rows < Gen5EvolutionPieces.SIDE:
 		var top: float = REST_TOPS[pieces.rows] / 4096.0
 		var from: float = float(REST_DOTS[pieces.rows]) / DOTS

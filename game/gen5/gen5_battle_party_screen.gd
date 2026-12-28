@@ -103,7 +103,8 @@ func _treat() -> bool:
 
 
 func _stays_known(which: int) -> bool:
-	return move != GIVE_UP and range(Gen5Bag.HIDDEN.x, Gen5Bag.HIDDEN.y + 1).any(func(machine: int) -> bool: return Gen5Bag.machine_move(data, machine) == which)
+	return move != GIVE_UP and range(Gen5Bag.HIDDEN.x, Gen5Bag.HIDDEN.y + 1).any(func(machine: int) -> bool: return Gen5Bag.machine_move(data,
+		machine) == which)
 
 
 func look(place: int, known: int) -> void: ## At the moves of the one on [param place], without leaving the battle for more.

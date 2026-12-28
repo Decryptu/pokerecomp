@@ -37,6 +37,7 @@ var battle: Gen5Battle
 var view: Gen5BattleView
 var staging: Gen5BattleStaging
 var panel: Gen5BattlePanel
+var audience: Gen5Audience ## In its place, for a finished film.
 var mods: Gen5BattleMods
 var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
@@ -58,7 +59,10 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	view.multi = battle.clients[2] != null
 	view.talk.speed = int(setup.get("options", {}).get("text_speed", 1))
 	staging = Gen5BattleStaging.new(view)
-	panel = Gen5BattlePanel.new(self)
+	if view.bare:
+		audience = Gen5Audience.new(self, int(setup["film"].get("audience", 0)), int(setup["film"].get("seats", 0)))
+	else:
+		panel = Gen5BattlePanel.new(self)
 	_entrance = Gen5BattleEntrance.new(self)
 	mods = Gen5BattleMods.new(self)
 	for surface: Gen4Surface in [top, bottom]:
@@ -89,7 +93,10 @@ func _tick(pad: Gen4Pad) -> void:
 	if not _begun:
 		_begun = true
 		_play()
-	panel.tick(pad)
+	if audience != null:
+		audience.tick()
+	else:
+		panel.tick(pad)
 	_pad = pad
 	view.tick(pad)
 
@@ -97,7 +104,7 @@ func _tick(pad: Gen4Pad) -> void:
 func _play() -> void:
 	while not battle.over:
 		_rows = battle.run()
-		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
+		if audience == null and (battle.over or not _rows.is_empty() and not panel.stays(battle.request)):
 			await panel.rest()
 		while not _rows.is_empty():
 			await _show(_next())
@@ -487,6 +494,18 @@ func _fade_through(fade: Gen5Fade, from: int, to: int) -> void:
 		await view.stepped
 
 
+func _play_audience(row: Dictionary) -> void:
+	if row.has("leaves"):
+		audience.lose()
+		battle.setup["film"]["seats"] = audience.seats
+	else:
+		audience.react(row["act"])
+
+
+func _play_cut_in(row: Dictionary) -> void:
+	await Gen5FilmCutIn.new(self, row).play()
+
+
 func _play_blackout(_row: Dictionary) -> void:
 	await hide_words()
 
@@ -497,5 +516,6 @@ func _play_end(_row: Dictionary) -> void:
 
 func close() -> void:
 	view.close()
-	panel.close()
+	if panel != null:
+		panel.close()
 	super()
