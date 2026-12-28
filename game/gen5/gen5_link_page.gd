@@ -28,8 +28,8 @@ const CONSOLES: Dictionary[Motion, Vector2i] = {
 	Motion.SIGNAL_LOW: Vector2i(128, 113), Motion.SIGNAL_HIGH: Vector2i(128, 77), Motion.CONSOLE_LOW: Vector2i(57, 154), Motion.CONSOLE_HIGH: Vector2i(200, 38),
 }
 const KEYS: Dictionary[StringName, Array] = { ## By [enum Gen5Keys.Kind].
-	RomRegistry.BLACK2: [Text.EASY_KEY, Text.CHALLENGE_KEY, Text.TREEHOLLOW_KEY, Text.IRON_KEY, Text.ICEBERG_KEY],
-	RomRegistry.WHITE2: [Text.EASY_KEY, Text.CHALLENGE_KEY, Text.TOWER_KEY, Text.IRON_KEY, Text.ICEBERG_KEY],
+	RomRegistry.BLACK2: [Text.EASY_KEY, Text.CHALLENGE_KEY, Text.TOWER_KEY, Text.IRON_KEY, Text.ICEBERG_KEY],
+	RomRegistry.WHITE2: [Text.EASY_KEY, Text.CHALLENGE_KEY, Text.TREEHOLLOW_KEY, Text.IRON_KEY, Text.ICEBERG_KEY],
 }
 
 var state: Gen4State
