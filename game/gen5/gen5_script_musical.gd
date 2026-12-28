@@ -88,6 +88,7 @@ func _play(slot: int) -> void: ## `MusicalEvent_Callback`
 func _leave(on: bool) -> void: ## `MusicalEvent_LeaveField` and `MusicalEvent_ReturnToField`, with the field's music.
 	if on:
 		field.put({"kind": "push_music", "id": 0, "frames": SONG_ENDS})
+		await field.wait(SONG_ENDS / 2)
 	await field.ask({"kind": "field_away", "on": on})
 	if not on:
 		field.put({"kind": "pop_music", "out": 0, "in": SONG_COMES})
