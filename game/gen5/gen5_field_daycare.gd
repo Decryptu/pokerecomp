@@ -130,8 +130,7 @@ func take_egg() -> void:
 	if record.egg and _field.state.party.size() < Gen4State.MOST_PARTY:
 		_field.state.party.append(_breed())
 		forget_egg()
-		for each: Dictionary in _field.state.party:
-			Gen5Mon.update_season(_field.data, each, _field.season())
+		Gen5Days.turn_season(_field)
 
 
 func new_egg(species: int, form: int) -> Dictionary: ## One that somebody gives.

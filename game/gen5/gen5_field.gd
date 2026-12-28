@@ -379,6 +379,7 @@ func enter_zone(to: Dictionary) -> void:
 	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
 	Gen5Days.catch_up(self)
+	Gen5Days.turn_season(self)
 	roamers.move()
 	var last: int = zone
 	if puzzle != null:
