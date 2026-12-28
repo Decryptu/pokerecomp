@@ -182,9 +182,8 @@ func _effect_steps(generation: int) -> Array:
 ## The shelf row is a MENU entry rather than content: the item exists whatever a
 ## mart sells, and `available` decides which marts carry it. A filter is handed
 ## the resolved mart, `mart_id` included, and a row is dropped when it answers
-## false or when the cartridge shelf already sells that item.
-##
-## The later bags have the cartridge's pockets alone, which go by name.
+## false or when the cartridge shelf already sells that item. The later bags have
+## the cartridge's pockets alone, which go by name.
 func _add_an_item_and_its_shelf(host: Gen2ModHost, id: StringName) -> void:
 	var early: bool = host.generation() < RomRegistry.GEN3
 	host.register_content(Gen2ContentOverlay.KIND_ITEM, id, _first, {
