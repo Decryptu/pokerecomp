@@ -1,8 +1,6 @@
 class_name Gen5Font
 extends Gen4Font
-
-## One of the `font` archive's five, in Nintendo's own format: a cell tells its letter's room on the
-## left, its width and how far it moves the pen, then has two bits a pixel for ink, shadow and paper.
+## One of the `font` archive's five: a cell tells its letter's room on the left, its width and its advance, then two bits a pixel.
 
 enum { NORMAL, SMALL, MEDIUM, NUMBERS, SIGNS }
 enum Colours { TALK = 5, SYSTEM = 6, WINDOW = 7 } ## The members with the text's palettes; the last is written in white.

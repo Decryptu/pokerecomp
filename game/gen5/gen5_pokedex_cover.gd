@@ -1,8 +1,6 @@
 class_name Gen5PokedexCover
 extends Gen4SequencePage
-
-## The Pokédex's cover (`pokedex_open.c`): it slides open when it is touched, or by itself after a while.
-## It answers `{"to": &"open" | &"back" | &"closed"}`.
+## The Pokédex's cover (`pokedex_open.c`), which slides open. It answers `{"to": &"open" | &"back" | &"closed"}`.
 
 const ARCHIVE: StringName = Gen5PokedexScreen.ARCHIVE
 const COLOURS: Array[int] = [104, 105] ## By who plays; the first pair has everything two members earlier.

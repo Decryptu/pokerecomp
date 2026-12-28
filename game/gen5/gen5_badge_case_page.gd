@@ -168,8 +168,6 @@ func _drag_ring() -> void:
 		_turned = fposmod(_held_from + (pad.touch.x - _held_at) * BY_DOT, TURN)
 
 
-# --- The badges' polish ------------------------------------------------------------------------------------------
-
 func _load_polish() -> void: ## They are as they were left, less what the hours since took.
 	var now: int = int(Time.get_unix_time_from_system())
 	var hours: int = maxi((now - int(_card.kept.get("polished", now))) / 3600, 0)

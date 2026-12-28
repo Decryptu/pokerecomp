@@ -24,7 +24,9 @@ const CLASS_AT := Vector2i(33, 56)
 const KNOWN_TYPE_AT := Vector2i(38, 48)
 const KNOWN_LINE: int = 32
 const PICTURE_AT := Vector2i(204, 124)
-const ARROWS: Dictionary = {Gen5TouchBar.Round.DOWN: Vector2i(8, 168), Gen5TouchBar.Round.UP: Vector2i(40, 168), Gen5TouchBar.Round.RETURN: Gen5TouchBar.RETURN_SPOT}
+const ARROWS: Dictionary = {
+	Gen5TouchBar.Round.DOWN: Vector2i(8, 168), Gen5TouchBar.Round.UP: Vector2i(40, 168), Gen5TouchBar.Round.RETURN: Gen5TouchBar.RETURN_SPOT,
+}
 const TITLE := Rect2i(1, 0, 20, 3)
 const KNOWN := Rect2i(7, 5, 11, 16)
 const WHO := Rect2i(21, 4, 9, 8)
@@ -120,8 +122,6 @@ func step(pad: Gen4Pad) -> void:
 	top.step_sprites()
 
 
-# --- The conversation ---------------------------------------------------------------------------------------------
-
 func _say(number: Say, about: int) -> void:
 	_choose_by_pen(false)
 	if _box == null:
@@ -189,8 +189,6 @@ func _summary(how: Dictionary) -> Gen4Page:
 func _go(learned: bool) -> void:
 	fade(0, DARK, FADE, 1, finish.bind({"learned": learned}))
 
-
-# --- Choosing -----------------------------------------------------------------------------------------------------
 
 func _pick() -> int:
 	while true:
@@ -285,8 +283,6 @@ func _choose_by_pen(on: bool) -> void:
 			_choices[index].locked = true
 			_choices[index].lit = false
 
-
-# --- The picture --------------------------------------------------------------------------------------------------
 
 func _write(area: Rect2i, text: String, surface: Gen4Surface = bottom, ink: Vector2i = INK, y: int = 0) -> Gen4Window:
 	var window: Gen4Window = surface.window(Layer.TEXT, area, Row.TEXT)

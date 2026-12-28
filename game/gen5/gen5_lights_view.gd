@@ -1,6 +1,5 @@
 class_name Gen5LightsView
 extends RefCounted
-
 ## A Pokémon before the moving lights of evolving and hatching, which know the same files: its sprite, the model and its glare, the particles.
 
 signal ticked ## Sixty times a second.

@@ -143,8 +143,6 @@ func busy() -> bool:
 	return _turned != 0
 
 
-# --- What is shown ------------------------------------------------------------------------------------------
-
 func _of(place: int) -> int:
 	return _lives[(int(_season) if _changes else 0) * (_map.count + 1) + 2 + place]
 
@@ -240,8 +238,6 @@ func _rise() -> void: ## The panel, with what is written on it.
 	_place_name.position += by
 	_icon.position += by
 
-
-# --- What it is told ----------------------------------------------------------------------------------------
 
 func step() -> void:
 	super()

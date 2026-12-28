@@ -1,8 +1,6 @@
 class_name Gen5Shortcuts
 extends RefCounted
-
-## What the Y button's menu offers, in the player's own order: the key items that were registered, and
-## the pages whose box is checked. They are kept by number in `state.extra.shortcuts`.
+## What the Y button's menu offers, in the player's own order, by number in `state.extra.shortcuts`.
 
 enum Kind {
 	BICYCLE, TOWN_MAP, VS_RECORDER, PAL_PAD, SUPER_ROD, DOWSING_MACHINE, GRACIDEA, FUSING_SPLICERS, PARTING_SPLICERS, SUMMARY, SKILLS, RIBBONS, ITEMS, MEDICINE,

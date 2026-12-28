@@ -1,6 +1,5 @@
 class_name Gen5EvolutionPage
 extends Gen5StoryPage
-
 ## `evolution_demo.c`: a Pokémon becomes another, unless B stops it, and learns what its new kind knows at its level. Its record is changed here.
 
 const BANK: Dictionary[StringName, int] = {Gen5Layout.FIRST: 172, Gen5Layout.SECOND: 364}

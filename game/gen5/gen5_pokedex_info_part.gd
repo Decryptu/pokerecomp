@@ -1,8 +1,6 @@
 class_name Gen5PokedexInfoPart
 extends Gen5PokedexPart
-
-## The page with a Pokémon's entry (`zukan_detail_info`), and above it the same entry in another
-## language it was met in, once its button is pushed.
+## The page with a Pokémon's entry (`zukan_detail_info`), and above it the entry in another language.
 
 const HIGHER: int = 24 ## The lower screen's entry is this much over its own place, the title's height.
 const PLAIN := Vector3i(2, 12, 37) ## Colours, tiles and map of the upper screen without an entry.

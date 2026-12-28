@@ -1,8 +1,6 @@
 class_name Gen4SequencePage
 extends Gen4Page
-
-## A page that happens in one long sequence, [method _live], which waits for the pen, the buttons and
-## all that moves by awaiting [member clock]. It begins on the first step.
+## A page that happens in one long sequence, [method _live], by awaiting [member clock].
 
 var pad := Gen4Pad.new() ## This step's.
 var clock := Gen4StorageClock.new()

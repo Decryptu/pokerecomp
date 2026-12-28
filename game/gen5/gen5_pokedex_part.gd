@@ -1,8 +1,6 @@
 class_name Gen5PokedexPart
 extends RefCounted
-
-## One page of a Pokémon's details in the Pokédex: what it puts on both screens, and how it answers.
-## The bars above and below belong to [Gen5PokedexDetailsPage], which opens it.
+## One page of a Pokémon's details in the Pokédex, between the bars of the [Gen5PokedexDetailsPage] that opens it.
 
 enum { BACK, BAR, MIDDLE, FRONT } ## Backgrounds, those of the bars among them.
 const DRIFT: int = 5 ## Vertical blanks for each dot that a background drifts.

@@ -1,9 +1,6 @@
 class_name Gen5PokedexListPage
 extends Gen5PokedexScreen
-
-## The Pokédex's list (`pokedex_list.c`): the Pokémon of Unova or of the whole country, up to the last
-## that was seen, or those that a search found. It answers `{"to": &"entry" | &"search" | &"list" |
-## &"habitats" | &"back" | &"closed"}`; the record keeps the species it was left on.
+## The Pokédex's list (`pokedex_list.c`). It answers `{"to": &"entry" | &"search" | &"list" | &"habitats" | &"back" | &"closed"}`.
 
 const BANK: Array[int] = [276, 478]
 enum Line { REGIONAL, NATIONAL, SEEN, OBTAINED, RESULTS, UNKNOWN = 7, TO_NATIONAL = 9, TO_REGIONAL, TO_HABITATS }
@@ -200,8 +197,6 @@ func _show_arrows() -> void:
 	if _knob != null:
 		_knob.position.y = list.knob(int(_knob.position.y))
 
-
-# --- What it is told ----------------------------------------------------------------------------------------
 
 func _live() -> void:
 	await slide_in()

@@ -1,8 +1,6 @@
 class_name Gen5FieldMenus
 extends RefCounted
-
-## The pages opened from the menu of the X button, one after another (`event_field_proclink.c`), until the
-## player is back at the menu, closes it all with X, or wants something of the field.
+## The pages opened from the menu of the X button (`event_field_proclink.c`), till the player wants something of the field.
 
 const RETIRE_SCRIPT: int = 0x2A01
 const FLY: StringName = &"fly"

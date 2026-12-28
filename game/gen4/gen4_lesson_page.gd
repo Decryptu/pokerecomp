@@ -82,8 +82,6 @@ func _summary(how: Dictionary) -> Gen4Page:
 	return Gen4SummaryPage.open_for(data, state, how)
 
 
-# --- What each screen does its own way ----------------------------------------------------------------------------
-
 func _pick() -> int: ## The move to teach, or [constant Gen4List.CANCEL].
 	return Gen4List.CANCEL
 

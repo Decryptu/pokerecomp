@@ -1,9 +1,6 @@
 class_name Gen5BoxCarry
 extends RefCounted
-
-## Moving a Pokémon by the hand on Unova's box screen: the list of boxes or the party stands at the
-## right, and whoever is lifted goes to a free place or changes places with who is there. From the
-## menu it ends after one, with the blue hand when the player says so.
+## Moving a Pokémon by the hand on Unova's box screen, beside the list of boxes or the party.
 
 const Beside := Gen5BoxPage.Beside
 const Board := Gen5BoxPanels.Board
@@ -104,9 +101,6 @@ func _show_buttons() -> void:
 	page.bar.show(Gen5TouchBar.Round.CLOSE, false)
 	page.bar.enable(Gen5TouchBar.Round.RETURN, empty)
 	page.set_summary(true, not empty or not page.view.mon(page.grid.slot()).is_empty())
-
-
-# Pen and buttons.
 
 
 func _hear() -> void:
@@ -233,9 +227,6 @@ func _see() -> void: ## The summary of the one in the hand, or under it.
 		_hold(from)
 	_show_buttons()
 	await page.reveal()
-
-
-# Lifting and dropping.
 
 
 func _hold(from: Vector2i) -> void: ## At once, on a screen drawn anew.

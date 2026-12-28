@@ -1,8 +1,6 @@
 class_name Gen5PartyItems
 extends Gen4PartyItems
-
-## What an item does on Unova's party screen: as in Sinnoh, but for machines that never wear out and
-## the forms of this generation.
+## What an item does on Unova's party screen: machines never wear out, and this generation's forms change.
 
 const REVEAL_GLASS: int = 638
 enum Splicers { FUSE = 628, PART = 629 }
@@ -67,8 +65,6 @@ func comment(mon: Dictionary) -> String: ## A tutor's `lessons` are the move for
 		return _page.texts[Entry.HAS_LEARNED]
 	return _page.texts[Entry.ABLE if move != 0 else Entry.UNABLE]
 
-
-# --- The DNA Splicers ---------------------------------------------------------------------------------------
 
 func _refuse(entry: int) -> void:
 	_page.say(_page.texts[entry], _page.prompt)
@@ -149,8 +145,6 @@ func _redraw(at: int) -> void:
 	_page.move_cursor(at)
 
 
-# --- Moving a held item -------------------------------------------------------------------------------------
-
 func move_held() -> void: ## From the Pokémon being switched to the one under the cursor.
 	var from: Dictionary = _page.party[_page.panels.switching]
 	var to: Dictionary = _page.mon()
@@ -185,9 +179,6 @@ func _cannot_move(from: Dictionary, to: Dictionary) -> int: ## The text that ref
 	if int(to["species"]) == Gen4Mon.GIRATINA and int(to["item"]) == Gen4Mon.GRISEOUS_ORB:
 		return Gen5PartyPage.More.ORB_NOT_FROM
 	return Gen5PartyPage.More.EGG_HOLDS_NOTHING if bool(to["egg"]) else 0
-
-
-# --- Forms and stats ----------------------------------------------------------------------------------------
 
 
 func _open_stats() -> void:

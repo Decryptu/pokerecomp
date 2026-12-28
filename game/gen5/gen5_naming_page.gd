@@ -1,9 +1,6 @@
 class_name Gen5NamingPage
 extends Gen4Page
-
-## Generation 5's naming screen (`name_input.c`): the question above, below it the name and one of the four
-## boards of [Gen5NamingKeys]. [member result] is `{"name": String, "changed": bool}`. The player and the rival have
-## to be named; for the others the name is empty where nothing was typed or changed.
+## Generation 5's naming screen (`name_input.c`). [member result] is `{"name", "changed"}`; only the player and the rival have to be named.
 
 enum Kind {
 	PLAYER, MON, BOX, RIVAL, FRIEND, GREETING, THANKS, MESSAGE, AVENUE, AVENUE_TITLE, PHRASE, PASSWORD, SYNC_ID, IMPRESSED, TRAINER_MESSAGE,
@@ -22,7 +19,7 @@ const MUST_HAVE: Array[Kind] = [Kind.PLAYER, Kind.RIVAL, Kind.AVENUE_TITLE, Kind
 const SAME_BOARD: Dictionary[Kind, Kind] = { ## Which share the board that was used last.
 	Kind.IMPRESSED: Kind.PHRASE, Kind.TRAINER_MESSAGE: Kind.MESSAGE, Kind.HAPPY_MESSAGE: Kind.THANKS, Kind.RENAMED_MON: Kind.MON,
 }
-const HEROES: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [6, 9, 6], Gen5Layout.SECOND: [209, 218, 269]} ## The boy, the girl and the rival among `mmodel`,
+const HEROES: Dictionary[StringName, Array] = {Gen5Layout.FIRST: [6, 9, 6], Gen5Layout.SECOND: [209, 218, 269]} ## Boy, girl and rival in `mmodel`,
 const HERO_PICTURE: int = 3 ## and the one that looks at us.
 const HERO_SIZE: int = 32
 const ICON_AT := Vector2i(34, 20)
@@ -62,7 +59,9 @@ const SLIDE_END: int = 19
 const FADE_STEPS: int = 8
 const MESSAGE_WAIT: int = 60
 const MOST_DIGITS: int = 4
-const WAYS: Dictionary[int, Vector2i] = {PokeButton.UP: Vector2i.UP, PokeButton.DOWN: Vector2i.DOWN, PokeButton.LEFT: Vector2i.LEFT, PokeButton.RIGHT: Vector2i.RIGHT}
+const WAYS: Dictionary[int, Vector2i] = {
+	PokeButton.UP: Vector2i.UP, PokeButton.DOWN: Vector2i.DOWN, PokeButton.LEFT: Vector2i.LEFT, PokeButton.RIGHT: Vector2i.RIGHT,
+}
 const MOVED: StringName = &"SEQ_SE_SELECT1"
 const TYPED: StringName = &"SEQ_SE_DECIDE1"
 const ERASED: StringName = &"SEQ_SE_CANCEL3"
@@ -216,8 +215,6 @@ func _text(entry: Text) -> String:
 	return _texts[TEXTS[Gen5Layout.family(data.id)][entry]]
 
 
-# --- What is shown --------------------------------------------------------------------------------------------
-
 func _ask(text: String = "") -> void:
 	if text == "":
 		var words: Dictionary = {0: data.species(int(_named["mon"]["species"]))["name"]} if kind == Kind.MON else {}
@@ -283,8 +280,6 @@ func _mark(light: Light, place: Vector2i) -> void: ## `KeyHighlight_Set`
 func _settle_mark() -> void:
 	_mark(Light.OFF if _by_pen else Light.WAITS, _keys.at)
 
-
-# --- Each step ------------------------------------------------------------------------------------------------
 
 func step(pad: Gen4Pad) -> void:
 	if not fading() and _doing != State.LEAVE:
@@ -416,8 +411,6 @@ func _turn_case() -> void:
 		_name = _name.left(-1) + other
 		_show_name()
 
-
-# --- What a key does ------------------------------------------------------------------------------------------
 
 func _enter(key: Gen5NamingKeys.Cap, place: Vector2i) -> void: ## `Keyboard_Select`
 	_settle_question()
