@@ -79,11 +79,13 @@ func _draw_note(text: String) -> void:
 	for line: String in lines:
 		wide = maxi(wide, font.text_width(line))
 	var species: int = int(_pictured.get("species", 0))
-	var left: int = ICON if species > 0 and _page.data.has_species(species) else 0
+	if _pictured.has("badge"):
+		_icon = NdsBadgeIcon.put(_page.top, _page.data, int(_pictured["badge"]), ICON_AT, ICON_ROW)
+	elif species > 0 and _page.data.has_species(species):
+		_icon = _note_icon(species)
+	var left: int = ICON if _icon != null else 0
 	_window = _note_window(Rect2i(1, 1, ceili((left + wide) / float(Nds2d.TILE)), lines.size() * 2))
 	_window.write(font, text, left)
-	if left > 0:
-		_icon = _note_icon(species)
 	_rest = int(_window.position.y)
 	_window.position.y = _rest - HIDDEN
 

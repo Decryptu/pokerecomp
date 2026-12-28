@@ -2,6 +2,7 @@ extends GutTest
 
 const NONE: int = 0
 const FEMALE_RATIO: int = 127
+const CORD: int = 1024 ## A mod's, that stands for a trade.
 
 
 class Cartridge:
@@ -43,7 +44,7 @@ class Cartridge:
 		return {"pp": 10}
 
 	func item(number: int) -> Dictionary:
-		return {"hold_effect": number, "party_use": 1, "use": uses.get(number, "")}
+		return {"hold_effect": number, "party_use": 1, "use": uses.get(number, "")}.merged({"evolution": {"method": Gen2Layout.EVOLVE_TRADE}} if number == CORD else {})
 
 
 func _random(value: int = 7) -> Gen5Random:
@@ -118,6 +119,7 @@ func test_the_methods_from_seven_on_are_one_further() -> void:
 	assert_eq([Gen5Mon.trade_evolution(data, beetle, snail), Gen5Mon.trade_evolution(data, beetle, beetle)], [589, NONE])
 	snail["item"] = Gen5Mon.HOLD_NO_EVOLVE
 	assert_eq(Gen5Mon.trade_evolution(data, beetle, snail), NONE)
+	assert_eq(Gen5Mon.item_evolution(data, beetle, CORD), 589, "A mod's item stands for the partner too.")
 	assert_eq(Gen5Mon.item_evolution(data, Gen5Mon.create(data, 1, 5, _random()), 80), 2)
 	assert_eq(Gen5Mon.level_evolution(data, Gen5Mon.create(data, 4, 5, _random()), true, [], Gen5Mon.evolution_place(data, 155)), 5)
 	assert_eq(Gen5Mon.level_evolution(data, Gen5Mon.create(data, 4, 5, _random()), true, [], Gen5Mon.evolution_place(data, 203)), NONE)
