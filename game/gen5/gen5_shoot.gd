@@ -231,6 +231,7 @@ func _has_won(fell: Dictionary) -> bool:
 
 func _losses(fell: Dictionary, won: bool) -> Array[int]: ## 0 for what did not happen; the last one counts.
 	var own: int = Lost.OWN if fell.own else 0
+	var all: int = Lost.ALL if fell.up == 0 else 0
 	match _at(0x10):
 		Rule.TARGET_WITH_MOVE:
 			return [0 if won else Lost.MOVE if fell.target else Lost.OTHER if fell.other else own]
@@ -241,11 +242,11 @@ func _losses(fell: Dictionary, won: bool) -> Array[int]: ## 0 for what did not h
 		Rule.ALL_BUT_TARGET:
 			return [Lost.TARGET if fell.target else 0, own]
 		Rule.LAST:
-			return [own, Lost.ALL if fell.up == 0 else 0]
+			return [own, all]
 		Rule.LAST_WHOLE:
-			return [own, Lost.ANY if fell.up == 0 or fell.count > 0 else 0]
+			return [own, Lost.ANY if fell.count > 0 else 0]
 		Rule.BE_BEATEN:
-			return [Lost.ALL if fell.up == 0 else 0]
+			return [all]
 	return [own]
 
 
