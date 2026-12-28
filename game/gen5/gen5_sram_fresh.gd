@@ -39,6 +39,7 @@ static func fill(row: Dictionary, image: Gen5SramImage, data: GameData) -> void:
 		row["extra"][Gen5Musical.RECORD] = Gen5Musical.fresh()
 	if not parts.later and not row["extra"].has(Gen5City.RECORD):
 		Gen5City.new(data, begun)
+	row["extra"].get_or_add("mailbox", range(Gen4Mail.SLOTS).map(func(_slot: int) -> String: return ""))
 	row["extra"]["storage"] = {"current": 0, "wallpapers": [], "unlocked": 0, "open": Gen5State.BOXES_AT_ONCE}.merged(row["extra"].get("storage", {}), true)
 	row["extra"]["storage"]["names"] = Gen5Storage.called(data, begun)
 

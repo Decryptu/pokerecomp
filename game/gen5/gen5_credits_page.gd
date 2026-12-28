@@ -354,7 +354,9 @@ func _open_picture(line: int, number: int) -> void:
 	var surface: Gen4Surface = top if last or _field(line, 10) == PICTURE_TOP else bottom
 	surface.colours.load(files, ARCHIVE, members[0])
 	_plain(surface)
-	_picture.parts.append(paint(surface, 0, ARCHIVE, members[1], members[2], 2))
+	var ground: Gen4Layer = paint(surface, 0, ARCHIVE, members[1], members[2], 2)
+	ground.visible = true
+	_picture.parts.append(ground)
 	if last:
 		var who: Array = LAST_PICTURES[data.id][1]
 		var actor: Gen4Sprite = surface.sprite(Gen4Cells.open(files, ARCHIVE, who[0], who[1], who[2]), 0, Gen4Surface.SIZE / 2, 1)
