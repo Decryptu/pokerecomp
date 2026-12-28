@@ -618,6 +618,10 @@ const ROWS: Dictionary = {
 		RomRegistry.BLACK2: [36, 0x021D0134, 88, 0x04051E3C],
 		RomRegistry.WHITE2: [36, 0x021D0168, 88, 0x04051E3C],
 	},
+	&"film_cut_ins": { ## Of [method Gen5Shoot.cut_in]: 12 bits of a film's number, 10 of a scene's and 10 of after which endings, for each member of `pokewood_cutin_script`.
+		RomRegistry.BLACK2: [167, 0x021DAB80, 740, 0x00001001],
+		RomRegistry.WHITE2: [167, 0x021DABC0, 740, 0x00001001],
+	},
 }
 
 

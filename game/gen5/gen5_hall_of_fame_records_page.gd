@@ -56,7 +56,9 @@ var _front: int = 0
 func _init(game_data: GameData, state: Gen5State, which: Mode) -> void:
 	super(game_data)
 	mode = which
-	teams = [state.extra.get("first_team", {"date": [0, 0, 0], "team": []})] if mode == Mode.FIRST_ADVENTURE else state.extra.get("hall_of_fame", []).duplicate()
+	teams = [state.extra.get("first_team", {"date": [0, 0, 0], "team": []})]
+	if mode != Mode.FIRST_ADVENTURE:
+		teams = state.extra.get("hall_of_fame", []).duplicate()
 	teams.reverse()
 
 

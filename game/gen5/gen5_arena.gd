@@ -9,7 +9,8 @@ const TABLES: StringName = &"battle_bg_data"
 const ARCHIVE: StringName = &"batt_obj"
 const FIRST: Dictionary[StringName, int] = {&"terrains": 17, &"variants": 4, &"sides": 1, &"width": 4, &"edge": 4, &"padding": 0} ## Black and White's rows,
 const SECOND: Dictionary[StringName, int] = {&"terrains": 20, &"variants": 8, &"sides": 2, &"width": 2, &"edge": 2, &"padding": 2} ## and their sequels'.
-const RUNS: Array[Array] = [[432, 270], [420, 305], [383, 258], [361, 268], [353, 267]] ## Of the sequels' battle graphics, and how many fewer come before them in Black and White.
+const RUNS: Array[Array] = [[432, 270], [420, 305], [383, 258], [361, 268],
+	[353, 267]] ## Of the sequels' graphics, and how many fewer the first pair has before.
 const FILES: int = 4 ## A model and its animations.
 const NOWHERE: int = 0xFF
 const SET := Vector2i(0x14, 27) ## The scenery and the ground of a shoot of Pokéstar Studios,
@@ -26,28 +27,43 @@ const TRAINERS: int = 8
 const HOMES: Array[Array] = [
 	[Vector3i(0x800, 0x666, 0x7000), Vector3i(0x4CD, 0x666, -0xA000)],
 	[Vector3i(-0x1B00, 0x666, 0x6600), Vector3i(0x26CD, 0x666, -0xA600), Vector3i(0x2800, 0x666, 0x7A00), Vector3i(-0x2333, 0x666, -0xB900)],
-	[Vector3i(-0x4000, 0x666, 0x7000), Vector3i(0x4800, 0x666, -0xC000), Vector3i(0xC00, 0x666, 0x4C00), Vector3i(0xBCD, 0x666, -0x9000), Vector3i(0x5300, 0x666, 0x6300),
+	[Vector3i(-0x4000, 0x666, 0x7000), Vector3i(0x4800, 0x666, -0xC000), Vector3i(0xC00, 0x666, 0x4C00), Vector3i(0xBCD, 0x666, -0x9000),
+	Vector3i(0x5300, 0x666, 0x6300),
 		Vector3i(-0x4633, 0x666, -0xC000)],
-	[Vector3i(0, 0x666, 0x7000), Vector3i(0, 0x666, -0x8000), Vector3i(-0x454C, 0x666, 0xE801), Vector3i(0x454A, 0x666, -0xF801), Vector3i(0x454A, 0x666, 0xE801),
+	[Vector3i(0, 0x666, 0x7000), Vector3i(0, 0x666, -0x8000), Vector3i(-0x454C, 0x666, 0xE801), Vector3i(0x454A, 0x666, -0xF801),
+	Vector3i(0x454A, 0x666, 0xE801),
 		Vector3i(-0x454C, 0x666, -0xF801)],
-	[Vector3i(0x800, 0, 0x7000), Vector3i(0, 0x666, -0xC000), Vector3i(0, 0, 0x8800), Vector3i(0x26CD, 0x666, -0xC000), Vector3i(0x3585, 0, 0x9000), Vector3i(-0x2333, 0x666, -0xC000)],
+	[Vector3i(0x800, 0, 0x7000), Vector3i(0, 0x666, -0xC000), Vector3i(0, 0, 0x8800), Vector3i(0x26CD, 0x666, -0xC000), Vector3i(0x3585, 0, 0x9000),
+	Vector3i(-0x2333, 0x666, -0xC000)],
 ]
-const SIZES: Array[Array] = [[0x1030, 0x11BF], [0x11B8, 0x118E, 0xE6A, 0x1320], [0x11F0, 0x11F0, 0x1270, 0x110E, 0xEC4, 0x13F0], [0x1040, 0x109C, 0xD80, 0x1440, 0xC00, 0x1610],
+const SIZES: Array[Array] = [[0x1030, 0x11BF], [0x11B8, 0x118E, 0xE6A, 0x1320], [0x11F0, 0x11F0, 0x1270, 0x110E, 0xEC4, 0x13F0],
+	[0x1040, 0x109C, 0xD80, 0x1440, 0xC00, 0x1610],
 	[0x1030, 0x1300, 0xF00, 0x1300, 0xD00, 0x1300]]
 const FLAT_SIZES: Array[int] = [0x20000, 0x10000]
 ## `SPECIES_SHADOWS`: by species and side, how far to the side and behind it its shadow falls and which way; nothing for one without.
 const SHADOWS: Dictionary[Vector2i, Array] = {
-	Vector2i(19, 1): [0, -0x1200, 0xEE00], Vector2i(47, 0): [-0x400, -0x400, 0xFC00], Vector2i(50, 1): [], Vector2i(51, 1): [], Vector2i(58, 1): [0, -0x1200, 0xEE00],
-	Vector2i(111, 0): [-0x400, -0x600, 0xF400], Vector2i(128, 1): [0, -0x1200, 0xEE00], Vector2i(167, 1): [0, -0x1200, 0xEE00], Vector2i(227, 1): [-0x400, -0x600, 0xFE00],
-	Vector2i(244, 0): [-0x400, -0x900, 0xF400], Vector2i(253, 1): [-0x400, -0xC00, 0x100], Vector2i(254, 1): [-0x400, -0xC00, 0x100], Vector2i(254, 0): [-0x400, -0xA00, 0xF000],
-	Vector2i(257, 1): [-0x800, -0x1400, 0x100], Vector2i(262, 1): [0, -0x1200, 0xEE00], Vector2i(262, 0): [-0x400, -0x900, 0xF400], Vector2i(264, 1): [0, -0x1200, 0xEE00],
-	Vector2i(283, 1): [-0x400, -0x1800, 0xF800], Vector2i(304, 1): [0, -0x1200, 0xF000], Vector2i(305, 1): [0, -0x1200, 0xEE00], Vector2i(317, 1): [0, -0x1200, 0xEE00],
-	Vector2i(359, 1): [0, -0x1A00, 0xEE00], Vector2i(373, 0): [-0x400, -0xA00, 0xF000], Vector2i(376, 1): [-0x800, -0x1400, 0x100], Vector2i(388, 1): [0, -0x1600, 0xEE00],
-	Vector2i(388, 0): [-0x400, -0x900, 0xF400], Vector2i(389, 1): [0, -0x1600, 0xEE00], Vector2i(389, 0): [-0x400, -0x900, 0xF400], Vector2i(392, 1): [-0x800, -0x1400, 0x100],
-	Vector2i(450, 1): [], Vector2i(450, 0): [], Vector2i(466, 1): [-0x400, -0xC00, 0x100], Vector2i(467, 1): [-0x400, -0xC00, 0x100], Vector2i(483, 1): [-0x400, -0x1000, 0xFC00],
-	Vector2i(485, 1): [0, -0x2000, 0xF800], Vector2i(485, 0): [-0x400, -0x900, 0xF400], Vector2i(503, 1): [-0x400, -0x1000, 0xFA00], Vector2i(503, 0): [-0x400, -0x900, 0xF400],
-	Vector2i(510, 1): [-0x400, -0x1000, 0xF800], Vector2i(521, 1): [-0x400, -0xC00, 0x100], Vector2i(571, 1): [-0x800, -0x1400, 0x100], Vector2i(596, 1): [-0x400, -0x1000, 0xFC00],
-	Vector2i(612, 1): [-0x400, -0x1C00, 0xF800], Vector2i(619, 1): [0, -0x1200, 0xEE00], Vector2i(626, 1): [-0x400, -0x1600, 0xFA00], Vector2i(643, 1): [-0x400, -0xC00, 0x100],
+	Vector2i(19, 1): [0, -0x1200, 0xEE00], Vector2i(47, 0): [-0x400, -0x400, 0xFC00], Vector2i(50, 1): [], Vector2i(51, 1): [],
+	Vector2i(58, 1): [0, -0x1200, 0xEE00],
+	Vector2i(111, 0): [-0x400, -0x600, 0xF400], Vector2i(128, 1): [0, -0x1200, 0xEE00], Vector2i(167, 1): [0, -0x1200, 0xEE00],
+	Vector2i(227, 1): [-0x400, -0x600, 0xFE00],
+	Vector2i(244, 0): [-0x400, -0x900, 0xF400], Vector2i(253, 1): [-0x400, -0xC00, 0x100], Vector2i(254, 1): [-0x400, -0xC00, 0x100],
+	Vector2i(254, 0): [-0x400, -0xA00, 0xF000],
+	Vector2i(257, 1): [-0x800, -0x1400, 0x100], Vector2i(262, 1): [0, -0x1200, 0xEE00], Vector2i(262, 0): [-0x400, -0x900, 0xF400],
+	Vector2i(264, 1): [0, -0x1200, 0xEE00],
+	Vector2i(283, 1): [-0x400, -0x1800, 0xF800], Vector2i(304, 1): [0, -0x1200, 0xF000], Vector2i(305, 1): [0, -0x1200, 0xEE00],
+	Vector2i(317, 1): [0, -0x1200, 0xEE00],
+	Vector2i(359, 1): [0, -0x1A00, 0xEE00], Vector2i(373, 0): [-0x400, -0xA00, 0xF000], Vector2i(376, 1): [-0x800, -0x1400, 0x100],
+	Vector2i(388, 1): [0, -0x1600, 0xEE00],
+	Vector2i(388, 0): [-0x400, -0x900, 0xF400], Vector2i(389, 1): [0, -0x1600, 0xEE00], Vector2i(389, 0): [-0x400, -0x900, 0xF400],
+	Vector2i(392, 1): [-0x800, -0x1400, 0x100],
+	Vector2i(450, 1): [], Vector2i(450, 0): [], Vector2i(466, 1): [-0x400, -0xC00, 0x100], Vector2i(467, 1): [-0x400, -0xC00, 0x100],
+	Vector2i(483, 1): [-0x400, -0x1000, 0xFC00],
+	Vector2i(485, 1): [0, -0x2000, 0xF800], Vector2i(485, 0): [-0x400, -0x900, 0xF400], Vector2i(503, 1): [-0x400, -0x1000, 0xFA00],
+	Vector2i(503, 0): [-0x400, -0x900, 0xF400],
+	Vector2i(510, 1): [-0x400, -0x1000, 0xF800], Vector2i(521, 1): [-0x400, -0xC00, 0x100], Vector2i(571, 1): [-0x800, -0x1400, 0x100],
+	Vector2i(596, 1): [-0x400, -0x1000, 0xFC00],
+	Vector2i(612, 1): [-0x400, -0x1C00, 0xF800], Vector2i(619, 1): [0, -0x1200, 0xEE00], Vector2i(626, 1): [-0x400, -0x1600, 0xFA00],
+	Vector2i(643, 1): [-0x400, -0xC00, 0x100],
 	Vector2i(643, 0): [-0x400, -0xA00, 0xF600], Vector2i(644, 1): [-0x400, -0xC00, 0x100],
 }
 const LIGHT_WAY := Vector3(-1, -1, -1) * (4095.0 / 4096.0)
@@ -69,7 +85,7 @@ var _parts: int = 0
 var _shades: PackedByteArray
 
 
-## [param place]: `background` and `terrain` as the field gives them, `season`, `light`, a colour of five bits a part where the place's own light shows, `film` and `final`.
+## [param place]: `background` and `terrain` as the field gives them, `season`, `light` (five bits a part), `film` and `final`.
 func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	style = battle_style
 	_files = data.gen4_files()
@@ -126,7 +142,8 @@ static func place_row(files: Gen4Files, sequel: bool, background: int, terrain: 
 	var at: int = mini(background, table.size() / size - 1) * size
 	terrain = clampi(terrain, 0, terrains - 1)
 	var field: int = table[at + 2 + terrain]
-	return {"lit": table[at] != 0, "seasonal": table[at + 1] != 0, "field": table[at + 2] if field == NOWHERE else field, "stage": table[at + 2 + terrains + terrain]}
+	return {"lit": table[at] != 0, "seasonal": table[at + 1] != 0, "field": table[at + 2] if field == NOWHERE else field,
+		"stage": table[at + 2 + terrains + terrain]}
 
 
 func _numbers(table: int, row: int, start: int, stride: int, column: int, per_row: int) -> PackedInt32Array: ## A model's and its animations'.
@@ -179,7 +196,7 @@ func _light(colour: Vector3, from_above: bool) -> void:
 	_atlas.set_parameter(&"stretch", camera.stretch)
 
 
-func table_of(position_in_battle: int, by: int = -1) -> Vector2i: ## Which row of [constant HOMES] and of [constant SIZES], and where in it, in another style of battle too.
+func table_of(position_in_battle: int, by: int = -1) -> Vector2i: ## Which row of [constant HOMES] and [constant SIZES], and where in it.
 	if position_in_battle >= TRAINERS:
 		return Vector2i(4, position_in_battle - TRAINERS)
 	return Vector2i(0, position_in_battle) if position_in_battle < 2 else Vector2i(style if by < 0 else by, position_in_battle - 2)
@@ -192,7 +209,9 @@ func home_of(position_in_battle: int, by: int = -1) -> Vector3i:
 
 func size_of(position_in_battle: int, flat: bool) -> int:
 	var spot: Vector2i = table_of(position_in_battle)
-	return FLAT_SIZES[0 if position_in_battle & 1 == 0 and position_in_battle < TRAINERS else 1] if flat else int(SIZES[spot.x][mini(spot.y, SIZES[spot.x].size() - 1)])
+	if flat:
+		return FLAT_SIZES[0 if position_in_battle & 1 == 0 and position_in_battle < TRAINERS else 1]
+	return int(SIZES[spot.x][mini(spot.y, SIZES[spot.x].size() - 1)])
 
 
 func put(position_in_battle: int, rig: Gen5Rig, species: int = 0) -> Gen5Fighter: ## Takes the place of whoever stood there.

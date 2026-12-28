@@ -110,7 +110,8 @@ func _make_ball() -> void:
 	ball.shown = Rect2i(0, 0, MIDDLE * 2, MIDDLE * 2)
 	ball.step = 0
 	ball.put_tiles(Nds2d.characters(_file(BALL_ART.x + _dressed))["pixels"])
-	ball.copy_map(Nds2d.screen(_file(BALL_ART.y + _dressed))["entries"], ball.size.x, Rect2i(Vector2i.ZERO, ball.size), Vector2i.ZERO) # Row by row, as one that turns is.
+	ball.copy_map(Nds2d.screen(_file(BALL_ART.y + _dressed))["entries"], ball.size.x, Rect2i(Vector2i.ZERO, ball.size),
+		Vector2i.ZERO) # Row by row, as one that turns is.
 
 
 func set_row(row: int, colours: PackedByteArray) -> void: ## What fades begin from, besides.
@@ -238,7 +239,7 @@ func fading() -> bool:
 	return _fades.any(func(row: Array) -> bool: return (row[0] as Gen5Fade).running)
 
 
-func flash(rows: int, sprites: bool = false, left: int = 0) -> void: ## The button that was pressed. The ball stays a little pale (`RestartFade` comes too soon).
+func flash(rows: int, sprites: bool = false, left: int = 0) -> void: ## The ball stays a little pale (`RestartFade` comes too soon).
 	for way: Vector2i in [Vector2i(0, FLASH), Vector2i(FLASH, left)]:
 		var by: Gen5Fade = fade(rows, way.x, way.y, 0, WHITE, sprites)
 		while by.running:
