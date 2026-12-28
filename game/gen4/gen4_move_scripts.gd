@@ -16,7 +16,7 @@ static func register_command(id: StringName, command: StringName, handler: Calla
 	return _add_command(id, command, handler, command == Gen4BattleScript.END or Gen4BattleScript.COMMANDS.has(command) or Gen4BattleScript.JOHTO.has(command))
 
 
-static func register_effect(id: StringName, effect: int, steps: Array, family: StringName) -> Dictionary:
+static func register_effect(id: StringName, effect: int, steps: Array, game: StringName) -> Dictionary:
 	var refusal: Dictionary = _refusal(effect, steps, EFFECTS, MOST)
 	if not refusal.is_empty():
 		return refusal
@@ -24,7 +24,7 @@ static func register_effect(id: StringName, effect: int, steps: Array, family: S
 	var ends := PackedInt32Array([0]) ## Where each row's words end; the first is where they begin.
 	for row: Array in told["rows"]:
 		ends.append(ends[-1] + row.size())
-	var commands: Array[StringName] = Gen4BattleScript.commands_of(family)
+	var commands: Array[StringName] = Gen4BattleScript.commands_of(Gen4Layout.family(game))
 	var words := PackedInt32Array()
 	var unknown: Array = []
 	for index: int in told["rows"].size():

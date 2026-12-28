@@ -138,6 +138,7 @@ func decide() -> String: ## `BattleMain_DetermineResult`.
 
 
 func settle(how: String, seen: Array, grown: Array) -> void: ## A battle fought elsewhere over these records: [param seen] are the foe's slots that came out, [param grown] the player's that rose a level.
+	note_items()
 	for slot: int in seen:
 		if slot in range(clients[1].party.size()):
 			clients[1].party[slot].appeared = true

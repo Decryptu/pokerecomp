@@ -466,7 +466,7 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	elif _generation() >= RomRegistry.GEN3 and kind == KIND_TRAINER:
 		out = _late_trainer(number, row)
 	if kind == KIND_MOVE and _generation() >= RomRegistry.GEN3:
-		out = _merged(_merged(DEFAULTS[kind], late_move(_generation())), row)
+		out = _merged(_merged(DEFAULTS[kind], late_move(_generation(), row)), row)
 	if kind == KIND_ITEM:
 		out["pocket"] = _pocket(out["pocket"])
 		if _generation() == RomRegistry.GEN3:
@@ -478,8 +478,9 @@ func _normalized(kind: StringName, number: int, row: Dictionary) -> Dictionary:
 	return out
 
 
-static func late_move(generation: int) -> Dictionary: # The columns a move has besides [constant DEFAULTS]'.
-	return GEN3_MOVE.merged({RomRegistry.GEN4: GEN4_MOVE, RomRegistry.GEN5: GEN5_MOVE}.get(generation, {}), true)
+static func late_move(generation: int, row: Dictionary = {}) -> Dictionary: # The columns a move has besides [constant DEFAULTS]'; Generation 5's are physical where they have power.
+	var own: Dictionary = {RomRegistry.GEN4: GEN4_MOVE, RomRegistry.GEN5: GEN5_MOVE.merged({"class": int(int(row.get("power", 0)) > 0)}, true)}
+	return GEN3_MOVE.merged(own.get(generation, {}), true)
 
 
 static func late_item(generation: int) -> Dictionary:

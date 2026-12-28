@@ -200,7 +200,7 @@ func _play_animation(row: Dictionary) -> void:
 	if row.has("hits") and int(row.get("hit", 0)) == 0:
 		await effect(HITS_BEGIN, from, to)
 	await hide_words()
-	await effect(row["move"], from, to, {Gen5EffectMachine.Has.VARIANT: int(row["index"])})
+	await effect(int(data.move(row["move"]).get("animation", row["move"])), from, to, {Gen5EffectMachine.Has.VARIANT: int(row["index"])})
 
 
 func _play_hits_over(row: Dictionary) -> void:
