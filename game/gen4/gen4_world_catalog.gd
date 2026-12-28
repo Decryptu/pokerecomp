@@ -49,21 +49,8 @@ func scan() -> void:
 		if not header.is_empty():
 			_maps[number] = {"header": header}
 	_ground = _new_ground(files)
-	var parts: Array[Gen4WorldCatalog] = []
-	for first: int in range(0, _maps.size(), CHUNK):
-		var part := get_script().new() as Gen4WorldCatalog
-		part._data = _data
-		part._family = _family
-		part._ground = _ground
-		part._paths = part._new_paths(files)
-		part._walks = _walks
-		part._turn = _turn
-		for number: int in _maps.keys().slice(first, first + CHUNK):
-			part._maps[number] = _maps[number]
-		parts.append(part)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: parts[index]._read_maps(files), parts.size(), -1, true))
-	for part: Gen4WorldCatalog in parts:
-		_absorb(part)
+	_spread(func(part: Gen4WorldCatalog) -> void: part._read_maps(files))
+	_read_rest()
 	_paths = _new_paths(files)
 	_begin_story()
 	_scan_tables(files)
@@ -81,6 +68,29 @@ func scan() -> void:
 	_walks = {}
 	_paths = null
 	_ground = null
+
+
+func _spread(reading: Callable) -> void: ## Has each part read its maps on a thread, and keeps what they found.
+	var files: Gen4Files = _data.gen4_files()
+	var parts: Array[Gen4WorldCatalog] = []
+	for first: int in range(0, _maps.size(), CHUNK):
+		var part := get_script().new() as Gen4WorldCatalog
+		part._data = _data
+		part._family = _family
+		part._ground = _ground
+		part._paths = part._new_paths(files)
+		part._walks = _walks
+		part._turn = _turn
+		for number: int in _maps.keys().slice(first, first + CHUNK):
+			part._maps[number] = _maps[number]
+		parts.append(part)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: reading.call(parts[index]), parts.size(), -1, true))
+	for part: Gen4WorldCatalog in parts:
+		_absorb(part)
+
+
+func _read_rest() -> void: ## What the maps' own scripts lead to.
+	pass
 
 
 func _family_of(id: StringName) -> StringName:
