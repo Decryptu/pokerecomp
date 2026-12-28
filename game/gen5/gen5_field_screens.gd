@@ -101,11 +101,14 @@ func _step_transition() -> void:
 	_transition = null
 	var page: Gen5FieldPage = _page()
 	page.field.fades.hold(Gen4Page.DARK)
-	page.open(Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
+	page.mods.battle_begins()
+	var fight: Gen4Page = Gen5TakeoverPage.of(page.data, _battle)
+	page.open(fight if fight != null else Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
 
 
 func _after_battle(result: Dictionary) -> void: ## With its screens dark still.
 	var page: Gen5FieldPage = _page()
+	page.mods.battle_ended(_battle, result)
 	var caught: Dictionary = result.get("caught", {})
 	var is_new: bool = not caught.is_empty() and not page.field.dex.has(int(caught["species"]), true)
 	var box: int = page.state.free_box() if page.state.party.size() >= Gen4Mon.PARTY_SIZE else -1
@@ -158,6 +161,11 @@ func _show_naming(row: Dictionary) -> void:
 			_:
 				return name if name != "" else null
 		return int(bool(result.get("changed", false))))
+
+
+func _show_hatch(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5HatchPage.new(page.data, page.state, row["egg"], row["mon"]))
 
 
 func _show_party(row: Dictionary) -> void:

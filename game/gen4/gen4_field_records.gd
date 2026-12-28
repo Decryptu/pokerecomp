@@ -28,7 +28,19 @@ const LONG_STREAK: int = 100
 const STREAKS: Array[int] = [0, 2, 4, 6, 8] ## Of the Battle Tower's numbers, the best of each of its ways.
 const PLATINUM_FLAG: int = 50 ## Captured from others' bases: `BASE_FLAG_PLATINUM`.
 
+const RED: int = 260 ## `TRAINER_PKMN_TRAINER_RED_RED`
+
 enum Event { BADGE = 23, HALL_OF_FAME = 24 } ## `TRAINER_SCORE_EVENT_*`
+
+
+static func progress(state: Gen4State, data: GameData) -> Dictionary: ## What [method Gen2ModProgress.of_ds] asks of each generation.
+	var out: Dictionary = {&"hall_of_fame": state.flag(Gen4FieldFlags.CLEARED), &"starter_species": state.variable(Gen4FieldFlags.VAR_STARTER),
+		&"national_dex": state.has_national_dex()}
+	if Gen4Layout.family(state.game) == &"heartgold":
+		out[&"beat_red"] = Gen4FieldSight.beaten(state, RED)
+	if data != null:
+		out[&"regional_caught_count"] = count(data.gen4_files(), state.dex_caught, true)
+	return out
 
 
 static func value(state: Gen4State, record: int) -> int:

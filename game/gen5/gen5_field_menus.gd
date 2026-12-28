@@ -8,6 +8,27 @@ const RETIRE_SCRIPT: int = 0x2A01
 const FLY: StringName = &"fly"
 const ITEM_USES: Dictionary[int, StringName] = {450: &"bike", 78: &"rope", 447: &"rod", 94: &"sweet_scent", 471: &"dowse"}
 const TOWN_MAP: int = 442
+enum Block { CANNOT_USE, CANNOT_GET_OFF, NO_RIBBON, WITH_PARTNER } ## What the script [constant REFUSES] says.
+const REFUSES: int = 0x7D6
+const BAGS: Dictionary[Gen5Shortcuts.Kind, Gen5Bag.Pocket] = {
+	Gen5Shortcuts.Kind.ITEMS: Gen5Bag.Pocket.ITEMS, Gen5Shortcuts.Kind.MEDICINE: Gen5Bag.Pocket.MEDICINE,
+	Gen5Shortcuts.Kind.MACHINES: Gen5Bag.Pocket.MACHINES, Gen5Shortcuts.Kind.BERRIES: Gen5Bag.Pocket.BERRIES,
+	Gen5Shortcuts.Kind.KEY_ITEMS: Gen5Bag.Pocket.KEY_ITEMS, Gen5Shortcuts.Kind.FREE_SPACE: Gen5Bag.Pocket.FREE_SPACE,
+}
+const DEXES: Dictionary[Gen5Shortcuts.Kind, Gen5PokedexPage.Start] = {
+	Gen5Shortcuts.Kind.POKEDEX: Gen5PokedexPage.Start.LIST, Gen5Shortcuts.Kind.POKEDEX_SEARCH: Gen5PokedexPage.Start.SEARCH,
+	Gen5Shortcuts.Kind.POKEDEX_ENTRY: Gen5PokedexPage.Start.INFO, Gen5Shortcuts.Kind.POKEDEX_AREA: Gen5PokedexPage.Start.AREA,
+	Gen5Shortcuts.Kind.POKEDEX_VOICE: Gen5PokedexPage.Start.CRY, Gen5Shortcuts.Kind.POKEDEX_FORMS: Gen5PokedexPage.Start.FORMS,
+}
+const CARDS: Dictionary[Gen5Shortcuts.Kind, Gen5TrainerCardPage.Start] = {
+	Gen5Shortcuts.Kind.TRAINER_CARD: Gen5TrainerCardPage.Start.FRONT, Gen5Shortcuts.Kind.CARD_BACK: Gen5TrainerCardPage.Start.BACK,
+	Gen5Shortcuts.Kind.BADGES: Gen5TrainerCardPage.Start.BADGES,
+}
+const ON_PARTY: Array[Gen5Shortcuts.Kind] = [
+	Gen5Shortcuts.Kind.GRACIDEA, Gen5Shortcuts.Kind.FUSING_SPLICERS, Gen5Shortcuts.Kind.PARTING_SPLICERS, Gen5Shortcuts.Kind.REVEAL_GLASS,
+]
+const PC_SCRIPT: int = 0x276A
+const LEAVE: StringName = &"leave"
 const REFUSED: Array[int] = [0, 1, 3, 4] ## By [enum Gen5FieldUses.Answer]: places in [constant Gen4PartyPage.REFUSALS],
 const REFUSED_ITEMS: Array[int] = [0, 2, 1, 2] ## and what the bag says.
 
@@ -29,7 +50,113 @@ func open(action: StringName) -> void: ## In the dark.
 		&"pokedex": _pokedex(Gen5PokedexPage.Start.COVER)
 		&"card": _open(Gen5TrainerCardPage.new(_screen().page.data, _screen().field.state), _back)
 		&"options": _open(Gen5OptionsPage.new(_screen().page.data, _screen().field.state, {"by_pen": _screen().by_pen, "taken": _screen().taken}), _back)
+		&"help": _from_gear(Gen5GearHelpPage.new(_screen().page.data, _screen().field.state))
+		&"infrared", &"online", &"wireless": _gear_menu(action)
+		&"log", &"radar": _screen().come_back(false)
+		Gen5FieldMenu.MORE: _more({})
 		_: _back({})
+
+
+func pick(kind: Gen5Shortcuts.Kind) -> void: ## A shortcut of the Y button.
+	var item: int = Gen5Shortcuts.item_of(kind)
+	var field: Gen5Field = _screen().field
+	if ITEM_USES.has(item):
+		var refused: Gen5FieldUses.Answer = field.uses.can(ITEM_USES[item])
+		_screen().settle({"use": ITEM_USES[item], "item": item} if refused == Gen5FieldUses.Answer.ALLOWED else _refusal(refused, item))
+	elif kind == Gen5Shortcuts.Kind.RIBBONS and not field.state.party.any(_has_ribbon):
+		_screen().settle({"refuses": Block.NO_RIBBON, "item": 0})
+	else:
+		_screen().open_dark(_open_shortcut.bind(kind, item))
+
+
+func _refusal(refused: Gen5FieldUses.Answer, item: int) -> Dictionary:
+	if refused == Gen5FieldUses.Answer.WITH_PARTNER:
+		return {"refuses": Block.WITH_PARTNER, "item": item}
+	var rides: bool = _screen().field.player.form() == Gen5FieldPlayer.Form.BIKE and item == Gen5Bag.BICYCLE
+	return {"refuses": Block.CANNOT_GET_OFF if rides else Block.CANNOT_USE, "item": 0}
+
+
+func _has_ribbon(mon: Dictionary) -> bool:
+	return not Gen5SummaryRibbons.listed(_screen().page.files, mon).is_empty()
+
+
+func _open_shortcut(kind: Gen5Shortcuts.Kind, item: int) -> void:
+	var data: GameData = _screen().page.data
+	var state: Gen4State = _screen().field.state
+	if kind in Gen5SummaryPage.SHORTCUTS:
+		_open(Gen5SummaryPage.new(data, state, {"page": Gen5SummaryPage.SHORTCUTS.find(kind), "menu": true}), _back)
+	elif BAGS.has(kind):
+		_bag({"pocket": Gen5Bag.pockets(data.id).find(BAGS[kind])})
+	elif DEXES.has(kind):
+		_pokedex(DEXES[kind])
+	elif CARDS.has(kind):
+		_open(Gen5TrainerCardPage.new(data, state, {"start": CARDS[kind]}), _back)
+	elif kind in ON_PARTY:
+		_party(Gen5Bag.party_how(data, item))
+	else:
+		_open_other(kind)
+
+
+func _open_other(kind: Gen5Shortcuts.Kind) -> void:
+	match kind:
+		Gen5Shortcuts.Kind.TOWN_MAP: _town_map(-1, _back)
+		Gen5Shortcuts.Kind.OPTIONS: open(&"options")
+		Gen5Shortcuts.Kind.PARTY: _party({})
+		Gen5Shortcuts.Kind.XTRANSCEIVER: _open(Gen5CallPage.new(_screen().field), _back)
+		_: _back({})
+
+
+func _gear_menu(menu: StringName) -> void:
+	var lower: Gen5LowerScreen = _screen()
+	lower.page.open(Gen5GearMenuPage.new(lower.page.data, lower.field.state, {"menu": menu, "keep": lower.keep, "taken": lower.taken}), _after_gear_menu)
+
+
+func _after_gear_menu(result: Dictionary) -> void:
+	match result["action"]:
+		&"entralink": _to_field({"warp": true})
+		&"xtransceiver": _from_gear(Gen5CallSearchPage.new(_screen().field))
+		_: _screen().come_back(false)
+
+
+func _from_gear(page: Gen4Page) -> void:
+	_screen().page.open(page, func(_result: Dictionary) -> void: _screen().come_back(false))
+
+
+func _more(_result: Dictionary) -> void: ## What stands in the other generations' START menu besides the cartridge's own.
+	var rows: Array = Gen5Mods.start_rows(_screen().field) + [{"action": Gen4StartMenu.LAUNCHER, "label": Gen4StartMenu.LAUNCHER_LABEL}]
+	_open(_mods_page(rows, "MORE"), _after_more)
+
+
+func _mods_page(rows: Array, heading: String = "MOVES") -> Gen5ModsPage:
+	return Gen5ModsPage.new(_screen().page.data, &"", rows, heading)
+
+
+func _after_more(result: Dictionary) -> void:
+	var entry: Dictionary = result.get("entry", {})
+	match StringName(entry.get("action", result.get("action", &""))):
+		&"" when entry.is_empty(): _back({})
+		&"mods": _open(Gen5ModsPage.new(_screen().page.data), _more)
+		&"moves": _open(_mods_page(_screen().field.uses.offers()), _after_moves)
+		Gen4StartMenu.LAUNCHER: _open(_mods_page([{"action": LEAVE, "label": "YES"}, {"label": "NO"}], Gen3GameMenus.LAUNCHER_ASK.replace("\n", " ")), _after_leaving)
+		Gen2ModHost.START_ACTION_OPEN_PC, Gen2ModHost.START_ACTION_OPEN_BILLS_PC: _to_field({"script": PC_SCRIPT})
+		Gen2ModHost.START_ACTION_OPEN_MOD_PAGE: _open(Gen5ModsPage.new(_screen().page.data, StringName(entry["page"])), _more)
+		_: _hand_to(entry)
+
+
+func _hand_to(entry: Dictionary) -> void: ## A mod's own row that opens no page.
+	_screen().come_back(false)
+	(entry["handler"] as Callable).call()
+
+
+func _after_leaving(result: Dictionary) -> void:
+	if result.get("action", &"") == LEAVE:
+		_screen().page.session().left = true
+	else:
+		_more({})
+
+
+func _after_moves(result: Dictionary) -> void:
+	_after_party(result.merged({"slot": _screen().field.uses.doer(int(result["move"]))}) if result.has("move") else {})
 
 
 func _open(page: Gen4Page, then: Callable) -> void:
@@ -74,7 +201,7 @@ func _after_party(result: Dictionary) -> void:
 	if result.get("action", &"") == &"evolve":
 		_evolve(result, _party)
 	elif result.get("action", &"") == &"move" and Gen5FieldUses.MOVES[int(result["move"])] == FLY:
-		_town_map(int(result["slot"]))
+		_town_map(int(result["slot"]), func(_answer: Dictionary) -> void: _party({"slot": int(result["slot"])}))
 	elif result.get("action", &"") == &"move":
 		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
 	else:
@@ -87,16 +214,14 @@ func _pokedex(start: Gen5PokedexPage.Start) -> void:
 	_open(Gen5PokedexPage.new(_screen().page.data, field.state, {"start": start, "season": field.season()}), _back)
 
 
-func _town_map(flier: int = -1) -> void: ## To look at, from the bag, or for the Pokémon in that place of the party to fly with.
+func _town_map(flier: int, then: Callable) -> void: ## To look at, or for the Pokémon in that place of the party to fly with.
 	var field: Gen5Field = _screen().field
 	field.store()
 	_open(Gen5TownMapPage.new(_screen().page.data, field.state, {"fly": flier >= 0}), func(result: Dictionary) -> void:
 		if result["action"] == &"fly":
 			_to_field({"use": FLY, "slot": flier, "zone": int(result["zone"])})
-		elif flier >= 0:
-			_party({"slot": flier})
 		else:
-			_bag({}))
+			then.call({}))
 
 
 func _bag(more: Dictionary) -> void:
@@ -115,7 +240,7 @@ func _after_bag(result: Dictionary) -> void:
 	elif result.get("action", &"") == &"use" and ITEM_USES.has(item):
 		_to_field({"use": ITEM_USES[item], "item": item})
 	elif result.get("action", &"") == &"use" and item == TOWN_MAP:
-		_town_map()
+		_town_map(-1, func(_answer: Dictionary) -> void: _bag({}))
 	elif result.get("action", &"") == &"use" and _calls(item):
 		_open(Gen5CallPage.new(_screen().field), func(_answer: Dictionary) -> void: _bag({}))
 	else:

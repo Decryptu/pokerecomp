@@ -81,6 +81,10 @@ static func _read(bytes: PackedByteArray, method: StringName) -> Dictionary:
 	return {"rate": bytes[KINDS[method]], "slots": slots} if not slots.is_empty() else {}
 
 
+static func slots(bytes: PackedByteArray, kind: Gen5Wild.Kind) -> Array: ## Those of a zone's table as the field has it.
+	return _read(bytes, KINDS.find_key(kind)).get("slots", [])
+
+
 static func _written(bytes: PackedByteArray, data: GameData, zone: int, variant: int) -> PackedByteArray:
 	for method: StringName in KINDS:
 		var own: Dictionary = _read(bytes, method)

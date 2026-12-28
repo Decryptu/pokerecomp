@@ -37,6 +37,23 @@ static func of(files: Gen4Files, record: Dictionary, motions_known: Gen5ActorMot
 	return out
 
 
+static func of_icon(data: GameData, look: int, colours: PackedByteArray) -> Gen5MapViewSheet: ## A party icon, [param look] as [method Gen5WorldAPI.look] has it; its animations are its pictures.
+	var species: int = look & Gen5WorldAPI.SPECIES
+	var form: int = look >> Gen5WorldAPI.FORM_SHIFT & Gen5WorldAPI.FORMS
+	var gender: int = int(look & Gen5WorldAPI.FEMALE != 0)
+	var egg: bool = look & Gen5WorldAPI.EGG != 0
+	var textures: Gen4IconTexture = Gen4IconTexture.made(
+		Gen5Pics.icon(data, species, gender, form, egg), Gen5Pics.icon_colours(data), Gen5Pics.icon_row(data, species, gender, form, egg))
+	textures.cards = true
+	var out := Gen5MapViewSheet.new()
+	out.looks = {"kind": Kind.CARD, "motion": Gen5MapViewPerson.Motion.NONE, "size": 0, "aside": Vector3i.ZERO}
+	out.shadow = 1
+	for picture_of: int in textures.count():
+		out.scripts.append(PackedInt32Array([1 << 16 | picture_of]))
+	out._lay(textures, colours)
+	return out
+
+
 func _lay(textures: NdsTexture, colours: PackedByteArray) -> void:
 	flat = true
 	texture_set = atlas.add_set(textures)

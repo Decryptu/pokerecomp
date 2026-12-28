@@ -1,5 +1,5 @@
 class_name Gen5FieldUses
-extends RefCounted
+extends NdsFieldMoves
 ## What the menus do to the field: moves (`event_hm_event.c`), the bicycle, ropes, rods and the like (`event_item_use_event.c`).
 
 enum Answer { ALLOWED, NOT_HERE, WITH_PARTNER, ALREADY }
@@ -11,6 +11,7 @@ const MOVES: Dictionary[int, StringName] = {
 const SCRIPTS: Dictionary[StringName, int] = {
 	&"cut": 0x2715, &"surf": 0x2713, &"waterfall": 0x2717, &"strength": 0x2711, &"dive": 0x271C, &"flash": 0x2718, &"teleport": 0x2719, &"dig": 0x271A,
 }
+const OFFERED: Array[int] = [15, 57, 127, 70, 19, 148, 100, 91, 291] ## The moves an item may stand for.
 const TREE: int = 108
 const CARRIES: Array[StringName] = [&"surf", &"waterfall", &"fly", &"teleport", &"dig", &"dive", &"rope", &"bike", &"rod"] ## Not for two.
 const NO_SCENT: int = 0x2793
@@ -31,6 +32,22 @@ func _init(field: Gen5Field) -> void:
 	_field = field
 
 
+func _around() -> NdsField:
+	return _field
+
+
+func _offered() -> Array:
+	return OFFERED
+
+
+func _machine_move(item: int) -> int:
+	return Gen5Bag.machine_move(_field.data, item) if Gen5Bag.is_hidden(item) else 0
+
+
+func _fits(move: int) -> bool:
+	return can(MOVES[move]) == Answer.ALLOWED
+
+
 func can(what: StringName) -> Answer: ## A move of [constant MOVES], `&"rope"`, `&"bike"` or `&"rod"`.
 	if what == &"surf" and _field.player.form() == Gen5FieldPlayer.Form.SURF:
 		return Answer.ALREADY
@@ -40,23 +57,13 @@ func can(what: StringName) -> Answer: ## A move of [constant MOVES], `&"rope"`, 
 
 
 func _is_here(what: StringName) -> bool:
-	var body: Gen5Actor = _field.player.body
-	var input: Gen5FieldInput = _field.input
-	var before: Gen4Object = _field.player.in_front()
-	var square: int = _field.player.square_ahead(body.facing)
 	if what == &"bike":
-		return _bike_fits(body.under)
+		return _bike_fits(_field.player.body.under)
 	if _field.zone in HALLS or _field.zone >= ENTRALINK.x and _field.zone <= ENTRALINK.y:
 		return false
 	match what:
-		&"cut":
-			return before != null and before.gfx == TREE
-		&"strength":
-			return _at_ruin(what) or before != null and Gen5FieldPushing.is_boulder(before) and before.solid
-		&"surf":
-			return input.may_surf(square)
-		&"waterfall":
-			return input.at_waterfall(square)
+		&"cut", &"strength", &"surf", &"waterfall":
+			return _is_ahead(what)
 		&"fly", &"teleport":
 			return _field.header.fly
 		&"dig", &"rope":
@@ -68,6 +75,19 @@ func _is_here(what: StringName) -> bool:
 		&"rod":
 			return not _field.encounters.fishing.place().is_empty()
 	return true
+
+
+func _is_ahead(what: StringName) -> bool:
+	var before: Gen4Object = _field.player.in_front()
+	var square: int = _field.player.square_ahead(_field.player.body.facing)
+	match what:
+		&"cut":
+			return before != null and before.gfx == TREE
+		&"strength":
+			return _at_ruin(what) or before != null and Gen5FieldPushing.is_boulder(before) and before.solid
+		&"surf":
+			return _field.input.may_surf(square)
+	return _field.input.at_waterfall(square)
 
 
 func _bike_fits(under: int) -> bool:
@@ -158,6 +178,12 @@ func _ask(screen: StringName) -> void:
 		return
 	if wish.has("script"):
 		_field.run_script(int(wish.script))
+	elif wish.has("refuses"):
+		var said: Array[int] = [int(wish.refuses), int(wish.item)]
+		_field.run_script(Gen5FieldMenus.REFUSES)
+		_field.host.give(said)
+	elif wish.has("warp"):
+		_field.run_task(Gen5Entralink.enter.bind(_field))
 	elif wish.has("use"):
 		if StringName(wish.use) == &"fly":
 			Gen5Counts.tally(_field, Gen5Counts.Id.FLIGHTS)

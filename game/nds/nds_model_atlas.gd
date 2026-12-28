@@ -30,6 +30,7 @@ var _colours := PackedByteArray()
 var _rows := PackedFloat32Array() ## A power of two of them, so that a send is only a copy.
 var _taken: int = 0
 var _free: PackedInt32Array = [] ## Rows given back by [method forget_model].
+var _deep_fog: bool = false
 var _shelves: Array[Vector3i] = [] ## `(top, height, next free column)`.
 var _bottom: int = 0
 var _areas: Dictionary = {} ## `Vector2i(set, texture)` to its place in the atlas.
@@ -70,7 +71,7 @@ func _materials(jointed: bool, nearer: bool) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	for kind: int in NdsModelMesh.KINDS:
 		var made := ShaderMaterial.new()
-		made.shader = NdsModelShader.program(kind, jointed, nearer)
+		made.shader = NdsModelShader.program(kind, jointed, nearer, _deep_fog and kind == NdsModelMesh.BLENDED)
 		_dress(made)
 		out.append(made)
 	return out
@@ -82,6 +83,11 @@ func _dress(made: ShaderMaterial) -> void:
 	made.set_shader_parameter(&"rows", _row_texture)
 	for name: StringName in _parameters:
 		made.set_shader_parameter(name, _parameters[name])
+
+
+func deepen_fog() -> void: ## What is blended takes the fog of whatever lies behind it, as on the DS.
+	_deep_fog = true
+	materials[NdsModelMesh.BLENDED].shader = NdsModelShader.program(NdsModelMesh.BLENDED, false, _nearer, true)
 
 
 func stand_over_nothing() -> void: ## For a scene with no picture behind it: see [method NdsModelShader.beneath].

@@ -39,6 +39,8 @@ var _table: PackedByteArray
 var _forced: bool
 var _rate: float = 1.0
 var _lead: Lead = Lead.NONE
+var tag: StringName = &"" ## Of the mod that has put another in their place.
+var _swarms: bool = false
 var _sharp_eyes: bool = false
 var _first: Dictionary = {}
 var _strength: int = 0
@@ -95,6 +97,7 @@ func rate(base: int) -> int: ## `FieldEncounter_CalculationEncounterRate`
 
 func draw() -> Array[Dictionary]:
 	var slots: PackedByteArray = _swarm()
+	_swarms = not slots.is_empty()
 	var odds: Array = [100] if not slots.is_empty() else odds_of(kind, _field.files, _field.powers.luck())
 	if slots.is_empty():
 		var at: int = SLOTS_AT + FIRST_SLOTS[kind] * ROW
@@ -104,6 +107,35 @@ func draw() -> Array[Dictionary]:
 		var row: Dictionary = _choose(slots, odds)
 		if row.species != 0 and not _kept_away(row.level):
 			out.append(create(row.species, row.level, row.form))
+	return _replaced(out)
+
+
+func method() -> StringName: ## As mods call it.
+	return Gen5EncounterTables.KINDS.find_key(kind)
+
+
+func _replaced(mons: Array[Dictionary]) -> Array[Dictionary]: ## [method Gen2ModHost.substitute_wild], for each of them; its roll is drawn for a provider alone.
+	if not Gen2ModHost.has_wild_substitutes():
+		return mons
+	var out: Array[Dictionary] = []
+	for mon: Dictionary in mons:
+		var answer: Dictionary = Gen2ModHost.substitute_wild({"method": method(), "source": Gen2WorldEncounter.SOURCE_SWARM if _swarms else Gen2WorldEncounter.SOURCE_NORMAL,
+			"map_group": 0, "map_number": _field.zone, "species": int(mon.species), "level": int(mon.level), "generation": RomRegistry.GEN5, "roll": _field.below(0x100)})
+		var named: Dictionary = Gen2WorldBattleAdapter.mod_wild(_field.data, answer) if not answer.is_empty() else {}
+		if named.has("refused"):
+			Gen2ModHost.instance().refuse(answer["id"], named["refused"], str(answer))
+		if not named.has("values"):
+			out.append(mon)
+		elif not _kept_away(int(named["values"]["level"])):
+			out.append(_substitute(answer, named["values"]))
+	return out
+
+
+func _substitute(answer: Dictionary, values: Dictionary) -> Dictionary:
+	var out: Dictionary = create(int(answer["species"]), int(values["level"]), 0, values)
+	out.hp = mini(int(values.get("hp", out.hp)), int(out.hp))
+	out.status = int(values.get("status", out.status))
+	tag = StringName(answer.get("tag", answer["id"]))
 	return out
 
 
@@ -148,8 +180,13 @@ func _choose(slots: PackedByteArray, odds: Array) -> Dictionary: ## `FieldEncoun
 	var level: int = slots[slot * ROW + 2] + _field.below(100) % (range_of + 1)
 	var forms: int = maxi(int(_field.data.species(species).get("forms", 1)), 1) if species != 0 else 1
 	var form: int = who >> 11
-	form = _field.below(forms) if form == ANY_FORM else form if form < forms else 0
+	form = form_at(_field.data, species, form, _field.below(forms) if form == ANY_FORM else 0)
 	return {"species": species, "form": form, "level": _raised(slots, species, level) if _lead == Lead.STRONGER else level}
+
+
+static func form_at(data: GameData, species: int, form: int, roll: int) -> int: ## What a table's form is, with [param roll] for any of them.
+	var forms: int = maxi(int(data.species(species).get("forms", 1)), 1) if species != 0 else 1
+	return roll % forms if form == ANY_FORM else form if form < forms else 0
 
 
 func _of_type(slots: PackedByteArray, type: int) -> int:
@@ -197,8 +234,11 @@ func create(species: int, level: int, form: int, wanted: Dictionary = {}) -> Dic
 			chosen["gender"] = other
 	chosen.merge(wanted, true)
 	var rolls: int = _field.powers.shiny_rolls(3 if int(state.item_counts().get(SHINY_CHARM, 0)) > 0 else 1)
-	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false),
-		"personality": Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)}
+	rolls += Gen2ModHost.shiny_roll_count({"species": species, "level": level, "method": method(), "map_group": 0, "map_number": _field.zone}) - 1
+	var options: Dictionary = {"form": form, "ot_id": state.trainer_id, "hidden_ability": wanted.get("hidden_ability", false)}
+	options["personality"] = wanted["personality"] if wanted.has("personality") else Gen5Mon.wild_personality(data, species, form, state.trainer_id, state.random, chosen, rolls)
+	if wanted.has("ivs"):
+		options["ivs"] = wanted["ivs"]
 	if _lead == Lead.SYNCHRONIZES:
 		options["nature"] = int(_first.nature)
 	var mon: Dictionary = Gen5Mon.create(data, species, level, state.random, options)

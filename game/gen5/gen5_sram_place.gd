@@ -3,7 +3,8 @@ extends RefCounted
 ## Where the player of a Generation 5 save stands, who is around, and what the steps have counted.
 
 const SPAWNS: Dictionary = {"outbound": 0, "back": 0x38, "way_out": 0x54}
-const COUNTS: Dictionary = {"refuge": [0x70, 2], "egg_warmth": [0x78, 4], "friendship_steps": [0x7C, 2], "ruins_steps": [0x7E, 2]}
+const COUNTS: Dictionary = {"refuge": [0x70, 2], "egg_warmth": [0x78, 4], "friendship_steps": [0x7C, 2], "ruins_steps": [0x7E, 2],
+	"weather": [0x74, 1]}
 const LIT_AT: int = 0x72
 const HERE: int = 0x80
 const SPOT_AT: int = 4 ## Then the rail, the way in a 65536th of a round and the form.

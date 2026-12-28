@@ -14,7 +14,6 @@ var events := Gen5Events.new()
 var zone: int = -1
 var season: int = 0
 var looks: Gen5ActorLooks = null
-var holes: Array[Vector2i] = [] ## Those of the zone that boulders have filled.
 var fallen: Dictionary = {} ## Boulders lying in holes: `"zone:id"` to a position, saved with the field.
 var _moves: Array[Gen4ScriptMovement] = []
 
@@ -25,6 +24,10 @@ func _actions_of(family: StringName) -> Gen4ObjectAction:
 
 func _mind_of() -> Gen4ObjectMind:
 	return Gen5ActorMind.new(_state.random, actions, ground)
+
+
+func _first_var_gfx() -> int:
+	return 162
 
 
 func heed(pad: Gen4Pad, sees: Callable) -> void: ## Some people act on the player's buttons, or on seeing the player.
@@ -44,7 +47,6 @@ func enter_zone(number: int, there: Gen5Events, walked: bool = false) -> void: #
 	zone = number
 	events = there
 	_moves.clear()
-	holes.clear()
 	for who: Gen4Object in list.duplicate():
 		if who != player and not (walked and who.persistent):
 			list.erase(who)
@@ -72,8 +74,6 @@ func come_back(number: int, there: Gen5Events, rows: Array) -> void: ## `ActorSa
 		_spread(who)
 		who.lie_on((ground as Gen5FieldGround).rails)
 		take_in(who)
-		if fallen.has(_name_of(who)):
-			holes.append(Vector2i(who.tile.x, who.tile.z))
 
 
 func _name_of(who: Gen5Actor) -> String:
@@ -84,7 +84,13 @@ func _lay_down(who: Gen5Actor, at: Vector3i) -> void:
 	who.stand_at(at, false)
 	who.flies = true
 	who.solid = false
-	holes.append(Vector2i(who.tile.x, who.tile.z))
+
+
+func at(square: Vector3i, but: Gen4Object = null) -> Gen4Object: ## `CheckActorVolumeOverGPosition`: big ones have more than one.
+	for who: Gen5Actor in list:
+		if who != but and who.covers(Vector3i(who.tile.x, square.y, who.tile.z), square):
+			return who
+	return null
 
 
 func fill_hole(boulder: Gen5Actor) -> void: ## `SaveActorStrengthRockPosition`: where it is now, for good.
@@ -156,8 +162,9 @@ func leads_out(who: Gen4Object, way: int) -> bool: ## Bumping there finds a way 
 	return events.leads_out(who.position, way)
 
 
-func filled(tile: Vector3i) -> bool: ## A boulder lies in the hole there.
-	return holes.has(Vector2i(tile.x, tile.z))
+func filled(tile: Vector3i) -> bool: ## `IsSavedStrengthRockAtPosition`: a boulder lies in the hole there.
+	var boulder: Gen5Actor = at(tile, player)
+	return boulder != null and fallen.has(_name_of(boulder))
 
 
 func follower() -> Gen4Object: ## Whoever walks behind the player.

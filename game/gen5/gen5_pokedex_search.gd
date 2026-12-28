@@ -9,6 +9,7 @@ const ARCHIVE: StringName = &"zukan_data"
 const INITIALS: int = 1 ## Members,
 const SHAPES: int = 2
 const ORDERS: Array[int] = [4, 5, 8, 9, 6, 7] ## the lists by number, name, weight and height.
+const SORTED_BY: Array[String] = ["number", "name", "weight", "weight", "height", "height"]
 const MEASURED: int = 2 ## The first order that only knows what was caught.
 const LETTERS: int = 26
 const LISTED_SHAPES: Array[int] = [0, 13, 1, 7, 5, 12, 8, 4, 6, 3, 2, 9, 11, 10]
@@ -53,7 +54,17 @@ func find(data: GameData, dex: Gen5Dex) -> Array[int]:
 		var shown: int = dex.shown(species)["form"]
 		if (form == shown or entries.size() / 2 == Gen5Dex.LAST) and _fits(data, dex, species, shown):
 			out.append(species)
+	for species: int in files.added:
+		if national and dex.has(species, false) and _fits(data, dex, species, 0):
+			_enter(data, out, species)
 	return out
+
+
+func _enter(data: GameData, list: Array[int], species: int) -> void: ## One that mods add, before the first that comes after it.
+	var key: Callable = func(of: int) -> Variant: return data.species(of)[SORTED_BY[chosen[About.ORDER][0]]]
+	var falls: bool = not list.is_empty() and key.call(list[0]) > key.call(list[-1])
+	var at: int = list.find_custom(func(other: int) -> bool: return key.call(other) < key.call(species) if falls else key.call(other) > key.call(species))
+	list.insert(at if at >= 0 else list.size(), species)
 
 
 func _fits(data: GameData, dex: Gen5Dex, species: int, form: int) -> bool:

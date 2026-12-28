@@ -4,7 +4,7 @@ extends Gen4MapViewEffect
 
 enum Sort {
 	BUBBLE, RIPPLE = 4, DUST, SPLASH, LEAVES, SPARKS, LINE, TRACKS, GRASS = TRACKS + 26, MOUNT = GRASS + 32, WAKE, BREATH, LANDS, FOOT, FALL, FOOT_ACROSS,
-	TREE, COVER, SPOT = COVER + 3,
+	TREE, EARTH, COVER, SPOT = COVER + 3,
 }
 
 const SEASONS: int = 4
@@ -28,7 +28,7 @@ const MODELS_OF: Dictionary[int, Dictionary] = {
 	Sort.LANDS: {"model": 55, "clips": [135, 112]}, Sort.FOOT: {"model": 58, "clips": [115, 103], "loops": NdsModelPlayer.FOREVER},
 	Sort.FALL: {"model": 57, "clips": [114, 102], "loops": NdsModelPlayer.FOREVER},
 	Sort.FOOT_ACROSS: {"model": 59, "clips": [116, 104], "loops": NdsModelPlayer.FOREVER},
-	Sort.TREE: {"model": 82, "clips": [118, 137, 156]},
+	Sort.TREE: {"model": 82, "clips": [118, 137, 156]}, Sort.EARTH: {"model": 77, "clips": [117, 105, 155, 136]},
 	Sort.COVER: {"model": 94, "clips": [109]}, Sort.COVER + 1: {"model": 93, "clips": [108]}, Sort.COVER + 2: {"model": 98, "clips": [134]},
 }
 ## By [enum Gen5Phenomenon.Kind]: the model, how many it has by season or inside and outside, and its animations (`ENCOUNTER_EFFECT_SPECS`).
@@ -56,7 +56,7 @@ static func look_of(sort: int) -> Dictionary:
 		var card_of: int = GRASS_CARDS[grass][(sort - Sort.GRASS) % SEASONS]
 		return {"card": card_of, "side": 28.0, "lies": false, "script": PackedInt32Array(SHAKES_LONG if grass in LONG else SHAKES)}
 	if sort >= Sort.TRACKS:
-		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2(0.5, 0.0), "script": PackedInt32Array([0x10000])}
+		return {"card": TRACK_CARDS[sort - Sort.TRACKS], "side": 16.0, "lies": true, "look": TRACKS_LOOK, "lead": Vector2.RIGHT / 2.0, "script": PackedInt32Array([0x10000])}
 	if sort == Sort.RIPPLE:
 		return {"card": RIPPLE_CARD, "side": 14.0, "lies": true, "script": PackedInt32Array(RIPPLE_SCRIPT)}
 	return {"model": BUBBLE_MODELS + sort, "bright": true, "lead": Vector2(1.0, BUBBLE_LEAD)}

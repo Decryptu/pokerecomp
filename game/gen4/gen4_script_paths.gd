@@ -19,6 +19,8 @@ const COMMAND: int = 0 ## A row's parts.
 const VALUES: int = 1
 const NEXT: int = 2
 const AT: int = 3
+const KINDS: int = 4
+const PLACES: int = 5 ## Where a Pokémon and its level stand among the operands, for a command with others before them.
 
 const OUTCOMES: Array[Array] = [[0], [1], [2], [0, 1], [1, 2], [0, 2]] ## The comparisons that meet a condition: less, equal, more.
 const TURNS: Array[String] = ["end", "return", "return_common_script", "go_to", "call", "call_common_script", "call_std", "go_to_if", "call_if", "go_to_if_target_trainer_defeated"]
@@ -44,7 +46,7 @@ const ANSWERS: Dictionary[String, int] = {
 }
 
 var _files: Gen4Files
-var _decoder: Gen4Script
+var _decoder: NdsScript
 var _version: int
 var _bytes: Dictionary[int, PackedByteArray] = {}
 var _rows: Dictionary[int, Array] = {}
@@ -54,6 +56,9 @@ var _nodes: Dictionary = {}
 var _queue: Array = []
 var _stacks: Array = []
 var _stack_ids: Dictionary = {}
+var _talked: int = TALKED
+var _last: int = LAST_SPECIAL
+var _runs: Array[Array] = Gen4ObjectAction.RUNS
 
 
 func _init(files: Gen4Files, game: StringName) -> void:
@@ -72,9 +77,13 @@ func variable(id: int, map: Vector2i) -> String:
 
 ## Where a script number starts, or -1.
 func address(script: int, header: Dictionary) -> int:
-	var place: PackedInt32Array = _decoder.located(script, header)
+	var place: PackedInt32Array = _located(script, header)
 	var entries: PackedInt32Array = Gen4Script.entries(member(place[0]))
 	return place[0] << OFFSET_BITS | entries[place[2]] if place[2] < entries.size() else -1
+
+
+func _located(script: int, header: Dictionary) -> PackedInt32Array:
+	return (_decoder as Gen4Script).located(script, header)
 
 
 func member(number: int) -> PackedByteArray:
@@ -174,16 +183,16 @@ func _target(command: Array) -> int: ## Of a call.
 
 
 ## The variables a command writes.
-static func written(command: Array) -> PackedInt32Array:
+func written(command: Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var values: PackedInt32Array = command[VALUES]
 	if command[COMMAND] in ["compare_var_to_value", "compare_var_to_var"]:
 		return out
 	if ANSWERS.has(command[COMMAND]):
 		return PackedInt32Array([values[ANSWERS[command[COMMAND]]]])
-	var kinds: String = command[4]
+	var kinds: String = command[KINDS]
 	for index: int in kinds.length():
-		if kinds[index] == "d" and values[index] >= VARS_START and values[index] <= LAST_SPECIAL and (index == 0 or command[COMMAND] != "set_var_from_var"):
+		if kinds[index] == "d" and values[index] >= VARS_START and values[index] <= _last and (index == 0 or command[COMMAND] != "set_var_from_var"):
 			out.append(values[index])
 	return out
 
@@ -197,7 +206,7 @@ func walk(root: Dictionary) -> Array[Dictionary]:
 	_links = {}
 	_stacks = [[]]
 	_stack_ids = {[]: 0}
-	var vars: Dictionary = {TALKED: {Mark.VALUE: int(root.get("object", 0)), Mark.AT: -1}}
+	var vars: Dictionary = {_talked: {Mark.VALUE: int(root.get("object", 0)), Mark.AT: -1}}
 	if root.has("trigger"):
 		vars[int(root["trigger"])] = {Mark.VALUE: int(root["value"]), Mark.AT: -1}
 	_reach(int(root["at"]), [], {"c": _set_of(root["conds"]), "v": vars, "f": {}, "k": [], "moved": Vector2i.ZERO, "coins": 0, "money": false, "space": {}, "gave": {}, "steps": {}}, -1)
@@ -206,7 +215,8 @@ func walk(root: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for node: int in _entries:
 		var command: Array = row(_nodes[node][0])
-		out.append({"at": command[AT], "name": command[COMMAND], "values": command[VALUES], "kinds": command[4], "known": _entries[node], "node": node})
+		out.append({"at": command[AT], "name": command[COMMAND], "values": command[VALUES], "kinds": command[KINDS], "known": _entries[node], "node": node,
+			"places": command[PLACES] if command.size() > PLACES else [0, 1]})
 	for node: int in settles(out, func(node: Dictionary) -> bool: return node["name"] in MONEY): # Paid for once it is handed over.
 		_entries[node]["money"] = true
 	for node: int in settles(out, func(node: Dictionary) -> bool: return node["name"] in COINS):
@@ -380,8 +390,8 @@ func walked(movement: int) -> Vector2i:
 	return out
 
 
-static func _stride(action: int) -> Vector2i:
-	for run: Array in Gen4ObjectAction.RUNS:
+func _stride(action: int) -> Vector2i:
+	for run: Array in _runs:
 		var way: int = action - int(run[0])
 		if way < 0 or way >= int(run[1]) or run[2] not in [Gen4ObjectAction.Kind.WALK, Gen4ObjectAction.Kind.JUMP, Gen4ObjectAction.Kind.UNEVEN]:
 			continue

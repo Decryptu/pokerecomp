@@ -300,7 +300,7 @@ func _describe_move(move: Dictionary) -> void:
 	_machine.write(_font, str(int(move["power"])) if int(move["power"]) > 1 else none, 176, 4)
 	_machine.write(_font, str(int(move["accuracy"])) if int(move["accuracy"]) in range(1, 101) else none, 176, 24)
 	_machine.write(_font, str(int(move["pp"])), 232, 4)
-	_shown.append(_icon(int(move["type"]), Gen5Common.TYPE_ROWS[int(move["type"])], TYPE_AT))
+	_shown.append(_icon(int(move["type"]), Gen5Common.type_row(_data, int(move["type"])), TYPE_AT))
 	_shown.append(_icon(Gen5Common.FIRST_CLASS + int(move["class"]), Gen5Common.CLASS_ROWS[int(move["class"])], CLASS_AT))
 
 

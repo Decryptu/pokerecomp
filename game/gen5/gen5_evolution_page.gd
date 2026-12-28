@@ -51,7 +51,7 @@ func _init(game_data: GameData, game_state: Gen4State, who: Dictionary, into_spe
 	_learning = data.gen4_names(&"battle_learning")
 	_answers = data.gen4_names(&"battle_choices")
 	_view = Gen5EvolutionView.new(self, mon, into)
-	_view.enter()
+	_view.draw_curtain()
 	_view.ticked.connect(_on_tick)
 	_view.came_apart.connect(_on_apart)
 	_view.came_together.connect(_on_together)
@@ -105,7 +105,7 @@ func _tell() -> void:
 	await wait(DARK_FOR)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = 0
-	await _enter()
+	await _view.open_curtain()
 	await _say(_line(_texts[Text.WHAT], [mon["nickname"]]))
 	await _pressed()
 	_talk.close_box()
@@ -129,16 +129,6 @@ func _tell() -> void:
 	if from_field:
 		sounds.append({"kind": "pop_music", "out": 0, "in": SONG_ENDS})
 	finish({"evolved": not _view.stopped})
-
-
-func _enter() -> void:
-	for actor: Gen4Sprite in _view.actors:
-		actor.speed = Gen4Sprite.SPEED
-	while _view.actors.any(func(actor: Gen4Sprite) -> bool: return not actor.finished()):
-		await stepped
-	for actor: Gen4Sprite in _view.actors:
-		actor.queue_free()
-	_view.actors.clear()
 
 
 func _on_apart() -> void:

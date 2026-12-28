@@ -577,7 +577,7 @@ func gen4_files() -> Gen4Files: # The Nintendo DS cartridge's own files, opened 
 	if _gen4_files == null:
 		_gen4_files = Gen4Files.open(directory)
 		if _gen4_files_added:
-			Gen4Code.of(&"gen4/gen4_added").lay(self, _gen4_files, _overlay)
+			Gen4Code.part(&"added", generation).lay(self, _gen4_files, _overlay)
 	return _gen4_files
 
 
@@ -1688,7 +1688,7 @@ func overworld_effect(name: String) -> Dictionary:
 
 
 func overworld_icon(icon_number: int) -> Gen2WorldSprite:
-	if generation == RomRegistry.GEN4: # [method Gen4WorldAPI.look]'s numbers.
+	if RomRegistry.is_ds(generation): # [method NdsWorldAPI.look]'s numbers.
 		return Gen2WorldSprite.from_mon_icon(icon_number, generation) if icon_number > 0 else null
 	if icon_number <= 0 or icon_number > (gen3_assets(&"mon").bytes("icon_palette_indices").size() - 1 if generation == RomRegistry.GEN3 else Gen2Layout.MON_ICON_COUNT):
 		return null
@@ -1973,8 +1973,8 @@ func species(number: int) -> Dictionary:
 	if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER and generation == RomRegistry.GEN3:
 		return gen3_added(number).species(number)
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_SPECIES, _species, number)
-	if row.is_empty() and generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES
+	if row.is_empty() and RomRegistry.is_ds(generation) and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		return Gen2ContentOverlay.UNKNOWN_LATE_SPECIES.merged(Gen2ContentOverlay.late_species(generation))
 	if row.is_empty() and generation == RomRegistry.GEN5:
 		return Gen4Code.of(&"gen5/gen5_records").prop(id, gen4_files(), number)
 	return row
@@ -2120,7 +2120,7 @@ func move_count() -> int:
 func move(number: int) -> Dictionary:
 	var row: Dictionary = _content(Gen2ContentOverlay.KIND_MOVE, _moves, number)
 	if row.is_empty() and generation >= RomRegistry.GEN3 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE if generation == RomRegistry.GEN3 else Gen2ContentOverlay.UNKNOWN_GEN3_MOVE.merged(Gen2ContentOverlay.UNKNOWN_GEN4_MOVE, true)
+		return Gen2ContentOverlay.UNKNOWN_GEN3_MOVE if generation == RomRegistry.GEN3 else Gen2ContentOverlay.late_move(generation).merged(Gen2ContentOverlay.UNKNOWN_GEN3_MOVE, true).merged(Gen2ContentOverlay.UNKNOWN_GEN4_MOVE, true)
 	return row
 
 
@@ -2230,8 +2230,8 @@ func item(number: int) -> Dictionary:
 		}, true)
 	if row.is_empty() and generation == RomRegistry.GEN3 and number > 0:
 		return Gen2ContentOverlay.UNKNOWN_GEN3_ITEM
-	if generation == RomRegistry.GEN4 and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
-		row = row if not row.is_empty() else Gen2ContentOverlay.UNKNOWN_GEN3_ITEM.merged(Gen2ContentOverlay.GEN4_ITEM)
+	if RomRegistry.is_ds(generation) and number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER:
+		row = row if not row.is_empty() else Gen2ContentOverlay.UNKNOWN_GEN3_ITEM.merged(Gen2ContentOverlay.late_item(generation), generation == RomRegistry.GEN5)
 		var shown: Dictionary = _entry(_items, maxi(int(row["icon"]), 1) - 1)
 		return row.merged({"icon": int(shown.get("icon", 0)), "icon_palette": int(shown.get("icon_palette", 0))}, true)
 	return row
@@ -2607,12 +2607,16 @@ func world_text_names() -> Array[String]:
 	var out: Array[String] = []
 	if generation == RomRegistry.GEN3:
 		out.assign(_scripts().get("texts", {}).keys().map(func(offset: String) -> String: return Gen2TextOverlay.world_name(0, int(offset))))
-	for bank: int in gen4_files().count(&"msg") if generation == RomRegistry.GEN4 else 0:
+	for bank: int in _gen4_banks() if RomRegistry.is_ds(generation) else []:
 		out.append_array(range(gen4_text(bank).size()).map(func(index: int) -> String: return Gen2TextOverlay.world_name(bank, index)))
 	for name: Variant in _text():
 		out.append(String(name))
 	out.sort()
 	return out
+
+
+func _gen4_banks() -> Array:
+	return range(gen4_files().count(&"msg")) + (range(GEN5_SCRIPT_TEXTS, GEN5_SCRIPT_TEXTS + gen4_files().count(&"scr_msg")) if generation == RomRegistry.GEN5 else [])
 
 
 func _gen3_text_store(run: StringName) -> Dictionary:
@@ -3680,7 +3684,7 @@ func trainer(number: int) -> Dictionary:
 		return row
 	var own: Dictionary = row if number >= Gen2ContentOverlay.FIRST_GEN3_MOD_NUMBER else trainer(int(row["class"])) # A cartridge's trainer in a mod's class.
 	row = row.merged({"class_name": own.get("class_name", "")}, true)
-	return row if generation == RomRegistry.GEN4 or own.is_empty() else row.merged({"base_money": own["base_money"], "picture": own["picture"] if not (own["pic"] as Dictionary).is_empty() else _class_picture(int(own["like"]))}, true)
+	return row if RomRegistry.is_ds(generation) or own.is_empty() else row.merged({"base_money": own["base_money"], "picture": own["picture"] if not (own["pic"] as Dictionary).is_empty() else _class_picture(int(own["like"]))}, true)
 
 
 func gen3_trainer(number: int, index: int) -> int:
@@ -3730,7 +3734,7 @@ func trainer_party_count(number: int) -> int:
 func trainer_party(number: int, index: int = 0) -> Dictionary:
 	if generation == RomRegistry.GEN3:
 		return _gen3_trainer_party(gen3_trainer(number, index))
-	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if generation == RomRegistry.GEN4 and not trainer(number).is_empty() else [])
+	var trainers: Array = trainer(number).get("trainers", [trainer(number)] if RomRegistry.is_ds(generation) and not trainer(number).is_empty() else [])
 	if index < 0 or index >= trainers.size():
 		return {}
 

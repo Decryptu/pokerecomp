@@ -191,9 +191,18 @@ func close_notes() -> void: ## The numbered windows.
 
 
 func yes_no(at: int = 0) -> void: ## Answers 0 for yes and 1 for no, [constant CANCEL] for B.
+	_ask_yes_no(at, Gen5List.YES_NO, Gen5List.YES_NO_FIRST, Gen5List.LINE)
+
+
+func confirm(high: int) -> void: ## The same as the shops ask it (`ShopUI_CreateConfirmDialog`).
+	_ask_yes_no(0, Rect2i(Vector2i(Gen5List.YES_NO.position.x, high), Gen5List.YES_NO.size), 0, Gen5List.CONFIRM_LINE)
+
+
+func _ask_yes_no(at: int, area: Rect2i, first_y: int, line: int) -> void:
 	var texts: PackedStringArray = page.data.gen4_text(YES_NO[int(Gen5Layout.family(page.data.id) == Gen5Layout.SECOND)])
-	_ask([[texts[0], 0], [texts[1], 1]], Gen5List.YES_NO, Vector2i(0, at))
-	_list.first_y = Gen5List.YES_NO_FIRST
+	_ask([[texts[0], 0], [texts[1], 1]], area, Vector2i(0, at))
+	_list.first_y = first_y
+	_list.line = line
 	_list.draw()
 
 

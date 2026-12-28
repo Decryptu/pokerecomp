@@ -246,7 +246,7 @@ func _line(bank: int, entry: int) -> void:
 
 
 func _filled(text: String) -> String: ## `BattleString_SetStudioWords`
-	return Gen4Text.filled(text, {0: data.gen4_names(&"species_names")[mons[0].species], 1: str(setup.get("player_name", ""))})
+	return Gen4Text.filled(text, {0: Gen4Records.species_name(data, mons[0].species), 1: str(setup.get("player_name", ""))})
 
 
 func _move_for(client: Client, mon: Gen5Battler) -> Action:

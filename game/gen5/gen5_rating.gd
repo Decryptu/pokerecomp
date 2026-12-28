@@ -38,12 +38,12 @@ static func of(id: StringName, dex: Gen5Dex, which: Whole) -> Array: ## The line
 
 
 static func found(dex: Gen5Dex, which: Whole, all: bool) -> int:
-	var numbers: Array[int] = dex.national() if which == Whole.NATIONAL else dex.regional()
+	var numbers: Array = range(1, Gen5Dex.LAST + 1) if which == Whole.NATIONAL else dex.regional()
 	var missing: Array = [] if all else NATIONAL_RARITIES if which == Whole.NATIONAL else REGIONAL_RARITIES
 	return numbers.filter(func(number: int) -> bool: return number not in missing and dex.has(number, which != Whole.SEEN)).size()
 
 
-static func complete(dex: Gen5Dex, which: Whole) -> bool:
-	var numbers: Array[int] = dex.national() if which == Whole.NATIONAL else dex.regional()
+static func complete(dex: Gen5Dex, which: Whole) -> bool: ## Nobody has to find what mods add.
+	var numbers: Array = range(1, Gen5Dex.LAST + 1) if which == Whole.NATIONAL else dex.regional()
 	var rarities: Array[int] = NATIONAL_RARITIES if which == Whole.NATIONAL else REGIONAL_RARITIES
 	return numbers.all(func(number: int) -> bool: return number in rarities or dex.has(number, which != Whole.SEEN))
