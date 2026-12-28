@@ -16,6 +16,7 @@ var glide: Gen5ActorGlide = null ## Whoever moves it meanwhile.
 var dustless: bool = false ## Raises none where it lands.
 var fleeting: bool = false ## No saved game keeps it, since its place puts it there again.
 var shadeless: bool = false ## Casts no shadow, wherever it is.
+var shaded: bool = false ## Stands in the shade, where another light falls on it.
 var size := Vector2i.ONE ## The squares it takes, to the east and to the north.
 
 

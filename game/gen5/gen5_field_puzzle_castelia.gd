@@ -105,6 +105,7 @@ func come_out(tube: int) -> void: ## In the other zone, that the script has led 
 	field.camera.set_late(false)
 	field.fade(false, false, true)
 	await _slide(tube, false)
+	body().shaded = true
 	field.camera.set_late(true)
 	while field.fading():
 		await field.passed
