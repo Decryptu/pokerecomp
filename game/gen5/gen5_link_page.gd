@@ -10,7 +10,7 @@ enum Layer { TALK = 0, LIST, PICTURE, BACK }
 enum Text {
 	KEY_SYSTEM = 1, SEND, SETTINGS, DIFFICULTY = 5, CITY, BACK, EASY, NORMAL, CHALLENGE, BLACK_CITY, WHITE_FOREST, HELD, EASY_KEY, CHALLENGE_KEY, TOWER_KEY,
 	TREEHOLLOW_KEY, SEND_HELP, LAUNCHING = 21, DIFFICULTY_HELP, CITY_HELP = 25, BACK_HELP = 27, LOCKED = 61, YES = 65, NO, LAUNCH = 67, THERE,
-	CHAMBER_HELP = 94, LOCKED_CHAMBER = 97, CHAMBER = 99, ROCK_PEAK, IRON, ICEBERG, IRON_KEY = 105, ICEBERG_KEY, NOBODY = 111, DIFFICULTY_SET, CITY_SET = 115,
+	CHAMBER_HELP = 94, LOCKED_CHAMBER = 97, CHAMBER = 99, ROCK_PEAK, IRON, ICEBERG, IRON_KEY = 105, ICEBERG_KEY, DIFFICULTY_SET = 112, CITY_SET = 115,
 	CHAMBER_SET = 117,
 }
 enum Motion { SIGNAL_LOW = 0, SIGNAL_HIGH, CONSOLE_LOW, CONSOLE_HIGH, CHECK = 6, LOCK, KEY, TURN, PLATE, GLOW, OPEN }
@@ -23,7 +23,7 @@ const HELD_LINE: int = 3
 const INKS := Vector3i(1, 2, 15)
 const BROWN: int = 1 ## The Key System's of the backdrop's colours.
 const DRIFT: float = 0.4 ## Dots a step.
-const LEAST: int = 90 ## Steps looked for another console.
+const SHINE := Vector2i(16, 6) ## Of a console and of what is behind it, in sixteenths.
 const CONSOLES: Dictionary[Motion, Vector2i] = {
 	Motion.SIGNAL_LOW: Vector2i(128, 113), Motion.SIGNAL_HIGH: Vector2i(128, 77), Motion.CONSOLE_LOW: Vector2i(57, 154), Motion.CONSOLE_HIGH: Vector2i(200, 38),
 }
@@ -42,7 +42,7 @@ var _parent: int
 
 
 ## The [param zone] that the player is in and its header's [param parent]: from the city, it stays as it is.
-func _init(game_data: GameData, game_state: Gen4State, zone: int = 0, parent: int = 0) -> void:
+func _init(game_data: GameData, game_state: Gen4State, zone: int = -1, parent: int = -1) -> void:
 	super(game_data)
 	state = game_state
 	_zone = zone
@@ -185,7 +185,7 @@ func _set_up(setting: Gen5Keys.Setting) -> void: ## One of the settings, with a 
 	list.close()
 	Gen4Talk.drop(about)
 	for mark: Gen4Sprite in marks:
-		mark.queue_free()
+		Gen4Talk.drop(mark)
 
 
 func _mark_at(areas: Array[Rect2i], row: int) -> Vector2i:
@@ -222,11 +222,8 @@ func _told(text: String) -> void:
 func _exchange() -> void: ## Nobody is ever found.
 	var held: Array[Gen5Window] = _show_held()
 	var box: Gen5Window = _box(top, TALK)
-	var question: Text = Text.LAUNCH
-	while await _wants(box, question):
-		question = Text.NOBODY
-		if not await _look(box):
-			break
+	if await _wants(box, Text.LAUNCH):
+		await _look(box)
 	Gen4Talk.drop(box)
 	bottom.drop(Layer.PICTURE)
 	for window: Gen5Window in held:
@@ -252,7 +249,7 @@ func _wants(box: Gen5Window, question: Text) -> bool:
 	await read_out(box, _texts[question], int(state.options.get("text_speed", 1)))
 	var window: Gen5Window = _box(top, CHOICE)
 	var list := Gen5List.new(window, Gen5Font.of(data), [[_texts[Text.YES], 0], [_texts[Text.NO], 1]], 2)
-	list.line = Gen5List.CONFIRM_LINE
+	list.first_y = Gen5List.YES_NO_FIRST
 	list.draw()
 	var answer: int = Gen4List.NOTHING
 	while answer == Gen4List.NOTHING:
@@ -263,21 +260,21 @@ func _wants(box: Gen5Window, question: Text) -> bool:
 	return answer == 0
 
 
-func _look(box: Gen5Window) -> bool: ## False when the player gives up first.
+func _look(box: Gen5Window) -> void: ## Until the player gives up.
 	_fill(box, _texts[Text.LAUNCHING])
 	sound(&"SEQ_SE_SW_KEYSYS_01")
 	var consoles: Array[Gen4Sprite] = []
 	for motion: Motion in CONSOLES:
-		consoles.append(top.sprite(_cells, motion, CONSOLES[motion], 1))
-		consoles[-1].speed = Gen5View.FRAMES
-	var patient: bool = true
-	for index: int in LEAST:
+		var sprite: Gen4Sprite = top.sprite(_cells, motion, CONSOLES[motion], 1)
+		sprite.speed = Gen5View.FRAMES
+		sprite.parts = SHINE
+		consoles.append(sprite)
+	var blank: int = 0
+	await stepped
+	while not pad.hit(PokeButton.B):
+		box.dial(blank)
+		blank += 1
 		await stepped
-		box.dial(index)
-		if pad.hit(PokeButton.B):
-			patient = false
-			break
 	box.arrow(-1)
 	for sprite: Gen4Sprite in consoles:
-		sprite.queue_free()
-	return patient
+		Gen4Talk.drop(sprite)

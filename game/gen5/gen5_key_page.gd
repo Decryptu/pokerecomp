@@ -9,7 +9,7 @@ const OPENED: Dictionary[Gen5Keys.Kind, Vector3i] = { ## What it opens, and what
 	Gen5Keys.Kind.IRON: Vector3i(Text.IRON, Told.IRON, Told.IRON_AGAIN),
 	Gen5Keys.Kind.ICEBERG: Vector3i(Text.ICEBERG, Told.ICEBERG, Told.ICEBERG_AGAIN),
 }
-const CITY_KEYS: Dictionary[StringName, Vector2i] = {RomRegistry.BLACK2: Vector2i(Told.TREEHOLLOW, 1), RomRegistry.WHITE2: Vector2i(Told.TOWER, 2)} ## And colours.
+const CITY_KEYS: Dictionary[StringName, Vector2i] = {RomRegistry.BLACK2: Vector2i(Told.TREEHOLLOW, 1), RomRegistry.WHITE2: Vector2i(Told.TOWER, 2)}
 const COLOURS: Array[int] = [2, 1, 1, 1, 2] ## By [enum Gen5Keys.Kind].
 const PLATE := Rect2i(128, 208, 0, -94) ## Where each comes from, and by how much.
 const DROP := Rect2i(184, -32, 0, 136)
@@ -96,7 +96,8 @@ func _pass() -> void:
 func _unlock() -> void:
 	var opened: Vector3i = OPENED[_kind]
 	var letters: Gen4Cells = Gen5Common.text_cells(Gen5Font.of(data), NAME, [[_texts[opened.x], 0, 0]], Vector2i(INKS.x, INKS.y))
-	var plate: Array[Gen4Sprite] = [_put(Motion.PLATE, PLATE.position, 2), _put(Motion.OPEN, PLATE.position + LOCK_FROM, 1), top.sprite(letters, 0, PLATE.position, 1, 1)]
+	var plate: Array[Gen4Sprite] = [_put(Motion.PLATE, PLATE.position, 2), _put(Motion.OPEN, PLATE.position + LOCK_FROM, 1)]
+	plate.append(top.sprite(letters, 0, PLATE.position, 1, 1))
 	plate[1].speed = 0.0
 	plate[2].row = NAME_ROW
 	await _rise(plate)
