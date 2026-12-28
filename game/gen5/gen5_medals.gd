@@ -14,18 +14,55 @@ const DIAMOND_DUST: int = 101
 const KINDS: Array[int] = [5, 10, 15, 20, 27] ## The first type after each of the five categories.
 const KIND_ORDER: Array[int] = [4, 3, 1, 2, 0]
 const RANKS: Array[int] = [50, 100, 150, 200, 201]
+const TOP_RANK: int = 4
+const FAVORITE: String = "favorite_medal" ## In [member Gen4State.extra], or [constant NO_MEDAL],
+const EXPLAINED: String = "medal_manual" ## and whether the Medal Box has told of itself.
+const NO_MEDAL: int = 0xFF
 
 
-static func of(state: Gen4State) -> Dictionary: ## A medal's number to `[status, date]`.
+static func of(state: Gen4State) -> Dictionary: ## A medal's number to `[status, date, not looked at yet]`.
 	return state.extra.get_or_add(KEY, {})
 
 
+static func _row(state: Gen4State, medal: int) -> Array:
+	var row: Array = of(state).get(str(medal), [Status.UNKNOWN, []])
+	return row if row.size() > 2 else row + [0]
+
+
 static func status(state: Gen4State, medal: int) -> Status:
-	return (of(state).get(str(medal), [Status.UNKNOWN]) as Array)[0]
+	return _row(state, medal)[0]
 
 
-static func set_status(state: Gen4State, medal: int, to: Status, date: Array = []) -> void:
-	of(state)[str(medal)] = [to, date] if not date.is_empty() else [to, (of(state).get(str(medal), [0, []]) as Array)[1]]
+static func date(state: Gen4State, medal: int) -> Array: ## Empty, or the year, the month and the day.
+	return _row(state, medal)[1]
+
+
+static func is_new(state: Gen4State, medal: int) -> bool:
+	return bool(_row(state, medal)[2])
+
+
+static func look_at(state: Gen4State, medal: int) -> void:
+	of(state)[str(medal)] = _row(state, medal).slice(0, 2)
+
+
+static func set_status(state: Gen4State, medal: int, to: Status, day: Array = []) -> void:
+	var row: Array = _row(state, medal)
+	of(state)[str(medal)] = [to, row[1] if day.is_empty() else day, int(row[2] or to in [Status.HEARD, Status.OBTAINED])]
+
+
+static func shown(state: Gen4State, medal: int) -> Status: ## In the Medal Box, where one that Mr. Medal has yet to hand over is still a hint.
+	var now: Status = status(state, medal)
+	if now == Status.EARNED:
+		return Status.UNKNOWN if date(state, medal).is_empty() else Status.HINTED
+	return Status.UNKNOWN if now == Status.HEARD else now
+
+
+static func favorite(state: Gen4State) -> int:
+	return int(state.extra.get(FAVORITE, NO_MEDAL))
+
+
+static func shade(data: GameData, rank_reached: int) -> int: ## Of the colours for each rank, of which Black 2 has a highest one of its own.
+	return rank_reached + int(rank_reached == TOP_RANK and data.id == &"black2")
 
 
 static func discover(state: Gen4State, medal: int) -> void:

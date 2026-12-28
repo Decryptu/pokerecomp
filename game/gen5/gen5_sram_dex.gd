@@ -1,6 +1,6 @@
 class_name Gen5SramDex
 extends RefCounted
-## The Pokédex of a Generation 5 save, one species at a time so that a row nobody changed keeps its bits, and the medals.
+## The Pokédex of a Generation 5 save, one species at a time so that a row nobody changed keeps its bits, the medals and the Habitat List.
 
 const CAUGHT_AT: int = 8
 const SEEN_AT: int = 0x5C
@@ -15,8 +15,13 @@ const HEAD: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.SECOND: {"national": [0, 1], "habitats": [1, 1], "obtained": [2, 8], "mode": [10, 2], "last": [12, 10]},
 }
 const YES: Array[String] = ["national", "habitats", "obtained"]
-const MEDAL: Dictionary = {"year": [0, 7], "month": [7, 4], "day": [11, 5], "status": [16, 3]}
+const MEDAL: Dictionary = {"year": [0, 7], "month": [7, 4], "day": [11, 5], "status": [16, 3], "new": [19, 1]}
+const FAVORITE_AT: int = 0x3FC
 const RANK_AT: int = 0x3FD
+const EXPLAINED_AT: int = 0x3FE
+const STAMPS_AT: int = 0x44A ## In the medals' block, a byte for each place of the Habitat List.
+const STAMPED: int = 70
+const HABITATS_AT: int = 0x490
 
 var _parts: Gen5SramParts
 var _block: Gen5SramBlock
@@ -46,6 +51,7 @@ func run(row: Dictionary) -> void:
 		_read(row, extra["dex"])
 	if _parts.later:
 		_medals(extra)
+		_habitats(extra.get_or_add(Gen5Habitats.KEY, {}))
 
 
 func _head(dex: Dictionary) -> void:
@@ -159,10 +165,28 @@ func _medals(extra: Dictionary) -> void:
 				continue
 			var saved: Array = kept[str(medal)]
 			var date: Array = saved[1] if saved.size() > 1 and not (saved[1] as Array).is_empty() else [0, 0, 0]
-			one = {"status": saved[0], "year": int(date[0]) % 100, "month": date[1], "day": date[2]}
+			one = {"status": saved[0], "year": int(date[0]) % 100, "month": date[1], "day": date[2], "new": int(saved.size() > 2 and saved[2])}
 		for name: String in MEDAL:
 			block.bits(one, name, medal * 4, MEDAL[name][0], MEDAL[name][1])
 		if not _parts.writing and one["status"] != 0:
 			var known: bool = one["month"] != 0
-			kept[str(medal)] = [one["status"], [int(one["year"]) + 2000, one["month"], one["day"]] if known else []]
+			kept[str(medal)] = [one["status"], [int(one["year"]) + 2000, one["month"], one["day"]] if known else [], one["new"]]
+	block.number(extra, Gen5Medals.FAVORITE, FAVORITE_AT)
 	block.number(extra, "medal_rank", RANK_AT)
+	block.number(extra, Gen5Medals.EXPLAINED, EXPLAINED_AT)
+
+
+func _habitats(kept: Dictionary) -> void:
+	var block: Gen5SramBlock = _parts.block("medals")
+	block.number(kept, "zone", HABITATS_AT, 2)
+	for index: int in 2:
+		block.number(kept, ["season", "kind"][index], HABITATS_AT + 2 + index)
+		block.truth(kept, ["seen_told", "caught_told"][index], HABITATS_AT + 2, 16 + index * 8)
+	var stamps: Dictionary = kept.get_or_add("stamps", {})
+	for area: int in STAMPED:
+		var bits: int = block.peek(STAMPS_AT + area, 1)
+		if not _parts.writing and bits != 0:
+			stamps[str(area)] = range(Gen5Habitats.WHOLE + 1).map(func(at: int) -> int: return bits >> at * 2 & 3)
+		elif _parts.writing and stamps.has(str(area)):
+			var given: Array = stamps[str(area)]
+			block.put(STAMPS_AT + area, 1, range(given.size()).reduce(func(sum: int, at: int) -> int: return sum | int(given[at]) << at * 2, 0))

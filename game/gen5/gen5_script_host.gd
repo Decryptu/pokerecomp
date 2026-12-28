@@ -9,7 +9,6 @@ const RESULT: int = 0x8010
 const TALKED: int = 0x8011 ## The number of whom the script was started for.
 const SLOTS: int = 3
 const NEW_GAME: int = 9600
-const AFTER_HALL_OF_FAME: int = 9601
 const ZONE_FLAGS: int = 0x64 ## Those below it, and as many variables as [constant ZONE_VARS], start anew in every zone.
 const ZONE_VARS: int = 0x1F
 
@@ -27,7 +26,7 @@ var _kinds: Array[GDScript] = [
 	Gen5ScriptGoods, Gen5ScriptParty, Gen5ScriptProgress, Gen5ScriptServices, Gen5ScriptScreens, Gen5ScriptTrainers,
 	Gen5ScriptPastimes, Gen5ScriptSurvey, Gen5ScriptScenes, Gen5ScriptGrottoes, Gen5ScriptSubway, Gen5ScriptTrialHouse, Gen5ScriptTournament, Gen5ScriptTower,
 	Gen5ScriptCity, Gen5ScriptUnity, Gen5ScriptMusical, Gen5ScriptStudio, Gen5ScriptAvenue,
-	Gen5ScriptFunfest, Gen5ScriptRally, Gen5ScriptAlone,
+	Gen5ScriptFunfest, Gen5ScriptRally, Gen5ScriptMemories, Gen5ScriptAlone,
 ]
 var _helpers: Array[Gen5ScriptCommands] = []
 

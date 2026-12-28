@@ -81,6 +81,12 @@ func hidden(place: int) -> bool:
 	return value(place, FLAG) != NONE and not flag(value(place, FLAG))
 
 
+func look_of(place: int) -> int: ## Of the mark on a place that is not on the map from the first, or -1.
+	if value(place, FLAG) == NONE or hidden(place):
+		return -1
+	return 14 if value(place, KIND) == Kind.TOWN else 16
+
+
 func of_zone(zone: int) -> int:
 	for place: int in count:
 		if value(place, ZONE) == zone:

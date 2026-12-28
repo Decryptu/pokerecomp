@@ -9,7 +9,6 @@ const PLACES: int = 6
 const FRONT: Array[int] = [1, 2, 3, 1]
 const HELD: Array[int] = [1, 2, 3, 3] ## And that its party's first ones hold.
 const ROTATION_IN: Array[int] = [0, 0, 1, 2] ## The slot that comes to the front when it turns, and where the front one goes.
-const ROTATION_OUT: Array[int] = [0, 0, 2, 1]
 const FOR_GOOD: int = 0xFF ## The turns of a weather that stays.
 const KEPT_TURNS: int = 4 ## Of who fainted.
 

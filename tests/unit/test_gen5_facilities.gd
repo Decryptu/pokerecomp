@@ -46,6 +46,23 @@ func test_a_key_opens_what_it_is_for() -> void:
 	assert_eq(Gen5Keys.city(state, RomRegistry.BLACK2), Gen5Keys.City.WHITE)
 
 
+func test_a_journey_of_before_opens_memories_until_another_takes_its_place() -> void:
+	var before: Gen5State = _state(RomRegistry.BLACK, {"musical": {"props": [3], "total": 90, "shows": 2}})
+	before.player_name = "Hilbert"
+	before.badges = 1
+	for flag: int in Gen5MemoryLink.HAPPENED: ## None of what a memory tells of.
+		before.set_flag(flag, not Gen5MemoryLink.HAPPENED[flag])
+	var link := Gen5MemoryLink.new(_state(RomRegistry.BLACK2, {}))
+	assert_eq([link.is_same(Gen5MemoryLink.summary(before)), link.link(Gen5MemoryLink.summary(before)), link.opened()], [true, true, [0, 6]])
+	assert_eq([link.player(Gen5MemoryLink.Part.SHOWS)["name"], link.player(Gen5MemoryLink.Part.CHAMPIONS)], ["Hilbert", {}])
+	assert_false(link.link(Gen5MemoryLink.summary(before)), "Nothing new the second time.")
+	before.player_name = "Ann"
+	before.extra["musical"]["shows"] = 0
+	assert_true(link.is_same(Gen5MemoryLink.summary(before)), "Another journey that brings nothing takes nothing away.")
+	before.badges = 3
+	assert_false(link.is_same(Gen5MemoryLink.summary(before)))
+
+
 func test_the_tournaments_open_one_after_the_other() -> void:
 	const Cup := Gen5Tournament.Cup
 	var rows := PackedByteArray()

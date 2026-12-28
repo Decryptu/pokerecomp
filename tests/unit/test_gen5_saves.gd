@@ -192,12 +192,14 @@ func _sequel(mon: Dictionary) -> Dictionary:
 		"gear": {"owned": true, "shown": true, "skin": 3, "panels": [5, 4, 3, 2, 1, 0], "marks": [1, 2, 3]}, "free_space": [2], Gen5PartyItems.PARTNER: mon, "powers": [3, 9], "difficulty": Gen5Keys.Difficulty.CHALLENGE, "medal_rank": 2,
 		"phrases": {"greeting": "Salut", "thanks_phrase": "Merci", "happy_phrase": "Super"},
 		"funfest": {"levels": [30, 12], "hosted": 4, "completed": 9, "points": [80, 7], "missions": {"54": {"count": 3, "best": 200, "level": 2, "seen": true}}},
-		"medals": {"254": [3, [2026, 12, 25]]}, "keys": {"won": [0, 4], "usable": [2], "city": 1, "chamber": 2},
+		"medals": {"254": [3, [2026, 12, 25], 1]}, "favorite_medal": 7, "medal_manual": 1,
+		"habitats": {"zone": 437, "season": 3, "kind": 2, "seen_told": true, "caught_told": false, "stamps": {"1": [2, 1, 0, 0], "56": [2, 2, 2, 1]}}, "keys": {"won": [0, 4], "usable": [2], "city": 1, "chamber": 2},
 		"tournament": {"wins": {"3": 4}, "met": [0, 63], "last": [1, 2, 3]}, "tower": {"seed": 0xFEDCBA98, "healed": 3, "done": 1, "floor": 4, "room": 2, "money": 900, "beaten": range(5), "progress": [2, 5]},
 		"hollow_rival": {"values": {"4": 9}, "flags": {"4": true}, "meeting": 2, "species": 197, "today": true, "met": true},
 		"given_away": {"1": {"species": 548, "personality": 5, "ability": 34, "ot_id": 0xFEDCBA98, "nickname": "Éclair", "level": 100}},
 		"studio": {"lists": range(7).map(func(list: int) -> Array: return [list, 39]), "points": 900, "greeted": [0, 4], "posters": [1, 2, 3, 4],
 			"best": {"39": {"score": -500, "new": true, "cast": [{"species": 25, "form": 0, "gender": 1, "famous": true}, {"species": 646, "form": 2, "gender": 2, "famous": false}]}}},
+		"memory_link": {"players": [{"id": 0xFEDCBA98, "name": "Éva", "gender": 1, "game": "black"}, {}, {"id": 5, "name": "Bob", "gender": 0, "game": "white"}], "flags": 0xFF03, "vars": [1, 2, 0], "props": [0, 99], "total": 900, "shows": 5, "team": _debut()["team"]},
 		"avenue": {"keepers": _places(8, 7, keeper), "customers": _places(12, 0, _customer(keeper)), "assistants": _places(4, 3, _assistant(keeper)), "own": {"shop": 9, "answers": range(16), "message1": "A", "message2": "B"},
 			"name": "Allée", "title": "Reine", "points": 90000, "rank": 100, "ceiling": 3, "seed": 0xFEDCBA98, "filled": true, "star_checked": true, "mark": 1, "open": true, "unlocked": [1, 8], "pending": [2], "promotion": 0},
 	}
@@ -332,10 +334,10 @@ func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> 
 		_holds(played.extra, {"records": {}, "badge_dates": {}, "hall_of_fame": [], "mailbox": range(Gen4Mail.SLOTS).map(func(_slot: int) -> String: return ""), "one_time": {}, "battle_box": [], "battle_points": 0, "shortcuts": [], "gym_parties": {},
 			"dex": {"national": false, "met": {}}, "survey": {"answers": [255, 255, 255], "own": {}}, "entree": {"mons": {}}, "unity": {"country": 0, "countries": []}, "subway": {"play": {"kept": false}},
 			"musical": {"shows": 0, "worn": [], "photo": {}}, "field": {"daycare": {"mons": [], "egg": false}, "swarm": 0, "people": []}, "storage": {"current": 0, "unlocked": 0, "open": 8}}, game)
-		for name: String in ["started", "completed", "first_team", "trial_house", Gen5PartyItems.PARTNER, "favourite"]:
+		for name: String in ["started", "completed", "first_team", "trial_house", "memory_link", Gen5PartyItems.PARTNER, "favourite"]:
 			assert_false(played.extra.has(name), "%s: %s" % [game, name])
 		if game == RomRegistry.BLACK2:
-			_holds(played.extra, {"medals": {}, "medal_rank": 0, "powers": [], "keys": {"won": [], "usable": [], "city": 0}, "tournament": {"wins": {}, "met": []}, "given_away": {}, "difficulty": 1,
+			_holds(played.extra, {"medals": {}, "habitats": {"zone": 0, "stamps": {}}, "medal_rank": 0, "powers": [], "keys": {"won": [], "usable": [], "city": 0}, "tournament": {"wins": {}, "met": []}, "given_away": {}, "difficulty": 1,
 				"avenue": {"name": "Word %d" % Gen5Avenue.NAME, "title": "", "rank": 1, "open": false, "keepers": _places(8, -1, {}), "customers": _places(12, -1, {})}, "funfest": {"missions": {}},
 				"studio": {"points": 0, "greeted": [0], "best": {}}, "hollow_rival": {"values": {}, "meeting": 0}}, game)
 

@@ -36,7 +36,6 @@ const SCROLL_TO: int = 152
 const SCROLL_LONG: int = 137
 const SCROLL_AREA := Rect2i(240, 8, 8, 152)
 const PLATES_AREA := Rect2i(0, 8, 232, SHOWN * HIGH * Nds2d.TILE)
-const DIM: int = 8
 
 var state: Gen4State
 var _texts: PackedStringArray
@@ -52,7 +51,6 @@ var _bar: Gen5TouchBar
 var _scroll: Gen4Sprite
 var _dragged: bool = false
 var _by_pen: bool
-var _lit: Array[PackedByteArray] = [] ## Both palettes, while they are dimmed.
 
 
 func _init(game_data: GameData, game_state: Gen4State, by_pen: bool = false) -> void:
@@ -188,7 +186,7 @@ func _edit() -> void:
 	if answer.has("sentence"):
 		_keep(_at, answer.sentence)
 	_by_pen = page.by_pen
-	_dim(false)
+	dim_half(bottom, false)
 	_last = _at
 	if _by_pen:
 		_at = -1
@@ -226,7 +224,7 @@ func _picked() -> bool:
 
 
 func _asked() -> Does:
-	_dim(true)
+	dim_half(bottom, true)
 	var menu := Gen5Buttons.new(
 			bottom, data, Layer.MENU, [[_texts[Text.SELECT], Does.SELECT], [_texts[Text.EDIT], Does.EDIT], [_texts[Text.QUIT], Does.BACK, Gen5Buttons.INK, true]])
 	menu.by_pen = _by_pen
@@ -234,18 +232,10 @@ func _asked() -> Does:
 	var does: Does = await ask(menu)
 	_by_pen = menu.by_pen
 	if does == Does.BACK:
-		_dim(false)
+		dim_half(bottom, false)
 		if _by_pen:
 			_move(-1, _top)
 	return does
-
-
-func _dim(on: bool) -> void: ## What the menu is over.
-	var both: Array[Gen4Palette] = [bottom.colours, bottom.sprite_colours]
-	if on:
-		_lit.assign(both.map(func(own: Gen4Palette) -> PackedByteArray: return own.bytes.duplicate()))
-	for index: int in _lit.size():
-		both[index].dim(0, _lit[index].size() / 4, DIM if on else 0, _lit[index])
 
 
 func _hear() -> bool: ## Whether a plate is chosen.

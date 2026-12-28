@@ -27,6 +27,7 @@ enum More {
 	MOVE_ITEM = 210, MOVE_MAIL, SWAPPED, ORB_NOT_TO, ORB_NOT_FROM, EGG_HOLDS_NOTHING, FUSE_WITH, NOT_FAINTED, NO_ROOM, NOT_THAT, NOT_THAT_FAINTED, NO_EGG,
 } ## The sequels' own texts, after [enum Gen4PartyPage.Entry].
 const SOMEONE_MISSING: Entry = Entry.SAME_KIND ## Its place, for who must enter.
+const DEPOSIT: int = 16 ## The question of the Day Care, in either bank.
 const YES: Array[int] = [177, 189] ## And no after it.
 const FIELD_MOVES_HERE: Array[int] = [15, 19, 57, 70, 127, 148, 100, 91, 230, 448, 291, 208, 135] ## `sFieldMoves`.
 const SHORT_HERE := Rect2i(1, 21, 21, 2)
@@ -59,6 +60,8 @@ func _set_up() -> void:
 	runs.assign(RUNS[pair])
 	stage = bottom
 	texts = rearranged(data.gen4_text(HERE[pair]), runs)
+	if mode == Mode.STORE:
+		texts[Entry.CHOOSE] = data.gen4_text(HERE[pair])[DEPOSIT]
 	texts[Entry.FIELD_MOVE] = "{STRVAR_1 1,0}"
 	texts[Gen4PartyItems.Entry.INCREASE] = texts[Gen4PartyItems.Entry.NEW_VALUE] # The sign is written apart.
 	field_moves = FIELD_MOVES_HERE

@@ -9,6 +9,8 @@ const MOD: StringName = &"testmod"
 ## An effect byte no cartridge move carries, so registering it cannot change a
 ## move already in the table.
 const NEW_EFFECT: int = 0xF0
+## The shipped example's LANTERN, which its shiny rolls look for in the bag.
+const CHARM: int = Gen2ContentOverlay.FIRST_MOD_NUMBER + 1
 
 var _directory: String = ""
 var _data: GameData = null
@@ -406,7 +408,7 @@ func test_the_shipped_example_mod_registers_everything_it_documents() -> void:
 	assert_eq(host.inventory(), {}, "no world open")
 	assert_eq(Gen2ModHost.shiny_roll_count({"species": 25}), 1, "the charm is not held")
 	host.set_inventory_source(Callable(self, "_charmed_bag"))
-	assert_eq(host.inventory(), {0x19: 1})
+	assert_eq(host.inventory(), {CHARM: 1})
 	assert_eq(Gen2ModHost.shiny_roll_count({"species": 25}), 3, "held")
 	host.set_inventory_source(Callable())
 	## 16: an item gift, queued rather than answered the way a hidden item's ask
@@ -525,7 +527,7 @@ func test_the_stats_screen_refuses_a_page_it_cannot_draw_or_indicate() -> void:
 ## The bag [method Gen2ModHost.inventory] reads while the test stands in for an
 ## open world: the example mod's charm, and nothing else.
 func _charmed_bag() -> Dictionary:
-	return {0x19: 1}
+	return {CHARM: 1}
 
 
 ## `battle_info_placements` refuses a placement the 20x18 grid cannot hold, and

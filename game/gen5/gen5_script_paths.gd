@@ -36,7 +36,7 @@ const LASTING: Array[String] = [
 const PUSHES: Dictionary[String, StringName] = {"push": &"value", "push_value": &"var", "push_flag": &"flag"}
 const ASKS_ITEM: Array[String] = ["item_check_amount", "item_get_count"]
 const NINTENDOS: Array[String] = [
-	"mystery_gifts", "dream_world_items", "memory_link_check_flag", "memory_link_get_var", "is_one_shot_dr_obtained", "is_one_shot_dr_obtained_02_f2",
+	"mystery_gifts", "dream_world_items", "is_one_shot_dr_obtained", "is_one_shot_dr_obtained_02_f2",
 ]
 
 var _family: StringName

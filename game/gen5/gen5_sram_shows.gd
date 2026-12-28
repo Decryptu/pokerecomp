@@ -17,6 +17,7 @@ const COUNTS: Dictionary = {"shows": [0x252, 2], "wins": [0x254, 2], "total": [0
 const PROPS_AT: int = 0x258
 const FRESH_AT: int = 0x278
 const KINDS_AT: int = 0x298
+const JOINED_AT: int = 0x2A0
 const NOT_WORN: int = 10
 const IN_THE_ROOM: PackedInt32Array = [0, 2, 4, 6] ## Where a prop's place, number and turn are, and how far the next one is.
 const ON_STAGE: PackedInt32Array = [4, 0, 2, 8]
@@ -54,6 +55,8 @@ func _musical(kept: Dictionary) -> void:
 	block.marks(kept, "fresh", FRESH_AT, Gen5Musical.PROPS)
 	block.numbers(kept, "kinds", KINDS_AT, Gen5Musical.STYLES)
 	_worn(kept, block, WORN_AT)
+	if _parts.later:
+		block.truth(kept, Gen5MemoryLink.JOINED, JOINED_AT)
 	if not _writing:
 		kept["gifts"] = range(Gen5Musical.SEATS).map(func(seat: int) -> Array:
 			var at: int = GIFTS_AT + seat * 4

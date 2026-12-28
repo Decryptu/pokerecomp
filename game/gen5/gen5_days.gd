@@ -19,7 +19,8 @@ static func catch_up(field: Gen5Field) -> void: ## A clock put back changes noth
 	var minute: int = field.clock.seconds() / 60
 	var past: int = minute - int(field.memory.get(MINUTE_KEY, minute))
 	field.memory[MINUTE_KEY] = minute
-	if past > 0 and Gen4FieldClock.night_fell(past, minute, field.clock.starts(Gen5FieldClock.Part.NIGHT) * HOUR, field.clock.starts(Gen5FieldClock.Part.MORNING) * HOUR):
+	var nights := Vector2i(field.clock.starts(Gen5FieldClock.Part.NIGHT), field.clock.starts(Gen5FieldClock.Part.MORNING)) * HOUR
+	if field.clock.night() or past > 0 and Gen4FieldClock.night_fell(past, minute, nights.x, nights.y):
 		Gen4Mon.close_flowers(field.data, field.state.party)
 	var now: int = today(field)
 	var passed: int = now - int(field.memory.get(KEY, now))
@@ -28,6 +29,12 @@ static func catch_up(field: Gen5Field) -> void: ## A clock put back changes noth
 	elif not field.memory.has(KEY):
 		_draw_swarm(field)
 	field.memory[KEY] = now
+
+
+static func turn_season(field: Gen5Field) -> void: ## `TransformVsPokemonPartyBySeason`
+	for mon: Dictionary in field.state.party:
+		if Gen5Mon.update_season(field.data, mon, field.season()):
+			field.dex.meet(mon)
 
 
 static func _pass(field: Gen5Field, days: int) -> void:

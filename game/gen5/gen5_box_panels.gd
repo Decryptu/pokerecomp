@@ -112,10 +112,6 @@ func hide_button() -> void:
 	set_at(Board.BUTTON, PLACES[Board.BUTTON][AWAY])
 
 
-func party_at() -> Vector2i: ## [constant LEFT], [constant RIGHT] or somewhere on the way.
-	return at(Board.PARTY)
-
-
 func say(text: String, room: Room = Room.LINE) -> void:
 	unsay()
 	window = Gen5Window.open(surface, data, 0, ROOMS[room], Gen5Font.Colours.TALK)

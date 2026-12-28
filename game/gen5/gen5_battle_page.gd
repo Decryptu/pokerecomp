@@ -20,8 +20,6 @@ const RECALL: int = 0x26C
 const COMES_IN: int = 0x26D
 const DOLL_MADE: int = 0x26E
 const DOLL_LOST: int = 0x26F
-const HITS_BEGIN: int = 0x27E
-const HITS_END: int = 0x291
 const TO_CENTRE: int = 0x281
 const HIDE: int = 0x285
 const SHOW: int = 0x286
@@ -211,14 +209,14 @@ func _play_animation(row: Dictionary) -> void:
 	var from: int = place(row["attacker"])
 	var to: int = place(row["defender"])
 	if row.has("hits") and int(row.get("hit", 0)) == 0:
-		await effect(HITS_BEGIN, from, to)
+		await effect(Gen5EffectMachine.HITS_BEGIN, from, to)
 	await hide_words()
 	await effect(int(data.move(row["move"]).get("animation", row["move"])), from, to, {Gen5EffectMachine.Has.VARIANT: int(row["index"])})
 
 
 func _play_hits_over(row: Dictionary) -> void:
 	if _with_scenes():
-		await effect(HITS_END, place(row["battler"]))
+		await effect(Gen5EffectMachine.HITS_END, place(row["battler"]))
 
 
 func _play_effect(row: Dictionary) -> void:

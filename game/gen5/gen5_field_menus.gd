@@ -17,6 +17,7 @@ const DEXES: Dictionary[Gen5Shortcuts.Kind, Gen5PokedexPage.Start] = {
 	Gen5Shortcuts.Kind.POKEDEX: Gen5PokedexPage.Start.LIST, Gen5Shortcuts.Kind.POKEDEX_SEARCH: Gen5PokedexPage.Start.SEARCH,
 	Gen5Shortcuts.Kind.POKEDEX_ENTRY: Gen5PokedexPage.Start.INFO, Gen5Shortcuts.Kind.POKEDEX_AREA: Gen5PokedexPage.Start.AREA,
 	Gen5Shortcuts.Kind.POKEDEX_VOICE: Gen5PokedexPage.Start.CRY, Gen5Shortcuts.Kind.POKEDEX_FORMS: Gen5PokedexPage.Start.FORMS,
+	Gen5Shortcuts.Kind.POKEDEX_AWARDS: Gen5PokedexPage.Start.HABITATS, Gen5Shortcuts.Kind.HABITATS: Gen5PokedexPage.Start.HABITAT,
 }
 const CARDS: Dictionary[Gen5Shortcuts.Kind, Gen5TrainerCardPage.Start] = {
 	Gen5Shortcuts.Kind.TRAINER_CARD: Gen5TrainerCardPage.Start.FRONT, Gen5Shortcuts.Kind.CARD_BACK: Gen5TrainerCardPage.Start.BACK,
@@ -102,6 +103,7 @@ func _open_other(kind: Gen5Shortcuts.Kind) -> void:
 		Gen5Shortcuts.Kind.OPTIONS: open(&"options")
 		Gen5Shortcuts.Kind.PARTY: _party({})
 		Gen5Shortcuts.Kind.XTRANSCEIVER: _open(Gen5CallPage.new(_screen().field), _back)
+		Gen5Shortcuts.Kind.MEDAL_BOX: _medal_box(_back)
 		_: _back({})
 
 
@@ -147,7 +149,9 @@ func _after_more(result: Dictionary) -> void:
 
 func _link() -> void:
 	var field: Gen5Field = _screen().field
-	_open(Gen5LinkPage.new(field.data, field.state, field.zone, int(field.header["parent"])), _more)
+	var page := Gen5UnovaLinkPage.new(field.data, field.state, field.zone, int(field.header["parent"]))
+	page.around = _screen().page.session().peers
+	_open(page, _more)
 
 
 func _hand_to(entry: Dictionary) -> void: ## A mod's own row that opens no page.
@@ -257,7 +261,7 @@ func _town_map(flier: int, then: Callable) -> void: ## To look at, or for the Po
 func _bag(more: Dictionary) -> void:
 	var field: Gen5Field = _screen().field
 	var how: Dictionary = {
-		"party": party_how(), "cycling": field.player.form() == Gen5FieldPlayer.Form.BIKE,
+		"party": party_how(), "cycling": field.player.form() == Gen5FieldPlayer.Form.BIKE, "dowsing": field.dowses,
 		"use": func(item: int) -> int: return REFUSED_ITEMS[field.uses.can(ITEM_USES[item])] if ITEM_USES.has(item) else 0,
 	}
 	_open(Gen5BagPage.new(_screen().page.data, field.state, how.merged(more)), _after_bag)
@@ -275,10 +279,20 @@ func _after_bag(result: Dictionary) -> void:
 		_write(result, _hold)
 	elif result.get("action", &"") == &"use" and item == TOWN_MAP:
 		_town_map(-1, func(_answer: Dictionary) -> void: _bag({}))
+	elif result.get("action", &"") == &"use" and Gen5Shortcuts.of_item(item) == Gen5Shortcuts.Kind.MEDAL_BOX:
+		_medal_box(func(_answer: Dictionary) -> void: _bag({}))
 	elif result.get("action", &"") == &"use" and _calls(item):
 		_open(Gen5CallPage.new(_screen().field), func(_answer: Dictionary) -> void: _bag({}))
 	else:
 		_back({})
+
+
+func _medal_box(then: Callable) -> void: ## An empty one does not open.
+	var lower: Gen5LowerScreen = _screen()
+	if Gen5MedalCase.new(lower.page.data, lower.field.state).total() == 0:
+		then.call({})
+	else:
+		_open(Gen5MedalBoxPage.new(lower.page.data, lower.field.state, lower.by_pen), then)
 
 
 func _calls(item: int) -> bool: ## In Black and White the Xtransceiver only reaches other consoles.

@@ -112,4 +112,4 @@ func _asks() -> bool:
 	window.fill(PAPER)
 	await read_out(window, _texts[Text.KEEP], _speed)
 	var rows: Array = [Text.YES, Text.NO].map(func(answer: Text) -> Array: return [_texts[answer], answer, Gen5Buttons.INK, false])
-	return await chosen_from(Gen5Buttons.new(bottom, data, Ground.MESSAGES, rows, MENU_AT, MENU_WIDE, true)) == Text.YES
+	return await ask(Gen5Buttons.new(bottom, data, Ground.MESSAGES, rows, MENU_AT, MENU_WIDE, true)) == Text.YES

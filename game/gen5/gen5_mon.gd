@@ -213,9 +213,11 @@ static func hatch(data: GameData, mon: Dictionary, trainer: Dictionary, location
 		"met_date": date.duplicate()}, true)
 
 
-static func update_season(data: GameData, mon: Dictionary, season: int) -> void:
-	if int(mon["species"]) in [DEERLING, SAWSBUCK] and int(mon["form"]) != season:
+static func update_season(data: GameData, mon: Dictionary, season: int) -> bool: ## Whether it looks different.
+	var turns: bool = int(mon["species"]) in [DEERLING, SAWSBUCK] and int(mon["form"]) != season
+	if turns:
 		set_form(data, mon, season)
+	return turns
 
 
 static func update_held_form(data: GameData, mon: Dictionary) -> void:

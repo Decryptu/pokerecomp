@@ -5,7 +5,6 @@ extends Gen5ScriptCommands
 enum Do { CHECK = 1000, HAND_OVER, HINT_ALL, RAISE_RANK }
 
 const MR_MEDAL: int = 10638 ## His script.
-const MOST_RANK: int = 4
 
 
 func do_rally_medal(values: PackedInt32Array) -> void:
@@ -19,7 +18,7 @@ func do_rally_medal(values: PackedInt32Array) -> void:
 		Do.HINT_ALL:
 			rally.hint_all(date)
 		Do.RAISE_RANK:
-			state.extra["medal_rank"] = mini(Gen5Medals.rank(state) + 1, MOST_RANK)
+			state.extra["medal_rank"] = mini(Gen5Medals.rank(state) + 1, Gen5Medals.TOP_RANK)
 
 
 func get_rally_find_earned_medal(_values: PackedInt32Array) -> Array:

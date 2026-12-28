@@ -23,9 +23,6 @@ const SPOT_ORDER: Array[int] = [2, 1, 0, 3]
 const STILL_SPOT := Vector2i(22, 16) ## Where Spinda's face is on the still picture;
 const SPOT_FRAMES: int = 40 ## on the sheet it is at the corner, and again so far below with its eyes shut.
 const FOOTPRINT_FIRST: int = 5 ## Added to a species for its member.
-const FOOTPRINT_FORMS: Array[Vector2i] = [
-	Vector2i(487, 1), Vector2i(492, 1), Vector2i(646, 1), Vector2i(646, 2), Vector2i(647, 1), Vector2i(641, 1), Vector2i(642, 1), Vector2i(645, 1),
-]
 const KEPT: int = 24 ## Rigs.
 
 const COLOURS_AT: int = 0x28 ## In a palette file.
@@ -160,18 +157,6 @@ static func icon_row(data: GameData, species: int, gender: int = 0, form: int = 
 
 static func icon_colours(data: GameData, box: bool = false) -> PackedByteArray: ## The sequels' boxes have their own.
 	return Nds2d.palette(data.gen4_files().unpacked(&"poke_icon", 1 if box and Gen5Layout.family(data.id) == Gen5Layout.SECOND else 0))
-
-
-static func footprint(data: GameData, species: int, form: int = 0) -> Gen4Cells: ## 16 by 16, in row 0 of [method footprint_colours].
-	var files: Gen4Files = data.gen4_files()
-	var own: int = FOOTPRINT_FORMS.find(Vector2i(species, form))
-	var special: bool = own >= 0 and own < files.count(&"footprints")
-	var picture: PackedByteArray = files.unpacked(&"footprints" if special else &"pokefoot", own if special else FOOTPRINT_FIRST + species)
-	return Gen4Cells.from_bytes(picture, files.unpacked(&"pokefoot", 2 if species <= 493 and own >= 0 else 4), files.unpacked(&"pokefoot", 3))
-
-
-static func footprint_colours(data: GameData) -> PackedByteArray:
-	return Nds2d.palette(data.gen4_files().unpacked(&"pokefoot", 0))
 
 
 static func _drawn_form(data: GameData, species: int, form: int) -> int: ## 0 for one that has only a palette, or does not exist.

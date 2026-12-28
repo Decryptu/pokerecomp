@@ -124,7 +124,7 @@ func _ask() -> Choice:
 	var menu := Gen5Buttons.new(bottom, data, Ground.WORDS, rows)
 	menu.by_pen = by_pen
 	menu.point(0)
-	var chosen: int = await chosen_from(menu)
+	var chosen: int = await ask(menu)
 	by_pen = menu.by_pen
 	question.queue_free()
 	if chosen == Choice.QUIT:

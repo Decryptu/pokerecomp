@@ -77,6 +77,10 @@ func sprite_of(button: Round) -> Gen4Sprite:
 	return _sprites[button]
 
 
+func owns(node: Node) -> bool:
+	return node is Gen4Sprite and node in _sprites.values()
+
+
 func is_live(button: Round) -> bool:
 	return visible and _sprites.has(button) and _sprites[button].visible and not _dead.get(button, false)
 

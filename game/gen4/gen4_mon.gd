@@ -333,7 +333,7 @@ static func _other_condition(mon: Dictionary, method: int, parameter: int, day: 
 static func item_evolution(data: GameData, mon: Dictionary, item: int) -> int: ## What [param item] makes of [param mon], or 0; a mod's item may stand for a stone or for a trade.
 	var own: Dictionary = data.item(item).get("evolution", {})
 	if int(own.get("method", 0)) == Gen2Layout.EVOLVE_TRADE:
-		return trade_evolution(data, mon)
+		return trade_evolution(data, mon, {"species": TRADE_PARTNERS.get(int(mon["species"]), 0), "item": 0})
 	for row: Dictionary in data.evolutions(int(mon["species"])):
 		if int(row["parameter"]) != int(own.get("parameter", item)):
 			continue

@@ -1,7 +1,7 @@
 class_name Gen4Peer
 extends RefCounted
-## Another Generation 4 save of this player's, met as a console within reach of the wireless would be: it agrees to
-## whatever it is asked.
+## Another save of this player's from the same generation, met as a console within reach of the wireless would be: it
+## agrees to whatever it is asked.
 
 const MOST: int = 10 ## The Union Room's leaders.
 
@@ -29,9 +29,11 @@ func settle(own: Gen4State, store: Callable, change: Callable) -> bool: ## [para
 	return false
 
 
-static func others(own: Gen2SaveData, own_data: GameData) -> Array[Gen4Peer]: ## Every other slot of the five games, those of the same cartridge first.
+static func others(games: Array[StringName], own: Gen2SaveData, own_data: GameData) -> Array[Gen4Peer]: ## Every other slot of [param games], or of all the generation's with none named, those of the same cartridge first.
 	var out: Array[Gen4Peer] = []
-	for id: StringName in [own.game_id] + RomRegistry.ids_of_generation(RomRegistry.GEN4).filter(func(game: StringName) -> bool: return game != own.game_id):
+	var generation: int = RomRegistry.generation_for(own.game_id)
+	var asked: Array[StringName] = games if not games.is_empty() else RomRegistry.ids_of_generation(generation)
+	for id: StringName in asked.filter(func(game: StringName) -> bool: return game == own.game_id) + asked.filter(func(game: StringName) -> bool: return game != own.game_id):
 		var from: GameData = own_data if id == own.game_id else GameData.open(id)
 		for slot: int in Gen2SaveStore.occupied_slots(id, from.sha1) if from != null else ([] as Array[int]):
 			if out.size() == MOST:
@@ -41,7 +43,11 @@ static func others(own: Gen2SaveData, own_data: GameData) -> Array[Gen4Peer]: ##
 			var save: Gen2SaveData = Gen2SaveStore.load_result(id, from.sha1, slot, from).get("save")
 			if save == null or not bool(Gen4State.validate(save.gen4, from)["ok"]) or (save.gen4["party"] as Array).is_empty():
 				continue
-			out.append(Gen4Peer.new(from, Gen4State.from_dict(save.gen4), func(state: Gen4State) -> bool:
+			out.append(Gen4Peer.new(from, _state_of(save.gen4, generation), func(state: Gen4State) -> bool:
 				state.store_in(save)
 				return bool(Gen2SaveStore.save(save, from).get("ok", false))))
 	return out
+
+
+static func _state_of(row: Dictionary, generation: int) -> Gen4State:
+	return Gen5State.from_dict(row) if generation == RomRegistry.GEN5 else Gen4State.from_dict(row)

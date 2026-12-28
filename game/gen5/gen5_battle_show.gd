@@ -17,6 +17,7 @@ const DEGREE: int = 21 ## From a stat's wordings to those for a sharper change.
 const ITEM_USED_ON: int = 0x21
 const TAG_TRAINER: int = 0
 const TAG_SPECIES: int = 1
+const POUND: int = 1
 const TAG_NAME: int = 2
 const TAG_TRUE_NAME: int = 12
 const TAG_CLASS: int = 14
@@ -150,7 +151,14 @@ func trainer_name(client: int) -> String:
 
 
 func say_move(mon: int, number: int) -> void:
-	rows.append(worded(&"battle_moves", number * 3 + _wording(mon), [mon]))
+	var own: bool = number * 3 >= data.gen4_names(&"battle_moves").size() ## A mod's, said as the first move is.
+	var row: Dictionary = worded(&"battle_moves", (POUND if own else number) * 3 + _wording(mon), [mon])
+	if own:
+		var text: String = row["text"]
+		var pound: String = data.move(POUND)["name"]
+		var at: int = text.rfind(pound)
+		row["text"] = text.left(at) + str(data.move(number)["name"]) + text.substr(at + pound.length())
+	rows.append(row)
 
 
 func look(mon: Gen5Battler) -> Dictionary: ## What the screen needs to draw one.

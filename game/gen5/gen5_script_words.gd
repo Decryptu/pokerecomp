@@ -2,7 +2,6 @@ class_name Gen5ScriptWords
 extends Gen5ScriptCommands
 ## The commands that put a name or a number into a slot of the text to come.
 
-const CATCH_ALL: int = 9 ## Digits of the counts of the wireless functions.
 
 enum Align { PLAIN, SPACES, ZEROS }
 
