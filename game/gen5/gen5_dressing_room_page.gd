@@ -16,7 +16,6 @@ enum Flash { YES = 0, TOUCH = 2 }
 const ARCHIVE: StringName = &"musical_shot"
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 33, Gen5Layout.SECOND: 35}
 const SONG: StringName = &"SEQ_BGM_MSL_DRESSUP"
-const FRAMES: int = 2 ## A step.
 const WIPE: int = 9 ## Steps.
 const NAMES_FROM: int = 3 ## In the props' names.
 const PART_WORDS: int = 16 ## In the Musical's words, by category,

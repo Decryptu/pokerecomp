@@ -41,7 +41,7 @@ var _repeats: int = 0
 var _ticks: int = 0
 
 
-func _init(page: Gen4Page, count: int, taken: int = 0) -> void: ## [param taken] as [member seats], or the first ones.
+func _init(page: Gen4Page, count: int, taken: int = 0, soon: int = CALM.y) -> void: ## [param taken] as [member seats], or the first ones.
 	_page = page
 	_count = count
 	seats = taken if taken != 0 else (1 << count) - 1
@@ -55,8 +55,14 @@ func _init(page: Gen4Page, count: int, taken: int = 0) -> void: ## [param taken]
 	_waits.resize(SEATS)
 	for seat: int in SEATS:
 		_heads.append(_sit(cells, seat))
-		_waits[seat] = randi_range(0, CALM.y - 1) if _is_taken(seat) else 0
+		_waits[seat] = randi_range(0, soon - 1) if _is_taken(seat) else 0
 	_light(0)
+
+
+static func draw(count: int) -> int: ## Seats for so many, as [member seats].
+	var all: Array = range(SEATS)
+	all.shuffle()
+	return all.slice(0, count).reduce(func(taken: int, seat: int) -> int: return taken | 1 << seat, 0)
 
 
 func _sit(cells: Gen4Cells, seat: int) -> Gen4Sprite:

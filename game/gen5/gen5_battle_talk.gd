@@ -50,13 +50,7 @@ func _init(page: Gen4Page, bare: bool = false) -> void: ## [param bare]: for a f
 func _lay_bars() -> void:
 	window.position.y += LOWER
 	_page.top.set_priority(1, 0)
-	for bar: Rect2i in BARS:
-		var black := ColorRect.new()
-		black.color = Color.BLACK
-		black.position = bar.position
-		black.size = bar.size
-		black.z_index = Gen4Surface.plane(0, 0)
-		_page.top.add_child(black)
+	Gen5FilmHallPage.blacken(_page.top, BARS)
 
 
 func say(text: String, wait: int = PATIENCE) -> void: ## [param wait] ticks at its end.
