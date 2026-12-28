@@ -42,6 +42,7 @@ func run(row: Dictionary) -> String: ## What stands in the way, or nothing.
 	if refusal == "":
 		_events(row)
 		_misc(row, extra)
+		_parts.block("mail").letters(extra, _parts.data.id, 0)
 		_birthday(extra)
 	return refusal
 
