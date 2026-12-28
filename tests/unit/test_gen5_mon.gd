@@ -118,6 +118,8 @@ func test_the_methods_from_seven_on_are_one_further() -> void:
 	assert_eq([Gen5Mon.trade_evolution(data, beetle, snail), Gen5Mon.trade_evolution(data, beetle, beetle)], [589, NONE])
 	snail["item"] = Gen5Mon.HOLD_NO_EVOLVE
 	assert_eq(Gen5Mon.trade_evolution(data, beetle, snail), NONE)
+	data._items = [{"evolution": {"method": Gen2Layout.EVOLVE_TRADE}}]
+	assert_eq(Gen5Mon.item_evolution(data, beetle, 1), 589, "A mod's item stands for the partner too.")
 	assert_eq(Gen5Mon.item_evolution(data, Gen5Mon.create(data, 1, 5, _random()), 80), 2)
 	assert_eq(Gen5Mon.level_evolution(data, Gen5Mon.create(data, 4, 5, _random()), true, [], Gen5Mon.evolution_place(data, 155)), 5)
 	assert_eq(Gen5Mon.level_evolution(data, Gen5Mon.create(data, 4, 5, _random()), true, [], Gen5Mon.evolution_place(data, 203)), NONE)
