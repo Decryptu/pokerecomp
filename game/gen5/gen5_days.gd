@@ -1,8 +1,10 @@
 class_name Gen5Days
 extends RefCounted
-## What the passing days change (`EvTime_Update`, `FIELD_CLOCK_UpdateDays`), caught up with on the way into a zone.
+## What the passing minutes and days change (`EvTime_Update`), caught up with whenever the player is free to walk.
 
-const KEY: String = "day" ## In [member Gen5Field.memory]: the last one seen, counted from 1970.
+const KEY: String = "day" ## In [member Gen5Field.memory]: the last one seen, counted from 1970,
+const MINUTE_KEY: String = "minute" ## and the last minute.
+const HOUR: int = 60
 const DAILY_FLAGS: Dictionary[StringName, Vector2i] = {Gen5Layout.FIRST: Vector2i(0xAA0, 0xB5F), Gen5Layout.SECOND: Vector2i(0xAA0, 0xB03)}
 const HIDDEN_ROW: int = 10
 const SWARM_ROW: int = 8
@@ -10,10 +12,15 @@ const FOUND_AGAIN: int = 20 ## In a hundred, for a hidden item that comes back.
 
 
 static func today(field: Gen5Field) -> int:
-	return Time.get_unix_time_from_datetime_dict(field.clock.now.call()) / 86400
+	return field.clock.seconds() / 86400
 
 
 static func catch_up(field: Gen5Field) -> void: ## A clock put back changes nothing.
+	var minute: int = field.clock.seconds() / 60
+	var past: int = minute - int(field.memory.get(MINUTE_KEY, minute))
+	field.memory[MINUTE_KEY] = minute
+	if past > 0 and Gen4FieldClock.night_fell(past, minute, field.clock.starts(Gen5FieldClock.Part.NIGHT) * HOUR, field.clock.starts(Gen5FieldClock.Part.MORNING) * HOUR):
+		Gen4Mon.close_flowers(field.data, field.state.party)
 	var now: int = today(field)
 	var passed: int = now - int(field.memory.get(KEY, now))
 	if passed > 0:

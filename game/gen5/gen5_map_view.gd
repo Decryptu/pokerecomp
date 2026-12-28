@@ -83,6 +83,7 @@ func open_field(field: Gen5Field) -> void:
 	matrix = field.ground.matrix
 	_take_type(header.type)
 	_begin_atlas()
+	atlas.deepen_fog()
 	atlas.tone = FADED if family == Gen5Layout.SECOND and field.zone in Gen5FieldMusic.MEMORIES else Vector3i.ZERO
 	_area = header.area
 	_take_time()
