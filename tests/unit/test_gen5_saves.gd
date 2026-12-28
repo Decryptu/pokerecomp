@@ -170,7 +170,7 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 
 
 func _first() -> Dictionary:
-	return {"city": {"people": [{"id": 22, "mood": 70, "marks": 7, "host": true}, {"id": 3, "mood": 1, "marks": 0, "host": false}], "gone": [{"id": 9, "mood": 0, "marks": 2, "host": true}],
+	return {"gear": {"owned": true, "shown": true, "skin": 3, "board": Gen5Gear.new_board()}, "city": {"people": [{"id": 22, "mood": 70, "marks": 7, "host": true}, {"id": 3, "mood": 1, "marks": 0, "host": false}], "gone": [{"id": 9, "mood": 0, "marks": 2, "host": true}],
 		"counter": 12, "goal": 30, "gifts": [[1, 50]]}, "first_team": _debut()}
 
 
@@ -178,7 +178,7 @@ func _sequel(mon: Dictionary) -> Dictionary:
 	var keeper: Dictionary = {"version": 0, "gender": 1, "job": Gen5Avenue.Job.NONE, "wish": 5, "shop": 10, "blocked": true, "name": "Ann", "greeting": "Hé!", "message1": "One", "message2": "Two",
 		"trainer": 77, "look": 12, "raffled": true, "year": 26, "month": 12, "day": 25, "seed": 0xFEDCBA98, "store": {"level": 3, "points": 900, "sold": 70000, "id": 6}}
 	return {
-		"free_space": [2], Gen5PartyItems.PARTNER: mon, "powers": [3, 9], "difficulty": Gen5Keys.Difficulty.CHALLENGE, "medal_rank": 2,
+		"gear": {"owned": true, "shown": true, "skin": 3, "panels": [5, 4, 3, 2, 1, 0], "marks": [1, 2, 3]}, "free_space": [2], Gen5PartyItems.PARTNER: mon, "powers": [3, 9], "difficulty": Gen5Keys.Difficulty.CHALLENGE, "medal_rank": 2,
 		"phrases": {"greeting": "Salut", "thanks_phrase": "Merci", "happy_phrase": "Super"},
 		"funfest": {"levels": [30, 12], "hosted": 4, "completed": 9, "points": [80, 7], "missions": {"54": {"count": 3, "best": 200, "level": 2, "seen": true}}},
 		"medals": {"254": [3, [2026, 12, 25]]}, "keys": {"won": [0, 4], "usable": [2], "city": 1, "chamber": 2},
