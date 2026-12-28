@@ -14,6 +14,7 @@ const SENT: Array[String] = ["wild_appears", "foes_sent", "mine_sent"]
 const MARK_AT := Vector2i(46, 6) ## From the middle of a move's name.
 
 var _battle: Gen5Battle
+var _ball: Dictionary = {} ## That caught one, until its words are said.
 var _looks: Dictionary[int, Dictionary] = {} ## By number, as the last row that showed one had it.
 
 
@@ -55,7 +56,11 @@ func _told(row: Dictionary) -> Array[Dictionary]:
 			return [_mine(Gen2Battle.GREW_LEVEL, row).merged(grown)]
 		"ball_throw":
 			if row["caught"]:
-				return [_caught(row)]
+				_ball = row
+		"message" when not _ball.is_empty():
+			var told: Dictionary = _caught(_ball)
+			_ball = {}
+			return [told]
 		"end": return _parted(row["outcome"])
 	return []
 
