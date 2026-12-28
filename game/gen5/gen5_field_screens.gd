@@ -101,7 +101,8 @@ func _step_transition() -> void:
 	var page: Gen5FieldPage = _page()
 	page.field.fades.hold(Gen4Page.DARK)
 	page.mods.battle_begins()
-	page.open(Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
+	var fight: Gen4Page = Gen5TakeoverPage.of(page.data, _battle)
+	page.open(fight if fight != null else Gen5BattlePage.new(page.data, page.state, _battle.merged({"white": page.top.brightness > 0})), _after_battle)
 
 
 func _after_battle(result: Dictionary) -> void: ## With its screens dark still.

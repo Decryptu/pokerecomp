@@ -96,7 +96,15 @@ func _parted(outcome: String) -> Array[Dictionary]: ## Who left, where nobody fe
 static func ended(setup: Dictionary, results: Dictionary) -> Dictionary: ## [param setup] being [Gen5BattleSetup]'s.
 	var outcome: String = String(results.get("outcome", ""))
 	return ended_with(OUTCOMES.get(outcome, &"cancelled"), int(results.get("result", 0)), setup, int(setup.get("zone", 0))).merged(
-		{"battle_kind": &"trainer" if setup.has("trainer_a") else &"wild", "trainer_index": int((setup.get("trainer_a", {}) as Dictionary).get("id", 0))})
+		{"battle_kind": kind(setup), "trainer_index": trainer(setup)})
+
+
+static func kind(setup: Dictionary) -> StringName:
+	return &"trainer" if setup.has("trainer_a") else &"wild"
+
+
+static func trainer(setup: Dictionary) -> int:
+	return int((setup.get("trainer_a", {}) as Dictionary).get("id", 0))
 
 
 func snapshot(asked: Dictionary) -> Dictionary:

@@ -137,8 +137,16 @@ func decide() -> String: ## `BattleMain_DetermineResult`.
 	return DRAW if left[0] == 0 and left[1] == 0 else DEFEAT if left[0] == 0 else VICTORY
 
 
-func close_battle() -> void:
-	outcome_is = decide()
+func settle(how: String, seen: Array, grown: Array) -> void: ## A battle fought elsewhere over these records: [param seen] are the foe's slots that came out, [param grown] the player's that rose a level.
+	for slot: int in seen:
+		if slot in range(clients[1].party.size()):
+			clients[1].party[slot].appeared = true
+	results["leveled"] = grown
+	close_battle(how)
+
+
+func close_battle(how: String = decide()) -> void:
+	outcome_is = how
 	results["outcome"] = outcome_is
 	results["result"] = Gen5BattleSetup.OUTCOMES.get(outcome_is, Gen5FieldBattles.Result.NONE)
 	match type:
