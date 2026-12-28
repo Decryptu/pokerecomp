@@ -14,3 +14,7 @@ func ruins_start_underwater_effect(_values: PackedInt32Array) -> void:
 		var thing: Gen5Thing = build(ARCHIVE, row[0], row[1])
 		thing.at = MIDDLE
 		thing.play_all(true)
+
+
+func ruins_get_step_counter(_values: PackedInt32Array) -> int:
+	return field.strides.in_ruins()

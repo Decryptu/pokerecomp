@@ -1,7 +1,6 @@
 class_name Gen5MapViewMachinery
 extends RefCounted
-## What a zone's machinery adds to its map: a body for each [Gen5Thing] of [member Gen5FieldPuzzle.things], as its
-## animations have it that frame, and the fog that it has in place of the zone's.
+## What a zone's machinery adds to its map: a body for each [Gen5Thing], and the fog that it has in place of the zone's.
 
 const PALETTE: String = "_pl" ## A texture's name ends so for its own.
 

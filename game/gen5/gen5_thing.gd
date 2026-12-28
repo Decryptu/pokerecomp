@@ -1,7 +1,6 @@
 class_name Gen5Thing
 extends RefCounted
-## One model of a place's machinery, which is no prop of its map (`FieldExpObj`): where it stands and how far its
-## animations are. Who draws the field looks at them after every step.
+## One model of a place's machinery, which is no prop of its map (`FieldExpObj`). Who draws the field looks at it after every step.
 
 var model: Array ## `[archive, member, number in it]`
 var texture: Array ## `[archive, member]`
@@ -46,13 +45,13 @@ class Motion extends RefCounted:
 		at = 0.0 if speed >= 0.0 else float(frames - 1)
 
 
-	func rest(picture: float = 0.0) -> void: ## Stands still on one.
+	func rest(picture: float = 0.0) -> void:
 		on = true
 		paused = true
 		at = picture
 
 
-	func finish() -> void: ## Stands on its last.
+	func finish() -> void:
 		rest(frames - 1)
 		ended = true
 

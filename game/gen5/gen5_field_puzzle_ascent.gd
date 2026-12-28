@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleAscent
 extends Gen5FieldPuzzle
-## The rooms of the Elite Four in Black and White: how each bears the player up to whoever waits there, seen from a
-## camera on a path of its own, and what one hears of its machinery.
+## The rooms of the Elite Four in Black and White: how each bears the player up to whoever waits there, seen from a path of its own.
 
 const ARCHIVE: StringName = &"gym_shift_model"
 const SET: int = 6 ## Files of a room: a model and its pictures for a girl, then for a boy, and how both move.

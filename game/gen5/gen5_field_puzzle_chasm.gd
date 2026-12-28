@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleChasm
 extends Gen5FieldPuzzle
-## The deepest cave of the Giant Chasm in Black 2 and White 2, where Kyurem takes a dragon into itself: the lights and
-## the ice of it with their sounds, and the dragon that hangs in the air beside N.
+## The deepest cave of the Giant Chasm in Black 2 and White 2, where Kyurem takes a dragon into itself.
 
 const ARCHIVE: StringName = &"gimmick_giant_chasm_6"
 const MIDDLE := Vector3(256, 0, 256)

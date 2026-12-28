@@ -1,7 +1,6 @@
 class_name Gen5FieldPuzzleHumilau
 extends Gen5FieldPuzzle
-## Humilau's Gym: eleven lily pads, crosses of five squares, that carry the player along their lanes over the water and
-## push on the one that they meet. Where they are is kept, and they wait elsewhere once the last lane has been ridden.
+## Humilau's Gym: eleven lily pads that carry the player along their lanes over the water and push on the one that they meet.
 
 const PADS: int = 11
 const FLOATS: int = 0 ## Of a pad's animations,

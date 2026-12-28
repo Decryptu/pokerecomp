@@ -1,8 +1,6 @@
 class_name Gen5FieldPuzzleStadium
 extends Gen5FieldPuzzle
-## The arena of the Pokémon World Tournament (`world_tournament_stadium_gimmick.c`): the big screen with the portraits
-## and names of who fights, the lights, the show at the entrance and the scenes the leaders come with. A thing's
-## `painted` says what goes on its textures.
+## The arena of the World Tournament (`world_tournament_stadium_gimmick.c`): its screen, lights, and the scenes the leaders come with.
 
 enum Part { FACES, NAMES, FACE, NAME, SCREEN, INTRO, INTRO_REST, LIGHTS, CROWD = 11, OWN_SCENE = 15 }
 enum Shown { BOTH, PLAYER, OPPONENT, NOBODY }
@@ -58,9 +56,6 @@ func _hide_screen() -> void:
 		things[index].shown = false
 
 
-# The screen.
-
-
 func tournament_set_name_plates(values: PackedInt32Array) -> void:
 	var games: Gen5Tournament = (field.host.helper(Gen5ScriptTournament) as Gen5ScriptTournament).games
 	var own: Dictionary = games.entrants[games.player_seat()]
@@ -110,9 +105,6 @@ func _show_names() -> void:
 
 func _show_name() -> void:
 	things[Part.NAME].shown = true
-
-
-# The show.
 
 
 func tournament_play_stadium_intro(_values: PackedInt32Array) -> void:

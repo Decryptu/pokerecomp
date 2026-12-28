@@ -23,7 +23,6 @@ func _leave_with(cage: Gen5Thing, from: float, to: float) -> void: ## The camera
 	await carry(cage, [body()], to, SPEED)
 
 
-## Its gate opens at the end, one of its two animations; the other one is how it stands.
 func _come_with(cage: Gen5Thing, from: float, to: float, gate: int, jolt: int = 0) -> void:
 	cage.at.y = from
 	cage.motions[1 - gate].on = false
