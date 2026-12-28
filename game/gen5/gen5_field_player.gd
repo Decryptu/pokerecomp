@@ -158,7 +158,7 @@ func move(pad: Gen4Pad, season: int = 0) -> void: ## `FieldPlayerGrid_UpdateMove
 func _go(way: int, wants_to_run: bool) -> void:
 	if way < 0:
 		_stand()
-	elif state == State.IDLE and way != body.facing and not (_form == Form.WALK and wants_to_run):
+	elif state == State.IDLE and way != body.facing and (body.rail or _form != Form.WALK or not wants_to_run):
 		_turn(way)
 	else:
 		_walk_on(way, wants_to_run)
@@ -184,11 +184,17 @@ func _walk_on(way: int, wants_to_run: bool) -> void:
 	var stopped: int = collision(way)
 	if _jumps(way, ahead, stopped):
 		_step(Gen4ObjectAction.JUMP_FAR + way)
-	elif (stopped != 0 or Gen5FieldTiles.has(ahead, Gen5FieldTiles.Flag.WATER) != in_water()
-			or _form == Form.BIKE and Gen5FieldTiles.stops_bikes(ahead)):
+	elif stopped != 0 or _refuses(ahead):
 		_bump(way)
 	else:
 		_step(_gait(way, wants_to_run) + way)
+
+
+func _refuses(ahead: int) -> bool: ## On a rail only those in the water ask what is ahead.
+	var wet: bool = Gen5FieldTiles.has(ahead, Gen5FieldTiles.Flag.WATER)
+	if in_water() or body.rail:
+		return in_water() and not wet
+	return wet or _form == Form.BIKE and Gen5FieldTiles.stops_bikes(ahead)
 
 
 func _jumps(way: int, ahead: int, stopped: int) -> bool:
