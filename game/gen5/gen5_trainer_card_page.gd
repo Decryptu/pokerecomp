@@ -30,4 +30,6 @@ func _live() -> void:
 
 
 func _page_of(to: StringName, side: Gen5CardPage.Face) -> Gen4Page:
-	return Gen5CardPage.new(data, state, _dex, side)
+	if to == &"card":
+		return Gen5CardPage.new(data, state, _dex, side)
+	return Gen5BadgeCasePage.new(data, state) if Gen5Layout.family(data.id) == Gen5Layout.FIRST else Gen5BadgeViewPage.new(data, state)
