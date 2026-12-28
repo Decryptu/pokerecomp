@@ -5,7 +5,6 @@ extends RefCounted
 enum Part { MORNING, DAY, TWILIGHT, NIGHT, LATE_NIGHT } ## `TIMEOFDAY_*`
 
 const PARTS: Array[int] = [4, 10, 17, 20] ## The hours each begins at.
-const SHAYMIN: int = 492
 const DAY: int = 1440 ## Minutes, as the two that follow, from midnight on.
 const NIGHTFALL: int = 1200
 const DAWN: int = 240
@@ -95,7 +94,8 @@ func catch_up() -> void: ## `sub_020559DC`, at every change of map by a warp.
 			told.call(past, hour())
 		if not _field.is_heartgold():
 			Gen4Television.new(_field.state).pass_minutes(past, minute % 60)
-		_close_flowers(past, minute)
+		if night_fell(past, minute):
+			Gen4Mon.close_flowers(_field.data, _field.state.party)
 
 
 func daily_number() -> int: ## `SpecialEncounter_GetDailyMon`: the day's swarm, marsh and more are drawn from it.
@@ -169,15 +169,7 @@ func _refill_hidden_items() -> void: ## `FieldSystem_ClearDailyHiddenItemFlags`
 			_field.state.set_flag(HONEY[random.next() % HONEY.size()], false)
 
 
-static func night_fell(past: int, minute: int) -> bool: ## In the last [param past] minutes, or it did and has gone again.
+static func night_fell(past: int, minute: int, nightfall: int = NIGHTFALL, dawn: int = DAWN) -> bool: ## In the last [param past] minutes, or it did and has gone again.
 	var of_day: int = posmod(minute, DAY)
-	var night: bool = of_day >= NIGHTFALL or of_day < DAWN
-	return posmod(of_day - (NIGHTFALL if night else DAWN), DAY) < past + int(night)
-
-
-func _close_flowers(past: int, minute: int) -> void: ## `Party_SetShayminForm`: back on the ground for the night.
-	if not night_fell(past, minute):
-		return
-	for mon: Dictionary in _field.state.party:
-		if int(mon.species) == SHAYMIN and int(mon.form) == 1:
-			Gen4Mon.set_form(_field.data, mon, 0)
+	var night: bool = of_day >= nightfall or of_day < dawn
+	return posmod(of_day - (nightfall if night else dawn), DAY) < past + int(night)

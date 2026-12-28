@@ -10,6 +10,7 @@ const AFTERWARDS: int = 0x4041 ## Set when a script then has more to tell.
 const GO_ON: int = 0x83B
 const OPENING := Vector2i(29, 30) ## The sequels' first two scripts, before the land is seen and after.
 const FIRST_ITEMS: Array[Array] = [[621, 437], [626, 437]] ## An Xtransceiver, by the player's gender, and a Pal Pad.
+const CLOCK_EVERY: int = 30
 const STARTS: Dictionary[StringName, int] = {&"black": 391, &"black2": 427} ## Where a new game begins, on the square one flies to.
 
 var zone: int = -1
@@ -193,6 +194,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	if idle() and not input.check():
 		rails.change_over(player.way_from(pad))
 		player.move(pad, season())
+		if frame % CLOCK_EVERY == 0:
+			Gen5Days.catch_up(self)
 	sight.step()
 	crowd.heed(pad, sight.is_seen_by)
 	crowd.step_moves()

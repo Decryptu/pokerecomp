@@ -86,6 +86,23 @@ func test_a_saved_game_goes_on_on_its_rail() -> void:
 	after.close()
 
 
+func test_a_new_day_begins_while_one_plays() -> void:
+	var here: Gen5Field = field(cartridge(RomRegistry.BLACK2, [[["end"]]]))
+	var today: Dictionary = {"year": 2012, "month": 5, "day": 27, "weekday": 0, "hour": 23, "minute": 59, "second": 0}
+	here.clock.now = func() -> Dictionary: return today
+	Gen5Days.catch_up(here)
+	var daily: int = Gen5Days.DAILY_FLAGS[here.family].x
+	here.state.set_flag(daily, true)
+	var seen: Array[bool] = []
+	for hour: int in [23, 0]:
+		today.merge({"day": 28 if hour == 0 else 27, "hour": hour}, true)
+		for frame: int in Gen5Field.CLOCK_EVERY:
+			here.step(Gen4Pad.new())
+		seen.append(here.state.flag(daily))
+	assert_eq(seen, [true, false])
+	here.close()
+
+
 class Machinery:
 	extends Gen5FieldPuzzle
 
