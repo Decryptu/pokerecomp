@@ -4,8 +4,6 @@ extends Gen5BattleSwitch
 ## What a damaging move does to each Pokémon it reaches, blow by blow (`ServerControl_DamageMove`).
 
 const SPREAD: int = 0xC00
-const EFFECT_MULTI_HIT: int = 0x27E ## In the stead of the scene.
-const EFFECT_MULTI_HIT_END: int = 0x291
 const SUPER_TEXTS: Array[int] = [0, 6, 9, 0xC] ## By how many it names.
 const WEAK_TEXTS: Array[int] = [0, 0xF, 0x12, 0x15]
 const HARD_HIT: int = 2

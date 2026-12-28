@@ -14,7 +14,6 @@ const FIRST_LIFT: int = 77
 const LIFTS: Array[Vector3] = [Vector3(264, 0, 472), Vector3(744, 0, 472), Vector3(264, 0, 1000), Vector3(744, 0, 1000)]
 const FREIGHT_WITH: int = 81
 const FREIGHT: int = 82
-const LIFT_RIDERS: Array[int] = [83, 84] ## Unseen here: the bodies themselves are drawn in front.
 const FREIGHTS: Dictionary[int, Vector3] = {FREIGHT_WITH: Vector3(744, 0, 296), FREIGHT: Vector3(184, 0, 1400)}
 const UP: float = 80.0
 const LAMP := Vector2(0.95, 0.6)

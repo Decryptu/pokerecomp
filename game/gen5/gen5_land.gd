@@ -4,7 +4,6 @@ extends Gen4Land
 
 const GROUND: int = 0x4257 ## "WB"
 const TWO_GROUNDS: int = 0x4347 ## "GC"
-const NO_GROUND: int = 0x474E ## "NG"
 const OWN_PLANES: int = 0x4452 ## "RD"
 const PROP_ROW: int = 16
 

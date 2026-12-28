@@ -6,7 +6,6 @@ const BATTLE_BOX: int = 4 ## The mode after [enum Gen4Storage.Mode]'s, but that 
 const BOX_WORDS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 9, Gen5Layout.SECOND: 13}
 const BOX_MESSAGES: Dictionary[StringName, int] = {Gen5Layout.FIRST: 10, Gen5Layout.SECOND: 14}
 const FUSED: int = -29 ## The sequels' own message, about a fused Kyurem, which moves those after it by one.
-const OPENED_AT_ONCE: int = 8
 const PAPERS: int = 16
 const SPECIAL_PAPERS: int = 8
 const LINES: Dictionary[Says, int] = { ## Of the messages that refuse something.

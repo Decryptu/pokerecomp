@@ -18,7 +18,6 @@ const FACILITY_LINES: int = 3
 const WIN_MUSIC: int = 1149 ## `SEQ_BGM_WIN2`.
 const MOST_MONEY: int = 99999
 const LOSS_BY_BADGE: Array[int] = [2, 4, 6, 9, 12, 16, 20, 25, 30]
-const MOST_CAN_CHANGE_HANDS: int = 9999999
 
 var brought: Array[int] = [] ## The items the player's Pokémon came with, by slot.
 var outcome_is: String = ""

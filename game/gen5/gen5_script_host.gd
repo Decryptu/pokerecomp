@@ -9,7 +9,6 @@ const RESULT: int = 0x8010
 const TALKED: int = 0x8011 ## The number of whom the script was started for.
 const SLOTS: int = 3
 const NEW_GAME: int = 9600
-const AFTER_HALL_OF_FAME: int = 9601
 const ZONE_FLAGS: int = 0x64 ## Those below it, and as many variables as [constant ZONE_VARS], start anew in every zone.
 const ZONE_VARS: int = 0x1F
 

@@ -162,18 +162,6 @@ static func icon_colours(data: GameData, box: bool = false) -> PackedByteArray: 
 	return Nds2d.palette(data.gen4_files().unpacked(&"poke_icon", 1 if box and Gen5Layout.family(data.id) == Gen5Layout.SECOND else 0))
 
 
-static func footprint(data: GameData, species: int, form: int = 0) -> Gen4Cells: ## 16 by 16, in row 0 of [method footprint_colours].
-	var files: Gen4Files = data.gen4_files()
-	var own: int = FOOTPRINT_FORMS.find(Vector2i(species, form))
-	var special: bool = own >= 0 and own < files.count(&"footprints")
-	var picture: PackedByteArray = files.unpacked(&"footprints" if special else &"pokefoot", own if special else FOOTPRINT_FIRST + species)
-	return Gen4Cells.from_bytes(picture, files.unpacked(&"pokefoot", 2 if species <= 493 and own >= 0 else 4), files.unpacked(&"pokefoot", 3))
-
-
-static func footprint_colours(data: GameData) -> PackedByteArray:
-	return Nds2d.palette(data.gen4_files().unpacked(&"pokefoot", 0))
-
-
 static func _drawn_form(data: GameData, species: int, form: int) -> int: ## 0 for one that has only a palette, or does not exist.
 	var row: Dictionary = data.species(species)
 	return form if form > 0 and form < int(row.get("forms", 0)) and not bool(row.get("palette_forms", false)) else 0

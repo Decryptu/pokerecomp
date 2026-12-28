@@ -59,13 +59,6 @@ func _item_row(mon: Gen5Battler, number: int) -> Dictionary:
 	return {"battler": place_held(mon.id), "number": mon.id, "item": number}
 
 
-func show_item_used(mon: int) -> bool:
-	if not is_out(mon):
-		return done(false)
-	show_item(mons[mon])
-	return done(true)
-
-
 func use_item(mon: int, unless_full: bool = false, even_down: bool = false) -> bool:
 	var target: Gen5Battler = mons[mon]
 	if target.is_fainted() and not even_down or unless_full and target.is_full():

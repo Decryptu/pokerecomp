@@ -13,7 +13,6 @@ const FIRST_LATER_MACHINE: int = 618
 const EARLIER_MACHINES: int = 98
 const HIDDEN: Vector2i = Vector2i(420, 425)
 const MACHINE_USE: int = 6
-const STONE_USE: int = 20
 const REPEL_USE: int = 19
 const ORES: Array[int] = [616, 617] ## The Light and the Dark Stone, of which one hears that there is a time and place.
 const BICYCLE: int = 450

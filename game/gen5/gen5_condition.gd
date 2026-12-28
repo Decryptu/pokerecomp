@@ -56,10 +56,6 @@ static func with_param(value: int, parameter: int) -> int:
 	return value & ~(0xFFFF << 17) | (parameter & 0xFFFF) << 17
 
 
-static func with_owner(value: int, mon: int) -> int:
-	return value & ~(0x3F << 11) | mon << 11 if kind(value) in [WITH_MON, WITH_MON_TURNS] else value
-
-
 static func flag_of(value: int) -> bool:
 	return value >> 33 & 1 != 0
 
