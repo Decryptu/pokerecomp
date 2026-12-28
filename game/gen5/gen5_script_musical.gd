@@ -22,6 +22,8 @@ const NAMES_FROM: int = 3
 const SHOWS: int = 0x72 ## Of [Gen5Counts].
 const BEST_SHOWS: int = 0x73
 const POINTS: int = 0x76
+const SONG_ENDS: int = 30
+const SONG_COMES: int = 60
 
 var show: Gen5MusicalShow
 var _musical: Gen5Musical
@@ -68,14 +70,14 @@ func _play(slot: int) -> void: ## `MusicalEvent_Callback`
 	show.cast(_own(mon), field.data.gen4_names(&"performer_names"), field.data.gen4_names(&"performer_owners"))
 	await field.change_zone(&"plain", {"zone": ZONE + 1, "at": ROOM + Vector3i(show.own_place() * APART, 0, 0), "facing": Gen4Object.Way.NORTH})
 	await host.within(Tells.DRESS)
-	await field.ask({"kind": "field_away", "on": true})
+	await _leave(true)
 	await _dress(slot, true)
-	await field.ask({"kind": "field_away", "on": false})
+	await _leave(false)
 	show.performers[show.own_place()]["worn"] = musical().record.worn
 	await host.within(Tells.STAGE)
-	await field.ask({"kind": "field_away", "on": true})
+	await _leave(true)
 	await _stage()
-	await field.ask({"kind": "field_away", "on": false})
+	await _leave(false)
 	_count(mon)
 	await host.within(Tells.END)
 	await field.change_zone(&"plain", {"zone": ZONE, "at": HALL, "facing": Gen4Object.Way.SOUTH})
@@ -83,8 +85,17 @@ func _play(slot: int) -> void: ## `MusicalEvent_Callback`
 	await host.within(BACK[field.family])
 
 
+func _leave(on: bool) -> void: ## `MusicalEvent_LeaveField` and `MusicalEvent_ReturnToField`, with the field's music.
+	if on:
+		field.put({"kind": "push_music", "id": 0, "frames": SONG_ENDS})
+	await field.ask({"kind": "field_away", "on": on})
+	if not on:
+		field.put({"kind": "pop_music", "out": 0, "in": SONG_COMES})
+
+
 func _own(mon: Dictionary) -> Dictionary:
-	return {"species": int(mon.species), "form": int(mon.get("form", 0)), "sex": Gen5Mon.gender_of(field.data, int(mon.species), int(mon.personality)), "shiny": Gen5Mon.is_shiny(mon),
+	return {"species": int(mon.species), "form": int(mon.get("form", 0)), "sex": Gen5Mon.gender_of(field.data, int(mon.species), int(mon.personality)),
+		"shiny": Gen5Mon.is_shiny(mon),
 		"personality": int(mon.personality), "name": mon.nickname, "owner": state.player_name, "look": 0, "worn": [], "liked": [], "use": 0, "points": 0,
 		"kinds": [0, 0, 0, 0]}
 
@@ -92,7 +103,7 @@ func _own(mon: Dictionary) -> Dictionary:
 func _stage() -> void:
 	show.judge()
 	var liked: Variant = await field.ask({"kind": "screen", "screen": "musical_stage", "program": show.program, "title": show.title,
-			"performers": show.performers, "own": show.own_place(), "each": show.each})
+			"performers": show.performers, "own": show.own_place(), "each": show.each, "points": show.points})
 	show.like(liked if liked is Array else [])
 	show.rank()
 	var taken: Dictionary = show.photo(field.clock.now.call())
