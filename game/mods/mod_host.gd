@@ -1989,8 +1989,7 @@ func patch_type_matchup(
 func patch_encounter(
 	id: StringName, method: StringName, group: int, number: int, fields: Dictionary, variant: int = 0
 ) -> Dictionary:
-	var wide: bool = RomRegistry.generation_for(Gen2ContentOverlay.shared().game) >= RomRegistry.GEN4
-	var at: int = Gen2ContentOverlay.encounter_number(method, group, number, variant, wide)
+	var at: int = Gen2ContentOverlay.encounter_number(method, group, number, variant)
 	if at < 0:
 		return {
 			"ok": false, "reason": &"unknown_encounter_method",

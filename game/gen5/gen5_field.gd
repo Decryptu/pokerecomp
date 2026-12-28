@@ -140,6 +140,7 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		if family == Gen5Layout.SECOND:
 			_begin_unseen()
 		else:
+			Gen4Mail.box(state)[0] = Gen5Mail.from_bianca(data).kept()
 			run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
 	var elsewhere: Variant = state.extra.get(Gen5ScriptMaps.NEXT_ZONE)
@@ -214,7 +215,8 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 	camera.step()
 	flare.step()
 	music.step()
-	fades.step()
+	for blank: int in Gen5FieldFade.BLANKS:
+		fades.step()
 
 
 func idle() -> bool: ## The player may walk.
@@ -380,6 +382,7 @@ func enter_zone(to: Dictionary) -> void:
 	var again: bool = to.get("again", false) and memory.has("people")
 	clock.season = clock.calendar()
 	Gen5Days.catch_up(self)
+	Gen5Days.turn_season(self)
 	roamers.move()
 	var last: int = zone
 	if puzzle != null:

@@ -124,14 +124,8 @@ func _ask() -> Choice:
 	var menu := Gen5Buttons.new(bottom, data, Ground.WORDS, rows)
 	menu.by_pen = by_pen
 	menu.point(0)
-	var chosen: int = Gen5Buttons.NOTHING
-	while chosen == Gen5Buttons.NOTHING:
-		await stepped
-		chosen = menu.step(pad)
-		if menu.heard != &"":
-			sound(menu.heard)
+	var chosen: int = await chosen_from(menu)
 	by_pen = menu.by_pen
-	menu.close()
 	question.queue_free()
 	if chosen == Choice.QUIT:
 		_list.show_cursor(not by_pen)

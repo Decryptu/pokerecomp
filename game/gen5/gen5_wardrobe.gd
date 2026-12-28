@@ -12,6 +12,7 @@ const PART_BITS: Array[int] = [1, 1, 2, 12, 16, 32, 64, 64, 0]
 const PLACE_PARTS: Array[int] = [Part.EAR, Part.OTHER_EAR, Part.HEAD, Part.FACE, Part.FACE, Part.BODY, Part.WAIST, Part.ARM, Part.OTHER_ARM]
 const CATEGORY_PARTS: Array[int] = [Part.EAR, Part.HEAD, Part.FACE, Part.FACE, Part.BODY, Part.WAIST, Part.ARM]
 const BEHIND: int = 0x80 ## Worn on the far side of the Pokémon.
+const MIRRORED: int = 0x200 ## It turns to the other side with whom wears it.
 const DIMMED: int = 3 ## Bits the display's five lose.
 const SHADE := Color8(22 << 3 | 22 >> 2, 18 << 3 | 18 >> 2, 22 << 3 | 22 >> 2)
 
@@ -31,6 +32,18 @@ func offset(prop: int) -> Vector2: ## Of the place it is worn at, from its middl
 
 func category(prop: int) -> int:
 	return _table[prop * Gen5Musical.ROW + 8]
+
+
+func kind(prop: int) -> int: ## Of [enum Gen5Musical.Kind].
+	return _table[prop * Gen5Musical.ROW + Gen5Musical.PROP_KIND]
+
+
+func effect(prop: int) -> int: ## Of [enum Gen5MusicalPerformer.Effect].
+	return _table[prop * Gen5Musical.ROW + 10]
+
+
+func is_mirrored(prop: int) -> bool:
+	return _flags(prop) & MIRRORED != 0
 
 
 func is_behind(prop: int) -> bool:

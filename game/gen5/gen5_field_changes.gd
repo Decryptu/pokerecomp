@@ -7,15 +7,20 @@ enum Look { BLACK, WHITE, DISSOLVE, SEASON, CIRCLE, UP, DOWN, LEFT, RIGHT, FACIN
 const OUT_LOOKS: Array[Array] = [[9, 2, 9, 4, 9, 0], [0, 0, 0, 4, 0, 0], [0, 0, 2, 0, 0, 0], [1, 1, 1, 0, 1, 0], [9, 0, 9, 0, 2, 0], [0, 0, 0, 0, 0, 0]]
 const IN_LOOKS: Array[Array] = [[9, 2, 0, 0, 9, 0], [0, 0, 0, 0, 0, 0], [9, 0, 2, 0, 9, 0], [1, 1, 1, 0, 1, 0], [9, 0, 0, 0, 2, 0], [0, 0, 0, 0, 0, 0]]
 const BY_FACING: Array[Look] = [Look.UP, Look.DOWN, Look.LEFT, Look.RIGHT]
-const WIPES: Dictionary[int, Vector2i] = { ## The [Gen4Wipe] that covers the screen and the one that uncovers it.
-	Look.CIRCLE: Vector2i(8, 8), Look.UP: Vector2i(2, 3), Look.DOWN: Vector2i(4, 5), Look.LEFT: Vector2i(10, 7), Look.RIGHT: Vector2i(6, 11),
+const WIPES: Dictionary[int, Vector2i] = { ## The [Gen4Wipe] that covers the screen and the one that uncovers it, where `WIPE_FUNCTIONS` has them from 6 to 11.
+	Look.CIRCLE: Vector2i(16, 17), Look.UP: Vector2i(2, 3), Look.DOWN: Vector2i(4, 5), Look.LEFT: Vector2i(38, 7), Look.RIGHT: Vector2i(6, 39),
 }
-const WIPE_STEPS: int = 6
+const WIPE_STEPS: int = 3 ## Six of the screen's frames.
+const WIPED: int = 4 ## Until the event is over.
 const DISSOLVE_FRAMES: int = 16
-const SETTLE_FRAMES: int = 7 ## Until the windows are drawn again.
+const SETTLE_FRAMES: int = 11 ## Until the windows are drawn again.
 const SOUND_STAIRS: StringName = &"SEQ_SE_KAIDAN"
 const SOUND_GATE: StringName = &"SEQ_SE_FLD_102"
 const CAMERA_PAUSE: int = 16
+const LAG_MAT: int = 1 ## What the steps of the cartridge's events take, before one is covered.
+const LAG_WALK: int = 2
+const LAG_DOOR: Vector2i = Vector2i(6, 4) ## Before one walks in and after.
+const LAG_OPEN: int = 3
 const MUSIC_FADE: int = 30
 const BAY: int = 240
 const DIVE_SPAN: int = 3
@@ -116,10 +121,12 @@ func _go_out(to: Dictionary, transition: int, dark: bool) -> void: ## `EventWarp
 			_change_song(to)
 			if look != Look.DISSOLVE:
 				_field.sound(SOUND_STAIRS)
+			await _field.wait(LAG_MAT)
 			await cover(look)
 		Gen5Events.Transition.WALK_IN, Gen5Events.Transition.WALK_IN_TWICE:
 			_change_song(to)
 			await walk()
+			await _field.wait(LAG_WALK)
 			if look != Look.DISSOLVE:
 				_field.sound(SOUND_STAIRS)
 			await cover(look)
@@ -135,8 +142,11 @@ func _enter_door(to: Dictionary, transition: int, look: Look) -> void: ## `Entra
 		await _field.ticked
 	if _field.camera.jumped():
 		await _field.wait(CAMERA_PAUSE)
+	if transition == Gen5Events.Transition.DOOR:
+		await _field.wait(LAG_DOOR.x)
 	await walk()
 	_change_song(to)
+	await _field.wait(LAG_DOOR.y)
 	if door < 0 and look != Look.DISSOLVE:
 		_field.sound(SOUND_STAIRS)
 	await cover(look)
@@ -170,6 +180,7 @@ func _leave_door(transition: int, look: Look, turned: int) -> void: ## `Entrance
 	await uncover(look, turned)
 	if camera_first:
 		_field.camera.go_entrance()
+	await _field.wait(LAG_OPEN)
 	_field.props.open(door, true)
 	while _field.props.playing(door):
 		await _field.ticked
@@ -217,6 +228,7 @@ func cover(look: Look) -> void: ## `CallFieldMapEntranceOutTransition`
 		_field.put({"kind": "hold_picture"})
 		return
 	if WIPES.has(look):
+		await _field.wait(1)
 		_field.start_fade(true, WIPE_STEPS, 1, WIPES[look].x)
 		await _field.wait(WIPE_STEPS + 1)
 		_field.fades.main = -Gen5FieldFade.FULL
@@ -232,7 +244,7 @@ func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTr
 		await _field.ask({"kind": "screen", "screen": "season", "from": (season + 1) % 4, "to": _field.season()})
 		_field.fades.clear()
 		return
-	if look == Look.DISSOLVE or look == Look.CIRCLE or WIPES.has(look):
+	if look == Look.DISSOLVE or look == Look.CIRCLE:
 		_field.fades.main = 0
 	if look == Look.DISSOLVE or look == Look.CIRCLE:
 		_field.fade_screens(Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, 0, -1)
@@ -240,8 +252,10 @@ func uncover(look: Look, season: int = -1) -> void: ## `CallFieldMapEntranceInTr
 		await _field.wait(DISSOLVE_FRAMES + SETTLE_FRAMES)
 	elif WIPES.has(look):
 		_field.fade_screens(Gen5FieldFade.SUB_BLACK, Gen5FieldFade.FULL, 0, -1)
+		await _field.wait(1)
+		_field.fades.main = 0
 		_field.start_fade(false, WIPE_STEPS, 1, WIPES[look].y)
-		await _field.wait(WIPE_STEPS + 1)
+		await _field.wait(WIPE_STEPS + WIPED)
 	else:
 		var white: bool = look == Look.WHITE
 		_field.fade_screens(Gen5FieldFade.MAIN_WHITE | Gen5FieldFade.SUB_WHITE if white else Gen5FieldFade.MAIN_BLACK | Gen5FieldFade.SUB_BLACK,

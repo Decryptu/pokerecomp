@@ -376,12 +376,16 @@ func defines(kind: StringName, number: int) -> bool:
 
 
 ## One map's table under one method, or -1 for a coordinate that cannot exist.
-## Group and number are a byte each and pack without colliding; Generation 4's maps have no group and [param wide] numbers.
-static func encounter_number(method: StringName, group: int, number: int, variant: int = 0, wide: bool = false) -> int:
+## Group and number are a byte each and pack without colliding; a DS game's maps have no group and [param wide] numbers.
+static func encounter_number(method: StringName, group: int, number: int, variant: int = 0, wide: bool = has_wide_maps()) -> int:
 	var at: int = ENCOUNTER_METHODS.find(method)
 	if at < 0 or group < 0 or group > 0xFF or number < 0 or number > (0xFFFF if wide and group == 0 else 0xFF) or variant < 0 or variant > 0xFF:
 		return -1
 	return variant << 24 | at * 0x10000 + group * 0x100 + number
+
+
+static func has_wide_maps() -> bool: ## Whether the game that mods are for does.
+	return RomRegistry.generation_for(shared().game) >= RomRegistry.GEN4
 
 
 static func encounter_method(encounter: int) -> StringName:

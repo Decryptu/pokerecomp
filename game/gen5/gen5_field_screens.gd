@@ -350,6 +350,18 @@ func _show_dress_up(row: Dictionary) -> void:
 			func(result: Dictionary) -> Array: return result["worn"])
 
 
+func _show_musical_stage(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5MusicalPage.new(page.data, row), func(result: Dictionary) -> Array: return result["liked"])
+
+
+func _show_musical_photo(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5MusicalPhotoPage.new(page.data, row, int(page.state.options["text_speed"])),
+		func(result: Dictionary) -> bool: return result.get("keep", false))
+
+
 func _show_avenue_shop(row: Dictionary) -> void:
 	_open_counter(Gen5AvenueTill.new(_page(), _page().field, row))
 
