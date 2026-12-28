@@ -9,7 +9,7 @@ signal stepped
 const LEVELS: int = 16 ## Of the screens' brightness.
 const FRAMES: int = 2 ## To a step.
 
-const HALF: int = 8 ## Sixteenths of black over what a menu is open on.
+const MENU_SHADE: int = 8 ## Sixteenths of black over what a menu is open on.
 
 var pad := Gen4Pad.new() ## This step's.
 var _undimmed: Array[PackedByteArray] = [] ## The palettes of the screen that is half dark.
@@ -81,7 +81,7 @@ func dim_half(screen: Gen4Surface, on: bool) -> void: ## But not what has colour
 	if on:
 		_undimmed.assign(both.map(func(own: Gen4Palette) -> PackedByteArray: return own.bytes.duplicate()))
 	for index: int in _undimmed.size():
-		both[index].dim(0, _undimmed[index].size() / 4, HALF if on else 0, _undimmed[index])
+		both[index].dim(0, _undimmed[index].size() / 4, MENU_SHADE if on else 0, _undimmed[index])
 
 
 func paint(screen: Gen4Surface, number: int, archive: StringName, tiles: int, map: int, priority: int = number) -> Gen4Layer: ## A background and its picture.
