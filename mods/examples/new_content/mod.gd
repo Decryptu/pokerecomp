@@ -8,29 +8,23 @@ extends RefCounted
 ##
 ## Copy this directory into `user://mods/` to run it.
 
-## Mod numbers start at Gen2ContentOverlay.FIRST_MOD_NUMBER, which is 256: every
-## cartridge content number fits in a byte, so anything above one is
-## unambiguously not the cartridge's, and these numbers mean the same thing on
-## Gold, Silver and Crystal.
-## Numbering is per kind, so the first species and the first move share one.
-const VOLTLING: int = Gen2ContentOverlay.FIRST_MOD_NUMBER
+## Mod numbers start at `first_content_number()`: 256, or 1024 from Generation 3
+## on, past everything the cartridge being played numbers. Numbering is per kind,
+## so VOLTLING, STATICFIELD, PLASMA and the CELLBATTERY all have the first.
+var _first: int = Gen2ContentOverlay.FIRST_MOD_NUMBER
+## A key item whose USE is FLASH, the second of the mod's items.
+var _lantern: int = _first + 1
 ## What VOLTLING becomes, a cartridge species so the evolution is visibly the
 ## engine's own rather than one more defined row.
 const RAICHU: int = 26
-const STATIC_FIELD: int = Gen2ContentOverlay.FIRST_MOD_NUMBER
-## An effect byte no cartridge move carries.
+## Effects no cartridge move carries, before Generation 4 and since.
 const RECOIL_AND_PARALYSE: int = 0xF0
-
-const ELECTRIC: int = Gen2Layout.TYPE_ELECTRIC
-## A type of the mod's own. Types are the one kind numbered from zero, the
-## cartridge chart being zero-based, so a DEFINED one still sits past 256.
-const PLASMA: int = Gen2ContentOverlay.FIRST_MOD_NUMBER
-## An item of the mod's own, and the pack pocket it lands in. A mod pocket is at
-## or above Gen2ModHost.FIRST_MOD_POCKET; 1 to 4 are the cartridge's.
-const CELL_BATTERY: int = Gen2ContentOverlay.FIRST_MOD_NUMBER
+const LATER_EFFECT: int = 0x3F0
+## Generation 5 keeps what a move leaves behind in its row, special by `class`.
+const PARALYSES: Dictionary = {"class": 2, "quality": 4, "condition": 1, "duration": 1}
+## The pack pocket of the mod's own on the first two generations. A mod pocket is
+## at or above Gen2ModHost.FIRST_MOD_POCKET; 1 to 4 are the cartridge's.
 const CURIOS_POCKET: int = Gen2ModHost.FIRST_MOD_POCKET
-## A key item whose USE is FLASH.
-const LANTERN: int = Gen2ContentOverlay.FIRST_MOD_NUMBER + 1
 ## Cartridge numbers, for the two rows this mod changes rather than adds.
 const PIKACHU: int = 25
 const THUNDERBOLT: int = 85
@@ -46,6 +40,8 @@ var _data: GameData = null
 
 func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 	_id = manifest.id
+	_first = host.first_content_number()
+	_lantern = _first + 1
 	_add_a_type(host, manifest.id)
 	_add_a_species(host, manifest.id)
 	_add_a_move(host, manifest.id)
@@ -61,23 +57,24 @@ func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 
 
 ## A type, and the two chart exceptions that make it mean something
-## (`api_version` 4).
-##
-## The chart is a sparse table of exceptions, so a pair nobody names is already
-## neutral: there is no row to define and matchups are patched even for a type
-## this mod invented. `physical` is which stat pair the type uses, which
-## Generation II decides by type number rather than per move, so a number past
-## the cartridge chart has to say.
+## (`api_version` 4).  The chart is a sparse table of exceptions, so a pair
+## nobody names is already neutral: there is no row to define and matchups are
+## patched even for a type this mod invented. The cartridge's own types go by
+## word, since the generations number them differently (`api_version` 64).
+## `physical` is which stat pair the type uses, which Generation II decides by
+## type number rather than per move, so a number past the cartridge chart has to
+## say.
 func _add_a_type(host: Gen2ModHost, id: StringName) -> void:
-	host.register_content(Gen2ContentOverlay.KIND_TYPE, id, PLASMA, {
+	host.register_content(Gen2ContentOverlay.KIND_TYPE, id, _first, {
 		"name": "PLASMA",
 		"physical": false,
+		"like": &"electric",
 	})
 	# Multipliers are in tenths, the way the damage formula divides.
-	host.patch_type_matchup(id, PLASMA, Gen2Layout.TYPE_STEEL, {
+	host.patch_type_matchup(id, _first, &"steel", {
 		"multiplier": Gen2Layout.MATCHUP_SUPER_EFFECTIVE,
 	})
-	host.patch_type_matchup(id, Gen2Layout.TYPE_GROUND, PLASMA, {
+	host.patch_type_matchup(id, &"ground", _first, {
 		"multiplier": Gen2Layout.MATCHUP_NOT_VERY_EFFECTIVE,
 	})
 
@@ -87,29 +84,27 @@ func _add_a_type(host: Gen2ModHost, id: StringName) -> void:
 ## than four separate registrations; anything left out gets the kind's default,
 ## which is why this does not have to name a hatch cycle or a gender ratio.
 func _add_a_species(host: Gen2ModHost, id: StringName) -> void:
-	host.register_content(Gen2ContentOverlay.KIND_SPECIES, id, VOLTLING, {
+	host.register_content(Gen2ContentOverlay.KIND_SPECIES, id, _first, {
 		"name": "VOLTLING",
 		"stats": {
 			"hp": 70, "attack": 65, "defense": 60,
 			"speed": 115, "sp_attack": 110, "sp_defense": 70,
 		},
-		"types": [ELECTRIC, PLASMA],
+		"types": [&"electric", _first],
+		# Whose cry and bearing it has where the row brings none.
+		"like": PIKACHU,
 		"catch_rate": 45,
 		"base_exp": 180,
 		"growth_rate": Gen2Experience.GROWTH_MEDIUM_FAST,
 		"learnset": [
 			{"level": 1, "move": 33},   # TACKLE
 			{"level": 8, "move": 84},   # THUNDERSHOCK
-			{"level": 20, "move": STATIC_FIELD},
+			{"level": 20, "move": _first},
 			{"level": 36, "move": THUNDERBOLT},
 		],
 		# The item below names EVOLVE_TRADE, which is the method rather than the
-		# target: a row with no held requirement ($FF) is what it answers.
-		"evolutions": [{
-			"method": Gen2Layout.EVOLVE_TRADE,
-			"parameter": Gen2Evolution.TRADE_NO_ITEM,
-			"condition": 0, "target": RAICHU,
-		}],
+		# target: a row that asks for no held item is what it answers.
+		"evolutions": [{"method": &"trade", "condition": 0, "target": RAICHU}],
 		# The pic atlases hold the cartridge's own slots and nothing else, so a
 		# defined species supplies decoded indices instead: two bits a pixel,
 		# row-major, exactly tiles * tiles * 64 of them (`api_version` 4).
@@ -139,12 +134,34 @@ func _plaid(tiles: int, count: int = 0) -> PackedByteArray:
 ##
 ## The effect is registered before the move, because a move's effect byte is only
 ## a number until something answers for it, and a list naming a step that does
-## not exist is refused at registration rather than failing mid-turn.
+## not exist is refused at registration rather than failing mid-turn. Accuracy and
+## chance are out of 256 on the first two generations and out of 100 since.
 func _add_a_move(host: Gen2ModHost, id: StringName) -> void:
+	var late: bool = host.generation() >= RomRegistry.GEN3
+	var effect: int = RECOIL_AND_PARALYSE if host.generation() <= RomRegistry.GEN3 else LATER_EFFECT
+	host.register_move_effect(id, effect, _effect_steps(host.generation()))
+	host.register_content(Gen2ContentOverlay.KIND_MOVE, id, _first, {
+		"name": "STATICFIELD",
+		"effect": effect,
+		"power": 95,
+		"type": &"electric",
+		"accuracy": 90 if late else 230,
+		"pp": 10,
+		"effect_chance": 30 if late else 76,
+	}.merged(PARALYSES if host.generation() == RomRegistry.GEN5 else {}))
+
+
+## Each generation has steps of its own. From the third on `effect:6` stands for
+## what the cartridge's moves with that effect do, which is hit and paralyse.
+func _effect_steps(generation: int) -> Array:
+	if generation == RomRegistry.GEN3:
+		return [["goto", "effect:6"]]
+	if generation > RomRegistry.GEN3:
+		return ["effect:6"]
 	# The cartridge's own lists are in Gen2MoveEffect and the steps in
 	# Gen2EffectCommands. This is NORMAL_HIT with the recoil of Take Down and the
 	# paralysis chance of Body Slam, which no cartridge effect combines.
-	host.register_move_effect(id, RECOIL_AND_PARALYSE, [
+	return [
 		Gen2EffectCommands.USED_MOVE_TEXT,
 		Gen2EffectCommands.DO_TURN,
 		Gen2EffectCommands.DAMAGE_CALC,
@@ -156,16 +173,7 @@ func _add_a_move(host: Gen2ModHost, id: StringName) -> void:
 		Gen2EffectCommands.CHECK_FAINT,
 		Gen2EffectCommands.PARALYZE_TARGET,
 		Gen2EffectCommands.END_MOVE,
-	])
-	host.register_content(Gen2ContentOverlay.KIND_MOVE, id, STATIC_FIELD, {
-		"name": "STATICFIELD",
-		"effect": RECOIL_AND_PARALYSE,
-		"power": 95,
-		"type": ELECTRIC,
-		"accuracy": 230,
-		"pp": 10,
-		"effect_chance": 76,
-	})
+	]
 
 
 ## An item, the pocket it lands in, and the mart shelf it is sold from
@@ -175,23 +183,27 @@ func _add_a_move(host: Gen2ModHost, id: StringName) -> void:
 ## mart sells, and `available` decides which marts carry it. A filter is handed
 ## the resolved mart, `mart_id` included, and a row is dropped when it answers
 ## false or when the cartridge shelf already sells that item.
+##
+## The later bags have the cartridge's pockets alone, which go by name.
 func _add_an_item_and_its_shelf(host: Gen2ModHost, id: StringName) -> void:
-	host.register_content(Gen2ContentOverlay.KIND_ITEM, id, CELL_BATTERY, {
+	var early: bool = host.generation() < RomRegistry.GEN3
+	host.register_content(Gen2ContentOverlay.KIND_ITEM, id, _first, {
 		"name": "CELLBATTERY",
 		"price": 800,
-		"pocket": CURIOS_POCKET,
+		"pocket": CURIOS_POCKET if early else &"items",
 		# USE opens the party list, and the evolution it causes is a fact the
 		# host acts on rather than a callback (`api_version` 9).
 		"field_menu": Gen2WorldPack.ITEMMENU_PARTY,
 		"evolution": {"method": Gen2Layout.EVOLVE_TRADE},
 	})
-	host.register_menu_entry(Gen2ModHost.MENU_PACK_POCKET, id, {
-		"label": "CURIOS",
-		"pocket": CURIOS_POCKET,
-	})
+	if early:
+		host.register_menu_entry(Gen2ModHost.MENU_PACK_POCKET, id, {
+			"label": "CURIOS",
+			"pocket": CURIOS_POCKET,
+		})
 	host.register_menu_entry(Gen2ModHost.MENU_MART, id, {
 		"label": "CELLBATTERY",
-		"item": CELL_BATTERY,
+		"item": _first,
 		# Half what the pack values it at, so the shelf price is visibly the
 		# shelf's rather than the item's.
 		"price": 400,
@@ -260,9 +272,24 @@ func _walk_something_behind_the_player(host: Gen2ModHost, id: StringName) -> voi
 ## screen's own font, so a page needs no node, renderer or art. The lower half
 ## is rows 8 to 17 and a placement outside it is dropped, which keeps a page off
 ## the name, the level and the front pic. The snapshot is the cartridge pages'
-## own plus the packed DV word and the stat experience.
+## own plus the packed DV word and the stat experience, or from Generation 3 on
+## the IVs and EVs, a page there being a window of its own as large as `area`.
 func _add_a_stats_page(host: Gen2ModHost, id: StringName) -> void:
-	host.register_stats_page(id, {"build": _build_stats_page})
+	host.register_stats_page(id, {
+		"title": "DVs" if host.generation() < RomRegistry.GEN3 else "IVs AND EVs",
+		"build": _build_stats_page if host.generation() < RomRegistry.GEN3 else _build_later_page,
+	})
+
+
+func _build_later_page(page: Dictionary) -> Array:
+	var right: int = (page["area"] as Rect2i).size.x - 1
+	var out: Array = []
+	for key: String in page["ivs"]:
+		var at := Vector2i(0, out.size() / 3 * 2)
+		out.append({"text": key.to_upper().replace("SPECIAL_", "SP. "), "at": at})
+		out.append({"text": str(int(page["ivs"][key])), "at": at + Vector2i(right - 6, 0), "right": true})
+		out.append({"text": str(int(page["evs"][key])), "at": at + Vector2i(right, 0), "right": true})
+	return out
 
 
 func _build_stats_page(page: Dictionary) -> Array:
@@ -329,24 +356,29 @@ class Pet:
 	## the duration because the emote is a pose the host draws while it is asked
 	## for, rather than an edge the host times.
 	const HEART_FRAMES: int = 60
-	const CYNDAQUIL: int = 155
+	const BEHIND: Dictionary = {
+		Gen2WorldSprite.FACING_UP: Vector2i.DOWN, Gen2WorldSprite.FACING_DOWN: Vector2i.UP,
+		Gen2WorldSprite.FACING_LEFT: Vector2i.RIGHT, Gen2WorldSprite.FACING_RIGHT: Vector2i.LEFT,
+	}
 
-	var _world: Gen2WorldAPI = null
+	## What every cartridge's world answers (`api_version` 61).
+	var _world: PokeWorldAPI = null
 	var _heart: int = 0
 	var _outbox: Array = []
 
-	func set_world(world: Gen2WorldAPI) -> void:
+	func set_world(world: PokeWorldAPI) -> void:
 		_world = world
 
 	func advance_frame() -> void:
 		_heart = maxi(0, _heart - 1)
 		_pick_up_what_it_walked_over()
 
+	## Whoever leads the party, by its own icon; nobody without one.
 	func sprites() -> Array:
-		if _world == null:
+		if _world == null or _world.party_icon(0) <= 0:
 			return []
 		var entry: Dictionary = {
-			"icon": _world.data.mon_menu_icon(CYNDAQUIL),
+			"icon": _world.party_icon(0),
 			"facing": _world.player_facing,
 			"position_cells": Vector2(_cell()),
 		}
@@ -357,11 +389,11 @@ class Pet:
 	## Offered only a press no cartridge object, background event or tile branch
 	## answered, so this can never shadow one. Answering true consumes it.
 	func interact(cell: Vector2i, _facing: int) -> bool:
-		if _world == null or cell != _cell():
+		if _world == null or _world.party_icon(0) <= 0 or cell != _cell():
 			return false
 		_heart = HEART_FRAMES
 		## A mod may not play a sound, so it asks and the host spends it.
-		_outbox.append({"kind": Gen2WorldActors.REQUEST_CRY, "species": CYNDAQUIL})
+		_outbox.append({"kind": Gen2WorldActors.REQUEST_CRY, "species": int(_world.party_summary()["species"][0])})
 		return true
 
 	## The one-shot outbox, drained once a world frame and emptied by the drain.
@@ -387,10 +419,9 @@ class Pet:
 			Gen2ModHost.instance().request_hidden_item(record["cell"])
 			return
 
-	## One cell behind the player, which is where a follower walks: the faced
-	## cell reflected through the player, so no direction table is needed here.
+	## One cell behind the player, which is where a follower walks.
 	func _cell() -> Vector2i:
-		return _world.player_cell - (_world.facing_cell() - _world.player_cell)
+		return _world.player_cell + BEHIND.get(_world.player_facing, Vector2i.ZERO)
 
 
 ## The population itself. A separate object because a provider is a RefCounted
@@ -498,7 +529,10 @@ class Population:
 				"facing": Gen2WorldSprite.FACING_DOWN,
 				"species": int(slot.get("species", 0)),
 				"level": int(slot.get("min_level", 2)),
+				# What a wild is born with: `dvs`, or `ivs` and a `personality`
+				# from Generation 3 on. A cartridge reads its own.
 				"dvs": Gen2BattleMon.PERFECT_DVS,
+				"ivs": [31, 31, 31, 31, 31, 31], "personality": rolls.randi(),
 				# Asked for on spawn; the host drops a repeat inside
 				# Gen2WorldEncounters.PULSE_FRAMES and draws nothing over a
 				# Pokemon that is not shiny.
@@ -517,9 +551,9 @@ func _play_differently(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 	## Or an item that IS the move (`api_version` 60): USE runs it from no party
 	## member, and the bag holding it supplies it wherever an HM would. A patch
 	## naming `field_move` turns a cartridge row, HM05 itself, into the same.
-	host.register_content(Gen2ContentOverlay.KIND_ITEM, manifest.id, LANTERN, {
+	host.register_content(Gen2ContentOverlay.KIND_ITEM, manifest.id, _lantern, {
 		"name": "LANTERN",
-		"pocket": Gen2WorldPack.TYPE_KEY_ITEM,
+		"pocket": &"key",
 		"permissions": Gen2WorldPack.CANT_TOSS,
 		"field_move": Gen2WorldFieldMove.MOVE_FLASH,
 	})
@@ -529,7 +563,7 @@ func _play_differently(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 	## How many DV words one wild is drawn with, which is the later games' charm.
 	## The count is the mod's; the roll, the generator and the ceiling are the
 	## host's, so an encounter stays inside the run's reproducible sequence.
-	host.register_shiny_rolls(manifest.id, ShinyRolls.new())
+	host.register_shiny_rolls(manifest.id, ShinyRolls.new(_lantern))
 	## Experience for a successful capture. Save bound, so the manifest
 	## `register` was handed is the capability rather than the id.
 	host.register_catch_experience(manifest, CatchExperience.new())
@@ -582,19 +616,25 @@ var _seen_badges: int = -1
 
 
 ## One row per badge, locked until it is won. `Gen2ModHost.progress` is the
-## reading; `badges` is a Crystal-ordered mask whichever cartridge is open, so
-## nothing here touches the Gold and Silver flag table.
+## reading; `badges` is a Crystal-ordered mask on the first two generations, so
+## nothing here touches the Gold and Silver flag table, and a region's eight in
+## their order since.
 func _badge_rows() -> Array:
 	var mask: int = int(Gen2ModHost.instance().progress().get(&"badges", 0))
 	var out: Array = []
 	for badge: int in 8:
 		out.append({
-			"label": BADGE_NAMES[badge],
+			"label": _badge_name(badge),
 			"detail": "WON" if (mask & (1 << badge)) != 0 else "",
 			"icon": {"badge": badge},
 			"locked": (mask & (1 << badge)) == 0,
 		})
 	return out
+
+
+## Only Johto's are named here; a mod for another region brings its own.
+func _badge_name(badge: int) -> String:
+	return BADGE_NAMES[badge] if Gen2ModHost.instance().generation() == RomRegistry.GEN2 else "BADGE %d" % (badge + 1)
 
 
 const BADGE_NAMES: Array[String] = [
@@ -622,7 +662,7 @@ func _on_progress_changed(progress: Dictionary) -> void:
 		## lends; the shiny sparkle is deliberately not among them.
 		Gen2ModHost.instance().request_notice(_notice_id, {
 			"title": "BADGE WON",
-			"line": BADGE_NAMES[badge],
+			"line": _badge_name(badge),
 			"icon": {"badge": badge},
 			"sound": &"get_badge",
 		})
@@ -655,13 +695,16 @@ class RepelRenewal:
 class ShinyRolls:
 	extends RefCounted
 
-	## The charm's own item number, read from the LIVE bag rather than from a
-	## snapshot the context could carry: a mod that was handed the bag per wild
-	## would answer for a bag one encounter out of date.
-	const SHINY_CHARM: int = 0x19
+	## The charm's own item number, here the LANTERN's, read from the LIVE bag
+	## rather than from a snapshot the context could carry: a mod that was handed
+	## the bag per wild would answer for a bag one encounter out of date.
+	var _charm: int = 0
+
+	func _init(charm: int) -> void:
+		_charm = charm
 
 	func shiny_rolls(_context: Dictionary) -> int:
-		return 3 if int(Gen2ModHost.instance().inventory().get(SHINY_CHARM, 0)) > 0 else 1
+		return 3 if int(Gen2ModHost.instance().inventory().get(_charm, 0)) > 0 else 1
 
 
 ## Read on every throw rather than once, so a switch the player turns off
@@ -753,7 +796,7 @@ class BattleInfo:
 					## `MoveSelectionScreen`'s own box is already under them.
 					"field": true,
 				})
-				at += Vector2i(0, 1)
+				at += Vector2i(0, 2 if int(snapshot.get("generation", 0)) >= RomRegistry.GEN4 else 1)
 		return out
 
 	## A tile of the mod's own, since the cartridge has no weather glyph: eight
@@ -804,24 +847,23 @@ func _apply_the_wild(host: Gen2ModHost, id: StringName) -> void:
 		_data = GameData.open(host.target_game())
 	if _data == null:
 		return
-	for map: Gen2WorldMap in _data.world_maps():
-		for method: StringName in Gen2ContentOverlay.ENCOUNTER_METHODS:
-			var row: Dictionary = _data.world_encounter(method, map.group, map.number)
-			if not row.is_empty():
-				host.patch_encounter(id, method, map.group, map.number, {
-					"slots": _as_pikachu(row["slots"]),
-				})
+	for site: Dictionary in _data.world_encounter_sites():
+		var row: Dictionary = _data.world_encounter(site["method"], site["group"], site["number"], site["variant"])
+		if not (row.get("slots", []) as Array).is_empty():
+			host.patch_encounter(id, site["method"], site["group"], site["number"], {
+				"slots": _as_pikachu(row["slots"]),
+			}, site["variant"])
 
 
 ## Grass on Gold, Silver and Crystal is a list per time of day; everything else
-## is one flat list.
+## is one flat list. A slot keeps all but its species.
 func _as_pikachu(slots: Array) -> Array:
 	var out: Array = []
 	for slot: Variant in slots:
 		if slot is Array:
 			out.append(_as_pikachu(slot))
 		else:
-			out.append({"species": PIKACHU, "level": int((slot as Dictionary)["level"])})
+			out.append((slot as Dictionary).merged({"species": PIKACHU}, true))
 	return out
 
 
