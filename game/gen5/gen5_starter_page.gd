@@ -283,7 +283,7 @@ func _show_name(on: bool) -> void:
 	_name.visible = on
 	if not on:
 		return
-	var species: int = Gen5StarterMons.SPECIES[_choice]
+	var species: int = Gen5StarterMons.species(data, _choice)
 	_name.fill(0)
 	_ink(_name)
 	var text: String = Gen4Text.filled(_texts[int(_row["texts"][Text.GRASS]) - _choice], {1: data.species(species)["name"]})
