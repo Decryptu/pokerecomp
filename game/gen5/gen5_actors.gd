@@ -91,6 +91,13 @@ func _lay_down(who: Gen5Actor, at: Vector3i) -> void:
 	holes.append(Vector2i(who.tile.x, who.tile.z))
 
 
+func at(square: Vector3i, but: Gen4Object = null) -> Gen4Object: ## `CheckActorVolumeOverGPosition`: big ones have more than one.
+	for who: Gen5Actor in list:
+		if who != but and who.covers(Vector3i(who.tile.x, square.y, who.tile.z), square):
+			return who
+	return null
+
+
 func fill_hole(boulder: Gen5Actor) -> void: ## `SaveActorStrengthRockPosition`: where it is now, for good.
 	var at: Vector3i = boulder.position
 	fallen[_name_of(boulder)] = [at.x, at.y, at.z]
