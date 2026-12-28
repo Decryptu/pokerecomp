@@ -63,6 +63,13 @@ func test_a_leap_lands_on_its_square_and_a_slide_takes_its_frames() -> void:
 	assert_eq(who.grid(), Vector3i(6, 2, 9))
 
 
+func test_variables_choose_sixteen_looks_of_people() -> void:
+	var state := Gen5State.new()
+	var crowd := Gen5Actors.new(state, Gen5FieldGround.new(null, Gen4Matrix.new()), [] as Array[Dictionary], &"black")
+	state.set_variable(0x402F, 31)
+	assert_eq([110, 161, 177, 178].map(crowd.graphics), [110, 161, 31, 178])
+
+
 func test_the_part_of_the_day_follows_the_season() -> void:
 	var clock := Gen5FieldClock.new(PackedByteArray([5, 10, 17, 20, 0, 4, 9, 19, 21, 0, 6, 10, 17, 20, 0, 7, 11, 17, 19, 0]))
 	clock.season = Gen5FieldClock.Season.SUMMER

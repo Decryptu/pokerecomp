@@ -46,12 +46,17 @@ const POWERS: Dictionary[Gen5PassPowers.Effect, String] = {
 	Gen5PassPowers.Effect.LESS_EXP: "experience_power", Gen5PassPowers.Effect.MORE_EXP: "experience_power", Gen5PassPowers.Effect.PRIZE_MONEY: "prize_power",
 	Gen5PassPowers.Effect.CAPTURE: "capture_power", Gen5PassPowers.Effect.BEFRIEND: "friendship_power",
 }
+const FROM_MODS: Array[String] = ["method", "mod_tag", "visible_encounter"]
 const GIVEN_LEVELS := Vector3i(65, 5, 100) ## The least a Pokémon once given away comes back with, how much it has grown, and the most.
 
 
 static func of_field(field: Gen5Field, row: Dictionary) -> Dictionary: ## From the request of [method Gen5FieldBattles.fight].
 	var asked: Dictionary = row["setup"]
 	var own: Dictionary = player(field.data, field.state, place(field))
+	own["zone"] = field.zone
+	for key: String in FROM_MODS:
+		if asked.has(key):
+			own[key] = asked[key]
 	if asked.has("player"):
 		return _hall(field, own, asked)
 	match int(asked["kind"]):
@@ -73,6 +78,7 @@ static func player(data: GameData, state: Gen5State, more: Dictionary = {}) -> D
 		"player": state.party, "player_name": state.player_name, "player_gender": state.gender, "gender": state.gender, "ot_id": state.trainer_id,
 		"badges": state.badge_count(), "money": state.money, "options": state.options, "caught": state.dex_caught.keys(), "random": state.random,
 		"storage_full": state.party.size() >= Gen4State.MOST_PARTY and state.free_box() < 0, "language": Gen4PokedexRecords.ENGLISH,
+		"chatter": Gen5FieldChatot.effect(state),
 	}
 	out.merge(more, true)
 	out["game"] = data.id

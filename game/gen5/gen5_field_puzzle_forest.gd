@@ -121,7 +121,7 @@ func _stand(index: int, who: Array, at: Vector2i) -> void:
 func word_load_entree_forest_mon_name(values: PackedInt32Array) -> void:
 	var who: Array = forest.mon(_slot(values[0]))
 	if not who.is_empty():
-		field.host.names[values[1]] = field.data.gen4_names(&"species_names")[int(who[0])]
+		field.host.names[values[1]] = Gen4Records.species_name(field.data, int(who[0]))
 
 
 func entree_forest_toggle_keep_mon(values: PackedInt32Array) -> int:
@@ -138,7 +138,7 @@ func entree_forest_start_battle(values: PackedInt32Array) -> int: ## Whether it 
 		return 0
 	var level: int = field.files.member(LEVELS)[int(who[0])]
 	var mon: Dictionary = Gen5Mon.create(field.data, int(who[0]), level, field.state.random, {
-		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "hidden_ability": true, "ot_id": field.state.trainer_id,
+		"form": int(who[1]), "gender": int(who[2]), "shiny": Gen5Mon.Shiny.NEVER, "ability_num": 0, "hidden_ability": true, "ot_id": field.state.trainer_id,
 	})
 	var move: int = int(who[3])
 	if move != 0 and move not in mon.moves:

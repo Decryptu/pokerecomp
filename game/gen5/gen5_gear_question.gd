@@ -71,7 +71,7 @@ func step(pad: Gen4Pad) -> void:
 func _wait(pad: Gen4Pad) -> void:
 	_marks += 1
 	if Gen5Layout.family(_page.data.id) == Gen5Layout.SECOND:
-		_windows[0].point_down(_marks / Gen5Printer.ARROW_PACE % Gen5Printer.ARROW_PLACES)
+		_windows[0].cursor(_marks / Gen5Printer.ARROW_PACE % Gen5Printer.ARROW_PLACES)
 	if pad.hit(PokeButton.A) or pad.hit(PokeButton.B) or pad.touched:
 		_page.sound(&"SEQ_SE_MESSAGE")
 		done = true

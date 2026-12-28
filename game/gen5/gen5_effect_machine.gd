@@ -1,8 +1,7 @@
 class_name Gen5EffectMachine
 extends RefCounted
 
-## Plays the scripts of a battle's animations (`btlv_effvm.c`): a move's by its number, the view's own
-## effects from [constant EFFECTS] on. One [method tick] is a sixtieth of a second.
+## Plays the scripts of a battle's animations (`btlv_effvm.c`): a move's by its number, the view's own from [constant EFFECTS] on.
 
 enum Has { TARGET, VARIANT, POWER, SHAKES, CAUGHT, CRITICAL, ITEM } ## What it is played with, as a script's variables have it from [constant GIVEN] on.
 enum Wait { ALL, CAMERA, PARTICLES, FIGHTERS, TRAINERS, BACKCLOTH, GROUNDS, SCENERY, STAGE, COLOURS, SOUNDS, SOUND_1, SOUND_2, SOUND_4, SOUND_3, SOUND_0, CRY, WINDOW, SHIMMER, WAVE }
@@ -94,8 +93,6 @@ func _init(shown: Gen5BattleView) -> void:
 	actors = Gen5EffectActors.new(self)
 	sounds = Gen5EffectSounds.new(self)
 
-
-# --- Its flow -------------------------------------------------------------------------------------------------------
 
 func running() -> bool:
 	return not _script.is_empty()
@@ -407,8 +404,6 @@ func stop() -> void: ## All it had set going.
 	view.backcloth.take_down()
 
 
-# --- Those who fight ------------------------------------------------------------------------------------------------
-
 func ball() -> int:
 	var out: int = view.ball_of(given[Has.ITEM]) if _ball_of < 0 else view.fact(_ball_of, &"ball")
 	return out if out > 0 and out <= LAST_BALL else NONE_BALL
@@ -549,8 +544,6 @@ func _show_boxes(with: PackedInt32Array) -> void:
 	view.move_boxes(with[0], with[1])
 
 
-# --- Trainers -------------------------------------------------------------------------------------------------------
-
 func _set_trainer(with: PackedInt32Array) -> void:
 	view.put_trainer(targets.one(with[1]), _value if with[0] == -1 else with[0], Vector3i(with[2], with[3], with[4]))
 
@@ -569,8 +562,6 @@ func _play_trainer(with: PackedInt32Array) -> void:
 func _remove_trainer(with: PackedInt32Array) -> void:
 	view.remove(with[0])
 
-
-# --- The stage and what hangs behind it ------------------------------------------------------------------------------
 
 func _hang(with: PackedInt32Array) -> void:
 	view.backcloth.show_file(with[0])

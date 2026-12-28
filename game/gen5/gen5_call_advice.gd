@@ -1,8 +1,7 @@
 class_name Gen5CallAdvice
 extends RefCounted
 
-## Which message on the sequels' Xtransceiver tells about a Pokémon: how it evolves (`local_tvt_person_doctor.c`), what its types are
-## weak to (`local_tvt_person_chelen.c`), its friendship and its effort (`local_tvt_person_support.c`).
+## Which message tells of a Pokémon on the sequels' Xtransceiver (`local_tvt_person_doctor.c`, `…_chelen.c`, `…_support.c`).
 
 const TYPES: int = 17
 const OWN_WAYS: Dictionary[int, int] = { ## Species with more than one way to evolve.

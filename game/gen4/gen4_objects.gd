@@ -2,9 +2,8 @@ class_name Gen4Objects
 extends RefCounted
 ## Everybody on the map (`MapObjectManager`): who is there, and their thirtieth of a second.
 
-const FIRST_VAR_GFX: int = 101 ## `OBJ_EVENT_GFX_VAR_0`: sixteen sprites that variables choose.
-const LAST_VAR_GFX: int = 116
 const GFX_VARS: int = 0x4020
+const VAR_GFX_COUNT: int = 16
 const UNSEEN: int = 0x2000 ## `OBJ_EVENT_GFX_INVISIBLE`
 const FOLLOWS: Array[int] = [Gen4ObjectMind.FOLLOW_PLAYER, Gen4ObjectMind.FOLLOW_SCRIPTED, Gen4ObjectMind.COPY_SCRIPTED, Gen4ObjectMind.FOLLOW_PARTNER] ## Moved after everybody else.
 const SINKS: Dictionary[int, int] = { ## `MapObject_SinkIntoTerrain`, in units.
@@ -75,7 +74,12 @@ func partner_of(who: Gen4Object) -> Gen4Object: ## The other half of a pair of t
 
 
 func graphics(gfx: int) -> int: ## `MapObject_GetFieldSystemGraphicsID`
-	return _state.variable(GFX_VARS + gfx - FIRST_VAR_GFX) if gfx >= FIRST_VAR_GFX and gfx <= LAST_VAR_GFX else gfx
+	var number: int = gfx - _first_var_gfx()
+	return _state.variable(GFX_VARS + number) if number >= 0 and number < VAR_GFX_COUNT else gfx
+
+
+func _first_var_gfx() -> int: ## `OBJ_EVENT_GFX_VAR_0`: sixteen sprites that variables choose.
+	return 101
 
 
 ## Brings in a header's people and lets go of another's (`sub_0206184C`, `sub_020620C4`).

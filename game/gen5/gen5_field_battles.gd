@@ -49,7 +49,7 @@ func trainers(how: Dictionary) -> void:
 		"kind": Kind.TRAINER, "foes": foes, "ally": how.get("ally", 0),
 		"stronger": _field.funfest.stronger() if how.flags & STRONGER != 0 else 0, "keeps_on": how.flags & ALWAYS_BACK != 0,
 		"traded": (_field.state.extra.get("given_away", {}) as Dictionary).get(str(how.traded), {}) if how.has("traded") else {},
-		"level_difference": Gen5Keys.level_difference(_field.state, _field.header),
+		"level_difference": Gen5Keys.level_difference(_field.state, _field.header), "mod_tag": how.get("mod_tag", &""),
 	})
 
 
@@ -67,11 +67,12 @@ static func _wanted(flags: int) -> Dictionary: ## `EventWildBattleCall_CreateSta
 	return out
 
 
-func show_catching() -> void:
+func show_catching(foe: Vector2i = Vector2i.ZERO) -> void: ## [param foe] is another species and its level.
 	var both: Array = []
-	for row: Array in SHOWN:
+	for row: Array in [SHOWN[0], SHOWN[1] if foe.x == 0 else [foe.x, foe.y, []]]:
 		var mon: Dictionary = Gen5Mon.create(_field.data, row[0], row[1], _field.state.random)
-		mon.merge({"moves": [], "pp": [], "pp_ups": []}, true)
+		if not (row[2] as Array).is_empty():
+			mon.merge({"moves": [], "pp": [], "pp_ups": []}, true)
 		for move: int in row[2]:
 			Gen5Mon.add_move(_field.data, mon, move)
 		both.append(mon)
@@ -83,8 +84,7 @@ func fight(setup: Dictionary) -> void:
 	_field.crowd.set_paused(true)
 	setup.merge({"party": _field.state.party, "zone": _field.zone, "season": _field.season(), "day_part": _field.day_part(), "weather": _field.weather})
 	_field.ask({"kind": "battle", "setup": setup, "leaves": true}, func(answer: Variant) -> void:
-		results = answer if answer is Dictionary else {}
-		_take_in()
+		take_in(answer if answer is Dictionary else {})
 		_count(setup)
 		if setup.kind == Kind.WILD:
 			_field.roamers.after_battle(setup, _result())
@@ -92,7 +92,10 @@ func fight(setup: Dictionary) -> void:
 		_busy = false)
 
 
-func _take_in() -> void: ## What the battle changed besides the party itself.
+func take_in(answer: Dictionary) -> void: ## What the battle changed besides the party itself, once: before anyone evolves, where a page shows that.
+	if is_same(answer, results):
+		return
+	results = answer
 	var state: Gen4State = _field.state
 	state.money = clampi(state.money + int(results.get("money", 0)), 0, Gen5State.MOST_MONEY)
 	for mon: Dictionary in results.get("met", []):
@@ -114,7 +117,7 @@ func _count(setup: Dictionary) -> void: ## `records` has what the battle itself 
 		ids.clear()
 	elif kind == Kind.WILD:
 		ids.append(Gen5Counts.Id.WILD)
-		if setup.get("phenomenon", false):
+		if setup.get("phenomenon", false) and not setup.get("fishing", false):
 			ids.append(Gen5Counts.Id.PHENOMENA)
 		if _result() == Result.FOE_FLED:
 			ids.append(Gen5Counts.Id.FLED_FROM)

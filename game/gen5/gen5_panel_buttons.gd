@@ -1,8 +1,7 @@
 class_name Gen5PanelButtons
 extends RefCounted
 
-## The buttons of one screen of a battle's touch panel (`btlv_scd.c`): where the pen meets each, the
-## colours that light up with it, and where the pad leads a cursor from one to the next.
+## The buttons of one screen of a battle's touch panel (`btlv_scd.c`): their places, their colours and the pad's way between them.
 
 enum Way { UP, DOWN, LEFT, RIGHT }
 enum Reach { CHOSEN, OWN_CHOSEN, ALLY, FOE, AROUND, FOES_AROUND, PARTY, USER, ALL, RANDOM_FOE, FIELD, FOE_SIDE, OWN_SIDE, DEPENDS } ## `MOVE_TARGET_*`
@@ -82,6 +81,14 @@ static func command(later: bool) -> Gen5PanelButtons: ## [param later]: there is
 	return out
 
 
+static func dreamt() -> Gen5PanelButtons: ## The bag, or leaving a Pokémon of the Entree Forest.
+	var out := Gen5PanelButtons.new()
+	for index: int in 2:
+		out._add(COMMANDS[[BAG, RUN][index]], COMMAND_ROWS[[BAG, RUN][index]])
+		out._stop(index, [NOWHERE, NOWHERE, 0 if index == 1 else NOWHERE, 1 if index == 0 else NOWHERE])
+	return out
+
+
 static func moves(more: Array[int], struggle: bool = false, shift: bool = false) -> Gen5PanelButtons: ## [param more] has which of the last buttons are there.
 	var out := Gen5PanelButtons.new()
 	for index: int in MOVES.size():
@@ -113,8 +120,6 @@ static func answers(can_cancel: bool) -> Gen5PanelButtons:
 	out.back = 1 if can_cancel else NOWHERE
 	return out
 
-
-# --- Targets ---------------------------------------------------------------------------------------------------------
 
 static func in_order(count: int) -> Array[int]: ## The battlers of two sides of [param count] as they are seen, foes first, each side from the left.
 	var out: Array[int] = []

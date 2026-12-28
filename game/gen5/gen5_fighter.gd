@@ -1,9 +1,7 @@
 class_name Gen5Fighter
 extends MeshInstance3D
 
-## A Pokémon or a trainer on the stage of a battle (`view_multi_cell_sprite.c`): a [Gen5Puppet] at a
-## place, with its shadow, what the effects do to it and the little it does by itself. Places and
-## sizes are in 4096ths, times in sixtieths of a second.
+## A Pokémon or a trainer on a battle's stage (`view_multi_cell_sprite.c`), with its shadow. In 4096ths and sixtieths of a second.
 
 enum Task { PLACE, SIZE_OFFSET, SIZE, SHADOW, TURN, ALPHA, MOSAIC, BLINK }
 enum Way { GO_HOME = 5, BE_HOME = 6 } ## Beside those of [Gen5Drift].
@@ -150,8 +148,6 @@ func settle(at_home: Vector3i, seen: int, deep: int) -> void: ## [param seen] is
 func near() -> bool: ## On the player's side.
 	return stand & 1 == 0
 
-
-# --- What the effects do ------------------------------------------------------------------------------------------
 
 func busy() -> bool:
 	return _fade.running or not _tasks.is_empty()
@@ -300,8 +296,6 @@ func shade_with(shades: PackedByteArray) -> void: ## The colours of every shadow
 	_shadow_paint.set_shader_parameter(&"colours", Gen5Fade.vectors(shades, 16))
 
 
-# --- What it does by itself ----------------------------------------------------------------------------------------
-
 func tick() -> void: ## One sixtieth of a second.
 	for task: int in _tasks.keys():
 		var running: Callable = _tasks[task]
@@ -382,8 +376,6 @@ func wake() -> void: ## An effect begins, for one.
 		puppet.rest(false)
 	_rest = -1
 
-
-# --- How it is seen --------------------------------------------------------------------------------------------------
 
 func draw(sight: Projection, view: Transform3D) -> void:
 	if not visible:

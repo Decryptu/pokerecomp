@@ -102,7 +102,7 @@ func _stage() -> void:
 
 func _count(mon: Dictionary) -> void:
 	var won: bool = show.finish()
-	Gen5Mon.adjust_friendship(field.data, mon, Gen5Mon.Friendship.CONTEST_WIN, field.header.label, state.random)
+	Gen5Mon.adjust_friendship(field.data, mon, Gen5Mon.Friendship.CONTEST_WIN, field.header.label, state.random, field.powers.friendship())
 	Gen5Counts.add(field.family, state, SHOWS)
 	if won:
 		Gen5Counts.add(field.family, state, BEST_SHOWS)

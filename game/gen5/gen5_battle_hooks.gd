@@ -177,7 +177,7 @@ func wake_item(mon: Gen5Battler) -> void:
 
 
 func add_move(mon: Gen5Battler, number: int, sub_priority: int) -> bool:
-	var answers: Dictionary = Gen5MoveRules.of(number)
+	var answers: Dictionary = Gen5MoveScripts.rules(data, number)
 	if answers.is_empty() or hook_of(OF_MOVE, mon.id, number) != null or hooks_of(OF_MOVE, mon.id).size() >= MOVE_HOOKS:
 		return false
 	add_hook(OF_MOVE, number, mon.id, answers, 0, sub_priority)

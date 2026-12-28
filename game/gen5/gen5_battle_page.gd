@@ -1,8 +1,7 @@
 class_name Gen5BattlePage
 extends Gen4Page
 
-## A battle of Generation 5 on both screens: runs [Gen5Battle] to its next question, plays each of its rows to
-## the end (`client.c`) and hands the question to the touch panel. Everything goes by sixtieths of a second.
+## A battle of Generation 5 on both screens (`client.c`): plays each row of a [Gen5Battle], and has the touch panel answer its questions.
 
 const TICKS: int = 2 ## In a step.
 const HITS: Array[StringName] = [&"SEQ_SE_KOUKA_M", &"SEQ_SE_KOUKA_M", &"SEQ_SE_KOUKA_H", &"SEQ_SE_KOUKA_L"] ## By how strong it was: a weak point is 2.
@@ -31,12 +30,14 @@ const TRAINER_OUT: int = 0x271
 const SWAPPED_AFTER: int = 8 ## Ticks between the two banners of abilities that change hands.
 const DARK_STEPS: int = 8
 const QUIET_TICKS: int = 30
+const DIRECTED: int = 30 ## Ticks between the director's words and the player's turn.
 
 var state: Gen4State
 var battle: Gen5Battle
 var view: Gen5BattleView
 var staging: Gen5BattleStaging
 var panel: Gen5BattlePanel
+var mods: Gen5BattleMods
 var _entrance: Gen5BattleEntrance
 var _rows: Array[Dictionary] = []
 var _ticked: int = 0
@@ -59,6 +60,7 @@ func _init(game_data: GameData, with: Gen4State, setup: Dictionary) -> void:
 	staging = Gen5BattleStaging.new(view)
 	panel = Gen5BattlePanel.new(self)
 	_entrance = Gen5BattleEntrance.new(self)
+	mods = Gen5BattleMods.new(self)
 	for surface: Gen4Surface in [top, bottom]:
 		surface.brightness = WHITE if setup.get("white", false) else DARK
 
@@ -71,6 +73,7 @@ func step(pad: Gen4Pad) -> void:
 		_tick(pad)
 		pad = _still_pad
 	_ticked = 0
+	mods.draw(battle.request)
 	view.draw()
 
 
@@ -97,10 +100,16 @@ func _play() -> void:
 		if battle.over or not _rows.is_empty() and not panel.stays(battle.request):
 			await panel.rest()
 		while not _rows.is_empty():
-			await _show(_rows.pop_front())
+			await _show(_next())
 		if not battle.request.is_empty():
 			battle.answer(await panel.ask(battle.request))
 	_leave()
+
+
+func _next() -> Dictionary:
+	var row: Dictionary = _rows.pop_front()
+	_rows = mods.hear(row) + _rows
+	return row
 
 
 func _show(row: Dictionary) -> void:
@@ -120,8 +129,6 @@ func _leave() -> void:
 	else:
 		leave(battle.results, DARK, DARK_STEPS)
 
-
-# --- What the rows wait for ------------------------------------------------------------------------------------------
 
 func place(battler: int) -> int: ## Its position in the view.
 	return battler if battler < 0 or battle.style == Gen5Arena.Style.SINGLE else battler + Gen5BattleStaging.FIRST
@@ -173,8 +180,6 @@ func _with_scenes() -> bool: ## The option: only what cannot be told without one
 	return int(battle.setup.get("options", {}).get("battle_scene", 0)) == 0
 
 
-# --- The rows --------------------------------------------------------------------------------------------------------
-
 func _play_message(row: Dictionary) -> void:
 	await tell(row["text"], int(row.get("frames", PATIENCE)), int(row.get("sound", 0)))
 	while playing(&"fanfare"):
@@ -191,7 +196,7 @@ func _play_animation(row: Dictionary) -> void:
 	if row.has("hits") and int(row.get("hit", 0)) == 0:
 		await effect(HITS_BEGIN, from, to)
 	await hide_words()
-	await effect(row["move"], from, to, {Gen5EffectMachine.Has.VARIANT: int(row["index"])})
+	await effect(int(data.move(row["move"]).get("animation", row["move"])), from, to, {Gen5EffectMachine.Has.VARIANT: int(row["index"])})
 
 
 func _play_hits_over(row: Dictionary) -> void:
@@ -242,7 +247,7 @@ func _play_confusion_hit(row: Dictionary) -> void: ## Its HP come right after.
 	view.blow(position, true)
 	sound(HITS[0])
 	if not _rows.is_empty() and _rows[0]["kind"] == "hp":
-		_move_hp(_rows.pop_front())
+		_move_hp(_next())
 	await still()
 
 
@@ -458,6 +463,28 @@ func _play_music(row: Dictionary) -> void: ## The ball of one just caught has wa
 
 func _play_bag(row: Dictionary) -> void:
 	Gen4Bag.remove(data, state, row["item"], -int(row["change"]))
+
+
+func _play_take(row: Dictionary) -> void: ## The director speaks right after.
+	view.takes.clap(row["turn"])
+	while view.takes.busy():
+		await view.stepped
+	await _show(_rows.pop_front())
+	await wait(DIRECTED)
+	view.takes.count(row["limit"], row["turn"])
+
+
+func _play_place(row: Dictionary) -> void:
+	var fade: Gen5Fade = view.arena.fades[1]
+	await _fade_through(fade, 0, Gen5Fade.WHOLE)
+	view.arena.change_scenery(row["background"])
+	await _fade_through(fade, Gen5Fade.WHOLE, 0)
+
+
+func _fade_through(fade: Gen5Fade, from: int, to: int) -> void:
+	fade.start(from, to, 0, Vector3i.ZERO)
+	while fade.running:
+		await view.stepped
 
 
 func _play_blackout(_row: Dictionary) -> void:

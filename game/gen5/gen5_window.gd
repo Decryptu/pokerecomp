@@ -18,9 +18,9 @@ const TAIL_FROM: int = 8 ## Columns between the frame's corner and the gap.
 const CHECKER: int = 7 ## The member that a fossil or a painting is told of on, and its colours.
 const CHECKER_COLOURS: int = 2
 const ARROW: int = 11
+const CURSOR: Array[String] = ["2222222221", "1222222211", "0122222110", "0012221100", "0001211000", "0000110000"] ## `app_keycursor`
+const CURSOR_AT := Vector2i(11, 8)
 const CLEAR: int = -1
-const POINTER_AT := Vector2i(11, 8)
-const POINTER_SIZE := Vector2i(10, 8)
 const DIAL_SIZE := Vector2i(16, 16)
 const DIAL_FRAME: int = 17 ## Vertical blanks.
 const GLOW := Vector2i(16, 4) ## `G2_SetBlendAlpha`, in sixteenths: how much of the window and of what is behind it.
@@ -162,28 +162,39 @@ func checkered(data: GameData) -> void: ## A plaque: the frame is drawn within t
 
 
 func arrow(step: int) -> void: ## [param step] rows up from the bottom right corner; -1 takes it away.
+	_lift_mark()
+	if step >= 0 and _data != null:
+		_put_mark(Vector2i(8, 8 + step), func() -> Image: return Nds2d.tiles_to_image(_characters(ARROW), 1, 0, 1))
+
+
+func cursor(step: int) -> void: ## The same of the pages outside the field, which goes down.
+	_lift_mark()
+	_put_mark(CURSOR_AT - Vector2i(0, step), _cursor)
+
+
+func _lift_mark() -> void:
 	if _under != null:
 		pixels.blit_rect(_under, Rect2i(Vector2i.ZERO, _marked.size), _marked.position)
 		_under = null
 		touch()
-	if step < 0 or _data == null:
-		return
+
+
+func _put_mark(from_corner: Vector2i, drawn: Callable) -> void:
 	if _mark == null:
-		_mark = Nds2d.tiles_to_image(_characters(ARROW), 1)
+		_mark = drawn.call()
 		_mark_mask = mask(_mark)
-	_marked = Rect2i(pixels.get_size() - Vector2i(8, 8 + step), Vector2i(8, 8))
+	_marked = Rect2i(pixels.get_size() - from_corner, _mark.get_size())
 	_under = pixels.get_region(_marked)
-	pixels.blit_rect_mask(_mark, _mark_mask, Rect2i(0, 0, 8, 8), _marked.position)
+	pixels.blit_rect_mask(_mark, _mark_mask, Rect2i(Vector2i.ZERO, _marked.size), _marked.position)
 	touch()
 
 
-func point_down(step: int) -> void: ## The larger arrow in the same corner, by how far down it is; -1 takes it away.
-	var corner: Vector2i = pixels.get_size() - POINTER_AT
-	fill_rect(Rect2i(corner, POINTER_SIZE), paper)
-	for line: int in POINTER_SIZE.x / 2 if step >= 0 else 0:
-		var last: int = POINTER_SIZE.x - 1 - line
-		fill_rect(Rect2i(corner + Vector2i(line, line + step), Vector2i(last - line + 1, 1)), ink)
-		fill_rect(Rect2i(corner + Vector2i(line + mini(line, 1), line + step), Vector2i(maxi(last - line - mini(line, 1) * 2, 0), 1)), shadow)
+static func _cursor() -> Image:
+	var dots := PackedByteArray()
+	for row: String in CURSOR:
+		for dot: String in row:
+			dots.append(int(dot))
+	return Image.create_from_data(CURSOR[0].length(), CURSOR.size(), false, Image.FORMAT_R8, dots)
 
 
 func dial(step: int) -> void: ## The turning mark in the same corner; -1 takes it away.

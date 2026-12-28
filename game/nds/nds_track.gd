@@ -1,8 +1,7 @@
 class_name NdsTrack
 extends RefCounted
 
-## What steps through one of [method Nds2d.frames]' sequences, as `NNSG2dAnimController` does with
-## times in 4096ths of a frame.
+## What steps through one of [method Nds2d.frames]' sequences, as `NNSG2dAnimController` does with times in 4096ths of a frame.
 
 const ONE: int = 4096
 const FORWARD_LOOP: int = 2 ## `NNSG2dAnimationPlayMode`.

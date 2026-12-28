@@ -27,6 +27,10 @@ static func own(data: GameData) -> Array: ## The cartridge's, for [method GameDa
 	return WHO.map(func(species: int) -> Dictionary: return {"species": species, "level": LEVEL}) if Gen5Layout.family(data.id) == Gen5Layout.FIRST else []
 
 
+func slots() -> int: ## How many may wander.
+	return WHO.size() if _field.family == Gen5Layout.FIRST else 0
+
+
 func mood(which: int) -> Mood:
 	return int((memory.get(str(which), {}) as Dictionary).get("mood", Mood.ASLEEP)) as Mood
 
@@ -115,6 +119,8 @@ func _mon(row: Dictionary, first: int) -> Dictionary:
 
 
 func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: ## `MOVE_POKEMON_HandleBattleResult`, of one in the wild.
+	if setup.get("double", false):
+		return
 	if not setup.has("roaming"):
 		if _field.below(100) < STIRRED:
 			move()
@@ -127,4 +133,5 @@ func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: #
 		row.mood = Mood.CAUGHT
 	elif result in [Gen5FieldBattles.Result.VICTORY, Gen5FieldBattles.Result.DRAW] and row.hp == 0:
 		row.mood = Mood.BEATEN
-	move()
+	else:
+		move()

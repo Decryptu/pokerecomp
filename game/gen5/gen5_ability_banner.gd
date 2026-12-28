@@ -1,8 +1,7 @@
 class_name Gen5AbilityBanner
 extends Gen4Window
 
-## The banner that tells an ability at work: it slides in on its owner's side, then its text comes a
-## column at a time (`btlv_scu.c`).
+## The banner that tells an ability at work (`btlv_scu.c`).
 
 enum Phase { HIDDEN, SLIDES, WRITES, FLASHES, SOUNDS, COARSER, FINER, SHOWN }
 const TILES := Vector2i(18, 4)

@@ -38,6 +38,7 @@ func black_out() -> void: ## To where the party was healed last.
 	await _field.ask({"kind": "screen", "screen": "defeat"})
 	var to: Dictionary = Gen5Refuges.way_to(_field.files, refuge())
 	_field.memory["way_out"] = _field.fly_place(Gen5Refuges.row(_field.files, refuge()).town)
+	_field.crowd.forget_boulders(_field.family)
 	_field.player.change(0)
 	_field.pair.part()
 	_field.voices.clear()

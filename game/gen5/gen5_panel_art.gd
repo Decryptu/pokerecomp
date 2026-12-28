@@ -1,9 +1,7 @@
 class_name Gen5PanelArt
 extends RefCounted
 
-## The graphics of the touch panel in a battle of Generation 5 (`btlv_input.c`): a Poké Ball that opens
-## and closes, the buttons that rise in it, the frame around them, a row of small balls for either party
-## and the console's own bar. Everything goes by sixtieths of a second.
+## The graphics of a battle's touch panel (`btlv_input.c`): the Poké Ball, the buttons in it, their frame and the parties' small balls.
 
 signal stepped
 
@@ -21,6 +19,7 @@ const TEXT_ROW: int = 13
 const BAR_ROW: int = 15
 const BALL_ROWS: int = 0x3
 const TYPE_ROW: int = 8 ## Of the sprites' colours.
+const SHOOT: int = 134 ## Members between a graphic and the one for a shoot of Pokéstar Studios.
 const DARK := Vector3i(2, 2, 2)
 const DIM: int = 12
 const WORDS_AREA := Rect2i(0, 4, 32, 12)
@@ -58,6 +57,7 @@ var _surface: Gen4Surface
 var _files: Gen4Files
 var _sequel: bool
 var _font: Gen4Font
+var _dressed: int = 0
 var _moving: int = 0
 var _fades: Array[Array] = [] ## `[Gen5Fade, whether of the sprites]`
 var _whole := PackedByteArray() ## As the file has them.
@@ -67,18 +67,19 @@ var _balls: Array[Array] = [[], []]
 var _badge: Array[Gen4Sprite] = []
 
 
-func _init(surface: Gen4Surface, data: GameData) -> void:
+func _init(surface: Gen4Surface, data: GameData, shoot: bool = false) -> void:
 	_surface = surface
+	_dressed = SHOOT if shoot else 0
 	_files = data.gen4_files()
 	_sequel = Gen5Layout.family(data.id) == Gen5Layout.SECOND
 	_font = Gen5Font.of(data)
 	var colours: int = COLOURS[0 if data.id == &"black2" else 1]
-	surface.colours.put(Nds2d.palette(_file(colours)), 0, BAR_ROW * Gen4Palette.ROW)
+	surface.colours.put(Nds2d.palette(_file(colours + _dressed)), 0, BAR_ROW * Gen4Palette.ROW)
 	surface.sprite_colours.put(Nds2d.palette(_file(CELL_COLOURS)))
 	Gen5Common.load_colours(data, surface.sprite_colours, Gen5Common.Icons.TYPE, TYPE_ROW)
 	for number: int in [BUTTONS, FRAME, WORDS, BALL]:
 		surface.set_priority(number, 0 if number == WORDS else 1)
-	var tiles: PackedByteArray = Nds2d.characters(_file(TILES))["pixels"]
+	var tiles: PackedByteArray = Nds2d.characters(_file(TILES + _dressed))["pixels"]
 	for number: int in [BUTTONS, FRAME]:
 		surface.layer(number).resize(64, 64)
 		surface.layer(number).put_tiles(tiles)
@@ -108,8 +109,8 @@ func _make_ball() -> void:
 	ball.resize(64, 64)
 	ball.shown = Rect2i(0, 0, MIDDLE * 2, MIDDLE * 2)
 	ball.step = 0
-	ball.put_tiles(Nds2d.characters(_file(BALL_ART.x))["pixels"])
-	ball.copy_map(Nds2d.screen(_file(BALL_ART.y))["entries"], ball.size.x, Rect2i(Vector2i.ZERO, ball.size), Vector2i.ZERO) # Row by row, as one that turns is.
+	ball.put_tiles(Nds2d.characters(_file(BALL_ART.x + _dressed))["pixels"])
+	ball.copy_map(Nds2d.screen(_file(BALL_ART.y + _dressed))["entries"], ball.size.x, Rect2i(Vector2i.ZERO, ball.size), Vector2i.ZERO) # Row by row, as one that turns is.
 
 
 func set_row(row: int, colours: PackedByteArray) -> void: ## What fades begin from, besides.
@@ -126,15 +127,13 @@ func shade_row(row: int, sixteenths: int) -> void:
 	set_row(row, Gen5Fade.blended(_whole.slice(row * Gen4Palette.ROW * 4, (row + 1) * Gen4Palette.ROW * 4), Vector3i.ZERO, sixteenths))
 
 
-# --- The backgrounds -------------------------------------------------------------------------------------------------
-
 func show_map(number: int, member: int) -> void:
-	var map: Dictionary = Nds2d.screen(_file(member))
+	var map: Dictionary = Nds2d.screen(_file(member + _dressed))
 	_surface.layer(number).put_map(map["entries"], map["width"])
 
 
 func outline(member: int) -> void: ## Of who can be a target, on the half of the buttons where the moves were.
-	var map: Dictionary = Nds2d.screen(_file(member))
+	var map: Dictionary = Nds2d.screen(_file(member + _dressed))
 	_surface.layer(BUTTONS).copy_map(map["entries"], map["width"], Rect2i(0, 0, 32, 14), Vector2i(32, 2))
 
 
@@ -218,8 +217,6 @@ func pierce(on: bool) -> void: ## The four places of the moves open or close.
 	_moving -= 1
 
 
-# --- Colours ---------------------------------------------------------------------------------------------------------
-
 func fade(rows: int, from: int, to: int, wait_for: int = 0, colour := Vector3i.ZERO, sprites: bool = false) -> Gen5Fade:
 	_fades = _fades.filter(func(row: Array) -> bool: return (row[0] as Gen5Fade).running)
 	var out := Gen5Fade.new(_show_fade.bind(rows, sprites), Gen5Fade.PALETTES)
@@ -251,8 +248,6 @@ func flash(rows: int, sprites: bool = false, left: int = 0) -> void: ## The butt
 func light(on: bool) -> void: ## The ball, while something is asked.
 	fade(BALL_ROWS, DIM if on else 0, 0 if on else DIM, 1, DARK)
 
-
-# --- Sprites ---------------------------------------------------------------------------------------------------------
 
 func show_balls(side: int, balls: Array) -> void: ## 0 for none, 1 for one that is well, 2 for one that has fainted and 3 for one that ails.
 	for index: int in BALLS:

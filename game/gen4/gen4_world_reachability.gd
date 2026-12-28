@@ -56,8 +56,14 @@ func _read_maps() -> void:
 	for number: int in _data.map_count():
 		var header: Dictionary = _data.world_map_header(0, number)
 		if not header.is_empty():
-			_maps[number] = {"header": header, "events": Gen4Events.parse(files.member(&"zone_event", header["events"]))}
-	_ground = Gen4WorldGround.new(files, Gen4Layout.family(_data.id), _maps)
+			_maps[number] = {"header": header}
+	_ground = _new_ground(files)
+	for number: int in _maps:
+		_maps[number]["events"] = _ground.events(files, number)
+
+
+func _new_ground(files: Gen4Files) -> Gen4WorldGround:
+	return Gen4WorldGround.new(files, Gen4Layout.family(_data.id), _maps)
 
 
 ## A label is `{base, count, gates, blocks: Vector2i to the regions of a block, with the first node of them}`.
