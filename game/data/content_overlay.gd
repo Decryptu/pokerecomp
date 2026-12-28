@@ -60,6 +60,7 @@ const TABLE_KINDS: Array[StringName] = [
 const ENCOUNTER_METHODS: Array[StringName] = [
 	&"grass", &"surf", &"swarm_grass", &"swarm_water",
 	&"land", &"rock_smash", &"old_rod", &"good_rod", &"super_rod", # Generation 3's, beside `surf`.
+	&"dark_grass", &"rustling_grass", &"rippling_water", &"rippling_rod", # Generation 5's, whose variants are the seasons.
 ]
 
 ## Every cartridge content number is one byte in all three games, so anything

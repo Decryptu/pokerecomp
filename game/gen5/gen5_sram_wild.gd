@@ -68,8 +68,8 @@ func _send_out(row: Dictionary, which: int, at: int) -> void:
 	_block.fields(row, ROAMING, at)
 	_block.put(at + IVS_AT, 4, packed)
 	_block.put(at, 2, Gen5FieldRoamers.ROUTES[int(row["at"])] if int(row["at"]) < Gen5FieldRoamers.ROUTES.size() else NO_ZONE)
-	_block.put(at + 0xC, 2, Gen5FieldRoamers.WHO[which])
-	_block.put(at + 0x10, 1, Gen5FieldRoamers.LEVEL)
+	_block.put(at + 0xC, 2, row.get("species", Gen5FieldRoamers.WHO[which]))
+	_block.put(at + 0x10, 1, row.get("level", Gen5FieldRoamers.LEVEL))
 	_block.put(at + 0x12, 2, 0x101)
 
 
