@@ -31,6 +31,7 @@ const TRAINER_OUT: int = 0x271
 const SWAPPED_AFTER: int = 8 ## Ticks between the two banners of abilities that change hands.
 const DARK_STEPS: int = 8
 const QUIET_TICKS: int = 30
+const DIRECTED: int = 30 ## Ticks between the director's words and the player's turn.
 
 var state: Gen4State
 var battle: Gen5Battle
@@ -458,6 +459,28 @@ func _play_music(row: Dictionary) -> void: ## The ball of one just caught has wa
 
 func _play_bag(row: Dictionary) -> void:
 	Gen4Bag.remove(data, state, row["item"], -int(row["change"]))
+
+
+func _play_take(row: Dictionary) -> void: ## The director speaks right after.
+	view.takes.clap(row["turn"])
+	while view.takes.busy():
+		await view.stepped
+	await _show(_rows.pop_front())
+	await wait(DIRECTED)
+	view.takes.count(row["limit"], row["turn"])
+
+
+func _play_place(row: Dictionary) -> void:
+	var fade: Gen5Fade = view.arena.fades[1]
+	await _fade_through(fade, 0, Gen5Fade.WHOLE)
+	view.arena.change_scenery(row["background"])
+	await _fade_through(fade, Gen5Fade.WHOLE, 0)
+
+
+func _fade_through(fade: Gen5Fade, from: int, to: int) -> void:
+	fade.start(from, to, 0, Vector3i.ZERO)
+	while fade.running:
+		await view.stepped
 
 
 func _play_blackout(_row: Dictionary) -> void:

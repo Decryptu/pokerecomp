@@ -14,6 +14,9 @@ const SECOND: Dictionary[StringName, int] = {&"terrains": 20, &"variants": 8, &"
 const RUNS: Array[Array] = [[432, 270], [420, 305], [383, 258], [361, 268], [353, 267]] ## Of the sequels' battle graphics, and how many fewer come before them in Black and White.
 const FILES: int = 4 ## A model and its animations.
 const NOWHERE: int = 0xFF
+const SET := Vector2i(0x14, 27) ## The scenery and the ground of a shoot of Pokéstar Studios,
+const FILMED: int = 0x15 ## and the scenery of a finished film without another.
+const LOOKS: Array[int] = [0, 4, 5, 6, 7] ## `FIELD_PARAM_VARIANTS`
 const TURNING: Array[int] = [353, 354] ## The ground of a rotation battle and its turn,
 const TURNING_AT: Array[int] = [10, -15]
 const SHADOW_COLOURS: int = 355
@@ -68,7 +71,7 @@ var _shades: PackedByteArray
 
 
 ## [param place]: `background` and `terrain` as the field gives them, `season`, `variant` for the scenery's own special forms, and `light`, a colour
-## of five bits a part where the place's own light shows.
+## of five bits a part where the place's own light shows. With `film`, a shoot's or a finished film's, all that is another, `scenery` as [method change_scenery] has it.
 func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	style = battle_style
 	_files = data.gen4_files()
@@ -78,6 +81,8 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	add_child(camera)
 	var row: Dictionary = place_row(_files, _sequel, int(place.get("background", 0)), int(place.get("terrain", 0)))
 	var season: int = int(place.get("season", 0)) if row["seasonal"] else 0
+	if place.has("film"):
+		row.merge({"stage": SET.y, "field": FILMED if place["film"].get("shown", false) else SET.x}, true)
 	_light(place.get("light", Gen4TitleView.WHITE), place.has("light") and bool(row["lit"]))
 	_scenery = _stand_up(_field_files(int(place.get("scenery", row["field"])), int(place.get("variant", season))))
 	for side: int in 2:
@@ -85,7 +90,12 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 		body.place.position = Vector3(0, 0, TURNING_AT[side] if style == Style.ROTATION else GROUND_AT[side] / float(NdsFixed.ONE))
 		body.place.scale = Vector3.ONE * GROUND_SIZE[style]
 		_grounds.append(body)
-	fades = [Gen5Fade.new(_tint.bind(_grounds)), Gen5Fade.new(_tint.bind([_scenery] as Array[Gen4ModelBody]))]
+	fades = [Gen5Fade.new(_tint.bind(_grounds)), Gen5Fade.new(_tint_scenery)]
+
+
+func change_scenery(number: int) -> void: ## `BattleViewField_Reload`, where [param number] has which of its looks in its second byte.
+	_scenery.place.queue_free()
+	_scenery = _stand_up(_field_files(number & 0xFF, LOOKS[number >> 8]))
 
 
 static func member(sequel: bool, number: int) -> int: ## Of the battle's graphics, named as in the sequels.
@@ -236,6 +246,10 @@ func tick() -> void:
 	for fade: Gen5Fade in fades:
 		fade.tick()
 	camera.tick()
+
+
+func _tint_scenery(fade: Gen5Fade) -> void:
+	_tint(fade, [_scenery])
 
 
 static func _tint(fade: Gen5Fade, bodies: Array[Gen4ModelBody]) -> void:

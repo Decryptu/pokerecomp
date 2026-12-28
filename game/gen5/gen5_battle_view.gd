@@ -31,6 +31,7 @@ var boxes: Gen5BattleBoxes
 var talk: Gen5BattleTalk
 var growth: Gen5GrowthWindow
 var banners: Array[Gen5AbilityBanner] = []
+var takes: Gen5Takes ## Of a shoot.
 var facts: Array[Dictionary] = [] ## By position: species, form, weight, shiny, floats, of_n, famous, ball, substitute, status, weak, physical.
 var trainer_classes: Array[int] = [0, 0, 0, 0]
 var multi: bool = false
@@ -64,6 +65,9 @@ func _init(shown_on: Gen4Page, style: int, place: Dictionary) -> void:
 	growth = Gen5GrowthWindow.new(page)
 	for side: int in 2:
 		banners.append(Gen5AbilityBanner.new(page, side))
+	calm = place.has("film")
+	if calm and not place["film"].get("shown", false):
+		takes = Gen5Takes.new(page)
 
 
 # --- Who is there ---------------------------------------------------------------------------------------------------
@@ -326,6 +330,8 @@ func tick(pad: Gen4Pad) -> void: ## A sixtieth of a second, in the order the gam
 	talk.tick(pad)
 	for banner: Gen5AbilityBanner in banners:
 		banner.tick()
+	if takes != null:
+		takes.tick()
 	machine.emitters.tick()
 	machine.tick()
 	_step_idle()
