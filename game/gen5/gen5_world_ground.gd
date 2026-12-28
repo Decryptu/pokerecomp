@@ -128,9 +128,9 @@ func _tell(levels: Array[Vector2i], at: int, behaviours: PackedByteArray, kinds:
 		kinds[at] |= APART
 
 
-static func _crossed(square: int) -> bool: ## On foot or by water, whose edges are leapt over.
+static func _crossed(square: int) -> bool: ## On foot, over a boulder in its hole, or by water, whose edges are leapt over.
 	var what: int = Gen5FieldTiles.kind(square)
-	return what in Gen5FieldTiles.SURF_EDGES or not Gen5FieldTiles.shut(square) and not Gen5FieldTiles.LEDGES.has(what)
+	return what in Gen5FieldTiles.SURF_EDGES or what == Gen5FieldTiles.HOLE or not Gen5FieldTiles.shut(square) and not Gen5FieldTiles.LEDGES.has(what)
 
 
 static func _behaviour(what: int) -> int:
@@ -145,6 +145,8 @@ static func _square_kind(square: int) -> int:
 	var what: int = Gen5FieldTiles.kind(square)
 	if what == Gen5FieldTiles.WATERFALL:
 		return FALL | APART
+	if what == Gen5FieldTiles.HOLE:
+		return NEEDS.find(Gen4FieldMoves.Id.STRENGTH) | APART
 	if Gen5FieldTiles.has(square, Gen5FieldTiles.Flag.WATER) or what in Gen5FieldTiles.SURF_EDGES:
 		return WATER
 	return PLAIN | APART if Gen5FieldTiles.SHUT_SIDES.any(func(side: Array) -> bool: return side.has(what)) else PLAIN

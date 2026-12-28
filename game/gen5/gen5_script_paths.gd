@@ -25,7 +25,10 @@ const SAME: Dictionary[String, Array] = { ## Generation 4's name, and which oper
 	"word_item_name_with_article": ["buffer_item_name"], "word_mon_species": ["buffer_species_name_from_var"],
 	"word_mon_species_with_article": ["buffer_species_name_from_var"], "cry_play": ["play_cry"],
 }
-const LASTING: Array[String] = ["obj_init_npc_tile", "actor_walk_route", "dex_give_national", "call_diving", "elevator_set_table_ptr", "map_change_rail", "map_change_warp_rail", "reserve_script"]
+const LASTING: Array[String] = [
+	"obj_init_npc_tile", "actor_walk_route", "dex_give_national", "call_diving", "elevator_set_table_ptr", "map_change_rail", "map_change_warp_rail", "reserve_script",
+	"call_league_lift_warp", "hidden_hollow_call_warp_in",
+]
 const PUSHES: Dictionary[String, StringName] = {"push": &"value", "push_value": &"var", "push_flag": &"flag"}
 const ASKS_ITEM: Array[String] = ["item_check_amount", "item_get_count"]
 const NINTENDOS: Array[String] = ["mystery_gifts", "dream_world_items", "memory_link_check_flag", "memory_link_get_var", "is_one_shot_dr_obtained", "is_one_shot_dr_obtained_02_f2"]

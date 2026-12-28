@@ -61,6 +61,15 @@ func _read_later(scripts: Dictionary) -> void:
 		_read(root)
 
 
+func _roots(number: int, header: Dictionary, events: Gen4Events) -> Array[Dictionary]:
+	var out: Array[Dictionary] = super(number, header, events)
+	if Gen5FieldPuzzle.number_of(_data.gen4_files(), number) >= 0: # A zone's machinery starts the rest.
+		for script: int in range(1, NdsScript.entries(_paths.member(header["scripts"])).size() + 1):
+			if not out.any(func(root: Dictionary) -> bool: return root["script"] == script):
+				_note(out, header, script, {"map": Vector2i(0, number), "kind": &"sign", "conds": []})
+	return out
+
+
 func _read(root: Dictionary) -> void:
 	var setters: int = _story.setters.size()
 	var links: int = _story.links.size()
@@ -121,6 +130,8 @@ func _read_way(root: Dictionary, node: Dictionary) -> void:
 		"floors":
 			for at: int in range(0, values.size(), 3):
 				_add_link(root, conds, PackedInt32Array([_zone(values[at]), values[at + 1], values[at + 2]]))
+		"call_league_lift_warp": _add_link(root, conds, PackedInt32Array([Gen5FieldPuzzleStatue.BELOW, Gen5FieldPuzzleLift.STANDS.x, Gen5FieldPuzzleLift.STANDS.z]))
+		"hidden_hollow_call_warp_in": _add_link(root, conds, PackedInt32Array([Gen5Grottoes.ZONE, Gen5Grottoes.ARRIVAL.x, Gen5Grottoes.ARRIVAL.z]))
 		"call_diving" when values[0] != 0: _add_link(root, conds, PackedInt32Array([Gen5FieldChanges.BAY, Gen4Matrix.NO_LAND, 0]))
 		_: super(root, node)
 
