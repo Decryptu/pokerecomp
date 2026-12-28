@@ -39,5 +39,6 @@ func move(row: Dictionary, image: NdsSramImage, data: GameData, writing: bool) -
 		Gen5SramTown.new(parts).run(row)
 		if parts.later:
 			Gen5SramAvenue.new(parts).run(row["extra"])
+			Gen5SramMemories.new(parts).run(row["extra"])
 		parts.close()
 	return refusal

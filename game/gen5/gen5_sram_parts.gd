@@ -42,6 +42,14 @@ func beside(which: Gen5SramBeside.Which, size: int) -> Gen5SramBeside:
 	return Gen5SramBeside.new(_image, block("trainer"), family, which, size)
 
 
+func outside(at: int, size: int) -> PackedByteArray: ## Of the flash behind both copies of the journey.
+	return _image.raw.slice(at, at + size)
+
+
+func put_outside(at: int, bytes: PackedByteArray) -> void:
+	_image.raw = _image.raw.slice(0, at) + bytes + _image.raw.slice(at + bytes.size())
+
+
 func close() -> void: ## What was written goes into the image.
 	for name: String in _open:
 		_image.blocks[int(_open[name].get_meta(&"number"))] = _open[name].bytes

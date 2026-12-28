@@ -139,7 +139,7 @@ func _team(block: Gen5SramBlock, at: int) -> Dictionary:
 	for place: int in MEMBERS:
 		if block.peek(at + place * MEMBER, 2) != 0:
 			var mon: Dictionary = {}
-			_member(block, mon, at + place * MEMBER)
+			member(block, mon, at + place * MEMBER)
 			team.append(mon)
 	return {"date": [2000 + block.peek(at + DATE_AT, 2), block.bytes[at + DATE_AT + 2], block.bytes[at + DATE_AT + 3]], "team": team}
 
@@ -148,16 +148,16 @@ func _enter(block: Gen5SramBlock, at: int, team: Dictionary) -> void:
 	for index: int in MEMBERS * MEMBER:
 		block.bytes[at + index] = 0
 	for place: int in team["team"].size():
-		_member(block, team["team"][place], at + place * MEMBER)
+		member(block, team["team"][place], at + place * MEMBER)
 	block.put(at + DATE_AT, 2, int(team["date"][0]) % 100)
 	block.put(at + DATE_AT + 2, 1, int(team["date"][1]))
 	block.put(at + DATE_AT + 3, 1, int(team["date"][2]))
 
 
-func _member(block: Gen5SramBlock, mon: Dictionary, at: int) -> void:
+static func member(block: Gen5SramBlock, mon: Dictionary, at: int) -> void:
 	block.fields(mon, MEMBER_FIELDS, at)
 	block.bits(mon, "form", at + 3, 0, 6, 1)
-	var sex: Dictionary = {"sex": Gen5Mon.gender_of(_parts.data, int(mon["species"]), int(mon["personality"]))}
+	var sex: Dictionary = {"sex": Gen5Mon.gender_of(block.data, int(mon["species"]), int(mon["personality"]))}
 	block.bits(sex, "sex", at + 3, 6, 2, 1)
 	block.text(mon, "nickname", at + NICKNAME_AT, NICKNAME)
 	block.text(mon, "ot_name", at + TRAINER_AT, TRAINER)

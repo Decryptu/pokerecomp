@@ -148,7 +148,9 @@ func _after_more(result: Dictionary) -> void:
 
 func _link() -> void:
 	var field: Gen5Field = _screen().field
-	_open(Gen5LinkPage.new(field.data, field.state, field.zone, int(field.header["parent"])), _more)
+	var page := Gen5UnovaLinkPage.new(field.data, field.state, field.zone, int(field.header["parent"]))
+	page.around = _screen().page.session().peers
+	_open(page, _more)
 
 
 func _hand_to(entry: Dictionary) -> void: ## A mod's own row that opens no page.

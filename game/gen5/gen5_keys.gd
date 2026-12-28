@@ -42,6 +42,18 @@ static func win(state: Gen4State, key: Kind) -> void: ## The city's works only i
 			(_record(state)[list] as Array).append(key)
 
 
+static func offered(from: Gen4State, to: Gen4State) -> Array[Kind]: ## `KeySystemKeyState_CanExchange`: those of the city only go to the other version.
+	var out: Array[Kind] = []
+	for key: Kind in Kind.values():
+		if won(from, key) and not usable(to, key) and (key != Kind.CITY or from.game != to.game):
+			out.append(key)
+	return out
+
+
+static func take(state: Gen4State, key: Kind) -> void: ## From another game: it opens its lock, and goes no further.
+	(_record(state)["usable"] as Array).append(key)
+
+
 static func final_key(id: StringName) -> Kind: ## What finishing the story gives.
 	return Kind.CHALLENGE if id == RomRegistry.BLACK2 else Kind.EASY
 

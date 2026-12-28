@@ -14,8 +14,6 @@ const ANSWERS: Dictionary[StringName, Array] = {
 	&"transfer_get_info": [0], &"transfer_call_multiboot_parent": [],
 	&"check_wifi_list_flags": [0], &"wifi_list_operation": [0], &"set_wifi_friend_name_word": [], &"dream_world_items": [0], &"mystery_gifts": [0],
 	&"entralink_add_maps": [], &"entralink_add_actors": [], &"entralink_get_model": [0], &"entralink_get_distance": [0], &"entralink_show_mission": [],
-	&"memory_link_check_flag": [0], &"memory_link_get_var": [0], &"memory_link_is_player_linked": [0], &"word_memory_link_player_name": [],
-	&"memory_link_check_musical": [0], &"memory_link_add_musical_props": [0],
 	&"trial_house_work_init": [], &"trial_house_work_delete": [], &"trial_house_set_download_mode": [], &"trial_house_save_data": [],
 	&"trial_house_download_examination": [0], &"trial_house_get_examination_type": [0], &"trial_house_set_battle_test_rank": [],
 	&"tournament_count_downloads": [0], &"tournament_set_download_slot": [], &"tournament_get_download_slot": [0], &"tournament_show_downloads": [0, 0],
