@@ -15,8 +15,10 @@ const DOLL_FILES: int = 6 ## For each side.
 const ICONS: Dictionary = {Gen5Layout.FIRST: 7, Gen5Layout.SECOND: 8} ## The first icon's member, after what they share.
 const ICON_ROW_EGG: Dictionary = {Gen5Layout.FIRST: 650, Gen5Layout.SECOND: 685}
 const ICON_ROW_FORMS: Dictionary = {Gen5Layout.FIRST: 651, Gen5Layout.SECOND: 686}
-const POKEMON_PIECES: Array[Rect2i] = [Rect2i(-48, -48, 64, 64), Rect2i(16, -48, 32, 64), Rect2i(-48, 16, 64, 32), Rect2i(16, 16, 32, 32)] ## The hardware sprites a still picture is stored as.
-const TRAINER_PIECES: Array[Rect2i] = [Rect2i(-40, -40, 64, 64), Rect2i(24, -40, 16, 64), Rect2i(-40, 24, 32, 16), Rect2i(-8, 24, 32, 16), Rect2i(24, 24, 16, 16)]
+const POKEMON_PIECES: Array[Rect2i] = [Rect2i(-48, -48, 64, 64), Rect2i(16, -48, 32, 64), Rect2i(-48, 16, 64, 32),
+	Rect2i(16, 16, 32, 32)] ## The hardware sprites a still picture is stored as.
+const TRAINER_PIECES: Array[Rect2i] = [Rect2i(-40, -40, 64, 64), Rect2i(24, -40, 16, 64), Rect2i(-40, 24, 32, 16), Rect2i(-8, 24, 32, 16),
+	Rect2i(24, 24, 16, 16)]
 const SPOT_ORDER: Array[int] = [2, 1, 0, 3]
 const STILL_SPOT := Vector2i(22, 16) ## Where Spinda's face is on the still picture;
 const SPOT_FRAMES: int = 40 ## on the sheet it is at the corner, and again so far below with its eyes shut.
@@ -32,20 +34,23 @@ static var _rigs: Dictionary = {}
 
 
 static func rig(data: GameData, mon: Dictionary, back: bool = false) -> Gen5Rig: ## Of a Pokémon record.
-	return rig_of(data, int(mon["species"]), _gender(data, mon), back, _shiny(mon), int(mon.get("form", 0)), int(mon.get("personality", 0)), bool(mon.get("egg", false)))
+	return rig_of(data, int(mon["species"]), _gender(data, mon), back, _shiny(mon), int(mon.get("form", 0)), int(mon.get("personality", 0)),
+		bool(mon.get("egg", false)))
 
 
-static func costumed(data: GameData, mon: Dictionary, back: bool = false) -> Gen5Rig: ## With the marks a Musical's costume hangs on; both pairs have the first's pictures.
+static func costumed(data: GameData, mon: Dictionary, back: bool = false) -> Gen5Rig: ## With the marks a Musical's costume hangs on.
 	var species: int = data.species_like(int(mon["species"]))
 	var form: int = int(mon.get("form", 0)) if species == int(mon["species"]) else 0
 	var first: int = _group(data, species, form, false, Gen5Layout.FIRST) * FILES + (BACK if back else 0)
 	var sheet: int = _sexed(data.gen4_files(), &"musical_poke", first + SHEET, _gender(data, mon))
-	return _kept(data, [&"musical_poke", sheet, _palette(data, species, form, _shiny(mon), false, Gen5Layout.FIRST), 0], func(files: Gen4Files, palette: PackedByteArray) -> Gen5Rig:
+	return _kept(data, [&"musical_poke", sheet, _palette(data, species, form, _shiny(mon), false, Gen5Layout.FIRST), 0],
+		func(files: Gen4Files, palette: PackedByteArray) -> Gen5Rig:
 		return _open(files, &"musical_poke", sheet, first + MOTIONS, palette, true))
 
 
 static func still(data: GameData, mon: Dictionary, back: bool = false) -> Array: ## `[a cell of 96 by 96, colours]` of a Pokémon record.
-	return still_of(data, int(mon["species"]), _gender(data, mon), back, _shiny(mon), int(mon.get("form", 0)), int(mon.get("personality", 0)), bool(mon.get("egg", false)))
+	return still_of(data, int(mon["species"]), _gender(data, mon), back, _shiny(mon), int(mon.get("form", 0)), int(mon.get("personality", 0)),
+		bool(mon.get("egg", false)))
 
 
 static func words(data: GameData, mon: Dictionary) -> PackedByteArray: ## The sixteen colours of both, as a texture takes them.
@@ -61,18 +66,21 @@ static func _gender(data: GameData, mon: Dictionary) -> int:
 	return int(mon.get("gender", 0)) if mon.has("gender") or not mon.has("personality") else Gen4Mon.gender(data, mon)
 
 
-static func rig_of(data: GameData, species: int, gender: int = 0, back: bool = false, shiny: bool = false, form: int = 0, personality: int = 0, egg: bool = false) -> Gen5Rig:
+static func rig_of(data: GameData, species: int, gender: int = 0, back: bool = false, shiny: bool = false, form: int = 0, personality: int = 0,
+		egg: bool = false) -> Gen5Rig:
 	var first: int = _group(data, species, form, egg) * FILES + (BACK if back else 0)
 	var sheet: int = _sexed(data.gen4_files(), &"pokegra", first + SHEET, gender)
 	var spotted: bool = species == SPINDA and not egg and not back
-	return _kept(data, [&"pokegra", sheet, _palette(data, species, form, shiny, egg), personality if spotted else 0], func(files: Gen4Files, palette: PackedByteArray) -> Gen5Rig:
+	return _kept(data, [&"pokegra", sheet, _palette(data, species, form, shiny, egg), personality if spotted else 0],
+		func(files: Gen4Files, palette: PackedByteArray) -> Gen5Rig:
 		var out: Gen5Rig = _open(files, &"pokegra", sheet, first + MOTIONS, palette)
 		if spotted:
 			_spot(files, out.sheet, personality, Vector2i.ZERO, 2)
 		return out)
 
 
-static func still_of(data: GameData, species: int, gender: int = 0, back: bool = false, shiny: bool = false, form: int = 0, personality: int = 0, egg: bool = false) -> Array:
+static func still_of(data: GameData, species: int, gender: int = 0, back: bool = false, shiny: bool = false, form: int = 0, personality: int = 0,
+		egg: bool = false) -> Array:
 	var files: Gen4Files = data.gen4_files()
 	var member: int = _sexed(files, &"pokegra", _group(data, species, form, egg) * FILES + (BACK if back else 0) + STILL, gender)
 	var cells: Gen4Cells = _pieces(files.unpacked(&"pokegra", member), POKEMON_PIECES)
@@ -131,11 +139,12 @@ static func _class_bytes(data: GameData) -> int:
 	return 1 if Gen5Layout.family(data.id) == Gen5Layout.FIRST else 4
 
 
-static func icon(data: GameData, species: int, gender: int = 0, form: int = 0, egg: bool = false) -> Gen4Cells: ## 32 by 32; its sequences are a Pokémon's bounce by its health.
+static func icon(data: GameData, species: int, gender: int = 0, form: int = 0, egg: bool = false) -> Gen4Cells: ## 32 by 32; it bounces by its health.
 	var files: Gen4Files = data.gen4_files()
 	var first: int = ICONS[Gen5Layout.family(data.id)]
 	var group: int = _group(data, species, form, egg)
-	return Gen4Cells.open(files, &"poke_icon", _sexed(files, &"poke_icon", first + (group if egg or species <= LAST_SPECIES else species) * 2, gender), first - 1, first - 2)
+	return Gen4Cells.open(files, &"poke_icon", _sexed(files, &"poke_icon", first + (group if egg or species <= LAST_SPECIES else species) * 2, gender),
+		first - 1, first - 2)
 
 
 static func icon_row(data: GameData, species: int, gender: int = 0, form: int = 0, egg: bool = false) -> int: ## Which of the icons' three palettes.
@@ -156,7 +165,8 @@ static func icon_colours(data: GameData, box: bool = false) -> PackedByteArray: 
 static func footprint(data: GameData, species: int, form: int = 0) -> Gen4Cells: ## 16 by 16, in row 0 of [method footprint_colours].
 	var files: Gen4Files = data.gen4_files()
 	var own: int = FOOTPRINT_FORMS.find(Vector2i(species, form))
-	var picture: PackedByteArray = files.unpacked(&"footprints", own) if own >= 0 and own < files.count(&"footprints") else files.unpacked(&"pokefoot", FOOTPRINT_FIRST + species)
+	var special: bool = own >= 0 and own < files.count(&"footprints")
+	var picture: PackedByteArray = files.unpacked(&"footprints" if special else &"pokefoot", own if special else FOOTPRINT_FIRST + species)
 	return Gen4Cells.from_bytes(picture, files.unpacked(&"pokefoot", 2 if species <= 493 and own >= 0 else 4), files.unpacked(&"pokefoot", 3))
 
 
@@ -200,8 +210,10 @@ static func _open(files: Gen4Files, archive: StringName, sheet: int, motions: in
 	var parts: PackedByteArray = files.unpacked(archive, sheet)
 	if parts.is_empty(): # Of a mod: only a still.
 		var one: bool = archive == &"pokegra"
-		return Gen5Rig.whole(_pieces(files.unpacked(archive, sheet - (SHEET if one else TRAINER_SHEET)), POKEMON_PIECES if one else TRAINER_PIECES).image(0), palette)
-	return Gen5Rig.from_bytes(parts, files.unpacked(archive, motions), files.unpacked(archive, motions + 1), files.unpacked(archive, motions + 2), files.unpacked(archive, motions + 3), palette, marked)
+		return Gen5Rig.whole(_pieces(files.unpacked(archive, sheet - (SHEET if one else TRAINER_SHEET)), POKEMON_PIECES if one else TRAINER_PIECES).image(0),
+			palette)
+	return Gen5Rig.from_bytes(parts, files.unpacked(archive, motions), files.unpacked(archive, motions + 1), files.unpacked(archive, motions + 2),
+		files.unpacked(archive, motions + 3), palette, marked)
 
 
 static func _kept(data: GameData, key: Array, make: Callable) -> Gen5Rig: ## `[archive, sheet, palette, spots]`.
@@ -230,7 +242,7 @@ static func _pieces(file: PackedByteArray, pieces: Array[Rect2i]) -> Gen4Cells:
 	return out
 
 
-static func _spot(files: Gen4Files, on: Image, personality: int, corner: Vector2i, frames: int) -> void: ## Spinda's four spots, each moved by a byte of the personality.
+static func _spot(files: Gen4Files, on: Image, personality: int, corner: Vector2i, frames: int) -> void: ## Spinda's four, each moved by a byte.
 	var table: PackedByteArray = Gen5Tables.of(files, &"spinda_spots")
 	var at: int = 0
 	for spot: int in SPOT_ORDER:

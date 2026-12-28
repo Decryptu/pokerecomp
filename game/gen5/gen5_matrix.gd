@@ -45,6 +45,11 @@ static func of(files: Gen4Files, number: int, season: int, white: bool, state: G
 	return out
 
 
+static func changes(files: Gen4Files, number: int) -> bool:
+	var rows: PackedByteArray = files.member(&"map_replace", 0)
+	return range(0, rows.size() - ROW + 1, ROW).any(func(at: int) -> bool: return rows.decode_u16(at) == number and rows[at + 3] >= FIRST_EVENT)
+
+
 static func _choice(condition: int, season: int, white: bool, state: Gen4State) -> int:
 	match condition:
 		0:

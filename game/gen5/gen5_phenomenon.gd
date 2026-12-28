@@ -115,7 +115,8 @@ func _look_for_one() -> void: ## `UpdatePhenomenon`
 	if found.is_empty():
 		return
 	var chosen: Dictionary = found[_field.below(found.size())]
-	if _occupied(chosen.at, null):
+	var on := Vector3i(Gen4FieldGround.centre(chosen.at.x), chosen.height, Gen4FieldGround.centre(chosen.at.z))
+	if _field.funfest.places.lies_at(on) or _occupied(chosen.at, null):
 		return
 	_steps = 0
 	spot = chosen

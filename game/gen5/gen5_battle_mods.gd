@@ -113,7 +113,7 @@ func snapshot(asked: Dictionary) -> Dictionary:
 	var player: Gen5Battler = _battle.holder(own)
 	var foe: int = _foe_of(own)
 	var enemy: Gen5Battler = _battle.holder(foe)
-	if player == null or enemy == null:
+	if player == null or enemy == null or page.panel == null:
 		return {"ready": false, "generation": RomRegistry.GEN5, "grid": GRID}
 	var stage: String = page.panel.stage()
 	var move_rows: Array = _moves(asked, enemy.types) if stage == "move" and asked.has("moves") else []

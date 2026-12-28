@@ -32,7 +32,8 @@ func _init(over: Gen5BattlePartyScreen) -> void:
 
 func _load_colours(colours: Gen4Palette) -> void:
 	colours.put(Gen5Pics.icon_colours(data), Row.ICONS * Gen4Palette.ROW)
-	for row: Array in [[Gen5Common.Icons.TYPE, Row.TYPES], [Gen5Common.Icons.STATUS, Row.STATUS], [Gen5Common.Icons.HELD, Row.HELD], [Gen5Common.Icons.HP, HP_ROW]]:
+	for row: Array in [[Gen5Common.Icons.TYPE, Row.TYPES], [Gen5Common.Icons.STATUS, Row.STATUS], [Gen5Common.Icons.HELD, Row.HELD],
+		[Gen5Common.Icons.HP, HP_ROW]]:
 		Gen5Common.load_colours(data, colours, row[0], row[1])
 
 

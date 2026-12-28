@@ -1,11 +1,17 @@
 class_name Gen5SramGear
 extends RefCounted
-## The Y button's list, the player's sentences and, in the sequels, the Pass Powers and the Funfest Missions of a Generation 5 save.
+## The C-Gear, the Y button's list, the player's sentences and, in the sequels, the Pass Powers and the Funfest Missions of a Generation 5 save.
 
 const SHORTCUTS_AT: int = 0x5C
 const SHORTCUTS: int = 36
 const NO_SHORTCUT: int = 0xFF
 const SENTENCES: int = 5 ## The first greets, and no script asks for it.
+const GEAR: Dictionary[StringName, Dictionary] = {
+	Gen5Layout.FIRST: {"owned": 0x27, "skin": 0x28, "shown": 0x29}, Gen5Layout.SECOND: {"shown": 0x2E, "owned": 0x2F, "skin": 0x33},
+}
+const ARRANGED: Dictionary[StringName, Dictionary] = { ## Where the tiles, the panels and the marks are.
+	Gen5Layout.FIRST: {"board": 0}, Gen5Layout.SECOND: {"panels": 0x28, "marks": 0x30},
+}
 const GEAR_NAME_AT: int = 0x80
 const GEAR_NAME: int = 9
 const POWERS_AT: int = 0x1A0
@@ -29,6 +35,7 @@ func _init(parts: Gen5SramParts) -> void:
 
 func run(row: Dictionary) -> void:
 	var extra: Dictionary = row["extra"]
+	_gear(extra.get_or_add(Gen5Gear.RECORD, {}), extra.get(Gen5Gear.ON, false))
 	if _parts.later:
 		_shortcuts(extra, _parts.block("c_gear"), SHORTCUTS_AT, SHORTCUTS, NO_SHORTCUT)
 		_sentences(extra, _parts.block("c_gear"))
@@ -38,6 +45,21 @@ func run(row: Dictionary) -> void:
 	else:
 		_shortcuts(extra, _parts.block("shortcuts"), 0, Gen5Shortcuts.FIRST_COUNT, Gen5Shortcuts.FIRST_COUNT) # Which also marks an empty place.
 		_sentences(extra, _parts.block("greetings"))
+
+
+func _gear(kept: Dictionary, on: bool) -> void:
+	if _writing:
+		kept = kept.merged({"owned": on, "shown": false})
+	var block: Gen5SramBlock = _parts.block("c_gear")
+	var places: Dictionary = GEAR[_parts.family]
+	block.switch(kept, "owned", places.owned, 0, 1)
+	block.switch(kept, "shown", places.shown, 0, 1)
+	block.fields(kept, {"skin": [places.skin, 1]}, 0)
+	var fresh: Dictionary = {"board": Gen5Gear.new_board(), "panels": [0, 0, 0, 0, 0, 0], "marks": Gen5Gear.MARKS}
+	for name: String in ARRANGED[_parts.family]:
+		if _writing and not kept.has(name):
+			kept = kept.merged({name: fresh[name]})
+		block.numbers(kept, name, ARRANGED[_parts.family][name], (fresh[name] as Array).size())
 
 
 func _shortcuts(extra: Dictionary, block: Gen5SramBlock, at: int, many: int, none: int) -> void:

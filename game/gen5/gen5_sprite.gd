@@ -8,7 +8,7 @@ const CORNERS: Array[int] = [0, 1, 2, 0, 2, 3]
 var puppet: Gen5Puppet
 
 
-static func on(surface: Gen4Surface, rig: Gen5Rig, at: Vector2i, priority: int = 0, order: int = 0) -> Gen5Sprite: ## Standing where its shadow would be, not about its middle.
+static func on(surface: Gen4Surface, rig: Gen5Rig, at: Vector2i, priority: int = 0, order: int = 0) -> Gen5Sprite: ## Standing where its shadow would be.
 	var out := Gen5Sprite.new()
 	out.show_rig(rig)
 	out.position = at
@@ -58,7 +58,8 @@ func put_on(item: CanvasItem, lie: Transform2D) -> void: ## In the pose it has n
 	for index: int in texels.size():
 		texels[index] /= sheet
 	RenderingServer.canvas_item_add_triangle_array(
-		item.get_canvas_item(), order, lie * puppet.points, PackedColorArray([Color.WHITE]), texels, PackedInt32Array(), PackedFloat32Array(), puppet.rig.texture().get_rid()
+		item.get_canvas_item(), order, lie * puppet.points, PackedColorArray([Color.WHITE]), texels, PackedInt32Array(), PackedFloat32Array(),
+		puppet.rig.texture().get_rid()
 	)
 
 

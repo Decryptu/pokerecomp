@@ -4,12 +4,14 @@ extends RefCounted
 ## The boxes of everyone in a battle, by position, and the balls of the parties before it.
 
 enum Move { AWAY, BACK, FAR, NEAR } ## What an animation's command does with them,
-const WHOSE: Array[Gen5EffectTargets.Who] = [Gen5EffectTargets.Who.PLAYERS, Gen5EffectTargets.Who.ENEMIES, Gen5EffectTargets.Who.ALL, Gen5EffectTargets.Who.ATTACKER,
+const WHOSE: Array[Gen5EffectTargets.Who] = [Gen5EffectTargets.Who.PLAYERS, Gen5EffectTargets.Who.ENEMIES, Gen5EffectTargets.Who.ALL,
+	Gen5EffectTargets.Who.ATTACKER,
 	Gen5EffectTargets.Who.DEFENDER] ## and to whose.
 const EXP_SOUND: StringName = &"SEQ_SE_EXP"
 
 var boxes: Array[Gen5BattleBox] = []
 var gauges: Array[Gen5BallGauge] = [null, null]
+var unseen: bool = false ## In a finished film.
 var _page: Gen4Page
 
 
@@ -70,7 +72,10 @@ func in_danger() -> bool: ## One of the player's is in red.
 
 func show_balls(side: int, balls: Array) -> void:
 	hide_balls(side)
-	gauges[side] = Gen5BallGauge.new(_page, side, balls, _sound)
+	if unseen:
+		_sound(Gen5BallGauge.BEGINS)
+	else:
+		gauges[side] = Gen5BallGauge.new(_page, side, balls, _sound)
 
 
 func hide_balls(side: int) -> void:

@@ -61,18 +61,36 @@ func _lay_moves(rows: PackedByteArray, from: int, amount: int) -> void:
 
 
 static func _stock(data: GameData, state: Gen5State, counter: int) -> Array[int]:
-	var files: Gen4Files = data.gen4_files()
+	var lists: Array = _lists(data.id, counter)
+	if lists.is_empty():
+		return []
+	var level: int = 0
+	if counter == Counter.BADGES:
+		level = BY_BADGES[state.badge_count()]
+	elif lists.size() > 1:
+		var feats: Dictionary = state.extra.get("feats", {})
+		level = LEVELS.rfind_custom(func(from: int) -> bool: return int(feats.get("white_power" if counter >= Counter.FIRST_CITY else "black_power", 0)) >= from)
+	return _list(data.gen4_files(), data.id, lists[level])
+
+
+static func _lists(id: StringName, counter: int) -> Array: ## Those a counter has in turn, none for one that sells otherwise.
+	if counter == Counter.BADGES:
+		return range(PLAIN)
 	if TUTORS.has(counter) or counter == Counter.POINTS or counter == Counter.POINT_MACHINES:
 		return []
-	var list: int = counter + PLAIN
-	if counter == Counter.BADGES:
-		list = BY_BADGES[state.badge_count()]
-	elif Gen5Layout.family(data.id) == Gen5Layout.SECOND and counter >= Counter.FIRST_SPECIAL:
-		var feats: Dictionary = state.extra.get("feats", {})
-		var city: bool = counter >= Counter.FIRST_CITY
-		var level: int = LEVELS.rfind_custom(func(from: int) -> bool: return int(feats.get("white_power" if city else "black_power", 0)) >= from)
-		list = (CITY_LISTS + (counter - Counter.FIRST_CITY) * LEVELS.size() if city else SPECIAL_LISTS + (counter - Counter.FIRST_SPECIAL) * LEVELS.size()) + level
-	return _list(files, data.id, list)
+	if Gen5Layout.family(id) == Gen5Layout.FIRST or counter < Counter.FIRST_SPECIAL:
+		return [counter + PLAIN]
+	var first: int = CITY_LISTS + (counter - Counter.FIRST_CITY) * LEVELS.size() if counter >= Counter.FIRST_CITY else SPECIAL_LISTS + (counter - Counter.FIRST_SPECIAL) * LEVELS.size()
+	return range(first, first + LEVELS.size())
+
+
+static func shelf(files: Gen4Files, id: StringName, counter: int) -> Array[int]: ## Whatever a counter ever has.
+	var out: Array[int] = []
+	for list: int in _lists(id, counter):
+		for item: int in _list(files, id, list):
+			if not out.has(item):
+				out.append(item)
+	return out
 
 
 static func _list(files: Gen4Files, id: StringName, list: int) -> Array[int]:
