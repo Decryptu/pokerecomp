@@ -80,6 +80,10 @@ func zone_of(which: int) -> int: ## -1 for one that is nowhere.
 	return ROUTES[int(memory[str(which)].at)] if mood(which) == Mood.AWAKE and int(memory[str(which)].at) < NOWHERE else -1
 
 
+func any_awake() -> bool:
+	return range(WHO.size()).any(func(which: int) -> bool: return mood(which) == Mood.AWAKE)
+
+
 func storm_in(zone: int) -> int: ## The weather of theirs, or -1.
 	for which: int in WHO.size():
 		if zone_of(which) == zone:
@@ -115,6 +119,8 @@ func _mon(row: Dictionary, first: int) -> Dictionary:
 
 
 func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: ## `MOVE_POKEMON_HandleBattleResult`, of one in the wild.
+	if setup.get("double", false):
+		return
 	if not setup.has("roaming"):
 		if _field.below(100) < STIRRED:
 			move()
@@ -127,4 +133,5 @@ func after_battle(setup: Dictionary, result: Gen5FieldBattles.Result) -> void: #
 		row.mood = Mood.CAUGHT
 	elif result in [Gen5FieldBattles.Result.VICTORY, Gen5FieldBattles.Result.DRAW] and row.hp == 0:
 		row.mood = Mood.BEATEN
-	move()
+	else:
+		move()

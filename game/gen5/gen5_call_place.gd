@@ -1,8 +1,7 @@
 class_name Gen5CallPlace
 extends RefCounted
 
-## Where someone is who is seen on the sequels' Xtransceiver (`local_tvt_calldata.c`): the picture for a zone, by what a battle there
-## would be fought on, and what falls from its sky.
+## Where someone on the sequels' Xtransceiver is (`local_tvt_calldata.c`): the picture for a zone, and what falls from its sky.
 
 const GRASS: int = 3
 const PICTURES: Dictionary[int, Array] = { ## The backgrounds of battles that each stands for; the others are [constant GRASS].

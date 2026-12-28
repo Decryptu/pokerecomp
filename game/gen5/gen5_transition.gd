@@ -1,8 +1,7 @@
 class_name Gen5Transition
 extends Gen4TransitionEffect
 
-## What Unova shows between the field and a battle (`enceff_data.c`): two white flashes, then something made of the screen's picture. A [method step] is a
-## frame of the field, in which its fades go two steps.
+## What Unova shows between the field and a battle (`enceff_data.c`). A [method step] is a frame of the field, two steps of its fades.
 
 enum Kind { MODEL, CUT_IN, CELLS, COLUMNS, SPREAD, RIPPLE, DARK_RIPPLE }
 

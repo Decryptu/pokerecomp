@@ -23,6 +23,7 @@ var _looks: Gen5ActorLooks
 var _motions: Gen5ActorMotions
 var _wide := Vector2i.ONE ## Rings of blocks each way.
 var _wraps: bool = false
+var _whole: bool = false ## Holds all its blocks, wherever the player is.
 var _season: int = 0
 var _fogs: Dictionary = {} ## The weather's fog, before the light colours it.
 var _hazy: bool = false
@@ -86,6 +87,7 @@ func open_field(field: Gen5Field) -> void:
 	matrix = field.ground.matrix
 	_take_type(header.type)
 	_begin_atlas()
+	atlas.deepen_fog()
 	atlas.tone = FADED if family == Gen5Layout.SECOND and field.zone in Gen5FieldMusic.MEMORIES else Vector3i.ZERO
 	_area = header.area
 	_take_time()
@@ -198,6 +200,7 @@ func _take_type(type: int) -> void: ## How many blocks the cartridge loads each 
 	var at: int = type * Gen5FieldGround.TYPE_ROW
 	span = float(types.decode_s32(at)) / Gen4MapViewCamera.UNITS
 	_wraps = types.decode_u32(at + 12) == 2
+	_whole = types.decode_u32(at + 12) == 0
 	_wide = Vector2i(maxi(types.decode_u16(at + 8) / 2, reach), maxi(types.decode_u16(at + 10) / 2, reach))
 
 
@@ -218,7 +221,7 @@ func _player() -> Vector3:
 
 func _is_near(cell: Vector2i, further: int = 0) -> bool:
 	var away: Vector2i = (cell - _middle).abs()
-	return away.x <= _wide.x + further and away.y <= _wide.y + further
+	return _whole or away.x <= _wide.x + further and away.y <= _wide.y + further
 
 
 func _land_of(cell: Vector2i) -> int:
@@ -244,6 +247,10 @@ func _on(cell: Vector2i) -> Vector2i:
 
 
 func _stream() -> void:
+	if _whole:
+		for index: int in matrix.width * matrix.height:
+			_want(Vector2i(index % matrix.width, index / matrix.width))
+		return
 	for z: int in range(-_wide.y, _wide.y + 1):
 		for x: int in range(-_wide.x, _wide.x + 1):
 			_want(_middle + Vector2i(x, z))

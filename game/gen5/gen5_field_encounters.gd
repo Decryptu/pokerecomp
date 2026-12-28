@@ -10,6 +10,7 @@ const PACES: Array[Vector4i] = [ ## By a table's own rate, less one: how much it
 	Vector4i(2, 18, 7, 8), Vector4i(2, 9, 7, 4), Vector4i(2, 3, 13, 3), Vector4i(1, 12, 7, 3), Vector4i(1, 9, 7, 3), Vector4i(2, 3, 13, 3),
 ]
 const PACE_AT: int = 7
+const VERY_TALL_MORE: int = 10 ## In Black and White, whose chance is the table's own from the second step on.
 const CONTEST_ZONES: Array[int] = [255, 317, 321, 324, 370, 423]
 const SOUND_REPEL: StringName = &"SEQ_SE_SYS_92"
 const N_FLAG: int = 0x98A
@@ -26,6 +27,8 @@ var _steps: int = 0
 var _since: int = 0
 var _rate: int = 1
 var _begun: bool = false
+var _walked: int = 0 ## Since the last battle, in Black and White,
+var _from := Vector3i.ZERO ## and where that was.
 
 
 func _init(field: Gen5Field) -> void:
@@ -39,7 +42,7 @@ func _init(field: Gen5Field) -> void:
 
 func enter_zone() -> void:
 	table = Gen5EncounterTables.table(_field.data, _field.zone, _field.season())
-	phenomenon.cancel()
+	phenomenon.leave()
 	_start_again(_field.player.body.under)
 
 
@@ -64,7 +67,7 @@ func kind_at(square: int, how: How = How.WALKING) -> int: ## `FieldEncounter_Dec
 		return Gen5Wild.Kind.SURF_RARE if how == How.PHENOMENON else Gen5Wild.Kind.SURF
 	if how == How.PHENOMENON:
 		return Gen5Wild.Kind.SHAKING
-	return Gen5Wild.Kind.DARK if Gen5FieldTiles.DARK_GRASS.has(Gen5FieldTiles.kind(square)) else Gen5Wild.Kind.GRASS
+	return Gen5Wild.Kind.DARK if Gen5FieldTiles.for_two(square) else Gen5Wild.Kind.GRASS
 
 
 func _start_again(square: int) -> void:
@@ -114,7 +117,20 @@ func _climb(square: int) -> void:
 		_rate = mini(_rate + how.x, how.z)
 
 
+func _count_step() -> void: ## `FIELD_ENCOUNT_UpdateStepWork`
+	_walked += int(_walked > 0 or _field.player.body.grid() != _from)
+
+
+func _comes(wild: Gen5Wild) -> bool: ## `EncounterSystem_CheckRNGEncounter`, or `FIELD_ENCOUNT_CheckEncountRoll`.
+	if _field.family == Gen5Layout.SECOND:
+		return _steps > _pace_at(wild.kind).w and _field.below(100) <= wild.rate(_rate)
+	var base: int = rate_of(wild.kind) + (VERY_TALL_MORE if Gen5FieldTiles.VERY_TALL.has(Gen5FieldTiles.kind(_field.player.body.under)) else 0)
+	return _walked > 0 and _field.below(100) <= (1 if _walked == 1 else wild.rate(base))
+
+
 func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`: whether a battle begins.
+	if how == How.WALKING:
+		_count_step()
 	if how == How.WALKING and in_sight.is_valid() and not _field.pair.together() and not _field.player.body.rail:
 		var there: Dictionary = in_sight.call(Vector2i(_field.player.body.tile.x, _field.player.body.tile.z))
 		if not there.is_empty():
@@ -124,7 +140,7 @@ func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`
 	if kind < 0 or rate_of(kind) == 0:
 		return false
 	var wild := Gen5Wild.new(_field, table, kind, how != How.WALKING)
-	if how == How.WALKING and (_steps <= _pace_at(kind).w or _field.below(100) > wild.rate(_rate)):
+	if how == How.WALKING and not _comes(wild):
 		return false
 	var setup: Dictionary = {} if how == How.PHENOMENON else _guest(wild)
 	if setup.is_empty():
@@ -133,6 +149,8 @@ func meet(how: How = How.WALKING) -> bool: ## `EventWildBattleCall_CreateRandom`
 		return false
 	setup["phenomenon"] = how == How.PHENOMENON
 	_start_again(_field.player.body.under)
+	_walked = 0
+	_from = _field.player.body.grid()
 	fight(setup)
 	return true
 

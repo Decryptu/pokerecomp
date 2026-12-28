@@ -74,8 +74,8 @@ static func _plain(place: Dictionary) -> Dictionary: ## The square, whatever war
 	return out
 
 
-func _through(to: Dictionary, transition: int, new_season: bool) -> void: ## `EventMapChangeWarp_Callback`
-	var turned: int = _new_season(to) if new_season else -1
+func _through(to: Dictionary, transition: int, may_turn: bool) -> void: ## `EventMapChangeWarp_Callback`
+	var turned: int = new_season(to) if may_turn else -1
 	var from: int = _field.zone
 	_field.crowd.set_paused(true)
 	await _go_out(to, transition, turned >= 0)
@@ -91,7 +91,7 @@ func _arrival_transition(to: Dictionary) -> int:
 	return _field.events.warps[index].transition if index >= 0 and index < _field.events.warps.size() else Gen5Events.Transition.NONE
 
 
-func _new_season(to: Dictionary) -> int: ## The one shown before, or -1 where nothing changes or nobody would see it.
+func new_season(to: Dictionary) -> int: ## The one shown before, or -1 where nothing changes or nobody would see it.
 	var before: int = _field.clock.season
 	return before if _field.clock.calendar() != before and Gen5Area.is_outside(_field.files, _field.header_of(int(to.zone)).area) else -1
 
@@ -262,7 +262,7 @@ func change(kind: StringName, to: Dictionary) -> void: ## [method Gen5Field.chan
 		&"warp_pad":
 			await _through(to, Gen5Events.Transition.PAD, false)
 		&"fake":
-			var turned: int = _new_season(to)
+			var turned: int = new_season(to)
 			await cover(Look.BLACK if turned >= 0 else _look(OUT_LOOKS, from, int(to.zone)))
 			arrive(to)
 			await uncover(Look.SEASON if turned >= 0 else _look(IN_LOOKS, from, _field.zone), turned)

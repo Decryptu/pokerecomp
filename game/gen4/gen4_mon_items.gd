@@ -12,6 +12,7 @@ const LATE_FLAGS: Array[StringName] = [
 	&"pp_up", &"pp_max", &"pp_restore", &"pp_restore_all", &"hp_restore", &"give_hp", &"give_attack", &"give_defense", &"give_speed", &"give_sp_attack", &"give_sp_defense",
 	&"give_friendship_low", &"give_friendship_med", &"give_friendship_high",
 ]
+const UNLIMITED: int = 11 ## Before the friendship's Generation 5 has another: a feather's effort does not stop where a vitamin's does.
 const EVS: Array[StringName] = [&"hp", &"attack", &"defense", &"speed", &"sp_attack", &"sp_defense"]
 const STATUS_BITS: Dictionary = {&"heal_sleep": 7, &"heal_poison": 0xF88, &"heal_burn": 0x10, &"heal_freeze": 0x20, &"heal_paralysis": 0x40}
 const FULL_HP: int = 255
@@ -30,12 +31,13 @@ static func params(data: GameData, item: int) -> Dictionary: ## The item's effec
 	var hex: String = String(row.get("use", ""))
 	if int(row.get("party_use", 0)) != 1 or hex.length() < 36:
 		return {}
-	if not _params.has(hex):
-		_params[hex] = _parse(hex.hex_decode())
-	return _params[hex]
+	var key: String = "%d %s" % [data.generation, hex]
+	if not _params.has(key):
+		_params[key] = _parse(hex.hex_decode(), data.generation == RomRegistry.GEN5)
+	return _params[key]
 
 
-static func _parse(use: PackedByteArray) -> Dictionary:
+static func _parse(use: PackedByteArray, unova: bool) -> Dictionary:
 	var out: Dictionary = {}
 	for bit: int in FLAGS.size():
 		out[FLAGS[bit]] = use.decode_u16(0) >> bit & 1 != 0
@@ -48,7 +50,9 @@ static func _parse(use: PackedByteArray) -> Dictionary:
 	out[&"critical_stages"] = use[4] >> 4 & 3
 	var late: int = use[4] >> 6 | use[5] << 2 | use[6] << 10
 	for bit: int in LATE_FLAGS.size():
-		out[LATE_FLAGS[bit]] = late >> bit & 1 != 0
+		out[LATE_FLAGS[bit]] = late >> (bit + int(unova and bit >= UNLIMITED)) & 1 != 0
+	out[&"unlimited"] = unova and late >> UNLIMITED & 1 != 0
+	out[&"lowers_any"] = unova
 	for stat: int in EVS.size():
 		out[StringName("%s_evs" % EVS[stat])] = use.decode_s8(7 + stat)
 	out[&"hp_restored"] = use[13]
@@ -98,9 +102,13 @@ static func _would_train(mon: Dictionary, does: Dictionary) -> bool:
 			continue
 		var change: int = does[StringName("%s_evs" % EVS[stat])]
 		var now: int = int(mon["evs"][stat])
-		if change > 0 and now < VITAMIN_LIMIT and Gen4Mon.ev_total(mon) < Gen4Mon.MAX_TOTAL_EVS or change < 0 and (now > 0 or _would_befriend(mon, does)):
+		if change > 0 and now < _limit(does, change) and Gen4Mon.ev_total(mon) < Gen4Mon.MAX_TOTAL_EVS or change < 0 and (now > 0 or _would_befriend(mon, does)):
 			return true
 	return false
+
+
+static func _limit(does: Dictionary, change: int) -> int: ## Of one stat's effort; Sinnoh's berries bring down to a vitamin's all that is over.
+	return Gen4Mon.MAX_STAT_EVS if does[&"unlimited"] or change < 0 and does[&"lowers_any"] else VITAMIN_LIMIT
 
 
 static func _tier(mon: Dictionary) -> String:
@@ -120,7 +128,7 @@ static func _takes_pp_up(data: GameData, mon: Dictionary, slot: int) -> bool:
 
 
 ## `Pokemon_ApplyItemEffects`: does it, and says whether anything changed. Evolving is the caller's, with [method Gen4Mon.item_evolution].
-static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, location: int = 0) -> bool:
+static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, location: int = 0, befriend: Callable = Gen4Mon.change_friendship) -> bool:
 	var does: Dictionary = params(data, item)
 	if does.is_empty():
 		return false
@@ -141,7 +149,7 @@ static func use(data: GameData, mon: Dictionary, item: int, slot: int = 0, locat
 	if not applied and not trains and _promises(does):
 		return false
 	if does[StringName("give_friendship_" + _tier(mon))]:
-		var moved: bool = Gen4Mon.change_friendship(data, mon, does[StringName("friendship_" + _tier(mon))], location)
+		var moved: bool = befriend.call(data, mon, does[StringName("friendship_" + _tier(mon))], location)
 		return applied or trains or moved
 	return applied or trains
 
@@ -184,9 +192,9 @@ static func _train(data: GameData, mon: Dictionary, does: Dictionary) -> bool: #
 		var change: int = does[StringName("%s_evs" % EVS[stat])]
 		var now: int = int(mon["evs"][stat])
 		var others: int = Gen4Mon.ev_total(mon) - now
-		if now == 0 and change < 0 or change > 0 and (now >= VITAMIN_LIMIT or now + others >= Gen4Mon.MAX_TOTAL_EVS):
+		if now == 0 and change < 0 or change > 0 and (now >= _limit(does, change) or now + others >= Gen4Mon.MAX_TOTAL_EVS):
 			continue
-		mon["evs"][stat] = mini(clampi(now + change, 0, VITAMIN_LIMIT), Gen4Mon.MAX_TOTAL_EVS - others)
+		mon["evs"][stat] = mini(clampi(now + change, 0, _limit(does, change)), Gen4Mon.MAX_TOTAL_EVS - others)
 		Gen4Mon.calculate_stats(data, mon)
 		applied = true
 	return applied

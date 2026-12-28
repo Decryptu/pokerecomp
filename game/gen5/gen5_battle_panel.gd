@@ -1,8 +1,7 @@
 class_name Gen5BattlePanel
 extends RefCounted
 
-## The touch panel of a battle of Generation 5 (`btlv_input.c`, `btlv_scd.c`): asks what [Gen5Battle]
-## wants to know, by the pen or by a cursor that the pad leads, and rests as a closed Poké Ball.
+## The touch panel of a battle (`btlv_input.c`, `btlv_scd.c`): asks what [Gen5Battle] wants to know, and rests as a closed Poké Ball.
 
 enum Screen { REST, COMMAND, MOVES, TARGET, ANSWERS, TURNS }
 enum Text { PP = 1, PP_LEFT, NAMED }
@@ -11,7 +10,7 @@ const NOWHERE: int = Gen5PanelButtons.NOWHERE
 const COMMANDS: Array[String] = ["fight", "bag", "pokemon", "run"]
 const STRUGGLE: int = 165
 const MAPS := { ## Members of `batt_obj`, as the sequels number them.
-	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
+	"plain": 361, "shift": 362, "later": 364, "later_shift": 365, "bag_or_run": 367, "turns": 368, "moves": 372, "two": 373, "three": 374, "answers": 375, "closing": 378, "opening": 379,
 }
 const NO_MOVE: int = 463
 const MOVE_COLOURS: Array[int] = [464, 470, 473, 471, 472, 476, 475, 477, 479, 465, 466, 468, 467, 469, 478, 474, 480] ## By type.
@@ -88,15 +87,16 @@ var _shown: Array[Screen] = [] ## and on which screens it did.
 var _open_screen: Gen4BattleSubScreen ## The party or the bag, in the panel's place.
 
 
-func _init(page: Gen4Page) -> void:
+func _init(page: Gen4Page) -> void: ## One that shows no battle can only ask for yes or no.
 	_page = page
 	_data = page.data
-	_view = (page as Gen5BattlePage).view
+	var battle := page as Gen5BattlePage
+	_view = battle.view if battle != null else null
 	_dress()
 
 
 func _dress() -> void: ## At rest.
-	art = Gen5PanelArt.new(_page.bottom, _data)
+	art = Gen5PanelArt.new(_page.bottom, _data, _view != null and (_page as Gen5BattlePage).battle.shoot != null)
 	art.hold_ball(Gen5PanelArt.SMALL, Gen5PanelArt.CLOSED_AT)
 	art.let_see(false, false, true)
 	art.fade(Gen5PanelArt.BALL_ROWS, Gen5PanelArt.DIM, Gen5PanelArt.DIM, 0, Gen5PanelArt.DARK)
@@ -140,6 +140,8 @@ func ask(request: Dictionary) -> Dictionary:
 			return await _ask_item(request)
 		"forget_move":
 			return await _ask_forget_move(request)
+		"line":
+			return await _ask_line(request)
 	push_warning("Nothing asks for a %s." % request["kind"])
 	return {}
 
@@ -153,8 +155,6 @@ func close() -> void:
 	Parts.release(self)
 
 
-# --- Questions -------------------------------------------------------------------------------------------------------
-
 func _ask_action(request: Dictionary) -> Dictionary:
 	_later = request.get("can_cancel", false)
 	_forget_other(request)
@@ -163,11 +163,29 @@ func _ask_action(request: Dictionary) -> Dictionary:
 	_view.boxes.sway([_position(_asked)])
 	_view.watch()
 	(_page as Gen5BattlePage).staging.zoom(_position(_asked))
-	await _show_command(bool(request.get("bag", true)))
-	var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
-	buttons.enabled[Gen5PanelButtons.BAG] = request.get("bag", true)
-	var pressed: int = await _choose(buttons)
+	if request.get("dream", false):
+		await _show_dream()
+		return {"action": ["bag", "run"][await _choose(Gen5PanelButtons.dreamt())]}
+	var shoot: Gen5Shoot = (_page as Gen5BattlePage).battle.shoot
+	var pressed: int = Gen5PanelButtons.BAG
+	while pressed == Gen5PanelButtons.BAG:
+		await _show_command(shoot != null or bool(request.get("bag", true)))
+		var buttons: Gen5PanelButtons = Gen5PanelButtons.command(_later)
+		buttons.enabled[Gen5PanelButtons.BAG] = shoot != null or request.get("bag", true)
+		pressed = await _choose(buttons)
+		if shoot == null:
+			break
+		if pressed == Gen5PanelButtons.BAG:
+			await _read_script(shoot)
 	return {"action": "cancel" if _later and pressed == Gen5PanelButtons.RUN else COMMANDS[pressed]}
+
+
+func _read_script(shoot: Gen5Shoot) -> void:
+	await _cover()
+	var screen := Gen5BattleScriptScreen.new(_page, (_page as Gen5BattlePage).state, by_keys)
+	_open_screen = screen
+	await screen.read(shoot, (_page as Gen5BattlePage).battle.clients[1].party.map(func(actor: Gen5Battler) -> Dictionary: return actor.record))
+	await _uncover()
 
 
 func _ask_move(request: Dictionary) -> Dictionary:
@@ -321,6 +339,15 @@ func _ask_forget_move(request: Dictionary) -> Dictionary:
 	return {"slot": slot}
 
 
+func _ask_line(request: Dictionary) -> Dictionary: ## The player's in a scene of a shoot.
+	await _cover()
+	var screen := Gen5BattleLineScreen.new(_page, (_page as Gen5BattlePage).state, by_keys)
+	_open_screen = screen
+	var chosen: int = await screen.pick(request["choices"])
+	await _uncover()
+	return {"choice": chosen}
+
+
 func _position(battler: int) -> int:
 	return (_page as Gen5BattlePage).place(battler)
 
@@ -333,8 +360,6 @@ func _forget_other(request: Dictionary) -> void: ## `ForgetCursorOnPokemonChange
 			_last.erase(Vector2i(_asked, screen))
 		_aimed.erase(_asked)
 
-
-# --- Screens ---------------------------------------------------------------------------------------------------------
 
 func _clear() -> void: ## `ClearScreen`
 	art.words.fill(0)
@@ -386,6 +411,17 @@ func _show_command(bag: bool) -> void:
 	await art.still()
 	art.let_see(true, true, false)
 	_see_icons(true)
+	_screen = Screen.COMMAND
+
+
+func _show_dream() -> void:
+	_clear()
+	_open(MAPS["bag_or_run"], MAPS["answers"])
+	_light_bag(true)
+	art.let_see(true, false, true)
+	art.raise(Vector2i(0, MOVES_SEEN.y))
+	await art.still()
+	art.let_see(true, true, false)
 	_screen = Screen.COMMAND
 
 
@@ -477,8 +513,9 @@ func _show_answers(texts: Array) -> void:
 
 
 func rest() -> void: ## The ball closes, once nothing more is asked.
-	_view.boxes.sway([])
-	_view.stop_idle()
+	if _view != null:
+		_view.boxes.sway([])
+		_view.stop_idle()
 	if _screen == Screen.REST: # The bag and the party leave it so.
 		return
 	var from: Screen = _screen
@@ -507,8 +544,6 @@ func _close_moves(from: Screen) -> void:
 	art.slide(Gen5PanelArt.Slide.COMMAND)
 	await art.still()
 
-
-# --- What is on them -------------------------------------------------------------------------------------------------
 
 func _text(entry: int) -> String:
 	return _data.gen4_names(&"battle_input")[entry]
@@ -599,8 +634,6 @@ func _write_struggle() -> void:
 	art.write(window, _data.gen4_names(&"move_names")[STRUGGLE], Vector2i(STRUGGLE_WORDS.size.x * 4, 8), STRUGGLE_INKS)
 	_sprites.append(window)
 
-
-# --- The pen and the cursor ------------------------------------------------------------------------------------------
 
 func _choose(buttons: Gen5PanelButtons) -> int:
 	if _finger != null:

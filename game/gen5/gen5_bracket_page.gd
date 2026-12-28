@@ -1,8 +1,7 @@
 class_name Gen5BracketPage
 extends Gen5StoryPage
 
-## The eight of a tournament and who beat whom (`world_tournament_list.c`): an announcer presents them before the first round, then
-## tells after each what became of the matches.
+## The eight of a tournament and who beat whom (`world_tournament_list.c`), told by an announcer.
 
 enum Layer { WORDS = 0, LINES = 2, BACK = 3 }
 enum Below { WORDS, FRONT, BACK }

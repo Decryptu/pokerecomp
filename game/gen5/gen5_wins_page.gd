@@ -1,8 +1,7 @@
 class_name Gen5WinsPage
 extends Gen5StoryPage
 
-## How often each cup of the World Tournament was won (`world_tournament_win_record.c`): the player on the top screen, and a list of the
-## cups that are open below. The answer is 1 when X closes it.
+## How often each cup of the World Tournament was won (`world_tournament_win_record.c`). The answer is 1 when X closes it.
 
 enum Below { WORDS, FRONT, ROWS, BACK }
 enum Text { TITLE = 1, TYPES = 3, CUPS = 20, TOTAL = 33, NAME }

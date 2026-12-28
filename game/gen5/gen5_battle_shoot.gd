@@ -55,6 +55,10 @@ func is_shown() -> bool:
 	return bool(_film.get("shown", false))
 
 
+func worded(bank: StringName, entry: int, with: Array, true_names: bool = false) -> Dictionary:
+	return super(&"battle_shoot" if bank == &"battle_plain" and not _film.is_empty() and not is_shown() else bank, entry, with, true_names)
+
+
 func put_question(row: Dictionary, then: Callable) -> void:
 	if shoot == null or not is_shown():
 		super(row, then)

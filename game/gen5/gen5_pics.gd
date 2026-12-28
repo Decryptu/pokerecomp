@@ -1,8 +1,7 @@
 class_name Gen5Pics
 extends RefCounted
 
-## Generation 5's pictures of Pokémon and trainers: which members a form uses (`GetPokemonDataIDBase`,
-## `PokemonParty_GetIconIndex`), as one still picture or as a [Gen5Rig] that moves.
+## Generation 5's pictures of Pokémon and trainers (`GetPokemonDataIDBase`), still or as a [Gen5Rig] that moves.
 
 enum { STILL = 0, SHEET = 2, CELLS = 4, MOTIONS = 5, BODIES = 6, ACTS = 7, INFO = 8, BACK = 9, PALETTE = 18, FILES = 20 } ## A Pokémon's members.
 enum { TRAINER_STILL, TRAINER_SHEET, TRAINER_CELLS, TRAINER_MOTIONS, TRAINER_BODIES, TRAINER_ACTS, TRAINER_INFO, TRAINER_PALETTE, TRAINER_FILES }

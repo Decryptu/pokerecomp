@@ -8,6 +8,7 @@ const GRASS_ON_RAIL := Vector3(0.0, 7.0, -2.0)
 const RIPPLE_AT := Vector3(0.0, -8.0, -5.0) ## From the middle.
 const MUD_RIPPLE_AT := Vector3(0.0, -14.0, -10.0)
 const SPLASH_AT := Vector3(0.0, 0.0, 8.0)
+const EARTH_AT := Vector3(0.0, 1.0, 12.0)
 const DUST_AWAY: float = 6.0 ## Towards the camera.
 const LEAF_TURNS: Array[float] = [-PI / 2.0, PI / 2.0, 0.0, PI]
 const BITING: int = 3 ## So much faster the lure moves.
@@ -22,6 +23,7 @@ const BREATH_TURNS: int = 5 ## Or as often as somebody under water has set off o
 const BREATH_AWAY := Vector2(14.0, 4.0) ## Before the mouth, to the north and else.
 const BREATH_UP: float = 7.0
 const COVER_SOUNDS: Array[StringName] = [&"SEQ_SE_TB_START", &"SEQ_SE_FLD_149", &"SEQ_SE_OCHIBA_01"]
+const SPARK_SOUND: StringName = &"SEQ_SE_FLD_49"
 const SPOT_SOUNDS: Array[StringName] = [ ## By [enum Gen5Phenomenon.Kind].
 	&"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_70", &"SEQ_SE_FLD_73", &"SEQ_SE_FLD_71", &"SEQ_SE_FLD_71", &"SEQ_SE_FLD_72",
 ]
@@ -214,6 +216,8 @@ func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
 		"dust":
 			var yaw: float = _view.turn()
 			_add(row, Gen5MapViewEffect.Sort.DUST, foot + Vector3(sin(yaw) * DUST_AWAY, 1.0, cos(yaw) * DUST_AWAY))
+		"earth":
+			_add(row, Gen5MapViewEffect.Sort.EARTH, foot + EARTH_AT)
 		"splash":
 			if not _live.any(func(old: Gen4MapViewEffect) -> bool: return old.who == who and old.life == Gen4MapViewEffect.Life.CLING):
 				_add(row, Gen5MapViewEffect.Sort.SPLASH, foot + SPLASH_AT, person)
@@ -223,6 +227,8 @@ func _stir(row: Dictionary, person: Gen4MapViewPerson, way: int) -> void:
 		var other when SIMPLE.has(other):
 			var effect: Gen5MapViewEffect = _add(row, SIMPLE[other], _middle(row.x, row.z, foot.y) if other == "leaves" else foot)
 			effect.sprite.rotation.y = LEAF_TURNS[who.facing] if other == "leaves" else 0.0
+			if other == "sparks":
+				_view.sounds.append({"kind": "sound", "id": SPARK_SOUND})
 
 
 func shine(person: Gen4MapViewPerson) -> void: ## A mod's Pokémon, whose colours are its own.

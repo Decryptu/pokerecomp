@@ -34,6 +34,16 @@ func test_a_trigger_comes_before_the_warp_under_it() -> void:
 	here.close()
 
 
+func test_a_warp_pad_leaves_the_player_facing_as_a_variable_says() -> void:
+	var way: int = 0x8021
+	var on: Array = [trigger(WAY_IN, 1, MARK)]
+	var here: Gen5Field = field(cartridge(RomRegistry.BLACK2, [[["player_get_direction", way], ["map_change_warp_pad", YARD, 5, 4, way], ["end"]]], [], events([], [], on)))
+	Gen4FieldTest.walk(here, PokeButton.DOWN, 8)
+	Gen4FieldTest.run(here)
+	assert_eq([here.zone, here.player.body.grid(), here.player.body.facing], [YARD, Vector3i(5, 0, 4), Gen4Object.Way.SOUTH])
+	here.close()
+
+
 func test_a_barrier_is_as_wide_as_its_row_says() -> void:
 	var here: Gen5Field = field(cartridge(RomRegistry.BLACK, [[["end"]]], [], events([person(CLERK, Vector2i(5, 8), 0, Gen5Actors.BARRIER, [3, 1, 0])])))
 	var ends: Dictionary = {}
@@ -84,6 +94,23 @@ func test_a_saved_game_goes_on_on_its_rail() -> void:
 	assert_eq(after.player.body.place, Vector3i(0, 4, 1))
 	here.close()
 	after.close()
+
+
+func test_a_new_day_begins_while_one_plays() -> void:
+	var here: Gen5Field = field(cartridge(RomRegistry.BLACK2, [[["end"]]]))
+	var today: Dictionary = {"year": 2012, "month": 5, "day": 27, "weekday": 0, "hour": 23, "minute": 59, "second": 0}
+	here.clock.now = func() -> Dictionary: return today
+	Gen5Days.catch_up(here)
+	var daily: int = Gen5Days.DAILY_FLAGS[here.family].x
+	here.state.set_flag(daily, true)
+	var seen: Array[bool] = []
+	for hour: int in [23, 0]:
+		today.merge({"day": 28 if hour == 0 else 27, "hour": hour}, true)
+		for frame: int in Gen5Field.CLOCK_EVERY:
+			here.step(Gen4Pad.new())
+		seen.append(here.state.flag(daily))
+	assert_eq(seen, [true, false])
+	here.close()
 
 
 class Machinery:

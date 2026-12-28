@@ -1,8 +1,7 @@
 class_name Gen5CallScreen
 extends RefCounted
 
-## Both screens of an Xtransceiver on which two or four [Gen5CallFace]s are seen (`local_tvt_graphic.c`), and the words of whoever
-## talks. All of them get their next picture at once, when the last of them has it.
+## Both screens of an Xtransceiver with two or four [Gen5CallFace]s (`local_tvt_graphic.c`), who all get their next picture at once.
 
 const ARCHIVE: StringName = &"tvt"
 const NOBODY: int = 0xFF

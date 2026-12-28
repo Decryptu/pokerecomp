@@ -1,8 +1,7 @@
 class_name NdsParticles
 extends RefCounted
 
-## The DS particle library's simulation (`spl_emitter.c`, `spl_emit.c`, `spl_anim.c` and
-## `spl_behavior.c`), one [method step] a frame of the game. [NdsParticleView] draws it.
+## The DS particle library's simulation (`spl_emitter.c`, `spl_behavior.c`), a [method step] a frame; [NdsParticleView] draws it.
 
 const MOST_EMITTERS: int = 20
 const MOST_PARTICLES: int = 200

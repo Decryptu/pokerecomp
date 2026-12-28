@@ -1,8 +1,7 @@
 class_name Gen5TestResultPage
 extends Gen5PlacardPage
 
-## What a Battle Test was worth (`trial_house_award.c`): its kind, the points, a star more for each rank, and who took it, to
-## the jingle of its rank, or none when it is looked at again.
+## What a Battle Test was worth (`trial_house_award.c`): its kind, the points, a star more for each rank, and who took it.
 
 const ARCHIVE: StringName = &"th_award"
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 461, Gen5Layout.SECOND: 661} ## A script's bank.

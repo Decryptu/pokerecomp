@@ -18,6 +18,8 @@ const TAIL_FROM: int = 8 ## Columns between the frame's corner and the gap.
 const CHECKER: int = 7 ## The member that a fossil or a painting is told of on, and its colours.
 const CHECKER_COLOURS: int = 2
 const ARROW: int = 11
+const CURSOR: Array[String] = ["2222222221", "1222222211", "0122222110", "0012221100", "0001211000", "0000110000"] ## `app_keycursor`
+const CURSOR_AT := Vector2i(11, 8)
 const CLEAR: int = -1
 const DIAL_SIZE := Vector2i(16, 16)
 const DIAL_FRAME: int = 17 ## Vertical blanks.
@@ -133,17 +135,20 @@ static func _sign_tile(at: Vector2i, last: Vector2i) -> int:
 func _balloon_tile(at: Vector2i, last: Vector2i) -> int:
 	var parts: Array = BALLOONS[_edge] if _edge != Edge.BUMPY or Gen5Layout.family(_data.id) == Gen5Layout.SECOND else FIRST_BUMPY
 	var flips: int = (Nds2d.FLIP_X if at.x * 2 > last.x else 0) | (Nds2d.FLIP_Y if at.y * 2 > last.y else 0)
-	var level: bool = at.y == 0 or at.y == last.y
-	if level and (at.x == 0 or at.x == last.x):
-		return int(parts[0]) | flips
-	if level:
-		var gap: int = TAIL_FROM if tail.x < 0 else last.x - TAIL_FROM - 1
-		if tail != Vector2i.ZERO and at.y == (0 if tail.y < 0 else last.y) and (at.x == gap or at.x == gap + 1):
+	if at.y == 0 or at.y == last.y:
+		if at.x == 0 or at.x == last.x:
+			return int(parts[0]) | flips
+		if _is_tail_gap(at, last):
 			return int(parts[5]) | flips & Nds2d.FLIP_Y
 		var next: bool = at.x == 1 or at.x == last.x - 1
 		return int(parts[3 if next else 1]) | (flips & Nds2d.FLIP_Y if _edge != Edge.SPIKY or not next else flips)
 	var near: bool = at.y == 1 or at.y == last.y - 1
 	return int(parts[4 if near else 2]) | (flips & Nds2d.FLIP_X if _edge != Edge.SPIKY or not near else flips)
+
+
+func _is_tail_gap(at: Vector2i, last: Vector2i) -> bool: ## Two tiles of the balloon's edge open into its tail.
+	var gap: int = TAIL_FROM if tail.x < 0 else last.x - TAIL_FROM - 1
+	return tail != Vector2i.ZERO and at.y == (0 if tail.y < 0 else last.y) and (at.x == gap or at.x == gap + 1)
 
 
 func checkered(data: GameData) -> void: ## A plaque: the frame is drawn within the window, and the text over it.
@@ -157,19 +162,39 @@ func checkered(data: GameData) -> void: ## A plaque: the frame is drawn within t
 
 
 func arrow(step: int) -> void: ## [param step] rows up from the bottom right corner; -1 takes it away.
+	_lift_mark()
+	if step >= 0 and _data != null:
+		_put_mark(Vector2i(8, 8 + step), func() -> Image: return Nds2d.tiles_to_image(_characters(ARROW), 1, 0, 1))
+
+
+func cursor(step: int) -> void: ## The same of the pages outside the field, which goes down.
+	_lift_mark()
+	_put_mark(CURSOR_AT - Vector2i(0, step), _cursor)
+
+
+func _lift_mark() -> void:
 	if _under != null:
 		pixels.blit_rect(_under, Rect2i(Vector2i.ZERO, _marked.size), _marked.position)
 		_under = null
 		touch()
-	if step < 0 or _data == null:
-		return
+
+
+func _put_mark(from_corner: Vector2i, drawn: Callable) -> void:
 	if _mark == null:
-		_mark = Nds2d.tiles_to_image(_characters(ARROW), 1)
+		_mark = drawn.call()
 		_mark_mask = mask(_mark)
-	_marked = Rect2i(pixels.get_size() - Vector2i(8, 8 + step), Vector2i(8, 8))
+	_marked = Rect2i(pixels.get_size() - from_corner, _mark.get_size())
 	_under = pixels.get_region(_marked)
-	pixels.blit_rect_mask(_mark, _mark_mask, Rect2i(0, 0, 8, 8), _marked.position)
+	pixels.blit_rect_mask(_mark, _mark_mask, Rect2i(Vector2i.ZERO, _marked.size), _marked.position)
 	touch()
+
+
+static func _cursor() -> Image:
+	var dots := PackedByteArray()
+	for row: String in CURSOR:
+		for dot: String in row:
+			dots.append(int(dot))
+	return Image.create_from_data(CURSOR[0].length(), CURSOR.size(), false, Image.FORMAT_R8, dots)
 
 
 func dial(step: int) -> void: ## The turning mark in the same corner; -1 takes it away.

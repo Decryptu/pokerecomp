@@ -278,6 +278,6 @@ func _ahead_by_itself() -> bool: ## `CheckAutoTileEvents`
 func _menus() -> bool:
 	if not player_free():
 		return false
-	if _field.pad.hit(PokeButton.Y):
+	if _field.pad.hit(PokeButton.Y) and not Gen5Shortcuts.listed(_field.state).is_empty():
 		return _field.uses.open(&"shortcuts")
 	return _field.pad.hit(PokeButton.X) and _field.uses.open(&"menu")

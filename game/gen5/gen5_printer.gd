@@ -9,10 +9,15 @@ const FAST: int = 2
 const FASTER: Array[int] = [1, 2, 3, 3, 4]
 const SLOWER: Array[int] = [4, 0, 1, 3, 4]
 const ARROW_PACE: int = 4
+const CURSOR_PACE: int = 8
 const ARROW_PLACES: int = 3
 const AUTO_WAITS: Dictionary[State, int] = {State.WAIT_SCROLL: 8, State.WAIT_CLEAR: 50}
 
-var ticks: int = 1 ## In a step: two on a screen that the games move at every vertical blank.
+var ticks: int = 1: ## In a step: two on a screen that the games move at every vertical blank.
+	set(value):
+		ticks = value
+		paged = value > 1
+var paged: bool = false ## The arrow is that of the pages outside the field.
 var patience: int = 0 ## At a break, the ticks after which the text goes on without a press; no arrow asks for one then.
 var bare: bool = false ## No arrow at all.
 var _own_wait: int = 0 ## Negative for characters a step, as in [constant WAITS].
@@ -87,7 +92,9 @@ func _passed(pad: Gen4Pad) -> bool:
 	if patience > 0:
 		pressed = _presses(pad) or _arrow_delay > patience
 		return pressed
-	if not bare:
+	if paged and window is Gen5Window:
+		(window as Gen5Window).cursor(_arrow_delay / CURSOR_PACE % ARROW_PLACES)
+	elif not bare:
 		window.arrow(_arrow_delay / ARROW_PACE % ARROW_PLACES)
 	pressed = _presses(pad)
 	return pressed

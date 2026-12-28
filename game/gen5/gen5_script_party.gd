@@ -256,18 +256,29 @@ func made_to(values: PackedInt32Array) -> Dictionary: ## The last operands of [m
 	return out
 
 
-func give(species: int, form: int, level: int, how: Dictionary) -> bool:
-	if state.party.size() >= Gen4State.MOST_PARTY:
+func get_box_add(values: PackedInt32Array) -> bool:
+	return give(values[1], values[2], values[3], {}, true)
+
+
+func get_box_add_ex(values: PackedInt32Array) -> bool:
+	return give(values[1], values[2], values[3], made_to(values), true)
+
+
+func give(species: int, form: int, level: int, how: Dictionary, boxed: bool = false) -> bool:
+	if state.free_box() < 0 if boxed else state.party.size() >= Gen4State.MOST_PARTY:
 		return false
 	var mon: Dictionary = Gen5Mon.create(field.data, species, level, state.random, how.merged({"form": form, "ot_id": state.trainer_id}))
-	receive(mon, int(how.get("ball", POKE_BALL)))
+	receive(mon, int(how.get("ball", POKE_BALL)), boxed)
 	return true
 
 
-func receive(mon: Dictionary, ball: int) -> void:
+func receive(mon: Dictionary, ball: int, boxed: bool = false) -> void:
 	var date: Dictionary = today()
 	Gen5Mon.set_catch_data(field.data, mon, state.owner(), ball, field.header.label, 0, [date.year, date.month, date.day])
-	state.keep(mon)
+	if boxed:
+		state.store(mon)
+	else:
+		state.keep(mon)
 	field.dex.take(mon)
 
 

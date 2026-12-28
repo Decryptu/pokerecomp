@@ -1,8 +1,7 @@
 class_name Gen5Backcloth
 extends MeshInstance3D
 
-## The picture some animations hang behind the battle, or before it (`btlv_bg.c`): it scrolls, waves, fades,
-## changes its colours and is let in through a window.
+## The picture that some animations hang behind the battle or before it (`btlv_bg.c`).
 
 const ARCHIVE: StringName = &"batt_bg"
 const SHIMMERS: StringName = &"battle_pal_anim"

@@ -1,8 +1,7 @@
 class_name Gen5EvolutionPieces
 extends RefCounted
 
-## The squares that a picture falls into as its Pokémon evolves (`evolution_view.c`): two at a time they leave for a double helix, turn with it, become
-## white and the new form's, and go home. A [method step] is a sixtieth of a second.
+## The squares that an evolving Pokémon falls into (`evolution_view.c`): two at a time they join a double helix, and go home as the new form.
 
 enum Look { IDLE, GATHERED, WHITENING, WHITE, RETURNED, CLEARING }
 enum { START, GATHER, SPIN, RETURN, DONE }

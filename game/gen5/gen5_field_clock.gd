@@ -39,3 +39,8 @@ func part_at(hour: int) -> int:
 
 func night() -> bool:
 	return part() >= Part.NIGHT
+
+
+func starts(which: Part) -> int: ## The hour, this season.
+	var row: int = season * PARTS + which
+	return _hours[row] if row < _hours.size() else 0

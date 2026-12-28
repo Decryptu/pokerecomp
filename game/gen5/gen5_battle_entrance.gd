@@ -1,8 +1,7 @@
 class_name Gen5BattleEntrance
 extends RefCounted
 
-## How a battle opens (`btlv_scu.c`): whoever is met slides in as the screens light up, words run while balls fly, and the
-## boxes come last.
+## How a battle opens (`btlv_scu.c`): words run while whoever is met slides in and balls fly.
 
 enum { MET_ONE = 0x231, I_COME, WE_COME, I_SEND, TRAINER_COMES = 0x237, TRAINER_STANDS, FOE_SENDS }
 const I_SHOW: int = 0x23C ## Whoever demonstrates a capture.

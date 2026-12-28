@@ -8,8 +8,8 @@ const NONE: int = 0xFF
 const NOWHERE: int = 0xFFFFFFFF ## Where no land is: a wall.
 const PUDDLE: int = 0x02
 const GRASS: Array[int] = [0x04, 0x05, 0x21]
-const DARK_GRASS: Array[int] = [0x06, 0x07, 0x22] ## Where two Pokémon come at once.
-const VERY_TALL: Array[int] = [0x08, 0x09]
+const DARK_GRASS: Array[int] = [0x06, 0x07, 0x22]
+const VERY_TALL: Array[int] = [0x08, 0x09] ## The second of which is dark too.
 const CAVE: int = 0x0A
 const DEEP_SAND: int = 0x0C
 const SNOW: int = 0x0E
@@ -63,6 +63,10 @@ static func walled(from: int, to: int, way: int) -> bool: ## One of the two has 
 static func grass(square: int) -> bool:
 	var what: int = kind(square)
 	return GRASS.has(what) or DARK_GRASS.has(what) or VERY_TALL.has(what)
+
+
+static func for_two(square: int) -> bool: ## `MapTile_IsTallGrassDoubleBattle`
+	return DARK_GRASS.has(kind(square)) or kind(square) == VERY_TALL[1]
 
 
 static func stops_bikes(square: int) -> bool: ## `MapTile_IsBlocksCycling`

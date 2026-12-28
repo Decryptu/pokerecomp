@@ -1,8 +1,7 @@
 class_name Gen5BattlePartyLayout
 extends RefCounted
 
-## What stands where on Generation 5's party screens in battle (`select_party_list_cursor.c`): Generation 4's, with other
-## maps, a narrower button to shift and cursors that say themselves how wide they are.
+## What stands where on the party's screens in battle (`select_party_list_cursor.c`), beside what Generation 4's have.
 
 const Text := Gen4BattlePartyLayout.Text
 const Part := Gen4BattleSubScreen.Part

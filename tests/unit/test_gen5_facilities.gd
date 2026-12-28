@@ -200,7 +200,16 @@ func test_a_pass_power_ends_its_opposite_and_itself() -> void:
 	assert_eq(powers.wild_rate(20), 30)
 	powers.start(1)
 	powers.start(2)
-	assert_eq([powers.wild_rate(20), powers.shiny_rolls(1), powers.take_spent()], [10, 2, -1])
+	assert_eq([powers.wild_rate(20), powers.shiny_rolls(1), powers.luck(), powers.grotto_rolls(), powers.take_spent()], [10, 2, 3, 1, -1])
 	for _step: int in Gen5PassPowers.STEPS_A_MINUTE:
 		powers.step()
 	assert_eq([powers.take_spent(), powers.take_spent(), powers.take_spent()], [1, 2, -1])
+
+
+func test_luck_changes_whom_one_meets() -> void:
+	var rows := PackedByteArray()
+	rows.resize(88)
+	rows[40 + 12 * 3] = 7
+	var files := Gen4Files.from_members({&"table/slot_odds": [rows]})
+	assert_eq(Gen5Wild.odds_of(Gen5Wild.Kind.GRASS, files, 3)[0], 7)
+	assert_eq(Gen5Wild.odds_of(Gen5Wild.Kind.GRASS, Gen4Files.from_members({}), 3), Gen5Wild.ODDS[2], "Black and White have no such table.")

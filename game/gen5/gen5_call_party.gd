@@ -1,8 +1,7 @@
 class_name Gen5CallParty
 extends RefCounted
 
-## The party on the lower screen of the sequels' Xtransceiver, to say which Pokémon is meant (`local_tvt_util.c`). It darkens while
-## that one is spoken about.
+## The party on the lower screen of the sequels' Xtransceiver, to say which Pokémon is meant (`local_tvt_util.c`).
 
 const NOTHING: int = Gen5Buttons.NOTHING
 const LEFT: int = Gen4List.CANCEL

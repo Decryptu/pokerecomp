@@ -72,14 +72,14 @@ var _wants_more: bool = false
 var _turn: int = 0
 
 
-func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor stands on [param from].
+func _init(page: Gen4Page, state: Gen4State, actions: Array[StringName], from: StringName = NONE, rolls: bool = true) -> void: ## The cursor is on [param from].
 	_page = page
 	_actions = actions
 	at = maxi(actions.find(from), 0)
 	var family: StringName = Gen5Layout.family(page.data.id)
 	_draw_back(family)
 	_draw_entries(family, state)
-	_draw_strip(family)
+	cover(_page)
 	if rolls:
 		_state = State.ENTERING
 		_place(HIDDEN)
@@ -154,13 +154,13 @@ func _sprite(family: StringName, tiles: int, priority: int = 0) -> Gen4Sprite:
 	return out
 
 
-func _draw_strip(family: StringName) -> void: ## Under the field, which gets darker.
-	var members: Array = PICTURES[family]
-	var layer: Gen4Layer = _page.top.layer(STRIP_LAYER)
-	_page.top.colours.load(_page.files, ARCHIVE, members[Picture.COLOURS], STRIP_ROW, 1, STRIP_ROW)
-	layer.load_tiles(_page.files, ARCHIVE, members[Picture.STRIP])
-	layer.load_map(_page.files, ARCHIVE, int(members[Picture.BACK]) + 1)
-	_page.top.scene_light = FIELD_LIGHT
+static func cover(page: Gen4Page) -> void: ## A strip under the field, which gets darker.
+	var members: Array = PICTURES[Gen5Layout.family(page.data.id)]
+	var layer: Gen4Layer = page.top.layer(STRIP_LAYER)
+	page.top.colours.load(page.files, ARCHIVE, members[Picture.COLOURS], STRIP_ROW, 1, STRIP_ROW)
+	layer.load_tiles(page.files, ARCHIVE, members[Picture.STRIP])
+	layer.load_map(page.files, ARCHIVE, int(members[Picture.BACK]) + 1)
+	page.top.scene_light = FIELD_LIGHT
 
 
 static func uncover(page: Gen4Page) -> void: ## The field as it was.

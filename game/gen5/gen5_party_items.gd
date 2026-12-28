@@ -22,7 +22,12 @@ func _spends() -> bool:
 
 
 func _befriend(event: Gen4Mon.Friendship) -> void:
-	Gen5Mon.adjust_friendship(_page.data, _page.mon(), event, int(_page.how.get("location", 0)), _page.state.random)
+	Gen5Mon.adjust_friendship(_page.data, _page.mon(), event, int(_page.how.get("location", 0)), _page.state.random, int(_page.how.get("friendship_power", 0)))
+
+
+func _use_on(mon: Dictionary, slot: int = 0) -> void:
+	var power: int = int(_page.how.get("friendship_power", 0))
+	Gen4MonItems.use(_page.data, mon, _item, slot, int(_page.how.get("location", 0)), Gen5Mon.change_friendship.bind(power))
 
 
 func _update_form(mon: Dictionary) -> void:

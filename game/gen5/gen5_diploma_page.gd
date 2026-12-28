@@ -1,8 +1,7 @@
 class_name Gen5DiplomaPage
 extends Gen5PlacardPage
 
-## The certificate of a whole Pokédex, Unova's (`chihou_zukan_award.c`) or the National one (`zenkoku_zukan_award.c`): it comes down to
-## a jingle the first time, and hangs there when it is only looked at again.
+## The certificate of a whole Pokédex, Unova's (`chihou_zukan_award.c`) or the National one (`zenkoku_zukan_award.c`).
 
 const ARCHIVE: StringName = &"pokedex_award"
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 1, Gen5Layout.SECOND: 2} ## A script's bank.

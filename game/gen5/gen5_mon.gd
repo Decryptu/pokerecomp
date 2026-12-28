@@ -67,7 +67,7 @@ static func _draw_ivs(random: Gen3Random, fixed: int) -> Array: # The specials b
 	return out
 
 
-## `PML_GenPID`. [param wanted] may have `gender`, `shiny` and `ability_num`, which is slot 0 when absent.
+## `PML_GenPID`. [param wanted] may have `gender`, `shiny` and `ability_num`, either when absent.
 static func make_personality(data: GameData, species: int, form: int, ot_id: int, random: Gen3Random, wanted: Dictionary) -> int:
 	var out: int = _long(random)
 	var ratio: int = int(record(data, species, form).get("gender_ratio", 255))
@@ -78,7 +78,7 @@ static func make_personality(data: GameData, species: int, form: int, ot_id: int
 			out = out & 0xFF | ((ot_id >> 16 ^ ot_id ^ out & 0xFF) & 0xFFFF) << 16
 		Shiny.NEVER when shiny_pair(ot_id, out):
 			out ^= 0x10000000
-	return _with_ability_bit(out, int(wanted.get("ability_num", 0)))
+	return _with_ability_bit(out, int(wanted["ability_num"])) if wanted.has("ability_num") else out ^ 1 << GEN5_ABILITY_BIT
 
 
 static func _with_ability_bit(personality: int, slot: int) -> int:
@@ -145,27 +145,29 @@ static func types(data: GameData, mon: Dictionary) -> Array: ## Whole numbers, w
 	return super(data, mon).map(func(type: Variant) -> int: return int(type))
 
 
-static func adjust_friendship(data: GameData, mon: Dictionary, event: Friendship, location: int, random: Gen3Random) -> void:
+## [param power] is what a Pass Power adds to every gain.
+static func adjust_friendship(data: GameData, mon: Dictionary, event: Friendship, location: int, random: Gen3Random, power: int = 0) -> void:
 	if event == Friendship.WALK_CYCLE and _below(random, 2) != 0 or bool(mon["egg"]) or not FRIENDSHIP_ROWS.has(event):
 		return
 	var now: int = int(mon["friendship"])
 	var changes: PackedByteArray = data.gen4_files().member(&"table/friendship_changes")
-	_befriend(data, mon, changes.decode_s8(int(FRIENDSHIP_ROWS[event]) * 3 + (0 if now < 100 else 1 if now < 200 else 2)), location)
+	_befriend(data, mon, changes.decode_s8(int(FRIENDSHIP_ROWS[event]) * 3 + (0 if now < 100 else 1 if now < 200 else 2)), location, power)
 
 
-static func change_friendship(data: GameData, mon: Dictionary, change: int, location: int) -> bool: ## An item's; false when it cannot move.
+static func change_friendship(data: GameData, mon: Dictionary, change: int, location: int, power: int = 0) -> bool: ## An item's; false when it cannot move.
 	var now: int = int(mon["friendship"])
 	if now == MAX_FRIENDSHIP and change > 0 or now == 0 and change < 0:
 		return false
-	_befriend(data, mon, change, location)
+	_befriend(data, mon, change, location, power)
 	return true
 
 
-static func _befriend(data: GameData, mon: Dictionary, change: int, location: int) -> void:
+static func _befriend(data: GameData, mon: Dictionary, change: int, location: int, power: int) -> void:
 	if change > 0:
 		change += int(int(mon.get("ball", 0)) == LUXURY_BALL) + int(location != 0 and int(mon.get("met_location", 0)) == location)
 		if hold_effect(data, mon) == HOLD_FRIENDSHIP_UP:
 			change = change * 150 / 100
+		change += power
 	mon["friendship"] = clampi(int(mon["friendship"]) + change, 0, MAX_FRIENDSHIP)
 
 

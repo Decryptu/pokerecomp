@@ -1,8 +1,7 @@
 class_name Gen5EffectTargets
 extends RefCounted
 
-## Whom a script of a battle's animations means by its attacker, its defender and those around them
-## (`BattleViewEffectVM_GetTargetPositions` and its like).
+## Whom a script of a battle's animations means by attacker, defender and those around them (`BattleViewEffectVM_GetTargetPositions`).
 
 enum Target { ONE, SELF_OR_ALLY, ALLY, FOE, OTHERS, FOES, PARTY, SELF, EVERYONE, ANY_FOE, FIELD, FOE_SIDE, OWN_SIDE, DEPENDS } ## Of a move.
 enum Who { ATTACKER = 14, ATTACKER_ALLY, DEFENDER, DEFENDER_ALLY, ALL, PLAYERS, ENEMIES } ## Over the fourteen positions.

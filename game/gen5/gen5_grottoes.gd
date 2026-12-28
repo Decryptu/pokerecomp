@@ -41,12 +41,22 @@ func pass_steps() -> void: ## Every 256 of them.
 
 func fill(which: int) -> void: ## `generateHollow`
 	var group: int = _field.below(GROUPS)
+	var slot: int = CHANCES.size()
+	for turn: int in _field.powers.grotto_rolls():
+		var drawn: int = _draw_slot()
+		slot = drawn if drawn < CHANCES.size() else slot
+		if slot < MONS:
+			break
+	put(which, slot, group, _field.below(100))
+
+
+func _draw_slot() -> int:
 	var roll: int = _field.below(100)
 	var slot: int = 0
 	while slot < CHANCES.size() and roll >= CHANCES[slot]:
 		roll -= CHANCES[slot]
 		slot += 1
-	put(which, slot, group, _field.below(100))
+	return slot
 
 
 func put(which: int, slot: int, group: int, sex: int) -> void:
