@@ -26,16 +26,8 @@ func _init(game_data: GameData, game_state: Gen4State, for_battle: bool = false)
 		(state as Gen5State).open_boxes()
 
 
-func _words() -> PackedStringArray:
-	return data.gen4_text(BOX_WORDS[Gen5Layout.family(data.id)])
-
-
-static func called(game_data: GameData, game_state: Gen4State) -> Array: ## All the boxes' names.
-	return names(game_data, game_state, game_data.gen4_text(BOX_WORDS[Gen5Layout.family(game_data.id)]))
-
-
 func words() -> PackedStringArray: ## Of the menus as well.
-	return _words()
+	return words_of(data)
 
 
 func total() -> int:
