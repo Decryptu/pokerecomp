@@ -317,8 +317,7 @@ func _open_scene() -> void:
 	var members: Array = SCENE[data.id]
 	_view = Gen5View.over(top, 2, SCENE_VIEW)
 	_view.light(Gen5View.CROSSED)
-	_view.camera.near = 1.0
-	_view.camera.far = 1024.0
+	_view.camera.set_clip(Vector2(1.0, 1024.0))
 	_view.add(files, ARCHIVE, members[0], [members[1], members[2]] as Array[int])
 	_view.look(VIEWS[data.id][0][0], VIEWS[data.id][0][1])
 	_shine()
