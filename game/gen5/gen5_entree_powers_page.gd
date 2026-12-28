@@ -120,10 +120,7 @@ func _receive(number: int, slot: int) -> void:
 	var trades: bool = slot < held.size()
 	var words: Dictionary = {0: _name(int(held[slot])), 1: _name(number)} if trades else {0: _name(number)}
 	var told: Gen5Window = await _said(_filled(Line.EXCHANGED if trades else Line.RECEIVED, words))
-	sounds.append({"kind": "fanfare", "id": FANFARE})
-	await stepped
-	while playing(&"fanfare"):
-		await stepped
+	await jingle(FANFARE)
 	await _answered(told)
 	Gen4Talk.drop(told)
 	if trades:

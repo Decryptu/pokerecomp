@@ -98,10 +98,7 @@ func _button(look: Look, at: Vector2i, line: Line, alive: bool, x: int = -1) -> 
 
 
 func _window(surface: Gen4Surface, area: Rect2i) -> Gen5Window:
-	var out: Gen5Window = Gen5Window.open(surface, data, Layer.TALK, area)
-	out.colours(INKS.x, INKS.y, 0)
-	out.fill(0)
-	return out
+	return pane(surface, Layer.TALK, area, INKS)
 
 
 func _write(area: Rect2i, text: String, at: Vector2i = Vector2i.ZERO) -> Gen5Window: ## On the upper screen.
@@ -143,15 +140,9 @@ func _say(text: String) -> Gen5Window: ## At the player's pace.
 	return out
 
 
-func _answered(marked: Gen5Window = null) -> void: ## Until the player has read it; [param marked] wears the arrow that asks for it.
-	var turn: int = 0
-	while not (pad.touched or pad.hit(PokeButton.A) or pad.hit(PokeButton.B)):
-		if marked != null:
-			marked.cursor(turn * FRAMES / Gen5Printer.CURSOR_PACE % Gen5Printer.ARROW_PLACES)
-		turn += 1
-		await stepped
+func _answered(marked: Gen5Window = null) -> void:
+	await answered(marked)
 	by_pen = pad.touched
-	sound(&"SEQ_SE_MESSAGE")
 
 
 func _agrees() -> bool:

@@ -205,6 +205,11 @@ func _show_mission(row: Dictionary) -> void: ## What a mission asks for, over th
 		return true)
 
 
+func _show_mission_results(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5MissionResultsPage.new(page.data, page.state, row))
+
+
 func _show_remember(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	var mon: Dictionary = page.state.party[int(row["slot"])]

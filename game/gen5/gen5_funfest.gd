@@ -32,6 +32,7 @@ const SCORED: Dictionary[int, int] = {100: 223, 1000: 224}
 const COMPLETED: Dictionary[int, int] = {30: 229, 100: 230}
 const EVERY_MISSION: int = 231
 const TEXTS: int = 412
+const TEXT_OVER: int = 1
 const TEXT_TITLE: int = 8
 const TEXT_TIME: int = 11
 const TEXT_SECONDS: int = 12
@@ -39,6 +40,7 @@ const TEXT_GOAL: int = 13
 const FANFARE: StringName = &"SEQ_ME_MISSION_START"
 const START_WAIT: int = 70
 const LEAVE_WAIT: int = 30
+const TIME_IS_UP: int = 105 ## The scene over the land that says so.
 
 var on: Dictionary = {} ## The mission that runs, which no save keeps: [method mission] with `score`, `seed`, `since` and `gained`.
 var places: Gen5FunfestPlaces
@@ -255,11 +257,18 @@ func begin() -> void: ## The clock goes.
 func finish() -> void: ## `EventFestival_Callback`: its results, and the field goes on without it.
 	var results: Dictionary = settle()
 	_field.crowd.set_paused(true)
+	await _field.scenes.start(&"effect", {"number": TIME_IS_UP})
+	await _tell(TEXT_OVER)
 	await _field.changes.cover(Gen5FieldChanges.Look.WHITE)
 	stop()
 	await _field.ask({"kind": "screen", "screen": "mission_results", "leaves": true}.merged(results))
 	await _field.changes.uncover(Gen5FieldChanges.Look.WHITE)
 	_field.crowd.set_paused(false)
+
+
+func _tell(line: int) -> void:
+	await _field.ask({"kind": "say", "window": &"system", "text": _field.line(TEXTS, line)})
+	_field.put({"kind": "close_window", "window": &"system"})
 
 
 func stop() -> void: ## Nothing of it is left in the zone, and the zone has its own song again.

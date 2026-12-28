@@ -101,3 +101,27 @@ func read_out(window: Gen5Window, text: String, speed: int) -> void: ## At the p
 		printer.step(pad)
 		if printer.pressed:
 			sound(&"SEQ_SE_MESSAGE")
+
+
+func pane(screen: Gen4Surface, number: int, area: Rect2i, inks: Vector2i) -> Gen5Window: ## For text straight on the picture, over background [param number].
+	var out: Gen5Window = Gen5Window.open(screen, data, number, area)
+	out.colours(inks.x, inks.y, 0)
+	out.fill(0)
+	return out
+
+
+func answered(marked: Gen5Window = null, touches: bool = true) -> void: ## Until the player has read it; [param marked] wears the arrow that asks for it.
+	var turn: int = 0
+	while not (touches and pad.touched or pad.hit(PokeButton.A) or pad.hit(PokeButton.B)):
+		if marked != null:
+			marked.cursor(turn * FRAMES / Gen5Printer.CURSOR_PACE % Gen5Printer.ARROW_PLACES)
+		turn += 1
+		await stepped
+	sound(&"SEQ_SE_MESSAGE")
+
+
+func jingle(id: StringName) -> void: ## Until it is over.
+	sounds.append({"kind": "fanfare", "id": id})
+	await stepped
+	while playing(&"fanfare"):
+		await stepped
