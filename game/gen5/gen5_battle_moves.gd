@@ -479,21 +479,13 @@ func _tell_carried_out(moment: int, mon: Gen5Battler, number: int) -> void:
 
 
 func _pick_out(mon: Gen5Battler, number: int, targets: MonSet) -> bool: ## Whom it does reach.
-	var quality: int = move(number).quality
-	targets.drop_fainted()
-	for target: Gen5Battler in targets.mons.duplicate():
-		if is_beyond(mon, target, number):
-			targets.mons.erase(target)
-			_say_avoided(target)
-			frame.fail_shown = true
-	if targets.most == 1 and not targets.mons.is_empty() and targets.mons[0] == mon and frame.act.target != TO_USER:
-		if mon.has_turn_flag(TURN_SHIFTED) or quality in DAMAGING:
-			targets.mons.clear()
+	_drop_away(mon, number, targets)
 	if targets.is_spent():
 		if not frame.fail_shown:
 			say_failed()
 		return false
 	frame.worth = {}
+	var quality: int = move(number).quality
 	if quality != OHKO:
 		_drop_hidden(mon, targets, number)
 	if quality in DAMAGING or quality == OHKO or ask(ON_CHECK_TYPE_IMMUNITY_ENABLED, Gen5BattleEvent.by(mon.id, NOBODY, number)) != 0:
@@ -501,15 +493,32 @@ func _pick_out(mon: Gen5Battler, number: int, targets: MonSet) -> bool: ## Whom 
 	_drop_unaffected(mon, targets)
 	if quality != OHKO:
 		_drop_missed(mon, targets)
-	if not targets.is_spent():
-		if quality not in DAMAGING and quality != OHKO and not has_move_flag(number, BYPASS_SUBSTITUTE):
-			targets.mons = targets.mons.filter(func(target: Gen5Battler) -> bool: return target == mon or target.substitute == 0)
-		if targets.is_spent():
-			say_failed()
+	_drop_covered(mon, number, targets)
 	if targets.is_spent():
 		_tell_carried_out(ON_MOVE_EXECUTE_NO_EFFECT, mon, number)
 		return false
 	return true
+
+
+func _drop_away(mon: Gen5Battler, number: int, targets: MonSet) -> void:
+	targets.drop_fainted()
+	for target: Gen5Battler in targets.mons.duplicate():
+		if is_beyond(mon, target, number):
+			targets.mons.erase(target)
+			_say_avoided(target)
+			frame.fail_shown = true
+	if targets.most == 1 and not targets.mons.is_empty() and targets.mons[0] == mon and frame.act.target != TO_USER:
+		if mon.has_turn_flag(TURN_SHIFTED) or move(number).quality in DAMAGING:
+			targets.mons.clear()
+
+
+func _drop_covered(mon: Gen5Battler, number: int, targets: MonSet) -> void: ## By a substitute, from what does no damage.
+	var quality: int = move(number).quality
+	if targets.is_spent() or quality in DAMAGING or quality == OHKO or has_move_flag(number, BYPASS_SUBSTITUTE):
+		return
+	targets.mons = targets.mons.filter(func(target: Gen5Battler) -> bool: return target == mon or target.substitute == 0)
+	if targets.is_spent():
+		say_failed()
 
 
 func _say_avoided(target: Gen5Battler) -> void:

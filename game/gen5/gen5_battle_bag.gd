@@ -92,26 +92,44 @@ func _befriend(mon: Gen5Battler, does: Dictionary) -> void:
 	var now: int = int(mon.record["friendship"])
 	var change: int = int(does.get([&"friendship_low", &"friendship_med", &"friendship_high"][int(now >= 100) + int(now >= 200)], 0))
 	if change != 0:
-		Gen5Mon.change_friendship(data, mon.record, change, _here())
+		Gen5Mon.change_friendship(data, mon.record, change, _here(), int(setup.get("friendship_power", 0)))
 
 
 func _apply(mon: Gen5Battler, does: Dictionary, place: int) -> bool:
+	var cured: bool = _cure_with(mon, does)
+	var stronger: bool = _strengthen(mon, does)
+	return _restore(mon, does, place) or cured or stronger
+
+
+func _cure_with(mon: Gen5Battler, does: Dictionary) -> bool:
 	var out: bool = false
+	if mon.is_fainted():
+		return out
 	for row: Array in CURES:
-		if bool(does.get(row[0], false)) and not mon.is_fainted() and mon.has(row[1]):
+		if bool(does.get(row[0], false)) and mon.has(row[1]):
 			out = cure([mon.id], row[1]) or out
-	if bool(does.get(&"heal_attract", false)) and not mon.is_fainted() and not is_out(mon.id):
+	if bool(does.get(&"heal_attract", false)) and not is_out(mon.id):
 		for condition: int in lists.of(&"mental_herb"):
 			out = mon.has(condition) and cure([mon.id], condition) or out
+	return out
+
+
+func _strengthen(mon: Gen5Battler, does: Dictionary) -> bool:
+	var out: bool = false
 	if bool(does.get(&"guard_spec", false)) and add_side(mon.id, side_of(mon.id), MIST, Gen5Condition.turns(MIST_TURNS)):
 		out = announce([STD, 0x88, side_of(mon.id)])
-	if bool(does.get(&"revive", false)) and mon.is_fainted():
-		revived.append(mon.id)
-		out = revive(mon.id, _amount(mon, does), [SET, 3, mon.id])
 	for row: Array in RAISES:
 		out = _raise(mon, row[1], int(does.get(row[0], 0))) or out
 	if int(does.get(&"critical_stages", 0)) != 0:
 		out = _sharpen(mon, int(does[&"critical_stages"])) or out
+	return out
+
+
+func _restore(mon: Gen5Battler, does: Dictionary, place: int) -> bool:
+	var out: bool = false
+	if bool(does.get(&"revive", false)) and mon.is_fainted():
+		revived.append(mon.id)
+		out = revive(mon.id, _amount(mon, does), [SET, 3, mon.id])
 	if bool(does.get(&"pp_restore", false)):
 		out = _refill(mon, place, int(does[&"pp_restored"]), true) or out
 	if bool(does.get(&"pp_restore_all", false)):
