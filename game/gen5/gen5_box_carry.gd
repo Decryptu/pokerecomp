@@ -126,6 +126,9 @@ func _hear() -> void:
 	if pad.hit(PokeButton.Y):
 		await _see()
 		return
+	if page.finds() and pad.hit(PokeButton.START):
+		await _find()
+		return
 	if await page.turned() or page.beside == Beside.LIST and await page.scrolled():
 		_show_buttons()
 		return
@@ -199,6 +202,8 @@ func _press(place: int, empty: bool) -> void:
 			await _switch()
 		Place.SUMMARY:
 			await _see()
+		Place.SEARCH:
+			await _find()
 		Place.TAB, Place.TAB + 1, Place.TAB + 2:
 			if empty:
 				_change(page.way_of(place))
@@ -240,8 +245,18 @@ func _see() -> void: ## The summary of the one in the hand, or under it.
 		await page.visit(Gen5SummaryPage.new(page.data, page.state, {"list": [page.storage.mon(from)]}))
 	else:
 		page.grid.put(await page.see(page.grid.slot()))
+	await _come_back(from)
+
+
+func _find() -> void:
+	var from: Vector2i = page.view.absent[0] if page.hand.held != null else NOWHERE
+	await page.look_for()
+	await _come_back(from)
+
+
+func _come_back(from: Vector2i) -> void: ## From another page, with the one of [param from] in the hand.
 	page.redraw()
-	if held:
+	if from != NOWHERE:
 		_hold(from)
 	_show_buttons()
 	await page.reveal()

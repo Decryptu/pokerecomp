@@ -1,6 +1,6 @@
 class_name Gen5FrameList
 extends RefCounted
-## `frame_list.c`: framed rows scrolled by buttons, bar, dragging or a flick. [member how]: areas `bar`, `up`, `down`; calls `draw`, `moved`, `upper`, `riders`.
+## `frame_list.c`: framed rows scrolled by buttons, bar, dragging or a flick. [member how]: areas `bar`, `up`, `down`, and `knob`, its size; calls `draw`, `moved`, `upper`, `riders`.
 ## With `at_once`, the pen chooses the row that it touches.
 
 enum Told { NONE, SHOWN, MOVED, SCROLLED, PAGED_UP, PAGED_DOWN, TOP, BOTTOM, FIRST, LAST, RAILED, DRAGGED, CHOSEN }
@@ -91,12 +91,16 @@ func item() -> int:
 
 
 func refresh() -> void: ## Every row drawn anew.
-	for above: int in 2:
-		for number: int in windows[above].keys():
-			drop(number, above)
+	close()
 	_place()
 	_light()
 	(how.moved as Callable).call(item())
+
+
+func close() -> void: ## No row is left.
+	for above: int in 2:
+		for number: int in windows[above].keys():
+			drop(number, above)
 
 
 func refresh_riders() -> void:
@@ -192,7 +196,7 @@ func show_cursor(on: bool) -> void:
 func knob(from: int) -> int: ## Where the knob of the bar goes, that was at [param from].
 	var area: Rect2i = how.bar
 	if _on_rail and _pen != NOBODY:
-		return clampi(_pen, area.position.y + KNOB / 2, area.end.y - KNOB / 2)
+		return clampi(_pen, area.position.y + _knob_size() / 2, area.end.y - _knob_size() / 2)
 	var start: int = _knob_at(scroll)
 	var end: int = area.end.y if scroll == most() else _knob_at(scroll + 1)
 	return from if from >= start and from < end else start
@@ -200,7 +204,11 @@ func knob(from: int) -> int: ## Where the knob of the bar goes, that was at [par
 
 func _knob_at(first: int) -> int:
 	var area: Rect2i = how.bar
-	return area.position.y + (area.size.y - KNOB) * first / maxi(1, most()) + KNOB / 2
+	return area.position.y + (area.size.y - _knob_size()) * first / maxi(1, most()) + _knob_size() / 2
+
+
+func _knob_size() -> int:
+	return how.get("knob", KNOB)
 
 
 func step(pad: Gen4Pad) -> Told: ## Two of them.
@@ -450,7 +458,7 @@ func _follow_rail(pad: Gen4Pad) -> bool:
 		_on_rail = false
 		_state = State.READY
 		return false
-	var goal: int = clampi(_pen - area.position.y - KNOB / 2, 0, area.size.y - KNOB) * most() / (area.size.y - KNOB)
+	var goal: int = clampi(_pen - area.position.y - _knob_size() / 2, 0, area.size.y - _knob_size()) * most() / (area.size.y - _knob_size())
 	var away: int = mini(absi(scroll - goal), int(how.visible) + 1)
 	if away > 0:
 		var way: int = signi(goal - scroll)

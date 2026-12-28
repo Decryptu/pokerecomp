@@ -25,11 +25,12 @@ func _show_buttons() -> void:
 	if _block() != null:
 		page.bar.enable(Gen5TouchBar.Round.RETURN, false)
 		page.set_summary(true, false)
+		page.show_finder(false)
 
 
 func _hear() -> void:
 	var pad: Gen4Pad = page.pad
-	if _block() != null and (pad.hit(PokeButton.SELECT) or pad.hit(PokeButton.Y)):
+	if _block() != null and [PokeButton.SELECT, PokeButton.Y, PokeButton.START].any(pad.hit):
 		return
 	if _block() != null and _block().lifted() and page.hand.held == null:
 		if pad.touched and _is_marked(Gen5BoxPage.slot_of(page.grid.touched(pad))):
@@ -130,7 +131,7 @@ func _press(place: int, empty: bool) -> void:
 		if place == Place.TITLE:
 			page.card.show({})
 			return
-	elif _block() != null and place == Place.SUMMARY:
+	elif _block() != null and place in [Place.SUMMARY, Place.SEARCH]:
 		return
 	await super(place, empty)
 

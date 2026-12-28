@@ -87,3 +87,16 @@ func test_a_rectangle_of_pokemon_moves_as_one() -> void:
 	assert_eq(_state.party.map(func(row: Dictionary) -> int: return row["friendship"]).slice(2), [10, 11, 17], "in the party they close up")
 	storage.move_many(members, storage.free_places(1, 2))
 	assert_eq([_state.party.size(), storage.count(1), storage.count(0)], [3, 2, 0])
+
+
+func test_the_search_greys_whoever_it_does_not_want() -> void:
+	var search := Gen5BoxSearch.new()
+	var marked: Dictionary = fighter({"nature": 3, "markings": 0b101, "item": 0})
+	search.wanted = PackedInt32Array([1, 4, 1, 0, Gen5BoxSearch.Held.WITHOUT, 0b100])
+	search.active = true
+	assert_true(search.fits(_data, marked))
+	assert_false(search.fits(_data, marked.merged({"item": 5}, true)))
+	assert_false(search.fits(_data, marked.merged({"markings": 0b011}, true)), "every marking asked for")
+	assert_false(search.fits(_data, marked.merged({"egg": true}, true)), "nobody knows what is in an Egg")
+	search.active = false
+	assert_true(search.fits(_data, marked.merged({"egg": true}, true)))

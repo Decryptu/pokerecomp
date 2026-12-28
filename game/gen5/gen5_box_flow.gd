@@ -87,6 +87,8 @@ func _mark() -> void:
 	var chosen: int = await _toggle(marks)
 	if chosen >= 0:
 		page.storage.mark(place, chosen)
+		page.view.refresh(page.chosen)
+		page.view.ring(page.chosen)
 		page.card.show(page.storage.mon(place))
 	page.sound(Gen5BoxPage.DECIDE if chosen >= 0 else Gen5BoxPage.CANCEL)
 	await page.panels.press(Board.MARKS, Gen5BoxPanels.CONFIRM if chosen >= 0 else Gen5BoxPanels.DISMISS)

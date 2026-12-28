@@ -317,9 +317,7 @@ func _open_choices(key: int) -> void:
 
 
 func _close_choices() -> void:
-	for above: int in 2:
-		for number: int in list.windows[above].keys():
-			list.drop(number, above)
+	list.close()
 	list = null
 	for sprite: Gen4Sprite in [_knob, _rail]:
 		if sprite != null:
