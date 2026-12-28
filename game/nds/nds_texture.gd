@@ -156,7 +156,7 @@ func image(texture: int, palette: int) -> Image:
 	var pixels: PackedByteArray
 	match kind:
 		DIRECT:
-			pixels = _direct(texture, area)
+			pixels = direct(_file, _texels + ((_parameters(texture) & 0xFFFF) << 3), area)
 		COMPRESSED:
 			pixels = _compressed(texture, palette, area)
 		_:
@@ -239,12 +239,11 @@ static func _coloured(texels: PackedByteArray, table: PackedByteArray) -> Packed
 	return out.to_byte_array()
 
 
-func _direct(texture: int, area: Vector2i) -> PackedByteArray:
-	var at: int = _texels + ((_parameters(texture) & 0xFFFF) << 3)
+static func direct(file: PackedByteArray, at: int, area: Vector2i) -> PackedByteArray: ## RGBA8 from a colour a dot, with a bit for the dots that show.
 	var out := PackedByteArray()
 	out.resize(area.x * area.y * 4)
 	for index: int in area.x * area.y:
-		var word: int = _file.decode_u16(at + index * 2)
+		var word: int = file.decode_u16(at + index * 2)
 		out.encode_u32(index * 4, Nds2d.rgba(word) if word & 0x8000 != 0 else 0)
 	return out
 

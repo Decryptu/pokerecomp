@@ -140,6 +140,20 @@ func pose() -> void: ## Fills [member points] and [member texels].
 			_put(whole * _place(now, Vector2(nodes[index]["x"], nodes[index]["y"])), rig.cells[int(now["cell"])])
 
 
+func marks() -> Dictionary: ## By kind, `[place, turn]` of where a costume hangs on it now (`MusicalMultiCellSprite_DrawSystem`).
+	var out: Dictionary = {}
+	var whole: Dictionary = _whole.frame()
+	var sway := Transform2D(int(whole["turn"]) * TURN, Vector2(whole["scale_x"], whole["scale_y"]), 0.0, Vector2.ZERO)
+	for node: Dictionary in _body.get("nodes", []):
+		var now: Dictionary = _tracks[int(node["track"])].frame()
+		var turn: int = int(whole["turn"]) + int(now["turn"])
+		var size := Vector2(whole["scale_x"], whole["scale_y"]) * Vector2(now["scale_x"], now["scale_y"])
+		var stands: Vector2 = sway * Vector2(node["x"] + whole["x"], node["y"] + whole["y"]) + Vector2(now["x"], now["y"])
+		for mark: Array in rig.marks[int(now["cell"])] if int(now["cell"]) < rig.marks.size() else []:
+			out[mark[0]] = [stands + (mark[1] as Vector2).rotated(turn * TURN) * size, turn + int(mark[2]) & 0xFFFF]
+	return out
+
+
 static func _place(now: Dictionary, from: Vector2) -> Transform2D:
 	return Transform2D(int(now["turn"]) * TURN, Vector2(now["scale_x"], now["scale_y"]), 0.0, from + Vector2(now["x"], now["y"]))
 

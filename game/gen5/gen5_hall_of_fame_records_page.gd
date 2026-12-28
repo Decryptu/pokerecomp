@@ -207,7 +207,7 @@ func _choose() -> Gen5TouchBar.Round: ## A step among the teams; the button that
 		_page = posmod(_page + (1 if done == Gen5TouchBar.Round.RIGHT else -1), teams.size())
 		_show_team()
 	elif done == Gen5TouchBar.Round.NONE and not _bar.pushing():
-		var way: Gen5TouchBar.Round = _way()
+		var way: Gen5TouchBar.Round = _bar.arrow(pad, true)
 		var which: int = _touched()
 		if way != Gen5TouchBar.Round.NONE and teams.size() > 1:
 			_bar.push(way)
@@ -216,14 +216,6 @@ func _choose() -> Gen5TouchBar.Round: ## A step among the teams; the button that
 			sound(&"SEQ_SE_DECIDE1")
 			await _look_at(which if which != NOBODY else _front)
 	return done
-
-
-func _way() -> Gen5TouchBar.Round:
-	for arrow: Gen5TouchBar.Round in _bar.apart:
-		var left: bool = arrow == Gen5TouchBar.Round.LEFT
-		if _bar.touched(pad, arrow) or pad.again(PokeButton.LEFT if left else PokeButton.RIGHT) or pad.again(PokeButton.L if left else PokeButton.R):
-			return arrow
-	return Gen5TouchBar.Round.NONE
 
 
 func _touched() -> int: ## The Pokémon under the pen, the nearest of several.
@@ -270,7 +262,7 @@ func _shade_of(which: int) -> int:
 
 func _turn_ring() -> void:
 	var which: int = _touched()
-	var way: Gen5TouchBar.Round = _way()
+	var way: Gen5TouchBar.Round = _bar.arrow(pad, true)
 	if which != NOBODY and which != _front:
 		await _turn_to(which)
 	elif which == NOBODY and way != Gen5TouchBar.Round.NONE and _mons.size() > 1:
