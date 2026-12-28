@@ -31,13 +31,13 @@ var _turned := Node3D.new() ## All that lies on the globe.
 var _late: Array = [] ## What is drawn on one step is seen on the next.
 
 
-static func over(surface: Gen4Surface, files: Gen4Files, family: StringName) -> Gen4GeonetGlobe:
+static func over(surface: Gen4Surface, files: Gen4Files, family: StringName, archive: StringName = ARCHIVE) -> Gen4GeonetGlobe:
 	var out := Gen4GeonetGlobe.new()
 	out._drag_paces = DRAG_PACES.get(family, DRAG_PACES_ELSEWHERE)
 	out.z_index = Gen4Surface.plane(1, Gen4Surface.LAYERS - 1)
 	surface.add_child(out)
 	for member: int in Member.values():
-		out.add(files, ARCHIVE, member, [], Vector3(0.0, 0.0, OVER_CARDS if member == Member.POINTER else 0.0)).pose(Basis.IDENTITY)
+		out.add(files, archive, member, [], Vector3(0.0, 0.0, OVER_CARDS if member == Member.POINTER else 0.0)).pose(Basis.IDENTITY)
 		out.bodies[member].place.position = out.bodies[member].at
 		out.bodies[member].place.visible = member in [Member.EARTH, Member.POINTER]
 	out._room.add_child(out._turned)
@@ -46,12 +46,15 @@ static func over(surface: Gen4Surface, files: Gen4Files, family: StringName) -> 
 	return out
 
 
-func enter(places: Array[Gen4Geonet.Place], own: Vector2i) -> void: ## [param own] is the player's country and region, whose place it is turned to.
+## [param own] is the player's country and region, whose place it is turned to.
+func enter(places: Array[Gen4Geonet.Place], own: Vector2i, near: bool = false) -> void:
 	angles = REST
-	close_up = false
+	close_up = near
 	shown = true
 	_distance = FAR
 	_size = WHOLE
+	while near and not zoom():
+		pass
 	for card: Node in _turned.get_children():
 		_turned.remove_child(card)
 		card.free()

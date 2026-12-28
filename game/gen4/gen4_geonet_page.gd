@@ -39,6 +39,8 @@ var state: Gen4State
 var talk: Gen4Talk
 var globe: Gen4GeonetGlobe
 var _family: StringName
+var _menu: Rect2i = MENU
+var _decided: StringName = DECIDED
 var _texts: PackedStringArray
 var _geonet: Gen4Geonet
 var _places: Array[Gen4Geonet.Place]
@@ -55,18 +57,15 @@ var _hold: int = 0
 func _init(game_data: GameData, game_state: Gen4State) -> void:
 	super(game_data)
 	state = game_state
+	_furnish()
+	fade(DARK, 0)
+
+
+func _furnish() -> void:
 	_family = Gen4Layout.family(data.id)
 	_texts = data.gen4_text(BANKS[_family])
 	_geonet = Gen4Geonet.new(data)
-	_places = _geonet.places(state)
-	for surface: Gen4Surface in [top, bottom]:
-		surface.layer(GRID_LAYER).load_tiles(files, Gen4GeonetGlobe.ARCHIVE, 5)
-		surface.layer(GRID_LAYER).load_map(files, Gen4GeonetGlobe.ARCHIVE, 7)
-		surface.colours.load(files, Gen4GeonetGlobe.ARCHIVE, 6, 0, GRID_ROWS)
-		surface.set_priority(TEXT_LAYER, 0)
-	top.colours.set_colour(0, Gen4Palette.colour_of(BEHIND))
-	bottom.colours.set_colour(0, Color.BLACK)
-	globe = Gen4GeonetGlobe.over(bottom, files, _family)
+	_spread(Gen4GeonetGlobe.ARCHIVE, BEHIND)
 	_quit = _button(QUIT, QUIT_TEXT.get(_family, QUIT_ELSEWHERE))
 	if _family == &"heartgold":
 		_view = _button(VIEW, VIEW_TEXT)
@@ -74,7 +73,18 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 	talk.layer = TEXT_LAYER
 	talk.colours = Gen4Font.text_colours(data)
 	talk.open_box()
-	fade(DARK, 0)
+
+
+func _spread(archive: StringName, behind: int) -> void: ## The grid on both screens and the globe before it.
+	_places = _geonet.places(state)
+	for surface: Gen4Surface in [top, bottom]:
+		surface.layer(GRID_LAYER).load_tiles(files, archive, 5)
+		surface.layer(GRID_LAYER).load_map(files, archive, 7)
+		surface.colours.load(files, archive, 6, 0, GRID_ROWS)
+		surface.set_priority(TEXT_LAYER, 0)
+	top.colours.set_colour(0, Gen4Palette.colour_of(behind))
+	bottom.colours.set_colour(0, Color.BLACK)
+	globe = Gen4GeonetGlobe.over(bottom, files, _family, archive)
 
 
 func _button(area: Rect2i, entry: int) -> Gen4Window:
@@ -104,10 +114,10 @@ func _run() -> void:
 	while fading():
 		await stepped
 	await _tell(Say.WELCOME)
-	while int(Gen4Geonet.record(state).get("country", 0)) == 0:
+	while _geonet.own(state).x == 0:
 		await _tell(Say.WHAT)
 		var rows: Array = Choice.values().map(func(choice: int) -> Array: return [_texts[FIRST_CHOICE + choice - 1], choice])
-		var choice: int = await _pick(MENU, rows)
+		var choice: int = await _pick(_menu, rows)
 		if choice == Choice.SEE:
 			await _watch()
 		elif choice != Choice.REGISTER:
@@ -121,21 +131,24 @@ func _run() -> void:
 
 func _register() -> void:
 	while true:
-		await _tell(Say.COUNTRY)
-		var country: int = await _pick(LIST, _geonet.countries())
+		var country: int = await _choose_place(Say.COUNTRY, _geonet.countries())
 		if country == Gen4List.CANCEL:
 			return
 		var regions: Array = _geonet.regions(country)
 		var region: int = 0
 		if not regions.is_empty():
-			await _tell(Say.REGION)
-			region = await _pick(LIST, regions)
+			region = await _choose_place(Say.REGION, regions)
 		if region != Gen4List.CANCEL:
 			var window: Gen4Window = _tell_place("\n".join(_geonet.names(country, region)))
 			if await _agrees(Say.SURE):
-				Gen4Geonet.register(state, country, region)
+				_geonet.settle(state, country, region)
 			_drop(window)
 			return
+
+
+func _choose_place(entry: Say, rows: Array) -> int:
+	await _tell(entry)
+	return await _pick(LIST, rows)
 
 
 func _tell(entry: Say) -> void: ## `WiFiEarth_ShowMessage`
@@ -186,15 +199,12 @@ static func _drop(window: Gen4Window) -> void:
 # --- The globe -------------------------------------------------------------------------------------------------
 
 func _watch() -> void: ## Until it is left.
-	var place_text: int = PLACE_TEXT.get(_family, PLACE_ELSEWHERE)
-	var record: Dictionary = Gen4Geonet.record(state)
-	var own := Vector2i(int(record.get("country", 0)), int(record.get("region", 0)))
+	var own: Vector2i = _geonet.own(state)
 	var told: Gen4Window = null
 	if own.x != 0:
 		var names: PackedStringArray = _geonet.names(own.x, own.y)
-		told = _tell_place(Gen4Text.filled(_texts[place_text], {0: names[0], 1: names[1]}))
-	globe.enter(_places, own)
-	_quit.visible = true
+		told = _tell_place(Gen4Text.filled(_texts[PLACE_TEXT.get(_family, PLACE_ELSEWHERE)], {0: names[0], 1: names[1]}))
+	_enter(own)
 	_watching = true
 	_hint()
 	await stepped
@@ -202,21 +212,33 @@ func _watch() -> void: ## Until it is left.
 		await _look_round()
 		await stepped
 	_watching = false
-	_quit.visible = false
-	if _view != null:
-		_view.visible = false
-	sound(DECIDED)
-	talk.open_box()
+	await _turn_away()
 	if told != null:
 		_drop(told)
 	else:
 		globe.shown = false
 
 
+func _enter(own: Vector2i) -> void:
+	globe.enter(_places, own)
+	_quit.visible = true
+
+
+func _turn_away() -> void:
+	_quit.visible = false
+	_offer_view(false)
+	sound(_decided)
+	talk.open_box()
+
+
+func _offer_view(on: bool) -> void:
+	if _view != null:
+		_view.visible = on
+
+
 func _hears_quit() -> bool: ## The first thing on each step.
 	_feel_pen()
-	if _view != null:
-		_view.visible = _pointed_at() != null
+	_offer_view(_pointed_at() != null)
 	return _pressed(PokeButton.B)
 
 
@@ -235,10 +257,14 @@ func _look_round() -> void:
 		globe.turn(ways, _drag)
 		return
 	globe.close_up = not globe.close_up
-	sound(ZOOMED.get(_family, DECIDED))
+	sound(_zoom_sound())
 	await stepped
 	while not globe.zoom():
 		await stepped
+
+
+func _zoom_sound() -> StringName:
+	return ZOOMED.get(_family, _decided)
 
 
 func _pressed(button: int) -> bool:
@@ -252,16 +278,20 @@ func _pointed_at() -> Gen4Geonet.Place:
 func _read() -> void: ## `WiFiEarth_ShowNearestMarker`
 	var place: Gen4Geonet.Place = _pointed_at()
 	if place != null:
-		talk.say("\n".join(_geonet.names(place.country, place.region)), {"instant": true})
+		_write("\n".join(_geonet.names(place.country, place.region)))
 		if _family != &"diamond":
 			globe.angles = place.at
 		_reading = true
-		sound(DECIDED)
+		sound(_decided)
 
 
 func _hint() -> void:
 	_reading = false
-	talk.say(_texts[PLACE_TEXT.get(_family, PLACE_ELSEWHERE) + 1], {"instant": true})
+	_write(_texts[PLACE_TEXT.get(_family, PLACE_ELSEWHERE) + 1])
+
+
+func _write(text: String) -> void: ## All at once.
+	talk.say(text, {"instant": true})
 
 
 ## `WiFiEarth_UpdateTouchInput`: a button, a drag, or for a short touch A. The globe follows the pen one pixel short to the
@@ -276,14 +306,14 @@ func _feel_pen() -> void:
 		_drag = Vector2i.ZERO
 		_pen_at = _pad.touch
 		_hold = HOLD
-	if _pad.touch == Gen4Pad.NO_TOUCH:
-		if _hold > 0 and (_view == null or maxi(_drag.x, _drag.y) < STEADY):
+	if not _drags(_pad.touch):
+		if _hold > 0 and (_family != &"heartgold" or maxi(_drag.x, _drag.y) < STEADY):
 			_pen = [PokeButton.A]
 		_drag = Vector2i.ZERO
 		_hold = 0
 		return
 	_hold = maxi(_hold - 1, 0)
-	if button >= 0 and _view != null:
+	if button >= 0 and _family == &"heartgold":
 		return
 	var moved: Vector2i = _pad.touch - _pen_at
 	_pen_at = _pad.touch
@@ -294,6 +324,10 @@ func _feel_pen() -> void:
 	_drag = Vector2i(_length(moved.x), _length(moved.y))
 
 
+func _drags(at: Vector2i) -> bool: ## Where a pen that is down turns the globe.
+	return at != Gen4Pad.NO_TOUCH
+
+
 static func _length(moved: int) -> int:
 	return (moved if moved >= 0 else ~moved) & FARTHEST_DRAG
 
@@ -301,4 +335,4 @@ static func _length(moved: int) -> int:
 func _button_at(at: Vector2i) -> int: ## The button that lies there, or -1.
 	if (QUIT_AREA.get(_family, QUIT_AREA_ELSEWHERE) as Rect2i).has_point(at):
 		return PokeButton.B
-	return PokeButton.X if _view != null and VIEW_AREA.has_point(at) else -1
+	return PokeButton.X if _family == &"heartgold" and VIEW_AREA.has_point(at) else -1

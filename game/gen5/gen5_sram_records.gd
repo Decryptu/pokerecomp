@@ -99,9 +99,20 @@ func _unity(extra: Dictionary) -> void:
 	trainer.fields(kept, HOME, 0)
 	if not _writing:
 		block.marks(kept, "countries", COUNTRIES_AT, COUNTRIES)
+		kept["seen"] = _seen(block)
 	elif moved and int(kept.get("country", 0)) != 0:
 		var region: int = int(kept.get("region", 0))
 		block.bits({"own": OWN_REGION}, "own", REGIONS_AT + (int(kept["country"]) - 1) * COUNTRY_BYTES + region / 4, region % 4 * 2, 2, 1)
+
+
+func _seen(block: Gen5SramBlock) -> Array: ## The rows of [Gen4Geonet], two bits for each region.
+	var out: Array = []
+	for at: int in (COUNTRIES - 1) * COUNTRY_BYTES:
+		var four: int = block.peek(REGIONS_AT + at, 1)
+		for region: int in 4 if four != 0 else 0:
+			if four >> region * 2 & 3 != 0:
+				out.append([at / COUNTRY_BYTES + 1, at % COUNTRY_BYTES * 4 + region, four >> region * 2 & 3])
+	return out
 
 
 func _survey(extra: Dictionary) -> void:

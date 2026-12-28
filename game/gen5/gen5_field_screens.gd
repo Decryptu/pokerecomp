@@ -303,6 +303,10 @@ func _show_manual(_row: Dictionary) -> void:
 		func(result: Dictionary) -> Variant: return 0 if result.get("closed", false) else 1)
 
 
+func _show_geonet(_row: Dictionary) -> void:
+	_show(func() -> Gen4Page: return Gen5GeonetPage.new(_page().data, _page().state))
+
+
 func _show_starters(_row: Dictionary) -> void: ## The scripts light the screens again.
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5StarterPage.new(page.data), func(result: Dictionary) -> int: return int(result["choice"]))

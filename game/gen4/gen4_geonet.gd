@@ -36,21 +36,29 @@ class Place extends RefCounted:
 
 var _data: GameData
 var _lands: Array[Land] = []
+var _places_from: StringName = PLACES
 
 
 func _init(data: GameData) -> void:
 	_data = data
-	var table: PackedByteArray = data.gen4_files().member(TABLE)
-	var address: int = Gen4Tables.ROWS[&"geonet"][data.id][1]
+	_read_lands(data.gen4_files())
+
+
+func _read_lands(files: Gen4Files) -> void:
+	var table: PackedByteArray = files.member(TABLE)
 	for index: int in RECORDS:
 		var row: int = LISTS_END + index * RECORD
-		var from: int = table.decode_u32(row + 4) - address
-		var land := Land.new()
-		land.country = table[row]
-		land.member = table[row + 1]
-		land.bank = table.decode_u16(row + 2)
-		land.list = table.slice(from, from + table.decode_u32(row + 8))
-		_lands.append(land)
+		_lands.append(_land_at(table, row, Gen4Tables.ROWS[&"geonet"][_data.id][1], table.decode_u32(row + 8)))
+
+
+static func _land_at(table: PackedByteArray, row: int, address: int, count: int) -> Land: ## [param address] is the table's own.
+	var from: int = table.decode_u32(row + 4) - address
+	var out := Land.new()
+	out.country = table[row]
+	out.member = table[row + 1]
+	out.bank = table.decode_u16(row + 2)
+	out.list = table.slice(from, from + count)
+	return out
 
 
 # --- The lists -------------------------------------------------------------------------------------------------
@@ -85,15 +93,15 @@ func _land(country: int) -> Land:
 
 func places(state: Gen4State) -> Array[Place]: ## `WiFiEarth_LoadLocationMarkers`
 	var seen: Dictionary = {}
-	for row: Array in record(state).get("seen", []):
+	for row: Array in _kept(state).get("seen", []):
 		seen[Vector2i(int(row[0]), int(row[1]))] = int(row[2])
 	var out: Array[Place] = []
-	var file: PackedByteArray = _data.gen4_files().member(PLACES, COUNTRIES)
+	var file: PackedByteArray = _data.gen4_files().unpacked(_places_from, COUNTRIES)
 	for country: int in range(1, file.size() / 6):
 		if file.decode_u16(country * 6) != NOWHERE:
 			out.append(_place(file, country * 6 + 2, Vector2i(country, 0), seen))
 	for index: int in range(1, _lands.size()):
-		file = _data.gen4_files().member(PLACES, _lands[index].member)
+		file = _data.gen4_files().unpacked(_places_from, _lands[index].member)
 		for region: int in range(1, file.size() / 4):
 			out.append(_place(file, region * 4, Vector2i(_lands[index].country, region), seen))
 	return out
@@ -133,6 +141,18 @@ static func record(state: Gen4State) -> Dictionary:
 	return state.extra.get(KEY, {})
 
 
+func _kept(state: Gen4State) -> Dictionary:
+	return record(state)
+
+
+func own(state: Gen4State) -> Vector2i: ## The player's country and region, 0 for none.
+	return Vector2i(int(_kept(state).get("country", 0)), int(_kept(state).get("region", 0)))
+
+
+func settle(state: Gen4State, country: int, region: int) -> void:
+	register(state, country, region)
+
+
 static func register(state: Gen4State, country: int, region: int) -> void: ## `WiFiHistory_SetCountryAndRegion`: the place given up stays marked.
 	var kept: Dictionary = state.extra.get_or_add(KEY, {"country": 0, "region": 0, "abroad": false, "seen": []})
 	var others: Array = (kept["seen"] as Array).filter(func(row: Array) -> bool: return int(row[0]) != country or int(row[1]) != region)
@@ -143,6 +163,10 @@ static func register(state: Gen4State, country: int, region: int) -> void: ## `W
 
 
 static func new_day(state: Gen4State) -> void: ## `WiFiHistory_UpdateGeonetCommunicationMap`
-	for row: Array in record(state).get("seen", []):
+	age(record(state).get("seen", []))
+
+
+static func age(seen: Array) -> void:
+	for row: Array in seen:
 		if int(row[2]) == Met.TODAY:
 			row[2] = Met.BEFORE
