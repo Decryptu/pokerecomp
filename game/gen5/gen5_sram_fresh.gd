@@ -8,6 +8,7 @@ const NO_WORDS: String = "ffff"
 const BOTH: Dictionary[String, Array] = { ## By block, what is not zero: `[where, what, how often, how far apart]`.
 	"trainer": [[0x1C, "0000"]], "unity": [], "signature": [], "date": [], "first_team": [], "musical": [[0x1B0, "0a", 8, 6], [0x1E0, "04", 10, 4]], "wild": [],
 	"subway_play": [], "subway": [[3, "01"]], "survey": [[0x281, "081d"]], "met": [], "dex": [[0, "fecaefbe"]],
+	"words": [[0, "02"], [0xC, NO_WORDS + NO_WORDS, 20, 8]],
 }
 const OWN: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.FIRST: {
@@ -41,7 +42,7 @@ static func fill(row: Dictionary, image: Gen5SramImage, data: GameData) -> void:
 		Gen5City.new(data, begun)
 	row["extra"].get_or_add("mailbox", range(Gen4Mail.SLOTS).map(func(_slot: int) -> String: return ""))
 	row["extra"]["storage"] = {"current": 0, "wallpapers": [], "unlocked": 0, "open": Gen5State.BOXES_AT_ONCE}.merged(row["extra"].get("storage", {}), true)
-	row["extra"]["storage"]["names"] = Gen5Storage.called(data, begun)
+	row["extra"]["storage"]["names"] = Gen4Storage.names(data, begun)
 
 
 static func _clear(block: Gen5SramBlock, border: int, beginnings: Array, is_before: bool) -> void:

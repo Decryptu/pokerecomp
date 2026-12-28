@@ -208,11 +208,34 @@ func _after_party(result: Dictionary) -> void:
 	if result.get("action", &"") == &"evolve":
 		_evolve(result, _party)
 	elif result.get("action", &"") == &"move" and Gen5FieldUses.MOVES[int(result["move"])] == FLY:
-		_town_map(int(result["slot"]), func(_answer: Dictionary) -> void: _party({"slot": int(result["slot"])}))
+		_town_map(int(result["slot"]), func(_answer: Dictionary) -> void: _party({"at": int(result["slot"])}))
 	elif result.get("action", &"") == &"move":
 		_to_field({"use": Gen5FieldUses.MOVES[int(result["move"])], "slot": int(result["slot"])})
+	elif result.get("action", &"") == &"read_mail":
+		var slot: int = result["slot"]
+		_letter({"letter": _screen().field.state.party[slot]["mail"]}, func(_answer: Dictionary) -> void: _party({"at": slot}))
+	elif result.get("action", &"") == &"write_mail":
+		_write(result, _party)
 	else:
 		_back({})
+
+
+func _letter(how: Dictionary, then: Callable) -> void:
+	_open(Gen5MailPage.new(_screen().page.data, _screen().field.state, how), then)
+
+
+func _write(result: Dictionary, then: Callable) -> void: ## [param then] is told what a party page has to do.
+	var given: Dictionary = {"item": result["item"], "slot": result["slot"]}
+	_letter(given, func(answer: Dictionary) -> void:
+		then.call({"at": given["slot"]} if answer.is_empty() else {"at": given["slot"], "item": given["item"]}.merged(answer)))
+
+
+func _hold(letter: Dictionary) -> void: ## What a Pokémon was given from the bag.
+	if letter.has("letter"):
+		var how: Dictionary = party_how().merged({"mode": Gen4PartyPage.Mode.GIVE}).merged(letter)
+		_open(Gen5PartyPage.new(_screen().page.data, _screen().field.state, how), func(_answer: Dictionary) -> void: _bag({}))
+	else:
+		_bag({})
 
 
 func _pokedex(start: Gen5PokedexPage.Start) -> void:
@@ -246,6 +269,10 @@ func _after_bag(result: Dictionary) -> void:
 		_evolve(result, _bag)
 	elif result.get("action", &"") == &"use" and ITEM_USES.has(item):
 		_to_field({"use": ITEM_USES[item], "item": item})
+	elif result.get("action", &"") == &"check":
+		_letter({"item": item}, func(_answer: Dictionary) -> void: _bag({}))
+	elif result.get("action", &"") == &"write_mail":
+		_write(result, _hold)
 	elif result.get("action", &"") == &"use" and item == TOWN_MAP:
 		_town_map(-1, func(_answer: Dictionary) -> void: _bag({}))
 	elif result.get("action", &"") == &"use" and _calls(item):

@@ -93,7 +93,7 @@ func _say(_text: String, _asks: bool) -> bool: ## A window; whether yes was the 
 
 # --- The rest --------------------------------------------------------------------------------------------------------
 
-static func rows(knows_moves: bool, state: Dictionary) -> Array: ## What stands in the start menu besides the cartridge's own and HOME, as `{action, label, entry}`.
+static func rows(knows_moves: bool, state: Dictionary) -> Array: ## What mods and HOME add to the start menu, as `{action, label, entry}`.
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	var out: Array = []
 	if host == null:
@@ -107,7 +107,7 @@ static func rows(knows_moves: bool, state: Dictionary) -> Array: ## What stands 
 	return out
 
 
-static func renewal(state: Gen4State, data: GameData, among: Array) -> int: ## [method Gen2ModHost.register_repel_renewal]'s offer, in place of the cartridge's line.
+static func renewal(state: Gen4State, data: GameData, among: Array) -> int: ## What a mod offers in place of the cartridge's line.
 	var held: Dictionary = state.item_counts()
 	var repels: Dictionary = {}
 	for item: int in among:
@@ -192,7 +192,8 @@ func _answer_actor(request: Dictionary) -> void: ## A task of the field.
 func give(request: Dictionary) -> Dictionary: ## A Pokémon given with no script to say so.
 	var state: Gen4State = field().state
 	var species: int = int(request["species"])
-	var out: Dictionary = {"type": &"pokemon_gift", "species": species, "level": int(request["level"]), "tag": request.get("tag", &""), "id": request.get("id", &""), "ok": false}
+	var out: Dictionary = {"type": &"pokemon_gift", "species": species, "level": int(request["level"]), "ok": false,
+		"tag": request.get("tag", &""), "id": request.get("id", &"")}
 	if not field().data.has_species(species):
 		return out.merged({"reason": &"invalid_pokemon_gift"})
 	var known: bool = state.dex_caught.has(species)

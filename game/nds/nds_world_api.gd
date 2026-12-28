@@ -135,7 +135,8 @@ func _party() -> Array:
 
 func party_summary() -> Dictionary:
 	var of: Callable = func(read: Callable) -> Array: return _party().map(read)
-	return {"species": of.call(func(mon: Dictionary) -> int: return int(mon["species"])), "names": of.call(func(mon: Dictionary) -> String: return String(mon["nickname"])),
+	return {"species": of.call(func(mon: Dictionary) -> int: return int(mon["species"])),
+		"names": of.call(func(mon: Dictionary) -> String: return String(mon["nickname"])),
 		"levels": of.call(func(mon: Dictionary) -> int: return int(mon["level"])), "fainted": of.call(func(mon: Dictionary) -> bool: return int(mon["hp"]) <= 0),
 		"eggs": of.call(func(mon: Dictionary) -> bool: return bool(mon["egg"]))}
 

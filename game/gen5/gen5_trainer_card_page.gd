@@ -25,8 +25,16 @@ func _live() -> void:
 	var side: Gen5CardPage.Face = Gen5CardPage.Face.BACK if _start == Start.BACK else Gen5CardPage.Face.FRONT
 	while to not in [&"back", &"closed"]:
 		to = (await visit(_page_of(to, side))).to
+		if to == &"phrases":
+			_greet((await visit(Gen5PhrasesPage.new(data, state, true))).get("sentence"))
+			to = &"card"
 		side = Gen5CardPage.Face.FRONT
 	finish({"action": to})
+
+
+func _greet(phrase: Gen5Sentence) -> void:
+	if phrase != null:
+		phrase.keep(state, Gen5Sentence.GREETING)
 
 
 func _page_of(to: StringName, side: Gen5CardPage.Face) -> Gen4Page:

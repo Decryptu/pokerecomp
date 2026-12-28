@@ -34,9 +34,6 @@ const ID_RIGHT: int = 96
 const HOURS_RIGHT: int = 197
 const COLON_AT: int = 198
 const MOST_HOURS: int = 999
-const GREETING: String = "gear_phrases" ## In [member Gen4State.extra], the first of them,
-const GREETING_LINE: int = 1 ## which is this one until the player makes another.
-const GREETING_WORD := Vector2i(4, 29)
 const LOOK_ROW: int = 4
 const LOOK_NAME: int = 2 ## Where the name of the class of trainers is.
 const LOOKS_EACH: int = 8
@@ -94,12 +91,7 @@ func next_look() -> void:
 
 
 func greeting() -> Gen5Sentence:
-	var row: Dictionary = (_state.extra.get(GREETING, {}) as Dictionary).get("0", {})
-	var out := Gen5Sentence.new()
-	out.kind = row.get("kind", Gen5Sentence.List.MEETING)
-	out.line = row.get("line", GREETING_LINE)
-	out.words.assign(row.get("words", [Gen5Words.number(_data, GREETING_WORD.x, GREETING_WORD.y), Gen5Sentence.NONE]))
-	return out
+	return Gen5Sentence.kept(_data, _state, Gen5Sentence.GREETING)
 
 
 func money() -> String:

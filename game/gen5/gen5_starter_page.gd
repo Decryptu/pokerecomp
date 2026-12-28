@@ -286,7 +286,9 @@ func _show_name(on: bool) -> void:
 	var species: int = Gen5StarterMons.species(data, _choice)
 	_name.fill(0)
 	_ink(_name)
-	var text: String = Gen4Text.filled(_texts[int(_row["texts"][Text.GRASS]) - _choice], {1: data.species(species)["name"]})
+	var kind: String = data.type_name(int(data.species(species)["types"][0]))
+	var text: String = _texts[int(_row["texts"][Text.GRASS]) - _choice].replace(data.type_name(Gen5StarterMons.TYPES[_choice]), kind)
+	text = Gen4Text.filled(text, {1: data.species(species)["name"]})
 	Gen5Printer.new(_name, Gen5Font.of(data), text, Vector2i.ZERO).finish()
 	sounds.append({"kind": "cry", "species": species, "form": 0})
 
