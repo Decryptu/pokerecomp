@@ -308,6 +308,13 @@ func _show_studio_films(row: Dictionary) -> void:
 		func(result: Dictionary) -> Variant: return result.get("film"))
 
 
+func _show_studio_theater(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(
+		func() -> Gen4Page: return Gen5FilmTheaterPage.new(page.data, page.state, row["shown"], row["replace"]),
+		func(result: Dictionary) -> Variant: return result.get("slot"))
+
+
 func _show_film(row: Dictionary) -> void:
 	var film := Gen5FilmShow.new(_page().field, row)
 	_show(func() -> Gen4Page: return film.title(), func(result: Dictionary) -> Variant: return film.next(result))
