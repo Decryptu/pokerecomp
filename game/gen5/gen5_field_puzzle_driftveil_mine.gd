@@ -15,7 +15,6 @@ const PACES: Array[float] = [4.0, 8.0, 2.0] ## Of a lift, the big one, and that 
 const JOLTS: Array[float] = [2.0, 4.0]
 const STALLS: int = 100
 const LEVEL: float = 16.0 ## Whoever is this near the player's height comes along.
-const DEEP: float = -640.0
 const FOG_DOWN: float = -784.0
 const FOG_UP: float = -672.0
 const FOG: Array[int] = [0x7FDF, 9]
@@ -38,8 +37,11 @@ func enter() -> void:
 		_settle(index)
 	place(CAGE, CAGE_AT).motions[0].rest()
 	place(RUBBLE, RUBBLE_AT).motions[0].rest(kept.get(BROKEN, false))
-	if body().position.y / float(Gen4Object.UNIT) <= DEEP:
-		fog(0, FOG[0], FOG[1])
+
+
+func come_back() -> void: ## The weather starts after the machinery there, with the zone's fog.
+	_clearing = {}
+	haze = {}
 
 
 func _area(at: int) -> Rect2i:
