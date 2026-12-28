@@ -326,7 +326,7 @@ func _read_table(root: Dictionary, node: Dictionary, name: String) -> void: ## W
 		"poke_mart_specialties":
 			if which >= 0:
 				_add_table_row(root, node, KIND_SHOP, which, {"mart": which})
-		"init_npc_trade": _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
+		"init_npc_trade" when which >= 0: _add_table_row(root, node, KIND_TRADE, which, {"trade": which})
 		"give_togepi_egg": _add_table_row(root, node, KIND_GIFT, 0, {"species": Gen4ScriptJohto.TOGEPI, "egg": true})
 		"start_choose_starter_scene":
 			for index: int in STARTERS[_family].size():
@@ -608,6 +608,12 @@ func _count_up() -> void:
 		for done: int in range(1, 1 << places.size()) if counts else []:
 			var facts: Array = range(places.size()).filter(func(place: int) -> bool: return done >> place & 1 != 0).map(func(place: int) -> String: return "e:%d" % (first | place))
 			_story.add_setter(["%s=%d" % [key, facts.size()]], facts, [])
+			for base: int in _count_starts(key):
+				_story.add_setter(["%s=%d" % [key, base + facts.size()]], facts + ["%s=%d" % [key, base]], [])
+
+
+func _count_starts(_key: String) -> Array: ## The values besides 0 that a var is counted up from.
+	return []
 
 
 func _shape_story() -> void:

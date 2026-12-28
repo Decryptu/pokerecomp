@@ -62,10 +62,31 @@ func _read_later(scripts: Dictionary) -> void:
 
 
 func _read(root: Dictionary) -> void:
+	var setters: int = _story.setters.size()
+	var links: int = _story.links.size()
 	super(root)
+	_once(_story.setters, setters)
+	_once(_story.links, links)
 	if Gen5ItemScripts.is_hidden(root["script"]):
 		for id: int in _here:
 			_found[id]["fields"]["hidden"] = true
+
+
+func _count_starts(key: String) -> Array:
+	var out: Dictionary = {}
+	for setter: Dictionary in _story.setters:
+		for fact: String in setter["sets"]:
+			if fact.begins_with(key + "=") and fact.get_slice("=", 1).is_valid_int() and not (setter["at"] as Array).is_empty():
+				out[fact.get_slice("=", 1).to_int()] = true
+	return out.keys()
+
+
+static func _once(rows: Array, from: int) -> void: ## Drops the repeated ones of those from there on.
+	var seen: Dictionary = {}
+	for row: Dictionary in rows.slice(from):
+		seen[row] = true
+	rows.resize(from)
+	rows.append_array(seen.keys())
 
 
 func _add_mon(root: Dictionary, node: Dictionary, kind: StringName, levelled: bool) -> void:

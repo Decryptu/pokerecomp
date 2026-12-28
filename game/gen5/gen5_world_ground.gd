@@ -9,6 +9,11 @@ const CUT: int = 16 ## Bits of a land's number; above them, the part of one that
 const LATER_LEDGES: int = 0x3A ## Between the numbers of a ledge, and of a wall on one side, in both generations.
 const LATER_WALLS: int = 0x21
 const UNDER_BRIDGE: int = 0x73 ## A bridge with water below.
+const MACHINES: Array[StringName] = [ ## Whose zone is taken for one ground: they carry the player about.
+	&"coaster", &"nimbasa", &"nacrene", &"striaton", &"mistralton", &"mistralton_wind", &"castelia_doors", &"castelia", &"driftveil", &"driftveil_mine", &"driftveil_cage", &"driftveil_lift",
+	&"icirrus", &"opelucid", &"dragons", &"virbank", &"humilau", &"lift", &"statue", &"stones", &"frigate", &"frigate_gates", &"aspertia", &"shauntal", &"grimsley", &"marshal", &"caitlin", &"champion",
+	&"league", &"league_center",
+]
 
 var _game: StringName
 var _types: PackedByteArray
@@ -29,6 +34,10 @@ func _begin(files: Gen4Files) -> void:
 	_zones = Gen5FieldLands.new(files, Gen5State.new(), _game)
 	for zone: int in _maps:
 		homes[int(_maps[zone]["header"]["scripts"])] = zone
+
+
+func carries(files: Gen4Files, number: int) -> bool:
+	return StringName(Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &"")) in MACHINES
 
 
 func zone_of(number: int) -> int:
