@@ -181,6 +181,12 @@ func _show_unova_link(row: Dictionary) -> void:
 	_show(func() -> Gen4Page: return Gen5KeyPage.new(page.data, page.state, int(row["key"]) as Gen5Keys.Kind))
 
 
+func _show_monolith(row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	_show(func() -> Gen4Page: return Gen5EntreePage.new(page.data, page.state, page.field.powers, row),
+			func(result: Dictionary) -> Variant: return null if result.is_empty() else result)
+
+
 func _show_remember(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	var mon: Dictionary = page.state.party[int(row["slot"])]

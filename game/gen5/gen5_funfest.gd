@@ -50,11 +50,19 @@ func _init(field: Gen5Field) -> void:
 
 
 func record() -> Dictionary:
-	return _field.state.extra.get_or_add(RECORD, {"missions": {}, "hosted": 0, "completed": 0, "points": [0, 0], "levels": [0, 0]})
+	return record_in(_field.state)
 
 
-func record_of(number: int) -> Dictionary: ## `level`: the highest cleared, from 1.
-	return (record().missions as Dictionary).get_or_add(str(number), {"level": 0, "count": 0, "best": 0, "seen": false})
+static func record_in(state: Gen4State) -> Dictionary:
+	return state.extra.get_or_add(RECORD, {"missions": {}, "hosted": 0, "completed": 0, "players": 0, "points": [0, 0], "levels": [0, 0]})
+
+
+func record_of(number: int) -> Dictionary:
+	return mission_in(_field.state, number)
+
+
+static func mission_in(state: Gen4State, number: int) -> Dictionary: ## `level`: the highest cleared, from 1.
+	return (record_in(state).missions as Dictionary).get_or_add(str(number), {"level": 0, "count": 0, "best": 0, "seen": false})
 
 
 func _side() -> int: ## White 2 raises the first of the two levels, Black 2 the second.
@@ -274,6 +282,7 @@ func settle() -> Dictionary: ## `FunfestMissionLogFApp_EndMission`: for the page
 	if on.number == FIRST and not state.flag(VISITED):
 		state.set_flag(VISITED)
 		state.set_variable(VISIT, 2 + int(out.cleared))
+	record().players = maxi(int(record().get("players", 0)), 1)
 	known.count = maxi(int(known.count), on.score)
 	known.best = maxi(int(known.best), on.score)
 	_reward(SCORED, on.score)

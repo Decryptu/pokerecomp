@@ -5,6 +5,11 @@ extends RefCounted
 enum Effect {
 	MORE_WILD, FEWER_WILD, HATCH, BEFRIEND, BARGAIN, HEAL, RESTORE_PP, MORE_EXP, LESS_EXP, PRIZE_MONEY, CAPTURE, UNUSED_11, UNUSED_12, EXPLORING, GROTTO, LUCKY
 }
+enum Access { NONE, NEAR, OPEN } ## To receiving a power from the Entree.
+const NEAR_LEVELS: int = 3 ## How many more it may ask for and still be listed.
+const DOWNLOADED: int = 0xFE ## Such a level, or the one after it, no Entree reaches.
+const HELD: String = "powers" ## In [member Gen4State.extra].
+const MOST_HELD: int = 3
 const ROW: int = 12 ## `{levels: u8 × 2, price, name, text, value: u16, effect, minutes: u8}`
 const STEPS_A_MINUTE: int = 1800
 const OPPOSITES: Dictionary[Effect, Effect] = {
@@ -37,6 +42,18 @@ func row(number: int) -> Dictionary:
 		"levels": [_rows[at], _rows[at + 1]], "price": _rows.decode_u16(at + 2), "name": _rows.decode_u16(at + 4), "text": _rows.decode_u16(at + 6),
 		"value": _rows.decode_u16(at + 8), "effect": _rows[at + 10], "minutes": _rows[at + 11],
 	}
+
+
+func access(number: int, levels: Array) -> Access: ## `CheckPassPowerUnlocked`
+	var asks: Array = row(number).levels
+	var short := Vector2i(maxi(int(asks[0]) - int(levels[0]), 0), maxi(int(asks[1]) - int(levels[1]), 0))
+	if int(asks[0]) >= DOWNLOADED or mini(short.x, short.y) > 0 or maxi(short.x, short.y) > NEAR_LEVELS:
+		return Access.NONE
+	return Access.OPEN if short == Vector2i.ZERO else Access.NEAR
+
+
+func open_ones(levels: Array) -> Array:
+	return range(count()).filter(func(number: int) -> bool: return access(number, levels) == Access.OPEN)
 
 
 func start(number: int) -> void:

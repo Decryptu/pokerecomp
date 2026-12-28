@@ -41,13 +41,18 @@ var _behind := Color.BLACK ## Colour 0 as it was last drawn.
 class Veil:
 	extends Node2D
 
+	var shade: Color = HALF_LIGHT:
+		set(value):
+			shade = value
+			queue_redraw()
+
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, SIZE), HALF_LIGHT)
+		draw_rect(Rect2(Vector2.ZERO, SIZE), shade)
 
 	func paint(canvas: PackedByteArray, _extent: Vector2i, _offset: Vector2i) -> void:
 		for at: int in canvas.size():
 			if at & 3 != 3:
-				canvas[at] = (canvas[at] + HALF_LIGHT.r8) / 2
+				canvas[at] = int(lerpf(canvas[at], shade.r8, shade.a))
 
 
 func _init() -> void:
@@ -113,11 +118,13 @@ func drop(number: int) -> void: ## Background [param number] with its windows; t
 		_layers[number] = null
 
 
-func veil(on: bool, priority: int = 0) -> void: ## `G2_SetBlendBrightness` of 8 on all that is behind background [param priority], where a menu opens.
+## `G2_SetBlendBrightness`, of 8 without a [param shade], on all that is behind background [param priority], where a menu opens.
+func veil(on: bool, priority: int = 0, shade: Color = HALF_LIGHT) -> void:
 	if _veil == null:
 		_veil = Veil.new()
 		add_child(_veil)
 	_veil.z_index = plane(priority, 0) - 1
+	_veil.shade = shade
 	_veil.visible = on
 
 

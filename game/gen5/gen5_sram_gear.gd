@@ -23,7 +23,7 @@ const LEVELS_AT: int = 0xC
 const MISSIONS: int = 55
 const MISSION: Dictionary = {"count": [0, 14], "best": [14, 14], "level": [28, 3]}
 const NEW_BIT: int = 31
-const FUNFEST: Dictionary = {"hosted": [0xF0, 2], "completed": [0xF4, 2]}
+const FUNFEST: Dictionary = {"hosted": [0xF0, 2], "joined": [0xF2, 2], "completed": [0xF4, 2], "tops": [0xF6, 2], "players": [0xFA, 1]}
 const POINTS_AT: int = 0xF8
 
 var _parts: Gen5SramParts
