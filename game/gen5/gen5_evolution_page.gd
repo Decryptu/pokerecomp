@@ -244,14 +244,10 @@ func _replace(move: int, name: String) -> bool: ## False when none is to be forg
 func _forget_in_summary(move: int) -> int:
 	shade(0, DARK, 0)
 	await shaded()
-	var answers: Array[Dictionary] = []
-	var how: Dictionary = {"list": [mon], "at": 0, "page": 1, "locked": true, "move": move}
-	open(Gen5SummaryPage.new(data, state, how), func(answer: Dictionary) -> void: answers.append(answer))
-	while answers.is_empty():
-		await stepped
+	var answer: Dictionary = await visit(Gen5SummaryPage.new(data, state, {"list": [mon], "at": 0, "page": 1, "locked": true, "move": move}))
 	shade(DARK, 0, 0)
 	await shaded()
-	return int(answers[0].get("slot", NO_SLOT))
+	return int(answer.get("slot", NO_SLOT))
 
 
 func _forget_in_party(move: int) -> int:

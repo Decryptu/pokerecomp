@@ -12,6 +12,7 @@ var corner := Vector3.INF ## Where a floor's block begins instead, in DS units; 
 var seen_from: Transform3D ## The camera, were it over the middle.
 var land: Gen4Land
 var area: Gen4MapViewArea
+var entered: Gen4MapViewArea ## That of the place where the player is, whose props Unova lays on its neighbours too.
 var props: Array[Gen4MapViewProp] = []
 var _atlas: NdsModelAtlas
 var _mesh: ArrayMesh
@@ -27,6 +28,7 @@ func build(files: Gen4Files, atlas: NdsModelAtlas, member: int, altitude: int, a
 	land = _read(files.member(&"land_data", member))
 	var model: NdsModel = NdsModel.parse(land.model)
 	area = areas.call(model, cell)
+	entered = areas.call(null, cell)
 	position = Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * span
 	position.y = altitude * Gen4MapView.STOREY
 	if is_floor():
