@@ -34,7 +34,7 @@ func _init(source: GameData, given: Dictionary) -> void:
 		given["random"] = again
 		takes = (kept["answers"] as Array).map(_whole)
 	if is_shown():
-		given["enemy"] = (given["enemy"] as Array).map(_as_shown)
+		given["enemy"] = (given["enemy"] as Array).map(as_shown)
 	if not _film.is_empty():
 		_seed = (given["random"] as Gen5Random).value
 		_sayings.value = _seed
@@ -50,7 +50,7 @@ static func _whole(answer: Dictionary) -> Dictionary: ## A save makes every numb
 	return out
 
 
-static func _as_shown(actor: Dictionary) -> Dictionary: ## `EventPokestar_ShowCastNames`
+static func as_shown(actor: Dictionary) -> Dictionary: ## `EventPokestar_ShowCastNames`
 	return actor.merged({"species": actor["shown_species"], "nickname": actor.get("shown_name", actor["nickname"])},
 		true) if actor.has("shown_species") else actor
 

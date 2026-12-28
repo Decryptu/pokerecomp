@@ -3,7 +3,7 @@ extends RefCounted
 
 ## The hall of Pokéstar Studios on the lower screen (`btlv_input.c`, `pkwd_briefing.c`): how those who came take a film, in its flickering light.
 
-enum Act { SIT, FAME = 1, SHOCKED = 5, CLAP = 7, LEAVE = 9 }
+enum Act { SIT, FAME = 1, SHOCKED = 5, CLAP = 7, CHEER, LEAVE }
 
 const BACK := Vector3i(0x230, 0x231, 0x235) ## Colours, characters and map in `batt_obj`.
 const HEADS := Vector4i(0x237, 0x238, 0x239, 0x23A) ## Characters, cells, motion and colours.
