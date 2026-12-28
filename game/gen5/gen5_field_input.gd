@@ -89,7 +89,7 @@ func _on_rail() -> bool:
 			return true
 	if _pad_has(_body.facing) and _field.rails.stops(_body, _body.facing) and (_rail_warp(at, true) or _rail_warp(ahead, false, true)):
 		return true
-	return _field.rails.slip_down(_held) or _menus()
+	return player_free() and _field.rails.slip_down(_held) or _menus()
 
 
 func _puzzle_begins() -> bool:
