@@ -12,7 +12,7 @@ const UNDER_BRIDGE: int = 0x73 ## A bridge with water below.
 const MACHINES: Array[StringName] = [ ## Whose zone is taken for one ground: they carry the player about.
 	&"coaster", &"nimbasa", &"nacrene", &"striaton", &"mistralton", &"mistralton_wind", &"castelia_doors", &"castelia", &"driftveil", &"driftveil_mine", &"driftveil_cage", &"driftveil_lift",
 	&"icirrus", &"opelucid", &"dragons", &"virbank", &"humilau", &"lift", &"statue", &"stones", &"frigate", &"frigate_gates", &"aspertia", &"shauntal", &"grimsley", &"marshal", &"caitlin", &"champion",
-	&"league", &"league_center",
+	&"ascent", &"tower",
 ]
 
 var _game: StringName
@@ -37,8 +37,12 @@ func _begin(files: Gen4Files) -> void:
 		homes[int(_maps[zone]["header"]["scripts"])] = zone
 
 
+func machine(files: Gen4Files, number: int) -> StringName:
+	return Gen5FieldPuzzle.ZONES[_family].get(number, Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &""))
+
+
 func carries(files: Gen4Files, number: int) -> bool:
-	return StringName(Gen5FieldPuzzle.FILES[_family].get(Gen5FieldPuzzle.number_of(files, number), &"")) in MACHINES
+	return machine(files, number) in MACHINES
 
 
 func zone_of(number: int) -> int:
@@ -51,6 +55,8 @@ func side_of(number: int) -> int: ## Squares of a block of that zone.
 
 func _matrix(files: Gen4Files, number: int, member: int) -> Gen4Matrix:
 	var from: Gen5Matrix = _zones.matrix(member, 0)
+	for at: int in from.headers.size():
+		from.headers[at] = zone_of(from.headers[at])
 	for event: int in Gen5Matrix.EVENT_MARKS.size() if Gen5Matrix.changes(files, member) else 0:
 		var state := Gen5State.new()
 		Gen5Matrix.mark(state, event, true)
