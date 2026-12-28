@@ -139,6 +139,7 @@ func begin() -> void: ## Where the state says; a new game's first scripts lead i
 		if family == Gen5Layout.SECOND:
 			_begin_unseen()
 		else:
+			Gen4Mail.box(state)[0] = Gen5Mail.from_bianca(data).kept()
 			run_task(_appear.bind(Gen5FieldChanges.Look.BLACK))
 		return
 	var elsewhere: Variant = state.extra.get(Gen5ScriptMaps.NEXT_ZONE)
