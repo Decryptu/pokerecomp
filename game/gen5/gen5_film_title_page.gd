@@ -103,6 +103,10 @@ static func line(texts: PackedStringArray, film: int, girl: bool, star: String) 
 	return Gen4Text.filled(texts[LINES + film + (Gen5Studio.NAMES if girl else 0)], {0: star})
 
 
+static func gross(texts: PackedStringArray, score: int) -> String: ## In tenths of a billion.
+	return Gen4Text.filled(texts[Gen5FilmListPage.Text.BILLIONS], {3: str(score / 10), 4: str(absi(score) % 10)})
+
+
 func _write(area: Rect2i, text: String) -> void:
 	var window: Gen5Window = Gen5Window.open(top, data, 1, area)
 	window.colours(1, 2, 0)

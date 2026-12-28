@@ -4,11 +4,11 @@ extends Gen5StoryPage
 ## The eight screens of the theater, four at once (`pokestar_select_screen.c`): the film to watch, or the one that makes room. Answers `{slot}`, or nothing.
 
 const ART: StringName = Gen5FilmTitlePage.ART
-const MARKS: StringName = Gen5FilmBookPage.ART
+const MARKS: StringName = Gen5FilmListPage.ART
 const SEEN: int = 4 ## Screens of a page.
 enum Ground { MESSAGES, BAR, WORDS, FRAMES } ## The lower screen's backgrounds,
 enum Upper { WORDS, FRAME, POSTER } ## and the upper one's.
-enum Text { WATCH_IT = 148, REMOVE_IT, SURE, YES, NO, DETAILS, WATCH, BACK, REMOVE, SCREENS, FEATURING = 165, GROSSES, SUMMARY, BILLIONS = 170,
+enum Text { WATCH_IT = 148, REMOVE_IT, SURE, YES, NO, DETAILS, WATCH, BACK, REMOVE, SCREENS, FEATURING = 165, GROSSES, SUMMARY,
 	DATE = 173, TIME, RELEASED, UNKNOWN }
 const EMPTY_POSTER := Vector3i(63, 78, 49) ## Members with the tiles, the map and the colours.
 const POSTER_DOWN: int = 16
@@ -106,7 +106,7 @@ func _paint() -> void:
 	for index: int in SEEN:
 		_rows.append(bottom.window(Ground.WORDS, Rect2i(ROW_AREA.position + Vector2i(0, index * ROW_AREA.size.y), ROW_AREA.size), BAR_ROW))
 		_rows[index].colours(INKS.x, INKS.y, 0)
-		_new.append(bottom.sprite(marks, Gen5FilmBookPage.Look.NEW, NEW_AT + Vector2i(0, index * HIGH), Ground.WORDS))
+		_new.append(bottom.sprite(marks, Gen5FilmListPage.Look.NEW, NEW_AT + Vector2i(0, index * HIGH), Ground.WORDS))
 		_new[index].row = NEW_ROW
 		_new[index].speed = Gen4Sprite.SPEED
 
@@ -122,7 +122,7 @@ func _show_page() -> void:
 	_blinks.clear()
 	for index: int in SEEN:
 		var made: Variant = _film(index)
-		var row: int = Gen5FilmBookPage.series(int(made.film)) if made != null else EMPTY_ROW
+		var row: int = Gen5FilmListPage.series(int(made.film)) if made != null else EMPTY_ROW
 		var lit: int = row + LIT_ROWS
 		_blinks.append(Gen5Blink.new(bottom.colours, index * Gen4Palette.ROW, own.bytes.slice(row * wide, (row + 1) * wide),
 			own.bytes.slice(lit * wide, (lit + 1) * wide)))
@@ -130,7 +130,7 @@ func _show_page() -> void:
 		_new[index].visible = made != null and not bool(made.seen)
 		if made != null:
 			_rows[index].write(_font, _texts[Text.SCREENS + _first + index], 0, ROW_LINES[0])
-			_rows[index].write(_font, _texts[Gen5FilmBookPage.Text.TITLES + int(made.film)], 0, ROW_LINES[1])
+			_rows[index].write(_font, _texts[Gen5FilmListPage.Text.TITLES + int(made.film)], 0, ROW_LINES[1])
 	_light()
 	_show_arrows(true)
 
@@ -162,7 +162,7 @@ func _show_film() -> void:
 	_rank.play(RANKS[int(made.ending)])
 	for window: Gen4Window in [_words[0], _words[1]] as Array[Gen4Window]:
 		window.colours(TITLE_INKS.x, TITLE_INKS.y, 0)
-	_words[0].write_centred(_font, _texts[Gen5FilmBookPage.Text.TITLES + int(made.film)], 8)
+	_words[0].write_centred(_font, _texts[Gen5FilmListPage.Text.TITLES + int(made.film)], 8)
 	var star: String = Gen4Records.species_name(data, int(made.cast[0].species))
 	_words[1].write_centred(_font, Gen5FilmTitlePage.line(_texts, int(made.film), _state.gender == 1, star), 6)
 	_words[2].colours(DATE_INKS.x, DATE_INKS.y, 0)
@@ -287,9 +287,8 @@ func _show_details() -> void:
 	window.write(_font, _texts[Text.FEATURING], 4, 0)
 	window.write(_font, _texts[Text.GROSSES], 4, GROSSES_Y)
 	window.write(_font, _texts[Text.SUMMARY], 4, SUMMARY_Y)
-	window.write(_font, _texts[Gen5FilmBookPage.Text.PLOTS + int(made.film)], 8, SUMMARY_Y + 16)
-	var score: int = int(made.score)
-	var gross: String = Gen4Text.filled(_texts[Text.BILLIONS], {3: str(score / 10), 4: str(absi(score) % 10)}) if made.seen else _texts[Text.UNKNOWN]
+	window.write(_font, _texts[Gen5FilmListPage.Text.PLOTS + int(made.film)], 8, SUMMARY_Y + 16)
+	var gross: String = Gen5FilmTitlePage.gross(_texts, int(made.score)) if made.seen else _texts[Text.UNKNOWN]
 	window.write_right(_font, gross, GROSS_RIGHT, GROSSES_Y)
 	for index: int in made.cast.size():
 		window.write(_font, Gen4Records.species_name(data, int(made.cast[index].species)), CAST_AT[index].x, CAST_AT[index].y)

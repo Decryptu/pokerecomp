@@ -136,9 +136,8 @@ func _showing(made: Dictionary) -> Dictionary: ## Its actors play their parts; [
 
 
 func cmd_studio_open_record_monitor(_context: Gen5ScriptContext, _values: PackedInt32Array) -> bool:
-	field.ask({"kind": "screen", "screen": "studio_records", "best": studio().record.best}, func(_answer: Variant) -> void:
-		for best: Dictionary in studio().record.best.values():
-			best["new"] = false)
+	field.ask({"kind": "screen", "screen": "studio_records"}, func(answer: Variant) -> void:
+		studio().look_at(answer if answer != null else []))
 	return hold(func() -> bool: return not field.asking)
 
 
