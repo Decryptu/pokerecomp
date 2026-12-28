@@ -96,7 +96,7 @@ func _init(page: Gen4Page) -> void:
 
 
 func _dress() -> void: ## At rest.
-	art = Gen5PanelArt.new(_page.bottom, _data)
+	art = Gen5PanelArt.new(_page.bottom, _data, (_page as Gen5BattlePage).battle.shoot != null)
 	art.hold_ball(Gen5PanelArt.SMALL, Gen5PanelArt.CLOSED_AT)
 	art.let_see(false, false, true)
 	art.fade(Gen5PanelArt.BALL_ROWS, Gen5PanelArt.DIM, Gen5PanelArt.DIM, 0, Gen5PanelArt.DARK)
@@ -140,6 +140,8 @@ func ask(request: Dictionary) -> Dictionary:
 			return await _ask_item(request)
 		"forget_move":
 			return await _ask_forget_move(request)
+		"line":
+			return await _ask_line(request)
 	push_warning("Nothing asks for a %s." % request["kind"])
 	return {}
 
@@ -319,6 +321,15 @@ func _ask_forget_move(request: Dictionary) -> Dictionary:
 	var slot: int = await _open_party((_page as Gen5BattlePage).battle.party_order()).forget(request["slot"], request["move"])
 	await _uncover()
 	return {"slot": slot}
+
+
+func _ask_line(request: Dictionary) -> Dictionary: ## The player's in a scene of a shoot.
+	await _cover()
+	var screen := Gen5BattleLineScreen.new(_page, (_page as Gen5BattlePage).state, by_keys)
+	_open_screen = screen
+	var chosen: int = await screen.pick(request["choices"])
+	await _uncover()
+	return {"choice": chosen}
 
 
 func _position(battler: int) -> int:
