@@ -149,12 +149,21 @@ func _hang(slot: int, film: int) -> void: ## The four last posters, as long as t
 
 
 func _keep_best(film: int, made: Dictionary) -> void:
-	var before: Dictionary = record.best.get(str(film), {})
-	if before.is_empty() or int(made.score) >= int(before.score):
-		record.best[str(film)] = {"score": int(made.score), "cast": made.cast, "new": true}
+	var before: Dictionary = best(film)
+	if int(made.score) >= int(before.score):
+		record.best[str(film)] = {"score": int(made.score), "cast": made.cast, "known": before.known, "new": before.known}
 	if int(made.score) > 0:
 		Gen5Counts.raise(Gen5Layout.SECOND, _state, BEST_SCORE, int(made.score))
 		Gen5Counts.add(Gen5Layout.SECOND, _state, ALL_SCORES, int(made.score))
+
+
+func best(film: int) -> Dictionary: ## What the monitor of the records tells; [code]known[/code] once it was looked at there.
+	return {"score": 0, "cast": [], "known": false, "new": false}.merged(record.best.get(str(film), {}), true)
+
+
+func look_at(films: Array) -> void: ## At their records.
+	for film: int in films:
+		record.best[str(film)] = best(film).merged({"known": true, "new": false}, true)
 
 
 func see(slot: int) -> void: ## The film of [param slot] was shown to its end.

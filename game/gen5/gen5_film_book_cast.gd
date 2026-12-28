@@ -115,7 +115,7 @@ func _show_mon(mon: Dictionary) -> void:
 		name.write(Gen5Font.of(_data), _text[Text.MALE + sex], SIGN_X, 0)
 	_write(LEVEL, Gen4Text.filled(_text[Text.LEVEL], {0: str(int(mon.level))}))
 	_write(ITEM[0], _text[Text.ITEM])
-	_write(ITEM[1], String(_data.item(int(mon.item)).name))
+	_write(ITEM[1], _data.gen4_names(&"item_names")[int(mon.item)])
 	_write(ABILITY[0], _text[Text.ABILITY])
 	_write(ABILITY[1], _data.gen4_names(&"ability_names")[int(mon.ability)])
 	_icon(mon, ICON_AT)
