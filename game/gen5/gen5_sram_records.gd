@@ -5,7 +5,12 @@ extends RefCounted
 const WORDS: int = 71
 const RECORDS: int = 167
 const RECORDS_SIZE: int = 0x1DC
+const SIGNATURE: int = 0x600
+const CARD: Dictionary = {"nature": [0x600, 2]}
+const BLINKS_AT: int = 0x603
 const BADGE_DAYS_AT: int = 0x604
+const STARTED_AT: int = 0x34
+const COMPLETED_AT: int = 0x3C
 const UNION_LOOK_AT: int = 0x20
 const LOOK_SEEN_AT: int = 0x602
 const HOME: Dictionary = {"country": [0x1C, 1], "region": [0x1D, 1]}
@@ -42,6 +47,7 @@ func _init(parts: Gen5SramParts) -> void:
 func run(row: Dictionary) -> void:
 	var extra: Dictionary = row["extra"]
 	_counts(extra)
+	_card(extra)
 	_badge_days(extra)
 	_gifts(extra, int(row["trainer_id"]))
 	_unity(extra)
@@ -62,6 +68,16 @@ func _counts(extra: Dictionary) -> void:
 			kept[str(id)] = plain.peek(at, size)
 	if _writing:
 		block.hide(plain, 4)
+
+
+func _card(extra: Dictionary) -> void:
+	var block: Gen5SramBlock = _parts.block("signature")
+	var kept: Dictionary = extra.get_or_add(Gen5TrainerCard.KEPT, {})
+	block.drawing(kept, "signature", 0, SIGNATURE)
+	block.fields(kept, CARD, 0)
+	block.truth(kept, "blinks", BLINKS_AT)
+	_parts.block("date").day(extra, "started", STARTED_AT, 3)
+	_parts.block("date").day(extra, "completed", COMPLETED_AT, 5)
 
 
 func _badge_days(extra: Dictionary) -> void:

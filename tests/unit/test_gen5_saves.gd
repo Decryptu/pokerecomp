@@ -150,7 +150,8 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 		"storage": {"current": 23, "unlocked": 5, "open": 24, "wallpapers": range(24), "names": range(24).map(func(box: int) -> String: return "Été %d" % box)},
 		"shortcuts": [2, 5], "gear_phrases": {"0": {"kind": 1, "line": 2, "words": [1490, 0xFFFF]}},
 		"dex": {"national": true, "obtained": true, "mode": 1, "last": 646, "spinda": 0xCAFEBABE, "met": {"25": [3, 1, 0, 1, 0, 5], "201": [4, 0, 1 << 27, 2, 27, 0], "646": [1, 1, 0, 0, 0, 0]}},
-		"records": {"0": 77, "70": 123456, "166": 65535}, "badge_dates": {"0": [2026, 12, 25]}, "look_seen": true, "look": 6, "one_time": {"3": true},
+		"records": {"0": 77, "70": 123456, "166": 65535}, "badge_dates": {"0": [2026, 12, 25]}, "started": [2026, 12, 25], "completed": [2027, 1, 2, 23, 59],
+		"trainer_case": {"signature": Marshalls.raw_to_base64(_shorts(range(0x300))), "nature": 24, "blinks": true}, "look_seen": true, "look": 6, "one_time": {"3": true},
 		"unity": {"hobby": 4, "rating": 2, "country": 77, "region": 9, "countries": [0, 255]},
 		"survey": {"rank": 2, "question": 9, "answers": [1, 2, 255], "counts": [300, 2, 3], "since": 1798000000, "own": {"0": 3, "28": 5}},
 		"entree": {"mons": {"0": [25, 33, 1, 0, 2], "529": [646, 5, 0, 1000, 7]}, "depth": 3, "clearing": 1, "area": Gen5Forest.FIRST},
@@ -170,7 +171,7 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 
 func _first() -> Dictionary:
 	return {"city": {"people": [{"id": 22, "mood": 70, "marks": 7, "host": true}, {"id": 3, "mood": 1, "marks": 0, "host": false}], "gone": [{"id": 9, "mood": 0, "marks": 2, "host": true}],
-		"counter": 12, "goal": 30, "gifts": [[1, 50]]}}
+		"counter": 12, "goal": 30, "gifts": [[1, 50]]}, "first_team": _debut()}
 
 
 func _sequel(mon: Dictionary) -> Dictionary:
@@ -209,6 +210,12 @@ func _places(many: int, at: int, who: Dictionary) -> Array:
 
 func _victory(number: int) -> Dictionary:
 	return {"number": number, "date": [2026, 12, number], "team": [{"species": 25, "level": 60, "form": 0, "personality": 0xFEDCBA98, "ot_id": OWNER, "nickname": "Éclair", "ot_name": "Zoé", "moves": [1, 2, 3, 4]}]}
+
+
+func _debut() -> Dictionary:
+	var team: Dictionary = _victory(5)
+	team.erase("number")
+	return team
 
 
 func _somebody() -> Dictionary:
@@ -310,7 +317,7 @@ func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> 
 		_holds(played.extra, {"records": {}, "badge_dates": {}, "hall_of_fame": [], "one_time": {}, "battle_box": [], "battle_points": 0, "shortcuts": [], "gym_parties": {},
 			"dex": {"national": false, "met": {}}, "survey": {"answers": [255, 255, 255], "own": {}}, "entree": {"mons": {}}, "unity": {"country": 0, "countries": []}, "subway": {"play": {"kept": false}},
 			"musical": {"shows": 0, "worn": [], "photo": {}}, "field": {"daycare": {"mons": [], "egg": false}, "swarm": 0, "people": []}, "storage": {"current": 0, "unlocked": 0, "open": 8}}, game)
-		for name: String in ["completed", "trial_house", Gen5PartyItems.PARTNER, "favourite"]:
+		for name: String in ["started", "completed", "first_team", "trial_house", Gen5PartyItems.PARTNER, "favourite"]:
 			assert_false(played.extra.has(name), "%s: %s" % [game, name])
 		if game == RomRegistry.BLACK2:
 			_holds(played.extra, {"medals": {}, "medal_rank": 0, "powers": [], "keys": {"won": [], "usable": [], "city": 0}, "tournament": {"wins": {}, "met": []}, "given_away": {}, "difficulty": 1,

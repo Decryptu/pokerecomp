@@ -6,8 +6,8 @@ const ID_AT: int = 0x14
 const SENTENCES: String = "000001008f05ffff01000000d205ffff02000000cd05ffff030000006706ffff02000d007305ffff"
 const NO_WORDS: String = "ffff"
 const BOTH: Dictionary[String, Array] = { ## By block, what is not zero: `[where, what, how often, how far apart]`.
-	"trainer": [[0x1C, "0000"]], "unity": [], "signature": [], "musical": [[0x1B0, "0a", 8, 6], [0x1E0, "04", 10, 4]], "wild": [], "subway_play": [], "subway": [[3, "01"]],
-	"survey": [[0x281, "081d"]], "met": [], "dex": [[0, "fecaefbe"]],
+	"trainer": [[0x1C, "0000"]], "unity": [], "signature": [], "date": [], "first_team": [], "musical": [[0x1B0, "0a", 8, 6], [0x1E0, "04", 10, 4]], "wild": [],
+	"subway_play": [], "subway": [[3, "01"]], "survey": [[0x281, "081d"]], "met": [], "dex": [[0, "fecaefbe"]],
 }
 const OWN: Dictionary[StringName, Dictionary] = {
 	Gen5Layout.FIRST: {
@@ -16,11 +16,11 @@ const OWN: Dictionary[StringName, Dictionary] = {
 	},
 	Gen5Layout.SECOND: {
 		"city": [[0, "01"]], "boulders": [[0, "ff7f", 240, 2]], "misc": [[0x24, NO_WORDS], [0x36, NO_WORDS], [0x4B, "ffffff"]], "c_gear": [[0, SENTENCES]],
-		"entralink": [[0x1A0, "303030"]], "tower": [], "trial_house": [[0x9E, "ff00", 3, 2]], "first_team": [], "traded": [], "medals": [[0x3FC, "ff"]], "keys": [],
+		"entralink": [[0x1A0, "303030"]], "tower": [], "trial_house": [[0x9E, "ff00", 3, 2]], "traded": [], "medals": [[0x3FC, "ff"]], "keys": [],
 		"funfest": [[3, "80", 55, 4]], "studio": [[0, "01"], [0x18, "01"], [0x28, "f1d8ffff", 40, 0x14], [0x34A, "01"]],
 	},
 }
-const KEPT: Dictionary[String, int] = {"trainer": 0x30, "entralink": 6, "c_gear": 0x28, "keys": 0x5C} ## The settings and seeds before, or behind for the last two.
+const KEPT: Dictionary[String, int] = {"trainer": 0x30, "date": 0x34, "entralink": 6, "c_gear": 0x28, "keys": 0x5C} ## The settings and seeds before, or behind for the last two.
 
 
 static func fill(row: Dictionary, image: Gen5SramImage, data: GameData) -> void:
