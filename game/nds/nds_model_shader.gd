@@ -46,9 +46,10 @@ uniform highp vec2 stretch = vec2(1.0);
 uniform highp vec3 light_colours[4];
 uniform bool marked = false;
 uniform int lamps = 0;
+uniform int lamp_cards = 0;
 uniform highp vec4 tint = vec4(0.0);
-uniform highp vec4 lamp_rows[24];
-uniform highp float lamp_tip = -1.0;
+uniform highp vec4 lamp_rows[48];
+uniform highp float lamp_tip = 1.0;
 #ifdef JOINTED
 uniform highp vec4 bones[192];
 #endif
@@ -171,7 +172,7 @@ bool lamplit(highp vec3 eye, highp vec3 here) {
 	for (int row = 0; row < lamps * 3; row += 3) {
 		highp vec3 from = beside_lamp(row, vec4(eye, 1.0));
 		highp vec3 way = beside_lamp(row, vec4(here, 1.0)) - from;
-		if (lamp_tip < 0.0 ? through_card(from, way) : through_cone(from, way)) {
+		if (row < lamp_cards * 3 ? through_card(from, way) : through_cone(from, way)) {
 			return true;
 		}
 	}
