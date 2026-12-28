@@ -1,5 +1,5 @@
 class_name Gen5Mart
-extends Gen4MartFlow
+extends Gen5Counter
 
 ## Buying at a counter of Unova (`scrcmd_shop.c`), once the clerk has asked what is wanted: the camera goes
 ## aside, the goods are chosen from, and it comes back. A tutor of the sequels ends with who is to learn.
@@ -15,11 +15,8 @@ const PAID: StringName = &"SEQ_SE_SYS_22"
 const POOR: Dictionary[Kind, Text] = {Kind.ITEMS: Text.TOO_POOR, Kind.POINTS: Text.TOO_FEW_POINTS, Kind.MOVES: Text.TOO_FEW_SHARDS}
 const CONFIRMS: Dictionary[Kind, Array] = {Kind.ITEMS: [Text.CONFIRM, Text.CONFIRM_MACHINE], Kind.POINTS: [Text.CONFIRM_POINTS, Text.CONFIRM_MACHINE_POINTS]}
 
-var _field: Gen5Field
 var _goods: Gen5MartGoods
-var _view: Gen5MartView
-var _printer: Gen5Printer
-var _answers: Gen5List
+var _view: Gen5MartView ## [member _shown].
 
 
 func _init(over: Gen4Page, stock: Gen5MartGoods, field: Gen5Field) -> void:
@@ -38,50 +35,26 @@ func _once_still(_pad: Gen4Pad, then: Callable) -> void:
 
 func _show_goods() -> void:
 	_view = Gen5MartView.new(page, _goods)
+	_shown = _view
 	_doing = _browse
 
 
-func _browse(pad: Gen4Pad) -> void:
-	var chosen: int = _view.list.step(pad)
-	if _view.list.moved:
-		page.sound(&"SEQ_SE_SELECT1")
-		_view.point()
-	if chosen == Gen4List.NOTHING:
-		return
-	page.sound(&"SEQ_SE_CANCEL1" if pad.hit(PokeButton.B) else &"SEQ_SE_DECIDE1")
-	if chosen == Gen4List.CANCEL:
-		_leave()
-	else:
-		_ask_for(chosen)
-
-
 func _leave() -> void:
-	_view.close()
-	_view = null
+	_put_away()
 	_field.camera.go_back(COMES_BACK)
 	_doing = _once_still.bind(func() -> void:
 		_field.camera.give_back()
 		done = true)
 
 
+func _put_away() -> void:
+	_shown.close()
+	_shown = null
+	_view = null
+
+
 func _say(entry: Text, slots: Dictionary, then: Callable) -> void:
-	_printer = _view.say(entry, slots, goods.state.options)
-	_doing = _print.bind(then)
-
-
-func _print(pad: Gen4Pad, then: Callable) -> void:
-	_printer.step(pad)
-	if _printer.pressed:
-		page.sound(&"SEQ_SE_MESSAGE")
-	if _printer.done:
-		then.call()
-
-
-func _back_to_goods() -> void:
-	_view.close_message()
-	_view.close_amount()
-	_view.refresh()
-	_doing = _browse
+	_tell(_view.text(entry, slots), then)
 
 
 func _ask_for(place: int) -> void: ## `ShopUI_TryBuyItem`
@@ -135,27 +108,7 @@ func _ask() -> void:
 	_view.close_amount()
 	if _most < 2 and goods.kind != Kind.MOVES and goods.move_of(_item) == 0:
 		_view.show_held(_item)
-	_answers = _view.answers()
-	_doing = _decide
-
-
-func _decide(pad: Gen4Pad) -> void:
-	var chosen: int = _answers.step(pad)
-	if _answers.moved:
-		page.sound(&"SEQ_SE_SELECT1")
-	if chosen == Gen4List.NOTHING:
-		return
-	page.sound(&"SEQ_SE_CANCEL1" if pad.hit(PokeButton.B) else &"SEQ_SE_DECIDE1")
-	drop(_answers.window)
-	_answers = null
-	if chosen != 0:
-		_back_to_goods()
-	elif goods.kind == Kind.MOVES:
-		_view.close_amount()
-		_say(Text.WHO_LEARNS, {}, _choose_pupil)
-	else:
-		_view.close_amount()
-		_buy()
+	_await_answer(_buy if goods.kind != Kind.MOVES else func() -> void: _say(Text.WHO_LEARNS, {}, _choose_pupil))
 
 
 func _buy() -> void:
@@ -177,8 +130,7 @@ func _choose_pupil() -> void:
 	var able: Array[int] = _goods.pupils(_item)
 	var lessons: Array = range(goods.state.party.size()).map(func(slot: int) -> int: return _item if slot in able else 0)
 	page.fade(0, Gen4Page.DARK, FADE, 1, func() -> void:
-		_view.close()
-		_view = null
+		_put_away()
 		_field.camera.go_back(1)
 		page.open(Gen5PartyPage.new(page.data, goods.state, {"mode": Gen4PartyPage.Mode.CHOOSE, "lessons": lessons}), func(result: Dictionary) -> void:
 			_teach(int(result.get("slot", -1)) if result.get("action", &"") == &"chosen" else -1, able)))
@@ -191,10 +143,3 @@ func _teach(slot: int, able: Array[int]) -> void:
 		goods.state.set_variable(RESULT + index, told[index])
 	_field.camera.give_back()
 	page.fade(Gen4Page.DARK, 0, FADE, 1, func() -> void: done = true)
-
-
-func close() -> void:
-	if _view != null:
-		_view.close()
-	_view = null
-	_field = null
