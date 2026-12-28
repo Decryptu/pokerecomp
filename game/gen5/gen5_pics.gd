@@ -23,9 +23,6 @@ const SPOT_ORDER: Array[int] = [2, 1, 0, 3]
 const STILL_SPOT := Vector2i(22, 16) ## Where Spinda's face is on the still picture;
 const SPOT_FRAMES: int = 40 ## on the sheet it is at the corner, and again so far below with its eyes shut.
 const FOOTPRINT_FIRST: int = 5 ## Added to a species for its member.
-const FOOTPRINT_FORMS: Array[Vector2i] = [
-	Vector2i(487, 1), Vector2i(492, 1), Vector2i(646, 1), Vector2i(646, 2), Vector2i(647, 1), Vector2i(641, 1), Vector2i(642, 1), Vector2i(645, 1),
-]
 const KEPT: int = 24 ## Rigs.
 
 const COLOURS_AT: int = 0x28 ## In a palette file.
