@@ -46,6 +46,14 @@ static func of(row: Dictionary) -> Gen5Sentence: ## What [method row] gave.
 	return out
 
 
+static func unsaid() -> Gen5Sentence: ## The first of all, without its word.
+	return of({"kind": List.MEETING, "line": 0, "words": [NONE, NONE]})
+
+
+func keep(state: Gen4State, name: String) -> void: ## For [method kept].
+	(state.extra.get_or_add(KEPT, {}) as Dictionary)[name] = row()
+
+
 func row() -> Dictionary: ## As it is kept.
 	return {"kind": kind, "line": line, "words": words}
 

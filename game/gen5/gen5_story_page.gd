@@ -54,6 +54,25 @@ func shaded() -> void: ## Until no fade runs.
 		await stepped
 
 
+func visit(page: Gen4Page) -> Dictionary: ## Another page over this one, and its answer.
+	var answers: Array[Dictionary] = []
+	open(page, answers.append)
+	while answers.is_empty():
+		await stepped
+	return answers[0]
+
+
+func ask(menu: Gen5Buttons) -> int: ## The value of the button chosen, with which the menu goes.
+	var chosen: int = Gen5Buttons.NOTHING
+	while chosen == Gen5Buttons.NOTHING:
+		await stepped
+		chosen = menu.step(pad)
+		if menu.heard != &"":
+			sound(menu.heard)
+	menu.close()
+	return chosen
+
+
 func paint(screen: Gen4Surface, number: int, archive: StringName, tiles: int, map: int, priority: int = number) -> Gen4Layer: ## A background and its picture.
 	var layer: Gen4Layer = screen.layer(number)
 	screen.set_priority(number, priority)
