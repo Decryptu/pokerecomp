@@ -19,10 +19,10 @@ const STARTERS: Array[int] = [495, 498, 501]
 
 
 static func progress(state: Gen4State, data: GameData) -> Dictionary: ## What [method Gen2ModProgress.of_ds] asks of each generation.
-	var out: Dictionary = {&"hall_of_fame": state.flag(CLEARED), &"national_dex": bool(state.extra.get("dex", {}).get("national", false)),
+	var out: Dictionary = {&"hall_of_fame": state.flag(CLEARED), &"national_dex": (state as Gen5State).has_national_dex(),
 		&"starter_species": 0 if state.party.is_empty() else STARTERS[clampi(state.variable(STARTER), 0, 2)], &"step_count": of(state, Id.STEPS)}
 	if data != null:
-		out[&"regional_caught_count"] = Gen5Dex.new(data.gen4_files(), state).regional().filter(state.dex_caught.has).size()
+		out[&"regional_caught_count"] = Gen5Dex.new(data.gen4_files(), state).regional().filter(func(species: int) -> bool: return state.dex_caught.has(species)).size()
 	return out
 
 

@@ -8,6 +8,8 @@ const RETIRE_SCRIPT: int = 0x2A01
 const FLY: StringName = &"fly"
 const ITEM_USES: Dictionary[int, StringName] = {450: &"bike", 78: &"rope", 447: &"rod", 94: &"sweet_scent", 471: &"dowse"}
 const TOWN_MAP: int = 442
+const PC_SCRIPT: int = 0x276A
+const LEAVE: StringName = &"leave"
 const REFUSED: Array[int] = [0, 1, 3, 4] ## By [enum Gen5FieldUses.Answer]: places in [constant Gen4PartyPage.REFUSALS],
 const REFUSED_ITEMS: Array[int] = [0, 2, 1, 2] ## and what the bag says.
 
@@ -29,7 +31,45 @@ func open(action: StringName) -> void: ## In the dark.
 		&"pokedex": _pokedex(Gen5PokedexPage.Start.COVER)
 		&"card": _open(Gen5TrainerCardPage.new(_screen().page.data, _screen().field.state), _back)
 		&"options": _open(Gen5OptionsPage.new(_screen().page.data, _screen().field.state, {"by_pen": _screen().by_pen, "taken": _screen().taken}), _back)
+		Gen5FieldMenu.MORE: _more({})
 		_: _back({})
+
+
+func _more(_result: Dictionary) -> void: ## What stands in the other generations' START menu besides the cartridge's own.
+	var rows: Array = Gen5Mods.start_rows(_screen().field) + [{"action": Gen4StartMenu.LAUNCHER, "label": Gen4StartMenu.LAUNCHER_LABEL}]
+	_open(_mods_page(rows, "MORE"), _after_more)
+
+
+func _mods_page(rows: Array, heading: String = "MOVES") -> Gen5ModsPage:
+	return Gen5ModsPage.new(_screen().page.data, &"", rows, heading)
+
+
+func _after_more(result: Dictionary) -> void:
+	var entry: Dictionary = result.get("entry", {})
+	match StringName(entry.get("action", result.get("action", &""))):
+		&"" when entry.is_empty(): _back({})
+		&"mods": _open(Gen5ModsPage.new(_screen().page.data), _more)
+		&"moves": _open(_mods_page(_screen().field.uses.offers()), _after_moves)
+		Gen4StartMenu.LAUNCHER: _open(_mods_page([{"action": LEAVE, "label": "YES"}, {"label": "NO"}], Gen3GameMenus.LAUNCHER_ASK.replace("\n", " ")), _after_leaving)
+		Gen2ModHost.START_ACTION_OPEN_PC, Gen2ModHost.START_ACTION_OPEN_BILLS_PC: _to_field({"script": PC_SCRIPT})
+		Gen2ModHost.START_ACTION_OPEN_MOD_PAGE: _open(Gen5ModsPage.new(_screen().page.data, StringName(entry["page"])), _more)
+		_: _hand_to(entry)
+
+
+func _hand_to(entry: Dictionary) -> void: ## A mod's own row that opens no page.
+	_screen().come_back(false)
+	(entry["handler"] as Callable).call()
+
+
+func _after_leaving(result: Dictionary) -> void:
+	if result.get("action", &"") == LEAVE:
+		_screen().page.session().left = true
+	else:
+		_more({})
+
+
+func _after_moves(result: Dictionary) -> void:
+	_after_party(result.merged({"slot": _screen().field.uses.doer(int(result["move"]))}) if result.has("move") else {})
 
 
 func _open(page: Gen4Page, then: Callable) -> void:

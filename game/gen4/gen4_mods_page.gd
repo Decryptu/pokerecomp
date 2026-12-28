@@ -15,6 +15,7 @@ const LOCKED: String = "?"
 const ICON_AT := Vector2i(36, 40)
 
 var menu: PokeModMenu ## Null for the moves.
+var heading: String
 var rows: Array = []
 var _list: Gen4List
 var _window: Gen4Window
@@ -22,8 +23,9 @@ var _title: Gen4Window
 var _icons: Array[Gen4Sprite] = []
 
 
-func _init(game_data: GameData, page: StringName = &"", moves: Array = []) -> void: ## [param moves] as [method Gen4FieldMoves.offers] has them.
+func _init(game_data: GameData, page: StringName = &"", moves: Array = [], over: String = "MOVES") -> void: ## [param moves] as [method NdsFieldMoves.offers] has them, or other rows, each of them an answer.
 	super(game_data)
+	heading = over
 	menu = PokeModMenu.new(page) if moves.is_empty() else null
 	rows = moves
 	for screen: Gen4Surface in [top, bottom]:
@@ -67,7 +69,7 @@ func _show_level(place: Vector2i) -> void:
 		rows = menu.rows
 	_title.fill(0)
 	_title.colours(Gen4Font.PAPER, Gen4Font.SHADOW, 0)
-	_title.write(_font(), menu.title if menu != null else "MOVES", 0, 0)
+	_title.write(_font(), menu.title if menu != null else heading, 0, 0)
 	var shown: Array = []
 	for index: int in rows.size():
 		var row: Dictionary = rows[index]
@@ -118,7 +120,7 @@ func step(pad: Gen4Pad) -> void:
 	elif chosen >= 0:
 		_click()
 		if menu == null:
-			leave({"action": &"move", "move": int(rows[chosen]["move"])})
+			leave((rows[chosen] as Dictionary).merged({"action": &"move"}))
 			return
 		var place := Vector2i(_list.top, _list.at)
 		_show_level(Vector2i.ZERO if menu.pick(rows[chosen], place) else place)
