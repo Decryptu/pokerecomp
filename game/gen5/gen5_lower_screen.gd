@@ -3,7 +3,7 @@ extends RefCounted
 
 ## What the lower screen shows on the field: the C-Gear, the menu of the X button and its pages, or the report.
 
-enum View { NONE, BLANK, GEAR, MENU, REPORT, QUESTION }
+enum View { NONE, BLANK, GEAR, MENU, SHORTCUTS, REPORT, QUESTION }
 const NO_GEAR: Array[int] = [52, 75, 76] ## Zones where it is not seen: far above the ground, and the Battle Subway's trains;
 const NO_SECOND_GEAR := Vector2i(279, 288) ## in the sequels also the Entralink and its forest, first and last.
 const BLANK_ARCHIVE: StringName = &"c_gear"
@@ -32,6 +32,9 @@ var _warning: Gen5Window ## On the upper screen.
 var _awaited: bool = false ## The C-Gear is, by a script, as it starts.
 var _next := Callable() ## Draws the view that comes, once this one is dark.
 var _open: bool = false ## The menu, or what it leads to.
+var _shortcuts: Gen5ShortcutMenu ## On the upper screen.
+var _shortcut_place := Vector2i.ZERO
+var _home: View = View.NONE ## Where a page goes back to: the menu, the shortcuts or, with neither, the field.
 var _mart: Gen5Mart ## On the upper screen.
 var _team: Gen5TeamChoice
 
@@ -57,6 +60,8 @@ func take(row: Dictionary) -> bool: ## Whether [param row] is about this screen.
 			open_menu()
 		"menu" when row["screen"] == &"gear":
 			_begin()
+		"menu" when row["screen"] == &"shortcuts":
+			_open_shortcuts()
 		"c_gear":
 			answer = 1
 			_awaited = true
@@ -79,7 +84,49 @@ func take(row: Dictionary) -> bool: ## Whether [param row] is about this screen.
 	return true
 
 
+func _open_shortcuts() -> void: ## With only one, what it stands for.
+	_begin()
+	var listed: Array[int] = Gen5Shortcuts.listed(field.state)
+	if listed.size() == 1:
+		_menus.pick(listed[0] as Gen5Shortcuts.Kind)
+	else:
+		_home = View.SHORTCUTS
+		_shortcuts = Gen5ShortcutMenu.new(page, field.state, _shortcut_place, true)
+		page.sound(Gen5ShortcutMenu.HEARD_CHOICE)
+
+
+func _step_shortcuts(pad: Gen4Pad) -> void:
+	var chosen: int = _shortcuts.step(pad)
+	if _shortcuts.heard != &"":
+		page.sound(_shortcuts.heard)
+	if chosen == Gen5ShortcutMenu.CANCEL:
+		settle({})
+	elif chosen != Gen5ShortcutMenu.NOTHING:
+		_menus.pick(chosen as Gen5Shortcuts.Kind)
+
+
+func _close_shortcuts() -> void:
+	if _shortcuts != null:
+		_shortcut_place = _shortcuts.place
+		_shortcuts.close()
+		_shortcuts = null
+
+
+func settle(wish: Dictionary) -> void: ## The field goes on without a page having been open, and does what is wished.
+	_close_shortcuts()
+	asked = wish
+	_finish()
+
+
+func open_dark(then: Callable) -> void: ## Goes dark for a page that [param then] opens.
+	page.fade(0, Gen4Page.DARK, DARK_STEPS, 1, func() -> void:
+		_close_shortcuts()
+		_clear()
+		then.call())
+
+
 func _begin() -> void:
+	_home = View.NONE
 	asked = {}
 	answer = null
 	_open = true
@@ -87,6 +134,7 @@ func _begin() -> void:
 
 func open_menu() -> void:
 	_begin()
+	_home = View.MENU
 	_from = Gen5FieldMenu.NONE
 	by_pen = true
 	_change(_show_menu.bind(true))
@@ -188,6 +236,8 @@ func step(pad: Gen4Pad) -> void:
 		_next = Callable()
 		draw.call()
 		return
+	if _shortcuts != null:
+		_step_shortcuts(pad)
 	if _mart != null:
 		_step_mart(pad)
 	if _team != null:
@@ -230,7 +280,7 @@ func _open_gear(wish: StringName) -> void:
 		Gen5GearView.POWER:
 			_change(_show_power)
 		_:
-			page.fade(0, Gen4Page.DARK, DARK_STEPS, 1, _leave_for.bind(wish))
+			open_dark(_menus.open.bind(wish))
 
 
 func _step_mart(pad: Gen4Pad) -> void:
@@ -263,20 +313,18 @@ func _step_menu(pad: Gen4Pad) -> void:
 			asked = {"script": Gen5FieldMenus.RETIRE_SCRIPT}
 			_end()
 		_:
-			page.fade(0, Gen4Page.DARK, DARK_STEPS, 1, _leave_for.bind(wish))
+			open_dark(_menus.open.bind(wish))
 
 
-func _leave_for(action: StringName) -> void:
-	_clear()
-	_menus.open(action)
-
-
-func come_back(to_menu: bool) -> void: ## From a page, in the dark.
-	if to_menu:
+func come_back(home: bool) -> void: ## From a page, in the dark: to where it was opened, or to the field.
+	if home and _home == View.MENU:
 		_show_menu(false)
 	else:
-		_finish()
 		_rest()
+		if home and _home == View.SHORTCUTS and not Gen5Shortcuts.listed(field.state).is_empty():
+			_shortcuts = Gen5ShortcutMenu.new(page, field.state, _shortcut_place, false)
+		else:
+			_finish()
 	page.fade(Gen4Page.DARK, 0, DARK_STEPS)
 
 

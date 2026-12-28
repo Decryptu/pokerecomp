@@ -5,8 +5,6 @@ extends RefCounted
 const SHORTCUTS_AT: int = 0x5C
 const SHORTCUTS: int = 36
 const NO_SHORTCUT: int = 0xFF
-const FIRST_SHORTCUTS: int = 25 ## Of Black and White, whose empty places hold this number: the sequels' without these three.
-const LATER: Array[int] = [Gen5Shortcuts.Kind.FUSING_SPLICERS, Gen5Shortcuts.Kind.PARTING_SPLICERS, Gen5Shortcuts.Kind.FREE_SPACE]
 const SENTENCES: int = 5 ## The first greets, and no script asks for it.
 const GEAR_NAME_AT: int = 0x80
 const GEAR_NAME: int = 9
@@ -38,17 +36,12 @@ func run(row: Dictionary) -> void:
 		_powers(extra, _parts.block("entralink"))
 		_funfest(extra.get_or_add(Gen5Funfest.RECORD, {}))
 	else:
-		_shortcuts(extra, _parts.block("shortcuts"), 0, FIRST_SHORTCUTS, FIRST_SHORTCUTS)
+		_shortcuts(extra, _parts.block("shortcuts"), 0, Gen5Shortcuts.FIRST_COUNT, Gen5Shortcuts.FIRST_COUNT) # Which also marks an empty place.
 		_sentences(extra, _parts.block("greetings"))
 
 
-func _numbers() -> Array: ## Of each of a pair's shortcuts among all.
-	var all: Array = Gen5Shortcuts.Kind.values().filter(func(kind: int) -> bool: return kind != Gen5Shortcuts.Kind.NONE)
-	return all if _parts.later else all.filter(func(kind: int) -> bool: return kind not in LATER).slice(0, FIRST_SHORTCUTS)
-
-
 func _shortcuts(extra: Dictionary, block: Gen5SramBlock, at: int, many: int, none: int) -> void:
-	var numbers: Array = _numbers()
+	var numbers: Array = Gen5Shortcuts.numbered(not _parts.later)
 	if not _writing:
 		extra["shortcuts"] = Array(block.raw(at, many)).filter(func(id: int) -> bool: return id != none and id < numbers.size()).map(func(id: int) -> int: return numbers[id])
 		return

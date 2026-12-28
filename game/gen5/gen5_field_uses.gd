@@ -156,6 +156,10 @@ func _ask(screen: StringName) -> void:
 		return
 	if wish.has("script"):
 		_field.run_script(int(wish.script))
+	elif wish.has("refuses"):
+		var said: Array[int] = [int(wish.refuses), int(wish.item)]
+		_field.run_script(Gen5FieldMenus.REFUSES)
+		_field.host.give(said)
 	elif wish.has("warp"):
 		_field.run_task(Gen5Entralink.enter.bind(_field))
 	elif wish.has("use"):
