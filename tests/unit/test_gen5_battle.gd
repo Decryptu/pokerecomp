@@ -2,7 +2,6 @@ extends GutTest
 
 const LEVEL: int = 50
 const STAT: int = 50
-const ROW: int = 17 ## Of the made-up type chart: Fire is strong against Normal, Grass weak, Ghost without effect.
 const TACKLE: int = 33
 const QUICK_ATTACK: int = 98
 const FIRE: int = 1000
@@ -21,18 +20,12 @@ class Cartridge:
 		id = &"black2"
 		generation = RomRegistry.GEN5
 		blank.resize(4000)
-		var chart := PackedByteArray()
-		chart.resize(ROW * ROW)
-		chart.fill(4)
-		chart[Gen5Names.Type.FIRE * ROW] = 8
-		chart[Gen5Names.Type.GRASS * ROW] = 2
-		chart[Gen5Names.Type.GHOST * ROW] = 0
 		var lists := PackedByteArray()
 		lists.resize(0x400)
 		var growth := PackedInt32Array()
 		for level: int in 101:
 			growth.append(level * level * level)
-		files = Gen4Files.from_members({&"growtbl": [growth.to_byte_array()], &"table/type_chart": [chart], &"table/battle_lists": [lists],
+		files = Gen4Files.from_members({&"growtbl": [growth.to_byte_array()], &"table/battle_lists": [lists],
 			&"table/ai_item_parties": [lists], &"table/ai_absorbers": [lists], &"table/friendship_changes": [lists]})
 
 	func gen4_files() -> Gen4Files:
@@ -55,6 +48,9 @@ class Cartridge:
 
 	func item(_number: int) -> Dictionary:
 		return {}
+
+	func type_matchup(attacking: int, _defending: int, _foresight: bool = false) -> int: ## Fire is strong, Grass weak and Ghost without effect.
+		return {Gen5Names.Type.FIRE: 20, Gen5Names.Type.GRASS: 5, Gen5Names.Type.GHOST: 0}.get(attacking, 10)
 
 
 var _data := Cartridge.new()

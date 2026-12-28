@@ -26,7 +26,6 @@ class Act: ## A move as somebody uses it (`BattleFlowMoveParam`).
 
 var simulating: int = 0 ## The trainers' own reckoning, which must change nothing.
 
-var _chart: PackedByteArray = []
 
 
 func act_of(number: int, mon: Gen5Battler) -> Act:
@@ -78,11 +77,10 @@ static func weather_ratio(kind: int, move_type: int) -> int:
 
 
 func chart(attacking: int, defending: int) -> int:
-	if attacking >= Type.NONE or defending >= Type.NONE:
+	if attacking == Type.NONE or defending == Type.NONE:
 		return NORMAL_DAMAGE
-	if _chart.is_empty():
-		_chart = Gen5Tables.of(data.gen4_files(), &"type_chart")
-	return TIERS.find(_chart[attacking * Type.NONE + defending])
+	var worth: int = data.type_matchup(attacking, defending)
+	return IMMUNE if worth == 0 else HALF if worth < Gen2Layout.MATCHUP_EFFECTIVE else NORMAL_DAMAGE if worth < Gen2Layout.MATCHUP_EFFECTIVE * 2 else DOUBLE
 
 
 static func both(first: int, second: int) -> int:
