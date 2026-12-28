@@ -22,8 +22,8 @@ var on: bool:
 	get:
 		return bool(_extra.get(ON, false))
 	set(value):
-		_extra[ON] = value
 		kept["owned"] = owned or value
+		_extra[ON] = value
 var owned: bool:
 	get:
 		return bool(kept.get("owned", false)) or on
@@ -33,6 +33,17 @@ var skin: int:
 	set(value):
 		kept["skin"] = value % SKINS
 var _extra: Dictionary
+
+
+func give(switched_on: bool) -> void:
+	kept["owned"] = true
+	on = switched_on
+
+
+func comes_on() -> bool: ## Whether it shows how it starts, which it does once each time it is switched on.
+	var out: bool = on and not kept.get("shown", false)
+	kept["shown"] = on
+	return out
 
 
 func _init(state: Gen4State) -> void:

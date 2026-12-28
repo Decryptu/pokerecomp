@@ -332,6 +332,7 @@ func _open() -> void:
 	for sprite: Gen4Sprite in _digits + _sprites.values():
 		sprite.visible = true
 	_tick(now.call())
+	comes = true
 	await _bring_tiles()
 	starts = false
 

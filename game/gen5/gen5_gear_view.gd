@@ -22,6 +22,7 @@ const TOUCHED: StringName = &"SEQ_SE_MSCL_07"
 var wish: StringName = &"" ## What was touched, once it has shown it.
 var touched: StringName = &"" ## The same as soon as the pen is down.
 var starts: bool = false
+var comes: bool = false ## It has shown its start, but for the last of it.
 var gear: Gen5Gear
 var page: Gen4Page
 var now: Callable = Time.get_datetime_dict_from_system
@@ -43,6 +44,7 @@ func _init(on: Gen4Page, state: Gen4State, clock: Callable, opens: bool, dark: b
 	_girl = state.gender
 	_dark = dark and not opens
 	starts = opens
+	comes = not opens
 	_lights = Gen5Tables.of(page.files, &"gear_lights")
 	_build()
 	_shade()

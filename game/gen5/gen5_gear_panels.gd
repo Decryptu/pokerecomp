@@ -317,6 +317,7 @@ func _open() -> void:
 	await _clock.until(seen)
 	await _run_panels(func(step: int, panel: int) -> int: return step - panel * DELAY, true)
 	_tick(now.call())
+	comes = true
 	await _run_panels(func(step: int, panel: int) -> int: return step - (BUTTONS_PANEL - panel) * DELAY, false)
 	_show(true)
 	_shade()
