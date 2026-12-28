@@ -290,7 +290,7 @@ func _choose_order(by_pen: bool) -> void:
 	while not view.menu_pushed():
 		await stepped
 	view.hide_shine()
-	bottom.veil(true, 0)
+	dim_half(bottom, true)
 	var window: Gen5Window = _box(QUESTION)
 	window.write(Gen5Font.of(data), view.texts[Text.QUESTION])
 	var menu := Gen5Buttons.new(bottom, data, Gen5MedalBoxView.Layer.MENU, _rows())
@@ -299,7 +299,7 @@ func _choose_order(by_pen: bool) -> void:
 	var chosen: int = await ask(menu)
 	_by_pen = menu.by_pen
 	Gen4Talk.drop(window)
-	bottom.veil(false)
+	dim_half(bottom, false)
 	view.rest_menu()
 	if chosen == Ask.VIEW:
 		await _change(func() -> void:

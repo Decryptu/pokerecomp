@@ -134,6 +134,7 @@ func _paint_bottom() -> void:
 	_paint(_bottom, Layer.PANEL, 2, 3, 7)
 	_paint(_bottom, Layer.BACK, 3, 3, 6)
 	_bottom.set_priority(Layer.TEXT, 1)
+	_bottom.set_priority(Layer.MENU, 0)
 	_names = _bottom.window(Layer.TEXT, Rect2i(0, 0, 32, 24), TEXT_ROW)
 
 
