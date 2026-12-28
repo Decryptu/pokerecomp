@@ -16,6 +16,7 @@ const FILES: int = 4 ## A model and its animations.
 const NOWHERE: int = 0xFF
 const SET := Vector2i(0x14, 27) ## The scenery and the ground of a shoot of Pokéstar Studios,
 const FILMED: int = 0x15 ## and the scenery of a finished film without another.
+const STADIUM := Vector2i(0x2E, 4) ## The World Tournament's, and its look in the final.
 const LOOKS: Array[int] = [0, 4, 5, 6, 7] ## `FIELD_PARAM_VARIANTS`
 const TURNING: Array[int] = [353, 354] ## The ground of a rotation battle and its turn,
 const TURNING_AT: Array[int] = [10, -15]
@@ -70,8 +71,7 @@ var _parts: int = 0
 var _shades: PackedByteArray
 
 
-## [param place]: `background` and `terrain` as the field gives them, `season`, `variant` for the scenery's own special forms, and `light`, a colour
-## of five bits a part where the place's own light shows. With `film`, a shoot's or a finished film's, all that is another, `scenery` as [method change_scenery] has it.
+## [param place]: `background` and `terrain` as the field gives them, `season`, `light`, a colour of five bits a part where the place's own light shows, `film` and `final`.
 func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	style = battle_style
 	_files = data.gen4_files()
@@ -81,10 +81,16 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	add_child(camera)
 	var row: Dictionary = place_row(_files, _sequel, int(place.get("background", 0)), int(place.get("terrain", 0)))
 	var season: int = int(place.get("season", 0)) if row["seasonal"] else 0
+	var scenery := Vector2i(int(row["field"]), season)
 	if place.has("film"):
-		row.merge({"stage": SET.y, "field": FILMED if place["film"].get("shown", false) else SET.x}, true)
+		var film: Dictionary = place["film"]
+		var chosen: int = Gen5Shoot.new(_files, film["film"], film["audience"]).field() if film.get("shown", false) else SET.x
+		scenery = _look(chosen if chosen != 0 else FILMED)
+		row["stage"] = SET.y
+	elif place.get("final", false) and scenery.x == STADIUM.x:
+		scenery = STADIUM
 	_light(place.get("light", Gen4TitleView.WHITE), place.has("light") and bool(row["lit"]))
-	_scenery = _stand_up(_field_files(int(place.get("scenery", row["field"])), int(place.get("variant", season))))
+	_scenery = _stand_up(_field_files(scenery.x, scenery.y))
 	for side: int in 2:
 		var body: Gen4ModelBody = _stand_up(_ground_files(int(row["stage"]), season, side))
 		body.place.position = Vector3(0, 0, TURNING_AT[side] if style == Style.ROTATION else GROUND_AT[side] / float(NdsFixed.ONE))
@@ -93,9 +99,14 @@ func _init(data: GameData, battle_style: int, place: Dictionary) -> void:
 	fades = [Gen5Fade.new(_tint.bind(_grounds)), Gen5Fade.new(_tint_scenery)]
 
 
-func change_scenery(number: int) -> void: ## `BattleViewField_Reload`, where [param number] has which of its looks in its second byte.
+func change_scenery(number: int) -> void: ## `BattleViewField_Reload`
+	var scenery: Vector2i = _look(number)
 	_scenery.place.queue_free()
-	_scenery = _stand_up(_field_files(number & 0xFF, LOOKS[number >> 8]))
+	_scenery = _stand_up(_field_files(scenery.x, scenery.y))
+
+
+static func _look(number: int) -> Vector2i: ## A film's place has which of its looks in its second byte.
+	return Vector2i(number & 0xFF, LOOKS[number >> 8])
 
 
 static func member(sequel: bool, number: int) -> int: ## Of the battle's graphics, named as in the sequels.
