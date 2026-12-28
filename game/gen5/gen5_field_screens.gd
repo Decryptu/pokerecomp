@@ -13,6 +13,9 @@ const WRITTEN: Dictionary[String, Gen5NamingPage.Kind] = {
 	"avenue_title": Gen5NamingPage.Kind.AVENUE_TITLE, "avenue_message1": Gen5NamingPage.Kind.PHRASE, "avenue_message2": Gen5NamingPage.Kind.IMPRESSED,
 }
 
+const BOARD := Rect2i(1, 1, 30, 20) ## What a mission is told of on.
+const BOARD_LINES: Array[Vector2i] = [Vector2i(8, 8), Vector2i(8, 40), Vector2i(16, 120), Vector2i(16, 136)]
+
 var _page_ref: WeakRef
 var _opening: Array = [] ## `[page, told]`, once the screens are dark.
 var _card: Gen5SeasonCard
@@ -185,6 +188,21 @@ func _show_monolith(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5EntreePage.new(page.data, page.state, page.field.powers, row),
 			func(result: Dictionary) -> Variant: return null if result.is_empty() else result)
+
+
+func _show_mission(row: Dictionary) -> void: ## What a mission asks for, over the land for as long as its fanfare.
+	var page: Gen5FieldPage = _page()
+	var talk: Gen5Talk = page.words.talk
+	var board: Gen5Window = talk.panel(&"mission", BOARD, "", true)
+	board.dress_up(page.data, Gen5Window.Edge.LIST)
+	board.glow()
+	for index: int in BOARD_LINES.size():
+		Gen5Printer.new(board, Gen5Font.of(page.data), row["lines"][index], BOARD_LINES[index]).finish()
+	page.until(func() -> Variant:
+		if page.playing(&"fanfare"):
+			return null
+		talk.close_window(&"mission")
+		return true)
 
 
 func _show_remember(row: Dictionary) -> void:

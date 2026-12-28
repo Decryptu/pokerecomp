@@ -32,6 +32,7 @@ const SCORED: Dictionary[int, int] = {100: 223, 1000: 224}
 const COMPLETED: Dictionary[int, int] = {30: 229, 100: 230}
 const EVERY_MISSION: int = 231
 const TEXTS: int = 412
+const TEXT_TITLE: int = 8
 const TEXT_TIME: int = 11
 const TEXT_SECONDS: int = 12
 const TEXT_GOAL: int = 13
@@ -223,7 +224,7 @@ func summary() -> Array[String]: ## `FunfestMission_Print`: its lines on the win
 	var time: int = on.seconds
 	var clock: String = _field.line(TEXTS, TEXT_TIME if time >= 60 else TEXT_SECONDS)
 	return [
-		title(on), words(on, on.text), Gen4Text.filled(clock, {2: str(time / 60), 3: str(time % 60)}),
+		Gen4Text.filled(_field.line(TEXTS, TEXT_TITLE), {0: title(on)}), words(on, on.text), Gen4Text.filled(clock, {2: str(time / 60), 3: str(time % 60)}),
 		Gen4Text.filled(_field.line(TEXTS, TEXT_GOAL + on.unit), {4: str(on.goal)}),
 	]
 
