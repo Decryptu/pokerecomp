@@ -14,13 +14,15 @@ const DATA_AT: int = 0x1A
 const FIRST_AT: int = 0x20
 const SQUARE_AT: int = 0x26
 const HEIGHT_AT: int = 0x2C
+const MIND_AT: int = 0x30 ## What each movement keeps, laid out in its own way.
 const RAIL_AT: int = 0x34
 const RAIL_WORK_AT: int = 0x3C ## Of the ones who turn: a wait and where to; of those who walk: the last with a step in hand, the side and the front they began at.
 const FIRST_TURNING: int = 70
 const FIRST_WALKING: int = 81
 const WAIT: int = 16
 const WALKS: Dictionary[int, int] = {82: 9, 83: 9} ## The ways they choose among, where not all.
-const MIND_AT: int = 0x40
+const WATCH_AT: int = 0x40 ## Of the trainers who stop to look around.
+const NO_WAY: int = 9
 const MADE: int = 3
 const FLAGS: Dictionary = {"hidden": 1 << 2, "way_locked": 1 << 3, "persistent": 1 << 5, "loose": 1 << 7, "flies": 1 << 9}
 const ON_RAIL: int = 1 << 13
@@ -82,7 +84,7 @@ func _square(at: int) -> Array: ## Heights are counted in halves of a square her
 
 
 func _recalled(movement: int, at: int) -> Array: ## What [method Gen4SramPeople.mind] leaves of it.
-	var side: int = _block.bytes[at + 2] if movement == Gen4ObjectMind.BACK_AND_FORTH else _block.bytes[at + 1] if movement >= Gen4ObjectMind.FIRST_ROUND else 0
+	var side: int = _block.bytes[at + 1] if movement == Gen4ObjectMind.BACK_AND_FORTH or movement >= Gen4ObjectMind.FIRST_ROUND else 0
 	return [0, side, int(movement in [Gen4ObjectMind.ROTATE_RIGHT, Gen4ObjectMind.SPIN]), 0, 0, 0, 0, 0]
 
 
@@ -115,9 +117,28 @@ func _put(index: int, row: Dictionary, status: int) -> void:
 	if not rail.is_empty():
 		_put_rail(row, rail, at)
 		return
-	var mind: Array = Gen4SramPeople.mind(int(row.get("movement", 0)), int(row.get("trainer", 0)), row.get("mind", [0, 0]))
-	for step: int in mind.size():
-		_block.put(at + MIND_AT + step, 1, int(mind[step]))
+	_put_all(at + MIND_AT, _mind(int(row.get("movement", 0)), int(row.get("trainer", 0)), row.get("mind", [0, 0])))
+	if Gen5ActorMind.LOOKS_OF.has(int(row.get("trainer", 0))):
+		_put_all(at + WATCH_AT, [0, 0, 0, int(row["data"][1]), 0, int(Gen5ActorMind.LOOKS_OF[int(row["trainer"])] == 2)])
+
+
+func _put_all(at: int, bytes: Array) -> void:
+	for index: int in bytes.size():
+		_block.put(at + index, 1, int(bytes[index]))
+
+
+static func _mind(movement: int, trainer: int, kept: Array) -> Array:
+	if Gen5ActorMind.HIDES.has(movement):
+		return [0, Gen5ActorMind.HIDES[movement]]
+	if movement in range(Gen5ActorMind.TURN_WITH_PLAYER, Gen5ActorMind.HUG_WALL):
+		return [0, NO_WAY, int(movement >= Gen5ActorMind.TURN_WITH_PLAYER + 4)]
+	if movement in range(Gen5ActorMind.HUG_WALL, Gen5ActorMind.ALONG_ROW):
+		var hand: int = movement - Gen5ActorMind.HUG_WALL
+		return [0, 0, 0, 0, mini(hand, 2), 0, 0, 0, hand % 2]
+	var turn: int = Gen5ActorMind.SPINS.get(trainer, 0)
+	if movement == Gen4ObjectMind.BACK_AND_FORTH:
+		return [0, kept[1], 0, 0, 0, turn]
+	return Gen4SramPeople.mind(movement, Gen4ObjectMind.SPINNERS[turn], kept)
 
 
 func _put_rail(row: Dictionary, rail: Array, at: int) -> void:

@@ -165,7 +165,7 @@ func _everywhere(mon: Dictionary) -> Dictionary: ## What both pairs keep.
 		"hall_of_fame": [_victory(1), _victory(2)],
 		"field": {"daycare": {"mons": [{"mon": mon, "steps": 300}], "egg": true, "seed": "0", "steps": 0}, "refuge": 18, "egg_warmth": 12800, "friendship_steps": 50, "ruins_steps": 7,
 			"lit": true, "outbound": {"zone": 2, "facing": 1, "warp": 3, "at": [47, 1, 761], "height": 65536}, "back": {"zone": TOWN, "facing": 2, "rail": [4, 9, -2]},
-			"player": {"form": 1, "look": -1, "rail": []}, "people": [_somebody()], "swarm": 5, "repel": 200, "boulders": {"1:7": [40 * 65536 + 32768, 8192, 9 * 65536 + 32768]}},
+			"player": {"form": 1, "look": -1, "rail": []}, "people": [_somebody(), _on_rails()], "swarm": 5, "repel": 200, "boulders": {"1:7": [40 * 65536 + 32768, 8192, 9 * 65536 + 32768]}},
 	}
 
 
@@ -222,6 +222,10 @@ func _somebody() -> Dictionary:
 	return {"solid": false, "on_bridge": false, "gilt": false, "disguise": -1, "id": 7, "movement": 0, "first_way": 2, "facing": 3, "map": TOWN, "gfx": 291, "trainer": 5, "flag": 745, "script_id": 9,
 		"range_x": -1, "range_z": 2, "data": [1, 2, 3], "hidden": false, "way_locked": true, "persistent": true, "flies": false, "first": [43, 2, 751], "tile": [48, 2, 740], "height": 65551,
 		"mind": [0, 0, 0, 0, 0, 0, 0, 0], "watch": [0, 0, 0, 0, 0, 0, 0], "rail": []}
+
+
+func _on_rails() -> Dictionary: ## One who walks about there.
+	return _somebody().merged({"id": 8, "movement": 3, "trainer": 0, "rail": [4, 9, -2], "first": [4, 7, -1], "tile": [0, 0, 0]}, true)
 
 
 func _slot(state: Gen5State, data: GameData) -> Gen2SaveData: ## As the slot's file gives it back.
