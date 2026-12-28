@@ -102,8 +102,9 @@ func resume() -> void: ## After a rest.
 	run = {"mode": of, "slots": _whole(was.get("slots", [])), "trainers": _whole(was.get("trainers", [])), "over": false, "boss": false, "partner": 0, "partners": [],
 		"box": bool(was.get("box", false)), "wins": stage(of) * CARS + round_now() if boarded(of) else 0}
 	if has_partner(of) and was.has("partner"):
+		var beside: Dictionary = again(who(int(was["partner"]["number"])).merged(was["partner"], true))
 		run["partner"] = int(was["partner"]["index"])
-		run["partners"] = range(PARTNERS).map(func(index: int) -> Dictionary: return again(was["partner"]) if index == run["partner"] else {})
+		run["partners"] = range(PARTNERS).map(func(index: int) -> Dictionary: return beside if index == run["partner"] else {})
 
 
 static func _whole(numbers: Array) -> Array:
@@ -183,8 +184,11 @@ func draw_foes() -> void:
 
 
 func draw_partners(boy: bool) -> void:
-	var first: int = FIRST_PARTNER + (PARTNERS if boy else 0)
-	run["partners"] = range(PARTNERS).map(func(index: int) -> Dictionary: return foe(first + index, size(), chosen()))
+	run["partners"] = range(PARTNERS).map(func(index: int) -> Dictionary: return foe(first_partner(boy) + index, size(), chosen()))
+
+
+static func first_partner(boy: bool) -> int:
+	return FIRST_PARTNER + (PARTNERS if boy else 0)
 
 
 func partner() -> Dictionary:

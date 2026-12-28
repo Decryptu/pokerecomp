@@ -42,6 +42,7 @@ var funfest: Gen5Funfest
 var music: Gen5FieldMusic
 var pushing: Gen5FieldPushing
 var rails: Gen5FieldRails
+var flare: Gen5FieldFlare
 var rides: Gen5FieldRides
 var mount: Gen5FieldMount
 var strides: Gen5FieldStrides
@@ -88,6 +89,7 @@ func _init(game: GameData, saved: Gen4State) -> void:
 	music = Gen5FieldMusic.new(self)
 	pushing = Gen5FieldPushing.new(self)
 	rails = Gen5FieldRails.new(self)
+	flare = Gen5FieldFlare.new(self)
 	rides = Gen5FieldRides.new(self)
 	mount = Gen5FieldMount.new(self)
 	strides = Gen5FieldStrides.new(self)
@@ -117,6 +119,7 @@ func close() -> void: ## Lets go of the parts, which all hold the field.
 	music = null
 	pushing = null
 	rails = null
+	flare = null
 	rides = null
 	mount = null
 	strides = null
@@ -202,6 +205,7 @@ func step(given: Gen4Pad) -> void: ## A thirtieth of a second.
 		rush.step()
 	props.step()
 	camera.step()
+	flare.step()
 	music.step()
 	fades.step()
 
@@ -388,20 +392,26 @@ func enter_zone(to: Dictionary) -> void:
 		crowd.come_back(zone, events, memory.people)
 		funfest.places.clear()
 	else:
-		host.zone_init()
-		Gen5Refuges.discover(files, state, zone)
-		crowd.enter_zone(zone, events)
-		funfest.enter_zone()
+		_people_zone(false)
 	if puzzle != null:
 		puzzle.enter()
 	encounters.enter_zone()
 	set_weather(Gen5ZoneWeather.of(self, zone), true)
 	music.begin(zone)
 	camera.open(header.camera)
+	flare.choose(last)
 	put({"kind": "zone", "zone": zone})
 	continued = again
 	host.zone_loaded(again)
 	continued = false
+
+
+func _people_zone(on_foot: bool) -> void:
+	Gen5Refuges.discover(files, state, zone)
+	host.zone_init()
+	sight.forget_rematches()
+	crowd.enter_zone(zone, events, on_foot)
+	funfest.enter_zone()
 
 
 func _begin_anew() -> void: ## What is forgotten in another zone.
@@ -436,7 +446,8 @@ func _put_down(to: Dictionary) -> void:
 
 func _load_zone(number: int) -> void:
 	zone = number
-	header = header_of(zone)
+	header = header_of(zone).duplicate()
+	header.area = lands.area_of(zone, header.area)
 	events = Gen5Events.parse(files.member(&"zone_event", header.events))
 	events.state = state
 	player.shoes = header.running
@@ -461,11 +472,8 @@ func _cross() -> void: ## Into the zone next door, when the player has walked ov
 	set_weather(Gen5ZoneWeather.of(self, zone))
 	if idle():
 		show_name()
-	Gen5Refuges.discover(files, state, zone)
-	host.zone_init()
 	body.map = zone
-	crowd.enter_zone(zone, events, true)
-	funfest.enter_zone()
+	_people_zone(true)
 	put({"kind": "zone", "zone": zone, "walked": true})
 
 

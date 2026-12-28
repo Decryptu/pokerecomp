@@ -185,6 +185,13 @@ func _show_bag(row: Dictionary) -> void:
 		return [int(item != 0), item])
 
 
+func _show_town_map(_row: Dictionary) -> void:
+	var page: Gen5FieldPage = _page()
+	page.field.store()
+	_show(func() -> Gen4Page: return Gen5TownMapPage.new(page.data, page.state, {"fly": true}), func(result: Dictionary) -> Array:
+		return [int(result["action"] == &"fly"), int(result.get("zone", 0))])
+
+
 func _show_box(row: Dictionary) -> void:
 	var page: Gen5FieldPage = _page()
 	_show(func() -> Gen4Page: return Gen5BoxPage.new(page.data, page.state, {"mode": int(row["mode"])}), func(_result: Dictionary) -> int: return 1)

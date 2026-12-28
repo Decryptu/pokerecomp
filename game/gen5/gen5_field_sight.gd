@@ -5,6 +5,7 @@ extends RefCounted
 enum Kind { ALONE, STRANGERS, PAIR, WITH_PARTNER }
 
 const SCRIPTS: Dictionary[StringName, int] = {&"black": 3616, &"black2": 3816}
+const REMATCHES: Array[int] = [95, 96, 183, 184, 185, 186, 296, 299, 302, 303, 333, 752] ## Of the sequels: they fight whoever comes back.
 const CHALLENGER: int = 0x29F9 ## In the sequels' towers the trainer is the body's own number.
 const CHALLENGER_SCRIPT: int = 0x29F8
 const SECOND_HALF: int = 5000
@@ -31,6 +32,12 @@ func trainer_of(who: Gen4Object) -> int:
 
 static func looks(who: Gen4Object) -> bool:
 	return who.trainer in FACES or who.trainer == ALL_ROUND
+
+
+func forget_rematches() -> void: ## `resetRebattleTrainers`
+	if _field.family == Gen5Layout.SECOND:
+		for trainer: int in REMATCHES:
+			_field.state.set_trainer_beaten(trainer, false)
 
 
 func check() -> bool: ## `EventTrainerEye_CheckAll`: starts their script when somebody sees the player.

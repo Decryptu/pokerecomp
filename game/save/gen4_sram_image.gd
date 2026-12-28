@@ -1,13 +1,11 @@
 class_name Gen4SramImage
-extends RefCounted
+extends NdsSramImage
 ## `savedata.c`'s flash: two copies of two blocks, the game's own and the PC boxes', each closed by a footer of
 ## counters, size, magic and CRC. Diamond, Pearl and Platinum let the two blocks live in different copies.
 
 enum Block { NORMAL, BOXES }
 
-const SIZE: int = 0x80000
 const COPY: int = 0x40000
-const COPIES: int = 2
 const MAGIC: int = 0x20060623 ## `SECTOR_SIGNATURE`
 const BLOCKS: Dictionary = { ## Where each block starts in a copy and its size, footer included: `SaveData.blockInfo` of the running games.
 	&"diamond": [[0, 0xC100], [0xC100, 0x121E0]],
@@ -15,15 +13,9 @@ const BLOCKS: Dictionary = { ## Where each block starts in a copy and its size, 
 	&"heartgold": [[0, 0xF628], [0xF700, 0x12310]],
 }
 const OWNERS: Dictionary = {&"diamond": "Diamond or Pearl", &"platinum": "Platinum", &"heartgold": "HeartGold or SoulSilver"}
-const POLYNOMIAL: int = 0x1021
 
-var raw: PackedByteArray
-var blocks: Array[PackedByteArray] = []
-var copies: Array[int] = [] ## Which copy each block came from.
-var refusal: String = ""
 var _family: StringName
 var _counters: Array = []
-static var _table := PackedInt32Array()
 
 
 func _init(bytes: PackedByteArray, family: StringName) -> void:
@@ -44,19 +36,6 @@ func _init(bytes: PackedByteArray, family: StringName) -> void:
 		copies.append(int(picked[block]["copy"]))
 		_counters.append((picked[block] as Dictionary).duplicate())
 		blocks.append(raw.slice(_start(copies[block], block, family), _end(copies[block], block, family)))
-
-
-static func crc(bytes: PackedByteArray, length: int) -> int: ## `MATH_CalcCRC16CCITT`
-	if _table.is_empty():
-		for index: int in 256:
-			var value: int = index << 8
-			for bit: int in 8:
-				value = (value << 1 ^ (POLYNOMIAL if value & 0x8000 else 0)) & 0xFFFF
-			_table.append(value)
-	var out: int = 0xFFFF
-	for at: int in length:
-		out = (out << 8 ^ _table[out >> 8 ^ bytes[at]]) & 0xFFFF
-	return out
 
 
 static func footer_size(family: StringName) -> int:

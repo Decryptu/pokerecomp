@@ -99,34 +99,47 @@ func zone_shown(zone: int) -> int: ## `TownMap_GetMapZone`
 		var grotto: int = int((_state.extra.get("field", {}) as Dictionary).get("grotto", 0))
 		return int(_data.world_map_header(0, entrances.decode_u16(grotto * 16))["parent"])
 	if parent == TREEHOLLOW or parent in Gen5Keys.CITIES or parent in CITY_GATES:
-		return Gen5Keys.CITIES[Gen5Keys.city(_state, _data.id)]
+		return city()
 	return parent
+
+
+func city() -> int: ## The zone of the one beyond Route 14, which the other version does not have.
+	if Gen5Layout.family(_data.id) == Gen5Layout.SECOND:
+		return Gen5Keys.CITIES[Gen5Keys.city(_state, _data.id)]
+	return Gen5Keys.CITIES[int(_data.id == RomRegistry.WHITE)]
 
 
 func here() -> int: ## Where the player is.
 	return of_zone(zone_shown(int(_state.place.get("map", 0))))
 
 
-func at(spot: Vector2) -> int: ## The nearest of the places that [param spot] is beside, their ends being flat.
+func _away(place: int, spot: Vector2) -> float: ## From the line it is, whose ends are flat.
+	var from: Vector2 = point(place, FROM_X)
+	var along: Vector2 = Vector2(point(place, TO_X)) - from
+	var part: float = along.dot(spot - from) / along.length_squared()
+	return (from + along * part).distance_to(spot) if part >= 0.0 and part <= 1.0 else INF
+
+
+func touches(place: int, spot: Vector2) -> bool:
+	return _away(place, spot) <= value(place, REACH)
+
+
+func at(spot: Vector2) -> int: ## The nearest of the places that [param spot] touches.
 	var found: int = NOWHERE
 	var least: float = INF
 	for place: int in count:
-		var from: Vector2 = point(place, FROM_X)
-		var along: Vector2 = Vector2(point(place, TO_X)) - from
-		var part: float = along.dot(spot - from) / along.length_squared()
-		var away: float = (from + along * part).distance_to(spot)
-		if part >= 0.0 and part <= 1.0 and away <= value(place, REACH) and away < least and not hidden(place):
+		if touches(place, spot) and _away(place, spot) < least and not hidden(place):
 			found = place
-			least = away
+			least = _away(place, spot)
 	return found
 
 
-func near(spot: Vector2, within: float) -> int: ## The nearest place whose point for the cursor is that close; 0 is each place's own radius.
+func near(spot: Vector2, within: float) -> int: ## The nearest place whose point for the cursor is that close.
 	var found: int = NOWHERE
 	var least: float = INF
 	for place: int in count:
 		var away: float = spot.distance_to(point(place, CURSOR_X))
-		if away < (within if within > 0.0 else float(value(place, RADIUS))) and away < least and not hidden(place):
+		if away < within and away < least and not hidden(place):
 			found = place
 			least = away
 	return found

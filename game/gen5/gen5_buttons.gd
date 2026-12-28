@@ -36,6 +36,7 @@ var _rows: Array ## `[text, value, ink]`, the ink if it is another; the last lea
 var _area: Rect2i ## Of the first, in tiles.
 var _windows: Array[Gen4Window] = []
 var _colours := Gen4Palette.new(Gen4Palette.ROW * 2)
+var _own: PackedByteArray ## Its colours as they are.
 var _turn: int = 0
 var _blink: int = -1
 
@@ -51,7 +52,8 @@ func _init(
 
 
 func _draw(surface: Gen4Surface, data: GameData, number: int) -> void:
-	_colours.load(data.gen4_files(), Gen5Common.ARCHIVE, FRAME_COLOURS, 0, 2)
+	_own = Nds2d.palette(data.gen4_files().unpacked(Gen5Common.ARCHIVE, FRAME_COLOURS))
+	_colours.put(_own, 0, Gen4Palette.ROW * 2)
 	var tiles: PackedByteArray = Nds2d.characters(data.gen4_files().unpacked(Gen5Common.ARCHIVE, FRAME))["pixels"]
 	for index: int in _rows.size():
 		var window: Gen4Window = surface.window(number, _place(index))
@@ -156,6 +158,10 @@ func choose(index: int) -> void: ## As the pad does.
 
 func is_chosen() -> bool: ## It blinks.
 	return _blink >= 0
+
+
+func lighten(sixteenths: int) -> void: ## Towards white, as `G2_SetBlendBrightness` does behind a question.
+	_colours.blend(0, Gen4Palette.ROW * 2, Color.WHITE, sixteenths, _own)
 
 
 func close() -> void:

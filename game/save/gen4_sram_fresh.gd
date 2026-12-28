@@ -13,7 +13,7 @@ const NOT_ZERO: Dictionary = {
 const LISTS: Array[String] = ["records", "accessories", "backdrops", "poffins", "pokeathlon"] ## Where zeroes do not say that there is nothing.
 
 
-static func fill(row: Dictionary, image: Gen4SramImage, data: GameData) -> void:
+static func fill(row: Dictionary, image: NdsSramImage, data: GameData) -> void:
 	var family: StringName = Gen4Layout.family(data.id)
 	if image.blocks[Gen4SramImage.Block.NORMAL].decode_u32(int(Gen4SramWorld.ENTRIES[family]["player"]) + TRAINER_ID_AT) == int(row["trainer_id"]):
 		return
@@ -28,7 +28,7 @@ static func fill(row: Dictionary, image: Gen4SramImage, data: GameData) -> void:
 	for block: PackedByteArray in blank.blocks:
 		block.fill(0)
 	var empty: Dictionary = {"game": String(data.id)}
-	Gen4SramAdapter._move(empty, blank, data, false)
+	Gen4SramAdapter.new().move(empty, blank, data, false)
 	for list: String in LISTS:
 		empty["extra"].erase(list)
 	_complete(begun.extra, empty["extra"])

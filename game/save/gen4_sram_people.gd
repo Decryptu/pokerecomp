@@ -70,7 +70,7 @@ func _put(index: int, row: Dictionary, status: int) -> void:
 	for name: String in TRIPLES:
 		_block.numbers(row, name, at + int(TRIPLES[name]), 3, 2)
 	_block.put(at + HEIGHT_AT, 4, int(row["tile"][1]) * HALF_SQUARE)
-	_bytes(at + MIND_AT, _mind(int(row["movement"]), int(row.get("trainer", 0)), row.get("mind", [0, 0])))
+	_bytes(at + MIND_AT, mind(int(row["movement"]), int(row.get("trainer", 0)), row.get("mind", [0, 0])))
 	if int(row.get("trainer", 0)) in WATCHERS:
 		_bytes(at + WATCH_AT, [0, 0, 0, row["data"][1], 0, 0 if int(row["trainer"]) == WATCHERS[1] else 1])
 
@@ -81,7 +81,7 @@ func _bytes(at: int, values: Array) -> void:
 
 
 ## `unk_0206450C.c`'s structs. Whoever is not here begins with noughts, or sets itself right as it moves.
-static func _mind(movement: int, trainer: int, kept: Array) -> Array:
+static func mind(movement: int, trainer: int, kept: Array) -> Array:
 	var turn: int = 1 if trainer == Gen4ObjectMind.SPINNERS[1] else 0
 	var side: int = int(kept[1])
 	if Gen4ObjectMind.LOOKS.has(movement):

@@ -83,6 +83,10 @@ func is_live(button: Round) -> bool:
 	return visible and _sprites.has(button) and _sprites[button].visible and not _dead.get(button, false)
 
 
+func sound_of(button: Round, noise: StringName) -> void:
+	_sounds[button] = noise
+
+
 func cover(button: Round, area: Rect2i) -> void: ## Where the pen finds it, if not on its picture.
 	_areas[button] = area
 
