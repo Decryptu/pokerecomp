@@ -90,6 +90,10 @@ func own_class(girl: bool) -> int: ## In the finished film.
 	return _at(0x22) + int(girl)
 
 
+func star_level() -> int: ## Up to this level the credits have the other actor first.
+	return _at(0x2E)
+
+
 func field() -> int: ## The battle's place in the finished film.
 	return _at(0x24)
 
