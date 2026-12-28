@@ -11,17 +11,20 @@ const GAP_LINE: int = 41
 const UI: Array[int] = [67, 68, 69] ## Tiles, cells and sequences.
 const UI_COLOURS: int = 70
 const UI_ROW: int = 7
-const NO_ONE := Vector2i(-9, 0) ## A place that nobody has.
+const GREY: int = 3 ## After the three rows of the pictures.
 const TURN_ARROWS: Array[Vector2i] = [Vector2i(12, 28), Vector2i(156, 28)]
 
 var sequels: bool = false
-var absent: Vector2i = NO_ONE ## The place in the storage of who is in the hand.
+var absent: Array[Vector2i] = [] ## The places in the storage of those in the hand.
+var search: Gen5BoxSearch
+var block: Gen5BoxBlock ## Around those the sequels' third hand is busy with.
 var arrows: Array[Gen4Sprite] = []
 var _name_sprite: Gen4Sprite
 var _ui: Gen4Cells
 
 
-func _init(page: Gen4Page, boxes: Gen4Storage, sliding: Gen4SlidingPanels) -> void:
+func _init(page: Gen5BoxPage, boxes: Gen4Storage, sliding: Gen4SlidingPanels) -> void:
+	search = page.search
 	sequels = Gen5Layout.family(page.data.id) == Gen5Layout.SECOND
 	party_panel = Gen5BoxPanels.Board.PARTY
 	party_size = Vector2i(11, 15)
@@ -42,14 +45,14 @@ static func ui_cells(files: Gen4Files) -> Gen4Cells: ## The closed hand's sequen
 
 
 func mon(slot: int) -> Dictionary:
-	return {} if slot >= 0 and place_of(slot) == absent else super(slot)
+	return {} if slot >= 0 and place_of(slot) in absent else super(slot)
 
 
 func _load() -> void:
 	surface.colours.load(_files, ARCHIVE, COLOURS, 0, 4)
 	surface.colours.put(Gen5Font.colours_of(data, Gen5Font.Colours.TALK), FONT_ROW * Gen4Palette.ROW, Gen4Palette.ROW)
 	surface.sprite_colours.load(_files, ARCHIVE, UI_COLOURS, UI_ROW, 2)
-	surface.sprite_colours.put(Gen5Pics.icon_colours(data, sequels), ICON_ROW * Gen4Palette.ROW, 3 * Gen4Palette.ROW)
+	surface.sprite_colours.put(Gen5Pics.icon_colours(data, sequels), ICON_ROW * Gen4Palette.ROW, (GREY + int(sequels)) * Gen4Palette.ROW)
 	surface.layer(2).load_tiles(_files, ARCHIVE, FRAME_TILES)
 	surface.layer(2).load_map(_files, ARCHIVE, FRAME_MAP)
 	surface.layer(3).resize(MAP.x, MAP.y)
@@ -90,6 +93,8 @@ func repaint() -> void:
 
 
 func turn(way: int) -> void:
+	if block != null and not block.lifted():
+		block.open(false)
 	var gone: Gen4Sprite = _name_sprite
 	super(way)
 	var comes: Gen4Sprite = _name_sprite
@@ -117,5 +122,5 @@ func loose(row: Dictionary) -> Gen4Sprite: ## The picture of one that is in no s
 func _icon(row: Dictionary) -> Gen4Sprite:
 	var gender: int = Gen4Mon.gender(data, row)
 	var out: Gen4Sprite = surface.sprite(Gen5Pics.icon(data, row["species"], gender, row["form"], row["egg"]).one_row(), 0, Vector2i.ZERO)
-	out.row = ICON_ROW + Gen5Pics.icon_row(data, row["species"], gender, row["form"], row["egg"])
+	out.row = ICON_ROW + (Gen5Pics.icon_row(data, row["species"], gender, row["form"], row["egg"]) if search.fits(data, row) else GREY)
 	return out

@@ -6,6 +6,7 @@ const Beside := Gen5BoxPage.Beside
 const Board := Gen5BoxPanels.Board
 const Place := Gen5BoxGrid.Place
 const Says := Gen4Storage.Says
+const Way := Gen5BoxPage.Way
 const NOBODY: int = Gen5BoxPage.NOBODY
 const NOWHERE: Vector2i = Gen4HeartGoldStorageView.NOWHERE
 const RIGHT_BELOW := Vector2i(Gen5BoxPanels.RIGHT.x, Gen5BoxPanels.BELOW)
@@ -13,6 +14,7 @@ const RIGHT_BELOW := Vector2i(Gen5BoxPanels.RIGHT.x, Gen5BoxPanels.BELOW)
 var page: Gen5BoxPage
 var over: bool = false
 var _from_party: bool = false ## It began with the party over the box, and ends so.
+var _next: Gen5BoxCarry ## Another hand's, that goes on where this one ends.
 
 
 func _init(shown: Gen5BoxPage) -> void:
@@ -30,9 +32,9 @@ func run(slot: int) -> void: ## [param slot] is lifted straight away, if it is s
 	await _go_on()
 
 
-func resume(from_party: bool) -> void: ## After the pen dropped somebody.
+func resume(from_party: bool) -> void: ## After the pen dropped somebody, or another hand was chosen.
 	_from_party = from_party
-	over = not page.quick
+	over = page.way == Way.MENU
 	await _go_on()
 
 
@@ -41,8 +43,20 @@ func _go_on() -> void:
 	while not over:
 		await page.clock.stepped
 		await _hear()
-	if page.carries():
+	if _next != null:
+		await _next.resume(_from_party)
+	elif page.carries():
 		await _end()
+
+
+func _change(way: Way) -> void: ## Of what the hand does.
+	if way == page.way:
+		return
+	page.sound(Gen5BoxPage.DECIDE)
+	over = true
+	if way != Way.MENU:
+		page.way = way
+		_next = page.carry()
 
 
 func _begin(start: int) -> void:
@@ -88,7 +102,7 @@ func _end() -> void:
 	elif page.beside == Beside.MEMBERS:
 		await page.slide_party(RIGHT_BELOW)
 	page.beside = Beside.PARTY if _from_party else Beside.NOTHING
-	page.quick = false
+	page.way = Way.MENU
 	page.bar.enable(Gen5TouchBar.Round.RETURN, true)
 	page.unsay()
 	if place == NOBODY or (place >= Gen5BoxPage.FIRST_MEMBER) != _from_party:
@@ -107,18 +121,20 @@ func _hear() -> void:
 	var pad: Gen4Pad = page.pad
 	var empty: bool = page.hand.held == null
 	if empty and pad.hit(PokeButton.SELECT):
-		page.sound(Gen5BoxPage.DECIDE)
-		over = true
+		_change(page.next_way())
 		return
 	if pad.hit(PokeButton.Y):
 		await _see()
+		return
+	if page.finds() and pad.hit(PokeButton.START):
+		await _find()
 		return
 	if await page.turned() or page.beside == Beside.LIST and await page.scrolled():
 		_show_buttons()
 		return
 	if empty and pad.touched and Gen5BoxPage.slot_of(page.grid.touched(pad)) != NOBODY:
 		page.list.name_row(NOBODY)
-		await Gen5BoxDrag.new(page).take(page.grid.touched(pad))
+		await _touch(page.grid.touched(pad))
 		_show_buttons()
 		return
 	var said: int = page.grid.step(pad)
@@ -140,6 +156,10 @@ func _hear() -> void:
 		page.hand.hide()
 	if page.carries():
 		_show_buttons()
+
+
+func _touch(slot: int) -> void: ## By the pen, with an empty hand.
+	await Gen5BoxDrag.new(page).take(slot)
 
 
 func _name() -> void: ## Of the box under the hand.
@@ -182,8 +202,11 @@ func _press(place: int, empty: bool) -> void:
 			await _switch()
 		Place.SUMMARY:
 			await _see()
-		Place.TAB:
-			over = empty
+		Place.SEARCH:
+			await _find()
+		Place.TAB, Place.TAB + 1, Place.TAB + 2:
+			if empty:
+				_change(page.way_of(place))
 
 
 func _switch() -> void: ## The list of boxes for the party, or back.
@@ -213,17 +236,27 @@ func to_party() -> void: ## From the list.
 
 
 func _see() -> void: ## The summary of the one in the hand, or under it.
-	var from: Vector2i = page.view.absent
 	var held: bool = page.hand.held != null
 	if not held and page.view.mon(page.grid.slot()).is_empty():
 		return
+	var from: Vector2i = page.view.absent[0] if held else NOWHERE
 	await page.press_summary()
 	if held:
 		await page.visit(Gen5SummaryPage.new(page.data, page.state, {"list": [page.storage.mon(from)]}))
 	else:
 		page.grid.put(await page.see(page.grid.slot()))
+	await _come_back(from)
+
+
+func _find() -> void:
+	var from: Vector2i = page.view.absent[0] if page.hand.held != null else NOWHERE
+	await page.look_for()
+	await _come_back(from)
+
+
+func _come_back(from: Vector2i) -> void: ## From another page, with the one of [param from] in the hand.
 	page.redraw()
-	if held:
+	if from != NOWHERE:
 		_hold(from)
 	_show_buttons()
 	await page.reveal()
@@ -232,7 +265,7 @@ func _see() -> void: ## The summary of the one in the hand, or under it.
 func _hold(from: Vector2i) -> void: ## At once, on a screen drawn anew.
 	var view: Gen5BoxView = page.view
 	var row: Dictionary = page.storage.mon(from)
-	view.absent = from
+	view.absent = [from]
 	view.fill_in()
 	page.hand.hold(view.loose(row))
 	view.ring_around(page.hand.held)
@@ -251,13 +284,13 @@ func raise(slot: int) -> Gen4Sprite: ## Its picture leaves its slot, for the han
 	var view: Gen5BoxView = page.view
 	var picture: Gen4Sprite = view.lift(slot)
 	view.pictures[slot] = null
-	view.absent = view.place_of(slot)
+	view.absent = [view.place_of(slot)]
 	view.ring_around(picture)
 	return picture
 
 
 func _drop(place: int) -> void: ## On a slot or a row of the list; for [constant NOBODY] back to where it came from.
-	var from: Vector2i = page.view.absent
+	var from: Vector2i = page.view.absent[0]
 	if place >= Place.ROW and not takes_in(place - Place.ROW):
 		page.sound(Gen5BoxPage.REFUSE)
 		return
@@ -265,7 +298,7 @@ func _drop(place: int) -> void: ## On a slot or a row of the list; for [constant
 	if refused != Says.NOTHING:
 		page.grid.put(Gen5BoxView.slot_of(from))
 		await page.tell(page.storage.refusal(refused, true), "", true)
-	over = not page.quick
+	over = page.way == Way.MENU
 	page.settle(page.grid.at)
 
 
@@ -276,7 +309,7 @@ func takes_in(row: int) -> bool: ## Whether the box on [param row] is another on
 
 func settle_on(place: int, held: Gen4Sprite = null) -> Says: ## Or back to its own place, if that is refused. The pen has it as [param held].
 	var storage: Gen5Storage = page.storage
-	var from: Vector2i = page.view.absent
+	var from: Vector2i = page.view.absent[0]
 	var to: Vector2i = from
 	var gone: Vector2i = NOWHERE
 	var refused: Says = Says.NOTHING
@@ -311,10 +344,10 @@ func _come_home(from: Vector2i) -> void: ## Its place comes to view.
 
 func put(to: Vector2i, gone: Vector2i = NOWHERE, held: Gen4Sprite = null) -> void: ## Whoever leaves the box and the party in its stead flies to [param gone].
 	var view: Gen5BoxView = page.view
-	var from: Vector2i = view.absent
-	view.carried = [page.storage.mon(from), held if held != null else page.hand.open()]
+	var from: Vector2i = view.absent[0]
+	view.carried = [[page.storage.mon(from), held if held != null else page.hand.open()]]
 	await view.rearrange(func() -> void:
-		view.absent = Gen5BoxView.NO_ONE
+		view.absent = []
 		if to != from:
 			page.storage.move(from, to), gone)
 	view.unring()

@@ -134,8 +134,7 @@ func _put_list(on: bool) -> void:
 		_list.refresh()
 		_show_arrows()
 	else:
-		for number: int in _list.windows[0].keys():
-			_list.drop(number, 0)
+		_list.close()
 
 
 func place_arrow(button: Gen5TouchBar.Round, at: Vector2i) -> void:

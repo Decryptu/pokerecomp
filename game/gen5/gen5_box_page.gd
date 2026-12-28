@@ -3,6 +3,7 @@ extends Gen4SequencePage
 ## Unova's PC boxes: [param how] has the `mode`, one of [enum Mode]. It answers `{"closed"}`, true for X.
 
 enum Mode { DEPOSIT, WITHDRAW, MOVE, ITEMS, BATTLE_BOX }
+enum Way { MENU, ONE, MANY } ## What the hand does: open a menu, lift someone at once, or, in the sequels, mark off many.
 enum Beside { NOTHING, PARTY, LIST, MEMBERS } ## What is out besides the box: the party over it, or at its right the list of boxes or the party.
 enum Line {
 	SELECTED = 0, PARTY_FULL = 5, LAST, WHAT, JUMP, THEME, PAPER, GO_ON, BOX_FULL, BAG_FULL, TOOK, NOW_HOLDS,
@@ -19,14 +20,15 @@ const BAR_ROW: int = 7
 const TOUCH_ROW: int = 9
 const SUMMARY: Array[int] = [64, 65, 66] ## The button's tiles, cells and sequences: plain, pressed, dead.
 const SUMMARY_AT := Vector2i(112, 168)
-const TABS: Dictionary[StringName, Array] = { ## Where each is, its sequence with the red hand and with the blue one, and where the pen finds it.
-	Gen5Layout.FIRST: [[Vector2i(128, 6), 14, 13, Rect2i(120, 0, 16, 11)]],
+const FINDER: Array[int] = [175, 174, 173] ## The same of the search, among what all screens share.
+const FINDER_AT := Vector2i(168, 168)
+const TABS: Dictionary[StringName, Array] = { ## Where each is, its sequence in every [enum Way], and where the pen finds it.
+	Gen5Layout.FIRST: [[Vector2i(128, 6), [14, 13], Rect2i(120, 0, 16, 11)]],
 	Gen5Layout.SECOND: [
-		[Vector2i(32, 7), 19, 18, Rect2i(8, 0, 52, 11)], [Vector2i(84, 7), 20, 21, Rect2i(60, 0, 50, 11)], [Vector2i(136, 7), 22, 22, Rect2i(110, 0, 50, 11)],
+		[Vector2i(32, 7), [19, 18, 18], Rect2i(8, 0, 52, 11)], [Vector2i(84, 7), [20, 21, 20], Rect2i(60, 0, 50, 11)], [Vector2i(136, 7), [22, 22, 23], Rect2i(110, 0, 50, 11)],
 	],
 }
-const PLAIN_HAND: int = 6
-const QUICK_HAND: int = 10
+const HANDS: Array[int] = [6, 10, 15] ## By [enum Way].
 const FADE_STEPS: int = 6
 const QUESTION := Vector2i(32, 18) ## The bottom right corner of YES and NO.
 const QUESTION_WIDE: int = 8
@@ -55,14 +57,16 @@ var bar: Gen5TouchBar
 var beside: Beside = Beside.NOTHING
 var menu: Array[Word] = [] ## The open one's.
 var chosen: int = NOBODY ## Whose menu it is.
-var quick: bool = false: ## The blue hand, which lifts without a menu.
+var way: Way = Way.MENU:
 	set(value):
-		quick = value
-		hand.first = QUICK_HAND if quick else PLAIN_HAND
+		way = value
+		hand.first = HANDS[way]
 		for index: int in _tabs.size():
-			_tabs[index].play(_tab_rows()[index][1 + int(quick)])
+			_tabs[index].play(_tab_rows()[index][1][way])
 var item: Gen4Sprite ## The one that the chosen holds, while items are moved.
+var search := Gen5BoxSearch.new()
 var _summary: Gen4Sprite
+var _finder: Gen4Sprite ## None in Black and White.
 var _tabs: Array[Gen4Sprite] = []
 var _texts: PackedStringArray
 var _left: bool = false
@@ -95,14 +99,20 @@ func _draw() -> void:
 	hand.sprite.row = Gen5BoxView.UI_ROW
 	bar = Gen5TouchBar.new(bottom, data, TOUCH_ROW, {Gen5TouchBar.Round.RETURN: Vector2i(232, 168), Gen5TouchBar.Round.CLOSE: Vector2i(200, 168)})
 	bar.apart = [Gen5TouchBar.Round.RETURN, Gen5TouchBar.Round.CLOSE]
-	_summary = bottom.sprite(Gen4Cells.open(data.gen4_files(), &"box", SUMMARY[0], SUMMARY[1], SUMMARY[2]), 0, SUMMARY_AT, 0, 64)
-	_summary.row = TOUCH_ROW
-	_summary.visible = false
+	_summary = _tool(&"box", SUMMARY, SUMMARY_AT)
+	_finder = _tool(Gen5Common.ARCHIVE, FINDER, FINDER_AT) if Gen5Layout.family(data.id) == Gen5Layout.SECOND else null
 	_tabs = []
 	for tab: Array in _tab_rows():
-		_tabs.append(view.ui_sprite(tab[1], tab[0], 0, 100))
-	grid.tabs.assign(_tab_rows().map(func(tab: Array) -> Rect2i: return tab[3]))
-	quick = quick
+		_tabs.append(view.ui_sprite(tab[1][way], tab[0], 0, 100))
+	grid.tabs.assign(_tab_rows().map(func(tab: Array) -> Rect2i: return tab[2]))
+	way = way
+
+
+func _tool(archive: StringName, members: Array[int], at: Vector2i) -> Gen4Sprite:
+	var out: Gen4Sprite = bottom.sprite(Gen4Cells.open(data.gen4_files(), archive, members[0], members[1], members[2]), 0, at, 0, 64)
+	out.row = TOUCH_ROW
+	out.visible = false
+	return out
 
 
 func _tab_rows() -> Array: ## The third hand, for many at once, does not take items.
@@ -164,6 +174,8 @@ func _regions() -> Array[Region]:
 			out.append(Region.CLOSE)
 		if _button() != 0:
 			out.append(Region.BUTTON)
+		if finds():
+			out.append(Region.SEARCH)
 	return out
 
 
@@ -175,7 +187,18 @@ func _button() -> int: ## The word in the corner, 0 for none.
 	return Word.BATTLE_BOX if mode == Mode.BATTLE_BOX else Word.PARTY
 
 
+func finds() -> bool:
+	return _finder != null and (mode == Mode.MOVE or mode == Mode.BATTLE_BOX)
+
+
+func show_finder(live: bool = true) -> void: ## Unless something else is there.
+	if _finder != null:
+		_finder.visible = finds() and menu.is_empty() and panels.window == null
+		_finder.play(0 if live else 2)
+
+
 func show_button() -> void:
+	show_finder()
 	if panels.window == null and _button() != 0:
 		panels.button(_button())
 	else:
@@ -186,6 +209,8 @@ func step(buttons: Gen4Pad) -> void:
 	super(buttons)
 	bar.step(buttons, false)
 	view.follow_ring()
+	if view.block != null:
+		view.block.step()
 	top.step_sprites()
 	bottom.step_sprites()
 
@@ -204,7 +229,10 @@ func _hear() -> void:
 		await _close()
 		return
 	if moves() and pad.hit(PokeButton.SELECT):
-		await _use_quick()
+		await _use(Way.ONE)
+		return
+	if finds() and menu.is_empty() and pad.hit(PokeButton.START):
+		await find()
 		return
 	if beside != Beside.PARTY and await turned():
 		return
@@ -244,8 +272,7 @@ func turned() -> bool: ## Whether L, R, or a side when the hand is on the box's 
 func moved() -> void: ## The hand is on its way to where the grid has it.
 	sound(SELECT)
 	hand.glide(grid.spots[grid.at])
-	if menu.is_empty() and hand.held == null:
-		card.show(view.mon(grid.slot()))
+	_show_card()
 
 
 func point() -> void: ## The hand where the grid has it, at once, and whoever is there on the upper screen.
@@ -254,7 +281,11 @@ func point() -> void: ## The hand where the grid has it, at once, and whoever is
 	else:
 		hand.hide()
 	show_tabs(true)
-	if menu.is_empty() and hand.held == null:
+	_show_card()
+
+
+func _show_card() -> void: ## Of who is under an idle hand.
+	if menu.is_empty() and hand.held == null and view.block == null:
 		card.show(view.mon(grid.slot()))
 
 
@@ -286,15 +317,15 @@ func _press(place: int) -> void:
 			sound(DECIDE)
 			await panels.press(Board.BUTTON)
 			await show_party(beside == Beside.NOTHING)
+		Place.SEARCH:
+			await find()
 		Place.CLOSE:
 			await _close()
 		Place.BACK:
 			await _back()
-		Place.TAB:
-			if _tabs.size() == 1:
-				await _use_quick()
-		Place.TAB + 1:
-			await _use_quick()
+		Place.TAB, Place.TAB + 1, Place.TAB + 2:
+			if way_of(place) != way:
+				await _use(way_of(place))
 
 
 func _enter(row: int) -> void: ## The menu's button on row [param row] of six.
@@ -310,13 +341,23 @@ func _enter(row: int) -> void: ## The menu's button on row [param row] of six.
 		await Gen5BoxFlow.new(self).run(word)
 
 
-func _use_quick() -> void: ## With the blue hand, or with whoever's menu is open straight away.
+func next_way() -> Way: ## With SELECT.
+	return posmod(way + 1, maxi(_tabs.size(), 2)) as Way
+
+
+func way_of(tab: int) -> Way: ## Black and White have one tab for both ways.
+	return next_way() if _tabs.size() == 1 else (tab - Place.TAB) as Way
+
+
+func _use(new: Way) -> void: ## With whoever's menu is open straight away.
 	sound(DECIDE)
-	quick = true
+	way = new
 	await carry().run(chosen if mode != Mode.ITEMS or chosen != NOBODY and int(view.mon(chosen)["item"]) != 0 else NOBODY)
 
 
 func carry() -> Gen5BoxCarry:
+	if way == Way.MANY:
+		return Gen5BoxRange.new(self)
 	return Gen5BoxItemCarry.new(self) if mode == Mode.ITEMS else Gen5BoxCarry.new(self)
 
 
@@ -515,12 +556,14 @@ func say(line: int, name: String = "", room: Room = Room.LINE) -> void: ## In pl
 	bar.show(Gen5TouchBar.Round.CLOSE, false)
 	panels.hide_button()
 	panels.say(Gen4Text.filled(_texts[storage.line(line)], {0: name}), room)
+	show_finder()
 
 
 func unsay() -> void:
 	panels.unsay()
 	bar.visible = true
 	bar.show(Gen5TouchBar.Round.CLOSE, not carries())
+	show_finder()
 
 
 func note() -> void: ## About the one chosen.
@@ -571,10 +614,25 @@ func set_summary(shown: bool, live: bool = true) -> void:
 
 
 func press_summary() -> void:
+	await _press_tool(_summary)
+
+
+func _press_tool(tool: Gen4Sprite) -> void:
 	sound(DECIDE)
-	_summary.play(1, true)
+	tool.play(1, true)
 	await clock.steps(Gen5BoxPanels.PRESSED)
-	_summary.play(0)
+	tool.play(0)
+
+
+func find() -> void: ## The boxes come back as the search has them.
+	await look_for()
+	redraw()
+	await reveal()
+
+
+func look_for() -> void:
+	await _press_tool(_finder)
+	await visit(Gen5BoxSearchPage.new(data, state, search, mode == Mode.BATTLE_BOX))
 
 
 func visit(page: Gen4Page) -> Dictionary: ## Its answer. All is drawn anew behind it, and the screens are dark still.
