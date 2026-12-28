@@ -58,7 +58,8 @@ func _init(game_data: GameData, game_state: Gen4State) -> void:
 
 
 static func words_of(game_data: GameData) -> PackedStringArray:
-	return game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)] if game_data.generation == RomRegistry.GEN4 else Gen5Storage.BOX_WORDS[Gen5Layout.family(game_data.id)])
+	var unova: StringName = Gen5Layout.family(game_data.id)
+	return game_data.gen4_text(TEXTS[Gen4Layout.family(game_data.id)] if unova.is_empty() else Gen5Storage.BOX_WORDS[unova])
 
 
 static func names(game_data: GameData, game_state: Gen4State) -> Array: ## Of all boxes: the player's own, and the cartridge's for the rest.
