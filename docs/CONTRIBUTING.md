@@ -3,12 +3,27 @@
 Read [README.md](../README.md) for usage and [AGENTS.md](../AGENTS.md) for agent
 rules. Keep changes focused; report unrelated defects separately.
 
+## Running from source
+
+Use Godot 4.8 or newer. Put dumps in `roms/` ([instructions](../roms/README.md)), then run:
+
+```bash
+godot --headless --path . -s res://tools/verify_rom.gd
+godot --headless --path . -s res://tools/import_rom.gd
+godot --path .
+```
+
+Caches use `user://`; reimport after format updates. `--verify` checks without writing.
+
 ## Repository boundaries
 
 - Never commit cartridges, `.sav` files or extracted sprites, maps, text or
   audio. Keep `roms/.gdignore`. Enable hooks with
   `git config core.hooksPath .githooks`; the commit hook rejects cartridge data,
   and the push hook runs release gates without starting Godot.
+- Feature scripts and scenes live together in `game/`; `autoload/` owns singletons,
+  `tests/` owns synthetic fixtures and screen tests, and `tools/checks/` owns
+  cartridge checks. Third-party code lives in `addons/`.
 - `game/rom/` verifies identity and addressing. Each generation owns its layout,
   importer and text codec. `RomImport` selects the importer; `GameData` is the
   scene-free content API. Unsupported worlds stay `playable: false`.
@@ -70,7 +85,7 @@ four workers. Local runs stay serial because fixtures share `user://` paths.
 
 Cartridge checks: call `tools/validate.gd` without arguments to list topics.
 Preview, recording and profiling options belong in the owning tool, linked
-from the README. Windowed tools require explicit user authorization to interact
+under [Tools](#tools). Windowed tools require explicit user authorization to interact
 with desktop applications. Warning scans, when needed, accept specific paths:
 
 ```bash
@@ -121,3 +136,35 @@ the documentation ceiling in `tools/release.sh` (README, AGENTS and `docs/`).
 - Output tools must reject paths resolving into the project via `PokeToolPath`.
 - Integer division is intentional hardware arithmetic. Convert explicitly when
   a floating result is needed. Compare unexplained dev-engine behavior on stable.
+
+## Tools
+
+`tools/validate.gd` lists its topics when called without arguments; pick one rather
+than `all` for routine work. Arguments and preview options live in each script.
+
+| Tool | Purpose |
+|---|---|
+| [validate.gd](../tools/validate.gd) | Checks against imported cartridges |
+| [dump_tables.gd](../tools/dump_tables.gd) | Decoded tables |
+| [preview_pics.gd](../tools/preview_pics.gd) | Sprite contact sheets |
+| [preview_world.gd](../tools/preview_world.gd) | Map previews |
+| [preview_world_story.gd](../tools/preview_world_story.gd) | Scripted story routes |
+| [replay_world.gd](../tools/replay_world.gd) | Deterministic input replay |
+| [render_audio.gd](../tools/render_audio.gd) | WAV and register traces |
+| [screenshot.gd](../tools/screenshot.gd) | Scene capture; requires a window |
+| [record_clip.gd](../tools/record_clip.gd) | Scripted video capture |
+| [profile.gd](../tools/profile.gd) | Frame costs; requires a window |
+
+## Exports and releases
+
+Install matching export templates, then use a preset from `export_presets.cfg`:
+
+```bash
+godot --headless --path . --export-release "Linux" builds/linux/pokerecomp.x86_64
+```
+
+[Release automation](../.github/workflows/release.yml) builds all platforms from a
+`v*` tag. [Template builds](../.github/workflows/export-templates.yml) own engine
+pins and platform setup. With no macOS machine free, `tools/release_from_mac.sh` finishes
+the release on a Mac. Android needs `tools/build_android_plugin.sh` and the Android build
+template, Switch its fork's template and pack wrapping. iOS releases are unsigned.
