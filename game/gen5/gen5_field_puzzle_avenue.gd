@@ -24,6 +24,7 @@ const SIDES: Array[int] = [11, 19] ## Where one stands before a shop.
 var avenue: Gen5Avenue
 var visits: Gen5AvenueVisits
 var talk: Gen5AvenueTalk
+var words: Gen5AvenueWords ## Null in the office.
 var _walkers: Array[Gen5AvenueWalker] = []
 var _waits: Array[int] = []
 var _turns: Array[int] = []
@@ -38,12 +39,18 @@ func enter() -> void:
 		_turns.append(0)
 	if outside():
 		avenue.welcome()
+		words = Gen5AvenueWords.new(avenue)
 		_build()
 		field.ground.enter(field.ground.matrix, field.header.type)
 	refresh()
 	for walker: Gen5AvenueWalker in _walkers:
 		var ahead: int = walker.turn if _way_of(walker.lane) == Way.NORTH else FIRST_LANE - walker.turn
 		walker.start(LANES[walker.lane], _way_of(walker.lane), (APART + field.below(APART)) * ahead)
+
+
+func leave() -> void:
+	if words != null:
+		words.hush()
 
 
 func outside() -> bool:
@@ -167,6 +174,7 @@ func step() -> void:
 	super()
 	if not outside():
 		return
+	words.step()
 	if field.idle():
 		for lane: int in LANES.size():
 			_let_go(lane)
@@ -201,6 +209,7 @@ func person_of(body: Gen4Object) -> Array[int]: ## `[who, index]` of somebody in
 
 
 func line_up() -> void: ## `JoinAvenueField_EnterEventMode`: everybody stands before the shops, looking at the middle of the street.
+	words.feast = true
 	for index: int in Gen5Avenue.KEEPERS:
 		var body: Gen5Actor = field.actor(IDS[Who.KEEPER] + index)
 		if body != null:
