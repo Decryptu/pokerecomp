@@ -7,6 +7,8 @@ const NONE: StringName = &""
 const MORE: StringName = &"more" ## Not the cartridge's: what mods add, and the way HOME.
 const MORE_LABEL: String = "START: MORE"
 const MORE_AREA := Rect2i(1, 21, 10, 3)
+const HOME_LABEL: String = "SELECT: " + Gen4StartMenu.LAUNCHER_LABEL
+const HOME_AREA := Rect2i(12, 21, 13, 3)
 const ARCHIVE: StringName = &"field_menu"
 const NAMES: Dictionary[StringName, int] = {&"pokedex": 1, &"pokemon": 2, &"bag": 3, &"save": 5, &"options": 6, &"retire": 10}
 const TEXTS: Dictionary[StringName, int] = {Gen5Layout.FIRST: 34, Gen5Layout.SECOND: 38}
@@ -65,8 +67,8 @@ var _bar: Gen5TouchBar
 var _cursor: Gen4Sprite
 var _icons: Array[Gen4Sprite] = []
 var _windows: Array[Gen4Window] = []
-var _more: Gen4Window
-var _wants_more: bool = false
+var _footer: Array[Gen4Window] = []
+var _shortcut: StringName = NONE
 var _turn: int = 0
 
 
@@ -138,11 +140,17 @@ func _draw_entries(family: StringName, state: Gen4State) -> void:
 		var player: String = state.player_name if state.player_name != "" else NO_NAME
 		window.write(Gen5Font.of(_page.data), player if action == &"card" else texts[NAMES[action]], NAME_AT.x, NAME_AT.y)
 		_windows.append(window)
-	_more = _page.bottom.window(Layer.BAR, MORE_AREA, Row.NAMES)
-	_more.fill(0)
-	_more.colours(1, 2, 0)
-	_more.write(Gen5Font.of(_page.data), MORE_LABEL, 0, 5)
+	_draw_shortcut(MORE_AREA, MORE_LABEL)
+	_draw_shortcut(HOME_AREA, HOME_LABEL)
 	_cursor = _sprite(family, ICONS[family][&"cursor"], 2)
+
+
+func _draw_shortcut(area: Rect2i, label: String) -> void:
+	var window: Gen4Window = _page.bottom.window(Layer.BAR, area, Row.NAMES)
+	window.fill(0)
+	window.colours(1, 2, 0)
+	window.write(Gen5Font.of(_page.data), label, 0, 5)
+	_footer.append(window)
 
 
 func _sprite(family: StringName, tiles: int, priority: int = 0) -> Gen4Sprite:
@@ -177,14 +185,15 @@ func _place(roll: int) -> void: ## All of it [param roll] rows down.
 		_windows[index].position = Vector2(NAME_SPOTS[index] * Nds2d.TILE + Vector2i(0, NAMES_DOWN + roll))
 		_icons[index].position = Vector2(_spot(index) + Vector2i(-ICON_LEFT, roll))
 	_bar.visible = roll == 0
-	_more.visible = roll == 0
+	for window: Gen4Window in _footer:
+		window.visible = roll == 0
 	info.visible = roll == 0
 	_page.bottom.layer(Layer.BAR).visible = roll == 0
 	_light()
 
 
 func _light() -> void:
-	var on: bool = _roll == 0 and (not by_pen or _state == State.CHOSEN) and not _wants_more
+	var on: bool = _roll == 0 and (not by_pen or _state == State.CHOSEN) and _shortcut == NONE
 	_cursor.visible = on
 	_cursor.position = Vector2(_spot(at))
 	_cursor.play(int(_state == State.CHOSEN))
@@ -205,7 +214,7 @@ func step(pad: Gen4Pad) -> StringName:
 		State.CHOSEN:
 			if _cursor.finished():
 				_state = State.DONE
-				return MORE if _wants_more else _actions[at]
+				return _actions[at] if _shortcut == NONE else _shortcut
 		State.LEAVING:
 			if _roll == HIDDEN:
 				_state = State.DONE
@@ -216,26 +225,26 @@ func step(pad: Gen4Pad) -> StringName:
 
 func _hear(pad: Gen4Pad) -> void:
 	if not _bar.pushing():
-		if not pad.hit(PokeButton.X) and not pad.hit(PokeButton.B) and not _pen(pad):
-			_keys(pad)
-		elif pad.hit(PokeButton.X) or pad.hit(PokeButton.B):
+		if pad.hit(PokeButton.B) or (pad.hit(PokeButton.X) and not pad.hit(PokeButton.START)):
 			_bar.push(Gen5TouchBar.Round.CLOSE)
 			return
-	if _bar.step(pad) == Gen5TouchBar.Round.CLOSE:
+		if _pen(pad):
+			return
+		_keys(pad)
+	if _bar.step(pad, false) == Gen5TouchBar.Round.CLOSE:
 		_state = State.LEAVING
 		_page.sound(&"SEQ_SE_CLOSE1")
 		_place(0)
 
 
-func _go_for_more() -> void:
-	_wants_more = true
-	_choose()
-
-
 func _pen(pad: Gen4Pad) -> bool:
 	if pad.touched_in(Rect2i(MORE_AREA.position * Nds2d.TILE, MORE_AREA.size * Nds2d.TILE)):
 		by_pen = true
-		_go_for_more()
+		_choose(MORE)
+		return true
+	if pad.touched_in(Rect2i(HOME_AREA.position * Nds2d.TILE, HOME_AREA.size * Nds2d.TILE)):
+		by_pen = true
+		_choose(Gen4StartMenu.LAUNCHER)
 		return true
 	for index: int in _actions.size():
 		if pad.touched_in(Rect2i(_spot(index) + AREA.position, AREA.size)):
@@ -247,16 +256,15 @@ func _pen(pad: Gen4Pad) -> bool:
 
 
 func _keys(pad: Gen4Pad) -> void:
+	if pad.hit(PokeButton.SELECT) or pad.hit(PokeButton.START):
+		by_pen = false
+		_choose(Gen4StartMenu.LAUNCHER if pad.hit(PokeButton.SELECT) else MORE)
+		return
 	if by_pen:
-		if (WAYS + [PokeButton.A, PokeButton.Y, PokeButton.SELECT, PokeButton.START]).any(pad.hit):
+		if (WAYS + [PokeButton.A, PokeButton.Y]).any(pad.hit):
 			by_pen = false
 			_page.sound(MOVED)
 			_light()
-		if pad.hit(PokeButton.START):
-			_go_for_more()
-		return
-	if pad.hit(PokeButton.START):
-		_go_for_more()
 		return
 	for way: int in WAYS.size():
 		if pad.again(WAYS[way]):
@@ -275,7 +283,8 @@ func _move(way: int) -> void:
 		_light()
 
 
-func _choose() -> void:
+func _choose(shortcut: StringName = NONE) -> void:
+	_shortcut = shortcut
 	_state = State.CHOSEN
 	_page.sound(&"SEQ_SE_DECIDE1")
 	_light()

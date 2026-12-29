@@ -27,12 +27,33 @@ const ON_PARTY: Array[Gen5Shortcuts.Kind] = [
 	Gen5Shortcuts.Kind.GRACIDEA, Gen5Shortcuts.Kind.FUSING_SPLICERS, Gen5Shortcuts.Kind.PARTING_SPLICERS, Gen5Shortcuts.Kind.REVEAL_GLASS,
 ]
 const PC_SCRIPT: int = 0x276A
-const LEAVE: StringName = &"leave"
 const LINK: Dictionary = {"action": &"link", "label": "UNOVA LINK"} ## Where the cartridges' first menu would offer it.
 const REFUSED: Array[int] = [0, 1, 3, 4] ## By [enum Gen5FieldUses.Answer]: places in [constant Gen4PartyPage.REFUSALS],
 const REFUSED_ITEMS: Array[int] = [0, 2, 1, 2] ## and what the bag says.
 
 var _lower: WeakRef
+
+
+class HomeQuestion extends Gen4Page:
+	var _buttons: Gen5Buttons
+
+	func _init(game_data: GameData) -> void:
+		super(game_data)
+		for screen: Gen4Surface in [top, bottom]:
+			screen.colours.set_colour(0, Gen4ModsPage.BACKDROP)
+		Gen5GearQuestion.open_box(bottom, data, 1, Rect2i(2, 4, 28, 5), Gen3GameMenus.LAUNCHER_ASK)
+		_buttons = Gen5Buttons.new(bottom, data, 1, [["YES", 1], ["NO", 0]], Vector2i(10, 11), Gen5Buttons.WIDE, true)
+		_buttons.point(1)
+		fade(DARK, 0)
+
+	func step(pad: Gen4Pad) -> void:
+		if fading():
+			return
+		var chosen: int = _buttons.step(pad)
+		if _buttons.heard != &"":
+			sound(_buttons.heard)
+		if chosen != Gen5Buttons.NOTHING:
+			leave({"quit": chosen == 1})
 
 
 func _init(lower: Gen5LowerScreen) -> void:
@@ -55,6 +76,7 @@ func open(action: StringName) -> void: ## In the dark.
 		&"log", &"radar": _screen().come_back(false)
 		&"powers": _powers()
 		Gen5FieldMenu.MORE: _more({})
+		Gen4StartMenu.LAUNCHER: _ask_to_leave(_back)
 		_: _back({})
 
 
@@ -154,7 +176,7 @@ func _after_more(result: Dictionary) -> void:
 		LINK.action: _link()
 		&"mods": _open(Gen5ModsPage.new(_screen().page.data), _more)
 		&"moves": _open(_mods_page(_screen().field.uses.offers()), _after_moves)
-		Gen4StartMenu.LAUNCHER: _open(_mods_page([{"action": LEAVE, "label": "YES"}, {"label": "NO"}], Gen3GameMenus.LAUNCHER_ASK.replace("\n", " ")), _after_leaving)
+		Gen4StartMenu.LAUNCHER: _ask_to_leave(_more)
 		Gen2ModHost.START_ACTION_OPEN_PC, Gen2ModHost.START_ACTION_OPEN_BILLS_PC: _to_field({"script": PC_SCRIPT})
 		Gen2ModHost.START_ACTION_OPEN_MOD_PAGE: _open(Gen5ModsPage.new(_screen().page.data, StringName(entry["page"])), _more)
 		_: _hand_to(entry)
@@ -172,11 +194,12 @@ func _hand_to(entry: Dictionary) -> void: ## A mod's own row that opens no page.
 	(entry["handler"] as Callable).call()
 
 
-func _after_leaving(result: Dictionary) -> void:
-	if result.get("action", &"") == LEAVE:
-		_screen().page.session().left = true
-	else:
-		_more({})
+func _ask_to_leave(cancel: Callable) -> void:
+	_open(HomeQuestion.new(_screen().page.data), func(result: Dictionary) -> void:
+		if result["quit"]:
+			_screen().page.session().left = true
+		else:
+			cancel.call({}))
 
 
 func _after_moves(result: Dictionary) -> void:
