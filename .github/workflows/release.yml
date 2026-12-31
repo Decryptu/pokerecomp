@@ -234,6 +234,7 @@ jobs:
   apple:
     name: macos and ios
     needs: [version, templates]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.templates.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -297,6 +298,8 @@ jobs:
   publish:
     name: publish
     needs: [version, linux, apple]
+    # Template builds are skipped when cached, and a skipped job upstream would skip this one too.
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.apple.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
