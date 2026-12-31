@@ -832,9 +832,8 @@ func test_the_saved_quantity_sizes_a_later_verbosegiveitemvar() -> void:
 		StringName(sounded["event"]["request"]["kind"]), &"audio_requested",
 		JSON.stringify(sounded)
 	)
-	assert_eq(
-		later.complete_runtime_request({"ok": true})["status"], &"waiting"
-	)
+	assert_eq(later.complete_runtime_request({"ok": true})["event"]["type"], &"button")
+	assert_eq(later.advance(true)["event"]["type"], &"text")
 	assert_eq(later.advance(true)["status"], &"complete")
 	assert_eq(_world.state.item_quantity(BALL_LEVEL), 3)
 

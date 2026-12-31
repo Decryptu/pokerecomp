@@ -228,7 +228,15 @@ func play_record(
 			_engine.cry_tracks = track_mask
 			_engine.stereo_panning_mask = 1 if track_mask != 0 else 0
 			started = _engine.play_cry(record)
-		&"sound", &"sfx", &"waited_sfx":
+		&"stereo_sfx":
+			# `PlayStereoSFX`, which the battle animations reach directly: no
+			# `wCurSFX` gate in front of it, so an animation's own sound lands
+			# whatever is still ringing. `track_mask` is `wStereoPanningMask`.
+			_engine.stereo_panning_mask = track_mask
+			started = _engine.play_stereo_sfx(record)
+		_ when music:
+			started = _engine.play_music(record)
+		_:
 			# `WaitPlaySFX` holds until the channels are free, so its sound is
 			# never the one the gate refuses. The wait is not spent here.
 			started = _engine.play_sfx_gated(record, request_kind == &"waited_sfx")
@@ -236,14 +244,6 @@ func play_record(
 				# `PlaySFX` refusing a lower-priority request is the driver
 				# working, not a failure: the effect on the channels keeps them.
 				return {"ok": true, "played": false, "refused": true}
-		&"stereo_sfx":
-			# `PlayStereoSFX`, which the battle animations reach directly: no
-			# `wCurSFX` gate in front of it, so an animation's own sound lands
-			# whatever is still ringing. `track_mask` is `wStereoPanningMask`.
-			_engine.stereo_panning_mask = track_mask
-			started = _engine.play_stereo_sfx(record)
-		_:
-			started = _engine.play_music(record)
 	if not started:
 		return {"ok": false, "played": false, "reason": &"audio_record_unplayable"}
 	if music:

@@ -168,6 +168,8 @@ var _text_box_rect_held: int = 0
 var _clock: Gen2WorldClock = null
 var _audio_player: Gen2AudioPlayer = null
 var _audio_waiting: bool = false
+## False for a `playsound` and a bare `pause`, which counts while the sound rings.
+var _audio_waits_sound: bool = true
 ## `TextCommand_PAUSE` after an effect: the frames asked for, and those left once the pad is read.
 var _audio_pause_asked: int = 0
 var _audio_pause_left: int = 0
@@ -1257,7 +1259,7 @@ func _advance_audio_wait() -> void:
 	if _audio_pause_left > 0:
 		_audio_pause_left -= 1
 		return
-	if _audio_player.still_waiting(_audio_watch):
+	if _audio_waits_sound and _audio_player.still_waiting(_audio_watch):
 		return
 	if _audio_pause_asked > 0:
 		var asked: int = _audio_pause_asked
@@ -1270,7 +1272,11 @@ func _advance_audio_wait() -> void:
 		_world, _audio_wait_result
 	)
 	_audio_wait_result = {"ok": true, "sound_finished": true}
-	if bool(audio_result.get("ok", false)):
+	if not bool(audio_result.get("ok", false)):
+		return
+	if _text_box != null and _text_box.visible:
+		_show_results_behind_text(audio_result.get("results", []))
+	else:
 		_show_script_results(audio_result.get("results", []))
 
 
@@ -6959,15 +6965,19 @@ func _continue_if_text_settled() -> bool:
 ## box is taken down only where nothing is left to print into it.
 func _continue_after_text() -> void:
 	_text_awaits_press = true
-	_text_box_rect_held += 1
 	_script_prompt = ""
-	_show_script_results(_world.run_event_queue(true))
-	if _text_box != null and StringName(_world.pending_script_input().get("type", &"")) \
-		not in [&"text", &"button"] and _world.pending_script_wait().is_empty():
+	_show_results_behind_text(_world.run_event_queue(true))
+	_refresh_labels()
+
+
+func _show_results_behind_text(results: Array) -> void:
+	_text_box_rect_held += 1
+	_show_script_results(results)
+	if _text_box != null and not _audio_waiting and _world.pending_script_wait().is_empty() \
+		and StringName(_world.pending_script_input().get("type", &"")) not in [&"text", &"button"]:
 		_text_box.visible = false
 	_text_box_rect_held -= 1
 	_push_text_box_rect()
-	_refresh_labels()
 
 
 func _start_trainer_approach(request: Dictionary) -> void:
@@ -10214,6 +10224,7 @@ func _handle_audio_request(request: Dictionary) -> Array:
 	if kind == &"sound_wait":
 		if _audio_player.effect_playing():
 			_audio_waiting = true
+			_audio_waits_sound = true
 			_audio_watch = {}
 			_script_prompt = "Waiting for sound effect"
 			_refresh_labels()
@@ -10243,6 +10254,10 @@ func _handle_audio_request(request: Dictionary) -> Array:
 	_audio_pause_asked = int(request.get("values", {}).get("pause", 0))
 	if (waits and _audio_player.effect_playing()) or _audio_pause_asked > 0:
 		_audio_waiting = true
+		_audio_waits_sound = waits
+		if not waits:
+			_audio_pause_left = _audio_pause_asked
+			_audio_pause_asked = 0
 		_audio_watch = {}
 		_audio_wait_result = answer
 		return []
