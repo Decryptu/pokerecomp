@@ -7,6 +7,10 @@ on:
         description: "Commit, branch or tag to build from"
         required: true
         type: string
+  pull_request:
+    paths:
+      - tools/build_export_templates.sh
+      - .github/workflows/export-templates.yml
   # Tag caches cannot serve later tags; warm the shared default-branch cache.
   push:
     branches: [main]
