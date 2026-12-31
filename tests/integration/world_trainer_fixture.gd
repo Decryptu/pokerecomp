@@ -96,6 +96,11 @@ const DECO_GOLD_TROPHY_DOLL: int = 32
 const DECO_SILVER_TROPHY_DOLL: int = 33
 
 
+## The files of each profile already written, so only a run's first test pays for
+## encoding them.
+static var _built: Dictionary = {}
+
+
 ## Every caller but the Gold/Silver profile tests uses the default id, so the
 ## existing Crystal-profile fixture directory and manifest are unchanged.
 static func directory(game_id: StringName = GAME_ID) -> String:
@@ -104,6 +109,28 @@ static func directory(game_id: StringName = GAME_ID) -> String:
 
 static func build(game_id: StringName = GAME_ID) -> GameData:
 	var cache_directory: String = directory(game_id)
+	if not _built.has(game_id):
+		_write_cache(game_id, cache_directory)
+		_built[game_id] = _read_files(cache_directory)
+		return GameData.open_directory(cache_directory)
+	RomCache.clear(cache_directory)
+	RomCache.prepare(cache_directory)
+	var files: Dictionary = _built[game_id]
+	for path: String in files:
+		FileAccess.open(path, FileAccess.WRITE).store_buffer(files[path])
+	return GameData.open_directory(cache_directory)
+
+
+static func _read_files(from: String) -> Dictionary:
+	var files: Dictionary = {}
+	for file: String in DirAccess.get_files_at(from):
+		files[from.path_join(file)] = FileAccess.get_file_as_bytes(from.path_join(file))
+	for child: String in DirAccess.get_directories_at(from):
+		files.merge(_read_files(from.path_join(child)))
+	return files
+
+
+static func _write_cache(game_id: StringName, cache_directory: String) -> void:
 	var base: GameData = BattleFixture.build(cache_directory)
 	assert(base != null)
 
@@ -136,7 +163,6 @@ static func build(game_id: StringName = GAME_ID) -> GameData:
 	manifest["sha1"] = SHA1
 	manifest["complete"] = true
 	RomCache.write_json(RomCache.manifest_path(cache_directory), manifest)
-	return GameData.open_directory(cache_directory)
 
 
 ## Two `OddEggs` rows with the real table's shape: a cumulative probability

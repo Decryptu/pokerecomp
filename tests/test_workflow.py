@@ -2,7 +2,6 @@
 import contextlib
 import importlib.util
 import io
-import json
 from pathlib import Path
 import os
 import subprocess
@@ -80,23 +79,24 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(workflow.main(), 0)
         self.assertIn("tests/unit/test_other.gd", output.getvalue().splitlines()[1:])
 
-    def test_ci_matrix_covers_every_script_exactly_once(self):
+    def test_shards_cover_every_script_exactly_once(self):
         test_dir = self.root / "tests/unit"
         for index in range(26):
             (test_dir / f"test_generated_{index}.gd").touch()
         expected = sorted(str(path.relative_to(self.root)) for path in test_dir.glob("test_*.gd"))
 
-        def plan(*args):
+        def listed(shard):
             output = io.StringIO()
-            with patch.object(sys, "argv", ["test.py", "--ci-matrix", *args]):
-                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            with patch.object(sys, "argv", ["test.py", "--full", "--list", "--jobs", "2", "--shard", shard]):
+                with contextlib.redirect_stdout(output):
                     self.assertEqual(workflow.main(), 0)
-            return json.loads(output.getvalue())
+            return output.getvalue().splitlines()[1:]
 
-        shards = plan("--full")["include"]
-        self.assertEqual([shard["shard"] for shard in shards], ["1/2", "2/2"])
-        self.assertEqual(sorted(path for shard in shards for path in shard["scripts"]), expected)
-        self.assertIsNone(plan("README.md"))
+        with patch.object(workflow, "STARTUP_SECONDS", 1):
+            shards = [listed("1/2"), listed("2/2")]
+        self.assertTrue(all(shards))
+        self.assertEqual(sorted(shards[0] + shards[1]), expected)
+        self.assertEqual((listed("1/2"), listed("2/2")), (expected, []))
 
 
 class WatchdogTests(unittest.TestCase):

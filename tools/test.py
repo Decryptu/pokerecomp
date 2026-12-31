@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run affected GUT scripts, or the full suite with --full. No third-party dependencies."""
 import argparse
-import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Rounded seconds from CI run 46696384484. Case counts miss expensive fixtures.
+# Rounded seconds on a CI runner. Case counts miss expensive fixtures.
 SLOW_SCRIPT_SECONDS = {
     "tests/integration/test_battle_animation_screen.gd": 9,
     "tests/integration/test_battle_move_forget.gd": 20,
@@ -31,6 +31,7 @@ SLOW_SCRIPT_SECONDS = {
     "tests/unit/test_smoke.gd": 11,
     "tests/unit/test_world_party_host.gd": 9,
 }
+STARTUP_SECONDS = 10
 
 
 def git(*args):
@@ -69,24 +70,48 @@ def select(changed):
     return sorted(selected), "changed files and transitive consumers"
 
 
+def seconds(path):
+    if path in SLOW_SCRIPT_SECONDS:
+        return SLOW_SCRIPT_SECONDS[path]
+    cases = len(re.findall(r"^func test_", (ROOT / path).read_text(), re.M))
+    return max(0.2, cases * (0.1 if "/integration/" in path else 0.02))
+
+
 def partition(selected, count):
-    if count == 1:
-        return [selected]
+    """At most count groups of similar cost; fewer when starting another Godot costs more than it saves."""
+    costs = {path: seconds(path) for path in selected}
+    count = max(1, min(count, len(selected), int(sum(costs.values()) / STARTUP_SECONDS)))
     buckets = [[] for _ in range(count)]
     weights = [0] * count
-    costs = {}
-    for path in selected:
-        if path in SLOW_SCRIPT_SECONDS:
-            costs[path] = SLOW_SCRIPT_SECONDS[path] * 1000
-        else:
-            cases = len(re.findall(r"^func test_", (ROOT / path).read_text(), re.M))
-            per_case_ms = 150 if "/integration/" in path else 25
-            costs[path] = max(200, cases * per_case_ms)
     for path in sorted(selected, key=lambda p: (-costs[p], p)):
         bucket = min(range(count), key=weights.__getitem__)
         buckets[bucket].append(path)
         weights[bucket] += costs[path]
-    return [sorted(bucket) for bucket in buckets]
+    return [sorted(bucket) for bucket in buckets if bucket]
+
+
+def godot(arguments, output=None, **env):
+    binary = os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
+    env = {"GODOT_CAP": "480", **os.environ, "GODOT_GRACE": "3", "GODOT_DONE": "---- All tests passed! ----", **env}
+    return subprocess.run(["tools/ci_godot.sh", binary, "--headless", "--path", ".", *arguments],
+                          env=env, stdout=output, stderr=output and subprocess.STDOUT).returncode
+
+
+def run_scripts(scripts, home, live):
+    """Run one Godot with its own user:// and return its status, log and suites."""
+    report, log = home / "results.xml", home / "output.log"
+    arguments = ["-s", "res://addons/gut/gut_cmdln.gd", "-gdir=", "-gexit",
+                 "-gtest=" + ",".join("res://" + p for p in scripts), "-gjunit_xml_file=" + str(report)]
+    with log.open("wb") as output:
+        status = godot(arguments, None if live else output, XDG_DATA_HOME=str(home))
+    text = log.read_text(errors="replace")
+    if not report.exists():
+        return status or 1, text + "\nERROR: GUT produced no test report", []
+    suites = ET.parse(report).getroot().findall("testsuite")
+    missing = set(scripts) - {s.attrib["name"] for s in suites if int(s.attrib["tests"]) > 0}
+    if missing:
+        return 1, text + "\nERROR: selected scripts did not run: " + ", ".join(sorted(missing)), suites
+    return status, text, suites
 
 
 def main():
@@ -96,48 +121,22 @@ def main():
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--list", action="store_true", help="show selection without starting Godot")
     parser.add_argument("--import", dest="scan", action="store_true", help="refresh Godot class index")
-    parser.add_argument("--shard", default="1/1", help="CI partition, e.g. 1/4; separate workers only")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--ci-matrix", action="store_true", help="emit the planned workers as JSON")
-    mode.add_argument("--selected", help="execute a JSON list of planned test scripts")
+    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="Godot processes to run at once")
+    parser.add_argument("--shard", default="1/1", help="CI partition, e.g. 1/2; separate runners only")
     args = parser.parse_args()
     os.chdir(ROOT)
-    if args.selected is not None:
-        if args.base or args.full or args.paths or args.shard != "1/1":
-            parser.error("--selected cannot be combined with selection options")
-        try:
-            selected = json.loads(args.selected)
-        except ValueError as error:
-            parser.error(f"--selected: {error}")
-        if not isinstance(selected, list) or not selected or not all(
-            isinstance(path, str) and path.startswith("tests/") and Path(path).is_file()
-            for path in selected
-        ):
-            parser.error("--selected must contain existing test scripts")
-        reason = "CI plan"
-    elif args.full:
+    index, count = map(int, args.shard.split("/"))
+    if not 1 <= index <= count or args.jobs < 1:
+        parser.error("--shard must be INDEX/COUNT with 1 <= INDEX <= COUNT, and --jobs at least 1")
+    if args.full:
         selected, reason = select(["project.godot"])
     else:
         base = subprocess.check_output(["git", "merge-base", args.base, "HEAD"]).decode().strip() if args.base else "HEAD"
         changed = args.paths or sorted(set(git("diff", "--name-only", "--no-renames", "-z", base) +
                                            git("ls-files", "--others", "--exclude-standard", "-z")))
         selected, reason = select(changed)
-    if args.ci_matrix:
-        count = min(4, (len(selected) + 24) // 25)
-        print(f"{len(selected)} test scripts across {count} workers: {reason}", file=sys.stderr)
-        if not count:
-            print("null")
-            return 0
-        shards = [
-            {"shard": f"{index}/{count}", "scripts": scripts}
-            for index, scripts in enumerate(partition(selected, count), 1)
-        ]
-        print(json.dumps({"include": shards}))
-        return 0
-    index, count = map(int, args.shard.split("/"))
-    if not 1 <= index <= count <= 16:
-        parser.error("--shard must be INDEX/COUNT with 1 <= INDEX <= COUNT <= 16")
-    selected = partition(selected, count)[index - 1]
+    groups = partition(selected, count * args.jobs)[index - 1::count]
+    selected = sorted(path for group in groups for path in group)
     print(f"{len(selected)} test scripts: {reason}", flush=True)
     if args.list:
         if selected:
@@ -145,34 +144,24 @@ def main():
         return 0
     if not selected:
         return 0
-    godot = os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
-    env = dict(os.environ, GODOT_CAP=os.environ.get("GODOT_CAP", "480"),
-               GODOT_GRACE="3", GODOT_DONE="---- All tests passed! ----")
-    def run(arguments):
-        return subprocess.run(["tools/ci_godot.sh", godot, "--headless", "--path", ".", *arguments], env=env).returncode
     if args.scan or not (ROOT / ".godot/global_script_class_cache.cfg").exists():
-        status = run(["--editor", "--quit"])
+        status = godot(["--editor", "--quit"])
         if status:
             return status
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="pokerecomp-tests-") as temporary:
-        report = Path(temporary) / "results.xml"
-        status = run(["-s", "res://addons/gut/gut_cmdln.gd", "-gdir=",
-                      "-gtest=" + ",".join("res://" + p for p in selected), "-gexit",
-                      "-gjunit_xml_file=" + str(report)])
-        if report.exists():
-            suites = ET.parse(report).getroot().findall("testsuite")
-            executed = {s.attrib["name"] for s in suites if int(s.attrib["tests"]) > 0}
-            missing = set(selected) - executed
-            if missing:
-                print("ERROR: selected scripts did not run: " + ", ".join(sorted(missing)))
-                status = 1
-            slowest = sorted(suites, key=lambda s: float(s.attrib["time"]), reverse=True)[:5]
-            for suite in slowest:
-                print(f"  {float(suite.attrib['time']):.2f}s  {suite.attrib['name']}")
-        else:
-            print("ERROR: GUT produced no test report")
-            status = status or 1
+        homes = [Path(temporary) / str(number) for number in range(len(groups))]
+        for home in homes:
+            home.mkdir()
+        with ThreadPoolExecutor(len(groups)) as pool:
+            results = list(pool.map(run_scripts, groups, homes, [len(groups) == 1] * len(groups)))
+    for status, text, _ in results:
+        if status:
+            print(text)
+    slowest = sorted((s for _, _, suites in results for s in suites), key=lambda s: -float(s.attrib["time"]))
+    for suite in slowest[:45]:
+        print(f"  {float(suite.attrib['time']):.2f}s  {suite.attrib['name']}")
+    status = max(status for status, _, _ in results)
     print(f"Validation: {len(selected)} scripts in {time.monotonic() - started:.1f}s; exit {status}")
     return status
 

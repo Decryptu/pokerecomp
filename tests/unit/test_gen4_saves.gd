@@ -67,9 +67,9 @@ func _events(warps: Array) -> PackedByteArray: ## A map with [param warps] alone
 func _crc(bytes: PackedByteArray) -> int:
 	var out: int = 0xFFFF
 	for byte: int in bytes:
-		out ^= byte << 8
-		for bit: int in 8:
-			out = (out << 1 ^ (0x1021 if out & 0x8000 else 0)) & 0xFFFF
+		var mix: int = out >> 8 ^ byte
+		mix ^= mix >> 4
+		out = (out << 8 ^ mix << 12 ^ mix << 5 ^ mix) & 0xFFFF
 	return out
 
 

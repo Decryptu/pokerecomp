@@ -168,6 +168,8 @@ func _functions(source: PackedStringArray) -> Array[Dictionary]:
 ## [param line] with its string literals and its comment blanked, so a keyword
 ## inside a text never reads as a branch.
 func _code(line: String) -> String:
+	if not (line.contains("\"") or line.contains("'") or line.contains("#")):
+		return line
 	var out: String = ""
 	var quote: String = ""
 	var index: int = 0
