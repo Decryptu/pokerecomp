@@ -121,19 +121,22 @@ func test_music_none_stops_everything_the_way_init_sound_does() -> void:
 	assert_false(_player.audio_status()["music_active"])
 
 
+## A script's own request kinds are effects too: played as music, the jingle's
+## `toggle_sfx` turns its notes into raw register writes.
 func test_an_effect_is_playing_until_its_stream_ends() -> void:
 	var effect: Dictionary = {
 		"index": 3,
 		"bank": 9,
 		"address": 0x4000,
 		"data_address": 0x4000,
-		"bytes": [0x40, 0x03, 0x40, 0xDF, 0xD8, 0x01, 0xB1, 0xD4, 0x10, 0xFF],
+		"bytes": [0x04, 0x03, 0x40, 0xDF, 0xD8, 0x01, 0xB1, 0xD4, 0x10, 0xFF],
 	}
-	assert_true(_player.play_record(effect, &"sound")["played"])
-	assert_true(_player.effect_playing())
-	for _frame: int in 8:
-		_player._engine.update_sound()
-	assert_false(_player.effect_playing())
+	for kind: StringName in [&"sound", &"special_sound", &"warp_sound"]:
+		assert_true(_player.play_record(effect, kind)["played"])
+		assert_true(_player.effect_playing(), kind)
+		for _frame: int in 8:
+			_player._engine.update_sound()
+		assert_false(_player.effect_playing(), kind)
 
 
 ## Yellow's `PlayPikachuSoundClip` holds the driver: three `DelayFrame`s run

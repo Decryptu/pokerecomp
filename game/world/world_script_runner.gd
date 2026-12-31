@@ -103,7 +103,7 @@ var _trainer_intro_approach_pending: bool = false
 ## Smash's `WaitSFX`, its `playsound` and the earthquake, or Strength's `cry 0` and second box.
 var _audio_then: Callable = Callable()
 ## Set while a receipt's own `specialsound` is out with the host, so its
-## completion continues into `itemnotify`'s box. `{ item, finish }`.
+## completion continues into `itemnotify`'s box. `{ item, finish, wait_button }`.
 var _item_notify_after_sound: Dictionary = {}
 var _battle_setup: Dictionary = {}
 var _loaded_battle_type: int = -1
@@ -474,6 +474,7 @@ const RECEIVED_CALL_FRAME: int = RomFile.BANK_SIZE
 const RECEIVED_CALL_KINDS: Array[StringName] = [&"phone_incoming", &"phone_special"]
 const GOLD_WAITBUTTON: int = 0x53
 const GOLD_HANGUP: int = 0x98
+const ITEM_BALL_PAUSE_FRAMES: int = 60 * PAUSE_FRAMES_PER_UNIT
 ## `_FoundItemText`, its line break before the item name; see _stage_item_ball().
 const FOUND_ITEM_TEXT: String = "<PLAYER> found\n%s!"
 ## `_FoundItemText` and `_ButNoSpaceText`, four lines in the two-row box.
@@ -803,6 +804,7 @@ const PENDING_RESUMES: Dictionary = {
 	&"choice/strength_ask": &"_resume_strength_ask_choice",
 	&"text/fruit_tree": &"_resume_fruit_tree",
 	&"text/item_received": &"_resume_item_received",
+	&"button/item_received": &"_resume_item_notify",
 	&"text/pocket_is_full": &"_resume_pocket_is_full",
 	&"text/strength_used": &"_resume_strength_used",
 	&"menu/bank_of_mom_menu": &"_resume_mom_menu",
@@ -1046,12 +1048,18 @@ func _resume_fruit_tree(_choice: int) -> Dictionary:
 ## The tail every item receipt shares behind its own line: the sound, and then
 ## `itemnotify`'s box once the host has played it.
 func _resume_item_received(_choice: int) -> Dictionary:
-	var receipt_item: int = int(_pending.get("item", 0))
-	var receipt_sfx: int = int(_pending.get("sfx", 0))
-	var receipt_finish: bool = bool(_pending.get("finish", false))
+	var receipt: Dictionary = _pending
 	_pending = {}
 	_finish_after_pending = false
-	_stage_receipt_tail(receipt_item, receipt_sfx, receipt_finish)
+	_stage_receipt_tail(receipt)
+	return _waiting_result()
+
+
+## `GiveItemScript`'s `waitbutton`, between the sound and `itemnotify`.
+func _resume_item_notify(_choice: int) -> Dictionary:
+	var receipt: Dictionary = _pending
+	_pending = {}
+	_stage_item_notify(int(receipt["item"]), bool(receipt["finish"]))
 	return _waiting_result()
 
 
@@ -1649,10 +1657,14 @@ func _complete_plain_request(
 		return audio_then.call()
 	if not notify_after_sound.is_empty():
 		_item_notify_after_sound = {}
-		_stage_item_notify(
-			int(notify_after_sound.get("item", 0)),
-			bool(notify_after_sound.get("finish", false))
-		)
+		if bool(notify_after_sound["wait_button"]):
+			_stage_button({"name": &"waitbutton"})
+			_pending["special"] = &"item_received"
+			_pending.merge(notify_after_sound)
+		else:
+			_stage_item_notify(
+				int(notify_after_sound["item"]), bool(notify_after_sound["finish"])
+			)
 	return advance()
 
 
@@ -6770,8 +6782,7 @@ func _stage_strength_boulder() -> Dictionary:
 ## ball's script pointer is the `itemball` macro's `db item, quantity`, copied into
 ## wItemBallData before PLAYEREVENT_ITEMBALL, so the seam is the object type. Source
 ## order is receive, `disappear LAST_TALKED`, then the text, so the ball is gone when
-## the box is drawn; its `pause 60` is the acknowledge here. The receive seam keeps
-## the no-room branch without committing anything.
+## the box is drawn. The no-room branch commits nothing.
 func _stage_item_ball() -> Dictionary:
 	var item: int = int(_request.get("item", 0))
 	var quantity: int = maxi(1, int(_request.get("quantity", 1)))
@@ -6793,7 +6804,8 @@ func _stage_item_ball() -> Dictionary:
 		item_name = "ITEM"
 	# `FindItemInBallScript` names SFX_ITEM, so a TM in a ball never gets SFX_GET_TM.
 	return _stage_internal_text(FOUND_ITEM_TEXT % item_name, false, {
-		"special": &"item_received", "item": item, "sfx": Gen2Sfx.SFX_ITEM, "finish": true,
+		"special": &"item_received", "item": item, "sfx": Gen2Sfx.SFX_ITEM,
+		"prompt": false, "finish": true,
 	})
 
 
@@ -6835,7 +6847,7 @@ func _resolve_fruit_tree(tree_id: int, item: int) -> Dictionary:
 	_staged_fruit_trees[tree_id] = true
 	return _stage_internal_text(
 		FRUIT_TREE_OBTAINED_TEXT % [item_name, item_name], false,
-		{"special": &"item_received", "item": item, "finish": true}
+		{"special": &"item_received", "item": item, "prompt": false, "finish": true}
 	)
 
 
@@ -6879,7 +6891,7 @@ func _stage_hidden_item() -> Dictionary:
 	if item_name.is_empty():
 		item_name = "ITEM"
 	return _stage_internal_text(FOUND_ITEM_TEXT % item_name, false, {
-		"special": &"item_received", "item": item, "finish": true,
+		"special": &"item_received", "item": item, "prompt": false, "finish": true,
 	})
 
 
@@ -7242,19 +7254,25 @@ func _stage_item_gift() -> Dictionary:
 ## `iffalse` sits behind its own `writetext`. Both boxes resume the caller.
 func _stage_give_item_script(item: int, item_name: String) -> Dictionary:
 	var named: String = item_name if not item_name.is_empty() else "ITEM"
+	var received: bool = _script_value != 0
 	return _stage_internal_text(RECEIVED_ITEM_TEXT % named, false, {
-		"special": &"item_received" if _script_value != 0 else &"pocket_is_full",
-		"item": item,
+		"special": &"item_received" if received else &"pocket_is_full",
+		"item": item, "prompt": not received, "wait_button": received,
 	})
 
 
-## The tail a receipt shares once its own line has been read: the sound, and
-## then `itemnotify` behind it. [param sfx] is the id a script plays by name,
-## or 0 for `specialsound`'s own pocket-dependent choice.
-func _stage_receipt_tail(item: int, sfx: int, finish_after: bool) -> Dictionary:
-	_item_notify_after_sound = {"item": item, "finish": finish_after}
-	if sfx > 0:
-		return _stage_audio_request(&"sound", {"address": sfx})
+## A receipt's sound, then `itemnotify`. A `sfx` is the id `FindItemInBallScript`
+## plays by name under its `pause 60`; else `specialsound` chooses by pocket.
+func _stage_receipt_tail(receipt: Dictionary) -> Dictionary:
+	var item: int = int(receipt.get("item", 0))
+	_item_notify_after_sound = {
+		"item": item, "finish": bool(receipt.get("finish", false)),
+		"wait_button": bool(receipt.get("wait_button", false)),
+	}
+	if receipt.has("sfx"):
+		return _stage_audio_request(&"sound", {
+			"address": int(receipt["sfx"]), "pause": ITEM_BALL_PAUSE_FRAMES,
+		})
 	return _stage_audio_request(&"special_sound", {"item": item})
 
 

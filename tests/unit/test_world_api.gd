@@ -7774,7 +7774,10 @@ func test_an_item_gift_runs_verbosegiveitem_with_no_script_behind_it() -> void:
 	assert_eq(results[0]["event"]["text"], "<PLAYER> received\n%s." % _item_name(3))
 
 	_receipt_sound(world, &"special_sound")
-	var finished: Array = _receipt_notify(world, 3)
+	var held: Array = world.complete_runtime_request({"ok": true})
+	assert_eq(held[0]["event"]["type"], &"button", "`waitbutton` behind the sound")
+	assert_string_contains(String(world.run_event_queue(true)[0]["event"]["text"]), _item_name(3))
+	var finished: Array = world.run_event_queue(true)
 	assert_eq(finished[0]["status"], &"complete", JSON.stringify(finished[0]))
 	assert_eq(world.state.items().get(3, 0), 2)
 
@@ -7993,7 +7996,8 @@ func test_a_verbose_give_prints_the_line_the_pocket_and_the_full_branch() -> voi
 		StringName(sound["event"]["request"]["values"]["kind"]), &"special_sound",
 		JSON.stringify(sound)
 	)
-	var notified: Dictionary = runner.complete_runtime_request({"ok": true})
+	assert_eq(runner.complete_runtime_request({"ok": true})["event"]["type"], &"button")
+	var notified: Dictionary = runner.advance(true)
 	## `cont`, so the box scrolls one line and the item name stays under it.
 	assert_eq(
 		notified["event"]["text"],
@@ -8267,6 +8271,8 @@ func _drain_receipt(runner: Gen2WorldScriptRunner, result: Dictionary) -> Dictio
 	if StringName(event.get("type", &"")) != &"runtime_request":
 		return result
 	var sounded: Dictionary = runner.complete_runtime_request({"ok": true})
+	if StringName(sounded.get("event", {}).get("type", &"")) == &"button":
+		sounded = runner.advance(true)
 	if StringName(sounded.get("status", &"")) != &"waiting":
 		return sounded
 	return runner.advance(true)
