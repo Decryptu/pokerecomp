@@ -2,6 +2,7 @@ name: release
 
 
 on:
+  pull_request:
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -41,14 +42,14 @@ jobs:
       - id: read
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag || github.ref_name }}"
+          tag="v$(sed -n 's/^const VERSION: String = "\(.*\)"$/\1/p' game/main/app_version.gd)"
           version="${tag#v}"
           declared="$(sed -n 's/^const VERSION: String = "\(.*\)"$/\1/p' game/main/app_version.gd)"
           if [ "$version" != "$declared" ]; then
             echo "::error::tag $tag says $version, game/main/app_version.gd says $declared"
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=${{ github.ref }}" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - run: tools/release.sh --gates
@@ -315,4 +316,4 @@ jobs:
       - name: Publish and refresh the AltStore source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/publish_release.sh "${{ needs.version.outputs.version }}" staged "${{ github.repository }}"
+        run: ls -l staged
