@@ -16,20 +16,31 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Rounded seconds on a CI runner. Case counts miss expensive fixtures.
 SLOW_SCRIPT_SECONDS = {
-    "tests/integration/test_battle_animation_screen.gd": 9,
-    "tests/integration/test_battle_move_forget.gd": 20,
-    "tests/integration/test_battle_renderer.gd": 15,
-    "tests/integration/test_battle_switch_screen.gd": 26,
-    "tests/integration/test_intro_screen.gd": 15,
-    "tests/integration/test_world_field_move_screen.gd": 7,
-    "tests/integration/test_world_pc_items.gd": 9,
-    "tests/integration/test_world_service_screen.gd": 25,
-    "tests/integration/test_world_start_menu_screen.gd": 29,
-    "tests/integration/test_world_trainer_battle.gd": 38,
-    "tests/unit/test_gen3_world.gd": 38,
-    "tests/unit/test_launcher_ui.gd": 7,
-    "tests/unit/test_smoke.gd": 11,
-    "tests/unit/test_world_party_host.gd": 9,
+    "tests/integration/test_battle_animation_screen.gd": 7,
+    "tests/integration/test_battle_move_forget.gd": 15,
+    "tests/integration/test_battle_renderer.gd": 14,
+    "tests/integration/test_battle_switch_screen.gd": 20,
+    "tests/integration/test_intro_screen.gd": 12,
+    "tests/integration/test_launcher_focus.gd": 5,
+    "tests/integration/test_renderer_interface.gd": 4,
+    "tests/integration/test_world_credits_screen.gd": 8,
+    "tests/integration/test_world_field_move_screen.gd": 6,
+    "tests/integration/test_world_gen1_pc.gd": 5,
+    "tests/integration/test_world_mon_specials.gd": 8,
+    "tests/integration/test_world_pc_items.gd": 6,
+    "tests/integration/test_world_service_screen.gd": 29,
+    "tests/integration/test_world_start_menu_screen.gd": 38,
+    "tests/integration/test_world_trainer_battle.gd": 48,
+    "tests/unit/test_battle.gd": 8,
+    "tests/unit/test_gen3_world.gd": 37,
+    "tests/unit/test_gen4_saves.gd": 16,
+    "tests/unit/test_launcher.gd": 5,
+    "tests/unit/test_launcher_ui.gd": 8,
+    "tests/unit/test_move_effect.gd": 10,
+    "tests/unit/test_smoke.gd": 13,
+    "tests/unit/test_source_budget.gd": 6,
+    "tests/unit/test_world_api.gd": 5,
+    "tests/unit/test_world_party_host.gd": 8,
 }
 STARTUP_SECONDS = 10
 
@@ -159,7 +170,7 @@ def main():
         if status:
             print(text)
     slowest = sorted((s for _, _, suites in results for s in suites), key=lambda s: -float(s.attrib["time"]))
-    for suite in slowest[:45]:
+    for suite in slowest[:5]:
         print(f"  {float(suite.attrib['time']):.2f}s  {suite.attrib['name']}")
     status = max(status for status, _, _ in results)
     print(f"Validation: {len(selected)} scripts in {time.monotonic() - started:.1f}s; exit {status}")

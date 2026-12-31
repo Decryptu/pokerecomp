@@ -17,7 +17,17 @@
 # A target is one of the case labels below. The built templates are named the
 # way Godot's template directory expects, so the out directory can be copied
 # over an installed one and only the targets built here are replaced.
+#
+# With --stamp it only prints what identifies a build: this script and the
+# engine pins. Cached templates carry it in their key.
 set -euo pipefail
+
+if [ "${1:-}" = "--stamp" ]; then
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  { sed -n 's/^  GODOT_.*COMMIT: //p' "$root/.github/workflows/export-templates.yml"
+    cat "${BASH_SOURCE[0]}"; } | git hash-object --stdin | cut -c1-16
+  exit 0
+fi
 
 src="${1:?godot source directory}"
 out="${2:?output directory}"
@@ -102,16 +112,19 @@ for t in "$@"; do
     # this one, so the workflow splices it into the stock archive rather than
     # reassembling a project this cannot test.
     ios)
-      build ios arch=arm64 ios_simulator=no
+      # Xcode links this archive again on every release, and a full LTO link
+      # runs on one core.
+      build ios arch=arm64 ios_simulator=no lto=thin
       cp "$src/bin/libgodot.ios.template_release.arm64.a" "$out/libgodot.ios.release.a" ;;
     android)
       # Stock templates carry Swappy, and Godot refuses an Android build
       # without it rather than quietly shipping one that stutters.
       ( cd "$src" && python3 misc/scripts/install_swappy_android.py )
       build android arch=arm64 generate_android_binary=no
-      build android arch=arm32 generate_android_binary=no
       ( cd "$src/platform/android/java" && ./gradlew generateGodotTemplates )
-      cp "$src/bin/android_release.apk" "$out/android_release.apk" ;;
+      # The preset builds through gradle, which takes its engine from here and
+      # never from android_release.apk.
+      cp "$src/bin/android_source.zip" "$out/android_source.zip" ;;
     # The Switch platform is not in godotengine/godot: the source directory has
     # to be a checkout that carries platform/nx. devkitA64 and switch-mesa are
     # what it builds against, and DEVKITPRO is where detect.py looks for both.

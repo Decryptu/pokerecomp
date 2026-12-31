@@ -1,0 +1,56 @@
+name: Restore export templates
+description: Puts the project's own cached export templates for the named hosts into templates/
+
+inputs:
+  hosts:
+    description: "Hosts separated by spaces, as export-templates.yml names them"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: stamp
+      shell: bash
+      run: echo "stamp=$(tools/build_export_templates.sh --stamp)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' linux-x86_64 ')
+      with:
+        path: templates
+        key: templates-linux-x86_64-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' linux-arm64 ')
+      with:
+        path: templates
+        key: templates-linux-arm64-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' windows ')
+      with:
+        path: templates
+        key: templates-windows-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' macos ')
+      with:
+        path: templates
+        key: templates-macos-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' ios ')
+      with:
+        path: templates
+        key: templates-ios-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' android ')
+      with:
+        path: templates
+        key: templates-android-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
+    - uses: actions/cache/restore@v6
+      if: contains(format(' {0} ', inputs.hosts), ' switch ')
+      with:
+        path: templates
+        key: templates-switch-${{ steps.stamp.outputs.stamp }}
+        fail-on-cache-miss: true
