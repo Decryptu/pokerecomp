@@ -84,7 +84,7 @@ func _spread(reading: Callable) -> void: ## Has each part read its maps on a thr
 		for number: int in _maps.keys().slice(first, first + CHUNK):
 			part._maps[number] = _maps[number]
 		parts.append(part)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: reading.call(parts[index]), parts.size(), -1, true))
+	Gen4WorldGround.share_out(func(index: int) -> void: reading.call(parts[index]), parts.size())
 	for part: Gen4WorldCatalog in parts:
 		_absorb(part)
 
