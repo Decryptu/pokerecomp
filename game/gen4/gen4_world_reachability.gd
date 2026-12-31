@@ -74,9 +74,9 @@ func _label_all(built: Dictionary, _moves: Dictionary, closed: Dictionary) -> vo
 	var first_of: Dictionary[int, Dictionary] = {} # A land with nothing standing on it is read once.
 	var read: Array[Dictionary] = tasks.filter(func(task: Dictionary) -> bool:
 		return not (task["shut"] as Array).is_empty() or not (task["asked"] as Dictionary).is_empty() or is_same(first_of.get_or_add(task["land"], task), task))
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void:
+	Gen4WorldGround.share_out(func(index: int) -> void:
 		var task: Dictionary = read[index]
-		task["regions"] = _ground.regions(task["land"], task["shut"], task["asked"]), read.size(), -1, true))
+		task["regions"] = _ground.regions(task["land"], task["shut"], task["asked"]), read.size())
 	for task: Dictionary in tasks:
 		if not task.has("regions"):
 			task["regions"] = first_of[task["land"]]["regions"]

@@ -1045,8 +1045,6 @@ func _resume_fruit_tree(_choice: int) -> Dictionary:
 	return _waiting_result()
 
 
-## The tail every item receipt shares behind its own line: the sound, and then
-## `itemnotify`'s box once the host has played it.
 func _resume_item_received(_choice: int) -> Dictionary:
 	var receipt: Dictionary = _pending
 	_pending = {}
@@ -1055,7 +1053,6 @@ func _resume_item_received(_choice: int) -> Dictionary:
 	return _waiting_result()
 
 
-## `GiveItemScript`'s `waitbutton`, between the sound and `itemnotify`.
 func _resume_item_notify(_choice: int) -> Dictionary:
 	var receipt: Dictionary = _pending
 	_pending = {}

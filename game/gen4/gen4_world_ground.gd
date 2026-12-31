@@ -36,7 +36,17 @@ func _init(files: Gen4Files, family: StringName, maps: Dictionary[int, Dictionar
 	for number: int in maps:
 		_place(files, number, int(maps[number]["header"]["matrix"]))
 	var numbers: Array[int] = _lands.keys()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: _lands[numbers[index]].append_array(_survey(files, numbers[index])), numbers.size(), -1, true))
+	share_out(func(index: int) -> void: _lands[numbers[index]].append_array(_survey(files, numbers[index])), numbers.size())
+
+
+## Runs [param task] for each index on the worker threads, the first alone: `OPCODE_OPERATOR` publishes an operator's
+## signature before its function on its first run, so threads that meet a fresh `match` together can call null.
+static func share_out(task: Callable, count: int) -> void:
+	if count == 0:
+		return
+	task.call(0)
+	if count > 1:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(index: int) -> void: task.call(index + 1), count - 1, -1, true))
 
 
 func _begin(files: Gen4Files) -> void:

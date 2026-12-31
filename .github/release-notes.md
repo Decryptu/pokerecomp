@@ -8,8 +8,9 @@ the release changes is standing guidance with a {VERSION} placeholder. -->
 ## Fixed
 
 - Gold, Silver and Crystal: receiving an item no longer stalls the game under a low drone. The item jingle plays as it should, and the text box stays up while it does.
-- On the same games, the sound of a warp made by a script had the same fault.
-- Picking up an item starts its jingle as soon as the text is printed, without a button press, as on the cartridge.
+- On the same three games, the sound of a warp made by a script had the same fault.
+- Diamond, Pearl, Platinum, HeartGold, SoulSilver and the Generation 5 games: a rare crash while the item and map catalog that mods use was being built is much less likely.
+- On Gold, Silver and Crystal, picking up an item starts its jingle as soon as the text is printed, without a button press, as on the cartridge.
 
 ## Not done yet on Black, White, Black 2 and White 2
 
