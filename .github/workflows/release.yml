@@ -17,6 +17,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  actions: read
 
 env:
   GODOT_VERSION: 4.8-dev7
@@ -50,13 +51,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # Reject empty release notes before building assets.
-      - name: The release notes render to a body
-        run: |
-          set -euo pipefail
-          notes="$(sed '/^<!--/,/-->$/d' .github/release-notes.md | sed '/./,$!d')"
-          grep -q '^## ' <<<"$notes" \
-            || { echo "::error::release notes rendered no sections"; exit 1; }
+      - run: tools/release.sh --gates
 
   templates:
     needs: version
@@ -64,8 +59,8 @@ jobs:
     with:
       ref: ${{ needs.version.outputs.tag }}
 
-  linux-windows-android:
-    name: linux, windows and android
+  linux:
+    name: linux, windows, android and switch
     needs: [version, templates]
     # A missing macOS machine leaves only the Apple files for `tools/release_from_mac.sh`.
     if: ${{ !cancelled() && needs.version.result == 'success' }}
@@ -89,24 +84,17 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           sudo install -m755 "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
           echo "GODOT=/usr/local/bin/godot" >> "$GITHUB_ENV"
-          curl -fsSL "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
-          unzip -q /tmp/templates.tpz -d /tmp/tpz
-          # Template directory uses `version.txt` spelling: 4.8.dev7.
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          cp -R /tmp/tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
 
-      - uses: actions/download-artifact@v8
+      # Every export below uses the project's own templates, so the stock archive is not needed.
+      - uses: ./.github/actions/templates
         with:
-          pattern: templates-{linux-x86_64,linux-arm64,windows,android}
-          path: /tmp/templates
-          merge-multiple: true
-      - name: Overlay the project's own export templates
+          hosts: linux-x86_64 linux-arm64 windows android switch
+      - name: Install the templates
         run: |
-          set -euo pipefail
           dir="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          before=$(du -sk "$dir" | cut -f1)
-          cp -f /tmp/templates/* "$dir/"
-          echo "template directory: ${before} kB -> $(du -sk "$dir" | cut -f1) kB"
+          mkdir -p "$(dirname "$dir")"
+          mv templates "$dir"
+          ls -lh "$dir"
 
       - name: Import
         run: |
@@ -180,7 +168,6 @@ jobs:
           export_one "Linux ARM64"           "dist/pokerecomp-${v}-linux-arm64"
           export_one "Windows Desktop"       "dist/pokerecomp-${v}-windows-x86_64.exe"
           export_one "Windows Desktop ARM64" "dist/pokerecomp-${v}-windows-arm64.exe"
-          mkdir -p dist
           GODOT_CAP=1800 tools/ci_godot.sh "$GODOT" --headless --path . \
             --install-android-build-template \
             --export-release "Android" "dist/pokerecomp-${v}-android.apk"
@@ -204,98 +191,11 @@ jobs:
             echo "$class ✓ ($found)"
           done
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dist-linux-windows-android
-          path: dist/*
-
-  apple:
-    name: macos and ios
-    needs: [version, templates]
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.version.outputs.tag }}
-
-      - name: Install Godot and its export templates
-        run: |
-          set -euo pipefail
-          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
-          curl -fsSL "$base/Godot_v${GODOT_VERSION}_macos.universal.zip" -o /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          # Keep the signed Godot.app bundle intact or Gatekeeper kills the executable.
-          sudo rm -rf /Applications/Godot.app
-          sudo cp -R "/tmp/godot/Godot.app" /Applications/Godot.app
-          sudo xattr -dr com.apple.quarantine /Applications/Godot.app
-          echo "GODOT=/Applications/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
-          curl -fsSL "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
-          unzip -q /tmp/templates.tpz -d /tmp/tpz
-          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          cp -R /tmp/tpz/templates/. "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
-
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: templates-{macos,ios}
-          path: /tmp/templates
-          merge-multiple: true
-
-      - name: Install SCons
-        run: |
-          brew untap aws/tap 2>/dev/null || true
-          brew install scons
-
-      # `tools/release_from_mac.sh` runs the same script when no macOS machine is free.
-      - name: Build
-        run: tools/build_apple.sh "${{ needs.version.outputs.version }}" /tmp/templates
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dist-apple
-          path: dist/*
-
-  switch:
-    name: switch
-    needs: [version, templates]
-    # A missing macOS machine leaves only the Apple files for `tools/release_from_mac.sh`.
-    if: ${{ !cancelled() && needs.version.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.version.outputs.tag }}
-
-      - name: Install Godot and its export templates
-        run: |
-          set -euo pipefail
-          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
-          curl -fsSL "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          sudo install -m755 "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
-          echo "GODOT=/usr/local/bin/godot" >> "$GITHUB_ENV"
-          curl -fsSL "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
-          unzip -q /tmp/templates.tpz -d /tmp/tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          cp -R /tmp/tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: templates-switch
-          path: /tmp/switch
-
-      - name: Import
-        run: |
-          set -euo pipefail
-          GODOT_CAP=900 tools/ci_godot.sh "$GODOT" --headless --editor --path . --quit
-          [ -d .godot ] || { echo "::error::import produced no .godot"; exit 1; }
-
       # Stock Godot has no NX export preset; wrap the common pack with the NX template.
       - name: Export the pack
         run: |
           set -euo pipefail
-          mkdir -p romfs dist
+          mkdir -p romfs
           GODOT_CAP=900 tools/ci_godot.sh "$GODOT" --headless --path . \
             --export-pack "Linux" "$PWD/romfs/game.pck"
           [ -s romfs/game.pck ] || { echo "::error::the pack is empty"; exit 1; }
@@ -304,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           v="${{ needs.version.outputs.version }}"
-          cp /tmp/switch/switch_release.elf switch_release.elf
+          cp "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/switch_release.elf" .
           # NRO requires a 256x256 JPEG; the source icon is PNG.
           GODOT_CAP=300 tools/ci_godot.sh "$GODOT" --headless --path . \
             -s res://tools/make_nro_icon.gd -- "$PWD/app_icon.jpg"
@@ -328,12 +228,78 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dist-switch
+          name: dist-linux
           path: dist/*
+
+  apple:
+    name: macos and ios
+    needs: [version, templates]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.templates.result == 'success' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+
+      - name: Install Godot and its export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          curl -fsSL "$base/Godot_v${GODOT_VERSION}_macos.universal.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          # Keep the signed Godot.app bundle intact or Gatekeeper kills the executable.
+          sudo rm -rf /Applications/Godot.app
+          sudo cp -R "/tmp/godot/Godot.app" /Applications/Godot.app
+          sudo xattr -dr com.apple.quarantine /Applications/Godot.app
+          echo "GODOT=/Applications/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+          curl -fsSL "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz templates/ios.zip templates/macos.zip -d /tmp/tpz
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          cp -R /tmp/tpz/templates/. "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - uses: ./.github/actions/templates
+        with:
+          hosts: macos ios
+
+      - name: Install SCons
+        run: |
+          brew untap aws/tap 2>/dev/null || true
+          brew install scons
+
+      # `tools/release_from_mac.sh` runs the same script when no macOS machine is free.
+      - name: Build
+        run: tools/build_apple.sh "${{ needs.version.outputs.version }}" templates
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-apple
+          path: dist/*
+
+  # `tools/release_from_mac.sh` cannot read a cache.
+  apple-templates:
+    name: templates for a Mac
+    needs: [version, templates]
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: ./.github/actions/templates
+        with:
+          hosts: macos ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: templates-apple
+          path: templates/*
+          retention-days: 7
 
   publish:
     name: publish
-    needs: [version, linux-windows-android, apple, switch]
+    needs: [version, linux, apple]
+    # Template builds are skipped when cached, and a skipped job upstream would skip this one too.
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.apple.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

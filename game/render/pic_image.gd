@@ -52,8 +52,20 @@ static func canvas_from_indices(
 		words.resize(maxi(width, 1) * maxi(height, 1))
 		return words
 	var table: PackedInt32Array = lookup(palette, transparent_background)
-	words.resize(width * height)
-	for i: int in width * height:
+	var count: int = width * height
+	words.resize(count)
+	# A mostly blank layer skips colour 0 four pixels at a time.
+	var whole: int = count & ~3 if indices.count(0) * 2 > count else 0
+	words.fill(table[0])
+	var at: int = 0
+	for four: int in indices.slice(0, whole).to_int32_array():
+		if four != 0:
+			words[at] = table[indices[at]]
+			words[at + 1] = table[indices[at + 1]]
+			words[at + 2] = table[indices[at + 2]]
+			words[at + 3] = table[indices[at + 3]]
+		at += 4
+	for i: int in range(whole, count):
 		words[i] = table[indices[i]]
 	return words
 
@@ -109,13 +121,14 @@ static func canvas_from_attributes(
 		@warning_ignore("integer_division")
 		var row: int = (y / tile) * columns
 		var line: int = y * width
-		for x: int in width:
-			@warning_ignore("integer_division")
-			var slot: int = row + x / tile
+		var slot: int = row
+		for left: int in range(line, line + width, tile):
 			var table: PackedInt32Array = lookups[
 				clampi(slots[slot] if slot < slots.size() else 0, 0, lookups.size() - 1)
 			]
-			words[line + x] = table[indices[line + x]]
+			slot += 1
+			for at: int in range(left, mini(left + tile, line + width)):
+				words[at] = table[indices[at]]
 	return words
 
 

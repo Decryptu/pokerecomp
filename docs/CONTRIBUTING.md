@@ -80,8 +80,8 @@ story or warning sweeps for routine changes. Broader checks need a concrete risk
 
 `--full` runs all GUT tests; `GODOT_BIN` selects the engine. Runs default to an
 eight-minute cap (`GODOT_CAP`). Results report slow scripts and fail on missing
-tests. CI plans affected PR tests or the full main suite before starting up to
-four workers. Local runs stay serial because fixtures share `user://` paths.
+tests. Larger selections run in up to four Godots (`--jobs`), each with its own
+`user://`. CI splits affected PR tests, or the full suite on main, over three runners.
 
 Cartridge checks: call `tools/validate.gd` without arguments to list topics.
 Preview, recording and profiling options belong in the owning tool, linked
@@ -163,8 +163,8 @@ Install matching export templates, then use a preset from `export_presets.cfg`:
 godot --headless --path . --export-release "Linux" builds/linux/pokerecomp.x86_64
 ```
 
-[Release automation](../.github/workflows/release.yml) builds all platforms from a
-`v*` tag. [Template builds](../.github/workflows/export-templates.yml) own engine
-pins and platform setup. With no macOS machine free, `tools/release_from_mac.sh` finishes
-the release on a Mac. Android needs `tools/build_android_plugin.sh` and the Android build
-template, Switch its fork's template and pack wrapping. iOS releases are unsigned.
+[Release automation](../.github/workflows/release.yml) builds all platforms from a `v*` tag.
+[Template builds](../.github/workflows/export-templates.yml) own engine pins and platform
+setup, and build only what no cache holds. When no macOS runner is free, finish with
+`tools/release_from_mac.sh`. Android needs `tools/build_android_plugin.sh` and the Android
+build template, Switch its fork's template and pack wrapping. iOS releases are unsigned.

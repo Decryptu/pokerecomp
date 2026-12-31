@@ -312,17 +312,11 @@ static func blit_slot(
 	@warning_ignore("integer_division")
 	var into_height: int = into.size() / into_width
 	var left: int = slot * TILE
+	var first: int = maxi(-at_x, 0)
+	var last: int = mini(TILE, into_width - at_x)
 
-	for y: int in TILE:
-		var to_y: int = at_y + y
-		if to_y < 0 or to_y >= into_height:
-			continue
+	for y: int in range(maxi(-at_y, 0), mini(TILE, into_height - at_y)):
 		var from: int = y * strip_width + left
-		var to: int = to_y * into_width + at_x
-		for x: int in TILE:
-			var to_x: int = at_x + x
-			if to_x < 0 or to_x >= into_width:
-				continue
-			if from + x >= strip.size():
-				continue
+		var to: int = (at_y + y) * into_width + at_x
+		for x: int in range(first, mini(last, strip.size() - from)):
 			into[to + x] = strip[from + x]

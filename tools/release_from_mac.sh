@@ -32,10 +32,8 @@ declared="$(sed -n 's/^const VERSION: String = "\(.*\)"$/\1/p' "$work/src/game/m
 run="$(gh run list --repo "$repo" --workflow release.yml --branch "v$v" --limit 1 \
 	--json databaseId --jq '.[0].databaseId')"
 [ -n "$run" ] || fail "no release run for v$v"
-for part in dist-linux-windows-android dist-switch; do
-	gh run download "$run" --repo "$repo" --name "$part" --dir "$work/staged" \
-		|| fail "run $run has no $part yet"
-done
+gh run download "$run" --repo "$repo" --name dist-linux --dir "$work/staged" \
+	|| fail "run $run has no dist-linux yet"
 
 pin() { sed -n "s/^  $1: //p" "$work/src/.github/workflows/release.yml"; }
 godot="$(pin GODOT_VERSION)"
@@ -61,19 +59,16 @@ home="$work/home"
 installed="$home/Library/Application Support/Godot/export_templates/$(pin GODOT_TEMPLATE_DIR)"
 mkdir -p "$installed"
 cp -R "$work/tpz/templates/." "$installed/"
-for target in macos ios; do
-	gh run download "$run" --repo "$repo" --name "templates-$target" --dir "$work/templates" && continue
-	echo "The run has no $target template: building it, which takes a while."
+if ! gh run download "$run" --repo "$repo" --name templates-apple --dir "$work/templates"; then
+	echo "The run has no Apple templates: building them, which takes a while."
 	engine="$work/engine"
-	if [ ! -d "$engine" ]; then
-		git init -q "$engine"
-		git -C "$engine" remote add origin https://github.com/godotengine/godot.git
-		git -C "$engine" fetch -q --depth 1 origin "$(pin GODOT_COMMIT)"
-		git -C "$engine" checkout -q FETCH_HEAD
-	fi
+	git init -q "$engine"
+	git -C "$engine" remote add origin https://github.com/godotengine/godot.git
+	git -C "$engine" fetch -q --depth 1 origin "$(pin GODOT_COMMIT)"
+	git -C "$engine" checkout -q FETCH_HEAD
 	SCONSFLAGS="-j$(sysctl -n hw.ncpu)" \
-		"$work/src/tools/build_export_templates.sh" "$engine" "$work/templates" "$target"
-done
+		"$work/src/tools/build_export_templates.sh" "$engine" "$work/templates" macos ios
+fi
 
 ( cd "$work/src" && HOME="$home" GODOT="$work/godot/Godot.app/Contents/MacOS/Godot" \
 	"$root/tools/build_apple.sh" "$v" "$work/templates" )

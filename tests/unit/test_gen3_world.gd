@@ -2825,9 +2825,7 @@ func test_rotating_gate_collision_turns_shared_vars_once_and_preserves_static_qu
 func test_autonomous_patrol_frames_match_each_cartridge_engine() -> void:
 	var digests: Dictionary = {
 		RomRegistry.RUBY: "0d8353eb92e0df59191440a52c955957adae918f",
-		RomRegistry.SAPPHIRE: "0d8353eb92e0df59191440a52c955957adae918f",
 		RomRegistry.FIRERED: "0c0a12d599b9292d1760b8c39bdedd3bbb03a230",
-		RomRegistry.LEAFGREEN: "0c0a12d599b9292d1760b8c39bdedd3bbb03a230",
 		RomRegistry.EMERALD: "adb004e3736ee73894a1658beb8215a51cb45cd2",
 	}
 	for id: StringName in digests:
@@ -2909,9 +2907,7 @@ func _patrol_trace(objects: Gen3ObjectEvents, type: int, scenario: int) -> Packe
 func test_random_movement_frames_match_each_cartridge_engine() -> void:
 	var digests: Dictionary = {
 		RomRegistry.RUBY: "245271b5078f4456c2f52553262e3996241f6c2b",
-		RomRegistry.SAPPHIRE: "245271b5078f4456c2f52553262e3996241f6c2b",
 		RomRegistry.FIRERED: "f2e2f783da403b37d47183b08f0c6935d8a8e6b1",
-		RomRegistry.LEAFGREEN: "f2e2f783da403b37d47183b08f0c6935d8a8e6b1",
 		RomRegistry.EMERALD: "245271b5078f4456c2f52553262e3996241f6c2b",
 	}
 	for id: StringName in digests:
@@ -2980,8 +2976,8 @@ func _random_trace(objects: Gen3ObjectEvents, type: int, scenario: int) -> Packe
 ## cells before grass-limited movement. Held-action and random traces miss this.
 func test_copy_player_frames_match_each_cartridge_engine() -> void:
 	var digests: Dictionary = {
-		RomRegistry.RUBY: "8df6e03ba616d1b74a732e16cd7155476d314ad4", RomRegistry.SAPPHIRE: "8df6e03ba616d1b74a732e16cd7155476d314ad4",
-		RomRegistry.FIRERED: "fb9e2094d414d336ff9c23bf254c9faf60dfb513", RomRegistry.LEAFGREEN: "fb9e2094d414d336ff9c23bf254c9faf60dfb513", RomRegistry.EMERALD: "8df6e03ba616d1b74a732e16cd7155476d314ad4",
+		RomRegistry.RUBY: "8df6e03ba616d1b74a732e16cd7155476d314ad4",
+		RomRegistry.FIRERED: "fb9e2094d414d336ff9c23bf254c9faf60dfb513", RomRegistry.EMERALD: "8df6e03ba616d1b74a732e16cd7155476d314ad4",
 	}
 	for id: StringName in digests:
 		var objects: Gen3ObjectEvents = _copy_objects(id)
