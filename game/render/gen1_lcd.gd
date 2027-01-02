@@ -195,13 +195,15 @@ func render() -> PackedByteArray:
 	var background := PackedByteArray()
 	background.resize(WIDTH * HEIGHT)
 	var bg_shades: PackedByteArray = _palette_shades(bgp)
+	var bg_map: PackedByteArray = _bg_map()
+	var bg_attrs: PackedByteArray = _bg_attributes()
 	var window_line: int = 0
 	for y: int in HEIGHT:
 		var row: int = y * WIDTH
 		var line_x: int = _line_value(line_scx, y - line_lag, scx)
 		var line_y: int = _line_value(line_scy, y - line_lag, scy)
 		if lcdc & LCDC_BG:
-			_render_map_line(background, row, _bg_map(), _bg_attributes(), line_x, line_y + y)
+			_render_map_line(background, row, bg_map, bg_attrs, line_x, line_y + y)
 		if lcdc & LCDC_WINDOW and y >= wy and wx - WINDOW_X_OFFSET < WIDTH:
 			_render_window_line(background, row, window_line)
 			window_line += 1
@@ -283,10 +285,13 @@ func _bg_tile(id: int) -> int:
 ## any background colour but 0.
 func _render_objects(shades: PackedByteArray, background: PackedByteArray) -> void:
 	var palettes: Array[PackedByteArray] = [_palette_shades(obp0), _palette_shades(obp1)]
+	var taken := PackedByteArray()
+	taken.resize(WIDTH)
 	for y: int in HEIGHT:
 		var line: Array[int] = _objects_on_line(y)
-		var taken := PackedByteArray()
-		taken.resize(WIDTH)
+		if line.is_empty():
+			continue
+		taken.fill(0)
 		for slot: int in line:
 			_render_object_line(shades, background, taken, slot, y, palettes)
 
@@ -299,11 +304,12 @@ func _objects_on_line(y: int) -> Array[int]:
 			found.append(slot)
 			if found.size() == SPRITES_PER_LINE:
 				break
-	found.sort_custom(func(a: int, b: int) -> bool:
-		var ax: int = oam[a * OAM_BYTES + 1]
-		var bx: int = oam[b * OAM_BYTES + 1]
-		return ax < bx if ax != bx else a < b
-	)
+	if found.size() > 1:
+		found.sort_custom(func(a: int, b: int) -> bool:
+			var ax: int = oam[a * OAM_BYTES + 1]
+			var bx: int = oam[b * OAM_BYTES + 1]
+			return ax < bx if ax != bx else a < b
+		)
 	return found
 
 

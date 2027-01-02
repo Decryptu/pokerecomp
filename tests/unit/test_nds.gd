@@ -55,3 +55,12 @@ func test_the_pack_reads_one_member_at_a_time() -> void:
 	assert_true(files.member(&"second", 1).is_empty())
 	files.replace(&"second", 0, PackedByteArray([1]))
 	assert_eq(files.member(&"second"), PackedByteArray([1]))
+
+
+func test_archive_rejects_inverted_or_truncated_spans() -> void:
+	var data := PackedByteArray("NARC".to_ascii_buffer())
+	data.append_array([0xFE, 0xFF, 0, 1, 0, 0, 0, 0, 16, 0, 3, 0])
+	data.append_array("BTAF".to_ascii_buffer() + PackedByteArray([20, 0, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0, 2, 0, 0, 0]))
+	data.append_array("BTNF".to_ascii_buffer() + PackedByteArray([16, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0]))
+	data.append_array("GMIF".to_ascii_buffer() + PackedByteArray([16, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]))
+	assert_true(NdsArchive.spans(data).is_empty())

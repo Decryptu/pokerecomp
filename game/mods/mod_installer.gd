@@ -164,14 +164,17 @@ static func install_zip(
 		reader.close()
 		return _refuse(&"archive_is_empty", path)
 
-	# Only now is anything written, the old tree first so no dropped file survives.
-	if existed:
-		_remove_tree(destination)
-	var written: Dictionary = _extract(reader, planned, prefix, destination)
+	var staged: String = "%s.%s.staging" % [destination, str(Time.get_ticks_usec())] if existed else destination
+	var written: Dictionary = _extract(reader, planned, prefix, staged)
 	reader.close()
 	if not bool(written.get("ok", false)):
-		_remove_tree(destination)
+		_remove_tree(staged)
 		return written
+	if existed:
+		_remove_tree(destination)
+		if DirAccess.rename_absolute(staged, destination) != OK:
+			_remove_tree(staged)
+			return _refuse(&"could_not_create_mod_directory", destination)
 	return {
 		"ok": true,
 		"id": manifest.id,
@@ -251,7 +254,10 @@ static func _extract(
 		if file == null:
 			return _refuse(&"could_not_write_mod_file", target)
 		file.store_buffer(reader.read_file(entry))
+		var write_err: Error = file.get_error()
 		file.close()
+		if write_err != OK:
+			return _refuse(&"could_not_write_mod_file", target)
 	return {"ok": true}
 
 
@@ -259,6 +265,7 @@ static func _remove_tree(path: String) -> void:
 	var directory: DirAccess = DirAccess.open(path)
 	if directory == null:
 		return
+	directory.include_hidden = true
 	directory.list_dir_begin()
 	var name: String = directory.get_next()
 	while name != "":

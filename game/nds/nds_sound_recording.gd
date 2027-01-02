@@ -15,6 +15,7 @@ var _voices: Vector2i
 var _gain: float
 var _left: int = 0 ## Frames of its fade.
 var _whole: int = 0
+var _stopped: bool = false
 
 
 static func open(bytes: PackedByteArray, mixer: NdsSoundMixer, gain: float) -> NdsSoundRecording: ## Null for one that is not like that.
@@ -46,6 +47,9 @@ func fade(frames: int) -> void: ## To its end.
 
 
 func stop() -> void:
+	if _stopped:
+		return
+	_stopped = true
 	_mixer.hush(_voices, QUIET, true)
 
 

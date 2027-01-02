@@ -42,12 +42,12 @@ func _calc_move_damage(move: int, side_mask: int, field: int, power: int, type: 
 		var strikes: int = _attack_of(from, physical, weather)
 		var stands: int = _defense_of(from, to, physical, weather)
 		if row.effect == BATTLE_EFFECT_FAINT_SELF_HALVE_TARGET_DEFENSE and physical:
-			stands /= 2
+			stands = maxi(1, stands / 2)
 		var stages: Vector2i = _stages_of(from, to, physical)
 		if critical > 1:
 			stages = Vector2i(maxi(stages.x, NEUTRAL), mini(stages.y, NEUTRAL))
 		amount = _staged(strikes, stages.x) * strength * (mons[from].level * 2 / 5 + 2)
-		amount = amount / _staged(stands, stages.y) / 50
+		amount = amount / maxi(1, _staged(stands, stages.y)) / 50
 		if physical and mons[from].status & MON_CONDITION_BURN != 0 and _ability(from) != ABILITY_GUTS:
 			amount /= 2
 		if side_mask & (SIDE_CONDITION_REFLECT if physical else SIDE_CONDITION_LIGHT_SCREEN) != 0 and critical == 1 and row.effect != SCREEN_BREAKER:

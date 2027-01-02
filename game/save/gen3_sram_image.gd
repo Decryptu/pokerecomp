@@ -67,7 +67,13 @@ func _counter(of_slot: int) -> int: # The slot's save counter, or -1 unless ever
 		var id: int = raw.decode_u16(at + ID_AT)
 		if raw.decode_u32(at + SIGNATURE_AT) == SIGNATURE and id < SECTORS and raw.decode_u16(at + SUM_AT) == checksum(raw, at, _length(id)):
 			found[id] = raw.decode_u32(at + COUNTER_AT)
-	return found[0] if found.size() == SECTORS else -1
+	if found.size() != SECTORS:
+		return -1
+	var expected: int = int(found[0])
+	for id: int in SECTORS:
+		if int(found[id]) != expected:
+			return -1
+	return expected
 
 
 static func _sectors(of_slot: int) -> Array:
@@ -119,7 +125,7 @@ func write(hall: PackedByteArray) -> void: # The blocks as the next save over th
 		if raw.decode_u16(first[index] + ID_AT) == 0:
 			place = index
 			counter = (raw.decode_u32(first[index] + COUNTER_AT) + 1) & 0xFFFFFFFF
-	slot = counter % SLOTS
+	slot = 1 - slot
 	for id: int in SECTORS:
 		var at: int = (slot * SECTORS + (place + 1 + id) % SECTORS) * SECTOR
 		var block: int = _block_of(id)

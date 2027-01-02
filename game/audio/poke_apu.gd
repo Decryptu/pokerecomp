@@ -240,6 +240,37 @@ func _power_off() -> void:
 		_registers[cleared] = 0
 	for channel: int in 4:
 		_enabled[channel] = 0
+		_powered[channel] = 0
+		_on_left[channel] = 0
+		_on_right[channel] = 0
+		_volume[channel] = 0
+		_volume_init[channel] = 0
+		_freq[channel] = 0
+		_freq_counter[channel] = 0
+		_freq_inc[channel] = 0
+		_value[channel] = 0
+		_len_load[channel] = 0
+		_len_enabled[channel] = 0
+		_len_counter[channel] = 0
+		_len_inc[channel] = 0
+		_env_step[channel] = 0
+		_env_up[channel] = 0
+		_env_counter[channel] = 0
+		_env_inc[channel] = 0
+		_duty[channel] = 0
+		_duty_counter[channel] = 0
+	_master_left = 0
+	_master_right = 0
+	_sweep_freq = 0
+	_sweep_rate = 0
+	_sweep_shift = 0
+	_sweep_up = false
+	_sweep_counter = 0
+	_sweep_inc = 0
+	_lfsr = 0
+	_lfsr_wide = false
+	_lfsr_div = 0
+	_wave_position = 0
 
 
 ## NR12, NR22 and NR42. Zombie mode: rewriting the envelope of a live channel
@@ -466,10 +497,8 @@ func _render_wave(mix: PackedInt32Array) -> void:
 	var left: float = float(_on_left[2] * _master_left) * gain
 	var right: float = float(_on_right[2] * _master_right) * gain
 	var shift: int = maxi(0, volume - 1)
-	# The sixteen packed sample bytes, hoisted out of the per-sample read.
-	var wave: PackedByteArray = _registers.slice(
-		0xFF30 - FIRST_REGISTER, 0xFF40 - FIRST_REGISTER
-	)
+	var registers: PackedByteArray = _registers
+	var wave_base: int = 0xFF30 - FIRST_REGISTER
 	for index: int in SAMPLES_PER_FRAME:
 		if len_enabled:
 			len_counter += len_inc
@@ -487,7 +516,7 @@ func _render_wave(mix: PackedInt32Array) -> void:
 			freq_counter = total
 		if volume == 0:
 			continue
-		var packed: int = wave[position >> 1]
+		var packed: int = registers[wave_base + (position >> 1)]
 		var nibble: int = ((packed & 0x0F) if (position & 1) != 0 else (packed >> 4)) >> shift
 		var sample: int = ((nibble - 8) * WAVE_STEP) / 4
 		var raw: float = float(sample) * INV_FULL_SCALE

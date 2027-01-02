@@ -219,13 +219,19 @@ func _compose(indices: PackedByteArray) -> Image:
 	if palette.size() <= 4:
 		return Gen2PicImage.from_indices(indices, WIDTH, HEIGHT, palette)
 	var attrs: PackedByteArray = attributes()
-	var image: Image = Image.create_empty(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
+	var words := PackedInt32Array()
+	words.resize(palette.size())
+	for index: int in palette.size():
+		words[index] = palette[index].to_abgr32()
+	var pixels := PackedInt32Array()
+	pixels.resize(WIDTH * HEIGHT)
 	for y: int in HEIGHT:
-		var row: int = (y / TILE) * COLUMNS
+		var attr_row: int = (y / TILE) * COLUMNS
+		var row: int = y * WIDTH
 		for x: int in WIDTH:
-			var bank: int = int(attrs[row + x / TILE]) * 4
-			image.set_pixel(x, y, palette[bank + (indices[y * WIDTH + x] & 3)])
-	return image
+			var bank: int = int(attrs[attr_row + x / TILE]) * 4
+			pixels[row + x] = words[bank + (indices[row + x] & 3)]
+	return Gen2PicImage.canvas_image(pixels, WIDTH, HEIGHT)
 
 
 static func _fill(

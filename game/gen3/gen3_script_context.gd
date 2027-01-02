@@ -45,6 +45,9 @@ const STOPPING_COMMANDS: Array[String] = ["yesnobox", "multichoice", "multichoic
 const NATIVE_COMMANDS: Array[String] = ["waitmessage", "waitbuttonpress", "lock", "lockall", "lockfortrainer",
 	"waitmovement", "waitmovementat", "waitmovement_at"] # scrcmd.c::SetupNativeScript callers.
 const CONDITIONS: Array = [[0], [1], [2], [0, 1], [1, 2], [0, 2]]
+static var _host_set: Dictionary = {}
+static var _native_set: Dictionary = {}
+static var _stopping_set: Dictionary = {}
 
 var state: int = State.STOPPED
 var offset: int = -1
@@ -160,10 +163,28 @@ func _execute(row: Dictionary, at: int, command_handler: Callable) -> bool:
 	return _value_command(command, args)
 
 
+static func _init_command_sets() -> void:
+	if not _host_set.is_empty():
+		return
+	for list: Array in [HOST_COMMANDS, WARP_COMMANDS, OBJECT_COMMANDS, STOPPING_COMMANDS, Gen3ScriptServices.COMMANDS]:
+		for cmd: String in list:
+			_host_set[cmd] = true
+	for cmd: String in PRESENTATION:
+		_host_set[cmd] = true
+	for cmd: String in HOST_WAITS:
+		_host_set[cmd] = true
+	for cmd: String in NATIVE_COMMANDS:
+		_native_set[cmd] = true
+	for cmd: String in HOST_WAITS:
+		_native_set[cmd] = true
+	for cmd: String in STOPPING_COMMANDS:
+		_stopping_set[cmd] = true
+
+
 static func _host_owns(command: String) -> bool:
-	return command in HOST_COMMANDS or command in WARP_COMMANDS or command in OBJECT_COMMANDS \
-		or command in PRESENTATION or command in HOST_WAITS or command in STOPPING_COMMANDS \
-		or command in Gen3ScriptServices.COMMANDS
+	if _host_set.is_empty():
+		_init_command_sets()
+	return _host_set.has(command)
 
 
 func _host_command(row: Dictionary, at: int, command_handler: Callable) -> bool:
@@ -174,9 +195,9 @@ func _host_command(row: Dictionary, at: int, command_handler: Callable) -> bool:
 	var event: Dictionary = {"type": "script_command", "command": command,
 		"operands": operands, "offset": at}
 	_output.append(event)
-	if command in NATIVE_COMMANDS or command in HOST_WAITS:
+	if _native_set.has(command):
 		state = State.NATIVE_WAIT
-	elif command in STOPPING_COMMANDS:
+	elif _stopping_set.has(command):
 		state = State.WAITING
 	if command_handler.is_valid():
 		command_handler.call(event)

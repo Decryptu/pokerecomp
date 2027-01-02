@@ -120,7 +120,7 @@ func _start(handle: int, bank: int, pan: int, pitch: int, volume: int) -> void:
 func _play_backwards(bank: int, volume: int, pan: int, bent: Dictionary) -> void: ## `Sound_PlayWaveOutReversed`.
 	var engine: Gen4AudioEngine = _engine.get_ref()
 	var stored: PackedByteArray = engine.sound.archive.wave_bytes(bank)
-	if stored.is_empty():
+	if stored.size() <= NdsSoundWave.HEADER:
 		return
 	stored = stored.slice(NdsSoundWave.HEADER)
 	stored.reverse()
@@ -137,7 +137,7 @@ func _play_wave(voice: int, wave: NdsSoundWave, rate: float, volume: int, pan: i
 func _start_wave(channel: int, wave: NdsSoundWave, rate: float, volume: int, pan: int) -> void:
 	var driver: NdsSoundDriver = _sound().driver
 	driver.lock(1 << channel)
-	var level: int = volume if volume != ARCHIVE_VOLUME else NdsSoundPlayer.FULL
+	var level: int = clampi(volume, 0, NdsSoundPlayer.FULL) if volume != ARCHIVE_VOLUME else NdsSoundPlayer.FULL
 	var gain: float = (_engine.get_ref() as Gen4AudioEngine).cry_gain()
 	driver.mixer.start(channel, wave, level, clampi(NdsSoundMixer.MONO + pan / 2, 0, 127), int(NdsSoundTables.CLOCK / rate), gain)
 

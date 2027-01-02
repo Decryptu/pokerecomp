@@ -203,10 +203,15 @@ static func tiles_to_image(pixels: PackedByteArray, across: int, first: int = 0,
 static func image_to_tiles(image: Image) -> PackedByteArray: ## An image of indices as [method Gen4Layer.put_tiles] takes them.
 	var pixels: PackedByteArray = image.get_data()
 	var stride: int = image.get_width()
+	var height: int = image.get_height()
 	var out := PackedByteArray()
-	for top: int in range(0, image.get_height(), TILE):
+	out.resize(stride * height)
+	var write: int = 0
+	for top: int in range(0, height, TILE):
 		for left: int in range(0, stride, TILE):
 			for row: int in TILE:
 				var from: int = (top + row) * stride + left
-				out.append_array(pixels.slice(from, from + TILE))
+				for column: int in TILE:
+					out[write + column] = pixels[from + column]
+				write += TILE
 	return out

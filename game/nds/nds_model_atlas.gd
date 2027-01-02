@@ -324,7 +324,10 @@ func set_scene_colours(colours: PackedInt32Array) -> void:
 func commit() -> void:
 	_lock.lock()
 	if _dirty_texels:
-		_texel_texture.set_image(_texels)
+		if _texel_texture.get_size() == Vector2(_texels.get_size()):
+			_texel_texture.update(_texels)
+		else:
+			_texel_texture.set_image(_texels)
 	if _dirty_colours:
 		_send(_colour_texture, _colours.duplicate(), 256, Image.FORMAT_RGBA8)
 	if _dirty_rows and not _rows.is_empty():

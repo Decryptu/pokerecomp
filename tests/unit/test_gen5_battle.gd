@@ -57,3 +57,13 @@ func test_black_and_white_lose_the_top_of_a_great_experience() -> void:
 		return shown.filter(func(row: Dictionary) -> bool: return row["kind"] == "exp_gained")[0]["amount"]
 	assert_between(earned.call(&"black"), 4000, 6000)
 	assert_between(earned.call(&"black2"), 18000, 19000)
+
+
+func test_wonder_room_swaps_defense_base_once() -> void:
+	var mon := Gen5Battler.new()
+	mon.stats = [100, 60, 120, 80, 90]
+	mon.stages = [0, 6, 8, 6, 6, 6, 6, 6]
+	mon.room = func() -> bool: return true
+	assert_eq(mon.raw(Gen5BattleIds.DEFENSE), 80)
+	assert_eq(mon.stat(Gen5BattleIds.DEFENSE), 160)
+	assert_eq(mon.stat(Gen5BattleIds.SP_DEFENSE), 60)

@@ -1167,3 +1167,19 @@ func test_gameplay_update_preserves_the_last_explicit_save() -> void:
 	assert_true(Gen2SaveStore.save(save, _data)["ok"])
 	loaded = Gen2SaveStore.load_result(save.game_id, save.rom_sha1, save.slot, _data)
 	assert_eq((loaded["save"].party[0] as Gen2SaveMon).hp, old_hp - 1)
+
+
+func test_copy_from_preserves_gen3_gen4_and_flags() -> void:
+	var source: Gen2SaveData = _save()
+	source.reset_count = 3
+	source.save_file_exists = true
+	source.gen3 = {"badge": 1}
+	source.gen4 = {"poketch": 2}
+	var target: Gen2SaveData = _save()
+	assert_true(target.copy_from(source))
+	assert_eq(target.reset_count, 3)
+	assert_true(target.save_file_exists)
+	assert_eq(target.gen3, {"badge": 1})
+	assert_eq(target.gen4, {"poketch": 2})
+	source.gen3["badge"] = 9
+	assert_eq(target.gen3["badge"], 1)

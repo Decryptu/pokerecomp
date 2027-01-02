@@ -37,6 +37,8 @@ static func stored_size(bytes: PackedByteArray, at: int) -> int: ## Of a wave's 
 
 static func decode(bytes: PackedByteArray) -> NdsSoundWave: ## An SWAV's header and samples.
 	var out := NdsSoundWave.new()
+	if bytes.size() < HEADER:
+		return out
 	out.timer = bytes.decode_u16(4)
 	out.loops = bytes[1] != 0
 	var samples: PackedByteArray = bytes.slice(HEADER)
@@ -47,7 +49,7 @@ static func decode(bytes: PackedByteArray) -> NdsSoundWave: ## An SWAV's header 
 		Format.PCM16:
 			out._draw(samples, 2, LEAD, start / 2)
 		Format.ADPCM:
-			out._draw(_unpacked(samples), 2, ADPCM_LEAD, (start - 4) * 2)
+			out._draw(_unpacked(samples), 2, ADPCM_LEAD, maxi(start - 4, 0) * 2)
 	return out
 
 
@@ -129,6 +131,8 @@ static func _narrowed(samples: PackedInt32Array) -> PackedByteArray: ## The low 
 
 
 static func _unpacked(bytes: PackedByteArray) -> PackedByteArray:
+	if bytes.size() < 4:
+		return PackedByteArray()
 	if _steps.is_empty():
 		_make_steps()
 	var steps: PackedInt32Array = _steps

@@ -420,11 +420,16 @@ static func fill_marker(text: String, prefix: String, value: String) -> String:
 ## second pass.
 static func fill_all_markers(text: String, prefix: String, value: String) -> String:
 	var out: String = text
-	while out.find(prefix) >= 0:
-		var filled: String = fill_marker(out, prefix, value)
-		if filled == out:
+	var from: int = 0
+	while true:
+		var at: int = out.find(prefix, from)
+		if at < 0:
 			break
-		out = filled
+		var end: int = out.find(">", at)
+		if end < 0:
+			break
+		out = out.substr(0, at) + value + out.substr(end + 1)
+		from = at + value.length()
 	return out
 
 
@@ -432,9 +437,11 @@ static func fill_all_markers(text: String, prefix: String, value: String) -> Str
 ## string [method decode] did not build: a mod's box, naming people as `<PLAYER>`.
 static func fill_context(text: String, context: Dictionary) -> String:
 	var out: String = text
+	var seen: Dictionary = {}
 	for key: String in NAMES.values():
-		if context.has(key):
-			out = fill_all_markers(out, "<%s" % key.to_upper(), String(context[key]))
+		if not seen.has(key) and context.has(key):
+			seen[key] = true
+			out = out.replace("<%s>" % key.to_upper(), String(context[key]))
 	for marker: String in [RAM_MARKER, NUMBER_MARKER, "<BUFFER_"]:
 		out = _fill_addressed(out, marker, context)
 	return out

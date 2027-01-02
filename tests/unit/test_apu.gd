@@ -217,3 +217,22 @@ func test_sweep_overflow_clears_the_channel_status_bit() -> void:
 	for _frame: int in 4:
 		apu.render_frame_pcm()
 	assert_eq(apu.read(0xFF26) & 1, 0)
+
+
+func test_power_off_clears_master_volume_and_channel_state() -> void:
+	var apu: PokeApu = _apu()
+	apu.write(0xFF24, 0x77)
+	apu.write(0xFF25, 0xFF)
+	apu.write(0xFF11, 0x80)
+	apu.write(0xFF12, 0xF0)
+	apu.write(0xFF13, 0x00)
+	apu.write(0xFF14, 0x87)
+	apu.write(0xFF26, 0x00)
+	apu.write(0xFF26, 0x80)
+	apu.write(0xFF12, 0xF0)
+	apu.write(0xFF14, 0x87)
+	var samples: PackedInt32Array = apu.render_frame_pcm()
+	var peak: int = 0
+	for sample: int in samples:
+		peak = maxi(peak, absi(sample))
+	assert_eq(peak, 0)

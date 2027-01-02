@@ -148,6 +148,10 @@ func _begin_special(sound: PackedByteArray, size: int) -> void:
 			_bytes.append(_bytes[size - 1])
 			_first = 0
 		return
+	var blocks: int = (size + BLOCK_SAMPLES - 1) / BLOCK_SAMPLES
+	if size <= 0 or _first + blocks * BLOCK_BYTES > sound.size():
+		_bytes = PackedByteArray()
+		return
 	_packed = _first
 	_packed_size = size
 	_unpacked = 0

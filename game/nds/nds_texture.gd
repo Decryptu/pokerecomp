@@ -250,11 +250,17 @@ static func direct(file: PackedByteArray, at: int, area: Vector2i) -> PackedByte
 
 ## Four by four blocks of two bit texels; each block has its own palette offset and one of four ways to fill its last two colours.
 func _compressed(texture: int, palette: int, area: Vector2i) -> PackedByteArray:
+	if palette < 0 or palette >= palettes.names.size():
+		return PackedByteArray()
 	var start: int = (_parameters(texture) & 0xFFFF) << 3
+	var block_count: int = area.x * area.y / 16
+	if _blocks + start + block_count * 4 > _file.size() \
+		or _block_palettes + start / 2 + block_count * 2 > _file.size():
+		return PackedByteArray()
 	var base: int = _start(palette, COMPRESSED)
 	var out := PackedByteArray()
 	out.resize(area.x * area.y * 4)
-	for number: int in area.x * area.y / 16:
+	for number: int in block_count:
 		var rows: int = _file.decode_u32(_blocks + start + number * 4)
 		var link: int = _file.decode_u16(_block_palettes + start / 2 + number * 2)
 		var four: PackedInt32Array = _block_colours(base + (link & 0x3FFF) * 4, link >> 14)

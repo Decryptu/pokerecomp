@@ -58,6 +58,7 @@ var tracks: Array[Track] = [] # In the address order the channel search compares
 var channels: Array[Gen3SoundChannel] = [] # Direct Sound's, then the four Game Boy ones.
 
 var _cgb := Gen3CgbSound.new(MIX_RATE)
+var _cgb_gains := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _commands: Array[Callable] = []
 var _memory := PackedByteArray() # `gMPlayMemAccArea`.
 var _reverb: int = 0
@@ -210,10 +211,9 @@ func render_frame(out: PackedVector2Array) -> void: # `m4aSoundMain`, into [cons
 	_hold(_ring[_slot], out)
 	_slot = (_slot + 1) % REVERB_FRAMES
 	if _cgb.any_on():
-		var gains := PackedFloat32Array()
-		for channel: Gen3SoundChannel in _cgb.channels:
-			gains.append(_gain(channel) * FULL_SCALE)
-		_cgb.render(out, gains)
+		for index: int in _cgb.channels.size():
+			_cgb_gains[index] = _gain(_cgb.channels[index]) * FULL_SCALE
+		_cgb.render(out, _cgb_gains)
 
 
 func skip_frame() -> void: # The same frame unheard, for a driver with no output to fill.

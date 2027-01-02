@@ -26,6 +26,8 @@ static func times(first: int, second: int) -> int: ## `FX_Mul`
 
 
 static func over(first: int, second: int) -> int: ## `FX_Div`, as the hardware's divider rounds it.
+	if second == 0:
+		return 0
 	return ((first << 32) / second + (1 << 19)) >> 20
 
 

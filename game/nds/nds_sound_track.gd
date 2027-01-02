@@ -141,7 +141,12 @@ func tick(player: NdsSoundPlayer, driver: NdsSoundDriver) -> bool:
 		_waits_for_end = false
 	if _wait > 0:
 		_wait -= 1
+	var steps: int = 0
 	while _wait == 0 and not _waits_for_end:
+		steps += 1
+		if steps > 4096:
+			push_warning("NdsSoundTrack: exceeded 4096 commands in one tick.")
+			return false
 		if not _run(player, driver):
 			return false
 	return true
@@ -363,9 +368,8 @@ func _play(key: int, velocity: int, length: int, player: NdsSoundPlayer, driver:
 	channel.sweep_pitch = _sweep + ((_slide_key - key) * 64 if _slides else 0)
 	channel.sweep_at = 0
 	channel.sweep_length = length
-	if _slide_time == 0:
-		channel.sweeps_itself = false
-	else:
+	channel.sweeps_itself = _slide_time != 0
+	if _slide_time != 0:
 		channel.sweep_length = _slide_time * _slide_time * absi(channel.sweep_pitch) >> 11
 
 

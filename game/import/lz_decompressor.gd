@@ -67,6 +67,8 @@ func decompress(data: PackedByteArray, offset: int) -> PackedByteArray:
 			if _pos >= size:
 				return _fail()
 			op = (command >> 2) & 0x07
+			if op == Op.LONG:
+				return _fail()
 			length = (((command & 0x03) << 8) | data[_pos]) + 1
 			_pos += 1
 

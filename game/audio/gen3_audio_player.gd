@@ -59,7 +59,7 @@ func restart_music(id: int) -> void: # `PlayBGM`: from the top, even over itself
 
 
 func current_music() -> int: # `GetCurrentMapMusic`.
-	return _sound.map_music
+	return int(_do(func() -> int: return _sound.map_music))
 
 
 func stop_music() -> void:
@@ -180,9 +180,13 @@ func _do(action: Callable) -> Variant:
 
 func _apply_settings() -> void:
 	var options: Gen2Options = Gen2OptionsStore.current()
+	var music: float = float(options.music_volume) / Gen2Options.MAX_VOLUME * volume_scale
+	var effect: float = float(options.sfx_volume) / Gen2Options.MAX_VOLUME * volume_scale
+	_lock.lock()
 	var engine: Gen3SoundEngine = _sound.engine
-	engine.music_gain = float(options.music_volume) / Gen2Options.MAX_VOLUME * volume_scale
-	engine.effect_gain = float(options.sfx_volume) / Gen2Options.MAX_VOLUME * volume_scale
+	engine.music_gain = music
+	engine.effect_gain = effect
+	_lock.unlock()
 	var stereo: bool = bool(game_options.get("stereo", options.stereo))
 	if engine.stereo != stereo:
 		_do(engine.set.bind(&"stereo", stereo))

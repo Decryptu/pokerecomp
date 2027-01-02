@@ -634,11 +634,11 @@ func image_main(
 	scrollbar: Vector2i = Vector2i.ZERO, results: bool = false
 ) -> Image:
 	var out: Image = image(background, pic)
-	var scrolled: Image = Image.create(WIDTH, HEIGHT, false, out.get_format())
-	for x: int in WIDTH:
-		scrolled.blit_rect(
-			out, Rect2i((x + MAIN_SCX) % WIDTH, 0, 1, HEIGHT), Vector2i(x, 0)
-		)
+	var scrolled: Image = Image.create_empty(WIDTH, HEIGHT, false, out.get_format())
+	var shift: int = posmod(MAIN_SCX, WIDTH)
+	scrolled.blit_rect(out, Rect2i(shift, 0, WIDTH - shift, HEIGHT), Vector2i.ZERO)
+	if shift > 0:
+		scrolled.blit_rect(out, Rect2i(0, 0, shift, HEIGHT), Vector2i(WIDTH - shift, 0))
 	var indices := PackedByteArray()
 	indices.resize(WINDOW_COLUMNS * TILE * HEIGHT)
 	for row: int in ROWS:

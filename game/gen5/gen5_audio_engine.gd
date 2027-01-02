@@ -179,8 +179,13 @@ func play_recording(id: int) -> bool:
 
 
 func stop_recording(frames: int) -> void:
-	if sound.recording != null:
-		sound.recording.fade(frames)
+	if sound.recording == null:
+		return
+	if frames <= 0:
+		sound.recording.stop()
+		sound.recording = null
+		return
+	sound.recording.fade(frames)
 
 
 func is_recording_playing() -> bool:

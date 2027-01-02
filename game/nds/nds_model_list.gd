@@ -34,6 +34,7 @@ var corners := PackedInt32Array()
 var runs: Array[Dictionary] = [] ## `{from, slot, scale}`: the vertices from there on use that stack slot, -1 for the current matrix.
 var _file: PackedByteArray
 var _turns: Array[Basis] = []
+var _half_scratch := PackedByteArray([0, 0, 0, 0, 0, 0])
 
 
 static func half(value: float) -> int:
@@ -96,8 +97,9 @@ func _walk(at: int, last: int, plain: int, lit: int, colour: int) -> void:
 					z = file.decode_s16(at + 2)
 				NORMAL:
 					var word: int = file.decode_u32(at)
-					now = _normals[word & 1023] | _normals[word >> 10 & 1023] << 16 | _normals[word >> 20 & 1023] << 32 | lit
-					if not _turns.is_empty():
+					if _turns.is_empty():
+						now = _normals[word & 1023] | _normals[word >> 10 & 1023] << 16 | _normals[word >> 20 & 1023] << 32 | lit
+					else:
 						now = _turned(word) | lit
 				COLOUR:
 					now = shade(file.decode_u32(at)) | plain
@@ -147,22 +149,63 @@ func _switch(slot: int, scale: Vector3) -> void:
 func _turned(word: int) -> int:
 	var normal := Vector3((word & 1023 ^ 512) - 512, (word >> 10 & 1023 ^ 512) - 512, (word >> 20 & 1023 ^ 512) - 512) / 512.0
 	var out: Vector3 = _turns[int(runs[-1]["slot"])] * normal
-	return half(out.x) | half(out.y) << 16 | half(out.z) << 32
+	_half_scratch.encode_half(0, out.x)
+	_half_scratch.encode_half(2, out.y)
+	_half_scratch.encode_half(4, out.z)
+	return _half_scratch.decode_u16(0) | _half_scratch.decode_u16(2) << 16 | _half_scratch.decode_u16(4) << 32
 
 
 func _join(kind: int, first: int) -> void: ## The vertices since the last `BEGIN` as triangles.
 	var count: int = places.size() - first
+	var write: int = corners.size()
 	match kind:
 		TRIANGLES:
+			if count < 3:
+				return
+			@warning_ignore("integer_division")
+			corners.resize(write + (count / 3) * 3)
 			for at: int in range(first, first + count - 2, 3):
-				corners.append_array([at, at + 1, at + 2])
+				corners[write] = at
+				corners[write + 1] = at + 1
+				corners[write + 2] = at + 2
+				write += 3
 		QUADS:
+			if count < 4:
+				return
+			@warning_ignore("integer_division")
+			corners.resize(write + (count / 4) * 6)
 			for at: int in range(first, first + count - 3, 4):
-				corners.append_array([at, at + 1, at + 2, at, at + 2, at + 3])
+				corners[write] = at
+				corners[write + 1] = at + 1
+				corners[write + 2] = at + 2
+				corners[write + 3] = at
+				corners[write + 4] = at + 2
+				corners[write + 5] = at + 3
+				write += 6
 		TRIANGLE_STRIP:
+			if count < 3:
+				return
+			corners.resize(write + (count - 2) * 3)
 			for step: int in count - 2:
 				var at: int = first + step
-				corners.append_array([at, at + 1, at + 2] if step & 1 == 0 else [at + 1, at, at + 2])
+				if step & 1 == 0:
+					corners[write] = at
+					corners[write + 1] = at + 1
+				else:
+					corners[write] = at + 1
+					corners[write + 1] = at
+				corners[write + 2] = at + 2
+				write += 3
 		_:
+			if count < 4:
+				return
+			@warning_ignore("integer_division")
+			corners.resize(write + ((count - 2) / 2) * 6)
 			for at: int in range(first, first + count - 3, 2):
-				corners.append_array([at, at + 1, at + 3, at, at + 3, at + 2])
+				corners[write] = at
+				corners[write + 1] = at + 1
+				corners[write + 2] = at + 3
+				corners[write + 3] = at
+				corners[write + 4] = at + 3
+				corners[write + 5] = at + 2
+				write += 6

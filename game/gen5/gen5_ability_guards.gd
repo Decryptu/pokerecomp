@@ -486,17 +486,17 @@ static func _near_foes(b: Gen5Battle, mon: int) -> Array[int]:
 
 
 static func _shadow_tag(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5BattleHook) -> void:
-	if not b.are_allies(e.mon, mon) and not _near_foes(b, mon).any(func(foe: int) -> bool: return b.mons[foe].active_ability() == Ability.SHADOW_TAG):
+	if not b.are_allies(e.mon, mon) and b.mons[e.mon].active_ability() != Ability.SHADOW_TAG:
 		e.claim(&"fail")
 
 
 static func _arena_trap(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5BattleHook) -> void:
-	if not b.are_allies(e.mon, mon) and _near_foes(b, mon).any(func(foe: int) -> bool: return not b.is_floating(b.mons[foe], true)):
+	if not b.are_allies(e.mon, mon) and not b.is_floating(b.mons[e.mon], true):
 		e.claim(&"fail")
 
 
 static func _magnet_pull(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5BattleHook) -> void:
-	if not b.are_allies(e.mon, mon) and _near_foes(b, mon).any(func(foe: int) -> bool: return b.mons[foe].is_type(Type.STEEL)):
+	if not b.are_allies(e.mon, mon) and b.mons[e.mon].is_type(Type.STEEL):
 		e.claim(&"fail")
 
 

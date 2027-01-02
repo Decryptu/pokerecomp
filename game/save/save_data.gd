@@ -147,8 +147,8 @@ func to_dict() -> Dictionary:
 		"mailbox": _mailbox_dicts(),
 		"world": world.to_dict() if world != null else {},
 		"mods": mods.duplicate(true),
-		"gen3": gen3,
-		"gen4": gen4,
+		"gen3": gen3.duplicate(true),
+		"gen4": gen4.duplicate(true),
 		"run": {
 			"seed": run_seed,
 			"mods": run_mods.duplicate(true),
@@ -417,10 +417,14 @@ func copy_from(source: Gen2SaveData) -> bool:
 	link_record = copied.link_record.duplicate(true)
 	mystery_gift = copied.mystery_gift.duplicate(true)
 	nuzlocke = copied.nuzlocke.duplicate(true)
+	reset_count = copied.reset_count
+	save_file_exists = copied.save_file_exists
 	box_names = copied.box_names.duplicate()
 	mailbox = copied.mailbox.duplicate()
 	world = copied.world
 	mods = copied.mods.duplicate(true)
+	gen3 = copied.gen3.duplicate(true)
+	gen4 = copied.gen4.duplicate(true)
 	run_seed = copied.run_seed
 	run_mods = copied.run_mods.duplicate(true)
 	run_options = copied.run_options.duplicate(true)
