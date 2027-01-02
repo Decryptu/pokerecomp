@@ -113,8 +113,11 @@ def run_scripts(scripts, home, live):
     report, log = home / "results.xml", home / "output.log"
     arguments = ["-s", "res://addons/gut/gut_cmdln.gd", "-gdir=", "-gexit",
                  "-gtest=" + ",".join("res://" + p for p in scripts), "-gjunit_xml_file=" + str(report)]
+    user_env = {"XDG_DATA_HOME": str(home)}
+    if sys.platform == "darwin":
+        user_env["HOME"] = str(home)
     with log.open("wb") as output:
-        status = godot(arguments, None if live else output, XDG_DATA_HOME=str(home))
+        status = godot(arguments, None if live else output, **user_env)
     text = log.read_text(errors="replace")
     if not report.exists():
         return status or 1, text + "\nERROR: GUT produced no test report", []

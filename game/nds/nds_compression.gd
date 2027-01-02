@@ -80,13 +80,16 @@ static func module(data: PackedByteArray) -> PackedByteArray:
 		var footer: int = word >> 24
 		var packed: int = word & 0xFFFFFF
 		if growth > 0 and footer >= BLZ_FOOTER and footer < 0xC and packed <= end and packed > footer:
-			return _backward(data.slice(0, end), end - footer, end - packed, growth)
+			var unpacked_module: PackedByteArray = _backward(data.slice(0, end), end - footer, end - packed, growth)
+			if not unpacked_module.is_empty():
+				return unpacked_module
 	return data
 
 
 static func _backward(out: PackedByteArray, from: int, stop: int, growth: int) -> PackedByteArray:
 	var to: int = out.size() + growth
 	out.resize(to)
+	var limit: int = out.size()
 	while from > stop:
 		from -= 1
 		var flags: int = out[from]
@@ -94,14 +97,21 @@ static func _backward(out: PackedByteArray, from: int, stop: int, growth: int) -
 			if from <= stop:
 				break
 			if flags & 0x80 >> bit == 0:
+				if to <= 0:
+					return PackedByteArray()
 				from -= 1
 				to -= 1
 				out[to] = out[from]
 				continue
+			if from - 2 < stop:
+				return PackedByteArray()
 			from -= 2
 			var word: int = out.decode_u16(from)
 			var back: int = (word & 0xFFF) + MIN_RUN
-			for index: int in (word >> 12) + MIN_RUN:
+			var count: int = (word >> 12) + MIN_RUN
+			if to < count or to - 1 + back >= limit:
+				return PackedByteArray()
+			for index: int in count:
 				to -= 1
 				out[to] = out[to + back]
 	return out

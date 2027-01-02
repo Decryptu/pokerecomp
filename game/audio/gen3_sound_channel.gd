@@ -142,7 +142,7 @@ func _begin(sound: PackedByteArray) -> bool:
 
 func _begin_special(sound: PackedByteArray, size: int) -> void:
 	if sound.decode_u16(wave) == 0:
-		if type & TYPE_REVERSE:
+		if type & TYPE_REVERSE and size > 0 and _first + size <= sound.size():
 			_bytes = sound.slice(_first, _first + size)
 			_bytes.reverse()
 			_bytes.append(_bytes[size - 1])

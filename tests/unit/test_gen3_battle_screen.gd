@@ -139,6 +139,25 @@ func test_an_animation_told_both_battlers_in_one_number_tells_them_apart() -> vo
 	assert_eq([vm.attacker, vm.target], [3, 2])
 
 
+func test_effect_battler_tasks_restore_the_original_battlers() -> void:
+	var vm: Gen3AnimVm = _screen([]).scene.vm
+	vm.battler_attacker = 0
+	vm.battler_target = 1
+	vm.effect_battler = 2
+	vm.attacker = 3
+	vm.target = 3
+	var lib: Gen3AnimLibrary = vm.of(&"screen")
+	lib.anim_task_set_anim_target_to_battler_target(0)
+	assert_eq(vm.target, 1)
+	vm.target = 3
+	lib.anim_task_set_anim_attacker_and_target_for_effect_atk(0)
+	assert_eq([vm.attacker, vm.target], [0, 2])
+	vm.attacker = 3
+	vm.target = 3
+	lib.anim_task_set_anim_attacker_and_target_for_effect_tgt(0)
+	assert_eq([vm.attacker, vm.target], [1, 2])
+
+
 func test_a_veiled_foe_is_drawn_as_a_ghost_until_unveiled() -> void:
 	var screen: Gen3BattleScreen = _screen([], RomRegistry.FIRERED)
 	var mons: Gen3BattleMons = screen.scene.mons

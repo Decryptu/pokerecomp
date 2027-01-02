@@ -447,10 +447,14 @@ func set_mod_data(id: StringName, value: Dictionary) -> Dictionary:
 	return {"ok": true, "id": id}
 
 
+static var _mod_id_regex: RegEx = null
+
+
 static func _valid_mod_id(id: String) -> bool:
-	var regex := RegEx.new()
-	regex.compile("^[a-z0-9][a-z0-9_-]*$")
-	return regex.search(id) != null
+	if _mod_id_regex == null:
+		_mod_id_regex = RegEx.new()
+		_mod_id_regex.compile("^[a-z0-9][a-z0-9_-]*$")
+	return _mod_id_regex.search(id) != null
 
 
 ## `GetBoxName`, with `SetDefaultBoxNames`' own spelling behind it: the default

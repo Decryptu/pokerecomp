@@ -247,13 +247,19 @@ static func forget_cache(feed: String, directory: String = CACHE_DIRECTORY) -> v
 	DirAccess.remove_absolute(cache_path(feed, directory))
 
 
+static var _id_regex: RegEx = null
+static var _slug_regex: RegEx = null
+
+
 static func _entry_from(raw: Dictionary) -> Dictionary:
 	var id: String = String(raw.get("id", "")).strip_edges()
 	var download: String = String(raw.get("download", "")).strip_edges()
 	if id.is_empty() or not is_downloadable(download):
 		return {}
-	var regex := RegEx.new()
-	regex.compile(PokeModManifest.ID_PATTERN)
+	if _id_regex == null:
+		_id_regex = RegEx.new()
+		_id_regex.compile(PokeModManifest.ID_PATTERN)
+	var regex: RegEx = _id_regex
 	if regex.search(id) == null:
 		return {}
 	return {
@@ -309,9 +315,10 @@ static func _github_slug(url: String) -> Dictionary:
 	var repository: String = parts[1]
 	if repository.ends_with(".git"):
 		repository = repository.substr(0, repository.length() - 4)
-	var regex := RegEx.new()
-	regex.compile("^[A-Za-z0-9._-]+$")
-	if regex.search(parts[0]) == null or regex.search(repository) == null:
+	if _slug_regex == null:
+		_slug_regex = RegEx.new()
+		_slug_regex.compile("^[A-Za-z0-9._-]+$")
+	if _slug_regex.search(parts[0]) == null or _slug_regex.search(repository) == null:
 		return {"ok": false}
 	return {"ok": true, "owner": parts[0], "repository": repository}
 

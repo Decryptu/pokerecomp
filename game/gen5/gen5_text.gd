@@ -41,9 +41,10 @@ static func message(data: PackedByteArray, index: int) -> String:
 ## Codes of one message, decrypted: the key turns three bits left at each character.
 static func words(data: PackedByteArray, from: int, count: int, index: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
+	out.resize(count)
 	var key: int = (index + FIRST_KEY) * KEY_STEP & 0xFFFF
 	for at: int in count:
-		out.append(data.decode_u16(from + at * 2) ^ key)
+		out[at] = data.decode_u16(from + at * 2) ^ key
 		key = (key << 3 | key >> 13) & 0xFFFF
 	return out
 

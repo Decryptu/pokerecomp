@@ -182,7 +182,7 @@ func test_the_browse_sheet_lists_directories_first_and_only_the_files_asked_for(
 	assert_eq(String(listed[2]["path"]), dir.path_join("a.gbc"))
 	assert_eq(Gen2BrowseSheet.rows(dir, PackedStringArray()).size(), 5, "no filter means every file")
 	assert_eq(Gen2BrowseSheet.rows(dir.path_join("nowhere"), PackedStringArray()), [])
-	OS.move_to_trash(ProjectSettings.globalize_path(dir))
+	RomCache.clear(dir)
 
 
 func test_a_browse_sheet_walks_into_a_directory_and_answers_with_a_file() -> void:
@@ -208,7 +208,7 @@ func test_a_browse_sheet_walks_into_a_directory_and_answers_with_a_file() -> voi
 	assert_eq(rows.size(), 1)
 	rows[0].pressed.emit()
 	assert_eq(answers, [dir.path_join("inner/rom.gbc")], "a file row is the answer")
-	OS.move_to_trash(ProjectSettings.globalize_path(dir))
+	RomCache.clear(dir)
 
 
 func _row_buttons(sheet: Gen2BrowseSheet) -> Array[Button]:

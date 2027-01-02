@@ -33,6 +33,9 @@ var consumed: int = 0
 
 static var _reversed_bits: PackedByteArray = PackedByteArray()
 
+var _pos: int = 0
+var _written: int = 0
+
 
 ## Decompresses the stream starting at [param offset]. Returns the decompressed
 ## bytes, or an empty array on failure; check [member failed] to tell that
@@ -42,96 +45,105 @@ func decompress(data: PackedByteArray, offset: int) -> PackedByteArray:
 	consumed = 0
 
 	var out: PackedByteArray = PackedByteArray()
-	var pos: int = offset
+	out.resize(MAX_OUTPUT)
+	_pos = offset
+	_written = 0
 	var size: int = data.size()
 
 	while true:
-		if pos < 0 or pos >= size:
+		if _pos < 0 or _pos >= size:
 			return _fail()
 
-		var command: int = data[pos]
-		pos += 1
+		var command: int = data[_pos]
+		_pos += 1
 		if command == TERMINATOR:
-			consumed = pos - offset
+			consumed = _pos - offset
+			out.resize(_written)
 			return out
 
 		var op: int = command >> 5
 		var length: int = (command & 0x1F) + 1
 		if op == Op.LONG:
-			if pos >= size:
+			if _pos >= size:
 				return _fail()
 			op = (command >> 2) & 0x07
-			length = (((command & 0x03) << 8) | data[pos]) + 1
-			pos += 1
+			length = (((command & 0x03) << 8) | data[_pos]) + 1
+			_pos += 1
 
-		var step: Dictionary = _back_reference(data, out, pos, op, length) \
-			if op >= Op.REPEAT else _inline_bytes(data, pos, op, length)
-		if step.is_empty():
+		if _written + length > MAX_OUTPUT:
 			return _fail()
-		out.append_array(step["bytes"])
-		pos = int(step["pos"])
 
-		if out.size() > MAX_OUTPUT:
+		var ok: bool = _back_reference(data, out, op, length) \
+			if op >= Op.REPEAT else _inline_bytes(data, out, op, length)
+		if not ok:
 			return _fail()
 
 	return out
 
 
-## Literal, iterate, alternate and zero. Empty for a stream that ends inside one.
-func _inline_bytes(data: PackedByteArray, pos: int, op: int, length: int) -> Dictionary:
+## Literal, iterate, alternate and zero. False for a stream that ends inside one.
+func _inline_bytes(data: PackedByteArray, out: PackedByteArray, op: int, length: int) -> bool:
 	var size: int = data.size()
-	var bytes: PackedByteArray = PackedByteArray()
 	match op:
 		Op.LITERAL:
-			if pos + length > size:
-				return {}
-			return {"pos": pos + length, "bytes": data.slice(pos, pos + length)}
-		Op.ITERATE:
-			if pos >= size:
-				return {}
-			for _i: int in length:
-				bytes.append(data[pos])
-			return {"pos": pos + 1, "bytes": bytes}
-		Op.ALTERNATE:
-			if pos + 2 > size:
-				return {}
+			if _pos + length > size:
+				return false
 			for i: int in length:
-				bytes.append(data[pos + 1] if i & 1 else data[pos])
-			return {"pos": pos + 2, "bytes": bytes}
+				out[_written + i] = data[_pos + i]
+			_pos += length
+			_written += length
+			return true
+		Op.ITERATE:
+			if _pos >= size:
+				return false
+			var value: int = data[_pos]
+			for i: int in length:
+				out[_written + i] = value
+			_pos += 1
+			_written += length
+			return true
+		Op.ALTERNATE:
+			if _pos + 2 > size:
+				return false
+			var first: int = data[_pos]
+			var second: int = data[_pos + 1]
+			for i: int in length:
+				out[_written + i] = second if i & 1 else first
+			_pos += 2
+			_written += length
+			return true
 		Op.ZERO:
-			bytes.resize(length)
-			return {"pos": pos, "bytes": bytes}
-	return {}
+			_written += length
+			return true
+	return false
 
 
-## Repeat, flipped and reversed. Empty when the stream or the source runs out.
-func _back_reference(
-	data: PackedByteArray, out: PackedByteArray, pos: int, op: int, length: int
-) -> Dictionary:
+## Repeat, flipped and reversed. False when the stream or the source runs out.
+func _back_reference(data: PackedByteArray, out: PackedByteArray, op: int, length: int) -> bool:
 	var size: int = data.size()
-	if pos >= size:
-		return {}
+	if _pos >= size:
+		return false
 	var source: int = 0
-	var high: int = data[pos]
-	pos += 1
+	var high: int = data[_pos]
+	_pos += 1
 	if high & LONG_OFFSET_MASK:
-		source = out.size() - (high & 0x7F) - 1
+		source = _written - (high & 0x7F) - 1
 	else:
-		if pos >= size:
-			return {}
-		source = (high << 8) | data[pos]
-		pos += 1
-	if source < 0 or source >= out.size():
-		return {}
-	var table: PackedByteArray = _bit_reversal_table()
-	var bytes: PackedByteArray = PackedByteArray()
+		if _pos >= size:
+			return false
+		source = (high << 8) | data[_pos]
+		_pos += 1
+	if source < 0 or source >= _written:
+		return false
+	var table: PackedByteArray = _bit_reversal_table() if op == Op.FLIPPED else PackedByteArray()
 	for i: int in length:
 		var from: int = source - i if op == Op.REVERSED else source + i
-		if from < 0 or from >= out.size() + bytes.size():
-			return {}
-		var value: int = out[from] if from < out.size() else bytes[from - out.size()]
-		bytes.append(table[value] if op == Op.FLIPPED else value)
-	return {"pos": pos, "bytes": bytes}
+		if from < 0 or from >= _written:
+			return false
+		var value: int = out[from]
+		out[_written] = table[value] if op == Op.FLIPPED else value
+		_written += 1
+	return true
 
 
 func _fail() -> PackedByteArray:
