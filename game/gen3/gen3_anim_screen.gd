@@ -463,7 +463,7 @@ func anim_task_is_contest(task_id: int) -> void: # `AnimTask_IsContest`
 
 
 func anim_task_set_anim_attacker_and_target_for_effect_tgt(task_id: int) -> void: # `AnimTask_SetAnimAttackerAndTargetForEffectTgt`
-	vm.attacker = vm.target
+	vm.attacker = vm.battler_target
 	vm.target = vm.effect_battler
 	destroy_anim_visual_task(task_id)
 
@@ -477,12 +477,12 @@ func anim_task_is_target_same_side(task_id: int) -> void: # `AnimTask_IsTargetSa
 
 
 func anim_task_set_anim_target_to_battler_target(task_id: int) -> void: # `AnimTask_SetAnimTargetToBattlerTarget`
-	vm.target = vm.target
+	vm.target = vm.battler_target
 	destroy_anim_visual_task(task_id)
 
 
 func anim_task_set_anim_attacker_and_target_for_effect_atk(task_id: int) -> void: # `AnimTask_SetAnimAttackerAndTargetForEffectAtk`
-	vm.attacker = vm.attacker
+	vm.attacker = vm.battler_attacker
 	vm.target = vm.effect_battler
 	destroy_anim_visual_task(task_id)
 

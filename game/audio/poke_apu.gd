@@ -276,9 +276,10 @@ func render_frame(out: PackedVector2Array) -> void:
 	if out.size() != SAMPLES_PER_FRAME:
 		out.resize(SAMPLES_PER_FRAME)
 	for index: int in SAMPLES_PER_FRAME:
+		var at: int = index * 2
 		out[index] = Vector2(
-			clampf(float(mix[index * 2]) / 32768.0, -1.0, 1.0),
-			clampf(float(mix[index * 2 + 1]) / 32768.0, -1.0, 1.0),
+			clampf(float(mix[at]) * INV_FULL_SCALE, -1.0, 1.0),
+			clampf(float(mix[at + 1]) * INV_FULL_SCALE, -1.0, 1.0),
 		)
 
 
@@ -364,11 +365,11 @@ func _advance_sweep(freq_inc: int) -> int:
 			var step: int = _sweep_freq >> _sweep_shift
 			_freq[0] = (_freq[0] + (step if _sweep_up else -step)) & 0xFFFF
 			if _freq[0] > 2047:
-				_enabled[0] = 0
+				_set_enabled(0, false)
 			else:
 				freq_inc = (DMG_CLOCK / ((2048 - _freq[0]) << 5)) * 16 * 8
 		elif _sweep_rate != 0:
-			_enabled[0] = 0
+			_set_enabled(0, false)
 		_sweep_counter -= FREQ_INC_REF
 	return freq_inc
 
@@ -392,7 +393,6 @@ func _render_square(mix: PackedInt32Array, channel: int) -> void:
 	var len_inc: int = _len_inc[channel]
 	var len_enabled: bool = _len_enabled[channel] != 0
 	var capacitor: float = _capacitor[channel]
-	var enabled: bool = true
 	var gain: float = channel_gain[channel]
 	var left: float = float(_on_left[channel] * _master_left) * gain
 	var right: float = float(_on_right[channel] * _master_right) * gain
@@ -400,11 +400,9 @@ func _render_square(mix: PackedInt32Array, channel: int) -> void:
 		if len_enabled:
 			len_counter += len_inc
 			if len_counter > FREQ_INC_REF:
-				enabled = false
 				_set_enabled(channel, false)
 				len_counter = 0
-		if not enabled:
-			continue
+				break
 		## `env_inc` is zeroed once the envelope has run out of steps, and a
 		## note holds far longer than it takes; the drain below cannot fire with
 		## nothing being added, since it always leaves the counter under the
@@ -420,7 +418,8 @@ func _render_square(mix: PackedInt32Array, channel: int) -> void:
 				env_counter -= FREQ_INC_REF
 		if channel == 0 and _sweep_inc != 0:
 			freq_inc = _advance_sweep(freq_inc)
-			enabled = _enabled[0] != 0
+			if _enabled[0] == 0:
+				break
 		var total: int = freq_counter + freq_inc
 		if total > FREQ_INC_REF:
 			@warning_ignore("integer_division")
@@ -463,7 +462,6 @@ func _render_wave(mix: PackedInt32Array) -> void:
 	var len_inc: int = _len_inc[2]
 	var len_enabled: bool = _len_enabled[2] != 0
 	var capacitor: float = _capacitor[2]
-	var enabled: bool = true
 	var gain: float = channel_gain[2]
 	var left: float = float(_on_left[2] * _master_left) * gain
 	var right: float = float(_on_right[2] * _master_right) * gain
@@ -472,33 +470,26 @@ func _render_wave(mix: PackedInt32Array) -> void:
 	var wave: PackedByteArray = _registers.slice(
 		0xFF30 - FIRST_REGISTER, 0xFF40 - FIRST_REGISTER
 	)
-	if volume == 0:
-		wave.fill(0x80)
 	for index: int in SAMPLES_PER_FRAME:
 		if len_enabled:
 			len_counter += len_inc
 			if len_counter > FREQ_INC_REF:
-				enabled = false
 				_set_enabled(2, false)
 				len_counter = 0
-		if not enabled:
-			continue
-		var packed: int = wave[position >> 1]
-		var nibble: int = ((packed & 0x0F) if (position & 1) != 0 else (packed >> 4)) >> shift
+				break
 		var total: int = freq_counter + freq_inc
 		if total > FREQ_INC_REF:
 			@warning_ignore("integer_division")
 			var steps: int = (total - 1) / FREQ_INC_REF
 			freq_counter = total - steps * FREQ_INC_REF
 			position = (position + steps) & 31
-			packed = wave[position >> 1]
-			nibble = ((packed & 0x0F) if (position & 1) != 0 else (packed >> 4)) >> shift
 		else:
 			freq_counter = total
-		var sample: int = (nibble - 8) * WAVE_STEP
 		if volume == 0:
 			continue
-		sample = sample / 4
+		var packed: int = wave[position >> 1]
+		var nibble: int = ((packed & 0x0F) if (position & 1) != 0 else (packed >> 4)) >> shift
+		var sample: int = ((nibble - 8) * WAVE_STEP) / 4
 		var raw: float = float(sample) * INV_FULL_SCALE
 		var filtered: float = raw - capacitor
 		capacitor = raw - filtered * 0.996
@@ -545,7 +536,7 @@ func _render_noise(mix: PackedInt32Array) -> void:
 		return
 	var freq_inc: int = (DMG_CLOCK / (NOISE_DIVISORS[_lfsr_div] << _freq[3])) * 16
 	if _freq[3] >= 14:
-		_enabled[3] = 0
+		_set_enabled(3, false)
 	if _enabled[3] == 0:
 		_freq_inc[3] = freq_inc
 		return
@@ -562,7 +553,6 @@ func _render_noise(mix: PackedInt32Array) -> void:
 	var len_inc: int = _len_inc[3]
 	var len_enabled: bool = _len_enabled[3] != 0
 	var capacitor: float = _capacitor[3]
-	var enabled: bool = true
 	var gain: float = channel_gain[3]
 	var left: float = float(_on_left[3] * _master_left) * gain
 	var right: float = float(_on_right[3] * _master_right) * gain
@@ -573,11 +563,9 @@ func _render_noise(mix: PackedInt32Array) -> void:
 		if len_enabled:
 			len_counter += len_inc
 			if len_counter > FREQ_INC_REF:
-				enabled = false
 				_set_enabled(3, false)
 				len_counter = 0
-		if not enabled:
-			continue
+				break
 		## The envelope guard [method _render_square] explains.
 		if env_inc != 0:
 			env_counter += env_inc

@@ -89,6 +89,25 @@ func test_a_missing_file_is_refused() -> void:
 	assert_null(RomFile.open_verified("user://definitely_absent.gbc"))
 
 
+func test_a_file_backed_rom_reads_without_loading_the_whole_file() -> void:
+	var path: String = "%s/streamed.bin" % SCRATCH_DIR
+	var raw := PackedByteArray([0x78, 0x56, 0x34, 0x12, 0xAA, 0xBB])
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(raw)
+	file.close()
+	_made.append(path)
+
+	var rom: RomFile = RomFile.from_file(path)
+	assert_eq(rom.size(), 6)
+	assert_eq(rom.u8(0), 0x78)
+	assert_eq(rom.u16le(0), 0x5678)
+	assert_eq(rom.u32le(0), 0x12345678)
+	assert_eq(rom.slice(2, 3), PackedByteArray([0x34, 0x12, 0xAA]))
+	assert_eq(rom.u8(6), 0)
+	assert_eq(rom.slice(4, 4), PackedByteArray())
+	assert_eq(rom.bytes(), raw)
+
+
 func test_header_fields_are_read_from_their_documented_places() -> void:
 	var data: PackedByteArray = _blank_cartridge()
 	var title: String = "POKEMON_GLD"

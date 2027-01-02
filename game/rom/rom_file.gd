@@ -14,6 +14,8 @@ var sha1: String = ""
 var id: StringName = &""
 
 var _bytes: PackedByteArray = PackedByteArray()
+var _file: FileAccess = null
+var _size: int = 0
 
 
 static func open_verified(rom_path: String) -> RomFile:
@@ -21,17 +23,27 @@ static func open_verified(rom_path: String) -> RomFile:
 
 
 static func read_verified(rom_path: String) -> Dictionary:
+	var result: Dictionary = RomVerifier.identify(rom_path)
+	if result["status"] != RomVerifier.Status.OK:
+		return result
+	var rom: RomFile = from_file(rom_path, result["id"])
+	if rom == null:
+		return {"message": "Could not open the file."}
+	rom.sha1 = result["sha1"]
+	result["rom"] = rom
+	return result
+
+
+static func from_file(rom_path: String, game_id: StringName = &"") -> RomFile:
 	var file: FileAccess = FileAccess.open(rom_path, FileAccess.READ)
 	if file == null:
-		return {"message": "Could not open the file."}
-	var length: int = file.get_length()
-	if not RomRegistry.is_known_size(length):
-		return RomVerifier.wrong_size(length)
-	var data: PackedByteArray = file.get_buffer(length)
-	file.close()
-	if data.size() != length:
-		return {"message": "Could not read the entire file."}
-	return verify_bytes(data, rom_path)
+		return null
+	var rom := RomFile.new()
+	rom.path = rom_path
+	rom.id = game_id
+	rom._file = file
+	rom._size = file.get_length()
+	return rom
 
 
 static func verify_bytes(data: PackedByteArray, source: String) -> Dictionary:
@@ -48,6 +60,7 @@ static func from_bytes(data: PackedByteArray, game_id: StringName = &"") -> RomF
 	var rom := RomFile.new()
 	rom.id = game_id
 	rom._bytes = data
+	rom._size = data.size()
 	return rom
 
 
@@ -69,19 +82,29 @@ static func bank_end(bank: int) -> int:
 
 
 func size() -> int:
-	return _bytes.size()
+	return _size
 
 
 func bytes() -> PackedByteArray:
+	if _bytes.is_empty() and _file != null and _size > 0:
+		_file.seek(0)
+		_bytes = _file.get_buffer(_size)
+		_file.close()
+		_file = null
 	return _bytes
 
 
 func in_bounds(offset: int, length: int = 1) -> bool:
-	return offset >= 0 and length >= 0 and offset + length <= _bytes.size()
+	return offset >= 0 and length >= 0 and offset + length <= _size
 
 
 func u8(offset: int) -> int:
-	return _bytes[offset] if in_bounds(offset) else 0
+	if not in_bounds(offset):
+		return 0
+	if _file != null:
+		_file.seek(offset)
+		return _file.get_8()
+	return _bytes[offset]
 
 
 func s8(offset: int) -> int:
@@ -95,6 +118,9 @@ static func signed_byte(value: int) -> int:
 func u16le(offset: int) -> int:
 	if not in_bounds(offset, 2):
 		return 0
+	if _file != null:
+		_file.seek(offset)
+		return _file.get_16()
 	return _bytes[offset] | (_bytes[offset + 1] << 8)
 
 
@@ -106,12 +132,18 @@ func s16le(offset: int) -> int:
 func u32le(offset: int) -> int:
 	if not in_bounds(offset, 4):
 		return 0
-	return u16le(offset) | (u16le(offset + 2) << 16)
+	if _file != null:
+		_file.seek(offset)
+		return _file.get_32()
+	return _bytes[offset] | (_bytes[offset + 1] << 8) | (_bytes[offset + 2] << 16) | (_bytes[offset + 3] << 24)
 
 
 func slice(offset: int, length: int) -> PackedByteArray:
-	if not in_bounds(offset, length):
+	if not in_bounds(offset, length) or length == 0:
 		return PackedByteArray()
+	if _file != null:
+		_file.seek(offset)
+		return _file.get_buffer(length)
 	return _bytes.slice(offset, offset + length)
 
 

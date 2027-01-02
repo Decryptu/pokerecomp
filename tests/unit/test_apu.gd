@@ -204,3 +204,16 @@ func test_a_frame_is_the_vblank_rate_not_sixty_hertz() -> void:
 	var implied: float = float(PokeApu.SAMPLE_RATE) / PokeApu.SAMPLES_PER_FRAME
 	assert_almost_eq(implied, 59.7275, 0.08)
 	assert_lt(absf(implied - 59.7275) / 59.7275, 0.002)
+
+
+func test_sweep_overflow_clears_the_channel_status_bit() -> void:
+	var apu: PokeApu = _apu()
+	apu.write(0xFF10, 0x11)
+	apu.write(0xFF11, 0x80)
+	apu.write(0xFF12, 0xF0)
+	apu.write(0xFF13, 0x00)
+	apu.write(0xFF14, 0x87)
+	assert_eq(apu.read(0xFF26) & 1, 1)
+	for _frame: int in 4:
+		apu.render_frame_pcm()
+	assert_eq(apu.read(0xFF26) & 1, 0)

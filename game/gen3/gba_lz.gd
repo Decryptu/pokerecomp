@@ -9,28 +9,35 @@ static func decompress(data: PackedByteArray, offset: int, limit: int = 0x8000) 
 	if size <= 0 or size > limit:
 		return PackedByteArray()
 	var out := PackedByteArray()
+	out.resize(mini(size + 18, limit))
+	var to: int = 0
 	var at: int = offset + 4
-	while out.size() < size:
-		if at >= data.size():
+	var end: int = data.size()
+	while to < size:
+		if at >= end:
 			return PackedByteArray()
 		var flags: int = data[at]
 		at += 1
 		for bit: int in range(7, -1, -1):
-			if out.size() >= size:
+			if to >= size:
+				out.resize(to)
 				return out
-			if at >= data.size():
+			if at >= end:
 				return PackedByteArray()
 			if flags & (1 << bit) == 0:
-				out.append(data[at])
+				out[to] = data[at]
+				to += 1
 				at += 1
 			else:
-				if at + 2 > data.size():
+				if at + 2 > end:
 					return PackedByteArray()
 				var length: int = (data[at] >> 4) + 3
 				var distance: int = ((data[at] & 15) << 8 | data[at + 1]) + 1
 				at += 2
-				if distance > out.size() or out.size() + length > limit:
+				if distance > to or to + length > limit:
 					return PackedByteArray()
 				for copied: int in length:
-					out.append(out[out.size() - distance])
+					out[to] = out[to - distance]
+					to += 1
+	out.resize(to)
 	return out

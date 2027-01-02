@@ -26,6 +26,11 @@ func test_a_module_unpacks_from_its_end() -> void:
 	assert_eq(NdsCompression.module(PackedByteArray([1, 2, 3])), PackedByteArray([1, 2, 3]))
 
 
+func test_a_corrupt_module_footer_is_left_alone() -> void:
+	var bad := PackedByteArray([0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 8, 4, 0, 0, 0])
+	assert_eq(NdsCompression.module(bad), bad)
+
+
 func test_an_archive_hands_back_its_members() -> void:
 	var data := PackedByteArray("NARC".to_ascii_buffer())
 	data.append_array([0xFE, 0xFF, 0, 1, 0, 0, 0, 0, 16, 0, 3, 0])

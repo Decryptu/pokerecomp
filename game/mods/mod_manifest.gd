@@ -22,6 +22,8 @@ const ID_PATTERN: String = "^[a-z0-9][a-z0-9_-]*$"
 const MENU_PATH_DEPTH: int = 3
 const MENU_NAME_CELLS: int = Gen2StartMenuPage.OPTIONS_LABEL_CELLS
 
+static var _id_regex: RegEx = null
+
 var id: StringName = &""
 var name: String = ""
 var version: String = ""
@@ -93,8 +95,10 @@ static func from_dictionary(source: Dictionary, folder: String) -> Dictionary:
 		return _refuse(&"invalid_dependencies", String(manifest.id))
 	manifest.dependencies = (raw_dependencies as Dictionary).duplicate()
 
-	var regex := RegEx.new()
-	regex.compile(ID_PATTERN)
+	if _id_regex == null:
+		_id_regex = RegEx.new()
+		_id_regex.compile(ID_PATTERN)
+	var regex: RegEx = _id_regex
 	var raw_games: Variant = source.get("games", [])
 	if not raw_games is Array:
 		return _refuse(&"invalid_games", String(manifest.id))

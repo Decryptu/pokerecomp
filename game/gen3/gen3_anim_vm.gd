@@ -32,6 +32,8 @@ var attacker: int = 0: # A byte, as the target is: a script can be handed both i
 var target: int = 1:
 	set(value):
 		target = value & 0xFF
+var battler_attacker: int = 0
+var battler_target: int = 1
 var effect_battler: int = 1
 var args := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var visual_tasks: int = 0
@@ -138,6 +140,8 @@ func launch(kind: StringName, index: int, event: Dictionary) -> bool: # `LaunchB
 	refresh()
 	attacker = clampi(int(event.get("attacker", 0)), 0, 3)
 	target = clampi(int(event.get("target", attacker)), 0, 3)
+	battler_attacker = attacker
+	battler_target = target
 	effect_battler = target
 	for key: String in EVENT_KEYS:
 		if event.has(key):
