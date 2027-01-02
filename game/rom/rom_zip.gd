@@ -87,15 +87,15 @@ static func _directory(file: FileAccess) -> Dictionary:
 	file.seek(tail_start)
 	var tail: PackedByteArray = file.get_buffer(length - tail_start)
 	var end_offset: int = -1
-	for offset: int in range(tail.size() - 4, -1, -1):
-		var signature: int = tail.decode_u32(offset)
-		if signature == ZIP64_LOCATOR:
-			return {"error": "Use a standard ZIP archive without ZIP64."}
-		if end_offset == -1 and signature == DIRECTORY_END:
+	for offset: int in range(tail.size() - END_BYTES, -1, -1):
+		if tail.decode_u32(offset) == DIRECTORY_END \
+			and offset + END_BYTES + tail.decode_u16(offset + 20) == tail.size():
 			end_offset = offset
-	if end_offset < 0 or end_offset + END_BYTES > tail.size() \
-		or end_offset + END_BYTES + tail.decode_u16(end_offset + 20) != tail.size():
+			break
+	if end_offset < 0:
 		return {"error": "Could not read the ZIP archive."}
+	if end_offset >= 20 and tail.decode_u32(end_offset - 20) == ZIP64_LOCATOR:
+		return {"error": "Use a standard ZIP archive without ZIP64."}
 	return _directory_at(tail, end_offset, tail_start + end_offset)
 
 

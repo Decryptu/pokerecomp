@@ -39,6 +39,7 @@ var foreground: Array = [] # `[image, position]` rows drawn over everything: the
 var image: Image
 var _images: Dictionary = {}
 var _layer_images: Dictionary = {}
+var _sprite_areas: Array[Rect2i] = []
 
 
 func _init() -> void:
@@ -204,6 +205,10 @@ func picture(left_out: Array[int] = []) -> Image: # Clear where the first of the
 	image.fill(_backdrop())
 	for area: Rect2i in seen_areas(left_out[0]) if not left_out.is_empty() else []:
 		image.fill_rect(area, Color.TRANSPARENT)
+	var sprite_areas: Array[Rect2i] = []
+	if window_on != 0 and not (window_out & 0x10 != 0 and window_on & 3 == 0):
+		sprite_areas = _areas(0x10)
+	_sprite_areas = sprite_areas
 	var order: PackedInt64Array = _sprite_order()
 	var next: int = 0
 	for priority: int in [3, 2, 1, 0]:
@@ -307,7 +312,7 @@ func _stamp(source: Image, at: Vector2i) -> void:
 	if window_on == 0 or window_out & 0x10 != 0 and window_on & 3 == 0:
 		image.blend_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), at)
 		return
-	_place(source, at, _areas(0x10))
+	_place(source, at, _sprite_areas)
 
 
 func seen_areas(bg: int) -> Array[Rect2i]: # Where the windows let a background show.

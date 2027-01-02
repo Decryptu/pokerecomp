@@ -18,13 +18,22 @@ static func spans(data: PackedByteArray) -> PackedInt32Array:
 	if not is_archive(data):
 		return out
 	var count: int = data.decode_u16(HEADER + 8)
+	if HEADER + 12 + count * 8 > data.size():
+		return out
 	var names: int = HEADER + data.decode_u32(HEADER + 4)
+	if names < HEADER + 12 or names + 8 > data.size():
+		return out
 	var base: int = names + data.decode_u32(names + 4) + 8
+	if base < names + 8 or base > data.size():
+		return out
 	out.resize(count * 2)
-	for index: int in count * 2:
-		out[index] = base + data.decode_u32(HEADER + 12 + index * 4)
-		if out[index] > data.size():
+	for index: int in count:
+		var from: int = base + data.decode_u32(HEADER + 12 + index * 8)
+		var to: int = base + data.decode_u32(HEADER + 16 + index * 8)
+		if from < base or to < from or to > data.size():
 			return PackedInt32Array()
+		out[index * 2] = from
+		out[index * 2 + 1] = to
 	return out
 
 

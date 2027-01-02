@@ -394,6 +394,8 @@ func _finish_update() -> void:
 	for attempt: int in 10:
 		if PokeUpdater.clear(build):
 			return
+		if not is_inside_tree():
+			return
 		await get_tree().create_timer(1.0).timeout
 
 

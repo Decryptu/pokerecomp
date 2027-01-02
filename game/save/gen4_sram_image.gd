@@ -94,12 +94,13 @@ func _pick() -> Array: ## `SaveData_LoadCheck` and HeartGold's `Save_GetSaveFile
 
 
 func write() -> void: ## The blocks as the next full save, each over the copy it did not come from.
+	var next_game: int = (maxi(int(_counters[Block.NORMAL]["game"]), int(_counters[Block.BOXES]["game"])) + 1) & 0xFFFFFFFF
 	for block: int in Block.values():
 		var copy: int = 1 - copies[block]
 		var bytes: PackedByteArray = blocks[block]
 		var length: int = bytes.size() - footer_size(_family)
 		var row: Dictionary = _counters[block]
-		row["game"] = (int(row["game"]) + 1) & 0xFFFFFFFF
+		row["game"] = next_game
 		row["block"] = (int(row["block"]) + 1) & 0xFFFFFFFF
 		row["copy"] = copy
 		bytes.encode_u32(length, row["game"])

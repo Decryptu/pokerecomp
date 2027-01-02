@@ -189,7 +189,7 @@ static func _grip_claw(_b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5
 
 
 static func _binding_band(_b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen5BattleHook) -> void:
-	if e.attacker == mon:
+	if e.attacker == mon and e.condition == BIND:
 		e.param = Gen5Condition.with_flag(e.param, true)
 
 

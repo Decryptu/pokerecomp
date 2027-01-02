@@ -19,6 +19,7 @@ var _rows: Dictionary = {}
 var _entries: Dictionary = {} # The walk's nodes, by [method _key], to what is certain there.
 var _nodes: Dictionary = {}
 var _queue: Array = []
+var _in_queue: Dictionary = {}
 var _stacks: Array = [[]]
 var _stack_ids: Dictionary = {}
 
@@ -76,6 +77,8 @@ func walk(root: Dictionary) -> Array[Dictionary]: # Each command [param root] ca
 	_entries = {}
 	_nodes = {}
 	_links = {}
+	_queue = []
+	_in_queue = {}
 	_stacks = [[]]
 	_stack_ids = {"[]": 0}
 	var vars: Dictionary = {LAST_TALKED: {Mark.VALUE: int(root.get("object", 0)), Mark.AT: -1}}
@@ -83,7 +86,9 @@ func walk(root: Dictionary) -> Array[Dictionary]: # Each command [param root] ca
 		vars[int(root["trigger"])] = {Mark.VALUE: int(root["value"]), Mark.AT: -1}
 	_reach(int(root["at"]), [], {"c": _set_of(root["conds"]), "v": vars, "f": {}, "k": [], "moved": Vector2i.ZERO, "coins": 0, "money": false, "space": {}, "gave": {}}, -1)
 	while not _queue.is_empty():
-		_step(_queue.pop_back())
+		var next_node: int = _queue.pop_back()
+		_in_queue.erase(next_node)
+		_step(next_node)
 	var out: Array[Dictionary] = []
 	for node: int in _entries:
 		out.append({"at": int(_nodes[node][0]), "row": row(int(_nodes[node][0])), "known": _entries[node], "node": node})
@@ -103,7 +108,8 @@ func _reach(at: int, stack: Array, known: Dictionary, from: int) -> void:
 		_entries[node] = known
 	elif not _meet(_entries[node], known):
 		return
-	if not _queue.has(node):
+	if not _in_queue.has(node):
+		_in_queue[node] = true
 		_queue.append(node)
 
 

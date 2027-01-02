@@ -17,6 +17,7 @@ var _right: AudioStreamPlaybackPolyphonic = _open()
 var _left_voices := PackedInt64Array()
 var _right_voices := PackedInt64Array()
 var _waves: Array[NdsSoundWave] = []
+var _active_channels: int = 0
 var _apart: int = 0 ## Of [method play_apart]'s, those not ended.
 var _register_db: PackedFloat32Array = NdsSoundTables.register_db
 var _left_db: PackedFloat32Array = NdsSoundTables.left_db
@@ -51,6 +52,7 @@ func start(channel: int, wave: NdsSoundWave, register: int, pan: int, timer: int
 	_left_voices[channel] = _left.play_stream(wave.stream, 0.0, level + _left_db[side], speed)
 	_right_voices[channel] = _right.play_stream(wave.stream, 0.0, level + _right_db[side], speed)
 	_waves[channel] = wave
+	_active_channels += 1
 
 
 ## Beside the channels: a wave for each ear, [method hush] with the voices this gives sets how loud, in decibels, or ends them.
@@ -63,7 +65,7 @@ func hush(voices: Vector2i, level: float, ended: bool = false) -> void:
 	if ended:
 		_left.stop_stream(voices.x)
 		_right.stop_stream(voices.y)
-		_apart -= 1
+		_apart = maxi(_apart - 1, 0)
 		return
 	_left.set_stream_volume(voices.x, level)
 	_right.set_stream_volume(voices.y, level)
@@ -97,6 +99,7 @@ func stop(channel: int) -> void:
 	_right.stop_stream(_right_voices[channel])
 	_left_voices[channel] = NO_VOICE
 	_right_voices[channel] = NO_VOICE
+	_active_channels = maxi(_active_channels - 1, 0)
 
 
 func is_sounding(channel: int) -> bool: ## False once a wave that does not loop has ended.
@@ -113,7 +116,7 @@ func set_echo(seconds: float, gain: float) -> void:
 
 ## Fills [param out] with its own length of sound.
 func mix(out: PackedVector2Array) -> void:
-	var sounding: bool = _left_voices.count(NO_VOICE) < CHANNELS or _apart > 0
+	var sounding: bool = _active_channels > 0 or _apart > 0
 	if not sounding and not _heard and _echo.is_empty():
 		out.fill(Vector2.ZERO)
 		return

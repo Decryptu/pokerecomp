@@ -28,7 +28,7 @@ static func read_verified(rom_path: String) -> Dictionary:
 		return result
 	var rom: RomFile = from_file(rom_path, result["id"])
 	if rom == null:
-		return {"message": "Could not open the file."}
+		return {"status": RomVerifier.Status.NOT_FOUND, "message": "Could not open the file."}
 	rom.sha1 = result["sha1"]
 	result["rom"] = rom
 	return result

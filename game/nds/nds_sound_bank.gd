@@ -30,7 +30,7 @@ func note(program: int, key: int) -> PackedInt32Array:
 
 
 func _find(program: int, key: int) -> PackedInt32Array:
-	if _bytes.size() < LIST + 4 or program >= _bytes.decode_u32(LIST):
+	if program < 0 or _bytes.size() < LIST + 4 or program >= _bytes.decode_u32(LIST):
 		return PackedInt32Array()
 	var record: int = _bytes.decode_u32(LIST + 4 + program * 4)
 	var at: int = record >> 8

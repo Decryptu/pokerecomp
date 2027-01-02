@@ -355,7 +355,11 @@ static func _read_save(
 		if species <= 0 or species == 0xFF:
 			return null
 		var mon: Gen2SaveMon = read_party_mon(raw, mons_start + index * PARTYMON_SIZE)
-		if mon == null or mon.species != species:
+		if mon == null:
+			return null
+		if species == 0xFD:
+			mon.is_egg = true
+		elif mon.species != species:
 			return null
 		mon.original_trainer = Gen2Text.decode_fixed(raw, ot_start + index * NAME_LENGTH, NAME_LENGTH)
 		mon.nickname = Gen2Text.decode_fixed(
@@ -457,7 +461,12 @@ static func _write_save(raw: PackedByteArray, save: Gen2SaveData, data: GameData
 	raw[party_start] = save.party.size()
 	var species_start: int = party_start + 1
 	for index: int in PARTY_LENGTH:
-		raw[species_start + index] = 0xFF if index >= save.party.size() else int((save.party[index] as Gen2SaveMon).species)
+		if index >= save.party.size():
+			raw[species_start + index] = 0xFF
+		else:
+			var party_mon: Gen2SaveMon = save.party[index]
+			raw[species_start + index] = 0xFD if party_mon.is_egg else int(party_mon.species)
+	raw[species_start + PARTY_LENGTH] = 0xFF
 	var mons_start: int = party_start + 1 + PARTY_LENGTH + 1
 	var ot_start: int = mons_start + PARTY_LENGTH * PARTYMON_SIZE
 	var nickname_start: int = ot_start + PARTY_LENGTH * NAME_LENGTH

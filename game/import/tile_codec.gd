@@ -113,11 +113,13 @@ static func decode_strip(
 ## ordering flips. Trailing data is ignored: Crystal's front pics carry Pokedex
 ## animation frames after the still image.
 static func decode_pic(data: PackedByteArray, columns: int, rows: int) -> PackedByteArray:
-	var width: int = columns * TILE_WIDTH
 	var out: PackedByteArray = PackedByteArray()
+	if columns <= 0 or rows <= 0:
+		return out
+	var width: int = columns * TILE_WIDTH
 	out.resize(width * rows * TILE_HEIGHT)
 
-	if columns <= 0 or rows <= 0 or data.size() < columns * rows * TILE_BYTES:
+	if data.size() < columns * rows * TILE_BYTES:
 		return out
 
 	var pixels: PackedByteArray = PackedByteArray()

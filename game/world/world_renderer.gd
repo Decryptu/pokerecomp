@@ -29,6 +29,7 @@ var _buffer_revision := Vector2i(-1, -1)
 var _background_color: Color = FALLBACK_BACKGROUND
 var _actor_textures: Dictionary = {}
 var _priority_atlas: ImageTexture = null
+var _priority_dirty: bool = true
 var _priority_indices: PackedByteArray = PackedByteArray()
 var _effect_textures: Dictionary = {}
 ## The palette order the map fades are one step of, and `FillWhiteBGColor`
@@ -124,7 +125,7 @@ func refresh_animation() -> void:
 		if not palettes.is_empty() and (palettes[0] as PackedColorArray).size() >= 1:
 			_background_color = (palettes[0] as PackedColorArray)[0]
 	_priority_indices = current["indices"] if not current.is_empty() else animated
-	_priority_atlas = null
+	_priority_dirty = true
 	queue_redraw()
 
 
@@ -193,7 +194,7 @@ func _rebuild_atlas() -> void:
 	_atlas = entry["texture"]
 	# Built on demand: only an object standing in grass reads it.
 	_priority_indices = entry["indices"]
-	_priority_atlas = null
+	_priority_dirty = true
 	# The quads hold the strip they were configured with, and this is a new one.
 	_sync_map_layers()
 
@@ -863,7 +864,7 @@ func _draw_player_marker(at: Vector2) -> void:
 ## Redraws the map over the bottom half of a sprite drawn at [param pixel], with
 ## the transparent index left out, which is what OAM_PRIO amounts to here.
 func _draw_grass_over(pixel: Vector2, background: Vector2) -> void:
-	if _priority_atlas == null:
+	if _priority_atlas == null or _priority_dirty:
 		_build_priority_atlas()
 	if _priority_atlas == null:
 		return
@@ -971,9 +972,10 @@ func _build_priority_atlas() -> void:
 		for x: int in width:
 			if int(_priority_indices[row + x]) == 0:
 				words[row + x] = 0
-	_priority_atlas = ImageTexture.create_from_image(
-		Gen2PicImage.canvas_image(words, width, PokeTiles.TILE_HEIGHT)
+	_priority_atlas = Gen2PicImage.refreshed_texture(
+		_priority_atlas, Gen2PicImage.canvas_image(words, width, PokeTiles.TILE_HEIGHT)
 	)
+	_priority_dirty = false
 
 
 ## A sprite row's picture. `DmgToCgbObjPals` takes the fade's own order too, and
@@ -985,7 +987,8 @@ func _sprite_texture(row: Dictionary) -> Texture2D:
 		return null
 	var colors: PackedColorArray = row["colors"]
 	var key: int = sprite.sprite_type | (sprite.number << 3) | (int(row["facing"]) << 19) \
-		| (int(row["frame"]) << 22) | (int(row["big_shape"]) << 25) | (hash(colors) << 30)
+		| (int(row["frame"]) << 22) | (int(row["big_shape"]) << 25) \
+		| (int(sprite.animate_icon_frames) << 26) | (hash(colors) << 30)
 	if _actor_textures.has(key):
 		return _actor_textures[key]
 	var image: Image = _draw_list.sprite_image(

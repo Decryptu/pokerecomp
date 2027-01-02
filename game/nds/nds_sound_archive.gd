@@ -60,11 +60,11 @@ func bank_member(id: int) -> int:
 
 
 func most_sequences(player: int) -> int: ## A player holds one at least.
-	return maxi(_players[player * PAIR], 1) if player * PAIR < _players.size() else 1
+	return maxi(_players[player * PAIR], 1) if player >= 0 and player * PAIR < _players.size() else 1
 
 
 func channel_mask(player: int) -> int: ## 0 when it leaves its sequences every channel.
-	return _players[player * PAIR + 1] if player * PAIR < _players.size() else 0
+	return _players[player * PAIR + 1] if player >= 0 and player * PAIR < _players.size() else 0
 
 
 ## The sequence a symbol such as `SEQ_TITLE01` names, [constant NONE] when there is none.
@@ -97,7 +97,7 @@ func bank(id: int) -> NdsSoundBank:
 ## Null when the wave archive or the wave is missing, as `GetWaveData` answers.
 func wave(archive: int, index: int) -> NdsSoundWave:
 	var row: int = archive * PAIR
-	if archive < 0 or row >= _wave_archives.size() or index >= _wave_archives[row + 1]:
+	if archive < 0 or index < 0 or row >= _wave_archives.size() or index >= _wave_archives[row + 1]:
 		return null
 	var member: int = _wave_archives[row] + index
 	if not _waves.has(member):
@@ -106,7 +106,7 @@ func wave(archive: int, index: int) -> NdsSoundWave:
 
 
 func wave_bytes(archive: int) -> PackedByteArray: ## The first wave of [param archive], undecoded.
-	return _read.call(WAVE, _wave_archives[archive * PAIR]) if archive * PAIR < _wave_archives.size() else PackedByteArray()
+	return _read.call(WAVE, _wave_archives[archive * PAIR]) if archive >= 0 and archive * PAIR < _wave_archives.size() else PackedByteArray()
 
 
 func recording(id: int) -> PackedByteArray:
@@ -205,7 +205,8 @@ class Splitter extends RefCounted:
 		var out := PackedStringArray()
 		if _symbols != 0:
 			for at: int in _list(_symbols, RECORD_KINDS[Info.SEQUENCES]):
-				out.append(_bytes.slice(at, _bytes.find(0, at)).get_string_from_ascii() if at != 0 else "")
+				var end: int = _bytes.find(0, at) if at > 0 and at < _bytes.size() else -1
+				out.append(_bytes.slice(at, end).get_string_from_ascii() if end >= at else "")
 		return "\n".join(out)
 
 	func _list(block: int, kind: int) -> PackedInt32Array: ## Where each record of a kind lies, 0 for a hole.

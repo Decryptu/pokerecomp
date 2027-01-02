@@ -20,6 +20,7 @@ var game_code: String = ""
 var revision: int = 0
 var files: Dictionary = {} ## Path to file id.
 var _files_at: int = 0
+var _files_size: int = 0
 var _modules: Dictionary = {}
 
 
@@ -30,6 +31,7 @@ static func open(from: RomFile) -> NdsRom:
 	out.game_code = from.slice(CODE_AT, 4).get_string_from_ascii()
 	out.revision = from.u8(REVISION_AT)
 	out._files_at = from.u32le(NAMES_AT + 8)
+	out._files_size = from.u32le(NAMES_AT + 12)
 	return out
 
 
@@ -53,20 +55,32 @@ func checksum_holds() -> bool:
 
 func read_names() -> void:
 	files = {}
-	_read_directory(ROOT, "")
+	var fnt: PackedByteArray = rom.slice(rom.u32le(NAMES_AT), rom.u32le(NAMES_AT + 4))
+	_read_directory(fnt, ROOT, "", {})
 
 
-func _read_directory(number: int, path: String) -> void:
-	var table: int = rom.u32le(NAMES_AT)
-	var row: int = table + (number & 0xFFF) * 8
-	var at: int = table + rom.u32le(row)
-	var id: int = rom.u16le(row + 4)
-	while rom.u8(at) != 0:
-		var length: int = rom.u8(at) & 0x7F
-		var name: String = path + rom.slice(at + 1, length).get_string_from_ascii()
+func _read_directory(fnt: PackedByteArray, number: int, path: String, seen: Dictionary) -> void:
+	if seen.has(number):
+		return
+	seen[number] = true
+	var row: int = (number & 0xFFF) * 8
+	if row + 8 > fnt.size():
+		return
+	var at: int = fnt.decode_u32(row)
+	var id: int = fnt.decode_u16(row + 4)
+	while at < fnt.size():
+		var head: int = fnt[at]
+		if head == 0:
+			break
+		var length: int = head & 0x7F
+		if at + 1 + length > fnt.size():
+			break
+		var name: String = path + fnt.slice(at + 1, at + 1 + length).get_string_from_ascii()
 		at += length + 1
-		if rom.u8(at - length - 1) & 0x80 != 0:
-			_read_directory(rom.u16le(at), name + "/")
+		if head & 0x80 != 0:
+			if at + 2 > fnt.size():
+				break
+			_read_directory(fnt, fnt.decode_u16(at), name + "/", seen)
 			at += 2
 		else:
 			files[name] = id
@@ -78,8 +92,11 @@ func file(path: String) -> PackedByteArray:
 
 
 func file_by_id(id: int) -> PackedByteArray:
+	if id < 0 or id * 8 + 8 > _files_size:
+		return PackedByteArray()
 	var from: int = rom.u32le(_files_at + id * 8)
-	return rom.slice(from, rom.u32le(_files_at + id * 8 + 4) - from)
+	var to: int = rom.u32le(_files_at + id * 8 + 4)
+	return rom.slice(from, to - from) if to >= from else PackedByteArray()
 
 
 ## A code module unpacked, as `{base, bytes}`; [constant ARM9] or an overlay's number.

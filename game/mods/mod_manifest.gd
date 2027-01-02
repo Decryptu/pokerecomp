@@ -169,7 +169,7 @@ static func _check_entry(manifest: PokeModManifest) -> Dictionary:
 	if manifest.entry.is_empty():
 		return _refuse(&"missing_entry", String(manifest.id))
 	if manifest.entry.begins_with("/") or manifest.entry.contains("..") \
-		or manifest.entry.contains(":"):
+		or manifest.entry.contains(":") or manifest.entry.contains("\\"):
 		return _refuse(&"entry_escapes_mod", manifest.entry)
 	# iOS forbids JIT and loading native code at runtime, so a mod is
 	# interpreted GDScript or it is nothing.
@@ -184,7 +184,8 @@ static func _check_pack(manifest: PokeModManifest) -> Dictionary:
 	if manifest.pack.is_empty():
 		return {}
 	if manifest.pack.begins_with("/") or manifest.pack.contains("..") \
-		or manifest.pack.contains(":") or manifest.pack.contains("/"):
+		or manifest.pack.contains(":") or manifest.pack.contains("/") \
+		or manifest.pack.contains("\\"):
 		return _refuse(&"pack_escapes_mod", manifest.pack)
 	if not (manifest.pack.ends_with(".pck") or manifest.pack.ends_with(".zip")):
 		return _refuse(&"pack_not_a_resource_pack", manifest.pack)
@@ -197,7 +198,8 @@ static func _check_art(manifest: PokeModManifest) -> Dictionary:
 	for art: String in [manifest.icon, manifest.thumbnail]:
 		if art.is_empty():
 			continue
-		if art.begins_with("/") or art.contains("..") or art.contains(":"):
+		if art.begins_with("/") or art.contains("..") or art.contains(":") \
+			or art.contains("\\"):
 			return _refuse(&"art_escapes_mod", art)
 	return {}
 

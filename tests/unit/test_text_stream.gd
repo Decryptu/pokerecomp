@@ -246,3 +246,10 @@ func test_a_marker_left_by_a_decode_is_filled_by_name() -> void:
 		Gen2TextStream.fill_names("<PLAYER> met <RIVAL>", {"player": "RED", "rival": "BLUE"}),
 		"RED met BLUE"
 	)
+
+
+func test_fill_all_markers_terminates_when_value_contains_prefix() -> void:
+	assert_eq(
+		Gen2TextStream.fill_all_markers("<PLAYER> and <PLAYER>", "<PLAYER", "<PLAYER>"),
+		"<PLAYER> and <PLAYER>"
+	)

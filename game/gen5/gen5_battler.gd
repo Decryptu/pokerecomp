@@ -160,7 +160,6 @@ func write_moves() -> void:
 
 
 func stat(which: int) -> int:
-	which = in_room(which)
 	if which < Gen5BattleIds.ATTACK:
 		return stages[which]
 	return staged(raw(which), stages[which - 7])
@@ -185,7 +184,7 @@ func set_raw(which: int, value: int) -> void:
 
 
 func critical_stat(which: int) -> int: ## A critical hit sees no stage that would weaken it.
-	var stage: int = stages[in_room(which) - 7]
+	var stage: int = stages[which - 7]
 	var attacks: bool = which in [Gen5BattleIds.ATTACK, Gen5BattleIds.SP_ATTACK]
 	return raw(which) if (stage < 6 if attacks else stage > 6) else stat(which)
 

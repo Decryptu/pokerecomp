@@ -317,9 +317,11 @@ func _synchronizes(battler: int, on_user: bool) -> bool: # `ABILITYEFFECT_SYNCHR
 
 
 func _intimidates(returning: bool) -> bool: # `ABILITYEFFECT_INTIMIDATE1`, and from inside a script `INTIMIDATE2`.
-	if _is(Type.SAFARI) or _ghost_hides(0):
+	if _is(Type.SAFARI):
 		return false
 	for battler: int in battler_count:
+		if _ghost_hides(battler):
+			continue
 		if mons[battler].ability == ABILITY_INTIMIDATE and mons[battler].status3 & STATUS3_INTIMIDATE_POKES != 0:
 			last_ability = ABILITY_INTIMIDATE
 			mons[battler].status3 &= ~STATUS3_INTIMIDATE_POKES
@@ -328,14 +330,16 @@ func _intimidates(returning: bool) -> bool: # `ABILITYEFFECT_INTIMIDATE1`, and f
 			else:
 				_push_and_call("IntimidateActivatesEnd3")
 			intimidate_battler = battler
-			return _recorded(true, 0)
+			return _recorded(true, battler)
 	return false
 
 
 func _traces() -> bool: # `ABILITYEFFECT_TRACE`.
-	if _is(Type.SAFARI) or _ghost_hides(0):
+	if _is(Type.SAFARI):
 		return false
 	for battler: int in battler_count:
+		if _ghost_hides(battler):
+			continue
 		if mons[battler].ability != ABILITY_TRACE or mons[battler].status3 & STATUS3_TRACE == 0:
 			continue
 		var side: int = _side(battler) ^ 1
@@ -353,7 +357,7 @@ func _traces() -> bool: # `ABILITYEFFECT_TRACE`.
 		script_battler = battler
 		_buff_nick(text_buffer_1, active, mons[active].party_index, true)
 		_buff_ability(text_buffer_2, last_ability)
-		return _recorded(true, 0)
+		return _recorded(true, battler)
 	return false
 
 
