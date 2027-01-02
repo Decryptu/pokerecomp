@@ -102,6 +102,7 @@ var _loaded_mods: Array = []
 ## machine with one screen, which is every desktop and most phones.
 var _second_screen: Gen2SecondScreen = null
 var _second_screen_host: Gen2SecondScreenHost = null
+var _recomp_achievements: PokeRecompAchievements = null
 
 
 ## Loads installed mods before any screen exists.
@@ -112,6 +113,7 @@ var _second_screen_host: Gen2SecondScreenHost = null
 func _ready() -> void:
 	apply_display_options(Gen2OptionsStore.current())
 	_attach_second_screen()
+	_init_recomp_achievements()
 	load_mods()
 	_watch_reset_chord.call_deferred()
 
@@ -213,6 +215,25 @@ func second_screen() -> Gen2SecondScreen:
 func _process(_delta: float) -> void:
 	if _second_screen != null:
 		_second_screen.refresh()
+	if _recomp_achievements != null:
+		_recomp_achievements.tick()
+
+
+func _init_recomp_achievements() -> void:
+	if not is_player_launch():
+		return
+	var client := PokeRecompAchievements.new()
+	client.start()
+	if client.is_active():
+		_recomp_achievements = client
+
+
+func _bind_recomp_achievements() -> void:
+	if _recomp_achievements == null:
+		return
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	if not host.progress_changed.is_connected(_recomp_achievements.on_progress_changed):
+		host.progress_changed.connect(_recomp_achievements.on_progress_changed)
 
 
 ## The window the player last chose. See [method apply_display_options].
@@ -253,8 +274,9 @@ static func takes_video_mode(mode: StringName) -> bool:
 ## mod's `games` declaration is checked against, and is empty at boot: the
 ## launcher lists what is installed before a cartridge is chosen.
 func load_mods(game_id: StringName = &"") -> Array:
-	if not DirAccess.dir_exists_absolute(Gen2ModHost.ROOT):
-		DirAccess.make_dir_recursive_absolute(Gen2ModHost.ROOT)
+	var mods_dir: String = PokeDataDir.path("mods")
+	if not DirAccess.dir_exists_absolute(mods_dir):
+		DirAccess.make_dir_recursive_absolute(mods_dir)
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	host.set_target_game(game_id)
 	host.discover()
@@ -266,6 +288,7 @@ func load_mods(game_id: StringName = &"") -> Array:
 			])
 		return _loaded_mods
 	_loaded_mods = host.load_discovered()
+	_bind_recomp_achievements()
 	# A mod registers its own controls inside its entry script, which is after the
 	# options were applied, so the InputMap gets them now rather than never.
 	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
@@ -418,8 +441,13 @@ func _activate_mod_save() -> void:
 	var save: Gen2SaveData = selected_save_or_null()
 	if save == null and is_player_launch(): # The launcher starts no run without a slot.
 		Gen2ModHost.instance().deactivate_save()
+		if _recomp_achievements != null:
+			_recomp_achievements.on_save_deactivated()
 	else:
 		Gen2ModHost.instance().activate_save(save)
+		if _recomp_achievements != null:
+			_bind_recomp_achievements()
+			_recomp_achievements.on_save_activated(selected_game_id, save, selected_data())
 	_activate_rules(save)
 
 
@@ -450,4 +478,7 @@ func announce_new_save(save: Gen2SaveData, challenge: StringName = &"") -> void:
 		save.run_rules.challenge = challenge
 	Gen2ModHost.instance().created_save(save)
 	Gen2ModHost.instance().activate_save(save)
+	if _recomp_achievements != null:
+		_bind_recomp_achievements()
+		_recomp_achievements.on_save_activated(selected_game_id, save, selected_data())
 	_activate_rules(save)

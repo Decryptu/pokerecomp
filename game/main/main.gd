@@ -47,6 +47,7 @@ var _update_http: HTTPRequest = null
 ## The newer release, kept for the session so that coming back from a game asks no more.
 static var _update: Dictionary = {}
 static var _update_asked: bool = false
+static var _auto_launched: bool = false
 var _quiet_check: bool = false
 
 var _importing: bool = false
@@ -69,6 +70,7 @@ func _ready() -> void:
 	var input: Gen2InputRuntime = Gen2InputRuntime.instance()
 	if input != null and not input.back_requested.is_connected(_on_back_requested):
 		input.back_requested.connect(_on_back_requested)
+	_try_direct_launch.call_deferred()
 
 
 ## Rebuilt whole when the appearance changes, which is the only way a launcher
@@ -741,6 +743,24 @@ func preview_theme(wanted: StringName) -> void:
 	_palette = Gen2LauncherTheme.for_mode(wanted)
 	_build()
 	_refresh_games()
+
+
+func _try_direct_launch() -> void:
+	if _auto_launched or not Gen2GameRuntime.is_player_launch():
+		return
+	var launch: Dictionary = PokeDataDir.launch_args()
+	var game_id: StringName = launch["game"]
+	var rom_path: String = String(launch["rom"])
+	if game_id.is_empty() or not RomRegistry.is_playable(game_id):
+		return
+	_auto_launched = true
+	if GameData.open(game_id) == null and not rom_path.is_empty():
+		await import_rom_paths(PackedStringArray([rom_path]))
+	if GameData.open(game_id) == null or not GameRuntime.select_game(game_id):
+		return
+	_selected_game_id = game_id
+	_remember_last_played(game_id)
+	get_tree().change_scene_to_file.call_deferred("res://game/save/save_screen.tscn")
 
 
 ## Seats the cartridge, then opens its save slots. The animation runs before the

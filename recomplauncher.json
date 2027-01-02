@@ -1,24 +1,4000 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
+  "name": "pokerecomp",
   "repo": "Decryptu/pokerecomp",
-  "start": { "program": ["pokerecomp.exe", "pokerecomp.app/Contents/MacOS/pokerecomp", "pokerecomp"] },
+  "inputs": [
+    {
+      "id": "red",
+      "role": "game",
+      "label": "Pokémon Red (.gb)",
+      "help": "USA/Europe dump of Pokémon Red (.gb).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gb",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blue",
+      "role": "game",
+      "label": "Pokémon Blue (.gb)",
+      "help": "USA/Europe dump of Pokémon Blue (.gb).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gb",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yellow",
+      "role": "game",
+      "label": "Pokémon Yellow (.gb)",
+      "help": "USA/Europe dump of Pokémon Yellow (.gb).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gb",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gold",
+      "role": "game",
+      "label": "Pokémon Gold (.gbc)",
+      "help": "USA/Europe dump of Pokémon Gold (.gbc).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gbc",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silver",
+      "role": "game",
+      "label": "Pokémon Silver (.gbc)",
+      "help": "USA/Europe dump of Pokémon Silver (.gbc).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gbc",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crystal",
+      "role": "game",
+      "label": "Pokémon Crystal (.gbc)",
+      "help": "USA/Europe Rev 1 dump of Pokémon Crystal (.gbc).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gbc",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ruby",
+      "role": "game",
+      "label": "Pokémon Ruby (.gba)",
+      "help": "USA Rev 2 dump of Pokémon Ruby (.gba).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sapphire",
+      "role": "game",
+      "label": "Pokémon Sapphire (.gba)",
+      "help": "USA Rev 2 dump of Pokémon Sapphire (.gba).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "firered",
+      "role": "game",
+      "label": "Pokémon FireRed (.gba)",
+      "help": "USA Rev 1 dump of Pokémon FireRed (.gba).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leafgreen",
+      "role": "game",
+      "label": "Pokémon LeafGreen (.gba)",
+      "help": "USA Rev 1 dump of Pokémon LeafGreen (.gba).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emerald",
+      "role": "game",
+      "label": "Pokémon Emerald (.gba)",
+      "help": "USA dump of Pokémon Emerald (.gba).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diamond",
+      "role": "game",
+      "label": "Pokémon Diamond (.nds)",
+      "help": "USA Rev 5 dump of Pokémon Diamond (.nds).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "nds",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pearl",
+      "role": "game",
+      "label": "Pokémon Pearl (.nds)",
+      "help": "USA Rev 5 dump of Pokémon Pearl (.nds).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "nds",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platinum",
+      "role": "game",
+      "label": "Pokémon Platinum (.nds)",
+      "help": "USA Rev 1 dump of Pokémon Platinum (.nds).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "nds",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heartgold",
+      "role": "game",
+      "label": "Pokémon HeartGold (.nds)",
+      "help": "USA dump of Pokémon HeartGold (.nds).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "nds",
+            "zip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soulsilver",
+      "role": "game",
+      "label": "Pokémon SoulSilver (.nds)",
+      "help": "USA dump of Pokémon SoulSilver (.nds).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "nds",
+            "zip"
+          ]
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "pokerecomp.exe",
+      "pokerecomp.app",
+      "pokerecomp"
+    ],
+    "args": [
+      "--"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/options.json"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "video_mode",
+      "label": "Display Mode",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "Windowed",
+          "set": {
+            "video_mode": "windowed"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "video_mode": "fullscreen"
+          }
+        },
+        {
+          "label": "Borderless",
+          "set": {
+            "video_mode": "borderless"
+          }
+        }
+      ],
+      "defaults": {
+        "video_mode": "windowed"
+      }
+    },
+    {
+      "id": "screen_fill",
+      "label": "Widescreen Fill",
+      "help": "Expand the overworld to fill the window.",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "screen_fill": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "screen_fill": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "screen_fill": "true"
+      }
+    },
+    {
+      "id": "smooth_scroll",
+      "label": "Smooth Scrolling",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "smooth_scroll": "true"
+          }
+        },
+        {
+          "label": "Off (Hardware)",
+          "set": {
+            "smooth_scroll": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "smooth_scroll": "true"
+      }
+    },
+    {
+      "id": "max_fps",
+      "label": "Frame Rate Limit",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "Display",
+          "set": {
+            "max_fps": "0"
+          }
+        },
+        {
+          "label": "30 FPS",
+          "set": {
+            "max_fps": "30"
+          }
+        },
+        {
+          "label": "60 FPS",
+          "set": {
+            "max_fps": "60"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "max_fps": "120"
+          }
+        },
+        {
+          "label": "144 FPS",
+          "set": {
+            "max_fps": "144"
+          }
+        }
+      ],
+      "defaults": {
+        "max_fps": "0"
+      }
+    },
+    {
+      "id": "dual_layout",
+      "label": "DS Screen Layout",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "Auto",
+          "set": {
+            "dual_layout": "auto"
+          }
+        },
+        {
+          "label": "Stacked",
+          "set": {
+            "dual_layout": "stacked"
+          }
+        },
+        {
+          "label": "Side by Side",
+          "set": {
+            "dual_layout": "side_by_side"
+          }
+        },
+        {
+          "label": "Large Top",
+          "set": {
+            "dual_layout": "large_top"
+          }
+        }
+      ],
+      "defaults": {
+        "dual_layout": "auto"
+      }
+    },
+    {
+      "id": "dual_detail",
+      "label": "DS 3D Detail",
+      "group": "Video",
+      "choices": [
+        {
+          "label": "Hardware",
+          "set": {
+            "dual_detail": "hardware"
+          }
+        },
+        {
+          "label": "Sharp",
+          "set": {
+            "dual_detail": "sharp"
+          }
+        }
+      ],
+      "defaults": {
+        "dual_detail": "hardware"
+      }
+    },
+    {
+      "id": "music_volume",
+      "label": "Music Volume",
+      "group": "Audio",
+      "slider": {
+        "key": "music_volume",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": {
+        "music_volume": "7"
+      }
+    },
+    {
+      "id": "sfx_volume",
+      "label": "Sound Effects Volume",
+      "group": "Audio",
+      "slider": {
+        "key": "sfx_volume",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": {
+        "sfx_volume": "7"
+      }
+    },
+    {
+      "id": "game_speed",
+      "label": "Game Speed",
+      "group": "Gameplay",
+      "choices": [
+        {
+          "label": "Normal",
+          "set": {
+            "game_speed": "normal"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "game_speed": "double"
+          }
+        },
+        {
+          "label": "0.5x",
+          "set": {
+            "game_speed": "half"
+          }
+        }
+      ],
+      "defaults": {
+        "game_speed": "normal"
+      }
+    },
+    {
+      "id": "ui_theme",
+      "label": "Launcher Theme",
+      "group": "Interface",
+      "choices": [
+        {
+          "label": "Light",
+          "set": {
+            "ui_theme": "light"
+          }
+        },
+        {
+          "label": "Dark",
+          "set": {
+            "ui_theme": "dark"
+          }
+        }
+      ],
+      "defaults": {
+        "ui_theme": "light"
+      }
+    }
+  ],
+  "saves": [
+    "{data}/save_slots",
+    "{data}/options.json",
+    "{data}/mod_options.json",
+    "{data}/mods_disabled.json"
+  ],
+  "folders": {
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/mods"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "open": "mods"
+    }
+  ],
   "games": [
-    { "id": "red", "name": "Pokémon Red", "console": "gb", "opens": "launcher" },
-    { "id": "blue", "name": "Pokémon Blue", "console": "gb", "opens": "launcher" },
-    { "id": "yellow", "name": "Pokémon Yellow", "console": "gb", "opens": "launcher" },
-    { "id": "gold", "name": "Pokémon Gold", "console": "gbc", "opens": "launcher" },
-    { "id": "silver", "name": "Pokémon Silver", "console": "gbc", "opens": "launcher" },
-    { "id": "crystal", "name": "Pokémon Crystal", "console": "gbc", "opens": "launcher" },
-    { "id": "ruby", "name": "Pokémon Ruby", "console": "gba", "opens": "launcher" },
-    { "id": "sapphire", "name": "Pokémon Sapphire", "console": "gba", "opens": "launcher" },
-    { "id": "firered", "name": "Pokémon FireRed", "console": "gba", "opens": "launcher" },
-    { "id": "leafgreen", "name": "Pokémon LeafGreen", "console": "gba", "opens": "launcher" },
-    { "id": "emerald", "name": "Pokémon Emerald", "console": "gba", "opens": "launcher" },
-    { "id": "diamond", "name": "Pokémon Diamond", "console": "ds", "opens": "launcher" },
-    { "id": "pearl", "name": "Pokémon Pearl", "console": "ds", "opens": "launcher" },
-    { "id": "platinum", "name": "Pokémon Platinum", "console": "ds", "opens": "launcher" },
-    { "id": "heartgold", "name": "Pokémon HeartGold", "console": "ds", "opens": "launcher" },
-    { "id": "soulsilver", "name": "Pokémon SoulSilver", "console": "ds", "opens": "launcher" }
+    {
+      "id": "red",
+      "name": "Pokémon Red",
+      "console": "gb",
+      "opens": "game",
+      "inputs": [
+        "red"
+      ],
+      "args": [
+        "--game=red",
+        "--rom={input:red}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Soul Badge",
+          "description": "Defeat Koga in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine on Cinnabar Island.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Earth Badge",
+          "description": "Defeat Giovanni in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Kanto Cleared",
+          "description": "Earn all 8 Kanto Gym Badges.",
+          "points": 10,
+          "event": "kanto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Pokédex Master",
+          "description": "Catch 150 species to earn the Diploma.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 14,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 16,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 17,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 18,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 19,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "blue",
+      "name": "Pokémon Blue",
+      "console": "gb",
+      "opens": "game",
+      "inputs": [
+        "blue"
+      ],
+      "args": [
+        "--game=blue",
+        "--rom={input:blue}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Soul Badge",
+          "description": "Defeat Koga in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine on Cinnabar Island.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Earth Badge",
+          "description": "Defeat Giovanni in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Kanto Cleared",
+          "description": "Earn all 8 Kanto Gym Badges.",
+          "points": 10,
+          "event": "kanto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Pokédex Master",
+          "description": "Catch 150 species to earn the Diploma.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 14,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 16,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 17,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 18,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 19,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "yellow",
+      "name": "Pokémon Yellow",
+      "console": "gb",
+      "opens": "game",
+      "inputs": [
+        "yellow"
+      ],
+      "args": [
+        "--game=yellow",
+        "--rom={input:yellow}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Soul Badge",
+          "description": "Defeat Koga in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine on Cinnabar Island.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Earth Badge",
+          "description": "Defeat Giovanni in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Kanto Cleared",
+          "description": "Earn all 8 Kanto Gym Badges.",
+          "points": 10,
+          "event": "kanto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Pokédex Master",
+          "description": "Catch 150 species to earn the Diploma.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 14,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 16,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 17,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 18,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 19,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "gold",
+      "name": "Pokémon Gold",
+      "console": "gbc",
+      "opens": "game",
+      "inputs": [
+        "gold"
+      ],
+      "args": [
+        "--game=gold",
+        "--rom={input:gold}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Zephyr Badge",
+          "description": "Defeat Falkner in Violet City.",
+          "points": 5,
+          "event": "zephyr_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Hive Badge",
+          "description": "Defeat Bugsy in Azalea Town.",
+          "points": 5,
+          "event": "hive_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Plain Badge",
+          "description": "Defeat Whitney in Goldenrod City.",
+          "points": 5,
+          "event": "plain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fog Badge",
+          "description": "Defeat Morty in Ecruteak City.",
+          "points": 5,
+          "event": "fog_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Mineral Badge",
+          "description": "Defeat Jasmine in Olivine City.",
+          "points": 5,
+          "event": "mineral_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Storm Badge",
+          "description": "Defeat Chuck in Cianwood City.",
+          "points": 5,
+          "event": "storm_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Glacier Badge",
+          "description": "Defeat Pryce in Mahogany Town.",
+          "points": 5,
+          "event": "glacier_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rising Badge",
+          "description": "Defeat Clair in Blackthorn City.",
+          "points": 5,
+          "event": "rising_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Johto Cleared",
+          "description": "Earn all 8 Johto Gym Badges.",
+          "points": 10,
+          "event": "johto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and Lance.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 12,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 13,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 14,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 15,
+          "title": "Soul Badge",
+          "description": "Defeat Janine in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 16,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 17,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine at the Seafoam Islands.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 18,
+          "title": "Earth Badge",
+          "description": "Defeat Blue in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 19,
+          "title": "Kanto Cleared",
+          "description": "Earn all 16 Johto and Kanto Gym Badges.",
+          "points": 25,
+          "event": "kanto_cleared",
+          "icon": "award:blue"
+        },
+        {
+          "id": 20,
+          "title": "Mt. Silver",
+          "description": "Defeat Red at the summit of Mt. Silver.",
+          "points": 50,
+          "event": "mt_silver",
+          "icon": "mountain:red",
+          "type": "win"
+        },
+        {
+          "id": 21,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 22,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 23,
+          "title": "Pokédex Master",
+          "description": "Catch all 251 species in the Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 24,
+          "title": "Unown",
+          "description": "Catch all 26 Unown forms.",
+          "points": 25,
+          "event": "unown",
+          "icon": "secret:purple"
+        },
+        {
+          "id": 25,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 26,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 27,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 28,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 29,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 30,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "silver",
+      "name": "Pokémon Silver",
+      "console": "gbc",
+      "opens": "game",
+      "inputs": [
+        "silver"
+      ],
+      "args": [
+        "--game=silver",
+        "--rom={input:silver}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Zephyr Badge",
+          "description": "Defeat Falkner in Violet City.",
+          "points": 5,
+          "event": "zephyr_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Hive Badge",
+          "description": "Defeat Bugsy in Azalea Town.",
+          "points": 5,
+          "event": "hive_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Plain Badge",
+          "description": "Defeat Whitney in Goldenrod City.",
+          "points": 5,
+          "event": "plain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fog Badge",
+          "description": "Defeat Morty in Ecruteak City.",
+          "points": 5,
+          "event": "fog_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Mineral Badge",
+          "description": "Defeat Jasmine in Olivine City.",
+          "points": 5,
+          "event": "mineral_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Storm Badge",
+          "description": "Defeat Chuck in Cianwood City.",
+          "points": 5,
+          "event": "storm_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Glacier Badge",
+          "description": "Defeat Pryce in Mahogany Town.",
+          "points": 5,
+          "event": "glacier_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rising Badge",
+          "description": "Defeat Clair in Blackthorn City.",
+          "points": 5,
+          "event": "rising_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Johto Cleared",
+          "description": "Earn all 8 Johto Gym Badges.",
+          "points": 10,
+          "event": "johto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and Lance.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 12,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 13,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 14,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 15,
+          "title": "Soul Badge",
+          "description": "Defeat Janine in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 16,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 17,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine at the Seafoam Islands.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 18,
+          "title": "Earth Badge",
+          "description": "Defeat Blue in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 19,
+          "title": "Kanto Cleared",
+          "description": "Earn all 16 Johto and Kanto Gym Badges.",
+          "points": 25,
+          "event": "kanto_cleared",
+          "icon": "award:blue"
+        },
+        {
+          "id": 20,
+          "title": "Mt. Silver",
+          "description": "Defeat Red at the summit of Mt. Silver.",
+          "points": 50,
+          "event": "mt_silver",
+          "icon": "mountain:red",
+          "type": "win"
+        },
+        {
+          "id": 21,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 22,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 23,
+          "title": "Pokédex Master",
+          "description": "Catch all 251 species in the Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 24,
+          "title": "Unown",
+          "description": "Catch all 26 Unown forms.",
+          "points": 25,
+          "event": "unown",
+          "icon": "secret:purple"
+        },
+        {
+          "id": 25,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 26,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 27,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 28,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 29,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 30,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "crystal",
+      "name": "Pokémon Crystal",
+      "console": "gbc",
+      "opens": "game",
+      "inputs": [
+        "crystal"
+      ],
+      "args": [
+        "--game=crystal",
+        "--rom={input:crystal}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Zephyr Badge",
+          "description": "Defeat Falkner in Violet City.",
+          "points": 5,
+          "event": "zephyr_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Hive Badge",
+          "description": "Defeat Bugsy in Azalea Town.",
+          "points": 5,
+          "event": "hive_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Plain Badge",
+          "description": "Defeat Whitney in Goldenrod City.",
+          "points": 5,
+          "event": "plain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fog Badge",
+          "description": "Defeat Morty in Ecruteak City.",
+          "points": 5,
+          "event": "fog_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Mineral Badge",
+          "description": "Defeat Jasmine in Olivine City.",
+          "points": 5,
+          "event": "mineral_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Storm Badge",
+          "description": "Defeat Chuck in Cianwood City.",
+          "points": 5,
+          "event": "storm_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Glacier Badge",
+          "description": "Defeat Pryce in Mahogany Town.",
+          "points": 5,
+          "event": "glacier_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rising Badge",
+          "description": "Defeat Clair in Blackthorn City.",
+          "points": 5,
+          "event": "rising_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Johto Cleared",
+          "description": "Earn all 8 Johto Gym Badges.",
+          "points": 10,
+          "event": "johto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and Lance.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 12,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 13,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 14,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 15,
+          "title": "Soul Badge",
+          "description": "Defeat Janine in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 16,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 17,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine at the Seafoam Islands.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 18,
+          "title": "Earth Badge",
+          "description": "Defeat Blue in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 19,
+          "title": "Kanto Cleared",
+          "description": "Earn all 16 Johto and Kanto Gym Badges.",
+          "points": 25,
+          "event": "kanto_cleared",
+          "icon": "award:blue"
+        },
+        {
+          "id": 20,
+          "title": "Mt. Silver",
+          "description": "Defeat Red at the summit of Mt. Silver.",
+          "points": 50,
+          "event": "mt_silver",
+          "icon": "mountain:red",
+          "type": "win"
+        },
+        {
+          "id": 21,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 22,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 23,
+          "title": "Pokédex Master",
+          "description": "Catch all 251 species in the Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 24,
+          "title": "Unown",
+          "description": "Catch all 26 Unown forms.",
+          "points": 25,
+          "event": "unown",
+          "icon": "secret:purple"
+        },
+        {
+          "id": 25,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 26,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 27,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 28,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 29,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 30,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "ruby",
+      "name": "Pokémon Ruby",
+      "console": "gba",
+      "opens": "game",
+      "inputs": [
+        "ruby"
+      ],
+      "args": [
+        "--game=ruby",
+        "--rom={input:ruby}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Stone Badge",
+          "description": "Defeat Roxanne in Rustboro City.",
+          "points": 5,
+          "event": "stone_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Knuckle Badge",
+          "description": "Defeat Brawly in Dewford Town.",
+          "points": 5,
+          "event": "knuckle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Dynamo Badge",
+          "description": "Defeat Wattson in Mauville City.",
+          "points": 5,
+          "event": "dynamo_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Heat Badge",
+          "description": "Defeat Flannery in Lavaridge Town.",
+          "points": 5,
+          "event": "heat_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Balance Badge",
+          "description": "Defeat Norman in Petalburg City.",
+          "points": 5,
+          "event": "balance_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Feather Badge",
+          "description": "Defeat Winona in Fortree City.",
+          "points": 5,
+          "event": "feather_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Mind Badge",
+          "description": "Defeat Tate & Liza in Mossdeep City.",
+          "points": 5,
+          "event": "mind_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rain Badge",
+          "description": "Defeat Wallace in Sootopolis City.",
+          "points": 5,
+          "event": "rain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Hoenn Cleared",
+          "description": "Earn all 8 Hoenn Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Hoenn Dex",
+          "description": "Catch 200 species in the Hoenn Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 386 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "sapphire",
+      "name": "Pokémon Sapphire",
+      "console": "gba",
+      "opens": "game",
+      "inputs": [
+        "sapphire"
+      ],
+      "args": [
+        "--game=sapphire",
+        "--rom={input:sapphire}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Stone Badge",
+          "description": "Defeat Roxanne in Rustboro City.",
+          "points": 5,
+          "event": "stone_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Knuckle Badge",
+          "description": "Defeat Brawly in Dewford Town.",
+          "points": 5,
+          "event": "knuckle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Dynamo Badge",
+          "description": "Defeat Wattson in Mauville City.",
+          "points": 5,
+          "event": "dynamo_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Heat Badge",
+          "description": "Defeat Flannery in Lavaridge Town.",
+          "points": 5,
+          "event": "heat_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Balance Badge",
+          "description": "Defeat Norman in Petalburg City.",
+          "points": 5,
+          "event": "balance_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Feather Badge",
+          "description": "Defeat Winona in Fortree City.",
+          "points": 5,
+          "event": "feather_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Mind Badge",
+          "description": "Defeat Tate & Liza in Mossdeep City.",
+          "points": 5,
+          "event": "mind_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rain Badge",
+          "description": "Defeat Wallace in Sootopolis City.",
+          "points": 5,
+          "event": "rain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Hoenn Cleared",
+          "description": "Earn all 8 Hoenn Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Hoenn Dex",
+          "description": "Catch 200 species in the Hoenn Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 386 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "firered",
+      "name": "Pokémon FireRed",
+      "console": "gba",
+      "opens": "game",
+      "inputs": [
+        "firered"
+      ],
+      "args": [
+        "--game=firered",
+        "--rom={input:firered}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Soul Badge",
+          "description": "Defeat Koga in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine on Cinnabar Island.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Earth Badge",
+          "description": "Defeat Giovanni in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Kanto Cleared",
+          "description": "Earn all 8 Kanto Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Kanto Dex",
+          "description": "Catch 150 species in the Kanto Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 386 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "leafgreen",
+      "name": "Pokémon LeafGreen",
+      "console": "gba",
+      "opens": "game",
+      "inputs": [
+        "leafgreen"
+      ],
+      "args": [
+        "--game=leafgreen",
+        "--rom={input:leafgreen}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Soul Badge",
+          "description": "Defeat Koga in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine on Cinnabar Island.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Earth Badge",
+          "description": "Defeat Giovanni in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Kanto Cleared",
+          "description": "Earn all 8 Kanto Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Kanto Dex",
+          "description": "Catch 150 species in the Kanto Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 386 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "emerald",
+      "name": "Pokémon Emerald",
+      "console": "gba",
+      "opens": "game",
+      "inputs": [
+        "emerald"
+      ],
+      "args": [
+        "--game=emerald",
+        "--rom={input:emerald}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Stone Badge",
+          "description": "Defeat Roxanne in Rustboro City.",
+          "points": 5,
+          "event": "stone_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Knuckle Badge",
+          "description": "Defeat Brawly in Dewford Town.",
+          "points": 5,
+          "event": "knuckle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Dynamo Badge",
+          "description": "Defeat Wattson in Mauville City.",
+          "points": 5,
+          "event": "dynamo_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Heat Badge",
+          "description": "Defeat Flannery in Lavaridge Town.",
+          "points": 5,
+          "event": "heat_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Balance Badge",
+          "description": "Defeat Norman in Petalburg City.",
+          "points": 5,
+          "event": "balance_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Feather Badge",
+          "description": "Defeat Winona in Fortree City.",
+          "points": 5,
+          "event": "feather_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Mind Badge",
+          "description": "Defeat Tate & Liza in Mossdeep City.",
+          "points": 5,
+          "event": "mind_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rain Badge",
+          "description": "Defeat Juan in Sootopolis City.",
+          "points": 5,
+          "event": "rain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Hoenn Cleared",
+          "description": "Earn all 8 Hoenn Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Hoenn Dex",
+          "description": "Catch 200 species in the Hoenn Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 386 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Silver Symbols",
+          "description": "Earn all 7 Silver Symbols at the Battle Frontier.",
+          "points": 25,
+          "event": "silver_symbols",
+          "icon": "shield:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Gold Symbols",
+          "description": "Earn all 7 Gold Symbols at the Battle Frontier.",
+          "points": 50,
+          "event": "gold_symbols",
+          "icon": "trophy:purple"
+        },
+        {
+          "id": 18,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 19,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 20,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 21,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 22,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 23,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "diamond",
+      "name": "Pokémon Diamond",
+      "console": "ds",
+      "opens": "game",
+      "inputs": [
+        "diamond"
+      ],
+      "args": [
+        "--game=diamond",
+        "--rom={input:diamond}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Coal Badge",
+          "description": "Defeat Roark in Oreburgh City.",
+          "points": 5,
+          "event": "coal_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Forest Badge",
+          "description": "Defeat Gardenia in Eterna City.",
+          "points": 5,
+          "event": "forest_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Cobble Badge",
+          "description": "Defeat Maylene in Veilstone City.",
+          "points": 5,
+          "event": "cobble_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fen Badge",
+          "description": "Defeat Crasher Wake in Pastoria City.",
+          "points": 5,
+          "event": "fen_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Relic Badge",
+          "description": "Defeat Fantina in Hearthome City.",
+          "points": 5,
+          "event": "relic_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Mine Badge",
+          "description": "Defeat Byron in Canalave City.",
+          "points": 5,
+          "event": "mine_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Icicle Badge",
+          "description": "Defeat Candice in Snowpoint City.",
+          "points": 5,
+          "event": "icicle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Beacon Badge",
+          "description": "Defeat Volkner in Sunyshore City.",
+          "points": 5,
+          "event": "beacon_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Sinnoh Cleared",
+          "description": "Earn all 8 Sinnoh Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Sinnoh Dex",
+          "description": "Catch 150 species in the Sinnoh Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 493 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "pearl",
+      "name": "Pokémon Pearl",
+      "console": "ds",
+      "opens": "game",
+      "inputs": [
+        "pearl"
+      ],
+      "args": [
+        "--game=pearl",
+        "--rom={input:pearl}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Coal Badge",
+          "description": "Defeat Roark in Oreburgh City.",
+          "points": 5,
+          "event": "coal_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Forest Badge",
+          "description": "Defeat Gardenia in Eterna City.",
+          "points": 5,
+          "event": "forest_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Cobble Badge",
+          "description": "Defeat Maylene in Veilstone City.",
+          "points": 5,
+          "event": "cobble_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fen Badge",
+          "description": "Defeat Crasher Wake in Pastoria City.",
+          "points": 5,
+          "event": "fen_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Relic Badge",
+          "description": "Defeat Fantina in Hearthome City.",
+          "points": 5,
+          "event": "relic_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Mine Badge",
+          "description": "Defeat Byron in Canalave City.",
+          "points": 5,
+          "event": "mine_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Icicle Badge",
+          "description": "Defeat Candice in Snowpoint City.",
+          "points": 5,
+          "event": "icicle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Beacon Badge",
+          "description": "Defeat Volkner in Sunyshore City.",
+          "points": 5,
+          "event": "beacon_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Sinnoh Cleared",
+          "description": "Earn all 8 Sinnoh Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Sinnoh Dex",
+          "description": "Catch 150 species in the Sinnoh Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 493 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "platinum",
+      "name": "Pokémon Platinum",
+      "console": "ds",
+      "opens": "game",
+      "inputs": [
+        "platinum"
+      ],
+      "args": [
+        "--game=platinum",
+        "--rom={input:platinum}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Coal Badge",
+          "description": "Defeat Roark in Oreburgh City.",
+          "points": 5,
+          "event": "coal_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Forest Badge",
+          "description": "Defeat Gardenia in Eterna City.",
+          "points": 5,
+          "event": "forest_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Cobble Badge",
+          "description": "Defeat Maylene in Veilstone City.",
+          "points": 5,
+          "event": "cobble_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fen Badge",
+          "description": "Defeat Crasher Wake in Pastoria City.",
+          "points": 5,
+          "event": "fen_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Relic Badge",
+          "description": "Defeat Fantina in Hearthome City.",
+          "points": 5,
+          "event": "relic_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Mine Badge",
+          "description": "Defeat Byron in Canalave City.",
+          "points": 5,
+          "event": "mine_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Icicle Badge",
+          "description": "Defeat Candice in Snowpoint City.",
+          "points": 5,
+          "event": "icicle_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Beacon Badge",
+          "description": "Defeat Volkner in Sunyshore City.",
+          "points": 5,
+          "event": "beacon_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Sinnoh Cleared",
+          "description": "Earn all 8 Sinnoh Gym Badges.",
+          "points": 10,
+          "event": "region_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and enter the Hall of Fame.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 12,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 13,
+          "title": "Sinnoh Dex",
+          "description": "Catch 210 species in the Sinnoh Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 14,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 15,
+          "title": "Pokédex Master",
+          "description": "Catch all 493 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 16,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 17,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 18,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 19,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 20,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 21,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "heartgold",
+      "name": "Pokémon HeartGold",
+      "console": "ds",
+      "opens": "game",
+      "inputs": [
+        "heartgold"
+      ],
+      "args": [
+        "--game=heartgold",
+        "--rom={input:heartgold}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Zephyr Badge",
+          "description": "Defeat Falkner in Violet City.",
+          "points": 5,
+          "event": "zephyr_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Hive Badge",
+          "description": "Defeat Bugsy in Azalea Town.",
+          "points": 5,
+          "event": "hive_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Plain Badge",
+          "description": "Defeat Whitney in Goldenrod City.",
+          "points": 5,
+          "event": "plain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fog Badge",
+          "description": "Defeat Morty in Ecruteak City.",
+          "points": 5,
+          "event": "fog_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Mineral Badge",
+          "description": "Defeat Jasmine in Olivine City.",
+          "points": 5,
+          "event": "mineral_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Storm Badge",
+          "description": "Defeat Chuck in Cianwood City.",
+          "points": 5,
+          "event": "storm_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Glacier Badge",
+          "description": "Defeat Pryce in Mahogany Town.",
+          "points": 5,
+          "event": "glacier_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rising Badge",
+          "description": "Defeat Clair in Blackthorn City.",
+          "points": 5,
+          "event": "rising_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Johto Cleared",
+          "description": "Earn all 8 Johto Gym Badges.",
+          "points": 10,
+          "event": "johto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and Lance.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 12,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 13,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 14,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 15,
+          "title": "Soul Badge",
+          "description": "Defeat Janine in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 16,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 17,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine at the Seafoam Islands.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 18,
+          "title": "Earth Badge",
+          "description": "Defeat Blue in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 19,
+          "title": "Kanto Cleared",
+          "description": "Earn all 16 Johto and Kanto Gym Badges.",
+          "points": 25,
+          "event": "kanto_cleared",
+          "icon": "award:blue"
+        },
+        {
+          "id": 20,
+          "title": "Mt. Silver",
+          "description": "Defeat Red at the summit of Mt. Silver.",
+          "points": 50,
+          "event": "mt_silver",
+          "icon": "mountain:red",
+          "type": "win"
+        },
+        {
+          "id": 21,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 22,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 23,
+          "title": "Johto Dex",
+          "description": "Catch 254 species in the Johto Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 24,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 25,
+          "title": "Pokédex Master",
+          "description": "Catch all 493 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 26,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 27,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 28,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 29,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 30,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 31,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    },
+    {
+      "id": "soulsilver",
+      "name": "Pokémon SoulSilver",
+      "console": "ds",
+      "opens": "game",
+      "inputs": [
+        "soulsilver"
+      ],
+      "args": [
+        "--game=soulsilver",
+        "--rom={input:soulsilver}"
+      ],
+      "achievements": [
+        {
+          "id": 1,
+          "title": "Zephyr Badge",
+          "description": "Defeat Falkner in Violet City.",
+          "points": 5,
+          "event": "zephyr_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 2,
+          "title": "Hive Badge",
+          "description": "Defeat Bugsy in Azalea Town.",
+          "points": 5,
+          "event": "hive_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 3,
+          "title": "Plain Badge",
+          "description": "Defeat Whitney in Goldenrod City.",
+          "points": 5,
+          "event": "plain_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 4,
+          "title": "Fog Badge",
+          "description": "Defeat Morty in Ecruteak City.",
+          "points": 5,
+          "event": "fog_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 5,
+          "title": "Mineral Badge",
+          "description": "Defeat Jasmine in Olivine City.",
+          "points": 5,
+          "event": "mineral_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 6,
+          "title": "Storm Badge",
+          "description": "Defeat Chuck in Cianwood City.",
+          "points": 5,
+          "event": "storm_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 7,
+          "title": "Glacier Badge",
+          "description": "Defeat Pryce in Mahogany Town.",
+          "points": 5,
+          "event": "glacier_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 8,
+          "title": "Rising Badge",
+          "description": "Defeat Clair in Blackthorn City.",
+          "points": 5,
+          "event": "rising_badge",
+          "icon": "medal:gold",
+          "type": "progression"
+        },
+        {
+          "id": 9,
+          "title": "Johto Cleared",
+          "description": "Earn all 8 Johto Gym Badges.",
+          "points": 10,
+          "event": "johto_cleared",
+          "icon": "award:gold",
+          "type": "progression"
+        },
+        {
+          "id": 10,
+          "title": "Champion",
+          "description": "Defeat the Elite Four and Lance.",
+          "points": 25,
+          "event": "champion",
+          "icon": "crown:gold",
+          "type": "win"
+        },
+        {
+          "id": 11,
+          "title": "Boulder Badge",
+          "description": "Defeat Brock in Pewter City.",
+          "points": 5,
+          "event": "boulder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 12,
+          "title": "Cascade Badge",
+          "description": "Defeat Misty in Cerulean City.",
+          "points": 5,
+          "event": "cascade_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 13,
+          "title": "Thunder Badge",
+          "description": "Defeat Lt. Surge in Vermilion City.",
+          "points": 5,
+          "event": "thunder_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 14,
+          "title": "Rainbow Badge",
+          "description": "Defeat Erika in Celadon City.",
+          "points": 5,
+          "event": "rainbow_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 15,
+          "title": "Soul Badge",
+          "description": "Defeat Janine in Fuchsia City.",
+          "points": 5,
+          "event": "soul_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 16,
+          "title": "Marsh Badge",
+          "description": "Defeat Sabrina in Saffron City.",
+          "points": 5,
+          "event": "marsh_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 17,
+          "title": "Volcano Badge",
+          "description": "Defeat Blaine at the Seafoam Islands.",
+          "points": 5,
+          "event": "volcano_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 18,
+          "title": "Earth Badge",
+          "description": "Defeat Blue in Viridian City.",
+          "points": 5,
+          "event": "earth_badge",
+          "icon": "medal:blue"
+        },
+        {
+          "id": 19,
+          "title": "Kanto Cleared",
+          "description": "Earn all 16 Johto and Kanto Gym Badges.",
+          "points": 25,
+          "event": "kanto_cleared",
+          "icon": "award:blue"
+        },
+        {
+          "id": 20,
+          "title": "Mt. Silver",
+          "description": "Defeat Red at the summit of Mt. Silver.",
+          "points": 50,
+          "event": "mt_silver",
+          "icon": "mountain:red",
+          "type": "win"
+        },
+        {
+          "id": 21,
+          "title": "First Catch",
+          "description": "Catch your first Pokémon.",
+          "points": 5,
+          "event": "first_catch",
+          "icon": "target:green"
+        },
+        {
+          "id": 22,
+          "title": "100 Caught",
+          "description": "Register 100 species as caught in the Pokédex.",
+          "points": 10,
+          "event": "hundred_caught",
+          "icon": "book:blue"
+        },
+        {
+          "id": 23,
+          "title": "Johto Dex",
+          "description": "Catch 254 species in the Johto Pokédex.",
+          "points": 25,
+          "event": "regional_dex",
+          "icon": "book:gold"
+        },
+        {
+          "id": 24,
+          "title": "National Dex",
+          "description": "Obtain the National Pokédex.",
+          "points": 10,
+          "event": "national_dex",
+          "icon": "map:cyan"
+        },
+        {
+          "id": 25,
+          "title": "Pokédex Master",
+          "description": "Catch all 493 species in the National Pokédex.",
+          "points": 50,
+          "event": "pokedex",
+          "icon": "trophy:gold"
+        },
+        {
+          "id": 26,
+          "title": "Full Party",
+          "description": "Carry a full team of six Pokémon.",
+          "points": 5,
+          "event": "full_party",
+          "icon": "together:cyan"
+        },
+        {
+          "id": 27,
+          "title": "Level 100",
+          "description": "Raise a Pokémon to level 100.",
+          "points": 25,
+          "event": "level_100",
+          "icon": "star:gold"
+        },
+        {
+          "id": 28,
+          "title": "Shiny",
+          "description": "Own a shiny Pokémon.",
+          "points": 25,
+          "event": "shiny",
+          "icon": "sparkles:gold",
+          "bonus": true
+        },
+        {
+          "id": 29,
+          "title": "Rich",
+          "description": "Hold at least 100,000 in cash.",
+          "points": 10,
+          "event": "rich",
+          "icon": "coins:gold"
+        },
+        {
+          "id": 30,
+          "title": "High Roller",
+          "description": "Hold at least 1,000 Game Corner coins.",
+          "points": 10,
+          "event": "high_roller",
+          "icon": "dice:purple"
+        },
+        {
+          "id": 31,
+          "title": "One Day",
+          "description": "Play for at least 24 hours on one save.",
+          "points": 10,
+          "event": "one_day",
+          "icon": "hourglass:blue"
+        }
+      ]
+    }
   ]
 }

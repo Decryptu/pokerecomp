@@ -2326,7 +2326,9 @@ static func _renderer_takes_input(renderer: Node, method: String, event: InputEv
 
 ## Reads every installed mod's manifest without running any of them. The
 ## launcher lists these; refusals are kept so it can say why one is absent.
-func discover(root: String = ROOT) -> Array:
+func discover(root: String = "") -> Array:
+	if root.is_empty():
+		root = PokeDataDir.path("mods")
 	_manifests = {}
 	_failures = []
 	_present = {}
