@@ -94,7 +94,7 @@ func _run(context: Gen4ScriptContext) -> bool: ## False once the script is over.
 	if context.waiting():
 		return true
 	while context.running:
-		if context.at + 2 > context.bytes.size():
+		if context.at < 0 or context.at + 2 > context.bytes.size():
 			break
 		var opcode: int = context.bytes.decode_u16(context.at)
 		if opcode >= _commands.size():

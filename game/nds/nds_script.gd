@@ -36,7 +36,10 @@ func operands(bytes: PackedByteArray, at: int, opcode: int, values: PackedInt32A
 	if layout.is_empty():
 		return at
 	if layout.ends_with("*"):
-		layout = kinds(opcode, bytes.decode_u16(at) if layout[0] == "h" else bytes[at])
+		var first_width: int = 2 if layout[0] == "h" else 1
+		if at + first_width > bytes.size():
+			return -1
+		layout = kinds(opcode, bytes.decode_u16(at) if first_width == 2 else bytes[at])
 	for kind: String in layout:
 		var width: int = WIDTHS[kind]
 		if at + width > bytes.size():

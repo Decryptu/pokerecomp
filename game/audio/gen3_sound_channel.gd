@@ -218,6 +218,13 @@ func _mix_run(out: PackedVector2Array, from: int, to: int, gain: Vector2) -> voi
 	var first: int = _first
 	var position: int = _position
 	var step: int = _step
+	if step == ONE and (position & FRACTION_MASK) == 0:
+		var at: int = first + (position >> FRACTION_BITS)
+		for index: int in range(from, to):
+			out[index] += gain * ((bytes[at] ^ 0x80) - 0x80)
+			at += 1
+		_position = position + (to - from) * ONE
+		return
 	for index: int in range(from, to):
 		var at: int = first + (position >> FRACTION_BITS)
 		var sample: int = bytes[at] ^ 0x80

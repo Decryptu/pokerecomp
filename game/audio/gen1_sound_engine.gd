@@ -289,6 +289,8 @@ func _claim_sfx_channels() -> bool:
 	while true:
 		var entry: int = header + index * HEADER_ENTRY_SIZE
 		var channel: int = _bank_byte(audio_rom_bank, entry) & 0x0F
+		if channel >= NUM_CHANNELS:
+			return false
 		var existing: int = _wram[SOUND_IDS + channel]
 		if existing != 0 and not _sfx_may_take_channel(channel, existing):
 			return false
@@ -317,6 +319,8 @@ func _play_sound_common() -> void:
 	for index: int in count:
 		var entry: int = header + index * HEADER_ENTRY_SIZE
 		var channel: int = _bank_byte(audio_rom_bank, entry) & 0x0F
+		if channel >= NUM_CHANNELS:
+			continue
 		_pointers[CMD_POINTERS + channel] = _bank_byte(audio_rom_bank, entry + 1) \
 			| (_bank_byte(audio_rom_bank, entry + 2) << 8)
 		_wram[SOUND_IDS + channel] = sound_id

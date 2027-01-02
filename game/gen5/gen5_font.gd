@@ -84,7 +84,7 @@ func width(character: String) -> int:
 func _draw(number: int, colours: PackedByteArray) -> Image:
 	var at: int = _start + number * _cell_bytes
 	var left: int = maxi(_file.decode_s8(at), 0) if at < _file.size() else 0
-	var wide: int = maxi(_file[at + 1], 1) if at < _file.size() else 1
+	var wide: int = maxi(_file[at + 1], 1) if at + 1 < _file.size() else 1
 	var out := PackedByteArray()
 	out.resize((left + wide) * _cell.y)
 	for y: int in _cell.y:

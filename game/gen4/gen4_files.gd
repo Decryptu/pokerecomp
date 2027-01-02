@@ -23,6 +23,8 @@ class Writer extends RefCounted:
 		_blob = FileAccess.open("%s/%s" % [into, BLOB], FileAccess.WRITE)
 
 	func add(name: StringName, members: Array[PackedByteArray]) -> void:
+		if _blob == null:
+			return
 		names[name] = [index.size() / ROW, members.size()]
 		for member: PackedByteArray in members:
 			var packed: PackedByteArray = member.compress(FileAccess.COMPRESSION_ZSTD) if member.size() > 64 else member

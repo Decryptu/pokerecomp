@@ -11,7 +11,7 @@ func _ready() -> void:
 
 
 func show_picture(image: Image) -> void:
-	if _texture.get_image() == null:
+	if _texture.get_width() <= 0 or Vector2i(_texture.get_size()) != image.get_size() or _texture.get_format() != image.get_format():
 		_texture.set_image(image)
 	else:
 		_texture.update(image)

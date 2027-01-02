@@ -87,7 +87,7 @@ func _step_slide(slide_on: Dictionary) -> bool: ## Whether it goes on.
 	slide_on["value"] = value * NdsFixed.ONE + (int(slide_on["value"]) + int(slide_on["pace"]) & 0xFFF if value != goal else 0)
 	var player: int = slide_on["player"]
 	if _last[clampi(player, 0, PLAYERS)] >= 0:
-		_machine.view.page.sounds.append({"kind": "adjust_sound", "id": _last[clampi(player, 0, PLAYERS)], "player": player, NAMES[slide_on["what"]]: value})
+		_machine.view.page.sounds.append({"kind": "adjust_sound", "id": _last[clampi(player, 0, PLAYERS)], "player": player if player < PLAYERS else -1, NAMES[slide_on["what"]]: value})
 	if slide_on["left"] > 0:
 		slide_on["left"] -= 1
 		return true
