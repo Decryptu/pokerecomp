@@ -12,12 +12,14 @@ const PATH: String = "user://options.json"
 const TEST_PATH: String = "user://options_test.json"
 
 static var _cached: Gen2Options = null
-static var _path: String = TEST_PATH if _runs_under_script() else PATH
+static var _path: String = ""
 
 
 ## The file in use.
 static func path() -> String:
-	return _path
+	if not _path.is_empty():
+		return _path
+	return TEST_PATH if _runs_under_script() else PokeDataDir.path("options.json")
 
 
 ## Drops the shared object and points at [constant TEST_PATH], which a script
@@ -41,9 +43,13 @@ static func current() -> Gen2Options:
 
 
 static func load_options() -> Gen2Options:
-	if not FileAccess.file_exists(_path):
-		return Gen2Options.new()
-	var file: FileAccess = FileAccess.open(_path, FileAccess.READ)
+	var active: String = path()
+	if not FileAccess.file_exists(active):
+		var defaults := Gen2Options.new()
+		if OS.get_environment("RECOMPLAUNCHER_MODE") == "bigpicture":
+			defaults.video_mode = &"fullscreen"
+		return defaults
+	var file: FileAccess = FileAccess.open(active, FileAccess.READ)
 	if file == null:
 		return Gen2Options.new()
 	var text: String = file.get_as_text()
@@ -57,7 +63,11 @@ static func load_options() -> Gen2Options:
 
 
 static func save(options: Gen2Options) -> bool:
-	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
+	var active: String = path()
+	var dir: String = active.get_base_dir()
+	if not dir.is_empty() and dir != "user:":
+		DirAccess.make_dir_recursive_absolute(dir)
+	var file: FileAccess = FileAccess.open(active, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify(options.to_dict(), "\t"))

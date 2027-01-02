@@ -79,7 +79,7 @@ const STATE_USABLE: StringName = &"usable"
 
 
 static func directory_for(id: StringName, sha1: String) -> String:
-	return "%s/%s_%s" % [ROOT, id, sha1.substr(0, 8)]
+	return "%s/%s_%s" % [PokeDataDir.cache("rom_cache"), id, sha1.substr(0, 8)]
 
 
 static func manifest_path(directory: String) -> String:

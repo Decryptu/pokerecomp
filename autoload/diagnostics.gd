@@ -262,7 +262,7 @@ func record(level: String, message: String) -> void:
 
 ## Headless tools must not raise or clear a player crash marker when their process is killed.
 func _read_marker() -> void:
-	adopt_marker(FileAccess.get_file_as_string(MARKER))
+	adopt_marker(FileAccess.get_file_as_string(PokeDataDir.path("logs/session.json")))
 	_mark_session(false)
 
 
@@ -281,8 +281,9 @@ static func unclean_marker(stored: String) -> bool:
 func _mark_session(clean: bool) -> void:
 	if not Gen2GameRuntime.is_player_launch():
 		return
-	DirAccess.make_dir_recursive_absolute(DIRECTORY)
-	var file: FileAccess = FileAccess.open(MARKER, FileAccess.WRITE)
+	var logs_dir: String = PokeDataDir.path("logs")
+	DirAccess.make_dir_recursive_absolute(logs_dir)
+	var file: FileAccess = FileAccess.open("%s/session.json" % logs_dir, FileAccess.WRITE)
 	if file == null:
 		return
 	file.store_string(JSON.stringify({

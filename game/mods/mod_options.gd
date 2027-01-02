@@ -123,9 +123,10 @@ static func _ensure_loaded() -> void:
 		return
 	_loaded = true
 	_values = {}
-	if Gen2GameRuntime.check_mods() != null or not FileAccess.file_exists(PATH):
+	var file_path: String = PokeDataDir.path("mod_options.json")
+	if Gen2GameRuntime.check_mods() != null or not FileAccess.file_exists(file_path):
 		return
-	var file: FileAccess = FileAccess.open(PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(file_path, FileAccess.READ)
 	if file == null:
 		return
 	var text: String = file.get_as_text()
@@ -165,7 +166,11 @@ static func _write() -> bool:
 		for key: String in keys:
 			written[key] = mod[StringName(key)]
 		out[id] = written
-	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	var file_path: String = PokeDataDir.path("mod_options.json")
+	var dir: String = file_path.get_base_dir()
+	if not dir.is_empty() and dir != "user:":
+		DirAccess.make_dir_recursive_absolute(dir)
+	var file: FileAccess = FileAccess.open(file_path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify({"options": out}, "\t"))

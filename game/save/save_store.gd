@@ -11,17 +11,17 @@ const ROOT: String = "user://save_slots"
 ## end writes the slot it was played from, and a check must never be able to
 ## overwrite the owner's own save; see [method use_root] and
 ## `tools/replay_world.gd`.
-static var _root: String = ROOT
+static var _root: String = ""
 
 
 static func root() -> String:
-	return _root
+	return _root if not _root.is_empty() else PokeDataDir.path("save_slots")
 
 
 ## Points every slot path at [param path]. An empty one restores
 ## [constant ROOT], which is what a tool does when it is finished.
 static func use_root(path: String) -> void:
-	_root = ROOT if path.is_empty() else path
+	_root = path
 ## Slots are created on demand rather than preallocated, so this is only a
 ## ceiling: it keeps a slot number a bounded, validatable thing and stops a
 ## runaway caller filling the directory. Slot files are still `slot_N.json`,

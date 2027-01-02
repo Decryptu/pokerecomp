@@ -108,9 +108,10 @@ static func reload_for(check: Variant) -> void:
 	_disabled = {}
 	_view = Gen2ModHost.BUILT_IN_RENDERER
 	_check = check
-	if _check != null or not FileAccess.file_exists(PATH):
+	var file_path: String = PokeDataDir.path("mods_disabled.json")
+	if _check != null or not FileAccess.file_exists(file_path):
 		return
-	var file: FileAccess = FileAccess.open(PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(file_path, FileAccess.READ)
 	if file == null:
 		return
 	var text: String = file.get_as_text()
@@ -144,7 +145,11 @@ static func _write() -> bool:
 	for id: StringName in _disabled:
 		ids.append(String(id))
 	ids.sort()
-	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	var file_path: String = PokeDataDir.path("mods_disabled.json")
+	var dir: String = file_path.get_base_dir()
+	if not dir.is_empty() and dir != "user:":
+		DirAccess.make_dir_recursive_absolute(dir)
+	var file: FileAccess = FileAccess.open(file_path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify({"disabled": ids, "view": String(_view)}, "\t"))

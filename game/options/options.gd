@@ -270,27 +270,27 @@ static func parse(raw: Variant) -> Gen2Options:
 		return options
 	var row: Dictionary = raw
 	options.text_speed = clampi(int(row.get("text_speed", 1)), 0, 2)
-	options.battle_scene = bool(row.get("battle_scene", true))
-	options.battle_style_set = bool(row.get("battle_style_set", false))
-	options.stereo = bool(row.get("stereo", false))
+	options.battle_scene = _flag(row.get("battle_scene", true), true)
+	options.battle_style_set = _flag(row.get("battle_style_set", false), false)
+	options.stereo = _flag(row.get("stereo", false), false)
 	options.earphone = clampi(int(row.get("earphone", 0)), 0, EARPHONE_COUNT - 1)
 	options.printer_brightness = clampi(
 		int(row.get("printer_brightness", PRINTER_NORMAL_INDEX)),
 		0,
 		PRINTER_BRIGHTNESS.size() - 1,
 	)
-	options.menu_account = bool(row.get("menu_account", true))
+	options.menu_account = _flag(row.get("menu_account", true), true)
 	options.textbox_frame = clampi(int(row.get("textbox_frame", 0)), 0, FRAME_COUNT - 1)
-	options.fast_text_delay = bool(row.get("fast_text_delay", true))
+	options.fast_text_delay = _flag(row.get("fast_text_delay", true), true)
 	options.music_volume = clampi(int(row.get("music_volume", 7)), 0, MAX_VOLUME)
 	options.sfx_volume = clampi(int(row.get("sfx_volume", 7)), 0, MAX_VOLUME)
 	options.video_mode = _one_of(row.get("video_mode", ""), VIDEO_MODES)
-	options.screen_fill = bool(row.get("screen_fill", true))
-	options.smooth_scroll = bool(row.get("smooth_scroll", true))
+	options.screen_fill = _flag(row.get("screen_fill", true), true)
+	options.smooth_scroll = _flag(row.get("smooth_scroll", true), true)
 	options.zoom_step = clampi(int(row.get("zoom_step", 0)), -32, 32)
 	options.game_speed = _one_of(row.get("game_speed", ""), GAME_SPEEDS)
 	options.ui_theme = _one_of(row.get("ui_theme", ""), UI_THEMES)
-	options.dev_cartridges = bool(row.get("dev_cartridges", false))
+	options.dev_cartridges = _flag(row.get("dev_cartridges", false), false)
 	var fps: int = int(row.get("max_fps", 0))
 	## The old default moves with the default; a rate the player picked stays.
 	if int(row.get("format_version", 1)) < 2 and fps == 60:
@@ -317,3 +317,16 @@ static func parse(raw: Variant) -> Gen2Options:
 static func _one_of(value: Variant, allowed: Array[StringName]) -> StringName:
 	var name := StringName(String(value))
 	return name if allowed.has(name) else allowed[0]
+
+
+static func _flag(value: Variant, fallback: bool) -> bool:
+	if value is bool:
+		return value
+	if value is String:
+		var lowered: String = (value as String).strip_edges().to_lower()
+		if lowered == "true" or lowered == "1":
+			return true
+		if lowered == "false" or lowered == "0":
+			return false
+		return fallback
+	return bool(value)
