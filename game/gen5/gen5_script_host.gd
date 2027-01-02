@@ -214,7 +214,8 @@ func run_whole(script: int, level: int) -> void: ## Within the frame.
 	var context: Gen5ScriptContext = open(script)
 	context.level = level
 	while _run(context):
-		pass
+		if context.waiting():
+			break
 
 
 func _run_apart(script: int, level: int) -> void: ## A zone's own scripts neither see nor change the variables and words of one that goes on.

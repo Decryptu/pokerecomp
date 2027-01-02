@@ -218,7 +218,8 @@ func write(address: int, value: int) -> void:
 			_freq[channel] = (_freq[channel] & 0xFF00) | value
 		0xFF1A:
 			_powered[2] = 1 if (value & 0x80) != 0 else 0
-			_set_enabled(2, (value & 0x80) != 0)
+			if _powered[2] == 0:
+				_set_enabled(2, false)
 		0xFF14, 0xFF19, 0xFF1E:
 			_freq[channel] = (_freq[channel] & 0x00FF) | ((value & 0x07) << 8)
 			_write_control(channel, value)
@@ -278,7 +279,10 @@ func _power_off() -> void:
 func _write_envelope(channel: int, value: int) -> void:
 	_volume_init[channel] = value >> 4
 	_powered[channel] = 1 if (value >> 3) != 0 else 0
-	if _powered[channel] == 0 or _enabled[channel] == 0:
+	if _powered[channel] == 0:
+		_set_enabled(channel, false)
+		return
+	if _enabled[channel] == 0:
 		return
 	if _env_step[channel] == 0 and _env_inc[channel] != 0:
 		_volume[channel] += 1 if (value & 0x08) != 0 else 2

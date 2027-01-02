@@ -131,8 +131,12 @@ func heed(pad: Gen4Pad) -> void:
 func _draw(species: int, form: int) -> void:
 	_drawn_for = Vector2i(species, form)
 	var stored: PackedByteArray = NdsSoundArchive.new(page.files.member).wave_bytes(Gen5AudioCries.wave_of(page.family, species, form))
+	if stored.size() <= NdsSoundWave.HEADER:
+		return
 	var count: int = stored.size() - NdsSoundWave.HEADER
 	var rate: int = stored.decode_u16(2)
+	if rate <= 0:
+		return
 	var loud: int = LOUDNESS * Gen5AudioCries.volume_of(page.files, species)
 	var wide: int = mini(ceili(count * COLUMNS / rate), MOST)
 	_lasts = int(count * 1000.0 / rate + 0.5)

@@ -236,3 +236,14 @@ func test_power_off_clears_master_volume_and_channel_state() -> void:
 	for sample: int in samples:
 		peak = maxi(peak, absi(sample))
 	assert_eq(peak, 0)
+
+
+func test_dac_power_registers_control_channel_enable_without_trigger() -> void:
+	var apu: PokeApu = _apu()
+	apu.write(0xFF1A, 0x80)
+	assert_eq(apu.read(0xFF26) & 0x04, 0)
+	apu.write(0xFF12, 0xF0)
+	apu.write(0xFF14, 0x80)
+	assert_eq(apu.read(0xFF26) & 0x01, 1)
+	apu.write(0xFF12, 0x00)
+	assert_eq(apu.read(0xFF26) & 0x01, 0)

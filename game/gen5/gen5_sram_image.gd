@@ -36,6 +36,7 @@ const OWNERS: Dictionary[StringName, String] = {Gen5Layout.FIRST: "Black or Whit
 const MOST_COUNT: int = 0xFFFFFFFF
 
 var _family: StringName
+var _copy: int = 0
 
 
 func _init(bytes: PackedByteArray, family: StringName) -> void:
@@ -105,6 +106,7 @@ func _count(copy: int) -> int:
 func _take(first: int) -> bool: ## All blocks as [param first]'s table wants them, each from either copy.
 	var starts: Array[int] = places(_family)
 	var wanted: Array = sizes(_family)
+	_copy = first
 	blocks.clear()
 	copies.clear()
 	for number: int in wanted.size():
@@ -124,8 +126,8 @@ func _take(first: int) -> bool: ## All blocks as [param first]'s table wants the
 func write() -> void: ## In both copies, as the cartridge does.
 	var starts: Array[int] = places(_family)
 	var end: int = _footer(0, _family)
-	var count: int = (_count(copies[0]) + 1) & MOST_COUNT
-	var whole: PackedByteArray = raw.slice(copies[0] * COPY[_family], copies[0] * COPY[_family] + end + 16)
+	var count: int = (_count(_copy) + 1) & MOST_COUNT
+	var whole: PackedByteArray = raw.slice(_copy * COPY[_family], _copy * COPY[_family] + end + 16)
 	var sums := PackedByteArray()
 	sums.resize(_table_size(_family))
 	for number: int in blocks.size():
@@ -137,6 +139,8 @@ func write() -> void: ## In both copies, as the cartridge does.
 		whole = whole.slice(0, starts[number]) + closed + whole.slice(starts[number] + closed.size())
 	whole = whole.slice(0, starts[-1]) + sums + whole.slice(end)
 	whole.encode_u32(end, count)
+	whole.encode_u32(end + 4, end + 16)
+	whole.encode_u32(end + 8, MAGIC)
 	whole.encode_u16(end + 14, crc(sums, sums.size()))
 	for copy: int in COPIES:
 		var at: int = copy * COPY[_family]

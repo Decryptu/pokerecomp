@@ -171,7 +171,7 @@ func bend_song(change: Dictionary) -> void:
 
 func adjust(id: int, change: Dictionary) -> void: ## `player`, when there is one, is one of the five effects'.
 	var player: int = change.get("player", NdsSound.NONE)
-	_bend(OWN_EFFECTS[player] if player >= 0 else _handle_of(id), change)
+	_bend(OWN_EFFECTS[player] if player >= 0 and player < OWN_EFFECTS.size() else _handle_of(id), change)
 
 
 func play_recording(id: int) -> bool:
@@ -214,7 +214,7 @@ func song_ticks() -> int:
 
 
 func play_effect(id: int, player: int = NdsSound.NONE, pan: int = 0, _with_song: bool = false, _for_ever: bool = false) -> bool:
-	var on: int = OWN_EFFECTS[player] if player >= 0 else player_of(id)
+	var on: int = OWN_EFFECTS[player] if player >= 0 and player < OWN_EFFECTS.size() else player_of(id)
 	if on not in OWN_EFFECTS or not start(on, id, on):
 		return false
 	if pan != 0:
@@ -223,7 +223,8 @@ func play_effect(id: int, player: int = NdsSound.NONE, pan: int = 0, _with_song:
 
 
 func stop_player(player: int) -> void:
-	sound.stop(OWN_EFFECTS[player])
+	if player >= 0 and player < OWN_EFFECTS.size():
+		sound.stop(OWN_EFFECTS[player])
 
 
 func stop_effects() -> void:

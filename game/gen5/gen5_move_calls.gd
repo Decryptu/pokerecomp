@@ -100,6 +100,7 @@ static func _mirror_move(b: Gen5Battle, e: Gen5BattleEvent, mon: int, _hook: Gen
 	var place: int = Gen5MovePlaces.facing(b, mon, e.original_position)
 	var target: Gen5Battler = b.holder(place)
 	if target == null or target.is_fainted():
+		e.claim(&"fail")
 		return
 	if target.last_move == 0 or not b.has_move_flag(target.last_move, MIRRORABLE):
 		e.claim(&"fail")

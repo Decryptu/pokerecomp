@@ -32,27 +32,32 @@ func note(program: int, key: int) -> PackedInt32Array:
 func _find(program: int, key: int) -> PackedInt32Array:
 	if program < 0 or _bytes.size() < LIST + 4 or program >= _bytes.decode_u32(LIST):
 		return PackedInt32Array()
+	if LIST + 8 + program * 4 > _bytes.size():
+		return PackedInt32Array()
 	var record: int = _bytes.decode_u32(LIST + 4 + program * 4)
-	var at: int = record >> 8
+	var at: int = (record >> 8) & 0xFFFF
 	match record & 0xFF:
 		Kind.PCM, Kind.PSG, Kind.NOISE, Kind.DIRECT:
 			return _entry(record & 0xFF, at)
 		Kind.DRUMS:
-			if key >= _bytes[at] and key <= _bytes[at + 1]:
+			if at + 2 <= _bytes.size() and key >= _bytes[at] and key <= _bytes[at + 1]:
 				return _nested(at + 2 + (key - _bytes[at]) * ENTRY)
 		Kind.KEYS:
-			for index: int in KEY_RANGES:
-				if key <= _bytes[at + index]:
-					return _nested(at + KEY_RANGES + index * ENTRY)
+			if at + KEY_RANGES <= _bytes.size():
+				for index: int in KEY_RANGES:
+					if key <= _bytes[at + index]:
+						return _nested(at + KEY_RANGES + index * ENTRY)
 	return PackedInt32Array()
 
 
 func _nested(at: int) -> PackedInt32Array:
+	if at < 0 or at + ENTRY > _bytes.size():
+		return PackedInt32Array()
 	return _entry(_bytes[at], at + 2)
 
 
 func _entry(kind: int, at: int) -> PackedInt32Array:
-	if kind not in [Kind.PCM, Kind.PSG, Kind.NOISE]:
+	if kind not in [Kind.PCM, Kind.PSG, Kind.NOISE] or at < 0 or at + 10 > _bytes.size():
 		return PackedInt32Array()
 	var archive: int = _archives[_bytes[at + 2]] if kind == Kind.PCM and _bytes[at + 2] < WAVE_ARCHIVES else NdsSoundArchive.NONE
 	return PackedInt32Array([

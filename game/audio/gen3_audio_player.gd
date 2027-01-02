@@ -15,6 +15,9 @@ var _sound := Gen3Sound.new(Gen3SoundBank.new(), &"emerald")
 var _data: GameData = null
 var _lock := Mutex.new() # Over `_sound` and `_data`.
 var _buffer := PackedVector2Array()
+var _applied_music: float = -1.0
+var _applied_effect: float = -1.0
+var _applied_stereo: int = -1
 
 
 func _init() -> void:
@@ -42,6 +45,9 @@ func open(data: GameData) -> bool: # False, and silent from then on, when the ca
 	_data = data
 	_sound = Gen3Sound.new(bank, Gen3FieldInput.ENGINES[data.id])
 	_lock.unlock()
+	_applied_music = -1.0
+	_applied_effect = -1.0
+	_applied_stereo = -1
 	_apply_settings()
 	return bank.song_count() > 0
 
@@ -182,14 +188,19 @@ func _apply_settings() -> void:
 	var options: Gen2Options = Gen2OptionsStore.current()
 	var music: float = float(options.music_volume) / Gen2Options.MAX_VOLUME * volume_scale
 	var effect: float = float(options.sfx_volume) / Gen2Options.MAX_VOLUME * volume_scale
+	var stereo: bool = bool(game_options.get("stereo", options.stereo))
+	var stereo_flag: int = 1 if stereo else 0
+	if music == _applied_music and effect == _applied_effect and stereo_flag == _applied_stereo:
+		return
+	_applied_music = music
+	_applied_effect = effect
+	_applied_stereo = stereo_flag
 	_lock.lock()
 	var engine: Gen3SoundEngine = _sound.engine
 	engine.music_gain = music
 	engine.effect_gain = effect
+	engine.stereo = stereo
 	_lock.unlock()
-	var stereo: bool = bool(game_options.get("stereo", options.stereo))
-	if engine.stereo != stereo:
-		_do(engine.set.bind(&"stereo", stereo))
 
 
 func _prepare() -> float:

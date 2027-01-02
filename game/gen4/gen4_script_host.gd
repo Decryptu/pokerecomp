@@ -129,7 +129,8 @@ func run_at_once(script: int) -> void: ## `FieldSystem_RunScript`: whole, within
 	var held: PackedInt32Array = _locals.duplicate()
 	var context: Gen4ScriptContext = open(script)
 	while _run(context):
-		pass
+		if context.waiting():
+			break
 	_locals = held
 
 

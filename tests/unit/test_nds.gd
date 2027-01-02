@@ -64,3 +64,14 @@ func test_archive_rejects_inverted_or_truncated_spans() -> void:
 	data.append_array("BTNF".to_ascii_buffer() + PackedByteArray([16, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0]))
 	data.append_array("GMIF".to_ascii_buffer() + PackedByteArray([16, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]))
 	assert_true(NdsArchive.spans(data).is_empty())
+
+
+func test_truncated_swav_script_and_text_braces_do_not_crash_or_loop() -> void:
+	assert_eq(NdsSoundWave.decode(PackedByteArray([0, 1])).size(), 0)
+	assert_not_null(NdsSoundWave.decode(PackedByteArray([2, 0, 0x22, 0x56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).stream)
+	var script := NdsScript.new(PackedStringArray(["cmd:h*"]))
+	var values := PackedInt32Array()
+	assert_eq(script.operands(PackedByteArray([1]), 0, 0, values), -1)
+	assert_eq(Gen4Text.filled("hi {STRVAR_1 0,0", {0: "x"}), "hi {STRVAR_1 0,0")
+	assert_eq(Gen4Text.plain("a}b{tag}c"), "a}bc")
+	assert_true(GbaRl.decompress(PackedByteArray([0x30, 4, 0, 0, 3, 1, 2]), 0).is_empty())

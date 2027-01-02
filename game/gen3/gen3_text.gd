@@ -137,6 +137,8 @@ static func decode_filled(id: StringName, data: PackedByteArray, word: Callable)
 		if data[at] != PLACEHOLDER:
 			at += maxi(1, unit_width(id, data, at))
 			continue
+		if at + 1 >= data.size():
+			break
 		out += decode_fixed(id, data, start, at - start) + String(word.call(data[at + 1]))
 		at += 2
 		start = at

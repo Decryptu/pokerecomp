@@ -145,7 +145,7 @@ func _follow_field() -> Image:
 	_tell_box(_world, _game.field.message.box())
 	_world.call("refresh")
 	var weather: Image = _game.field.weather_picture()
-	_sky.texture = ImageTexture.create_from_image(weather) if weather != null else null
+	_sky.texture = Gen2PicImage.refreshed_texture(_sky.texture as ImageTexture, weather) if weather != null else null
 	return _game.overlay_picture()
 
 

@@ -88,7 +88,7 @@ func speed(period: int) -> float: ## The stream's, for a channel whose timer is 
 
 
 func size() -> int:
-	return stream.data.size()
+	return stream.data.size() if stream != null else 0
 
 
 static func _generated(samples: PackedInt32Array) -> NdsSoundWave:
@@ -102,6 +102,8 @@ static func _generated(samples: PackedInt32Array) -> NdsSoundWave:
 ## [param width] is a sample's bytes, [param lead] the silence before the first and [param start] the loop's first. The sample after the last is the
 ## loop's first again, or silence, for the line the engine draws there.
 func _draw(samples: PackedByteArray, width: int, lead: int, start: int = 0) -> void:
+	if width == 2 and samples.size() & 1 != 0:
+		samples = samples.slice(0, samples.size() - 1)
 	var held := PackedByteArray()
 	held.resize(lead * width)
 	held.append_array(samples)
@@ -131,7 +133,7 @@ static func _narrowed(samples: PackedInt32Array) -> PackedByteArray: ## The low 
 
 
 static func _unpacked(bytes: PackedByteArray) -> PackedByteArray:
-	if bytes.size() < 4:
+	if bytes.size() <= 4:
 		return PackedByteArray()
 	if _steps.is_empty():
 		_make_steps()

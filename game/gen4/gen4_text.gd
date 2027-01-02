@@ -173,6 +173,8 @@ static func filled(text: String, slots: Dictionary) -> String:
 	var at: int = text.find("{STRVAR_")
 	while at >= 0:
 		var close: int = text.find("}", at)
+		if close < 0:
+			break
 		var values: PackedStringArray = text.substr(at, close - at).get_slice(" ", 1).split(",")
 		var put: String = str(slots.get(int(values[1]) if values.size() > 1 else 0, ""))
 		text = text.substr(0, at) + put + text.substr(close + 1)
@@ -183,6 +185,9 @@ static func filled(text: String, slots: Dictionary) -> String:
 ## The text as a list or a launcher shows it, on one line and without control codes.
 static func plain(text: String) -> String:
 	var out: String = text.replace("\n", " ").replace("\r", " ").replace("\f", " ")
-	while out.contains("{"):
-		out = out.erase(out.find("{"), maxi(out.find("}") - out.find("{") + 1, 1))
+	var open: int = out.find("{")
+	while open >= 0:
+		var close: int = out.find("}", open)
+		out = out.erase(open, close - open + 1 if close > open else 1)
+		open = out.find("{")
 	return out

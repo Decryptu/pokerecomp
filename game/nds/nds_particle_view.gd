@@ -82,6 +82,7 @@ var lens: Projection ## Its projection, for a system on a [Gen4Stage]; in a scen
 var late: bool = false ## It shows what was there before the last step, for a game that draws first and moves then what comes to be in between.
 var _lensed: bool = false
 var _numbers := PackedFloat32Array()
+var _turned := PackedFloat32Array()
 var _count: int = 0
 var _passes: Array[MultiMeshInstance3D] = [] ## Besides its own.
 var _sight: Transform3D ## The camera's.
@@ -104,6 +105,7 @@ func _init(of: NdsParticles) -> void:
 	square.size = Vector2.ONE * 2.0
 	multimesh = squares(square)
 	_numbers.resize(NdsParticles.MOST_PARTICLES * FLOATS)
+	_turned.resize(NdsParticles.MOST_PARTICLES * FLOATS)
 	top_level = true
 	custom_aabb = EVERYWHERE
 
@@ -192,11 +194,13 @@ func _draw_backwards(squares: MultiMesh) -> void:
 	squares.visible_instance_count = _count
 	if _count == 0:
 		return
-	var turned := PackedFloat32Array()
+	var to: int = 0
 	for index: int in range(_count - 1, -1, -1):
-		turned.append_array(_numbers.slice(index * FLOATS, (index + 1) * FLOATS))
-	turned.resize(_numbers.size())
-	squares.buffer = turned
+		var from: int = index * FLOATS
+		for offset: int in FLOATS:
+			_turned[to + offset] = _numbers[from + offset]
+		to += FLOATS
+	squares.buffer = _turned
 
 
 func shows() -> bool:

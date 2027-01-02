@@ -485,9 +485,10 @@ func _draw_ss_anne_band(_background: Vector2) -> void:
 	var size := Vector2(PokeTiles.TILE_WIDTH, PokeTiles.TILE_HEIGHT)
 	var left: int = -int(screen.x) / PokeTiles.TILE_WIDTH
 	var right: int = (view_pixels().x - int(screen.x)) / PokeTiles.TILE_WIDTH + 1
+	var tile_offset: int = floori(float(offset) / float(PokeTiles.TILE_WIDTH))
 	for row: int in range(top, bottom):
 		for column: int in range(left, right):
-			var source: int = column + offset / PokeTiles.TILE_WIDTH
+			var source: int = column + tile_offset
 			var tile: int = _drawn_tile_at(first_x + source, first_y + row)
 			if tile < 0:
 				continue

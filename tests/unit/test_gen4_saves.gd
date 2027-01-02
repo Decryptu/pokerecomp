@@ -799,3 +799,12 @@ func test_a_game_begun_here_takes_nothing_from_the_one_it_is_exported_over() -> 
 				kept.erase(drawn_or_wireless)
 		assert_false(extra.has("completed"))
 		assert_eq_deep(extra, wanted)
+
+
+func test_write_advances_wrapped_counter_past_zero() -> void:
+	var family: StringName = Gen4Layout.family(RomRegistry.PLATINUM)
+	var image := Gen4SramImage.new(_image(RomRegistry.PLATINUM, [[[0, 0], [0xFFFFFFFF, 0xFFFFFFFF]], [[], []]]), family)
+	assert_eq(image.refusal, "")
+	image.write()
+	var normal_footer: int = COPY + int(SHAPES[RomRegistry.PLATINUM][0][0]) + int(SHAPES[RomRegistry.PLATINUM][0][1]) - int(SHAPES[RomRegistry.PLATINUM][2])
+	assert_eq(image.raw.decode_u32(normal_footer), 1)

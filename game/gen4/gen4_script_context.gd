@@ -21,7 +21,7 @@ func compare(one: int, other: int) -> void:
 
 
 func holds(condition: int) -> bool:
-	return TRUTH[condition][comparison]
+	return condition >= 0 and condition < TRUTH.size() and TRUTH[condition][comparison]
 
 
 func call_to(to: int) -> void:

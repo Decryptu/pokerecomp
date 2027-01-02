@@ -340,7 +340,10 @@ func _warp(row: Dictionary, name: String, at: int) -> void: # `struct WarpData`;
 	var bytes: PackedByteArray = _second.bytes
 	var warp: Dictionary = row.get(name, {})
 	if not _writing:
-		row[name] = {} if bytes.slice(at, at + WARP_BYTES).count(0) == WARP_BYTES else Gen3Warp.record(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 4], bytes[at + 6])
+		row[name] = {} if bytes.slice(at, at + WARP_BYTES).count(0) == WARP_BYTES else {
+			"group": bytes.decode_s8(at), "number": bytes.decode_s8(at + 1), "warp_id": bytes.decode_s8(at + 2),
+			"x": bytes.decode_s16(at + 4), "y": bytes.decode_s16(at + 6),
+		}
 		return
 	for index: int in 3:
 		bytes[at + index] = int(warp.get(["group", "number", "warp_id"][index], 0)) & 0xFF

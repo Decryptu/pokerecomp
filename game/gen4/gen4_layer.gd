@@ -201,8 +201,9 @@ func fill(area: Rect2i, entry: int, stride: int = 0) -> void: ## `Bg_FillTilemap
 
 
 func repaint(area: Rect2i, number: int) -> void: ## `Bg_ChangeTilemapRectPalette`.
-	for y: int in range(area.position.y, area.end.y):
-		for x: int in range(area.position.x, area.end.x):
+	var clipped: Rect2i = area.intersection(Rect2i(Vector2i.ZERO, size))
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
 			put_entry(x, y, entries[y * size.x + x] & 0xFFF | number << 12)
 
 

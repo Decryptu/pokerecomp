@@ -547,7 +547,12 @@ func _tick(player: MusicPlayer, track: Track) -> void:
 	_tick_gates(track)
 	if track.flags & STARTS:
 		track.clear()
+	var steps: int = 0
 	while track.wait == 0:
+		steps += 1
+		if steps > 4096:
+			_fine(player, track)
+			return
 		_command(player, track)
 		if track.flags == 0:
 			return

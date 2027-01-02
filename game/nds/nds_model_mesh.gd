@@ -110,9 +110,14 @@ func sort_blended(camera: Transform3D, draws: Array[Dictionary] = []) -> void:
 		at += size
 	ranks.sort()
 	var out := PackedInt32Array()
+	out.resize(order.size())
+	var to: int = 0
 	for rank: Vector3 in ranks:
 		var from: int = int(rank.z)
-		out.append_array(order.slice(from, from + (6 if _is_quad(order, from) else 3)))
+		var size: int = 6 if _is_quad(order, from) else 3
+		for index: int in size:
+			out[to + index] = order[from + index]
+		to += size
 	corners[BLENDED] = out
 
 

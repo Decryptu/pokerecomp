@@ -131,13 +131,14 @@ func mix(out: PackedVector2Array) -> void:
 
 
 func _mix_echo(out: PackedVector2Array, left: PackedVector2Array, right: PackedVector2Array) -> void:
+	var echo: PackedVector2Array = _echo
 	var at: int = _echo_at
-	var size: int = _echo.size()
+	var size: int = echo.size()
 	var gain: float = _echo_gain
 	for index: int in out.size():
-		var heard: Vector2 = _echo[at] * gain + Vector2(left[index].x, right[index].x)
+		var heard: Vector2 = echo[at] * gain + Vector2(left[index].x, right[index].x)
 		out[index] = heard
-		_echo[at] = heard
+		echo[at] = heard
 		at += 1
 		if at == size:
 			at = 0

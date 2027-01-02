@@ -104,7 +104,7 @@ static func _toxic_spikes(b: Gen5Battle, e: Gen5BattleEvent, side: int, _hook: G
 	if b.mons[e.mon].is_type(Type.POISON):
 		b.remove_sides(side, [TOXIC_SPIKES])
 	else:
-		b.afflict(0, e.mon, POISON, Gen5Condition.toxic() if b.side_layers(side, TOXIC_SPIKES) > 1 else Gen5Condition.permanent())
+		b.afflict(NOBODY, e.mon, POISON, Gen5Condition.toxic() if b.side_layers(side, TOXIC_SPIKES) > 1 else Gen5Condition.permanent())
 
 
 static func _wide_guard(b: Gen5Battle, e: Gen5BattleEvent, side: int, _hook: Gen5BattleHook) -> void:

@@ -46,12 +46,20 @@ static func undone(id: StringName, archive: StringName, members: Array[PackedByt
 	return members
 
 
+static var _pictures: Gen4Keystream
+static var _texts: Gen4Keystream
+
+
 static func of_pictures() -> Gen4Keystream: ## `PokemonSprite_DecryptPt`
-	return Gen4Keystream.new(0x41C64E6D, 0x6073)
+	if _pictures == null:
+		_pictures = Gen4Keystream.new(0x41C64E6D, 0x6073)
+	return _pictures
 
 
 static func of_texts() -> Gen4Keystream: ## `MessageLoader_DecodeString`
-	return Gen4Keystream.new(1, 0x493D)
+	if _texts == null:
+		_texts = Gen4Keystream.new(1, 0x493D)
+	return _texts
 
 
 func keys(first: int, words: int, backwards: bool = false) -> PackedByteArray: ## With [param backwards], [param first] is the last word's.
